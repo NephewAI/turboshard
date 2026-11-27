@@ -39,8 +39,10 @@ unsafe_code = "forbid"
 unused_qualifications = "warn"
 
 [patch.crates-io]
-# The dev shell links this to bolero patched by nix/packages/bolero.
+# The dev shell links these to the crates patched by nix/packages.
 bolero = { path = ".enter-the-dev-shell/bolero-0.13.4-patched" }
+ghactions-core = { path = ".enter-the-dev-shell/ghactions-core-0.20.0-patched" }
+ghactions-derive = { path = ".enter-the-dev-shell/ghactions-derive-0.20.0-patched" }
 
 [workspace.dependencies]
 turboshard-plan = { path = "crates/turboshard-plan" }

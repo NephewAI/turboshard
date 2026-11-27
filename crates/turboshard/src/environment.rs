@@ -179,12 +179,6 @@ pub enum EnvironmentError {
     /// ghactions couldn't read the action's inputs.
     #[error("couldn't read the action's inputs")]
     Action(#[from] ghactions::ActionsError),
-    /// `TURBOSHARD_INPUTS`, which the action's script sets, isn't a JSON object of strings.
-    #[error("TURBOSHARD_INPUTS isn't a JSON object of strings: {reason}")]
-    BadInputs {
-        /// Why it was refused, without its value, which holds the token.
-        reason: Reason,
-    },
     /// A value that should be a number, a level or a name from a list.
     #[error("{name} is `{value}`, which doesn't parse: {reason}")]
     Invalid {
@@ -308,7 +302,6 @@ vars! {
     EVENT_NAME = "GITHUB_EVENT_NAME";
     EVENT_PATH = "GITHUB_EVENT_PATH";
     HEAD_REF = "GITHUB_HEAD_REF";
-    INPUTS = "TURBOSHARD_INPUTS";
     LOG = "TURBOSHARD_LOG";
     NO_MATCHING_BUILD = "TURBOSHARD_NO_MATCHING_BUILD";
     OUTPUT = "GITHUB_OUTPUT";
@@ -428,20 +421,6 @@ impl Vars {
             RunnerDebug::Off => LogLevel::Warn,
         };
         Ok(self.parsed(Var::LOG)?.unwrap_or(fallback))
-    }
-
-    /// The inputs the action's script packed as JSON into `TURBOSHARD_INPUTS`.
-    fn packed_inputs(&self) -> Result<Inputs, EnvironmentError> {
-        let Some(packed) = self.get(Var::INPUTS) else {
-            return Ok(Inputs::default());
-        };
-        let parsed = serde_json::from_str::<BTreeMap<InputName, InputValue>>(
-            packed.as_ref(),
-        );
-        let bad = |error: serde_json::Error| EnvironmentError::BadInputs {
-            reason: Reason::from(error.to_string()),
-        };
-        parsed.map(|map| map.into_iter().collect()).map_err(bad)
     }
 
     /// The `INPUT_*` variables, with the prefix cut and names lower-cased.
@@ -658,7 +637,7 @@ impl Environment {
         vars.require_on_github(run.host)?;
         let runner = RunnerContext::from_vars(&vars)?;
         Ok(Self {
-            inputs: inputs.overlaid(vars.packed_inputs()?),
+            inputs,
             files: RunnerFiles::from_vars(&vars),
             log: vars.log_level(runner.debug)?,
             no_matching_build: vars.text(Var::NO_MATCHING_BUILD),

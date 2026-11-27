@@ -170,7 +170,7 @@ pub fn pipe(program: &str, args: &[&str], input: &[u8]) -> Vec<u8> {
 
 /// The fake binary for a build: it records what it saw, then exits with `code`.
 pub fn binary(key: &str, code: u8) -> Vec<u8> {
-    let script = "#!/bin/sh\nprintf '%s|%s' \"$TURBOSHARD_INPUTS\" \"${TURBOSHARD_NO_MATCHING_BUILD-unset}\" > \"$FAKE_OUT\"\n";
+    let script = "#!/bin/sh\nprintf '%s' \"${TURBOSHARD_NO_MATCHING_BUILD-unset}\" > \"$FAKE_OUT\"\n";
     format!("{script}exit {code}\n# {key}\n").into_bytes()
 }
 
@@ -181,15 +181,14 @@ pub fn key(turbo: &str, target: &str) -> String {
 
 impl Case {
     /// Lays out the action directory, the checksums and the server's builds.
-    pub fn new(code: u8, tampered: bool, inputs: &str) -> Option<Self> {
+    pub fn new(code: u8, tampered: bool) -> Option<Self> {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let server = server()?;
         let root = tempfile::tempdir().ok()?;
         let id = NEXT.fetch_add(1, Ordering::Relaxed);
         std::fs::create_dir_all(root.path().join("action")).ok()?;
         std::fs::create_dir_all(root.path().join("workspace")).ok()?;
-        let patched = SCRIPT.replace("${{ toJSON(inputs) }}", inputs);
-        std::fs::write(root.path().join("action/install.sh"), patched).ok()?;
+        std::fs::write(root.path().join("action/install.sh"), SCRIPT).ok()?;
         let checksums = server.publish(id, code, tampered)?;
         std::fs::write(root.path().join("action/checksums.json"), checksums)
             .ok()?;
@@ -265,9 +264,8 @@ pub fn case(
     tampered: bool,
     pin: Option<&str>,
 ) -> std::io::Result<Case> {
-    let inputs = r#"{"command":"run","shard":"{\"name\":\"a b\"}"}"#;
-    let case = Case::new(code, tampered, inputs)
-        .ok_or(std::io::Error::other("no server"))?;
+    let case =
+        Case::new(code, tampered).ok_or(std::io::Error::other("no server"))?;
     case.pin(pin)?;
     Ok(case)
 }

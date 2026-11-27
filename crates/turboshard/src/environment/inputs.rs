@@ -76,17 +76,6 @@ impl FromIterator<(InputName, InputValue)> for Inputs {
 }
 
 impl Inputs {
-    /// These inputs with `other`'s non-empty values on top.
-    #[must_use]
-    pub fn overlaid(mut self, other: Self) -> Self {
-        let filled = other
-            .0
-            .into_iter()
-            .filter(|(_, value)| !value.as_ref().is_empty());
-        self.0.extend(filled);
-        self
-    }
-
     /// The value of the input named, if the runner set one.
     #[must_use]
     pub fn get(&self, name: &InputName) -> Option<&InputValue> {

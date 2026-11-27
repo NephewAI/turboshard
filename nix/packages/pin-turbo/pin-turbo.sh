@@ -16,8 +16,8 @@ nix flake prefetch --json "github:$TURBOREPO_GITHUB/v$version" |
 # Start from turbo's resolution, so turbo's crates keep its versions.
 curl -fsSL "$raw/Cargo.lock" >"$root/Cargo.lock"
 vendor-turbo "$version"
-# Cargo.toml patches bolero from a link that the dev shell would make.
-link-patched "$PATCHED_BOLERO"
+# Cargo.toml patches crates from a link that the dev shell would make.
+link-patched "$PATCHED_CRATES"
 cargo metadata --format-version 1 --manifest-path "$root/Cargo.toml" >/dev/null
 cp "$root/Cargo.lock" "$pin/Cargo.lock"
 gum log --structured --level info -- "pinned turbo" version "$version" \

@@ -1,7 +1,6 @@
 //! Properties of the action's declared inputs, outputs and generated action.yml.
 
 use std::path::Path;
-use std::process::Command;
 
 use bolero::check;
 use serde_yaml_ng::Value;
@@ -15,34 +14,23 @@ const ACTION_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../action");
 /// Why a property's setup went wrong.
 #[derive(Debug, thiserror::Error)]
 enum CaseError {
-    /// A file or process failed.
+    /// A file couldn't be read.
     #[error(transparent)]
     Io(#[from] std::io::Error),
     /// The YAML didn't parse.
     #[error(transparent)]
     Yaml(#[from] serde_yaml_ng::Error),
-    /// The script that wires outputs failed.
-    #[error("wire.sh failed")]
-    Wire,
 }
 
-/// The generated action.yml as the release publishes it: wired by wire.sh.
+/// The generated action.yml.
 struct Published(Value);
 
 impl Published {
-    /// Copies the generated file, runs wire.sh on the copy and parses it.
+    /// Parses the generated file.
     fn read() -> Result<Self, CaseError> {
-        let directory = tempfile::tempdir()?;
-        let copy = directory.path().join("action.yml");
-        std::fs::copy(Path::new(ACTION_DIR).join("action.yml"), &copy)?;
-        let wire = Path::new(ACTION_DIR).join("wire.sh");
-        let status = Command::new("bash").arg(wire).arg(&copy).status()?;
-        if !status.success() {
-            return Err(CaseError::Wire);
-        }
-        Ok(Self(serde_yaml_ng::from_str(&std::fs::read_to_string(
-            copy,
-        )?)?))
+        let text =
+            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
+        Ok(Self(serde_yaml_ng::from_str(&text)?))
     }
 
     /// The text at `section.name.field`.
@@ -50,21 +38,31 @@ impl Published {
         let found = self.0.get(section)?.get(name)?.get(field)?;
         found.as_str().map(str::to_owned)
     }
+
+    /// The names under `section`.
+    fn names(&self, section: &str) -> Vec<String> {
+        let mapping = self.0.get(section).and_then(Value::as_mapping);
+        let keys = mapping.into_iter().flat_map(|m| m.keys());
+        keys.filter_map(Value::as_str).map(str::to_owned).collect()
+    }
+
+    /// The step with this id.
+    fn step(&self, id: &str) -> Option<&Value> {
+        let steps = self.0.get("runs")?.get("steps")?.as_sequence()?;
+        steps
+            .iter()
+            .find(|step| step.get("id").and_then(Value::as_str) == Some(id))
+    }
 }
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
     check!().with_type::<Action>().for_each(|action| {
         let published = Published::read()?;
-        let declared = published.0.get("inputs").and_then(Value::as_mapping);
-        let names: Vec<&str> = declared
-            .iter()
-            .flat_map(|m| m.keys())
-            .filter_map(Value::as_str)
-            .collect();
+        let names = published.names("inputs");
         let inputs = action.clone().into_inputs();
         for name in &names {
-            assert!(inputs.get(&InputName::from(*name)).is_some(), "{name}");
+            assert!(inputs.get(&InputName::from(name.as_str())).is_some());
         }
         assert_eq!(
             format!("{inputs:?}").matches(',').count().saturating_add(1),
@@ -89,27 +87,34 @@ fn every_output_is_declared_and_reads_the_step_that_runs_the_binary() {
                 value,
                 Some(format!("${{{{ steps.install-script.outputs.{name} }}}}"))
             );
+            assert!(published.step("install-script").is_some());
             Ok::<(), CaseError>(())
         });
 }
 
 #[test]
-fn the_script_step_is_the_committed_script_and_gets_every_input_as_json() {
+fn the_run_step_is_the_committed_script_and_gets_every_input_as_input_env() {
     check!().with_type::<bool>().exhaustive().for_each(|_| {
         let published = Published::read()?;
-        let steps = published.0.get("runs").and_then(|runs| runs.get("steps"));
-        let step = steps
-            .and_then(Value::as_sequence)
-            .and_then(|steps| steps.first());
-        let run = step
-            .and_then(|step| step.get("run"))
-            .and_then(Value::as_str);
+        let step = published.step("install-script");
+        let run = step.and_then(|step| step.get("run")?.as_str());
         let script =
             std::fs::read_to_string(Path::new(ACTION_DIR).join("install.sh"))?;
         assert_eq!(run, Some(script.as_str()));
-        assert!(script.contains("${{ toJSON(inputs) }}"));
+        let env = step.and_then(|step| step.get("env")?.as_mapping());
+        let names = published.names("inputs");
+        assert_eq!(env.map(serde_yaml_ng::Mapping::len), Some(names.len()));
+        for name in &names {
+            let key = format!("INPUT_{}", name.to_uppercase());
+            let value = env.and_then(|env| env.get(key.as_str()));
+            let expected = format!("${{{{ inputs.{name} }}}}");
+            assert_eq!(value.and_then(Value::as_str), Some(expected.as_str()));
+        }
         let using = published.0.get("runs").and_then(|runs| runs.get("using"));
         assert_eq!(using.and_then(Value::as_str), Some("composite"));
+        let text =
+            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
+        assert!(!text.contains("toJSON(inputs)"));
         Ok::<(), CaseError>(())
     });
 }

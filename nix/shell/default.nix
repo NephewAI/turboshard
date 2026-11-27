@@ -47,7 +47,7 @@ in
         ];
         shellHook = lib.concatStringsSep " " [
           (lib.getExe linkPatched)
-          "${config.packages.patched-bolero}"
+          "${config.packages.patched-crates}"
         ];
         env.RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
       };

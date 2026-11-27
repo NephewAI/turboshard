@@ -1,0 +1,71 @@
+diff --git a/src/actions/models.rs b/src/actions/models.rs
+index 1164991..fe51d85 100644
+--- a/src/actions/models.rs
++++ b/src/actions/models.rs
+@@ -178,6 +178,28 @@ impl ActionYML {
+         }
+     }
+ 
++    /// Give the step that runs the action `INPUT_*` env vars for every input,
++    /// as the runner does for JavaScript actions. Composite steps get none.
++    pub fn add_input_env(&mut self) {
++        let Some(ref step_id) = self.output_value_step_id else {
++            return;
++        };
++        let env: IndexMap<String, String> = self
++            .inputs
++            .keys()
++            .map(|name| {
++                (
++                    format!("INPUT_{}", name.replace(' ', "_").to_uppercase()),
++                    format!("${{{{ inputs.{name} }}}}"),
++                )
++            })
++            .collect();
++        let mut steps = self.runs.steps.iter_mut().flatten();
++        if let Some(step) = steps.find(|step| step.id.as_ref() == Some(step_id)) {
++            step.env.get_or_insert_with(IndexMap::new).extend(env);
++        }
++    }
++
+     /// Add cargo install step
+     pub fn add_cargo_install_step(&mut self, binary_name: &str) {
+         if self.runs.steps.is_none() {
+@@ -428,3 +450,37 @@ pub struct ActionRunStep {
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub run: Option<String>,
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    fn input(name: &str) -> (String, ActionInput) {
++        (name.to_string(), ActionInput::default())
++    }
++
++    #[test]
++    fn test_input_env_on_the_run_step() {
++        let mut action = ActionYML::default();
++        action.inputs.extend([input("config"), input("defer-to")]);
++        action.add_script("true", Some("install-script"));
++        action.add_script_run();
++        action.add_input_env();
++
++        let steps = action.runs.steps.unwrap();
++        assert_eq!(steps[0].env, None);
++        let env = steps[1].env.clone().unwrap();
++        assert_eq!(env["INPUT_CONFIG"], "${{ inputs.config }}");
++        assert_eq!(env["INPUT_DEFER-TO"], "${{ inputs.defer-to }}");
++    }
++
++    #[test]
++    fn test_input_env_keeps_docker_as_is() {
++        let mut action = ActionYML::default();
++        action.inputs.extend([input("config")]);
++        action.set_container_image("image".to_string());
++        action.add_input_env();
++
++        assert_eq!(action.runs.steps, None);
++    }
++}

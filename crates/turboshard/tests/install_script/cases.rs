@@ -60,9 +60,6 @@ impl Pin {
     }
 }
 
-/// The inputs the runner would put in the script.
-const INPUTS: &str = r#"{"command":"run","shard":"{\"name\":\"a b\"}"}"#;
-
 #[test]
 fn a_build_is_downloaded_verified_installed_and_run_with_its_exit_code() {
     let pins = [Pin::Built, Pin::Unbuilt, Pin::Range, Pin::Absent];
@@ -84,9 +81,8 @@ fn a_build_is_downloaded_verified_installed_and_run_with_its_exit_code() {
                     .into_owned();
             assert!(installed.ends_with(&format!("# {key}\n")));
             assert!(!case.installed(&key).with_extension("partial").exists());
-            let seen =
-                format!("{INPUTS}|{}", resolved.mismatch.unwrap_or("unset"));
-            assert_eq!(case.seen().as_deref(), Some(seen.as_str()));
+            let seen = resolved.mismatch.unwrap_or("unset");
+            assert_eq!(case.seen().as_deref(), Some(seen));
             Ok(())
         },
     );
@@ -152,7 +148,7 @@ fn a_prebuilt_binary_runs_with_no_lookup_and_no_download() {
             let output =
                 case.run("macOS", "ARM64", &[("TURBOSHARD_BIN", bin.as_str())]);
             assert_eq!(output.status.code(), Some(i32::from(*code)));
-            assert!(case.seen().is_some_and(|seen| seen.starts_with(INPUTS)));
+            assert_eq!(case.seen().as_deref(), Some("unset"));
             Ok(())
         },
     );

@@ -5,13 +5,6 @@ set -euo pipefail
 VERSION=1.0.0
 RELEASES=${TURBOSHARD_RELEASES:-https://github.com/nephewai/turboshard-src/releases/download}
 
-# The runner evaluates the expression into the script text; the heredoc keeps it one literal.
-inputs=$(
-	cat <<'TURBOSHARD_INPUTS_END'
-${{ toJSON(inputs) }}
-TURBOSHARD_INPUTS_END
-)
-export TURBOSHARD_INPUTS="$inputs"
 
 fail() {
 	local message=$1
@@ -85,5 +78,5 @@ else
 	[[ -x $bin ]] || install_build "$key" "$bin"
 fi
 
-# No arguments: the binary reads its inputs from the environment.
+# No arguments: the binary reads its inputs from INPUT_* in its step env.
 "$bin"

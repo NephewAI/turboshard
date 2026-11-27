@@ -54,7 +54,7 @@ in
         file = ./add-vendored.sh;
       };
 
-      bolero = config.packages.patched-bolero;
+      patched = config.packages.patched-crates;
 
       isNewest = pin: pin.version == newest.version;
 
@@ -71,7 +71,7 @@ in
             "${repository}"
             "${lockFor pin}"
             "${config.turborepoFor pin}"
-            "${bolero}"
+            "${patched}"
           ];
         };
 
@@ -87,7 +87,7 @@ in
             (lib.getExe addVendored)
             "\$out"
             "${config.turborepoFor pin}"
-            "${bolero}"
+            "${patched}"
           ];
         };
 

@@ -29,7 +29,7 @@ in
             pkgs.nix
           ];
           runtimeEnv = {
-            PATCHED_BOLERO = "${config.packages.patched-bolero}";
+            PATCHED_CRATES = "${config.packages.patched-crates}";
             TURBOREPO_GITHUB = turborepo.github;
           };
         }

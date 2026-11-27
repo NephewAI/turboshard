@@ -1844,8 +1844,6 @@ dependencies = [
 [[package]]
 name = "ghactions-core"
 version = "0.20.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "20a5ba867405fc6ec3d5b3f2288da08f26499a80e9247157d8cf4010795f4a50"
 dependencies = [
  "env_logger",
  "http",
@@ -1862,8 +1860,6 @@ dependencies = [
 [[package]]
 name = "ghactions-derive"
 version = "0.20.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ca678f9b9d95ab3147b494fa9e4cc19bb9472e62d9f4a4760b2bee71195bfaf0"
 dependencies = [
  "ghactions-core",
  "proc-macro2",
