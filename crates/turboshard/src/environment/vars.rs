@@ -12,7 +12,7 @@ use super::{
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]
-pub(super) struct Vars(BTreeMap<VarName, VarValue>);
+pub(super) struct Vars(pub(super) BTreeMap<VarName, VarValue>);
 
 impl FromIterator<(VarName, VarValue)> for Vars {
     fn from_iter<I: IntoIterator<Item = (VarName, VarValue)>>(

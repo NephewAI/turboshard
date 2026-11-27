@@ -69,6 +69,12 @@ pub struct PlanInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct RunInputs {
+    /// Path of the YAML config file, for its setups; empty keeps the default
+    #[serde(default)]
+    pub config: Option<ConfigPath>,
+    /// Run every task past the remote cache, as the plan did; empty is false
+    #[serde(default)]
+    pub force: Option<Switch>,
     /// The shard's matrix entry, as toJSON(matrix)
     pub shard: JsonInput<MatrixEntry>,
 }

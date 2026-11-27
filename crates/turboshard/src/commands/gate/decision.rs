@@ -5,8 +5,6 @@ use bolero_generator::TypeGenerator;
 use super::reason::Reason;
 use super::results::JobCount;
 use super::verdict::{Outcome, Verdict};
-use crate::actions::protocol::Message;
-use crate::commands::CommandError;
 
 /// Jobs that failed: the gate fails.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -66,21 +64,6 @@ impl Cancelled {
                 Outcome::Fail,
                 Reason::CancelledWithNoNewerRun(self.0),
             ),
-        }
-    }
-}
-
-impl Decision {
-    /// The verdict, or the not-built error for asking GitHub about a newer run.
-    pub fn settle(self) -> Result<Verdict, CommandError> {
-        match self {
-            Self::Settled(verdict) => Ok(verdict),
-            Self::Failure(failed) => Ok(failed.verdict()),
-            Self::Cancelled(_) => Err(CommandError::NotBuilt {
-                what: Message::from(
-                    "asking GitHub whether a newer run replaced this one",
-                ),
-            }),
         }
     }
 }

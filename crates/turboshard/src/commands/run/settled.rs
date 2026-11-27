@@ -1,0 +1,45 @@
+//! How the shard and its setups ended.
+
+use std::collections::BTreeSet;
+
+use turboshard_plan::CapName;
+
+use crate::actions::setups::{Setups, ShardStatus};
+use crate::readiness::{Readiness, SetupFailed};
+use crate::turbo::shard::{ShardError, ShardExit, ShardOutcome};
+
+/// How the shard and its setups ended.
+pub(super) struct Settled {
+    /// The status the post steps judge themselves by.
+    pub(super) status: ShardStatus,
+    /// A setup that failed, if one did.
+    pub(super) setup: Option<SetupFailed>,
+}
+
+impl Settled {
+    /// Waits for every setup unless interrupted, and picks the status.
+    pub(super) async fn of(
+        ran: &Result<ShardOutcome, ShardError>,
+        setups: &Setups,
+        on: &BTreeSet<CapName>,
+    ) -> Self {
+        let exit = ran.as_ref().ok().map(|outcome| outcome.exit);
+        if exit == Some(ShardExit::Interrupted) {
+            return Self {
+                status: ShardStatus::Cancelled,
+                setup: None,
+            };
+        }
+        let setup = match exit {
+            Some(_) => setups.wait(on).await.err(),
+            None => None,
+        };
+        let passed = exit == Some(ShardExit::Passed) && setup.is_none();
+        let status = if passed {
+            ShardStatus::Success
+        } else {
+            ShardStatus::Failure
+        };
+        Self { status, setup }
+    }
+}

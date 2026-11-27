@@ -1,6 +1,7 @@
 //! The one place that reads the process environment.
 
 mod action;
+mod base;
 mod error;
 mod fault;
 mod files;
@@ -52,6 +53,7 @@ impl Environment {
         let vars: Vars = std::env::vars_os().filter_map(text).collect();
         let mut environment = Self::build(vars, Action::read()?)?;
         environment.executable = std::env::current_exe().ok();
+        environment.working_directory = std::env::current_dir().ok();
         environment.arguments =
             std::env::args_os().skip(1).map(PathBuf::from).collect();
         Ok(environment)

@@ -50,13 +50,11 @@ fn any_other_command_text_is_an_input_error_naming_it() {
 }
 
 #[test]
-fn plan_and_run_stop_at_what_is_not_built_and_a_gate_error_exits_as_config() {
+fn plan_stops_at_what_is_not_built_and_a_gate_error_exits_as_config() {
     check!().with_type::<Run>().for_each(|run| {
         let environment = run.environment(None)?;
-        for command in [Command::Plan, Command::Run] {
-            let failure = command.run(&environment).err();
-            assert_eq!(failure.map(|f| f.exit()), Some(Exit::Other));
-        }
+        let failure = Command::Plan.run(&environment).err();
+        assert_eq!(failure.map(|f| f.exit()), Some(Exit::Other));
         let nothing = GateInputs {
             results: None,
             plan_result: None,

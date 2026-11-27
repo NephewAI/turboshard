@@ -3,6 +3,7 @@
 mod gate;
 mod inputs;
 mod install;
+mod run;
 
 use std::process::ExitCode;
 use std::str::FromStr;
@@ -10,14 +11,19 @@ use std::str::FromStr;
 use bolero_generator::TypeGenerator;
 
 pub use self::gate::{
-    Cancelled, Decision, Failed, Gate, GateError, GateInputs, JobCount,
-    JobResult, JobResults, NewerRun, Outcome, Reason, Verdict,
+    Cancelled, Decision, Failed, Gate, GateError, GateInputs, GateIo, JobCount,
+    JobResult, JobResults, NewerRun, Outcome, PlannedShard, Reason, StoredPlan,
+    Verdict, Why, WhyFailed,
 };
 pub use self::inputs::{
     ConfigPath, PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines,
     VarsError,
 };
 pub use self::install::{Install, InstallError};
+pub use self::run::{
+    Cancelling, Cell, Connection, Elapsed, FailedStore, Recipes, Run, RunError,
+    RunLog, ShardReport, Table, Workspace,
+};
 use crate::actions::protocol::Message;
 use crate::environment::{
     Environment, InputError, InputName, InputValue, Inputs,
@@ -42,8 +48,8 @@ pub enum CommandName {
 pub enum Command {
     /// `plan`; its inputs come with the planner's wiring.
     Plan,
-    /// `run`; its inputs come with the shard run.
-    Run,
+    /// `run`.
+    Run(Box<RunInputs>),
     /// `gate`.
     Gate(GateInputs),
     /// `install`.
@@ -103,7 +109,7 @@ impl Command {
         let inputs = &environment.inputs;
         match CommandName::of(inputs)? {
             CommandName::Plan => Ok(Self::Plan),
-            CommandName::Run => Ok(Self::Run),
+            CommandName::Run => inputs.parse().map(Box::new).map(Self::Run),
             CommandName::Gate => inputs.parse().map(Self::Gate),
             CommandName::Install => Ok(Self::Install),
         }
@@ -113,10 +119,9 @@ impl Command {
     pub fn run(self, environment: &Environment) -> Result<ExitCode, Failure> {
         match self {
             Self::Plan => Err(Self::not_built("the `plan` command")),
-            Self::Run => Err(Self::not_built("the `run` command")),
-            Self::Gate(inputs) => {
-                Gate::run(&inputs).context("couldn't give the run its verdict")
-            }
+            Self::Run(inputs) => Run::run(&inputs, environment),
+            Self::Gate(inputs) => Gate::run(&inputs, environment)
+                .context("couldn't give the run its verdict"),
             Self::Install => {
                 Install::run(environment).context("couldn't install turboshard")
             }

@@ -1,0 +1,94 @@
+//! The two-package workspace, with one script asleep.
+
+use std::fs;
+use std::path::Path;
+
+use super::{CaseError, Git, Slow};
+
+/// The root package.json.
+const ROOT: &str = concat!(
+    r#"{"name":"root","private":true,"#,
+    r#""devDependencies":{"turbo":"2.11.13"},"#,
+    r#""devEngines":{"packageManager":{"name":"pnpm","#,
+    r#""version":"^9.0.0","onFail":"ignore"}}}"#,
+);
+
+/// The pnpm lockfile.
+const LOCK: &str = concat!(
+    "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n",
+    "  packages/p0: {}\n\n  packages/p1: {}\n",
+);
+
+/// The turbo.json.
+const TURBO: &str = concat!(
+    r#"{"tasks":{"build":{"dependsOn":["^build"]},"#,
+    r#""test":{"dependsOn":["build"]}}}"#,
+);
+
+/// The config.
+const CONFIG: &str = concat!(
+    "version: 1\nturbo:\n  tasks: [build, test]\n",
+    "pools:\n  linux:\n    runs-on: ubuntu-latest\n    has: [linux]\n",
+);
+
+/// The two-package workspace, with one script asleep.
+pub struct SleepyWorkspace(pub Slow);
+
+impl SleepyWorkspace {
+    /// Writes and commits the workspace; the slow script records its pid.
+    pub fn write(&self, root: &Path, pidfile: &Path) -> Result<(), CaseError> {
+        fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
+        fs::write(root.join("package.json"), ROOT)?;
+        fs::write(
+            root.join("pnpm-workspace.yaml"),
+            "packages:\n  - packages/*\n",
+        )?;
+        fs::write(root.join("pnpm-lock.yaml"), LOCK)?;
+        fs::write(root.join("turbo.json"), TURBO)?;
+        fs::create_dir_all(root.join(".github"))?;
+        fs::write(root.join(".github/turboshard.yml"), CONFIG)?;
+        for package in 0..2u8 {
+            self.write_package(root, package, pidfile)?;
+        }
+        Git::commit(root)
+    }
+
+    /// The script of a package: asleep for the slow one.
+    fn script(&self, package: u8, name: &str, pidfile: &Path) -> String {
+        if self.0.at() == (package, name) {
+            let pid = pidfile.display();
+            format!("echo $$ > {pid}; echo SLOW'STARTED'; exec sleep 600")
+        } else {
+            "true".to_owned()
+        }
+    }
+
+    /// One package: its manifest and a source file.
+    fn write_package(
+        &self,
+        root: &Path,
+        package: u8,
+        pidfile: &Path,
+    ) -> Result<(), CaseError> {
+        let directory = root.join("packages").join(format!("p{package}"));
+        fs::create_dir_all(directory.join("src"))?;
+        fs::write(directory.join("src/index.txt"), "x\n")?;
+        let dependencies = if package == 1 {
+            serde_json::json!({ "slow-p0": "workspace:*" })
+        } else {
+            serde_json::json!({})
+        };
+        let build = self.script(package, "build", pidfile);
+        let test = self.script(package, "test", pidfile);
+        let manifest = serde_json::json!({
+            "name": format!("slow-p{package}"),
+            "version": "1.0.0",
+            "scripts": { "build": build, "test": test },
+            "dependencies": dependencies,
+        });
+        Ok(fs::write(
+            directory.join("package.json"),
+            manifest.to_string(),
+        )?)
+    }
+}

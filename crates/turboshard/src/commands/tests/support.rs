@@ -1,5 +1,7 @@
 //! Shared by the commands' properties.
 
+pub(crate) mod mock;
+
 use std::io;
 use std::path::Path;
 

@@ -31,10 +31,12 @@ pub struct Environment {
     pub fault: Fault,
     /// The running binary, which install puts on `PATH`.
     pub executable: Option<PathBuf>,
+    /// Where the process started, the shard's fallback workspace.
+    pub working_directory: Option<PathBuf>,
     /// The command-line arguments after the program name.
     pub arguments: Vec<PathBuf>,
     /// Every variable, kept private so only named secrets leave.
-    vars: Vars,
+    pub(super) vars: Vars,
 }
 
 impl Environment {
@@ -86,6 +88,7 @@ impl Environment {
             no_color: NoColor::read(&vars),
             fault: Fault::read(&vars)?,
             executable: None,
+            working_directory: None,
             arguments: Vec::new(),
             run,
             runner,

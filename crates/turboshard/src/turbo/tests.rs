@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use crate::turbo::support::{Block, Budget, Edit, FixtureWorkspace, Slow};
+use crate::turbo::support::{Block, Budget, Edit, FixtureWorkspace};
 
 /// How many generated workspaces each property runs.
 static WALKS: Budget = Budget::of(30);
@@ -59,12 +59,4 @@ async fn an_edit_to_a_planned_input_fails_the_shard_with_a_hash_mismatch() {
             }
         },
     );
-}
-
-#[test]
-fn sigterm_to_a_shard_stops_its_task_processes_within_30_seconds() {
-    check!().exhaustive().with_type::<Slow>().for_each(|slow| {
-        let outcome = slow.terminate_shard();
-        assert!(outcome.is_ok(), "{outcome:?}");
-    });
 }
