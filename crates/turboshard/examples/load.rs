@@ -1,11 +1,14 @@
 //! Loads config files as turboshard does, and prints each one's config as JSON.
 
+use std::io::Write;
+
 use turboshard::config::Loaded;
 
 fn main() -> eyre::Result<()> {
+    let mut out = std::io::stdout().lock();
     for path in std::env::args().skip(1) {
         let loaded = Loaded::read(&path.as_str().into())?;
-        println!("{}", serde_json::to_string_pretty(&loaded.config)?);
+        writeln!(out, "{}", serde_json::to_string_pretty(&loaded.config)?)?;
     }
     Ok(())
 }

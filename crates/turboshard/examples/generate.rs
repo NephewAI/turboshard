@@ -101,10 +101,20 @@ struct Alias {
     ty: String,
 }
 
+/// A key every variant of an object has.
+struct BaseKey {
+    /// The key as written in the config.
+    key: String,
+    /// Its schema.
+    value: Value,
+    /// Whether it must be set.
+    needed: bool,
+}
+
 /// An object schema's keys, split by who needs them.
 struct Shape {
     /// Keys every variant has, with whether they are required.
-    base: Vec<(String, Value, bool)>,
+    base: Vec<BaseKey>,
     /// Each variant's keys, and the ones it requires.
     variants: Vec<Variant>,
 }
@@ -183,10 +193,14 @@ impl Doc {
 
     /// The lines, each as a doc comment at an indent.
     fn lines(&self, indent: &str) -> String {
-        self.0
-            .lines()
-            .map(|line| format!("{indent}/// {line}\n"))
-            .collect()
+        let mut text = String::new();
+        for line in self.0.lines() {
+            text.push_str(indent);
+            text.push_str("/// ");
+            text.push_str(line);
+            text.push('\n');
+        }
+        text
     }
 }
 
@@ -240,7 +254,7 @@ impl<'a> Pkl<'a> {
         }
     }
 
-    /// A name in PascalCase.
+    /// A name in `PascalCase`.
     fn pascal(text: &str) -> String {
         text.split(['-', '_'])
             .map(|word| {
@@ -306,7 +320,7 @@ impl<'a> Pkl<'a> {
             .into_iter()
             .map(|(key, value)| {
                 let needed = required.contains(&key);
-                (key, value, needed)
+                BaseKey { key, value, needed }
             })
             .collect();
         let variants = Self::variants_of(schema)
@@ -344,17 +358,7 @@ impl<'a> Pkl<'a> {
     /// Writes an object as a class, and as an alias with a constraint when it has variants.
     fn object(&mut self, name: &str, schema: &Value) {
         let shape = Self::shape(schema);
-        let mut props: Vec<Property> = Vec::new();
-        for (key, value, needed) in &shape.base {
-            props.push(self.property(name, key, value, *needed));
-        }
-        for variant in &shape.variants {
-            for (key, value) in &variant.keys {
-                if props.iter().all(|have| have.key != *key) {
-                    props.push(self.property(name, key, value, false));
-                }
-            }
-        }
+        let props = self.class_props(name, &shape);
         let doc = Doc::of(schema);
         if shape.variants.is_empty() {
             self.classes.push(Class {
@@ -378,39 +382,68 @@ impl<'a> Pkl<'a> {
         });
     }
 
+    /// A class's properties: the base keys, then each variant's keys not yet seen.
+    fn class_props(&mut self, owner: &str, shape: &Shape) -> Vec<Property> {
+        let mut props: Vec<Property> = Vec::new();
+        for base in &shape.base {
+            props.push(self.property(
+                owner,
+                &base.key,
+                &base.value,
+                base.needed,
+            ));
+        }
+        for variant in &shape.variants {
+            for (key, value) in &variant.keys {
+                if props.iter().all(|have| have.key != *key) {
+                    props.push(self.property(owner, key, value, false));
+                }
+            }
+        }
+        props
+    }
+
     /// The constraint that exactly one variant's keys are set.
     fn exactly_one(shape: &Shape, props: &[Property]) -> String {
         let base: BTreeSet<&str> =
-            shape.base.iter().map(|(key, ..)| key.as_str()).collect();
+            shape.base.iter().map(|base| base.key.as_str()).collect();
         let needed: Vec<String> = shape
             .base
             .iter()
-            .filter(|(.., needed)| *needed)
-            .map(|(key, ..)| format!("{} != null", Self::member(key)))
+            .filter(|base| base.needed)
+            .map(|base| format!("{} != null", Self::member(&base.key)))
             .collect();
         let ways: Vec<String> = shape
             .variants
             .iter()
-            .map(|variant| {
-                let own: BTreeSet<&str> =
-                    variant.keys.iter().map(|(key, _)| key.as_str()).collect();
-                let set = variant
-                    .required
-                    .iter()
-                    .map(|key| format!("{} != null", Self::member(key)));
-                let unset = props
-                    .iter()
-                    .filter(|prop| {
-                        !own.contains(prop.key.as_str())
-                            && !base.contains(prop.key.as_str())
-                    })
-                    .map(|prop| format!("{} == null", Self::member(&prop.key)));
-                let all: Vec<String> =
-                    needed.iter().cloned().chain(set).chain(unset).collect();
-                format!("({})", all.join(" && "))
-            })
+            .map(|variant| Self::way(variant, &base, props, &needed))
             .collect();
         ways.join(" || ")
+    }
+
+    /// The constraint that one variant's keys are the only ones set.
+    fn way(
+        variant: &Variant,
+        base: &BTreeSet<&str>,
+        props: &[Property],
+        needed: &[String],
+    ) -> String {
+        let own: BTreeSet<&str> =
+            variant.keys.iter().map(|(key, _)| key.as_str()).collect();
+        let set = variant
+            .required
+            .iter()
+            .map(|key| format!("{} != null", Self::member(key)));
+        let unset = props
+            .iter()
+            .filter(|prop| {
+                !own.contains(prop.key.as_str())
+                    && !base.contains(prop.key.as_str())
+            })
+            .map(|prop| format!("{} == null", Self::member(&prop.key)));
+        let all: Vec<String> =
+            needed.iter().cloned().chain(set).chain(unset).collect();
+        format!("({})", all.join(" && "))
     }
 
     /// One property of a class: optional unless required.
@@ -617,7 +650,7 @@ impl Pkl<'_> {
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Pkl that checks names against other keys, which JSON Schema can't.
-const CROSS_KEY: &str = r#"
+const CROSS_KEY: &str = r"
 local builtinHosts: Set<String> = Set(BUILTIN)
 
 local function known(name: String): Boolean =
@@ -625,7 +658,7 @@ local function known(name: String): Boolean =
 
 local function all(names: Listing<String>?): List<String> =
   names?.toList() ?? List()
-"#;
+";
 
 impl Pkl<'_> {
     /// The type of a module property, with the checks across keys.
