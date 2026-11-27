@@ -1,19 +1,19 @@
-From ab0b622977d0c94f58f9a0abba95d74acb49c2f8 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Luke Bailey <baileylu@tcd.ie>
 Date: Fri, 27 Nov 2026 19:30:22 +0000
-Subject: [PATCH 2/3] Answer input globs from one shared walk of the tree
+Subject: [PATCH] Answer input globs from one shared walk of the tree
 
 ---
  Cargo.lock                                |   1 +
  crates/turborepo-globwalk/src/lib.rs      |  14 +-
- crates/turborepo-globwalk/src/snapshot.rs | 507 ++++++++++++++++++++++
+ crates/turborepo-globwalk/src/snapshot.rs | 521 ++++++++++++++++++++++
  crates/turborepo-run/Cargo.toml           |   1 +
  crates/turborepo-run/src/builder.rs       |  45 +-
  crates/turborepo-scm/src/git.rs           |   1 +
  crates/turborepo-scm/src/lib.rs           |  18 +
- crates/turborepo-scm/src/package_deps.rs  |  49 ++-
+ crates/turborepo-scm/src/package_deps.rs  |  49 +-
  crates/turborepo-scm/src/repo_index.rs    |   1 +
- 9 files changed, 608 insertions(+), 29 deletions(-)
+ 9 files changed, 622 insertions(+), 29 deletions(-)
  create mode 100644 crates/turborepo-globwalk/src/snapshot.rs
 
 diff --git a/Cargo.lock b/Cargo.lock
@@ -71,10 +71,10 @@ index 2e8329f..67e0842 100644
  
 diff --git a/crates/turborepo-globwalk/src/snapshot.rs b/crates/turborepo-globwalk/src/snapshot.rs
 new file mode 100644
-index 0000000..a94ff2e
+index 0000000..72f77fe
 --- /dev/null
 +++ b/crates/turborepo-globwalk/src/snapshot.rs
-@@ -0,0 +1,507 @@
+@@ -0,0 +1,521 @@
 +//! One walk of the tree kept in memory, so many glob walks can share it.
 +//!
 +//! [`globwalk_snapshot`] compiles its globs with the same step the disk walk
@@ -177,6 +177,14 @@ index 0000000..a94ff2e
 +        self.symlink_above(path) || self.has_symlink(path)
 +    }
 +
++    /// Whether `path` itself, or a directory above it, is a regular file.
++    fn file_at_or_above(&self, path: &str) -> bool {
++        self.has_file(path)
++            || path
++                .match_indices('/')
++                .any(|(index, _)| path.get(..index).is_some_and(|dir| self.has_file(dir)))
++    }
++
 +    /// Whether a directory above `path` is a symlink.
 +    fn symlink_above(&self, path: &str) -> bool {
 +        path.match_indices('/')
@@ -255,7 +263,9 @@ index 0000000..a94ff2e
 +    walk_type: WalkType,
 +    settings: Settings,
 +) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
-+    let supported = !cfg!(windows)
++    // Case-insensitive targets resolve names the exact-case lookups cannot.
++    let supported = !cfg!(any(windows, target_os = "macos"))
++        && !settings.ignore_nested_packages
 +        && walk_type == WalkType::Files
 +        && settings.links != LinkMode::Follow
 +        && snapshot.root.as_str() == base_path.as_str();
@@ -425,6 +435,10 @@ index 0000000..a94ff2e
 +        let Some(root_relative) = self.relative(&directory.join(prefix)) else {
 +            return Ok(Err(Unsure));
 +        };
++        // A file as the walk root: the disk walk yields it or fails, so ask the disk.
++        if self.snapshot.file_at_or_above(&root_relative) {
++            return Ok(Err(Unsure));
++        }
 +        if self.snapshot.symlink_at_or_above(&root_relative) {
 +            return Ok(Err(Unsure));
 +        }
@@ -595,7 +609,7 @@ index 099c67a..bf355dc 100644
  itertools = { workspace = true }
  miette = { workspace = true }
 diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
-index 02e54f5..7da9de8 100644
+index 02e54f5..71d96b4 100644
 --- a/crates/turborepo-run/src/builder.rs
 +++ b/crates/turborepo-run/src/builder.rs
 @@ -472,6 +472,9 @@ pub struct RunBuilder {
@@ -618,8 +632,8 @@ index 02e54f5..7da9de8 100644
      }
  
 +    /// Answers input globs from one walk of the tree kept in memory instead of
-+    /// one disk walk per glob. For runs that change no files, such as a plan;
-+    /// task hashes are the same either way.
++    /// one disk walk per glob. Applied only to dry runs, which change no files:
++    /// a real run ignores it and walks the disk. Task hashes are the same either way.
 +    pub fn with_tree_snapshot(mut self) -> Self {
 +        self.tree_snapshot = true;
 +        self
@@ -632,7 +646,7 @@ index 02e54f5..7da9de8 100644
                  turborepo_scm::FileHashMode::ContentOnly
              };
              let skip_repo_index = self.skip_repo_index_and_scm_state;
-+            let tree_snapshot = self.tree_snapshot;
++            let tree_snapshot = self.tree_snapshot && self.opts.run_opts.dry_run.is_some();
              let prefetch_summary_scm_state = self.opts.run_opts.dry_run.is_some();
              tokio::task::spawn_blocking(move || {
                  let scm = match git_root {
@@ -671,7 +685,7 @@ index 02e54f5..7da9de8 100644
 +                            turborepo_scm::FileHashMode::ContentOnly
 +                        },
 +                    );
-+                    let scm = if self.tree_snapshot {
++                    let scm = if self.tree_snapshot && self.opts.run_opts.dry_run.is_some() {
 +                        scm.with_tree_snapshot(Arc::new(globwalk::LazyTreeSnapshot::new(
 +                            self.repo_root.clone(),
 +                        )))
@@ -837,6 +851,3 @@ index 0068aec..d46f4d3 100644
          }
      }
  
--- 
-2.56.0
-

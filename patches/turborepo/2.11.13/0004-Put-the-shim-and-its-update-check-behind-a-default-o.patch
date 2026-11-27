@@ -1,8 +1,8 @@
-From ff7c2f723961f5530a8c8d0875eb32a78cd34937 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Luke Bailey <baileylu@tcd.ie>
 Date: Fri, 27 Nov 2026 20:29:15 +0000
-Subject: [PATCH 4/4] Put the shim and its update check behind a default-on
- feature in turborepo-run
+Subject: [PATCH] Put the shim and its update check behind a default-on feature
+ in turborepo-run
 
 ---
  crates/turborepo-run/Cargo.toml     |  6 ++++--
@@ -39,7 +39,7 @@ index bf355dc..3ffbf2b 100644
  turborepo-task-access = { workspace = true }
  turborepo-task-filter = { workspace = true }
 diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
-index 7b018c3..9ff72d1 100644
+index 06c5d93..bcbf3ed 100644
 --- a/crates/turborepo-run/src/builder.rs
 +++ b/crates/turborepo-run/src/builder.rs
 @@ -32,6 +32,7 @@ use turborepo_scm::SCM;
@@ -71,6 +71,3 @@ index 7b018c3..9ff72d1 100644
          );
          let start_at = Local::now();
          // Reject stale managed state before graph/probe work or HTTP activation.
--- 
-2.56.0
-

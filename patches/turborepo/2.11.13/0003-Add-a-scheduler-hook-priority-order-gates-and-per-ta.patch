@@ -1,29 +1,34 @@
-From 0052763060437f5562c6e6f080e9ad2093ddb21e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Luke Bailey <baileylu@tcd.ie>
 Date: Fri, 27 Nov 2026 19:48:40 +0000
-Subject: [PATCH 3/3] Add a scheduler hook: priority order, gates and per-task
+Subject: [PATCH] Add a scheduler hook: priority order, gates and per-task
  environment
 
 ---
- crates/turborepo-engine/src/execute.rs        | 285 +++++++++++++++++-
- crates/turborepo-engine/src/lib.rs            |   1 +
+ crates/turborepo-engine/src/execute.rs        | 490 +++++++++++++++++-
+ crates/turborepo-engine/src/lib.rs            |   3 +-
  crates/turborepo-graph-utils/src/lib.rs       |   2 +-
+ crates/turborepo-process/src/lib.rs           |  10 +
  crates/turborepo-run/src/builder.rs           |  12 +
  crates/turborepo-run/src/lib.rs               |   4 +
  crates/turborepo-task-executor/src/command.rs |  17 +-
  crates/turborepo-task-executor/src/lib.rs     |   2 +
- .../turborepo-task-executor/src/scheduler.rs  |  43 +++
+ .../turborepo-task-executor/src/scheduler.rs  |  43 ++
  .../turborepo-task-graph/src/visitor/exec.rs  |   3 +
- .../turborepo-task-graph/src/visitor/mod.rs   |  61 +++-
- 10 files changed, 422 insertions(+), 8 deletions(-)
+ .../turborepo-task-graph/src/visitor/mod.rs   |  66 ++-
+ 11 files changed, 642 insertions(+), 10 deletions(-)
  create mode 100644 crates/turborepo-task-executor/src/scheduler.rs
 
 diff --git a/crates/turborepo-engine/src/execute.rs b/crates/turborepo-engine/src/execute.rs
-index dd70584..6419c44 100644
+index dd70584..b82b08d 100644
 --- a/crates/turborepo-engine/src/execute.rs
 +++ b/crates/turborepo-engine/src/execute.rs
-@@ -1,9 +1,11 @@
- use std::sync::{Arc, Mutex};
+@@ -1,9 +1,14 @@
+-use std::sync::{Arc, Mutex};
++use std::{
++    collections::{HashMap, HashSet},
++    sync::{Arc, Mutex},
++};
  
 -use futures::{StreamExt, stream::FuturesUnordered};
 +use futures::{FutureExt, StreamExt, future::BoxFuture, stream::FuturesUnordered};
@@ -35,7 +40,7 @@ index dd70584..6419c44 100644
  use turborepo_task_id::TaskId;
  use turborepo_types::StopExecution;
  
-@@ -12,6 +14,9 @@ use super::{Built, Engine, TaskDefinitionInfo, TaskNode};
+@@ -12,6 +17,9 @@ use super::{Built, Engine, TaskDefinitionInfo, TaskNode};
  pub struct Message<T, U> {
      pub info: T,
      pub callback: oneshot::Sender<U>,
@@ -45,16 +50,20 @@ index dd70584..6419c44 100644
  }
  
  // Type alias used just to make altering the data sent to the visitor easier in
-@@ -19,10 +24,21 @@ pub struct Message<T, U> {
+@@ -19,10 +27,25 @@ pub struct Message<T, U> {
  type VisitorData = TaskId<'static>;
  type VisitorResult = Result<(), StopExecution>;
  
 -#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++/// Makes a future that resolves when execution is cancelled from outside.
++pub type CancelFn = Arc<dyn Fn() -> BoxFuture<'static, ()> + Send + Sync>;
++
 +#[derive(Clone)]
  pub struct ExecutionOptions {
      parallel: bool,
      concurrency: usize,
 +    scheduler: Option<Arc<dyn Scheduler>>,
++    cancel: Option<CancelFn>,
 +}
 +
 +impl std::fmt::Debug for ExecutionOptions {
@@ -68,13 +77,21 @@ index dd70584..6419c44 100644
  }
  
  impl ExecutionOptions {
-@@ -30,8 +46,16 @@ impl ExecutionOptions {
+@@ -30,8 +53,24 @@ impl ExecutionOptions {
          Self {
              parallel,
              concurrency,
 +            scheduler: None,
++            cancel: None,
          }
      }
++
++    /// Stops releasing tasks, and drops tasks still behind a gate, once the
++    /// future `cancel` makes resolves, such as when the process manager closes.
++    pub fn with_cancel(mut self, cancel: CancelFn) -> Self {
++        self.cancel = Some(cancel);
++        self
++    }
 +
 +    /// Start ready tasks in the scheduler's order, and only once its gate
 +    /// for them opens.
@@ -85,21 +102,22 @@ index dd70584..6419c44 100644
  }
  
  #[derive(Debug, thiserror::Error)]
-@@ -77,7 +101,13 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+@@ -77,7 +116,14 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
          let ExecutionOptions {
              parallel,
              concurrency,
 +            scheduler,
++            cancel,
          } = options;
 +        if let Some(scheduler) = scheduler {
 +            return self
-+                .execute_scheduled(parallel, concurrency, scheduler, visitor)
++                .execute_scheduled(parallel, concurrency, scheduler, cancel, visitor)
 +                .await;
 +        }
          let sema = Arc::new(Semaphore::new(concurrency));
          let mut tasks: FuturesUnordered<tokio::task::JoinHandle<Result<(), ExecuteError>>> =
              FuturesUnordered::new();
-@@ -156,10 +186,182 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+@@ -156,10 +202,301 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
      }
  }
  
@@ -109,6 +127,69 @@ index dd70584..6419c44 100644
 +    task: TaskId<'static>,
 +    done: oneshot::Sender<bool>,
 +    gate_failure: Option<GateFailure>,
++    node: NodeIndex,
++}
++
++type GateSet = FuturesUnordered<BoxFuture<'static, Ready>>;
++
++/// Which nodes the walker is about to release: those whose dependencies have
++/// all finished. Waiting for them before choosing makes the choice see every
++/// ready task, whatever order the walker's own tasks run in.
++struct Frontier {
++    unmet: HashMap<NodeIndex, usize>,
++    expected: HashSet<NodeIndex>,
++    // The walker can release a node before the loop reaps its last dependency.
++    released: HashSet<NodeIndex>,
++}
++
++impl Frontier {
++    fn new<N, E>(graph: &petgraph::Graph<N, E>) -> Self {
++        let unmet: HashMap<NodeIndex, usize> = graph
++            .node_indices()
++            .map(|node| {
++                let deps = graph
++                    .neighbors_directed(node, petgraph::Direction::Outgoing)
++                    .count();
++                (node, deps)
++            })
++            .collect();
++        let expected = unmet
++            .iter()
++            .filter(|(_, deps)| **deps == 0)
++            .map(|(node, _)| *node)
++            .collect();
++        Self {
++            unmet,
++            expected,
++            released: HashSet::new(),
++        }
++    }
++
++    /// The walker released `node`.
++    fn released(&mut self, node: NodeIndex) {
++        self.expected.remove(&node);
++        self.released.insert(node);
++    }
++
++    /// `node` is done and its dependents may continue.
++    fn finished<N, E>(&mut self, graph: &petgraph::Graph<N, E>, node: NodeIndex) {
++        for dependent in graph.neighbors_directed(node, petgraph::Direction::Incoming) {
++            if let Some(unmet) = self.unmet.get_mut(&dependent) {
++                *unmet = unmet.saturating_sub(1);
++                if *unmet == 0 && !self.released.contains(&dependent) {
++                    self.expected.insert(dependent);
++                }
++            }
++        }
++    }
++}
++
++/// Everything the scheduled loop holds between turns.
++struct Loop {
++    ready: Vec<Ready>,
++    gating: GateSet,
++    walking: bool,
++    frontier: Frontier,
 +}
 +
 +impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
@@ -121,64 +202,111 @@ index dd70584..6419c44 100644
 +        parallel: bool,
 +        concurrency: usize,
 +        scheduler: Arc<dyn Scheduler>,
++        cancel: Option<CancelFn>,
 +        visitor: mpsc::Sender<Message<VisitorData, VisitorResult>>,
 +    ) -> Result<(), ExecuteError> {
 +        if petgraph::algo::is_cyclic_directed(&self.task_graph) {
 +            return Err(ExecuteError::CyclicTaskGraph);
 +        }
-+        let slots = if parallel { usize::MAX } else { concurrency };
++        let slots = if parallel { usize::MAX } else { concurrency.max(1) };
 +        let (walker, mut nodes) = Walker::new(&self.task_graph).walk();
 +        let walker = Arc::new(Mutex::new(walker));
-+        let mut ready: Vec<Ready> = Vec::new();
-+        let mut gating: FuturesUnordered<BoxFuture<'static, Ready>> = FuturesUnordered::new();
-+        let mut running: FuturesUnordered<tokio::task::JoinHandle<Result<(), ExecuteError>>> =
-+            FuturesUnordered::new();
-+        let mut walking = true;
++        let mut state = Loop {
++            ready: Vec::new(),
++            gating: FuturesUnordered::new(),
++            walking: true,
++            frontier: Frontier::new(&self.task_graph),
++        };
++        let mut running: FuturesUnordered<
++            tokio::task::JoinHandle<Result<Option<NodeIndex>, ExecuteError>>,
++        > = FuturesUnordered::new();
++        let (stop, mut stopped) = tokio::sync::watch::channel(false);
++        let stop = Arc::new(stop);
++        let mut cancelled: BoxFuture<'static, ()> = match cancel {
++            Some(cancel) => cancel(),
++            None => Box::pin(std::future::pending()),
++        };
++        let mut cancel_fired = false;
 +
 +        loop {
-+            // Whatever else is ready right now competes for the free slots on
-+            // priority, so take it all before choosing.
-+            if !ready.is_empty() {
-+                tokio::task::yield_now().await;
-+            }
-+            while walking {
-+                match nodes.try_recv() {
-+                    Ok((node_id, done)) => {
-+                        self.release(node_id, done, scheduler.as_ref(), &mut ready, &mut gating);
++            let halted = cancel_fired || *stopped.borrow();
++            if !halted && running.len() < slots {
++                // Every node the walker is about to release competes for the
++                // free slots on priority, so take them all before choosing.
++                while state.walking && !state.frontier.expected.is_empty() {
++                    match nodes.recv().await {
++                        Some((node_id, done)) => {
++                            self.release(node_id, done, scheduler.as_ref(), &mut state);
++                        }
++                        None => state.walking = false,
 +                    }
-+                    Err(mpsc::error::TryRecvError::Empty) => break,
-+                    Err(mpsc::error::TryRecvError::Disconnected) => walking = false,
 +                }
 +            }
-+            while let Some(Some(task)) = gating.next().now_or_never() {
-+                ready.push(task);
++            self.drain(&mut nodes, scheduler.as_ref(), &mut state);
++            while let Some(Some(task)) = state.gating.next().now_or_never() {
++                state.ready.push(task);
 +            }
-+            while running.len() < slots && !ready.is_empty() {
-+                let next = ready
++            while running.len() < slots && !state.ready.is_empty() {
++                let next = state
++                    .ready
 +                    .iter()
 +                    .enumerate()
 +                    .min_by(|(_, a), (_, b)| a.priority.total_cmp(&b.priority))
 +                    .map_or(0, |(index, _)| index);
-+                let task = ready.remove(next);
++                let task = state.ready.remove(next);
 +                running.push(tokio::spawn(self.clone().visit_released(
 +                    task,
 +                    visitor.clone(),
 +                    walker.clone(),
++                    stop.clone(),
 +                )));
 +            }
 +            tokio::select! {
-+                node = nodes.recv(), if walking => match node {
++                node = nodes.recv(), if state.walking => match node {
 +                    Some((node_id, done)) => {
-+                        self.release(node_id, done, scheduler.as_ref(), &mut ready, &mut gating);
++                        self.release(node_id, done, scheduler.as_ref(), &mut state);
 +                    }
-+                    None => walking = false,
++                    None => state.walking = false,
 +                },
-+                Some(result) = running.next(), if !running.is_empty() => result??,
-+                Some(task) = gating.next(), if !gating.is_empty() => ready.push(task),
++                Some(result) = running.next(), if !running.is_empty() => {
++                    if let Some(node) = result?? {
++                        state.frontier.finished(&self.task_graph, node);
++                    }
++                }
++                Some(task) = state.gating.next(), if !state.gating.is_empty() => {
++                    state.ready.push(task);
++                }
++                Ok(()) = stopped.changed(), if !state.gating.is_empty() => state.gating.clear(),
++                () = &mut cancelled, if !cancel_fired && (state.walking || !running.is_empty() || !state.gating.is_empty()) => {
++                    cancel_fired = true;
++                    state.gating.clear();
++                    state.ready.clear();
++                    walker
++                        .lock()
++                        .unwrap_or_else(|poisoned| poisoned.into_inner())
++                        .cancel()
++                        .ok();
++                }
 +                else => break,
 +            }
 +        }
 +        Ok(())
++    }
++
++    /// Takes every node the walker has already sent.
++    fn drain(
++        &self,
++        nodes: &mut mpsc::Receiver<(NodeIndex, oneshot::Sender<bool>)>,
++        scheduler: &dyn Scheduler,
++        state: &mut Loop,
++    ) {
++        while state.walking {
++            match nodes.try_recv() {
++                Ok((node_id, done)) => self.release(node_id, done, scheduler, state),
++                Err(mpsc::error::TryRecvError::Empty) => break,
++                Err(mpsc::error::TryRecvError::Disconnected) => state.walking = false,
++            }
++        }
 +    }
 +
 +    /// Queues a released node: the root finishes at once, a task goes to the
@@ -188,9 +316,9 @@ index dd70584..6419c44 100644
 +        node_id: NodeIndex,
 +        done: oneshot::Sender<bool>,
 +        scheduler: &dyn Scheduler,
-+        ready: &mut Vec<Ready>,
-+        gating: &mut FuturesUnordered<BoxFuture<'static, Ready>>,
++        state: &mut Loop,
 +    ) {
++        state.frontier.released(node_id);
 +        let TaskNode::Task(task_id) = self
 +            .task_graph
 +            .node_weight(node_id)
@@ -202,69 +330,78 @@ index dd70584..6419c44 100644
 +                     sent"
 +                );
 +            }
++            state.frontier.finished(&self.task_graph, node_id);
 +            return;
 +        };
 +        let task = task_id.clone();
 +        let priority = scheduler.priority(&task);
 +        match scheduler.gate(&task) {
-+            Gate::Open => ready.push(Ready {
++            Gate::Open => state.ready.push(Ready {
 +                priority,
 +                task,
 +                done,
 +                gate_failure: None,
++                node: node_id,
 +            }),
-+            Gate::Wait(gate) => gating.push(Box::pin(async move {
++            Gate::Wait(gate) => state.gating.push(Box::pin(async move {
 +                Ready {
 +                    priority,
 +                    task,
 +                    done,
 +                    gate_failure: gate.await.err(),
++                    node: node_id,
 +                }
 +            })),
 +        }
 +    }
 +
 +    /// Hands one released task to the visitor and passes its verdict to the
-+    /// walker, as [`Engine::execute`] does for each node.
++    /// walker, as [`Engine::execute`] does for each node. Returns the node if
++    /// its dependents may now be released.
 +    async fn visit_released(
 +        self: Arc<Self>,
 +        released: Ready,
 +        visitor: mpsc::Sender<Message<VisitorData, VisitorResult>>,
 +        walker: Arc<Mutex<Walker<NodeIndex, turborepo_graph_utils::Walking>>>,
-+    ) -> Result<(), ExecuteError> {
++        stop: Arc<tokio::sync::watch::Sender<bool>>,
++    ) -> Result<Option<NodeIndex>, ExecuteError> {
 +        let Ready {
 +            task,
 +            done,
 +            gate_failure,
++            node,
 +            ..
 +        } = released;
 +        let (mut message, result) = Message::new(task);
 +        message.gate_failure = gate_failure;
 +        visitor.send(message).await?;
-+
-+        let mut continue_walking_subgraph = true;
-+        match result.await.unwrap_or_else(|_| {
++        let verdict = result.await.unwrap_or_else(|_| {
 +            tracing::trace!("Engine visitor dropped callback sender without sending result");
 +            Ok(())
-+        }) {
-+            Err(StopExecution::AllTasks)
++        });
++
++        let mut continue_walking_subgraph = true;
++        match verdict {
++            Err(StopExecution::AllTasks) => {
++                stop.send_replace(true);
 +                if walker
 +                    .lock()
 +                    .unwrap_or_else(|poisoned| poisoned.into_inner())
 +                    .cancel()
-+                    .is_err() =>
-+            {
-+                debug!("Unable to cancel graph walk");
++                    .is_err()
++                {
++                    debug!("Unable to cancel graph walk");
++                }
 +            }
 +            Err(StopExecution::DependentTasks) => {
 +                continue_walking_subgraph = false;
 +            }
-+            _ => (),
++            Ok(()) => (),
 +        };
 +        if done.send(continue_walking_subgraph).is_err() {
 +            debug!("Graph walk done receiver closed before node was finished processing");
 +        }
-+        Ok(())
++        Ok(continue_walking_subgraph.then_some(node))
 +    }
 +}
 +
@@ -283,7 +420,7 @@ index dd70584..6419c44 100644
      }
  }
  
-@@ -228,6 +430,83 @@ mod tests {
+@@ -228,6 +565,151 @@ mod tests {
          visited
      }
  
@@ -364,13 +501,90 @@ index dd70584..6419c44 100644
 +        assert!(visited.contains(&("bad".to_owned(), true)));
 +    }
 +
++
++    struct Never;
++
++    impl Scheduler for Never {
++        fn priority(&self, _task: &TaskId<'_>) -> f64 {
++            0.0
++        }
++
++        fn gate(&self, task: &TaskId<'_>) -> Gate {
++            match task.package() {
++                "stuck" => Gate::Wait(Box::pin(std::future::pending())),
++                _ => Gate::Open,
++            }
++        }
++    }
++
++    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
++    async fn cancelling_drops_tasks_behind_a_gate_that_never_opens() {
++        let (tx, mut rx) = mpsc::channel(16);
++        let (cancel_tx, cancel_rx) = tokio::sync::watch::channel(false);
++        let options = ExecutionOptions::new(false, 2)
++            .with_scheduler(Arc::new(Never))
++            .with_cancel(Arc::new(move || {
++                let mut rx = cancel_rx.clone();
++                Box::pin(async move {
++                    rx.wait_for(|cancelled| *cancelled).await.ok();
++                })
++            }));
++        let execution = tokio::spawn(flat_engine(&["stuck", "open"]).execute(options, tx));
++        let first = rx.recv().await.expect("the open task is released");
++        assert_eq!(first.info.package(), "open");
++        first.callback.send(Ok(())).ok();
++        cancel_tx.send_replace(true);
++        assert!(rx.recv().await.is_none());
++        execution.await.unwrap().unwrap();
++    }
++
++    #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
++    async fn the_first_wave_starts_the_lowest_priorities_at_any_concurrency() {
++        let names: Vec<&'static str> = (0..60)
++            .map(|n| &*Box::leak(format!("t{n:02}").into_boxed_str()))
++            .collect();
++        let priorities: HashMap<&'static str, f64> = names
++            .iter()
++            .enumerate()
++            .map(|(n, name)| (*name, 60.0 - n as f64))
++            .collect();
++        let (tx, mut rx) = mpsc::channel(64);
++        let options = ExecutionOptions::new(false, 4).with_scheduler(Arc::new(ByName(priorities)));
++        let execution = tokio::spawn(flat_engine(&names).execute(options, tx));
++        let mut first = Vec::new();
++        let mut held = Vec::new();
++        while first.len() < 4 {
++            let message = rx.recv().await.expect("a task");
++            first.push(message.info.package().to_owned());
++            held.push(message.callback);
++        }
++        first.sort();
++        assert_eq!(first, ["t56", "t57", "t58", "t59"]);
++        for callback in held {
++            callback.send(Ok(())).ok();
++        }
++        while let Some(message) = rx.recv().await {
++            message.callback.send(Ok(())).ok();
++        }
++        execution.await.unwrap().unwrap();
++    }
++
      #[tokio::test]
      async fn execute_continues_dependents_after_success() {
          let visited = execute_with_results(chain_engine(), HashMap::new()).await;
 diff --git a/crates/turborepo-engine/src/lib.rs b/crates/turborepo-engine/src/lib.rs
-index cd84e1b..ac09ce0 100644
+index cd84e1b..b9fc985 100644
 --- a/crates/turborepo-engine/src/lib.rs
 +++ b/crates/turborepo-engine/src/lib.rs
+@@ -34,7 +34,7 @@ pub use builder_errors::{
+     CyclicExtends, InvalidTaskNameError, MissingPackageFromTaskError, MissingPackageTaskError,
+     MissingRootTaskInTurboJsonError, MissingTaskError, MissingTurboJsonExtends,
+ };
+-pub use execute::{ExecuteError, ExecutionOptions, Message};
++pub use execute::{CancelFn, ExecuteError, ExecutionOptions, Message};
+ pub use graph_visualizer::{
+     ChildProcess, ChildSpawner, Error as GraphVisualizerError, GraphvizWarningFn, NoOpChild,
+     NoOpSpawner, write_graph,
 @@ -49,6 +49,7 @@ pub use task_definition::TaskDefinitionFromProcessed;
  use thiserror::Error;
  use turborepo_errors::Spanned;
@@ -392,8 +606,50 @@ index 4504a92..f065614 100644
  
  #[cfg(test)]
  mod test {
+diff --git a/crates/turborepo-process/src/lib.rs b/crates/turborepo-process/src/lib.rs
+index 4c63c1f..14fcb66 100644
+--- a/crates/turborepo-process/src/lib.rs
++++ b/crates/turborepo-process/src/lib.rs
+@@ -158,6 +158,8 @@ impl ContainedChild {
+ #[derive(Debug, Clone)]
+ pub struct ProcessManager {
+     state: Arc<Mutex<ProcessManagerInner>>,
++    // Turns true when the manager starts closing; `closed` waits on it.
++    closing: Arc<tokio::sync::watch::Sender<bool>>,
+     use_pty: bool,
+     // Captured before the TUI may put stdout in raw mode. Reapply it to child
+     // PTYs so task processes do not inherit TUI-specific terminal settings.
+@@ -196,6 +198,7 @@ impl ProcessManager {
+     pub fn new(use_pty: bool) -> Self {
+         debug!("spawning children with pty: {use_pty}");
+         Self {
++            closing: Arc::new(tokio::sync::watch::channel(false).0),
+             state: Arc::new(Mutex::new(ProcessManagerInner {
+                 is_closing: false,
+                 children: HashMap::new(),
+@@ -379,6 +382,7 @@ impl ProcessManager {
+         {
+             let mut lock = self.lock_state();
+             lock.is_closing = true;
++            self.closing.send_replace(true);
+ 
+             for child in lock.children.values().flatten() {
+                 // Mark each child as closing so it knows this is a shutdown, not a restart.
+@@ -417,6 +421,12 @@ impl ProcessManager {
+         self.lock_state().size = Some(PtySize { rows, cols });
+     }
+ 
++    /// Resolves once the manager starts closing, however it was asked to.
++    pub async fn closed(&self) {
++        let mut closing = self.closing.subscribe();
++        closing.wait_for(|closing| *closing).await.ok();
++    }
++
+     pub fn is_closing(&self) -> bool {
+         self.lock_state().is_closing
+     }
 diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
-index 7da9de8..7b018c3 100644
+index 71d96b4..06c5d93 100644
 --- a/crates/turborepo-run/src/builder.rs
 +++ b/crates/turborepo-run/src/builder.rs
 @@ -475,6 +475,9 @@ pub struct RunBuilder {
@@ -587,7 +843,7 @@ index 501637e..8b21c02 100644
              let provider = MicroFrontendProxyProvider::new(
                  visitor.repo.pkg_dep_graph.as_ref(),
 diff --git a/crates/turborepo-task-graph/src/visitor/mod.rs b/crates/turborepo-task-graph/src/visitor/mod.rs
-index a527efe..222ff8f 100644
+index a527efe..abf1606 100644
 --- a/crates/turborepo-task-graph/src/visitor/mod.rs
 +++ b/crates/turborepo-task-graph/src/visitor/mod.rs
 @@ -65,6 +65,7 @@ pub struct Visitor<'a, R: TaskGraphRunOpts> {
@@ -623,7 +879,7 @@ index a527efe..222ff8f 100644
              micro_frontends_configs,
          })
      }
-@@ -740,7 +752,11 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+@@ -740,7 +752,16 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
  
          let engine_handle = {
              let engine = engine.clone();
@@ -631,12 +887,17 @@ index a527efe..222ff8f 100644
 +            let mut options = ExecutionOptions::new(false, concurrency);
 +            if let (Some(scheduler), false) = (&self.scheduler, self.dry) {
 +                options = options.with_scheduler(scheduler.clone());
++                let manager = self.manager.clone();
++                options = options.with_cancel(std::sync::Arc::new(move || {
++                    let manager = manager.clone();
++                    Box::pin(async move { manager.closed().await })
++                }));
 +            }
 +            tokio::spawn(engine.execute(options, node_sender))
          };
          let mut tasks = FuturesUnordered::new();
          let errors = Arc::new(Mutex::new(Vec::new()));
-@@ -789,7 +805,15 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+@@ -789,7 +810,15 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
              };
              let span = tracing::debug_span!(parent: &span, "queue_task", task = %message.info);
              let _enter = span.enter();
@@ -653,7 +914,7 @@ index a527efe..222ff8f 100644
              let package_name = PackageName::from(info.package());
  
              let Some(package_context) = self.repo.pkg_dep_graph.package_task_context(&package_name)
-@@ -1219,6 +1243,39 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+@@ -1219,6 +1248,39 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
          // No need to start a UI on dry run
          self.ui_sender = None;
      }
@@ -693,6 +954,3 @@ index a527efe..222ff8f 100644
  }
  
  fn filter_hashes_to_declared_outputs(
--- 
-2.56.0
-

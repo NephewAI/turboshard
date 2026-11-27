@@ -9,9 +9,9 @@ use std::{
 use globwalk::TreeSnapshot;
 use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard::turbo::graph::{
-    ConfigEnvironment, ConfigFiles, LoadOptions, PackageManagerCheck, Probe,
-    RequestedTask, Walk,
+use turboshard::turbo::{
+    Graph, LoadOptions, Loaded, TurboSettings,
+    graph::{PackageManagerCheck, RequestedTask, Walk},
 };
 
 use crate::{
@@ -279,22 +279,23 @@ impl ParityCase {
 
     fn same_hashes(
         case: &str,
-        stock: &Probe,
-        shared: &Probe,
+        stock: &Loaded,
+        shared: &Loaded,
     ) -> Result<(), ParityError> {
-        if stock.tasks.len() != shared.tasks.len() {
+        let (stock, shared) = (&stock.graph.tasks, &shared.graph.tasks);
+        if stock.len() != shared.len() {
             return Err(ParityError::TasksDiffer {
                 case: case.to_owned(),
             });
         }
-        for (a, b) in stock.tasks.iter().zip(&shared.tasks) {
-            if a.id != b.id
+        for ((key_a, a), (key_b, b)) in stock.iter().zip(shared) {
+            if key_a != key_b
                 || a.hash != b.hash
                 || a.hash_reason != b.hash_reason
             {
                 return Err(ParityError::HashesDiffer {
                     case: case.to_owned(),
-                    task: a.id.to_string(),
+                    task: key_a.to_string(),
                     stock: format!("{:?}", a.hash),
                     shared: format!("{:?}", b.hash),
                 });
@@ -303,7 +304,7 @@ impl ParityCase {
         Ok(())
     }
 
-    fn probe(&self, walk: Walk) -> Result<Probe, ParityError> {
+    fn probe(&self, walk: Walk) -> Result<Loaded, ParityError> {
         probe(
             self.root.clone(),
             self.tasks.clone(),
@@ -319,16 +320,12 @@ pub(crate) fn probe(
     tasks: Vec<RequestedTask>,
     walk: Walk,
     package_manager: PackageManagerCheck,
-) -> Result<Probe, ParityError> {
+) -> Result<Loaded, ParityError> {
     let options = LoadOptions {
         tasks,
         walk,
         affected_base: None,
-        environment: ConfigEnvironment::default(),
-        files: ConfigFiles {
-            global_config: root.join_component(".no-global-config"),
-            global_auth: root.join_component(".no-global-auth"),
-        },
+        settings: TurboSettings::default(),
         package_manager,
     };
     tokio::runtime::Builder::new_multi_thread()
@@ -336,7 +333,7 @@ pub(crate) fn probe(
         .enable_all()
         .build()
         .map_err(|error| ParityError::Runtime(error.to_string()))?
-        .block_on(Probe::load(root, options))
+        .block_on(Graph::load(root, options))
         .map_err(ParityError::from)
 }
 

@@ -69,6 +69,9 @@ fn a_tree_without_links_is_always_answered_from_memory() {
     check!()
         .with_type::<(FixtureTree, InputKey)>()
         .for_each(|(tree, key)| {
+            if key.walks_below_a_file() {
+                return Ok(());
+            }
             let mut tree = tree.clone();
             for entry in &mut tree.entries {
                 entry.kind = Kind::File;
@@ -101,12 +104,12 @@ fn task_hashes_are_the_same_through_both_walks_on_generated_workspaces() {
                 )
             };
             let (stock, shared) = (load(Walk::Stock)?, load(Walk::Shared)?);
-            let same = stock.tasks.len() == shared.tasks.len()
+            let (stock, shared) = (&stock.graph.tasks, &shared.graph.tasks);
+            let same = stock.len() == shared.len()
                 && stock
-                    .tasks
                     .iter()
-                    .zip(&shared.tasks)
-                    .all(|(a, b)| a.id == b.id && a.hash == b.hash);
+                    .zip(shared)
+                    .all(|((ka, a), (kb, b))| ka == kb && a.hash == b.hash);
             if same {
                 Ok(())
             } else {

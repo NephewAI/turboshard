@@ -45,6 +45,14 @@ pub enum Pattern {
     RootShared,
     /// `../b/src/**`
     SiblingSource,
+    /// `package.json/**`: a file as the walk root
+    ManifestTree,
+    /// `package.json/x`: a path below a file
+    ManifestChild,
+    /// `src/index.ts/**`: a file the config inputs don't add as the walk root
+    IndexFileTree,
+    /// `src/index.ts/x`: a path below such a file
+    IndexFileChild,
     /// `**`
     Everything,
 }
@@ -73,6 +81,10 @@ impl Pattern {
             Self::ModulesTree => "**/node_modules/**",
             Self::RootShared => "$TURBO_ROOT$/shared/**",
             Self::SiblingSource => "../b/src/**",
+            Self::ManifestTree => "package.json/**",
+            Self::ManifestChild => "package.json/x",
+            Self::IndexFileTree => "src/index.ts/**",
+            Self::IndexFileChild => "src/index.ts/x",
             Self::Everything => "**",
         }
     }
@@ -115,6 +127,26 @@ impl InputKey {
             globs.push(format!("!{}", self.negated.glob()));
         }
         globs
+    }
+
+    /// Whether a glob in the key walks from a file, which the disk answers.
+    pub fn walks_below_a_file(&self) -> bool {
+        let (pair, negated) = (
+            matches!(self.shape, Shape::Pair | Shape::PairWithNegation),
+            matches!(self.shape, Shape::WithNegation | Shape::PairWithNegation),
+        );
+        let below = |pattern: Pattern| {
+            matches!(
+                pattern,
+                Pattern::ManifestTree
+                    | Pattern::ManifestChild
+                    | Pattern::IndexFileTree
+                    | Pattern::IndexFileChild
+            )
+        };
+        below(self.first)
+            || (pair && below(self.second))
+            || (negated && below(self.negated))
     }
 
     /// A key of one include.
@@ -169,6 +201,14 @@ impl Pattern {
         Self::SiblingSource,
         Self::Everything,
     ];
+
+    /// The patterns that walk from a file, each tried alone.
+    pub const FILE_ROOTS: [Pattern; 4] = [
+        Self::ManifestTree,
+        Self::ManifestChild,
+        Self::IndexFileTree,
+        Self::IndexFileChild,
+    ];
 }
 
 impl InputKey {
@@ -176,6 +216,7 @@ impl InputKey {
     pub fn battery() -> Vec<InputKey> {
         let mut keys: Vec<InputKey> =
             Pattern::ALL.iter().copied().map(Self::of).collect();
+        keys.extend(Pattern::FILE_ROOTS.iter().copied().map(Self::of));
         for negated in Pattern::ALL {
             keys.push(Self::without(Pattern::Everything, negated));
             keys.push(Self::without(Pattern::EveryTs, negated));

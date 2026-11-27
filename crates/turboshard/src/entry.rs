@@ -26,6 +26,7 @@ impl Entry {
         let environment =
             Environment::read().context("couldn't read the environment")?;
         Logging::new(&environment)
+            .with_hook(crate::turbo::output::TaskOutput::install)
             .install()
             .context("couldn't set up logging")?;
         let mut stderr = Defused::new(io::stderr().lock());

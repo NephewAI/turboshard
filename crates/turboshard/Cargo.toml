@@ -30,6 +30,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
 strsim = { workspace = true }
+semver = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
@@ -42,6 +43,9 @@ turbopath = { workspace = true }
 turborepo-api-client = { workspace = true }
 turborepo-cache = { workspace = true }
 turborepo-config = { workspace = true }
+turborepo-engine = { workspace = true }
+turborepo-lockfiles = { workspace = true }
+turborepo-log = { workspace = true }
 turborepo-query-api = { workspace = true }
 turborepo-repository = { workspace = true }
 turborepo-run = { workspace = true }
@@ -53,6 +57,9 @@ turborepo-types = { workspace = true }
 turborepo-ui = { workspace = true }
 
 [dev-dependencies]
+nix = { workspace = true }
+indexmap = { workspace = true }
+turborepo-vercel-api-mock = { workspace = true }
 httpmock = { workspace = true }
 assert_cmd = { workspace = true }
 bolero = { workspace = true }
