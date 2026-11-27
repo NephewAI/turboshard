@@ -31,6 +31,12 @@ valid:
   - "fn f() { let handle = std::thread::spawn(|| 1); }"
   - "async fn f() { let n = std::thread::available_parallelism(); }"
   - "fn f() { for _ in 0..3 { std::thread::yield_now(); } }"
+  - "fn f() { path.exists(); }"
+  - 'async fn f() { tokio::fs::try_exists("a").await; }'
+  - "async fn f() { path.exists().await; }"
+  - "async fn f() { let n = path.metadata(1); }"
+  - "use std::path::Path; fn f() { Path::exists(p); }"
+  - "use std::fs::read; async fn f() { reader.read(buf); }"
 invalid:
   - 'async fn f() { let text = std::fs::read_to_string("a"); }'
   - 'async fn f() { let text = std::fs::read_to_string("a")?; }'
@@ -101,3 +107,19 @@ invalid:
   - "async fn f() { let r = std::fs::read(p); tokio::time::sleep(d).await; }"
   - "async fn f() { tokio::task::spawn_blocking(|| std::thread::sleep(d));
     std::thread::sleep(d); }"
+  - "async fn f() { let found = path.exists(); }"
+  - "async fn f() { if !dir.is_dir() { return; } }"
+  - "async fn f() { let ok = Path::new(p).is_file(); }"
+  - "async fn f() { let m = path.metadata(); }"
+  - "async fn f() { let p = path.canonicalize()?; }"
+  - "async fn f() { for e in dir.read_dir()? {} }"
+  - "async fn f() { let t = path.try_exists(); }"
+  - "async fn f() { let ok = Path::exists(p); }"
+  - "async fn f() { let ok = std::path::Path::is_dir(p); }"
+  - "use std::path::Path; async fn f() { Path::is_file(p); }"
+  - "use std::path::{Path, PathBuf}; async fn f() { Path::exists(p); }"
+  - "use std::fs::read_to_string; async fn f() { read_to_string(p); }"
+  - "use std::fs::{create_dir_all, write}; async fn f() { write(p, b); }"
+  - "use std::fs::File; async fn f() { let f = File::open(p); }"
+  - "use std::fs::{self, File}; async fn f() { File::create(p); }"
+  - "async fn f() { let g = async { path.exists() }; }"

@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   inherit (config) cargo turboPins;
+  inherit (config.turboshard) armTarget;
 in
 {
   perSystem =
@@ -16,7 +17,7 @@ in
             }
             {
               name = "linux-arm64-musl";
-              build = config.turboshardCrossFor "aarch64-unknown-linux-musl";
+              build = config.turboshardCrossFor armTarget;
             }
           ];
           # macOS and Windows assets come later, when a user needs them.

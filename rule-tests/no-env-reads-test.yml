@@ -1,14 +1,32 @@
 ---
 id: no-env-reads
 valid:
-  - "fn f() { let args = std::env::args(); }"
   - 'fn f() -> Option<&''static str> { option_env!("HOME") }'
-  - "use std::env::args;"
   - 'fn f() { let dir = env!("CARGO_MANIFEST_DIR"); }'
+  - "use std::env::VarError;"
+  - "fn f() { let key = turborepo_env::var(); }"
+  - "use turborepo_env as env;"
+  - "use std::time::{Duration as D};"
 invalid:
   - 'fn f() { let home = std::env::var("HOME"); }'
   - 'fn f() { let home = env::var_os("HOME"); }'
   - "fn f() { for (k, v) in std::env::vars() {} }"
+  - "fn f() { for (k, v) in env::vars_os() {} }"
   - 'fn f() { std::env::set_var("A", "b"); }'
+  - 'fn f() { std::env::remove_var("A"); }'
+  - "fn f() { let args = std::env::args(); }"
+  - "fn f() { let args = env::args_os(); }"
+  - "fn f() { let dir = std::env::current_dir(); }"
+  - "fn f() { std::env::set_current_dir(dir); }"
+  - "fn f() { let dir = std::env::temp_dir(); }"
+  - "fn f() { let home = env::home_dir(); }"
+  - "fn f() { let dir = core::env::current_dir(); }"
   - "use std::env::var;"
   - "use std::env::{args, var_os};"
+  - "use std::env::{self, temp_dir};"
+  - "use std::env::current_dir;"
+  - "use std::env::args;"
+  - "use std::env as e; fn f() { e::var(k); }"
+  - "use std::{env as e, io}; fn f() { e::current_dir(); }"
+  - "use std::env::{self as e}; fn f() { e::args(); }"
+  - "use std::env::var as get; fn f() { get(k); }"

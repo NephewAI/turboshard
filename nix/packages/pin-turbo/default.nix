@@ -23,14 +23,22 @@ in
             config.packages.vendor-turbo
             pkgs.coreutils
             pkgs.curl
+            pkgs.diffutils
+            pkgs.findutils
             pkgs.git
             pkgs.gnugrep
+            pkgs.gnupatch
+            pkgs.gnused
+            pkgs.gnutar
             pkgs.jq
             pkgs.nix
+            pkgs.nodejs_24
+            pkgs.pnpm
           ];
           runtimeEnv = {
             PATCHED_CRATES = "${config.packages.patched-crates}";
             TURBOREPO_GITHUB = turborepo.github;
+            pnpm_config_manage_package_manager_versions = "false";
           };
         }
       );

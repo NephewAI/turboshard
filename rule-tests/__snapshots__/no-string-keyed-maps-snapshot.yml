@@ -1,17 +1,59 @@
 id: no-string-keyed-maps
 snapshots:
+  "fn f() { let m = BTreeMap::<String, _>::new(); }":
+    labels:
+    - source: BTreeMap::<String, _>
+      style: primary
+      start: 17
+      end: 38
+  "fn f() { let m = std::collections::HashMap::<&str, u8>::new(); }":
+    labels:
+    - source: std::collections::HashMap::<&str, u8>
+      style: primary
+      start: 17
+      end: 54
+  "fn f() { let m = xs.collect::<HashMap<String, u8>>(); }":
+    labels:
+    - source: HashMap<String, u8>
+      style: primary
+      start: 30
+      end: 49
   "fn f(m: &HashMap<&str, Vec<u8>>) {}":
     labels:
     - source: HashMap<&str, Vec<u8>>
       style: primary
       start: 9
       end: 31
+  "struct S { m: HashMap<&'a String, u8> }":
+    labels:
+    - source: HashMap<&'a String, u8>
+      style: primary
+      start: 14
+      end: 37
+  "struct S { m: HashMap<Arc<str>, u8> }":
+    labels:
+    - source: HashMap<Arc<str>, u8>
+      style: primary
+      start: 14
+      end: 35
+  "struct S { m: HashMap<Cow<'static, str>, u8> }":
+    labels:
+    - source: HashMap<Cow<'static, str>, u8>
+      style: primary
+      start: 14
+      end: 44
   "struct S { m: HashMap<String, u8> }":
     labels:
     - source: HashMap<String, u8>
       style: primary
       start: 14
       end: 33
+  "struct S { m: HashMap<alloc::string::String, u8> }":
+    labels:
+    - source: HashMap<alloc::string::String, u8>
+      style: primary
+      start: 14
+      end: 48
   "struct S { m: IndexMap<Box<str>, u8> }":
     labels:
     - source: IndexMap<Box<str>, u8>
@@ -24,3 +66,27 @@ snapshots:
       style: primary
       start: 14
       end: 58
+  "struct S { m: std::collections::HashMap<std::string::String, u8> }":
+    labels:
+    - source: std::collections::HashMap<std::string::String, u8>
+      style: primary
+      start: 14
+      end: 64
+  "type Names<V> = BTreeMap<String, V>;":
+    labels:
+    - source: BTreeMap<String, V>
+      style: primary
+      start: 16
+      end: 35
+  "use std::collections::HashMap as Lookup;":
+    labels:
+    - source: use std::collections::HashMap as Lookup;
+      style: primary
+      start: 0
+      end: 40
+  "use std::collections::{BTreeMap as Tree, HashSet};":
+    labels:
+    - source: use std::collections::{BTreeMap as Tree, HashSet};
+      style: primary
+      start: 0
+      end: 50

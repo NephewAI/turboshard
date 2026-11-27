@@ -8,12 +8,13 @@ message: >
   tokio::net, tokio::process, async reqwest, or await the event itself. For CPU
   work or a blocking library, move it into tokio::task::spawn_blocking.
 note: >
-  Banned inside async fn, async blocks and async closures: std::fs, std::thread
-  sleeps, parks and yield loops, std::net constructors, reqwest::blocking,
-  block_on on Runtime and Handle, Command output, status and wait, std stdin
-  read_line, and blocking waits on mpsc, Condvar and Barrier. Closures passed to
-  spawn_blocking are exempt. Paths written short, such as fs::read, match only
-  when the file imports that std item.
+  Banned inside async fn, async blocks and async closures: std::fs, the
+  std::path checks (exists, is_file, is_dir, metadata, canonicalize),
+  std::thread sleeps, parks and yield loops, std::net constructors,
+  reqwest::blocking, block_on on Runtime and Handle, Command output, status and
+  wait, std stdin read_line, and blocking waits on mpsc, Condvar and Barrier.
+  Closures passed to spawn_blocking are exempt. Paths written short, such as
+  fs::read, match only when the file imports that std item.
 utils:
   async-scope:
     inside:
@@ -70,6 +71,28 @@ utils:
         kind: use_declaration
         regex: "\\buse reqwest::blocking::(\\{[^}]*\\b)?Client\\b"
         stopBy: end
+  imports-std-fs-items:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: |-
+          (?x)\buse\s+std::fs::(\{[^}]*\b)?(
+            read|read_to_string|write|read_dir|create_dir|create_dir_all|
+            remove_file|remove_dir|remove_dir_all|rename|copy|metadata|
+            symlink_metadata|canonicalize|hard_link|read_link|set_permissions|
+            exists|File
+          )\b
+        stopBy: end
+  imports-std-path-item:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse std::path::(\\{[^}]*\\b)?Path\\b"
+        stopBy: end
   blocking-call:
     kind: call_expression
     any:
@@ -81,6 +104,47 @@ utils:
               field: function
               regex: "^fs::"
           - matches: imports-std-fs
+      - all:
+          - has:
+              field: function
+              regex: |-
+                (?x)^(
+                  read|read_to_string|write|read_dir|create_dir|create_dir_all|
+                  remove_file|remove_dir|remove_dir_all|rename|copy|metadata|
+                  symlink_metadata|canonicalize|hard_link|read_link|
+                  set_permissions|exists|File::(open|create|create_new)
+                )$
+          - matches: imports-std-fs-items
+      - has:
+          field: function
+          regex: |-
+            (?x)^(std::path::)?Path::(
+              exists|is_file|is_dir|is_symlink|try_exists|canonicalize|read_dir|
+              metadata|symlink_metadata|read_link
+            )$
+      - all:
+          - has:
+              field: function
+              regex: |-
+                (?x)^Path::(
+                  exists|is_file|is_dir|is_symlink|try_exists|canonicalize|
+                  read_dir|metadata|symlink_metadata|read_link
+                )$
+          - matches: imports-std-path-item
+      - all:
+          - has:
+              field: function
+              kind: field_expression
+              has:
+                field: field
+                regex: |-
+                  (?x)^(
+                    exists|is_file|is_dir|is_symlink|try_exists|canonicalize|
+                    read_dir|metadata|symlink_metadata|read_link
+                  )$
+          - has:
+              field: arguments
+              regex: "^\\(\\s*\\)$"
       - has:
           field: function
           regex: |-

@@ -6,10 +6,14 @@ message: >
   A public free function hides its dependencies, in tests as much as elsewhere.
   Move the behavior onto the type that owns the data, as a method or an
   associated constructor.
+note: >
+  Only an unrestricted `pub` is public. pub(crate), pub(super) and private free
+  functions stay allowed, and clippy's length and complexity limits bound them.
 rule:
   kind: function_item
   has:
     kind: visibility_modifier
+    regex: "^pub$"
   inside:
     any:
       - kind: source_file

@@ -1,5 +1,15 @@
 id: no-env-reads
 snapshots:
+  "fn f() { for (k, v) in env::vars_os() {} }":
+    labels:
+    - source: env::vars_os
+      style: primary
+      start: 23
+      end: 35
+    - source: env::vars_os()
+      style: secondary
+      start: 23
+      end: 37
   "fn f() { for (k, v) in std::env::vars() {} }":
     labels:
     - source: std::env::vars
@@ -10,6 +20,76 @@ snapshots:
       style: secondary
       start: 23
       end: 39
+  "fn f() { let args = env::args_os(); }":
+    labels:
+    - source: env::args_os
+      style: primary
+      start: 20
+      end: 32
+    - source: env::args_os()
+      style: secondary
+      start: 20
+      end: 34
+  "fn f() { let args = std::env::args(); }":
+    labels:
+    - source: std::env::args
+      style: primary
+      start: 20
+      end: 34
+    - source: std::env::args()
+      style: secondary
+      start: 20
+      end: 36
+  "fn f() { let dir = core::env::current_dir(); }":
+    labels:
+    - source: core::env::current_dir
+      style: primary
+      start: 19
+      end: 41
+    - source: core::env::current_dir()
+      style: secondary
+      start: 19
+      end: 43
+  "fn f() { let dir = std::env::current_dir(); }":
+    labels:
+    - source: std::env::current_dir
+      style: primary
+      start: 19
+      end: 40
+    - source: std::env::current_dir()
+      style: secondary
+      start: 19
+      end: 42
+  "fn f() { let dir = std::env::temp_dir(); }":
+    labels:
+    - source: std::env::temp_dir
+      style: primary
+      start: 19
+      end: 37
+    - source: std::env::temp_dir()
+      style: secondary
+      start: 19
+      end: 39
+  "fn f() { let exe = env::current_exe(); }":
+    labels:
+    - source: env::current_exe
+      style: primary
+      start: 19
+      end: 35
+    - source: env::current_exe()
+      style: secondary
+      start: 19
+      end: 37
+  "fn f() { let home = env::home_dir(); }":
+    labels:
+    - source: env::home_dir
+      style: primary
+      start: 20
+      end: 33
+    - source: env::home_dir()
+      style: secondary
+      start: 20
+      end: 35
   "fn f() { let home = env::var_os(\"HOME\"); }":
     labels:
     - source: env::var_os
@@ -30,6 +110,26 @@ snapshots:
       style: secondary
       start: 20
       end: 41
+  "fn f() { std::env::remove_var(\"A\"); }":
+    labels:
+    - source: std::env::remove_var
+      style: primary
+      start: 9
+      end: 29
+    - source: std::env::remove_var("A")
+      style: secondary
+      start: 9
+      end: 34
+  "fn f() { std::env::set_current_dir(dir); }":
+    labels:
+    - source: std::env::set_current_dir
+      style: primary
+      start: 9
+      end: 34
+    - source: std::env::set_current_dir(dir)
+      style: secondary
+      start: 9
+      end: 39
   "fn f() { std::env::set_var(\"A\", \"b\"); }":
     labels:
     - source: std::env::set_var
@@ -40,6 +140,30 @@ snapshots:
       style: secondary
       start: 9
       end: 36
+  "use std::env as e; fn f() { e::var(k); }":
+    labels:
+    - source: use std::env as e;
+      style: primary
+      start: 0
+      end: 18
+  "use std::env::args;":
+    labels:
+    - source: use std::env::args;
+      style: primary
+      start: 0
+      end: 19
+  "use std::env::current_dir;":
+    labels:
+    - source: use std::env::current_dir;
+      style: primary
+      start: 0
+      end: 26
+  "use std::env::var as get; fn f() { get(k); }":
+    labels:
+    - source: use std::env::var as get;
+      style: primary
+      start: 0
+      end: 25
   "use std::env::var;":
     labels:
     - source: use std::env::var;
@@ -52,3 +176,21 @@ snapshots:
       style: primary
       start: 0
       end: 29
+  "use std::env::{self as e}; fn f() { e::args(); }":
+    labels:
+    - source: use std::env::{self as e};
+      style: primary
+      start: 0
+      end: 26
+  "use std::env::{self, temp_dir};":
+    labels:
+    - source: use std::env::{self, temp_dir};
+      style: primary
+      start: 0
+      end: 31
+  "use std::{env as e, io}; fn f() { e::current_dir(); }":
+    labels:
+    - source: use std::{env as e, io};
+      style: primary
+      start: 0
+      end: 24

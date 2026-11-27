@@ -73,6 +73,7 @@ in
             "${lockFor pin}"
             "${config.turborepoFor pin}"
             "${patched}"
+            "${config.turborepoTestDataFor pin}"
           ];
         };
 
@@ -89,6 +90,7 @@ in
             "\$out"
             "${config.turborepoFor pin}"
             "${patched}"
+            "${config.turborepoTestDataFor pin}"
           ];
         };
 
@@ -121,6 +123,14 @@ in
           srcFor
           dummySrcFor
           ;
+        # What the tests run: the installer script and parity's git repositories.
+        # httpmock servers load native roots; the sandbox has none.
+        testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        testTools = [
+          pkgs.curl
+          pkgs.git
+          pkgs.gzip
+        ];
         inherit (args) src;
         artifacts = craneLib.buildDepsOnly (
           args

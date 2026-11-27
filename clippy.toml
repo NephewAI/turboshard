@@ -10,3 +10,7 @@ disallowed-types = [
   # Not stable across Rust releases; hash with turbo's Xxh3 hasher instead.
   "std::collections::hash_map::DefaultHasher"
 ]
+disallowed-methods = [
+  # Wait for the event itself; see the no-sleep rule.
+  "std::thread::sleep"
+]

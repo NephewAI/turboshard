@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   lib,
   flake-parts-lib,
@@ -14,6 +15,11 @@ in
         type = types.functionTo types.package;
         readOnly = true;
         description = "The nightly a turbo pin's rust-toolchain.toml names.";
+      };
+      staticTarget = mkOption {
+        type = types.str;
+        readOnly = true;
+        description = "The Rust target of the static build for this system.";
       };
       craneLibFor = mkOption {
         type = types.functionTo types.raw;
@@ -44,12 +50,13 @@ in
           targets = lib.optionals packages.stdenv.hostPlatform.isLinux (
             lib.unique [
               static
-              "aarch64-unknown-linux-musl"
+              config.turboshard.armTarget
             ]
           );
         };
     in
     {
+      staticTarget = pkgs.pkgsStatic.stdenv.hostPlatform.rust.rustcTarget;
       rustToolchainFor = toolchainOn pkgs;
       craneLibFor =
         pin:

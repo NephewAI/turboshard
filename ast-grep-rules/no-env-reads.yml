@@ -3,15 +3,22 @@ id: no-env-reads
 language: rust
 severity: error
 message: >
-  Only Environment in environment.rs reads the process environment, once at
-  startup, so tests can pass other values. Add a field to it instead of reading
-  a variable here.
+  Only Environment in environment.rs reads the process environment and its
+  ambient state (variables, arguments, working directory, home and temp
+  directories) once at startup, so tests can pass other values. Add a field to
+  it instead of reading them here.
 note: >
-  Banned: std::env var, var_os, vars, vars_os, set_var and remove_var, whether
-  called by path or imported.
+  Banned: std::env var, var_os, vars, vars_os, set_var, remove_var, args,
+  args_os, current_dir, set_current_dir, home_dir and temp_dir,
+  whether called by path or imported. Renaming std::env with `as` is banned
+  too.
 utils:
   env-function:
-    regex: "^((std|core)::)?env::(var|var_os|vars|vars_os|set_var|remove_var)$"
+    regex: |-
+      (?x)^((std|core)::)?env::(
+        var|var_os|vars|vars_os|set_var|remove_var|args|args_os|current_dir|
+        set_current_dir|home_dir|temp_dir
+      )$
 rule:
   any:
     - kind: scoped_identifier
@@ -22,7 +29,11 @@ rule:
     - kind: use_declaration
       regex: |-
         (?x)\benv::(\{[^}]*\b)?(
-          var|var_os|vars|vars_os|set_var|remove_var
+          var|var_os|vars|vars_os|set_var|remove_var|args|args_os|current_dir|
+          set_current_dir|home_dir|temp_dir
         )\b
+    - kind: use_declaration
+      regex: |-
+        (?x)\b(std|core)::(\{[^}]*\b)?env(\s+as\b|::\{[^}]*\bself\s+as\b)
 files: ["crates/**", "tests/parity/**"]
 ignores: ["crates/turboshard/src/environment.rs"]

@@ -40,3 +40,15 @@ max_line_length = unset
 
 [tests/fixtures/**]
 max_line_length = unset
+
+# Recorded GitHub responses keep their bytes.
+[crates/turboshard/src/actions/api/fixtures/**]
+max_line_length = unset
+
+# Workflow YAML and its action files hold commands and URLs that cannot wrap.
+[.github/**]
+max_line_length = unset
+
+# The installer's messages and URLs cannot wrap.
+[action/install.sh]
+max_line_length = unset

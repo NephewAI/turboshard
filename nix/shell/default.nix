@@ -11,9 +11,20 @@ in
         name = "link-patched";
         file = ./link-patched.sh;
         runtimeInputs = [
-          pkgs.git
           pkgs.coreutils
+          pkgs.git
+          pkgs.nix
         ];
+      };
+      hook = config.scripts.executable {
+        name = "dev-shell-hook";
+        file = ./hook.sh;
+        runtimeInputs = [
+          linkPatched
+          config.packages.vendor-turbo
+          pkgs.git
+        ];
+        runtimeEnv.PATCHED_CRATES = "${config.packages.patched-crates}";
       };
     in
     {
@@ -23,6 +34,7 @@ in
         packages = [
           toolchain
           config.treefmt.build.wrapper
+          config.packages.export-turbo-patches
           config.packages.vendor-turbo
           config.vale.package
           pkgs.actionlint
@@ -45,10 +57,7 @@ in
           pkgs.shellcheck
           pkgs.shfmt
         ];
-        shellHook = lib.concatStringsSep " " [
-          (lib.getExe linkPatched)
-          "${config.packages.patched-crates}"
-        ];
+        shellHook = lib.getExe hook;
         env.RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
       };
     };

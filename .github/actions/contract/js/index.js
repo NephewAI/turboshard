@@ -1,9 +1,4 @@
-const {
-  appendFileSync,
-  chmodSync,
-  mkdirSync,
-  writeFileSync,
-} = require("node:fs");
+const { appendFileSync, chmodSync, mkdirSync, writeFileSync } = require("node:fs");
 const { join } = require("node:path");
 
 if (process.env.STATE_started) {

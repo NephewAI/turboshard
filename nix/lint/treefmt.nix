@@ -20,6 +20,11 @@ in
         flakeCheck = false;
 
         settings.global.excludes = [
+          # Copied from turbo and recorded from GitHub; they keep their bytes.
+          "tests/fixtures/**"
+          "crates/turboshard/src/actions/api/fixtures/**"
+          "**/*.lock"
+          "**/pnpm-lock.yaml"
           "*.envrc"
           # Patches apply byte for byte.
           "patches/**"

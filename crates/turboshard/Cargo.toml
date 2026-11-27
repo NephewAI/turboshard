@@ -1,13 +1,3 @@
-[package]
-name = "turboshard"
-description = "Plan Turborepo tasks into GitHub Actions shards"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-
-[lints]
-workspace = true
-
 [dependencies]
 backon = { workspace = true }
 bytes = { workspace = true }
@@ -69,6 +59,16 @@ bolero = { workspace = true }
 insta = { workspace = true }
 jsonschema = { workspace = true }
 tempfile = { workspace = true }
+
+[lints]
+workspace = true
+
+[package]
+name = "turboshard"
+description = "Plan Turborepo tasks into GitHub Actions shards"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
 
 [[test]]
 name = "binary"

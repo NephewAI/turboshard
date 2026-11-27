@@ -30,7 +30,8 @@ in
   options.turboPins = mkOption {
     type = types.listOf types.raw;
     description = ''
-      Every supported turbo, oldest first, with its lockfile, toolchain, source
+      Every supported turbo, oldest first, with its lockfile (a link to the root
+      one for the newest), toolchain, source
       hash and the fork's patches.
     '';
   };

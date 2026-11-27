@@ -144,6 +144,32 @@ snapshots:
       style: secondary
       start: 0
       end: 48
+  "async fn f() { for e in dir.read_dir()? {} }":
+    labels:
+    - source: dir.read_dir()
+      style: primary
+      start: 24
+      end: 38
+    - source: read_dir
+      style: secondary
+      start: 28
+      end: 36
+    - source: dir.read_dir
+      style: secondary
+      start: 24
+      end: 36
+    - source: ()
+      style: secondary
+      start: 36
+      end: 38
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { for e in dir.read_dir()? {} }
+      style: secondary
+      start: 0
+      end: 44
   "async fn f() { futures::executor::block_on(fut); }":
     labels:
     - source: futures::executor::block_on(fut)
@@ -162,6 +188,32 @@ snapshots:
       style: secondary
       start: 0
       end: 50
+  "async fn f() { if !dir.is_dir() { return; } }":
+    labels:
+    - source: dir.is_dir()
+      style: primary
+      start: 19
+      end: 31
+    - source: is_dir
+      style: secondary
+      start: 23
+      end: 29
+    - source: dir.is_dir
+      style: secondary
+      start: 19
+      end: 29
+    - source: ()
+      style: secondary
+      start: 29
+      end: 31
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { if !dir.is_dir() { return; } }
+      style: secondary
+      start: 0
+      end: 45
   "async fn f() { io::stdin().lock().read_line(&mut s); }":
     labels:
     - source: io::stdin().lock().read_line(&mut s)
@@ -252,6 +304,32 @@ snapshots:
       style: secondary
       start: 0
       end: 54
+  "async fn f() { let found = path.exists(); }":
+    labels:
+    - source: path.exists()
+      style: primary
+      start: 27
+      end: 40
+    - source: exists
+      style: secondary
+      start: 32
+      end: 38
+    - source: path.exists
+      style: secondary
+      start: 27
+      end: 38
+    - source: ()
+      style: secondary
+      start: 38
+      end: 40
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let found = path.exists(); }
+      style: secondary
+      start: 0
+      end: 43
   "async fn f() { let g = async { child.wait() }; }":
     labels:
     - source: child.wait()
@@ -266,6 +344,28 @@ snapshots:
       style: secondary
       start: 23
       end: 45
+  "async fn f() { let g = async { path.exists() }; }":
+    labels:
+    - source: path.exists()
+      style: primary
+      start: 31
+      end: 44
+    - source: exists
+      style: secondary
+      start: 36
+      end: 42
+    - source: path.exists
+      style: secondary
+      start: 31
+      end: 42
+    - source: ()
+      style: secondary
+      start: 42
+      end: 44
+    - source: async { path.exists() }
+      style: secondary
+      start: 23
+      end: 46
   "async fn f() { let g = async { reqwest::blocking::get(url) }; }":
     labels:
     - source: reqwest::blocking::get(url)
@@ -350,6 +450,94 @@ snapshots:
       style: secondary
       start: 23
       end: 86
+  "async fn f() { let m = path.metadata(); }":
+    labels:
+    - source: path.metadata()
+      style: primary
+      start: 23
+      end: 38
+    - source: metadata
+      style: secondary
+      start: 28
+      end: 36
+    - source: path.metadata
+      style: secondary
+      start: 23
+      end: 36
+    - source: ()
+      style: secondary
+      start: 36
+      end: 38
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let m = path.metadata(); }
+      style: secondary
+      start: 0
+      end: 41
+  "async fn f() { let ok = Path::exists(p); }":
+    labels:
+    - source: Path::exists(p)
+      style: primary
+      start: 24
+      end: 39
+    - source: Path::exists
+      style: secondary
+      start: 24
+      end: 36
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let ok = Path::exists(p); }
+      style: secondary
+      start: 0
+      end: 42
+  "async fn f() { let ok = Path::new(p).is_file(); }":
+    labels:
+    - source: Path::new(p).is_file()
+      style: primary
+      start: 24
+      end: 46
+    - source: is_file
+      style: secondary
+      start: 37
+      end: 44
+    - source: Path::new(p).is_file
+      style: secondary
+      start: 24
+      end: 44
+    - source: ()
+      style: secondary
+      start: 44
+      end: 46
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let ok = Path::new(p).is_file(); }
+      style: secondary
+      start: 0
+      end: 49
+  "async fn f() { let ok = std::path::Path::is_dir(p); }":
+    labels:
+    - source: std::path::Path::is_dir(p)
+      style: primary
+      start: 24
+      end: 50
+    - source: std::path::Path::is_dir
+      style: secondary
+      start: 24
+      end: 47
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let ok = std::path::Path::is_dir(p); }
+      style: secondary
+      start: 0
+      end: 53
   "async fn f() { let out = std::process::Command::new(\"ls\").output(); }":
     labels:
     - source: std::process::Command::new("ls").output()
@@ -364,6 +552,32 @@ snapshots:
       style: secondary
       start: 0
       end: 69
+  "async fn f() { let p = path.canonicalize()?; }":
+    labels:
+    - source: path.canonicalize()
+      style: primary
+      start: 23
+      end: 42
+    - source: canonicalize
+      style: secondary
+      start: 28
+      end: 40
+    - source: path.canonicalize
+      style: secondary
+      start: 23
+      end: 40
+    - source: ()
+      style: secondary
+      start: 40
+      end: 42
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let p = path.canonicalize()?; }
+      style: secondary
+      start: 0
+      end: 46
   "async fn f() { let r = std::fs::read(p); tokio::time::sleep(d).await; }":
     labels:
     - source: std::fs::read(p)
@@ -500,6 +714,32 @@ snapshots:
       style: secondary
       start: 0
       end: 68
+  "async fn f() { let t = path.try_exists(); }":
+    labels:
+    - source: path.try_exists()
+      style: primary
+      start: 23
+      end: 40
+    - source: try_exists
+      style: secondary
+      start: 28
+      end: 38
+    - source: path.try_exists
+      style: secondary
+      start: 23
+      end: 38
+    - source: ()
+      style: secondary
+      start: 38
+      end: 40
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let t = path.try_exists(); }
+      style: secondary
+      start: 0
+      end: 43
   "async fn f() { let text = std::fs::read_to_string(\"a\"); }":
     labels:
     - source: std::fs::read_to_string("a")
@@ -964,6 +1204,110 @@ snapshots:
       style: secondary
       start: 31
       end: 62
+  "use std::fs::File; async fn f() { let f = File::open(p); }":
+    labels:
+    - source: File::open(p)
+      style: primary
+      start: 42
+      end: 55
+    - source: File::open
+      style: secondary
+      start: 42
+      end: 52
+    - source: use std::fs::File;
+      style: secondary
+      start: 0
+      end: 18
+    - source: use std::fs::File; async fn f() { let f = File::open(p); }
+      style: secondary
+      start: 0
+      end: 58
+    - source: async
+      style: secondary
+      start: 19
+      end: 24
+    - source: async fn f() { let f = File::open(p); }
+      style: secondary
+      start: 19
+      end: 58
+  "use std::fs::read_to_string; async fn f() { read_to_string(p); }":
+    labels:
+    - source: read_to_string(p)
+      style: primary
+      start: 44
+      end: 61
+    - source: read_to_string
+      style: secondary
+      start: 44
+      end: 58
+    - source: use std::fs::read_to_string;
+      style: secondary
+      start: 0
+      end: 28
+    - source: use std::fs::read_to_string; async fn f() { read_to_string(p); }
+      style: secondary
+      start: 0
+      end: 64
+    - source: async
+      style: secondary
+      start: 29
+      end: 34
+    - source: async fn f() { read_to_string(p); }
+      style: secondary
+      start: 29
+      end: 64
+  "use std::fs::{create_dir_all, write}; async fn f() { write(p, b); }":
+    labels:
+    - source: write(p, b)
+      style: primary
+      start: 53
+      end: 64
+    - source: write
+      style: secondary
+      start: 53
+      end: 58
+    - source: use std::fs::{create_dir_all, write};
+      style: secondary
+      start: 0
+      end: 37
+    - source: use std::fs::{create_dir_all, write}; async fn f() { write(p, b); }
+      style: secondary
+      start: 0
+      end: 67
+    - source: async
+      style: secondary
+      start: 38
+      end: 43
+    - source: async fn f() { write(p, b); }
+      style: secondary
+      start: 38
+      end: 67
+  "use std::fs::{self, File}; async fn f() { File::create(p); }":
+    labels:
+    - source: File::create(p)
+      style: primary
+      start: 42
+      end: 57
+    - source: File::create
+      style: secondary
+      start: 42
+      end: 54
+    - source: use std::fs::{self, File};
+      style: secondary
+      start: 0
+      end: 26
+    - source: use std::fs::{self, File}; async fn f() { File::create(p); }
+      style: secondary
+      start: 0
+      end: 60
+    - source: async
+      style: secondary
+      start: 27
+      end: 32
+    - source: async fn f() { File::create(p); }
+      style: secondary
+      start: 27
+      end: 60
   "use std::fs; async fn f() { fs::read_to_string(\"a\"); }":
     labels:
     - source: fs::read_to_string("a")
@@ -1068,6 +1412,42 @@ snapshots:
       style: secondary
       start: 39
       end: 78
+  "use std::path::Path; async fn f() { Path::is_file(p); }":
+    labels:
+    - source: Path::is_file(p)
+      style: primary
+      start: 36
+      end: 52
+    - source: Path::is_file
+      style: secondary
+      start: 36
+      end: 49
+    - source: async
+      style: secondary
+      start: 21
+      end: 26
+    - source: async fn f() { Path::is_file(p); }
+      style: secondary
+      start: 21
+      end: 55
+  "use std::path::{Path, PathBuf}; async fn f() { Path::exists(p); }":
+    labels:
+    - source: Path::exists(p)
+      style: primary
+      start: 47
+      end: 62
+    - source: Path::exists
+      style: secondary
+      start: 47
+      end: 59
+    - source: async
+      style: secondary
+      start: 32
+      end: 37
+    - source: async fn f() { Path::exists(p); }
+      style: secondary
+      start: 32
+      end: 65
   "use std::thread::park; async fn f() { park(); }":
     labels:
     - source: park()

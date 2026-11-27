@@ -1,0 +1,76 @@
+From ff7c2f723961f5530a8c8d0875eb32a78cd34937 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Fri, 27 Nov 2026 20:29:15 +0000
+Subject: [PATCH 4/4] Put the shim and its update check behind a default-on
+ feature in turborepo-run
+
+---
+ crates/turborepo-run/Cargo.toml     |  6 ++++--
+ crates/turborepo-run/src/builder.rs | 11 ++++++++---
+ 2 files changed, 12 insertions(+), 5 deletions(-)
+
+diff --git a/crates/turborepo-run/Cargo.toml b/crates/turborepo-run/Cargo.toml
+index bf355dc..3ffbf2b 100644
+--- a/crates/turborepo-run/Cargo.toml
++++ b/crates/turborepo-run/Cargo.toml
+@@ -5,12 +5,14 @@ edition = { workspace = true }
+ license = "MIT"
+ 
+ [features]
+-default = ["rustls-tls", "tui", "daemon", "microfrontends-proxy"]
++default = ["rustls-tls", "tui", "daemon", "microfrontends-proxy", "shim"]
+ # The terminal UI, with ratatui and libghostty (which needs Zig).
+ tui = ["turborepo-ui/tui"]
+ # The daemon's types and the package change watcher (tonic, protoc, notify).
+ daemon = ["dep:turborepo-daemon", "turborepo-package-watcher/watcher"]
+ microfrontends-proxy = ["dep:turborepo-microfrontends-proxy"]
++# The shim and its update check, which pull in a git dependency.
++shim = ["dep:turborepo-shim"]
+ native-tls = ["turborepo-api-client/native-tls", "turborepo-cache/native-tls"]
+ rustls-tls = ["turborepo-api-client/rustls-tls", "turborepo-cache/rustls-tls"]
+ 
+@@ -59,7 +61,7 @@ turborepo-run-summary = { workspace = true }
+ turborepo-scm = { workspace = true }
+ turborepo-scope = { workspace = true }
+ turborepo-setup = { path = "../turborepo-setup" }
+-turborepo-shim = { workspace = true }
++turborepo-shim = { workspace = true, optional = true }
+ turborepo-signals = { workspace = true }
+ turborepo-task-access = { workspace = true }
+ turborepo-task-filter = { workspace = true }
+diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
+index 7b018c3..9ff72d1 100644
+--- a/crates/turborepo-run/src/builder.rs
++++ b/crates/turborepo-run/src/builder.rs
+@@ -32,6 +32,7 @@ use turborepo_scm::SCM;
+ use turborepo_scope::{
+     ChangedFilesDetector, GitChangeDetector, GitRange, TargetSelector, filter::ResolutionError,
+ };
++#[cfg(feature = "shim")]
+ use turborepo_shim::TurboState;
+ use turborepo_signals::SignalHandler;
+ use turborepo_task_id::{TaskId, TaskName};
+@@ -2356,13 +2357,17 @@ impl RunBuilder {
+         signal_handler: &SignalHandler,
+         telemetry: CommandEventBuilder,
+     ) -> Result<(Run, Option<AnalyticsHandle>), Error> {
++        #[cfg(feature = "shim")]
++        let (platform, version) = (TurboState::platform_name(), TurboState::version());
++        #[cfg(not(feature = "shim"))]
++        let (platform, version) = (std::env::consts::OS, env!("CARGO_PKG_VERSION"));
+         tracing::trace!(
+-            platform = %TurboState::platform_name(),
++            platform = %platform,
+             start_time = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |duration| duration.as_micros()),
+-            turbo_version = %TurboState::version(),
++            turbo_version = %version,
+             numcpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+             "performing run on {:?}",
+-            TurboState::platform_name(),
++            platform,
+         );
+         let start_at = Local::now();
+         // Reject stale managed state before graph/probe work or HTTP activation.
+-- 
+2.56.0
+

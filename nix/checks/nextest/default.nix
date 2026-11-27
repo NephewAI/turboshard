@@ -1,21 +1,40 @@
 {
   perSystem =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (config.rust) workspace;
+
+      everyCrate = config.scripts.executable {
+        name = "every-crate-has-tests";
+        file = ./every-crate.sh;
+        runtimeInputs = [
+          pkgs.cargo-nextest
+          pkgs.gnugrep
+          pkgs.jq
+        ];
+      };
     in
     {
-      # Every property, with bolero's seed from .cargo/config.toml.
+      # Every property, with the seed from .cargo/config.toml; no test, no pass.
       checks.nextest = workspace.craneLib.cargoNextest (
         workspace.args
         // {
           cargoArtifacts = workspace.artifacts;
-          cargoNextestExtraArgs = "--profile ci --no-tests pass --color never";
-          # httpmock servers load native roots; the sandbox has none.
-          env = workspace.args.env // {
-            RUST_BACKTRACE = "1";
-            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-          };
+          cargoNextestExtraArgs = "--profile ci --no-tests fail --color never";
+          nativeBuildInputs = workspace.args.nativeBuildInputs ++ workspace.testTools;
+          postCheck = lib.getExe everyCrate;
+          env =
+            workspace.args.env
+            // workspace.testEnv
+            // {
+              RUST_BACKTRACE = "1";
+
+            };
         }
       );
     };

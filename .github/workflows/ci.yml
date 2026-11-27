@@ -15,6 +15,10 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@v14
       # lints, rules, properties, coverage, pins, formatting
       - run: nix flake check --accept-flake-config
+      # the advisory database needs the network, which the sandbox lacks; the
+      # pinned turbo lock has open advisories, so this reports and does not fail
+      - run: nix develop --accept-flake-config -c cargo deny check advisories
+        continue-on-error: true
       - name: Stage this build for the fixture and contract tests
         run: |
           nix build .#default .#action --accept-flake-config

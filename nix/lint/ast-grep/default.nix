@@ -1,6 +1,16 @@
 { lib, ... }:
 let
   root = ../../..;
+  rules = [
+    (root + "/sgconfig.yml")
+    (root + "/ast-grep-rules")
+  ];
+  sourceOf =
+    extra:
+    "${lib.fileset.toSource {
+      inherit root;
+      fileset = lib.fileset.unions (rules ++ extra);
+    }}";
 in
 {
   perSystem =
@@ -14,6 +24,8 @@ in
           "*.nix"
           "*.sh"
         ];
+        # The scoping fixtures break rules on purpose.
+        excludes = [ "rule-tests/**" ];
       };
 
       # Every rule's valid and invalid cases, and the snapshots of what matches.
@@ -22,14 +34,25 @@ in
         file = ./test.sh;
         runtimeInputs = [ pkgs.ast-grep ];
         args = [
-          "${lib.fileset.toSource {
-            inherit root;
-            fileset = lib.fileset.unions [
-              (root + "/sgconfig.yml")
-              (root + "/ast-grep-rules")
-              (root + "/rule-tests")
-            ];
-          }}"
+          (sourceOf [
+            (root + "/rule-tests")
+          ])
+        ];
+      };
+
+      # Scans a fixture tree, so the rules' files and ignores are exercised.
+      checks.ast-grep-scoping = config.scripts.run {
+        name = "ast-grep-scoping";
+        file = ./scoping.sh;
+        runtimeInputs = [
+          pkgs.ast-grep
+          pkgs.jq
+          pkgs.diffutils
+        ];
+        args = [
+          (sourceOf [
+            (root + "/rule-tests/scoping")
+          ])
         ];
       };
     };

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Fails unless the root Cargo.lock equals the newest pin's.
-out=$1 root=$2 pin=$3 version=$4
+# Fails unless the newest pin's Cargo.lock is a link to the root one.
+out=$1 pins=$2 version=$3
 
-if ! cmp -s "$root" "$pin"; then
+target=$(readlink "$pins/$version/Cargo.lock" || true)
+if [[ $target != ../../Cargo.lock ]]; then
   gum log --structured --level error -- \
-    "Cargo.lock differs from the newest pin; copy it to the pin" \
-    pin "pins/$version/Cargo.lock"
+    "the newest pin's lock must be a symlink to ../../Cargo.lock" \
+    pin "pins/$version/Cargo.lock" target "$target"
   exit 1
 fi
 touch "$out"

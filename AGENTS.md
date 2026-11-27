@@ -1,0 +1,133 @@
+# AGENTS.md
+
+Guidance for coding agents working in turboshard-src. CI enforces most of it,
+so `nix flake check` has the final word. When a check fails, fix the code
+instead of silencing the check.
+
+## First steps in a fresh clone
+
+turborepo's crates come by path from `vendor/turborepo`, a checkout of the
+pinned tag with the fork's patches applied as commits. Git ignores it.
+
+1. `nix develop` links the patched crates into `.enter-the-dev-shell/` and
+   makes `vendor/turborepo` when it is missing. If that step fails, run
+   `nix run .#vendor-turbo` and read its error.
+2. Every cargo command runs inside the shell: `nix develop -c cargo ...`.
+   Use your own target directory when agents share a checkout, for example
+   `CARGO_TARGET_DIR=target/<name>`.
+3. Run `git add` on every new file before any `nix` command, because the flake
+   only sees files that git tracks.
+
+## Changing turbo
+
+The patches live in `patches/turborepo/<version>/`. To change them:
+
+1. Edit and commit inside `vendor/turborepo`, one commit per patch.
+2. `nix run .#export-turbo-patches` writes the commits above the pin's tag back
+   to `patches/turborepo/<version>/`. Commit the result here.
+3. `nix run .#vendor-turbo` rebuilds the checkout from the patch files. It
+   stops with the reset commands when `vendor/turborepo` holds commits that the
+   patch files do not.
+
+`nix run .#pin-turbo -- <x.y.z>` adds a turbo version. It needs a clean tree and
+carries the previous patches over with `git am`, and it moves the kitchen-sink
+fixture to the new tag. It fails before it writes `pins/<x.y.z>` when a patch no
+longer applies. The newest pin's `Cargo.lock` is a link to the root lock; an
+older pin keeps its own copy.
+
+## Workflow
+
+Iterate with cargo, which keeps its incremental build; each Nix check rebuilds
+its whole derivation. Run these in order and fix each one before the next:
+
+1. `cargo clippy --all-targets --no-deps -- -D warnings`
+2. `cargo nextest run --workspace`
+3. `cargo test --doc`
+4. `nix fmt`, which runs rustfmt, nixfmt, deadnix, statix, nixf-diagnose,
+   shellcheck, shfmt, toml-sort, oxfmt, ast-grep, Vale and the
+   rust-code-analysis limits
+5. `nix flake check`, which adds the coverage gates, the rule tests, the rule
+   scoping test, cargo-deny, rustdoc, and the workspace-dependency and pin
+   checks
+
+Other commands that exist:
+
+- `nix develop -c ast-grep scan` and `ast-grep test` run the rules and their
+  tests. `ast-grep test -U` updates the snapshots after a rule change.
+- `nix build .#default` builds the release binary, `.#release` the gzipped
+  assets for every pin, `.#action` the files of the listed action repository
+  and `.#e2e-cache` the cache the end-to-end tests use.
+- `cargo deny check advisories` needs the network, so CI runs it outside the
+  sandbox.
+
+## Decisions that override the design document
+
+- **ghactions** provides the action. A `#[derive(Actions)]` struct holds every
+  input and output, and its `generate` feature writes `action/action.yml` as a
+  composite installer around `action/install.sh`. There is no JavaScript shim.
+  Only `environment.rs` calls ghactions' `init()`.
+- **octocrab** is the GitHub client. There is no generated client and no
+  client-regeneration check. Only `actions/` names it.
+- The composite action's binary step can lack `ACTIONS_RUNTIME_TOKEN`, and
+  setups find `node` on `PATH`. These are platform checks, not workarounds.
+
+## Writing Rust
+
+- **No silencing.** No `#[allow]`, `#[expect]`, `rustfmt::skip`,
+  `coverage(off)` or ast-grep-ignore comment. Lint levels live in
+  `Cargo.toml` and thresholds in `clippy.toml`; ask before changing either.
+- **Newtypes in public APIs.** No integer, float, string, duration or web
+  address in a `pub` signature or field, and no bool except as a return value.
+- **Banned constructs.** No `as` casts, `transmute`, `Any`, maps keyed by
+  strings, matching on string literals, `pub` free functions, sleeps,
+  `unwrap`, `expect`, `panic!` or indexing. `pub(crate)` and private free
+  functions stay allowed, and the complexity limits bound them.
+- **Environment.** Only the binary's `Environment` reads the process
+  environment, arguments and working directory. Everything else takes values
+  as parameters.
+- **Errors.** Library crates define `thiserror` types, and commands and main
+  carry them up as eyre::Report, which color-eyre prints. Never use anyhow.
+- **Docs.** Every item, field and module has a one-line doc comment. A doc
+  example shows one behaviour in at most 15 lines. Broken intra-doc links fail
+  the rustdoc check.
+- **Limits.** Meet a complexity or length limit with the type the code is
+  missing, never with a helper split off to get under it.
+- **The planner stays pure.** `turboshard-plan` has no I/O, clock or
+  randomness, and names only the crates `nix/project.nix` lists for it. Every
+  crate under `crates/` needs an entry there.
+- **Modules.** Only `turbo/` names turbo's crates, except `turboshard-plan`'s
+  `turborepo-task-id`. Only `actions/` names octocrab.
+
+## Tests
+
+- **Properties first.** Write the property from the design and watch it fail
+  before you write the code.
+- **bolero for every test.** Each `#[test]` calls `check!()`. A single example
+  is a doc test. A small input space gets a bounded type and `.exhaustive()`.
+- **Derive generators.** Derive `TypeGenerator`, and never write a generator
+  or a mirror type by hand.
+- **Placement.** `tests.rs` beside the module, shared code in `support.rs`.
+  Every crate needs at least one test.
+- **No process state.** Tests never read or change the environment or the
+  working directory.
+- **One mock server per process**, each case under its own path prefix,
+  playing recorded responses.
+- **Coverage.** Each crate's own tests and doc tests run every line. An
+  uncovered branch that cannot happen is a type to fix, not a test to add.
+- **Break it.** Before you call a property done, change the code it covers
+  and see it fail.
+
+## Final audit
+
+Before you report back, start one review per question:
+
+- Can a property get simpler: smaller generated types, fewer branches, or a
+  merge with another?
+- Can the code get simpler: less indirection, fewer layers, an existing
+  helper?
+- Does the diff copy or allocate without need?
+- Do the types check real invariants at construction?
+- Can a branch move to construction time instead of a fallback later?
+- Read each new name cold: does it say what the thing is or does?
+
+Apply the findings that hold up, then run the workflow again from step 1.

@@ -5,7 +5,7 @@ in
 {
   options.turboshard = {
     crateDependencies = mkOption {
-      type = types.attrsOf (types.listOf types.str);
+      type = types.attrsOf (types.nullOr (types.listOf types.str));
       default = { };
       example.turboshard-plan = [
         "serde"
@@ -13,7 +13,8 @@ in
       ];
       description = ''
         The only crates a workspace crate may name as dependencies, dev
-        dependencies and build dependencies. A crate not listed is unchecked.
+        dependencies and build dependencies. Every crate under crates/ needs an
+        entry, and null leaves that crate unrestricted.
       '';
     };
 
@@ -32,6 +33,12 @@ in
         Crates no workspace crate may name directly. Other crates in the graph
         may still depend on them, so cargo-deny can't hold this ban.
       '';
+    };
+
+    armTarget = mkOption {
+      type = types.str;
+      default = "aarch64-unknown-linux-musl";
+      description = "The Rust target of the cross compiled arm64 release.";
     };
 
     coverageIgnores = mkOption {

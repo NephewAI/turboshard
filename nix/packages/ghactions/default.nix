@@ -17,7 +17,6 @@
           };
           patches = [ patch ];
         };
-      "sha256-G7vLvZB5YADiQiV2oOOvGSpguqDLsdXBwGZW88+YUTA=" = pkgs.lib.fakeHash;
     in
     {
       # A composite action's run step gets INPUT_* env and its outputs.

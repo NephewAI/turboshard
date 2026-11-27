@@ -8,9 +8,9 @@ let
   inherit (lib) mkOption types;
   inherit (config) turboPins;
   newest = lib.last turboPins;
+  inherit (config.turboshard) armTarget;
   attrName =
     version: "turboshard-turbo-${lib.replaceStrings [ "." ] [ "_" ] version}";
-  armTarget = "aarch64-unknown-linux-musl";
   envName = target: lib.replaceStrings [ "-" ] [ "_" ] target;
 in
 {
@@ -38,7 +38,6 @@ in
       inherit (pkgs.stdenv) hostPlatform;
       inherit (config.rust) workspace;
       static = pkgs.pkgsStatic.stdenv;
-      hostTarget = static.hostPlatform.rust.rustcTarget;
 
       # A static build for a target, with its C compiler for the C crates.
       staticEnv = target: cc: {
@@ -82,6 +81,11 @@ in
                 dummySrc = workspace.dummySrcFor pin;
               }
             );
+            # The ghactions derive writes action.yml while this crate compiles.
+            postInstall = lib.concatStringsSep " " [
+              "install -D action/action.yml"
+              "$out/share/action/action.yml"
+            ];
             passthru = { inherit pin; };
             meta = {
               description = "Plan Turborepo tasks into GitHub Actions shards";
@@ -96,7 +100,7 @@ in
         pkgs.pkgsCross.aarch64-multiplatform-musl.stdenv.cc;
 
       hostEnv = lib.optionalAttrs hostPlatform.isLinux (
-        staticEnv hostTarget static.cc
+        staticEnv config.staticTarget static.cc
       );
 
       built = lib.listToAttrs (

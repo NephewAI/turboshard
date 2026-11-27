@@ -59,7 +59,11 @@ if [[ -n $commits ]]; then
   )
   wanted=$(printf '%s\n' "${patches[@]}" | patch_ids)
   if [[ $applied != "$wanted" ]]; then
-    fail "vendor/turborepo has commits other than patches/turborepo/$version"
+    gum log --structured --level error -- \
+      "vendor/turborepo has commits other than patches/turborepo/$version" \
+      keep "nix run .#export-turbo-patches -- $version saves them as patches" \
+      reset "git -C vendor/turborepo reset --hard v$version, then vendor-turbo"
+    exit 1
   fi
   gum log --structured --level info -- "already patched" tag "$tag" \
     patches "${#patches[@]}"
@@ -67,7 +71,10 @@ if [[ -n $commits ]]; then
 fi
 
 if ((${#patches[@]} > 0)); then
-  committer=(-c user.name=turboshard -c user.email=turboshard@localhost)
+  committer=(
+    -c user.name=turboshard -c user.email=turboshard@localhost
+    -c commit.gpgsign=false
+  )
   if ! git -C "$target" "${committer[@]}" am --quiet "${patches[@]}"; then
     git -C "$target" am --abort
     fail "a patch does not apply to the tag"

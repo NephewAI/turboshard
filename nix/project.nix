@@ -1,7 +1,7 @@
 { lib, ... }:
 {
   turboshard = {
-    # The planner stays pure: no tokio, reqwest or turbo's run.
+    # No direct tokio, reqwest or turbo run; task-id still brings tokio in.
     crateDependencies.turboshard-plan = [
       "ascent"
       "ascent-byods-rels"
@@ -15,17 +15,20 @@
       "turborepo-task-id"
     ];
 
+    # The binary and library crate names turbo and the GitHub stack freely.
+    crateDependencies.turboshard = null;
+    crateDependencies.turboshard-e2e-cache = null;
+
     # bolero and turbo's crates depend on anyhow, so cargo-deny can't ban it.
     bannedCrates = {
       anyhow.instead = "a thiserror type in libraries, eyre in commands";
       async-trait.instead = "async fn in traits";
     };
 
-    # Each crate's own tests run every line it holds, not the tests themselves.
+    # The tests and their support, which lives under tests/, are not measured.
     coverageIgnores = lib.concatStringsSep "|" [
       "/tests\\.rs"
       "/tests/"
-      "/support\\.rs"
       "/main\\.rs"
       "/examples/"
     ];

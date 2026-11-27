@@ -46,7 +46,7 @@
           "*.yaml"
         ];
         # Rule tests hold code that breaks the rules on purpose.
-        excludes = [ "rule-tests/*" ];
+        excludes = [ "rule-tests/**" ];
       };
     };
 }

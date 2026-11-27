@@ -20,6 +20,11 @@ in
           vendor/turborepo tree that Cargo.toml's path dependencies read.
         '';
       };
+      turborepoTestDataFor = mkOption {
+        type = types.functionTo types.package;
+        readOnly = true;
+        description = "The extra turbo files the parity tests read, for a pin.";
+      };
       turborepoFullFor = mkOption {
         type = types.functionTo types.package;
         readOnly = true;
@@ -65,6 +70,17 @@ in
           TURBOREPO_GITHUB = turborepo.github;
         };
       };
+
+      exportPatches = config.scripts.executable {
+        name = "export-turbo-patches";
+        file = ./export-turbo-patches.sh;
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.findutils
+          pkgs.git
+        ];
+        runtimeEnv.NEWEST_PIN = newest.version;
+      };
     in
     {
       turborepoFullFor = patched;
@@ -77,9 +93,22 @@ in
           args = [ "${patched pin}" ];
         };
 
+      # Not part of turborepoFor, so the dependency build is not redone for it.
+      turborepoTestDataFor =
+        pin:
+        config.scripts.run {
+          name = "turborepo-${pin.version}-test-data";
+          file = ./test-data.sh;
+          args = [ "${patched pin}" ];
+        };
+
       packages.vendor-turbo = vendorTurbo;
+      packages.export-turbo-patches = exportPatches;
 
       # nix run .#vendor-turbo [version] puts the patched tag in vendor/.
       apps.vendor-turbo.program = lib.getExe vendorTurbo;
+
+      # nix run .#export-turbo-patches [version] saves the vendor commits.
+      apps.export-turbo-patches.program = lib.getExe exportPatches;
     };
 }
