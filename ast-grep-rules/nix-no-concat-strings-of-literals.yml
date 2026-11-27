@@ -1,0 +1,21 @@
+---
+id: nix-no-concat-strings-of-literals
+language: nix
+severity: error
+message: >
+  Write a long string as one indented '' string. Joining a list of string
+  literals only to stay within the line length splits the text across quotes and
+  leading spaces, while an indented string keeps it readable. Put a long script
+  in a .sh file instead.
+rule:
+  kind: list_expression
+  inside:
+    kind: apply_expression
+    field: argument
+    has:
+      field: function
+      regex: "^(lib|builtins)\\.concatStrings$"
+  not:
+    has:
+      regex: "^[^\"'\\[\\]]"
+ignores: ["Cargo.nix"]

@@ -1,0 +1,10 @@
+---
+id: nix-no-with
+language: nix
+severity: error
+message: >
+  Write the names out instead of using with. A with expression hides where a
+  name comes from, and any binding already in scope wins over it.
+rule:
+  kind: with_expression
+ignores: ["Cargo.nix"]

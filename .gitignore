@@ -4,3 +4,4 @@
 # The patched turborepo checkout; nix/turborepo builds it from patches/.
 /vendor
 /.enter-the-dev-shell
+/.worktrees

@@ -1,0 +1,15 @@
+---
+id: nix-no-inline-scripts
+valid:
+  - '{ installPhase = "touch $out"; }'
+  - "{ description = ''One line.''; }"
+  - "{ description = ''\n    Prose for an option.\n  ''; }"
+  - "{ meta.longDescription = ''\n    Prose for the package.\n  ''; }"
+  - "{ example = ''\n    some example text\n  ''; }"
+invalid:
+  - "{ buildPhase = ''\n  cargo build\n''; }"
+  - "pkgs.runCommand \"x\" { } ''\n  touch $out\n''"
+  - "{ preBuild = ''\n    cargo build && echo $HOME | tee out\n  ''; }"
+  - "{ shellHook = ''\n    export FOO=1\n  ''; }"
+  - "{ script = pkgs.writeShellScript \"x\" ''\n    touch $out\n  ''; }"
+  - "{ text = ''\n    touch $out\n  ''; }"

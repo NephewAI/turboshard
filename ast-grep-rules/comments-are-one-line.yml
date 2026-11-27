@@ -1,0 +1,145 @@
+---
+id: comments-are-one-line
+language: rust
+severity: error
+message: >
+  Keep a comment and a doc comment to one line. A second line usually means the
+  text is doing too much. Shorten it. A doc comment can add an examples section
+  after its one line. Banner comments are banned.
+note: >
+  The examples section is a blank line, a "# Examples" heading, a blank line,
+  then code fences holding code of any length. The section must end with a
+  closing fence. Lines of different comment kinds (//, ///, //!) are separate
+  comments.
+utils:
+  plain-comment:
+    kind: line_comment
+    regex: "^//([^/!]|//|$)"
+  outer-doc:
+    kind: line_comment
+    regex: "^///([^/]|$)"
+  inner-doc:
+    kind: line_comment
+    regex: "^//!"
+  blank-doc-line:
+    kind: line_comment
+    regex: "^//[/!]\\s*$"
+  fence:
+    kind: line_comment
+    regex: "^//[/!]\\s*```[\\w,]*\\s*$"
+  examples-heading:
+    kind: line_comment
+    regex: "^//[/!]\\s*#\\s+Examples?\\s*$"
+  # A line that directly follows a line of the same comment kind.
+  continues-comment:
+    kind: line_comment
+    any:
+      - kind: line_comment
+        matches: plain-comment
+        follows:
+          kind: line_comment
+          matches: plain-comment
+          stopBy: neighbor
+      - kind: line_comment
+        matches: outer-doc
+        follows:
+          kind: line_comment
+          matches: outer-doc
+          stopBy: neighbor
+      - kind: line_comment
+        matches: inner-doc
+        follows:
+          kind: line_comment
+          matches: inner-doc
+          stopBy: neighbor
+  # A line that the next line of the same comment kind continues.
+  continued-comment:
+    kind: line_comment
+    any:
+      - kind: line_comment
+        matches: outer-doc
+        precedes:
+          kind: line_comment
+          matches: outer-doc
+          stopBy: neighbor
+      - kind: line_comment
+        matches: inner-doc
+        precedes:
+          kind: line_comment
+          matches: inner-doc
+          stopBy: neighbor
+  # The heading sits right after the one line and a blank line.
+  placed-heading:
+    kind: line_comment
+    matches: examples-heading
+    follows:
+      stopBy: neighbor
+      kind: line_comment
+      matches: blank-doc-line
+      follows:
+        stopBy: neighbor
+        kind: line_comment
+        not:
+          matches: continues-comment
+  after-heading:
+    kind: line_comment
+    any:
+      - kind: line_comment
+        matches: outer-doc
+        follows:
+          kind: line_comment
+          all:
+            - matches: outer-doc
+            - matches: examples-heading
+          stopBy:
+            not:
+              matches: outer-doc
+      - kind: line_comment
+        matches: inner-doc
+        follows:
+          kind: line_comment
+          all:
+            - matches: inner-doc
+            - matches: examples-heading
+          stopBy:
+            not:
+              matches: inner-doc
+rule:
+  any:
+    - kind: line_comment
+      matches: continues-comment
+      not:
+        any:
+          - kind: line_comment
+            matches: after-heading
+          - kind: line_comment
+            matches: placed-heading
+          - kind: line_comment
+            matches: blank-doc-line
+            precedes:
+              kind: line_comment
+              matches: placed-heading
+              stopBy: neighbor
+    - kind: line_comment
+      matches: placed-heading
+      not:
+        precedes:
+          stopBy: neighbor
+          kind: line_comment
+          matches: blank-doc-line
+          precedes:
+            stopBy: neighbor
+            kind: line_comment
+            matches: fence
+    - kind: line_comment
+      matches: after-heading
+      not:
+        any:
+          - kind: line_comment
+            matches: continued-comment
+          - kind: line_comment
+            matches: fence
+    - kind: block_comment
+      regex: "\n"
+    - kind: line_comment
+      regex: "^//[/!]?[[:space:]]*[-=*#_]{3,}"

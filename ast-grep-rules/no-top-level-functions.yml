@@ -1,0 +1,38 @@
+---
+id: no-top-level-functions
+language: rust
+severity: error
+message: >
+  A public free function hides its dependencies, in tests as much as elsewhere.
+  Move the behavior onto the type that owns the data, as a method or an
+  associated constructor.
+note: >
+  Topcoat's attribute macros are the exception: they turn the function into a
+  public type that other crates use.
+rule:
+  kind: function_item
+  has:
+    kind: visibility_modifier
+  inside:
+    any:
+      - kind: source_file
+      - kind: declaration_list
+        inside:
+          kind: mod_item
+          stopBy: neighbor
+    stopBy: neighbor
+  not:
+    follows:
+      kind: attribute_item
+      regex: |-
+        (?x)^\#\[\s*(
+          proc_macro(_attribute|_derive)?|
+          component|page|layout|route|procedure|shard
+        )\b
+      stopBy:
+        not:
+          any:
+            - kind: attribute_item
+            - kind: line_comment
+            - kind: block_comment
+files: ["crates/*/src/**", "crates/**", "crates/*/src/**", "crates/*/src/**"]

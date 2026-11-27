@@ -1,0 +1,11 @@
+---
+id: sh-log-with-gum
+valid:
+  - 'gum log --level error "boom"'
+  - 'echo "$value" >"$out"'
+  - "printf '%s\\n' \"$file\""
+  - "cargo build 2>/dev/null"
+invalid:
+  - 'echo "boom" >&2'
+  - "printf '%s\\n' \"boom\" 1>&2"
+  - 'echo "boom" >/dev/stderr'

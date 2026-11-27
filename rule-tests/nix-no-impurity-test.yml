@@ -1,0 +1,12 @@
+---
+id: nix-no-impurity
+valid:
+  - "{ inputs }: inputs.nixpkgs"
+  - "builtins.pathExists ./Cargo.toml"
+invalid:
+  - "import <nixpkgs> { }"
+  - "builtins.currentSystem"
+  - 'builtins.getEnv "HOME"'
+  - 'builtins.getFlake "nixpkgs"'
+  - 'builtins.fetchTarball "https://example.com/a.tar.gz"'
+  - 'fetchGit { url = "https://example.com/a.git"; }'

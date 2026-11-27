@@ -1,0 +1,24 @@
+---
+id: no-sleep
+valid:
+  - "async fn f() { tokio::time::timeout(d, fut).await; }"
+  - "async fn f() { let mut ticks = tokio::time::interval(d); }"
+  - "fn f() { std::thread::sleep(d); }"
+  - "use std::thread::sleep; fn f() { sleep(d); }"
+  - "use tokio::time::interval; fn f() { interval(d); }"
+  - "use std::time::Duration; fn f() { wait_for(Duration::from_secs(1)); }"
+  - "fn f() { let s = sleep_for(d); }"
+invalid:
+  - "async fn f() { tokio::time::sleep(d).await; }"
+  - "fn f() { tokio::time::sleep(d); }"
+  - "async fn f() { tokio::time::sleep_until(deadline).await; }"
+  - "async fn f() { let g = async { tokio::time::sleep(d).await }; }"
+  - "use tokio::time; async fn f() { time::sleep(d).await; }"
+  - "use tokio::time; fn f() { time::sleep_until(deadline); }"
+  - "use tokio::time::sleep; async fn f() { sleep(d).await; }"
+  - "use tokio::time::{interval, sleep}; async fn f() { sleep(d).await; }"
+  - "use tokio::time::sleep_until; async fn f() { sleep_until(t).await; }"
+  - "use tokio::time::{self, sleep_until}; async fn f() { sleep_until(d).await;
+    }"
+  - "#[cfg(test)] mod tests { #[tokio::test] async fn waits() {
+    tokio::time::sleep(d).await; } }"

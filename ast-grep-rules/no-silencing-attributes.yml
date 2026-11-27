@@ -1,0 +1,26 @@
+---
+id: no-silencing-attributes
+language: rust
+severity: error
+message: >
+  This design bans attributes and comments that silence a check instead of
+  fixing the code.
+note: >
+  The banned forms are allow and expect lint attributes, rustfmt::skip,
+  coverage(off), and ast-grep-ignore comments. Configure lints once in the
+  workspace Cargo.toml, or fix the code.
+rule:
+  any:
+    - all:
+        - any:
+            - kind: attribute_item
+            - kind: inner_attribute_item
+        - any:
+            - regex: "\\b(allow|expect)\\s*\\("
+            - regex: "rustfmt::skip"
+            - regex: "coverage\\s*\\(\\s*off"
+    - any:
+        - kind: line_comment
+        - kind: block_comment
+      regex: "(?i)ast-grep-ignore"
+files: ["crates/**", "crates/**", "crates/**"]

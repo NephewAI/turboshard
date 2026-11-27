@@ -1,0 +1,9 @@
+---
+id: sh-gum-log-ends-options
+valid:
+  - 'gum log --level info -- "message"'
+  - 'gum log --structured --level error -- "message" key "$value"'
+  - 'gum style --bold "title"'
+invalid:
+  - 'gum log --level info "message"'
+  - 'gum log --structured --level error "message" key "$value"'

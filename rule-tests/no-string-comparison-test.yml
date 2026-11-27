@@ -1,0 +1,44 @@
+---
+id: no-string-comparison
+valid:
+  - |-
+    impl TryFrom<&str> for Kind {
+      type Error = E;
+      fn try_from(s: &str) -> Result<Self, E> {
+        if s == "a" { Ok(Kind::A) } else { Err(E) }
+      }
+    }
+  - "fn f(a: &str, b: &str) -> bool { a == b }"
+  - 'fn f(m: &Map) -> bool { m.get("key") == Some(&1) }'
+  - |-
+    fn f(p: P) -> bool {
+      matches!(p, P::Done { r } if r.get("error") == Some(&1))
+    }
+  - 'fn f(s: &str) -> bool { s.contains("needle") }'
+  - 'fn f(s: &str) -> bool { s.starts_with("--") }'
+  - 'fn f(m: &Map) -> Option<&V> { m.get("key") }'
+  - 'fn f() -> Vec<&''static str> { ["a", "b"].to_vec() }'
+  - 'fn f(m: &Map) { assert!(m.get("key") == Some(&1)); }'
+  - 'fn f(r: Ring) -> V { view! { if r != Ring::Idle { <circle
+    class="track"></circle> } } }'
+  # A stopword check, not a closed set of values.
+  - 'fn f(w: &str) -> bool { w.eq_ignore_ascii_case("the") }'
+  # Known gaps: the literals sit away from the comparison.
+  - 'const K: [&str; 2] = ["a", "b"]; fn f(s: &str) -> bool { K.contains(&s) }'
+  - 'fn f(s: &str) -> bool { ["a"].iter().any(|k| *k == s) }'
+invalid:
+  - 'fn f(s: &str) -> bool { s == "a" }'
+  - 'fn f(s: &str) -> bool { "a" != s }'
+  - 'fn f(s: String) -> bool { s.as_str() == "a" }'
+  - 'fn f(s: Option<&str>) -> bool { s == Some("a") }'
+  - 'fn f(p: &Path) -> bool { p.extension() == Some(OsStr::new("cedar")) }'
+  - 'fn f(s: &str) -> bool { s.eq("a") }'
+  - 'fn f(s: &str) -> bool { s.ne(&"a") }'
+  - 'fn f(s: &str) -> bool { ["a", "b"].contains(&s) }'
+  - 'fn f(s: &str) -> bool { vec!["a", "b"].contains(&s) }'
+  - 'fn f(x: Option<&str>) -> bool { matches!(x, Some(v) if v == "a") }'
+  # Outside test files, comparisons inside macros count like any other.
+  - 'fn f(s: &str) { assert!(s == "a"); }'
+  - 'fn f(s: Option<&str>) { assert!(s == Some("a")); }'
+  - 'fn f(p: &Path) { assert!(p.extension() != Some(OsStr::new("cedar"))); }'
+  - 'fn f(s: &str) { debug_assert!("a" != s); }'

@@ -1,0 +1,11 @@
+---
+id: nix-comments-are-one-line
+valid:
+  - "# one line\n{ }\n"
+  - "{\n  # first\n  a = 1;\n  # second\n  b = 2;\n}\n"
+  - "/* one line */\n{ }\n"
+invalid:
+  - "# first\n# second\n{ }\n"
+  - "{\n  # first\n  # second\n  a = 1;\n}\n"
+  - "/* one\n   two */\n{ }\n"
+  - "# ==========\n{ }\n"

@@ -1,0 +1,41 @@
+---
+id: tests-use-bolero
+valid:
+  - |-
+    #[test]
+    fn holds() {
+      check!().with_type::<u8>().for_each(|n| assert!(*n <= u8::MAX));
+    }
+  - |-
+    #[test]
+    fn holds() {
+      bolero::check!().with_type::<u8>().for_each(|_| {});
+    }
+  - |-
+    #[tokio::test]
+    async fn holds() {
+      check!().with_type::<u8>().for_each(|_| {});
+    }
+  - |-
+    #[test]
+    // Generates names.
+    fn holds() {
+      check!().with_type::<String>().for_each(|_| {});
+    }
+  - "fn helper() -> u8 { 1 }"
+  - |-
+    /// Adds.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// assert_eq!(add(1, 2), 3);
+    /// ```
+    fn add(a: u8, b: u8) -> u8 {
+      a + b
+    }
+invalid:
+  - "#[test]\nfn example() { assert_eq!(1 + 1, 2); }"
+  - "#[tokio::test]\nasync fn example() { assert!(true); }"
+  - "#[test]\n#[should_panic]\nfn example() { panic!(); }"
+  - "#[test]\nfn example() { let check = 1; assert_eq!(check, 1); }"

@@ -1,0 +1,28 @@
+---
+id: errors-derive-thiserror
+valid:
+  - |-
+    #[derive(Debug, thiserror::Error)]
+    enum Error {
+      #[error("bad port")]
+      Port
+    }
+  - |-
+    impl serde::de::Error for E {
+      fn custom<T: Display>(msg: T) -> Self {
+        E
+      }
+    }
+  - |-
+    impl fmt::Display for E {
+      fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        Ok(())
+      }
+    }
+  - "fn f() -> Result<(), Error> { Ok(()) }"
+invalid:
+  - "impl std::error::Error for E {}"
+  - "impl core::error::Error for E {}"
+  - "impl Error for E {}"
+  - "fn f() -> Result<(), Box<dyn std::error::Error>> { Ok(()) }"
+  - "fn f() -> Result<(), Box<dyn Error + Send + Sync>> { Ok(()) }"

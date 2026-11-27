@@ -1,0 +1,50 @@
+---
+id: no-string-matching
+valid:
+  - "fn f(k: Kind) -> u8 { match k { Kind::A => 1, Kind::B => 2 } }"
+  - |-
+    impl FromStr for Kind {
+      type Err = E;
+      fn from_str(s: &str) -> Result<Self, E> {
+        match s {
+          "a" => Ok(Kind::A),
+          _ => Err(E)
+        }
+      }
+    }
+  - |-
+    impl TryFrom<&str> for Kind {
+      type Error = E;
+      fn try_from(s: &str) -> Result<Self, E> {
+        match s {
+          "a" => Ok(Kind::A),
+          _ => Err(E)
+        }
+      }
+    }
+  - 'fn f() -> &''static str { "a" }'
+  - 'fn f() -> usize { let s = "a"; s.len() }'
+  - 'fn f(m: &Map) -> u8 { if let Some(v) = m.get("key") { *v } else { 0 } }'
+  - 'fn f(m: &Map) -> u8 { match m.get("key") { Some(v) => *v, None => 0 } }'
+  - 'fn f(m: &Map, k: Kind) -> u8 { match k { Kind::A if m.get("key").is_some()
+    => 1, _ => 2 } }'
+  - "fn f(k: Kind) -> bool { matches!(k, Kind::A | Kind::B) }"
+  - 'fn f(m: &Map) -> bool { matches!(m.get("kind"), Some(_)) }'
+  # Guard comparisons belong to no-string-comparison.
+  - 'fn f(x: Option<&str>) -> bool { matches!(x, Some(v) if v == "a") }'
+  - |-
+    fn f(p: P) -> bool {
+      matches!(p, P::Done { r } if r.get("error") == Some(&1))
+    }
+invalid:
+  - 'fn f(s: &str) -> u8 { match s { "a" => 1, _ => 2 } }'
+  - 'fn f(s: &str) -> u8 { match s { "a" | "b" => 1, _ => 2 } }'
+  - 'fn f(s: Option<&str>) -> u8 { match s { Some("a") => 1, _ => 2 } }'
+  - 'fn f(p: P) -> u8 { match p { P { k: "a", .. } => 1, _ => 2 } }'
+  - 'fn f(s: &str) -> bool { matches!(s, "a" | "b") }'
+  - 'fn f(s: Option<&str>) -> bool { matches!(s, Some("a")) }'
+  - 'fn f(s: &str) -> bool { std::matches!(s, "a") }'
+  - 'fn f(s: &str) -> u8 { if let "a" = s { 1 } else { 2 } }'
+  - 'fn f(t: (&str, u8)) -> u8 { if let ("a", x) = t { x } else { 0 } }'
+  - 'fn f(i: I) { while let Some("a") = i.next() {} }'
+  - 'fn f(s: &str) { let "a" = s else { return }; }'

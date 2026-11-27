@@ -1,0 +1,130 @@
+---
+id: public-apis-use-newtypes
+language: rust
+severity: error
+message: >
+  Public APIs take and return named types, not raw primitives, so the compiler
+  stops an account id going where a port belongs. Wrap the value in a
+  single-field tuple struct, such as pub struct AccountId(pub u64), and use that
+  instead.
+note: >
+  Banned: integers, floats, char, str, String and the OS and C strings, Bytes,
+  NonZero, Uuid, Ulid, Duration, timestamps and Url. bool is banned in
+  parameters and fields but allowed as a return value. A single-field tuple
+  struct is the newtype itself and can hold any of them.
+utils:
+  banned:
+    regex: |-
+      (?x)\b(
+        i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|
+        f16|f32|f64|f128|char|str|String|OsString|OsStr|CString|CStr|Bytes|
+        NonZero\w*|Uuid|Ulid|Duration|SystemTime|DateTime|NaiveDateTime|
+        NaiveDate|NaiveTime|Timestamp|Zoned|Url
+      )\b
+  banned-or-bool:
+    any:
+      - matches: banned
+      - regex: "\\bbool\\b"
+  public:
+    has:
+      kind: visibility_modifier
+      regex: "^pub$"
+  public-fn:
+    any:
+      - kind: function_item
+        matches: public
+      - kind: function_item
+        inside:
+          kind: declaration_list
+          inside:
+            kind: trait_item
+            matches: public
+      - kind: function_signature_item
+        inside:
+          kind: declaration_list
+          inside:
+            kind: trait_item
+            matches: public
+  type-node:
+    any:
+      - kind: abstract_type
+      - kind: array_type
+      - kind: bounded_type
+      - kind: dynamic_type
+      - kind: function_type
+      - kind: generic_type
+      - kind: pointer_type
+      - kind: primitive_type
+      - kind: reference_type
+      - kind: scoped_type_identifier
+      - kind: tuple_type
+      - kind: type_identifier
+rule:
+  any:
+    - kind: parameter
+      has:
+        field: type
+        matches: banned-or-bool
+      inside:
+        kind: parameters
+        inside:
+          matches: public-fn
+    - matches: type-node
+      all:
+        - matches: banned
+        - inside:
+            field: return_type
+            matches: public-fn
+    - any:
+        - kind: type_parameters
+        - kind: where_clause
+      matches: banned
+      inside:
+        matches: public-fn
+    - kind: field_declaration
+      all:
+        - matches: public
+        - has:
+            field: type
+            matches: banned-or-bool
+      inside:
+        kind: field_declaration_list
+        inside:
+          kind: struct_item
+          matches: public
+    - kind: ordered_field_declaration_list
+      matches: banned-or-bool
+      inside:
+        kind: struct_item
+        matches: public
+      has:
+        nthChild:
+          position: 2
+          ofRule:
+            not:
+              any:
+                - kind: visibility_modifier
+                - kind: attribute_item
+                - kind: line_comment
+    - kind: enum_variant
+      has:
+        any:
+          - kind: ordered_field_declaration_list
+          - kind: field_declaration_list
+        matches: banned-or-bool
+      inside:
+        kind: enum_variant_list
+        inside:
+          kind: enum_item
+          matches: public
+    - any:
+        - kind: const_item
+        - kind: static_item
+        - kind: type_item
+      all:
+        - matches: public
+        - has:
+            field: type
+            matches: banned-or-bool
+files: ["crates/**", "crates/**", "crates/**"]
+ignores: ["**/tests.rs", "**/tests/**"]

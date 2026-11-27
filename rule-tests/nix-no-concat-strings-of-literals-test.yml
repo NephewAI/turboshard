@@ -1,0 +1,11 @@
+---
+id: nix-no-concat-strings-of-literals
+valid:
+  - "lib.concatStrings [ a b ]"
+  - 'lib.concatStrings [ "a" b ]'
+  - 'lib.concatStringsSep ", " [ "a" "b" ]'
+  - "''long text''"
+invalid:
+  - 'lib.concatStrings [ "a" " b" ]'
+  - 'builtins.concatStrings [ "a" "${b}" ]'
+  - 'lib.concatStrings [ ''''a'''' "b" ]'

@@ -1,0 +1,11 @@
+---
+id: nix-no-rec
+language: nix
+severity: error
+message: >
+  Use let for values that refer to each other. A rec attribute set mixes the
+  bindings it exposes with the ones it uses, and a name inside it can refer to
+  the wrong thing.
+rule:
+  kind: rec_attrset_expression
+ignores: ["Cargo.nix"]

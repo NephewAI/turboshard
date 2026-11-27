@@ -1,0 +1,12 @@
+---
+id: nix-scripts-through-helpers
+valid:
+  - '{ config }: config.scripts.run { name = "x"; file = ./x.sh; }'
+  - '{ pkgs }: pkgs.linkFarm "x" { }'
+invalid:
+  - '{ pkgs }: pkgs.runCommand "x" { } "touch $out"'
+  - '{ pkgs }: pkgs.runCommandLocal "x" { } "touch $out"'
+  - '{ pkgs }: pkgs.writeShellApplication { name = "x"; text = "true"; }'
+  - '{ pkgs }: pkgs.writeText "x" "y"'
+  - '{ pkgs }: pkgs.writers.writeBash "x" "true"'
+  - '{ runCommand }: runCommand "x" { } "touch $out"'

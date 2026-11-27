@@ -1,0 +1,30 @@
+---
+id: no-env-reads
+language: rust
+severity: error
+message: >
+  Only the config crate reads the environment, so every setting has one declared
+  source and startup fails when one is missing. Add a field to the domain's
+  config section instead of reading a variable here.
+note: >
+  Banned: std::env var, var_os, vars, vars_os, set_var and remove_var, whether
+  called by path or imported, and figment's Env provider.
+utils:
+  env-function:
+    regex: "^((std|core)::)?env::(var|var_os|vars|vars_os|set_var|remove_var)$"
+rule:
+  any:
+    - kind: scoped_identifier
+      matches: env-function
+      inside:
+        kind: call_expression
+        field: function
+    - kind: use_declaration
+      regex: |-
+        (?x)\benv::(\{[^}]*\b)?(
+          var|var_os|vars|vars_os|set_var|remove_var
+        )\b
+    - kind: use_declaration
+      regex: "\\bfigment::(providers::)?(\\{[^}]*\\b)?Env\\b"
+files: ["crates/**", "crates/**", "crates/**"]
+ignores: ["**/tests.rs", "**/tests/**"]

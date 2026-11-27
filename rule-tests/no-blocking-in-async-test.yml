@@ -1,0 +1,103 @@
+---
+id: no-blocking-in-async
+valid:
+  - 'fn f() { let text = std::fs::read_to_string("a"); }'
+  - "fn f() { std::thread::sleep(d); }"
+  - "fn f() { let s = std::net::TcpStream::connect(addr); }"
+  - "fn f() { reqwest::blocking::get(url); }"
+  - "fn f() { Runtime::new().block_on(fut); }"
+  - 'fn f() { std::process::Command::new("ls").output(); }'
+  - "fn f() { let mut s = String::new(); std::io::stdin().read_line(&mut s); }"
+  - "fn f() { rx.recv(); }"
+  - 'async fn f() { tokio::fs::read_to_string("a").await; }'
+  - "async fn f() { tokio::time::timeout(d, fut).await; }"
+  - "async fn f() { tokio::net::TcpStream::connect(addr).await; }"
+  - 'async fn f() { tokio::process::Command::new("ls").output().await; }'
+  - "async fn f() { reqwest::get(url).await; }"
+  - "async fn f() { rx.recv().await; }"
+  - "async fn f() { child.wait().await; }"
+  - 'async fn f() { tokio::task::spawn_blocking(move ||
+    std::fs::read("a")).await; }'
+  - "async fn f() { tokio::task::spawn_blocking(|| { std::thread::sleep(d);
+    }).await; }"
+  - "async fn f() { tokio::task::spawn_blocking(||
+    Runtime::new().block_on(fut)).await; }"
+  - "async fn f() { tokio::task::spawn_blocking(|| rx.recv()).await; }"
+  - "async fn f() { let fetch = async move { reqwest::get(url).await }; }"
+  - "async fn f() { let n = response.status(); }"
+  - 'use tokio::fs; async fn f() { fs::read_to_string("a").await; }'
+  - "use tokio::time::sleep; async fn f() { sleep_for(d); }"
+  - 'use std::fs; fn f() { let text = fs::read_to_string("a"); }'
+  - "fn f() { let handle = std::thread::spawn(|| 1); }"
+  - "async fn f() { let n = std::thread::available_parallelism(); }"
+  - "fn f() { for _ in 0..3 { std::thread::yield_now(); } }"
+invalid:
+  - 'async fn f() { let text = std::fs::read_to_string("a"); }'
+  - 'async fn f() { let text = std::fs::read_to_string("a")?; }'
+  - 'async fn f() { std::fs::write("a", b"x"); }'
+  - 'async fn f() { std::fs::File::open("a"); }'
+  - 'async fn f() { let entries = std::fs::read_dir("."); }'
+  - 'async fn f() { let g = async { std::fs::remove_file("a") }; }'
+  - 'use std::fs; async fn f() { fs::read_to_string("a"); }'
+  - 'use std::fs; async fn f() { let t = fs::read("a"); }'
+  - 'use std::{fs, io}; async fn f() { fs::create_dir("a"); }'
+  - "async fn f() { std::thread::sleep(d); }"
+  - "async fn f() { thread::sleep(d); }"
+  - "use std::thread; async fn f() { thread::sleep(d); }"
+  - "use std::thread::sleep; async fn f() { sleep(d); }"
+  - "use std::thread::{self, sleep}; async fn f() { sleep(d); }"
+  - "async fn f() { std::thread::sleep_ms(10); }"
+  - "async fn f() { std::thread::sleep_until(deadline); }"
+  - "async fn f() { std::thread::park(); }"
+  - "async fn f() { std::thread::park_timeout(d); }"
+  - "use std::thread::park; async fn f() { park(); }"
+  - "async fn f() { loop { std::thread::yield_now(); } }"
+  - "async fn f() { while !ready() { std::thread::yield_now(); } }"
+  - "async fn f() { let g = async { std::thread::sleep(d) }; }"
+  - "async fn f() { let s = std::net::TcpStream::connect(addr); }"
+  - "async fn f() { let s = std::net::TcpListener::bind(addr); }"
+  - "async fn f() { let s = std::net::UdpSocket::bind(addr); }"
+  - "use std::net::TcpStream; async fn f() { TcpStream::connect(addr); }"
+  - "use std::net::{SocketAddr, UdpSocket}; async fn f() {
+    UdpSocket::bind(addr); }"
+  - "async fn f() { let body = reqwest::blocking::get(url); }"
+  - "async fn f() { let client = reqwest::blocking::Client::new(); }"
+  - "use reqwest::blocking::Client; async fn f() { Client::new(); }"
+  - "async fn f() { let g = async { reqwest::blocking::get(url) }; }"
+  - "async fn f() { rt.block_on(fut); }"
+  - "async fn f() { Handle::current().block_on(fut); }"
+  - "async fn f() { Runtime::block_on(&rt, fut); }"
+  - "async fn f() { futures::executor::block_on(fut); }"
+  - "async fn f() { tokio::runtime::Runtime::block_on(&rt, fut); }"
+  - "async fn f() { let g = async { rt.block_on(fut) }; }"
+  - 'async fn f() { let out = std::process::Command::new("ls").output(); }'
+  - 'async fn f() { let status = Command::new("ls").arg("-l").status(); }'
+  - 'async fn f() { let child =
+    std::process::Command::new("ls").spawn()?.wait(); }'
+  - "async fn f() { child.wait(); }"
+  - "async fn f() { let g = async { child.wait() }; }"
+  - "async fn f() { std::io::stdin().read_line(&mut s); }"
+  - "async fn f() { io::stdin().lock().read_line(&mut s); }"
+  - "async fn f() { let v = rx.recv(); }"
+  - "async fn f() { rx.recv_timeout(d); }"
+  - "async fn f() { let g = async { rx.recv() }; }"
+  - "async fn f() { cvar.wait(guard); }"
+  - "async fn f() { cvar.wait_timeout(guard, d); }"
+  - "async fn f() { cvar.wait_while(guard, |v| *v); }"
+  - "async fn f() { cvar.wait_timeout_while(guard, d, |v| *v); }"
+  - "async fn f() { barrier.wait(); }"
+  - 'async fn f() { let run = async move |x: u8| { std::fs::read("a") }; }'
+  - 'async fn f() { let run = |x: u8| { std::fs::read("a") }; }'
+  - 'async fn f() { let run = move || { std::fs::read("a") }; }'
+  - 'async fn f() { tokio::task::spawn_blocking(|| 1).await; std::fs::read("a");
+    }'
+  - 'async fn f() { let g = async { tokio::task::spawn_blocking(|| 1);
+    std::fs::read("a") }; }'
+  - 'async fn f() { spawn_other(move || std::fs::read("a")); }'
+  - 'pub async fn f(){ std::fs::read("a"); }'
+  - 'impl S { async fn f(&self) { std::fs::read("a"); } }'
+  - 'async fn f() { std::fs::read("a").unwrap_or_default(); }'
+  - "async fn f() { let x = async { std::thread::sleep(d) }.await; }"
+  - "async fn f() { let r = std::fs::read(p); tokio::time::sleep(d).await; }"
+  - "async fn f() { tokio::task::spawn_blocking(|| std::thread::sleep(d));
+    std::thread::sleep(d); }"

@@ -1,0 +1,10 @@
+---
+id: no-handwritten-type-generators
+valid:
+  - "#[derive(TypeGenerator)]\nstruct S;\n"
+  - "impl Default for S { fn default() -> Self { Self } }\n"
+  - "impl ValueGenerator for S { type Output = u8; }\n"
+invalid:
+  - "impl TypeGenerator for S {}\n"
+  - "impl bolero::TypeGenerator for S {}\n"
+  - "impl<T> bolero::generator::TypeGenerator for S<T> {}\n"

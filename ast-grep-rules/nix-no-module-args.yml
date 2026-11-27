@@ -1,0 +1,21 @@
+---
+id: nix-no-module-args
+language: nix
+severity: error
+message: >
+  Declare an option instead of passing values through _module.args. An option
+  has a type, a description and a single definition, and other modules can read
+  or override it.
+rule:
+  any:
+    - kind: attrpath
+      regex: "^_module\\.args\\b"
+    - kind: attrpath
+      regex: "^args$"
+      inside:
+        kind: binding
+        has:
+          field: attrpath
+          regex: "^_module$"
+        stopBy: end
+ignores: ["Cargo.nix"]

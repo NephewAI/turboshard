@@ -1,0 +1,10 @@
+---
+id: no-as-casts
+valid:
+  - "fn f(x: u8) -> u32 { u32::from(x) }"
+  - "fn f(x: u32) -> Result<u8, TryFromIntError> { u8::try_from(x) }"
+  - "use std::io::Result as IoResult;"
+invalid:
+  - "fn f(x: u32) -> u8 { x as u8 }"
+  - "fn f(x: u32) -> f32 { unsafe { std::mem::transmute(x) } }"
+  - "fn f(x: u32) -> f32 { unsafe { transmute::<u32, f32>(x) } }"

@@ -1,0 +1,15 @@
+---
+id: no-string-keyed-maps
+language: rust
+severity: error
+message: >
+  A map keyed by strings hides a known shape. Model the shape with a struct, or
+  key the map by an enum or a newtype. Keep serde_json::Value for a genuinely
+  open JSON payload.
+rule:
+  kind: generic_type
+  regex: |-
+    (?x)^([\w:]+::)?(HashMap|BTreeMap|IndexMap)<\s*(
+      String|&\s*('\w+\s+)?str|Cow<.*str>|Box<str>
+    )\s*,
+files: ["crates/**", "crates/**", "crates/**"]

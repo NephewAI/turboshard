@@ -1,0 +1,20 @@
+---
+id: sh-gum-log-ends-options
+language: bash
+severity: error
+message: >
+  End gum log's options with -- before the message. Without it, gum reads any
+  message or value that starts with a dash as one of its own flags and fails.
+rule:
+  kind: command
+  all:
+    - has:
+        field: name
+        regex: "^gum$"
+    - has:
+        field: argument
+        regex: "^log$"
+    - not:
+        has:
+          kind: word
+          regex: "^--$"

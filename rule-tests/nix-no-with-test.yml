@@ -1,0 +1,7 @@
+---
+id: nix-no-with
+valid:
+  - "{ pkgs }: [ pkgs.hello ]"
+invalid:
+  - "{ pkgs }: with pkgs; [ hello ]"
+  - "{ lib }: { license = with lib.licenses; [ mit ]; }"

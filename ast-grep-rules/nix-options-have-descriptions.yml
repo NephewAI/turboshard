@@ -1,0 +1,23 @@
+---
+id: nix-options-have-descriptions
+language: nix
+severity: error
+message: >
+  Give every option a description. The description is the option's
+  documentation, and it says what setting the option changes.
+rule:
+  kind: apply_expression
+  has:
+    field: function
+    regex: "(^|\\.)mkOption$"
+  not:
+    has:
+      field: argument
+      has:
+        kind: binding_set
+        has:
+          kind: binding
+          has:
+            field: attrpath
+            regex: "^description$"
+ignores: ["Cargo.nix"]

@@ -1,0 +1,19 @@
+---
+id: no-fixture-names
+language: rust
+severity: error
+message: >
+  Name types after what they do, such as PageRequests or TestServers. Fixture,
+  Rig, Harness, Helper and Support say nothing, and searching for them finds
+  every such type in the workspace.
+rule:
+  kind: type_identifier
+  regex: "^(Fixture|Rig|Harness|Helper|Support)(s|es)?$"
+  inside:
+    any:
+      - kind: struct_item
+      - kind: enum_item
+      - kind: union_item
+      - kind: trait_item
+      - kind: type_item
+    field: name

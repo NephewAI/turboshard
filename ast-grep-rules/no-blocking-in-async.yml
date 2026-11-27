@@ -1,0 +1,166 @@
+---
+id: no-blocking-in-async
+language: rust
+severity: error
+message: >
+  A blocking call stalls the runtime thread it runs on, so every task sharing
+  that thread waits with it. Use the async version: tokio::fs, tokio::time,
+  tokio::net, tokio::process, async reqwest, or await the event itself. For CPU
+  work or a blocking library, move it into tokio::task::spawn_blocking.
+note: >
+  Banned inside async fn, async blocks and async closures: std::fs, std::thread
+  sleeps, parks and yield loops, std::net constructors, reqwest::blocking,
+  block_on on Runtime and Handle, Command output, status and wait, std stdin
+  read_line, and blocking waits on mpsc, Condvar and Barrier. Closures passed to
+  spawn_blocking are exempt. Paths written short, such as fs::read, match only
+  when the file imports that std item.
+utils:
+  async-scope:
+    inside:
+      any:
+        - kind: function_item
+          has:
+            kind: function_modifiers
+            regex: "\\basync\\b"
+        - kind: async_block
+        - kind: closure_expression
+          regex: "^async\\b"
+      stopBy: end
+  imports-std-fs:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse std::(fs\\s*;|\\{[^}]*\\bfs\\s*[,}])"
+        stopBy: end
+  imports-std-thread-sleep-item:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: |-
+          (?x)\buse\s+std::thread::(\{[^}]*\b)?
+            (sleep|sleep_ms|sleep_until|park|park_timeout)\b
+        stopBy: end
+  imports-std-thread-module:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse std::(thread\\s*;|\\{[^}]*\\bthread\\s*[,}])"
+        stopBy: end
+  imports-std-net-sockets:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: |-
+          (?x)\buse\s+std::net::(\{[^}]*\b)?
+            (TcpStream|TcpListener|UdpSocket)\b
+        stopBy: end
+  imports-reqwest-blocking-client:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse reqwest::blocking::(\\{[^}]*\\b)?Client\\b"
+        stopBy: end
+  blocking-call:
+    kind: call_expression
+    any:
+      - has:
+          field: function
+          regex: "^std::fs::"
+      - all:
+          - has:
+              field: function
+              regex: "^fs::"
+          - matches: imports-std-fs
+      - has:
+          field: function
+          regex: |-
+            (?x)^(std::)?thread::(
+              sleep|sleep_ms|sleep_until|park|park_timeout
+            )$
+      - all:
+          - has:
+              field: function
+              regex: "^thread::(sleep|sleep_ms|sleep_until|park|park_timeout)$"
+          - matches: imports-std-thread-module
+      - all:
+          - has:
+              field: function
+              regex: "^(sleep|sleep_ms|sleep_until|park|park_timeout)$"
+          - matches: imports-std-thread-sleep-item
+      - has:
+          field: function
+          regex: |-
+            (?x)^std::net::(TcpStream|TcpListener|UdpSocket)::(
+              connect|connect_timeout|bind
+            )$
+      - all:
+          - has:
+              field: function
+              regex: |-
+                (?x)^(TcpStream|TcpListener|UdpSocket)::(
+                  connect|connect_timeout|bind
+                )$
+          - matches: imports-std-net-sockets
+      - has:
+          field: function
+          regex: "^reqwest::blocking::"
+      - all:
+          - has:
+              field: function
+              regex: "^Client::"
+          - matches: imports-reqwest-blocking-client
+      - has:
+          field: function
+          regex: "(\\.|::)block_on$"
+      - regex: |-
+          (?xs)^(std::process::)?Command::new\(
+            [\s\S]*\)\s*\.(output|status)\(\)$
+      - has:
+          field: function
+          regex: |-
+            (?x)(\.|::)(
+              wait|wait_timeout|wait_while|wait_timeout_while|recv|recv_timeout
+            )$
+      - has:
+          field: function
+          regex: "^(std::io::|io::)?stdin\\(\\)(\\.lock\\(\\))?\\.read_line$"
+      - all:
+          - has:
+              field: function
+              regex: "(^|::)yield_now$"
+          - inside:
+              any:
+                - kind: loop_expression
+                - kind: while_expression
+                - kind: for_expression
+              stopBy: end
+rule:
+  all:
+    - matches: blocking-call
+    - matches: async-scope
+    - not:
+        inside:
+          kind: await_expression
+          stopBy: neighbor
+    - not:
+        inside:
+          kind: closure_expression
+          stopBy: end
+          inside:
+            kind: arguments
+            inside:
+              kind: call_expression
+              has:
+                field: function
+                regex: "(^|::)spawn_blocking$"
+files: ["crates/**", "crates/**", "crates/**"]

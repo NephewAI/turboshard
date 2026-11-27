@@ -1,0 +1,17 @@
+---
+id: no-any
+language: rust
+severity: error
+message: >
+  This design bans Any and downcasting. A runtime type check hides the branch
+  inside a value instead of on it. Use a trait method and let the
+  implementations dispatch, or match over an enum of the real shapes.
+rule:
+  any:
+    - kind: dynamic_type
+      regex: "^dyn\\s+([\\w:]+::)?Any\\b"
+    - kind: field_identifier
+      regex: "^downcast(_ref|_mut|_unchecked)?$"
+    - pattern: $X.is::<$T>()
+    - pattern: TypeId::of::<$T>()
+files: ["crates/**", "crates/**", "crates/**"]

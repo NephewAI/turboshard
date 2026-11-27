@@ -1,0 +1,14 @@
+---
+id: test-files-hold-only-tests
+valid:
+  - "#[test]\nfn works() {}\n"
+  - "#[test]\nfn works() -> std::io::Result<()> { Ok(()) }\n"
+  - |
+    #[test]
+    // explains the case
+    fn works() -> std::io::Result<()> { Ok(()) }
+  - "fn check(value: u8) { assert_eq!(value, 1); }\n"
+  - "impl Fake { fn get(&self) -> u8 { 1 } }\n"
+invalid:
+  - "fn account() -> Account { Account::new(1, \"a\") }\n"
+  - "#[test]\nfn works() {}\n\nfn ids() -> Vec<Id> { vec![Id(1)] }\n"

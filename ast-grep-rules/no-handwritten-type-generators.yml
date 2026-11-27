@@ -1,0 +1,14 @@
+---
+id: no-handwritten-type-generators
+language: rust
+severity: error
+message: >
+  Derive TypeGenerator instead of implementing it by hand, so tests never keep a
+  mirror of a type's shape. Constrain a field with a generator attribute, as the
+  tests section of AGENTS.md shows.
+rule:
+  kind: impl_item
+  has:
+    field: trait
+    regex: "(^|::)TypeGenerator\\b"
+files: ["crates/**", "crates/**", "crates/**", "crates/**"]

@@ -1,0 +1,20 @@
+---
+id: tokio-tests-use-multi-thread
+language: rust
+severity: error
+message: >
+  Tokio tests run on a multi-thread runtime whose worker count comes from
+  TOKIO_WORKER_THREADS. Write #[tokio::test(flavor = "multi_thread")] without
+  worker_threads.
+note: >
+  The default current-thread flavor hides tasks that run in parallel. The worker
+  count lives once, in the TOKIO_WORKER_THREADS setting that the cargo
+  configuration and the nextest check share.
+rule:
+  kind: attribute_item
+  regex: "^#\\[\\s*tokio::test\\b"
+  any:
+    - not:
+        regex: "flavor\\s*=\\s*\"multi_thread\""
+    - regex: "worker_threads"
+files: ["crates/**", "crates/**", "crates/**"]

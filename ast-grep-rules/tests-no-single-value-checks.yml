@@ -1,0 +1,22 @@
+---
+id: tests-no-single-value-checks
+language: rust
+severity: error
+message: >
+  A bolero check over a type with one value is a plain example in disguise.
+  Write it as a doc test under # Examples on the item it shows, or give the
+  property real input to vary.
+note: >
+  Banned generators are the unit type, empty arrays, PhantomData and Infallible.
+  A doc test is a code fence in a doc comment's examples section, and the
+  doctest check runs it.
+rule:
+  kind: generic_function
+  regex: |-
+    (?x)^(bolero::)?check!\(\)\s*\.with_type::<\s*(
+      \(\s*\)|
+      \[[^\];]*;\s*0\s*\]|
+      (std::marker::)?PhantomData\b.*|
+      (std::convert::)?Infallible
+    )\s*>$
+files: ["crates/**", "crates/**", "crates/**"]

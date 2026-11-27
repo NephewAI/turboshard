@@ -1,0 +1,20 @@
+---
+id: nix-no-impurity
+language: nix
+severity: error
+message: >
+  This design bans lookup paths, impure builtins, and fetchers outside flake
+  inputs. They read state from the machine or the network, which the lock file
+  leaves unpinned. Add a flake input instead.
+rule:
+  any:
+    - kind: spath_expression
+    - kind: select_expression
+      regex: |-
+        (?x)^builtins\.(
+          currentSystem|currentTime|getEnv|getFlake|
+          fetchGit|fetchTarball|fetchTree|fetchurl|fetchClosure
+        )$
+    - kind: variable_expression
+      regex: "^(fetchGit|fetchTarball|fetchTree|fetchClosure)$"
+ignores: ["Cargo.nix"]

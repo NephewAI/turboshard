@@ -1,0 +1,21 @@
+id: no-fixture-names
+valid:
+  - "struct PageRequests;"
+  - "enum TestServers { One }"
+  - "fn fixture() {}"
+  - "use crate::tests::support::PageRequests;"
+  - "struct Supporter;"
+invalid:
+  - "struct Fixture;"
+  - "pub(crate) struct Fixtures { field: u8 }"
+  - "enum Fixture { One }"
+  - "trait Fixture {}"
+  - "type Fixture = u8;"
+  - "struct Rig;"
+  - "struct Rigs;"
+  - "struct Harness;"
+  - "struct Harnesses;"
+  - "struct Helper;"
+  - "struct Helpers;"
+  - "struct Support;"
+  - "struct Supports;"

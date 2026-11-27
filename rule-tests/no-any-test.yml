@@ -1,0 +1,12 @@
+---
+id: no-any
+valid:
+  - "fn f(x: &dyn Display) {}"
+  - "fn f(x: Shape) { match x { Shape::Circle => {}, Shape::Square => {} } }"
+invalid:
+  - "fn f(x: &dyn Any) {}"
+  - "fn f(x: Box<dyn std::any::Any>) {}"
+  - "fn f(x: &dyn Any) { x.downcast_ref::<u8>(); }"
+  - "fn f(x: Box<dyn Error>) { x.downcast::<io::Error>(); }"
+  - "fn f(x: &dyn Error) { x.is::<io::Error>(); }"
+  - "fn f() { TypeId::of::<u8>(); }"

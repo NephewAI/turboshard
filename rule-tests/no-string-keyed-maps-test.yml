@@ -1,0 +1,11 @@
+---
+id: no-string-keyed-maps
+valid:
+  - "struct S { m: HashMap<UserId, u8> }"
+  - "struct S { m: BTreeMap<Kind, String> }"
+  - "struct S { v: serde_json::Value }"
+invalid:
+  - "struct S { m: HashMap<String, u8> }"
+  - "struct S { m: std::collections::BTreeMap<&'static str, u8> }"
+  - "fn f(m: &HashMap<&str, Vec<u8>>) {}"
+  - "struct S { m: IndexMap<Box<str>, u8> }"

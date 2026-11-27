@@ -1,0 +1,47 @@
+---
+id: no-sleep
+language: rust
+severity: error
+message: >
+  A sleep guesses how long an event takes, so it either wastes time or misses
+  the event. Await the real event instead: a channel, Notify, watch or oneshot,
+  or the future itself with tokio::time::timeout as the deadline. Use
+  tokio::time::interval for genuinely periodic work, and Temporal timers inside
+  workflows.
+note: >
+  Banned everywhere, including tests and test support, with no ignores. Short
+  paths such as sleep(...) match only when the file imports tokio::time's sleep.
+utils:
+  imports-tokio-time-module:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse tokio::(time\\s*;|\\{[^}]*\\btime\\s*[,}])"
+        stopBy: end
+  imports-tokio-time-sleep-item:
+    inside:
+      kind: source_file
+      stopBy: end
+      has:
+        kind: use_declaration
+        regex: "\\buse tokio::time::(\\{[^}]*\\b)?(sleep|sleep_until)\\b"
+        stopBy: end
+rule:
+  kind: call_expression
+  any:
+    - has:
+        field: function
+        regex: "^tokio::time::(sleep|sleep_until)$"
+    - all:
+        - has:
+            field: function
+            regex: "^time::(sleep|sleep_until)$"
+        - matches: imports-tokio-time-module
+    - all:
+        - has:
+            field: function
+            regex: "^(sleep|sleep_until)$"
+        - matches: imports-tokio-time-sleep-item
+files: ["crates/**", "crates/**", "crates/**"]

@@ -1,0 +1,89 @@
+---
+id: no-string-comparison
+language: rust
+severity: error
+message: >
+  Use an enum instead of comparing against string literals. Parse the string
+  once, in a FromStr or TryFrom<&str> impl, and compare the enum. Test files can
+  compare rendered text.
+utils:
+  expression-around-literal:
+    any:
+      - kind: arguments
+      - kind: reference_expression
+      - kind: parenthesized_expression
+      - kind: call_expression
+        not:
+          has:
+            field: function
+            kind: field_expression
+  equality-check:
+    any:
+      - kind: binary_expression
+        has:
+          field: operator
+          regex: "^[!=]=$"
+      - kind: call_expression
+        has:
+          field: function
+          kind: field_expression
+          has:
+            field: field
+            regex: "^(eq|ne)$"
+  equality-token:
+    regex: "^[!=]=$"
+  path-segment-token:
+    any:
+      - kind: identifier
+      - regex: "^::$"
+  contains-receiver:
+    inside:
+      kind: field_expression
+      field: value
+      has:
+        field: field
+        regex: "^contains$"
+rule:
+  kind: string_literal
+  any:
+    - inside:
+        matches: equality-check
+        stopBy:
+          not:
+            matches: expression-around-literal
+    - inside:
+        kind: token_tree
+      any:
+        - follows:
+            matches: equality-token
+        - precedes:
+            matches: equality-token
+    - inside:
+        kind: token_tree
+        regex: "^\\("
+        follows:
+          matches: equality-token
+          stopBy:
+            not:
+              matches: path-segment-token
+        stopBy: end
+    - inside:
+        any:
+          - kind: array_expression
+            matches: contains-receiver
+          - kind: token_tree
+            inside:
+              kind: macro_invocation
+              has:
+                field: macro
+                regex: "^vec$"
+              matches: contains-receiver
+  not:
+    inside:
+      kind: impl_item
+      has:
+        field: trait
+        regex: "^([\\w:]+::)?(FromStr|TryFrom<&\\s*('\\w+\\s+)?str>)$"
+      stopBy: end
+files: ["crates/**", "crates/**", "crates/**"]
+ignores: ["**/tests.rs", "**/tests/**"]

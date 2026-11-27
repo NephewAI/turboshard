@@ -1,0 +1,19 @@
+---
+id: tests-no-single-value-checks
+valid:
+  - |-
+    fn t() {
+      check!().with_type::<u8>().for_each(|n| assert!(*n <= u8::MAX));
+    }
+  - "fn t() { bolero::check!().with_type::<(u8, bool)>().for_each(|_| {}); }"
+  - "fn t() { check!().with_type::<Vec<()>>().for_each(|_| {}); }"
+  - "fn t() { let unit = (); drop(unit); }"
+invalid:
+  - "fn t() { check!().with_type::<()>().for_each(|()| {}); }"
+  - "fn t() { bolero::check!().with_type::<( )>().for_each(|()| {}); }"
+  - "fn t() { check!().with_type::<[u8; 0]>().for_each(|_| {}); }"
+  - |-
+    fn t() {
+      check!().with_type::<std::marker::PhantomData<u8>>().for_each(|_| {});
+    }
+  - "fn t() { check!().with_type::<Infallible>().for_each(|_| {}); }"

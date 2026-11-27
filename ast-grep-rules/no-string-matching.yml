@@ -1,0 +1,79 @@
+---
+id: no-string-matching
+language: rust
+severity: error
+message: >
+  Use an enum instead of matching strings. An enum names each value, carries
+  methods, and the compiler checks the match is exhaustive. Parse strings once,
+  in a FromStr or TryFrom<&str> impl.
+utils:
+  in-pattern-position:
+    any:
+      - inside:
+          kind: match_pattern
+      - inside:
+          kind: let_condition
+          field: pattern
+      - inside:
+          kind: let_declaration
+          field: pattern
+  nested-pattern:
+    any:
+      - kind: or_pattern
+      - kind: tuple_pattern
+      - kind: tuple_struct_pattern
+      - kind: slice_pattern
+      - kind: struct_pattern
+      - kind: field_pattern
+      - kind: reference_pattern
+      - kind: ref_pattern
+      - kind: captured_pattern
+  matches-arguments:
+    kind: token_tree
+    inside:
+      kind: macro_invocation
+      has:
+        field: macro
+        regex: "(^|::)matches$"
+  after-the-scrutinee:
+    follows:
+      regex: "^,$"
+      stopBy: end
+    inside:
+      matches: matches-arguments
+  in-the-guard:
+    follows:
+      regex: "^if$"
+      stopBy: end
+    inside:
+      matches: matches-arguments
+rule:
+  kind: string_literal
+  any:
+    - matches: in-pattern-position
+    - inside:
+        all:
+          - matches: nested-pattern
+          - matches: in-pattern-position
+        stopBy:
+          not:
+            matches: nested-pattern
+    - any:
+        - matches: after-the-scrutinee
+        - inside:
+            matches: after-the-scrutinee
+            stopBy: end
+      not:
+        any:
+          - matches: in-the-guard
+          - inside:
+              matches: in-the-guard
+              stopBy: end
+  not:
+    inside:
+      kind: impl_item
+      has:
+        field: trait
+        regex: "^([\\w:]+::)?(FromStr|TryFrom<&\\s*('\\w+\\s+)?str>)$"
+      stopBy: end
+files: ["crates/**", "crates/**", "crates/**"]

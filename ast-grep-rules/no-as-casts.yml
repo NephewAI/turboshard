@@ -1,0 +1,16 @@
+---
+id: no-as-casts
+language: rust
+severity: error
+message: >
+  This design bans as casts and transmute. A cast truncates or reinterprets a
+  value at a boundary the design must model. Use From for lossless conversions
+  and TryFrom where the conversion can fail.
+rule:
+  any:
+    - kind: type_cast_expression
+    - kind: call_expression
+      has:
+        field: function
+        regex: "(^|::)transmute(_copy)?(::<.*>)?$"
+files: ["crates/**", "crates/**", "crates/**"]

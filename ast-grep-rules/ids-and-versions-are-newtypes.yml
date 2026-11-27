@@ -1,0 +1,39 @@
+---
+id: ids-and-versions-are-newtypes
+language: rust
+severity: error
+message: >
+  An id or a version is a named type, so the compiler stops one record's id
+  going where another's belongs. Wrap the value in a tuple struct, such as
+  AccountId(Uuid) or ProposalVersion(u32), and use that as the field type.
+note: >
+  Applies to fields named id, version, or ending in _id or _version, and to
+  Toasty key fields, whatever their name. Toasty records derive Embed on the id
+  newtype.
+utils:
+  raw:
+    regex: |-
+      (?x)^(&\s*('\w+\s+)?)?([\w:]+::)?(
+        i8|i16|i32|i64|i128|isize|
+        u8|u16|u32|u64|u128|usize|
+        String|str|Uuid|Ulid
+      )$
+rule:
+  kind: field_declaration
+  has:
+    field: type
+    matches: raw
+  any:
+    - has:
+        field: name
+        regex: "^(id|version|\\w+_id|\\w+_version)$"
+    - follows:
+        kind: attribute_item
+        regex: "^#\\[key\\b"
+        stopBy:
+          not:
+            any:
+              - kind: attribute_item
+              - kind: line_comment
+files: ["crates/**", "crates/**", "crates/**", "crates/**"]
+ignores: ["**/tests.rs", "**/tests/**"]

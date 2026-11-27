@@ -1,0 +1,39 @@
+---
+id: no-top-level-functions
+valid:
+  - "fn main() {}"
+  - "fn helper() -> u8 { 1 }"
+  - "impl S { pub fn run(&self) -> u8 { 1 } }"
+  - "trait T { fn run(&self) -> u8; }"
+  - "#[proc_macro] pub fn embed(input: TokenStream) -> TokenStream { input }"
+  - |-
+    /// Docs.
+    #[proc_macro_attribute]
+    pub fn tool(args: TokenStream, item: TokenStream) -> TokenStream {
+      item
+    }
+  - |-
+    #[proc_macro_derive(Thing)]
+    pub fn thing(input: TokenStream) -> TokenStream {
+      input
+    }
+  - "#[component] pub async fn shell() -> u8 { 1 }"
+  - "#[page] pub async fn home() -> u8 { 1 }"
+  - '#[layout("/")] pub async fn root() -> u8 { 1 }'
+  - "#[route(GET)] pub async fn health() -> u8 { 1 }"
+  - "#[procedure] pub async fn save() -> u8 { 1 }"
+  - "#[shard] pub async fn counter() -> u8 { 1 }"
+  - "/// Docs.\n#[component]\n#[inline]\npub async fn shell() -> u8 { 1 }"
+  - "#[component]\n/* note */\npub async fn shell() -> u8 { 1 }"
+invalid:
+  - "pub fn run() -> u8 { 1 }"
+  - "pub(crate) fn run() -> u8 { 1 }"
+  - "pub(super) fn run() -> u8 { 1 }"
+  - "mod m { pub fn run() -> u8 { 1 } }"
+  - "#[inline] pub fn run() -> u8 { 1 }"
+  - "#[routes] pub fn run() -> u8 { 1 }"
+  - "#[proc_macros] pub fn run() -> u8 { 1 }"
+  - "#[component_x] pub fn run() -> u8 { 1 }"
+  - "#[page_x] pub fn run() -> u8 { 1 }"
+  - "mod m { pub(crate) fn run() -> u8 { 1 } }"
+  - "mod m { pub(super) fn run() -> u8 { 1 } }"

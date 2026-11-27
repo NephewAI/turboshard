@@ -1,0 +1,6 @@
+---
+id: nix-no-rec
+valid:
+  - "let a = 1; in { inherit a; b = a; }"
+invalid:
+  - "rec { a = 1; b = a; }"

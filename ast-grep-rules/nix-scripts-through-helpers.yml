@@ -1,0 +1,23 @@
+---
+id: nix-scripts-through-helpers
+language: nix
+severity: error
+message: >
+  Build scripts through config.scripts.executable or config.scripts.run. They
+  read the script from a file and shellcheck it, and every script runs with the
+  same strict shell options.
+rule:
+  any:
+    - kind: select_expression
+      regex: |-
+        (?x)(^|\.)(
+          runCommand\w*|writeShellScript\w*|writeScript\w*|
+          writeShellApplication|writeText\w*|writers(\.\w+)?
+        )$
+    - kind: variable_expression
+      regex: |-
+        (?x)^(
+          runCommand\w*|writeShellScript\w*|writeScript\w*|
+          writeShellApplication|writeText\w*|writers
+        )$
+ignores: ["Cargo.nix", "**/scripts.nix"]

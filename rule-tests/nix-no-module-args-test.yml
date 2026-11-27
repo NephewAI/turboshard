@@ -1,0 +1,9 @@
+---
+id: nix-no-module-args
+valid:
+  - "{ perSystem.rust.toolchain = 1; }"
+  - "{ args = [ ]; }"
+invalid:
+  - "{ _module.args.toolchain = 1; }"
+  - "{ _module.args = { toolchain = 1; }; }"
+  - "{ _module = { args = { toolchain = 1; }; }; }"

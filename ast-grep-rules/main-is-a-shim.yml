@@ -1,0 +1,49 @@
+---
+id: main-is-a-shim
+language: rust
+severity: error
+message: >
+  Keep main.rs to imports and a main function with one statement, after an
+  optional color_eyre::install()?. Tests never reach logic in main, and the
+  coverage gate skips main.rs. Move the work into the crate's library and call
+  it from main.
+rule:
+  any:
+    - kind: function_item
+      all:
+        - has:
+            field: name
+            regex: "^main$"
+        - has:
+            field: body
+            any:
+              - has:
+                  regex: "."
+                  nthChild: 3
+              - all:
+                  - has:
+                      regex: "."
+                      nthChild: 2
+                  - not:
+                      has:
+                        nthChild: 1
+                        regex: "^color_eyre::install\\(\\)\\?;$"
+    - any:
+        - kind: const_item
+        - kind: enum_item
+        - kind: impl_item
+        - kind: macro_definition
+        - kind: mod_item
+        - kind: static_item
+        - kind: struct_item
+        - kind: trait_item
+        - kind: type_item
+        - kind: function_item
+          not:
+            has:
+              field: name
+              regex: "^main$"
+      inside:
+        kind: source_file
+        stopBy: neighbor
+files: ["crates/**/main.rs", "crates/**/bin/**"]

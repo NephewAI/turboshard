@@ -1,0 +1,41 @@
+---
+id: test-files-hold-only-tests
+language: rust
+severity: error
+message: >
+  Test files hold tests and constants. A helper that returns a constructed value
+  grows into example-data setup, which hides a single value behind a parameter.
+  If every call passes the same arguments, make it a const. If it varies, move
+  it to a support or fixtures module. If it asserts, inline it next to its one
+  consumer.
+rule:
+  kind: function_item
+  has:
+    field: return_type
+    regex: "."
+  not:
+    any:
+      - kind: function_item
+        follows:
+          kind: attribute_item
+          regex: "^#\\[\\s*([\\w:]+::)?test\\b"
+          stopBy:
+            not:
+              any:
+                - kind: attribute_item
+                - kind: line_comment
+      - kind: function_item
+        inside:
+          kind: impl_item
+          stopBy: end
+files:
+  - "crates/**/tests.rs"
+  - "crates/**/tests.rs"
+  - "crates/**/tests.rs"
+  - "crates/*/src/**/tests/**"
+  - "crates/*/src/**/tests/**"
+  - "crates/*/src/**/tests/**"
+  - "apps/*/tests/**"
+  - "domains/*/tests/**"
+  - "libs/*/tests/**"
+ignores: ["**/support.rs", "**/fixtures.rs", "**/support/**", "**/fixtures/**"]
