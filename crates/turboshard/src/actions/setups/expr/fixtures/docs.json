@@ -1,0 +1,53 @@
+{
+  "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions",
+  "note": "Examples from the page. Docs' `fruits` and `vegetables` are read as matrix values; results the page words loosely are given a concrete context.",
+  "contexts": {
+    "github": {
+      "event_name": "push",
+      "ref": "refs/heads/main",
+      "event": { "issue": { "labels": [{ "name": "bug" }, { "name": "help wanted" }] } }
+    },
+    "env": { "continue": "true", "time": "3" },
+    "matrix": {
+      "fruits": [{ "name": "apple" }, { "name": "orange" }, { "name": "pear" }],
+      "vegetables": [
+        { "ediblePortions": ["roots", "stalks"] },
+        { "ediblePortions": ["hearts", "stems", "leaves"] },
+        { "ediblePortions": ["roots", "stems", "leaves"] }
+      ]
+    }
+  },
+  "cases": [
+    { "expr": "contains('Hello world', 'llo')", "result": true },
+    { "expr": "contains(github.event.issue.labels.*.name, 'bug')", "result": true },
+    { "expr": "contains(fromJSON('[\"push\", \"pull_request\"]'), github.event_name)", "result": true },
+    { "expr": "startsWith('Hello world', 'He')", "result": true },
+    { "expr": "endsWith('Hello world', 'ld')", "result": true },
+    { "expr": "format('Hello {0} {1} {2}', 'Mona', 'the', 'Octocat')", "result": "Hello Mona the Octocat" },
+    { "expr": "format('{{Hello {0} {1} {2}!}}', 'Mona', 'the', 'Octocat')", "result": "{Hello Mona the Octocat!}" },
+    { "expr": "join(github.event.issue.labels.*.name, ', ')", "result": "bug, help wanted" },
+    { "expr": "fromJSON(env.continue)", "result": true },
+    { "expr": "fromJSON(env.time)", "result": 3 },
+    { "expr": "case(github.ref == 'refs/heads/main', 'production', 'development')", "result": "production" },
+    { "expr": "matrix.fruits.*.name", "result": ["apple", "orange", "pear"] },
+    { "expr": "matrix.vegetables.*.ediblePortions", "result": [["roots", "stalks"], ["hearts", "stems", "leaves"], ["roots", "stems", "leaves"]] },
+    { "expr": "fromJSON(toJSON(matrix.fruits)).*.name", "result": ["apple", "orange", "pear"] },
+    { "expr": "null == 0", "result": true },
+    { "expr": "true == 1", "result": true },
+    { "expr": "false == ''", "result": true },
+    { "expr": "'3' == 3", "result": true },
+    { "expr": "'abc' == 0", "result": false },
+    { "expr": "'ABC' == 'abc'", "result": true },
+    { "expr": "fromJSON('[]') == 0", "result": false },
+    { "expr": "'a' < 'B'", "result": true },
+    { "expr": "'abc' < 1", "result": false },
+    { "expr": "'abc' >= 1", "result": false },
+    { "expr": "0 || 'x'", "result": "x" },
+    { "expr": "'a' && 'b'", "result": "b" },
+    { "expr": "!''", "result": true },
+    { "expr": "success()", "result": true },
+    { "expr": "failure()", "result": false },
+    { "expr": "always()", "result": true },
+    { "expr": "cancelled()", "result": false }
+  ]
+}
