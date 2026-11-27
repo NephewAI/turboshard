@@ -1,0 +1,68 @@
+//! Properties of the install command.
+
+use std::ffi::OsStr;
+use std::os::unix::ffi::OsStrExt;
+use std::path::PathBuf;
+
+use bolero::check;
+
+use super::*;
+use crate::actions::protocol::{EntryFile, PathFile};
+
+#[test]
+fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
+    check!()
+        .with_type::<(String, String)>()
+        .for_each(|(directory, name)| {
+            let directory = directory.replace(['/', '\n', '\r'], "_");
+            let binary = format!("{directory}/x{}", name.replace('/', "_"));
+            let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+            assert!(
+                Install::publish(&mut protocol, Path::new(&binary)).is_ok()
+            );
+            let parts = protocol.into_parts();
+            let outputs = String::from_utf8_lossy(&parts.outputs).into_owned();
+            let paths = String::from_utf8_lossy(&parts.path).into_owned();
+            let latest = outputs.parse::<EntryFile>()?.latest();
+            assert_eq!(
+                latest.get("bin").map(ToString::to_string),
+                Some(binary)
+            );
+            let expected = if directory.is_empty() {
+                "/"
+            } else {
+                &directory
+            };
+            let directories = PathFile::from(paths.as_str());
+            assert_eq!(directories.directories(), [PathBuf::from(expected)]);
+            Ok::<(), ProtocolError>(())
+        });
+}
+
+#[test]
+fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
+    check!()
+        .with_type::<(String, String)>()
+        .for_each(|(before, after)| {
+            let binary = format!("{before}\n{after}/bin");
+            let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+            let published = Install::publish(&mut protocol, Path::new(&binary));
+            let bad_path: Result<ExitCode, InstallError> =
+                Err(InstallError::Protocol(ProtocolError::BadPath));
+            assert_eq!(format!("{published:?}"), format!("{bad_path:?}"));
+            assert!(protocol.into_parts().outputs.is_empty());
+        });
+}
+
+#[test]
+fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
+    check!().with_type::<Vec<u8>>().for_each(|bytes| {
+        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let path = Path::new(OsStr::from_bytes(bytes));
+        let published = Install::publish(&mut protocol, path);
+        if std::str::from_utf8(bytes).is_err() {
+            assert!(matches!(published, Err(InstallError::BadBinaryPath)));
+            assert!(protocol.into_parts().outputs.is_empty());
+        }
+    });
+}

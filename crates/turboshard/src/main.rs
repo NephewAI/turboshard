@@ -1,3 +1,9 @@
-//! The action's binary, a shim over the library.
+//! The action's binary, which takes no arguments.
 
-fn main() {}
+use std::process::ExitCode;
+
+use turboshard::Entry;
+
+fn main() -> ExitCode {
+    Entry::main()
+}

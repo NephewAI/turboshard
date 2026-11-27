@@ -73,6 +73,7 @@ chrono = { version = "0.4", default-features = false, features = ["std", "serde"
 color-eyre = "0.6.5"
 eyre = "0.6.12"
 futures = "0.3.31"
+ghactions = { version = "0.20", default-features = false }
 github-actions-expressions = "1.33.1"
 github-actions-models = "1.33.1"
 indexmap = { version = "2.13", features = ["serde"] }

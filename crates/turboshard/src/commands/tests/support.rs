@@ -1,0 +1,73 @@
+//! Shared by the commands' properties.
+
+use std::io;
+use std::path::Path;
+
+use bolero_generator::TypeGenerator;
+
+use crate::actions::protocol::ProtocolError;
+use crate::commands::{GateError, InstallError};
+use crate::environment::{
+    Environment, EnvironmentError, InputError, VarName, VarValue,
+};
+
+/// Why a property's setup went wrong.
+#[derive(Debug, thiserror::Error)]
+pub enum CaseError {
+    /// The environment didn't build.
+    #[error(transparent)]
+    Environment(#[from] EnvironmentError),
+    /// The inputs didn't parse.
+    #[error(transparent)]
+    Input(#[from] InputError),
+    /// The gate couldn't decide.
+    #[error(transparent)]
+    Gate(#[from] GateError),
+    /// The protocol failed.
+    #[error(transparent)]
+    Protocol(#[from] ProtocolError),
+    /// Install failed.
+    #[error(transparent)]
+    Install(#[from] InstallError),
+    /// A file or directory failed.
+    #[error(transparent)]
+    Io(#[from] io::Error),
+    /// JSON failed.
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
+    /// A command that should have produced something didn't.
+    #[error("the command produced the wrong kind of result")]
+    Unexpected,
+}
+
+/// The inputs and runner files a command runs with.
+#[derive(Debug, Clone, TypeGenerator)]
+pub struct Run {
+    /// The command's name as the input spells it.
+    pub command: Option<String>,
+    /// The gate's `fail` input.
+    pub fail: String,
+}
+
+impl Run {
+    /// The environment these inputs make, with the runner's files in `directory`.
+    pub fn environment(
+        &self,
+        directory: Option<&Path>,
+    ) -> Result<Environment, EnvironmentError> {
+        let file = |name: &str| {
+            directory.map(|d| d.join(name).to_string_lossy().into_owned())
+        };
+        let pairs = [
+            ("INPUT_COMMAND", self.command.clone()),
+            ("INPUT_FAIL", Some(self.fail.clone())),
+            ("GITHUB_OUTPUT", file("output")),
+            ("GITHUB_STEP_SUMMARY", file("summary")),
+            ("GITHUB_PATH", file("path")),
+        ];
+        let set = pairs
+            .into_iter()
+            .filter_map(|(n, v)| Some((VarName::from(n), VarValue::from(v?))));
+        Environment::from_pairs(set)
+    }
+}

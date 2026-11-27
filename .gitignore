@@ -5,3 +5,6 @@
 /vendor
 /.enter-the-dev-shell
 /.worktrees
+*.profraw
+# Written by the ghactions derive on every build.
+/action/action.yml
