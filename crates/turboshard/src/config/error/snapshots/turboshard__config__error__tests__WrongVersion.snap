@@ -1,0 +1,5 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()?
+---
+version: the version must be 1, the only version there is, at .github/turboshard.yml:1:1

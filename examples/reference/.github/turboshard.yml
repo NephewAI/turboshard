@@ -52,7 +52,7 @@ pools: # at least one
       speed: 1.0 # relative speed: 2.0 plans this pool's work at half the time
 
 profiles:
-  default: [] # [] means every pool
+  # default: [ubuntu] # with no default profile, every pool is in it
 
 env: {} # KEY: template, set for every task in a shard
 overlays: {} # <name>: { when: template, except: template, set: { KEY: template } }

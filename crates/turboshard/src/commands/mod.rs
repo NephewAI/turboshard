@@ -1,6 +1,7 @@
 //! The action's commands, chosen by its `command` input.
 
 mod gate;
+mod inputs;
 mod install;
 
 use std::process::ExitCode;
@@ -11,6 +12,10 @@ use bolero_generator::TypeGenerator;
 pub use self::gate::{
     Cancelled, Decision, Failed, Gate, GateError, GateInputs, JobCount,
     JobResult, JobResults, NewerRun, Outcome, Reason, Verdict,
+};
+pub use self::inputs::{
+    ConfigPath, PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines,
+    VarsError,
 };
 pub use self::install::{Install, InstallError};
 use crate::actions::protocol::Message;

@@ -125,7 +125,7 @@ pub enum RunsOn {
 }
 
 /// A `runs-on` ready for a matrix entry.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RenderedRunsOn {
     /// One label.

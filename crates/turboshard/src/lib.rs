@@ -65,6 +65,7 @@ macro_rules! text_type {
 
 pub mod actions;
 pub mod commands;
+pub mod config;
 mod entry;
 pub mod environment;
 pub mod exit;

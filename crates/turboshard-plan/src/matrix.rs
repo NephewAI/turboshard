@@ -37,20 +37,20 @@ impl From<Flag> for bool {
 }
 
 /// One task of a shard: its planned seconds, hash and overlay environment.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
     /// The planned seconds.
     pub seconds: Seconds,
     /// The plan's hash for the task, when it has one and the matrix is small enough.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
     /// Overlay environment, for this task only.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
 }
 
 /// One shard, as a matrix job reads it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixEntry {
     /// `linux 3/33 · trx`.
     pub name: ShardName,
@@ -78,7 +78,7 @@ pub struct MatrixEntry {
     /// The pool's host capabilities.
     pub has: BTreeMap<CapName, Flag>,
     /// The config's run-wide `env`, rendered for this shard.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
     /// The shard's tasks, shortest first.
     pub tasks: IndexMap<TaskKey, MatrixTask>,

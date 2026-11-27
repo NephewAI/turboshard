@@ -1,0 +1,7 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()
+---
+unknown capability `brwoser` in `has` of pool `a`, at .github/turboshard.yml:8:18
+
+Suggestion: did you mean `browser`? Known capabilities: arm64, browser, linux, macos, windows, x64; to add `brwoser`, define it under `capabilities`

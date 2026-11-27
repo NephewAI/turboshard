@@ -5,6 +5,7 @@ turbo:
 max: 12 # pack for cost, at most 12 runners a run
 
 capabilities:
+  persistent: { host: true } # the box keeps node_modules between runs
   browser:
     setup-seconds: 45
     steps: # workflow steps, as a job would hold them

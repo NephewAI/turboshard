@@ -40,6 +40,7 @@ in
             ".cargo"
             ".config"
             "action"
+            "examples"
             "clippy.toml"
             "deny.toml"
             "rustfmt.toml"

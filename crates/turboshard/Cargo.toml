@@ -17,6 +17,7 @@ http-body-util = { workspace = true }
 hyper-rustls = { workspace = true }
 hyper-timeout = { workspace = true }
 hyper-util = { workspace = true }
+indexmap = { workspace = true }
 octocrab = { workspace = true }
 percent-encoding = { workspace = true }
 url = { workspace = true }
@@ -33,8 +34,12 @@ walkdir = { workspace = true }
 zip = { workspace = true }
 ghactions = { workspace = true, features = ["generate", "macros", "octocrab"] }
 mimalloc = { workspace = true }
+saphyr-parser = { workspace = true }
+schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
+serde_path_to_error = { workspace = true }
+strsim = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tower = { workspace = true }
@@ -61,6 +66,8 @@ turborepo-ui = { workspace = true }
 httpmock = { workspace = true }
 assert_cmd = { workspace = true }
 bolero = { workspace = true }
+insta = { workspace = true }
+jsonschema = { workspace = true }
 tempfile = { workspace = true }
 
 [[test]]

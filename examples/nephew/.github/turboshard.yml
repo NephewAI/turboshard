@@ -12,6 +12,7 @@ select:
 capabilities: # setup: an action; steps: workflow steps, as a job holds them
   macos: { host: true }
   kvm: { host: true }
+  persistent: { host: true } # the box keeps node_modules between runs
   browser:
     setup: $/.github/actions/playwright # its post step checks for crashes
     setup-seconds: 40

@@ -1,0 +1,7 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()
+---
+profile `quick` lists no pools, at .github/turboshard.yml:6:10
+
+Suggestion: list a pool in `quick`, or remove it; with no `default` profile, every pool is in the default

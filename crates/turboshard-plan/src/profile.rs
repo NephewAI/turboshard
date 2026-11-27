@@ -31,6 +31,7 @@ pub struct BadSpeed(pub f64);
 )]
 #[serde(try_from = "u16")]
 #[serde(into = "u16")]
+#[schemars(extend("minimum" = 1))]
 pub struct Cpus(#[generator(1..=64u16)] pub u16);
 
 /// Gigabytes of memory per vcpu.
@@ -50,6 +51,7 @@ pub struct Cpus(#[generator(1..=64u16)] pub u16);
 )]
 #[serde(try_from = "u16")]
 #[serde(into = "u16")]
+#[schemars(extend("minimum" = 1))]
 pub struct RamPerCpu(#[generator(1..=16u16)] pub u16);
 
 /// Tasks one runner runs at once: turbo's `--concurrency`.
@@ -69,6 +71,7 @@ pub struct RamPerCpu(#[generator(1..=16u16)] pub u16);
 )]
 #[serde(try_from = "u8")]
 #[serde(into = "u8")]
+#[schemars(extend("minimum" = 1))]
 pub struct Concurrency(#[generator(1..=8u8)] pub u8);
 
 /// Relative speed: 2.0 plans the pool's work at half the time.
@@ -84,6 +87,7 @@ pub struct Concurrency(#[generator(1..=8u8)] pub u8);
 )]
 #[serde(try_from = "f64")]
 #[serde(into = "f64")]
+#[schemars(extend("exclusiveMinimum" = 0))]
 pub struct Speed(
     #[generator(
         produce::<u16>()
@@ -179,12 +183,12 @@ impl Default for ShardProfile {
 }
 
 /// Gigabytes of memory of one runner: cpus times ram-per-cpu.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Ram(pub u32);
 
 /// Test-runner workers per task: cpus over concurrency, at least one.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Workers(pub u16);
 

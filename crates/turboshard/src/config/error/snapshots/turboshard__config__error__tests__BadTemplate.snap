@@ -1,0 +1,5 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()
+---
+env.WORKERS: `{` is never closed in template `{workers`; write `{{` for a literal brace, at .github/turboshard.yml:4:3

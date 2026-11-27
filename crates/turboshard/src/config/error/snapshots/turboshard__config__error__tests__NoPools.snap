@@ -1,0 +1,7 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()
+---
+the config defines no pools, at .github/turboshard.yml:3:1
+
+Suggestion: add one under `pools`, such as `ubuntu: { runs-on: ubuntu-latest }`
