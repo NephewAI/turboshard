@@ -23,7 +23,8 @@ pub enum ParityError {
     Runtime(String),
     /// The walks found different files.
     #[error(
-        "{case}: {key}\n only on disk: {only_disk:?}\n only in memory: {only_memory:?}"
+        "{case}: {key}\nonly on disk: {only_disk:?}\n\
+         only in memory: {only_memory:?}"
     )]
     FilesDiffer {
         /// The case and package.
@@ -52,5 +53,23 @@ pub enum ParityError {
     TasksDiffer {
         /// The case.
         case: String,
+    },
+    /// The snapshot answered no key of a case from memory.
+    #[error("{case}: the snapshot answered nothing from memory")]
+    NothingFromMemory {
+        /// The case.
+        case: String,
+    },
+    /// Both walks failed to build the run of a case that should build.
+    #[error("{case}: neither walk built the run")]
+    BothFailed {
+        /// The case.
+        case: String,
+    },
+    /// A key that links cannot reach fell back to the disk.
+    #[error("{key} fell back to the disk")]
+    FellBack {
+        /// The input key.
+        key: String,
     },
 }

@@ -1,38 +1,53 @@
-//! Prints `id hash` per task: `graph_probe <root> <shared|stock> <task>...`.
+//! Prints `id hash` per task of a probe given as JSON on `stdin`.
 
-use std::{io::Write, process::ExitCode};
+use std::{io::Write, path::PathBuf, process::ExitCode};
 
+use serde::Deserialize;
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard::turbo::graph::{PackageManagerCheck, RequestedTask};
-use turboshard::turbo::{Graph, LoadOptions, TurboSettings, Walk};
-use turboshard_plan::Scope;
+use turboshard::{
+    environment::GitRef,
+    turbo::{
+        Graph, LoadOptions, TurboSettings, Walk,
+        graph::{PackageManagerCheck, RequestedTask},
+    },
+};
+use turboshard_plan::{Scope, Task, TaskKey};
 
-#[tokio::main]
-async fn main() -> eyre::Result<ExitCode> {
-    let mut args = std::env::args().skip(1).collect::<Vec<_>>();
-    let affected = args
-        .iter()
-        .position(|arg| arg.starts_with("--affected="))
-        .map(|index| args.remove(index))
-        .and_then(|arg| arg.strip_prefix("--affected=").map(str::to_owned));
-    let mut args = args.into_iter();
-    let (Some(root), Some(walk)) = (args.next(), args.next()) else {
-        return Ok(ExitCode::from(2));
-    };
-    let affected_shown = affected.is_some();
-    let walk: WalkArg = walk.parse()?;
-    let root = AbsoluteSystemPathBuf::try_from(std::path::Path::new(&root))?;
-    let options = LoadOptions {
-        tasks: args.map(RequestedTask::from).collect(),
-        walk: walk.0,
-        affected_base: affected.map(Into::into),
-        settings: TurboSettings::default(),
-        package_manager: PackageManagerCheck::Required,
-    };
-    let started = std::time::Instant::now();
-    let loaded = Graph::load(root, options).await?;
-    let mut out = std::io::stdout().lock();
-    for (key, task) in &loaded.graph.tasks {
+/// The walk `INPUT_WALK` names.
+#[derive(Debug, Clone, Copy, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum WalkChoice {
+    /// The shared walk over the in-memory snapshot.
+    Shared,
+    /// Turbo's stock walk over the disk.
+    Stock,
+}
+
+impl From<WalkChoice> for Walk {
+    fn from(choice: WalkChoice) -> Self {
+        match choice {
+            WalkChoice::Shared => Self::Shared,
+            WalkChoice::Stock => Self::Stock,
+        }
+    }
+}
+
+/// The probe: `{"root": "/repo", "walk": "shared", "tasks": ["build"]}`.
+#[derive(Debug, Deserialize)]
+struct Probe {
+    /// The repository.
+    root: PathBuf,
+    /// `shared` or `stock`.
+    walk: WalkChoice,
+    /// The tasks to request.
+    tasks: Vec<String>,
+    /// The base ref, which adds each task's scope.
+    affected: Option<GitRef>,
+}
+
+impl Probe {
+    /// The line printed for one task.
+    fn row(&self, key: &TaskKey, task: &Task) -> String {
         let hash = task
             .hash
             .as_ref()
@@ -41,37 +56,46 @@ async fn main() -> eyre::Result<ExitCode> {
             Scope::Affected => "affected",
             Scope::Unaffected => "unaffected",
         };
-        if affected_shown {
-            writeln!(out, "{key} {hash} {scope}")?;
-        } else {
-            writeln!(out, "{key} {hash}")?;
+        match self.affected {
+            Some(_) => format!("{key} {hash} {scope}"),
+            None => format!("{key} {hash}"),
         }
     }
-    writeln!(
-        std::io::stderr(),
-        "{} tasks in {:?}",
-        loaded.graph.tasks.len(),
-        started.elapsed()
-    )?;
-    Ok(ExitCode::SUCCESS)
+
+    /// Loads the graph and prints every task's hash.
+    async fn run(self) -> eyre::Result<()> {
+        let options = LoadOptions {
+            tasks: self
+                .tasks
+                .iter()
+                .cloned()
+                .map(RequestedTask::from)
+                .collect(),
+            walk: self.walk.into(),
+            affected_base: self.affected.clone(),
+            settings: TurboSettings::default(),
+            package_manager: PackageManagerCheck::Required,
+        };
+        let started = std::time::Instant::now();
+        let root = AbsoluteSystemPathBuf::try_from(self.root.as_path())?;
+        let loaded = Graph::load(root, options).await?;
+        let mut out = std::io::stdout().lock();
+        for (key, task) in &loaded.graph.tasks {
+            writeln!(out, "{}", self.row(key, task))?;
+        }
+        let count = loaded.graph.tasks.len();
+        writeln!(
+            std::io::stderr(),
+            "{count} tasks in {:?}",
+            started.elapsed()
+        )?;
+        Ok(())
+    }
 }
 
-/// The walk the second argument names.
-struct WalkArg(Walk);
-
-/// An argument that is neither `shared` nor `stock`.
-#[derive(Debug, thiserror::Error)]
-#[error("the walk is `shared` or `stock`")]
-struct BadWalk;
-
-impl std::str::FromStr for WalkArg {
-    type Err = BadWalk;
-
-    fn from_str(name: &str) -> Result<Self, BadWalk> {
-        match name {
-            "shared" => Ok(Self(Walk::Shared)),
-            "stock" => Ok(Self(Walk::Stock)),
-            _ => Err(BadWalk),
-        }
-    }
+#[tokio::main]
+async fn main() -> eyre::Result<ExitCode> {
+    let probe: Probe = serde_json::from_reader(std::io::stdin().lock())?;
+    probe.run().await?;
+    Ok(ExitCode::SUCCESS)
 }

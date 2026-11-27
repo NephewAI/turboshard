@@ -1,14 +1,14 @@
 //! The stock walk and the shared walk, side by side.
 
-use std::collections::HashSet;
+use globwalk::TreeSnapshot;
+use turbopath::AbsoluteSystemPathBuf;
 
-use globwalk::{
-    PACKAGE_CONFIG_INPUTS, PackageInput, Settings, TreeSnapshot, ValidatedGlob,
-    WalkType, globwalk_snapshot, globwalk_with_settings, snapshot_answer,
+use crate::{
+    error::ParityError,
+    key::InputKey,
+    subject::Subject,
+    walk::{Globs, Walker},
 };
-use turbopath::{AbsoluteSystemPath, AbsoluteSystemPathBuf};
-
-use crate::{error::ParityError, key::InputKey};
 
 /// Where the shared walk's answer came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,13 +22,17 @@ pub enum Agreement {
 /// One repository's snapshot against its disk.
 #[derive(Debug)]
 pub struct Comparison<'a> {
+    /// The repository.
     root: AbsoluteSystemPathBuf,
+    /// Its snapshot.
     snapshot: &'a TreeSnapshot,
+    /// The case's name.
     case: String,
 }
 
 impl<'a> Comparison<'a> {
     /// Compares walks of `root` taken from `snapshot`, in `case`'s name.
+    #[must_use]
     pub fn new(
         root: AbsoluteSystemPathBuf,
         snapshot: &'a TreeSnapshot,
@@ -41,118 +45,73 @@ impl<'a> Comparison<'a> {
         }
     }
 
-    /// Walks `key`'s globs as the inputs of a task in `package` (a repo
-    /// relative path, empty for the root) both ways and compares them.
+    /// Walks `key` as the inputs of a task in `package`, both ways.
     pub fn key(
         &self,
         package: &str,
-        key: &InputKey,
+        key: InputKey,
     ) -> Result<Agreement, ParityError> {
-        let mut includes = Vec::new();
-        let mut excludes = Vec::new();
-        let raw = key.globs();
-        let globs = raw
-            .iter()
-            .map(String::as_str)
-            .chain(PACKAGE_CONFIG_INPUTS.iter().copied());
-        for glob in globs {
-            let input = PackageInput::resolve(package, glob)
-                .map_err(|error| ParityError::Glob(error.to_string()))?;
-            if input.is_exclusion() {
-                excludes.push(input.into_glob());
-            } else {
-                includes.push(input.into_glob());
+        let walker = Walker::new(
+            &self.root,
+            self.snapshot,
+            Globs::resolve(package, key)?,
+        );
+        let subject = Subject {
+            root: &self.root,
+            label: format!("{} / {package:?}", self.case),
+            key,
+        };
+        match (walker.disk(), walker.answer(), walker.full()) {
+            (Ok(disk), Ok(answer), Ok(full)) => {
+                subject.agree(&disk, &full, answer)
             }
-        }
-        self.walks(package, key, &includes, &excludes)
-    }
-
-    fn walks(
-        &self,
-        package: &str,
-        key: &InputKey,
-        includes: &[ValidatedGlob],
-        excludes: &[ValidatedGlob],
-    ) -> Result<Agreement, ParityError> {
-        let settings = Settings::default().follow_links_within_base();
-        let disk = globwalk_with_settings(
-            &self.root,
-            includes,
-            excludes,
-            WalkType::Files,
-            settings,
-        );
-        let answer = snapshot_answer(
-            self.snapshot,
-            &self.root,
-            includes,
-            excludes,
-            WalkType::Files,
-            settings,
-        );
-        let full = globwalk_snapshot(
-            self.snapshot,
-            &self.root,
-            includes,
-            excludes,
-            WalkType::Files,
-            settings,
-        );
-        let (disk, answer, full) = match (disk, answer, full) {
-            (Ok(disk), Ok(answer), Ok(full)) => (disk, answer, full),
             (Err(a), Err(b), Err(c))
                 if a.to_string() == b.to_string()
                     && a.to_string() == c.to_string() =>
             {
-                return Ok(Agreement::Disk);
+                Ok(Agreement::Disk)
             }
             (Err(error), _, _) | (_, Err(error), _) | (_, _, Err(error)) => {
-                return Err(error.into());
+                Err(error.into())
             }
-        };
-        let label = format!("{} / {package:?}", self.case);
-        self.same(&label, key, &disk, &full)?;
-        Ok(match answer {
-            Some(memory) => {
-                self.same(&label, key, &disk, &memory)?;
-                Agreement::Memory
-            }
-            None => Agreement::Disk,
-        })
-    }
-
-    fn same(
-        &self,
-        label: &str,
-        key: &InputKey,
-        disk: &HashSet<AbsoluteSystemPathBuf>,
-        memory: &HashSet<AbsoluteSystemPathBuf>,
-    ) -> Result<(), ParityError> {
-        if disk == memory {
-            return Ok(());
         }
-        let shown =
-            |only: &HashSet<AbsoluteSystemPathBuf>,
-             other: &HashSet<AbsoluteSystemPathBuf>| {
-                let mut paths = only
-                    .difference(other)
-                    .map(|path| relative(&self.root, path))
-                    .collect::<Vec<_>>();
-                paths.sort();
-                paths
-            };
-        Err(ParityError::FilesDiffer {
-            case: label.to_owned(),
-            key: key.to_string(),
-            only_disk: shown(disk, memory),
-            only_memory: shown(memory, disk),
-        })
     }
-}
 
-fn relative(root: &AbsoluteSystemPath, path: &AbsoluteSystemPath) -> String {
-    path.as_str()
-        .strip_prefix(root.as_str())
-        .unwrap_or(path.as_str())
-        .to_owned()
+    /// Walks every key in every package, a thread each, counting memory.
+    pub fn packages(
+        &self,
+        packages: &[String],
+        keys: &[InputKey],
+    ) -> Result<usize, ParityError> {
+        let counts = std::thread::scope(|scope| {
+            let walks = packages
+                .iter()
+                .map(|package| scope.spawn(|| self.package(package, keys)))
+                .collect::<Vec<_>>();
+            walks
+                .into_iter()
+                .map(|walk| {
+                    walk.join().unwrap_or_else(|panic| {
+                        std::panic::resume_unwind(panic)
+                    })
+                })
+                .collect::<Result<Vec<_>, _>>()
+        })?;
+        Ok(counts.iter().sum())
+    }
+
+    /// Walks every key of `keys` in `package` and counts the memory answers.
+    fn package(
+        &self,
+        package: &str,
+        keys: &[InputKey],
+    ) -> Result<usize, ParityError> {
+        let mut from_memory = 0usize;
+        for key in keys {
+            if self.key(package, *key)? == Agreement::Memory {
+                from_memory = from_memory.saturating_add(1);
+            }
+        }
+        Ok(from_memory)
+    }
 }
