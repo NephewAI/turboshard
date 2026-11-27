@@ -32,12 +32,37 @@ jobs:
     needs: checks
     uses: ./.github/workflows/contract.yml
 
-  fixture:
+  fixture-pass:
     needs: checks
     # a fork has no token for the fixture's remote cache
     if: github.event.pull_request.head.repo.fork != true
-    strategy:
-      matrix: { scenario: [pass, fail] }
     uses: ./.github/workflows/fixture.yml
-    with: { scenario: "${{ matrix.scenario }}", from: build }
+    with: { scenario: pass, from: build }
     secrets: inherit
+
+  # fails for real, so this job is red by design; the ci job judges it
+  fixture-fail:
+    needs: checks
+    if: github.event.pull_request.head.repo.fork != true
+    uses: ./.github/workflows/fixture.yml
+    with: { scenario: fail, from: build }
+    secrets: inherit
+
+  # the check to require: green when everything ended as it should
+  ci:
+    name: CI
+    needs: [checks, contract, fixture-pass, fixture-fail]
+    if: always()
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - env:
+          CHECKS: ${{ needs.checks.result }}
+          CONTRACT: ${{ needs.contract.result }}
+          PASS: ${{ needs.fixture-pass.result }}
+          FAIL_MET: ${{ needs.fixture-fail.outputs.met }}
+          FORK: ${{ github.event.pull_request.head.repo.fork }}
+        run: |
+          test "$CHECKS" = success
+          test "$CONTRACT" = success
+          test "$FORK" = true || test "$PASS" = success
+          test "$FORK" = true || test "$FAIL_MET" = true

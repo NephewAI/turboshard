@@ -99,10 +99,9 @@ jobs:
           # install.sh reads its version from VERSION=; the composite action
           # inlines the script, so action.yml carries the same line.
           version=${TAG#v}
-          sed -i -E "s/^VERSION=.*/VERSION=$version/" install.sh
-          sed -i -E "s/(\\\\n)VERSION=[^\\\\]*/\\1VERSION=$version/" action.yml
+          sed -i -E "s/^( *)VERSION=.*/\1VERSION=$version/" install.sh action.yml
           grep -q "^VERSION=$version\$" install.sh
-          grep -q "\\\\nVERSION=$version\\\\n" action.yml
+          grep -q "^ *VERSION=$version\$" action.yml
           git add -A
           git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
             commit -m "turboshard $TAG"

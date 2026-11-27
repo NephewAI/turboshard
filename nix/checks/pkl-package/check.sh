@@ -15,7 +15,8 @@ for twin in "$examples"/*/.github/turboshard.pkl; do
   sed "s|^amends .*|amends \"$work/package/TurboShard.pkl\"|" "$twin" \
     >"$work/$name.pkl"
   if ! pkl eval "$work/$name.pkl" -o "$work/$name.yml"; then
-    gum log --structured --level error -- "pkl rejected the twin" example "$name"
+    gum log --structured --level error -- "pkl rejected the twin" \
+      example "$name"
     failed=1
     continue
   fi

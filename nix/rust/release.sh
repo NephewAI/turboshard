@@ -9,5 +9,6 @@ while (($# > 0)); do
   shift 2
   gzip -9 --no-name --stdout "$binary" >"$out/$name.gz"
   (cd "$out" && sha256sum "$name.gz" >"$name.gz.sha256")
-  printf '%s  %s\n' "$(sha256sum <"$binary" | cut -d ' ' -f 1)" "$name" >"$out/$name.bin.sha256"
+  sum=$(sha256sum <"$binary" | cut -d ' ' -f 1)
+  printf '%s  %s\n' "$sum" "$name" >"$out/$name.bin.sha256"
 done

@@ -39,7 +39,8 @@ in
           // {
             pnameSuffix = "-llvm-cov-${member.package.name}";
             cargoArtifacts = instrumented;
-            nativeBuildInputs = workspace.args.nativeBuildInputs ++ workspace.testTools;
+            nativeBuildInputs =
+              workspace.args.nativeBuildInputs ++ workspace.testTools;
             env = workspace.args.env // workspace.testEnv;
             cargoExtraArgs = "--locked";
             cargoLlvmCovExtraArgs =

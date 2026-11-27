@@ -3,10 +3,13 @@ name: Fixture
 on:
   workflow_call:
     inputs:
-      # pass, or fail: one task fails
+      # pass, or fail: one task fails, so the shards and the gate fail too
       scenario: { type: string, required: true }
       # build: this CI's artifact; release: the listed action at the tag
       from: { type: string, required: true }
+    outputs:
+      # true when the run ended the way the scenario says it should
+      met: { value: "${{ jobs.expect.outputs.met }}" }
 permissions: { contents: read, actions: read }
 env:
   # a Vercel team holding only the fixture's cache
@@ -36,7 +39,6 @@ jobs:
   shard-linux:
     needs: plan
     runs-on: ${{ matrix.runs-on }}
-    continue-on-error: ${{ inputs.scenario == 'fail' }}
     strategy:
       fail-fast: false
       matrix:
@@ -53,7 +55,6 @@ jobs:
   shard-mac:
     needs: plan
     runs-on: ${{ matrix.runs-on }}
-    continue-on-error: ${{ inputs.scenario == 'fail' }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,7 +71,6 @@ jobs:
     needs: [plan, shard-linux, shard-mac]
     if: always()
     runs-on: starsling-ubuntu-26.04
-    continue-on-error: ${{ inputs.scenario == 'fail' }}
     outputs:
       failed: ${{ steps.gate.outputs.failed }}
     steps:
@@ -86,23 +86,30 @@ jobs:
           results: ${{ toJSON(needs.*.result) }}
           plan-result: ${{ needs.plan.result }}
 
+  # in the fail scenario the shards and the gate fail for real, so the run is
+  # red; this job says whether they failed the way the scenario expects
   expect:
     needs: [plan, gate]
     if: always()
     runs-on: starsling-ubuntu-26.04
+    outputs:
+      met: ${{ steps.met.outputs.met }}
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: src, sparse-checkout: tests/fixtures }
       - env:
           SCENARIO: ${{ inputs.scenario }}
+          GATE: ${{ needs.gate.result }}
           FAILED: ${{ needs.gate.outputs.failed }}
           MATRICES: ${{ needs.plan.outputs.matrices }}
         run: |
           case "$SCENARIO" in
-            pass) test -z "$FAILED" ;;
-            fail) test "$FAILED" = "@repo/logger#test" ;;
+            pass) test "$GATE" = success && test -z "$FAILED" ;;
+            fail) test "$GATE" = failure && test "$FAILED" = "@repo/logger#test" ;;
           esac
           # the tasks tagged needs:macos, and only those, are in the mac group
           jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
             '[.mac[].tasks | keys[]] | sort == ($want[0] | sort)' \
             <<< "$MATRICES"
+      - id: met
+        run: echo "met=true" >> "$GITHUB_OUTPUT"

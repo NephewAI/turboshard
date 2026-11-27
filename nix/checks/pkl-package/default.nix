@@ -1,30 +1,35 @@
 {
   perSystem =
-    { config, pkgs, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       inherit (config.rust) workspace;
 
-      # The two examples the check runs, built over the workspace's dependencies.
+      # The two examples the check runs.
       examples = workspace.craneLib.mkCargoDerivation (
         workspace.args
         // {
           pnameSuffix = "-pkl-examples";
           cargoArtifacts = workspace.artifacts;
           doCheck = false;
-          buildPhaseCargoCommand = ''
-            cargoWithProfile build --locked -p turboshard \
-              --example generate --example load
-          '';
-          installPhaseCommand = ''
-            mkdir -p "$out/bin"
-            cp target/release/examples/generate target/release/examples/load "$out/bin/"
-          '';
+          buildPhaseCargoCommand = lib.concatStringsSep " " [
+            "cargoWithProfile build --locked -p turboshard"
+            "--example generate --example load"
+          ];
+          installPhaseCommand = lib.concatStringsSep " " [
+            "install -D -t $out/bin"
+            "target/release/examples/generate"
+            "target/release/examples/load"
+          ];
         }
       );
     in
     {
-      # The Examples tab's configs, written in Pkl, render through the package
-      # to what the YAML twins say, and turboshard's parser loads them.
+      # The Pkl twins render through the package to what the YAML says.
       checks.pkl-package = config.scripts.run {
         name = "pkl-package";
         file = ./check.sh;

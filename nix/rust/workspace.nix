@@ -123,8 +123,7 @@ in
           srcFor
           dummySrcFor
           ;
-        # What the tests run: the installer script and parity's git repositories.
-        # httpmock servers load native roots; the sandbox has none.
+        # httpmock servers load native roots, and the sandbox has none.
         testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
         testTools = [
           pkgs.curl

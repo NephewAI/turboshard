@@ -23,6 +23,7 @@ in
           # Copied from turbo and recorded from GitHub; they keep their bytes.
           "tests/fixtures/**"
           "crates/turboshard/src/actions/api/fixtures/**"
+          "crates/turboshard/src/actions/setups/expr/fixtures/**"
           "**/*.lock"
           "**/pnpm-lock.yaml"
           "*.envrc"
