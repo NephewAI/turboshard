@@ -1,0 +1,105 @@
+[workspace]
+members = ["crates/*", "tests/parity"]
+exclude = ["vendor"]
+resolver = "3"
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+license = "MIT"
+
+[workspace.lints.clippy]
+arithmetic_side_effects = "warn"
+cognitive_complexity = "warn"
+complexity = { level = "warn", priority = -1 }
+dbg_macro = "warn"
+excessive_nesting = "warn"
+expect_used = "warn"
+fn_params_excessive_bools = "warn"
+indexing_slicing = "warn"
+missing_docs_in_private_items = "warn"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+panic = "warn"
+pedantic = { level = "warn", priority = -1 }
+print_stderr = "warn"
+print_stdout = "warn"
+string_slice = "warn"
+struct_excessive_bools = "warn"
+todo = "warn"
+too_many_lines = "warn"
+unimplemented = "warn"
+unreachable = "warn"
+unwrap_used = "warn"
+
+[workspace.lints.rust]
+missing_debug_implementations = "warn"
+missing_docs = "warn"
+unsafe_code = "forbid"
+unused_qualifications = "warn"
+
+[patch.crates-io]
+# The dev shell links this to bolero patched by nix/packages/bolero.
+bolero = { path = ".enter-the-dev-shell/bolero-0.13.4-patched" }
+
+[workspace.dependencies]
+turboshard-plan = { path = "crates/turboshard-plan" }
+
+# turborepo's crates, from the patched checkout of v2.11.13 under vendor/.
+turbopath = { path = "vendor/turborepo/crates/turborepo-paths" }
+turborepo-api-client = { path = "vendor/turborepo/crates/turborepo-api-client", default-features = false, features = ["rustls-tls"] }
+turborepo-cache = { path = "vendor/turborepo/crates/turborepo-cache", default-features = false, features = ["rustls-tls"] }
+turborepo-config = { path = "vendor/turborepo/crates/turborepo-config" }
+turborepo-engine = { path = "vendor/turborepo/crates/turborepo-engine" }
+turborepo-env = { path = "vendor/turborepo/crates/turborepo-env" }
+turborepo-globwalk = { path = "vendor/turborepo/crates/turborepo-globwalk" }
+turborepo-lockfiles = { path = "vendor/turborepo/crates/turborepo-lockfiles" }
+turborepo-log = { path = "vendor/turborepo/crates/turborepo-log" }
+turborepo-query-api = { path = "vendor/turborepo/crates/turborepo-query-api" }
+turborepo-repository = { path = "vendor/turborepo/crates/turborepo-repository" }
+turborepo-run = { path = "vendor/turborepo/crates/turborepo-run", default-features = false, features = ["rustls-tls"] }
+turborepo-run-opts = { path = "vendor/turborepo/crates/turborepo-run-opts" }
+turborepo-run-summary = { path = "vendor/turborepo/crates/turborepo-run-summary" }
+turborepo-scm = { path = "vendor/turborepo/crates/turborepo-scm" }
+turborepo-signals = { path = "vendor/turborepo/crates/turborepo-signals" }
+turborepo-task-id = { path = "vendor/turborepo/crates/turborepo-task-id" }
+turborepo-telemetry = { path = "vendor/turborepo/crates/turborepo-telemetry" }
+turborepo-ui = { path = "vendor/turborepo/crates/turborepo-ui", default-features = false }
+turborepo-vercel-api-mock = { path = "vendor/turborepo/crates/turborepo-vercel-api-mock" }
+
+ascent = { version = "0.8.1", default-features = false }
+ascent-byods-rels = { version = "0.8.1", default-features = false }
+chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
+color-eyre = "0.6.5"
+eyre = "0.6.12"
+futures = "0.3.31"
+github-actions-expressions = "1.33.1"
+github-actions-models = "1.33.1"
+indexmap = { version = "2.13", features = ["serde"] }
+mimalloc = "0.1.52"
+reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-webpki-roots", "json", "gzip"] }
+saphyr-parser = "0.0.6"
+schemars = { version = "1", features = ["indexmap2"] }
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = { version = "1.0.147", features = ["preserve_order"] }
+serde_yaml_ng = "0.10"
+strsim = "0.11"
+thiserror = "2.0.18"
+tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs", "process", "signal", "sync", "io-util"] }
+tracing = "0.1.37"
+tracing-error = "0.2.1"
+tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
+zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
+
+assert_cmd = "2.2"
+bolero = "0.13.4"
+bolero-generator = { version = "0.13.4", default-features = false, features = ["alloc", "arbitrary"] }
+httpmock = { version = "0.8.3", default-features = false }
+insta = "1.49"
+tempfile = "3.27"
+
+[profile.release]
+lto = "fat"
+codegen-units = 1
+strip = true
+panic = "abort"

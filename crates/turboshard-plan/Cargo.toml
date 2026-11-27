@@ -1,0 +1,23 @@
+[package]
+name = "turboshard-plan"
+description = "Plans Turborepo tasks into shards: pure, no I/O"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+ascent = { workspace = true }
+ascent-byods-rels = { workspace = true }
+bolero-generator = { workspace = true }
+indexmap = { workspace = true }
+schemars = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+turborepo-task-id = { workspace = true }
+
+[dev-dependencies]
+bolero = { workspace = true }
+serde_json = { workspace = true }

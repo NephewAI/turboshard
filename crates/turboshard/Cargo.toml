@@ -1,0 +1,12 @@
+[package]
+name = "turboshard"
+description = "Plan Turborepo tasks into GitHub Actions shards"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+turboshard-plan = { workspace = true }

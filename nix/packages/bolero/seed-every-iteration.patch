@@ -1,0 +1,21 @@
+--- a/src/test/mod.rs
++++ b/src/test/mod.rs
+@@ -112,8 +112,16 @@
+         use rand::{rngs::StdRng, RngCore, SeedableRng};
+ 
+         let iterations = self.rng_cfg.iterations_or_default();
+-        // use StdRng for high entropy seeds
+-        let mut seed_rng = StdRng::from_os_rng();
++        // a pinned BOLERO_RANDOM_SEED seeds every iteration, not only the first
++        let mut seed_rng = match self.rng_cfg.seed {
++            Some(seed) => {
++                let mut bytes = [0; 32];
++                bytes[..size_of::<Seed>()].copy_from_slice(&seed.to_le_bytes());
++                StdRng::from_seed(bytes)
++            }
++            // use StdRng for high entropy seeds
++            None => StdRng::from_os_rng(),
++        };
+ 
+         (0..iterations).map(move |_| {
+             let mut seed = [0; size_of::<Seed>()];
