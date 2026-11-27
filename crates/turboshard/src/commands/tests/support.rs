@@ -50,7 +50,7 @@ pub struct Run {
 }
 
 impl Run {
-    /// The environment these inputs make, with the runner's files in `directory`.
+    /// The environment these inputs make, with the runner's files in place.
     pub fn environment(
         &self,
         directory: Option<&Path>,

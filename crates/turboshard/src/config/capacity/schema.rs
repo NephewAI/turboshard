@@ -1,0 +1,63 @@
+//! A capacity's JSON Schema.
+
+use std::borrow::Cow;
+
+use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use turboshard_plan::{EnvVar, Label};
+
+use super::{Capacity, Slots};
+use crate::config::text::RunnerGroup;
+
+impl JsonSchema for Capacity {
+    fn schema_name() -> Cow<'static, str> {
+        "Capacity".into()
+    }
+
+    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
+        let shared = Shared::of(generator);
+        let group = generator.subschema_for::<RunnerGroup>();
+        json_schema!({
+            "description": "exactly one of `runner-group` and `repo-runners`",
+            "oneOf": [
+                shared.probe("runner-group", &group),
+                shared.probe("repo-runners", &json_schema!({ "const": true })),
+            ]
+        })
+    }
+}
+
+/// The keys every capacity may have, as schemas.
+struct Shared {
+    /// Labels a runner must carry.
+    labels: Schema,
+    /// The probe token's variable.
+    token: Schema,
+    /// Free runners to leave.
+    reserve: Schema,
+}
+
+impl Shared {
+    /// The shared keys' schemas.
+    fn of(generator: &mut SchemaGenerator) -> Self {
+        Self {
+            labels: generator.subschema_for::<Vec<Label>>(),
+            token: generator.subschema_for::<EnvVar>(),
+            reserve: generator.subschema_for::<Slots>(),
+        }
+    }
+
+    /// A way to write a capacity: its probe key and the shared keys.
+    fn probe(&self, key: &str, value: &Schema) -> Schema {
+        json_schema!({
+            "type": "object",
+            "properties": {
+                key: value,
+                "labels": self.labels,
+                "token-env": self.token,
+                "reserve": self.reserve
+            },
+            "required": [key],
+            "additionalProperties": false
+        })
+    }
+}

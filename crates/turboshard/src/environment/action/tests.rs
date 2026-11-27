@@ -1,59 +1,16 @@
-//! Properties of the action's declared inputs, outputs and generated action.yml.
+//! Properties of the action's inputs, outputs and generated action.yml.
+
+mod support;
 
 use std::path::Path;
 
 use bolero::check;
 use serde_yaml_ng::Value;
 
-use super::*;
+use self::support::{ACTION_DIR, CaseError, Published};
+use super::Action;
 use crate::actions::protocol::ActionOutput;
-
-/// The action directory in the source tree.
-const ACTION_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../action");
-
-/// Why a property's setup went wrong.
-#[derive(Debug, thiserror::Error)]
-enum CaseError {
-    /// A file couldn't be read.
-    #[error(transparent)]
-    Io(#[from] std::io::Error),
-    /// The YAML didn't parse.
-    #[error(transparent)]
-    Yaml(#[from] serde_yaml_ng::Error),
-}
-
-/// The generated action.yml.
-struct Published(Value);
-
-impl Published {
-    /// Parses the generated file.
-    fn read() -> Result<Self, CaseError> {
-        let text =
-            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
-        Ok(Self(serde_yaml_ng::from_str(&text)?))
-    }
-
-    /// The text at `section.name.field`.
-    fn text(&self, section: &str, name: &str, field: &str) -> Option<String> {
-        let found = self.0.get(section)?.get(name)?.get(field)?;
-        found.as_str().map(str::to_owned)
-    }
-
-    /// The names under `section`.
-    fn names(&self, section: &str) -> Vec<String> {
-        let mapping = self.0.get(section).and_then(Value::as_mapping);
-        let keys = mapping.into_iter().flat_map(|m| m.keys());
-        keys.filter_map(Value::as_str).map(str::to_owned).collect()
-    }
-
-    /// The step with this id.
-    fn step(&self, id: &str) -> Option<&Value> {
-        let steps = self.0.get("runs")?.get("steps")?.as_sequence()?;
-        steps
-            .iter()
-            .find(|step| step.get("id").and_then(Value::as_str) == Some(id))
-    }
-}
+use crate::environment::InputName;
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
@@ -93,7 +50,7 @@ fn every_output_is_declared_and_reads_the_step_that_runs_the_binary() {
 }
 
 #[test]
-fn the_run_step_is_the_committed_script_and_gets_every_input_as_input_env() {
+fn the_run_step_is_the_committed_script_and_never_passes_every_input_as_json() {
     check!().with_type::<bool>().exhaustive().for_each(|_| {
         let published = Published::read()?;
         let step = published.step("install-script");
@@ -101,6 +58,18 @@ fn the_run_step_is_the_committed_script_and_gets_every_input_as_input_env() {
         let script =
             std::fs::read_to_string(Path::new(ACTION_DIR).join("install.sh"))?;
         assert_eq!(run, Some(script.as_str()));
+        let text =
+            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
+        assert!(!text.contains("toJSON(inputs)"));
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn the_composite_step_gets_every_input_as_input_env() {
+    check!().with_type::<bool>().exhaustive().for_each(|_| {
+        let published = Published::read()?;
+        let step = published.step("install-script");
         let env = step.and_then(|step| step.get("env")?.as_mapping());
         let names = published.names("inputs");
         assert_eq!(env.map(serde_yaml_ng::Mapping::len), Some(names.len()));
@@ -112,9 +81,6 @@ fn the_run_step_is_the_committed_script_and_gets_every_input_as_input_env() {
         }
         let using = published.0.get("runs").and_then(|runs| runs.get("using"));
         assert_eq!(using.and_then(Value::as_str), Some("composite"));
-        let text =
-            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
-        assert!(!text.contains("toJSON(inputs)"));
         Ok::<(), CaseError>(())
     });
 }

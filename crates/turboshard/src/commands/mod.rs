@@ -98,7 +98,7 @@ impl Classified for CommandError {
 }
 
 impl Command {
-    /// The command and its inputs, from the `INPUT_*` variables the runner sets.
+    /// The command and its inputs, from the runner's `INPUT_*` variables.
     pub fn from_inputs(environment: &Environment) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
         match CommandName::of(inputs)? {

@@ -1,4 +1,4 @@
-//! Properties of setups: running real actions, ordering, failure and the checks.
+//! Properties of setups: real actions, ordering, failure and the checks.
 
 mod checks;
 mod contract;

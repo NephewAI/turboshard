@@ -1,0 +1,55 @@
+//! Extra environment for the tasks that ask for it.
+
+use std::collections::BTreeMap;
+
+use bolero_generator::{TypeGenerator, produce};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+use turboshard_plan::{EnvVar, TaskKey, Template};
+
+/// Task ids an overlay skips: listed, or a template that renders to a list.
+#[derive(
+    Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
+)]
+#[serde(untagged)]
+pub enum Except {
+    /// Task ids.
+    Ids(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<TaskKey>),
+    /// Space-separated task ids, filled from the `vars` input.
+    Template(Template),
+}
+
+/// Extra environment for the tasks that ask for it.
+#[derive(
+    Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
+)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Overlay {
+    /// Applies when this renders to other than empty or `false`; else always.
+    #[serde(default)]
+    pub when: Option<Template>,
+    /// Task ids the overlay skips.
+    #[serde(default)]
+    pub except: Except,
+    /// Variables it sets; each must be in the task's `passThroughEnv`.
+    #[serde(default)]
+    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
+    pub set: BTreeMap<EnvVar, Template>,
+}
+
+impl Default for Except {
+    fn default() -> Self {
+        Self::Ids(Vec::new())
+    }
+}
+
+impl Overlay {
+    /// Every template the overlay holds.
+    pub fn templates(&self) -> impl Iterator<Item = &Template> {
+        let except = match &self.except {
+            Except::Template(template) => Some(template),
+            Except::Ids(_) => None,
+        };
+        self.when.iter().chain(except).chain(self.set.values())
+    }
+}

@@ -37,7 +37,7 @@ struct Listings {
 }
 
 impl Listings {
-    /// The runs of both, or of the one that worked; the pushes' error if neither.
+    /// The runs of both, or of the one that worked; else the pushes' error.
     fn combine(self) -> Result<Vec<WorkflowRun>, GitHubError> {
         match (self.pushed, self.queued) {
             (Ok(mut pushed), Ok(queued)) => {
@@ -54,7 +54,7 @@ impl Listings {
 }
 
 impl GitHub {
-    /// The three newest of this repository's completed pushes to the default branch and merge-queue runs.
+    /// The three newest completed default-branch pushes and merge-queue runs.
     pub async fn recent_runs(
         &self,
         workflow: &WorkflowPath,

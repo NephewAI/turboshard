@@ -1,0 +1,27 @@
+//! Something the gate can't judge.
+
+use crate::exit::{Classified, Exit};
+
+/// Something the gate can't judge.
+#[derive(Debug, thiserror::Error)]
+pub enum GateError {
+    /// Neither `results` nor `pass` nor `fail` is set.
+    #[error(
+        "the gate has nothing to judge: set \\
+         `results: ${{{{ toJSON(needs.*.result) }}}}` and \\
+         `plan-result: ${{{{ needs.plan.result }}}}`, or `pass` or `fail`"
+    )]
+    NothingToJudge,
+    /// `results` is set without `plan-result`.
+    #[error(
+        "`results` needs \\
+         `plan-result: ${{{{ needs.<plan job>.result }}}}` beside it"
+    )]
+    NoPlanResult,
+}
+
+impl Classified for GateError {
+    fn exit(&self) -> Exit {
+        Exit::Config
+    }
+}

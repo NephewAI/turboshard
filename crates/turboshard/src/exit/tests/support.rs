@@ -4,7 +4,8 @@ use std::io::{self, Write};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::environment::{Host, LogLevel};
-use crate::exit::{Exit, Failure, Logs};
+use crate::exit::emission::Emission;
+use crate::exit::{Failure, Logs};
 use crate::logging::Logging;
 
 /// A writer whose clones share one buffer.
@@ -33,7 +34,7 @@ impl Annotated {
         let logging = Logging::with(LogLevel::Warn, Host::Github);
         let subscriber = logging.subscriber(io::sink, annotations.clone());
         tracing::subscriber::with_default(subscriber, || {
-            Exit::annotate(failure, Logs::Installed);
+            Emission::new(failure, Logs::Installed).annotate();
         });
         let buffer =
             annotations.0.lock().unwrap_or_else(PoisonError::into_inner);

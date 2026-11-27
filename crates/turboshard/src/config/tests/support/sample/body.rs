@@ -1,0 +1,122 @@
+//! The samples, each with the text of its config after the head.
+
+use bolero::TypeGenerator;
+
+use super::POOL;
+
+/// Names the samples, each with the text of its config after the head.
+macro_rules! samples {
+    ($($(#[$doc:meta])* $name:ident => $text:expr,)*) => {
+        /// A broken config whose message is a documented sample.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+        pub enum Sample {
+            $($(#[$doc])* $name,)*
+        }
+
+        impl Sample {
+            /// The config text, after its head.
+            pub(super) fn body(self) -> &'static str {
+                match self {
+                    $(Self::$name => $text,)*
+                }
+            }
+        }
+    };
+}
+
+/// A capability the pool misspells.
+const MISSPELT_CAPABILITY: &str = concat!(
+    "capabilities:\n  browser: { host: true }\n",
+    "pools:\n  a:\n    runs-on: x\n    has: [linux, brwoser]\n",
+);
+
+/// A profile with a pool that isn't there.
+const UNKNOWN_POOL: &str = concat!(
+    "pools:\n  ubuntu: { runs-on: x }\n",
+    "profiles:\n  default: [ubunto]\n",
+);
+
+/// A profile with no pools.
+const EMPTY_PROFILE: &str = concat!(
+    "pools:\n  ubuntu: { runs-on: x }\n",
+    "profiles:\n  quick: []\n",
+);
+
+/// A capability with nothing in it.
+const EMPTY_CAPABILITY: &str = "capabilities:\n  shader-cache: {}\n";
+
+/// A capability with a setup and steps.
+const SETUP_AND_STEPS: &str = concat!(
+    "capabilities:\n  db:\n    setup: $/.github/actions/db\n",
+    "    steps:\n      - run: echo\n",
+);
+
+/// A host with a setup time.
+const HOST_WITH_SECONDS: &str =
+    "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
+
+/// A capacity with two probes.
+const TWO_PROBES: &str = concat!(
+    "pools:\n  box:\n    runs-on: x\n",
+    "    capacity: { runner-group: box, repo-runners: true }\n",
+);
+
+/// A capacity with no probe.
+const NO_PROBE: &str = concat!(
+    "pools:\n  box:\n    runs-on: x\n",
+    "    capacity: { reserve: 1 }\n",
+);
+
+/// A key a pool doesn't have.
+const MISSPELT_KEY: &str = "pools:\n  a:\n    runs-on: x\n    prioritty: 5\n";
+
+/// An action pinned to a tag.
+const UNPINNED_ACTION: &str = concat!(
+    "capabilities:\n  cache:\n    steps:\n",
+    "      - uses: actions/cache@v4\n",
+);
+
+/// A Docker action.
+const DOCKER_ACTION: &str =
+    "capabilities:\n  db:\n    setup: docker://postgres:16\n";
+
+/// A template that never closes.
+const BAD_TEMPLATE: &str = "env:\n  WORKERS: \"{workers\"\n";
+
+/// A step with neither `uses` nor `run`.
+const EMPTY_STEP: &str =
+    "capabilities:\n  x:\n    steps:\n      - name: nothing\n";
+samples! {
+    /// A misspelt capability in a pool's `has`.
+    MisspeltCapability => MISSPELT_CAPABILITY,
+    /// A profile naming a pool that isn't there.
+    UnknownPool => UNKNOWN_POOL,
+    /// A profile with no pools.
+    EmptyProfile => EMPTY_PROFILE,
+    /// A capability with nothing in it.
+    EmptyCapability => EMPTY_CAPABILITY,
+    /// A capability with a setup and steps.
+    SetupAndSteps => SETUP_AND_STEPS,
+    /// A host with a setup time.
+    HostWithSeconds => HOST_WITH_SECONDS,
+    /// A capacity with two probes.
+    TwoProbes => TWO_PROBES,
+    /// A capacity with no probe.
+    NoProbe => NO_PROBE,
+    /// A misspelt key.
+    MisspeltKey => MISSPELT_KEY,
+    /// An action pinned to a tag.
+    UnpinnedAction => UNPINNED_ACTION,
+    /// A Docker action.
+    DockerAction => DOCKER_ACTION,
+    /// A max of zero.
+    ZeroMax => "max: 0\n",
+    /// An unclosed template.
+    BadTemplate => BAD_TEMPLATE,
+    /// A version other than 1.
+    WrongVersion => POOL,
+    /// No pools.
+    NoPools => "pools: {}\n",
+    /// A step with neither `uses` nor `run`.
+    EmptyStep => EMPTY_STEP,
+}

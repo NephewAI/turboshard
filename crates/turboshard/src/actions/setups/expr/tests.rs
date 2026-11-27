@@ -4,9 +4,12 @@ use bolero::check;
 
 use super::*;
 
+mod fixture;
 mod support;
+mod workspace;
 
 use support::Docs;
+use workspace::Workspace;
 
 #[test]
 fn documented_examples_evaluate_to_the_documented_values() {
@@ -90,7 +93,7 @@ fn hash_files_is_stable_order_free_and_empty_without_matches() {
     check!()
         .with_type::<Vec<(u8, Vec<u8>)>>()
         .for_each(|files| {
-            let dir = support::Workspace::with(files)?;
+            let dir = Workspace::with(files)?;
             let all = dir.hash(&["**/*.txt"]);
             assert_eq!(all, dir.hash(&["**/*.txt", "./**/*.txt"]));
             assert_eq!(dir.hash(&["**/*.nothing"]), "");

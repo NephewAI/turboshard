@@ -1,0 +1,107 @@
+//! The variables turboshard reads.
+
+use super::vars::Vars;
+use super::{EnvironmentError, Host, VarName, VarNames};
+
+/// An environment variable's name.
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Var(pub(super) &'static str);
+
+/// Declares the variables turboshard reads, each documented with its name.
+macro_rules! vars {
+    ($($constant:ident = $name:literal;)*) => {
+        impl Var {
+            $(
+                #[doc = concat!("`", $name, "`.")]
+                pub(super) const $constant: Self = Self($name);
+            )*
+        }
+    };
+}
+
+vars! {
+    ACTIONS = "GITHUB_ACTIONS";
+    API_URL = "GITHUB_API_URL";
+    ENV = "GITHUB_ENV";
+    EVENT_NAME = "GITHUB_EVENT_NAME";
+    EVENT_PATH = "GITHUB_EVENT_PATH";
+    HEAD_REF = "GITHUB_HEAD_REF";
+    LOG = "TURBOSHARD_LOG";
+    NO_COLOR = "NO_COLOR";
+    TEST_FAULT = "TURBOSHARD_TEST_FAULT";
+    NO_MATCHING_BUILD = "TURBOSHARD_NO_MATCHING_BUILD";
+    OUTPUT = "GITHUB_OUTPUT";
+    PATH = "GITHUB_PATH";
+    REF = "GITHUB_REF";
+    REF_NAME = "GITHUB_REF_NAME";
+    REPOSITORY = "GITHUB_REPOSITORY";
+    RUNNER_ARCH = "RUNNER_ARCH";
+    RUNNER_DEBUG = "RUNNER_DEBUG";
+    RUNNER_NAME = "RUNNER_NAME";
+    RUNNER_OS = "RUNNER_OS";
+    RUNNER_TEMP = "RUNNER_TEMP";
+    RUNNER_TOOL_CACHE = "RUNNER_TOOL_CACHE";
+    RUN_ATTEMPT = "GITHUB_RUN_ATTEMPT";
+    RUN_ID = "GITHUB_RUN_ID";
+    SERVER_URL = "GITHUB_SERVER_URL";
+    SHA = "GITHUB_SHA";
+    STATE = "GITHUB_STATE";
+    STEP_SUMMARY = "GITHUB_STEP_SUMMARY";
+    WORKFLOW_REF = "GITHUB_WORKFLOW_REF";
+    WORKSPACE = "GITHUB_WORKSPACE";
+}
+
+impl Var {
+    /// What the runner sets on every step; a GitHub run without them is broken.
+    pub(super) const REQUIRED_ON_GITHUB: [Self; 21] = [
+        Self::REPOSITORY,
+        Self::API_URL,
+        Self::SERVER_URL,
+        Self::RUN_ID,
+        Self::RUN_ATTEMPT,
+        Self::WORKFLOW_REF,
+        Self::EVENT_NAME,
+        Self::EVENT_PATH,
+        Self::SHA,
+        Self::REF,
+        Self::REF_NAME,
+        Self::WORKSPACE,
+        Self::OUTPUT,
+        Self::STEP_SUMMARY,
+        Self::ENV,
+        Self::PATH,
+        Self::STATE,
+        Self::RUNNER_OS,
+        Self::RUNNER_ARCH,
+        Self::RUNNER_TEMP,
+        Self::RUNNER_TOOL_CACHE,
+    ];
+}
+
+impl AsRef<str> for Var {
+    fn as_ref(&self) -> &str {
+        self.0
+    }
+}
+
+impl Var {
+    /// An error naming each variable a GitHub runner always sets that is unset.
+    pub(super) fn require_on_github(
+        vars: &Vars,
+        host: Host,
+    ) -> Result<(), EnvironmentError> {
+        let unset = Self::REQUIRED_ON_GITHUB
+            .iter()
+            .filter(|var| vars.get(**var).is_none());
+        let names: Vec<VarName> =
+            unset.map(|var| VarName::from(var.0)).collect();
+        match host {
+            Host::Github if !names.is_empty() => {
+                Err(EnvironmentError::Missing {
+                    names: VarNames(names),
+                })
+            }
+            Host::Github | Host::Local => Ok(()),
+        }
+    }
+}

@@ -1,0 +1,38 @@
+//! Properties of key comparison.
+
+use bolero::check;
+
+use super::Keys;
+use crate::actions::protocol::entry::EntryFile;
+use crate::actions::protocol::error::ProtocolError;
+use crate::actions::protocol::text::Message;
+
+#[test]
+fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
+    check!()
+        .with_type::<(Message, Message, Message)>()
+        .for_each(|(name, first, second)| {
+            let name: String = name
+                .to_string()
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .collect();
+            let (upper, lower) = (name.to_uppercase(), name.to_lowercase());
+            let text = format!(
+                "{name}=1\n{upper}={}\n{lower}={}\n",
+                first.to_string().replace(['\n', '\r'], " "),
+                second.to_string().replace(['\n', '\r'], " ")
+            );
+            let read = text.parse::<EntryFile>()?;
+            let folded = read.latest(Keys::IgnoreCase);
+            assert_eq!(folded.len(), 1);
+            let kept = folded.keys().next().map(ToString::to_string);
+            assert_eq!(kept, Some(name));
+            let wins = second.to_string().replace(['\n', '\r'], " ");
+            assert_eq!(
+                folded.values().next().map(ToString::to_string),
+                Some(wins)
+            );
+            Ok::<(), ProtocolError>(())
+        });
+}

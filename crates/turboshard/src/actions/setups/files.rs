@@ -1,63 +1,24 @@
 //! A step's file commands and process.
 
-use std::collections::BTreeMap;
+mod effects;
+mod process;
+
 use std::hash::{BuildHasher, Hasher, RandomState};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
-use std::str::FromStr;
 
-use tokio::process::Command;
-use turboshard_plan::EnvVar;
-
-use super::context::ProcessEnv;
 use super::failure::RunError;
-use super::scope::Effects;
-use crate::actions::protocol::{
-    EntryFile, EntryName, EntryValue, Keys, PathFile,
-};
 use crate::environment::Reason;
-use crate::readiness::EnvValue;
+use effects::Texts;
+
+pub(crate) use effects::StepEffects;
+pub(crate) use process::{Finish, Process};
 
 /// The files one step's commands write to.
 #[derive(Debug)]
 pub(crate) struct StepFiles {
     /// The directory holding them.
     dir: PathBuf,
-}
-
-/// What a step wrote to its file commands.
-#[derive(Debug, Default)]
-pub(crate) struct StepEffects {
-    /// `GITHUB_OUTPUT`, the last write of each name.
-    pub(crate) outputs: BTreeMap<EntryName, EntryValue>,
-    /// `GITHUB_ENV` and `GITHUB_PATH`.
-    pub(crate) effects: Effects,
-    /// `GITHUB_STATE`, the last write of each name.
-    pub(crate) state: BTreeMap<EntryName, EntryValue>,
-    /// `GITHUB_STEP_SUMMARY`.
-    pub(crate) summary: String,
-    /// What the process printed.
-    pub(crate) printed: String,
-}
-
-/// How a process ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Finish {
-    /// Exit status zero.
-    Passed,
-    /// Anything else, as text.
-    Failed(Reason),
-}
-
-/// A process to run for a step.
-#[derive(Debug)]
-pub(crate) struct Process {
-    /// The program and its arguments.
-    pub(crate) argv: Vec<String>,
-    /// Where it runs.
-    pub(crate) directory: PathBuf,
-    /// Its whole environment.
-    pub(crate) env: ProcessEnv,
 }
 
 impl StepFiles {
@@ -152,67 +113,5 @@ impl StepFiles {
         };
         tokio::fs::remove_dir_all(&self.dir).await.ok();
         StepEffects::parse(texts)
-    }
-}
-
-/// The text of each file a step wrote.
-struct Texts {
-    /// `GITHUB_OUTPUT`.
-    output: String,
-    /// `GITHUB_ENV`.
-    env: String,
-    /// `GITHUB_PATH`.
-    path: String,
-    /// `GITHUB_STATE`.
-    state: String,
-    /// `GITHUB_STEP_SUMMARY`.
-    summary: String,
-    /// What the process printed.
-    log: String,
-}
-
-impl StepEffects {
-    /// Reads the file commands the way the runner does.
-    fn parse(texts: Texts) -> Result<Self, RunError> {
-        let env = EntryFile::from_str(&texts.env)?;
-        let path = PathFile::from(texts.path.as_str());
-        Ok(Self {
-            outputs: EntryFile::from_str(&texts.output)?
-                .latest(Keys::IgnoreCase),
-            effects: Effects {
-                env: env
-                    .latest(Keys::Exact)
-                    .into_iter()
-                    .map(|(k, v)| {
-                        (
-                            EnvVar::from(k.to_string()),
-                            EnvValue::from(v.to_string()),
-                        )
-                    })
-                    .collect(),
-                path: path.directories().to_vec(),
-            },
-            state: EntryFile::from_str(&texts.state)?.latest(Keys::IgnoreCase),
-            summary: texts.summary,
-            printed: texts.log,
-        })
-    }
-}
-
-impl Process {
-    /// The command, with only the environment given.
-    fn command(&self) -> Result<Command, RunError> {
-        let (program, args) =
-            self.argv.split_first().ok_or_else(|| RunError::Io {
-                what: Reason::from("run"),
-                source: std::io::Error::other("an empty command"),
-            })?;
-        let mut command = Command::new(program);
-        command
-            .args(args)
-            .current_dir(&self.directory)
-            .env_clear()
-            .envs(self.env.iter().map(|(k, v)| (k.as_ref(), v.as_ref())));
-        Ok(command)
     }
 }

@@ -1,0 +1,115 @@
+//! A `uses:` step: find the action, then run it by its kind.
+
+use std::path::PathBuf;
+
+use github_actions_models::action::Runs;
+
+use super::composite::CompositeAction;
+use super::{Inputs, Outputs, Run, Step};
+use crate::actions::api::RepoSlug;
+use crate::actions::setups::action::ActionDir;
+use crate::actions::setups::expr::ExprText;
+use crate::actions::setups::failure::RunError;
+use crate::actions::setups::fetch::Remote;
+use crate::actions::setups::spec::{StepId, Target};
+use crate::environment::{InputName, InputValue, Reason};
+
+/// A `uses:` step.
+pub(super) struct Uses<'a> {
+    /// The step being run.
+    pub(super) step: &'a Step<'a>,
+    /// The action it names.
+    pub(super) action: &'a StepId,
+    /// The inputs it gives.
+    pub(super) with: &'a [(InputName, ExprText)],
+}
+
+impl Uses<'_> {
+    /// Finds the action, then runs it by kind.
+    pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
+        let target: Target = self.action.as_ref().parse()?;
+        let dir = Self::locate(run, &target).await?;
+        let action = tokio::task::spawn_blocking(move || ActionDir::read(&dir))
+            .await
+            .map_err(|e| RunError::Io {
+                what: Reason::from("read the action"),
+                source: std::io::Error::other(e),
+            })??;
+        let inputs = self.inputs(&action)?;
+        self.dispatch(run, &action, inputs).await
+    }
+
+    /// The inputs an action sees: its defaults, then what `with` gave.
+    fn inputs(&self, action: &ActionDir) -> Result<Inputs, RunError> {
+        let cx = self.step.cx;
+        let mut inputs = Inputs::new();
+        for (name, input) in &action.action.inputs {
+            if let Some(default) = &input.default {
+                inputs.insert(
+                    InputName::from(name.as_str()),
+                    InputValue::from(cx.interpolate(default)?),
+                );
+            }
+        }
+        for (name, text) in self.with {
+            let value = cx.interpolate(text.as_ref())?;
+            inputs.insert(name.clone(), InputValue::from(value));
+        }
+        Ok(inputs)
+    }
+
+    /// Where an action's files are, downloading it if need be.
+    async fn locate(run: &Run, target: &Target) -> Result<PathBuf, RunError> {
+        let contexts = &run.shared.contexts;
+        Ok(match target {
+            Target::Local(path) => contexts.workspace.join(path.path()),
+            Target::Remote {
+                owner,
+                repo,
+                path,
+                at,
+            } => {
+                let remote = Remote {
+                    slug: RepoSlug {
+                        owner: owner.clone(),
+                        name: repo.clone(),
+                    },
+                    at: at.clone(),
+                    github: contexts.github.as_ref(),
+                    tool_cache: contexts.runner.tool_cache.as_deref(),
+                };
+                let root = remote.ensure().await?;
+                path.as_ref().map_or(root.clone(), |p| root.join(p.path()))
+            }
+        })
+    }
+
+    /// Runs an action by its kind.
+    async fn dispatch(
+        &self,
+        run: &mut Run,
+        action: &ActionDir,
+        inputs: Inputs,
+    ) -> Result<Outputs, RunError> {
+        match &action.action.runs {
+            Runs::Composite(composite) => {
+                let composite = CompositeAction {
+                    step: self.step,
+                    action,
+                    composite,
+                };
+                composite.run(run, &inputs).await
+            }
+            Runs::JavaScript(js) if js.using.starts_with("node") => {
+                run.node(self.step, action, js, inputs).await
+            }
+            Runs::JavaScript(js) => Err(RunError::Runtime {
+                action: self.action.clone(),
+                using: Reason::from(js.using.as_str()),
+            }),
+            Runs::Docker(_) => Err(RunError::Docker {
+                action: self.action.clone(),
+            }),
+        }
+    }
+}

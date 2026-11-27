@@ -3,7 +3,10 @@
 use std::collections::BTreeSet;
 use std::future::Future;
 
-use super::error::GitHubError;
+use http::Method;
+
+use super::limit::Limit;
+use super::{GitHub, GitHubError};
 
 /// One page of a list.
 pub(super) struct Chunk<T> {
@@ -81,5 +84,20 @@ impl Pages {
             "a list has more pages than are read"
         );
         Ok(kept)
+    }
+}
+
+impl GitHub {
+    /// One page of a list, decoded as `T`.
+    pub(super) async fn page<T: serde::de::DeserializeOwned>(
+        &self,
+        path: &str,
+        page: u32,
+    ) -> Result<T, GitHubError> {
+        let joined = if path.contains('?') { '&' } else { '?' };
+        let per = Pages::PER_PAGE;
+        let path = format!("{path}{joined}per_page={per}&page={page}");
+        let body = self.fetch(Method::GET, &path, Limit::Api).await?;
+        Ok(serde_json::from_slice(&body)?)
     }
 }

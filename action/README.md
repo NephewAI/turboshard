@@ -50,7 +50,7 @@ jobs:
 
 ## Configuration
 
-The config file, `.github/turboshard.yml` by default, is described by the published JSON Schema and the Pkl package; see the config reference in the turboshard docs.
+The published JSON Schema and the Pkl package describe the config file, `.github/turboshard.yml` by default. The turboshard docs hold the config reference.
 
 ## Permissions
 
@@ -58,7 +58,7 @@ The config file, `.github/turboshard.yml` by default, is described by the publis
 
 ## Limits
 
-Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger can't start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
+Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
 
 ## Exit codes
 
@@ -67,10 +67,10 @@ Every input reaches the binary as an environment variable, and Linux caps each a
 | 0 | A plan, including an empty one; a shard whose tasks all passed; a gate that passed |
 | 1 | A task or a setup failed in `run`, or the gate failed |
 | 2 | A config, tag, template or input error |
-| 3 | A task has no eligible pool, or a group can't fit under `max` |
+| 3 | A task has no eligible pool, or a group cannot fit under `max` |
 | 4 | turbo failed or disagreed: a version mismatch, a graph error, or a hash mismatch |
 | 70 | Anything else: a bug, a panic, or a service such as GitHub failing past its retries |
 
 ## How it installs
 
-The action is a composite action generated from the binary's input and output types. Its one step downloads the build for the runner and the repository's exact turbo version (from `package.json`), checks the archive's and the binary's SHA-256 against `checksums.json`, caches it under `$RUNNER_TOOL_CACHE`, and checks the binary again on every run, cached or not. It needs `jq`, which GitHub's and StarSling's Ubuntu images have. v1 runs on Linux x64 and arm64.
+The action is a composite action generated from the binary's input and output types. Its one step downloads the build for the runner and the repository's exact turbo version, read from `package.json`. It checks the archive's and the binary's SHA-256 against `checksums.json` and caches the binary under `$RUNNER_TOOL_CACHE`. It checks the binary again on every run, cached or not. It needs `jq`, which GitHub's and StarSling's Ubuntu images have. v1 runs on Linux x64 and arm64.

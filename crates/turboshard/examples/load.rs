@@ -2,11 +2,13 @@
 
 use std::io::Write;
 
+use turboshard::Environment;
 use turboshard::config::Loaded;
 
 fn main() -> eyre::Result<()> {
     let mut out = std::io::stdout().lock();
-    for path in std::env::args().skip(1) {
+    for path in Environment::read()?.arguments {
+        let path = path.to_string_lossy().into_owned();
         let loaded = Loaded::read(&path.as_str().into())?;
         writeln!(out, "{}", serde_json::to_string_pretty(&loaded.config)?)?;
     }

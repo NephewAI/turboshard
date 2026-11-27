@@ -21,7 +21,7 @@ impl Output {
         String::from_utf8_lossy(&out).into_owned()
     }
 
-    /// How many lines the runner would read as a command: blanks trimmed, then `::`.
+    /// How many lines the runner would read as a command.
     pub fn commands(text: &str) -> usize {
         let lines = text.split(['\r', '\n']);
         lines

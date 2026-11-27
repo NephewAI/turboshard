@@ -1,0 +1,68 @@
+//! A step from the config's `steps:`.
+
+use github_actions_models::workflow::job::{
+    RunStep, SharedStepFields, Step as JobStep, UsesStep,
+};
+
+use super::super::expr::ExprText;
+use super::super::spec::StepId;
+use super::written::Written;
+use super::{StepSpec, StepWork};
+use crate::environment::{InputName, Reason};
+
+impl StepSpec {
+    /// The step from a config's `steps:`; none for steps only a workflow runs.
+    pub(crate) fn from_job(step: &JobStep) -> Result<Self, Reason> {
+        match step {
+            JobStep::Run(run) => Ok(Self::from_run(run)),
+            JobStep::Uses(uses) => Ok(Self::from_uses(uses)),
+            _ => {
+                Err(Reason::from("only `run` and `uses` steps run in a setup"))
+            }
+        }
+    }
+
+    /// A job step that runs a script.
+    fn from_run(run: &RunStep) -> Self {
+        let mut spec = Self::shared(&run.shared);
+        spec.work = StepWork::Run {
+            script: ExprText::from(run.run.as_str()),
+            shell: run.shell.as_ref().map(Written::text_of),
+            directory: run.working_directory.as_deref().map(ExprText::from),
+        };
+        spec
+    }
+
+    /// A job step that uses an action.
+    fn from_uses(step: &UsesStep) -> Self {
+        let mut spec = Self::shared(&step.shared);
+        let (with, plain) = Written::pairs::<InputName>(&step.with);
+        spec.unsupported.extend(plain);
+        spec.work = StepWork::Uses {
+            uses: StepId::from(Written::raw(&step.uses)),
+            with: with
+                .into_iter()
+                .map(|(k, v)| (InputName::from(k.as_ref()), v))
+                .collect(),
+        };
+        spec
+    }
+
+    /// The fields every job step has.
+    fn shared(shared: &SharedStepFields) -> Self {
+        let (env, unsupported) = Written::pairs(&shared.env);
+        Self {
+            id: shared.id.as_deref().map(StepId::from),
+            name: shared.name.as_deref().map(ExprText::from),
+            condition: shared.r#if.as_ref().map(Written::condition_of),
+            env,
+            tolerate: Written::tolerate_of(&shared.continue_on_error),
+            work: StepWork::Run {
+                script: ExprText::from(""),
+                shell: None,
+                directory: None,
+            },
+            unsupported,
+        }
+    }
+}

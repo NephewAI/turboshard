@@ -1,0 +1,45 @@
+//! The flag and sampling inputs.
+
+use bolero_generator::TypeGenerator;
+use serde::Deserialize;
+use turboshard_plan::{Force, Sample};
+
+/// A flag input: `true` or `false`.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator,
+)]
+#[serde(from = "bool")]
+pub enum Switch {
+    /// `false`.
+    #[default]
+    Off,
+    /// `true`.
+    On,
+}
+
+/// Keep every nth planned task; 0 keeps all.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator,
+)]
+pub struct SampleEvery(#[generator(0..1000u32)] pub u32);
+
+impl From<bool> for Switch {
+    fn from(on: bool) -> Self {
+        if on { Self::On } else { Self::Off }
+    }
+}
+
+impl From<Switch> for Force {
+    fn from(switch: Switch) -> Self {
+        match switch {
+            Switch::Off => Self::Off,
+            Switch::On => Self::On,
+        }
+    }
+}
+
+impl From<SampleEvery> for Sample {
+    fn from(every: SampleEvery) -> Self {
+        Self(every.0)
+    }
+}

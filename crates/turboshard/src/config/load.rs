@@ -33,15 +33,17 @@ impl Loaded {
         Self::parse(path, SourceText::from(text))
     }
 
-    /// Loads text: parse and shape errors stop at the first, names report all together.
+    /// Loads text: parse and shape errors stop at the first; names report all.
     ///
     /// # Examples
     ///
     /// ```
     /// use turboshard::config::{Loaded, SourceText};
     ///
-    /// let yaml = "version: 1\nturbo: { tasks: [build] }\npools: { a: { runs-on: ubuntu-latest } }\n";
-    /// let loaded = Loaded::parse(&"c.yml".into(), SourceText::from(yaml.to_owned())).unwrap();
+    /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
+    ///             pools: { a: { runs-on: ubuntu-latest } }\n";
+    /// let text = SourceText::from(yaml.to_owned());
+    /// let loaded = Loaded::parse(&"c.yml".into(), text).unwrap();
     /// assert_eq!(loaded.config.pools.len(), 1);
     /// ```
     pub fn parse(

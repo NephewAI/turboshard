@@ -3,8 +3,6 @@
 use std::borrow::Cow;
 use std::io::{self, Write};
 
-use tracing_subscriber::fmt::MakeWriter;
-
 /// Zero-width space, which splits a leading `::` without showing.
 const SPLIT: char = '\u{200b}';
 
@@ -17,7 +15,7 @@ enum Position {
     Inside,
 }
 
-/// A writer that splits a leading `::` on every line, so no text becomes a workflow command.
+/// A writer that splits a leading `::` on every line.
 #[derive(Debug)]
 pub struct Defused<W: Write> {
     /// Where the text goes.
@@ -27,10 +25,6 @@ pub struct Defused<W: Write> {
     /// Where the next byte falls.
     position: Position,
 }
-
-/// A `MakeWriter` whose writers are defused.
-#[derive(Debug, Clone, Copy)]
-pub struct Defusing<M>(pub M);
 
 impl<W: Write> Defused<W> {
     /// A defused writer over `out`.
@@ -42,7 +36,7 @@ impl<W: Write> Defused<W> {
         }
     }
 
-    /// The text with a command-looking start split, as the runner reads a line: blanks trimmed, then `::`.
+    /// The text with a command-looking start split, as the runner reads it.
     fn defuse(line: &str) -> Cow<'_, str> {
         let trimmed = line.trim_start();
         if !trimmed.starts_with("::") {
@@ -64,7 +58,7 @@ impl<W: Write> Defused<W> {
         }
     }
 
-    /// Writes every complete line held; with `cut`, also the part of one, unless it is only blanks.
+    /// Writes every complete line held; with `cut`, also a partial one.
     fn drain(&mut self, cut: Cut) -> io::Result<()> {
         while let Some(end) = self
             .pending
@@ -116,14 +110,6 @@ impl<W: Write> Drop for Defused<W> {
         let blanks = std::mem::take(&mut self.pending);
         self.out.write_all(&blanks).ok();
         self.out.flush().ok();
-    }
-}
-
-impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for Defusing<M> {
-    type Writer = Defused<M::Writer>;
-
-    fn make_writer(&'a self) -> Self::Writer {
-        Defused::new(self.0.make_writer())
     }
 }
 

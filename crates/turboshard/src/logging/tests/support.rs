@@ -7,7 +7,7 @@ use tracing_subscriber::fmt::MakeWriter;
 
 use crate::logging::Logging;
 
-/// An in-memory writer whose clones share one buffer, to read back what was written.
+/// An in-memory writer whose clones share one buffer.
 #[derive(Debug, Clone, Default)]
 pub struct Capture(Arc<Mutex<Vec<u8>>>);
 
@@ -49,7 +49,7 @@ impl Capture {
 }
 
 impl Captured {
-    /// Runs `raise` under a subscriber made by `logging`, and returns what it wrote.
+    /// Runs `raise` under `logging`'s subscriber and returns what it wrote.
     pub fn run(logging: &Logging, raise: impl FnOnce()) -> Self {
         let (stderr, out) = (Capture::default(), Capture::default());
         let subscriber = logging.subscriber(stderr.clone(), out.clone());

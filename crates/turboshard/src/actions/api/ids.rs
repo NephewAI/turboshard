@@ -91,7 +91,7 @@ impl fmt::Display for RepoSlug {
     }
 }
 
-/// A workflow file's path in its repository, such as `.github/workflows/ci.yml`.
+/// A workflow file's path in its repository, like `.github/workflows/ci.yml`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorkflowPath(pub String);
 
