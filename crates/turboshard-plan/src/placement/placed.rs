@@ -1,0 +1,68 @@
+//! Where every runner of a placement comes from.
+
+use std::collections::{BTreeMap, BTreeSet};
+
+use crate::names::{JobGroup, PoolName};
+use crate::note::Note;
+use crate::routing::PoolIndex;
+use crate::runner_count::RunnerCount;
+
+/// Where every runner of a placement comes from.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlacedRunners {
+    /// Each slot's pool name.
+    pub(super) names: Vec<PoolName>,
+    /// Each class's job group.
+    pub(super) groups: Vec<JobGroup>,
+    /// Each class's runners, by pool.
+    pub(crate) runners: Vec<Vec<PoolIndex>>,
+    /// What each group's formula wanted.
+    pub(super) wanted: BTreeMap<JobGroup, RunnerCount>,
+    /// Pools whose full fleets were queued on.
+    pub(super) queued: BTreeSet<PoolIndex>,
+    /// Warnings.
+    pub(super) notes: Vec<Note>,
+}
+
+impl PlacedRunners {
+    /// Every runner of every class.
+    #[must_use]
+    pub fn runners(&self) -> RunnerCount {
+        RunnerCount::of(self.runners.iter().map(Vec::len).sum())
+    }
+
+    /// Runners that come from one pool.
+    #[must_use]
+    pub fn runners_on(&self, pool: &PoolName) -> RunnerCount {
+        let total = self
+            .runners
+            .iter()
+            .flatten()
+            .filter(|at| self.names.get(at.0) == Some(pool))
+            .count();
+        RunnerCount::of(total)
+    }
+
+    /// Runners of each class, in class order.
+    #[must_use]
+    pub fn runners_per_class(&self) -> Vec<RunnerCount> {
+        let count = |runners: &Vec<PoolIndex>| RunnerCount::of(runners.len());
+        self.runners.iter().map(count).collect()
+    }
+
+    /// Runners of each job group.
+    #[must_use]
+    pub fn runners_per_group(&self) -> BTreeMap<JobGroup, RunnerCount> {
+        let mut groups: BTreeMap<JobGroup, usize> = BTreeMap::new();
+        for (group, runners) in self.groups.iter().zip(&self.runners) {
+            groups
+                .entry(group.clone())
+                .and_modify(|n| *n = n.saturating_add(runners.len()))
+                .or_insert(runners.len());
+        }
+        let counted = groups.into_iter();
+        counted
+            .map(|(group, total)| (group, RunnerCount::of(total)))
+            .collect()
+    }
+}

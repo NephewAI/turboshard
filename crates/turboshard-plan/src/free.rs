@@ -81,14 +81,15 @@ pub struct Free {
 }
 
 impl Free {
-    /// Counts idle online runners with every label, less the reserve; a failed probe is none.
+    /// Idle runners with every label, less the reserve; none if probing failed.
     ///
     /// # Examples
     ///
     /// ```
     /// use turboshard_plan::{Free, FreeRunners, PoolName, Probed, Reserve};
     ///
-    /// let free = Free::count(&PoolName::from("trx"), Probed::TimedOut, &[], Reserve(1));
+    /// let trx = PoolName::from("trx");
+    /// let free = Free::count(&trx, Probed::TimedOut, &[], Reserve(1));
     /// assert_eq!(free.runners, FreeRunners(0));
     /// ```
     #[must_use]

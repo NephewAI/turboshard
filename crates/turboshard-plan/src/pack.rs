@@ -1,4 +1,4 @@
-//! Packing: each unit, heaviest first, onto the runner where it would finish earliest.
+//! Packing: each unit, heaviest first, onto the runner that finishes first.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -65,7 +65,7 @@ impl Filling {
         }
     }
 
-    /// Setups the demand needs that this runner doesn't have yet, and their time.
+    /// Setups the demand needs that this runner lacks yet, and their time.
     fn new_setup(&self, demand: &Demand) -> Milliseconds {
         let unpaid = demand
             .setup
@@ -74,7 +74,7 @@ impl Filling {
         unpaid.map(|(_, time)| *time).sum()
     }
 
-    /// When the runner would finish if it also took the demand, in milliseconds.
+    /// When the runner would finish if it took the demand too, in milliseconds.
     fn finish_with(&self, demand: &Demand) -> f64 {
         let rate =
             self.lane.speed.0 * f64::from(self.lane.concurrency.0.max(1));
@@ -97,16 +97,21 @@ impl Packing {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, Demand, Lane, Milliseconds, Packing, Speed, UnitIndex};
+    /// use turboshard_plan::{Concurrency, Demand, Lane, Milliseconds};
+    /// use turboshard_plan::{Packing, Speed, UnitIndex};
     ///
-    /// let demand = |ms| Demand { duration: Milliseconds(ms), setup: Default::default() };
+    /// let demand = |ms| Demand {
+    ///     duration: Milliseconds(ms),
+    ///     setup: Default::default(),
+    /// };|ms| Demand { duration: Milliseconds(ms), setup: Default::default() };
     /// let lane = Lane { speed: Speed(1.0), concurrency: Concurrency(1) };
     /// let packing = Packing {
     ///     demands: vec![demand(5), demand(4), demand(3)],
     ///     lanes: vec![lane, lane],
     /// };
     /// let packed = packing.pack();
-    /// assert_eq!(packed, [vec![UnitIndex(0)], vec![UnitIndex(1), UnitIndex(2)]]);
+    /// let want = [vec![UnitIndex(0)], vec![UnitIndex(1), UnitIndex(2)]];
+    /// assert_eq!(packed, want);
     /// ```
     #[must_use]
     pub fn pack(&self) -> Vec<Vec<UnitIndex>> {

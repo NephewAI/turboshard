@@ -29,14 +29,14 @@ pub struct Unit {
 pub(crate) struct UnitData {
     /// The unit as reported.
     pub(crate) unit: Unit,
-    /// Positions of every scripted task that runs for the unit: members and prerequisites.
+    /// Positions of every scripted task that runs for the unit.
     pub(crate) runs: BTreeSet<usize>,
     /// Pools every member may run on, as positions.
     pub(crate) eligible: BTreeSet<usize>,
 }
 
 impl UnitData {
-    /// Groups the kept tasks by their roots, in the order of each unit's first task.
+    /// Groups the kept tasks by root, in the order of each unit's first task.
     pub(crate) fn form(
         prepared: &Prepared<'_>,
         kept: &[usize],

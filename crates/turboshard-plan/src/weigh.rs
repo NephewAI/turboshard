@@ -1,78 +1,16 @@
-//! Weights: a task's recorded duration, the mean for its name, a fallback rule, the default.
+//! Weights: a recorded duration, the mean for a name, a fallback, the default.
+
+mod weight;
 
 use std::collections::BTreeMap;
 
-use serde::{Serialize, Serializer};
-
 use crate::cache::Recorded;
-use crate::context::RunId;
-use crate::names::{TaskHash, TaskName};
+use crate::names::TaskName;
 use crate::task::{Task, TaskKey};
-use crate::time::{Milliseconds, Seconds};
+use crate::time::Milliseconds;
 use crate::weights::Weights;
 
-/// The position of a fallback rule in the config.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(transparent)]
-pub struct RuleIndex(pub u16);
-
-/// Where a task's weight came from.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(tag = "source", rename_all = "kebab-case")]
-pub enum WeightSource {
-    /// The remote cache's duration for an older hash of the task.
-    Cache {
-        /// The hash the duration is for.
-        hash: TaskHash,
-        /// The run that recorded it.
-        run: RunId,
-    },
-    /// The mean of the recorded durations of tasks with this name.
-    NameMean {
-        /// The task name.
-        task: TaskName,
-    },
-    /// A fallback rule.
-    Fallback {
-        /// The first matching rule.
-        rule: RuleIndex,
-    },
-    /// `default-seconds`.
-    Default,
-}
-
-/// What a task is planned at, and why.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Weight {
-    /// The planned duration.
-    pub duration: Milliseconds,
-    /// Where it came from.
-    pub source: WeightSource,
-}
-
-/// A weight as plan.json writes it: whole seconds, then the source.
-#[derive(Serialize)]
-struct WeightJson<'a> {
-    /// The planned seconds.
-    seconds: Seconds,
-    /// Where they came from.
-    #[serde(flatten)]
-    source: &'a WeightSource,
-}
-
-impl Serialize for Weight {
-    fn serialize<S: Serializer>(
-        &self,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        let seconds = Seconds::from(self.duration);
-        WeightJson {
-            seconds,
-            source: &self.source,
-        }
-        .serialize(serializer)
-    }
-}
+pub use weight::{RuleIndex, Weight, WeightSource};
 
 /// Recorded time of a task name, and how many tasks it covers.
 type Sum = (Milliseconds, u64);

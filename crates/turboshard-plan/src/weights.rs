@@ -53,7 +53,8 @@ struct RawFallbackRule {
 /// A fallback rule with no matcher, or with several.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "a fallback rule needs exactly one of id, task, package and tag, found {found}"
+    "a fallback rule needs exactly one of id, task, package and tag, \
+     found {found}"
 )]
 pub struct RuleError {
     /// How many of the four were written.

@@ -41,7 +41,7 @@ impl From<Flag> for bool {
 pub struct MatrixTask {
     /// The planned seconds.
     pub seconds: Seconds,
-    /// The plan's hash for the task, when it has one and the matrix is small enough.
+    /// The plan's hash for the task, if it has one and the matrix is small.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
     /// Overlay environment, for this task only.

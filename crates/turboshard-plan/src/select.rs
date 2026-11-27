@@ -1,53 +1,17 @@
 //! Selection: which listed, scripted tasks the run plans.
 
+mod verdict;
+
 use std::collections::BTreeSet;
 
-use crate::cache::{CacheState, Force};
+use crate::cache::Force;
 use crate::graph::{Graph, Node};
 use crate::request::PlanRequest;
-use crate::selection::{SelectRun, Uncacheable};
+use crate::selection::SelectRun;
+use crate::task::TaskKey;
 use crate::task::{Cacheable, Listing, Scope, Script};
 
-/// Why a planned task stays or goes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
-    /// Kept: it missed the cache.
-    Missed,
-    /// Kept: it is in the affected scope.
-    Affected,
-    /// Kept: the run takes everything.
-    Everything,
-    /// Kept: the run is forced.
-    Forced,
-    /// Kept: a `cache: false` task the rules keep.
-    Uncached,
-    /// Dropped: it hit the cache.
-    Hit,
-    /// Dropped: it isn't affected.
-    Unaffected,
-    /// Dropped: `uncacheable: never`.
-    NeverUncached,
-    /// Dropped: `sample` skipped it.
-    SampledOut,
-}
-
-impl Verdict {
-    /// Whether the task stays.
-    #[must_use]
-    pub fn kept(self) -> bool {
-        match self {
-            Self::Missed
-            | Self::Affected
-            | Self::Everything
-            | Self::Forced
-            | Self::Uncached => true,
-            Self::Hit
-            | Self::Unaffected
-            | Self::NeverUncached
-            | Self::SampledOut => false,
-        }
-    }
-}
+pub use verdict::Verdict;
 
 /// What selection decided.
 pub(crate) struct Selected {
@@ -71,7 +35,7 @@ impl<'g, 'a> Selector<'g, 'a> {
         Self { graph, request }
     }
 
-    /// Scripted tasks reached from the listed tasks through scriptless ones only.
+    /// Scripted tasks reached from the listed ones through scriptless ones.
     pub(crate) fn planned(&self) -> BTreeSet<usize> {
         let listed = self.graph.nodes.iter().enumerate();
         let mut stack: Vec<usize> = listed
@@ -102,28 +66,9 @@ impl<'g, 'a> Selector<'g, 'a> {
             return Verdict::Forced;
         }
         if uncached && selection.run != SelectRun::All {
-            return Self::uncached(selection.uncacheable, affected);
+            return Verdict::of_uncached(selection.uncacheable, affected);
         }
-        match selection.run {
-            SelectRun::All => Verdict::Everything,
-            SelectRun::Affected if affected => Verdict::Affected,
-            SelectRun::Affected => Verdict::Unaffected,
-            SelectRun::Misses if node.standing == CacheState::Hit => {
-                Verdict::Hit
-            }
-            SelectRun::Misses => Verdict::Missed,
-        }
-    }
-
-    /// The `cache: false` rule.
-    fn uncached(rule: Uncacheable, affected: bool) -> Verdict {
-        match (rule, affected) {
-            (Uncacheable::Never, _) => Verdict::NeverUncached,
-            (Uncacheable::Affected, false) => Verdict::Unaffected,
-            (Uncacheable::Affected, true) | (Uncacheable::Always, _) => {
-                Verdict::Uncached
-            }
-        }
+        Verdict::of_run(selection.run, affected, node.standing)
     }
 
     /// Plans, judges and samples.
@@ -155,7 +100,7 @@ impl<'g, 'a> Selector<'g, 'a> {
     }
 
     /// The id a position sorts by.
-    fn key(&self, at: usize) -> Option<&crate::task::TaskKey> {
+    fn key(&self, at: usize) -> Option<&TaskKey> {
         self.graph.node(at).map(|node| node.id)
     }
 }

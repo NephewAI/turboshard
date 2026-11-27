@@ -35,7 +35,7 @@ use crate::template::Template;
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct Overlay {
-    /// Applies when this renders to something other than empty or `false`; always when absent.
+    /// Applies when this renders to more than empty or `false`; else always.
     #[serde(default)]
     pub when: Option<Template>,
     /// Task ids the overlay skips.

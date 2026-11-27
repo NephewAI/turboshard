@@ -1,9 +1,7 @@
 //! The planner's one error type.
 
-use std::fmt;
-
-use bolero_generator::{TypeGenerator, produce};
-use serde::Serialize;
+mod count;
+mod list;
 
 use crate::max::Max;
 use crate::names::{
@@ -12,28 +10,8 @@ use crate::names::{
 use crate::task::TaskKey;
 use crate::template::TemplateError;
 
-/// Names joined with commas, for messages.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
-pub struct List<T>(
-    #[generator(produce::<Vec<_>>().with().len(0usize..=3))] pub Vec<T>,
-);
-
-/// A count of tasks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
-pub struct TaskCount(pub u32);
-
-/// A count of routing classes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
-pub struct ClassCount(pub u16);
-
-/// A task no pool can take, and what it needs.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
-pub struct Unserved {
-    /// The task.
-    pub task: TaskKey,
-    /// The capabilities it needs.
-    pub needs: List<CapName>,
-}
+pub use count::{ClassCount, TaskCount, Unserved};
+pub use list::List;
 
 /// What kind of failure an error is, so the binary can pick an exit code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +29,9 @@ pub enum ErrorKind {
 pub enum PlanError {
     /// A `needs:` tag names no capability.
     #[error(
-        "unknown capability `{name}` in tag `needs:{name}` on {task}; known capabilities: {known}. Fix the tag, or add it under `capabilities`"
+        "unknown capability `{name}` in tag `needs:{name}` on {task}; \
+         known capabilities: {known}. \
+         Fix the tag, or add it under `capabilities`"
     )]
     UnknownCapability {
         /// The name in the tag.
@@ -63,7 +43,9 @@ pub enum PlanError {
     },
     /// A `pool:` tag names no pool of the profile.
     #[error(
-        "unknown pool `{name}` in tag `pool:{name}` on {task}; the profile's pools are {pools}. Fix the tag, or add the pool to the profile"
+        "unknown pool `{name}` in tag `pool:{name}` on {task}; \
+         the profile's pools are {pools}. \
+         Fix the tag, or add the pool to the profile"
     )]
     UnknownPool {
         /// The name in the tag.
@@ -75,7 +57,8 @@ pub enum PlanError {
     },
     /// An `env:` tag names no overlay.
     #[error(
-        "unknown overlay `{name}` in tag `env:{name}` on {task}. Fix the tag, or add it under `overlays`"
+        "unknown overlay `{name}` in tag `env:{name}` on {task}. \
+         Fix the tag, or add it under `overlays`"
     )]
     UnknownOverlay {
         /// The name in the tag.
@@ -85,7 +68,10 @@ pub enum PlanError {
     },
     /// An overlay sets a variable the task doesn't pass through.
     #[error(
-        "overlay `{overlay}` sets `{variable}` for {task}, which doesn't list it in passThroughEnv. Add it to the task's passThroughEnv in turbo.json, or drop it from the overlay"
+        "overlay `{overlay}` sets `{variable}` for {task}, \
+         which doesn't list it in passThroughEnv. \
+         Add it to the task's passThroughEnv in turbo.json, \
+         or drop it from the overlay"
     )]
     OverlayOutsidePassThrough {
         /// The overlay.
@@ -110,7 +96,8 @@ pub enum PlanError {
     },
     /// A group has more classes than its cap has runners.
     #[error(
-        "max is {max}, below the {classes} classes in group `{group}`, and classes never share a runner. Raise max to at least {classes}"
+        "max is {max}, below the {classes} classes in group `{group}`, \
+         and classes never share a runner. Raise max to at least {classes}"
     )]
     CapBelowClasses {
         /// The job group.
@@ -120,9 +107,11 @@ pub enum PlanError {
         /// The cap.
         max: Max,
     },
-    /// A class's only pools are fixed fleets with nothing free, under `on-full: fail`.
+    /// A class's only pools are full fixed fleets, under `on-full: fail`.
     #[error(
-        "every eligible pool for group `{group}` is a full fixed fleet ({pools}) and on-full is fail. Wait for runners, or set on-full: queue"
+        "every eligible pool for group `{group}` is a full fixed fleet \
+         ({pools}) and on-full is fail. \
+         Wait for runners, or set on-full: queue"
     )]
     AllFleetsFull {
         /// The job group.
@@ -150,34 +139,6 @@ impl PlanError {
             | Self::AllFleetsFull { .. } => ErrorKind::Routing,
             Self::Json(_) => ErrorKind::Internal,
         }
-    }
-}
-
-impl<T: fmt::Display> fmt::Display for List<T> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut items = self.0.iter();
-        if let Some(first) = items.next() {
-            write!(f, "{first}")?;
-        }
-        items.try_for_each(|item| write!(f, ", {item}"))
-    }
-}
-
-impl fmt::Display for TaskCount {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl fmt::Display for ClassCount {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
-impl fmt::Display for Unserved {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} needs {}", self.task, self.needs)
     }
 }
 

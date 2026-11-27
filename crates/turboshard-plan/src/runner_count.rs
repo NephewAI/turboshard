@@ -30,6 +30,11 @@ pub struct RunnerCount(#[generator(0..300u16)] pub u16);
 const SLOT_SECONDS: f64 = 120.0;
 
 impl RunnerCount {
+    /// A count of shards, held to what the type holds.
+    pub(crate) fn of(total: usize) -> Self {
+        Self(u16::try_from(total).unwrap_or(u16::MAX))
+    }
+
     /// Fits the planned time into slots, then widens past eight (ADR 0228).
     ///
     /// # Examples
@@ -73,7 +78,8 @@ impl RunnerCount {
     /// use turboshard_plan::{Concurrency, GroupMilliseconds, RunnerCount};
     ///
     /// let planned = GroupMilliseconds(70_000_000);
-    /// assert!(RunnerCount::formula(planned, Concurrency(2)) > RunnerCount(256));
+    /// let formula = RunnerCount::formula(planned, Concurrency(2));
+    /// assert!(formula > RunnerCount(256));
     /// ```
     #[must_use]
     pub fn formula(
@@ -104,7 +110,7 @@ impl RunnerCount {
         Self::formula(planned, concurrency).0 > MATRIX_LIMIT.0
     }
 
-    /// The fewest runners up to `cap` whose widened slots hold the planned time.
+    /// The fewest runners up to `cap` whose widened slots hold the time.
     fn search(
         planned: GroupMilliseconds,
         concurrency: Concurrency,
@@ -115,7 +121,7 @@ impl RunnerCount {
         (1..=cap).find(|n| f64::from(*n) * widen >= fit)
     }
 
-    /// The factor each runner past eight gains: 2.5% more work, up to 1.35 times.
+    /// The factor each runner past eight gains: 2.5% more, up to 1.35 times.
     fn widen(fit: f64) -> f64 {
         (1.0 + (fit.ceil() - 8.0) * 0.025).clamp(1.0, 1.35)
     }

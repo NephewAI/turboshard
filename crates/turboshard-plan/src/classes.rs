@@ -1,4 +1,4 @@
-//! Routing: each unit's eligible pools, and the classes of units that share them.
+//! Routing: each unit's eligible pools, and the classes that share them.
 
 use std::collections::BTreeMap;
 
@@ -35,7 +35,7 @@ impl Class {
             .collect())
     }
 
-    /// The unit's class key: its eligible pools in its best pool's group, best first.
+    /// The unit's class key: its eligible pools in its best pool's group.
     fn key(prepared: &Prepared<'_>, unit: &UnitData) -> Option<ClassKey> {
         let pools = &prepared.request.pools;
         let mut ranked: Vec<usize> = unit.eligible.iter().copied().collect();
@@ -90,7 +90,8 @@ impl Class {
     fn no_eligible_pool(tasks: Vec<Unserved>) -> PlanError {
         let count = TaskCount(u32::try_from(tasks.len()).unwrap_or(u32::MAX));
         let fix = ReasonText::from(
-            "add the missing host capabilities to a pool's `has`, remove a refusal, or add a pool to the profile",
+            "add the missing host capabilities to a pool's `has`, \
+             remove a refusal, or add a pool to the profile",
         );
         PlanError::NoEligiblePool {
             count,

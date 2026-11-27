@@ -1,90 +1,12 @@
 //! Properties of the planner's errors.
 
+mod support;
+
 use bolero::check;
-use bolero_generator::TypeGenerator;
 
 use super::*;
-use crate::names::{InputText, ReasonText, TemplateVariable};
-
-/// An error and a name its message holds.
-type Case = (PlanError, String);
-
-/// The names an error can carry.
-#[derive(Debug, TypeGenerator)]
-struct Names {
-    cap: CapName,
-    pool: PoolName,
-    overlay: OverlayName,
-    var: EnvVar,
-    task: TaskKey,
-    group: JobGroup,
-    max: Max,
-    classes: ClassCount,
-    count: TaskCount,
-    fix: ReasonText,
-    known: List<CapName>,
-}
-
-impl Names {
-    /// The errors a config mistake gives, each with a name its message holds.
-    fn config(&self) -> Vec<Case> {
-        let task = self.task.clone();
-        let pools = List(vec![self.pool.clone()]);
-        let capability = PlanError::UnknownCapability {
-            name: self.cap.clone(),
-            task: task.clone(),
-            known: self.known.clone(),
-        };
-        let pool = PlanError::UnknownPool {
-            name: self.pool.clone(),
-            task: task.clone(),
-            pools,
-        };
-        let overlay = PlanError::UnknownOverlay {
-            name: self.overlay.clone(),
-            task: task.clone(),
-        };
-        let outside = PlanError::OverlayOutsidePassThrough {
-            overlay: self.overlay.clone(),
-            variable: self.var.clone(),
-            task,
-        };
-        vec![
-            (capability, format!("needs:{}", self.cap)),
-            (pool, format!("pool:{}", self.pool)),
-            (overlay, format!("env:{}", self.overlay)),
-            (outside, self.var.to_string()),
-        ]
-    }
-
-    /// The errors that stop routing, each with a name its message holds.
-    fn routing(&self) -> Vec<Case> {
-        let unserved = Unserved {
-            task: self.task.clone(),
-            needs: self.known.clone(),
-        };
-        let none = PlanError::NoEligiblePool {
-            count: self.count,
-            tasks: List(vec![unserved]),
-            fix: self.fix.clone(),
-        };
-        let cap = PlanError::CapBelowClasses {
-            group: self.group.clone(),
-            classes: self.classes,
-            max: self.max,
-        };
-        let pools = List(vec![self.pool.clone()]);
-        let full = PlanError::AllFleetsFull {
-            group: self.group.clone(),
-            pools,
-        };
-        vec![
-            (none, format!("{} needs", self.task)),
-            (cap, format!("max is {}", self.max)),
-            (full, format!("group `{}`", self.group)),
-        ]
-    }
-}
+use crate::names::{InputText, TemplateVariable};
+use support::Names;
 
 #[test]
 fn a_config_error_names_what_is_wrong_and_exits_as_config() {

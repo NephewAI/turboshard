@@ -65,7 +65,7 @@ impl From<SamePackage> for bool {
 pub struct Units {
     /// A task shares a shard with its planned in-package dependency.
     pub same_package: SamePackage,
-    /// Tasks sharing a missed prerequisite heavier than this share a shard; 0 turns it off.
+    /// Tasks sharing a missed prerequisite heavier than this share a shard.
     pub shared_prerequisite_seconds: Seconds,
 }
 

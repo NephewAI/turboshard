@@ -84,7 +84,7 @@ pub struct PlanRequest {
 }
 
 impl PlanRequest {
-    /// Plans the request: select, needs, weigh, units, routing, count, pack, place, output.
+    /// Plans the request: select, weigh, units, routing, pack, place, output.
     pub fn plan(&self) -> Result<Plan, PlanError> {
         let prepared = Prepared::new(self)?;
         let selected = Selector::new(&prepared.graph, self).run();

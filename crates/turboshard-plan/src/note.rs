@@ -40,12 +40,15 @@ impl fmt::Display for Note {
                 planned,
             } => write!(
                 f,
-                "group `{group}` wants {} runners for {} planned seconds, over GitHub's 256-job matrix limit. Packed into 256 runners, balanced by planned seconds; set max for a lower cap",
+                "group `{group}` wants {} runners for {} planned seconds, over \
+                 GitHub's 256-job matrix limit. Packed into 256 runners, \
+                 balanced by planned seconds; set max for a lower cap",
                 wanted.0, planned.0,
             ),
             Self::Queued { pool, group } => write!(
                 f,
-                "every eligible pool for group `{group}` is a full fixed fleet; its shards queue on `{pool}`",
+                "every eligible pool for group `{group}` is a full fixed \
+                 fleet; its shards queue on `{pool}`",
             ),
         }
     }
