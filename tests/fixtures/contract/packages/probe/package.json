@@ -1,0 +1,8 @@
+{
+  "name": "probe",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "contract": "node ../../scripts/task.mjs"
+  }
+}

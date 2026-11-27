@@ -1,0 +1,43 @@
+version: 1
+turbo:
+  tasks: [lint, typecheck, test, test:e2e]
+
+max: 12 # pack for cost, at most 12 runners a run
+
+capabilities:
+  browser:
+    setup-seconds: 45
+    steps: # workflow steps, as a job would hold them
+      - run: pnpm exec playwright install --with-deps chromium
+  postgres:
+    setup: $/.github/actions/postgres # an ordinary composite action, below
+    setup-seconds: 5
+
+weights:
+  fallback:
+    - { task: "test:e2e", seconds: 180 }
+    - { task: test, seconds: 40 }
+
+pools:
+  box:
+    runs-on: [self-hosted, linux, orbit]
+    has: [linux, x64, persistent]
+    capacity: # a fixed fleet: 6 runners every run shares
+      runner-group: orbit
+      token-env: RUNNER_READ_TOKEN
+      reserve: 1 # keep one runner for releases
+    priority: 100
+    cost: 0
+    shard: { cpus: 8, concurrency: 4 }
+  github: # no capacity: never limited, takes the rest
+    runs-on: ubuntu-latest
+    has: [linux, x64]
+    priority: 10
+    cost: 1
+    shard: { cpus: 4, concurrency: 2 }
+
+env:
+  VITEST_MAX_WORKERS: "{workers}"
+
+run:
+  cancel-on-failure: [pull_request]

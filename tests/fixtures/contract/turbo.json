@@ -1,0 +1,10 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "tasks": {
+    "contract": {
+      "cache": false,
+      "passThroughEnv": ["CONTRACT_COMPOSITE_ENV", "CONTRACT_JS_ENV"],
+      "tags": ["needs:composite", "needs:js", "needs:report"]
+    }
+  }
+}

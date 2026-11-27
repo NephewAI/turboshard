@@ -1,0 +1,43 @@
+name: Follow turbo releases
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+jobs:
+  follow:
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v14
+      - id: latest
+        run: echo "version=$(npm view turbo version)" >> "$GITHUB_OUTPUT"
+      - if: steps.latest.outputs.version != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.latest.outputs.version }}
+        run: |
+          [ -d "pins/$VERSION" ] && exit 0
+          nix run .#pin-turbo --accept-flake-config -- "$VERSION"
+          # patches are ported by hand; pin-turbo warns when they are missing
+          if [ ! -d "patches/turborepo/$VERSION" ]; then
+            open=$(gh issue list --label turbo-follow \
+              --search "v$VERSION in:title" --json number --jq length)
+            [ "$open" = 0 ] && gh issue create --label turbo-follow \
+              --title "Port the turborepo patches to v$VERSION" \
+              --body "patches/turborepo/$VERSION is missing."
+            exit 0
+          fi
+          git switch -c "turbo-$VERSION"
+          find pins -mindepth 1 -maxdepth 1 -printf "%f\n" | sort -V \
+            | head -n -3 | xargs -r -I{} git rm -rq "pins/{}"
+          git add -A
+          git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
+            commit -m "Support turbo $VERSION"
+          git push origin "turbo-$VERSION"
+          gh pr create --fill --label turbo-follow

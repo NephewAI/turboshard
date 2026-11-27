@@ -1,0 +1,39 @@
+name: CI
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+# actions for gate; id-token for the Magic Nix Cache
+permissions: { contents: read, actions: read, id-token: write }
+jobs:
+  checks:
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: DeterminateSystems/magic-nix-cache-action@v14
+      # lints, rules, properties, coverage, pins, formatting
+      - run: nix flake check --accept-flake-config
+      - name: Stage this build for the fixture and contract tests
+        run: |
+          nix build .#default .#action --accept-flake-config
+          mkdir -p dist
+          cp -L result/bin/turboshard dist/
+          cp -rL result-1 dist/action
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: turboshard, path: dist }
+
+  contract:
+    needs: checks
+    uses: ./.github/workflows/contract.yml
+
+  fixture:
+    needs: checks
+    # a fork has no token for the fixture's remote cache
+    if: github.event.pull_request.head.repo.fork != true
+    strategy:
+      matrix: { scenario: [pass, fail] }
+    uses: ./.github/workflows/fixture.yml
+    with: { scenario: "${{ matrix.scenario }}", from: build }
+    secrets: inherit

@@ -1,0 +1,123 @@
+version: 1
+
+turbo:
+  tasks: [check, "@nephew/app#check:phone"]
+
+max: 48 # optional: at most 48 runners a run
+
+select:
+  run: misses # misses | affected | all
+  uncacheable: affected # keep cache:false tasks only when affected
+
+capabilities: # setup: an action; steps: workflow steps, as a job holds them
+  macos: { host: true }
+  kvm: { host: true }
+  browser:
+    setup: $/.github/actions/playwright # its post step checks for crashes
+    setup-seconds: 40
+  postgres:
+    setup: $/.github/actions/postgres # its post step stops the server
+    setup-seconds: 3
+  native-linters: { setup: $/.github/actions/native-linters, setup-seconds: 15 }
+  vitest-cache:
+    setup-seconds: 5
+    steps: # the action saves in a post step
+      - id: stamp
+        uses: $/.github/actions/vitest-cache-stamp
+      - uses: $/.github/actions/vitest-cache
+        with:
+          mode: restore
+          stamp: ${{ steps.stamp.outputs.stamp }}
+          tasks: ${{ toJSON(matrix.tasks) }}
+          keep-local: ${{ matrix.has.persistent }}
+  next-cache:
+    setup-seconds: 5
+    steps: # check.yml's step, unchanged
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: apps/app/.next/cache
+          key: next-build-cache-${{ runner.os }}-${{ github.sha }}
+          restore-keys: next-build-cache-${{ runner.os }}-
+  shader-cache:
+    setup-seconds: 5
+    steps: # reads browser's output, so runs after it
+      - id: shaders
+        run: .github/scripts/shader-key.sh # new: check.yml holds these lines inline today
+        env: { ARCHIVES: "${{ steps.browser.outputs.archives }}" }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/mesa
+          key: ${{ steps.shaders.outputs.prefix }}${{ github.sha }}
+          restore-keys: ${{ steps.shaders.outputs.prefix }}
+  ios-caches: { setup: $/.github/actions/ios-caches, setup-seconds: 20 }
+  ios-simulator:
+    setup-seconds: 30
+    steps:
+      - run: .github/scripts/boot-iphone-simulator.sh # new: today inline in the iOS job
+
+weights:
+  fallback: # first match wins when the remote cache has no duration
+    - { task: "test:web:demo", seconds: 125 }
+    - { task: "test:web", seconds: 50 }
+    - { task: test, seconds: 60 }
+    - { package: "//", seconds: 20 }
+  default-seconds: 10
+
+units:
+  same-package: true # a task shares a shard with its planned in-package dependency
+  shared-prerequisite-seconds: 30
+
+pools: # no capacity means no limit; only a fixed fleet has one
+  trx:
+    runs-on: trx
+    group: linux
+    has: [linux, x64, persistent]
+    refuses: [browser] # the box's 10 MB/s link (ADR 0220)
+    capacity: { runner-group: trx, token-env: RUNNERS_TOKEN } # 14 slots every run shares
+    priority: 100
+    cost: 0
+    shard: { cpus: 2, concurrency: 2 }
+  starsling: # takes whatever trx can't
+    runs-on: starsling-ubuntu-26.04-2
+    group: linux
+    has: [linux, x64]
+    priority: 50
+    cost: 1
+    shard: { cpus: 2, concurrency: 2 }
+  runs-on:
+    runs-on: "runs-on={run_id}-shard-{index}/runner=task/cpu={cpus}/ram={ram}/spot={spot}"
+    group: linux
+    has: [linux, x64]
+    priority: 50
+    cost: 1
+    shard: { cpus: 8, ram-per-cpu: 4, concurrency: 4 }
+  mac:
+    runs-on: macos-26 # needs turboshard's macOS asset, after v1
+    group: mac
+    has: [macos, arm64]
+    priority: 10
+    cost: 10
+    shard: { concurrency: 1 }
+  kvm:
+    runs-on: ubuntu-latest
+    group: android
+    has: [linux, x64, kvm]
+    priority: 10
+    cost: 2
+    shard: { concurrency: 1 }
+
+profiles: # chosen by the plan action's profile input
+  default: [trx, starsling, mac, kvm]
+  runs-on: [runs-on, mac, kvm]
+
+env: # every task in a shard
+  VITEST_MAX_WORKERS: "{workers}"
+
+overlays:
+  narrowed:
+    when: "{changed_since}"
+    except: "{full_tests}" # space-separated task ids that run in full
+    set: { NEPHEW_TEST_SINCE: "{changed_since}" }
+
+run:
+  cancel-on-failure: [pull_request]

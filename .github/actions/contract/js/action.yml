@@ -1,0 +1,10 @@
+name: Contract JavaScript
+description: Writes an output, env, path and state; its post step reads them.
+inputs:
+  who:
+    description: Written into every effect
+    default: contract
+outputs:
+  result:
+    description: The input, suffixed
+runs: { using: node24, main: index.js, post: index.js }

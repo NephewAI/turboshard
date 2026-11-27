@@ -1,0 +1,23 @@
+version: 1
+turbo:
+  tasks: [contract]
+capabilities:
+  composite:
+    setup:
+      uses: $/.github/actions/contract/composite
+      with: { who: contract }
+  js:
+    setup:
+      uses: $/.github/actions/contract/js
+      with: { who: contract }
+  report:
+    setup:
+      uses: $/.github/actions/contract/report
+      with:
+        composite: ${{ steps.composite.outputs.result }}
+        js: ${{ steps.js.outputs.result }}
+pools:
+  linux:
+    runs-on: starsling-ubuntu-26.04
+    group: linux
+    has: [linux, x64]

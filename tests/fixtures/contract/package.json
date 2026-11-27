@@ -1,0 +1,8 @@
+{
+  "name": "contract",
+  "private": true,
+  "devDependencies": {
+    "turbo": "2.11.13"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

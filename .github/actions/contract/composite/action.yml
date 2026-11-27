@@ -1,0 +1,29 @@
+name: Contract composite
+description: Writes an output, env, a path entry and a post step.
+inputs:
+  who:
+    description: Written into every effect
+    default: contract
+outputs:
+  result:
+    description: The input, suffixed
+    value: ${{ steps.effects.outputs.result }}
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/contract/post
+      with:
+        run: echo "CONTRACT post.composite env=$CONTRACT_COMPOSITE_ENV"
+    - id: effects
+      shell: bash
+      env:
+        WHO: ${{ inputs.who }}
+      run: |
+        echo "result=$WHO-composite" >> "$GITHUB_OUTPUT"
+        echo "CONTRACT_COMPOSITE_ENV=$WHO" >> "$GITHUB_ENV"
+        dir="$RUNNER_TEMP/contract-composite/bin"
+        mkdir -p "$dir"
+        printf '#!/bin/sh\necho composite-tool\n' > "$dir/contract-composite"
+        chmod +x "$dir/contract-composite"
+        echo "$dir" >> "$GITHUB_PATH"
+        echo "CONTRACT main.composite who=$WHO"

@@ -1,0 +1,61 @@
+# Fixture setup actions, once as the runner's own steps and once through run.
+name: Contract
+on:
+  workflow_call:
+    inputs:
+      # build: the artifact named turboshard, as ci.yml and release.yml stage it
+      from: { type: string, default: build }
+permissions: { contents: read, actions: read }
+env:
+  TURBOSHARD_BIN: ${{ format('{0}/.turboshard/turboshard', github.workspace) }}
+jobs:
+  native:
+    name: contract-native
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src }
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}", name: contract }
+      - run: cp -r src/.github/actions/contract .github/actions/contract
+      - id: composite
+        uses: ./.github/actions/contract/composite
+        with: { who: contract }
+      - id: js
+        uses: ./.github/actions/contract/js
+        with: { who: contract }
+      - uses: ./.github/actions/contract/report
+        with:
+          composite: ${{ steps.composite.outputs.result }}
+          js: ${{ steps.js.outputs.result }}
+      - run: pnpm --filter probe run contract
+
+  turboshard:
+    name: contract-turboshard
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src }
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}", name: contract }
+      - run: cp -r src/.github/actions/contract .github/actions/contract
+      - uses: ./.turboshard/action
+        with:
+          command: run
+          shard: >-
+            {"name":"contract 1/1","group":"linux","index":1,"pool":"linux",
+            "runs-on":"starsling-ubuntu-26.04","cpus":2,"ram":8,
+            "concurrency":1,"workers":1,"seconds":1,
+            "needs":{"composite":true,"js":true,"report":true},
+            "has":{"linux":true,"x64":true},
+            "tasks":{"probe#contract":{"seconds":1}}}
+
+  compare:
+    needs: [native, turboshard]
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { sparse-checkout: tests/e2e/contract }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: tests/e2e/contract/compare.sh contract-native contract-turboshard

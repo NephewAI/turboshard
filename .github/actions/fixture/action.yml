@@ -1,0 +1,53 @@
+name: Fixture workspace
+description: Makes the workspace a user's repo, with the action in .turboshard.
+inputs:
+  from:
+    description: build, this CI's artifact; release, the listed action at ref
+    required: true
+  name:
+    description: The fixture under tests/fixtures
+    default: kitchen-sink
+  workspace:
+    description: false puts only the action in place, for a job with no checkout
+    default: "true"
+  ref:
+    description: With from release, the listed action's tag
+    default: ${{ github.ref_name }}
+  artifact:
+    description: With from build, the artifact holding the binary and action/
+    default: turboshard
+runs:
+  using: composite
+  steps:
+    - name: Copy the fixture to the workspace root and commit it
+      if: inputs.workspace == 'true'
+      shell: bash
+      env:
+        FIXTURE: ${{ inputs.name }}
+      run: |
+        cp -a "src/tests/fixtures/$FIXTURE/." .
+        git init --quiet --initial-branch main
+        printf '/src/\n/.turboshard/\n' >> .git/info/exclude
+        git add --all
+        git -c user.name=fixture -c user.email=fixture@localhost \
+          commit --quiet --message fixture
+    - if: inputs.workspace == 'true'
+      uses: pnpm/action-setup@v4
+    - if: inputs.workspace == 'true'
+      uses: actions/setup-node@v7.0.0
+      with: { node-version: 24, cache: pnpm }
+    - if: inputs.workspace == 'true'
+      shell: bash
+      run: pnpm install --frozen-lockfile
+    - if: inputs.from == 'build'
+      uses: actions/download-artifact@v8.0.2
+      with: { name: "${{ inputs.artifact }}", path: .turboshard }
+    - if: inputs.from == 'build'
+      shell: bash
+      run: chmod +x .turboshard/turboshard
+    - if: inputs.from == 'release'
+      uses: actions/checkout@v7.0.1
+      with:
+        repository: nephewai/turboshard
+        ref: ${{ inputs.ref }}
+        path: .turboshard/action

@@ -1,0 +1,138 @@
+name: Release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  actions: read
+jobs:
+  build:
+    # both Linux assets, arm64 cross-compiled; macOS and Windows come later
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: The tag is the crate's version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          test "v$version" = "$GITHUB_REF_NAME"
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: cachix/cachix-action@v17
+        with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
+      # every check: lints, rules, properties, coverage, pins, formatting
+      - run: nix flake check --accept-flake-config
+      # every pin, gzipped, with checksums
+      - run: nix build .#release --accept-flake-config
+      # fails unless both rebuild bit for bit
+      - run: |
+          nix build .#default .#turboshard-linux-arm64 \
+            --rebuild --no-link --accept-flake-config
+      # action.yml (wired), install.sh, README.md, the schema, the Pkl package
+      - run: nix build .#action --accept-flake-config --out-link action
+      - name: Stage this build for the contract test
+        run: |
+          nix build .#default --accept-flake-config --out-link bin
+          mkdir -p dist
+          cp -L bin/bin/turboshard dist/
+          cp -rL action dist/action
+      - uses: actions/attest-build-provenance@v3
+        with: { subject-path: "result/*.gz" }
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: assets, path: "result/*" }
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: action, path: "action/*" }
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: turboshard, path: dist }
+
+  contract:
+    # Fixture setup actions, run by the runner and by run, compared.
+    needs: build
+    uses: ./.github/workflows/contract.yml
+
+  publish:
+    needs: [build, contract]
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with: { name: assets, path: dist }
+      - uses: actions/download-artifact@v8.0.2
+        with: { name: action, path: action }
+      - name: Draft, attach, then publish as a pre-release
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          shopt -s nullglob
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft --prerelease --verify-tag dist/*.gz action/*.json
+          gh release edit "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" --draft=false
+      - name: Write checksums.json
+        run: |
+          cat dist/*.sha256 | jq -Rn '[inputs | split("  ")
+            | {(.[1] | ltrimstr("turboshard-")
+              | rtrimstr(".gz")): .[0]}] | add' > checksums.json
+      - id: app
+        uses: actions/create-github-app-token@v3.3.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: nephewai
+          repositories: turboshard
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: nephewai/turboshard
+          token: ${{ steps.app.outputs.token }}
+          path: listed
+      - name: Commit the action and tag it, leaving v1 where it is
+        working-directory: listed
+        env: { TAG: "${{ github.ref_name }}" }
+        run: |
+          # packages.action from the build job, and the release's checksums
+          cp ../action/action.yml ../action/install.sh ../action/README.md .
+          cp ../checksums.json .
+          # install.sh reads its version from VERSION=; the composite action
+          # inlines the script, so action.yml carries the same line.
+          version=${TAG#v}
+          sed -i -E "s/^VERSION=.*/VERSION=$version/" install.sh
+          sed -i -E "s/(\\\\n)VERSION=[^\\\\]*/\\1VERSION=$version/" action.yml
+          grep -q "^VERSION=$version\$" install.sh
+          grep -q "\\\\nVERSION=$version\\\\n" action.yml
+          git add -A
+          git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
+            commit -m "turboshard $TAG"
+          git tag "$TAG"
+          git push origin HEAD "$TAG"
+
+  smoke:
+    # The listed action at the new tag on the fixture, with no prebuilt binary,
+    # so the installer downloads the release asset and checks its SHA-256.
+    needs: publish
+    uses: ./.github/workflows/fixture.yml
+    with: { scenario: pass, from: release }
+    secrets: inherit
+
+  promote:
+    needs: smoke
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v3.3.0
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          owner: nephewai
+          repositories: turboshard
+      - uses: actions/checkout@v7.0.1
+        with:
+          repository: nephewai/turboshard
+          token: ${{ steps.app.outputs.token }}
+          path: listed
+          fetch-depth: 0
+      - name: Move v1 and mark the release latest
+        working-directory: listed
+        env: { TAG: "${{ github.ref_name }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git tag -f v1 "$TAG"
+          git push -f origin v1
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" \
+            --prerelease=false --latest

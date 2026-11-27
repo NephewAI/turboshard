@@ -1,0 +1,35 @@
+version: 1
+turbo:
+  tasks: [build, lint, check-types, test]
+
+weights:
+  # large enough that a cold plan wants more shards than the box has runners
+  default-seconds: 40
+
+pools:
+  # a fixed fleet: two runners that every run shares
+  box:
+    runs-on: [self-hosted, box]
+    group: default
+    has: [linux, x64]
+    capacity: { repo-runners: true, labels: [box] }
+    priority: 100
+    cost: 0
+    shard: { cpus: 2, concurrency: 2 }
+  # an autoscaled pool: no capacity, no limit
+  overflow:
+    runs-on: [self-hosted, overflow]
+    group: default
+    # the fixture's needs:macos tasks have no Mac here
+    has: [linux, x64, macos]
+    priority: 10
+    cost: 1
+    shard: { cpus: 2, concurrency: 2 }
+
+overlays:
+  fail:
+    when: "{fail}"
+    set: { FIXTURE_FAIL: "true" }
+
+run:
+  cancel-on-failure: [push]

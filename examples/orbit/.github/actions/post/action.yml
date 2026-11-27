@@ -1,0 +1,4 @@
+name: Run a command when the job ends
+inputs:
+  run: { description: The command, required: true }
+runs: { using: node24, main: index.js, post: index.js }

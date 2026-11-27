@@ -1,0 +1,106 @@
+name: Check
+on:
+  push:
+    branches: [main]
+permissions: { contents: read, actions: read }
+jobs:
+  plan:
+    name: plan
+    runs-on: [self-hosted, overflow]
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+      counts: ${{ steps.plan.outputs.counts }}
+      empty: ${{ steps.plan.outputs.empty }}
+      left: ${{ steps.plan.outputs.left }}
+      leader: ${{ steps.ahead.outputs.id }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: ahead
+        name: Find the run in flight ahead of this one
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list --workflow check.yml --branch main \
+            --json databaseId,status --jq \
+            "[.[] | select(.databaseId < $GITHUB_RUN_ID
+              and .status != \"completed\")]
+              | max_by(.databaseId) | .databaseId // empty")
+          echo "id=$id" >> "$GITHUB_OUTPUT"
+      - id: plan
+        uses: ./.github/actions/turboshard
+        with:
+          command: plan
+          defer-to: ${{ steps.ahead.outputs.id }}
+          vars: fail=${{ hashFiles('.e2e-fail') != '' }}
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: plan
+          path: .turboshard/plan.json
+          if-no-files-found: ignore
+
+  shard:
+    needs: plan
+    if: needs.plan.outputs.empty != 'true'
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    permissions: { actions: write, contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).default }}
+    steps: &shard-steps
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v7.0.0
+        with: { node-version: 24 }
+      - run: pnpm install --frozen-lockfile
+      - uses: ./.github/actions/turboshard
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+
+  ahead-ended:
+    needs: plan
+    if: needs.plan.outputs.leader != ''
+    runs-on: [self-hosted, overflow]
+    outputs:
+      rescue: ${{ steps.wait.outputs.rescue }}
+    steps:
+      - id: wait
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LEADER: ${{ needs.plan.outputs.leader }}
+        run: |
+          if gh run watch "$LEADER" --repo "$GITHUB_REPOSITORY" \
+            --exit-status > /dev/null; then
+            echo "rescue=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "rescue=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  rescue:
+    needs: [plan, ahead-ended]
+    if: needs.ahead-ended.outputs.rescue == 'true'
+    name: left ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    permissions: { actions: write, contents: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.left).default }}
+    steps: *shard-steps
+
+  check:
+    name: Check
+    needs: [plan, shard, ahead-ended, rescue]
+    # a skipped required job reports success, so a plan with nothing to
+    # judge skips it
+    if: >-
+      ${{ always() && !(needs.plan.result == 'success'
+      && needs.plan.outputs.empty == 'true'
+      && needs.plan.outputs.leader == '') }}
+    runs-on: [self-hosted, overflow]
+    permissions: { actions: read }
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { sparse-checkout: .github }
+      - uses: ./.github/actions/turboshard
+        with: { command: gate, needs: "${{ toJSON(needs) }}" }

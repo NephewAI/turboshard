@@ -1,0 +1,63 @@
+version: 1
+
+turbo:
+  tasks: [build, test] # required: what you would pass to `turbo run`. A task with
+    #   no script is a group: its dependencies are planned instead
+
+max: # optional, 1-256: the most runners one run starts in a job group.
+  #   Runners are packed for cost; with no max,
+  #   nothing caps them but GitHub's 256-job matrix
+
+select:
+  run: misses # misses | affected | all
+  base: "" # affected only: ref to diff against; empty uses the PR base
+  uncacheable: affected # tasks with cache: false - affected | always | never
+
+capabilities: {} # <name>: { host: false, setup: …, steps: […], after: [], setup-seconds: 0 }
+  #   setup: one action, as a path, owner/repo@sha or { uses, with, env };
+  #   steps: workflow steps, as a job holds them. One of the two for
+  #   each capability that isn't a host. Clean-up is each
+  #   action's own post step; after: setups to start this one after
+  # built in, as host capabilities: linux, macos, windows, x64, arm64
+
+weights: # durations come from the remote cache; these fill its gaps
+  fallback: [] # [{ id | task | package | tag: ..., seconds: n }], first match wins
+  default-seconds: 10
+
+units:
+  same-package: true # a task shares a shard with its planned in-package dependencies
+  shared-prerequisite-seconds: 30 # 0 turns it off
+
+pools: # at least one
+  ubuntu:
+    runs-on: ubuntu-latest # a label, a list of labels, { group, labels }, or a template
+    group: default # key of this pool's matrix in the matrices output
+    has: [linux, x64] # host capabilities
+    refuses: [] # setup capabilities this pool never takes
+    # capacity:               # leave it out for no limit, as for StarSling, RunsOn or GitHub-hosted.
+    #                         #   Only a fixed fleet, whose slots every run shares, sets one:
+    #   runner-group: <name>  #   free runners in an org runner group
+    #   repo-runners: true    #   or free repository runners
+    #   labels: []            #   probe filter: runners carrying all of these
+    #   token-env: ""         #   probe token; empty uses github-token
+    #   reserve: 0            #   free runners to leave unclaimed
+    #                         #   A probe that fails or times out counts nothing free
+    on-full: queue # queue | fail, when a class's only pools are fixed fleets with none free
+    priority: 0 # higher fills first
+    cost: 1 # relative cost per runner-minute; breaks priority ties
+    shard:
+      cpus: 2
+      ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
+      concurrency: 2 # turbo --concurrency
+      speed: 1.0 # relative speed: 2.0 plans this pool's work at half the time
+
+profiles:
+  default: [] # [] means every pool
+
+env: {} # KEY: template, set for every task in a shard
+overlays: {} # <name>: { when: template, except: template, set: { KEY: template } }
+  #   for tasks tagged env:<name>; except lists task ids it skips.
+  #   set may only name variables in the task's passThroughEnv
+
+run:
+  cancel-on-failure: [] # events where a failed shard cancels the run, such as [pull_request]

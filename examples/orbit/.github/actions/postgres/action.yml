@@ -1,0 +1,12 @@
+name: PostgreSQL for the shard's database tests
+runs:
+  using: composite
+  steps:
+    - uses: $/.github/actions/post
+      with: { run: docker rm --force shard-postgres }
+    - shell: bash
+      run: |
+        docker run --detach --name shard-postgres --publish 5432:5432 \
+          --env POSTGRES_PASSWORD=postgres postgres:18
+        until docker exec shard-postgres pg_isready --quiet; do sleep 1; done
+        echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres" >> "$GITHUB_ENV"

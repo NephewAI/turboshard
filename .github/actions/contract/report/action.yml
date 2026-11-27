@@ -1,0 +1,19 @@
+name: Contract report
+description: Prints what the other contract actions left, one line each.
+inputs:
+  composite: { description: The composite's output, required: true }
+  js: { description: The JavaScript action's output, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMPOSITE: ${{ inputs.composite }}
+        JS: ${{ inputs.js }}
+      run: |
+        echo "CONTRACT output.composite=$COMPOSITE"
+        echo "CONTRACT output.js=$JS"
+        echo "CONTRACT env.composite=$CONTRACT_COMPOSITE_ENV"
+        echo "CONTRACT env.js=$CONTRACT_JS_ENV"
+        echo "CONTRACT path.composite=$(contract-composite)"
+        echo "CONTRACT path.js=$(contract-js)"

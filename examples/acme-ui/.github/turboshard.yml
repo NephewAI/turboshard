@@ -1,0 +1,6 @@
+version: 1
+turbo:
+  tasks: [ci] # ci has no script, so its four dependencies are planned
+pools:
+  ubuntu:
+    runs-on: ubuntu-latest # no capacity: never limited

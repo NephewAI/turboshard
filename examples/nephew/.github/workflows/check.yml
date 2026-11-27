@@ -1,0 +1,216 @@
+name: Check
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+  merge_group:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 1-256, replacing the config's max for this run; empty keeps it
+        default: ""
+      force: { type: boolean, default: false }
+      phone-flows: { type: boolean, default: false }
+      ahead-run: { default: "" }
+      explain: { default: "" } # task ids whose placement the plan explains
+
+permissions: { contents: read }
+concurrency: # unchanged
+env: # unchanged: COREPACK_ENABLE_DOWNLOAD_PROMPT, NEPHEW_SITE_URL, XCODE_VERSION, emulator pins, NIGHTLY
+
+jobs:
+  plan:
+    name: Plan the tasks to run
+    runs-on: ${{ vars.RUNS_ON == 'on' && format('runs-on={0}-plan/runner=small', github.run_id) || 'starsling-ubuntu-26.04-2' }}
+    timeout-minutes: 15
+    permissions: { contents: read, actions: read, pull-requests: read }
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+      counts: ${{ steps.plan.outputs.counts }}
+      empty: ${{ steps.plan.outputs.empty }}
+      left: ${{ steps.plan.outputs.left }}
+      depth: ${{ steps.scope.outputs.depth }}
+      lint-scopes: ${{ steps.scope.outputs.lint-scopes }}
+      covered: ${{ steps.cover.outputs.covered }}
+      deferred: ${{ steps.below.outputs.state == 'running' }}
+      leader: ${{ steps.ahead.outputs.usable == 'true' && steps.ahead.outputs.id || '' }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { fetch-depth: 2 }
+      - name: Fail when the workflow lockfile is stale
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh extension install github/gh-actions-lock --pin v0.5.1
+          gh actions-lock --verify-local
+
+      # Unchanged, today's lines 115-359: mint the queue and runner tokens, find a covering
+      # entry (id: cover), read Check on the PR below (id: below), find the run ahead (id: ahead).
+
+      - id: rules
+        name: Check the PR's size, migrations, read-parity gaps and boundaries
+        if: steps.cover.outputs.covered == ''
+        background: true
+        uses: $/.github/actions/pr-rules # today's lines 222-268, moved into a local action
+
+      - id: scope
+        if: steps.cover.outputs.covered == '' && steps.below.outputs.state != 'running'
+        run: node scripts/pr-checks/bin/PlanScope.ts >> "$GITHUB_OUTPUT"
+      - name: Write the dependency fingerprints the task hashes read
+        if: steps.scope.outcome == 'success'
+        uses: $/.github/actions/write-fingerprints # today's lines 361-376
+
+      - id: plan
+        if: steps.scope.outcome == 'success'
+        uses: nephewai/turboshard@v1
+        env:
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TURBO_TEAMID: ${{ vars.VERCEL_TEAM_ID }}
+          RUNNERS_TOKEN: ${{ steps.runners-token.outputs.token }}
+        with:
+          command: plan
+          profile: ${{ vars.RUNS_ON == 'on' && 'runs-on' || 'default' }}
+          max: ${{ inputs.max }}
+          force: ${{ inputs.force }}
+          explain: ${{ inputs.explain }}
+          verify: ${{ github.event_name == 'schedule' }} # the nightly run checks the shared walk
+          defer-to: ${{ steps.ahead.outputs.usable == 'true' && steps.ahead.outputs.id || '' }}
+          vars: |
+            changed_since=${{ steps.scope.outputs.since }}
+            full_tests=${{ steps.scope.outputs.full-tests }}
+            spot=${{ (github.event_name == 'merge_group' || startsWith(github.head_ref, 'fuzz-fix/')) && 'false' || 'pco' }}
+
+      - wait: [rules] # a broken rule fails the plan job, so no shard starts
+
+  shard:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.counts || '{}').linux > 0
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 60
+    permissions: { actions: write, contents: read, id-token: write }
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).linux }}
+    steps: &linux-steps
+      - if: vars.RUNS_ON == 'on'
+        uses: runs-on/action@v2.7.1
+        with: { show_costs: summary }
+      - if: matrix.has.persistent
+        run: .github/scripts/reset-box-runner.sh # today's unmount and git clean steps
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: ${{ needs.plan.outputs.depth }}
+          clean: ${{ !matrix.has.persistent }}
+          persist-credentials: false
+      - uses: starslingdev/disks@v0.2.0
+        with: { git-mirror: true }
+      - uses: $/.github/actions/check-setup
+        with:
+          read-tree-disk: ${{ vars.RUNS_ON != 'on' && !matrix.has.persistent }}
+          persistent-node-modules: ${{ matrix.has.persistent }}
+      # No setup steps: run starts each capability the shard's tasks need.
+      - uses: nephewai/turboshard@v1
+        env: { LINT_SCOPES: "${{ needs.plan.outputs.lint-scopes }}" }
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+
+      - if: failure() && matrix.needs.browser # today's browser-trace upload, unchanged
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: browser-traces-${{ github.run_id }}-${{ github.run_attempt }}-${{ strategy.job-index }}
+          path: apps/app/test-results
+      - if: always() && matrix.has.persistent
+        run: .github/scripts/reset-box-runner.sh
+
+  mac:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.counts || '{}').mac > 0
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).mac }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: maxim-lobanov/setup-xcode@v1.7.0
+        with: { xcode-version: "${{ env.XCODE_VERSION }}" }
+      - uses: $/.github/actions/setup
+        with:
+          build-scripts: "false"
+          filter: "@nephew/app @nephew/app-build-modes... @nephew/phone-web-build"
+      # The simulator and the iOS caches are capabilities: run boots the simulator
+      # while build:ios compiles, and only test:ios waits for it.
+      - uses: nephewai/turboshard@v1
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+      # unchanged: the cache saves that run on main's nightly
+
+  android:
+    needs: plan
+    if: fromJSON(needs.plan.outputs.counts || '{}').android > 0
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).android }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: free-disk
+        background: true
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+      - uses: $/.github/actions/setup
+        with: { build-scripts: "false" }
+      - uses: $/.github/actions/android-toolchain
+      - uses: nephewai/turboshard@v1
+        with: { command: install }
+      - wait: [free-disk]
+      - uses: ReactiveCircus/android-emulator-runner@v2.38.0
+        env: { INPUT_COMMAND: run, INPUT_SHARD: "${{ toJSON(matrix) }}" } # the inputs the action would get
+        with:
+          api-level: ${{ env.EMULATOR_API_LEVEL }}
+          target: ${{ env.EMULATOR_TARGET }}
+          arch: ${{ env.EMULATOR_ARCH }}
+          emulator-build: ${{ env.EMULATOR_BUILD }}
+          script: turboshard
+
+  ahead-ended:
+    # unchanged: wait for the run ahead; outputs rescue=true when it didn't pass
+
+  rescue:
+    needs: [plan, ahead-ended]
+    if: needs.ahead-ended.outputs.rescue == 'true'
+    name: Left to the run ahead, ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.left).linux }}
+    steps: *linux-steps
+
+  check:
+    name: ${{ needs.plan.outputs.covered && format('Check, covered by {0}', needs.plan.outputs.covered) || 'Check' }}
+    needs: [plan, shard, mac, android, ahead-ended, rescue]
+    # A skipped required job reports success, so the gate is skipped when there is nothing
+    # to judge: the plan passed and planned nothing, left nothing to a run ahead, and no PR
+    # up the stack waits for this one. A failed plan, a covered entry and a deferred PR all run it.
+    if: >-
+      ${{ always() && !(needs.plan.result == 'success'
+      && needs.plan.outputs.empty == 'true'
+      && needs.plan.outputs.leader == ''
+      && !(github.event.pull_request.stack.position < github.event.pull_request.stack.size)) }}
+    runs-on: ubuntu-slim # a container, not a VM: no boot, no checkout; gh and jq are on it
+    timeout-minutes: 10
+    permissions: { actions: write, contents: read, pull-requests: read }
+    steps:
+      - id: verdict
+        uses: nephewai/turboshard@v1
+        with:
+          command: gate
+          needs: ${{ toJSON(needs) }}
+          pass: ${{ needs.plan.result == 'success' && needs.plan.outputs.covered != '' && format('{0}''s run checks this entry', needs.plan.outputs.covered) || '' }}
+          fail: ${{ needs.plan.outputs.deferred == 'true' && 'Check waits for the PR below, and reruns once it passes' || '' }}
+      # unchanged: the stack rerun and the covered-entry reruns, today's lines 1789-1884,
+      # which already key off steps.verdict.outcome

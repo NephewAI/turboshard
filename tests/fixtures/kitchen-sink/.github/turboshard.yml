@@ -1,0 +1,18 @@
+version: 1
+turbo:
+  tasks: [build, lint, check-types, test]
+pools:
+  linux:
+    runs-on: starsling-ubuntu-26.04
+    group: linux
+    has: [linux, x64]
+    priority: 10
+  mac:
+    runs-on: starsling-ubuntu-26.04-2
+    group: mac
+    has: [macos]
+    priority: 5
+overlays:
+  fail:
+    when: "{fail}"
+    set: { FIXTURE_FAIL: "true" }

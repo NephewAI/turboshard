@@ -1,0 +1,105 @@
+# tests/fixtures/kitchen-sink through the action, as a user's workflow runs it
+name: Fixture
+on:
+  workflow_call:
+    inputs:
+      # pass, or fail: one task fails
+      scenario: { type: string, required: true }
+      # build: this CI's artifact; release: the listed action at the tag
+      from: { type: string, required: true }
+permissions: { contents: read, actions: read }
+env:
+  # a Vercel team holding only the fixture's cache
+  TURBO_TOKEN: ${{ secrets.FIXTURE_TURBO_TOKEN }}
+  TURBO_TEAMID: ${{ vars.FIXTURE_TURBO_TEAMID }}
+  # in the fixture's globalEnv, so every run misses
+  FIXTURE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
+  TURBOSHARD_BIN: >-
+    ${{ inputs.from == 'build'
+    && format('{0}/.turboshard/turboshard', github.workspace) || '' }}
+jobs:
+  plan:
+    runs-on: starsling-ubuntu-26.04
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src }
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}" }
+      - id: plan
+        uses: ./.turboshard/action
+        with:
+          command: plan
+          vars: fail=${{ inputs.scenario == 'fail' }}
+
+  shard-linux:
+    needs: plan
+    runs-on: ${{ matrix.runs-on }}
+    continue-on-error: ${{ inputs.scenario == 'fail' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).linux }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src }
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}" }
+      - uses: ./.turboshard/action
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+
+  # the mac pool: has macos, runs on StarSling
+  shard-mac:
+    needs: plan
+    runs-on: ${{ matrix.runs-on }}
+    continue-on-error: ${{ inputs.scenario == 'fail' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).mac }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src }
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}" }
+      - uses: ./.turboshard/action
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+
+  gate:
+    needs: [plan, shard-linux, shard-mac]
+    if: always()
+    runs-on: starsling-ubuntu-26.04
+    continue-on-error: ${{ inputs.scenario == 'fail' }}
+    outputs:
+      failed: ${{ steps.gate.outputs.failed }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src, sparse-checkout: .github }
+      # the action only: gate needs no checkout
+      - uses: ./src/.github/actions/fixture
+        with: { from: "${{ inputs.from }}", workspace: false }
+      - id: gate
+        uses: ./.turboshard/action
+        with: { command: gate, needs: "${{ toJSON(needs) }}" }
+
+  expect:
+    needs: [plan, gate]
+    if: always()
+    runs-on: starsling-ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with: { path: src, sparse-checkout: tests/fixtures }
+      - env:
+          SCENARIO: ${{ inputs.scenario }}
+          FAILED: ${{ needs.gate.outputs.failed }}
+          MATRICES: ${{ needs.plan.outputs.matrices }}
+        run: |
+          case "$SCENARIO" in
+            pass) test -z "$FAILED" ;;
+            fail) test "$FAILED" = "@repo/logger#test" ;;
+          esac
+          # the tasks tagged needs:macos, and only those, are in the mac group
+          jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
+            '[.mac[].tasks | keys[]] | sort == ($want[0] | sort)' \
+            <<< "$MATRICES"

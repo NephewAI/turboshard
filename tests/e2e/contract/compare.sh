@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# compare.sh <job> <job>: the CONTRACT lines of two jobs of this run must match.
+set -euo pipefail
+
+log() {
+  gum log --structured --level "$1" -- "$2" "${@:3}"
+}
+
+markers() {
+  local name=$1 id
+  local base=repos/$GITHUB_REPOSITORY/actions
+  id=$(gh api --paginate \
+    "$base/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+    --jq ".jobs[] | select(.name | endswith(\"$name\")) | .id")
+  [[ -n $id ]] || {
+    log error "no such job" job "$name"
+    exit 1
+  }
+  gh api "$base/jobs/$id/logs" |
+    tr -d '\r' | grep -o 'CONTRACT .*' | sort
+}
+
+dir=$(mktemp -d)
+markers "$1" >"$dir/a"
+markers "$2" >"$dir/b"
+log info "markers" job "$1" lines "$(wc -l <"$dir/a")"
+log info "markers" job "$2" lines "$(wc -l <"$dir/b")"
+
+# The post steps must have run, and each leg must have reported every effect.
+grep -q '^CONTRACT post.composite' "$dir/a"
+grep -q '^CONTRACT post.js' "$dir/a"
+if ! diff -u "$dir/a" "$dir/b"; then
+  log error "the legs differ" a "$1" b "$2"
+  exit 1
+fi
+log info "the legs match"
