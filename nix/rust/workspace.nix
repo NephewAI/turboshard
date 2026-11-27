@@ -130,6 +130,7 @@ in
           pkgs.curl
           pkgs.git
           pkgs.gzip
+          pkgs.nodejs_24
         ];
         inherit (args) src;
         artifacts = craneLib.buildDepsOnly (
