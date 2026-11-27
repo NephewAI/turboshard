@@ -1,3 +1,4 @@
-//! The GitHub side: the runner's protocols, and later its API and setups.
+//! The GitHub side: the runner's protocol both ways, setups and the REST API.
 
+pub mod api;
 pub mod protocol;

@@ -68,6 +68,8 @@ turborepo-types = { path = "vendor/turborepo/crates/turborepo-types" }
 turborepo-ui = { path = "vendor/turborepo/crates/turborepo-ui", default-features = false }
 turborepo-vercel-api-mock = { path = "vendor/turborepo/crates/turborepo-vercel-api-mock" }
 
+backon = "1"
+bytes = "1"
 ascent = { version = "0.8.1", default-features = false }
 ascent-byods-rels = { version = "0.8.1", default-features = false }
 chrono = { version = "0.4", default-features = false, features = ["std", "serde"] }
@@ -77,8 +79,12 @@ futures = "0.3.31"
 ghactions = { version = "0.20", default-features = false }
 github-actions-expressions = "1.33.1"
 github-actions-models = "1.33.1"
+http = "1"
+http-body-util = "0.1"
 indexmap = { version = "2.13", features = ["serde"] }
 mimalloc = "0.1.52"
+octocrab = "0.53"
+percent-encoding = "2"
 reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-webpki-roots", "json", "gzip"] }
 saphyr-parser = "0.0.6"
 schemars = { version = "1", features = ["indexmap2"] }
@@ -91,6 +97,7 @@ tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs
 tracing = "0.1.37"
 tracing-error = "0.2.1"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }
+url = "2"
 zip = { version = "9", default-features = false, features = ["deflate-flate2-zlib-rs"] }
 
 assert_cmd = "2.2"

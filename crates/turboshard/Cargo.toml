@@ -9,11 +9,19 @@ license.workspace = true
 workspace = true
 
 [dependencies]
+backon = { workspace = true }
+bytes = { workspace = true }
+chrono = { workspace = true }
+http = { workspace = true }
+http-body-util = { workspace = true }
+octocrab = { workspace = true }
+percent-encoding = { workspace = true }
+url = { workspace = true }
 bolero-generator = { workspace = true }
 color-eyre = { workspace = true }
 eyre = { workspace = true }
 futures = { workspace = true }
-ghactions = { workspace = true, features = ["generate", "macros"] }
+ghactions = { workspace = true, features = ["generate", "macros", "octocrab"] }
 mimalloc = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -38,6 +46,7 @@ turborepo-types = { workspace = true }
 turborepo-ui = { workspace = true }
 
 [dev-dependencies]
+httpmock = { workspace = true }
 assert_cmd = { workspace = true }
 bolero = { workspace = true }
 serde_yaml_ng = { workspace = true }
