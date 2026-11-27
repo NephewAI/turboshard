@@ -1,0 +1,698 @@
+From 0052763060437f5562c6e6f080e9ad2093ddb21e Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Fri, 27 Nov 2026 19:48:40 +0000
+Subject: [PATCH 3/3] Add a scheduler hook: priority order, gates and per-task
+ environment
+
+---
+ crates/turborepo-engine/src/execute.rs        | 285 +++++++++++++++++-
+ crates/turborepo-engine/src/lib.rs            |   1 +
+ crates/turborepo-graph-utils/src/lib.rs       |   2 +-
+ crates/turborepo-run/src/builder.rs           |  12 +
+ crates/turborepo-run/src/lib.rs               |   4 +
+ crates/turborepo-task-executor/src/command.rs |  17 +-
+ crates/turborepo-task-executor/src/lib.rs     |   2 +
+ .../turborepo-task-executor/src/scheduler.rs  |  43 +++
+ .../turborepo-task-graph/src/visitor/exec.rs  |   3 +
+ .../turborepo-task-graph/src/visitor/mod.rs   |  61 +++-
+ 10 files changed, 422 insertions(+), 8 deletions(-)
+ create mode 100644 crates/turborepo-task-executor/src/scheduler.rs
+
+diff --git a/crates/turborepo-engine/src/execute.rs b/crates/turborepo-engine/src/execute.rs
+index dd70584..6419c44 100644
+--- a/crates/turborepo-engine/src/execute.rs
++++ b/crates/turborepo-engine/src/execute.rs
+@@ -1,9 +1,11 @@
+ use std::sync::{Arc, Mutex};
+ 
+-use futures::{StreamExt, stream::FuturesUnordered};
++use futures::{FutureExt, StreamExt, future::BoxFuture, stream::FuturesUnordered};
++use petgraph::graph::NodeIndex;
+ use tokio::sync::{Semaphore, mpsc, oneshot};
+ use tracing::debug;
+ use turborepo_graph_utils::Walker;
++use turborepo_task_executor::{Gate, GateFailure, Scheduler};
+ use turborepo_task_id::TaskId;
+ use turborepo_types::StopExecution;
+ 
+@@ -12,6 +14,9 @@ use super::{Built, Engine, TaskDefinitionInfo, TaskNode};
+ pub struct Message<T, U> {
+     pub info: T,
+     pub callback: oneshot::Sender<U>,
++    /// Set when a scheduler's gate failed: the task must be reported failed
++    /// without starting.
++    pub gate_failure: Option<GateFailure>,
+ }
+ 
+ // Type alias used just to make altering the data sent to the visitor easier in
+@@ -19,10 +24,21 @@ pub struct Message<T, U> {
+ type VisitorData = TaskId<'static>;
+ type VisitorResult = Result<(), StopExecution>;
+ 
+-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++#[derive(Clone)]
+ pub struct ExecutionOptions {
+     parallel: bool,
+     concurrency: usize,
++    scheduler: Option<Arc<dyn Scheduler>>,
++}
++
++impl std::fmt::Debug for ExecutionOptions {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.debug_struct("ExecutionOptions")
++            .field("parallel", &self.parallel)
++            .field("concurrency", &self.concurrency)
++            .field("scheduler", &self.scheduler.is_some())
++            .finish()
++    }
+ }
+ 
+ impl ExecutionOptions {
+@@ -30,8 +46,16 @@ impl ExecutionOptions {
+         Self {
+             parallel,
+             concurrency,
++            scheduler: None,
+         }
+     }
++
++    /// Start ready tasks in the scheduler's order, and only once its gate
++    /// for them opens.
++    pub fn with_scheduler(mut self, scheduler: Arc<dyn Scheduler>) -> Self {
++        self.scheduler = Some(scheduler);
++        self
++    }
+ }
+ 
+ #[derive(Debug, thiserror::Error)]
+@@ -77,7 +101,13 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+         let ExecutionOptions {
+             parallel,
+             concurrency,
++            scheduler,
+         } = options;
++        if let Some(scheduler) = scheduler {
++            return self
++                .execute_scheduled(parallel, concurrency, scheduler, visitor)
++                .await;
++        }
+         let sema = Arc::new(Semaphore::new(concurrency));
+         let mut tasks: FuturesUnordered<tokio::task::JoinHandle<Result<(), ExecuteError>>> =
+             FuturesUnordered::new();
+@@ -156,10 +186,182 @@ impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
+     }
+ }
+ 
++/// A task the walker has released, waiting for a free slot.
++struct Ready {
++    priority: f64,
++    task: TaskId<'static>,
++    done: oneshot::Sender<bool>,
++    gate_failure: Option<GateFailure>,
++}
++
++impl<T: TaskDefinitionInfo + Clone + Send + Sync + 'static> Engine<Built, T> {
++    /// [`Engine::execute`] with a scheduler: released tasks wait in a list
++    /// instead of racing for a semaphore, each free slot takes the one with
++    /// the lowest priority, and a task whose gate has not opened yet waits for
++    /// it without holding a slot.
++    async fn execute_scheduled(
++        self: Arc<Self>,
++        parallel: bool,
++        concurrency: usize,
++        scheduler: Arc<dyn Scheduler>,
++        visitor: mpsc::Sender<Message<VisitorData, VisitorResult>>,
++    ) -> Result<(), ExecuteError> {
++        if petgraph::algo::is_cyclic_directed(&self.task_graph) {
++            return Err(ExecuteError::CyclicTaskGraph);
++        }
++        let slots = if parallel { usize::MAX } else { concurrency };
++        let (walker, mut nodes) = Walker::new(&self.task_graph).walk();
++        let walker = Arc::new(Mutex::new(walker));
++        let mut ready: Vec<Ready> = Vec::new();
++        let mut gating: FuturesUnordered<BoxFuture<'static, Ready>> = FuturesUnordered::new();
++        let mut running: FuturesUnordered<tokio::task::JoinHandle<Result<(), ExecuteError>>> =
++            FuturesUnordered::new();
++        let mut walking = true;
++
++        loop {
++            // Whatever else is ready right now competes for the free slots on
++            // priority, so take it all before choosing.
++            if !ready.is_empty() {
++                tokio::task::yield_now().await;
++            }
++            while walking {
++                match nodes.try_recv() {
++                    Ok((node_id, done)) => {
++                        self.release(node_id, done, scheduler.as_ref(), &mut ready, &mut gating);
++                    }
++                    Err(mpsc::error::TryRecvError::Empty) => break,
++                    Err(mpsc::error::TryRecvError::Disconnected) => walking = false,
++                }
++            }
++            while let Some(Some(task)) = gating.next().now_or_never() {
++                ready.push(task);
++            }
++            while running.len() < slots && !ready.is_empty() {
++                let next = ready
++                    .iter()
++                    .enumerate()
++                    .min_by(|(_, a), (_, b)| a.priority.total_cmp(&b.priority))
++                    .map_or(0, |(index, _)| index);
++                let task = ready.remove(next);
++                running.push(tokio::spawn(self.clone().visit_released(
++                    task,
++                    visitor.clone(),
++                    walker.clone(),
++                )));
++            }
++            tokio::select! {
++                node = nodes.recv(), if walking => match node {
++                    Some((node_id, done)) => {
++                        self.release(node_id, done, scheduler.as_ref(), &mut ready, &mut gating);
++                    }
++                    None => walking = false,
++                },
++                Some(result) = running.next(), if !running.is_empty() => result??,
++                Some(task) = gating.next(), if !gating.is_empty() => ready.push(task),
++                else => break,
++            }
++        }
++        Ok(())
++    }
++
++    /// Queues a released node: the root finishes at once, a task goes to the
++    /// ready list or behind its gate.
++    fn release(
++        &self,
++        node_id: NodeIndex,
++        done: oneshot::Sender<bool>,
++        scheduler: &dyn Scheduler,
++        ready: &mut Vec<Ready>,
++        gating: &mut FuturesUnordered<BoxFuture<'static, Ready>>,
++    ) {
++        let TaskNode::Task(task_id) = self
++            .task_graph
++            .node_weight(node_id)
++            .unwrap_or(&TaskNode::Root)
++        else {
++            if done.send(true).is_err() {
++                debug!(
++                    "Graph walker done callback receiver was closed before done signal could be \
++                     sent"
++                );
++            }
++            return;
++        };
++        let task = task_id.clone();
++        let priority = scheduler.priority(&task);
++        match scheduler.gate(&task) {
++            Gate::Open => ready.push(Ready {
++                priority,
++                task,
++                done,
++                gate_failure: None,
++            }),
++            Gate::Wait(gate) => gating.push(Box::pin(async move {
++                Ready {
++                    priority,
++                    task,
++                    done,
++                    gate_failure: gate.await.err(),
++                }
++            })),
++        }
++    }
++
++    /// Hands one released task to the visitor and passes its verdict to the
++    /// walker, as [`Engine::execute`] does for each node.
++    async fn visit_released(
++        self: Arc<Self>,
++        released: Ready,
++        visitor: mpsc::Sender<Message<VisitorData, VisitorResult>>,
++        walker: Arc<Mutex<Walker<NodeIndex, turborepo_graph_utils::Walking>>>,
++    ) -> Result<(), ExecuteError> {
++        let Ready {
++            task,
++            done,
++            gate_failure,
++            ..
++        } = released;
++        let (mut message, result) = Message::new(task);
++        message.gate_failure = gate_failure;
++        visitor.send(message).await?;
++
++        let mut continue_walking_subgraph = true;
++        match result.await.unwrap_or_else(|_| {
++            tracing::trace!("Engine visitor dropped callback sender without sending result");
++            Ok(())
++        }) {
++            Err(StopExecution::AllTasks)
++                if walker
++                    .lock()
++                    .unwrap_or_else(|poisoned| poisoned.into_inner())
++                    .cancel()
++                    .is_err() =>
++            {
++                debug!("Unable to cancel graph walk");
++            }
++            Err(StopExecution::DependentTasks) => {
++                continue_walking_subgraph = false;
++            }
++            _ => (),
++        };
++        if done.send(continue_walking_subgraph).is_err() {
++            debug!("Graph walk done receiver closed before node was finished processing");
++        }
++        Ok(())
++    }
++}
++
+ impl<T, U> Message<T, U> {
+     pub fn new(info: T) -> (Self, oneshot::Receiver<U>) {
+         let (callback, receiver) = oneshot::channel();
+-        (Self { info, callback }, receiver)
++        (
++            Self {
++                info,
++                callback,
++                gate_failure: None,
++            },
++            receiver,
++        )
+     }
+ }
+ 
+@@ -228,6 +430,83 @@ mod tests {
+         visited
+     }
+ 
++    struct ByName(HashMap<&'static str, f64>);
++
++    impl Scheduler for ByName {
++        fn priority(&self, task: &TaskId<'_>) -> f64 {
++            self.0.get(task.package()).copied().unwrap_or(0.0)
++        }
++    }
++
++    fn flat_engine(names: &[&'static str]) -> Arc<Engine<Built, TaskInfo>> {
++        let mut engine: Engine<Building, TaskInfo> = Engine::new();
++        for name in names {
++            let task = TaskId::new(name, "build");
++            engine.get_index(&task);
++            engine.add_definition(task.clone(), TaskInfo::default());
++            engine.connect_to_root(&task);
++        }
++        Arc::new(engine.seal())
++    }
++
++    async fn run_scheduled(
++        engine: Arc<Engine<Built, TaskInfo>>,
++        scheduler: Arc<dyn Scheduler>,
++    ) -> Vec<(String, bool)> {
++        let (tx, mut rx) = mpsc::channel(16);
++        let options = ExecutionOptions::new(false, 1).with_scheduler(scheduler);
++        let execution = tokio::spawn(engine.execute(options, tx));
++        let mut visited = Vec::new();
++        while let Some(message) = rx.recv().await {
++            visited.push((
++                message.info.package().to_owned(),
++                message.gate_failure.is_some(),
++            ));
++            message.callback.send(Ok(())).ok();
++        }
++        execution.await.unwrap().unwrap();
++        visited
++    }
++
++    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
++    async fn scheduler_starts_the_lowest_priority_first() {
++        let priorities = HashMap::from([("a", 3.0), ("b", 1.0), ("c", 2.0)]);
++        let visited = run_scheduled(flat_engine(&["a", "b", "c"]), Arc::new(ByName(priorities)))
++            .await
++            .into_iter()
++            .map(|(task, _)| task)
++            .collect::<Vec<_>>();
++        assert_eq!(visited, ["b", "c", "a"]);
++    }
++
++    struct Gated;
++
++    impl Scheduler for Gated {
++        fn priority(&self, _task: &TaskId<'_>) -> f64 {
++            0.0
++        }
++
++        fn gate(&self, task: &TaskId<'_>) -> Gate {
++            match task.package() {
++                "late" => Gate::Wait(Box::pin(async {
++                    tokio::task::yield_now().await;
++                    Ok(())
++                })),
++                "bad" => Gate::Wait(Box::pin(async { Err(GateFailure("setup failed".into())) })),
++                _ => Gate::Open,
++            }
++        }
++    }
++
++    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
++    async fn gated_tasks_wait_and_failed_gates_are_reported() {
++        let visited = run_scheduled(flat_engine(&["late", "bad", "open"]), Arc::new(Gated)).await;
++        assert_eq!(visited.len(), 3);
++        assert_eq!(visited.first(), Some(&("open".to_owned(), false)));
++        assert!(visited.contains(&("late".to_owned(), false)));
++        assert!(visited.contains(&("bad".to_owned(), true)));
++    }
++
+     #[tokio::test]
+     async fn execute_continues_dependents_after_success() {
+         let visited = execute_with_results(chain_engine(), HashMap::new()).await;
+diff --git a/crates/turborepo-engine/src/lib.rs b/crates/turborepo-engine/src/lib.rs
+index cd84e1b..ac09ce0 100644
+--- a/crates/turborepo-engine/src/lib.rs
++++ b/crates/turborepo-engine/src/lib.rs
+@@ -49,6 +49,7 @@ pub use task_definition::TaskDefinitionFromProcessed;
+ use thiserror::Error;
+ use turborepo_errors::Spanned;
+ use turborepo_repository::package_graph::PackageName;
++pub use turborepo_task_executor::{Gate, GateFailure, GateFuture, Scheduler};
+ use turborepo_task_id::TaskId;
+ use turborepo_types::{EngineInfo, TaskDefinition};
+ pub use validate::{TaskDefinitionResult, validate_task_name};
+diff --git a/crates/turborepo-graph-utils/src/lib.rs b/crates/turborepo-graph-utils/src/lib.rs
+index 4504a92..f065614 100644
+--- a/crates/turborepo-graph-utils/src/lib.rs
++++ b/crates/turborepo-graph-utils/src/lib.rs
+@@ -228,7 +228,7 @@ impl CycleDetector {
+     }
+ }
+ 
+-pub use walker::{WalkMessage, Walker};
++pub use walker::{Start, WalkMessage, Walker, Walking};
+ 
+ #[cfg(test)]
+ mod test {
+diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
+index 7da9de8..7b018c3 100644
+--- a/crates/turborepo-run/src/builder.rs
++++ b/crates/turborepo-run/src/builder.rs
+@@ -475,6 +475,9 @@ pub struct RunBuilder {
+     // One shared walk of the tree answers every input glob, for runs that
+     // change no files. Off by default, so hashing walks the disk as upstream.
+     tree_snapshot: bool,
++    // Orders ready tasks and adds per-task environment. Unset, tasks run as
++    // upstream.
++    scheduler: Option<Arc<dyn turborepo_engine::Scheduler>>,
+     managed_environment: Option<Arc<crate::ManagedRun>>,
+ }
+ 
+@@ -522,6 +525,7 @@ impl RunBuilder {
+             change_prefetch: Vec::new(),
+             shared_pkg_graph: None,
+             tree_snapshot: false,
++            scheduler: None,
+             managed_environment,
+         })
+     }
+@@ -534,6 +538,13 @@ impl RunBuilder {
+         self
+     }
+ 
++    /// Starts ready tasks in the scheduler's order, holds them behind its
++    /// gates, and adds its per-task environment.
++    pub fn with_scheduler(mut self, scheduler: Arc<dyn turborepo_engine::Scheduler>) -> Self {
++        self.scheduler = Some(scheduler);
++        self
++    }
++
+     pub fn skip_repo_index_and_scm_state(mut self) -> Self {
+         self.skip_repo_index_and_scm_state = true;
+         self
+@@ -2512,6 +2523,7 @@ impl RunBuilder {
+                     opts: Arc::new(self.opts),
+                     env_at_execution_start,
+                     managed_environment: self.managed_environment,
++                    scheduler: self.scheduler,
+                     filtered_pkgs,
+                     remote_cache_status,
+                     engine,
+diff --git a/crates/turborepo-run/src/lib.rs b/crates/turborepo-run/src/lib.rs
+index 0643245..1dbd02c 100644
+--- a/crates/turborepo-run/src/lib.rs
++++ b/crates/turborepo-run/src/lib.rs
+@@ -155,6 +155,7 @@ pub(crate) struct ExecutionContext {
+     pub(crate) opts: Arc<Opts>,
+     pub(crate) env_at_execution_start: EnvironmentVariableMap,
+     pub(crate) managed_environment: Option<Arc<ManagedRun>>,
++    pub(crate) scheduler: Option<Arc<dyn turborepo_engine::Scheduler>>,
+     pub(crate) filtered_pkgs: HashSet<PackageName>,
+     pub(crate) remote_cache_status: RemoteCacheStatus,
+     pub(crate) engine: Arc<Engine<Built, TaskDefinition>>,
+@@ -1525,6 +1526,9 @@ impl Run {
+         if let Some(tools) = &self.execution.managed_environment {
+             visitor = visitor.with_managed_environment(tools.clone());
+         }
++        if let Some(scheduler) = &self.execution.scheduler {
++            visitor = visitor.with_scheduler(scheduler.clone());
++        }
+         if self.execution.opts.run_opts.dry_run.is_some() {
+             visitor.dry_run();
+         }
+diff --git a/crates/turborepo-task-executor/src/command.rs b/crates/turborepo-task-executor/src/command.rs
+index 7fd6c6f..44a818f 100644
+--- a/crates/turborepo-task-executor/src/command.rs
++++ b/crates/turborepo-task-executor/src/command.rs
+@@ -73,6 +73,7 @@ pub trait CommandProvider<E> {
+ /// - `E`: The error type returned by providers
+ pub struct CommandFactory<'a, E> {
+     providers: Vec<Box<dyn CommandProvider<E> + 'a + Send>>,
++    scheduler: Option<std::sync::Arc<dyn crate::Scheduler>>,
+ }
+ 
+ impl<'a, E> CommandFactory<'a, E> {
+@@ -80,9 +81,16 @@ impl<'a, E> CommandFactory<'a, E> {
+     pub fn new() -> Self {
+         Self {
+             providers: Vec::new(),
++            scheduler: None,
+         }
+     }
+ 
++    /// Add a scheduler's per-task environment to every command built.
++    pub fn with_scheduler(&mut self, scheduler: std::sync::Arc<dyn crate::Scheduler>) -> &mut Self {
++        self.scheduler = Some(scheduler);
++        self
++    }
++
+     /// Add a command provider to this factory.
+     ///
+     /// Providers are checked in the order they are added.
+@@ -102,8 +110,13 @@ impl<'a, E> CommandFactory<'a, E> {
+     ) -> Result<Option<Command>, E> {
+         for provider in self.providers.iter() {
+             let cmd = provider.command(task_id, environment)?;
+-            if cmd.is_some() {
+-                return Ok(cmd);
++            if let Some(mut cmd) = cmd {
++                if let Some(scheduler) = &self.scheduler {
++                    for (key, value) in scheduler.env(task_id) {
++                        cmd.env(key, value);
++                    }
++                }
++                return Ok(Some(cmd));
+             }
+         }
+         Ok(None)
+diff --git a/crates/turborepo-task-executor/src/lib.rs b/crates/turborepo-task-executor/src/lib.rs
+index 054d40e..d70e43b 100644
+--- a/crates/turborepo-task-executor/src/lib.rs
++++ b/crates/turborepo-task-executor/src/lib.rs
+@@ -23,6 +23,7 @@ mod command;
+ mod exec;
+ mod managed;
+ mod output;
++mod scheduler;
+ 
+ pub use managed::ManagedEnvironment;
+ mod visitor;
+@@ -36,6 +37,7 @@ pub use exec::{
+     TaskErrorCollector, TaskExecutor, TaskWarningCollector,
+ };
+ pub use output::{StdWriter, TaskOutput};
++pub use scheduler::{Gate, GateFailure, GateFuture, Scheduler};
+ use serde::Serialize;
+ use turbopath::AbsoluteSystemPathBuf;
+ use turborepo_task_id::TaskId;
+diff --git a/crates/turborepo-task-executor/src/scheduler.rs b/crates/turborepo-task-executor/src/scheduler.rs
+new file mode 100644
+index 0000000..bff255a
+--- /dev/null
++++ b/crates/turborepo-task-executor/src/scheduler.rs
+@@ -0,0 +1,43 @@
++//! A hook that orders ready tasks, holds them until they may start, and adds
++//! per-task environment. Unset, tasks behave exactly as upstream.
++
++use std::{future::Future, pin::Pin};
++
++use turborepo_task_id::TaskId;
++
++/// Why a task's gate failed. The task is reported failed without starting.
++#[derive(Debug, Clone, PartialEq, Eq)]
++pub struct GateFailure(pub String);
++
++impl std::fmt::Display for GateFailure {
++    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
++        f.write_str(&self.0)
++    }
++}
++
++/// A future that resolves when a task may start, or says why it never will.
++pub type GateFuture = Pin<Box<dyn Future<Output = Result<(), GateFailure>> + Send>>;
++
++/// Whether a ready task may start now.
++pub enum Gate {
++    /// Start as soon as a slot is free.
++    Open,
++    /// Wait for this future. A task whose gate fails never starts.
++    Wait(GateFuture),
++}
++
++/// Orders ready tasks. Unset, tasks start first come, first served.
++pub trait Scheduler: Send + Sync {
++    /// Lower starts first among the tasks that are ready.
++    fn priority(&self, task: &TaskId<'_>) -> f64;
++
++    /// Extra environment for one task, added where its command is built.
++    fn env(&self, _task: &TaskId<'_>) -> Vec<(String, String)> {
++        Vec::new()
++    }
++
++    /// Whether the task may start once its dependencies are done.
++    fn gate(&self, _task: &TaskId<'_>) -> Gate {
++        Gate::Open
++    }
++}
+diff --git a/crates/turborepo-task-graph/src/visitor/exec.rs b/crates/turborepo-task-graph/src/visitor/exec.rs
+index 501637e..8b21c02 100644
+--- a/crates/turborepo-task-graph/src/visitor/exec.rs
++++ b/crates/turborepo-task-graph/src/visitor/exec.rs
+@@ -74,6 +74,9 @@ impl<'a, R: TaskGraphRunOpts> ExecContextFactory<'a, R> {
+             pkg_graph_provider
+         };
+         let mut command_factory = CommandFactory::new();
++        if let Some(scheduler) = &visitor.scheduler {
++            command_factory.with_scheduler(scheduler.clone());
++        }
+         if let Some(micro_frontends_configs) = visitor.micro_frontends_configs {
+             let provider = MicroFrontendProxyProvider::new(
+                 visitor.repo.pkg_dep_graph.as_ref(),
+diff --git a/crates/turborepo-task-graph/src/visitor/mod.rs b/crates/turborepo-task-graph/src/visitor/mod.rs
+index a527efe..222ff8f 100644
+--- a/crates/turborepo-task-graph/src/visitor/mod.rs
++++ b/crates/turborepo-task-graph/src/visitor/mod.rs
+@@ -65,6 +65,7 @@ pub struct Visitor<'a, R: TaskGraphRunOpts> {
+     warnings: Arc<Mutex<Vec<TaskWarning>>>,
+     micro_frontends_configs: Option<&'a MicrofrontendsConfigs>,
+     managed_environment: Option<Arc<dyn turborepo_task_executor::ManagedEnvironment>>,
++    scheduler: Option<Arc<dyn turborepo_task_executor::Scheduler>>,
+ }
+ 
+ #[derive(Debug, thiserror::Error, Diagnostic)]
+@@ -227,6 +228,16 @@ fn write_join_error(f: &mut fmt::Formatter<'_>, context: &str, err: &JoinError)
+ }
+ 
+ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
++    /// Start ready tasks in the scheduler's order and add its per-task
++    /// environment. Without one, tasks run as upstream.
++    pub fn with_scheduler(
++        mut self,
++        scheduler: Arc<dyn turborepo_task_executor::Scheduler>,
++    ) -> Self {
++        self.scheduler = Some(scheduler);
++        self
++    }
++
+     pub fn with_managed_environment(
+         mut self,
+         tools: Arc<dyn turborepo_task_executor::ManagedEnvironment>,
+@@ -319,6 +330,7 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+             is_watch,
+             warnings: Default::default(),
+             managed_environment: None,
++            scheduler: None,
+             micro_frontends_configs,
+         })
+     }
+@@ -740,7 +752,11 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+ 
+         let engine_handle = {
+             let engine = engine.clone();
+-            tokio::spawn(engine.execute(ExecutionOptions::new(false, concurrency), node_sender))
++            let mut options = ExecutionOptions::new(false, concurrency);
++            if let (Some(scheduler), false) = (&self.scheduler, self.dry) {
++                options = options.with_scheduler(scheduler.clone());
++            }
++            tokio::spawn(engine.execute(options, node_sender))
+         };
+         let mut tasks = FuturesUnordered::new();
+         let errors = Arc::new(Mutex::new(Vec::new()));
+@@ -789,7 +805,15 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+             };
+             let span = tracing::debug_span!(parent: &span, "queue_task", task = %message.info);
+             let _enter = span.enter();
+-            let Message { info, callback } = message;
++            let Message {
++                info,
++                callback,
++                gate_failure,
++            } = message;
++            if let Some(failure) = gate_failure {
++                tasks.push(self.fail_gated_task(info, failure, callback, errors.clone()));
++                continue;
++            }
+             let package_name = PackageName::from(info.package());
+ 
+             let Some(package_context) = self.repo.pkg_dep_graph.package_task_context(&package_name)
+@@ -1219,6 +1243,39 @@ impl<'a, R: TaskGraphRunOpts> Visitor<'a, R> {
+         // No need to start a UI on dry run
+         self.ui_sender = None;
+     }
++    /// Reports a task whose scheduler gate failed as failed, without starting
++    /// it, so the run summary and exit code account for it.
++    fn fail_gated_task(
++        &self,
++        info: TaskId<'static>,
++        failure: turborepo_task_executor::GateFailure,
++        callback: tokio::sync::oneshot::Sender<Result<(), turborepo_types::StopExecution>>,
++        errors: Arc<Mutex<Vec<TaskError>>>,
++    ) -> tokio::task::JoinHandle<Result<(), TaskInternalError>> {
++        use turborepo_task_executor::TaskErrorCollector;
++        use turborepo_types::{ContinueMode, StopExecution};
++
++        let message = failure.to_string();
++        turborepo_engine::TaskErrorCollectorWrapper::from_arc(errors)
++            .push_spawn_error(info.to_string(), std::io::Error::other(message.clone()));
++        let mode = self.run_opts.continue_on_error();
++        callback
++            .send(match mode {
++                ContinueMode::Always => Ok(()),
++                ContinueMode::DependenciesSuccessful => Err(StopExecution::DependentTasks),
++                ContinueMode::Never => Err(StopExecution::AllTasks),
++            })
++            .ok();
++        let tracker = self.run_tracker.track_task(info);
++        let manager = self.manager.clone();
++        tokio::spawn(async move {
++            tracker.start().await.build_failed(None, message).await;
++            if mode == ContinueMode::Never {
++                manager.stop().await;
++            }
++            Ok(())
++        })
++    }
+ }
+ 
+ fn filter_hashes_to_declared_outputs(
+-- 
+2.56.0
+

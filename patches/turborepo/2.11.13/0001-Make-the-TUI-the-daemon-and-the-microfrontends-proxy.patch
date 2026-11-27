@@ -1,0 +1,705 @@
+From 8e408d798cfe09da178ee230a5b8d998e854519f Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Fri, 27 Nov 2026 19:24:15 +0000
+Subject: [PATCH 1/3] Make the TUI, the daemon and the microfrontends proxy
+ optional features
+
+---
+ Cargo.toml                                  |  2 +-
+ crates/turborepo-cli/Cargo.toml             |  4 +-
+ crates/turborepo-package-watcher/Cargo.toml | 33 ++++++---
+ crates/turborepo-package-watcher/src/lib.rs |  1 +
+ crates/turborepo-prune/Cargo.toml           |  2 +-
+ crates/turborepo-run-cache/Cargo.toml       |  2 +-
+ crates/turborepo-run/Cargo.toml             | 13 ++--
+ crates/turborepo-run/src/error.rs           | 11 +--
+ crates/turborepo-run/src/lib.rs             | 74 ++++++++++++++++-----
+ crates/turborepo-task-executor/Cargo.toml   |  2 +-
+ crates/turborepo-task-graph/Cargo.toml      |  2 +-
+ crates/turborepo-ui/src/lib.rs              |  9 ++-
+ crates/turborepo-ui/src/sender.rs           | 59 +++++++++-------
+ crates/turborepo-ui/src/task_events.rs      | 52 +++++++++++++++
+ crates/turborepo-ui/src/tui/event.rs        | 47 +------------
+ crates/turborepo-watch/Cargo.toml           |  4 +-
+ 16 files changed, 200 insertions(+), 117 deletions(-)
+ create mode 100644 crates/turborepo-ui/src/task_events.rs
+
+diff --git a/Cargo.toml b/Cargo.toml
+index e05865d..32d6abc 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -107,7 +107,7 @@ turborepo-microfrontends = { path = "crates/turborepo-microfrontends" }
+ turborepo-microfrontends-config = { path = "crates/turborepo-microfrontends-config" }
+ turborepo-microfrontends-proxy = { path = "crates/turborepo-microfrontends-proxy" }
+ turborepo-package-manager = { path = "crates/turborepo-package-manager" }
+-turborepo-package-watcher = { path = "crates/turborepo-package-watcher" }
++turborepo-package-watcher = { path = "crates/turborepo-package-watcher", default-features = false }
+ turborepo-platform = { path = "crates/turborepo-platform" }
+ turborepo-process = { path = "crates/turborepo-process" }
+ turborepo-prune = { path = "crates/turborepo-prune" }
+diff --git a/crates/turborepo-cli/Cargo.toml b/crates/turborepo-cli/Cargo.toml
+index a7dbcc0..082f6c4 100644
+--- a/crates/turborepo-cli/Cargo.toml
++++ b/crates/turborepo-cli/Cargo.toml
+@@ -97,7 +97,7 @@ turborepo-json-rewrite = { path = "../turborepo-json-rewrite" }
+ turborepo-log = { workspace = true }
+ turborepo-microfrontends = { workspace = true }
+ turborepo-microfrontends-config = { workspace = true }
+-turborepo-package-watcher = { workspace = true }
++turborepo-package-watcher = { workspace = true, features = ["watcher"] }
+ turborepo-platform = { workspace = true }
+ turborepo-process = { workspace = true }
+ turborepo-profile-md = { workspace = true }
+@@ -106,7 +106,7 @@ turborepo-query = { workspace = true }
+ turborepo-query-api = { workspace = true }
+ turborepo-rayon-compat = { workspace = true }
+ turborepo-repository = { path = "../turborepo-repository" }
+-turborepo-run = { workspace = true, default-features = false }
++turborepo-run = { workspace = true, default-features = false, features = ["tui", "daemon", "microfrontends-proxy"] }
+ turborepo-run-opts = { workspace = true }
+ turborepo-setup = { path = "../turborepo-setup" }
+ turborepo-shim = { workspace = true }
+diff --git a/crates/turborepo-package-watcher/Cargo.toml b/crates/turborepo-package-watcher/Cargo.toml
+index d088328..9422ae5 100644
+--- a/crates/turborepo-package-watcher/Cargo.toml
++++ b/crates/turborepo-package-watcher/Cargo.toml
+@@ -5,22 +5,37 @@ edition = { workspace = true }
+ license = "MIT"
+ description = "Package-level change detection for Turborepo repositories"
+ 
++[features]
++default = ["watcher"]
++# The change watcher and its daemon types; the repository graph features need none of it.
++watcher = [
++  "dep:notify",
++  "dep:radix_trie",
++  "dep:tokio",
++  "dep:tracing",
++  "dep:turborepo-config",
++  "dep:turborepo-daemon",
++  "dep:turborepo-filewatch",
++  "dep:turborepo-microfrontends-config",
++  "dep:turborepo-scm",
++]
++
+ [lints]
+ workspace = true
+ 
+ [dependencies]
+-notify = { workspace = true }
+-radix_trie = { workspace = true }
++notify = { workspace = true, optional = true }
++radix_trie = { workspace = true, optional = true }
+ serde_json = { workspace = true }
+-tokio = { workspace = true, features = ["full", "time"] }
+-tracing = { workspace = true }
++tokio = { workspace = true, features = ["full", "time"], optional = true }
++tracing = { workspace = true, optional = true }
+ turbopath = { workspace = true }
+-turborepo-config = { path = "../turborepo-config" }
+-turborepo-daemon = { workspace = true }
+-turborepo-filewatch = { path = "../turborepo-filewatch" }
+-turborepo-microfrontends-config = { workspace = true }
++turborepo-config = { path = "../turborepo-config", optional = true }
++turborepo-daemon = { workspace = true, optional = true }
++turborepo-filewatch = { path = "../turborepo-filewatch", optional = true }
++turborepo-microfrontends-config = { workspace = true, optional = true }
+ turborepo-repository = { workspace = true }
+-turborepo-scm = { workspace = true }
++turborepo-scm = { workspace = true, optional = true }
+ turborepo-turbo-json = { workspace = true }
+ 
+ [dev-dependencies]
+diff --git a/crates/turborepo-package-watcher/src/lib.rs b/crates/turborepo-package-watcher/src/lib.rs
+index a105a66..d037e53 100644
+--- a/crates/turborepo-package-watcher/src/lib.rs
++++ b/crates/turborepo-package-watcher/src/lib.rs
+@@ -1,4 +1,5 @@
+ #![deny(clippy::all)]
+ 
++#[cfg(feature = "watcher")]
+ pub mod package_changes_watcher;
+ pub mod repository_graph;
+diff --git a/crates/turborepo-prune/Cargo.toml b/crates/turborepo-prune/Cargo.toml
+index dc7f123..8afa2f4 100644
+--- a/crates/turborepo-prune/Cargo.toml
++++ b/crates/turborepo-prune/Cargo.toml
+@@ -20,7 +20,7 @@ turborepo-engine = { workspace = true }
+ turborepo-fs = { workspace = true }
+ turborepo-lockfiles = { workspace = true }
+ turborepo-microfrontends-config = { workspace = true }
+-turborepo-package-watcher = { workspace = true }
++turborepo-package-watcher = { workspace = true, features = ["watcher"] }
+ turborepo-repository = { workspace = true }
+ turborepo-setup = { path = "../turborepo-setup" }
+ turborepo-telemetry = { path = "../turborepo-telemetry" }
+diff --git a/crates/turborepo-run-cache/Cargo.toml b/crates/turborepo-run-cache/Cargo.toml
+index 417cc5b..de03bef 100644
+--- a/crates/turborepo-run-cache/Cargo.toml
++++ b/crates/turborepo-run-cache/Cargo.toml
+@@ -24,7 +24,7 @@ turborepo-scm = { workspace = true }
+ turborepo-task-id = { workspace = true }
+ turborepo-telemetry = { path = "../turborepo-telemetry" }
+ turborepo-types = { workspace = true }
+-turborepo-ui = { workspace = true, features = ["tui"] }
++turborepo-ui = { workspace = true }
+ 
+ [dev-dependencies]
+ serde_json = { workspace = true }
+diff --git a/crates/turborepo-run/Cargo.toml b/crates/turborepo-run/Cargo.toml
+index 00d9a7d..099c67a 100644
+--- a/crates/turborepo-run/Cargo.toml
++++ b/crates/turborepo-run/Cargo.toml
+@@ -5,7 +5,12 @@ edition = { workspace = true }
+ license = "MIT"
+ 
+ [features]
+-default = ["rustls-tls"]
++default = ["rustls-tls", "tui", "daemon", "microfrontends-proxy"]
++# The terminal UI, with ratatui and libghostty (which needs Zig).
++tui = ["turborepo-ui/tui"]
++# The daemon's types and the package change watcher (tonic, protoc, notify).
++daemon = ["dep:turborepo-daemon", "turborepo-package-watcher/watcher"]
++microfrontends-proxy = ["dep:turborepo-microfrontends-proxy"]
+ native-tls = ["turborepo-api-client/native-tls", "turborepo-cache/native-tls"]
+ rustls-tls = ["turborepo-api-client/rustls-tls", "turborepo-cache/rustls-tls"]
+ 
+@@ -33,14 +38,14 @@ turborepo-boundaries = { workspace = true }
+ turborepo-cache = { workspace = true }
+ turborepo-ci = { workspace = true }
+ turborepo-config = { workspace = true }
+-turborepo-daemon = { workspace = true }
++turborepo-daemon = { workspace = true, optional = true }
+ turborepo-engine = { workspace = true }
+ turborepo-env = { workspace = true }
+ turborepo-errors = { workspace = true }
+ turborepo-log = { workspace = true }
+ turborepo-microfrontends = { workspace = true }
+ turborepo-microfrontends-config = { workspace = true }
+-turborepo-microfrontends-proxy = { workspace = true }
++turborepo-microfrontends-proxy = { workspace = true, optional = true }
+ turborepo-package-watcher = { workspace = true }
+ turborepo-process = { workspace = true }
+ turborepo-query-api = { workspace = true }
+@@ -63,7 +68,7 @@ turborepo-task-id = { workspace = true }
+ turborepo-telemetry = { workspace = true }
+ turborepo-turbo-json = { workspace = true }
+ turborepo-types = { workspace = true }
+-turborepo-ui = { workspace = true, features = ["tui"] }
++turborepo-ui = { workspace = true }
+ turborepo-unescape = { workspace = true }
+ turborepo-vercel-api = { workspace = true }
+ url = { workspace = true }
+diff --git a/crates/turborepo-run/src/error.rs b/crates/turborepo-run/src/error.rs
+index c9ae5c9..f673816 100644
+--- a/crates/turborepo-run/src/error.rs
++++ b/crates/turborepo-run/src/error.rs
+@@ -1,13 +1,11 @@
+ use miette::Diagnostic;
+ use thiserror::Error;
+-use turborepo_daemon::{DaemonConnectorError, DaemonError};
+ use turborepo_engine::{BuilderError, GraphVisualizerError, ValidateError};
+ use turborepo_repository::package_graph;
+ use turborepo_run_opts::Error as OptsError;
+ use turborepo_scope::filter::ResolutionError;
+ use turborepo_task_graph::VisitorError;
+ use turborepo_task_hash::{Error as TaskHashError, global_hash};
+-use turborepo_ui::tui;
+ 
+ #[derive(Debug, Error, Diagnostic)]
+ pub enum Error {
+@@ -36,8 +34,9 @@ pub enum Error {
+     #[error(transparent)]
+     #[diagnostic(transparent)]
+     PackageGraphBuilder(#[from] package_graph::builder::Error),
++    #[cfg(feature = "daemon")]
+     #[error(transparent)]
+-    DaemonConnector(#[from] DaemonConnectorError),
++    DaemonConnector(#[from] turborepo_daemon::DaemonConnectorError),
+     #[error(transparent)]
+     Cache(#[from] turborepo_cache::CacheError),
+     #[error(transparent)]
+@@ -53,12 +52,14 @@ pub enum Error {
+     Visitor(#[from] VisitorError),
+     #[error(transparent)]
+     SignalHandler(#[from] turborepo_signals::listeners::Error),
++    #[cfg(feature = "daemon")]
+     #[error(transparent)]
+-    Daemon(#[from] DaemonError),
++    Daemon(#[from] turborepo_daemon::DaemonError),
+     #[error(transparent)]
+     UI(#[from] turborepo_ui::Error),
++    #[cfg(feature = "tui")]
+     #[error(transparent)]
+-    Tui(#[from] tui::Error),
++    Tui(#[from] turborepo_ui::tui::Error),
+     #[error(transparent)]
+     MicroFrontends(#[from] turborepo_microfrontends::Error),
+     #[error("Microfrontends proxy error: {0}")]
+diff --git a/crates/turborepo-run/src/lib.rs b/crates/turborepo-run/src/lib.rs
+index f770aab..0643245 100644
+--- a/crates/turborepo-run/src/lib.rs
++++ b/crates/turborepo-run/src/lib.rs
+@@ -28,10 +28,13 @@ use std::{
+ };
+ 
+ use chrono::{DateTime, Local};
++#[cfg(feature = "microfrontends-proxy")]
+ use itertools::Itertools;
+ use shared_child::SharedChild;
+ use tokio::{pin, select, task::JoinHandle};
+-use tracing::{debug, error, info, instrument, warn};
++#[cfg(feature = "microfrontends-proxy")]
++use tracing::error;
++use tracing::{debug, info, instrument, warn};
+ use turbopath::{AbsoluteSystemPath, AbsoluteSystemPathBuf, RelativeUnixPathBuf};
+ use turborepo_api_client::APIAuth;
+ 
+@@ -50,6 +53,7 @@ use turborepo_ci::Vendor;
+ use turborepo_engine::{Built, Engine, TaskNode};
+ pub use turborepo_env::EnvironmentVariableMap;
+ use turborepo_microfrontends_config::{MicrofrontendsConfigs, UnifiedTurboJsonLoader};
++#[cfg(feature = "microfrontends-proxy")]
+ use turborepo_microfrontends_proxy::ProxyServer;
+ use turborepo_process::ProcessManager;
+ use turborepo_query_api::{QueryTaskHash, QueryTaskId};
+@@ -71,8 +75,12 @@ use turborepo_telemetry::events::{
+     EventBuilder, generic::GenericEventBuilder, task::PackageTaskEventBuilder,
+ };
+ use turborepo_turbo_json::TurboJson;
+-use turborepo_types::{EnvMode, TaskDefinition, UIMode};
+-use turborepo_ui::{ColorConfig, LIGHT_GREY, TerminalSink, sender::UISender, tui, tui::TuiSender};
++#[cfg(feature = "tui")]
++use turborepo_types::UIMode;
++use turborepo_types::{EnvMode, TaskDefinition};
++use turborepo_ui::{ColorConfig, LIGHT_GREY, TerminalSink, sender::UISender};
++#[cfg(feature = "tui")]
++use turborepo_ui::{tui, tui::TuiSender};
+ 
+ pub use crate::error::Error;
+ 
+@@ -303,6 +311,7 @@ impl RunHashInputs {
+ // watchdog; render errors are logged there, not surfaced to the caller.
+ type UIResult<T> = Result<Option<(T, JoinHandle<()>)>, Error>;
+ 
++#[cfg(feature = "tui")]
+ type TuiResult = UIResult<TuiSender>;
+ 
+ #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+@@ -753,12 +762,20 @@ impl Run {
+         self.execution.opts.run_opts.ui_mode.use_tui()
+     }
+ 
++    #[cfg(feature = "tui")]
+     pub fn should_start_ui(&self) -> Result<bool, Error> {
+         Ok(self.execution.opts.run_opts.ui_mode.use_tui()
+             && self.execution.opts.run_opts.dry_run.is_none()
+             && tui::terminal_big_enough()?)
+     }
+ 
++    /// Without the `tui` feature there is no terminal UI; runs stream.
++    #[cfg(not(feature = "tui"))]
++    pub fn should_start_ui(&self) -> Result<bool, Error> {
++        Ok(false)
++    }
++
++    #[cfg(feature = "tui")]
+     pub fn start_ui(self: &Arc<Self>, terminal_sink: Arc<TerminalSink>) -> UIResult<UISender> {
+         match self.execution.opts.run_opts.ui_mode {
+             UIMode::Tui => self
+@@ -768,6 +785,13 @@ impl Run {
+         }
+     }
+ 
++    /// Without the `tui` feature there is no terminal UI; runs stream.
++    #[cfg(not(feature = "tui"))]
++    pub fn start_ui(self: &Arc<Self>, _terminal_sink: Arc<TerminalSink>) -> UIResult<UISender> {
++        Ok(None)
++    }
++
++    #[cfg(feature = "tui")]
+     #[allow(clippy::type_complexity)]
+     fn start_terminal_ui(&self, terminal_sink: Arc<TerminalSink>) -> TuiResult {
+         if !self.should_start_ui()? {
+@@ -846,27 +870,38 @@ impl Run {
+             return Ok(None);
+         }
+ 
+-        info!("Starting Turborepo microfrontends proxy");
++        #[cfg(not(feature = "microfrontends-proxy"))]
++        {
++            let _ = register_shutdown_handler;
++            Err(Error::Proxy(
++                "this build has no microfrontends proxy".to_string(),
++            ))
++        }
++        #[cfg(feature = "microfrontends-proxy")]
++        {
++            info!("Starting Turborepo microfrontends proxy");
+ 
+-        let config = self.load_proxy_config(mfe_configs).await?;
+-        let (mut server, shutdown_handle) = self.start_proxy_server(config).await?;
++            let config = self.load_proxy_config(mfe_configs).await?;
++            let (mut server, shutdown_handle) = self.start_proxy_server(config).await?;
+ 
+-        let signal_handler_complete_rx = self.setup_shutdown_handlers(
+-            &mut server,
+-            shutdown_handle.clone(),
+-            register_shutdown_handler,
+-        );
++            let signal_handler_complete_rx = self.setup_shutdown_handlers(
++                &mut server,
++                shutdown_handle.clone(),
++                register_shutdown_handler,
++            );
+ 
+-        tokio::spawn(async move {
+-            if let Err(e) = server.run().await {
+-                error!("Turborepo proxy error: {}", e);
+-            }
+-        });
++            tokio::spawn(async move {
++                if let Err(e) = server.run().await {
++                    error!("Turborepo proxy error: {}", e);
++                }
++            });
+ 
+-        info!("Turborepo proxy started successfully");
+-        Ok(Some((shutdown_handle, signal_handler_complete_rx)))
++            info!("Turborepo proxy started successfully");
++            Ok(Some((shutdown_handle, signal_handler_complete_rx)))
++        }
+     }
+ 
++    #[cfg(feature = "microfrontends-proxy")]
+     async fn load_proxy_config(
+         &self,
+         mfe_configs: &MicrofrontendsConfigs,
+@@ -896,6 +931,7 @@ impl Run {
+         Ok(config.into_config())
+     }
+ 
++    #[cfg(feature = "microfrontends-proxy")]
+     async fn start_proxy_server(
+         &self,
+         config: turborepo_microfrontends::Config,
+@@ -911,6 +947,7 @@ impl Run {
+         Ok((server, shutdown_handle))
+     }
+ 
++    #[cfg(feature = "microfrontends-proxy")]
+     fn setup_shutdown_handlers(
+         &self,
+         server: &mut ProxyServer,
+@@ -943,6 +980,7 @@ impl Run {
+         cleanup_complete_rx
+     }
+ 
++    #[cfg(feature = "microfrontends-proxy")]
+     fn register_proxy_signal_handler(
+         &self,
+         shutdown_handle: tokio::sync::broadcast::Sender<()>,
+diff --git a/crates/turborepo-task-executor/Cargo.toml b/crates/turborepo-task-executor/Cargo.toml
+index 7e1f101..dfb93f1 100644
+--- a/crates/turborepo-task-executor/Cargo.toml
++++ b/crates/turborepo-task-executor/Cargo.toml
+@@ -22,7 +22,7 @@ turborepo-cache = { path = "../turborepo-cache" }
+ turborepo-run-cache = { path = "../turborepo-run-cache" }
+ 
+ # UI
+-turborepo-ui = { path = "../turborepo-ui", features = ["tui"] }
++turborepo-ui = { path = "../turborepo-ui" }
+ 
+ # Command execution
+ shell-words = { workspace = true }
+diff --git a/crates/turborepo-task-graph/Cargo.toml b/crates/turborepo-task-graph/Cargo.toml
+index 7a50823..ecfde25 100644
+--- a/crates/turborepo-task-graph/Cargo.toml
++++ b/crates/turborepo-task-graph/Cargo.toml
+@@ -42,7 +42,7 @@ turborepo-task-hash = { workspace = true }
+ turborepo-task-id = { workspace = true }
+ turborepo-telemetry = { workspace = true }
+ turborepo-types = { workspace = true }
+-turborepo-ui = { workspace = true, features = ["tui"] }
++turborepo-ui = { workspace = true }
+ 
+ [dev-dependencies]
+ insta = { workspace = true }
+diff --git a/crates/turborepo-ui/src/lib.rs b/crates/turborepo-ui/src/lib.rs
+index 88c8d5a..8a1ad74 100644
+--- a/crates/turborepo-ui/src/lib.rs
++++ b/crates/turborepo-ui/src/lib.rs
+@@ -7,11 +7,18 @@ mod color_strip_writer;
+ #[cfg(feature = "tui")]
+ mod log_sinks;
+ mod logs;
+-#[cfg(feature = "tui")]
+ pub mod sender;
++mod task_events;
+ mod terminal_sink;
+ #[cfg(feature = "tui")]
+ pub mod tui;
++/// Without the TUI, only its event types, at their usual path.
++#[cfg(not(feature = "tui"))]
++pub mod tui {
++    pub mod event {
++        pub use crate::task_events::{CacheResult, OutputLogs, PaneSize, TaskResult};
++    }
++}
+ #[cfg(feature = "tui")]
+ mod tui_sink;
+ 
+diff --git a/crates/turborepo-ui/src/sender.rs b/crates/turborepo-ui/src/sender.rs
+index 1db292f..5f52e60 100644
+--- a/crates/turborepo-ui/src/sender.rs
++++ b/crates/turborepo-ui/src/sender.rs
+@@ -1,32 +1,34 @@
+ use std::sync::{Arc, Mutex};
+ 
+-use crate::{
+-    tui,
+-    tui::event::{CacheResult, OutputLogs, PaneSize, TaskResult},
+-};
++use crate::task_events::{CacheResult, OutputLogs, PaneSize, TaskResult};
+ 
+ /// Enum to abstract over sending events to the TUI.
+ #[derive(Debug, Clone)]
+ pub enum UISender {
+-    Tui(tui::TuiSender),
++    #[cfg(feature = "tui")]
++    Tui(crate::tui::TuiSender),
+ }
+ 
++#[cfg_attr(not(feature = "tui"), allow(unused_variables))]
+ impl UISender {
+     pub fn start_task(&self, task: String, output_logs: OutputLogs) {
+-        match self {
+-            UISender::Tui(sender) => sender.start_task(task, output_logs),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.start_task(task, output_logs),
+         }
+     }
+ 
+     pub fn restart_tasks(&self, tasks: Vec<String>) -> Result<(), crate::Error> {
+-        match self {
+-            UISender::Tui(sender) => sender.restart_tasks(tasks),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.restart_tasks(tasks),
+         }
+     }
+ 
+     pub fn end_task(&self, task: String, result: TaskResult) {
+-        match self {
+-            UISender::Tui(sender) => sender.end_task(task, result),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.end_task(task, result),
+         }
+     }
+ 
+@@ -37,42 +39,49 @@ impl UISender {
+         result: CacheResult,
+         output_logs: OutputLogs,
+     ) {
+-        match self {
+-            UISender::Tui(sender) => sender.status(task, status, result, output_logs),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.status(task, status, result, output_logs),
+         }
+     }
+     fn set_stdin(&self, task: String, stdin: Box<dyn std::io::Write + Send>) {
+-        match self {
+-            UISender::Tui(sender) => sender.set_stdin(task, stdin),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.set_stdin(task, stdin),
+         }
+     }
+ 
+     pub fn output(&self, task: String, output: Vec<u8>) -> Result<(), crate::Error> {
+-        match self {
+-            UISender::Tui(sender) => sender.output(task, output),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.output(task, output),
+         }
+     }
+ 
+     /// Construct a sender configured for a specific task
+     pub fn task(&self, task: String) -> TaskSender {
+-        match self {
+-            UISender::Tui(sender) => sender.task(task),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.task(task),
+         }
+     }
+     pub async fn stop(&self) {
+-        match self {
+-            UISender::Tui(sender) => sender.stop().await,
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.stop().await,
+         }
+     }
+     pub fn update_tasks(&self, tasks: Vec<String>) -> Result<(), crate::Error> {
+-        match self {
+-            UISender::Tui(sender) => sender.update_tasks(tasks),
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.update_tasks(tasks),
+         }
+     }
+ 
+     pub async fn pane_size(&self) -> Option<PaneSize> {
+-        match self {
+-            UISender::Tui(sender) => sender.pane_size().await,
++        match *self {
++            #[cfg(feature = "tui")]
++            UISender::Tui(ref sender) => sender.pane_size().await,
+         }
+     }
+ }
+diff --git a/crates/turborepo-ui/src/task_events.rs b/crates/turborepo-ui/src/task_events.rs
+new file mode 100644
+index 0000000..b3347e9
+--- /dev/null
++++ b/crates/turborepo-ui/src/task_events.rs
+@@ -0,0 +1,52 @@
++//! Task event types shared by the TUI and the lean build, which has no TUI.
++
++use serde::Serialize;
++
++/// How a task ended.
++#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize)]
++#[cfg_attr(feature = "tui", derive(async_graphql::Enum))]
++pub enum TaskResult {
++    Success,
++    Failure,
++    CacheHit,
++}
++
++#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize)]
++#[cfg_attr(feature = "tui", derive(async_graphql::Enum))]
++pub enum CacheResult {
++    Hit,
++    Miss,
++}
++
++#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize)]
++#[cfg_attr(feature = "tui", derive(async_graphql::Enum))]
++pub enum OutputLogs {
++    // Entire task output is persisted after run
++    Full,
++    // None of a task output is persisted after run
++    None,
++    // Only the status line of a task is persisted
++    HashOnly,
++    // Output is only persisted if it is a cache miss
++    NewOnly,
++    // Output is only persisted if the task failed
++    ErrorsOnly,
++}
++
++impl From<turborepo_types::OutputLogsMode> for OutputLogs {
++    fn from(value: turborepo_types::OutputLogsMode) -> Self {
++        match value {
++            turborepo_types::OutputLogsMode::Full => OutputLogs::Full,
++            turborepo_types::OutputLogsMode::None => OutputLogs::None,
++            turborepo_types::OutputLogsMode::HashOnly => OutputLogs::HashOnly,
++            turborepo_types::OutputLogsMode::NewOnly => OutputLogs::NewOnly,
++            turborepo_types::OutputLogsMode::ErrorsOnly => OutputLogs::ErrorsOnly,
++        }
++    }
++}
++
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct PaneSize {
++    pub rows: u16,
++    pub cols: u16,
++}
+diff --git a/crates/turborepo-ui/src/tui/event.rs b/crates/turborepo-ui/src/tui/event.rs
+index 5d89ea8..7c2acf9 100644
+--- a/crates/turborepo-ui/src/tui/event.rs
++++ b/crates/turborepo-ui/src/tui/event.rs
+@@ -1,5 +1,3 @@
+-use async_graphql::Enum;
+-use serde::Serialize;
+ use tokio::sync::oneshot;
+ 
+ pub enum Event {
+@@ -97,50 +95,7 @@ pub enum StreamScope {
+     SelectedTask,
+ }
+ 
+-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize, Enum)]
+-pub enum TaskResult {
+-    Success,
+-    Failure,
+-    CacheHit,
+-}
+-
+-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize, Enum)]
+-pub enum CacheResult {
+-    Hit,
+-    Miss,
+-}
+-
+-#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone, Copy, Serialize, Enum)]
+-pub enum OutputLogs {
+-    // Entire task output is persisted after run
+-    Full,
+-    // None of a task output is persisted after run
+-    None,
+-    // Only the status line of a task is persisted
+-    HashOnly,
+-    // Output is only persisted if it is a cache miss
+-    NewOnly,
+-    // Output is only persisted if the task failed
+-    ErrorsOnly,
+-}
+-
+-impl From<turborepo_types::OutputLogsMode> for OutputLogs {
+-    fn from(value: turborepo_types::OutputLogsMode) -> Self {
+-        match value {
+-            turborepo_types::OutputLogsMode::Full => OutputLogs::Full,
+-            turborepo_types::OutputLogsMode::None => OutputLogs::None,
+-            turborepo_types::OutputLogsMode::HashOnly => OutputLogs::HashOnly,
+-            turborepo_types::OutputLogsMode::NewOnly => OutputLogs::NewOnly,
+-            turborepo_types::OutputLogsMode::ErrorsOnly => OutputLogs::ErrorsOnly,
+-        }
+-    }
+-}
+-
+-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+-pub struct PaneSize {
+-    pub rows: u16,
+-    pub cols: u16,
+-}
++pub use crate::task_events::{CacheResult, OutputLogs, PaneSize, TaskResult};
+ 
+ #[cfg(test)]
+ mod test {
+diff --git a/crates/turborepo-watch/Cargo.toml b/crates/turborepo-watch/Cargo.toml
+index 82850ec..2c73338 100644
+--- a/crates/turborepo-watch/Cargo.toml
++++ b/crates/turborepo-watch/Cargo.toml
+@@ -23,10 +23,10 @@ turborepo-daemon = { workspace = true }
+ turborepo-engine = { workspace = true }
+ turborepo-filewatch = { path = "../turborepo-filewatch" }
+ turborepo-log = { workspace = true }
+-turborepo-package-watcher = { workspace = true }
++turborepo-package-watcher = { workspace = true, features = ["watcher"] }
+ turborepo-query-api = { workspace = true }
+ turborepo-repository = { workspace = true }
+-turborepo-run = { workspace = true, default-features = false }
++turborepo-run = { workspace = true, default-features = false, features = ["tui", "daemon", "microfrontends-proxy"] }
+ turborepo-run-cache = { workspace = true }
+ turborepo-run-opts = { workspace = true }
+ turborepo-scm = { workspace = true }
+-- 
+2.56.0
+

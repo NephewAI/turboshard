@@ -12,6 +12,7 @@ workspace = true
 bolero-generator = { workspace = true }
 color-eyre = { workspace = true }
 eyre = { workspace = true }
+futures = { workspace = true }
 ghactions = { workspace = true, features = ["generate", "macros"] }
 mimalloc = { workspace = true }
 serde = { workspace = true }
@@ -21,6 +22,20 @@ tokio = { workspace = true }
 tracing = { workspace = true }
 tracing-error = { workspace = true }
 tracing-subscriber = { workspace = true }
+turboshard-plan = { workspace = true }
+turbopath = { workspace = true }
+turborepo-api-client = { workspace = true }
+turborepo-cache = { workspace = true }
+turborepo-config = { workspace = true }
+turborepo-query-api = { workspace = true }
+turborepo-repository = { workspace = true }
+turborepo-run = { workspace = true }
+turborepo-run-opts = { workspace = true }
+turborepo-signals = { workspace = true }
+turborepo-task-id = { workspace = true }
+turborepo-telemetry = { workspace = true }
+turborepo-types = { workspace = true }
+turborepo-ui = { workspace = true }
 
 [dev-dependencies]
 assert_cmd = { workspace = true }

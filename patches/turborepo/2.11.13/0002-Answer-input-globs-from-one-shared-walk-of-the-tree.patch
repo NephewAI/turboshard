@@ -1,0 +1,842 @@
+From ab0b622977d0c94f58f9a0abba95d74acb49c2f8 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Fri, 27 Nov 2026 19:30:22 +0000
+Subject: [PATCH 2/3] Answer input globs from one shared walk of the tree
+
+---
+ Cargo.lock                                |   1 +
+ crates/turborepo-globwalk/src/lib.rs      |  14 +-
+ crates/turborepo-globwalk/src/snapshot.rs | 507 ++++++++++++++++++++++
+ crates/turborepo-run/Cargo.toml           |   1 +
+ crates/turborepo-run/src/builder.rs       |  45 +-
+ crates/turborepo-scm/src/git.rs           |   1 +
+ crates/turborepo-scm/src/lib.rs           |  18 +
+ crates/turborepo-scm/src/package_deps.rs  |  49 ++-
+ crates/turborepo-scm/src/repo_index.rs    |   1 +
+ 9 files changed, 608 insertions(+), 29 deletions(-)
+ create mode 100644 crates/turborepo-globwalk/src/snapshot.rs
+
+diff --git a/Cargo.lock b/Cargo.lock
+index 39b5a36..4bf1058 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -8684,6 +8684,7 @@ dependencies = [
+  "biome_json_parser",
+  "chrono",
+  "futures",
++ "globwalk",
+  "human_format",
+  "itertools 0.14.0",
+  "miette",
+diff --git a/crates/turborepo-globwalk/src/lib.rs b/crates/turborepo-globwalk/src/lib.rs
+index 2e8329f..67e0842 100644
+--- a/crates/turborepo-globwalk/src/lib.rs
++++ b/crates/turborepo-globwalk/src/lib.rs
+@@ -27,8 +27,10 @@ use wax::{
+ };
+ 
+ mod package_input;
++mod snapshot;
+ 
+ pub use package_input::{PACKAGE_CONFIG_INPUTS, PackageInput, resolve_package_path};
++pub use snapshot::{LazyTreeSnapshot, TreeSnapshot, globwalk_snapshot, snapshot_answer};
+ 
+ #[derive(Debug, PartialEq, Clone, Copy)]
+ pub enum WalkType {
+@@ -1223,6 +1225,13 @@ fn try_decompose_shallow_wildcard(
+     _base_path: &Path,
+     glob: &Glob<'_>,
+ ) -> Option<(PathBuf, PathBuf)> {
++    // The prefix must be an existing directory.
++    decompose_shallow_wildcard(glob).filter(|(prefix, _)| prefix.is_dir())
++}
++
++/// [`try_decompose_shallow_wildcard`] without the check that the prefix
++/// exists, which the in-memory walk answers from its snapshot instead.
++fn decompose_shallow_wildcard(glob: &Glob<'_>) -> Option<(PathBuf, PathBuf)> {
+     // Wax glob patterns are relative to the base path that `walk` is called
+     // with, but `preprocess_paths_and_globs` joins them with the absolute base
+     // path before compilation. So `glob.to_string()` returns an absolute path
+@@ -1271,11 +1280,6 @@ fn try_decompose_shallow_wildcard(
+     // Build the literal suffix from segments after the star.
+     let suffix: PathBuf = segments[star_idx + 1..].iter().collect();
+ 
+-    // The prefix must be an existing directory.
+-    if !prefix.is_dir() {
+-        return None;
+-    }
+-
+     Some((prefix, suffix))
+ }
+ 
+diff --git a/crates/turborepo-globwalk/src/snapshot.rs b/crates/turborepo-globwalk/src/snapshot.rs
+new file mode 100644
+index 0000000..a94ff2e
+--- /dev/null
++++ b/crates/turborepo-globwalk/src/snapshot.rs
+@@ -0,0 +1,507 @@
++//! One walk of the tree kept in memory, so many glob walks can share it.
++//!
++//! [`globwalk_snapshot`] compiles its globs with the same step the disk walk
++//! uses, so patterns mean the same thing, and answers from the snapshot
++//! wherever it can be sure the disk walk would give the same files. Where it
++//! cannot (a link the walk might follow, a path outside the snapshot), it runs
++//! the disk walk on the globs it already compiled.
++
++use std::{
++    collections::{HashMap, HashSet},
++    path::Path,
++    sync::OnceLock,
++};
++
++use path_slash::PathExt;
++use turbopath::{AbsoluteSystemPath, AbsoluteSystemPathBuf};
++use walkdir::WalkDir;
++use wax::{Glob, Program, walk::EntryResidue};
++
++use crate::{
++    CompiledGlobs, LinkMode, Settings, ValidatedGlob, WalkError, WalkType, compile_globs,
++    decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile, walk_compiled_globs,
++};
++
++/// Every file and symlink under a root, as sorted repo-relative unix paths.
++#[derive(Debug)]
++pub struct TreeSnapshot {
++    root: AbsoluteSystemPathBuf,
++    files: Vec<String>,
++    symlinks: Vec<String>,
++}
++
++impl TreeSnapshot {
++    /// Walks `root` once, without following links. Fails on any walk error.
++    pub fn capture(root: &AbsoluteSystemPath) -> Result<Self, WalkError> {
++        let mut files = Vec::with_capacity(16 * 1024);
++        let mut symlinks = Vec::new();
++        for entry in WalkDir::new(root.as_std_path())
++            .min_depth(1)
++            .follow_links(false)
++        {
++            let entry = entry?;
++            let kind = entry.file_type();
++            if !(kind.is_file() || kind.is_symlink()) {
++                continue;
++            }
++            let relative = entry
++                .path()
++                .strip_prefix(root.as_std_path())
++                .map_err(|_| WalkError::InvalidPath)?;
++            let relative = relative
++                .to_slash()
++                .ok_or(WalkError::InvalidPath)?
++                .into_owned();
++            if kind.is_symlink() {
++                symlinks.push(relative);
++            } else {
++                files.push(relative);
++            }
++        }
++        files.sort_unstable();
++        symlinks.sort_unstable();
++        Ok(Self {
++            root: root.to_owned(),
++            files,
++            symlinks,
++        })
++    }
++
++    /// The root this snapshot was taken at.
++    pub fn root(&self) -> &AbsoluteSystemPath {
++        &self.root
++    }
++
++    fn under<'a>(sorted: &'a [String], dir: &str) -> &'a [String] {
++        if dir.is_empty() {
++            return sorted;
++        }
++        let prefix = format!("{dir}/");
++        let start = sorted.partition_point(|entry| entry.as_str() < prefix.as_str());
++        let tail = sorted.get(start..).unwrap_or_default();
++        let len = tail.partition_point(|entry| entry.starts_with(&prefix));
++        tail.get(..len).unwrap_or_default()
++    }
++
++    fn has_file(&self, path: &str) -> bool {
++        self.files
++            .binary_search_by(|entry| entry.as_str().cmp(path))
++            .is_ok()
++    }
++
++    fn has_symlink(&self, path: &str) -> bool {
++        self.symlinks
++            .binary_search_by(|entry| entry.as_str().cmp(path))
++            .is_ok()
++    }
++
++    /// Whether `path` itself, or a directory above it, is a symlink.
++    fn symlink_at_or_above(&self, path: &str) -> bool {
++        self.symlink_above(path) || self.has_symlink(path)
++    }
++
++    /// Whether a directory above `path` is a symlink.
++    fn symlink_above(&self, path: &str) -> bool {
++        path.match_indices('/')
++            .any(|(index, _)| path.get(..index).is_some_and(|dir| self.has_symlink(dir)))
++    }
++}
++
++/// A [`TreeSnapshot`] taken on first use, once, by whichever thread asks first.
++#[derive(Debug)]
++pub struct LazyTreeSnapshot {
++    root: AbsoluteSystemPathBuf,
++    cell: OnceLock<Option<TreeSnapshot>>,
++}
++
++impl LazyTreeSnapshot {
++    /// A snapshot of `root` that has not been taken yet.
++    pub fn new(root: AbsoluteSystemPathBuf) -> Self {
++        Self {
++            root,
++            cell: OnceLock::new(),
++        }
++    }
++
++    /// The snapshot, or `None` if the tree could not be read.
++    pub fn get(&self) -> Option<&TreeSnapshot> {
++        self.cell
++            .get_or_init(|| match TreeSnapshot::capture(&self.root) {
++                Ok(snapshot) => Some(snapshot),
++                Err(error) => {
++                    tracing::warn!("tree snapshot failed, walking the disk instead: {error}");
++                    None
++                }
++            })
++            .as_ref()
++    }
++}
++
++/// The disk walk cannot be reproduced for this input; walk the disk.
++struct Unsure;
++
++/// The same answer as [`crate::globwalk_with_settings`], from memory where the
++/// snapshot can be sure of it and from the disk where it cannot.
++pub fn globwalk_snapshot(
++    snapshot: &TreeSnapshot,
++    base_path: &AbsoluteSystemPath,
++    include: &[ValidatedGlob],
++    exclude: &[ValidatedGlob],
++    walk_type: WalkType,
++    settings: Settings,
++) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
++    let compiled = compile_globs(base_path, include, exclude, settings)?;
++    if let Some(found) = attempt(snapshot, base_path, &compiled, walk_type, settings)? {
++        return Ok(found);
++    }
++    retry_on_emfile(|| walk_compiled_globs(&compiled, walk_type, settings))
++}
++
++/// What [`globwalk_snapshot`] answers from memory, or `None` where it would
++/// walk the disk instead.
++pub fn snapshot_answer(
++    snapshot: &TreeSnapshot,
++    base_path: &AbsoluteSystemPath,
++    include: &[ValidatedGlob],
++    exclude: &[ValidatedGlob],
++    walk_type: WalkType,
++    settings: Settings,
++) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
++    let compiled = compile_globs(base_path, include, exclude, settings)?;
++    attempt(snapshot, base_path, &compiled, walk_type, settings)
++}
++
++fn attempt(
++    snapshot: &TreeSnapshot,
++    base_path: &AbsoluteSystemPath,
++    compiled: &CompiledGlobs,
++    walk_type: WalkType,
++    settings: Settings,
++) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
++    let supported = !cfg!(windows)
++        && walk_type == WalkType::Files
++        && settings.links != LinkMode::Follow
++        && snapshot.root.as_str() == base_path.as_str();
++    if !supported {
++        return Ok(None);
++    }
++    let walk = SnapshotWalk {
++        snapshot,
++        compiled,
++        settings,
++        root: snapshot.root.as_str().trim_end_matches('/'),
++    };
++    Ok(walk.answer()?.ok())
++}
++
++struct SnapshotWalk<'a> {
++    snapshot: &'a TreeSnapshot,
++    compiled: &'a CompiledGlobs,
++    settings: Settings,
++    root: &'a str,
++}
++
++impl SnapshotWalk<'_> {
++    fn answer(&self) -> Result<Result<HashSet<AbsoluteSystemPathBuf>, Unsure>, WalkError> {
++        // These only exist when links are not followed; the disk walk reads
++        // them with walkers of their own.
++        if !self.compiled.recursive_all.is_empty() || !self.compiled.recursive_children.is_empty() {
++            return Ok(Err(Unsure));
++        }
++        let mut found = HashSet::new();
++        for path in &self.compiled.literal_paths {
++            if self
++                .literal(&self.compiled.base_path.join(path), &mut found)?
++                .is_err()
++            {
++                return Ok(Err(Unsure));
++            }
++        }
++        for (prefix, suffix) in &self.compiled.shallow_wildcards {
++            if self.shallow(prefix, suffix, &mut found)?.is_err() {
++                return Ok(Err(Unsure));
++            }
++        }
++        for glob in &self.compiled.include_patterns {
++            let step = if let Some(path) = glob.variance().path() {
++                self.literal(&self.compiled.base_path.join(path), &mut found)?
++            } else if let Some((prefix, suffix)) = decompose_shallow_wildcard(glob) {
++                self.shallow(&prefix, &suffix, &mut found)?
++            } else {
++                self.matching(glob, &mut found)?
++            };
++            if step.is_err() {
++                return Ok(Err(Unsure));
++            }
++        }
++        Ok(Ok(found))
++    }
++
++    fn relative(&self, path: &Path) -> Option<String> {
++        let relative = path.strip_prefix(self.root).ok()?;
++        Some(relative.to_slash()?.into_owned())
++    }
++
++    fn absolute(&self, relative: &str, buffer: &mut String) {
++        buffer.clear();
++        buffer.push_str(self.root);
++        if !relative.is_empty() {
++            buffer.push('/');
++            buffer.push_str(relative);
++        }
++    }
++
++    fn excluded_flat(&self, path: &Path) -> bool {
++        if excluded_by_plain(&self.compiled.plain_exclusions, path) {
++            return true;
++        }
++        let ex_patterns = &self.compiled.ex_patterns;
++        if ex_patterns.is_empty() {
++            return false;
++        }
++        let slashed = path.to_slash_lossy();
++        ex_patterns
++            .iter()
++            .any(|exclusion| exclusion.is_match(slashed.as_ref()))
++    }
++
++    /// A single stat on the disk walk: a file or a symlink, no exclusions.
++    fn literal(
++        &self,
++        full: &Path,
++        found: &mut HashSet<AbsoluteSystemPathBuf>,
++    ) -> Result<Result<(), Unsure>, WalkError> {
++        let Some(relative) = self.relative(full) else {
++            return Ok(Err(Unsure));
++        };
++        if self.snapshot.symlink_above(&relative) {
++            return Ok(Err(Unsure));
++        }
++        if self.snapshot.has_file(&relative) || self.snapshot.has_symlink(&relative) {
++            found.insert(AbsoluteSystemPathBuf::try_from(full)?);
++        }
++        Ok(Ok(()))
++    }
++
++    /// `<prefix>/*/<suffix>`: one directory listing and a stat per child.
++    fn shallow(
++        &self,
++        prefix: &Path,
++        suffix: &Path,
++        found: &mut HashSet<AbsoluteSystemPathBuf>,
++    ) -> Result<Result<(), Unsure>, WalkError> {
++        let (Some(prefix_relative), Some(suffix_slashed)) =
++            (self.relative(prefix), suffix.to_slash())
++        else {
++            return Ok(Err(Unsure));
++        };
++        if self.snapshot.symlink_at_or_above(&prefix_relative) {
++            return Ok(Err(Unsure));
++        }
++        // A link in the child or in the suffix's directories changes what
++        // the stat of the candidate reaches.
++        let depth = suffix_slashed.split('/').count();
++        let mut buffer = String::new();
++        let linked = TreeSnapshot::under(&self.snapshot.symlinks, &prefix_relative)
++            .iter()
++            .filter(|link| {
++                let below = link.strip_prefix(prefix_relative.as_str()).unwrap_or(link);
++                below.trim_start_matches('/').split('/').count() <= depth
++            })
++            .any(|link| {
++                self.absolute(link, &mut buffer);
++                !self.excluded_flat(Path::new(&buffer))
++            });
++        if linked {
++            return Ok(Err(Unsure));
++        }
++        let leading = if prefix_relative.is_empty() { "" } else { "/" };
++        let from = prefix_relative.len() + leading.len();
++        for sorted in [&self.snapshot.files, &self.snapshot.symlinks] {
++            for entry in TreeSnapshot::under(sorted, &prefix_relative) {
++                let Some((child, rest)) = entry.get(from..).and_then(|tail| tail.split_once('/'))
++                else {
++                    continue;
++                };
++                if rest != suffix_slashed.as_ref() {
++                    continue;
++                }
++                let candidate = prefix.join(child).join(suffix);
++                if !self.excluded_flat(&candidate) {
++                    found.insert(AbsoluteSystemPathBuf::try_from(candidate.as_path())?);
++                }
++            }
++        }
++        Ok(Ok(()))
++    }
++
++    /// A glob the disk walk reads from the directory its literal prefix names.
++    fn matching(
++        &self,
++        glob: &Glob<'static>,
++        found: &mut HashSet<AbsoluteSystemPathBuf>,
++    ) -> Result<Result<(), Unsure>, WalkError> {
++        let walker = glob.walker(&self.compiled.base_path);
++        // The walk starts at the whole root, split into the part the directory
++        // gave and the part the glob did.
++        let (directory, prefix) = walker.root_prefix_paths();
++        let Some(root_relative) = self.relative(&directory.join(prefix)) else {
++            return Ok(Err(Unsure));
++        };
++        if self.snapshot.symlink_at_or_above(&root_relative) {
++            return Ok(Err(Unsure));
++        }
++        let mut pruner = Pruner::new(self, root_relative);
++        let mut linked = false;
++        // A link the walk reads is followed, or reported, whether or not an
++        // exclusion matches it; only a pruned directory hides its links.
++        for link in TreeSnapshot::under(&self.snapshot.symlinks, &pruner.root_relative) {
++            let parent = link.rsplit_once('/').map_or("", |(parent, _)| parent);
++            match pruner.dir_pruned(parent) {
++                Ok(true) => {}
++                Ok(false) => linked = true,
++                Err(Unsure) => return Ok(Err(Unsure)),
++            }
++        }
++        if linked {
++            return Ok(Err(Unsure));
++        }
++        let mut buffer = String::new();
++        for entry in TreeSnapshot::under(&self.snapshot.files, &pruner.root_relative) {
++            self.absolute(entry, &mut buffer);
++            let path = Path::new(&buffer);
++            if !glob.is_match(path) {
++                continue;
++            }
++            match pruner.file_excluded(entry, path) {
++                Ok(true) => {}
++                Ok(false) => {
++                    found.insert(AbsoluteSystemPathBuf::try_from(path)?);
++                }
++                Err(Unsure) => return Ok(Err(Unsure)),
++            }
++        }
++        Ok(Ok(()))
++    }
++}
++
++/// Which directories under one walk root the disk walk would not enter.
++struct Pruner<'a, 'b> {
++    walk: &'a SnapshotWalk<'b>,
++    root_relative: String,
++    pruned: HashMap<String, bool>,
++}
++
++impl<'a, 'b> Pruner<'a, 'b> {
++    fn new(walk: &'a SnapshotWalk<'b>, root_relative: String) -> Self {
++        Self {
++            walk,
++            root_relative,
++            pruned: HashMap::new(),
++        }
++    }
++
++    fn file_excluded(&mut self, relative: &str, absolute: &Path) -> Result<bool, Unsure> {
++        let parent = relative.rsplit_once('/').map_or("", |(parent, _)| parent);
++        if self.dir_pruned(parent)? {
++            return Ok(true);
++        }
++        let compiled = self.walk.compiled;
++        Ok(excluded_by_plain(&compiled.plain_exclusions, absolute)
++            || compiled.ex_filter.residue_for_path(absolute).is_some())
++    }
++
++    /// Whether the walk skips `dir`: it, or a directory above it down to the
++    /// walk root, is excluded as a tree or is a nested package.
++    fn dir_pruned(&mut self, dir: &str) -> Result<bool, Unsure> {
++        if let Some(known) = self.pruned.get(dir) {
++            return Ok(*known);
++        }
++        let parent_pruned = if dir == self.root_relative {
++            false
++        } else {
++            let parent = dir.rsplit_once('/').map_or("", |(parent, _)| parent);
++            self.dir_pruned(parent)?
++        };
++        let pruned = parent_pruned || self.prunes(dir)?;
++        self.pruned.insert(dir.to_owned(), pruned);
++        Ok(pruned)
++    }
++
++    fn prunes(&self, dir: &str) -> Result<bool, Unsure> {
++        let mut buffer = String::new();
++        self.walk.absolute(dir, &mut buffer);
++        let path = Path::new(&buffer);
++        let compiled = self.walk.compiled;
++        if excluded_by_plain(&compiled.plain_exclusions, path)
++            || matches!(
++                compiled.ex_filter.residue_for_path(path),
++                Some(EntryResidue::Tree)
++            )
++        {
++            return Ok(true);
++        }
++        if !self.walk.settings.ignore_nested_packages
++            || path == compiled.base_path.as_path()
++            || dir.is_empty()
++        {
++            return Ok(false);
++        }
++        let manifest = format!("{dir}/package.json");
++        if self.walk.snapshot.has_symlink(&manifest) {
++            return Err(Unsure);
++        }
++        Ok(self.walk.snapshot.has_file(&manifest))
++    }
++}
++
++#[cfg(test)]
++mod test {
++    use turbopath::AbsoluteSystemPathBuf;
++
++    use super::*;
++
++    fn write(root: &Path, relative: &str) {
++        let path = root.join(relative);
++        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
++        std::fs::write(path, "x").unwrap();
++    }
++
++    fn glob(raw: &str) -> ValidatedGlob {
++        raw.parse().unwrap()
++    }
++
++    #[test]
++    fn snapshot_answers_like_the_disk() {
++        let dir = tempfile::tempdir().unwrap();
++        let root = AbsoluteSystemPathBuf::try_from(dir.path()).unwrap();
++        for file in [
++            "a/src/x.ts",
++            "a/src/deep/y.ts",
++            "a/.hidden/z.ts",
++            "a/dist/o.js",
++            "b/src/w.ts",
++        ] {
++            write(dir.path(), file);
++        }
++        let snapshot = TreeSnapshot::capture(&root).unwrap();
++        let include = [glob("a/**/*.ts"), glob("b/src/*.ts"), glob("a/dist/o.js")];
++        let exclude = [glob("a/src/deep")];
++        let settings = Settings::default().follow_links_within_base();
++        let disk =
++            crate::globwalk_with_settings(&root, &include, &exclude, WalkType::Files, settings)
++                .unwrap();
++        let memory = globwalk_snapshot(
++            &snapshot,
++            &root,
++            &include,
++            &exclude,
++            WalkType::Files,
++            settings,
++        )
++        .unwrap();
++        assert_eq!(disk, memory);
++        assert_eq!(disk.len(), 4);
++    }
++}
++
+diff --git a/crates/turborepo-run/Cargo.toml b/crates/turborepo-run/Cargo.toml
+index 099c67a..bf355dc 100644
+--- a/crates/turborepo-run/Cargo.toml
++++ b/crates/turborepo-run/Cargo.toml
+@@ -20,6 +20,7 @@ workspace = true
+ [dependencies]
+ chrono = { workspace = true }
+ futures = { workspace = true }
++globwalk = { path = "../turborepo-globwalk" }
+ human_format = "1.1.0"
+ itertools = { workspace = true }
+ miette = { workspace = true }
+diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
+index 02e54f5..7da9de8 100644
+--- a/crates/turborepo-run/src/builder.rs
++++ b/crates/turborepo-run/src/builder.rs
+@@ -472,6 +472,9 @@ pub struct RunBuilder {
+     // workspace configuration) changed since the graph was built; the watch
+     // client checks the changed-file set before sharing it.
+     shared_pkg_graph: Option<Arc<PackageGraph>>,
++    // One shared walk of the tree answers every input glob, for runs that
++    // change no files. Off by default, so hashing walks the disk as upstream.
++    tree_snapshot: bool,
+     managed_environment: Option<Arc<crate::ManagedRun>>,
+ }
+ 
+@@ -518,10 +521,19 @@ impl RunBuilder {
+             skip_external_dependencies: false,
+             change_prefetch: Vec::new(),
+             shared_pkg_graph: None,
++            tree_snapshot: false,
+             managed_environment,
+         })
+     }
+ 
++    /// Answers input globs from one walk of the tree kept in memory instead of
++    /// one disk walk per glob. For runs that change no files, such as a plan;
++    /// task hashes are the same either way.
++    pub fn with_tree_snapshot(mut self) -> Self {
++        self.tree_snapshot = true;
++        self
++    }
++
+     pub fn skip_repo_index_and_scm_state(mut self) -> Self {
+         self.skip_repo_index_and_scm_state = true;
+         self
+@@ -1062,6 +1074,7 @@ impl RunBuilder {
+                 turborepo_scm::FileHashMode::ContentOnly
+             };
+             let skip_repo_index = self.skip_repo_index_and_scm_state;
++            let tree_snapshot = self.tree_snapshot;
+             let prefetch_summary_scm_state = self.opts.run_opts.dry_run.is_some();
+             tokio::task::spawn_blocking(move || {
+                 let scm = match git_root {
+@@ -1072,6 +1085,13 @@ impl RunBuilder {
+                 .with_github_actions_remote_base_ref_fallback(
+                     github_actions_remote_base_ref_fallback,
+                 );
++                let scm = if tree_snapshot {
++                    scm.with_tree_snapshot(Arc::new(globwalk::LazyTreeSnapshot::new(
++                        repo_root.clone(),
++                    )))
++                } else {
++                    scm
++                };
+                 // Change detection needs nothing from the package graph, so
+                 // its git subprocesses overlap graph construction. Scope
+                 // resolution consumes the results through this SCM handle.
+@@ -1278,16 +1298,21 @@ impl RunBuilder {
+                     // panicked; that panic surfaces when the repo-index task
+                     // is joined below. Detect inline so the run reaches that
+                     // point.
+-                    (
+-                        SCM::new(&self.repo_root).with_file_hash_mode(
+-                            if self.opts.future_flags.hash_file_permissions {
+-                                turborepo_scm::FileHashMode::ExecutableBit
+-                            } else {
+-                                turborepo_scm::FileHashMode::ContentOnly
+-                            },
+-                        ),
+-                        None,
+-                    )
++                    let scm = SCM::new(&self.repo_root).with_file_hash_mode(
++                        if self.opts.future_flags.hash_file_permissions {
++                            turborepo_scm::FileHashMode::ExecutableBit
++                        } else {
++                            turborepo_scm::FileHashMode::ContentOnly
++                        },
++                    );
++                    let scm = if self.tree_snapshot {
++                        scm.with_tree_snapshot(Arc::new(globwalk::LazyTreeSnapshot::new(
++                            self.repo_root.clone(),
++                        )))
++                    } else {
++                        scm
++                    };
++                    (scm, None)
+                 }
+             }
+         };
+diff --git a/crates/turborepo-scm/src/git.rs b/crates/turborepo-scm/src/git.rs
+index e7dc28c..8d6622f 100644
+--- a/crates/turborepo-scm/src/git.rs
++++ b/crates/turborepo-scm/src/git.rs
+@@ -3250,6 +3250,7 @@ mod tests {
+             file_hash_mode: crate::FileHashMode::ContentOnly,
+             slowest_files: None,
+             change_prefetch: Default::default(),
++            tree_snapshot: None,
+         }
+     }
+ 
+diff --git a/crates/turborepo-scm/src/lib.rs b/crates/turborepo-scm/src/lib.rs
+index f42b337..4e4af01 100644
+--- a/crates/turborepo-scm/src/lib.rs
++++ b/crates/turborepo-scm/src/lib.rs
+@@ -267,6 +267,8 @@ pub struct GitRepo {
+     /// Shared by clones so the handle that consumes a result need not be the
+     /// one that started it.
+     change_prefetch: std::sync::Arc<git::ChangePrefetch>,
++    /// One walk of the tree shared by every input-glob walk. Off by default.
++    tree_snapshot: Option<std::sync::Arc<globwalk::LazyTreeSnapshot>>,
+ }
+ 
+ impl GitRepo {
+@@ -287,6 +289,7 @@ impl Clone for GitRepo {
+             file_hash_mode: self.file_hash_mode,
+             slowest_files: self.slowest_files.clone(),
+             change_prefetch: self.change_prefetch.clone(),
++            tree_snapshot: self.tree_snapshot.clone(),
+         }
+     }
+ }
+@@ -328,6 +331,7 @@ impl GitRepo {
+             file_hash_mode: FileHashMode::ContentOnly,
+             slowest_files: None,
+             change_prefetch: Default::default(),
++            tree_snapshot: None,
+         })
+     }
+ 
+@@ -402,6 +406,7 @@ impl SCM {
+                 file_hash_mode: FileHashMode::ContentOnly,
+                 slowest_files: None,
+                 change_prefetch: Default::default(),
++                tree_snapshot: None,
+             }),
+             Err(e) => {
+                 debug!(
+@@ -445,6 +450,19 @@ impl SCM {
+         self
+     }
+ 
++    /// Answer input-glob walks from one shared walk of the tree, which is
++    /// taken on first use. Only for runs that change no files, such as a
++    /// plan. No-op for `SCM::Manual`.
++    pub fn with_tree_snapshot(
++        mut self,
++        snapshot: std::sync::Arc<globwalk::LazyTreeSnapshot>,
++    ) -> Self {
++        if let SCM::Git(git) = &mut self {
++            git.tree_snapshot = Some(snapshot);
++        }
++        self
++    }
++
+     pub fn is_manual(&self) -> bool {
+         matches!(self, SCM::Manual(_))
+     }
+diff --git a/crates/turborepo-scm/src/package_deps.rs b/crates/turborepo-scm/src/package_deps.rs
+index 268fe82..2278891 100644
+--- a/crates/turborepo-scm/src/package_deps.rs
++++ b/crates/turborepo-scm/src/package_deps.rs
+@@ -350,6 +350,38 @@ impl SCM {
+ }
+ 
+ impl GitRepo {
++    /// Walks input globs from the run's shared snapshot of the tree when it
++    /// has one, and from the disk otherwise.
++    fn walk_input_globs(
++        &self,
++        turbo_root: &AbsoluteSystemPath,
++        inclusions: &[ValidatedGlob],
++        exclusions: &[ValidatedGlob],
++    ) -> Result<std::collections::HashSet<AbsoluteSystemPathBuf>, globwalk::WalkError> {
++        let settings = globwalk::Settings::default().follow_links_within_base();
++        match self
++            .tree_snapshot
++            .as_deref()
++            .and_then(globwalk::LazyTreeSnapshot::get)
++        {
++            Some(snapshot) => globwalk::globwalk_snapshot(
++                snapshot,
++                turbo_root,
++                inclusions,
++                exclusions,
++                globwalk::WalkType::Files,
++                settings,
++            ),
++            None => globwalk::globwalk_with_settings(
++                turbo_root,
++                inclusions,
++                exclusions,
++                globwalk::WalkType::Files,
++                settings,
++            ),
++        }
++    }
++
+     fn has_no_index_file(&self) -> bool {
+         crate::worktree::resolve_git_dir(&self.root).is_ok_and(|git_dir| {
+             matches!(
+@@ -680,13 +712,7 @@ impl GitRepo {
+                 inclusions.push(input.into_glob());
+             }
+         }
+-        let files = globwalk::globwalk_with_settings(
+-            turbo_root,
+-            &inclusions,
+-            &exclusions,
+-            globwalk::WalkType::Files,
+-            globwalk::Settings::default().follow_links_within_base(),
+-        )?;
++        let files = self.walk_input_globs(turbo_root, &inclusions, &exclusions)?;
+         let exact_exclusions = if include_configs {
+             Vec::new()
+         } else {
+@@ -844,13 +870,8 @@ impl GitRepo {
+ 
+             // Only do the expensive glob walk for patterns that are actual globs.
+             if !glob_inclusions.is_empty() {
+-                let files = globwalk::globwalk_with_settings(
+-                    turbo_root,
+-                    &glob_inclusions,
+-                    &glob_exclusions,
+-                    globwalk::WalkType::Files,
+-                    globwalk::Settings::default().follow_links_within_base(),
+-                )?;
++                let files =
++                    self.walk_input_globs(turbo_root, &glob_inclusions, &glob_exclusions)?;
+ 
+                 let mut to_hash = Vec::new();
+                 for entry in files {
+diff --git a/crates/turborepo-scm/src/repo_index.rs b/crates/turborepo-scm/src/repo_index.rs
+index 0068aec..d46f4d3 100644
+--- a/crates/turborepo-scm/src/repo_index.rs
++++ b/crates/turborepo-scm/src/repo_index.rs
+@@ -1838,6 +1838,7 @@ mod tests {
+             file_hash_mode: crate::FileHashMode::ContentOnly,
+             slowest_files: None,
+             change_prefetch: Default::default(),
++            tree_snapshot: None,
+         }
+     }
+ 
+-- 
+2.56.0
+

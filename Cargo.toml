@@ -52,7 +52,7 @@ turborepo-cache = { path = "vendor/turborepo/crates/turborepo-cache", default-fe
 turborepo-config = { path = "vendor/turborepo/crates/turborepo-config" }
 turborepo-engine = { path = "vendor/turborepo/crates/turborepo-engine" }
 turborepo-env = { path = "vendor/turborepo/crates/turborepo-env" }
-turborepo-globwalk = { path = "vendor/turborepo/crates/turborepo-globwalk" }
+globwalk = { path = "vendor/turborepo/crates/turborepo-globwalk" }
 turborepo-lockfiles = { path = "vendor/turborepo/crates/turborepo-lockfiles" }
 turborepo-log = { path = "vendor/turborepo/crates/turborepo-log" }
 turborepo-query-api = { path = "vendor/turborepo/crates/turborepo-query-api" }
@@ -64,6 +64,7 @@ turborepo-scm = { path = "vendor/turborepo/crates/turborepo-scm" }
 turborepo-signals = { path = "vendor/turborepo/crates/turborepo-signals" }
 turborepo-task-id = { path = "vendor/turborepo/crates/turborepo-task-id" }
 turborepo-telemetry = { path = "vendor/turborepo/crates/turborepo-telemetry" }
+turborepo-types = { path = "vendor/turborepo/crates/turborepo-types" }
 turborepo-ui = { path = "vendor/turborepo/crates/turborepo-ui", default-features = false }
 turborepo-vercel-api-mock = { path = "vendor/turborepo/crates/turborepo-vercel-api-mock" }
 

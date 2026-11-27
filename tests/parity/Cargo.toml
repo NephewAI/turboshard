@@ -10,3 +10,14 @@ publish = false
 workspace = true
 
 [dependencies]
+bolero-generator = { workspace = true }
+serde_json = { workspace = true }
+globwalk = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+turbopath = { workspace = true }
+turboshard = { path = "../../crates/turboshard" }
+
+[dev-dependencies]
+bolero = { workspace = true }
