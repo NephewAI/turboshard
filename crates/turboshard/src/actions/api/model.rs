@@ -1,16 +1,12 @@
 //! What GitHub's answers hold, as the rest of turboshard reads them.
 
-use std::convert::Infallible;
-use std::str::FromStr;
-
 use bytes::Bytes;
 use chrono::{DateTime, Utc};
 use octocrab::models::actions::SelfHostedRunner;
 
-use super::error::GitHubError;
 use super::ids::{
-    Branch, EventName, NewestRuns, RunAttempt, RunId, RunnerLabel, RunnerName,
-    WorkflowPath,
+    Branch, EventName, NewestRuns, RepoSlug, RunAttempt, RunId, RunnerLabel,
+    RunnerName, WorkflowPath,
 };
 use super::wire;
 
@@ -23,14 +19,25 @@ pub enum Presence {
     Offline,
 }
 
-impl FromStr for Presence {
-    type Err = Infallible;
+impl Presence {
+    /// Every presence.
+    const ALL: [Self; 2] = [Self::Online, Self::Offline];
 
-    fn from_str(status: &str) -> Result<Self, Infallible> {
-        Ok(match status {
-            "online" => Self::Online,
-            _ => Self::Offline,
-        })
+    /// The word GitHub uses for it.
+    fn name(self) -> &'static str {
+        match self {
+            Self::Online => "online",
+            Self::Offline => "offline",
+        }
+    }
+}
+
+impl From<&str> for Presence {
+    fn from(status: &str) -> Self {
+        Self::ALL
+            .into_iter()
+            .find(|known| known.name() == status)
+            .unwrap_or(Self::Offline)
     }
 }
 
@@ -71,7 +78,7 @@ pub struct Runner {
 
 impl From<SelfHostedRunner> for Runner {
     fn from(runner: SelfHostedRunner) -> Self {
-        let presence = runner.status.parse().unwrap_or(Presence::Offline);
+        let presence = Presence::from(runner.status.as_str());
         Self {
             name: RunnerName(runner.name),
             state: RunnerState {
@@ -102,37 +109,33 @@ pub enum RunStatus {
     Requested,
     /// Not started yet.
     Pending,
-    /// A status this version does not know.
-    Other,
-}
-
-impl FromStr for RunStatus {
-    type Err = Infallible;
-
-    fn from_str(status: &str) -> Result<Self, Infallible> {
-        Ok(match status {
-            "queued" => Self::Queued,
-            "in_progress" => Self::InProgress,
-            "completed" => Self::Completed,
-            "waiting" => Self::Waiting,
-            "requested" => Self::Requested,
-            "pending" => Self::Pending,
-            _ => Self::Other,
-        })
-    }
 }
 
 impl RunStatus {
-    /// The listing filter for this status; `Other` filters nothing.
-    pub(super) fn filter(self) -> Option<&'static str> {
+    /// Every status, in the order GitHub lists them.
+    const ALL: [Self; 6] = [
+        Self::Queued,
+        Self::InProgress,
+        Self::Completed,
+        Self::Waiting,
+        Self::Requested,
+        Self::Pending,
+    ];
+
+    /// The status GitHub names, if this version knows it.
+    pub(super) fn named(status: &str) -> Option<Self> {
+        Self::ALL.into_iter().find(|known| known.filter() == status)
+    }
+
+    /// The listing filter for this status.
+    pub(super) fn filter(self) -> &'static str {
         match self {
-            Self::Queued => Some("queued"),
-            Self::InProgress => Some("in_progress"),
-            Self::Completed => Some("completed"),
-            Self::Waiting => Some("waiting"),
-            Self::Requested => Some("requested"),
-            Self::Pending => Some("pending"),
-            Self::Other => None,
+            Self::Queued => "queued",
+            Self::InProgress => "in_progress",
+            Self::Completed => "completed",
+            Self::Waiting => "waiting",
+            Self::Requested => "requested",
+            Self::Pending => "pending",
         }
     }
 }
@@ -148,36 +151,31 @@ pub struct WorkflowRun {
     pub id: RunId,
     /// Which attempt this is.
     pub attempt: RunAttempt,
-    /// Where it is in its life.
-    pub status: RunStatus,
+    /// Where it is in its life, when this version knows the status.
+    pub status: Option<RunStatus>,
     /// The event that started it.
     pub event: EventName,
     /// The branch it ran on, when it has one.
     pub branch: Option<Branch>,
-    /// The workflow file it runs.
-    pub workflow: WorkflowPath,
+    /// The repository its code came from, which differs for a fork.
+    pub head_repository: Option<RepoSlug>,
     /// When it last changed.
     pub updated_at: UpdatedAt,
 }
 
-impl TryFrom<wire::Listed> for WorkflowRun {
-    type Error = GitHubError;
-
-    fn try_from(run: wire::Listed) -> Result<Self, GitHubError> {
-        let attempt = run.run_attempt.unwrap_or(1);
-        Ok(Self {
+impl From<wire::Listed> for WorkflowRun {
+    fn from(run: wire::Listed) -> Self {
+        Self {
             id: RunId(run.id.into_inner()),
-            attempt: RunAttempt(attempt),
-            status: run
-                .status
-                .as_deref()
-                .and_then(|status| status.parse().ok())
-                .unwrap_or(RunStatus::Other),
+            attempt: RunAttempt(run.run_attempt.unwrap_or(1)),
+            status: run.status.as_deref().and_then(RunStatus::named),
             event: EventName(run.event),
             branch: run.head_branch.map(Branch),
-            workflow: run.path.parse().unwrap_or_default(),
+            head_repository: run
+                .head_repository
+                .and_then(|head| head.full_name.parse().ok()),
             updated_at: UpdatedAt(run.updated_at),
-        })
+        }
     }
 }
 
@@ -249,18 +247,3 @@ impl RunQuery {
 /// A repository's archive at a commit, as a zip file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Zipball(pub Bytes);
-
-impl RunQuery {
-    /// The runs of the query's workflow among those GitHub listed.
-    pub(super) fn keep(
-        &self,
-        listed: Vec<wire::Listed>,
-    ) -> Result<Vec<WorkflowRun>, GitHubError> {
-        let runs: Result<Vec<_>, _> =
-            listed.into_iter().map(WorkflowRun::try_from).collect();
-        Ok(runs?
-            .into_iter()
-            .filter(|run| run.workflow == self.workflow)
-            .collect())
-    }
-}

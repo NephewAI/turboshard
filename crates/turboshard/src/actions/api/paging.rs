@@ -1,29 +1,24 @@
 //! Lists at 100 a page, up to 10 pages, until the list's total is in hand.
 
+use std::collections::BTreeSet;
 use std::future::Future;
 
 use super::error::GitHubError;
 
 /// One page of a list.
 pub(super) struct Chunk<T> {
-    /// The items worth keeping.
+    /// The page's items.
     pub(super) items: Vec<T>,
-    /// How many items the page held before any were dropped.
-    pub(super) seen: usize,
     /// How many items the whole list holds.
     pub(super) total: usize,
 }
 
 impl<T> Chunk<T> {
-    /// A page of `seen` items out of `total`, `items` of them kept.
-    pub(super) fn new(
-        items: Vec<T>,
-        seen: usize,
-        total: u64,
-    ) -> Result<Self, GitHubError> {
+    /// A page of `items` out of `total`.
+    pub(super) fn new(items: Vec<T>, total: u64) -> Result<Self, GitHubError> {
         let total =
             usize::try_from(total).map_err(|_| GitHubError::TotalOutOfRange)?;
-        Ok(Self { items, seen, total })
+        Ok(Self { items, total })
     }
 }
 
@@ -57,27 +52,34 @@ impl Pages {
     const MOST: u32 = 10;
 
     /// Fetches pages from 1 until the total, an empty page or `want`.
-    pub(super) async fn collect<T, Page>(
+    pub(super) async fn collect<T, K: Ord, Page>(
         want: Want,
         mut fetch: impl FnMut(u32) -> Page,
+        key: impl Fn(&T) -> K,
+        keep: impl Fn(&T) -> bool,
     ) -> Result<Vec<T>, GitHubError>
     where
         Page: Future<Output = Result<Chunk<T>, GitHubError>>,
     {
-        let mut items = Vec::new();
-        let mut seen = 0_usize;
+        // An item listed twice counts once, and the total is the latest page's.
+        let mut kept = Vec::new();
+        let mut listed = BTreeSet::new();
         for page in 1..=Self::MOST {
             let chunk = fetch(page).await?;
-            seen = seen.saturating_add(chunk.seen);
-            items.extend(chunk.items);
-            if chunk.seen == 0 || seen >= chunk.total || want.met(items.len()) {
-                return Ok(items);
+            let empty = chunk.items.is_empty();
+            for item in chunk.items {
+                if listed.insert(key(&item)) && keep(&item) {
+                    kept.push(item);
+                }
+            }
+            if empty || listed.len() >= chunk.total || want.met(kept.len()) {
+                return Ok(kept);
             }
         }
         tracing::warn!(
             pages = Self::MOST,
             "a list has more pages than are read"
         );
-        Ok(items)
+        Ok(kept)
     }
 }

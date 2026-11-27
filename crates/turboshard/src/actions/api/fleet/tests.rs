@@ -11,14 +11,14 @@ use crate::actions::api::tests::support::{
 };
 use crate::actions::api::{Deadline, RunnerGroupName, RunnerName, Token};
 
-/// The repository's runners, below the case prefix.
-const REPO_RUNNERS: &str = "/repos/o/r/actions/runners";
+/// The repository's runners, below its path.
+const REPO_RUNNERS: &str = "/actions/runners";
 
-/// An organization's runner groups.
-const GROUPS: &str = "/orgs/o/actions/runner-groups";
+/// An organization's runner groups, below its path.
+const GROUPS: &str = "/actions/runner-groups";
 
-/// The runners of the example's first group.
-const GROUP_RUNNERS: &str = "/orgs/o/actions/runner-groups/1/runners";
+/// The runners of the example's first group, below the organization's path.
+const GROUP_RUNNERS: &str = "/actions/runner-groups/1/runners";
 
 /// Which token a fleet signs in with.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -90,10 +90,12 @@ impl Plan {
         for who in Who::ALL {
             let runner = Example::runner(1, who.text());
             let runners = Example::list("runners", &[runner], 1);
-            case.serve_to(REPO_RUNNERS, who.text(), runners.clone())
-                .await;
-            case.serve_to(GROUP_RUNNERS, who.text(), runners).await;
-            case.serve_to(GROUPS, who.text(), support::RUNNER_GROUPS)
+            let repo = case.repo(REPO_RUNNERS);
+            case.serve_to(&repo, who.text(), runners.clone()).await;
+            let group = case.org(GROUP_RUNNERS);
+            case.serve_to(&group, who.text(), runners).await;
+            let groups = case.org(GROUPS);
+            case.serve_to(&groups, who.text(), support::RUNNER_GROUPS)
                 .await;
         }
     }
@@ -106,6 +108,7 @@ impl Plan {
         let deadline = Deadline(Duration::from_secs(10));
         let github = case.github(support::TOKEN)?;
         let answers = github.probe_fleets(fleets, deadline).await;
+        case.close().await;
         for (index, plan) in plans.iter().enumerate() {
             let named = plan.expected();
             assert!(matches!(
@@ -133,13 +136,14 @@ impl Kind {
     ) -> Result<FleetAnswer, Failure> {
         let case = Case::open();
         let body = Example::list("runners", &[Example::runner(1, "box")], 1);
-        for path in [REPO_RUNNERS, GROUPS] {
+        for path in [case.repo(REPO_RUNNERS), case.org(GROUPS)] {
             match stall {
                 Some(wait) => {
-                    case.serve_slowly(path, wait, body.clone()).await;
+                    let get = httpmock::Method::GET;
+                    case.serve_slowly(get, &path, wait, body.clone()).await;
                 }
                 None => {
-                    case.refuse(httpmock::Method::GET, path, 500).await;
+                    case.refuse(httpmock::Method::GET, &path, 500).await;
                 }
             }
         }

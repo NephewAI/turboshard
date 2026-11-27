@@ -5,6 +5,8 @@ use octocrab::models::actions::SelfHostedRunner;
 use octocrab::models::{RunId, RunnerGroupId};
 use serde::Deserialize;
 
+use super::RepoSlug;
+
 /// A page of self-hosted runners.
 #[derive(Debug, Deserialize)]
 pub(super) struct Runners {
@@ -21,6 +23,9 @@ pub(super) struct Group {
     pub(super) id: RunnerGroupId,
     /// The group's name.
     pub(super) name: String,
+    /// Whether an enterprise shares it with the organization.
+    #[serde(default)]
+    pub(super) inherited: bool,
 }
 
 /// A page of runner groups.
@@ -32,7 +37,14 @@ pub(super) struct Groups {
     pub(super) runner_groups: Vec<Group>,
 }
 
-/// A workflow run, with the file and attempt octocrab's model lacks.
+/// The repository a run's code came from.
+#[derive(Debug, Deserialize)]
+pub(super) struct HeadRepository {
+    /// Its `owner/name`.
+    pub(super) full_name: String,
+}
+
+/// A workflow run, with the attempt and head repository octocrab's model lacks.
 #[derive(Debug, Deserialize)]
 pub(super) struct Listed {
     /// The run's number.
@@ -45,10 +57,19 @@ pub(super) struct Listed {
     pub(super) event: String,
     /// The branch it ran on.
     pub(super) head_branch: Option<String>,
-    /// The workflow file, maybe with an `@ref` suffix.
-    pub(super) path: String,
+    /// Where its code came from; null once a fork is deleted.
+    pub(super) head_repository: Option<HeadRepository>,
     /// When it last changed.
     pub(super) updated_at: DateTime<Utc>,
+}
+
+impl Listed {
+    /// Whether the run's code came from `repo` itself, not a fork.
+    pub(super) fn is_from(&self, repo: &RepoSlug) -> bool {
+        self.head_repository.as_ref().is_some_and(|head| {
+            head.full_name.eq_ignore_ascii_case(&repo.to_string())
+        })
+    }
 }
 
 /// A page of workflow runs.

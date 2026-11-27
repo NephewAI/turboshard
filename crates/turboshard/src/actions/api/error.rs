@@ -39,9 +39,12 @@ pub enum GitHubError {
     /// An answer was not the JSON turboshard expects.
     #[error("GitHub's answer is malformed: {0}")]
     Malformed(#[from] serde_json::Error),
-    /// A request path is not a URI.
-    #[error("a request path is not a URI: {0}")]
-    BadPath(#[from] http::uri::InvalidUri),
+    /// A request path or the API address is not a URI.
+    #[error("not a URI: {0}")]
+    BadUri(#[from] http::uri::InvalidUri),
+    /// The system's root certificates could not be loaded.
+    #[error("the system's root certificates could not be loaded: {0}")]
+    Roots(#[from] std::io::Error),
     /// A response body could not be read, or was larger than its limit.
     #[error(transparent)]
     Body(#[from] BodyError),

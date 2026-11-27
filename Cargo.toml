@@ -83,6 +83,9 @@ github-actions-expressions = "1.33.1"
 github-actions-models = "1.33.1"
 http = "1"
 http-body-util = "0.1"
+hyper-rustls = { version = "0.27", default-features = false, features = ["http1", "native-tokio", "ring", "tls12"] }
+hyper-timeout = "0.5"
+hyper-util = { version = "0.1", features = ["client-legacy", "http1", "tokio"] }
 indexmap = { version = "2.13", features = ["serde"] }
 mimalloc = "0.1.52"
 octocrab = "0.53"
@@ -96,6 +99,8 @@ serde_yaml_ng = "0.10"
 strsim = "0.11"
 thiserror = "2.0.18"
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs", "process", "signal", "sync", "io-util"] }
+tower = { version = "0.5", default-features = false }
+tower-http = { version = "0.6", default-features = false, features = ["follow-redirect"] }
 tracing = "0.1.37"
 tracing-error = "0.2.1"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }

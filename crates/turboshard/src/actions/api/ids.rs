@@ -1,6 +1,5 @@
 //! The names and numbers GitHub's API speaks in, each its own type.
 
-use std::convert::Infallible;
 use std::fmt;
 use std::str::FromStr;
 use std::time::Duration;
@@ -92,27 +91,9 @@ impl fmt::Display for RepoSlug {
     }
 }
 
-/// A workflow file's path in its repository, without any `@ref` suffix.
-///
-/// # Examples
-///
-/// ```
-/// use turboshard::actions::api::WorkflowPath;
-///
-/// let path: WorkflowPath = ".github/workflows/ci.yml@refs/heads/main".parse().unwrap();
-/// assert_eq!(path.0, ".github/workflows/ci.yml");
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
+/// A workflow file's path in its repository, such as `.github/workflows/ci.yml`.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorkflowPath(pub String);
-
-impl FromStr for WorkflowPath {
-    type Err = Infallible;
-
-    fn from_str(text: &str) -> Result<Self, Infallible> {
-        let path = text.split_once('@').map_or(text, |(path, _)| path);
-        Ok(Self(path.to_owned()))
-    }
-}
 
 /// A token GitHub accepts as a bearer; it never prints.
 #[derive(Clone, PartialEq, Eq)]

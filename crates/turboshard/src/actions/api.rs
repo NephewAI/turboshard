@@ -1,16 +1,16 @@
 //! GitHub's REST API over octocrab: retries, paging and newtypes.
 
 use http::Method;
-use http::header::{HeaderName, USER_AGENT};
 use octocrab::Octocrab;
 use octocrab::models::RunnerGroupId;
-use octocrab::service::middleware::retry::RetryConfig;
 use percent_encoding::{AsciiSet, NON_ALPHANUMERIC, utf8_percent_encode};
 use url::form_urlencoded::Serializer;
 
+use client::Stack;
 use paging::{Chunk, Pages, Want};
 use request::Limit;
 
+mod client;
 mod error;
 pub mod fleet;
 mod ids;
@@ -33,12 +33,6 @@ pub use model::{
     Activity, Presence, RunQuery, RunStatus, Runner, RunnerState, UpdatedAt,
     WorkflowRun, Zipball,
 };
-
-/// The API version every request asks for.
-const API_VERSION: &str = "2022-11-28";
-
-/// The user agent every request carries.
-const AGENT: &str = concat!("turboshard/", env!("CARGO_PKG_VERSION"));
 
 /// What a path segment keeps: unreserved characters.
 const SEGMENT: &AsciiSet =
@@ -85,19 +79,21 @@ impl GitHub {
         token: Token,
         backoff: BackoffStart,
     ) -> Result<Self, GitHubError> {
-        let version = HeaderName::from_static("x-github-api-version");
-        let octo = Octocrab::builder()
-            .base_uri(url.0.as_str())?
-            .add_retry_config(RetryConfig::None)
-            .add_header(version, API_VERSION.to_owned())
-            .add_header(USER_AGENT, AGENT.to_owned())
-            .build()?
-            .user_access_token(token.0)?;
+        let octo = Stack::build(url)?.user_access_token(token.0)?;
         Ok(Self {
             octo,
             repo,
             backoff,
         })
+    }
+
+    /// The same connection pool, for another repository.
+    #[must_use]
+    pub fn for_repo(&self, repo: RepoSlug) -> Self {
+        Self {
+            repo,
+            ..self.clone()
+        }
     }
 
     /// The same connection pool, signed in with another token.
@@ -152,39 +148,47 @@ impl GitHub {
 
     /// Every runner a runner listing at `path` holds.
     async fn runners_at(&self, path: &str) -> Result<Vec<Runner>, GitHubError> {
-        let runners = Pages::collect(Want::All, |page| async move {
-            let list: wire::Runners = self.page(path, page).await?;
-            let seen = list.runners.len();
-            Chunk::new(list.runners, seen, list.total_count)
-        })
+        let runners = Pages::collect(
+            Want::All,
+            |page| async move {
+                let list: wire::Runners = self.page(path, page).await?;
+                Chunk::new(list.runners, list.total_count)
+            },
+            |runner| runner.id,
+            |_| true,
+        )
         .await?;
         Ok(runners.into_iter().map(Runner::from).collect())
     }
 
-    /// The id of the runner group `group`.
+    /// The id of the runner group `group`, the organization's own over an inherited one.
     async fn runner_group_id(
         &self,
         org: &Owner,
         group: &RunnerGroupName,
     ) -> Result<RunnerGroupId, GitHubError> {
         let path = format!("/orgs/{}/actions/runner-groups", seg(&org.0));
-        let groups = Pages::collect(Want::All, |page| {
-            let path = &path;
-            async move {
-                let list: wire::Groups = self.page(path, page).await?;
-                let seen = list.runner_groups.len();
-                Chunk::new(list.runner_groups, seen, list.total_count)
-            }
-        })
+        let groups = Pages::collect(
+            Want::All,
+            |page| {
+                let path = &path;
+                async move {
+                    let list: wire::Groups = self.page(path, page).await?;
+                    Chunk::new(list.runner_groups, list.total_count)
+                }
+            },
+            |found| found.id,
+            |found| found.name == group.0,
+        )
         .await?;
         groups
             .into_iter()
-            .find(|found| found.name == group.0)
+            .min_by_key(|found| found.inherited)
             .map(|found| found.id)
             .ok_or_else(|| GitHubError::NoSuchRunnerGroup(group.clone()))
     }
 
-    /// The runs of one workflow file that match `query`, newest created first.
+    /// The runs of one workflow file that match `query`, from this repository's own code.
     pub async fn workflow_runs(
         &self,
         query: &RunQuery,
@@ -192,20 +196,25 @@ impl GitHub {
         let want = query
             .newest
             .map_or(Want::All, |newest| Want::AtLeast(usize::from(newest.0)));
+        // A fork's pull request has the fork's `main` as its `head_branch`, so `branch` alone passes it.
         let path = self.runs_path(query);
-        Pages::collect(want, |page| {
-            let path = &path;
-            async move {
-                let list: wire::Runs = self.page(path, page).await?;
-                let seen = list.workflow_runs.len();
-                let kept = query.keep(list.workflow_runs)?;
-                Chunk::new(kept, seen, list.total_count)
-            }
-        })
-        .await
+        let runs = Pages::collect(
+            want,
+            |page| {
+                let path = &path;
+                async move {
+                    let list: wire::Runs = self.page(path, page).await?;
+                    Chunk::new(list.workflow_runs, list.total_count)
+                }
+            },
+            |run| run.id,
+            |run| run.is_from(&self.repo),
+        )
+        .await?;
+        Ok(runs.into_iter().map(WorkflowRun::from).collect())
     }
 
-    /// The runs listing's path, with the query's filters.
+    /// The listing's path: the workflow's own runs, with the query's filters.
     fn runs_path(&self, query: &RunQuery) -> String {
         let RepoSlug { owner, name } = &self.repo;
         let mut filters = Serializer::new(String::new());
@@ -215,13 +224,14 @@ impl GitHub {
         if let Some(event) = &query.event {
             filters.append_pair("event", &event.0);
         }
-        if let Some(status) = query.status.and_then(RunStatus::filter) {
-            filters.append_pair("status", status);
+        if let Some(status) = query.status {
+            filters.append_pair("status", status.filter());
         }
         format!(
-            "/repos/{}/{}/actions/runs?{}",
+            "/repos/{}/{}/actions/workflows/{}/runs?{}",
             seg(&owner.0),
             seg(&name.0),
+            seg(&query.workflow.0),
             filters.finish()
         )
     }
@@ -230,6 +240,7 @@ impl GitHub {
     pub async fn workflow_run(
         &self,
         run: RunId,
+        deadline: Deadline,
     ) -> Result<WorkflowRun, GitHubError> {
         let RepoSlug { owner, name } = &self.repo;
         let path = format!(
@@ -238,12 +249,18 @@ impl GitHub {
             seg(&name.0),
             run.0
         );
-        let body = self.fetch(Method::GET, &path, Limit::Api).await?;
-        WorkflowRun::try_from(serde_json::from_slice::<wire::Listed>(&body)?)
+        let body = deadline
+            .run(self.fetch(Method::GET, &path, Limit::Api))
+            .await?;
+        Ok(serde_json::from_slice::<wire::Listed>(&body)?.into())
     }
 
-    /// Asks GitHub to cancel a workflow run.
-    pub async fn cancel_run(&self, run: RunId) -> Result<(), GitHubError> {
+    /// Asks GitHub to cancel a workflow run, which a 409 says is already done.
+    pub async fn cancel_run(
+        &self,
+        run: RunId,
+        deadline: Deadline,
+    ) -> Result<(), GitHubError> {
         let RepoSlug { owner, name } = &self.repo;
         let path = format!(
             "/repos/{}/{}/actions/runs/{}/cancel",
@@ -251,8 +268,12 @@ impl GitHub {
             seg(&name.0),
             run.0
         );
-        self.fetch(Method::POST, &path, Limit::Api).await?;
-        Ok(())
+        // After a retried POST, a 409 means the first one got through.
+        let sent = deadline.run(self.fetch(Method::POST, &path, Limit::Api));
+        match sent.await {
+            Ok(_) | Err(GitHubError::Status(HttpStatus(409))) => Ok(()),
+            Err(error) => Err(error),
+        }
     }
 
     /// A repository's archive at a commit or other ref.
@@ -260,6 +281,7 @@ impl GitHub {
         &self,
         repo: &RepoSlug,
         at: &GitRef,
+        deadline: Deadline,
     ) -> Result<Zipball, GitHubError> {
         let path = format!(
             "/repos/{}/{}/zipball/{}",
@@ -267,7 +289,9 @@ impl GitHub {
             seg(&repo.name.0),
             seg(&at.0)
         );
-        let bytes = self.fetch(Method::GET, &path, Limit::Zipball).await?;
+        let bytes = deadline
+            .run(self.fetch(Method::GET, &path, Limit::Zipball))
+            .await?;
         Ok(Zipball(bytes))
     }
 }

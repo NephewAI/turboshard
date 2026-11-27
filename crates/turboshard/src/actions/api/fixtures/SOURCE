@@ -1,1 +1,3 @@
 fixtures from github/rest-api-description d560905bbf50d79e40d6a006ce2e5834cfd86a31, descriptions/api.github.com/api.github.com.json
+fork-run.json is not from GitHub: it is the first workflow run of workflow-runs.json as a pull request from a fork's main would list, made with
+jq '.workflow_runs[0] | .event="pull_request" | .head_branch="main" | .status="completed" | .conclusion="success" | .head_repository.full_name="stranger/octo-repo" | .head_repository.name="octo-repo" | .head_repository.fork=true | .head_repository.owner.login="stranger" | .head_repository.html_url="https://github.com/stranger/octo-repo" | .head_repository.url="https://api.github.com/repos/stranger/octo-repo"'
