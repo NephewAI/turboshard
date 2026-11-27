@@ -26,9 +26,12 @@ enum CaseError {
     Command(String),
 }
 
+/// What running the entry gave.
+type Ran = Result<ExitCode, Failure>;
+
 impl GateInputs {
     /// Runs the entry on these inputs.
-    fn execute(&self) -> Result<eyre::Result<ExitCode>, EnvironmentError> {
+    fn execute(&self) -> Result<Ran, EnvironmentError> {
         let inputs = [
             ("INPUT_COMMAND", "gate"),
             ("INPUT_FAIL", &self.fail),
@@ -53,7 +56,7 @@ fn a_gate_exits_by_fail_then_pass_and_with_neither_is_a_config_error() {
             (Ok(code), Ok(exit)) => {
                 assert_eq!(format!("{code:?}"), format!("{:?}", exit.code()));
             }
-            (Err(report), Err(exit)) => assert_eq!(Exit::of(&report), exit),
+            (Err(failure), Err(exit)) => assert_eq!(failure.exit(), exit),
             (other, _) => return Err(CaseError::Command(format!("{other:?}"))),
         }
         Ok::<(), CaseError>(())
@@ -74,7 +77,7 @@ fn an_unknown_or_missing_command_is_a_config_error_and_unbuilt_ones_are_not() {
             }
             _ => Exit::Config,
         };
-        assert_eq!(report.map(|r| Exit::of(&r)), Some(expected));
+        assert_eq!(report.map(|failure| failure.exit()), Some(expected));
         Ok::<(), CaseError>(())
     });
 }

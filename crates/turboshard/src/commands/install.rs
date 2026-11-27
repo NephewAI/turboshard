@@ -17,9 +17,9 @@ pub struct Install;
 /// Why the binary couldn't be put on `PATH`.
 #[derive(Debug, thiserror::Error)]
 pub enum InstallError {
-    /// The running binary's path couldn't be found.
+    /// The environment doesn't know where the running binary is.
     #[error("couldn't find the running binary")]
-    Executable(#[from] std::io::Error),
+    NoExecutable,
     /// The binary's path has no directory, or isn't text.
     #[error("the binary's path must be text with a directory")]
     BadBinaryPath,
@@ -30,7 +30,10 @@ pub enum InstallError {
 
 impl Classified for InstallError {
     fn exit(&self) -> Exit {
-        Exit::Other
+        match self {
+            Self::Protocol(protocol) => protocol.exit(),
+            Self::NoExecutable | Self::BadBinaryPath => Exit::Other,
+        }
     }
 }
 
@@ -38,7 +41,11 @@ impl Install {
     /// Adds this binary's directory to `PATH` and outputs its path as `bin`.
     pub fn run(environment: &Environment) -> Result<ExitCode, InstallError> {
         let mut protocol = Protocol::live(&environment.files)?;
-        Self::publish(&mut protocol, &std::env::current_exe()?)
+        let binary = environment
+            .executable
+            .as_deref()
+            .ok_or(InstallError::NoExecutable)?;
+        Self::publish(&mut protocol, binary)
     }
 
     /// Writes the `bin` output and the path entry for a binary.

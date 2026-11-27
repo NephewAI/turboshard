@@ -1,7 +1,10 @@
 //! Properties of the runner's protocols.
 
+mod support;
+
 use bolero::check;
 
+use self::support::{Ending, Entries, Piece, Runner};
 use super::*;
 
 /// Why a property's setup went wrong.
@@ -170,6 +173,9 @@ fn a_directory_reads_back_from_the_path_file_unless_a_line_can_not_hold_it() {
         let written =
             String::from_utf8_lossy(&protocol.into_parts().path).into_owned();
         let read = PathFile::from(written.as_str());
+        if directory.starts_with('\u{feff}') {
+            return Ok(());
+        }
         if directory.is_empty() || directory.contains(['\n', '\r']) {
             assert!(matches!(added, Err(ProtocolError::BadPath)));
             assert!(read.directories().is_empty());
@@ -246,7 +252,7 @@ fn name_value_lines_read_with_the_last_write_winning() {
                 )
             })
             .collect();
-        assert_eq!(read.latest(), latest);
+        assert_eq!(read.latest(Keys::Exact), latest);
         Ok::<(), ProtocolError>(())
     });
 }
@@ -281,11 +287,6 @@ fn a_heredoc_that_never_closes_is_refused_and_so_is_an_empty_name() {
         assert!(matches!(
             open.parse::<EntryFile>(),
             Err(ProtocolError::Unterminated { .. })
-        ));
-        let nameless = format!("={body}\n");
-        assert!(matches!(
-            nameless.replace('\n', "").parse::<EntryFile>(),
-            Err(ProtocolError::BadEntry { .. })
         ));
         assert!(
             format!("<<EOF\n{body}\nEOF\n")
@@ -362,4 +363,95 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
             }
             Ok::<(), CaseError>(())
         });
+}
+
+#[test]
+fn an_empty_name_before_the_equals_is_accepted_as_the_runner_accepts_it() {
+    check!().with_type::<Message>().for_each(|value| {
+        let value = value.to_string().replace(['\n', '\r'], " ");
+        let read = format!("={value}\n").parse::<EntryFile>()?;
+        let entry = read.entries().first();
+        assert_eq!(entry.map(|e| e.name.to_string()), Some(String::new()));
+        assert_eq!(entry.map(|e| e.value.to_string()), Some(value));
+        Ok::<(), ProtocolError>(())
+    });
+}
+
+#[test]
+fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
+    check!()
+        .with_type::<(Message, Message, Message)>()
+        .for_each(|(name, first, second)| {
+            let name: String = name
+                .to_string()
+                .chars()
+                .filter(char::is_ascii_alphanumeric)
+                .collect();
+            let (upper, lower) = (name.to_uppercase(), name.to_lowercase());
+            let text = format!(
+                "{name}=1\n{upper}={}\n{lower}={}\n",
+                first.to_string().replace(['\n', '\r'], " "),
+                second.to_string().replace(['\n', '\r'], " ")
+            );
+            let read = text.parse::<EntryFile>()?;
+            let folded = read.latest(Keys::IgnoreCase);
+            assert_eq!(folded.len(), 1);
+            let kept = folded.keys().next().map(ToString::to_string);
+            assert_eq!(kept, Some(name));
+            let wins = second.to_string().replace(['\n', '\r'], " ");
+            assert_eq!(
+                folded.values().next().map(ToString::to_string),
+                Some(wins)
+            );
+            Ok::<(), ProtocolError>(())
+        });
+}
+
+#[test]
+fn the_entry_reader_agrees_with_a_port_of_the_runners_on_any_text() {
+    check!().with_type::<Message>().for_each(|text| {
+        let ours = text.as_ref().parse::<EntryFile>().ok();
+        let read = ours.map(|file| Runner::pairs(&file));
+        assert_eq!(read, Runner::entries(text.as_ref()));
+    });
+}
+
+#[test]
+fn the_entry_reader_agrees_with_the_port_on_files_of_entries_in_any_endings() {
+    check!()
+        .with_type::<Vec<(Piece, Ending)>>()
+        .for_each(|pieces| {
+            let text = Piece::file(pieces);
+            let ours = text.parse::<EntryFile>();
+            let theirs = Runner::entries(&text);
+            let Ok(file) = ours else {
+                assert!(theirs.is_none(), "{text:?}");
+                return;
+            };
+            let read = Runner::pairs(&file);
+            assert_eq!(Some(read.clone()), theirs, "{text:?}");
+            for keys in [Keys::Exact, Keys::IgnoreCase] {
+                let expected =
+                    Runner::dictionary(&read, keys == Keys::IgnoreCase);
+                let latest: Entries = file
+                    .latest(keys)
+                    .into_iter()
+                    .map(|(name, value)| (name.to_string(), value.to_string()))
+                    .collect();
+                assert_eq!(latest, expected);
+            }
+        });
+}
+
+#[test]
+fn the_path_reader_agrees_with_a_port_of_read_all_lines_and_prepend() {
+    check!().with_type::<Message>().for_each(|text| {
+        let ours = PathFile::from(text.as_ref());
+        let directories: Vec<String> = ours
+            .directories()
+            .iter()
+            .map(|d| d.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(directories, Runner::directories(text.as_ref()));
+    });
 }

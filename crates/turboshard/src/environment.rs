@@ -108,6 +108,24 @@ pub enum Host {
     Local,
 }
 
+/// Whether `NO_COLOR` asks for plain text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum NoColor {
+    /// `NO_COLOR` is set and not empty.
+    Requested,
+    /// Anything else.
+    Unset,
+}
+
+/// A fault the test suite injects through `TURBOSHARD_TEST_FAULT`, never an action input.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum Fault {
+    /// No fault, as in every real run.
+    None,
+    /// A panic after logging is up.
+    Panic,
+}
+
 /// How chatty turboshard is on stderr.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub enum LogLevel {
@@ -271,6 +289,12 @@ pub struct Environment {
     pub log: LogLevel,
     /// `TURBOSHARD_NO_MATCHING_BUILD`, set when the shim found no build for the repository's turbo.
     pub no_matching_build: Option<NoMatchingBuild>,
+    /// Whether `NO_COLOR` is set.
+    pub no_color: NoColor,
+    /// The fault the tests inject, if any.
+    pub fault: Fault,
+    /// The running binary, which install puts on `PATH`.
+    pub executable: Option<PathBuf>,
     /// Every variable, kept private so only named secrets leave.
     vars: Vars,
 }
@@ -303,6 +327,8 @@ vars! {
     EVENT_PATH = "GITHUB_EVENT_PATH";
     HEAD_REF = "GITHUB_HEAD_REF";
     LOG = "TURBOSHARD_LOG";
+    NO_COLOR = "NO_COLOR";
+    TEST_FAULT = "TURBOSHARD_TEST_FAULT";
     NO_MATCHING_BUILD = "TURBOSHARD_NO_MATCHING_BUILD";
     OUTPUT = "GITHUB_OUTPUT";
     PATH = "GITHUB_PATH";
@@ -388,10 +414,24 @@ impl Vars {
 
     /// Where this is running, from `GITHUB_ACTIONS`.
     fn host(&self) -> Host {
-        let on = self
-            .get(Var::ACTIONS)
-            .is_some_and(|value| value.as_ref().parse() == Ok(true));
-        if on { Host::Github } else { Host::Local }
+        Host::of(self.get(Var::ACTIONS).map(AsRef::as_ref))
+    }
+
+    /// Whether `NO_COLOR` asks for plain text: set, and not empty.
+    fn no_color(&self) -> NoColor {
+        let set = self
+            .get(Var::NO_COLOR)
+            .is_some_and(|v| !v.as_ref().is_empty());
+        if set {
+            NoColor::Requested
+        } else {
+            NoColor::Unset
+        }
+    }
+
+    /// The injected fault, if `TURBOSHARD_TEST_FAULT` names one.
+    fn fault(&self) -> Result<Fault, EnvironmentError> {
+        Ok(self.parsed(Var::TEST_FAULT)?.unwrap_or(Fault::None))
     }
 
     /// An error naming every variable a GitHub runner always sets that is unset.
@@ -469,6 +509,24 @@ impl fmt::Display for VarNames {
     }
 }
 
+impl Host {
+    /// The host `GITHUB_ACTIONS` names: `true` is GitHub.
+    fn of(value: Option<&str>) -> Self {
+        if value.is_some_and(|text| text.parse() == Ok(true)) {
+            Self::Github
+        } else {
+            Self::Local
+        }
+    }
+
+    /// The host of this process, read straight from `GITHUB_ACTIONS`, for errors before the environment is built.
+    #[must_use]
+    pub fn of_process() -> Self {
+        let value = std::env::var(Var::ACTIONS.0).ok();
+        Self::of(value.as_deref())
+    }
+}
+
 impl Classified for EnvironmentError {
     fn exit(&self) -> Exit {
         Exit::Config
@@ -486,6 +544,30 @@ impl FromStr for LogLevel {
             "debug" => Ok(Self::Debug),
             "trace" => Ok(Self::Trace),
             _ => Err(Expected("error, warn, info, debug or trace")),
+        }
+    }
+}
+
+impl Fault {
+    /// Causes the fault, if there is one: a real panic out of std, a radix past 36.
+    pub fn inject(self) {
+        match self {
+            Self::None => {}
+            Self::Panic => {
+                let digit = char::from_digit(0, u32::MAX);
+                tracing::debug!(?digit, "the fault that should have panicked");
+            }
+        }
+    }
+}
+
+impl FromStr for Fault {
+    type Err = Expected;
+
+    fn from_str(text: &str) -> Result<Self, Expected> {
+        match text {
+            "panic" => Ok(Self::Panic),
+            _ => Err(Expected("panic")),
         }
     }
 }
@@ -605,7 +687,20 @@ impl Environment {
             ))
         };
         let vars = Vars(std::env::vars_os().filter_map(text).collect());
-        Self::build(vars, Action::read()?)
+        let environment = Self::build(vars, Action::read()?)?;
+        Ok(Self {
+            executable: std::env::current_exe().ok(),
+            ..environment
+        })
+    }
+
+    /// The same environment with the running binary at `path`.
+    #[must_use]
+    pub fn with_executable(self, path: PathBuf) -> Self {
+        Self {
+            executable: Some(path),
+            ..self
+        }
     }
 
     /// Builds the environment from given variables, as tests do.
@@ -641,6 +736,9 @@ impl Environment {
             files: RunnerFiles::from_vars(&vars),
             log: vars.log_level(runner.debug)?,
             no_matching_build: vars.text(Var::NO_MATCHING_BUILD),
+            no_color: vars.no_color(),
+            fault: vars.fault()?,
+            executable: None,
             run,
             runner,
             vars,

@@ -5,7 +5,7 @@ use ghactions::{ActionTrait, Actions, ActionsError};
 use super::{InputName, InputValue, Inputs};
 
 /// The listed action: every command's inputs, and the outputs of all of them.
-#[derive(Actions, Debug, Clone, bolero_generator::TypeGenerator)]
+#[derive(Actions, Clone, bolero_generator::TypeGenerator)]
 #[action(
     name = "turboshard",
     description = "Shard Turborepo tasks across GitHub Actions runners by cache misses, task tags and live runner capacity.",
@@ -87,12 +87,19 @@ pub struct Action {
         default = ""
     )]
     shard: String,
-    /// The gate job's needs
+    /// Every needed job's result
     #[input(
-        description = "The gate job's needs, as toJSON(needs)",
+        description = "gate: every needed job's result, as toJSON(needs.*.result)",
         default = ""
     )]
-    needs: String,
+    results: String,
+    /// The plan job's result
+    #[input(
+        name = "plan-result",
+        description = "gate: the plan job's result, as needs.<plan job>.result",
+        default = ""
+    )]
+    plan_result: String,
     /// Pass with this message, without judging the jobs
     #[input(
         description = "Pass with this message, without judging the jobs",
@@ -105,13 +112,7 @@ pub struct Action {
         default = ""
     )]
     fail: String,
-    /// Id of the job that ran plan, which must have succeeded
-    #[input(
-        name = "plan-job",
-        description = "Id of the job that ran plan, which must have succeeded",
-        default = "plan"
-    )]
-    plan_job: String,
+
     /// plan: one matrix per job group, as a JSON object
     #[output(description = "plan: one matrix per job group, as a JSON object")]
     matrices: String,
@@ -142,6 +143,13 @@ pub struct Action {
     bin: String,
 }
 
+impl std::fmt::Debug for Action {
+    /// Prints no field, since `github_token` is a plain string.
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Action").finish_non_exhaustive()
+    }
+}
+
 impl Action {
     /// The inputs as ghactions read them from `INPUT_*`, by name.
     pub(super) fn read() -> Result<Inputs, ActionsError> {
@@ -163,10 +171,10 @@ impl Action {
             ("verify", self.verify),
             ("explain", self.explain),
             ("shard", self.shard),
-            ("needs", self.needs),
+            ("results", self.results),
+            ("plan-result", self.plan_result),
             ("pass", self.pass),
             ("fail", self.fail),
-            ("plan-job", self.plan_job),
         ];
         let named = pairs.into_iter().map(|(name, value)| {
             (InputName::from(name), InputValue::from(value))

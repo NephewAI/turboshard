@@ -1,18 +1,22 @@
-//! Properties of exit codes and reports.
+//! Properties of exit codes and failures.
+
+mod support;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
+use self::support::Annotated;
 use super::*;
 use crate::actions::protocol::{
-    Annotation, Capture, Level, Message, ProtocolError, WorkflowCommand,
+    Annotation, Level, Message, ProtocolError, RunnerFile, WorkflowCommand,
 };
-use crate::environment::{Host, LogLevel, VarNames};
-use crate::logging::Logging;
+use crate::commands::{CommandError, GateError, InstallError};
+use crate::environment::{EnvironmentError, Host, InputError, VarNames};
+use crate::logging::LoggingError;
 
-/// A known or foreign error, and the exit it should get.
+/// A classified error that exits 2.
 #[derive(Debug, Clone, TypeGenerator)]
-enum Case {
+enum ConfigCase {
     /// An input error.
     NoCommand,
     /// Another input error.
@@ -21,38 +25,47 @@ enum Case {
     NothingToJudge,
     /// An environment error.
     Missing,
+    /// A runner file that isn't set, outside Actions.
+    NoFile(RunnerFile),
+    /// Install failing on a missing runner file.
+    InstallNoFile(RunnerFile),
+}
+
+/// A classified error that exits 70.
+#[derive(Debug, Clone, TypeGenerator)]
+enum OtherCase {
     /// A command that isn't built.
     NotBuilt(Message),
     /// An install error.
     BadBinaryPath,
-    /// An error turboshard has no type for, however it reads.
-    Foreign(String),
+    /// A runner file that is set, then fails.
+    Unwritable,
+    /// A line that isn't a command.
+    NotACommand(Message),
+    /// A second logging setup.
+    Reports,
+    /// A panic.
+    Panicked(Message),
 }
 
-/// A registered error that wraps another.
-#[derive(Debug, thiserror::Error)]
-#[error("outer")]
-struct Outer {
-    /// The error it wraps.
-    #[source]
-    inner: Inner,
+/// A classified error, grouped by the exit it should get.
+#[derive(Debug, Clone, TypeGenerator)]
+enum Case {
+    /// Exits 2.
+    Config(ConfigCase),
+    /// Exits 70.
+    Other(OtherCase),
 }
 
-/// A registered error at the bottom of a chain.
-#[derive(Debug, thiserror::Error)]
-#[error("inner")]
-struct Inner;
-
-/// An unregistered error that wraps another.
-#[derive(Debug, thiserror::Error)]
-#[error("wrapper")]
-struct Wrapper {
-    /// The error it wraps.
-    #[source]
-    inner: Inner,
+/// A classified error whose text is whatever a case says.
+#[derive(Debug, Clone, thiserror::Error, TypeGenerator)]
+#[error("{text}")]
+struct Loud {
+    /// What it says.
+    text: Message,
 }
 
-/// A registered error that knows its place in a file.
+/// A classified error that knows its place in a file.
 #[derive(Debug, Clone, thiserror::Error, TypeGenerator)]
 #[error("located")]
 struct Located {
@@ -60,15 +73,9 @@ struct Located {
     at: Location,
 }
 
-impl Classified for Outer {
+impl Classified for Loud {
     fn exit(&self) -> Exit {
         Exit::NoPool
-    }
-}
-
-impl Classified for Inner {
-    fn exit(&self) -> Exit {
-        Exit::Turbo
     }
 }
 
@@ -82,106 +89,104 @@ impl Classified for Located {
     }
 }
 
-impl Case {
-    /// The report for this case and the exit it gets.
-    fn report(&self) -> (eyre::Report, Exit) {
+impl ConfigCase {
+    /// The failure for this case.
+    fn failure(&self) -> Failure {
         match self {
-            Self::NoCommand => (InputError::NoCommand.into(), Exit::Config),
-            Self::UnknownCommand(given) => {
-                let error = InputError::UnknownCommand {
-                    given: given.as_str().into(),
-                };
-                (error.into(), Exit::Config)
+            Self::NoCommand => InputError::NoCommand.into(),
+            Self::UnknownCommand(given) => InputError::UnknownCommand {
+                given: given.as_str().into(),
             }
-            Self::NothingToJudge => {
-                (GateError::NothingToJudge.into(), Exit::Config)
+            .into(),
+            Self::NothingToJudge => GateError::NothingToJudge.into(),
+            Self::Missing => EnvironmentError::Missing {
+                names: VarNames(vec!["GITHUB_SHA".into()]),
             }
-            Self::Missing => {
-                let names = VarNames(vec!["GITHUB_SHA".into()]);
-                (EnvironmentError::Missing { names }.into(), Exit::Config)
-            }
-            Self::NotBuilt(what) => (
-                CommandError::NotBuilt { what: what.clone() }.into(),
-                Exit::Other,
-            ),
-            Self::BadBinaryPath => {
-                (InstallError::BadBinaryPath.into(), Exit::Other)
-            }
-            Self::Foreign(text) => {
-                (io::Error::other(text.clone()).into(), Exit::Other)
+            .into(),
+            Self::NoFile(file) => ProtocolError::NoFile { file: *file }.into(),
+            Self::InstallNoFile(file) => {
+                InstallError::Protocol(ProtocolError::NoFile { file: *file })
+                    .into()
             }
         }
     }
 }
 
+impl OtherCase {
+    /// The failure for this case.
+    fn failure(&self) -> Failure {
+        match self {
+            Self::NotBuilt(what) => {
+                CommandError::NotBuilt { what: what.clone() }.into()
+            }
+            Self::BadBinaryPath => InstallError::BadBinaryPath.into(),
+            Self::Unwritable => {
+                ProtocolError::Io(io::Error::other("full")).into()
+            }
+            Self::NotACommand(line) => {
+                ProtocolError::NotACommand { line: line.clone() }.into()
+            }
+            Self::Reports => LoggingError::Reports(eyre::InstallError).into(),
+            Self::Panicked(message) => Panicked {
+                message: message.to_string(),
+            }
+            .into(),
+        }
+    }
+}
+
+impl Case {
+    /// The failure for this case and the exit it gets.
+    fn failure(&self) -> (Failure, Exit) {
+        match self {
+            Self::Config(case) => (case.failure(), Exit::Config),
+            Self::Other(case) => (case.failure(), Exit::Other),
+        }
+    }
+}
+
 #[test]
-fn every_error_exits_by_its_type_through_any_chain_of_wrap_err() {
+fn every_classified_error_exits_by_its_class_through_any_chain_of_context() {
     check!()
         .with_type::<(Case, Vec<String>)>()
         .for_each(|(case, contexts)| {
-            let (mut report, expected) = case.report();
-            for context in contexts {
-                report = report.wrap_err(context.clone());
-            }
-            assert_eq!(Exit::of(&report), expected);
+            let (failure, expected) = case.failure();
+            let wrapped: Result<(), Failure> = Err(failure);
+            let wrapped = contexts
+                .iter()
+                .fold(wrapped, |result, text| result.context(text.clone()));
+            let Err(failure) = wrapped else { return };
+            assert_eq!(failure.exit(), expected);
         });
 }
 
 #[test]
-fn the_outermost_registered_error_decides_whatever_order_the_probes_come_in() {
-    check!()
-        .with_type::<(Vec<String>, bool)>()
-        .for_each(|(contexts, swap)| {
-            let mut report = eyre::Report::new(Outer { inner: Inner });
-            for context in contexts {
-                report = report.wrap_err(context.clone());
-            }
-            let probes = [Probe::of::<Inner>(), Probe::of::<Outer>()];
-            let probes = if *swap {
-                [probes[1], probes[0]]
-            } else {
-                probes
-            };
-            let found = Exit::classify(&report, &probes);
-            assert_eq!(
-                found.map(|f| (f.exit, f.depth)),
-                Some((Exit::NoPool, contexts.len()))
-            );
-        });
-}
-
-#[test]
-fn a_registered_error_is_found_below_one_that_is_not() {
-    check!().with_type::<Vec<String>>().for_each(|contexts| {
-        let mut report = eyre::Report::new(Wrapper { inner: Inner });
-        for context in contexts {
-            report = report.wrap_err(context.clone());
-        }
-        let found = Exit::classify(
-            &report,
-            &[Probe::of::<Inner>(), Probe::of::<Outer>()],
-        );
-        assert_eq!(found.map(|f| f.exit), Some(Exit::Turbo));
-        assert_eq!(Exit::of(&report), Exit::Other);
-    });
-}
-
-#[test]
-fn a_report_raises_one_error_annotation_at_the_errors_file_and_line() {
+fn a_failures_location_survives_the_context_wrapped_round_it() {
     check!().with_type::<(Located, Vec<String>)>().for_each(
         |(located, contexts)| {
-            let mut report = eyre::Report::new(located.clone());
-            for context in contexts {
-                report = report.wrap_err(context.clone());
-            }
-            let annotations = Capture::default();
-            let logging = Logging::with(LogLevel::Warn, Host::Github);
-            let subscriber =
-                logging.subscriber(Capture::default(), annotations.clone());
-            tracing::subscriber::with_default(subscriber, || {
-                Exit::annotate(&report, &[Probe::of::<Located>()]);
-            });
-            let text = annotations.contents().to_string();
+            let wrapped: Result<(), Failure> = Err(located.clone().into());
+            let wrapped = contexts
+                .iter()
+                .fold(wrapped, |result, text| result.context(text.clone()));
+            let Err(failure) = wrapped else { return };
+            assert_eq!(failure.location(), Some(&located.at));
+            assert_eq!(failure.exit(), Exit::Config);
+            let printed = format!("{:?}", failure.report());
+            assert!(contexts.iter().all(|text| printed.contains(text)));
+        },
+    );
+}
+
+#[test]
+fn a_failure_raises_one_error_annotation_at_the_errors_file_and_line() {
+    check!().with_type::<(Located, Vec<String>)>().for_each(
+        |(located, contexts)| {
+            let wrapped: Result<(), Failure> = Err(located.clone().into());
+            let wrapped = contexts
+                .iter()
+                .fold(wrapped, |result, text| result.context(text.clone()));
+            let Err(failure) = wrapped else { return Ok(()) };
+            let text = Annotated::text(&failure);
             let command =
                 text.trim_end_matches('\n').parse::<WorkflowCommand>()?;
             let WorkflowCommand::Annotation(level, annotation) = command else {
@@ -190,6 +195,7 @@ fn a_report_raises_one_error_annotation_at_the_errors_file_and_line() {
                 });
             };
             assert_eq!(level, Level::Error);
+            let report = failure.report();
             assert_eq!(annotation.message.to_string(), format!("{report:#}"));
             assert_eq!(annotation.file.as_ref(), Some(&located.at.file));
             assert_eq!(annotation.line, Some(located.at.line));
@@ -202,54 +208,54 @@ fn a_report_raises_one_error_annotation_at_the_errors_file_and_line() {
 #[test]
 fn an_error_without_a_location_is_annotated_without_one() {
     check!().with_type::<Case>().for_each(|case| {
-        let (report, _) = case.report();
-        let annotations = Capture::default();
-        let logging = Logging::with(LogLevel::Warn, Host::Github);
-        let subscriber =
-            logging.subscriber(Capture::default(), annotations.clone());
-        tracing::subscriber::with_default(subscriber, || {
-            Exit::annotate(&report, KNOWN);
-        });
+        let (failure, _) = case.failure();
+        let report = failure.report();
         let expected = Annotation::new(Message::from(format!("{report:#}")));
         let line = WorkflowCommand::Annotation(Level::Error, expected);
-        assert_eq!(annotations.contents().to_string(), format!("{line}\n"));
+        assert_eq!(Annotated::text(&failure), format!("{line}\n"));
     });
 }
 
 #[test]
-fn the_report_prints_as_debug_and_the_code_is_the_documented_number() {
-    check!()
-        .with_type::<(Case, Exit)>()
-        .for_each(|(case, exit)| {
-            let (report, _) = case.report();
-            let mut out = vec![];
-            Exit::print(&report, &mut out);
-            assert_eq!(String::from_utf8_lossy(&out), format!("{report:?}\n"));
-            let documented = match exit {
-                Exit::Success => 0,
-                Exit::TaskFailed => 1,
-                Exit::Config => 2,
-                Exit::NoPool => 3,
-                Exit::Turbo => 4,
-                Exit::Other => 70,
-            };
-            assert_eq!(
-                format!("{:?}", exit.code()),
-                format!("{:?}", ExitCode::from(documented))
-            );
-        });
+fn a_report_prints_as_debug_and_no_line_of_it_starts_a_workflow_command() {
+    check!().with_type::<Loud>().for_each(|loud| {
+        let failure = Failure::from(loud.clone());
+        let mut out = vec![];
+        Exit::print(failure.report(), &mut out);
+        let printed = String::from_utf8_lossy(&out).into_owned();
+        let plain = format!("{:?}\n", failure.report());
+        assert_eq!(printed.replace('\u{200b}', ""), plain);
+        let mut lines = printed.split(['\r', '\n']);
+        assert!(lines.all(|line| !line.trim_start().starts_with("::")));
+    });
 }
 
 #[test]
-fn reporting_exits_by_the_errors_type() {
+fn the_code_is_the_documented_number() {
+    check!().with_type::<Exit>().exhaustive().for_each(|exit| {
+        let documented = match exit {
+            Exit::Success => 0,
+            Exit::TaskFailed => 1,
+            Exit::Config => 2,
+            Exit::NoPool => 3,
+            Exit::Turbo => 4,
+            Exit::Other => 70,
+        };
+        assert_eq!(
+            format!("{:?}", exit.code()),
+            format!("{:?}", ExitCode::from(documented))
+        );
+    });
+}
+
+#[test]
+fn reporting_exits_by_the_errors_class() {
     check!()
         .with_type::<Case>()
         .with_iterations(8)
         .for_each(|case| {
-            let (report, expected) = case.report();
-            assert_eq!(
-                format!("{:?}", Exit::report(&report)),
-                format!("{:?}", expected.code())
-            );
+            let (failure, expected) = case.failure();
+            let code = Exit::report(&failure, Logs::Absent(Host::Local));
+            assert_eq!(format!("{code:?}"), format!("{:?}", expected.code()));
         });
 }

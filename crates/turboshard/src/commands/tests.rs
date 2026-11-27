@@ -2,13 +2,13 @@
 
 pub(crate) mod support;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use bolero::check;
 
 use self::support::{CaseError, Run};
 use super::*;
-use crate::actions::protocol::{EntryFile, PathFile};
+use crate::actions::protocol::{EntryFile, Keys, PathFile};
 
 #[test]
 fn the_command_input_names_one_of_four_commands() {
@@ -54,17 +54,17 @@ fn plan_and_run_stop_at_what_is_not_built_and_a_gate_error_exits_as_config() {
     check!().with_type::<Run>().for_each(|run| {
         let environment = run.environment(None)?;
         for command in [Command::Plan, Command::Run] {
-            let report = command.run(&environment).err();
-            assert_eq!(report.map(|r| Exit::of(&r)), Some(Exit::Other));
+            let failure = command.run(&environment).err();
+            assert_eq!(failure.map(|f| f.exit()), Some(Exit::Other));
         }
         let nothing = GateInputs {
-            needs: None,
+            results: None,
+            plan_result: None,
             pass: None,
             fail: None,
-            plan_job: JobId::plan(),
         };
-        let report = Command::Gate(nothing).run(&environment).err();
-        assert_eq!(report.map(|r| Exit::of(&r)), Some(Exit::Config));
+        let failure = Command::Gate(nothing).run(&environment).err();
+        assert_eq!(failure.map(|f| f.exit()), Some(Exit::Config));
         Ok::<(), CaseError>(())
     });
 }
@@ -76,28 +76,25 @@ fn install_appends_the_running_binary_to_the_runners_files() {
         .with_iterations(8)
         .for_each(|run| {
             let directory = tempfile::tempdir()?;
-            let environment = run.environment(Some(directory.path()))?;
-            let code = Command::Install
-                .run(&environment)
-                .map_err(|_| CaseError::Unexpected)?;
+            let binary = PathBuf::from("/opt/tools/turboshard");
+            let environment = run
+                .environment(Some(directory.path()))?
+                .with_executable(binary.clone());
+            let code = Command::Install.run(&environment).ok();
             assert_eq!(
-                format!("{code:?}"),
-                format!("{:?}", Exit::Success.code())
+                code.map(|code| format!("{code:?}")),
+                Some(format!("{:?}", Exit::Success.code()))
             );
-            let outputs =
-                std::fs::read_to_string(directory.path().join("output"))?;
-            let paths = std::fs::read_to_string(directory.path().join("path"))?;
-            let binary = std::env::current_exe()?;
-            let latest = outputs.parse::<EntryFile>()?.latest();
-            assert_eq!(
-                latest.get("bin").map(ToString::to_string),
-                binary.to_str().map(str::to_owned)
-            );
-            let on_path = PathFile::from(paths.as_str());
-            assert_eq!(
-                on_path.directories(),
-                binary.parent().map(Path::to_path_buf).as_slice()
-            );
+            let read = |name: &str| {
+                std::fs::read_to_string(directory.path().join(name))
+            };
+            let outputs = read("output")?.parse::<EntryFile>()?;
+            let latest = outputs.latest(Keys::IgnoreCase);
+            let bin = latest.get("bin").map(ToString::to_string);
+            assert_eq!(bin, binary.to_str().map(str::to_owned));
+            let on_path = PathFile::from(read("path")?.as_str());
+            let parent = binary.parent().map(Path::to_path_buf);
+            assert_eq!(on_path.directories(), parent.as_slice());
             Ok::<(), CaseError>(())
         });
 }

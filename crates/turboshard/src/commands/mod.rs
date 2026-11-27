@@ -7,18 +7,17 @@ use std::process::ExitCode;
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
-use eyre::WrapErr;
 
 pub use self::gate::{
-    Cancelled, Decision, Failed, Gate, GateError, GateInputs, Job, JobId,
-    JobIds, JobResult, Needs, NewerRun, Outcome, Reason, Verdict,
+    Cancelled, Decision, Failed, Gate, GateError, GateInputs, JobCount,
+    JobResult, JobResults, NewerRun, Outcome, Reason, Verdict,
 };
 pub use self::install::{Install, InstallError};
 use crate::actions::protocol::Message;
 use crate::environment::{
     Environment, InputError, InputName, InputValue, Inputs,
 };
-use crate::exit::{Classified, Exit};
+use crate::exit::{Classified, Context, Exit, Failure};
 
 /// The commands the `command` input names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -106,20 +105,21 @@ impl Command {
     }
 
     /// Runs the command and says how the process exits.
-    pub fn run(self, environment: &Environment) -> eyre::Result<ExitCode> {
+    pub fn run(self, environment: &Environment) -> Result<ExitCode, Failure> {
         match self {
             Self::Plan => Err(Self::not_built("the `plan` command")),
             Self::Run => Err(Self::not_built("the `run` command")),
             Self::Gate(inputs) => {
-                Gate::run(&inputs).wrap_err("couldn't give the run its verdict")
+                Gate::run(&inputs).context("couldn't give the run its verdict")
             }
-            Self::Install => Install::run(environment)
-                .wrap_err("couldn't install turboshard"),
+            Self::Install => {
+                Install::run(environment).context("couldn't install turboshard")
+            }
         }
     }
 
-    /// The error for a command whose wiring comes later.
-    fn not_built(what: &str) -> eyre::Report {
+    /// The failure for a command whose wiring comes later.
+    fn not_built(what: &str) -> Failure {
         CommandError::NotBuilt {
             what: Message::from(what),
         }

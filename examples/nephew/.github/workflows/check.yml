@@ -209,7 +209,8 @@ jobs:
         uses: nephewai/turboshard@v1
         with:
           command: gate
-          needs: ${{ toJSON(needs) }}
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}
           pass: ${{ needs.plan.result == 'success' && needs.plan.outputs.covered != '' && format('{0}''s run checks this entry', needs.plan.outputs.covered) || '' }}
           fail: ${{ needs.plan.outputs.deferred == 'true' && 'Check waits for the PR below, and reruns once it passes' || '' }}
       # unchanged: the stack rerun and the covered-entry reruns, today's lines 1789-1884,

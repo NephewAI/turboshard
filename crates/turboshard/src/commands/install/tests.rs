@@ -7,14 +7,16 @@ use std::path::PathBuf;
 use bolero::check;
 
 use super::*;
-use crate::actions::protocol::{EntryFile, PathFile};
+use crate::actions::protocol::{EntryFile, Keys, PathFile};
+use crate::commands::tests::support::{CaseError, Run};
 
 #[test]
 fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
     check!()
         .with_type::<(String, String)>()
         .for_each(|(directory, name)| {
-            let directory = directory.replace(['/', '\n', '\r'], "_");
+            let directory =
+                directory.replace(['/', '\n', '\r', '\u{feff}'], "_");
             let binary = format!("{directory}/x{}", name.replace('/', "_"));
             let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
             assert!(
@@ -23,7 +25,7 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
             let parts = protocol.into_parts();
             let outputs = String::from_utf8_lossy(&parts.outputs).into_owned();
             let paths = String::from_utf8_lossy(&parts.path).into_owned();
-            let latest = outputs.parse::<EntryFile>()?.latest();
+            let latest = outputs.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
             assert_eq!(
                 latest.get("bin").map(ToString::to_string),
                 Some(binary)
@@ -65,4 +67,21 @@ fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
             assert!(protocol.into_parts().outputs.is_empty());
         }
     });
+}
+
+#[test]
+fn without_the_running_binary_install_fails_and_writes_nothing() {
+    check!()
+        .with_type::<Run>()
+        .with_iterations(8)
+        .for_each(|run| {
+            let directory = tempfile::tempdir()?;
+            let environment = run.environment(Some(directory.path()))?;
+            let failed = Install::run(&environment);
+            assert!(matches!(failed, Err(InstallError::NoExecutable)));
+            let outputs =
+                std::fs::read_to_string(directory.path().join("output"));
+            assert_eq!(outputs?, "");
+            Ok::<(), CaseError>(())
+        });
 }

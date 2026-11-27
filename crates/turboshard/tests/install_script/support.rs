@@ -8,13 +8,24 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 /// The script as it is committed, with the runner's expression still in it.
-const SCRIPT: &str = include_str!("../../../../action/install.sh");
+pub const SCRIPT: &str = include_str!("../../../../action/install.sh");
 
 /// The turbo versions the fake release has builds for, oldest first.
 pub const TURBOS: [&str; 2] = ["2.11.12", "2.11.13"];
 
 /// The targets the fake release has builds for.
 pub const TARGETS: [&str; 2] = ["linux-x64-musl", "linux-arm64-musl"];
+
+/// What a case's release gets wrong, if anything.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tamper {
+    /// Nothing: the release is as recorded.
+    Nothing,
+    /// The archive served isn't the one recorded.
+    Archive,
+    /// The archive is as recorded but holds a binary that isn't.
+    Binary,
+}
 
 /// One file the fake server serves, and how often it was asked for.
 struct Route {
@@ -111,21 +122,25 @@ impl Server {
     }
 
     /// Serves every build under a case's prefix and returns the checksums.json for them.
-    fn publish(&self, id: usize, code: u8, tampered: bool) -> Option<String> {
+    fn publish(&self, id: usize, code: u8, tamper: Tamper) -> Option<String> {
         let mut entries = vec![];
         for (turbo, target) in TURBOS
             .iter()
             .flat_map(|t| TARGETS.iter().map(move |g| (t, g)))
         {
             let key = key(turbo, target);
-            let body = pipe("gzip", &["-n", "-c"], &binary(&key, code));
-            let sum = pipe("sha256sum", &[], &body);
-            let sum = String::from_utf8_lossy(&sum)
-                .split_whitespace()
-                .next()?
-                .to_owned();
-            entries.push(format!("  \"{key}\": \"{sum}\""));
-            let offered = if tampered {
+            let raw = binary(&key, code);
+            let body = pipe("gzip", &["-n", "-c"], &raw);
+            let gz = sha256(&body)?;
+            let recorded = if tamper == Tamper::Binary {
+                sha256(b"another binary")?
+            } else {
+                sha256(&raw)?
+            };
+            entries.push(format!(
+                "  \"{key}\": {{ \"gz\": \"{gz}\", \"bin\": \"{recorded}\" }}"
+            ));
+            let offered = if tamper == Tamper::Archive {
                 pipe("gzip", &["-n", "-c"], b"tampered")
             } else {
                 body
@@ -168,6 +183,13 @@ pub fn pipe(program: &str, args: &[&str], input: &[u8]) -> Vec<u8> {
     out
 }
 
+/// The SHA-256 of some bytes, as hex.
+pub fn sha256(bytes: &[u8]) -> Option<String> {
+    let sum = pipe("sha256sum", &[], bytes);
+    let sum = String::from_utf8_lossy(&sum);
+    sum.split_whitespace().next().map(str::to_owned)
+}
+
 /// The fake binary for a build: it records what it saw, then exits with `code`.
 pub fn binary(key: &str, code: u8) -> Vec<u8> {
     let script = "#!/bin/sh\nprintf '%s' \"${TURBOSHARD_NO_MATCHING_BUILD-unset}\" > \"$FAKE_OUT\"\n";
@@ -181,7 +203,7 @@ pub fn key(turbo: &str, target: &str) -> String {
 
 impl Case {
     /// Lays out the action directory, the checksums and the server's builds.
-    pub fn new(code: u8, tampered: bool) -> Option<Self> {
+    pub fn new(code: u8, tamper: Tamper) -> Option<Self> {
         static NEXT: AtomicUsize = AtomicUsize::new(0);
         let server = server()?;
         let root = tempfile::tempdir().ok()?;
@@ -189,7 +211,7 @@ impl Case {
         std::fs::create_dir_all(root.path().join("action")).ok()?;
         std::fs::create_dir_all(root.path().join("workspace")).ok()?;
         std::fs::write(root.path().join("action/install.sh"), SCRIPT).ok()?;
-        let checksums = server.publish(id, code, tampered)?;
+        let checksums = server.publish(id, code, tamper)?;
         std::fs::write(root.path().join("action/checksums.json"), checksums)
             .ok()?;
         Some(Self { root, id, server })
@@ -198,12 +220,14 @@ impl Case {
     /// Writes the repository's package.json with a turbo dependency, if any.
     pub fn pin(&self, turbo: Option<&str>) -> std::io::Result<()> {
         let dep = turbo
-            .map(|v| format!("\"devDependencies\": {{ \"turbo\": \"{v}\" }}"))
+            .map(|v| format!(", \"devDependencies\": {{ \"turbo\": \"{v}\" }}"))
             .unwrap_or_default();
-        std::fs::write(
-            self.path("workspace/package.json"),
-            format!("{{ \"name\": \"x\", {dep} }}\n"),
-        )
+        self.manifest(&format!("{{ \"name\": \"x\"{dep} }}\n"))
+    }
+
+    /// Writes the repository's package.json as given.
+    pub fn manifest(&self, text: &str) -> std::io::Result<()> {
+        std::fs::write(self.path("workspace/package.json"), text)
     }
 
     /// A path inside the case's directory.
@@ -244,6 +268,26 @@ impl Case {
         })
     }
 
+    /// How many files in a build's cache directory aren't the binary itself.
+    pub fn strays(&self, key: &str) -> usize {
+        let directory = self.path(&format!("tool-cache/turboshard/{key}"));
+        let entries = std::fs::read_dir(directory);
+        entries.map_or(0, |entries| {
+            let names = entries.flatten().map(|entry| entry.file_name());
+            names.filter(|name| name != "turboshard").count()
+        })
+    }
+
+    /// Puts an executable that records `planted` at a build's cache path.
+    pub fn plant(&self, key: &str) -> std::io::Result<()> {
+        let path = self.installed(key);
+        std::fs::create_dir_all(path.parent().unwrap_or(&path))?;
+        let script = "#!/bin/sh\nprintf planted > \"$FAKE_OUT\"\n";
+        std::fs::write(&path, script)?;
+        let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+        std::fs::set_permissions(&path, mode)
+    }
+
     /// What the fake binary recorded, if it ran.
     pub fn seen(&self) -> Option<String> {
         std::fs::read_to_string(self.path("seen")).ok()
@@ -261,11 +305,11 @@ pub fn pick<T: Copy>(items: &[T], index: usize) -> std::io::Result<T> {
 /// A case with a package.json pin, or an error when no server could start.
 pub fn case(
     code: u8,
-    tampered: bool,
+    tamper: Tamper,
     pin: Option<&str>,
 ) -> std::io::Result<Case> {
     let case =
-        Case::new(code, tampered).ok_or(std::io::Error::other("no server"))?;
+        Case::new(code, tamper).ok_or(std::io::Error::other("no server"))?;
     case.pin(pin)?;
     Ok(case)
 }

@@ -103,4 +103,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with: { sparse-checkout: .github }
       - uses: ./.github/actions/turboshard
-        with: { command: gate, needs: "${{ toJSON(needs) }}" }
+        with:
+          command: gate
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}

@@ -42,7 +42,10 @@ jobs:
     permissions: { actions: read }
     steps:
       - uses: nephewai/turboshard@v1
-        with: { command: gate, needs: "${{ toJSON(needs) }}" }
+        with:
+          command: gate
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}
 ```
 
 ## Configuration
@@ -53,6 +56,10 @@ The config file, `.github/turboshard.yml` by default, is described by the publis
 
 `gate` needs `actions: read` for the runs list, and turbo's token (`TURBO_TOKEN`, `TURBO_TEAMID`) for the remote cache. `plan` reads runner and workflow-run APIs with `github-token`, which defaults to the job's token.
 
+## Limits
+
+Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger can't start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
+
 ## Exit codes
 
 | Exit | Meaning |
@@ -62,8 +69,8 @@ The config file, `.github/turboshard.yml` by default, is described by the publis
 | 2 | A config, tag, template or input error |
 | 3 | A task has no eligible pool, or a group can't fit under `max` |
 | 4 | turbo failed or disagreed: a version mismatch, a graph error, or a hash mismatch |
-| 70 | Anything else: a bug, or a service such as GitHub failing past its retries |
+| 70 | Anything else: a bug, a panic, or a service such as GitHub failing past its retries |
 
 ## How it installs
 
-The action is a composite action generated from the binary's input and output types. Its one step downloads the build for the runner and the repository's exact turbo version (from `package.json`), checks its SHA-256 against `checksums.json`, caches it under `$RUNNER_TOOL_CACHE`, and runs it. v1 runs on Linux x64 and arm64.
+The action is a composite action generated from the binary's input and output types. Its one step downloads the build for the runner and the repository's exact turbo version (from `package.json`), checks the archive's and the binary's SHA-256 against `checksums.json`, caches it under `$RUNNER_TOOL_CACHE`, and checks the binary again on every run, cached or not. It needs `jq`, which GitHub's and StarSling's Ubuntu images have. v1 runs on Linux x64 and arm64.

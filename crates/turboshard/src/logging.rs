@@ -1,11 +1,14 @@
 //! Logging: a stderr formatter, annotations on GitHub, and span traces.
 
+mod defused;
+
 use std::fmt::{self, Debug, Display};
-use std::io::{self, Write};
+use std::io::{self, IsTerminal, Write};
 use std::str::FromStr;
 use std::sync::Mutex;
 
 use bolero_generator::TypeGenerator;
+use color_eyre::config::{HookBuilder, Theme};
 use tracing::field::{Field, Visit};
 use tracing::{Event, Level as TracingLevel, Subscriber};
 use tracing_error::ErrorLayer;
@@ -15,11 +18,13 @@ use tracing_subscriber::layer::{Context, SubscriberExt};
 use tracing_subscriber::util::SubscriberInitExt;
 use tracing_subscriber::{Layer, fmt as format_layer};
 
+pub use self::defused::{Defused, Defusing};
 use crate::actions::protocol::{
-    Annotation, Capture, Column, Level, Line, Message, SourcePath, Title,
+    Annotation, Column, Level, Line, Message, SourcePath, Title,
     WorkflowCommand,
 };
-use crate::environment::{Environment, Host, LogLevel};
+use crate::environment::{Environment, Host, LogLevel, NoColor};
+use crate::exit::{Classified, Exit};
 
 text_type!(
     /// The turbo version this build links.
@@ -33,6 +38,23 @@ text_type!(
 
 /// The target of events that become annotations without printing: the exit report.
 pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
+
+/// The target of events that show at info or above whatever the level, and are `::notice::` on GitHub.
+pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
+
+/// The crates whose own warnings and errors become annotations.
+const OWN_TARGETS: [&str; 2] = ["turboshard", "turboshard_plan"];
+
+/// Whether the stderr formatter writes ANSI colour.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Ansi {
+    /// Always: GitHub's log renders it.
+    Always,
+    /// Never: `NO_COLOR` asked for plain text.
+    Never,
+    /// When stderr is a terminal.
+    IfTerminal,
+}
 
 /// How the plan's hashes are computed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -64,6 +86,8 @@ pub struct Logging {
     level: LogLevel,
     /// Whether warnings and errors also become annotations.
     host: Host,
+    /// Whether the formatter writes colour.
+    ansi: Ansi,
     /// Run once the subscriber is set: turbo's task-output sinks go here.
     hooks: Vec<Hook>,
 }
@@ -121,6 +145,17 @@ impl FromStr for FieldName {
             "col" => Ok(Self::Col),
             "end_line" => Ok(Self::EndLine),
             _ => Err(()),
+        }
+    }
+}
+
+impl Ansi {
+    /// `NO_COLOR` wins, GitHub's log renders colour, anywhere else asks the terminal.
+    const fn of(no_color: NoColor, host: Host) -> Self {
+        match (no_color, host) {
+            (NoColor::Requested, _) => Self::Never,
+            (NoColor::Unset, Host::Github) => Self::Always,
+            (NoColor::Unset, Host::Local) => Self::IfTerminal,
         }
     }
 }
@@ -240,6 +275,7 @@ impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for Annotations<W> {
         let level = match *event.metadata().level() {
             TracingLevel::ERROR => Level::Error,
             TracingLevel::WARN => Level::Warning,
+            TracingLevel::INFO => Level::Notice,
             _ => return,
         };
         let mut fields = Fields::default();
@@ -256,18 +292,22 @@ impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for Annotations<W> {
 }
 
 impl Logging {
-    /// The level and host the environment names.
+    /// The level, host and colour the environment names.
     #[must_use]
     pub fn new(environment: &Environment) -> Self {
-        Self::with(environment.log, environment.run.host)
+        Self {
+            ansi: Ansi::of(environment.no_color, environment.run.host),
+            ..Self::with(environment.log, environment.run.host)
+        }
     }
 
-    /// A logging setup at a level on a host.
+    /// A logging setup at a level on a host, without colour.
     #[must_use]
     pub const fn with(level: LogLevel, host: Host) -> Self {
         Self {
             level,
             host,
+            ansi: Ansi::Never,
             hooks: Vec::new(),
         }
     }
@@ -291,42 +331,66 @@ impl Logging {
     {
         let shown = Targets::new()
             .with_default(self.level.filter())
-            .with_target(ANNOTATION_TARGET, LevelFilter::OFF);
+            .with_target(ANNOTATION_TARGET, LevelFilter::OFF)
+            .with_target(
+                NOTICE_TARGET,
+                self.level.filter().max(LevelFilter::INFO),
+            );
         let formatter = format_layer::layer()
-            .with_writer(stderr)
+            .with_writer(Defusing(stderr))
+            .with_ansi(self.ansi == Ansi::Always)
             .without_time()
             .with_target(false)
             .with_filter(shown);
+        let own = OWN_TARGETS.iter().fold(Targets::new(), |targets, name| {
+            targets.with_target(*name, LevelFilter::WARN)
+        });
+        let own = own.with_target(NOTICE_TARGET, LevelFilter::INFO);
         let on_github =
             (self.host == Host::Github).then(|| Annotations::new(annotations));
-        let annotated =
-            on_github.map(|layer| layer.with_filter(LevelFilter::WARN));
+        let annotated = on_github.map(|layer| layer.with_filter(own));
         tracing_subscriber::registry()
             .with(formatter)
             .with(annotated)
             .with(ErrorLayer::default())
     }
 
-    /// Installs the subscriber on stderr and stdout, then runs the hooks, once, in main.
+    /// Installs reports and the subscriber on stderr and stdout, then runs the hooks, once, in main.
     pub fn install(self) -> Result<(), LoggingError> {
-        self.subscriber(io::stderr, io::stdout()).try_init()?;
-        self.hooks.iter().for_each(|hook| hook());
+        let ansi = match self.ansi {
+            Ansi::IfTerminal if !io::stderr().is_terminal() => Ansi::Never,
+            Ansi::IfTerminal => Ansi::Always,
+            fixed => fixed,
+        };
+        let logging = Self { ansi, ..self };
+        let theme = match logging.ansi {
+            Ansi::Always => Theme::dark(),
+            Ansi::Never | Ansi::IfTerminal => Theme::new(),
+        };
+        let (_, reports) = HookBuilder::default().theme(theme).into_hooks();
+        reports.install()?;
+        logging.subscriber(io::stderr, io::stdout()).try_init()?;
+        logging.hooks.iter().for_each(|hook| hook());
         Ok(())
     }
 }
 
-impl<'a> MakeWriter<'a> for Capture {
-    type Writer = Self;
-
-    fn make_writer(&'a self) -> Self {
-        self.clone()
-    }
+/// Reports or logging couldn't be set up.
+#[derive(Debug, thiserror::Error)]
+pub enum LoggingError {
+    /// A subscriber was already set.
+    #[error("a tracing subscriber is already installed")]
+    Subscriber(#[from] tracing_subscriber::util::TryInitError),
+    /// The error report hook was already set.
+    #[error("an error report hook is already installed")]
+    Reports(#[from] eyre::InstallError),
 }
 
-/// A subscriber was already set.
-#[derive(Debug, thiserror::Error)]
-#[error("a tracing subscriber is already installed")]
-pub struct LoggingError(#[from] tracing_subscriber::util::TryInitError);
+impl Classified for LoggingError {
+    fn exit(&self) -> Exit {
+        Exit::Other
+    }
+}
 
 #[cfg(test)]
 mod tests;

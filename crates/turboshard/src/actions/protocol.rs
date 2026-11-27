@@ -8,12 +8,12 @@ use std::io::{self, Write};
 use std::ops::{Deref, DerefMut};
 use std::path::{Path, PathBuf};
 use std::str::FromStr;
-use std::sync::{Arc, Mutex, PoisonError};
 
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
 use crate::environment::{RunnerFiles, Secret};
+use crate::exit::{Classified, Exit};
 
 text_type!(
     /// Text for a person: an annotation's message, or a masked line.
@@ -121,6 +121,19 @@ pub enum WorkflowCommand {
     AddMask(Message),
 }
 
+/// A workflow command that borrows its text, so writing one copies nothing.
+#[derive(Debug, Clone, Copy)]
+enum Shown<'a> {
+    /// `::error`, `::warning` or `::notice`.
+    Annotation(Level, &'a Annotation),
+    /// `::group::`.
+    Group(&'a Title),
+    /// `::endgroup::`.
+    EndGroup,
+    /// `::add-mask::`.
+    AddMask(&'a str),
+}
+
 /// One of the outputs `action.yml` declares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub enum ActionOutput {
@@ -163,12 +176,21 @@ pub struct Entry {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EntryFile(Vec<Entry>);
 
+/// How a file command's names compare, which decides what a repeated name overwrites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum Keys {
+    /// Byte for byte, as `GITHUB_ENV` does on Linux.
+    Exact,
+    /// Ignoring case, as `GITHUB_OUTPUT` and `GITHUB_STATE` do.
+    IgnoreCase,
+}
+
 /// The directories of a `GITHUB_PATH` file, in order.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathFile(Vec<PathBuf>);
 
 /// One of the runner's files that file commands go to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerFile {
     /// `GITHUB_OUTPUT`.
     Output,
@@ -230,6 +252,21 @@ pub enum ProtocolError {
     },
 }
 
+impl Classified for ProtocolError {
+    fn exit(&self) -> Exit {
+        match self {
+            Self::NoFile { .. } => Exit::Config,
+            Self::Io(_)
+            | Self::Json(_)
+            | Self::NotACommand { .. }
+            | Self::BadProperty { .. }
+            | Self::BadEntry { .. }
+            | Self::Unterminated { .. }
+            | Self::BadPath => Exit::Other,
+        }
+    }
+}
+
 /// The runner's protocol over a log and its file commands.
 #[derive(Debug)]
 pub struct Protocol<L, F> {
@@ -268,10 +305,6 @@ pub type Opened<'a, L, F> = Result<Group<'a, L, F>, ProtocolError>;
 
 /// The protocol on stdout and the runner's real files.
 pub type Live = Protocol<io::Stdout, File>;
-
-/// An in-memory writer whose clones share one buffer, to read back what was written.
-#[derive(Debug, Clone, Default)]
-pub struct Capture(Arc<Mutex<Vec<u8>>>);
 
 /// A character that command text escapes, and its escape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -642,7 +675,21 @@ impl Annotation {
     }
 }
 
-impl Display for WorkflowCommand {
+impl WorkflowCommand {
+    /// The command as a borrowed view.
+    fn shown(&self) -> Shown<'_> {
+        match self {
+            Self::Annotation(level, annotation) => {
+                Shown::Annotation(*level, annotation)
+            }
+            Self::Group(title) => Shown::Group(title),
+            Self::EndGroup => Shown::EndGroup,
+            Self::AddMask(value) => Shown::AddMask(value.as_ref()),
+        }
+    }
+}
+
+impl Display for Shown<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Annotation(level, annotation) => {
@@ -654,9 +701,15 @@ impl Display for WorkflowCommand {
             }
             Self::EndGroup => f.write_str("::endgroup::"),
             Self::AddMask(value) => {
-                write!(f, "::add-mask::{}", Escaped::data(value.as_ref()))
+                write!(f, "::add-mask::{}", Escaped::data(value))
             }
         }
+    }
+}
+
+impl Display for WorkflowCommand {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.shown().fmt(f)
     }
 }
 
@@ -717,8 +770,13 @@ impl Display for Delimiter {
 impl Entry {
     /// The entry as a heredoc whose delimiter starts from `first`.
     fn render(&self, first: Seed) -> String {
-        let delimiter = Delimiter::avoiding(self.value.as_ref(), first);
-        format!("{}<<{delimiter}\n{}\n{delimiter}\n", self.name, self.value)
+        Self::heredoc(self.name.as_ref(), self.value.as_ref(), first)
+    }
+
+    /// A name and value as a heredoc, without copying them into an entry.
+    fn heredoc(name: &str, value: &str, first: Seed) -> String {
+        let delimiter = Delimiter::avoiding(value, first);
+        format!("{name}<<{delimiter}\n{value}\n{delimiter}\n")
     }
 }
 
@@ -747,10 +805,7 @@ impl<'a> EntryReader<'a> {
             line: Self::number(index),
             text: Message::from(line),
         };
-        let (name, value) = line
-            .split_once('=')
-            .filter(|(name, _)| !name.is_empty())
-            .ok_or_else(bad)?;
+        let (name, value) = line.split_once('=').ok_or_else(bad)?;
         Ok(Entry {
             name: EntryName::from(name),
             value: EntryValue::from(value),
@@ -815,10 +870,10 @@ impl FromStr for EntryFile {
     /// # Examples
     ///
     /// ```
-    /// use turboshard::actions::protocol::EntryFile;
+    /// use turboshard::actions::protocol::{EntryFile, Keys};
     ///
     /// let file: EntryFile = "a=1\nb<<EOF\ntwo\nlines\nEOF\n".parse().unwrap();
-    /// let latest = file.latest();
+    /// let latest = file.latest(Keys::Exact);
     /// let value = |name: &str| latest.get(name).map(ToString::to_string);
     /// assert_eq!(value("a").as_deref(), Some("1"));
     /// assert_eq!(value("b").as_deref(), Some("two\nlines"));
@@ -835,25 +890,52 @@ impl EntryFile {
         &self.0
     }
 
-    /// Each name's value, the last write winning as it does in the runner.
+    /// Each name's value, the last write winning; the first spelling of a name stays its key.
     #[must_use]
-    pub fn latest(&self) -> BTreeMap<EntryName, EntryValue> {
-        self.0
-            .iter()
-            .map(|entry| (entry.name.clone(), entry.value.clone()))
-            .collect()
+    pub fn latest(&self, keys: Keys) -> BTreeMap<EntryName, EntryValue> {
+        let mut spellings: BTreeMap<EntryName, EntryName> = BTreeMap::new();
+        let mut latest = BTreeMap::new();
+        for entry in &self.0 {
+            let first = spellings
+                .entry(keys.fold(&entry.name))
+                .or_insert_with(|| entry.name.clone());
+            latest.insert(first.clone(), entry.value.clone());
+        }
+        latest
+    }
+}
+
+impl Keys {
+    /// The name as the runner's dictionary compares it.
+    fn fold(self, name: &EntryName) -> EntryName {
+        match self {
+            Self::Exact => name.clone(),
+            Self::IgnoreCase => EntryName::from(
+                name.as_ref().chars().map(Self::upper).collect::<String>(),
+            ),
+        }
+    }
+
+    /// A character upper-cased one-for-one, as .NET's ordinal ignore-case does.
+    fn upper(character: char) -> char {
+        let mut upper = character.to_uppercase();
+        match (upper.next(), upper.next()) {
+            (Some(single), None) => single,
+            _ => character,
+        }
     }
 }
 
 impl From<&str> for PathFile {
-    /// Reads one directory per line, skipping blank lines.
+    /// Reads directories as .NET's `ReadAllLines` splits them, a repeated one moving to the end.
     fn from(text: &str) -> Self {
-        Self(
-            text.lines()
-                .filter(|line| !line.is_empty())
-                .map(PathBuf::from)
-                .collect(),
-        )
+        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+        let mut directories: Vec<PathBuf> = Vec::new();
+        for line in text.split(['\r', '\n']).filter(|line| !line.is_empty()) {
+            directories.retain(|known| known.as_os_str() != line);
+            directories.push(PathBuf::from(line));
+        }
+        Self(directories)
     }
 }
 
@@ -891,6 +973,11 @@ impl<L: Write, F: Write> Protocol<L, F> {
         &mut self,
         command: &WorkflowCommand,
     ) -> Result<(), ProtocolError> {
+        self.show(&command.shown())
+    }
+
+    /// Writes a borrowed command as a line of the log.
+    fn show(&mut self, command: &Shown<'_>) -> Result<(), ProtocolError> {
         Ok(writeln!(self.log, "{command}")?)
     }
 
@@ -914,11 +1001,9 @@ impl<L: Write, F: Write> Protocol<L, F> {
         output: ActionOutput,
         value: &OutputValue,
     ) -> Result<(), ProtocolError> {
-        let entry = Entry {
-            name: EntryName::from(output.name().0),
-            value: EntryValue::from(value.as_ref()),
-        };
-        Ok(self.outputs.write_all(entry.to_string().as_bytes())?)
+        let entry =
+            Entry::heredoc(output.name().0, value.as_ref(), Seed::random());
+        Ok(self.outputs.write_all(entry.as_bytes())?)
     }
 
     /// Sets an output to a value's single-line JSON, which `fromJSON` reads back.
@@ -960,20 +1045,18 @@ impl<L: Write, F: Write> Protocol<L, F> {
         level: Level,
         annotation: &Annotation,
     ) -> Result<(), ProtocolError> {
-        self.emit(&WorkflowCommand::Annotation(level, annotation.clone()))
+        self.show(&Shown::Annotation(level, annotation))
     }
 
     /// Hides each line of a secret in the log from here on.
     pub fn mask(&mut self, secret: &Secret) -> Result<(), ProtocolError> {
         let mut lines = secret.as_ref().lines().filter(|line| !line.is_empty());
-        lines.try_for_each(|line| {
-            self.emit(&WorkflowCommand::AddMask(Message::from(line)))
-        })
+        lines.try_for_each(|line| self.show(&Shown::AddMask(line)))
     }
 
     /// Opens a log group, which ends when the returned guard drops.
     pub fn group(&mut self, title: &Title) -> Opened<'_, L, F> {
-        self.emit(&WorkflowCommand::Group(title.clone()))?;
+        self.show(&Shown::Group(title))?;
         Ok(Group { protocol: self })
     }
 }
@@ -994,27 +1077,6 @@ impl Protocol<io::Stdout, File> {
     }
 }
 
-impl Write for Capture {
-    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let mut buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        buffer.extend_from_slice(bytes);
-        Ok(bytes.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-impl Capture {
-    /// Everything written so far, as text.
-    #[must_use]
-    pub fn contents(&self) -> Message {
-        let buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        Message::from(String::from_utf8_lossy(&buffer).into_owned())
-    }
-}
-
 impl<L: Write, F: Write> Deref for Group<'_, L, F> {
     type Target = Protocol<L, F>;
 
@@ -1031,7 +1093,7 @@ impl<L: Write, F: Write> DerefMut for Group<'_, L, F> {
 
 impl<L: Write, F: Write> Drop for Group<'_, L, F> {
     fn drop(&mut self) {
-        self.protocol.emit(&WorkflowCommand::EndGroup).ok();
+        self.protocol.show(&Shown::EndGroup).ok();
     }
 }
 

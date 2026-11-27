@@ -1,30 +1,16 @@
 //! The gate: the run's verdict from every job's result, as pure rules.
 
-use std::collections::BTreeMap;
 use std::fmt::{self, Display};
 use std::process::ExitCode;
 
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
+use super::CommandError;
 use crate::actions::protocol::Message;
 use crate::environment::JsonInput;
-use crate::exit::{Classified, Exit};
-
-text_type!(
-    /// A job's id in the gate job's `needs`.
-    JobId
-);
-
-text_type!(
-    /// The name of one of a job's outputs.
-    JobOutputName
-);
-
-text_type!(
-    /// The value of one of a job's outputs.
-    JobOutputValue
-);
+use crate::exit::{Classified, Exit, Failure};
+use crate::logging::NOTICE_TARGET;
 
 /// How a job ended, as `needs.<id>.result` says.
 #[derive(
@@ -42,45 +28,33 @@ pub enum JobResult {
     Skipped,
 }
 
-/// One entry of `toJSON(needs)`.
-#[derive(
-    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
-)]
-pub struct Job {
-    /// How the job ended.
-    pub result: JobResult,
-    /// What the job set as outputs.
-    #[serde(default)]
-    pub outputs: BTreeMap<JobOutputName, JobOutputValue>,
-}
-
-/// The gate job's `needs`, by job id.
+/// Every needed job's result, as `toJSON(needs.*.result)` lists them.
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Needs(pub BTreeMap<JobId, Job>);
+pub struct JobResults(pub Vec<JobResult>);
 
-/// Job ids, in id order.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct JobIds(pub Vec<JobId>);
+/// How many jobs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub struct JobCount(pub usize);
 
 /// Inputs of `command: gate`.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct GateInputs {
-    /// The gate job's needs, as toJSON(needs)
+    /// Every needed job's result, as toJSON(needs.*.result)
     #[serde(default)]
-    pub needs: Option<JsonInput<Needs>>,
+    pub results: Option<JsonInput<JobResults>>,
+    /// The plan job's result, as needs.plan.result
+    #[serde(default)]
+    pub plan_result: Option<JobResult>,
     /// Pass with this message, without judging the jobs
     #[serde(default)]
     pub pass: Option<Message>,
     /// Fail with this message; wins over pass
     #[serde(default)]
     pub fail: Option<Message>,
-    /// Id of the job that ran plan, which must have succeeded
-    #[serde(default = "JobId::plan")]
-    pub plan_job: JobId,
 }
 
 /// Whether the run passes.
@@ -99,17 +73,15 @@ pub enum Reason {
     Requested(Message),
     /// The plan job succeeded and every other job succeeded or was skipped.
     AllSucceeded,
-    /// These jobs failed.
-    JobsFailed(JobIds),
-    /// These jobs were cancelled, and a newer run replaced this one.
-    Replaced(JobIds),
-    /// These jobs were cancelled, and no newer run exists.
-    CancelledWithNoNewerRun(JobIds),
+    /// This many jobs failed.
+    JobsFailed(JobCount),
+    /// This many jobs were cancelled, and a newer run replaced this one.
+    Replaced(JobCount),
+    /// This many jobs were cancelled, and no newer run exists.
+    CancelledWithNoNewerRun(JobCount),
     /// Nothing failed or was cancelled, yet the plan job didn't succeed.
     PlanDidNotRun {
-        /// The plan job.
-        job: JobId,
-        /// How it ended.
+        /// How the plan job ended.
         result: JobResult,
     },
 }
@@ -123,13 +95,13 @@ pub struct Verdict {
     pub reason: Reason,
 }
 
-/// Jobs that failed: the gate fails, and the caller fetches their failed lists for the summary.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Failed(pub JobIds);
+/// Jobs that failed: the gate fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub struct Failed(pub JobCount);
 
 /// Jobs that were cancelled with nothing failed: pass only if a newer run replaced this one.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Cancelled(pub JobIds);
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub struct Cancelled(pub JobCount);
 
 /// Whether a newer run of the same workflow, event and branch exists.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -154,32 +126,41 @@ pub enum Decision {
 /// Something the gate can't judge.
 #[derive(Debug, thiserror::Error)]
 pub enum GateError {
-    /// Neither `needs` nor `pass` nor `fail` is set.
+    /// Neither `results` nor `pass` nor `fail` is set.
     #[error(
-        "the gate has nothing to judge: set `needs: ${{{{ toJSON(needs) }}}}`, or `pass` or `fail`"
+        "the gate has nothing to judge: set `results: ${{{{ toJSON(needs.*.result) }}}}` and `plan-result: ${{{{ needs.plan.result }}}}`, or `pass` or `fail`"
     )]
     NothingToJudge,
-    /// The plan job isn't among the gate's needs.
+    /// `results` is set without `plan-result`.
     #[error(
-        "the plan job `{plan_job}` isn't one of the gate's needs ({jobs}): add it to `needs` or set `plan-job`"
+        "`results` needs `plan-result: ${{{{ needs.<plan job>.result }}}}` beside it"
     )]
-    UnknownPlanJob {
-        /// The `plan-job` input.
-        plan_job: JobId,
-        /// The jobs in `needs`.
-        jobs: JobIds,
-    },
+    NoPlanResult,
 }
+
+/// The line logged for a gate that passed, a notice.
+struct Passed<'a>(&'a Reason);
+
+/// The line logged for a gate that failed, an error.
+struct Refused<'a>(&'a Reason);
 
 /// The gate command.
 #[derive(Debug, Clone, Copy)]
 pub struct Gate;
 
-impl JobId {
-    /// The default `plan-job`.
-    #[must_use]
-    pub fn plan() -> Self {
-        Self::from("plan")
+impl Passed<'_> {
+    /// Logs it where it shows by default.
+    fn log(&self) {
+        let reason = self.0;
+        tracing::info!(target: NOTICE_TARGET, title = "Gate passed", "{reason}");
+    }
+}
+
+impl Refused<'_> {
+    /// Logs it as an error.
+    fn log(&self) {
+        let reason = self.0;
+        tracing::error!(title = "Gate failed", "{reason}");
     }
 }
 
@@ -201,10 +182,12 @@ impl Display for JobResult {
     }
 }
 
-impl Display for JobIds {
+impl Display for JobCount {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let ids: Vec<&str> = self.0.iter().map(AsRef::as_ref).collect();
-        f.write_str(&ids.join(", "))
+        match self.0 {
+            1 => f.write_str("1 job"),
+            count => write!(f, "{count} jobs"),
+        }
     }
 }
 
@@ -225,11 +208,8 @@ impl Display for Reason {
                     "cancelled ({jobs}), and no newer run replaced this one"
                 )
             }
-            Self::PlanDidNotRun { job, result } => {
-                write!(
-                    f,
-                    "the plan job `{job}` didn't succeed: it was {result}"
-                )
+            Self::PlanDidNotRun { result } => {
+                write!(f, "the plan job didn't succeed: it was {result}")
             }
         }
     }
@@ -251,12 +231,20 @@ impl Verdict {
     const fn new(outcome: Outcome, reason: Reason) -> Self {
         Self { outcome, reason }
     }
+
+    /// Logs the verdict: a pass as a notice, so it shows by default, a fail as an error.
+    fn announce(&self) {
+        match self.outcome {
+            Outcome::Pass => Passed(&self.reason).log(),
+            Outcome::Fail => Refused(&self.reason).log(),
+        }
+    }
 }
 
 impl Failed {
-    /// The verdict: fail, naming the jobs.
+    /// The verdict: fail, naming how many jobs.
     #[must_use]
-    pub fn verdict(self) -> Verdict {
+    pub const fn verdict(self) -> Verdict {
         Verdict::new(Outcome::Fail, Reason::JobsFailed(self.0))
     }
 }
@@ -267,14 +255,14 @@ impl Cancelled {
     /// # Examples
     ///
     /// ```
-    /// use turboshard::commands::{Cancelled, JobId, JobIds, NewerRun, Outcome};
+    /// use turboshard::commands::{Cancelled, JobCount, NewerRun, Outcome};
     ///
-    /// let cancelled = Cancelled(JobIds(vec![JobId::from("shard")]));
-    /// assert_eq!(cancelled.clone().judge(NewerRun::Exists).outcome, Outcome::Pass);
+    /// let cancelled = Cancelled(JobCount(1));
+    /// assert_eq!(cancelled.judge(NewerRun::Exists).outcome, Outcome::Pass);
     /// assert_eq!(cancelled.judge(NewerRun::Absent).outcome, Outcome::Fail);
     /// ```
     #[must_use]
-    pub fn judge(self, newer: NewerRun) -> Verdict {
+    pub const fn judge(self, newer: NewerRun) -> Verdict {
         match newer {
             NewerRun::Exists => {
                 Verdict::new(Outcome::Pass, Reason::Replaced(self.0))
@@ -287,40 +275,45 @@ impl Cancelled {
     }
 }
 
-impl Needs {
-    /// The jobs that ended with this result, in id order.
-    fn with(&self, result: JobResult) -> JobIds {
-        let jobs = self.0.iter().filter(|(_, job)| job.result == result);
-        JobIds(jobs.map(|(id, _)| id.clone()).collect())
+impl Decision {
+    /// The verdict, or the error for the part that isn't built: asking GitHub about a newer run.
+    pub fn settle(self) -> Result<Verdict, CommandError> {
+        match self {
+            Self::Settled(verdict) => Ok(verdict),
+            Self::Failure(failed) => Ok(failed.verdict()),
+            Self::Cancelled(_) => Err(CommandError::NotBuilt {
+                what: Message::from(
+                    "asking GitHub whether a newer run replaced this one",
+                ),
+            }),
+        }
+    }
+}
+
+impl JobResults {
+    /// How many jobs ended with this result.
+    fn count(&self, result: JobResult) -> JobCount {
+        JobCount(self.0.iter().filter(|found| **found == result).count())
     }
 
     /// Applies the rules after `fail` and `pass`: success, then failure, then cancellation.
-    pub fn judge(&self, plan_job: &JobId) -> Result<Decision, GateError> {
-        let plan =
-            self.0
-                .get(plan_job)
-                .ok_or_else(|| GateError::UnknownPlanJob {
-                    plan_job: plan_job.clone(),
-                    jobs: JobIds(self.0.keys().cloned().collect()),
-                })?;
+    #[must_use]
+    pub fn judge(&self, plan: JobResult) -> Decision {
         let (failed, cancelled) = (
-            self.with(JobResult::Failure),
-            self.with(JobResult::Cancelled),
+            self.count(JobResult::Failure),
+            self.count(JobResult::Cancelled),
         );
-        let green = self.0.values().all(|job| job.result.keeps_green());
-        Ok(if plan.result == JobResult::Success && green {
+        let green = self.0.iter().all(|result| result.keeps_green());
+        if plan == JobResult::Success && green {
             Decision::Settled(Verdict::new(Outcome::Pass, Reason::AllSucceeded))
-        } else if !failed.0.is_empty() {
+        } else if failed.0 > 0 {
             Decision::Failure(Failed(failed))
-        } else if !cancelled.0.is_empty() {
+        } else if cancelled.0 > 0 {
             Decision::Cancelled(Cancelled(cancelled))
         } else {
-            let reason = Reason::PlanDidNotRun {
-                job: plan_job.clone(),
-                result: plan.result,
-            };
+            let reason = Reason::PlanDidNotRun { result: plan };
             Decision::Settled(Verdict::new(Outcome::Fail, reason))
-        })
+        }
     }
 }
 
@@ -343,11 +336,14 @@ impl GateInputs {
                 Reason::Requested(message.clone()),
             )))
         };
-        match (&self.fail, &self.pass, &self.needs) {
-            (Some(message), _, _) => requested(Outcome::Fail, message),
-            (None, Some(message), _) => requested(Outcome::Pass, message),
-            (None, None, Some(needs)) => needs.0.judge(&self.plan_job),
-            (None, None, None) => Err(GateError::NothingToJudge),
+        match (&self.fail, &self.pass, &self.results, self.plan_result) {
+            (Some(message), ..) => requested(Outcome::Fail, message),
+            (None, Some(message), ..) => requested(Outcome::Pass, message),
+            (None, None, Some(results), Some(plan)) => {
+                Ok(results.0.judge(plan))
+            }
+            (None, None, Some(_), None) => Err(GateError::NoPlanResult),
+            (None, None, None, _) => Err(GateError::NothingToJudge),
         }
     }
 }
@@ -359,24 +355,10 @@ impl Classified for GateError {
 }
 
 impl Gate {
-    /// Judges the run and says how the process exits; the failure summary and newer-run lookup come with the API.
-    pub fn run(inputs: &GateInputs) -> eyre::Result<ExitCode> {
-        let verdict = match inputs.decide()? {
-            Decision::Settled(verdict) => verdict,
-            Decision::Failure(failed) => failed.verdict(),
-            Decision::Cancelled(_) => {
-                let what = Message::from(
-                    "asking GitHub whether a newer run replaced this one",
-                );
-                return Err(super::CommandError::NotBuilt { what }.into());
-            }
-        };
-        match verdict.outcome {
-            Outcome::Pass => tracing::info!("gate passed: {}", verdict.reason),
-            Outcome::Fail => {
-                tracing::error!(title = "Gate failed", "{}", verdict.reason);
-            }
-        }
+    /// Judges the run and says how the process exits; the newer-run lookup comes with the API.
+    pub fn run(inputs: &GateInputs) -> Result<ExitCode, Failure> {
+        let verdict = inputs.decide()?.settle()?;
+        verdict.announce();
         Ok(verdict.outcome.exit().code())
     }
 }

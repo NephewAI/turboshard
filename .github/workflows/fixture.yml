@@ -81,7 +81,10 @@ jobs:
         with: { from: "${{ inputs.from }}", workspace: false }
       - id: gate
         uses: ./.turboshard/action
-        with: { command: gate, needs: "${{ toJSON(needs) }}" }
+        with:
+          command: gate
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}
 
   expect:
     needs: [plan, gate]

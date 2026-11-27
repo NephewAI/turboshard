@@ -53,6 +53,14 @@ pub fn run(vars: &[(String, String)]) -> Output {
     })
 }
 
+/// Lines the runner would read as a command: blanks trimmed, then `::`.
+pub fn commands(text: &str) -> Vec<&str> {
+    let lines = text.split(['\r', '\n']);
+    lines
+        .filter(|line| line.trim_start().starts_with("::"))
+        .collect()
+}
+
 /// An input or other variable as a pair.
 pub fn var(name: &str, value: impl Into<String>) -> (String, String) {
     (name.to_owned(), value.into())

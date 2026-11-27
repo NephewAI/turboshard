@@ -3,12 +3,10 @@
 use std::io::{self, Write};
 use std::process::ExitCode;
 
-use eyre::WrapErr;
-
 use crate::commands::Command;
 use crate::environment::Environment;
-use crate::exit::Exit;
-use crate::logging::{Logging, Versions};
+use crate::exit::{Context, Exit, Failure, Logs};
+use crate::logging::{Defused, Logging, Versions};
 
 /// The process: what `main` runs.
 #[derive(Debug, Clone, Copy)]
@@ -18,29 +16,30 @@ impl Entry {
     /// Runs the process and maps its result to an exit code.
     #[must_use]
     pub fn main() -> ExitCode {
-        Self::start().unwrap_or_else(|report| Exit::report(&report))
+        Exit::install_panic_hook();
+        Self::start()
+            .unwrap_or_else(|failure| Exit::report(&failure, Logs::now()))
     }
 
-    /// Sets up reports, reads the environment once, installs logging, and runs the command.
-    fn start() -> eyre::Result<ExitCode> {
-        color_eyre::install()?;
+    /// Reads the environment once, installs logging and reports, and runs the command.
+    fn start() -> Result<ExitCode, Failure> {
         let environment =
-            Environment::read().wrap_err("couldn't read the environment")?;
+            Environment::read().context("couldn't read the environment")?;
         Logging::new(&environment)
             .install()
-            .wrap_err("couldn't set up logging")?;
-        writeln!(io::stderr().lock(), "{}", Versions::current()).ok();
+            .context("couldn't set up logging")?;
+        let mut stderr = Defused::new(io::stderr().lock());
+        writeln!(stderr, "{}", Versions::current()).ok();
+        drop(stderr);
         Self::execute(&environment)
     }
 
-    /// Reads the command and runs it on one multi-thread runtime.
-    fn execute(environment: &Environment) -> eyre::Result<ExitCode> {
+    /// Reads the command and runs it, after any fault the tests injected.
+    fn execute(environment: &Environment) -> Result<ExitCode, Failure> {
+        environment.fault.inject();
         let command = Command::from_inputs(environment)
-            .wrap_err("couldn't read the action's inputs")?;
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()?;
-        runtime.block_on(async { command.run(environment) })
+            .context("couldn't read the action's inputs")?;
+        command.run(environment)
     }
 }
 

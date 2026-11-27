@@ -68,9 +68,15 @@ jobs:
             --repo "$GITHUB_REPOSITORY" --draft=false
       - name: Write checksums.json
         run: |
-          cat dist/*.sha256 | jq -Rn '[inputs | split("  ")
-            | {(.[1] | ltrimstr("turboshard-")
-              | rtrimstr(".gz")): .[0]}] | add' > checksums.json
+          sums() {
+            cat "$@" | jq -Rn '[inputs | split("  ")
+              | {(.[1] | ltrimstr("turboshard-")
+                | rtrimstr(".gz")): .[0]}] | add'
+          }
+          jq -n --argjson gz "$(sums dist/*.gz.sha256)" \
+            --argjson bin "$(sums dist/*.bin.sha256)" \
+            '$gz | with_entries(.value = {gz: .value, bin: $bin[.key]})' \
+            > checksums.json
       - id: app
         uses: actions/create-github-app-token@v3.3.0
         with:
