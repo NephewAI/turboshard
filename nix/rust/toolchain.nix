@@ -24,7 +24,7 @@ in
   };
 
   config.perSystem =
-    { config, pkgs, ... }:
+    { pkgs, ... }:
     let
       toolchainOn =
         packages: pin:
@@ -40,12 +40,21 @@ in
             "rust-src"
             "rustfmt"
           ];
-          targets = lib.optional packages.stdenv.hostPlatform.isLinux static;
+          # The static host target, and arm64 for the cross build.
+          targets = lib.optionals packages.stdenv.hostPlatform.isLinux (
+            lib.unique [
+              static
+              "aarch64-unknown-linux-musl"
+            ]
+          );
         };
     in
     {
       rustToolchainFor = toolchainOn pkgs;
       craneLibFor =
-        pin: (inputs.crane.mkLib pkgs).overrideToolchain (packages: toolchainOn packages pin);
+        pin:
+        (inputs.crane.mkLib pkgs).overrideToolchain (
+          packages: toolchainOn packages pin
+        );
     };
 }

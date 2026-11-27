@@ -1,0 +1,132 @@
+id: no-fixture-names
+snapshots:
+  "enum Fixture { One }":
+    labels:
+    - source: Fixture
+      style: primary
+      start: 5
+      end: 12
+    - source: enum Fixture { One }
+      style: secondary
+      start: 0
+      end: 20
+  "pub(crate) struct Fixtures { field: u8 }":
+    labels:
+    - source: Fixtures
+      style: primary
+      start: 18
+      end: 26
+    - source: "pub(crate) struct Fixtures { field: u8 }"
+      style: secondary
+      start: 0
+      end: 40
+  struct Fixture;:
+    labels:
+    - source: Fixture
+      style: primary
+      start: 7
+      end: 14
+    - source: struct Fixture;
+      style: secondary
+      start: 0
+      end: 15
+  struct Harness;:
+    labels:
+    - source: Harness
+      style: primary
+      start: 7
+      end: 14
+    - source: struct Harness;
+      style: secondary
+      start: 0
+      end: 15
+  struct Harnesses;:
+    labels:
+    - source: Harnesses
+      style: primary
+      start: 7
+      end: 16
+    - source: struct Harnesses;
+      style: secondary
+      start: 0
+      end: 17
+  struct Helper;:
+    labels:
+    - source: Helper
+      style: primary
+      start: 7
+      end: 13
+    - source: struct Helper;
+      style: secondary
+      start: 0
+      end: 14
+  struct Helpers;:
+    labels:
+    - source: Helpers
+      style: primary
+      start: 7
+      end: 14
+    - source: struct Helpers;
+      style: secondary
+      start: 0
+      end: 15
+  struct Rig;:
+    labels:
+    - source: Rig
+      style: primary
+      start: 7
+      end: 10
+    - source: struct Rig;
+      style: secondary
+      start: 0
+      end: 11
+  struct Rigs;:
+    labels:
+    - source: Rigs
+      style: primary
+      start: 7
+      end: 11
+    - source: struct Rigs;
+      style: secondary
+      start: 0
+      end: 12
+  struct Support;:
+    labels:
+    - source: Support
+      style: primary
+      start: 7
+      end: 14
+    - source: struct Support;
+      style: secondary
+      start: 0
+      end: 15
+  struct Supports;:
+    labels:
+    - source: Supports
+      style: primary
+      start: 7
+      end: 15
+    - source: struct Supports;
+      style: secondary
+      start: 0
+      end: 16
+  "trait Fixture {}":
+    labels:
+    - source: Fixture
+      style: primary
+      start: 6
+      end: 13
+    - source: trait Fixture {}
+      style: secondary
+      start: 0
+      end: 16
+  type Fixture = u8;:
+    labels:
+    - source: Fixture
+      style: primary
+      start: 5
+      end: 12
+    - source: type Fixture = u8;
+      style: secondary
+      start: 0
+      end: 18

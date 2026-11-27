@@ -1,0 +1,35 @@
+root = true
+
+[*]
+max_line_length = 80
+
+# oxfmt owns the layout of markdown.
+[*.md]
+max_line_length = unset
+
+# Machine-written lockfiles.
+[*.lock]
+max_line_length = unset
+
+[Cargo.lock]
+max_line_length = unset
+
+# Patches under patches/ must apply byte for byte, diff headers included.
+[*.patch]
+max_line_length = unset
+
+# A flake input URL must be a literal string, so it cannot be split.
+[flake.nix]
+max_line_length = unset
+
+# The rust-toolchain files are copied from turbo.
+[pins/**]
+max_line_length = unset
+
+# ast-grep snapshots hold the matched code verbatim.
+[rule-tests/__snapshots__/**]
+max_line_length = unset
+
+# The root manifest's path dependencies name turbo's crates and cannot wrap.
+[/Cargo.toml]
+max_line_length = unset

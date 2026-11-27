@@ -1,4 +1,3 @@
-
 cognitive-complexity-threshold = 12
 excessive-nesting-threshold = 5
 max-fn-params-bools = 1
@@ -7,3 +6,7 @@ too-many-arguments-threshold = 5
 too-many-lines-threshold = 30
 type-complexity-threshold = 100
 large-error-threshold = 256
+disallowed-types = [
+  # Not stable across Rust releases; hash with turbo's Xxh3 hasher instead.
+  "std::collections::hash_map::DefaultHasher"
+]

@@ -1,0 +1,22 @@
+id: nix-options-have-descriptions
+snapshots:
+  "{ lib }: lib.mkOption { type = lib.types.str; }":
+    labels:
+    - source: lib.mkOption { type = lib.types.str; }
+      style: primary
+      start: 9
+      end: 47
+    - source: lib.mkOption
+      style: secondary
+      start: 9
+      end: 21
+  "{ mkOption, types }: mkOption { type = types.str; default = \"a\"; }":
+    labels:
+    - source: mkOption { type = types.str; default = "a"; }
+      style: primary
+      start: 21
+      end: 66
+    - source: mkOption
+      style: secondary
+      start: 21
+      end: 29

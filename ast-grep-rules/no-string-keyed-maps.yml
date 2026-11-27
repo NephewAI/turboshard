@@ -12,4 +12,4 @@ rule:
     (?x)^([\w:]+::)?(HashMap|BTreeMap|IndexMap)<\s*(
       String|&\s*('\w+\s+)?str|Cow<.*str>|Box<str>
     )\s*,
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

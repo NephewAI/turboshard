@@ -23,4 +23,4 @@ rule:
         - kind: line_comment
         - kind: block_comment
       regex: "(?i)ast-grep-ignore"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

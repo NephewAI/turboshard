@@ -11,4 +11,4 @@ rule:
   has:
     field: trait
     regex: "(^|::)TypeGenerator\\b"
-files: ["crates/**", "crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

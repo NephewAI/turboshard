@@ -2,44 +2,62 @@
 id: main-is-a-shim
 valid:
   - |
-    //! Worker entry point.
+    //! Entry entry point.
 
-    use worker::Worker;
+    use turboshard::Entry;
 
     fn main() -> std::io::Result<()> {
-        Worker::default().run(&mut std::io::stdout())
+        Entry::default().run(&mut std::io::stdout())
     }
   - |
     fn main() {
-        worker::run();
+        turboshard::run();
+    }
+  - |
+    use mimalloc::MiMalloc;
+
+    #[global_allocator]
+    static ALLOCATOR: MiMalloc = MiMalloc;
+
+    fn main() -> std::process::ExitCode {
+        turboshard::Entry::run()
     }
   - |
     #[tokio::main]
     async fn main() -> color_eyre::Result<()> {
         color_eyre::install()?;
-        Worker::default().run(&mut tokio::io::stdout()).await
+        Entry::default().run(&mut tokio::io::stdout()).await
     }
 invalid:
   - |
+    static COUNTER: u8 = 0;
+
+    fn main() {}
+  - |
+    #[inline]
+    static ALLOCATOR: u8 = 0;
+
+    fn main() {}
+  - |
     fn main() -> color_eyre::Result<()> {
         color_eyre::install()?;
-        let worker = Worker::default();
-        worker.run()
+        let turboshard = Entry::default();
+        turboshard.run()
     }
   - |
     fn main() -> color_eyre::Result<()> {
         setup()?;
-        Worker::default().run()
+        Entry::default().run()
     }
   - |
     fn main() -> color_eyre::Result<()> {
-        Worker::default().run()?;
+        Entry::default().run()?;
         color_eyre::install()
     }
   - |
     fn main() {
-        let worker = Worker::default();
-        worker.run();
+        let turboshard = Entry::default();
+        turboshard.run();
     }
   - |
     fn helper() {}

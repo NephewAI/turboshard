@@ -20,4 +20,4 @@ rule:
           runCommand\w*|writeShellScript\w*|writeScript\w*|
           writeShellApplication|writeText\w*|writers
         )$
-ignores: ["Cargo.nix", "**/scripts.nix"]
+ignores: ["**/scripts.nix"]

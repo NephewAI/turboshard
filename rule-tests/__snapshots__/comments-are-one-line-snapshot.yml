@@ -1,0 +1,156 @@
+id: comments-are-one-line
+snapshots:
+  "/* one\n   two */\nfn f() {}\n":
+    labels:
+    - source: |-
+        /* one
+           two */
+      style: primary
+      start: 0
+      end: 16
+  "// ============\nfn f() {}\n":
+    labels:
+    - source: // ============
+      style: primary
+      start: 0
+      end: 15
+  "// Parses the port.\n//\n// # Examples\n//\n// ```\n// let config = Config::from_port(None);\n// ```\nfn f() {}\n":
+    labels:
+    - source: //
+      style: primary
+      start: 20
+      end: 22
+    - source: // Parses the port.
+      style: secondary
+      start: 0
+      end: 19
+  "// first\n// second\nlet value = 1;\n":
+    labels:
+    - source: // second
+      style: primary
+      start: 9
+      end: 18
+    - source: // first
+      style: secondary
+      start: 0
+      end: 8
+  "//! Crate doc.\n\n/// Item one.\n/// Item two.\nfn f() {}\n":
+    labels:
+    - source: |
+        /// Item two.
+      style: primary
+      start: 30
+      end: 44
+    - source: |
+        /// Item one.
+      style: secondary
+      start: 16
+      end: 30
+  "//! Crate one.\n//! Crate two.\n":
+    labels:
+    - source: |
+        //! Crate two.
+      style: primary
+      start: 15
+      end: 30
+    - source: |
+        //! Crate one.
+      style: secondary
+      start: 0
+      end: 15
+  "//! Runtime configuration.\n//!\n//! # Examples\n//!\n//! ```\n//! let config = config::Config::from_port(None);\n//! ```\n//! Then read the port.\n":
+    labels:
+    - source: |
+        //! Then read the port.
+      style: primary
+      start: 116
+      end: 140
+    - source: |
+        //! # Examples
+      style: secondary
+      start: 31
+      end: 46
+  "/// -----\nfn f() {}\n":
+    labels:
+    - source: |
+        /// -----
+      style: primary
+      start: 0
+      end: 10
+  "/// Doc one.\n/// Doc two.\nfn f() {}\n":
+    labels:
+    - source: |
+        /// Doc two.
+      style: primary
+      start: 13
+      end: 26
+    - source: |
+        /// Doc one.
+      style: secondary
+      start: 0
+      end: 13
+  "/// Parses the port.\n///\n/// # Examples\n///\n/// Call it with a string.\nfn f() {}\n":
+    labels:
+    - source: |
+        /// # Examples
+      style: primary
+      start: 25
+      end: 40
+    - source: |
+        /// Parses the port.
+      style: secondary
+      start: 0
+      end: 21
+    - source: |
+        ///
+      style: secondary
+      start: 21
+      end: 25
+  "/// Parses the port.\n///\n/// # Examples\n///\n/// ```\n/// let config = Config::from_port(None);\n/// ```\n/// Then read the port.\nfn f() {}\n":
+    labels:
+    - source: |
+        /// Then read the port.
+      style: primary
+      start: 102
+      end: 126
+    - source: |
+        /// # Examples
+      style: secondary
+      start: 25
+      end: 40
+  "/// Parses the port.\n///\n/// # Examples\n///\n/// ```\n/// let config = Config::from_port(None);\nfn f() {}\n":
+    labels:
+    - source: |
+        /// let config = Config::from_port(None);
+      style: primary
+      start: 52
+      end: 94
+    - source: |
+        /// # Examples
+      style: secondary
+      start: 25
+      end: 40
+  "/// Parses the port.\n///\n/// Falls back to the default.\nfn f() {}\n":
+    labels:
+    - source: |
+        ///
+      style: primary
+      start: 21
+      end: 25
+    - source: |
+        /// Parses the port.
+      style: secondary
+      start: 0
+      end: 21
+  "/// Parses the port.\n/// Falls back to the default.\n///\n/// # Examples\n///\n/// ```\n/// let config = Config::from_port(None);\n/// ```\nfn f() {}\n":
+    labels:
+    - source: |
+        /// Falls back to the default.
+      style: primary
+      start: 21
+      end: 52
+    - source: |
+        /// Parses the port.
+      style: secondary
+      start: 0
+      end: 21

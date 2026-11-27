@@ -25,4 +25,4 @@ rule:
       stopBy: end
       kind: macro_invocation
       regex: "^(bolero::)?check!"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

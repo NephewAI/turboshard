@@ -3,12 +3,12 @@ id: no-env-reads
 language: rust
 severity: error
 message: >
-  Only the config crate reads the environment, so every setting has one declared
-  source and startup fails when one is missing. Add a field to the domain's
-  config section instead of reading a variable here.
+  Only Environment in environment.rs reads the process environment, once at
+  startup, so tests can pass other values. Add a field to it instead of reading
+  a variable here.
 note: >
   Banned: std::env var, var_os, vars, vars_os, set_var and remove_var, whether
-  called by path or imported, and figment's Env provider.
+  called by path or imported.
 utils:
   env-function:
     regex: "^((std|core)::)?env::(var|var_os|vars|vars_os|set_var|remove_var)$"
@@ -24,7 +24,5 @@ rule:
         (?x)\benv::(\{[^}]*\b)?(
           var|var_os|vars|vars_os|set_var|remove_var
         )\b
-    - kind: use_declaration
-      regex: "\\bfigment::(providers::)?(\\{[^}]*\\b)?Env\\b"
-files: ["crates/**", "crates/**", "crates/**"]
-ignores: ["**/tests.rs", "**/tests/**"]
+files: ["crates/**", "tests/parity/**"]
+ignores: ["crates/turboshard/src/environment.rs"]

@@ -1,0 +1,32 @@
+id: tests-no-single-value-checks
+snapshots:
+  "fn t() {\n  check!().with_type::<std::marker::PhantomData<u8>>().for_each(|_| {});\n}":
+    labels:
+    - source: check!().with_type::<std::marker::PhantomData<u8>>
+      style: primary
+      start: 11
+      end: 61
+  "fn t() { bolero::check!().with_type::<( )>().for_each(|()| {}); }":
+    labels:
+    - source: bolero::check!().with_type::<( )>
+      style: primary
+      start: 9
+      end: 42
+  "fn t() { check!().with_type::<()>().for_each(|()| {}); }":
+    labels:
+    - source: check!().with_type::<()>
+      style: primary
+      start: 9
+      end: 33
+  "fn t() { check!().with_type::<Infallible>().for_each(|_| {}); }":
+    labels:
+    - source: check!().with_type::<Infallible>
+      style: primary
+      start: 9
+      end: 41
+  "fn t() { check!().with_type::<[u8; 0]>().for_each(|_| {}); }":
+    labels:
+    - source: check!().with_type::<[u8; 0]>
+      style: primary
+      start: 9
+      end: 38

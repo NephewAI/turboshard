@@ -1,0 +1,222 @@
+id: no-string-comparison
+snapshots:
+  "fn f(p: &Path) -> bool { p.extension() == Some(OsStr::new(\"cedar\")) }":
+    labels:
+    - source: "\"cedar\""
+      style: primary
+      start: 58
+      end: 65
+    - source: ==
+      style: secondary
+      start: 39
+      end: 41
+    - source: p.extension() == Some(OsStr::new("cedar"))
+      style: secondary
+      start: 25
+      end: 67
+  "fn f(p: &Path) { assert!(p.extension() != Some(OsStr::new(\"cedar\"))); }":
+    labels:
+    - source: "\"cedar\""
+      style: primary
+      start: 58
+      end: 65
+    - source: "!="
+      style: secondary
+      start: 39
+      end: 41
+    - source: (OsStr::new("cedar"))
+      style: secondary
+      start: 46
+      end: 67
+  "fn f(s: &str) -> bool { \"a\" != s }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 24
+      end: 27
+    - source: "!="
+      style: secondary
+      start: 28
+      end: 30
+    - source: "\"a\" != s"
+      style: secondary
+      start: 24
+      end: 32
+  "fn f(s: &str) -> bool { [\"a\", \"b\"].contains(&s) }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 25
+      end: 28
+    - source: contains
+      style: secondary
+      start: 35
+      end: 43
+    - source: "[\"a\", \"b\"].contains"
+      style: secondary
+      start: 24
+      end: 43
+    - source: "[\"a\", \"b\"]"
+      style: secondary
+      start: 24
+      end: 34
+  "fn f(s: &str) -> bool { s == \"a\" }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 29
+      end: 32
+    - source: ==
+      style: secondary
+      start: 26
+      end: 28
+    - source: s == "a"
+      style: secondary
+      start: 24
+      end: 32
+  "fn f(s: &str) -> bool { s.eq(\"a\") }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 29
+      end: 32
+    - source: eq
+      style: secondary
+      start: 26
+      end: 28
+    - source: s.eq
+      style: secondary
+      start: 24
+      end: 28
+    - source: s.eq("a")
+      style: secondary
+      start: 24
+      end: 33
+  "fn f(s: &str) -> bool { s.ne(&\"a\") }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 30
+      end: 33
+    - source: ne
+      style: secondary
+      start: 26
+      end: 28
+    - source: s.ne
+      style: secondary
+      start: 24
+      end: 28
+    - source: s.ne(&"a")
+      style: secondary
+      start: 24
+      end: 34
+  "fn f(s: &str) -> bool { vec![\"a\", \"b\"].contains(&s) }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 29
+      end: 32
+    - source: contains
+      style: secondary
+      start: 39
+      end: 47
+    - source: vec!["a", "b"].contains
+      style: secondary
+      start: 24
+      end: 47
+    - source: vec
+      style: secondary
+      start: 24
+      end: 27
+    - source: vec!["a", "b"]
+      style: secondary
+      start: 24
+      end: 38
+    - source: "[\"a\", \"b\"]"
+      style: secondary
+      start: 28
+      end: 38
+  "fn f(s: &str) { assert!(s == \"a\"); }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 29
+      end: 32
+    - source: ==
+      style: secondary
+      start: 26
+      end: 28
+    - source: (s == "a")
+      style: secondary
+      start: 23
+      end: 33
+  "fn f(s: &str) { debug_assert!(\"a\" != s); }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 30
+      end: 33
+    - source: "!="
+      style: secondary
+      start: 34
+      end: 36
+    - source: ("a" != s)
+      style: secondary
+      start: 29
+      end: 39
+  "fn f(s: Option<&str>) -> bool { s == Some(\"a\") }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 42
+      end: 45
+    - source: ==
+      style: secondary
+      start: 34
+      end: 36
+    - source: s == Some("a")
+      style: secondary
+      start: 32
+      end: 46
+  "fn f(s: Option<&str>) { assert!(s == Some(\"a\")); }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 42
+      end: 45
+    - source: ==
+      style: secondary
+      start: 34
+      end: 36
+    - source: ("a")
+      style: secondary
+      start: 41
+      end: 46
+  "fn f(s: String) -> bool { s.as_str() == \"a\" }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 40
+      end: 43
+    - source: ==
+      style: secondary
+      start: 37
+      end: 39
+    - source: s.as_str() == "a"
+      style: secondary
+      start: 26
+      end: 43
+  "fn f(x: Option<&str>) -> bool { matches!(x, Some(v) if v == \"a\") }":
+    labels:
+    - source: "\"a\""
+      style: primary
+      start: 60
+      end: 63
+    - source: ==
+      style: secondary
+      start: 57
+      end: 59
+    - source: (x, Some(v) if v == "a")
+      style: secondary
+      start: 40
+      end: 64

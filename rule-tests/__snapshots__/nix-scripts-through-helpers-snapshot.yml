@@ -1,0 +1,38 @@
+id: nix-scripts-through-helpers
+snapshots:
+  "{ pkgs }: pkgs.runCommand \"x\" { } \"touch $out\"":
+    labels:
+    - source: pkgs.runCommand
+      style: primary
+      start: 10
+      end: 25
+  "{ pkgs }: pkgs.runCommandLocal \"x\" { } \"touch $out\"":
+    labels:
+    - source: pkgs.runCommandLocal
+      style: primary
+      start: 10
+      end: 30
+  "{ pkgs }: pkgs.writeShellApplication { name = \"x\"; text = \"true\"; }":
+    labels:
+    - source: pkgs.writeShellApplication
+      style: primary
+      start: 10
+      end: 36
+  "{ pkgs }: pkgs.writeText \"x\" \"y\"":
+    labels:
+    - source: pkgs.writeText
+      style: primary
+      start: 10
+      end: 24
+  "{ pkgs }: pkgs.writers.writeBash \"x\" \"true\"":
+    labels:
+    - source: pkgs.writers.writeBash
+      style: primary
+      start: 10
+      end: 32
+  "{ runCommand }: runCommand \"x\" { } \"touch $out\"":
+    labels:
+    - source: runCommand
+      style: primary
+      start: 16
+      end: 26

@@ -1,0 +1,28 @@
+id: nix-no-module-args
+snapshots:
+  "{ _module = { args = { toolchain = 1; }; }; }":
+    labels:
+    - source: args
+      style: primary
+      start: 14
+      end: 18
+    - source: _module
+      style: secondary
+      start: 2
+      end: 9
+    - source: _module = { args = { toolchain = 1; }; };
+      style: secondary
+      start: 2
+      end: 43
+  "{ _module.args = { toolchain = 1; }; }":
+    labels:
+    - source: _module.args
+      style: primary
+      start: 2
+      end: 14
+  "{ _module.args.toolchain = 1; }":
+    labels:
+    - source: _module.args.toolchain
+      style: primary
+      start: 2
+      end: 24

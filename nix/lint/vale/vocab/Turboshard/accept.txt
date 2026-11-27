@@ -1,0 +1,15 @@
+turbo
+turborepo
+Turborepo
+shard
+shards
+sharding
+monorepo
+nextest
+bolero
+runner
+runners
+thiserror
+eyre
+newtype
+newtypes

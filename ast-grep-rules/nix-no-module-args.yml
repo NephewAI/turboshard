@@ -18,4 +18,3 @@ rule:
           field: attrpath
           regex: "^_module$"
         stopBy: end
-ignores: ["Cargo.nix"]

@@ -1,0 +1,388 @@
+id: public-apis-use-newtypes
+snapshots:
+  "pub const DEFAULT_PORT: u16 = 8080;":
+    labels:
+    - source: "pub const DEFAULT_PORT: u16 = 8080;"
+      style: primary
+      start: 0
+      end: 35
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: u16
+      style: secondary
+      start: 24
+      end: 27
+  "pub enum Event { Moved { from: u32, to: u32 } }":
+    labels:
+    - source: "Moved { from: u32, to: u32 }"
+      style: primary
+      start: 17
+      end: 45
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub enum Event { Moved { from: u32, to: u32 } }"
+      style: secondary
+      start: 0
+      end: 47
+    - source: "{ Moved { from: u32, to: u32 } }"
+      style: secondary
+      start: 15
+      end: 47
+    - source: "{ from: u32, to: u32 }"
+      style: secondary
+      start: 23
+      end: 45
+  "pub enum Event { Renamed(String) }":
+    labels:
+    - source: Renamed(String)
+      style: primary
+      start: 17
+      end: 32
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub enum Event { Renamed(String) }
+      style: secondary
+      start: 0
+      end: 34
+    - source: "{ Renamed(String) }"
+      style: secondary
+      start: 15
+      end: 34
+    - source: (String)
+      style: secondary
+      start: 24
+      end: 32
+  "pub fn enable(&mut self, on: bool) {}":
+    labels:
+    - source: "on: bool"
+      style: primary
+      start: 25
+      end: 33
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub fn enable(&mut self, on: bool) {}"
+      style: secondary
+      start: 0
+      end: 37
+    - source: "(&mut self, on: bool)"
+      style: secondary
+      start: 13
+      end: 34
+    - source: bool
+      style: secondary
+      start: 29
+      end: 33
+  "pub fn find(id: u64) -> Account { todo!() }":
+    labels:
+    - source: "id: u64"
+      style: primary
+      start: 12
+      end: 19
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub fn find(id: u64) -> Account { todo!() }"
+      style: secondary
+      start: 0
+      end: 43
+    - source: "(id: u64)"
+      style: secondary
+      start: 11
+      end: 20
+    - source: u64
+      style: secondary
+      start: 16
+      end: 19
+  "pub fn ids(&self) -> Vec<Uuid> { todo!() }":
+    labels:
+    - source: Vec<Uuid>
+      style: primary
+      start: 21
+      end: 30
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn ids(&self) -> Vec<Uuid> { todo!() }
+      style: secondary
+      start: 0
+      end: 42
+  "pub fn link(&self) -> url::Url { todo!() }":
+    labels:
+    - source: url::Url
+      style: primary
+      start: 22
+      end: 30
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn link(&self) -> url::Url { todo!() }
+      style: secondary
+      start: 0
+      end: 42
+  "pub fn name(&self) -> &str { todo!() }":
+    labels:
+    - source: "&str"
+      style: primary
+      start: 22
+      end: 26
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn name(&self) -> &str { todo!() }
+      style: secondary
+      start: 0
+      end: 38
+  "pub fn name(&self) -> String { todo!() }":
+    labels:
+    - source: String
+      style: primary
+      start: 22
+      end: 28
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn name(&self) -> String { todo!() }
+      style: secondary
+      start: 0
+      end: 40
+  "pub fn payload(&self) -> &[u8] { todo!() }":
+    labels:
+    - source: "&[u8]"
+      style: primary
+      start: 25
+      end: 30
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn payload(&self) -> &[u8] { todo!() }
+      style: secondary
+      start: 0
+      end: 42
+  "pub fn rename(&mut self, name: impl Into<String>) {}":
+    labels:
+    - source: "name: impl Into<String>"
+      style: primary
+      start: 25
+      end: 48
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub fn rename(&mut self, name: impl Into<String>) {}"
+      style: secondary
+      start: 0
+      end: 52
+    - source: "(&mut self, name: impl Into<String>)"
+      style: secondary
+      start: 13
+      end: 49
+    - source: impl Into<String>
+      style: secondary
+      start: 31
+      end: 48
+  "pub fn rename<N: Into<String>>(&mut self, name: N) {}":
+    labels:
+    - source: "<N: Into<String>>"
+      style: primary
+      start: 13
+      end: 30
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub fn rename<N: Into<String>>(&mut self, name: N) {}"
+      style: secondary
+      start: 0
+      end: 53
+  "pub fn rename<N>(&mut self, name: N) where N: Into<String> {}":
+    labels:
+    - source: "where N: Into<String>"
+      style: primary
+      start: 37
+      end: 58
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub fn rename<N>(&mut self, name: N) where N: Into<String> {}"
+      style: secondary
+      start: 0
+      end: 61
+  "pub fn wait(&self) -> Option<std::time::Duration> { None }":
+    labels:
+    - source: Option<std::time::Duration>
+      style: primary
+      start: 22
+      end: 49
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn wait(&self) -> Option<std::time::Duration> { None }
+      style: secondary
+      start: 0
+      end: 58
+  "pub static NAME: &str = \"x\";":
+    labels:
+    - source: "pub static NAME: &str = \"x\";"
+      style: primary
+      start: 0
+      end: 28
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "&str"
+      style: secondary
+      start: 17
+      end: 21
+  "pub struct Config { pub port: u16 }":
+    labels:
+    - source: "pub port: u16"
+      style: primary
+      start: 20
+      end: 33
+    - source: pub
+      style: secondary
+      start: 20
+      end: 23
+    - source: u16
+      style: secondary
+      start: 30
+      end: 33
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub struct Config { pub port: u16 }"
+      style: secondary
+      start: 0
+      end: 35
+    - source: "{ pub port: u16 }"
+      style: secondary
+      start: 18
+      end: 35
+  "pub struct Flags { pub verbose: bool }":
+    labels:
+    - source: "pub verbose: bool"
+      style: primary
+      start: 19
+      end: 36
+    - source: pub
+      style: secondary
+      start: 19
+      end: 22
+    - source: bool
+      style: secondary
+      start: 32
+      end: 36
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub struct Flags { pub verbose: bool }"
+      style: secondary
+      start: 0
+      end: 38
+    - source: "{ pub verbose: bool }"
+      style: secondary
+      start: 17
+      end: 38
+  "pub struct Pair(pub u64, pub String);":
+    labels:
+    - source: (pub u64, pub String)
+      style: primary
+      start: 15
+      end: 36
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub struct Pair(pub u64, pub String);
+      style: secondary
+      start: 0
+      end: 37
+    - source: String
+      style: secondary
+      start: 29
+      end: 35
+  "pub trait Store { fn get(&self, id: u64) -> Account; }":
+    labels:
+    - source: "id: u64"
+      style: primary
+      start: 32
+      end: 39
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: "pub trait Store { fn get(&self, id: u64) -> Account; }"
+      style: secondary
+      start: 0
+      end: 54
+    - source: "{ fn get(&self, id: u64) -> Account; }"
+      style: secondary
+      start: 16
+      end: 54
+    - source: "fn get(&self, id: u64) -> Account;"
+      style: secondary
+      start: 18
+      end: 52
+    - source: "(&self, id: u64)"
+      style: secondary
+      start: 24
+      end: 40
+    - source: u64
+      style: secondary
+      start: 36
+      end: 39
+  "pub trait Store { fn name(&self) -> String { String::new() } }":
+    labels:
+    - source: String
+      style: primary
+      start: 36
+      end: 42
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub trait Store { fn name(&self) -> String { String::new() } }
+      style: secondary
+      start: 0
+      end: 62
+    - source: "{ fn name(&self) -> String { String::new() } }"
+      style: secondary
+      start: 16
+      end: 62
+    - source: fn name(&self) -> String { String::new() }
+      style: secondary
+      start: 18
+      end: 60
+  pub type Name = String;:
+    labels:
+    - source: pub type Name = String;
+      style: primary
+      start: 0
+      end: 23
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: String
+      style: secondary
+      start: 16
+      end: 22

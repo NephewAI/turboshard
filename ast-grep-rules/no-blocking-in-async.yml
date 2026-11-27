@@ -163,4 +163,4 @@ rule:
               has:
                 field: function
                 regex: "(^|::)spawn_blocking$"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

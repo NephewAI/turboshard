@@ -6,8 +6,7 @@ message: >
   A sleep guesses how long an event takes, so it either wastes time or misses
   the event. Await the real event instead: a channel, Notify, watch or oneshot,
   or the future itself with tokio::time::timeout as the deadline. Use
-  tokio::time::interval for genuinely periodic work, and Temporal timers inside
-  workflows.
+  tokio::time::interval for genuinely periodic work.
 note: >
   Banned everywhere, including tests and test support, with no ignores. Short
   paths such as sleep(...) match only when the file imports tokio::time's sleep.
@@ -44,4 +43,4 @@ rule:
             field: function
             regex: "^(sleep|sleep_until)$"
         - matches: imports-tokio-time-sleep-item
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

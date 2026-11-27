@@ -7,4 +7,3 @@ message: >
   name comes from, and any binding already in scope wins over it.
 rule:
   kind: with_expression
-ignores: ["Cargo.nix"]

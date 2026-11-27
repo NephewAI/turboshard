@@ -1,0 +1,32 @@
+id: no-handwritten-type-generators
+snapshots:
+  "impl TypeGenerator for S {}\n":
+    labels:
+    - source: impl TypeGenerator for S {}
+      style: primary
+      start: 0
+      end: 27
+    - source: TypeGenerator
+      style: secondary
+      start: 5
+      end: 18
+  "impl bolero::TypeGenerator for S {}\n":
+    labels:
+    - source: impl bolero::TypeGenerator for S {}
+      style: primary
+      start: 0
+      end: 35
+    - source: bolero::TypeGenerator
+      style: secondary
+      start: 5
+      end: 26
+  "impl<T> bolero::generator::TypeGenerator for S<T> {}\n":
+    labels:
+    - source: impl<T> bolero::generator::TypeGenerator for S<T> {}
+      style: primary
+      start: 0
+      end: 52
+    - source: bolero::generator::TypeGenerator
+      style: secondary
+      start: 8
+      end: 40

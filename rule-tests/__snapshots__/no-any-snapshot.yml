@@ -1,0 +1,38 @@
+id: no-any
+snapshots:
+  "fn f() { TypeId::of::<u8>(); }":
+    labels:
+    - source: TypeId::of::<u8>()
+      style: primary
+      start: 9
+      end: 27
+  "fn f(x: &dyn Any) { x.downcast_ref::<u8>(); }":
+    labels:
+    - source: dyn Any
+      style: primary
+      start: 9
+      end: 16
+  "fn f(x: &dyn Any) {}":
+    labels:
+    - source: dyn Any
+      style: primary
+      start: 9
+      end: 16
+  "fn f(x: &dyn Error) { x.is::<io::Error>(); }":
+    labels:
+    - source: x.is::<io::Error>()
+      style: primary
+      start: 22
+      end: 41
+  "fn f(x: Box<dyn Error>) { x.downcast::<io::Error>(); }":
+    labels:
+    - source: downcast
+      style: primary
+      start: 28
+      end: 36
+  "fn f(x: Box<dyn std::any::Any>) {}":
+    labels:
+    - source: dyn std::any::Any
+      style: primary
+      start: 12
+      end: 29

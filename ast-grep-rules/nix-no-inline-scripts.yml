@@ -17,4 +17,3 @@ rule:
       has:
         field: attrpath
         regex: "(^|\\.)(description|longDescription|example)$"
-ignores: ["Cargo.nix"]

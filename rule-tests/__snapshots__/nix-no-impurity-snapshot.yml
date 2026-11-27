@@ -1,0 +1,38 @@
+id: nix-no-impurity
+snapshots:
+  builtins.currentSystem:
+    labels:
+    - source: builtins.currentSystem
+      style: primary
+      start: 0
+      end: 22
+  "builtins.fetchTarball \"https://example.com/a.tar.gz\"":
+    labels:
+    - source: builtins.fetchTarball
+      style: primary
+      start: 0
+      end: 21
+  builtins.getEnv "HOME":
+    labels:
+    - source: builtins.getEnv
+      style: primary
+      start: 0
+      end: 15
+  builtins.getFlake "nixpkgs":
+    labels:
+    - source: builtins.getFlake
+      style: primary
+      start: 0
+      end: 17
+  "fetchGit { url = \"https://example.com/a.git\"; }":
+    labels:
+    - source: fetchGit
+      style: primary
+      start: 0
+      end: 8
+  "import <nixpkgs> { }":
+    labels:
+    - source: <nixpkgs>
+      style: primary
+      start: 7
+      end: 16

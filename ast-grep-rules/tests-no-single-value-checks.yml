@@ -19,4 +19,4 @@ rule:
       (std::marker::)?PhantomData\b.*|
       (std::convert::)?Infallible
     )\s*>$
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

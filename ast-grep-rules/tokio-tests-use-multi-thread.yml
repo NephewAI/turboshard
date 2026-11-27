@@ -17,4 +17,4 @@ rule:
     - not:
         regex: "flavor\\s*=\\s*\"multi_thread\""
     - regex: "worker_threads"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

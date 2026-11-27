@@ -1,0 +1,56 @@
+id: sh-log-with-gum
+snapshots:
+  echo "boom" >&2:
+    labels:
+    - source: echo "boom" >&2
+      style: primary
+      start: 0
+      end: 15
+    - source: echo
+      style: secondary
+      start: 0
+      end: 4
+    - source: echo "boom"
+      style: secondary
+      start: 0
+      end: 11
+    - source: ">&2"
+      style: secondary
+      start: 12
+      end: 15
+  echo "boom" >/dev/stderr:
+    labels:
+    - source: echo "boom" >/dev/stderr
+      style: primary
+      start: 0
+      end: 24
+    - source: echo
+      style: secondary
+      start: 0
+      end: 4
+    - source: echo "boom"
+      style: secondary
+      start: 0
+      end: 11
+    - source: ">/dev/stderr"
+      style: secondary
+      start: 12
+      end: 24
+  printf '%s\n' "boom" 1>&2:
+    labels:
+    - source: printf '%s\n' "boom" 1>&2
+      style: primary
+      start: 0
+      end: 25
+    - source: printf
+      style: secondary
+      start: 0
+      end: 6
+    - source: printf '%s\n' "boom"
+      style: secondary
+      start: 0
+      end: 20
+    - source: 1>&2
+      style: secondary
+      start: 21
+      end: 25

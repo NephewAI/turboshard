@@ -17,29 +17,38 @@ in
       };
     in
     {
+      packages.link-patched = linkPatched;
+
       devShells.default = pkgs.mkShell {
         packages = [
           toolchain
-          pkgs.cargo-nextest
-          pkgs.cargo-llvm-cov
-          pkgs.cargo-deny
-          pkgs.capnproto
-          pkgs.cmake
-          pkgs.pkg-config
-          pkgs.protobuf
+          config.treefmt.build.wrapper
+          config.packages.vendor-turbo
+          config.vale.package
+          pkgs.actionlint
           pkgs.ast-grep
+          pkgs.capnproto
+          pkgs.cargo-deny
+          pkgs.cargo-llvm-cov
+          pkgs.cargo-nextest
+          pkgs.cmake
+          pkgs.editorconfig-checker
+          pkgs.git
           pkgs.gum
           pkgs.jq
-          pkgs.git
           pkgs.nodejs_24
-          pkgs.pnpm
+          pkgs.pkg-config
           pkgs.pkl
-          pkgs.vale
-          pkgs.actionlint
+          pkgs.pnpm
+          pkgs.protobuf
+          pkgs.rust-code-analysis
           pkgs.shellcheck
           pkgs.shfmt
         ];
-        shellHook = "${lib.getExe linkPatched} ${config.packages.patched-bolero}";
+        shellHook = lib.concatStringsSep " " [
+          (lib.getExe linkPatched)
+          "${config.packages.patched-bolero}"
+        ];
         env.RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
       };
     };

@@ -1,0 +1,26 @@
+id: no-string-keyed-maps
+snapshots:
+  "fn f(m: &HashMap<&str, Vec<u8>>) {}":
+    labels:
+    - source: HashMap<&str, Vec<u8>>
+      style: primary
+      start: 9
+      end: 31
+  "struct S { m: HashMap<String, u8> }":
+    labels:
+    - source: HashMap<String, u8>
+      style: primary
+      start: 14
+      end: 33
+  "struct S { m: IndexMap<Box<str>, u8> }":
+    labels:
+    - source: IndexMap<Box<str>, u8>
+      style: primary
+      start: 14
+      end: 36
+  "struct S { m: std::collections::BTreeMap<&'static str, u8> }":
+    labels:
+    - source: std::collections::BTreeMap<&'static str, u8>
+      style: primary
+      start: 14
+      end: 58

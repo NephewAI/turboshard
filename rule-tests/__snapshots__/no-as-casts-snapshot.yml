@@ -1,0 +1,28 @@
+id: no-as-casts
+snapshots:
+  "fn f(x: u32) -> f32 { unsafe { std::mem::transmute(x) } }":
+    labels:
+    - source: std::mem::transmute(x)
+      style: primary
+      start: 31
+      end: 53
+    - source: std::mem::transmute
+      style: secondary
+      start: 31
+      end: 50
+  "fn f(x: u32) -> f32 { unsafe { transmute::<u32, f32>(x) } }":
+    labels:
+    - source: transmute::<u32, f32>(x)
+      style: primary
+      start: 31
+      end: 55
+    - source: transmute::<u32, f32>
+      style: secondary
+      start: 31
+      end: 52
+  "fn f(x: u32) -> u8 { x as u8 }":
+    labels:
+    - source: x as u8
+      style: primary
+      start: 21
+      end: 28

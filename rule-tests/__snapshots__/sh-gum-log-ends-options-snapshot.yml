@@ -1,0 +1,30 @@
+id: sh-gum-log-ends-options
+snapshots:
+  gum log --level info "message":
+    labels:
+    - source: gum log --level info "message"
+      style: primary
+      start: 0
+      end: 30
+    - source: gum
+      style: secondary
+      start: 0
+      end: 3
+    - source: log
+      style: secondary
+      start: 4
+      end: 7
+  gum log --structured --level error "message" key "$value":
+    labels:
+    - source: gum log --structured --level error "message" key "$value"
+      style: primary
+      start: 0
+      end: 57
+    - source: gum
+      style: secondary
+      start: 0
+      end: 3
+    - source: log
+      style: secondary
+      start: 4
+      end: 7

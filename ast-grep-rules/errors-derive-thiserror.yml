@@ -3,12 +3,11 @@ id: errors-derive-thiserror
 language: rust
 severity: error
 message: >
-  Outside apps, errors are types that derive thiserror::Error, so callers can
-  match on what went wrong. Derive it instead of implementing Error by hand or
-  returning a boxed dyn Error.
+  Errors are types that derive thiserror::Error, so callers can match on what
+  went wrong. Derive it instead of implementing Error by hand or returning a
+  boxed dyn Error.
 note: >
-  Apps report errors with eyre, which the banned-crates check keeps out of every
-  other layer.
+  Commands and main carry errors up as eyre::Report; anyhow is banned.
 rule:
   any:
     - kind: impl_item
@@ -17,4 +16,4 @@ rule:
         regex: "^((std|core)::error::)?Error$"
     - kind: dynamic_type
       regex: "^dyn\\s+((std|core)::error::)?Error\\b"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

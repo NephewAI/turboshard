@@ -14,4 +14,4 @@ rule:
       regex: "^downcast(_ref|_mut|_unchecked)?$"
     - pattern: $X.is::<$T>()
     - pattern: TypeId::of::<$T>()
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

@@ -17,4 +17,3 @@ rule:
         )$
     - kind: variable_expression
       regex: "^(fetchGit|fetchTarball|fetchTree|fetchClosure)$"
-ignores: ["Cargo.nix"]

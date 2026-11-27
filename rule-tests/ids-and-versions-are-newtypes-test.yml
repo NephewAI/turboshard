@@ -4,7 +4,6 @@ valid:
   - "struct Record { id: AccountId }"
   - "struct Record { person_id: PersonId, version: ProposalVersion }"
   - "struct Record { name: String, count: u64 }"
-  - "struct Record { #[key] id: AccountId }"
   - "struct Record { identity: String, ids: Vec<u64> }"
 invalid:
   - "struct Record { id: u64 }"
@@ -12,5 +11,3 @@ invalid:
   - "struct Record { person_id: Uuid }"
   - "struct Record { version: u32 }"
   - "struct Record { schema_version: String }"
-  - "struct Record { #[key] #[auto] slug: u64 }"
-  - "struct Record { #[key]\n    /// Primary key.\n    slug: String }"

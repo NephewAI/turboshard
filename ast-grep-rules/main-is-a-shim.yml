@@ -35,6 +35,11 @@ rule:
         - kind: macro_definition
         - kind: mod_item
         - kind: static_item
+          not:
+            follows:
+              kind: attribute_item
+              regex: "^#\\[global_allocator\\]$"
+              stopBy: neighbor
         - kind: struct_item
         - kind: trait_item
         - kind: type_item

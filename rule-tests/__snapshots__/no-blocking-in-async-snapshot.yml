@@ -1,0 +1,1192 @@
+id: no-blocking-in-async
+snapshots:
+  "async fn f() { Handle::current().block_on(fut); }":
+    labels:
+    - source: Handle::current().block_on(fut)
+      style: primary
+      start: 15
+      end: 46
+    - source: Handle::current().block_on
+      style: secondary
+      start: 15
+      end: 41
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { Handle::current().block_on(fut); }
+      style: secondary
+      start: 0
+      end: 49
+  "async fn f() { Runtime::block_on(&rt, fut); }":
+    labels:
+    - source: Runtime::block_on(&rt, fut)
+      style: primary
+      start: 15
+      end: 42
+    - source: Runtime::block_on
+      style: secondary
+      start: 15
+      end: 32
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { Runtime::block_on(&rt, fut); }
+      style: secondary
+      start: 0
+      end: 45
+  "async fn f() { barrier.wait(); }":
+    labels:
+    - source: barrier.wait()
+      style: primary
+      start: 15
+      end: 29
+    - source: barrier.wait
+      style: secondary
+      start: 15
+      end: 27
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { barrier.wait(); }
+      style: secondary
+      start: 0
+      end: 32
+  "async fn f() { child.wait(); }":
+    labels:
+    - source: child.wait()
+      style: primary
+      start: 15
+      end: 27
+    - source: child.wait
+      style: secondary
+      start: 15
+      end: 25
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { child.wait(); }
+      style: secondary
+      start: 0
+      end: 30
+  "async fn f() { cvar.wait(guard); }":
+    labels:
+    - source: cvar.wait(guard)
+      style: primary
+      start: 15
+      end: 31
+    - source: cvar.wait
+      style: secondary
+      start: 15
+      end: 24
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { cvar.wait(guard); }
+      style: secondary
+      start: 0
+      end: 34
+  "async fn f() { cvar.wait_timeout(guard, d); }":
+    labels:
+    - source: cvar.wait_timeout(guard, d)
+      style: primary
+      start: 15
+      end: 42
+    - source: cvar.wait_timeout
+      style: secondary
+      start: 15
+      end: 32
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { cvar.wait_timeout(guard, d); }
+      style: secondary
+      start: 0
+      end: 45
+  "async fn f() { cvar.wait_timeout_while(guard, d, |v| *v); }":
+    labels:
+    - source: cvar.wait_timeout_while(guard, d, |v| *v)
+      style: primary
+      start: 15
+      end: 56
+    - source: cvar.wait_timeout_while
+      style: secondary
+      start: 15
+      end: 38
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { cvar.wait_timeout_while(guard, d, |v| *v); }
+      style: secondary
+      start: 0
+      end: 59
+  "async fn f() { cvar.wait_while(guard, |v| *v); }":
+    labels:
+    - source: cvar.wait_while(guard, |v| *v)
+      style: primary
+      start: 15
+      end: 45
+    - source: cvar.wait_while
+      style: secondary
+      start: 15
+      end: 30
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { cvar.wait_while(guard, |v| *v); }
+      style: secondary
+      start: 0
+      end: 48
+  "async fn f() { futures::executor::block_on(fut); }":
+    labels:
+    - source: futures::executor::block_on(fut)
+      style: primary
+      start: 15
+      end: 47
+    - source: futures::executor::block_on
+      style: secondary
+      start: 15
+      end: 42
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { futures::executor::block_on(fut); }
+      style: secondary
+      start: 0
+      end: 50
+  "async fn f() { io::stdin().lock().read_line(&mut s); }":
+    labels:
+    - source: io::stdin().lock().read_line(&mut s)
+      style: primary
+      start: 15
+      end: 51
+    - source: io::stdin().lock().read_line
+      style: secondary
+      start: 15
+      end: 43
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { io::stdin().lock().read_line(&mut s); }
+      style: secondary
+      start: 0
+      end: 54
+  "async fn f() { let body = reqwest::blocking::get(url); }":
+    labels:
+    - source: reqwest::blocking::get(url)
+      style: primary
+      start: 26
+      end: 53
+    - source: reqwest::blocking::get
+      style: secondary
+      start: 26
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let body = reqwest::blocking::get(url); }
+      style: secondary
+      start: 0
+      end: 56
+  "async fn f() { let child = std::process::Command::new(\"ls\").spawn()?.wait(); }":
+    labels:
+    - source: std::process::Command::new("ls").spawn()?.wait()
+      style: primary
+      start: 27
+      end: 75
+    - source: std::process::Command::new("ls").spawn()?.wait
+      style: secondary
+      start: 27
+      end: 73
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let child = std::process::Command::new("ls").spawn()?.wait(); }
+      style: secondary
+      start: 0
+      end: 78
+  "async fn f() { let client = reqwest::blocking::Client::new(); }":
+    labels:
+    - source: reqwest::blocking::Client::new()
+      style: primary
+      start: 28
+      end: 60
+    - source: reqwest::blocking::Client::new
+      style: secondary
+      start: 28
+      end: 58
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let client = reqwest::blocking::Client::new(); }
+      style: secondary
+      start: 0
+      end: 63
+  "async fn f() { let entries = std::fs::read_dir(\".\"); }":
+    labels:
+    - source: std::fs::read_dir(".")
+      style: primary
+      start: 29
+      end: 51
+    - source: std::fs::read_dir
+      style: secondary
+      start: 29
+      end: 46
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let entries = std::fs::read_dir("."); }
+      style: secondary
+      start: 0
+      end: 54
+  "async fn f() { let g = async { child.wait() }; }":
+    labels:
+    - source: child.wait()
+      style: primary
+      start: 31
+      end: 43
+    - source: child.wait
+      style: secondary
+      start: 31
+      end: 41
+    - source: async { child.wait() }
+      style: secondary
+      start: 23
+      end: 45
+  "async fn f() { let g = async { reqwest::blocking::get(url) }; }":
+    labels:
+    - source: reqwest::blocking::get(url)
+      style: primary
+      start: 31
+      end: 58
+    - source: reqwest::blocking::get
+      style: secondary
+      start: 31
+      end: 53
+    - source: async { reqwest::blocking::get(url) }
+      style: secondary
+      start: 23
+      end: 60
+  "async fn f() { let g = async { rt.block_on(fut) }; }":
+    labels:
+    - source: rt.block_on(fut)
+      style: primary
+      start: 31
+      end: 47
+    - source: rt.block_on
+      style: secondary
+      start: 31
+      end: 42
+    - source: async { rt.block_on(fut) }
+      style: secondary
+      start: 23
+      end: 49
+  "async fn f() { let g = async { rx.recv() }; }":
+    labels:
+    - source: rx.recv()
+      style: primary
+      start: 31
+      end: 40
+    - source: rx.recv
+      style: secondary
+      start: 31
+      end: 38
+    - source: async { rx.recv() }
+      style: secondary
+      start: 23
+      end: 42
+  "async fn f() { let g = async { std::fs::remove_file(\"a\") }; }":
+    labels:
+    - source: std::fs::remove_file("a")
+      style: primary
+      start: 31
+      end: 56
+    - source: std::fs::remove_file
+      style: secondary
+      start: 31
+      end: 51
+    - source: async { std::fs::remove_file("a") }
+      style: secondary
+      start: 23
+      end: 58
+  "async fn f() { let g = async { std::thread::sleep(d) }; }":
+    labels:
+    - source: std::thread::sleep(d)
+      style: primary
+      start: 31
+      end: 52
+    - source: std::thread::sleep
+      style: secondary
+      start: 31
+      end: 49
+    - source: async { std::thread::sleep(d) }
+      style: secondary
+      start: 23
+      end: 54
+  "async fn f() { let g = async { tokio::task::spawn_blocking(|| 1); std::fs::read(\"a\") }; }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 66
+      end: 84
+    - source: std::fs::read
+      style: secondary
+      start: 66
+      end: 79
+    - source: async { tokio::task::spawn_blocking(|| 1); std::fs::read("a") }
+      style: secondary
+      start: 23
+      end: 86
+  "async fn f() { let out = std::process::Command::new(\"ls\").output(); }":
+    labels:
+    - source: std::process::Command::new("ls").output()
+      style: primary
+      start: 25
+      end: 66
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let out = std::process::Command::new("ls").output(); }
+      style: secondary
+      start: 0
+      end: 69
+  "async fn f() { let r = std::fs::read(p); tokio::time::sleep(d).await; }":
+    labels:
+    - source: std::fs::read(p)
+      style: primary
+      start: 23
+      end: 39
+    - source: std::fs::read
+      style: secondary
+      start: 23
+      end: 36
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let r = std::fs::read(p); tokio::time::sleep(d).await; }
+      style: secondary
+      start: 0
+      end: 71
+  "async fn f() { let run = async move |x: u8| { std::fs::read(\"a\") }; }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 46
+      end: 64
+    - source: std::fs::read
+      style: secondary
+      start: 46
+      end: 59
+    - source: "async move |x: u8| { std::fs::read(\"a\") }"
+      style: secondary
+      start: 25
+      end: 66
+  "async fn f() { let run = move || { std::fs::read(\"a\") }; }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 35
+      end: 53
+    - source: std::fs::read
+      style: secondary
+      start: 35
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let run = move || { std::fs::read("a") }; }
+      style: secondary
+      start: 0
+      end: 58
+  "async fn f() { let run = |x: u8| { std::fs::read(\"a\") }; }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 35
+      end: 53
+    - source: std::fs::read
+      style: secondary
+      start: 35
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: "async fn f() { let run = |x: u8| { std::fs::read(\"a\") }; }"
+      style: secondary
+      start: 0
+      end: 58
+  "async fn f() { let s = std::net::TcpListener::bind(addr); }":
+    labels:
+    - source: std::net::TcpListener::bind(addr)
+      style: primary
+      start: 23
+      end: 56
+    - source: std::net::TcpListener::bind
+      style: secondary
+      start: 23
+      end: 50
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let s = std::net::TcpListener::bind(addr); }
+      style: secondary
+      start: 0
+      end: 59
+  "async fn f() { let s = std::net::TcpStream::connect(addr); }":
+    labels:
+    - source: std::net::TcpStream::connect(addr)
+      style: primary
+      start: 23
+      end: 57
+    - source: std::net::TcpStream::connect
+      style: secondary
+      start: 23
+      end: 51
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let s = std::net::TcpStream::connect(addr); }
+      style: secondary
+      start: 0
+      end: 60
+  "async fn f() { let s = std::net::UdpSocket::bind(addr); }":
+    labels:
+    - source: std::net::UdpSocket::bind(addr)
+      style: primary
+      start: 23
+      end: 54
+    - source: std::net::UdpSocket::bind
+      style: secondary
+      start: 23
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let s = std::net::UdpSocket::bind(addr); }
+      style: secondary
+      start: 0
+      end: 57
+  "async fn f() { let status = Command::new(\"ls\").arg(\"-l\").status(); }":
+    labels:
+    - source: Command::new("ls").arg("-l").status()
+      style: primary
+      start: 28
+      end: 65
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let status = Command::new("ls").arg("-l").status(); }
+      style: secondary
+      start: 0
+      end: 68
+  "async fn f() { let text = std::fs::read_to_string(\"a\"); }":
+    labels:
+    - source: std::fs::read_to_string("a")
+      style: primary
+      start: 26
+      end: 54
+    - source: std::fs::read_to_string
+      style: secondary
+      start: 26
+      end: 49
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let text = std::fs::read_to_string("a"); }
+      style: secondary
+      start: 0
+      end: 57
+  "async fn f() { let text = std::fs::read_to_string(\"a\")?; }":
+    labels:
+    - source: std::fs::read_to_string("a")
+      style: primary
+      start: 26
+      end: 54
+    - source: std::fs::read_to_string
+      style: secondary
+      start: 26
+      end: 49
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let text = std::fs::read_to_string("a")?; }
+      style: secondary
+      start: 0
+      end: 58
+  "async fn f() { let v = rx.recv(); }":
+    labels:
+    - source: rx.recv()
+      style: primary
+      start: 23
+      end: 32
+    - source: rx.recv
+      style: secondary
+      start: 23
+      end: 30
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { let v = rx.recv(); }
+      style: secondary
+      start: 0
+      end: 35
+  "async fn f() { let x = async { std::thread::sleep(d) }.await; }":
+    labels:
+    - source: std::thread::sleep(d)
+      style: primary
+      start: 31
+      end: 52
+    - source: std::thread::sleep
+      style: secondary
+      start: 31
+      end: 49
+    - source: async { std::thread::sleep(d) }
+      style: secondary
+      start: 23
+      end: 54
+  "async fn f() { loop { std::thread::yield_now(); } }":
+    labels:
+    - source: std::thread::yield_now()
+      style: primary
+      start: 22
+      end: 46
+    - source: std::thread::yield_now
+      style: secondary
+      start: 22
+      end: 44
+    - source: loop { std::thread::yield_now(); }
+      style: secondary
+      start: 15
+      end: 49
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { loop { std::thread::yield_now(); } }
+      style: secondary
+      start: 0
+      end: 51
+  "async fn f() { rt.block_on(fut); }":
+    labels:
+    - source: rt.block_on(fut)
+      style: primary
+      start: 15
+      end: 31
+    - source: rt.block_on
+      style: secondary
+      start: 15
+      end: 26
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { rt.block_on(fut); }
+      style: secondary
+      start: 0
+      end: 34
+  "async fn f() { rx.recv_timeout(d); }":
+    labels:
+    - source: rx.recv_timeout(d)
+      style: primary
+      start: 15
+      end: 33
+    - source: rx.recv_timeout
+      style: secondary
+      start: 15
+      end: 30
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { rx.recv_timeout(d); }
+      style: secondary
+      start: 0
+      end: 36
+  "async fn f() { spawn_other(move || std::fs::read(\"a\")); }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 35
+      end: 53
+    - source: std::fs::read
+      style: secondary
+      start: 35
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { spawn_other(move || std::fs::read("a")); }
+      style: secondary
+      start: 0
+      end: 57
+  "async fn f() { std::fs::File::open(\"a\"); }":
+    labels:
+    - source: std::fs::File::open("a")
+      style: primary
+      start: 15
+      end: 39
+    - source: std::fs::File::open
+      style: secondary
+      start: 15
+      end: 34
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::fs::File::open("a"); }
+      style: secondary
+      start: 0
+      end: 42
+  "async fn f() { std::fs::read(\"a\").unwrap_or_default(); }":
+    labels:
+    - source: std::fs::read("a").unwrap_or_default()
+      style: primary
+      start: 15
+      end: 53
+    - source: std::fs::read("a").unwrap_or_default
+      style: secondary
+      start: 15
+      end: 51
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::fs::read("a").unwrap_or_default(); }
+      style: secondary
+      start: 0
+      end: 56
+  "async fn f() { std::fs::write(\"a\", b\"x\"); }":
+    labels:
+    - source: std::fs::write("a", b"x")
+      style: primary
+      start: 15
+      end: 40
+    - source: std::fs::write
+      style: secondary
+      start: 15
+      end: 29
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::fs::write("a", b"x"); }
+      style: secondary
+      start: 0
+      end: 43
+  "async fn f() { std::io::stdin().read_line(&mut s); }":
+    labels:
+    - source: std::io::stdin().read_line(&mut s)
+      style: primary
+      start: 15
+      end: 49
+    - source: std::io::stdin().read_line
+      style: secondary
+      start: 15
+      end: 41
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::io::stdin().read_line(&mut s); }
+      style: secondary
+      start: 0
+      end: 52
+  "async fn f() { std::thread::park(); }":
+    labels:
+    - source: std::thread::park()
+      style: primary
+      start: 15
+      end: 34
+    - source: std::thread::park
+      style: secondary
+      start: 15
+      end: 32
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::thread::park(); }
+      style: secondary
+      start: 0
+      end: 37
+  "async fn f() { std::thread::park_timeout(d); }":
+    labels:
+    - source: std::thread::park_timeout(d)
+      style: primary
+      start: 15
+      end: 43
+    - source: std::thread::park_timeout
+      style: secondary
+      start: 15
+      end: 40
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::thread::park_timeout(d); }
+      style: secondary
+      start: 0
+      end: 46
+  "async fn f() { std::thread::sleep(d); }":
+    labels:
+    - source: std::thread::sleep(d)
+      style: primary
+      start: 15
+      end: 36
+    - source: std::thread::sleep
+      style: secondary
+      start: 15
+      end: 33
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::thread::sleep(d); }
+      style: secondary
+      start: 0
+      end: 39
+  "async fn f() { std::thread::sleep_ms(10); }":
+    labels:
+    - source: std::thread::sleep_ms(10)
+      style: primary
+      start: 15
+      end: 40
+    - source: std::thread::sleep_ms
+      style: secondary
+      start: 15
+      end: 36
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::thread::sleep_ms(10); }
+      style: secondary
+      start: 0
+      end: 43
+  "async fn f() { std::thread::sleep_until(deadline); }":
+    labels:
+    - source: std::thread::sleep_until(deadline)
+      style: primary
+      start: 15
+      end: 49
+    - source: std::thread::sleep_until
+      style: secondary
+      start: 15
+      end: 39
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { std::thread::sleep_until(deadline); }
+      style: secondary
+      start: 0
+      end: 52
+  "async fn f() { thread::sleep(d); }":
+    labels:
+    - source: thread::sleep(d)
+      style: primary
+      start: 15
+      end: 31
+    - source: thread::sleep
+      style: secondary
+      start: 15
+      end: 28
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { thread::sleep(d); }
+      style: secondary
+      start: 0
+      end: 34
+  "async fn f() { tokio::runtime::Runtime::block_on(&rt, fut); }":
+    labels:
+    - source: tokio::runtime::Runtime::block_on(&rt, fut)
+      style: primary
+      start: 15
+      end: 58
+    - source: tokio::runtime::Runtime::block_on
+      style: secondary
+      start: 15
+      end: 48
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { tokio::runtime::Runtime::block_on(&rt, fut); }
+      style: secondary
+      start: 0
+      end: 61
+  "async fn f() { tokio::task::spawn_blocking(|| 1).await; std::fs::read(\"a\"); }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 56
+      end: 74
+    - source: std::fs::read
+      style: secondary
+      start: 56
+      end: 69
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { tokio::task::spawn_blocking(|| 1).await; std::fs::read("a"); }
+      style: secondary
+      start: 0
+      end: 77
+  "async fn f() { tokio::task::spawn_blocking(|| std::thread::sleep(d)); std::thread::sleep(d); }":
+    labels:
+    - source: std::thread::sleep(d)
+      style: primary
+      start: 70
+      end: 91
+    - source: std::thread::sleep
+      style: secondary
+      start: 70
+      end: 88
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: >-
+        async fn f() { tokio::task::spawn_blocking(|| std::thread::sleep(d));
+        std::thread::sleep(d); }
+      style: secondary
+      start: 0
+      end: 94
+  "async fn f() { while !ready() { std::thread::yield_now(); } }":
+    labels:
+    - source: std::thread::yield_now()
+      style: primary
+      start: 32
+      end: 56
+    - source: std::thread::yield_now
+      style: secondary
+      start: 32
+      end: 54
+    - source: while !ready() { std::thread::yield_now(); }
+      style: secondary
+      start: 15
+      end: 59
+    - source: async
+      style: secondary
+      start: 0
+      end: 5
+    - source: async fn f() { while !ready() { std::thread::yield_now(); } }
+      style: secondary
+      start: 0
+      end: 61
+  "impl S { async fn f(&self) { std::fs::read(\"a\"); } }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 29
+      end: 47
+    - source: std::fs::read
+      style: secondary
+      start: 29
+      end: 42
+    - source: async
+      style: secondary
+      start: 9
+      end: 14
+    - source: async fn f(&self) { std::fs::read("a"); }
+      style: secondary
+      start: 9
+      end: 50
+  "pub async fn f(){ std::fs::read(\"a\"); }":
+    labels:
+    - source: std::fs::read("a")
+      style: primary
+      start: 18
+      end: 36
+    - source: std::fs::read
+      style: secondary
+      start: 18
+      end: 31
+    - source: async
+      style: secondary
+      start: 4
+      end: 9
+    - source: pub async fn f(){ std::fs::read("a"); }
+      style: secondary
+      start: 0
+      end: 39
+  "use reqwest::blocking::Client; async fn f() { Client::new(); }":
+    labels:
+    - source: Client::new()
+      style: primary
+      start: 46
+      end: 59
+    - source: Client::new
+      style: secondary
+      start: 46
+      end: 57
+    - source: use reqwest::blocking::Client;
+      style: secondary
+      start: 0
+      end: 30
+    - source: use reqwest::blocking::Client; async fn f() { Client::new(); }
+      style: secondary
+      start: 0
+      end: 62
+    - source: async
+      style: secondary
+      start: 31
+      end: 36
+    - source: async fn f() { Client::new(); }
+      style: secondary
+      start: 31
+      end: 62
+  "use std::fs; async fn f() { fs::read_to_string(\"a\"); }":
+    labels:
+    - source: fs::read_to_string("a")
+      style: primary
+      start: 28
+      end: 51
+    - source: fs::read_to_string
+      style: secondary
+      start: 28
+      end: 46
+    - source: use std::fs;
+      style: secondary
+      start: 0
+      end: 12
+    - source: use std::fs; async fn f() { fs::read_to_string("a"); }
+      style: secondary
+      start: 0
+      end: 54
+    - source: async
+      style: secondary
+      start: 13
+      end: 18
+    - source: async fn f() { fs::read_to_string("a"); }
+      style: secondary
+      start: 13
+      end: 54
+  "use std::fs; async fn f() { let t = fs::read(\"a\"); }":
+    labels:
+    - source: fs::read("a")
+      style: primary
+      start: 36
+      end: 49
+    - source: fs::read
+      style: secondary
+      start: 36
+      end: 44
+    - source: use std::fs;
+      style: secondary
+      start: 0
+      end: 12
+    - source: use std::fs; async fn f() { let t = fs::read("a"); }
+      style: secondary
+      start: 0
+      end: 52
+    - source: async
+      style: secondary
+      start: 13
+      end: 18
+    - source: async fn f() { let t = fs::read("a"); }
+      style: secondary
+      start: 13
+      end: 52
+  "use std::net::TcpStream; async fn f() { TcpStream::connect(addr); }":
+    labels:
+    - source: TcpStream::connect(addr)
+      style: primary
+      start: 40
+      end: 64
+    - source: TcpStream::connect
+      style: secondary
+      start: 40
+      end: 58
+    - source: use std::net::TcpStream;
+      style: secondary
+      start: 0
+      end: 24
+    - source: use std::net::TcpStream; async fn f() { TcpStream::connect(addr); }
+      style: secondary
+      start: 0
+      end: 67
+    - source: async
+      style: secondary
+      start: 25
+      end: 30
+    - source: async fn f() { TcpStream::connect(addr); }
+      style: secondary
+      start: 25
+      end: 67
+  "use std::net::{SocketAddr, UdpSocket}; async fn f() { UdpSocket::bind(addr); }":
+    labels:
+    - source: UdpSocket::bind(addr)
+      style: primary
+      start: 54
+      end: 75
+    - source: UdpSocket::bind
+      style: secondary
+      start: 54
+      end: 69
+    - source: use std::net::{SocketAddr, UdpSocket};
+      style: secondary
+      start: 0
+      end: 38
+    - source: use std::net::{SocketAddr, UdpSocket}; async fn f() { UdpSocket::bind(addr); }
+      style: secondary
+      start: 0
+      end: 78
+    - source: async
+      style: secondary
+      start: 39
+      end: 44
+    - source: async fn f() { UdpSocket::bind(addr); }
+      style: secondary
+      start: 39
+      end: 78
+  "use std::thread::park; async fn f() { park(); }":
+    labels:
+    - source: park()
+      style: primary
+      start: 38
+      end: 44
+    - source: park
+      style: secondary
+      start: 38
+      end: 42
+    - source: use std::thread::park;
+      style: secondary
+      start: 0
+      end: 22
+    - source: use std::thread::park; async fn f() { park(); }
+      style: secondary
+      start: 0
+      end: 47
+    - source: async
+      style: secondary
+      start: 23
+      end: 28
+    - source: async fn f() { park(); }
+      style: secondary
+      start: 23
+      end: 47
+  "use std::thread::sleep; async fn f() { sleep(d); }":
+    labels:
+    - source: sleep(d)
+      style: primary
+      start: 39
+      end: 47
+    - source: sleep
+      style: secondary
+      start: 39
+      end: 44
+    - source: use std::thread::sleep;
+      style: secondary
+      start: 0
+      end: 23
+    - source: use std::thread::sleep; async fn f() { sleep(d); }
+      style: secondary
+      start: 0
+      end: 50
+    - source: async
+      style: secondary
+      start: 24
+      end: 29
+    - source: async fn f() { sleep(d); }
+      style: secondary
+      start: 24
+      end: 50
+  "use std::thread::{self, sleep}; async fn f() { sleep(d); }":
+    labels:
+    - source: sleep(d)
+      style: primary
+      start: 47
+      end: 55
+    - source: sleep
+      style: secondary
+      start: 47
+      end: 52
+    - source: use std::thread::{self, sleep};
+      style: secondary
+      start: 0
+      end: 31
+    - source: use std::thread::{self, sleep}; async fn f() { sleep(d); }
+      style: secondary
+      start: 0
+      end: 58
+    - source: async
+      style: secondary
+      start: 32
+      end: 37
+    - source: async fn f() { sleep(d); }
+      style: secondary
+      start: 32
+      end: 58
+  "use std::thread; async fn f() { thread::sleep(d); }":
+    labels:
+    - source: thread::sleep(d)
+      style: primary
+      start: 32
+      end: 48
+    - source: thread::sleep
+      style: secondary
+      start: 32
+      end: 45
+    - source: async
+      style: secondary
+      start: 17
+      end: 22
+    - source: async fn f() { thread::sleep(d); }
+      style: secondary
+      start: 17
+      end: 51
+  "use std::{fs, io}; async fn f() { fs::create_dir(\"a\"); }":
+    labels:
+    - source: fs::create_dir("a")
+      style: primary
+      start: 34
+      end: 53
+    - source: fs::create_dir
+      style: secondary
+      start: 34
+      end: 48
+    - source: use std::{fs, io};
+      style: secondary
+      start: 0
+      end: 18
+    - source: use std::{fs, io}; async fn f() { fs::create_dir("a"); }
+      style: secondary
+      start: 0
+      end: 56
+    - source: async
+      style: secondary
+      start: 19
+      end: 24
+    - source: async fn f() { fs::create_dir("a"); }
+      style: secondary
+      start: 19
+      end: 56

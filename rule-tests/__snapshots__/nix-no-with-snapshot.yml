@@ -1,0 +1,14 @@
+id: nix-no-with
+snapshots:
+  "{ lib }: { license = with lib.licenses; [ mit ]; }":
+    labels:
+    - source: with lib.licenses; [ mit ]
+      style: primary
+      start: 21
+      end: 47
+  "{ pkgs }: with pkgs; [ hello ]":
+    labels:
+    - source: with pkgs; [ hello ]
+      style: primary
+      start: 10
+      end: 30

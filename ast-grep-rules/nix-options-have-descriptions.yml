@@ -20,4 +20,3 @@ rule:
           has:
             field: attrpath
             regex: "^description$"
-ignores: ["Cargo.nix"]

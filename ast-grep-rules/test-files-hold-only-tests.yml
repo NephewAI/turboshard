@@ -30,12 +30,8 @@ rule:
           stopBy: end
 files:
   - "crates/**/tests.rs"
-  - "crates/**/tests.rs"
-  - "crates/**/tests.rs"
   - "crates/*/src/**/tests/**"
-  - "crates/*/src/**/tests/**"
-  - "crates/*/src/**/tests/**"
-  - "apps/*/tests/**"
-  - "domains/*/tests/**"
-  - "libs/*/tests/**"
+  - "crates/*/tests/**"
+  - "tests/parity/tests/**"
+  - "tests/parity/src/**/tests.rs"
 ignores: ["**/support.rs", "**/fixtures.rs", "**/support/**", "**/fixtures/**"]

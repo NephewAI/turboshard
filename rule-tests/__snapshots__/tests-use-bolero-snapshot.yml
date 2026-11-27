@@ -1,0 +1,42 @@
+id: tests-use-bolero
+snapshots:
+  "#[test]\n#[should_panic]\nfn example() { panic!(); }":
+    labels:
+    - source: fn example() { panic!(); }
+      style: primary
+      start: 24
+      end: 50
+    - source: "#[test]"
+      style: secondary
+      start: 0
+      end: 7
+  "#[test]\nfn example() { assert_eq!(1 + 1, 2); }":
+    labels:
+    - source: fn example() { assert_eq!(1 + 1, 2); }
+      style: primary
+      start: 8
+      end: 46
+    - source: "#[test]"
+      style: secondary
+      start: 0
+      end: 7
+  "#[test]\nfn example() { let check = 1; assert_eq!(check, 1); }":
+    labels:
+    - source: fn example() { let check = 1; assert_eq!(check, 1); }
+      style: primary
+      start: 8
+      end: 61
+    - source: "#[test]"
+      style: secondary
+      start: 0
+      end: 7
+  "#[tokio::test]\nasync fn example() { assert!(true); }":
+    labels:
+    - source: async fn example() { assert!(true); }
+      style: primary
+      start: 15
+      end: 52
+    - source: "#[tokio::test]"
+      style: secondary
+      start: 0
+      end: 14

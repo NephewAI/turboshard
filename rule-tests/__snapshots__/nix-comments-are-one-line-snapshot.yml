@@ -1,0 +1,36 @@
+id: nix-comments-are-one-line
+snapshots:
+  "# ==========\n{ }\n":
+    labels:
+    - source: "# =========="
+      style: primary
+      start: 0
+      end: 12
+  "# first\n# second\n{ }\n":
+    labels:
+    - source: "# second"
+      style: primary
+      start: 8
+      end: 16
+    - source: "# first"
+      style: secondary
+      start: 0
+      end: 7
+  "/* one\n   two */\n{ }\n":
+    labels:
+    - source: |-
+        /* one
+           two */
+      style: primary
+      start: 0
+      end: 16
+  "{\n  # first\n  # second\n  a = 1;\n}\n":
+    labels:
+    - source: "# second"
+      style: primary
+      start: 14
+      end: 22
+    - source: "# first"
+      style: secondary
+      start: 4
+      end: 11

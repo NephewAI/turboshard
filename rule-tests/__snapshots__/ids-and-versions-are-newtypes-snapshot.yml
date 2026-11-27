@@ -1,0 +1,72 @@
+id: ids-and-versions-are-newtypes
+snapshots:
+  "struct Record { id: u64 }":
+    labels:
+    - source: "id: u64"
+      style: primary
+      start: 16
+      end: 23
+    - source: u64
+      style: secondary
+      start: 20
+      end: 23
+    - source: id
+      style: secondary
+      start: 16
+      end: 18
+  "struct Record { person_id: Uuid }":
+    labels:
+    - source: "person_id: Uuid"
+      style: primary
+      start: 16
+      end: 31
+    - source: Uuid
+      style: secondary
+      start: 27
+      end: 31
+    - source: person_id
+      style: secondary
+      start: 16
+      end: 25
+  "struct Record { pub id: uuid::Uuid }":
+    labels:
+    - source: "pub id: uuid::Uuid"
+      style: primary
+      start: 16
+      end: 34
+    - source: uuid::Uuid
+      style: secondary
+      start: 24
+      end: 34
+    - source: id
+      style: secondary
+      start: 20
+      end: 22
+  "struct Record { schema_version: String }":
+    labels:
+    - source: "schema_version: String"
+      style: primary
+      start: 16
+      end: 38
+    - source: String
+      style: secondary
+      start: 32
+      end: 38
+    - source: schema_version
+      style: secondary
+      start: 16
+      end: 30
+  "struct Record { version: u32 }":
+    labels:
+    - source: "version: u32"
+      style: primary
+      start: 16
+      end: 28
+    - source: u32
+      style: secondary
+      start: 25
+      end: 28
+    - source: version
+      style: secondary
+      start: 16
+      end: 23

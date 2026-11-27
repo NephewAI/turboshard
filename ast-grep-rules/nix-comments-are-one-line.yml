@@ -17,4 +17,3 @@ rule:
       regex: "^/\\*(.|\n)*\n"
     - kind: comment
       regex: "^#+[[:space:]]*[-=*#_]{3,}"
-ignores: ["Cargo.nix"]

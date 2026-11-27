@@ -126,5 +126,5 @@ rule:
         - has:
             field: type
             matches: banned-or-bool
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]
 ignores: ["**/tests.rs", "**/tests/**"]

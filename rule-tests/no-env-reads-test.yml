@@ -4,7 +4,6 @@ valid:
   - "fn f() { let args = std::env::args(); }"
   - 'fn f() -> Option<&''static str> { option_env!("HOME") }'
   - "use std::env::args;"
-  - "use figment::providers::{Format, Toml};"
   - 'fn f() { let dir = env!("CARGO_MANIFEST_DIR"); }'
 invalid:
   - 'fn f() { let home = std::env::var("HOME"); }'
@@ -13,5 +12,3 @@ invalid:
   - 'fn f() { std::env::set_var("A", "b"); }'
   - "use std::env::var;"
   - "use std::env::{args, var_os};"
-  - "use figment::providers::Env;"
-  - "use figment::providers::{Env, Toml};"

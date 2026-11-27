@@ -1,0 +1,44 @@
+id: errors-derive-thiserror
+snapshots:
+  "fn f() -> Result<(), Box<dyn Error + Send + Sync>> { Ok(()) }":
+    labels:
+    - source: dyn Error
+      style: primary
+      start: 25
+      end: 34
+  "fn f() -> Result<(), Box<dyn std::error::Error>> { Ok(()) }":
+    labels:
+    - source: dyn std::error::Error
+      style: primary
+      start: 25
+      end: 46
+  "impl Error for E {}":
+    labels:
+    - source: impl Error for E {}
+      style: primary
+      start: 0
+      end: 19
+    - source: Error
+      style: secondary
+      start: 5
+      end: 10
+  "impl core::error::Error for E {}":
+    labels:
+    - source: impl core::error::Error for E {}
+      style: primary
+      start: 0
+      end: 32
+    - source: core::error::Error
+      style: secondary
+      start: 5
+      end: 23
+  "impl std::error::Error for E {}":
+    labels:
+    - source: impl std::error::Error for E {}
+      style: primary
+      start: 0
+      end: 31
+    - source: std::error::Error
+      style: secondary
+      start: 5
+      end: 22

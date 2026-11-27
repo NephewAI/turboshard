@@ -34,5 +34,5 @@ rule:
             any:
               - kind: attribute_item
               - kind: line_comment
-files: ["crates/*/src/**", "crates/*/src/**", "crates/*/src/**"]
+files: ["crates/*/src/**", "tests/parity/src/**"]
 ignores: ["**/tests.rs", "**/tests/**"]

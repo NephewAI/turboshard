@@ -85,5 +85,5 @@ rule:
         field: trait
         regex: "^([\\w:]+::)?(FromStr|TryFrom<&\\s*('\\w+\\s+)?str>)$"
       stopBy: end
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]
 ignores: ["**/tests.rs", "**/tests/**"]

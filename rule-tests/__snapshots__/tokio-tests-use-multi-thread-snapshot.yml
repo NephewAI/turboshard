@@ -1,0 +1,26 @@
+id: tokio-tests-use-multi-thread
+snapshots:
+  "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]\nasync fn holds() {}\n":
+    labels:
+    - source: "#[tokio::test(flavor = \"multi_thread\", worker_threads = 2)]"
+      style: primary
+      start: 0
+      end: 59
+  "#[tokio::test(start_paused = true)]\nasync fn holds() {}\n":
+    labels:
+    - source: "#[tokio::test(start_paused = true)]"
+      style: primary
+      start: 0
+      end: 35
+  "#[tokio::test(worker_threads = 4, flavor = \"multi_thread\")]\nasync fn holds() {}\n":
+    labels:
+    - source: "#[tokio::test(worker_threads = 4, flavor = \"multi_thread\")]"
+      style: primary
+      start: 0
+      end: 59
+  "#[tokio::test]\nasync fn holds() {}\n":
+    labels:
+    - source: "#[tokio::test]"
+      style: primary
+      start: 0
+      end: 14

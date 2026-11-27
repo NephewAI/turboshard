@@ -1,0 +1,44 @@
+id: no-silencing-attributes
+snapshots:
+  "#![allow(clippy::all)]\n":
+    labels:
+    - source: "#![allow(clippy::all)]"
+      style: primary
+      start: 0
+      end: 22
+  "#[allow(dead_code)]\nfn f() {}\n":
+    labels:
+    - source: "#[allow(dead_code)]"
+      style: primary
+      start: 0
+      end: 19
+  "#[cfg_attr(test, allow(unused))]\nfn f() {}\n":
+    labels:
+    - source: "#[cfg_attr(test, allow(unused))]"
+      style: primary
+      start: 0
+      end: 32
+  "#[coverage(off)]\nfn f() {}\n":
+    labels:
+    - source: "#[coverage(off)]"
+      style: primary
+      start: 0
+      end: 16
+  "#[expect(unused)]\nfn f() {}\n":
+    labels:
+    - source: "#[expect(unused)]"
+      style: primary
+      start: 0
+      end: 17
+  "#[rustfmt::skip]\nfn f() {}\n":
+    labels:
+    - source: "#[rustfmt::skip]"
+      style: primary
+      start: 0
+      end: 16
+  "// ast-grep-ignore\nfn f() {}\n":
+    labels:
+    - source: // ast-grep-ignore
+      style: primary
+      start: 0
+      end: 18

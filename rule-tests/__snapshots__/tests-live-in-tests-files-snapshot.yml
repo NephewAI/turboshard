@@ -1,0 +1,86 @@
+id: tests-live-in-tests-files
+snapshots:
+  "#![cfg(test)]\n":
+    labels:
+    - source: "#![cfg(test)]"
+      style: primary
+      start: 0
+      end: 13
+  "#[cfg(all(test, feature = \"web\"))]\nfn helper() {}\n":
+    labels:
+    - source: "#[cfg(all(test, feature = \"web\"))]"
+      style: primary
+      start: 0
+      end: 34
+  "#[cfg(test)]\n#[path = \"../tests/src/lib.rs\"]\nmod tests;\n":
+    labels:
+    - source: "#[path = \"../tests/src/lib.rs\"]"
+      style: primary
+      start: 13
+      end: 44
+    - source: mod tests;
+      style: secondary
+      start: 45
+      end: 55
+  "#[cfg(test)]\nmod checks;\n":
+    labels:
+    - source: "#[cfg(test)]"
+      style: primary
+      start: 0
+      end: 12
+  "#[cfg(test)]\nmod tests {\n    #[test]\n    fn works() {}\n}\n":
+    labels:
+    - source: "#[cfg(test)]"
+      style: primary
+      start: 0
+      end: 12
+  "#[cfg(test)]\nmod tests {}\n":
+    labels:
+    - source: "#[cfg(test)]"
+      style: primary
+      start: 0
+      end: 12
+  "#[cfg(test)]\nuse std::fmt;\n":
+    labels:
+    - source: "#[cfg(test)]"
+      style: primary
+      start: 0
+      end: 12
+  "#[cfg_attr(any(test, feature = \"generators\"),\n  derive(bolero::TypeGenerator))]\nstruct S;\n":
+    labels:
+    - source: |-
+        #[cfg_attr(any(test, feature = "generators"),
+          derive(bolero::TypeGenerator))]
+      style: primary
+      start: 0
+      end: 79
+  "#[cfg_attr(test, allow(dead_code))]\nstruct S;\n":
+    labels:
+    - source: "#[cfg_attr(test, allow(dead_code))]"
+      style: primary
+      start: 0
+      end: 35
+  "#[cfg_attr(test, derive(Default))]\nstruct S;\n":
+    labels:
+    - source: "#[cfg_attr(test, derive(Default))]"
+      style: primary
+      start: 0
+      end: 34
+  "#[cfg_attr(test, derive(bolero::TypeGenerator))]\nstruct S;\n":
+    labels:
+    - source: "#[cfg_attr(test, derive(bolero::TypeGenerator))]"
+      style: primary
+      start: 0
+      end: 48
+  "#[test]\nfn works() {}\n":
+    labels:
+    - source: "#[test]"
+      style: primary
+      start: 0
+      end: 7
+  "#[tokio::test]\nasync fn works() {}\n":
+    labels:
+    - source: "#[tokio::test]"
+      style: primary
+      start: 0
+      end: 14

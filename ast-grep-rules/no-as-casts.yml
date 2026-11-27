@@ -13,4 +13,4 @@ rule:
       has:
         field: function
         regex: "(^|::)transmute(_copy)?(::<.*>)?$"
-files: ["crates/**", "crates/**", "crates/**"]
+files: ["crates/**", "tests/parity/**"]

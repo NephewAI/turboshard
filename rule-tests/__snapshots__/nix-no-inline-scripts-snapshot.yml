@@ -1,0 +1,56 @@
+id: nix-no-inline-scripts
+snapshots:
+  "pkgs.runCommand \"x\" { } ''\n  touch $out\n''":
+    labels:
+    - source: |-
+        ''
+          touch $out
+        ''
+      style: primary
+      start: 24
+      end: 42
+  "{ buildPhase = ''\n  cargo build\n''; }":
+    labels:
+    - source: |-
+        ''
+          cargo build
+        ''
+      style: primary
+      start: 15
+      end: 34
+  "{ preBuild = ''\n    cargo build && echo $HOME | tee out\n  ''; }":
+    labels:
+    - source: |-
+        ''
+            cargo build && echo $HOME | tee out
+          ''
+      style: primary
+      start: 13
+      end: 60
+  "{ script = pkgs.writeShellScript \"x\" ''\n    touch $out\n  ''; }":
+    labels:
+    - source: |-
+        ''
+            touch $out
+          ''
+      style: primary
+      start: 37
+      end: 59
+  "{ shellHook = ''\n    export FOO=1\n  ''; }":
+    labels:
+    - source: |-
+        ''
+            export FOO=1
+          ''
+      style: primary
+      start: 14
+      end: 38
+  "{ text = ''\n    touch $out\n  ''; }":
+    labels:
+    - source: |-
+        ''
+            touch $out
+          ''
+      style: primary
+      start: 9
+      end: 31

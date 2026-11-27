@@ -1,0 +1,22 @@
+id: test-files-hold-only-tests
+snapshots:
+  "#[test]\nfn works() {}\n\nfn ids() -> Vec<Id> { vec![Id(1)] }\n":
+    labels:
+    - source: fn ids() -> Vec<Id> { vec![Id(1)] }
+      style: primary
+      start: 23
+      end: 58
+    - source: Vec<Id>
+      style: secondary
+      start: 35
+      end: 42
+  "fn account() -> Account { Account::new(1, \"a\") }\n":
+    labels:
+    - source: fn account() -> Account { Account::new(1, "a") }
+      style: primary
+      start: 0
+      end: 48
+    - source: Account
+      style: secondary
+      start: 16
+      end: 23

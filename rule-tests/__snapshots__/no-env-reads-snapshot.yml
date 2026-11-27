@@ -1,0 +1,54 @@
+id: no-env-reads
+snapshots:
+  "fn f() { for (k, v) in std::env::vars() {} }":
+    labels:
+    - source: std::env::vars
+      style: primary
+      start: 23
+      end: 37
+    - source: std::env::vars()
+      style: secondary
+      start: 23
+      end: 39
+  "fn f() { let home = env::var_os(\"HOME\"); }":
+    labels:
+    - source: env::var_os
+      style: primary
+      start: 20
+      end: 31
+    - source: env::var_os("HOME")
+      style: secondary
+      start: 20
+      end: 39
+  "fn f() { let home = std::env::var(\"HOME\"); }":
+    labels:
+    - source: std::env::var
+      style: primary
+      start: 20
+      end: 33
+    - source: std::env::var("HOME")
+      style: secondary
+      start: 20
+      end: 41
+  "fn f() { std::env::set_var(\"A\", \"b\"); }":
+    labels:
+    - source: std::env::set_var
+      style: primary
+      start: 9
+      end: 26
+    - source: std::env::set_var("A", "b")
+      style: secondary
+      start: 9
+      end: 36
+  "use std::env::var;":
+    labels:
+    - source: use std::env::var;
+      style: primary
+      start: 0
+      end: 18
+  "use std::env::{args, var_os};":
+    labels:
+    - source: use std::env::{args, var_os};
+      style: primary
+      start: 0
+      end: 29
