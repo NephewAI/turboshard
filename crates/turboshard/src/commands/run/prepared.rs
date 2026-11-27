@@ -5,9 +5,11 @@ use std::collections::BTreeSet;
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::{CapName, Event, Flag, MatrixEntry};
 
-use super::{Connection, Recipes, RunError, Workspace};
+use super::{Connection, RunError, Workspace};
 use crate::actions::protocol::SourcePath;
+use crate::actions::setups::Setup;
 use crate::actions::setups::{Contexts, Matrix, SetupPlan};
+use crate::commands::Recipes;
 use crate::commands::{ConfigPath, RunInputs};
 use crate::config::Loaded;
 use crate::environment::{Environment, Reason, RunContext, RunnerContext};
@@ -40,7 +42,8 @@ impl<'a> Prepared<'a> {
         let config = workspace.root.join(named.as_ref());
         let path = SourcePath::from(config.display().to_string());
         let loaded = Loaded::read(&path)?;
-        let setups = Recipes(&loaded.config.capabilities).setups()?;
+        let setups =
+            Vec::<Setup>::try_from(Recipes(&loaded.config.capabilities))?;
         let plan = SetupPlan::check(setups, &workspace.root)?;
         let root = AbsoluteSystemPathBuf::try_from(workspace.root.as_path())
             .map_err(|error| RunError::Root(Reason::from(error.to_string())))?;

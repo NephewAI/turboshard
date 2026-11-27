@@ -37,11 +37,10 @@ fn a_failing_gate_exits_1_and_annotates_on_github_and_stays_quiet_elsewhere() {
 }
 
 #[test]
-fn an_unknown_command_exits_2_and_a_command_not_built_exits_70() {
+fn an_unknown_command_or_a_run_without_its_shard_exits_2() {
     check!().with_generator(0..3u32).exhaustive().for_each(|n| {
         let directory = tempfile::tempdir()?;
-        for (command, code) in
-            [(format!("nope{n}"), 2), ("plan".to_owned(), 70)]
+        for (command, code) in [(format!("nope{n}"), 2), ("run".to_owned(), 2)]
         {
             let mut vars = github(directory.path());
             vars.push(var("INPUT_COMMAND", command));

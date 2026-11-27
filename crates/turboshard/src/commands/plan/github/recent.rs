@@ -1,0 +1,78 @@
+//! Finding plans of other runs: the recent ones, and the one to defer to.
+
+use std::time::Duration;
+
+use tokio::time::timeout;
+
+use super::hub::Hub;
+use super::plans::{Recent, RecentPlan, RunsPlan};
+use crate::actions::api::Deadline;
+use crate::actions::api::recent::RunRef;
+use crate::turbo::RemoteCache;
+
+/// The most time the recent-plan lookup gets, runs and plan together.
+const RECENT: Duration = Duration::from_secs(2);
+
+impl Hub {
+    /// The newest recent run whose plan the cache holds; warns when none.
+    pub(in crate::commands::plan) async fn recent_plan(
+        &self,
+        cache: &RemoteCache,
+    ) -> Option<Recent> {
+        let found = timeout(RECENT, self.first_plan(cache)).await;
+        let found = found.unwrap_or_else(|_| {
+            tracing::warn!("the recent-plan lookup ran out of time");
+            None
+        });
+        if found.is_none() {
+            tracing::warn!(
+                "no recent plan found; tasks weigh by fallbacks until stored"
+            );
+        }
+        found
+    }
+
+    /// Walks the recent runs, newest first, for one with a stored plan.
+    async fn first_plan(&self, cache: &RemoteCache) -> Option<Recent> {
+        let runs = self
+            .client
+            .recent_runs(&self.workflow, &self.default_branch, Deadline(RECENT))
+            .await;
+        let runs = runs
+            .inspect_err(|error| {
+                tracing::warn!(%error, "couldn't list recent runs");
+            })
+            .ok()?;
+        for run in runs {
+            match cache.plan::<RecentPlan>(&self.key(run)).await {
+                Ok(Some(plan)) => return Some(Recent { run, plan }),
+                Ok(None) => {}
+                Err(error) => {
+                    tracing::warn!(%error, "couldn't read a recent run's plan");
+                }
+            }
+        }
+        None
+    }
+
+    /// The tasks another run plans, from its current attempt's plan.
+    pub(in crate::commands::plan) async fn plan_of(
+        &self,
+        other: crate::actions::api::RunId,
+        cache: &RemoteCache,
+    ) -> Option<RunsPlan> {
+        let run = self.client.workflow_run(other, Deadline(RECENT)).await;
+        let run = run
+            .inspect_err(|error| {
+                tracing::warn!(%error, "couldn't read the run to defer to");
+            })
+            .ok()?;
+        let key = self.key(RunRef::from(&run));
+        let plan = cache.plan::<RunsPlan>(&key).await;
+        plan.inspect_err(|error| {
+            tracing::warn!(%error, "couldn't read the deferred run's plan");
+        })
+        .ok()
+        .flatten()
+    }
+}

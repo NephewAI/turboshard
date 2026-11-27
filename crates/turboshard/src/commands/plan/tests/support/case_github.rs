@@ -1,0 +1,54 @@
+//! What a case's GitHub mock serves.
+
+use httpmock::Method;
+use serde_json::{Value, json};
+
+use super::Case;
+use super::mocks::GITHUB;
+
+impl Case {
+    /// Serves the case's recent runs: push runs on `main`.
+    pub(in crate::commands::plan::tests) fn serve_recent(&self, runs: &[u64]) {
+        let owner = self.owner();
+        let listing = |event: &'static str, listed: Vec<Value>| {
+            let body =
+                json!({"total_count": listed.len(), "workflow_runs": listed});
+            let path = format!(
+                "/repos/{owner}/repo/actions/workflows/\
+                 .github%2Fworkflows%2Fci.yml/runs"
+            );
+            GITHUB.mock(|when, then| {
+                when.method(Method::GET)
+                    .path(path)
+                    .query_param("event", event);
+                then.status(200).body(body.to_string());
+            });
+        };
+        let pushes = runs.iter().map(|id| self.run_json(*id)).collect();
+        listing("push", pushes);
+        listing("merge_group", Vec::new());
+    }
+
+    /// Serves one run by its number.
+    pub(in crate::commands::plan::tests) fn serve_run(&self, id: u64) {
+        let body = self.run_json(id).to_string();
+        let path = format!("/repos/{}/repo/actions/runs/{id}", self.owner());
+        GITHUB.mock(|when, then| {
+            when.method(Method::GET).path(path);
+            then.status(200).body(body);
+        });
+    }
+
+    /// A completed run of this case's repository, as GitHub lists it.
+    fn run_json(&self, id: u64) -> Value {
+        json!({
+            "id": id,
+            "run_attempt": 1,
+            "status": "completed",
+            "event": "push",
+            "head_branch": "main",
+            "head_repository": {"full_name": format!("{}/repo", self.owner())},
+            "updated_at": "2026-01-01T00:00:00Z",
+        })
+    }
+}

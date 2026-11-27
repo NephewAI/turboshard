@@ -3,6 +3,7 @@
 mod gate;
 mod inputs;
 mod install;
+mod plan;
 mod run;
 
 use std::process::ExitCode;
@@ -20,9 +21,12 @@ pub use self::inputs::{
     VarsError,
 };
 pub use self::install::{Install, InstallError};
+pub use self::plan::{
+    Located, PlanCommand, PlanFailure, Recipes, SetupProblems,
+};
 pub use self::run::{
-    Cancelling, Cell, Connection, Elapsed, FailedStore, Recipes, Run, RunError,
-    RunLog, ShardReport, Table, Workspace,
+    Cancelling, Cell, Connection, Elapsed, FailedStore, Run, RunError, RunLog,
+    ShardReport, Table, Workspace,
 };
 use crate::actions::protocol::Message;
 use crate::environment::{
@@ -46,8 +50,8 @@ pub enum CommandName {
 /// A command and its inputs.
 #[derive(Debug, Clone)]
 pub enum Command {
-    /// `plan`; its inputs come with the planner's wiring.
-    Plan,
+    /// `plan`.
+    Plan(PlanInputs),
     /// `run`.
     Run(Box<RunInputs>),
     /// `gate`.
@@ -108,7 +112,7 @@ impl Command {
     pub fn from_inputs(environment: &Environment) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
         match CommandName::of(inputs)? {
-            CommandName::Plan => Ok(Self::Plan),
+            CommandName::Plan => inputs.parse().map(Self::Plan),
             CommandName::Run => inputs.parse().map(Box::new).map(Self::Run),
             CommandName::Gate => inputs.parse().map(Self::Gate),
             CommandName::Install => Ok(Self::Install),
@@ -118,7 +122,7 @@ impl Command {
     /// Runs the command and says how the process exits.
     pub fn run(self, environment: &Environment) -> Result<ExitCode, Failure> {
         match self {
-            Self::Plan => Err(Self::not_built("the `plan` command")),
+            Self::Plan(inputs) => PlanCommand::run(&inputs, environment),
             Self::Run(inputs) => Run::run(&inputs, environment),
             Self::Gate(inputs) => Gate::run(&inputs, environment)
                 .context("couldn't give the run its verdict"),
@@ -126,14 +130,6 @@ impl Command {
                 Install::run(environment).context("couldn't install turboshard")
             }
         }
-    }
-
-    /// The failure for a command whose wiring comes later.
-    fn not_built(what: &str) -> Failure {
-        CommandError::NotBuilt {
-            what: Message::from(what),
-        }
-        .into()
     }
 }
 

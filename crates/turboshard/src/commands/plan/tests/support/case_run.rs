@@ -1,0 +1,90 @@
+//! Plans and shards a case runs.
+
+use std::fs;
+use std::sync::Arc;
+
+use turbopath::AbsoluteSystemPathBuf;
+use turboshard_plan::MatrixEntry;
+
+use super::Case;
+use super::Failure;
+use super::Outcome;
+use super::Setup;
+use super::git::Git;
+use super::no_setups::NoSetups;
+use crate::actions::protocol::{EntryFile, Keys, Protocol};
+use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
+use crate::environment::{VarName, VarValue};
+use crate::turbo::TurboSettings;
+use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
+
+impl Case {
+    /// Plans with `setup`, and reads what it wrote.
+    pub(in crate::commands::plan::tests) fn plan(
+        &self,
+        setup: &Setup,
+    ) -> Result<Outcome, Failure> {
+        Ok(self.attempt(setup)?)
+    }
+
+    /// Plans with `setup`, giving the command's own failure.
+    pub(in crate::commands::plan::tests) fn attempt(
+        &self,
+        setup: &Setup,
+    ) -> Result<Outcome, PlanFailure> {
+        self.attempt_io(setup).map_err(|failure| match failure {
+            Failure::Plan(plan) => plan,
+            other => {
+                PlanFailure::Runtime(std::io::Error::other(other.to_string()))
+            }
+        })
+    }
+
+    /// The plan, with this harness's failures too.
+    fn attempt_io(&self, setup: &Setup) -> Result<Outcome, Failure> {
+        let environment = self.environment(setup)?;
+        let inputs: PlanInputs = environment.inputs.parse()?;
+        let mut protocol =
+            Protocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut log = Vec::new();
+        PlanCommand::run_with(&inputs, &environment, &mut protocol, &mut log)?;
+        let parts = protocol.into_parts();
+        let written = String::from_utf8_lossy(&parts.outputs).into_owned();
+        let outputs = written.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
+        let file =
+            fs::read_to_string(self.root().join(".turboshard/plan.json"))?;
+        Ok(Outcome {
+            outputs,
+            summary: String::from_utf8_lossy(&parts.summary).into_owned(),
+            log: String::from_utf8_lossy(&log).into_owned(),
+            file: serde_json::from_str(&file)?,
+        })
+    }
+
+    /// Runs every entry in its own clone of the checkout; each must pass.
+    pub(in crate::commands::plan::tests) fn run_shards(
+        &self,
+        entries: &[MatrixEntry],
+    ) -> Result<(), Failure> {
+        let runtime = tokio::runtime::Runtime::new()?;
+        let settings = self
+            .settings()
+            .into_iter()
+            .map(|(name, value)| (VarName::from(name), VarValue::from(value)));
+        let settings = TurboSettings::from_pairs(settings);
+        for entry in entries {
+            let clone = tempfile::tempdir()?;
+            let target = clone.path().join("clone");
+            Git::clone_of(&self.root(), &target)?;
+            let root = AbsoluteSystemPathBuf::try_from(target.as_path())?;
+            let options = ShardOptions {
+                settings: settings.clone(),
+                ..ShardOptions::default()
+            };
+            let ran = Shard::run(root, entry, Arc::new(NoSetups), options);
+            let ran = runtime.block_on(Box::pin(ran))?;
+            assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
+        }
+        Ok(())
+    }
+}

@@ -24,14 +24,6 @@ pub enum RunError {
     /// The config didn't load.
     #[error(transparent)]
     Config(#[from] ConfigError),
-    /// A capability's setup can't be read as the runner reads it.
-    #[error("capability `{capability}`: {reason}")]
-    Recipe {
-        /// The capability.
-        capability: Message,
-        /// What is wrong.
-        reason: Reason,
-    },
     /// A setup failed its static checks.
     #[error(transparent)]
     Checks(#[from] CheckErrors),
@@ -78,8 +70,7 @@ impl Classified for RunError {
             Self::Config(error) => error.exit(),
             Self::Shard(error) => error.exit(),
             Self::Protocol(error) => error.exit(),
-            Self::Recipe { .. }
-            | Self::Checks(_)
+            Self::Checks(_)
             | Self::Contexts(_)
             | Self::Repository(_)
             | Self::ApiUrl(_)
