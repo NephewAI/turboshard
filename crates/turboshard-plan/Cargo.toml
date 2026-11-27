@@ -15,9 +15,9 @@ bolero-generator = { workspace = true }
 indexmap = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
+serde_json = { workspace = true }
 thiserror = { workspace = true }
 turborepo-task-id = { workspace = true }
 
 [dev-dependencies]
 bolero = { workspace = true }
-serde_json = { workspace = true }
