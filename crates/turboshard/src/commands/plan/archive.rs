@@ -2,8 +2,9 @@
 
 use std::path::PathBuf;
 
+use serde::Serialize;
+
 use super::error::PlanFailure;
-use super::file::PlanFile;
 use crate::environment::RunContext as Workflow;
 use crate::turbo::RemoteCache;
 use crate::turbo::cache::RunKey;
@@ -31,19 +32,22 @@ impl Archive {
         })
     }
 
-    /// Writes the file to the workspace and the cache; a failed store warns.
-    pub(super) async fn store(
+    /// Writes the file to the workspace and the cache; a failed store or finish warns.
+    pub(super) async fn store<Plan: Serialize + Sync>(
         &self,
-        file: &PlanFile<'_>,
+        file: &Plan,
     ) -> Result<(), PlanFailure> {
         let json = serde_json::to_string(file)?;
         self.write_local(&json);
         self.upload(file).await;
-        Ok(self.cache.finish().await?)
+        if let Err(error) = self.cache.finish().await {
+            tracing::warn!(%error, "couldn't finish the remote cache uploads");
+        }
+        Ok(())
     }
 
     /// Hands the file to the cache, which warns when it can't store it.
-    async fn upload(&self, file: &PlanFile<'_>) {
+    async fn upload<Plan: Serialize + Sync>(&self, file: &Plan) {
         let Some(key) = &self.key else {
             tracing::warn!("the run is unknown, so plan.json isn't stored");
             return;

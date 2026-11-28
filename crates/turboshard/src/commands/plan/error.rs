@@ -9,7 +9,6 @@ use super::setups::SetupProblems;
 use crate::actions::protocol::ProtocolError;
 use crate::config::ConfigError;
 use crate::exit::{Classified, Exit, Location};
-use crate::turbo::cache::CacheError;
 use crate::turbo::graph::GraphError;
 use crate::turbo::version::VersionError;
 
@@ -49,9 +48,6 @@ pub enum PlanFailure {
     /// The planner refused the request.
     #[error(transparent)]
     Plan(#[from] PlanError),
-    /// The remote cache couldn't finish its uploads.
-    #[error(transparent)]
-    Cache(#[from] CacheError),
     /// An output or the summary couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
@@ -84,10 +80,9 @@ impl Classified for PlanFailure {
             Self::Graph(error) => error.exit(),
             Self::Plan(error) => error.exit(),
             Self::Protocol(error) => error.exit(),
-            Self::Workspace(_)
-            | Self::Runtime(_)
-            | Self::Cache(_)
-            | Self::Json(_) => Exit::Other,
+            Self::Workspace(_) | Self::Runtime(_) | Self::Json(_) => {
+                Exit::Other
+            }
         }
     }
 

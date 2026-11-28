@@ -16,5 +16,6 @@ mod queued;
 mod recent;
 mod recipes;
 mod replan;
+mod store_fails;
 mod support;
 mod workflow_ref;
