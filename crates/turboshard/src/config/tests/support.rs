@@ -34,6 +34,9 @@ pub enum CaseError {
     /// An action that doesn't parse.
     #[error(transparent)]
     Action(#[from] ActionRefError),
+    /// A template that doesn't render.
+    #[error(transparent)]
+    Template(#[from] turboshard_plan::TemplateError),
     /// Something the case expected is missing.
     #[error("the case expected something that isn't there")]
     Missing,

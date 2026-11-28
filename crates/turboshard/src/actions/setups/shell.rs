@@ -53,7 +53,7 @@ impl Shell {
         }
     }
 
-    /// The command template, with `{0}` for the script, for the shells that take words.
+    /// The command template, with `{0}` for the script, for word-taking shells.
     fn template(&self) -> Option<&str> {
         match self {
             Self::Default => Some("bash -e {0}"),
@@ -96,3 +96,6 @@ impl Shell {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

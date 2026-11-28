@@ -11,24 +11,32 @@ impl Evaluator<'_> {
         &self,
         context: &Context<'_>,
     ) -> Result<Value, ExprError> {
-        let mut parts = context.parts.iter();
-        let Some(head) = parts.next() else {
-            return Ok(Value::Null);
+        let mut at = Walk {
+            value: Value::Null,
+            filtered: false,
         };
-        let first = match &head.inner {
+        for (index, part) in context.parts.iter().enumerate() {
+            at = if index == 0 {
+                self.head(part)?
+            } else {
+                self.step(at, part)?
+            };
+        }
+        Ok(at.value)
+    }
+
+    /// Where a walk starts: a context by name, or whatever the part gives.
+    fn head(&self, part: &SpannedExpr<'_>) -> Result<Walk, ExprError> {
+        let value = match &part.inner {
             Expr::Identifier(name) => self
                 .context
                 .root(name.as_str().parse().unwrap_or(ContextName::Other))?,
-            _ => self.eval(head)?,
+            _ => self.eval(part)?,
         };
-        let mut at = Walk {
-            value: first,
+        Ok(Walk {
+            value,
             filtered: false,
-        };
-        for part in parts {
-            at = self.step(at, part)?;
-        }
-        Ok(at.value)
+        })
     }
 
     /// Whether a part is `.*` or `[*]`.
@@ -49,10 +57,13 @@ impl Evaluator<'_> {
         if Self::is_star(part) {
             return Ok(at.each());
         }
+        let inner = match &part.inner {
+            Expr::Index(inner) => inner.as_ref(),
+            _ => part,
+        };
         let key = match &part.inner {
             Expr::Identifier(name) => Value::Text(name.as_str().to_owned()),
-            Expr::Index(inner) => self.eval(inner)?,
-            _ => return Ok(at.cleared()),
+            _ => self.eval(inner)?,
         };
         Ok(at.access(&key))
     }
@@ -75,14 +86,6 @@ impl Walk {
             self.value.each()
         };
         Self::filtered(Value::array(items))
-    }
-
-    /// A walk that found nothing.
-    fn cleared(self) -> Self {
-        Self {
-            value: Value::Null,
-            ..self
-        }
     }
 
     /// The member or item `key`, of each item when filtered.

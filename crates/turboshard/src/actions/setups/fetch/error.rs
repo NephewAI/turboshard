@@ -7,9 +7,7 @@ use crate::environment::Reason;
 #[derive(Debug, thiserror::Error)]
 pub enum FetchError {
     /// No API client was given.
-    #[error(
-        "`{slug}@{at}` is a remote action, but `run` has no GitHub client to download it"
-    )]
+    #[error("`{slug}@{at}` is a remote action, but `run` has no GitHub client")]
     NoClient {
         /// The repository.
         slug: RepoSlug,

@@ -1,5 +1,7 @@
 //! Properties of the inputs parsed from the environment.
 
+mod modes;
+
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;

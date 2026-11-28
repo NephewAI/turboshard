@@ -1,7 +1,5 @@
 //! The config's version.
 
-use std::fmt;
-
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::de;
@@ -29,11 +27,5 @@ impl<'de> Deserialize<'de> for Version {
             1 => Ok(Self(1)),
             _ => Err(de::Error::custom(VersionError)),
         }
-    }
-}
-
-impl fmt::Display for Version {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
     }
 }

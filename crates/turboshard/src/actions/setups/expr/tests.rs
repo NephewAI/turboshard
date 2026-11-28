@@ -6,6 +6,7 @@ use super::*;
 
 mod fixture;
 mod support;
+mod values;
 mod workspace;
 
 use support::Docs;
@@ -21,7 +22,7 @@ fn documented_examples_evaluate_to_the_documented_values() {
             let Some(case) = docs.case(*index) else {
                 return;
             };
-            let value = docs.context().evaluate(&case.expr).unwrap_or_default();
+            let value = case.actual(docs.context());
             assert_eq!(value, case.expected(), "{}", case.expr);
         });
 }

@@ -1,53 +1,600 @@
 {
-  "source": "https://docs.github.com/en/actions/reference/workflows-and-actions/expressions",
-  "note": "Examples from the page. Docs' `fruits` and `vegetables` are read as matrix values; results the page words loosely are given a concrete context.",
   "contexts": {
     "github": {
       "event_name": "push",
       "ref": "refs/heads/main",
-      "event": { "issue": { "labels": [{ "name": "bug" }, { "name": "help wanted" }] } }
+      "event": {
+        "issue": {
+          "labels": [
+            {
+              "name": "bug"
+            },
+            {
+              "name": "help wanted"
+            }
+          ]
+        }
+      }
     },
-    "env": { "continue": "true", "time": "3" },
+    "env": {
+      "continue": "true",
+      "time": "3"
+    },
     "matrix": {
-      "fruits": [{ "name": "apple" }, { "name": "orange" }, { "name": "pear" }],
+      "fruits": [
+        {
+          "name": "apple"
+        },
+        {
+          "name": "orange"
+        },
+        {
+          "name": "pear"
+        }
+      ],
       "vegetables": [
-        { "ediblePortions": ["roots", "stalks"] },
-        { "ediblePortions": ["hearts", "stems", "leaves"] },
-        { "ediblePortions": ["roots", "stems", "leaves"] }
+        {
+          "ediblePortions": [
+            "roots",
+            "stalks"
+          ]
+        },
+        {
+          "ediblePortions": [
+            "hearts",
+            "stems",
+            "leaves"
+          ]
+        },
+        {
+          "ediblePortions": [
+            "roots",
+            "stems",
+            "leaves"
+          ]
+        }
       ]
     }
   },
   "cases": [
-    { "expr": "contains('Hello world', 'llo')", "result": true },
-    { "expr": "contains(github.event.issue.labels.*.name, 'bug')", "result": true },
-    { "expr": "contains(fromJSON('[\"push\", \"pull_request\"]'), github.event_name)", "result": true },
-    { "expr": "startsWith('Hello world', 'He')", "result": true },
-    { "expr": "endsWith('Hello world', 'ld')", "result": true },
-    { "expr": "format('Hello {0} {1} {2}', 'Mona', 'the', 'Octocat')", "result": "Hello Mona the Octocat" },
-    { "expr": "format('{{Hello {0} {1} {2}!}}', 'Mona', 'the', 'Octocat')", "result": "{Hello Mona the Octocat!}" },
-    { "expr": "join(github.event.issue.labels.*.name, ', ')", "result": "bug, help wanted" },
-    { "expr": "fromJSON(env.continue)", "result": true },
-    { "expr": "fromJSON(env.time)", "result": 3 },
-    { "expr": "case(github.ref == 'refs/heads/main', 'production', 'development')", "result": "production" },
-    { "expr": "matrix.fruits.*.name", "result": ["apple", "orange", "pear"] },
-    { "expr": "matrix.vegetables.*.ediblePortions", "result": [["roots", "stalks"], ["hearts", "stems", "leaves"], ["roots", "stems", "leaves"]] },
-    { "expr": "fromJSON(toJSON(matrix.fruits)).*.name", "result": ["apple", "orange", "pear"] },
-    { "expr": "null == 0", "result": true },
-    { "expr": "true == 1", "result": true },
-    { "expr": "false == ''", "result": true },
-    { "expr": "'3' == 3", "result": true },
-    { "expr": "'abc' == 0", "result": false },
-    { "expr": "'ABC' == 'abc'", "result": true },
-    { "expr": "fromJSON('[]') == 0", "result": false },
-    { "expr": "'a' < 'B'", "result": true },
-    { "expr": "'abc' < 1", "result": false },
-    { "expr": "'abc' >= 1", "result": false },
-    { "expr": "0 || 'x'", "result": "x" },
-    { "expr": "'a' && 'b'", "result": "b" },
-    { "expr": "!''", "result": true },
-    { "expr": "success()", "result": true },
-    { "expr": "failure()", "result": false },
-    { "expr": "always()", "result": true },
-    { "expr": "cancelled()", "result": false }
+    {
+      "expr": "contains('Hello world', 'llo')",
+      "result": true
+    },
+    {
+      "expr": "contains(github.event.issue.labels.*.name, 'bug')",
+      "result": true
+    },
+    {
+      "expr": "contains(fromJSON('[\"push\", \"pr\"]'), github.event_name)",
+      "result": true
+    },
+    {
+      "expr": "startsWith('Hello world', 'He')",
+      "result": true
+    },
+    {
+      "expr": "endsWith('Hello world', 'ld')",
+      "result": true
+    },
+    {
+      "expr": "format('Hello {0} {1} {2}', 'Mona', 'the', 'Octocat')",
+      "result": "Hello Mona the Octocat"
+    },
+    {
+      "expr": "format('{{Hello {0} {1} {2}!}}', 'Mona', 'the', 'Octocat')",
+      "result": "{Hello Mona the Octocat!}"
+    },
+    {
+      "expr": "join(github.event.issue.labels.*.name, ', ')",
+      "result": "bug, help wanted"
+    },
+    {
+      "expr": "fromJSON(env.continue)",
+      "result": true
+    },
+    {
+      "expr": "fromJSON(env.time)",
+      "result": 3
+    },
+    {
+      "expr": "case(github.ref == 'refs/heads/main', 'prod', 'dev')",
+      "result": "prod"
+    },
+    {
+      "expr": "matrix.fruits.*.name",
+      "result": [
+        "apple",
+        "orange",
+        "pear"
+      ]
+    },
+    {
+      "expr": "matrix.vegetables.*.ediblePortions",
+      "result": [
+        [
+          "roots",
+          "stalks"
+        ],
+        [
+          "hearts",
+          "stems",
+          "leaves"
+        ],
+        [
+          "roots",
+          "stems",
+          "leaves"
+        ]
+      ]
+    },
+    {
+      "expr": "fromJSON(toJSON(matrix.fruits)).*.name",
+      "result": [
+        "apple",
+        "orange",
+        "pear"
+      ]
+    },
+    {
+      "expr": "null == 0",
+      "result": true
+    },
+    {
+      "expr": "true == 1",
+      "result": true
+    },
+    {
+      "expr": "false == ''",
+      "result": true
+    },
+    {
+      "expr": "'3' == 3",
+      "result": true
+    },
+    {
+      "expr": "'abc' == 0",
+      "result": false
+    },
+    {
+      "expr": "'ABC' == 'abc'",
+      "result": true
+    },
+    {
+      "expr": "fromJSON('[]') == 0",
+      "result": false
+    },
+    {
+      "expr": "'a' < 'B'",
+      "result": true
+    },
+    {
+      "expr": "'abc' < 1",
+      "result": false
+    },
+    {
+      "expr": "'abc' >= 1",
+      "result": false
+    },
+    {
+      "expr": "0 || 'x'",
+      "result": "x"
+    },
+    {
+      "expr": "'a' && 'b'",
+      "result": "b"
+    },
+    {
+      "expr": "!''",
+      "result": true
+    },
+    {
+      "expr": "success()",
+      "result": true
+    },
+    {
+      "expr": "failure()",
+      "result": false
+    },
+    {
+      "expr": "always()",
+      "result": true
+    },
+    {
+      "expr": "cancelled()",
+      "result": false
+    },
+    {
+      "expr": "contains(github.event, 'x')",
+      "result": false
+    },
+    {
+      "expr": "startsWith(matrix.fruits, 'a')",
+      "result": false
+    },
+    {
+      "expr": "endsWith('abc', matrix.fruits)",
+      "result": false
+    },
+    {
+      "expr": "join(github.event, ',')",
+      "result": ""
+    },
+    {
+      "expr": "join(github.ref, ',')",
+      "result": "refs/heads/main"
+    },
+    {
+      "expr": "join(matrix.fruits.*.name)",
+      "result": "apple,orange,pear"
+    },
+    {
+      "expr": "case(false, 'x', 'y')",
+      "result": "y"
+    },
+    {
+      "expr": "case(false, 'x')",
+      "result": null
+    },
+    {
+      "expr": "case(true, 'x', 'y')",
+      "result": "x"
+    },
+    {
+      "expr": "contains('a')",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "format('}')",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "1 +",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "*",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "secrets.TOKEN",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "runner.os",
+      "result": null
+    },
+    {
+      "expr": "job.status",
+      "result": "success"
+    },
+    {
+      "expr": "job.status",
+      "status": "failure",
+      "result": "failure"
+    },
+    {
+      "expr": "job.status",
+      "status": "cancelled",
+      "result": "cancelled"
+    },
+    {
+      "expr": "job",
+      "result": {
+        "status": "success"
+      }
+    },
+    {
+      "expr": "github.event.issue.labels[0].name",
+      "result": "bug"
+    },
+    {
+      "expr": "github.event.issue.labels[1].name",
+      "result": "help wanted"
+    },
+    {
+      "expr": "github.event.issue.labels[5].name",
+      "result": null
+    },
+    {
+      "expr": "github.event.issue.labels[-1].name",
+      "result": null
+    },
+    {
+      "expr": "github.event.issue.labels['name']",
+      "result": null
+    },
+    {
+      "expr": "github.ref[0]",
+      "result": null
+    },
+    {
+      "expr": "github.event['issue'].labels[1.7].name",
+      "result": "help wanted"
+    },
+    {
+      "expr": "env.*",
+      "result": [
+        "true",
+        "3"
+      ]
+    },
+    {
+      "expr": "matrix.fruits[*].name",
+      "result": [
+        "apple",
+        "orange",
+        "pear"
+      ]
+    },
+    {
+      "expr": "matrix.vegetables.*.ediblePortions.*",
+      "result": [
+        "roots",
+        "stalks",
+        "hearts",
+        "stems",
+        "leaves",
+        "roots",
+        "stems",
+        "leaves"
+      ]
+    },
+    {
+      "expr": "matrix.fruits.*.nothing",
+      "result": []
+    },
+    {
+      "expr": "1 != 2",
+      "result": true
+    },
+    {
+      "expr": "1 <= 1",
+      "result": true
+    },
+    {
+      "expr": "2 > 1",
+      "result": true
+    },
+    {
+      "expr": "2 >= 3",
+      "result": false
+    },
+    {
+      "expr": "0 && 'x'",
+      "result": 0
+    },
+    {
+      "expr": "'a' || 'b'",
+      "result": "a"
+    },
+    {
+      "expr": "null || 'b'",
+      "result": "b"
+    },
+    {
+      "expr": "!null",
+      "result": true
+    },
+    {
+      "expr": "!matrix.fruits",
+      "result": false
+    },
+    {
+      "expr": "null == null",
+      "result": true
+    },
+    {
+      "expr": "true == true",
+      "result": true
+    },
+    {
+      "expr": "true == false",
+      "result": false
+    },
+    {
+      "expr": "1 == matrix.fruits",
+      "result": false
+    },
+    {
+      "expr": "matrix.fruits < 1",
+      "result": false
+    },
+    {
+      "expr": "format('{0}', null)",
+      "result": ""
+    },
+    {
+      "expr": "format('{0}', true)",
+      "result": "true"
+    },
+    {
+      "expr": "format('{0}', matrix.fruits)",
+      "result": "Array"
+    },
+    {
+      "expr": "format('{0}', job)",
+      "result": "Object"
+    },
+    {
+      "expr": "'Infinity' > 1",
+      "result": true
+    },
+    {
+      "expr": "'-Infinity' < 1",
+      "result": true
+    },
+    {
+      "expr": "'0x1f' == 31",
+      "result": true
+    },
+    {
+      "expr": "'0o17' == 15",
+      "result": true
+    },
+    {
+      "expr": "'0xzz' == 0",
+      "result": false
+    },
+    {
+      "expr": "'+7' == 7",
+      "result": true
+    },
+    {
+      "expr": "format('{0}', 100000000000000000000)",
+      "result": "1E+20"
+    },
+    {
+      "expr": "format('{0}', 0.000001)",
+      "result": "1E-06"
+    },
+    {
+      "expr": "format('{0}', NaN)",
+      "result": "NaN"
+    },
+    {
+      "expr": "format('{0}', Infinity)",
+      "result": "Infinity"
+    },
+    {
+      "expr": "format('{0}', -Infinity)",
+      "result": "-Infinity"
+    },
+    {
+      "expr": "toJSON(true)",
+      "result": "true"
+    },
+    {
+      "expr": "toJSON(1)",
+      "result": "1"
+    },
+    {
+      "expr": "toJSON(null)",
+      "result": "null"
+    },
+    {
+      "expr": "toJSON(NaN)",
+      "result": "null"
+    },
+    {
+      "expr": "toJSON(fromJSON('[]'))",
+      "result": "[]"
+    },
+    {
+      "expr": "toJSON(fromJSON('{}'))",
+      "result": "{}"
+    },
+    {
+      "expr": "hashFiles('!nothing')",
+      "result": ""
+    },
+    {
+      "expr": "success() && !failure()",
+      "result": true
+    },
+    {
+      "expr": "failure()",
+      "status": "failure",
+      "result": true
+    },
+    {
+      "expr": "success()",
+      "status": "failure",
+      "result": false
+    },
+    {
+      "expr": "cancelled()",
+      "status": "cancelled",
+      "result": true
+    },
+    {
+      "expr": "failure()",
+      "mode": "condition",
+      "status": "failure",
+      "result": true
+    },
+    {
+      "expr": "${{ failure() }}",
+      "mode": "condition",
+      "result": false
+    },
+    {
+      "expr": "${{ github.event_name }}-x",
+      "mode": "condition",
+      "result": true
+    },
+    {
+      "expr": "x ${{ github.ref }} ${{ 'a' }}",
+      "mode": "condition",
+      "result": true
+    },
+    {
+      "expr": "${{ 'a' }}${{ 'b' }}",
+      "mode": "interpolate",
+      "result": "ab"
+    },
+    {
+      "expr": "steps.a.outputs.b",
+      "result": null
+    },
+    {
+      "expr": "inputs.a",
+      "result": null
+    },
+    {
+      "expr": "matrix.fruits.0.name",
+      "result": null
+    },
+    {
+      "expr": "matrix.fruits[0].name",
+      "result": "apple"
+    },
+    {
+      "expr": "matrix.fruits > 1",
+      "result": false
+    },
+    {
+      "expr": "1 >= matrix.fruits",
+      "result": false
+    },
+    {
+      "expr": "matrix.fruits == matrix.fruits",
+      "result": true
+    },
+    {
+      "expr": "fromJSON(matrix.fruits) == 1",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "toJSON(1, 2)",
+      "mode": "fails",
+      "result": true
+    },
+    {
+      "expr": "(github.ref)",
+      "result": "refs/heads/main"
+    },
+    {
+      "expr": "((1))",
+      "result": 1
+    },
+    {
+      "expr": "github.ref.*",
+      "result": []
+    },
+    {
+      "expr": "matrix.fruits == 1",
+      "result": false
+    },
+    {
+      "expr": "matrix.fruits < 'a'",
+      "result": false
+    }
   ]
 }

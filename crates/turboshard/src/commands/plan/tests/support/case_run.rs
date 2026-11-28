@@ -15,6 +15,7 @@ use super::no_setups::NoSetups;
 use crate::actions::protocol::{EntryFile, Keys, Protocol};
 use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
 use crate::environment::{VarName, VarValue};
+use crate::exit::Exit;
 use crate::turbo::TurboSettings;
 use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
 
@@ -59,6 +60,21 @@ impl Case {
             log: String::from_utf8_lossy(&log).into_owned(),
             file: serde_json::from_str(&file)?,
         })
+    }
+
+    /// Plans through the command itself, into the runner's files.
+    pub(in crate::commands::plan::tests) fn through_the_runners_files(
+        &self,
+        setup: &Setup,
+    ) -> Result<String, Failure> {
+        let environment = self.environment(setup)?;
+        let inputs: PlanInputs = environment.inputs.parse()?;
+        let code =
+            PlanCommand::run(&inputs, &environment).map_err(|failure| {
+                Failure::Command(format!("{:?}", failure.report()))
+            })?;
+        assert_eq!(format!("{code:?}"), format!("{:?}", Exit::Success.code()));
+        Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
 
     /// Runs every entry in its own clone of the checkout; each must pass.

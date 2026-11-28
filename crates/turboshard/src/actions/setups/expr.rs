@@ -1,4 +1,4 @@
-//! GitHub's expression language: `${{ }}` scanning and evaluation over contexts.
+//! GitHub's expression language: `${{ }}` scanning and evaluation.
 
 mod call;
 mod context;

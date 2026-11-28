@@ -1,4 +1,4 @@
-//! The docs' examples and the contexts they read.
+//! The docs' examples (docs.github.com expressions page) and their contexts.
 
 use std::path::PathBuf;
 
@@ -13,6 +13,40 @@ pub(in crate::actions::setups::expr) struct Case {
     pub(in crate::actions::setups::expr) expr: String,
     /// What the docs say it gives.
     result: serde_json::Value,
+    /// What `success()` and friends judge.
+    #[serde(default)]
+    status: CaseStatus,
+    /// How the expression is read.
+    #[serde(default)]
+    mode: Mode,
+}
+
+/// The status a case runs under.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum CaseStatus {
+    /// The job has not failed.
+    #[default]
+    Success,
+    /// A step failed.
+    Failure,
+    /// The run was cancelled.
+    Cancelled,
+}
+
+/// How a case reads its expression.
+#[derive(Debug, Clone, Copy, Default, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum Mode {
+    /// Evaluated; an error gives null.
+    #[default]
+    Evaluate,
+    /// Whether evaluating is an error.
+    Fails,
+    /// A step's `if`, as a bool.
+    Condition,
+    /// Text with `${{ }}` replaced.
+    Interpolate,
 }
 
 /// The docs' examples with the contexts they read.
@@ -65,6 +99,34 @@ impl DocsFile {
             inputs: None,
             status: Status::Success,
             workspace,
+        }
+    }
+}
+
+impl Case {
+    /// The value this case gives under `context`, in its own mode and status.
+    pub(in crate::actions::setups::expr) fn actual(
+        &self,
+        context: &ExprContext,
+    ) -> Value {
+        let status = match self.status {
+            CaseStatus::Success => Status::Success,
+            CaseStatus::Failure => Status::Failure,
+            CaseStatus::Cancelled => Status::Cancelled,
+        };
+        let context = ExprContext {
+            status,
+            ..context.clone()
+        };
+        match self.mode {
+            Mode::Evaluate => context.evaluate(&self.expr).unwrap_or_default(),
+            Mode::Fails => Value::Bool(context.evaluate(&self.expr).is_err()),
+            Mode::Condition => {
+                Value::Bool(context.condition(&self.expr).unwrap_or(false))
+            }
+            Mode::Interpolate => {
+                Value::Text(context.interpolate(&self.expr).unwrap_or_default())
+            }
         }
     }
 }

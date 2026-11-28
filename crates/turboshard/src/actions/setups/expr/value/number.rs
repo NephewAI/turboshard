@@ -41,7 +41,7 @@ impl NumberText {
         }
     }
 
-    /// A number as .NET prints it: whole numbers bare, large and small in `E` form.
+    /// A number as .NET prints it: whole bare, large and small in `E` form.
     pub(super) fn render(number: f64) -> String {
         if number.is_nan() {
             return "NaN".to_owned();

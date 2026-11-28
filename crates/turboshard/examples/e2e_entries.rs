@@ -5,6 +5,7 @@ use std::io::Write;
 use std::process::ExitCode;
 
 use indexmap::IndexMap;
+use tokio::io::{AsyncBufReadExt, BufReader};
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard::turbo::graph::{PackageManagerCheck, RequestedTask};
 use turboshard::turbo::{Graph, LoadOptions, TurboSettings, Walk};
@@ -62,7 +63,9 @@ fn deal(graph: &Graph, count: usize) -> Vec<Tasks> {
 #[tokio::main]
 async fn main() -> eyre::Result<ExitCode> {
     let mut line = String::new();
-    std::io::stdin().read_line(&mut line)?;
+    BufReader::new(tokio::io::stdin())
+        .read_line(&mut line)
+        .await?;
     let mut args = line.split_whitespace().map(str::to_owned);
     let (Some(root), Some(count)) = (args.next(), args.next()) else {
         return Ok(ExitCode::from(2));

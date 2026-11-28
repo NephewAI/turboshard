@@ -56,49 +56,55 @@ impl Applied<'_> {
         }
     }
 
-    /// The functions that test and join lists and text.
+    /// The functions over lists and text; a missing argument reads as null.
     fn over_values(&self) -> Result<Value, ExprError> {
-        match (self.function, self.args) {
-            (Function::Contains, [search, item]) => {
-                Ok(Value::Bool(Builtins::contains(search, item)))
+        let (first, second) = (self.arg(0), self.arg(1));
+        match self.function {
+            Function::Contains => {
+                Ok(Value::Bool(Builtins::contains(first, second)))
             }
-            (Function::StartsWith, [text, affix]) => {
-                Ok(Value::Bool(Builtins::affixed(text, affix, Affix::Start)))
+            Function::StartsWith => {
+                Ok(Value::Bool(Builtins::affixed(first, second, Affix::Start)))
             }
-            (Function::EndsWith, [text, affix]) => {
-                Ok(Value::Bool(Builtins::affixed(text, affix, Affix::End)))
+            Function::EndsWith => {
+                Ok(Value::Bool(Builtins::affixed(first, second, Affix::End)))
             }
-            (Function::Join, [items]) => Ok(Builtins::join(items, ",")),
-            (Function::Join, [items, separator]) => {
-                Ok(Builtins::join(items, &separator.render()))
+            Function::Join => {
+                let separator =
+                    self.args.get(1).map_or(",".to_owned(), Value::render);
+                Ok(Builtins::join(first, &separator))
             }
-            (Function::Case, branches) => Ok(Builtins::case(branches)),
+            Function::Case => Ok(Builtins::case(self.args)),
             _ => self.data(),
         }
     }
 
     /// The functions that make or read text and files.
     fn data(&self) -> Result<Value, ExprError> {
-        match (self.function, self.args) {
-            (Function::Format, [pattern, rest @ ..]) => {
-                format::Format::apply(&pattern.render(), rest)
+        let first = self.arg(0);
+        match self.function {
+            Function::Format => {
+                let rest = self.args.get(1..).unwrap_or_default();
+                format::Format::apply(&first.render(), rest)
                     .map_err(|r| self.fail(&r))
             }
-            (Function::ToJSON, [value]) => Ok(Value::Text(value.pretty())),
-            (Function::FromJSON, [text]) => {
-                serde_json::from_str(&text.render())
-                    .map(|json| Value::from_json(&json))
-                    .map_err(|error| self.fail(&error.to_string()))
-            }
-            (Function::HashFiles, patterns) => {
+            Function::ToJSON => Ok(Value::Text(first.pretty())),
+            Function::FromJSON => serde_json::from_str(&first.render())
+                .map(|json| Value::from_json(&json))
+                .map_err(|error| self.fail(&error.to_string())),
+            _ => {
                 let patterns: Vec<String> =
-                    patterns.iter().map(Value::render).collect();
+                    self.args.iter().map(Value::render).collect();
                 hash::Hashed::files(&self.context.workspace, &patterns)
                     .map(Value::Text)
                     .map_err(|r| self.fail(&r))
             }
-            _ => Err(self.fail("wrong number of arguments")),
         }
+    }
+
+    /// Argument `at`, or null when the call has fewer.
+    fn arg(&self, at: usize) -> &Value {
+        self.args.get(at).unwrap_or(&Value::Null)
     }
 
     /// Whether the status function holds.

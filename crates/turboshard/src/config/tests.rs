@@ -1,5 +1,6 @@
 use std::sync::LazyLock;
 
+mod selecting;
 pub(crate) mod support;
 
 use bolero::check;

@@ -16,7 +16,7 @@ impl Case {
         }
     }
 
-    /// A client of the case's runtime, for its repository and signed in with `token`.
+    /// A client of the case's runtime and repository, signed in with `token`.
     pub(in crate::actions::api) fn github(
         &self,
         token: &str,

@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use turboshard_plan::{CapName, Capabilities, CapabilityKind, Seconds};
+use turboshard_plan::{CapName, Capabilities, CapabilityKind};
 
 use crate::config::capability::Capability;
 
@@ -27,15 +27,6 @@ impl Capability {
             | Self::Steps { setup_seconds, .. } => {
                 CapabilityKind::Setup(*setup_seconds)
             }
-        }
-    }
-
-    /// What the setup takes, for planning; zero for a host.
-    #[must_use]
-    pub fn seconds(&self) -> Seconds {
-        match self.kind() {
-            CapabilityKind::Host => Seconds(0),
-            CapabilityKind::Setup(seconds) => seconds,
         }
     }
 }

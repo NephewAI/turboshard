@@ -10,7 +10,7 @@ use crate::environment::Reason;
 pub struct Matrix(pub serde_json::Value);
 
 impl Matrix {
-    /// The matrix entry of anything that serializes, such as the planner's `MatrixEntry`.
+    /// The matrix entry of anything serializable, such as a `MatrixEntry`.
     pub fn of<T: Serialize>(entry: &T) -> Result<Self, ContextError> {
         serde_json::to_value(entry).map(Self).map_err(|error| {
             ContextError::Matrix {

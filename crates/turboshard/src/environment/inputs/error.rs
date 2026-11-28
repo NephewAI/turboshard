@@ -48,12 +48,10 @@ pub enum FieldError {
 impl FieldError {
     /// The same error, naming the input it came from.
     pub(super) fn at(self, input: &InputName) -> Self {
-        match self {
-            Self::Custom { message } => Self::At {
-                input: input.clone(),
-                message,
-            },
-            at @ Self::At { .. } => at,
+        let (Self::Custom { message } | Self::At { message, .. }) = self;
+        Self::At {
+            input: input.clone(),
+            message,
         }
     }
 

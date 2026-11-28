@@ -3,6 +3,7 @@
 mod defer;
 mod event;
 mod faults;
+mod live;
 mod outputs;
 mod recipes;
 mod replan;

@@ -6,6 +6,7 @@ use bolero_generator::{TypeGenerator, produce};
 
 use super::{CaseError, Step, Stored, Summary};
 use crate::actions::protocol::{EntryFile, Keys};
+use crate::commands::RunError;
 use crate::commands::gate::{
     Decision, Failed, GateIo, JobCount, Outcome, StoredPlan,
 };
@@ -88,6 +89,24 @@ impl Run {
         let count =
             |ids: String| ids.split(' ').filter(|id| !id.is_empty()).count();
         assert_eq!(ids.map(count), Some(stored.len()));
+        Ok(())
+    }
+}
+
+impl Run {
+    /// Explains the stored run in a step with no runner files, or no temp.
+    pub(crate) fn explained_without_files(&self) -> Result<(), CaseError> {
+        let step = Step::open(Case::open())?;
+        self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
+        let environment = step.environment_without_files()?;
+        let why = Block::on(GateIo::new(&environment).explain())??;
+        assert_eq!(why.0.len(), self.expected().len());
+        let bare = step.environment_without_temp()?;
+        let refused = Block::on(GateIo::new(&bare).explain())?;
+        assert!(matches!(
+            refused,
+            Err(RunError::Missing { name }) if name.as_ref() == "RUNNER_TEMP"
+        ));
         Ok(())
     }
 }

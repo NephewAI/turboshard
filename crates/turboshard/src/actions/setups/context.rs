@@ -1,4 +1,4 @@
-//! What a shard's setups read from the run: the contexts, and where output goes.
+//! What a shard's setups read from the run: contexts and output targets.
 
 mod env;
 mod error;
@@ -55,7 +55,7 @@ impl fmt::Debug for Contexts {
 }
 
 impl Contexts {
-    /// The contexts for a shard from the run step's whole env; reads the event file.
+    /// The contexts for a shard from the run step's env; reads the event file.
     pub fn new(
         run: RunContext,
         runner: RunnerContext,

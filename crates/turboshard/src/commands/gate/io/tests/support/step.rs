@@ -62,6 +62,38 @@ impl Step {
         Ok(Environment::from_pairs(pairs)?)
     }
 
+    /// The environment of the step, without the runner's files.
+    pub(crate) fn environment_without_files(
+        &self,
+    ) -> Result<Environment, CaseError> {
+        self.bare(true)
+    }
+
+    /// The environment of the step, without the runner's temp either.
+    pub(crate) fn environment_without_temp(
+        &self,
+    ) -> Result<Environment, CaseError> {
+        self.bare(false)
+    }
+
+    /// The run and the cache, with the runner's temp if `temp`.
+    fn bare(&self, temp: bool) -> Result<Environment, CaseError> {
+        let own = [
+            ("GITHUB_REPOSITORY", self.case.repository()),
+            ("GITHUB_RUN_ID", self.key.run.0.to_string()),
+            ("GITHUB_RUN_ATTEMPT", "1".to_owned()),
+            ("RUNNER_TEMP", self.dir.path().display().to_string()),
+        ];
+        let kept = own
+            .iter()
+            .filter(|(name, _)| temp || *name != "RUNNER_TEMP");
+        let pairs = kept.map(|(name, value)| {
+            (VarName::from(*name), VarValue::from(value.as_str()))
+        });
+        let pairs = self.case.turbo().into_iter().chain(pairs);
+        Ok(Environment::from_pairs(pairs)?)
+    }
+
     /// What the step wrote to one of the runner's files.
     pub(crate) fn written(&self, name: &str) -> String {
         fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()

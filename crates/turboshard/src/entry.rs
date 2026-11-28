@@ -21,7 +21,7 @@ impl Entry {
             .unwrap_or_else(|failure| Exit::report(&failure, Logs::now()))
     }
 
-    /// Reads the environment once, installs logging and reports, and runs the command.
+    /// Reads the environment once, sets up logging and reports, runs a command.
     fn start() -> Result<ExitCode, Failure> {
         let environment =
             Environment::read().context("couldn't read the environment")?;

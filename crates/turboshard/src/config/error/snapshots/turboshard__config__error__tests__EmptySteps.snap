@@ -1,0 +1,5 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()?
+---
+capabilities.x: `steps` is empty; list a step, or use `host: true`, at .github/turboshard.yml:4:3

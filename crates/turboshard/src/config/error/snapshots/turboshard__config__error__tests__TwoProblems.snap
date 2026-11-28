@@ -1,0 +1,10 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()?
+---
+2 problems in the config
+  - profile `default` names pool `ubunto`, which isn't defined, at .github/turboshard.yml:6:13
+  - profile `quick` lists no pools, at .github/turboshard.yml:7:10
+
+Suggestion: did you mean `ubuntu`? Pools: ubuntu
+list a pool in `quick`, or remove it; with no `default` profile, every pool is in the default

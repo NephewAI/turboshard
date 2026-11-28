@@ -86,6 +86,35 @@ const BAD_TEMPLATE: &str = "env:\n  WORKERS: \"{workers\"\n";
 /// A step with neither `uses` nor `run`.
 const EMPTY_STEP: &str =
     "capabilities:\n  x:\n    steps:\n      - name: nothing\n";
+
+/// A step with both `uses` and `run`.
+const BOTH_STEP: &str = concat!(
+    "capabilities:\n  x:\n    steps:\n",
+    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "        run: echo\n",
+);
+
+/// A `shell` on a `uses` step.
+const SHELL_ON_USES: &str = concat!(
+    "capabilities:\n  x:\n    steps:\n",
+    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "        shell: bash\n",
+);
+
+/// A `with` on a `run` step, whose scalars are not all text.
+const WITH_ON_RUN: &str = concat!(
+    "capabilities:\n  x:\n    steps:\n      - run: echo\n",
+    "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
+);
+
+/// A capability with an empty list of steps.
+const EMPTY_STEPS: &str = "capabilities:\n  x:\n    steps: []\n";
+
+/// Two broken profiles.
+const TWO_PROBLEMS: &str = concat!(
+    "pools:\n  ubuntu: { runs-on: x }\n",
+    "profiles:\n  default: [ubunto]\n  quick: []\n",
+);
 samples! {
     /// A misspelt capability in a pool's `has`.
     MisspeltCapability => MISSPELT_CAPABILITY,
@@ -119,4 +148,27 @@ samples! {
     NoPools => "pools: {}\n",
     /// A step with neither `uses` nor `run`.
     EmptyStep => EMPTY_STEP,
+    /// A step with both `uses` and `run`.
+    BothStep => BOTH_STEP,
+    /// A `shell` on a `uses` step.
+    ShellOnUses => SHELL_ON_USES,
+    /// A `with` on a `run` step.
+    WithOnRun => WITH_ON_RUN,
+    /// A capability with an empty list of steps.
+    EmptySteps => EMPTY_STEPS,
+    /// A local action with a relative path.
+    RelativeAction => "capabilities:\n  db:\n    setup: ./db\n",
+    /// A local action with no path.
+    BareLocal => "capabilities:\n  db:\n    setup: \"$/\"\n",
+    /// A remote action with no repository.
+    NoRepository => concat!(
+        "capabilities:\n  db:\n",
+        "    setup: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    ),
+    /// A setup that is not text.
+    NumberSetup => "capabilities:\n  db:\n    setup: 5\n",
+    /// No tasks to run.
+    NoTasks => POOL,
+    /// Two broken profiles, reported together.
+    TwoProblems => TWO_PROBLEMS,
 }

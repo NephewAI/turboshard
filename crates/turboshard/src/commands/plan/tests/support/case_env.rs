@@ -18,6 +18,11 @@ impl Case {
         ]
     }
 
+    /// A file the runner would keep for the step, in the case's directory.
+    fn runner_file(&self, name: &str) -> String {
+        self.dir.path().join(name).display().to_string()
+    }
+
     /// The run's identity, the cache and the runner's temp.
     fn run_pairs(&self, setup: &Setup) -> Vec<(String, String)> {
         let temp = self.dir.path().join("temp").display().to_string();
@@ -29,6 +34,9 @@ impl Case {
             ("GITHUB_SHA".into(), "d4f8ba57".into()),
             ("GITHUB_EVENT_NAME".into(), "push".into()),
             ("RUNNER_TEMP".into(), temp),
+            ("GITHUB_OUTPUT".into(), self.runner_file("output")),
+            ("GITHUB_STEP_SUMMARY".into(), self.runner_file("summary")),
+            ("GITHUB_PATH".into(), self.runner_file("path")),
         ];
         pairs.extend(self.settings().into_iter().map(|(n, v)| (n.into(), v)));
         if setup.workspace {

@@ -58,7 +58,7 @@ impl Builtins {
         }
     }
 
-    /// `case(cond1, value1, ..., default)`: the first branch whose condition holds.
+    /// `case(cond1, value1, ..., default)`: the first branch that holds.
     pub(super) fn case(branches: &[Value]) -> Value {
         let (pairs, rest) = branches.as_chunks::<2>();
         let held = pairs.iter().find(|[condition, _]| condition.truthy());

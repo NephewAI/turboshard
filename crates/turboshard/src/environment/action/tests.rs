@@ -84,3 +84,10 @@ fn the_composite_step_gets_every_input_as_input_env() {
         Ok::<(), CaseError>(())
     });
 }
+
+#[test]
+fn an_action_prints_no_field_since_its_token_is_a_plain_string() {
+    check!().with_type::<Action>().for_each(|action| {
+        assert_eq!(format!("{action:?}"), "Action { .. }");
+    });
+}

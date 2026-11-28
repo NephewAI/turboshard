@@ -12,7 +12,7 @@ pub(crate) type Waits = BTreeMap<CapName, BTreeSet<CapName>>;
 pub(crate) struct Cycle(pub(crate) Vec<CapName>);
 
 impl Cycle {
-    /// The setups in an order where each follows those it waits for; ties by name.
+    /// The setups ordered so each follows those it waits for; ties by name.
     pub(crate) fn order(waits: &Waits) -> Result<Vec<CapName>, Self> {
         let mut done: Vec<CapName> = Vec::new();
         let mut left: BTreeSet<&CapName> = waits.keys().collect();

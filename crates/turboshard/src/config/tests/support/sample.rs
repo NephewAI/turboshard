@@ -18,6 +18,7 @@ impl Sample {
     pub(crate) fn yaml(self) -> String {
         let head = match self {
             Self::WrongVersion => HEAD.replace("version: 1", "version: 2"),
+            Self::NoTasks => HEAD.replace("[build]", "[]"),
             _ => HEAD.to_owned(),
         };
         let body = self.body();

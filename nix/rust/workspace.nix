@@ -39,6 +39,7 @@ in
           ++ map optional [
             ".cargo"
             ".config"
+            ".github/actions"
             "action"
             "examples"
             "clippy.toml"

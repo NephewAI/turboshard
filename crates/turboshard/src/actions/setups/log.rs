@@ -26,7 +26,7 @@ impl Log {
         }
     }
 
-    /// The group: a header with the time, the lines, the end; a step's own groups print as plain lines.
+    /// The group: a timed header, the lines, the end; inner groups print plain.
     pub(crate) fn group(&self, title: &str, took: Duration) -> String {
         let mut out =
             format!("::group::{title} ({:.1}s)\n", took.as_secs_f64());

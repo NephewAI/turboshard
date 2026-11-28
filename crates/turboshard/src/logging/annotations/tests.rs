@@ -3,12 +3,14 @@
 mod raised;
 
 use bolero::check;
+use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::Raised;
 use crate::actions::protocol::WorkflowCommand;
 use crate::environment::{Host, LogLevel};
+use crate::logging::Annotations;
 use crate::logging::Logging;
-use crate::logging::tests::support::Captured;
+use crate::logging::tests::support::{Capture, Captured};
 
 #[test]
 fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
@@ -50,5 +52,47 @@ fn negative_and_oversized_numbers_clamp_instead_of_failing() {
             let col = u32::try_from(*unsigned).unwrap_or(u32::MAX);
             let expected = format!("::warning line={line},col={col}::m\n");
             assert_eq!(out, expected);
+        });
+}
+
+/// An event at debug.
+fn debug_event() {
+    tracing::debug!("m");
+}
+
+/// An event at trace.
+fn trace_event() {
+    tracing::trace!("m");
+}
+
+#[test]
+fn an_event_below_info_is_not_annotated_even_without_the_filter() {
+    check!().with_type::<bool>().exhaustive().for_each(|_| {
+        let out = Capture::default();
+        let layer = Annotations::new(out.clone());
+        let subscriber = tracing_subscriber::registry().with(layer);
+        tracing::subscriber::with_default(subscriber, || {
+            debug_event();
+            trace_event();
+        });
+        assert_eq!(out.contents(), "");
+    });
+}
+
+#[test]
+fn a_field_that_is_no_part_of_an_annotation_is_ignored() {
+    check!()
+        .with_type::<(String, u64)>()
+        .for_each(|(text, number)| {
+            let logging = Logging::with(LogLevel::Warn, Host::Github);
+            let Captured { out, .. } = Captured::run(&logging, || {
+                tracing::warn!(
+                    line = text.as_str(),
+                    title = *number,
+                    other = *number,
+                    "m"
+                );
+            });
+            assert_eq!(out, "::warning::m\n");
         });
 }

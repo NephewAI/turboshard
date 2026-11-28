@@ -12,7 +12,7 @@ use walkdir::WalkDir;
 pub(super) struct Hashed;
 
 impl Hashed {
-    /// The sha256 of the files' sha256 digests in path order, empty when none match.
+    /// The sha256 of the files' digests in path order, empty when none match.
     pub(super) fn files(
         workspace: &Path,
         patterns: &[String],
@@ -22,7 +22,7 @@ impl Hashed {
     }
 }
 
-/// The files the patterns pick: matches of the first kind, less matches of the second.
+/// The files the patterns pick: matches of the first kind less the second.
 struct Selection {
     /// Patterns without a `!`.
     include: Globs,
@@ -31,7 +31,7 @@ struct Selection {
 }
 
 impl Selection {
-    /// Sorts the patterns, one per line, into those that add files and those that remove them.
+    /// Sorts the patterns, one per line, into those that add and subtract.
     fn of(patterns: &[String]) -> Result<Self, String> {
         let mut include = Vec::new();
         let mut exclude = Vec::new();
@@ -121,7 +121,7 @@ impl Globs {
         })
     }
 
-    /// The directories the patterns' literal prefixes name, so a walk skips the rest.
+    /// The directories the patterns name by prefix; a walk skips the rest.
     fn starts(&self, workspace: &Path) -> BTreeSet<PathBuf> {
         self.patterns
             .iter()

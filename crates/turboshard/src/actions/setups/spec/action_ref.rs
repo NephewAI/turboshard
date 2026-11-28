@@ -39,8 +39,9 @@ impl FromStr for ActionRef {
     /// let local: ActionRef = "$/.github/actions/postgres".parse().unwrap();
     /// assert!(matches!(local, ActionRef::Local(_)));
     /// let sha = "55cc8345863c7cc4c66a329aef4c66a329ae9f00";
-    /// let remote: ActionRef = format!("actions/cache/restore@{sha}").parse().unwrap();
-    /// assert_eq!(remote.to_string(), format!("actions/cache/restore@{sha}"));
+    /// let text = format!("actions/cache/restore@{sha}");
+    /// let remote: ActionRef = text.parse().unwrap();
+    /// assert_eq!(remote.to_string(), text);
     /// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
     /// ```
     fn from_str(text: &str) -> Result<Self, Self::Err> {
@@ -112,3 +113,6 @@ impl<'de> Deserialize<'de> for ActionRef {
         text.parse().map_err(serde::de::Error::custom)
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -67,8 +67,9 @@ impl FromStr for CommitSha {
     /// ```
     /// use turboshard::actions::setups::CommitSha;
     ///
-    /// let sha = "55CC8345863C7CC4C66A329AEF4C66A329AE9F00".parse::<CommitSha>();
-    /// assert_eq!(sha.unwrap().to_string(), "55cc8345863c7cc4c66a329aef4c66a329ae9f00");
+    /// let upper = "55CC8345863C7CC4C66A329AEF4C66A329AE9F00";
+    /// let sha = upper.parse::<CommitSha>().unwrap();
+    /// assert_eq!(sha.to_string(), upper.to_lowercase());
     /// assert!("v4".parse::<CommitSha>().is_err());
     /// ```
     fn from_str(text: &str) -> Result<Self, Self::Err> {

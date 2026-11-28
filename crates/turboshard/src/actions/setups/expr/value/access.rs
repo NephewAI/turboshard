@@ -25,7 +25,7 @@ impl Value {
         }
     }
 
-    /// A non-negative whole number as a list position; too large is past the end.
+    /// A non-negative whole number as a list position; too large is past end.
     fn position(number: f64) -> usize {
         format!("{:.0}", number.trunc())
             .parse()

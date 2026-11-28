@@ -1,5 +1,6 @@
 //! Properties of the gate's I/O.
 
+mod reported;
 mod support;
 
 use std::collections::{BTreeMap, BTreeSet};
