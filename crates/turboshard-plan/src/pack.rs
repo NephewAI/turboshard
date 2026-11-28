@@ -76,8 +76,8 @@ impl Filling {
 
     /// When the runner would finish if it took the demand too, in milliseconds.
     fn finish_with(&self, demand: &Demand) -> f64 {
-        let rate =
-            self.lane.speed.0 * f64::from(self.lane.concurrency.0.max(1));
+        let rate = self.lane.speed.get()
+            * f64::from(self.lane.concurrency.get().get());
         let work = self.load.plus(demand.duration).to_f64() / rate;
         self.setup_time.plus(self.new_setup(demand)).to_f64() + work
     }
@@ -104,7 +104,7 @@ impl Packing {
     ///     duration: Milliseconds(ms),
     ///     setup: Default::default(),
     /// };
-    /// let lane = Lane { speed: Speed(1.0), concurrency: Concurrency(1) };
+    /// let lane = Lane { speed: Speed::ONE, concurrency: Concurrency::ONE };
     /// let packing = Packing {
     ///     demands: vec![demand(5), demand(4), demand(3)],
     ///     lanes: vec![lane, lane],
@@ -125,12 +125,8 @@ impl Packing {
         for (at, demand) in order {
             let best = lanes
                 .iter_mut()
-                .enumerate()
-                .min_by(|(i, a), (j, b)| {
-                    a.finish_with(demand)
-                        .total_cmp(&b.finish_with(demand))
-                        .then(i.cmp(j))
-                })
+                .map(|lane| (lane.finish_with(demand), lane))
+                .min_by(|(a, _), (b, _)| a.total_cmp(b))
                 .map(|(_, lane)| lane);
             if let Some(lane) = best {
                 lane.push(UnitIndex(at), demand);

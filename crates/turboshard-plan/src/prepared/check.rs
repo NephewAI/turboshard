@@ -16,6 +16,22 @@ pub(super) struct Check<'p, 'a> {
 }
 
 impl Check<'_, '_> {
+    /// Fails on a dependency the graph lacks.
+    pub(super) fn dependencies(&self) -> Result<(), PlanError> {
+        let tasks = &self.prepared.request.tasks;
+        for node in &self.prepared.graph.nodes {
+            let missing =
+                node.task.deps.iter().find(|dep| !tasks.contains_key(*dep));
+            if let Some(dependency) = missing {
+                return Err(PlanError::UnknownDependency {
+                    task: node.id.clone(),
+                    dependency: dependency.clone(),
+                });
+            }
+        }
+        Ok(())
+    }
+
     /// Fails on a tag that names no capability, pool or overlay.
     pub(super) fn tags(&self) -> Result<(), PlanError> {
         for node in &self.prepared.graph.nodes {

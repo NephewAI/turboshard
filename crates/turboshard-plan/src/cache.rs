@@ -1,8 +1,9 @@
 //! Cache answers and recorded durations, which the binary looks up.
 
 use std::collections::BTreeMap;
+use std::num::NonZeroUsize;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use serde::Serialize;
 
 use crate::context::RunId;
@@ -51,6 +52,40 @@ pub enum Force {
     On,
 }
 
-/// Keep every nth planned task; 0 and 1 keep all.
+/// Which planned tasks stay: all of them, or every nth.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
-pub struct Sample(#[generator(0..4u32)] pub u32);
+pub enum Sample {
+    /// Every planned task.
+    #[default]
+    All,
+    /// Every nth planned task, from the first.
+    Every(SampleStep),
+}
+
+/// The gap between the planned tasks a sample keeps.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub struct SampleStep(
+    #[generator(
+        produce::<u8>()
+            .with()
+            .bounds(0..4)
+            .map_gen(|n| NonZeroUsize::MIN.saturating_add(usize::from(n)))
+    )]
+    NonZeroUsize,
+);
+
+impl From<NonZeroUsize> for Sample {
+    fn from(step: NonZeroUsize) -> Self {
+        Self::Every(SampleStep(step))
+    }
+}
+
+impl Sample {
+    /// The gap between kept tasks.
+    pub(crate) fn step(self) -> NonZeroUsize {
+        match self {
+            Self::All => NonZeroUsize::MIN,
+            Self::Every(SampleStep(step)) => step,
+        }
+    }
+}

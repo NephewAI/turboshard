@@ -2,9 +2,9 @@
 
 use serde::de;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
-use turboshard_plan::{EnvVar, Label};
+use turboshard_plan::{EnvVar, Label, Reserve};
 
-use super::{Capacity, CapacityError, Probe, Slots};
+use super::{Capacity, CapacityError, Probe};
 use crate::config::text::RunnerGroup;
 
 /// A capacity as written: every key optional.
@@ -23,7 +23,7 @@ struct RawCapacity {
     #[serde(skip_serializing_if = "Option::is_none")]
     token_env: Option<EnvVar>,
     /// Free runners to leave unclaimed.
-    reserve: Slots,
+    reserve: Reserve,
 }
 
 impl TryFrom<RawCapacity> for Capacity {

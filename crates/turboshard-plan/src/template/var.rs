@@ -72,11 +72,11 @@ builtins! {
     /// The shard's position in its group, from 1.
     Index = "index", ctx.index.0.to_string();
     /// The pool's vcpus.
-    Cpus = "cpus", ctx.profile.cpus.0.to_string();
+    Cpus = "cpus", ctx.profile.cpus.get().to_string();
     /// The pool's memory in gigabytes.
     Ram = "ram", ctx.profile.ram().0.to_string();
     /// The pool's concurrency.
-    Concurrency = "concurrency", ctx.profile.concurrency.0.to_string();
+    Concurrency = "concurrency", ctx.profile.concurrency.get().to_string();
     /// Test-runner workers per task.
     Workers = "workers", ctx.profile.workers().0.to_string();
 }

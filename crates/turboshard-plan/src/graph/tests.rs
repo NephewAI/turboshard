@@ -47,7 +47,7 @@ fn reach_is_every_missed_task_a_chain_of_missed_dependencies_leads_to() {
                 }
             }
             want.remove(&start);
-            assert_eq!(graph.reach(start), want);
+            assert_eq!(graph.missed_prerequisites(start), &want);
         });
 }
 

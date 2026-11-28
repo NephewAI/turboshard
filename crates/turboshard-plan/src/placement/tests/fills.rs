@@ -105,7 +105,7 @@ fn a_groups_wanted_runners_follow_its_best_pools_concurrency() {
             let Ok(placed) = placement.place(*cap) else {
                 return;
             };
-            let ceiling = usize::from(cap.unwrap_or(MATRIX_LIMIT).0);
+            let ceiling = usize::from(cap.unwrap_or(MATRIX_LIMIT).get());
             for (group, wanted) in placed.wanted() {
                 let (planned, classes) = group_load(placement, group);
                 let best = best_concurrency(placement, group);

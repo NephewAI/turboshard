@@ -38,6 +38,7 @@ impl<'a> Prepared<'a> {
         let check = Check {
             prepared: &prepared,
         };
+        check.dependencies()?;
         check.tags()?;
         check.variables()?;
         Ok(prepared)

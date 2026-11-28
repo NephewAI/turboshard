@@ -13,16 +13,16 @@ pub(crate) struct Deferral {
 }
 
 impl Deferral {
-    /// Leaves out tasks the other plan runs, unless a staying task needs them.
+    /// Leaves out what the other plan runs, unless a staying task needs it.
     pub(crate) fn split(prepared: &Prepared<'_>, kept: &[usize]) -> Self {
+        // Reach is transitive: one pass settles what a pulled-back task needs.
         let mut left = Self::covered(prepared, kept);
-        loop {
-            let needed = Self::needed(prepared, kept, &left);
-            if needed.is_empty() {
-                break;
-            }
-            left.retain(|at| !needed.contains(at));
-        }
+        let staying = kept.iter().filter(|at| !left.contains(at));
+        let needed: BTreeSet<usize> = staying
+            .flat_map(|at| prepared.graph.missed_prerequisites(*at))
+            .copied()
+            .collect();
+        left.retain(|at| !needed.contains(at));
         let (left, stay) = kept.iter().partition(|at| left.contains(at));
         Self { stay, left }
     }
@@ -40,16 +40,5 @@ impl Deferral {
             .copied()
             .filter(|at| matching(at) == Some(true))
             .collect()
-    }
-
-    /// Left-out tasks that a task still running needs.
-    fn needed(
-        prepared: &Prepared<'_>,
-        kept: &[usize],
-        left: &BTreeSet<usize>,
-    ) -> BTreeSet<usize> {
-        let staying = kept.iter().filter(|at| !left.contains(at));
-        let reached = staying.flat_map(|at| prepared.graph.reach(*at));
-        reached.filter(|dep| left.contains(dep)).collect()
     }
 }

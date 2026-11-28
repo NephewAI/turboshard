@@ -4,7 +4,7 @@ use std::cmp::Ordering;
 
 use crate::names::{JobGroup, ShardName};
 use crate::pool::Pool;
-use crate::units::UnitData;
+use crate::units::Unit;
 
 /// A runner's units, before it is numbered and rendered.
 pub(crate) struct Draft<'p> {
@@ -27,17 +27,10 @@ pub(crate) struct Position {
 
 impl Draft<'_> {
     /// Orders drafts by pool precedence, config position, then first task.
-    pub(crate) fn precedes(
-        &self,
-        other: &Self,
-        units: &[UnitData],
-    ) -> Ordering {
+    pub(crate) fn precedes(&self, other: &Self, units: &[Unit]) -> Ordering {
         let first = |draft: &Self| {
             let units = draft.units.iter().filter_map(|at| units.get(*at));
-            units
-                .filter_map(|unit| unit.unit.tasks.first())
-                .min()
-                .cloned()
+            units.filter_map(|unit| unit.tasks.first()).min()
         };
         let pools = self
             .pool

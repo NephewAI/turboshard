@@ -26,7 +26,7 @@ fn a_forced_run_plans_every_task_planning_reaches() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let request = PlanRequest {
             force: Force::On,
-            sample: Sample(0),
+            sample: Sample::All,
             defer_to: None,
             ..request.clone()
         };

@@ -1,5 +1,6 @@
 //! The task graph as the planner walks it: deps, cache standing, weights.
 
+use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::cache::{CacheState, Force};
@@ -21,6 +22,8 @@ pub(crate) struct Node<'a> {
     pub(crate) missed: bool,
     /// What it is planned at.
     pub(crate) weight: Weight,
+    /// The missed tasks its dependencies lead to, found on first use.
+    prerequisites: OnceCell<BTreeSet<usize>>,
 }
 
 /// Every task of a request, as nodes sorted by id.
@@ -54,6 +57,7 @@ impl<'a> Builder<'a> {
             missed: standing != CacheState::Hit
                 || self.request.force == Force::On,
             weight: self.weigher.weigh(id, task),
+            prerequisites: OnceCell::new(),
         }
     }
 }
@@ -104,7 +108,16 @@ impl<'a> Graph<'a> {
     }
 
     /// The tasks that must run first: dependencies reached through misses.
-    pub(crate) fn reach(&self, start: usize) -> BTreeSet<usize> {
+    pub(crate) fn missed_prerequisites(&self, at: usize) -> &BTreeSet<usize> {
+        static NONE: BTreeSet<usize> = BTreeSet::new();
+        let node = self.node(at);
+        node.map_or(&NONE, |node| {
+            node.prerequisites.get_or_init(|| self.reach(at))
+        })
+    }
+
+    /// Walks the dependencies of a task through the missed ones.
+    fn reach(&self, start: usize) -> BTreeSet<usize> {
         let mut reached = BTreeSet::new();
         let mut stack = vec![start];
         while let Some(at) = stack.pop() {

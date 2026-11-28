@@ -98,7 +98,7 @@ pub struct Task {
     pub hash: Option<TaskHash>,
     /// Why turbo has no hash.
     pub hash_reason: Option<HashReason>,
-    /// The dependencies, by id; ids the graph lacks are ignored.
+    /// The dependencies, by id; each must be a task of the graph.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub deps: Vec<TaskKey>,
     /// The task's own tags.

@@ -21,7 +21,6 @@ use crate::prepared::Prepared;
 use crate::select::Selector;
 use crate::selection::Selection;
 use crate::task::{Task, TaskKey};
-use crate::units::UnitData;
 use crate::weights::Weights;
 
 /// Everything the planner decides with, owned.
@@ -109,13 +108,6 @@ impl PlanRequest {
             left,
             explanations,
         ))
-    }
-}
-
-impl UnitData {
-    /// The units as reported.
-    pub(crate) fn reported(units: &[Self]) -> Vec<crate::units::Unit> {
-        units.iter().map(|unit| unit.unit.clone()).collect()
     }
 }
 

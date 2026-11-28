@@ -1,7 +1,7 @@
 //! Choosing a profile, rendering overlays and reading a missing file.
 
 use bolero::check;
-use turboshard_plan::{ProfileName, RunContext, VarValue, Vars};
+use turboshard_plan::{ProfileName, RunContext, TemplateError, VarValue, Vars};
 
 use super::support::CaseError;
 use crate::actions::protocol::SourcePath;
@@ -32,7 +32,7 @@ fn a_profile_selects_when_the_config_has_it_and_else_lists_the_known_ones() {
 }
 
 #[test]
-fn overlays_render_once_every_user_variable_is_given() {
+fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let Some(loaded) = raw.loaded()? else {
             return Ok(());
@@ -45,10 +45,14 @@ fn overlays_render_once_every_user_variable_is_given() {
             .config
             .user_variables()
             .into_iter()
-            .map(|name| (name, VarValue::from("x")))
+            .map(|name| (name, VarValue::from("a#b")))
             .collect();
-        let rendered = selected.overlays(&vars, &RunContext::default())?;
-        assert_eq!(rendered.len(), raw.overlays.len());
+        match selected.overlays(&vars, &RunContext::default()) {
+            Ok(rendered) => assert_eq!(rendered.len(), raw.overlays.len()),
+            Err(error) => {
+                assert!(matches!(error, TemplateError::BadTaskId { .. }));
+            }
+        }
         Ok::<(), CaseError>(())
     });
 }

@@ -6,7 +6,7 @@ use crate::plan::ShardRef;
 use crate::routing::UnitIndex;
 use crate::shard::Shard;
 use crate::task::TaskKey;
-use crate::units::UnitData;
+use crate::units::Unit;
 
 /// Where a planned task went.
 pub(super) struct Place {
@@ -21,7 +21,7 @@ pub(super) struct TaskPlaces(BTreeMap<TaskKey, Place>);
 
 impl TaskPlaces {
     /// Maps each planned task to its unit and shard.
-    pub(super) fn of(shards: &[Shard], units: &[UnitData]) -> Self {
+    pub(super) fn of(shards: &[Shard], units: &[Unit]) -> Self {
         let mut refs = BTreeMap::new();
         for shard in shards {
             let group = shard.entry.group.clone();
@@ -30,8 +30,7 @@ impl TaskPlaces {
                 index: shard.entry.index,
             };
             for at in &shard.units {
-                let tasks =
-                    units.get(at.0).into_iter().flat_map(|u| &u.unit.tasks);
+                let tasks = units.get(at.0).into_iter().flat_map(|u| &u.tasks);
                 for task in tasks {
                     let place = Place {
                         unit: *at,

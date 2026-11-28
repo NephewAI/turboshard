@@ -12,7 +12,7 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        let limit = request.max.map_or(256, |max| max.0);
+        let limit = request.max.map_or(256, Max::get);
         for (group, RunnerCount(shards)) in plan.runners_per_group() {
             let wanted = plan.groups.get(&group).map(|summary| summary.wanted);
             assert!(shards <= limit);
@@ -53,7 +53,7 @@ fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
             .notes
             .iter()
             .any(|note| matches!(note, Note::MatrixFull { .. }));
-        assert_eq!(warned, !plan.tasks.is_empty());
+        assert_eq!(warned, !plan.tasks.is_empty() || !plan.left.is_empty());
         assert!(
             plan.runners_per_group()
                 .values()

@@ -6,22 +6,19 @@ use crate::prepared::Prepared;
 use crate::routing::{Class, PoolIndex};
 use crate::shard::Draft;
 use crate::time::Milliseconds;
-use crate::units::UnitData;
+use crate::units::Unit;
 
 /// Deals the units of every class onto the runners placed for it.
 pub(super) struct Dealer<'p, 'a> {
     /// The prepared request.
     pub(super) prepared: &'p Prepared<'a>,
     /// The plan's units.
-    pub(super) units: &'p [UnitData],
+    pub(super) units: &'p [Unit],
 }
 
 impl<'p, 'a> Dealer<'p, 'a> {
     /// A dealer over the plan's units.
-    pub(super) fn new(
-        prepared: &'p Prepared<'a>,
-        units: &'p [UnitData],
-    ) -> Self {
+    pub(super) fn new(prepared: &'p Prepared<'a>, units: &'p [Unit]) -> Self {
         Self { prepared, units }
     }
 
@@ -71,14 +68,14 @@ impl<'p, 'a> Dealer<'p, 'a> {
     }
 
     /// What a unit asks of a runner.
-    fn demand(&self, unit: &UnitData) -> Demand {
+    fn demand(&self, unit: &Unit) -> Demand {
         let setups = self.prepared.request.capabilities.setups();
-        let needed = setups.filter(|(name, _)| unit.unit.setup.contains(*name));
+        let needed = setups.filter(|(name, _)| unit.setup.contains(*name));
         let setup = needed
             .map(|(name, seconds)| (name.clone(), Milliseconds::from(seconds)))
             .collect();
         Demand {
-            duration: unit.unit.duration,
+            duration: unit.duration,
             setup,
         }
     }

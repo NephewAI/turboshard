@@ -28,10 +28,10 @@ fn every_number_above_zero_loads_and_zero_never_does() {
 fn workers_are_cpus_over_concurrency_and_at_least_one() {
     check!().with_type::<ShardProfile>().for_each(|profile| {
         let Workers(workers) = profile.workers();
-        let cpus = profile.cpus.0;
+        let cpus = profile.cpus.get().get();
         assert!(workers >= 1);
         assert!(workers <= cpus.max(1));
-        let each = cpus.checked_div(u16::from(profile.concurrency.0));
+        let each = cpus.checked_div(u16::from(profile.concurrency.get().get()));
         assert_eq!(Some(workers), each.map(|each| each.max(1)));
     });
 }
@@ -40,8 +40,8 @@ fn workers_are_cpus_over_concurrency_and_at_least_one() {
 fn ram_is_cpus_times_ram_per_cpu() {
     check!().with_type::<ShardProfile>().for_each(|profile| {
         let Ram(ram) = profile.ram();
-        let want = u32::from(profile.cpus.0)
-            .saturating_mul(u32::from(profile.ram_per_cpu.0));
+        let want = u32::from(profile.cpus.get().get())
+            .saturating_mul(u32::from(profile.ram_per_cpu.get().get()));
         assert_eq!(ram, want);
     });
 }

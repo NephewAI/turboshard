@@ -39,7 +39,7 @@ impl Capabilities {
     /// What a name is, or none when no capability has it.
     #[must_use]
     pub fn kind(&self, name: &CapName) -> Option<CapabilityKind> {
-        let builtin = BuiltinHost::ALL.iter().any(|host| host.name() == *name);
+        let builtin = BuiltinHost::ALL.iter().any(|host| host.is(name));
         let host = builtin.then_some(CapabilityKind::Host);
         self.defined.get(name).copied().or(host)
     }

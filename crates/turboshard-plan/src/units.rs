@@ -23,19 +23,15 @@ pub struct Unit {
     pub setup: BTreeSet<CapName>,
     /// Pools its tasks are pinned to.
     pub pins: BTreeSet<PoolName>,
-}
-
-/// A unit with the positions the later steps work with.
-pub(crate) struct UnitData {
-    /// The unit as reported.
-    pub(crate) unit: Unit,
     /// Positions of every scripted task that runs for the unit.
+    #[serde(skip)]
     pub(crate) runs: BTreeSet<usize>,
     /// Pools every member may run on, as positions.
+    #[serde(skip)]
     pub(crate) eligible: BTreeSet<usize>,
 }
 
-impl UnitData {
+impl Unit {
     /// Groups the kept tasks by root, in the order of each unit's first task.
     pub(crate) fn form(
         prepared: &Prepared<'_>,
@@ -55,7 +51,7 @@ impl UnitData {
             .into_values()
             .map(|members| Self::of(prepared, answers, members))
             .collect();
-        units.sort_by(|a, b| a.unit.tasks.first().cmp(&b.unit.tasks.first()));
+        units.sort_by(|a, b| a.tasks.first().cmp(&b.tasks.first()));
         units
     }
 
@@ -82,13 +78,11 @@ impl UnitData {
         let nodes = members.iter().filter_map(|at| prepared.graph.node(*at));
         let tasks = nodes.map(|node| node.id.clone()).collect();
         Self {
-            unit: Unit {
-                tasks,
-                duration,
-                host,
-                setup,
-                pins: gathered.pins,
-            },
+            tasks,
+            duration,
+            host,
+            setup,
+            pins: gathered.pins,
             runs: gathered.runs,
             eligible: gathered.eligible.unwrap_or_default(),
         }
@@ -112,12 +106,10 @@ impl Gathered {
     /// Takes one member into account.
     fn add(&mut self, prepared: &Prepared<'_>, answers: &Answers, at: usize) {
         self.runs.insert(at);
-        let reach = prepared.graph.reach(at);
-        self.runs.extend(
-            reach
-                .into_iter()
-                .filter(|dep| prepared.graph.scripted(*dep)),
-        );
+        let reach = prepared.graph.missed_prerequisites(at);
+        let scripted =
+            reach.iter().filter(|dep| prepared.graph.scripted(**dep));
+        self.runs.extend(scripted);
         let task = TaskIx(at);
         let needs = answers.needs.get(&task).into_iter().flatten();
         self.needs

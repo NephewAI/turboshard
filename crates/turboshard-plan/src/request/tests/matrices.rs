@@ -55,7 +55,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
             let Some((_, plan)) = request.solved() else {
                 return;
             };
-            let limit = MatrixLimit(usize::from(*limit));
+            let limit = MatrixBytes(usize::from(*limit));
             let Ok(matrices) = plan.matrices_within(limit) else {
                 return;
             };

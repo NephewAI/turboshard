@@ -9,8 +9,8 @@ use crate::time::Milliseconds;
 
 /// The lanes of a plain pool: one task at a time, at normal speed.
 pub(super) const PLAIN: Lane = Lane {
-    speed: Speed(1.0),
-    concurrency: Concurrency(1),
+    speed: Speed::ONE,
+    concurrency: Concurrency::ONE,
 };
 
 impl Packing {

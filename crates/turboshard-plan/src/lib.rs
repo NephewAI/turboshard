@@ -41,7 +41,7 @@ mod weights;
 
 pub mod examples;
 
-pub use cache::{CacheState, Force, OtherPlan, Recorded, Sample};
+pub use cache::{CacheState, Force, OtherPlan, Recorded, Sample, SampleStep};
 pub use capability::{Capabilities, CapabilityKind};
 pub use context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, Vars,
@@ -59,7 +59,7 @@ pub use overlay::{EnvTemplates, Overlay, Overlays};
 pub use pack::{Demand, Lane, Packing};
 pub use placement::{PlacedRunners, Placement, Slot};
 pub use plan::{
-    Count, GroupSummary, Json, MatrixLimit, Plan, PlanVersion, PlannedTask,
+    Count, GroupSummary, Json, MatrixBytes, Plan, PlanVersion, PlannedTask,
     PoolUse, ShardRef, Skipped,
 };
 pub use pool::{Cost, Fleet, OnFull, Pool, Priority, RenderedRunsOn, RunsOn};
@@ -69,7 +69,7 @@ pub use profile::{
 };
 pub use request::PlanRequest;
 pub use routing::{Class, PoolIndex, UnitIndex};
-pub use runner_count::{GroupMilliseconds, RunnerCount};
+pub use runner_count::RunnerCount;
 pub use select::Verdict;
 pub use selection::{SelectRun, Selection, Uncacheable};
 pub use shard::Shard;

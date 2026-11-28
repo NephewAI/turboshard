@@ -94,9 +94,9 @@ fn the_built_in_variables_render_the_shards_own_values() {
             group,
             pool,
             index.0,
-            profile.cpus.0,
+            profile.cpus.get(),
             profile.ram().0,
-            profile.concurrency.0,
+            profile.concurrency.get(),
             profile.workers().0,
         );
         let ctx = shard.context();

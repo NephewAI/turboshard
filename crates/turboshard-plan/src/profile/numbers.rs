@@ -1,5 +1,7 @@
 //! The numbers of a shard profile, each checked to be above zero.
 
+use std::num::{NonZeroU8, NonZeroU16};
+
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -9,12 +11,7 @@ use serde::{Deserialize, Serialize};
 #[error("must be above zero, got 0")]
 pub struct NotPositive;
 
-/// A profile speed that must be a finite number above zero.
-#[derive(Debug, Clone, PartialEq, thiserror::Error)]
-#[error("speed must be a finite number above zero, got {0}")]
-pub struct BadSpeed(pub f64);
-
-/// Vcpus of one runner of the pool.
+/// Vcpus of one runner of the pool, from 1 to 64 when generated.
 #[derive(
     Debug,
     Clone,
@@ -32,9 +29,17 @@ pub struct BadSpeed(pub f64);
 #[serde(try_from = "u16")]
 #[serde(into = "u16")]
 #[schemars(extend("minimum" = 1))]
-pub struct Cpus(#[generator(1..=64u16)] pub u16);
+pub struct Cpus(
+    #[generator(
+        produce::<u16>()
+            .with()
+            .bounds(0..64)
+            .map_gen(|n| NonZeroU16::MIN.saturating_add(n))
+    )]
+    NonZeroU16,
+);
 
-/// Gigabytes of memory per vcpu.
+/// Gigabytes of memory per vcpu, from 1 to 16 when generated.
 #[derive(
     Debug,
     Clone,
@@ -52,7 +57,15 @@ pub struct Cpus(#[generator(1..=64u16)] pub u16);
 #[serde(try_from = "u16")]
 #[serde(into = "u16")]
 #[schemars(extend("minimum" = 1))]
-pub struct RamPerCpu(#[generator(1..=16u16)] pub u16);
+pub struct RamPerCpu(
+    #[generator(
+        produce::<u16>()
+            .with()
+            .bounds(0..16)
+            .map_gen(|n| NonZeroU16::MIN.saturating_add(n))
+    )]
+    NonZeroU16,
+);
 
 /// Tasks one runner runs at once: turbo's `--concurrency`.
 #[derive(
@@ -72,67 +85,54 @@ pub struct RamPerCpu(#[generator(1..=16u16)] pub u16);
 #[serde(try_from = "u8")]
 #[serde(into = "u8")]
 #[schemars(extend("minimum" = 1))]
-pub struct Concurrency(#[generator(1..=8u8)] pub u8);
-
-/// Relative speed: 2.0 plans the pool's work at half the time.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    PartialEq,
-    Serialize,
-    Deserialize,
-    JsonSchema,
-    TypeGenerator,
-)]
-#[serde(try_from = "f64")]
-#[serde(into = "f64")]
-#[schemars(extend("exclusiveMinimum" = 0))]
-pub struct Speed(
+pub struct Concurrency(
     #[generator(
-        produce::<u16>()
+        produce::<u8>()
             .with()
-            .bounds(1..=400)
-            .map_gen(|n| f64::from(n) / 100.0)
+            .bounds(0..8)
+            .map_gen(|n| NonZeroU8::MIN.saturating_add(n))
     )]
-    pub f64,
+    NonZeroU8,
 );
 
-/// Implements the checked conversions of a number that must be above zero.
+/// Implements what a number above zero needs: its checks, default and value.
 macro_rules! positive {
-    ($ty:ident, $int:ty) => {
+    ($ty:ident, $int:ty, $nonzero:ty, $default:expr) => {
+        impl $ty {
+            /// The number.
+            #[must_use]
+            pub const fn get(self) -> $nonzero {
+                self.0
+            }
+        }
+
+        impl $ty {
+            /// One.
+            pub const ONE: Self = Self(<$nonzero>::MIN);
+        }
+
+        impl Default for $ty {
+            fn default() -> Self {
+                Self(<$nonzero>::MIN.saturating_add($default))
+            }
+        }
+
         impl TryFrom<$int> for $ty {
             type Error = NotPositive;
 
             fn try_from(value: $int) -> Result<Self, Self::Error> {
-                (value > 0).then_some(Self(value)).ok_or(NotPositive)
+                <$nonzero>::new(value).map(Self).ok_or(NotPositive)
             }
         }
 
         impl From<$ty> for $int {
             fn from(value: $ty) -> Self {
-                value.0
+                value.0.get()
             }
         }
     };
 }
 
-positive!(Cpus, u16);
-positive!(RamPerCpu, u16);
-positive!(Concurrency, u8);
-
-impl TryFrom<f64> for Speed {
-    type Error = BadSpeed;
-
-    fn try_from(value: f64) -> Result<Self, Self::Error> {
-        (value.is_finite() && value > 0.0)
-            .then_some(Self(value))
-            .ok_or(BadSpeed(value))
-    }
-}
-
-impl From<Speed> for f64 {
-    fn from(speed: Speed) -> Self {
-        speed.0
-    }
-}
+positive!(Cpus, u16, NonZeroU16, 1);
+positive!(RamPerCpu, u16, NonZeroU16, 3);
+positive!(Concurrency, u8, NonZeroU8, 1);

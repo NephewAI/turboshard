@@ -17,7 +17,7 @@ mod step;
 
 pub use action_ref::{ActionRef, ActionRefError, CommitSha};
 pub use capability::{Capability, CapabilityError, Setup, Uses};
-pub use capacity::{Capacity, CapacityError, Probe, Slots};
+pub use capacity::{Capacity, CapacityError, Probe};
 pub use error::{ConfigError, PoolList, Problems, ResolveError};
 pub use load::Loaded;
 pub use model::{

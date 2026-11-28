@@ -23,8 +23,9 @@ impl Config {
     /// let text = SourceText::from(yaml.to_owned());
     /// let loaded = Loaded::parse(&"c.yml".into(), text).unwrap();
     /// let default = ProfileName::from("default");
-    /// let selected = loaded.config.select(&default, Some(Max(8))).unwrap();
-    /// assert_eq!(selected.max, Some(Max(8)));
+    /// let max = Some("8".parse().unwrap());
+    /// let selected = loaded.config.select(&default, max).unwrap();
+    /// assert_eq!(selected.max, max);
     /// assert_eq!(selected.pools.len(), 1);
     /// ```
     pub fn select(

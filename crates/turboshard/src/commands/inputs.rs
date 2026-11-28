@@ -30,7 +30,7 @@ config_text!(
 ///     .map(|(name, value)| (InputName::from(name), InputValue::from(value)))
 ///     .collect();
 /// let plan: PlanInputs = inputs.parse().unwrap();
-/// assert_eq!(plan.max.unwrap().0, 48);
+/// assert_eq!(plan.max, "48".parse().ok());
 /// assert_eq!(plan.vars.0.len(), 2);
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]

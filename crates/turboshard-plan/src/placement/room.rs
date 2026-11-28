@@ -4,9 +4,9 @@ use super::Placement;
 use crate::routing::{Class, PoolIndex};
 
 /// Free runners left per slot; none for a pool with no limit.
-pub(super) struct Fleets(Vec<Option<u16>>);
+pub(super) struct Room(Vec<Option<u16>>);
 
-impl Fleets {
+impl Room {
     /// Every slot's free runners at the start.
     pub(super) fn of(placement: &Placement) -> Self {
         let slots = placement.slots.iter();

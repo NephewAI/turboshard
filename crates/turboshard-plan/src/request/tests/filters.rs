@@ -1,5 +1,7 @@
 //! Properties of the rules that drop tasks the run would keep.
 
+use std::num::NonZeroUsize;
+
 use bolero::check;
 
 use super::*;
@@ -35,7 +37,7 @@ fn sample_keeps_every_nth_task_of_those_selected() {
     check!().with_type::<(PlanRequest, Sample)>().for_each(
         |(request, sample)| {
             let all = PlanRequest {
-                sample: Sample(0),
+                sample: Sample::All,
                 defer_to: None,
                 ..request.clone()
             };
@@ -49,7 +51,7 @@ fn sample_keeps_every_nth_task_of_those_selected() {
             else {
                 return;
             };
-            let every = usize::try_from(sample.0).unwrap_or(1).max(1);
+            let every = sample.step().get();
             let want: Vec<&TaskKey> = all
                 .tasks
                 .iter()
@@ -61,4 +63,12 @@ fn sample_keeps_every_nth_task_of_those_selected() {
             assert_eq!(got, want);
         },
     );
+}
+
+#[test]
+fn a_sample_steps_by_its_every_and_all_steps_by_one() {
+    check!().with_type::<NonZeroUsize>().for_each(|every| {
+        assert_eq!(Sample::from(*every).step(), *every);
+        assert_eq!(Sample::All.step(), NonZeroUsize::MIN);
+    });
 }

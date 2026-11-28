@@ -1,19 +1,17 @@
 //! The most runners one run may start in a job group.
 
 use std::fmt;
+use std::num::NonZeroU16;
 use std::str::FromStr;
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize, de};
 
 use crate::names::InputText;
 
-/// The lowest max.
-const LOWEST: u16 = 1;
-
 /// GitHub's matrix limit, and the highest max.
-pub const MATRIX_LIMIT: Max = Max(256);
+pub const MATRIX_LIMIT: Max = Max(NonZeroU16::MIN.saturating_add(255));
 
 /// The most runners one run may start in a job group, from 1 to 256.
 ///
@@ -42,9 +40,14 @@ pub const MATRIX_LIMIT: Max = Max(256);
 )]
 #[serde(transparent)]
 pub struct Max(
-    #[generator(1..=256u16)]
+    #[generator(
+        produce::<u16>()
+            .with()
+            .bounds(0..256)
+            .map_gen(|n| NonZeroU16::MIN.saturating_add(n))
+    )]
     #[schemars(range(min = 1, max = 256))]
-    pub u16,
+    NonZeroU16,
 );
 
 /// A max that isn't a whole number from 1 to 256.
@@ -70,9 +73,13 @@ enum MaxText {
 }
 
 impl Max {
-    /// The cap as a plain count, held to the allowed range.
-    pub(crate) fn runners(self) -> u16 {
-        self.0.clamp(LOWEST, MATRIX_LIMIT.0)
+    /// The lowest max, one runner.
+    pub const MIN: Self = Self(NonZeroU16::MIN);
+
+    /// The cap as a plain count.
+    #[must_use]
+    pub(crate) const fn get(self) -> u16 {
+        self.0.get()
     }
 }
 
@@ -80,9 +87,9 @@ impl FromStr for Max {
     type Err = MaxError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        raw.parse::<u16>()
+        raw.parse::<NonZeroU16>()
             .ok()
-            .filter(|n| (LOWEST..=MATRIX_LIMIT.0).contains(n))
+            .filter(|n| *n <= MATRIX_LIMIT.0)
             .map(Max)
             .ok_or_else(|| MaxError {
                 raw: InputText::from(raw),

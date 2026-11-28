@@ -1,7 +1,8 @@
 //! Free runners of a fixed fleet, counted from a probe's answer.
 
 use bolero_generator::{TypeGenerator, produce};
-use serde::Serialize;
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
 
 use crate::names::{Label, PoolName};
 
@@ -23,8 +24,20 @@ pub struct FreeRunners(#[generator(0..20u16)] pub u16);
 
 /// Runners a fixed fleet keeps unclaimed.
 #[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, TypeGenerator,
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
 )]
+#[serde(transparent)]
 pub struct Reserve(#[generator(0..5u16)] pub u16);
 
 /// Whether a runner is connected.

@@ -67,7 +67,7 @@ impl Shard {
         };
         let mut setup =
             RunSetup::new(root.clone(), options.settings.clone(), selector);
-        setup.layer.concurrency = Some(entry.concurrency.0.to_string());
+        setup.layer.concurrency = Some(entry.concurrency.get().to_string());
         setup.layer.run_summary = Some(true);
         setup.layer.force = (options.force == ForceMode::On).then_some(true);
         let builder = RunBuilder::new(setup.input()?, None)

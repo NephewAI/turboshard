@@ -23,7 +23,7 @@ pub use report::{Count, GroupSummary, PoolUse, Skipped};
 
 /// The size limit of one group's matrix output, in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MatrixLimit(pub usize);
+pub struct MatrixBytes(pub usize);
 
 /// The plan written as JSON.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,7 +63,7 @@ pub struct Plan {
     pub explanations: Vec<Explanation>,
 }
 
-impl MatrixLimit {
+impl MatrixBytes {
     /// GitHub's job output limit is 1 MB; this leaves room for the rest.
     pub const OUTPUT: Self = Self(900_000);
 }
@@ -74,7 +74,7 @@ impl Plan {
         Self::fit(
             &self.shards,
             self.groups.keys(),
-            MatrixLimit::OUTPUT,
+            MatrixBytes::OUTPUT,
             JobGroup::clone,
         )
     }
@@ -82,13 +82,13 @@ impl Plan {
     /// The same for the shards to run if the other run fails: `left-<group>`.
     pub fn left_matrices(&self) -> Result<Matrices, PlanError> {
         let name = |group: &JobGroup| JobGroup(format!("left-{group}"));
-        Self::fit(&self.left, self.groups.keys(), MatrixLimit::OUTPUT, name)
+        Self::fit(&self.left, self.groups.keys(), MatrixBytes::OUTPUT, name)
     }
 
     /// Matrices with a limit of your own, for each group.
     pub fn matrices_within(
         &self,
-        limit: MatrixLimit,
+        limit: MatrixBytes,
     ) -> Result<Matrices, PlanError> {
         Self::fit(&self.shards, self.groups.keys(), limit, JobGroup::clone)
     }
@@ -97,21 +97,24 @@ impl Plan {
     fn fit<'g>(
         shards: &[Shard],
         groups: impl Iterator<Item = &'g JobGroup>,
-        limit: MatrixLimit,
+        limit: MatrixBytes,
         name: impl Fn(&JobGroup) -> JobGroup,
     ) -> Result<Matrices, PlanError> {
         let mut matrices = Matrices::new();
         for group in groups {
-            let entries: Vec<MatrixEntry> = shards
+            let entries: Vec<&MatrixEntry> = shards
                 .iter()
-                .filter(|shard| shard.entry.group == *group)
-                .map(|shard| shard.entry.clone())
+                .map(|shard| &shard.entry)
+                .filter(|entry| entry.group == *group)
                 .collect();
             let size = serde_json::to_vec(&entries)?.len();
             let entries = if size > limit.0 {
-                entries.iter().map(MatrixEntry::without_hashes).collect()
-            } else {
                 entries
+                    .into_iter()
+                    .map(MatrixEntry::without_hashes)
+                    .collect()
+            } else {
+                entries.into_iter().cloned().collect()
             };
             matrices.insert(name(group), entries);
         }

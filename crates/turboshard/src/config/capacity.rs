@@ -1,30 +1,12 @@
 //! A fixed fleet's capacity: the one probe that counts its free runners.
 
 use bolero_generator::{TypeGenerator, produce};
-use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
-use turboshard_plan::{EnvVar, Label};
+use turboshard_plan::{EnvVar, Label, Reserve};
 
 use super::text::RunnerGroup;
 
 mod raw;
 mod schema;
-
-/// Free runners to leave unclaimed.
-#[derive(
-    Debug,
-    Clone,
-    Copy,
-    Default,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    JsonSchema,
-    TypeGenerator,
-)]
-#[serde(transparent)]
-pub struct Slots(#[generator(0..5u16)] pub u16);
 
 /// What a fleet probe asks GitHub for.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -58,7 +40,7 @@ pub struct Capacity {
     /// The variable holding the probe's token; none uses `github-token`.
     pub token_env: Option<EnvVar>,
     /// Free runners to leave unclaimed.
-    pub reserve: Slots,
+    pub reserve: Reserve,
 }
 
 /// A capacity that names no probe, or two.

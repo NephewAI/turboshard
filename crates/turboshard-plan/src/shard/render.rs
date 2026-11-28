@@ -9,22 +9,19 @@ use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::prepared::Prepared;
 use crate::routing::{PoolIndex, UnitIndex};
-use crate::units::UnitData;
+use crate::units::Unit;
 
 /// Renders drafts as shards.
 pub(crate) struct Renderer<'p, 'a> {
     /// The prepared request.
     pub(super) prepared: &'p Prepared<'a>,
     /// The plan's units.
-    pub(super) units: &'p [UnitData],
+    pub(super) units: &'p [Unit],
 }
 
 impl<'p, 'a> Renderer<'p, 'a> {
     /// A renderer over the plan's units.
-    pub(crate) fn new(
-        prepared: &'p Prepared<'a>,
-        units: &'p [UnitData],
-    ) -> Self {
+    pub(crate) fn new(prepared: &'p Prepared<'a>, units: &'p [Unit]) -> Self {
         Self { prepared, units }
     }
 

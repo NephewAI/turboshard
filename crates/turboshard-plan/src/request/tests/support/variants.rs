@@ -54,8 +54,9 @@ impl PlanRequest {
     pub(in super::super) fn runs_of(&self, id: &TaskKey) -> BTreeSet<TaskKey> {
         let graph = Graph::build(self);
         let at = self.tasks.keys().position(|key| key == id);
-        let reached = at.into_iter().flat_map(|at| graph.reach(at));
-        let nodes = reached.filter_map(|at| graph.node(at));
+        let reached =
+            at.into_iter().flat_map(|at| graph.missed_prerequisites(at));
+        let nodes = reached.filter_map(|at| graph.node(*at));
         let scripted = nodes.filter(|node| node.task.script == Script::Present);
         let mut runs: BTreeSet<TaskKey> =
             scripted.map(|node| node.id.clone()).collect();

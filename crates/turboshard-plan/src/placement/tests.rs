@@ -33,7 +33,7 @@ fn a_max_is_never_passed_and_a_group_never_passes_what_it_wanted() {
             let Ok(placed) = placement.place(*cap) else {
                 return;
             };
-            let limit = cap.map_or(256, |max| max.0);
+            let limit = cap.map_or(256, Max::get);
             for (group, RunnerCount(runners)) in placed.runners_per_group() {
                 assert!(runners <= limit);
                 let wanted = placed.wanted().get(&group).map(|count| count.0);
@@ -79,7 +79,7 @@ fn a_cap_below_a_groups_classes_fails() {
                     .and_modify(|n| *n = n.saturating_add(1))
                     .or_insert(1);
             }
-            let over = classes.values().any(|count| *count > cap.0);
+            let over = classes.values().any(|count| *count > cap.get());
             let placed = placement.place(Some(*cap));
             assert_eq!(
                 matches!(placed, Err(PlanError::CapBelowClasses { .. })),

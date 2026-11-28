@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::profile::Concurrency;
-use crate::runner_count::GroupMilliseconds;
+use crate::time::Milliseconds;
 
 /// The placement with every class cut to a few units, so classes fill up.
 pub(super) fn small_classes(placement: &Placement, cut: u8) -> Placement {
@@ -41,11 +41,10 @@ pub(super) fn has_room(
 pub(super) fn group_load(
     placement: &Placement,
     group: &JobGroup,
-) -> (GroupMilliseconds, usize) {
+) -> (Milliseconds, usize) {
     let own = placement.classes.iter().filter(|c| c.group == *group);
     let time: u64 = own.clone().map(|class| class.duration.0).sum();
-    let planned = u32::try_from(time).unwrap_or(u32::MAX);
-    (GroupMilliseconds(planned), own.count())
+    (Milliseconds(time), own.count())
 }
 
 /// The concurrency of the best pool any class of the group may use.

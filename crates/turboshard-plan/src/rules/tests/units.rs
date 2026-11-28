@@ -12,7 +12,7 @@ type HostSets = BTreeMap<TaskIx, BTreeSet<BTreeSet<CapIx>>>;
 #[test]
 fn units_partition_the_tasks_and_honour_every_merge() {
     check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.solve();
+        let answers = facts.clone().solve();
         let tasks: BTreeSet<TaskIx> = facts.tasks.iter().copied().collect();
         assert_eq!(
             answers.roots.keys().copied().collect::<BTreeSet<_>>(),
@@ -38,7 +38,7 @@ fn units_partition_the_tasks_and_honour_every_merge() {
 #[test]
 fn a_unit_holds_one_set_of_host_needs() {
     check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.solve();
+        let answers = facts.clone().solve();
         let hosts = |task: &TaskIx| -> BTreeSet<CapIx> {
             let needs = answers.needs.get(task).into_iter().flatten();
             needs
@@ -66,7 +66,7 @@ fn with_the_shared_prerequisite_rule_off_a_unit_holds_one_package() {
             packages: one_each.into_iter().collect(),
             ..facts.clone()
         };
-        let answers = facts.solve();
+        let answers = facts.clone().solve();
         let package = |task: &TaskIx| {
             facts
                 .packages
@@ -90,14 +90,14 @@ fn a_heavy_shared_prerequisite_joins_its_dependents() {
                 planned: Vec::new(),
                 ..facts.clone()
             };
-            let answers = off.solve();
+            let answers = off.clone().solve();
             assert!(answers.roots.iter().all(|(task, root)| task == root));
             let on = Facts {
                 threshold: Some(*limit),
                 planned: Vec::new(),
                 ..facts.clone()
             };
-            let answers = on.solve();
+            let answers = on.clone().solve();
             for first in &on.tasks {
                 for second in &on.tasks {
                     if on.may_join(&answers, *first, *second) {

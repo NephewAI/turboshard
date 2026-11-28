@@ -55,7 +55,7 @@ impl<W: Write> RunLog<W> {
     /// The header: shard, task count and concurrency.
     pub fn header(&mut self, entry: &MatrixEntry) {
         let (name, tasks) = (&entry.name, entry.tasks.len());
-        let concurrency = entry.concurrency.0;
+        let concurrency = entry.concurrency.get();
         let rest = format!("shortest first · concurrency {concurrency}");
         self.line(&format_args!(
             "turboshard run · {name} · {tasks} tasks, {rest}"

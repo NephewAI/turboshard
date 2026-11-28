@@ -8,6 +8,7 @@ use crate::overlay::Overlay;
 use crate::pool::{Pool, RunsOn};
 use crate::request::PlanRequest;
 use crate::tag::Tag;
+use crate::task::TaskKey;
 use crate::template::{Template, Var};
 use crate::time::Seconds;
 
@@ -39,9 +40,18 @@ impl PlanRequest {
                 Tag::Other(_) => {}
             }
         }
+        self.drop_unknown_dependencies();
         self.pass_overlay_variables_through();
         self.define_variables();
         self
+    }
+
+    /// Drops dependencies on tasks the request lacks.
+    fn drop_unknown_dependencies(&mut self) {
+        let known: BTreeSet<TaskKey> = self.tasks.keys().cloned().collect();
+        for task in self.tasks.values_mut() {
+            task.deps.retain(|dep| known.contains(dep));
+        }
     }
 
     /// Adds a pool of this name, a copy of the first.

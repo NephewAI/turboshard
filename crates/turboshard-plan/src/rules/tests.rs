@@ -11,7 +11,7 @@ use super::*;
 #[test]
 fn a_task_needs_its_tags_and_what_its_missed_prerequisites_need() {
     check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.solve();
+        let answers = facts.clone().solve();
         let needs = |task: &TaskIx| {
             answers.needs.get(task).cloned().unwrap_or_default()
         };
@@ -27,7 +27,7 @@ fn a_task_needs_its_tags_and_what_its_missed_prerequisites_need() {
 #[test]
 fn every_need_traces_back_to_a_tag() {
     check!().with_type::<Facts>().for_each(|facts| {
-        for (task, caps) in &facts.solve().needs {
+        for (task, caps) in &facts.clone().solve().needs {
             for cap in caps {
                 assert!(facts.traces(*task, *cap));
             }
@@ -38,7 +38,7 @@ fn every_need_traces_back_to_a_tag() {
 #[test]
 fn a_pool_is_eligible_exactly_when_it_has_every_host_need_and_refuses_none() {
     check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.solve();
+        let answers = facts.clone().solve();
         for task in &facts.tasks {
             let needs = answers.needs.get(task).cloned().unwrap_or_default();
             let pins = answers.pinned.get(task).cloned().unwrap_or_default();
@@ -67,7 +67,7 @@ fn the_rules_give_the_same_answer_whatever_order_the_facts_arrive_in() {
         .with_type::<(Facts, u8)>()
         .for_each(|(facts, turn)| {
             assert_eq!(
-                facts.solve(),
+                facts.clone().solve(),
                 facts.shuffled(usize::from(*turn)).solve()
             );
         });

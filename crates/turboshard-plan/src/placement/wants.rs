@@ -6,7 +6,7 @@ use super::Placement;
 use crate::max::{MATRIX_LIMIT, Max};
 use crate::names::JobGroup;
 use crate::note::Note;
-use crate::runner_count::{GroupMilliseconds, RunnerCount};
+use crate::runner_count::RunnerCount;
 use crate::time::{Milliseconds, Seconds};
 
 /// A group's planned milliseconds and its number of classes.
@@ -34,7 +34,7 @@ impl Wants {
             notes: Vec::new(),
         };
         for (group, load) in by_load {
-            let ceiling = cap.unwrap_or(MATRIX_LIMIT).runners();
+            let ceiling = cap.unwrap_or(MATRIX_LIMIT).get();
             if let Some(wanted) = wants.group(placement, group, load, cap) {
                 let wanted = wanted.min(usize::from(ceiling));
                 wants.by_group.insert(group.clone(), wanted);
@@ -51,12 +51,11 @@ impl Wants {
         (time, classes): GroupLoad,
         cap: Option<Max>,
     ) -> Option<usize> {
-        let planned =
-            GroupMilliseconds(u32::try_from(time).unwrap_or(u32::MAX));
+        let planned = Milliseconds(time);
         let concurrency = placement.first_choice(group)?.pool.shard.concurrency;
         let formula = RunnerCount::formula(planned, concurrency);
         if cap.is_none() && RunnerCount::exceeds_matrix(planned, concurrency) {
-            let planned = Seconds::from(Milliseconds(time));
+            let planned = Seconds::from(planned);
             let group = group.clone();
             self.notes.push(Note::MatrixFull {
                 group,

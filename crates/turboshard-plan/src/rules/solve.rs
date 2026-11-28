@@ -73,20 +73,20 @@ fn grouped<A: Ord + Copy, B: Ord + Copy>(
 
 impl Facts {
     /// Runs the rules to a fixed point.
-    pub(crate) fn solve(&self) -> Answers {
+    pub(crate) fn solve(self) -> Answers {
         let mut rules = Rules {
             task: self.tasks.iter().map(|task| (*task,)).collect(),
-            tagged: self.tagged.clone(),
-            pin: self.pinned.clone(),
-            missed: self.missed.clone(),
-            planned: self.planned.clone(),
-            package: self.packages.clone(),
-            weight: self.weights.clone(),
+            tagged: self.tagged,
+            pin: self.pinned,
+            missed: self.missed,
+            planned: self.planned,
+            package: self.packages,
+            weight: self.weights,
             threshold: self.threshold.iter().map(|limit| (*limit,)).collect(),
             host: self.hosts.iter().map(|cap| (*cap,)).collect(),
             pool: self.pools.iter().map(|pool| (*pool,)).collect(),
-            has: self.has.clone(),
-            refuses: self.refuses.clone(),
+            has: self.has,
+            refuses: self.refuses,
             ..Rules::default()
         };
         rules.run();

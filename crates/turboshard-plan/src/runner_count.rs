@@ -1,14 +1,13 @@
 //! How many runners a job group wants, from plan.jq's formula.
 
+use std::ops::RangeInclusive;
+
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
 use crate::max::{MATRIX_LIMIT, Max};
 use crate::profile::Concurrency;
-
-/// Planned task time of one job group, in milliseconds.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
-pub struct GroupMilliseconds(#[generator(0..200_000_000u32)] pub u32);
+use crate::time::Milliseconds;
 
 /// Runners a job group wants.
 #[derive(
@@ -26,8 +25,11 @@ pub struct GroupMilliseconds(#[generator(0..200_000_000u32)] pub u32);
 #[serde(transparent)]
 pub struct RunnerCount(#[generator(0..300u16)] pub u16);
 
-/// The slot one runner fills, in seconds, before widening (ADR 0222).
-const SLOT_SECONDS: f64 = 120.0;
+/// The slot one runner fills, in milliseconds, before widening (ADR 0222).
+const SLOT_MILLISECONDS: u128 = 120_000;
+
+/// Widening is `(32 + slots) / 40`, held from 40 to 54: 1 to 1.35.
+const WIDEN: RangeInclusive<u128> = 40..=54;
 
 impl RunnerCount {
     /// A count of shards, held to what the type holds.
@@ -40,10 +42,10 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, GroupMilliseconds, RunnerCount};
+    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
     ///
     /// let wanted = |ms| {
-    ///     RunnerCount::wanted(GroupMilliseconds(ms), Concurrency(2), None)
+    ///     RunnerCount::wanted(Milliseconds(ms), Concurrency::default(), None)
     /// };
     /// assert_eq!(wanted(2_031_000), RunnerCount(11));
     /// assert_eq!(wanted(9_000_000), RunnerCount(40));
@@ -52,22 +54,22 @@ impl RunnerCount {
     /// Widening on the rounded-up fit dips once: a second more, a runner fewer.
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, GroupMilliseconds, RunnerCount};
+    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
     ///
     /// let wanted = |ms| {
-    ///     RunnerCount::wanted(GroupMilliseconds(ms), Concurrency(2), None)
+    ///     RunnerCount::wanted(Milliseconds(ms), Concurrency::default(), None)
     /// };
     /// assert_eq!(wanted(2_352_000), RunnerCount(13));
     /// assert_eq!(wanted(2_353_000), RunnerCount(12));
     /// ```
     #[must_use]
     pub fn wanted(
-        planned: GroupMilliseconds,
+        planned: Milliseconds,
         concurrency: Concurrency,
         cap: Option<Max>,
     ) -> Self {
-        let cap = cap.unwrap_or(MATRIX_LIMIT).runners();
-        Self(Self::search(planned, concurrency, cap).unwrap_or(cap))
+        let cap = cap.unwrap_or(MATRIX_LIMIT).get();
+        Self(Self::formula(planned, concurrency).0.min(cap))
     }
 
     /// What the formula wants with no cap at all, even past GitHub's limit.
@@ -75,18 +77,22 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, GroupMilliseconds, RunnerCount};
+    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
     ///
-    /// let planned = GroupMilliseconds(70_000_000);
-    /// let formula = RunnerCount::formula(planned, Concurrency(2));
+    /// let planned = Milliseconds(70_000_000);
+    /// let formula = RunnerCount::formula(planned, Concurrency::default());
     /// assert!(formula > RunnerCount(256));
     /// ```
     #[must_use]
-    pub fn formula(
-        planned: GroupMilliseconds,
-        concurrency: Concurrency,
-    ) -> Self {
-        Self(Self::search(planned, concurrency, u16::MAX).unwrap_or(u16::MAX))
+    pub fn formula(planned: Milliseconds, concurrency: Concurrency) -> Self {
+        let time = u128::from(planned.0);
+        let slot = Self::slot(concurrency);
+        let slots = time.div_ceil(slot);
+        let widen =
+            slots.saturating_add(32).clamp(*WIDEN.start(), *WIDEN.end());
+        let wanted =
+            time.saturating_mul(40).div_ceil(widen.saturating_mul(slot));
+        Self(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
     /// Whether the formula wants more runners than GitHub's matrix holds.
@@ -94,43 +100,30 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, GroupMilliseconds, RunnerCount};
+    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
     ///
-    /// let over = |ms| {
-    ///     RunnerCount::exceeds_matrix(GroupMilliseconds(ms), Concurrency(2))
-    /// };
+    /// let two = Concurrency::default();
+    /// let over = |ms| RunnerCount::exceeds_matrix(Milliseconds(ms), two);
     /// assert!(over(70_000_000));
     /// assert!(!over(9_000_000));
     /// ```
     #[must_use]
     pub fn exceeds_matrix(
-        planned: GroupMilliseconds,
+        planned: Milliseconds,
         concurrency: Concurrency,
     ) -> bool {
-        Self::formula(planned, concurrency).0 > MATRIX_LIMIT.0
+        Self::formula(planned, concurrency).0 > MATRIX_LIMIT.get()
     }
 
-    /// The fewest runners up to `cap` whose widened slots hold the time.
-    fn search(
-        planned: GroupMilliseconds,
-        concurrency: Concurrency,
-        cap: u16,
-    ) -> Option<u16> {
-        let fit = Self::slots(planned, concurrency);
-        let widen = Self::widen(fit);
-        (1..=cap).find(|n| f64::from(*n) * widen >= fit)
-    }
-
-    /// The factor each runner past eight gains: 2.5% more, up to 1.35 times.
-    fn widen(fit: f64) -> f64 {
-        (1.0 + (fit.ceil() - 8.0) * 0.025).clamp(1.0, 1.35)
-    }
-
-    /// Planned time over one runner's slot; two shared tasks count at 0.7.
-    fn slots(planned: GroupMilliseconds, concurrency: Concurrency) -> f64 {
-        let share = if concurrency.0 == 2 { 0.7 } else { 1.0 };
-        let seconds = f64::from(planned.0) / 1000.0;
-        seconds / (SLOT_SECONDS * f64::from(concurrency.0.max(1)) * share)
+    /// One runner's slot in milliseconds; two shared tasks count at 0.7.
+    fn slot(concurrency: Concurrency) -> u128 {
+        let each = SLOT_MILLISECONDS
+            .saturating_mul(u128::from(concurrency.get().get()));
+        if concurrency.get().get() == 2 {
+            each.saturating_mul(7).div_euclid(10)
+        } else {
+            each
+        }
     }
 }
 

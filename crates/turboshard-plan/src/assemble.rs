@@ -11,7 +11,6 @@ use crate::plan::{GroupSummary, Plan, PlanVersion, PoolUse, Skipped};
 use crate::prepared::Prepared;
 use crate::select::Selected;
 use crate::task::TaskKey;
-use crate::units::UnitData;
 
 impl Plan {
     /// Puts the main layout, the left layout and the explanations together.
@@ -35,7 +34,7 @@ impl Plan {
             tasks: layout.tasks,
             skipped: Skipped::of(selected, deferred.len()),
             hashes: Self::hashes(prepared),
-            units: UnitData::reported(&layout.units),
+            units: layout.units,
             shards: layout.shards,
             left: left.map(|left| left.shards).unwrap_or_default(),
             deferred,

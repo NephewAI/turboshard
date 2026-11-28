@@ -67,7 +67,7 @@ impl Explainer<'_, '_> {
         let needs =
             join(planned.needs.iter().map(ToString::to_string).collect());
         let unit = self.layout.units.get(planned.unit.0);
-        let tasks = unit.into_iter().flat_map(|unit| &unit.unit.tasks);
+        let tasks = unit.into_iter().flat_map(|unit| &unit.tasks);
         let with = join(tasks.map(ToString::to_string).collect());
         let pools = unit
             .map(|unit| self.pools(&unit.eligible))

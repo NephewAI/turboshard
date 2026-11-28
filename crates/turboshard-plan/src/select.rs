@@ -77,14 +77,14 @@ impl<'g, 'a> Selector<'g, 'a> {
             .iter()
             .filter_map(|at| Some((*at, self.verdict(self.graph.node(*at)?))))
             .collect();
-        let every = usize::try_from(self.request.sample.0).unwrap_or(1).max(1);
+        let every = self.request.sample.step();
         let mut candidates = 0usize;
         let mut kept = Vec::new();
         let mut verdicts = Vec::with_capacity(ordered.len());
         for (at, verdict) in ordered {
             let mut verdict = verdict;
             if verdict.kept() {
-                if candidates.checked_rem(every) != Some(0) {
+                if candidates % every != 0 {
                     verdict = Verdict::SampledOut;
                 }
                 candidates = candidates.saturating_add(1);

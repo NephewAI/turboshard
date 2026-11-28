@@ -7,7 +7,7 @@ use crate::names::{CapName, JobGroup, ReasonText};
 use crate::prepared::Prepared;
 use crate::routing::{Class, PoolIndex, UnitIndex};
 use crate::time::Milliseconds;
-use crate::units::UnitData;
+use crate::units::Unit;
 
 /// Units whose eligible pools, best first, are the same list in one group.
 type ClassKey = (usize, JobGroup, Vec<usize>);
@@ -16,7 +16,7 @@ impl Class {
     /// Groups the units into classes, fewest eligible pools first.
     pub(crate) fn form(
         prepared: &Prepared<'_>,
-        units: &[UnitData],
+        units: &[Unit],
     ) -> Result<Vec<Self>, PlanError> {
         let mut classes: BTreeMap<ClassKey, Vec<usize>> = BTreeMap::new();
         let mut unserved = Vec::new();
@@ -36,7 +36,7 @@ impl Class {
     }
 
     /// The unit's class key: its eligible pools in its best pool's group.
-    fn key(prepared: &Prepared<'_>, unit: &UnitData) -> Option<ClassKey> {
+    fn key(prepared: &Prepared<'_>, unit: &Unit) -> Option<ClassKey> {
         let pools = &prepared.request.pools;
         let mut ranked: Vec<usize> = unit.eligible.iter().copied().collect();
         ranked.sort_by(|a, b| {
@@ -53,12 +53,12 @@ impl Class {
     }
 
     /// The class of the units at these positions.
-    fn of(units: &[UnitData], key: ClassKey, members: &[usize]) -> Self {
+    fn of(units: &[Unit], key: ClassKey, members: &[usize]) -> Self {
         let (_, group, ranked) = key;
         let duration = members
             .iter()
             .filter_map(|at| units.get(*at))
-            .map(|unit| unit.unit.duration);
+            .map(|unit| unit.duration);
         let mut pools = ranked.into_iter().map(PoolIndex);
         let first_choice = pools.next().unwrap_or(PoolIndex(0));
         Self {
@@ -71,19 +71,14 @@ impl Class {
     }
 
     /// A unit's tasks, each with the capabilities it needs.
-    fn unserved(unit: &UnitData) -> Vec<Unserved> {
-        let needs: Vec<CapName> = unit
-            .unit
-            .host
-            .iter()
-            .chain(&unit.unit.setup)
-            .cloned()
-            .collect();
+    fn unserved(unit: &Unit) -> Vec<Unserved> {
+        let needs: Vec<CapName> =
+            unit.host.iter().chain(&unit.setup).cloned().collect();
         let each = |task: &crate::task::TaskKey| Unserved {
             task: task.clone(),
             needs: List(needs.clone()),
         };
-        unit.unit.tasks.iter().map(each).collect()
+        unit.tasks.iter().map(each).collect()
     }
 
     /// The error for tasks no pool can take.

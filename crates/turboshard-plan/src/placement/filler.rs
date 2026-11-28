@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::fleets::Fleets;
+use super::room::Room;
 use super::tally::Tally;
 use super::wants::Wants;
 use super::{PlacedRunners, Placement};
@@ -23,7 +23,7 @@ pub(super) struct Filler<'a> {
     /// Runners each group has so far.
     used: Tally,
     /// What each slot has left to give.
-    fleets: Fleets,
+    room: Room,
     /// Each class's runners so far.
     runners: Vec<Vec<PoolIndex>>,
     /// Pools queued on.
@@ -40,14 +40,14 @@ impl<'a> Filler<'a> {
             placement,
             want: wants.by_group,
             used: Tally::default(),
-            fleets: Fleets::of(placement),
+            room: Room::of(placement),
             runners: placement.classes.iter().map(|_| Vec::new()).collect(),
             queued: BTreeSet::new(),
             notes: wants.notes,
         }
     }
 
-    /// Every pool is a full fixed fleet, so the best pool's `on-full` decides.
+    /// All pools full: the best pool's `on-full` queues one runner or fails.
     fn queue(&mut self, class: &Class) -> Result<PoolIndex, PlanError> {
         let best = class.first_choice;
         let slot = self.placement.slot(best);
@@ -72,7 +72,7 @@ impl<'a> Filler<'a> {
     /// Round one: every class gets a runner before any class gets a second.
     pub(super) fn first_runners(&mut self) -> Result<(), PlanError> {
         for (at, class) in self.placement.classes.iter().enumerate() {
-            let pool = match self.fleets.take(class) {
+            let pool = match self.room.take(class) {
                 Some(pool) => pool,
                 None => self.queue(class)?,
             };
@@ -91,7 +91,7 @@ impl<'a> Filler<'a> {
         let want = self.want.get(&class.group).copied().unwrap_or(0);
         have < class.units.len()
             && used < want
-            && class.pools().any(|pool| self.fleets.has_room(pool))
+            && class.pools().any(|pool| self.room.has_room(pool))
     }
 
     /// Planned time per runner of a class so far.
@@ -113,7 +113,7 @@ impl<'a> Filler<'a> {
                         .then(b.cmp(a))
                 });
             let Some((at, class)) = next else { return };
-            let pool = self.fleets.take(class);
+            let pool = self.room.take(class);
             let Some(pool) = pool else { return };
             if let Some(runners) = self.runners.get_mut(at) {
                 runners.push(pool);

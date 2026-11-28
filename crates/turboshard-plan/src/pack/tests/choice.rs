@@ -48,8 +48,11 @@ fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
 fn a_faster_runner_takes_more_work() {
     check!().with_type::<(Vec<Milliseconds>, Speed)>().for_each(
         |(weights, speed)| {
+            let Ok(faster) = Speed::try_from(f64::from(*speed) + 1.0) else {
+                return;
+            };
             let fast = Lane {
-                speed: Speed(speed.0 + 1.0),
+                speed: faster,
                 ..PLAIN
             };
             let mut packing = Packing::plain(weights, 2);
@@ -94,8 +97,9 @@ fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
             if duration.0 == 0 {
                 return;
             }
-            let rate =
-                |lane: &Lane| lane.speed.0 * f64::from(lane.concurrency.0);
+            let rate = |lane: &Lane| {
+                f64::from(lane.speed) * f64::from(lane.concurrency.get().get())
+            };
             let packing = Packing {
                 demands: vec![Demand {
                     duration: *duration,

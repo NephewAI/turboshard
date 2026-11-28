@@ -1,5 +1,7 @@
 //! The flag and sampling inputs.
 
+use std::num::NonZeroUsize;
+
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{Force, Sample};
@@ -40,6 +42,7 @@ impl From<Switch> for Force {
 
 impl From<SampleEvery> for Sample {
     fn from(every: SampleEvery) -> Self {
-        Self(every.0)
+        NonZeroUsize::new(usize::try_from(every.0).unwrap_or(1))
+            .map_or(Self::All, Self::from)
     }
 }

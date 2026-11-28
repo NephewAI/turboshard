@@ -18,6 +18,7 @@ fn a_bad_name_fails_with_a_config_error() {
                 Task {
                     tags,
                     package_tags: Vec::new(),
+                    deps: Vec::new(),
                     ..task.clone()
                 },
             );
@@ -33,7 +34,7 @@ fn a_cap_below_a_groups_classes_fails_as_a_routing_error() {
             return;
         };
         let tight = PlanRequest {
-            max: Some(Max(1)),
+            max: Some(Max::MIN),
             ..request
         };
         match tight.plan() {
@@ -70,5 +71,31 @@ fn an_overlay_naming_nothing_or_setting_what_the_task_keeps_out_fails() {
                 _ => None,
             };
             assert!(blamed.is_none_or(|blamed| blamed != *id));
+        });
+}
+
+#[test]
+fn a_dependency_the_graph_lacks_fails_as_an_internal_error() {
+    check!()
+        .with_type::<(PlanRequest, TaskKey, Task, TaskKey)>()
+        .for_each(|(request, id, task, missing)| {
+            let mut request = request.clone().repaired();
+            request.tasks.remove(missing);
+            for other in request.tasks.values_mut() {
+                other.deps.retain(|dep| dep != missing);
+            }
+            let task = Task {
+                deps: vec![missing.clone()],
+                ..task.clone()
+            };
+            request.tasks.insert(id.clone(), task);
+            let error = request.plan().err();
+            let wanted = id != missing;
+            let blamed = matches!(
+                &error,
+                Some(PlanError::UnknownDependency { task, dependency })
+                    if task == id && dependency == missing
+            );
+            assert_eq!(blamed, wanted);
         });
 }

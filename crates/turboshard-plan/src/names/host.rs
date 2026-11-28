@@ -30,12 +30,22 @@ impl BuiltinHost {
     /// The capability name the config writes.
     #[must_use]
     pub fn name(self) -> CapName {
-        CapName::from(match self {
+        CapName::from(self.text())
+    }
+
+    /// Whether a capability name is this host.
+    pub(crate) fn is(self, name: &CapName) -> bool {
+        self.text() == name.0
+    }
+
+    /// The name as text.
+    fn text(self) -> &'static str {
+        match self {
             Self::Linux => "linux",
             Self::Macos => "macos",
             Self::Windows => "windows",
             Self::X64 => "x64",
             Self::Arm64 => "arm64",
-        })
+        }
     }
 }

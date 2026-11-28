@@ -1,6 +1,6 @@
 //! The rules' input facts, read off a prepared request.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::names::PackageName;
 use crate::prepared::Prepared;
@@ -68,9 +68,10 @@ impl Facts {
 
     /// Each kept task with the kept tasks it reaches through missed ones.
     fn add_reach(&mut self, prepared: &Prepared<'_>, kept: &[usize]) {
+        let stay: BTreeSet<&usize> = kept.iter().collect();
         for at in kept {
-            let reach = prepared.graph.reach(*at);
-            let planned = reach.iter().filter(|dep| kept.contains(dep));
+            let reach = prepared.graph.missed_prerequisites(*at);
+            let planned = reach.iter().filter(|dep| stay.contains(dep));
             self.planned
                 .extend(planned.map(|dep| (TaskIx(*at), TaskIx(*dep))));
         }

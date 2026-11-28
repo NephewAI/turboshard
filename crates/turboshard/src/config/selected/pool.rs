@@ -29,7 +29,7 @@ impl Pool {
             probe: capacity.probe.clone(),
             labels: capacity.labels.clone(),
             token_env: capacity.token_env.clone(),
-            reserve: Reserve(capacity.reserve.0),
+            reserve: capacity.reserve,
         })
     }
 

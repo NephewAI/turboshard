@@ -46,4 +46,15 @@ pub enum TemplateError {
         /// The variable.
         name: TemplateVariable,
     },
+    /// A word of a rendered `except` that is no task id.
+    #[error(
+        "`{word}` in the rendering of `{template}` is not a task id; \
+         write `package#task`"
+    )]
+    BadTaskId {
+        /// The template as written.
+        template: InputText,
+        /// The word.
+        word: InputText,
+    },
 }

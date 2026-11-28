@@ -1,9 +1,9 @@
 //! Placement: which pool each runner of each class comes from.
 
 mod filler;
-mod fleets;
 mod outcome;
 mod placed;
+mod room;
 mod tally;
 mod wants;
 
@@ -62,11 +62,11 @@ impl Placement {
     /// A max is a ceiling, not a target:
     ///
     /// ```
-    /// use turboshard_plan::{Max, RunnerCount, Seconds};
+    /// use turboshard_plan::{RunnerCount, Seconds};
     /// use turboshard_plan::examples::OverflowOnly;
     ///
     /// let wide = OverflowOnly::run(Seconds(20_000));
-    /// let capped = wide.place(Some(Max(48))).unwrap();
+    /// let capped = wide.place(Some("48".parse().unwrap())).unwrap();
     /// assert_eq!(capped.runners(), RunnerCount(48));
     /// assert_eq!(wide.place(None).unwrap().runners(), RunnerCount(89));
     /// ```
@@ -74,22 +74,22 @@ impl Placement {
     /// nephew's sample run, 2,031 seconds with trx full, gets 11 runners:
     ///
     /// ```
-    /// use turboshard_plan::{FreeRunners, Max, RunnerCount, Seconds};
+    /// use turboshard_plan::{FreeRunners, RunnerCount, Seconds};
     /// use turboshard_plan::examples::Nephew;
     ///
     /// let run = Nephew::run(Seconds(2_031)).with_trx_free(FreeRunners(0));
-    /// let placed = run.place(Some(Max(48))).unwrap();
+    /// let placed = run.place(Some("48".parse().unwrap())).unwrap();
     /// assert_eq!(placed.runners_on(&Nephew::starsling()), RunnerCount(11));
     /// ```
     ///
     /// trx's free runners go first, and `StarSling` takes the rest:
     ///
     /// ```
-    /// use turboshard_plan::{FreeRunners, Max, RunnerCount, Seconds};
+    /// use turboshard_plan::{FreeRunners, RunnerCount, Seconds};
     /// use turboshard_plan::examples::Nephew;
     ///
     /// let run = Nephew::run(Seconds(9_000)).with_trx_free(FreeRunners(2));
-    /// let placed = run.place(Some(Max(48))).unwrap();
+    /// let placed = run.place(Some("48".parse().unwrap())).unwrap();
     /// assert_eq!(placed.runners_on(&Nephew::trx()), RunnerCount(2));
     /// assert_eq!(placed.runners_on(&Nephew::starsling()), RunnerCount(38));
     /// ```
@@ -134,7 +134,7 @@ impl Placement {
         }
         match counts
             .iter()
-            .find(|(_, classes)| **classes > usize::from(limit.runners()))
+            .find(|(_, classes)| **classes > usize::from(limit.get()))
         {
             Some((group, classes)) => Err(PlanError::CapBelowClasses {
                 group: (*group).clone(),

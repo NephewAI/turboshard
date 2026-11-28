@@ -13,7 +13,7 @@ use crate::prepared::Prepared;
 use crate::routing::Class;
 use crate::rules::{Answers, Facts, TaskIx};
 use crate::shard::{Renderer, Shard};
-use crate::units::UnitData;
+use crate::units::Unit;
 
 use deal::Dealer;
 use places::TaskPlaces;
@@ -21,7 +21,7 @@ use places::TaskPlaces;
 /// The planner's steps from kept tasks to shards, and what explain needs.
 pub(crate) struct Layout {
     /// The units, in order.
-    pub(crate) units: Vec<UnitData>,
+    pub(crate) units: Vec<Unit>,
     /// The routing classes.
     pub(crate) classes: Vec<Class>,
     /// Where each class's runners come from.
@@ -39,7 +39,7 @@ impl Layout {
         kept: &[usize],
     ) -> Result<Self, PlanError> {
         let answers = Facts::of(prepared, kept).solve();
-        let units = UnitData::form(prepared, kept, &answers);
+        let units = Unit::form(prepared, kept, &answers);
         let classes = Class::form(prepared, &units)?;
         let placement = Placement {
             slots: Self::slots(prepared),

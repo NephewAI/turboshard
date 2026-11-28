@@ -29,7 +29,7 @@ impl PlanRequest {
         Self {
             selection,
             force: Force::Off,
-            sample: Sample(0),
+            sample: Sample::All,
             defer_to,
             ..self.clone()
         }
@@ -90,6 +90,7 @@ impl PlanRequest {
             tags,
             package_tags: Vec::new(),
             pass_through_env: Vec::new(),
+            deps: Vec::new(),
             ..task.clone()
         };
         let mut request = self.clone();

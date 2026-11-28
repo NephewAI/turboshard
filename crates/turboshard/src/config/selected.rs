@@ -56,6 +56,14 @@ impl Selected {
     /// // `skip` is a user variable, so it must come in `vars`.
     /// let run = RunContext::default();
     /// assert!(selected.overlays(&Vars::new(), &run).is_err());
+    ///
+    /// // A rendered word that is no `package#task` fails too.
+    /// let mut vars = Vars::new();
+    /// vars.insert("skip".into(), "web#test lint".into());
+    /// let error = selected.overlays(&vars, &run).unwrap_err();
+    /// assert!(error.to_string().contains("`lint`"));
+    /// vars.insert("skip".into(), "web#test api#build".into());
+    /// assert!(selected.overlays(&vars, &run).is_ok());
     /// ```
     pub fn overlays(
         &self,

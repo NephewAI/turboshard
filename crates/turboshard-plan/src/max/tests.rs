@@ -59,6 +59,6 @@ fn a_fraction_never_loads_as_a_max() {
 #[test]
 fn a_max_prints_its_number() {
     check!().with_type::<Max>().for_each(|max| {
-        assert_eq!(max.to_string(), max.0.to_string());
+        assert_eq!(max.to_string(), max.get().to_string());
     });
 }

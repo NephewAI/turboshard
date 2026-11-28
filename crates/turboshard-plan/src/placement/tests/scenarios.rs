@@ -6,7 +6,8 @@ use crate::examples::{Nephew, OverflowOnly};
 use crate::free::FreeRunners;
 use crate::max::Max;
 use crate::profile::Concurrency;
-use crate::runner_count::{GroupMilliseconds, RunnerCount};
+use crate::runner_count::RunnerCount;
+use crate::time::Milliseconds;
 use crate::time::Seconds;
 
 #[test]
@@ -22,9 +23,11 @@ fn free_fleet_runners_go_first_and_the_rest_overflow() {
             let starsling = placed.runners_on(&Nephew::starsling()).0;
             assert_eq!(trx.saturating_add(starsling), total);
             assert_eq!(trx, total.min(free.0));
-            let planned = GroupMilliseconds(seconds.0.saturating_mul(1000));
+            let planned = Milliseconds::from(seconds);
             let wanted =
-                RunnerCount::wanted(planned, Concurrency(2), *cap).0.max(1);
+                RunnerCount::wanted(planned, Concurrency::default(), *cap)
+                    .0
+                    .max(1);
             assert_eq!(total, wanted);
         });
 }
@@ -49,8 +52,8 @@ fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
         let Ok(placed) = OverflowOnly::run(seconds).place(None) else {
             return;
         };
-        let planned = GroupMilliseconds(seconds.0.saturating_mul(1000));
-        let over = RunnerCount::exceeds_matrix(planned, Concurrency(2));
+        let planned = Milliseconds::from(seconds);
+        let over = RunnerCount::exceeds_matrix(planned, Concurrency::default());
         assert_eq!(placed.warns_that_the_matrix_is_full(), over);
         assert!(placed.runners().0 <= 256);
     });

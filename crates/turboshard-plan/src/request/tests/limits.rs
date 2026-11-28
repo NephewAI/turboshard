@@ -53,7 +53,7 @@ fn a_matrix_keeps_its_hashes_up_to_exactly_its_limit() {
                 };
                 let hashed = Plan::lists_hashes(&own);
                 let kept = |limit: usize| {
-                    let matrices = plan.matrices_within(MatrixLimit(limit));
+                    let matrices = plan.matrices_within(MatrixBytes(limit));
                     let entries =
                         matrices.ok().and_then(|m| m.get(group).cloned());
                     entries.is_some_and(|entries| {
