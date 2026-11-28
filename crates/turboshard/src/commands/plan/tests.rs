@@ -19,4 +19,5 @@ mod replan;
 mod store_fails;
 mod support;
 mod tag_places;
+mod vars;
 mod workflow_ref;

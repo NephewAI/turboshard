@@ -29,14 +29,14 @@ impl Fleets<'_> {
         hub: Option<&Hub>,
     ) -> BTreeMap<PoolName, FreeRunners> {
         let mut answers = match hub {
-            Some(hub) if !self.probes.is_empty() => {
+            Some(hub) => {
                 let asked = self
                     .probes
                     .iter()
                     .map(|each| (each.pool.clone(), self.fleet(each)));
                 hub.client.probe_fleets(asked, Deadline(PROBE)).await
             }
-            Some(_) | None => BTreeMap::new(),
+            None => BTreeMap::new(),
         };
         self.probes
             .iter()

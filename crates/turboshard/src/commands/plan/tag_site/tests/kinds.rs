@@ -44,6 +44,33 @@ pub(super) enum Lead {
     Plain,
     /// A string with a character wider than a byte.
     Wide,
+    /// A string with an escaped quote.
+    Escaped,
+    /// A block comment holding the literal, a slash and a star.
+    Block,
+    /// A line comment holding the literal, ending the line.
+    Line,
+}
+
+impl Lead {
+    /// The text between the array's bracket and the tag.
+    pub(super) fn inline(self, literal: &str) -> String {
+        match self {
+            Self::Plain | Self::Line => String::new(),
+            Self::Wide => "\"é\", ".to_owned(),
+            Self::Escaped => "\"a\\\"b\", ".to_owned(),
+            Self::Block => format!("/* a/b*c {literal} */ "),
+        }
+    }
+}
+
+/// Which task's tags hold the tag.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum Placed {
+    /// The refused task's own.
+    Task,
+    /// Another task's, the one place the literal is.
+    Elsewhere,
 }
 
 /// How lines end.

@@ -50,6 +50,16 @@ impl Refused {
     }
 }
 
+impl Refused {
+    /// The text of the config line the error points at.
+    const fn marker(self) -> &'static str {
+        match self {
+            Self::StepWithId => "- id: boom",
+            Self::MissingAction | Self::BadLocalAction => "setup:",
+        }
+    }
+}
+
 impl Taken {
     /// The capabilities the config adds.
     const fn capabilities(self) -> &'static str {
@@ -83,7 +93,11 @@ fn a_refused_setup_exits_as_config_at_its_place_in_the_config() {
             let exit = failure.as_ref().map(Classified::exit);
             assert_eq!(exit, Some(Exit::Config), "{failure:?}");
             let at = failure.as_ref().and_then(Classified::location);
-            assert!(at.is_some(), "{failure:?}");
+            let line = config
+                .lines()
+                .position(|text| text.contains(refused.marker()))
+                .and_then(|index| u32::try_from(index.saturating_add(1)).ok());
+            assert_eq!(at.map(|place| Some(place.line.0)), Some(line));
             Ok::<(), Failure>(())
         });
 }

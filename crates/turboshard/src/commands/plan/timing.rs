@@ -58,3 +58,6 @@ impl<T> Timed<T> {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

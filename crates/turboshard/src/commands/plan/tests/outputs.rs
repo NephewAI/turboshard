@@ -12,6 +12,7 @@ use super::support::{Budget, Case, Failure, Json, Setup, Workspace};
 /// How many workspaces each property runs.
 static MATRICES: Budget = Budget::of(Cases::FEW);
 static COUNTS: Budget = Budget::of(Cases::FEW);
+static SUMMARIES: Budget = Budget::of(Cases::FEW);
 static REPLANS: Budget = Budget::of(Cases::FEW);
 static FILES: Budget = Budget::of(Cases::FEW);
 
@@ -42,13 +43,41 @@ fn counts_match_the_matrices_and_empty_means_nothing_is_planned() {
         let counts: BTreeMap<JobGroup, usize> =
             serde_json::from_str(outcome.output("counts")?)?;
         let matrices = outcome.matrices("matrices")?;
-        for (group, shards) in &counts {
-            assert_eq!(matrices.get(group).map(Vec::len), Some(*shards));
-        }
+        matrices.iter().for_each(|(group, entries)| {
+            assert_eq!(counts.get(group), Some(&entries.len()));
+        });
         let scripted = workspace.scripted(case.id);
         let empty = if scripted.is_empty() { "true" } else { "false" };
         assert_eq!(outcome.output("empty")?, empty);
         assert_eq!(outcome.output("tasks")?, scripted.len().to_string());
+        Ok::<(), Failure>(())
+    });
+}
+
+#[test]
+fn the_summary_and_seconds_follow_each_groups_shards_pools_and_seconds() {
+    check!().with_type::<Workspace>().for_each(|workspace| {
+        if !SUMMARIES.spend() {
+            return Ok(());
+        }
+        let case = Case::open(workspace)?;
+        let outcome = case.plan(&Setup::run(1))?;
+        let seconds = |group: &JobGroup| -> u64 {
+            let name = group.to_string();
+            let at = ["groups", name.as_str(), "planned_seconds"];
+            Json::at(&outcome.file, &at)
+                .and_then(Value::as_u64)
+                .unwrap_or(0)
+        };
+        let matrices = outcome.matrices("matrices")?;
+        matrices.iter().for_each(|(group, entries)| {
+            let (shards, planned) = (entries.len(), seconds(group));
+            let pools = format!("box ×{shards}");
+            let row = format!("| {group} | {shards} | {pools} | {planned} |");
+            assert!(outcome.summary.contains(&row), "{row}");
+        });
+        let total: u64 = matrices.keys().map(seconds).sum();
+        assert_eq!(outcome.output("seconds")?, total.to_string());
         Ok::<(), Failure>(())
     });
 }
@@ -89,7 +118,8 @@ fn plan_json_names_the_versions_the_run_and_the_inputs() {
         assert_eq!(text(&["inputs", "vars", "spot"]), Some("on"));
         assert_eq!(Json::at(file, &["run", "id"]), Some(&Value::from(7)));
         assert_eq!(Json::at(file, &["inputs", "max"]), Some(&Value::from(9)));
-        assert!(Json::at(file, &["timings_ms", "hash"]).is_some());
+        let hashed = Json::at(file, &["timings_ms", "hash"]);
+        assert!(hashed.and_then(Value::as_u64).is_some_and(|ms| ms > 0));
         assert!(outcome.log.contains("explain nothing#here"));
         Ok::<(), Failure>(())
     });

@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::{
-    CacheState, Overlays, PlanError, PlanRequest, Recorded, RunContext, RunId,
-    TaskHash, TaskKey, Vars,
+    CacheState, PlanError, PlanRequest, Recorded, RunContext, RunId, TaskHash,
+    TaskKey,
 };
 
 use super::evidence::Evidence;
@@ -33,7 +33,7 @@ impl Draft<'_> {
     pub(super) fn request(self) -> Result<PlanRequest, PlanError> {
         let run = RunContext::from(self.workflow);
         let vars = self.inputs.vars.0.clone();
-        let overlays = self.overlays(&vars, &run)?;
+        let overlays = self.selected.overlays(&vars, &run)?;
         let selected = self.selected;
         Ok(PlanRequest {
             tasks: self.gathered.graph.graph.tasks.clone(),
@@ -55,15 +55,6 @@ impl Draft<'_> {
             defer_to: self.evidence.other,
             explain: self.inputs.explain.0.clone(),
         })
-    }
-
-    /// The overlays, with each `except` template filled in.
-    fn overlays(
-        &self,
-        vars: &Vars,
-        run: &RunContext,
-    ) -> Result<Overlays, PlanError> {
-        Ok(self.selected.overlays(vars, run)?)
     }
 
     /// Hit or miss for each hash the graph has.
@@ -107,3 +98,6 @@ impl Draft<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

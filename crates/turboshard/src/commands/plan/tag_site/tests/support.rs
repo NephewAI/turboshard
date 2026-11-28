@@ -6,7 +6,7 @@ use turboshard_plan::{
     TaskKey, TaskName,
 };
 
-use super::kinds::{Decoy, Ending, Extension, Home, Kind, Lead};
+use super::kinds::{Decoy, Ending, Extension, Home, Kind, Lead, Placed};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::error::TagProblem;
 use crate::turbo::graph::{PackageDir, PackageDirs};
@@ -26,6 +26,8 @@ pub(super) struct Site {
     pub(super) decoy: Decoy,
     /// What comes before the tag.
     pub(super) lead: Lead,
+    /// Which task's tags hold it.
+    pub(super) placed: Placed,
     /// How lines end.
     pub(super) ending: Ending,
     /// The extension.

@@ -1,5 +1,6 @@
 //! Properties of the run's log.
 
+mod header;
 mod setups;
 
 use bolero::check;

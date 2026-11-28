@@ -1,5 +1,6 @@
 //! Shared by the commands' properties.
 
+pub(crate) mod annotated;
 pub(crate) mod mock;
 
 use std::io;

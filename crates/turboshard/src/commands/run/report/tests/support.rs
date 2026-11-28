@@ -4,7 +4,9 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 
 use super::super::ShardReport;
-use crate::actions::protocol::{EntryFile, Keys, Protocol};
+use crate::actions::protocol::{
+    Annotation, EntryFile, Keys, Level, Message, Protocol, Title,
+};
 use crate::readiness::{SetupFailed, SetupReason};
 use crate::turbo::cache::{ErrorLine, ExitStatus};
 use crate::turbo::summary::FailedTask;
@@ -32,6 +34,31 @@ pub(super) struct Findings {
 }
 
 impl Findings {
+    /// The annotations the report should raise, written independently.
+    fn annotations(
+        failed: &[FailedTask],
+        setup: Option<&SetupFailed>,
+    ) -> String {
+        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let mut raise = |text: String, title: &str| {
+            let annotation =
+                Annotation::new(Message::from(text)).titled(Title::from(title));
+            protocol.annotate(Level::Error, &annotation).ok();
+        };
+        for task in failed {
+            let reason = match (task.error.to_string(), task.exit) {
+                (error, _) if !error.is_empty() => error,
+                (_, Some(code)) => format!("exit {}", code.0),
+                (_, None) => "failed".to_owned(),
+            };
+            raise(format!("{}: {reason}", task.task), "Failed task");
+        }
+        if let Some(setup) = setup {
+            raise(setup.to_string(), "Failed setup");
+        }
+        String::from_utf8_lossy(&protocol.into_parts().log).into_owned()
+    }
+
     /// The failed tasks, built.
     fn failed(&self) -> Vec<FailedTask> {
         let build = |each: &Failing| FailedTask {
@@ -62,8 +89,7 @@ impl Findings {
         report.publish(&mut protocol).ok();
         let parts = protocol.into_parts();
         let log = String::from_utf8_lossy(&parts.log);
-        let wanted = failed.len().saturating_add(usize::from(setup.is_some()));
-        assert_eq!(log.matches("::error ").count(), wanted);
+        assert_eq!(log, Self::annotations(&failed, setup.as_ref()));
         let text = String::from_utf8_lossy(&parts.outputs);
         let outputs: EntryFile = text.parse().unwrap_or_default();
         let latest = outputs.latest(Keys::IgnoreCase);

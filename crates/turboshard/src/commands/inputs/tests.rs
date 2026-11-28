@@ -1,9 +1,11 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{Max, PlanRequest};
+use turboshard_plan::{Max, PlanRequest, Sample};
 
 use self::support::CaseError;
+use super::lines::LineNumber;
+use super::switch::SampleEvery;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{Environment, InputName, InputValue, Inputs};
 
@@ -59,4 +61,28 @@ fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
             (parsed, direct) => assert_eq!(parsed.is_ok(), direct.is_ok()),
         }
     });
+}
+
+#[test]
+fn a_line_number_reads_as_its_digits() {
+    check!().with_type::<usize>().for_each(|number| {
+        assert_eq!(LineNumber(*number).to_string(), number.to_string());
+    });
+}
+
+#[test]
+fn a_sample_of_zero_keeps_all_and_any_other_keeps_every_nth() {
+    check!()
+        .with_generator(0..1000_u32)
+        .exhaustive()
+        .for_each(|every| {
+            let sample = Sample::from(SampleEvery(*every));
+            assert_eq!(sample == Sample::All, *every == 0);
+            let shown = format!("{sample:?}");
+            assert_eq!(
+                shown.contains(&every.to_string()),
+                *every != 0,
+                "{shown}"
+            );
+        });
 }

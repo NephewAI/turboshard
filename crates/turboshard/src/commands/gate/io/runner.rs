@@ -25,3 +25,6 @@ impl Display for Runner<'_> {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

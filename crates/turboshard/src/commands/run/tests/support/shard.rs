@@ -11,9 +11,28 @@ use turboshard_plan::{
 };
 
 /// A one-shard matrix entry.
-pub(super) struct OneShard;
+pub(in crate::commands::run) struct OneShard;
 
 impl OneShard {
+    /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.
+    pub(in crate::commands::run) fn listing(
+        name: ShardName,
+        concurrency: Concurrency,
+        keys: &[TaskKey],
+    ) -> MatrixEntry {
+        let task = MatrixTask {
+            seconds: Seconds(1),
+            hash: None,
+            env: BTreeMap::new(),
+        };
+        let tasks = keys.iter().map(|key| (key.clone(), task.clone()));
+        MatrixEntry {
+            name,
+            concurrency,
+            ..Self::entry(tasks.collect(), BTreeMap::new())
+        }
+    }
+
     /// One task per key, with the hash the graph gives it and a second planned.
     pub(super) fn tasks(
         keys: Vec<TaskKey>,
@@ -30,7 +49,7 @@ impl OneShard {
     }
 
     /// The entry listing `tasks`, with the setups it needs.
-    pub(super) fn entry(
+    pub(in crate::commands::run) fn entry(
         tasks: IndexMap<TaskKey, MatrixTask>,
         needs: BTreeMap<CapName, Flag>,
     ) -> MatrixEntry {

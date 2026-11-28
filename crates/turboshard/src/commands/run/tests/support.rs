@@ -15,7 +15,7 @@ mod package;
 mod place;
 mod repo;
 mod scenarios;
-mod shard;
+pub(in crate::commands::run) mod shard;
 mod written;
 
 pub(crate) use self::broken::Broken;

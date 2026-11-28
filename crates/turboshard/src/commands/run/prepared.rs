@@ -97,3 +97,6 @@ impl<'a> Prepared<'a> {
         Ok(contexts)
     }
 }
+
+#[cfg(test)]
+mod tests;

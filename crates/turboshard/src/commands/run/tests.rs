@@ -2,7 +2,7 @@
 
 mod broken;
 mod hosted;
-mod support;
+pub(super) mod support;
 
 use crate::tests::support::Cases;
 use bolero::check;

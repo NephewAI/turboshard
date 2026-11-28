@@ -1,6 +1,6 @@
 //! The turbo.json files of a site, and where their tag is.
 
-use super::kinds::{Decoy, Ending, Extension, Home, Lead};
+use super::kinds::{Decoy, Ending, Extension, Home, Lead, Placed};
 use super::support::Site;
 use crate::actions::protocol::{Column, Line, SourcePath};
 use crate::exit::Location;
@@ -71,8 +71,8 @@ impl Layout<'_> {
     fn task_decoy(&self) -> Vec<String> {
         let pad = " ".repeat(self.0.indent);
         let literal = self.0.literal();
-        match self.0.decoy {
-            Decoy::OtherTask => {
+        match (self.0.decoy, self.0.placed) {
+            (Decoy::OtherTask, Placed::Task) => {
                 vec![format!("{pad}{pad}\"test\": {{\"tags\": [{literal}]}},")]
             }
             _ => Vec::new(),
@@ -98,13 +98,23 @@ impl Layout<'_> {
         lines.extend(self.top_decoy());
         lines.push(format!("{pad}\"tasks\": {{"));
         lines.extend(self.task_decoy());
-        lines.push(format!("{pad}{pad}\"build\": {{"));
-        let lead = match self.0.lead {
-            Lead::Plain => "",
-            Lead::Wide => "\"é\", ",
+        let task = match self.0.placed {
+            Placed::Task => "build",
+            Placed::Elsewhere => "test",
         };
-        let key =
-            format!("{pad}{pad}{pad}\"tags\": [{lead}\"$TURBO_EXTENDS$\", ");
+        lines.push(format!("{pad}{pad}\"{task}\": {{"));
+        let literal = self.0.literal();
+        let tags = format!("{pad}{pad}{pad}\"tags\": [");
+        let key = match self.0.lead {
+            Lead::Line => {
+                lines.push(format!("{tags} // {literal}"));
+                format!("{pad}{pad}{pad}\"$TURBO_EXTENDS$\", ")
+            }
+            lead => {
+                let inline = lead.inline(&literal);
+                format!("{tags}{inline}\"$TURBO_EXTENDS$\", ")
+            }
+        };
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         let column = count(key.chars().count()).saturating_add(1);
         let line = count(lines.len()).saturating_add(1);

@@ -72,6 +72,13 @@ impl Scenario {
 
     /// Checks plan.json holds each fleet's free runners.
     fn holds(&self, file: &Value) {
+        let slow = self
+            .fleets
+            .iter()
+            .any(|each| matches!(each.heard(&self.run), Reply::Slow));
+        let waited = Json::at(file, &["timings_ms", "probes"]);
+        let waited = waited.and_then(Value::as_u64).unwrap_or(0);
+        assert!(waited >= 700 || !slow, "{waited}");
         let pools = Json::at(file, &["pools"]);
         let pools = pools.and_then(Value::as_array).into_iter().flatten();
         let fleets: Vec<_> = pools

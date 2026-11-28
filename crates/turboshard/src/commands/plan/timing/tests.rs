@@ -1,0 +1,30 @@
+//! Properties of timing a step.
+
+use std::time::{Duration, Instant};
+
+use bolero::check;
+
+use super::Timed;
+
+/// Waits until `wait` has passed, without sleeping.
+fn spin(wait: Duration) {
+    let start = Instant::now();
+    std::iter::repeat_with(Instant::now)
+        .find(|now| now.duration_since(start) >= wait);
+}
+
+#[test]
+fn a_step_takes_at_least_as_long_as_it_ran() {
+    check!()
+        .with_generator(1..8_u64)
+        .exhaustive()
+        .for_each(|millis| {
+            let wait = Duration::from_millis(*millis);
+            let now = Timed::now(|| spin(wait));
+            assert!(now.took.0 >= *millis, "{now:?}");
+            let runtime = tokio::runtime::Builder::new_current_thread().build();
+            let later =
+                runtime.map(|rt| rt.block_on(Timed::of(async { spin(wait) })));
+            assert!(later.is_ok_and(|later| later.took.0 >= *millis));
+        });
+}

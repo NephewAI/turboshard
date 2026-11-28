@@ -14,6 +14,8 @@ pub(super) enum Reply {
     Runners(
         #[generator(produce::<Vec<_>>().with().len(0usize..=4))] Vec<Listed>,
     ),
+    /// This many runners, every one online, idle and labelled.
+    Idle(#[generator(1..5u8)] u8),
     /// A refusal.
     Refused,
     /// An answer after the probe gave up.
@@ -21,27 +23,42 @@ pub(super) enum Reply {
 }
 
 impl Reply {
+    /// The runners the answer lists, when it lists any.
+    fn listing(&self) -> Option<Vec<Listed>> {
+        let free = Listed {
+            presence: Connection::Online,
+            activity: Activity::Idle,
+            tag: Tag::Carries,
+        };
+        match self {
+            Self::Runners(listed) => Some(listed.clone()),
+            Self::Idle(count) => Some(vec![free; usize::from(*count)]),
+            Self::Refused | Self::Slow => None,
+        }
+    }
+
     /// What the mock serves.
     pub(super) fn served(&self) -> Served {
-        match self {
-            Self::Runners(listed) => Served::Runners(listed.clone()),
-            Self::Refused => Served::Refused,
-            Self::Slow => Served::After(Duration::from_millis(1500)),
-        }
+        self.listing().map_or_else(
+            || match self {
+                Self::Slow => Served::After(Duration::from_millis(1500)),
+                _ => Served::Refused,
+            },
+            Served::Runners,
+        )
     }
 
     /// The free runners of a pool leaving `reserve`: online, idle, labelled.
     pub(super) fn free(&self, reserve: u16) -> u16 {
-        let Self::Runners(listed) = self else {
-            return 0;
-        };
         let free = |each: &&Listed| {
             each.presence == Connection::Online
                 && each.activity == Activity::Idle
                 && each.tag == Tag::Carries
         };
-        let idle = u16::try_from(listed.iter().filter(free).count());
-        idle.unwrap_or(0).saturating_sub(reserve)
+        let idle = self.listing().map_or(0, |listed| {
+            u16::try_from(listed.iter().filter(free).count()).unwrap_or(0)
+        });
+        idle.saturating_sub(reserve)
     }
 }
 

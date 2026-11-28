@@ -24,22 +24,23 @@ impl Settled {
         on: &BTreeSet<CapName>,
     ) -> Self {
         let exit = ran.as_ref().ok().map(|outcome| outcome.exit);
-        if exit == Some(ShardExit::Interrupted) {
-            return Self {
-                status: ShardStatus::Cancelled,
-                setup: None,
-            };
-        }
         let setup = match exit {
+            Some(ShardExit::Interrupted) | None => None,
             Some(_) => setups.wait(on).await.err(),
-            None => None,
         };
-        let passed = exit == Some(ShardExit::Passed) && setup.is_none();
-        let status = if passed {
-            ShardStatus::Success
-        } else {
-            ShardStatus::Failure
+        Self::new(exit, setup)
+    }
+
+    /// The status of a shard that exited so, with its setups' failure.
+    fn new(exit: Option<ShardExit>, setup: Option<SetupFailed>) -> Self {
+        let status = match (exit, &setup) {
+            (Some(ShardExit::Interrupted), _) => ShardStatus::Cancelled,
+            (Some(ShardExit::Passed), None) => ShardStatus::Success,
+            _ => ShardStatus::Failure,
         };
         Self { status, setup }
     }
 }
+
+#[cfg(test)]
+mod tests;

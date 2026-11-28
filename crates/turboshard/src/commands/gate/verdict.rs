@@ -72,3 +72,6 @@ impl Verdict {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

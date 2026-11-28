@@ -10,3 +10,8 @@ timeout_multiplier = 5
 minimum_test_timeout = 30
 # vendor/ and .enter-the-dev-shell/ are ignored by git but path dependencies.
 gitignore = false
+# Mutants no test can kill, each with the reason.
+exclude_re = [
+  # Fails only when turbo's two walks disagree; Graph::verify has properties.
+  "Planning<'a>::verify"
+]
