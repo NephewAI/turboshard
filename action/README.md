@@ -2,12 +2,12 @@
 
 Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags and live runner capacity. One action, four commands, chosen by the `command` input.
 
-| Command | Runs in | Does |
-| --- | --- | --- |
-| `plan` | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices |
-| `run` | Each shard | Runs the shard's tasks in one in-process turbo run, shortest first, and stores failures for the gate |
-| `gate` | The gate job | Gives the required check its verdict from every job's result |
-| `install` | Anywhere | Puts the binary on `PATH` and outputs its path as `bin` |
+| Command   | Runs in      | Does                                                                                                 |
+| --------- | ------------ | ---------------------------------------------------------------------------------------------------- |
+| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices             |
+| `run`     | Each shard   | Runs the shard's tasks in one in-process turbo run, shortest first, and stores failures for the gate |
+| `gate`    | The gate job | Gives the required check its verdict from every job's result                                         |
+| `install` | Anywhere     | Puts the binary on `PATH` and outputs its path as `bin`                                              |
 
 ## The smallest workflow
 
@@ -62,14 +62,14 @@ Every input reaches the binary as an environment variable, and Linux caps each a
 
 ## Exit codes
 
-| Exit | Meaning |
-| --- | --- |
-| 0 | A plan, including an empty one; a shard whose tasks all passed; a gate that passed |
-| 1 | A task or a setup failed in `run`, or the gate failed |
-| 2 | A config, tag, template or input error |
-| 3 | A task has no eligible pool, or a group cannot fit under `max` |
-| 4 | turbo failed or disagreed: a version mismatch, a graph error, or a hash mismatch |
-| 70 | Anything else: a bug, a panic, or a service such as GitHub failing past its retries |
+| Exit | Meaning                                                                             |
+| ---- | ----------------------------------------------------------------------------------- |
+| 0    | A plan, including an empty one; a shard whose tasks all passed; a gate that passed  |
+| 1    | A task or a setup failed in `run`, or the gate failed                               |
+| 2    | A config, tag, template or input error                                              |
+| 3    | A task has no eligible pool, or a group cannot fit under `max`                      |
+| 4    | turbo failed or disagreed: a version mismatch, a graph error, or a hash mismatch    |
+| 70   | Anything else: a bug, a panic, or a service such as GitHub failing past its retries |
 
 ## How it installs
 

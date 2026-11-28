@@ -1,7 +1,7 @@
-[unstable]
-codegen-backend = true
-
 [env]
 BOLERO_RANDOM_ITERATIONS = "500"
 BOLERO_RANDOM_SEED = "1"
 TOKIO_WORKER_THREADS = "2"
+
+[unstable]
+codegen-backend = true

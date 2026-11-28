@@ -42,11 +42,13 @@ in
           // {
             pnameSuffix = "-llvm-cov-${member.package.name}";
             cargoArtifacts = instrumented;
-            nativeBuildInputs =
-              workspace.args.nativeBuildInputs ++ workspace.testTools;
-            env = workspace.args.env // workspace.testEnv // {
-              CARGO_PROFILE = "coverage";
-            };
+            nativeBuildInputs = workspace.testInputs;
+            env =
+              workspace.args.env
+              // workspace.testEnv
+              // {
+                CARGO_PROFILE = "coverage";
+              };
             cargoExtraArgs = "--locked";
             cargoLlvmCovExtraArgs =
               lib.escapeShellArgs [

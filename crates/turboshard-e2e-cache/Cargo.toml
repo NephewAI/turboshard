@@ -1,14 +1,3 @@
-[package]
-name = "turboshard-e2e-cache"
-description = "Serves a mock of turbo's remote cache for the GitHub test"
-version.workspace = true
-edition.workspace = true
-license.workspace = true
-publish = false
-
-[lints]
-workspace = true
-
 [dependencies]
 bpaf = { workspace = true }
 thiserror = { workspace = true }
@@ -17,3 +6,14 @@ turborepo-vercel-api-mock = { workspace = true }
 
 [dev-dependencies]
 bolero = { workspace = true }
+
+[lints]
+workspace = true
+
+[package]
+name = "turboshard-e2e-cache"
+description = "Serves a mock of turbo's remote cache for the GitHub test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false

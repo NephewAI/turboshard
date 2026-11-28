@@ -26,8 +26,7 @@
         // {
           cargoArtifacts = workspace.artifacts;
           cargoNextestExtraArgs = "--profile ci --no-tests fail --color never";
-          nativeBuildInputs =
-            workspace.args.nativeBuildInputs ++ workspace.testTools;
+          nativeBuildInputs = workspace.testInputs;
           postCheck = lib.getExe everyCrate;
           env =
             workspace.args.env

@@ -126,7 +126,8 @@ in
           ;
         # httpmock servers load native roots, and the sandbox has none.
         testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-        testTools = [
+        # The build inputs plus the tools the tests spawn.
+        testInputs = args.nativeBuildInputs ++ [
           pkgs.curl
           pkgs.git
           pkgs.gzip
