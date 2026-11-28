@@ -1,6 +1,9 @@
-# Run: BOLERO_RANDOM_ITERATIONS=100 cargo mutants -p <crate> -j 4
+# Run in place, one run per worktree, so each reuses its warm target:
+# BOLERO_RANDOM_ITERATIONS=100 cargo mutants -p <crate> --in-place
 # The properties are bolero tests, so nextest is the test tool.
 test_tool = "nextest"
+# Cargo.toml's mutants profile: the test profile without debug info.
+profile = "mutants"
 # A mutant that loops forever gets 5 times the baseline test time.
 timeout_multiplier = 5
 # The planner's tests take about a second; this covers a loaded machine.

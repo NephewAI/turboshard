@@ -16,6 +16,11 @@ codegen-backend = "llvm"
 # Turbo hashes and walks trees in every test, 5 to 10 times slower at 0.
 opt-level = 1
 
+# Mutants fail tests, so their builds skip debug info.
+[profile.mutants]
+inherits = "test"
+debug = "none"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1
