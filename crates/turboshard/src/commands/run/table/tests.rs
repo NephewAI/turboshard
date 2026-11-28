@@ -3,6 +3,7 @@
 mod support;
 
 use bolero::check;
+use bolero_generator::TypeGenerator;
 
 use self::support::delimiters;
 
@@ -31,4 +32,43 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
                 assert_eq!(table.markdown().as_ref(), shown);
             }
         });
+}
+
+/// A piece of cell text.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Piece {
+    /// A pipe, which would split the cell.
+    Pipe,
+    /// Markup.
+    Markup,
+    /// A backtick, which would open a code span.
+    Tick,
+    /// A line break.
+    Break,
+    /// Plain text.
+    Plain,
+}
+
+impl Piece {
+    /// The piece as text.
+    const fn text(self) -> &'static str {
+        match self {
+            Self::Pipe => "|",
+            Self::Markup => "<b>&</b>",
+            Self::Tick => "`",
+            Self::Break => "\r\n",
+            Self::Plain => "text",
+        }
+    }
+}
+
+#[test]
+fn a_cell_keeps_no_markup_pipe_tick_or_line_break_of_its_text() {
+    check!().with_type::<Vec<Piece>>().for_each(|pieces| {
+        let text: String = pieces.iter().map(|piece| piece.text()).collect();
+        let shown = Cell::text(&text).to_string();
+        assert!(!shown.contains(['<', '>', '`', '\r', '\n']));
+        assert_eq!(delimiters(&shown), 0);
+        assert!(shown.matches('&').count() >= text.matches('&').count());
+    });
 }

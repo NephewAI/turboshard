@@ -1,5 +1,7 @@
 //! Properties of the run's log.
 
+mod setups;
+
 use bolero::check;
 use turboshard_plan::TaskKey;
 

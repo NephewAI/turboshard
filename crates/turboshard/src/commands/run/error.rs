@@ -7,7 +7,6 @@ use crate::config::ConfigError;
 use crate::environment::Reason;
 use crate::exit::{Classified, Exit};
 use crate::turbo::cache::CacheError;
-use crate::turbo::shard::ShardError;
 
 /// Why a shard run or a gate's reading couldn't finish.
 #[derive(Debug, thiserror::Error)]
@@ -30,9 +29,6 @@ pub enum RunError {
     /// The setups' contexts couldn't be made.
     #[error(transparent)]
     Contexts(#[from] ContextError),
-    /// The shard couldn't run.
-    #[error(transparent)]
-    Shard(#[from] ShardError),
     /// The runner's files or log couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
@@ -56,6 +52,9 @@ pub enum RunError {
         /// What the disk said.
         source: std::io::Error,
     },
+    /// A record couldn't be written as JSON.
+    #[error(transparent)]
+    Json(#[from] serde_json::Error),
     /// A value the run needs on GitHub is missing.
     #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
     Missing {
@@ -68,7 +67,6 @@ impl Classified for RunError {
     fn exit(&self) -> Exit {
         match self {
             Self::Config(error) => error.exit(),
-            Self::Shard(error) => error.exit(),
             Self::Protocol(error) => error.exit(),
             Self::Checks(_)
             | Self::Contexts(_)
@@ -80,6 +78,7 @@ impl Classified for RunError {
             Self::Runtime(_)
             | Self::Cache(_)
             | Self::GitHub(_)
+            | Self::Json(_)
             | Self::Write { .. } => Exit::Other,
         }
     }

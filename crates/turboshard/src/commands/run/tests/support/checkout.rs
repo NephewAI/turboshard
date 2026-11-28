@@ -77,12 +77,22 @@ impl Checkout {
         written: &Written,
         entry: &MatrixEntry,
     ) -> Result<Ran, CaseError> {
+        self.run_with(written, entry, Vec::new())
+    }
+
+    /// Runs `entry` here, with `more` variables over the cache's.
+    pub(crate) fn run_with(
+        &self,
+        written: &Written,
+        entry: &MatrixEntry,
+        more: Vec<(VarName, VarValue)>,
+    ) -> Result<Ran, CaseError> {
         let workspace = (
             VarName::from("GITHUB_WORKSPACE"),
             VarValue::from(self.root().display().to_string()),
         );
         let pairs = written.case.turbo().into_iter().chain([workspace]);
-        let environment = Environment::from_pairs(pairs)?;
+        let environment = Environment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(ConfigPath::standard()),
             force: Some(Switch::Off),

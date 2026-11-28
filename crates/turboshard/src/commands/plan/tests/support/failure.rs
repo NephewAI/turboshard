@@ -23,6 +23,9 @@ pub(in crate::commands::plan::tests) enum Failure {
     /// The plan failed.
     #[error(transparent)]
     Plan(#[from] PlanFailure),
+    /// The cache failed.
+    #[error(transparent)]
+    Cache(#[from] crate::turbo::cache::CacheError),
     /// A shard failed to run.
     #[error(transparent)]
     Shard(#[from] ShardError),

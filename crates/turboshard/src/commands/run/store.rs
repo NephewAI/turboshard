@@ -12,6 +12,9 @@ use crate::environment::Environment;
 use crate::turbo::cache::{FailedList, RemoteCache, Staging};
 use crate::turbo::settings::TurboSettings;
 
+/// Where the shard keeps its files in the checkout.
+const DIRECTORY: &str = ".turboshard";
+
 /// Stores a shard's failed list.
 #[derive(Debug, Clone, Copy)]
 pub struct FailedStore<'a> {
@@ -27,10 +30,7 @@ impl FailedStore<'_> {
     /// Where the failed list goes outside Actions.
     #[must_use]
     pub fn file(&self) -> PathBuf {
-        self.workspace
-            .root
-            .join(".turboshard")
-            .join("failed.ndjson")
+        self.workspace.root.join(DIRECTORY).join("failed.ndjson")
     }
 
     /// Stores the list; with no failures, a file outside Actions still says so.
@@ -58,24 +58,17 @@ impl FailedStore<'_> {
     /// Writes one JSON line per failed task, under `.turboshard`.
     async fn write(&self, list: &FailedList) -> Result<(), RunError> {
         let path = self.file();
-        let lines: Result<Vec<String>, _> =
-            list.0.iter().map(serde_json::to_string).collect();
-        let lines = lines.map_err(|error| RunError::Write {
-            what: Message::from(path.display().to_string()),
-            source: std::io::Error::other(error),
-        })?;
-        let text = lines.iter().fold(String::new(), |mut all, line| {
-            all.push_str(line);
-            all.push('\n');
-            all
-        });
+        let mut text = String::new();
+        for record in &list.0 {
+            text.push_str(&serde_json::to_string(record)?);
+            text.push('\n');
+        }
         let wrong = |source| RunError::Write {
             what: Message::from(path.display().to_string()),
             source,
         };
-        if let Some(directory) = path.parent() {
-            tokio::fs::create_dir_all(directory).await.map_err(wrong)?;
-        }
+        let directory = self.workspace.root.join(DIRECTORY);
+        tokio::fs::create_dir_all(&directory).await.map_err(wrong)?;
         tokio::fs::write(&path, text).await.map_err(wrong)
     }
 }

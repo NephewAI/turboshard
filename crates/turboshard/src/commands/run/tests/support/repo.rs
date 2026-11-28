@@ -23,6 +23,17 @@ pub(crate) struct GeneratedRepo {
 }
 
 impl GeneratedRepo {
+    /// A workspace of one package whose script ends as `check` says.
+    pub(crate) fn one(check: Check) -> Self {
+        let package = Package {
+            check,
+            need: Need::Nothing,
+        };
+        Self {
+            packages: vec![package],
+        }
+    }
+
     /// Writes the workspace under a new temp dir and commits it.
     pub(crate) fn write(&self, case: Case) -> Result<Written, CaseError> {
         let dir = tempfile::tempdir()?;

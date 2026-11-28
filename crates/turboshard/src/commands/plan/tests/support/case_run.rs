@@ -3,6 +3,7 @@
 use std::fs;
 use std::sync::Arc;
 
+use serde_json::Value;
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::MatrixEntry;
 
@@ -43,6 +44,17 @@ impl Case {
 
     /// The plan, with this harness's failures too.
     fn attempt_io(&self, setup: &Setup) -> Result<Outcome, Failure> {
+        let outcome = self.attempt_unfiled(setup)?;
+        let path = self.root().join(".turboshard/plan.json");
+        let file = serde_json::from_str(&fs::read_to_string(path)?)?;
+        Ok(Outcome { file, ..outcome })
+    }
+
+    /// The plan, without reading plan.json, which the outcome holds as null.
+    pub(in crate::commands::plan::tests) fn attempt_unfiled(
+        &self,
+        setup: &Setup,
+    ) -> Result<Outcome, Failure> {
         let environment = self.environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse()?;
         let mut protocol =
@@ -52,13 +64,11 @@ impl Case {
         let parts = protocol.into_parts();
         let written = String::from_utf8_lossy(&parts.outputs).into_owned();
         let outputs = written.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
-        let file =
-            fs::read_to_string(self.root().join(".turboshard/plan.json"))?;
         Ok(Outcome {
             outputs,
             summary: String::from_utf8_lossy(&parts.summary).into_owned(),
             log: String::from_utf8_lossy(&log).into_owned(),
-            file: serde_json::from_str(&file)?,
+            file: Value::Null,
         })
     }
 

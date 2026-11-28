@@ -39,10 +39,9 @@ impl Case {
             ("GITHUB_PATH".into(), self.runner_file("path")),
         ];
         pairs.extend(self.settings().into_iter().map(|(n, v)| (n.into(), v)));
-        if setup.workspace {
-            let root = self.root().display().to_string();
-            pairs.push(("GITHUB_WORKSPACE".into(), root));
-        }
+        let root = self.root().display().to_string();
+        pairs.push(("GITHUB_WORKSPACE".into(), root));
+        pairs.retain(|(name, _)| !setup.unset.contains(&name.as_str()));
         pairs
     }
 
@@ -73,6 +72,7 @@ impl Case {
             (format!("INPUT_{upper}"), value.to_string())
         };
         pairs.extend(setup.inputs.iter().map(input));
+        pairs.extend(setup.vars.iter().cloned());
         let pairs = pairs
             .into_iter()
             .map(|(n, v)| (VarName::from(n), VarValue::from(v)));

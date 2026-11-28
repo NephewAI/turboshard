@@ -20,6 +20,9 @@ pub(crate) enum CaseError {
     /// A record didn't read.
     #[error(transparent)]
     Json(#[from] serde_json::Error),
+    /// The cache failed.
+    #[error(transparent)]
+    Cache(#[from] crate::turbo::cache::CacheError),
     /// The command under test failed.
     #[error("the command failed: {0}")]
     Run(String),

@@ -1,5 +1,7 @@
 //! Properties of `command: run` over generated workspaces.
 
+mod broken;
+mod hosted;
 mod support;
 
 use bolero::check;

@@ -1,5 +1,7 @@
 //! What a case's GitHub mock serves.
 
+use std::time::Duration;
+
 use httpmock::Method;
 use serde_json::{Value, json};
 
@@ -50,5 +52,41 @@ impl Case {
             "head_repository": {"full_name": format!("{}/repo", self.owner())},
             "updated_at": "2026-01-01T00:00:00Z",
         })
+    }
+}
+
+impl Case {
+    /// Answers every listing of the case's recent runs with `trouble`.
+    pub(in crate::commands::plan::tests) fn serve_recent_trouble(
+        &self,
+        trouble: Duration,
+        status: u16,
+    ) {
+        let path = format!(
+            "/repos/{}/repo/actions/workflows/\
+             .github%2Fworkflows%2Fci.yml/runs",
+            self.owner()
+        );
+        GITHUB.mock(|when, then| {
+            when.method(Method::GET).path(path);
+            then.status(status).delay(trouble);
+        });
+    }
+}
+
+impl Case {
+    /// Serves the case's artifact reads after `wait`, and gives the API's URL.
+    pub(in crate::commands::plan::tests) fn serve_slow_cache(
+        &self,
+        wait: Duration,
+    ) -> String {
+        let team = format!("team_plan_{}", self.id);
+        GITHUB.mock(|when, then| {
+            when.method(Method::GET)
+                .path_prefix("/v8/artifacts/")
+                .query_param("teamId", team);
+            then.status(200).delay(wait);
+        });
+        GITHUB.base_url()
     }
 }

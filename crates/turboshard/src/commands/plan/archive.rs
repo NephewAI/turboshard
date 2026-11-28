@@ -39,10 +39,7 @@ impl Archive {
         let json = serde_json::to_string(file)?;
         self.write_local(&json);
         self.upload(file).await;
-        if let Err(error) = self.cache.finish().await {
-            tracing::warn!(%error, "uploads to the remote cache failed");
-        }
-        Ok(())
+        Ok(self.cache.finish().await?)
     }
 
     /// Hands the file to the cache, which warns when it can't store it.

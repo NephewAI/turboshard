@@ -11,8 +11,10 @@ pub(in crate::commands::plan::tests) struct Setup {
     pub(super) inputs: Vec<(InputName, InputValue)>,
     /// Whether `GITHUB_*` points at the mock.
     pub(super) github: bool,
-    /// Whether the workspace is set.
-    pub(super) workspace: bool,
+    /// Variables the runner leaves unset.
+    pub(super) unset: Vec<&'static str>,
+    /// Extra environment variables, such as a pool's token.
+    pub(super) vars: Vec<(String, String)>,
 }
 
 impl Setup {
@@ -22,7 +24,8 @@ impl Setup {
             run,
             inputs: Vec::new(),
             github: false,
-            workspace: true,
+            unset: Vec::new(),
+            vars: Vec::new(),
         }
     }
 
@@ -38,18 +41,38 @@ impl Setup {
         self
     }
 
+    /// The same with the run's id and attempt unset.
+    #[must_use]
+    pub(in crate::commands::plan::tests) fn anonymous(mut self) -> Self {
+        self.unset.extend(["GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT"]);
+        self
+    }
+
+    /// The same with one more environment variable.
+    #[must_use]
+    pub(in crate::commands::plan::tests) fn var(
+        mut self,
+        name: &str,
+        value: &str,
+    ) -> Self {
+        self.vars.push((name.to_owned(), value.to_owned()));
+        self
+    }
+
     /// The same with no workspace set.
     #[must_use]
     pub(in crate::commands::plan::tests) fn without_workspace(
         mut self,
     ) -> Self {
-        self.workspace = false;
+        self.unset.push("GITHUB_WORKSPACE");
         self
     }
 
     /// The same with GitHub reachable.
     #[must_use]
-    pub(in crate::commands::plan::tests) fn with_github(mut self) -> Self {
+    pub(in crate::commands::plan::tests) const fn with_github(
+        mut self,
+    ) -> Self {
         self.github = true;
         self
     }

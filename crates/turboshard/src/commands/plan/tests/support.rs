@@ -3,8 +3,10 @@
 mod budget;
 mod case;
 mod case_env;
+mod case_fleets;
 mod case_github;
 mod case_run;
+mod case_stored;
 mod failure;
 mod file_view;
 mod git;
@@ -15,10 +17,12 @@ mod outcome;
 mod package;
 mod repo;
 mod setup;
+mod unwritable;
 mod workspace;
 
 pub(super) use self::budget::Budget;
 pub(super) use self::case::Case;
+pub(super) use self::case_fleets::{Listed, RUN_TOKEN, Served, Tag, Where};
 pub(super) use self::failure::Failure;
 pub(super) use self::json::Json;
 pub(super) use self::outcome::Outcome;

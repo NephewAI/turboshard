@@ -55,6 +55,16 @@ impl Display for JobResult {
 }
 
 impl Display for JobCount {
+    /// A count says "1 job" or "n jobs".
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard::commands::JobCount;
+    ///
+    /// assert_eq!(JobCount(1).to_string(), "1 job");
+    /// assert_eq!(JobCount(2).to_string(), "2 jobs");
+    /// ```
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0 {
             1 => f.write_str("1 job"),

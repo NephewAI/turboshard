@@ -1,0 +1,59 @@
+//! A profile whose only pool is a full fixed fleet queues or stops.
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+use serde_json::Value;
+
+use super::support::{
+    Case, Failure, Json, RUN_TOKEN, Served, Setup, Where, Workspace,
+};
+use crate::exit::{Classified, Exit};
+
+/// What the full fleet's pool does when it has no free runner.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Full {
+    /// The shards wait for a runner.
+    Queue,
+    /// The plan stops.
+    Fail,
+}
+
+impl Full {
+    /// The config, whose one pool is a fleet that GitHub refuses to list.
+    fn config(self) -> String {
+        let on_full = match self {
+            Self::Queue => "queue",
+            Self::Fail => "fail",
+        };
+        format!(
+            "version: 1\nturbo: {{ tasks: [build, test] }}\npools:\n  f0:\n    \
+             runs-on: label-0\n    on-full: {on_full}\n    capacity: \
+             {{ repo-runners: true }}\n"
+        )
+    }
+}
+
+#[test]
+fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
+    check!().exhaustive().with_type::<Full>().for_each(|full| {
+        let case = Case::open(&Workspace::single())?;
+        case.write(".github/turboshard.yml", &full.config())?;
+        case.serve_fleet(Where::Repository, RUN_TOKEN, &Served::Refused);
+        let attempt = case.attempt(&Setup::run(6001).with_github());
+        match (full, attempt) {
+            (Full::Queue, Ok(outcome)) => {
+                let notes = Json::at(&outcome.file, &["notes"]);
+                assert_eq!(
+                    notes.and_then(Value::as_array).map(Vec::len),
+                    Some(1)
+                );
+                assert!(outcome.summary.contains("queue on `f0`"));
+            }
+            (Full::Fail, Err(failure)) => {
+                assert_eq!(failure.exit(), Exit::NoPool);
+            }
+            (_, other) => return Err(Failure::Command(format!("{other:?}"))),
+        }
+        Ok::<(), Failure>(())
+    });
+}

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use github_actions_models::workflow::job::Step as JobStep;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
 use super::Recipes;
@@ -79,33 +79,34 @@ impl Recipes<'_> {
     /// A config step as a workflow's job holds it.
     fn job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
         let mut value = serde_json::to_value(step)?;
-        if let Some(map) = value.as_object_mut() {
-            let local = map
-                .get("uses")
-                .and_then(Value::as_str)
-                .and_then(|uses| uses.strip_prefix("$/"))
-                .map(|path| Value::String(format!("./{path}")));
-            if let Some(local) = local {
-                map.insert("uses".to_owned(), local);
-            }
-            for key in ["continue-on-error", "timeout-minutes"] {
-                if let Some(slot) = map.get_mut(key) {
-                    *slot = Self::scalar(slot);
-                }
-            }
-        }
+        value.as_object_mut().into_iter().for_each(Self::as_job);
         serde_json::from_value(value)
     }
 
-    /// A scalar that was written as text, as the boolean or number it spells.
-    fn scalar(value: &Value) -> Value {
-        let Some(text) = value.as_str() else {
-            return value.clone();
-        };
+    /// A config step's fields, as a job's step spells them.
+    fn as_job(map: &mut Map<String, Value>) {
+        let local = map
+            .get("uses")
+            .and_then(Value::as_str)
+            .and_then(|uses| uses.strip_prefix("$/"))
+            .map(|path| Value::String(format!("./{path}")));
+        if let Some(local) = local {
+            map.insert("uses".to_owned(), local);
+        }
+        for key in ["continue-on-error", "timeout-minutes"] {
+            let text = map.get(key).and_then(Value::as_str);
+            if let Some(spelled) = text.map(Self::scalar) {
+                map.insert(key.to_owned(), spelled);
+            }
+        }
+    }
+
+    /// Text as the boolean or number it spells, else as the text it is.
+    fn scalar(text: &str) -> Value {
         text.parse::<bool>()
             .map(Value::from)
             .or_else(|_| text.parse::<u64>().map(Value::from))
-            .unwrap_or_else(|_| value.clone())
+            .unwrap_or_else(|_| Value::from(text))
     }
 
     /// A setup the runner can't take as written.

@@ -1,0 +1,95 @@
+//! The recent-plan lookup: which listed run's plan the weights come from.
+
+use std::time::Duration;
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+
+use super::support::{Case, Failure, Setup, Workspace};
+
+/// What the recent runs are, newest first, and whether the earlier run ran.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Listing {
+    /// The run that stored its plan is the newest.
+    Newest,
+    /// A run that stored no plan is newer.
+    AfterUnstored,
+    /// A run whose stored plan isn't a plan is newer.
+    AfterGarbage,
+    /// No listed run stored a plan.
+    NoneStored,
+    /// GitHub refuses the listing.
+    Refused,
+    /// GitHub answers the listing after the lookup gave up.
+    Slow,
+    /// The cache answers a plan read after the lookup gave up.
+    SlowCache,
+    /// The run stored its plan but none of its shards ran.
+    NeverRan,
+}
+
+impl Listing {
+    /// Serves the listing, with the stored plan under run `stored`.
+    fn serve(
+        self,
+        case: &Case,
+        stored: u64,
+        setup: Setup,
+    ) -> Result<Setup, Failure> {
+        match self {
+            Self::Newest | Self::NeverRan => case.serve_recent(&[stored]),
+            Self::AfterUnstored => case.serve_recent(&[3010, stored]),
+            Self::AfterGarbage => {
+                case.store_plan(3010, &"not a plan")?;
+                case.serve_recent(&[3010, stored]);
+            }
+            Self::NoneStored => case.serve_recent(&[3010]),
+            Self::Refused => {
+                case.serve_recent_trouble(Duration::ZERO, 500);
+            }
+            Self::Slow => {
+                case.serve_recent_trouble(Duration::from_millis(2500), 200);
+            }
+            Self::SlowCache => {
+                case.serve_recent(&[3010, stored]);
+                let api = case.serve_slow_cache(Duration::from_secs(5));
+                return Ok(setup.var("TURBO_API", &api));
+            }
+        }
+        Ok(setup)
+    }
+
+    /// Whether the weights come from the stored plan's recorded durations.
+    const fn weighs(self) -> bool {
+        matches!(
+            self,
+            Self::Newest | Self::AfterUnstored | Self::AfterGarbage
+        )
+    }
+
+    /// Whether the earlier run's shards ran.
+    const fn ran(self) -> bool {
+        !matches!(self, Self::NeverRan)
+    }
+}
+
+#[test]
+fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
+    check!()
+        .exhaustive()
+        .with_type::<Listing>()
+        .for_each(|listing| {
+            let case = Case::open(&Workspace::single())?;
+            let first = case.plan(&Setup::run(3001))?;
+            if listing.ran() {
+                case.run_shards(&first.entries()?)?;
+            }
+            let setup = Setup::run(3002).with_github();
+            let setup = listing.serve(&case, 3001, setup)?;
+            case.write("packages/p0/src/index.txt", "edited\n")?;
+            let second = case.plan(&setup)?;
+            let weighed = second.weighed_from(&first, 3001);
+            assert_eq!(weighed, listing.weighs(), "{}", second.file);
+            Ok::<(), Failure>(())
+        });
+}

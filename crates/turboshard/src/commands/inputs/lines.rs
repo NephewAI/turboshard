@@ -57,7 +57,8 @@ impl VarLines {
     /// let spot = InputValue::from("spot=on\n\nsha=\n");
     /// let vars = VarLines::parse(&spot).unwrap();
     /// assert_eq!(vars.0.len(), 2);
-    /// assert!(VarLines::parse(&InputValue::from("spot")).is_err());
+    /// let bad = VarLines::parse(&InputValue::from("a=b\nspot")).unwrap_err();
+    /// assert_eq!(bad.line.to_string(), "2");
     /// ```
     pub fn parse(text: &InputValue) -> Result<Self, VarsError> {
         let mut vars = Vars::new();

@@ -51,6 +51,19 @@ impl Case {
         Git::commit(&self.root())
     }
 
+    /// Writes a file in the runner's temp, where values are staged; its path.
+    pub(in crate::commands::plan::tests) fn write_temp(
+        &self,
+        name: &str,
+        text: &str,
+    ) -> Result<PathBuf, Failure> {
+        let temp = self.dir.path().join("temp");
+        fs::create_dir_all(&temp)?;
+        let path = temp.join(name);
+        fs::write(&path, text)?;
+        Ok(path)
+    }
+
     /// The owner this case's GitHub mock answers for.
     pub(super) fn owner(&self) -> String {
         format!("case{}", self.id)

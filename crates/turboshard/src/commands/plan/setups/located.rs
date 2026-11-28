@@ -22,11 +22,9 @@ pub struct SetupProblems(pub Vec<Located>);
 
 impl fmt::Display for SetupProblems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let mut found = self.0.iter();
-        if let Some(first) = found.next() {
-            write!(f, "{first}")?;
-        }
-        found.try_for_each(|each| write!(f, "\n{each}"))
+        let lines: Vec<String> =
+            self.0.iter().map(ToString::to_string).collect();
+        f.write_str(&lines.join("\n"))
     }
 }
 

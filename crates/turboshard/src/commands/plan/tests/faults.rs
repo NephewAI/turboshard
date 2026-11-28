@@ -42,6 +42,11 @@ impl Fault {
         }
     }
 
+    /// Whether the failure points into a file.
+    const fn located(self) -> bool {
+        matches!(self, Self::BadYaml | Self::BrokenSetup)
+    }
+
     /// The turbo.json that tags every task.
     fn tagged(tag: &str) -> String {
         let task = format!("{{\"tags\":[\"{tag}\"],\"outputs\":[\"out/**\"]}}");
@@ -104,6 +109,8 @@ fn every_error_exits_with_its_documented_code() {
             let failure = case.attempt(&fault.setup()).err();
             let exit = failure.as_ref().map(Classified::exit);
             assert_eq!(exit, Some(fault.exit()), "{failure:?}");
+            let located = failure.as_ref().and_then(Classified::location);
+            assert_eq!(located.is_some(), fault.located(), "{failure:?}");
             Ok::<(), Failure>(())
         });
 }
