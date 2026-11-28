@@ -1,5 +1,7 @@
 //! Why `plan` fails, and the exit code each reason takes.
 
+mod tagged;
+
 use std::io;
 
 use turbopath::PathError;
@@ -11,6 +13,8 @@ use crate::config::ConfigError;
 use crate::exit::{Classified, Exit, Location};
 use crate::turbo::graph::GraphError;
 use crate::turbo::version::VersionError;
+
+pub use self::tagged::TagProblem;
 
 /// Why the plan failed.
 #[derive(Debug, thiserror::Error)]
@@ -48,6 +52,9 @@ pub enum PlanFailure {
     /// The planner refused the request.
     #[error(transparent)]
     Plan(#[from] PlanError),
+    /// A tag names no capability, pool or overlay.
+    #[error(transparent)]
+    Tagged(#[from] TagProblem),
     /// An output or the summary couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
@@ -79,6 +86,7 @@ impl Classified for PlanFailure {
             Self::Version(error) => error.exit(),
             Self::Graph(error) => error.exit(),
             Self::Plan(error) => error.exit(),
+            Self::Tagged(error) => error.exit(),
             Self::Protocol(error) => error.exit(),
             Self::Workspace(_) | Self::Runtime(_) | Self::Json(_) => {
                 Exit::Other
@@ -90,6 +98,7 @@ impl Classified for PlanFailure {
         match self {
             Self::Config(error) => error.location(),
             Self::Setups(problems) => problems.location(),
+            Self::Tagged(error) => error.location(),
             _ => None,
         }
     }

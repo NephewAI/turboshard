@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{List, Task, TaskCount, TaskHash, TaskKey};
 
 use super::reader::Reader;
-use super::{GraphError, LoadOptions, Loaded, Said, Walk};
+use super::{GraphError, LoadOptions, Loaded, PackageDirs, Said, Walk};
 use crate::turbo::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -105,6 +105,11 @@ impl Graph {
             run.run_cache().async_cache().clone(),
             cache_root,
         );
-        Ok(Loaded { graph, cache })
+        let packages = PackageDirs::read(&run);
+        Ok(Loaded {
+            graph,
+            cache,
+            packages,
+        })
     }
 }

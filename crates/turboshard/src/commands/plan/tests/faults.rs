@@ -44,7 +44,7 @@ impl Fault {
 
     /// Whether the failure points into a file.
     const fn located(self) -> bool {
-        matches!(self, Self::BadYaml | Self::BrokenSetup)
+        matches!(self, Self::BadYaml | Self::BrokenSetup | Self::UnknownNeeds)
     }
 
     /// The turbo.json that tags every task.

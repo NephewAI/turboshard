@@ -13,6 +13,7 @@ use super::gather::{Gathered, Gathering};
 use super::github::EventFile;
 use super::publish::Planned;
 use super::setups::Recipes;
+use super::tag_site::TagSites;
 use super::timing::Timed;
 use crate::actions::protocol::Protocol;
 use crate::commands::{PlanInputs, Switch};
@@ -105,7 +106,8 @@ impl<'a> Planning<'a> {
         let request = draft.request()?;
         let planned = Timed::now(|| request.plan());
         gathered.timings.plan = planned.took;
-        let plan = planned.value?;
+        let sites = TagSites::new(&self.workspace, &gathered.graph.packages);
+        let plan = planned.value.map_err(|error| sites.blame(error))?;
         Ok(Planned {
             gathered,
             request,

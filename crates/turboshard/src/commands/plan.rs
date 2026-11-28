@@ -14,6 +14,7 @@ mod output;
 mod planning;
 mod publish;
 mod setups;
+mod tag_site;
 mod timing;
 
 use std::io::{self, Write};
