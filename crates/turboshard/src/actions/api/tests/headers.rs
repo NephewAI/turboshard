@@ -60,17 +60,15 @@ enum Fault {
 impl Fault {
     /// Makes the request fail this way and reads what octocrab reports.
     async fn error(self) -> Result<Refused, Failure> {
-        let (owner, token) = match self {
-            Self::BadToken => ("case", "bad\ntoken"),
-            Self::BadUri => ("case", support::TOKEN),
-            Self::Dropped => ("drop", support::TOKEN),
+        let (owner, token, target) = match self {
+            Self::BadToken => ("case", "bad\ntoken", None),
+            Self::BadUri => ("case", support::TOKEN, Some("http://[")),
+            Self::Dropped => ("drop", support::TOKEN, None),
         };
         let case = Case::named(owner)?;
         let github = Raw::github(&case)?.with_token(Token(token.into()))?;
-        let target = match self {
-            Self::BadUri => "http://[".to_owned(),
-            _ => case.repo("/actions/runs/1"),
-        };
+        let target =
+            target.map_or_else(|| case.repo("/actions/runs/1"), str::to_owned);
         let answer = github.octo._get(target).await;
         let error = answer.err().ok_or_else(|| {
             Failure::Setup("the request succeeded".to_owned())

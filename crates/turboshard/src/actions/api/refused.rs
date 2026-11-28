@@ -16,7 +16,7 @@ pub(super) struct Refused {
 }
 
 impl Refused {
-    /// A failed call; a lost connection is transient unless the host refused it.
+    /// A failed call; a lost connection is transient unless refused.
     pub(super) fn of(error: octocrab::Error, reach: &Reachability) -> Self {
         // Only `Service` is the transport; the other errors are ours.
         let transient = matches!(error, octocrab::Error::Service { .. })

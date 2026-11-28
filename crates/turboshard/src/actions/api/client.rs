@@ -98,7 +98,7 @@ pub(super) struct Built {
 pub(super) struct Stack;
 
 impl Stack {
-    /// A client for `url`, built from octocrab's own layers, and its reachability.
+    /// A client for `url` from octocrab's own layers, and its reachability.
     pub(super) fn build(url: &ApiUrl) -> Result<Built, GitHubError> {
         // octocrab's builder always sends `user-agent: octocrab`, then ours.
         let base = Uri::try_from(url)?;
