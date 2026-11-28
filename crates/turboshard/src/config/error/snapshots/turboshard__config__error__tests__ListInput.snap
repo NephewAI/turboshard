@@ -1,0 +1,5 @@
+---
+source: crates/turboshard/src/config/error/tests.rs
+expression: sample.report()?
+---
+capabilities.db.setup.with.flag: invalid type: sequence, expected a string, number or boolean, at .github/turboshard.yml:7:15

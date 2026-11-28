@@ -69,19 +69,18 @@ impl Builder {
 
     /// Ends the innermost container, stretching its span over its contents.
     fn close(&mut self) {
-        let Some(frame) = self.stack.pop() else {
-            return;
-        };
-        let (path, whole) = frame.finished();
-        if let Some(span) = self.spans.get_mut(&path) {
-            let item = span.key == span.value;
-            span.value = whole;
-            if item {
-                span.key = whole;
+        let finished = self.stack.pop().map(Frame::finished);
+        if let Some((path, whole)) = finished {
+            if let Some(span) = self.spans.get_mut(&path) {
+                let item = span.key == span.value;
+                span.value = whole;
+                if item {
+                    span.key = whole;
+                }
             }
-        }
-        if let Some(parent) = self.stack.last_mut() {
-            parent.stretch(whole);
+            if let Some(parent) = self.stack.last_mut() {
+                parent.stretch(whole);
+            }
         }
     }
 }

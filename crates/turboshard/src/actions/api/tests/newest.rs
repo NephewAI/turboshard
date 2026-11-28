@@ -1,0 +1,61 @@
+//! A listing is read only as far as the newest runs asked for.
+
+use bolero::{check, one_value_of};
+use httpmock::{Method, Mock};
+use serde_json::Value;
+
+use super::BUILD_RUNS;
+use super::support::{self, Block, Case, Example, Failure};
+use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
+
+/// The newest runs a read asks for, out of three pages of a hundred.
+struct Newest(u8);
+
+impl Newest {
+    /// Serves each of the three pages under its own mock.
+    async fn serve(case: &Case) -> Vec<Mock<'static>> {
+        let mut served = Vec::new();
+        for page in 1..=3_u64 {
+            let own = case.slug().to_string();
+            let first = page.saturating_mul(1000);
+            let runs: Vec<Value> = (0..100_u64)
+                .map(|n| Example::run(first.saturating_add(n), &own))
+                .collect();
+            let body = Example::list("workflow_runs", &runs, 300);
+            let path = case.repo(BUILD_RUNS);
+            let mock = case
+                .route(Method::GET, &path, |when, then| {
+                    when.query_param("page", page.to_string());
+                    then.status(200).body(body);
+                })
+                .await;
+            served.push(mock);
+        }
+        served
+    }
+
+    /// Reads the listing, checking only the pages needed were fetched.
+    async fn read(&self) -> Result<(), Failure> {
+        let case = Case::open();
+        let served = Self::serve(&case).await;
+        let workflow = WorkflowPath(".github/workflows/build.yml".to_owned());
+        let query = RunQuery::new(workflow).at_least(NewestRuns(self.0));
+        let runs = case.github(support::TOKEN)?.workflow_runs(&query).await?;
+        let pages = usize::from(self.0).div_ceil(100);
+        assert_eq!(runs.len(), pages.saturating_mul(100));
+        for (index, mock) in served.iter().enumerate() {
+            let called = usize::from(index < pages);
+            assert_eq!(mock.calls_async().await, called);
+        }
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn paging_stops_once_the_newest_runs_asked_for_are_in_hand() {
+    let wanted = one_value_of([1_u8, 99, 100, 101, 200, 201, 255]);
+    check!()
+        .with_generator(wanted)
+        .exhaustive()
+        .for_each(|wanted| Block::on(Newest(*wanted).read()));
+}

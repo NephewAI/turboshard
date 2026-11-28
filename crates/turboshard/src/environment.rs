@@ -60,6 +60,28 @@ impl Environment {
     }
 }
 
+impl Environment {
+    /// Every variable `read` looks at: the named ones and each `INPUT_*`.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard::environment::{Environment, VarName};
+    ///
+    /// let names = Environment::variable_names();
+    /// assert!(names.contains(&VarName::from("GITHUB_REPOSITORY")));
+    /// assert!(names.contains(&VarName::from("INPUT_DEFER-TO")));
+    /// ```
+    #[must_use]
+    pub fn variable_names() -> Vec<VarName> {
+        let named = Var::ALL.iter().map(|var| VarName::from(var.0));
+        let inputs = Action::INPUT_NAMES.iter().map(|name| {
+            VarName::from(format!("INPUT_{}", name.to_uppercase()))
+        });
+        named.chain(inputs).collect()
+    }
+}
+
 impl Host {
     /// The host of this process, read before the environment is built.
     #[must_use]

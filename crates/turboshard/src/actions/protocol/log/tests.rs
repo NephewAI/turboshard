@@ -26,3 +26,22 @@ fn every_nonblank_line_of_a_secret_is_masked() {
         Ok::<(), ProtocolError>(())
     });
 }
+
+#[test]
+fn an_emitted_command_is_one_line_that_reads_back() {
+    check!().with_type::<WorkflowCommand>().for_each(|command| {
+        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        protocol.emit(command)?;
+        let log =
+            String::from_utf8_lossy(&protocol.into_parts().log).into_owned();
+        assert_eq!(log, format!("{command}\n"));
+        assert_eq!(
+            log.trim_end_matches('\n')
+                .parse::<WorkflowCommand>()
+                .ok()
+                .as_ref(),
+            Some(command)
+        );
+        Ok::<(), ProtocolError>(())
+    });
+}

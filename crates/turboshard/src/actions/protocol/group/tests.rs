@@ -31,3 +31,14 @@ fn a_group_wraps_what_is_logged_inside_it_and_ends_on_drop() {
             Ok::<(), ProtocolError>(())
         });
 }
+
+#[test]
+fn a_group_derefs_to_the_protocol_it_wraps() {
+    check!().with_type::<Title>().for_each(|title| {
+        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let group = protocol.group(title)?;
+        let (shared, held) = (&raw const *group, &raw const *group.protocol);
+        assert!(std::ptr::eq(shared, held));
+        Ok::<(), ProtocolError>(())
+    });
+}

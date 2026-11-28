@@ -41,9 +41,3 @@ impl Display for OutputDescription {
         f.write_str(self.0)
     }
 }
-
-impl AsRef<str> for OutputDescription {
-    fn as_ref(&self) -> &str {
-        self.0
-    }
-}

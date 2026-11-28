@@ -1,12 +1,13 @@
 //! A workflow run, as GitHub lists it.
 
+use bolero_generator::TypeGenerator;
 use chrono::{DateTime, Utc};
 
 use crate::actions::api::wire;
 use crate::actions::api::{Branch, EventName, RepoSlug, RunAttempt, RunId};
 
 /// Where a workflow run is in its life.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunStatus {
     /// Waiting for a runner.
     Queued,
@@ -89,3 +90,6 @@ impl From<wire::Listed> for WorkflowRun {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -115,6 +115,20 @@ const TWO_PROBLEMS: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "profiles:\n  default: [ubunto]\n  quick: []\n",
 );
+/// A setup map with a key it doesn't have.
+const SETUP_BOGUS: &str = concat!(
+    "capabilities:\n  db:\n    setup:\n",
+    "      uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "      bogus: 1\n",
+);
+
+/// A setup input that is a list.
+const SETUP_LIST: &str = concat!(
+    "capabilities:\n  db:\n    setup:\n",
+    "      uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "      with: { flag: [1] }\n",
+);
+
 samples! {
     /// A misspelt capability in a pool's `has`.
     MisspeltCapability => MISSPELT_CAPABILITY,
@@ -171,4 +185,10 @@ samples! {
     NoTasks => POOL,
     /// Two broken profiles, reported together.
     TwoProblems => TWO_PROBLEMS,
+    /// A config with no version.
+    NoVersion => POOL,
+    /// A setup map with a key it doesn't have.
+    UnknownSetupKey => SETUP_BOGUS,
+    /// A setup input that is a list, not a scalar.
+    ListInput => SETUP_LIST,
 }

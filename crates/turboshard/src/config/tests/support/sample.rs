@@ -19,6 +19,7 @@ impl Sample {
         let head = match self {
             Self::WrongVersion => HEAD.replace("version: 1", "version: 2"),
             Self::NoTasks => HEAD.replace("[build]", "[]"),
+            Self::NoVersion => HEAD.replace("version: 1\n", ""),
             _ => HEAD.to_owned(),
         };
         let body = self.body();

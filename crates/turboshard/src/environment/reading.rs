@@ -13,6 +13,26 @@ impl std::fmt::Debug for Action {
 }
 
 impl Action {
+    /// The inputs' names, in the order of `into_inputs`.
+    pub(super) const INPUT_NAMES: [&'static str; 16] = [
+        "command",
+        "config",
+        "github-token",
+        "profile",
+        "max",
+        "vars",
+        "force",
+        "sample",
+        "defer-to",
+        "verify",
+        "explain",
+        "shard",
+        "results",
+        "plan-result",
+        "pass",
+        "fail",
+    ];
+
     /// The inputs as ghactions read them from `INPUT_*`, by name.
     pub(in crate::environment) fn read() -> Result<Inputs, ActionsError> {
         Ok(Self::init()?.into_inputs())
@@ -20,24 +40,25 @@ impl Action {
 
     /// Every input as a name and value, hyphens kept.
     pub(super) fn into_inputs(self) -> Inputs {
-        let pairs = [
-            ("command", self.command),
-            ("config", self.config),
-            ("github-token", self.github_token),
-            ("profile", self.profile),
-            ("max", self.max),
-            ("vars", self.vars),
-            ("force", self.force),
-            ("sample", self.sample),
-            ("defer-to", self.defer_to),
-            ("verify", self.verify),
-            ("explain", self.explain),
-            ("shard", self.shard),
-            ("results", self.results),
-            ("plan-result", self.plan_result),
-            ("pass", self.pass),
-            ("fail", self.fail),
+        let values = [
+            self.command,
+            self.config,
+            self.github_token,
+            self.profile,
+            self.max,
+            self.vars,
+            self.force,
+            self.sample,
+            self.defer_to,
+            self.verify,
+            self.explain,
+            self.shard,
+            self.results,
+            self.plan_result,
+            self.pass,
+            self.fail,
         ];
+        let pairs = Self::INPUT_NAMES.into_iter().zip(values);
         let named = pairs.into_iter().map(|(name, value)| {
             (InputName::from(name), InputValue::from(value))
         });

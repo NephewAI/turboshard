@@ -22,7 +22,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotations::Annotations;
-use self::ansi::Ansi;
+use self::ansi::{Ansi, Terminal};
 pub use self::defused::Defused;
 pub use self::defusing::Defusing;
 pub use self::error::LoggingError;
@@ -135,7 +135,7 @@ impl Logging {
     /// Installs reports and the subscriber, then runs the hooks, once, in main.
     pub fn install(self) -> Result<(), LoggingError> {
         let logging = Self {
-            ansi: self.ansi.settled(),
+            ansi: self.ansi.settled(Terminal::of_stderr()),
             ..self
         };
         let theme = logging.ansi.theme();

@@ -19,7 +19,12 @@ fn no_output_value_can_end_its_entry_early() {
                     name: EntryName::from("name"),
                     value: EntryValue::from(value),
                 };
-                let read = entry.render(*seed).parse::<EntryFile>()?;
+                let text = Entry::heredoc(
+                    entry.name.as_ref(),
+                    entry.value.as_ref(),
+                    *seed,
+                );
+                let read = text.parse::<EntryFile>()?;
                 assert_eq!(read.entries(), [entry]);
             }
             Ok::<(), ProtocolError>(())

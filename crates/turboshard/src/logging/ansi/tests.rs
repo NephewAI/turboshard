@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::Ansi;
+use super::{Ansi, Terminal};
 use crate::environment::{Host, NoColor};
 
 #[test]
@@ -23,11 +23,11 @@ fn colour_follows_no_color_then_the_host_then_the_terminal() {
 #[test]
 fn a_settled_choice_never_asks_the_terminal_and_a_fixed_one_stays() {
     check!()
-        .with_type::<(NoColor, Host)>()
+        .with_type::<(NoColor, Host, Terminal)>()
         .exhaustive()
-        .for_each(|(no_color, host)| {
+        .for_each(|(no_color, host, terminal)| {
             let choice = Ansi::of(*no_color, *host);
-            let settled = choice.settled();
+            let settled = choice.settled(*terminal);
             assert_ne!(settled, Ansi::IfTerminal);
             if choice != Ansi::IfTerminal {
                 assert_eq!(settled, choice);
@@ -35,5 +35,19 @@ fn a_settled_choice_never_asks_the_terminal_and_a_fixed_one_stays() {
             let plain = format!("{:?}", Ansi::Never.theme());
             let coloured = format!("{:?}", settled.theme()) != plain;
             assert_eq!(coloured, settled == Ansi::Always);
+        });
+}
+
+#[test]
+fn a_terminal_check_settles_on_what_the_terminal_is() {
+    check!()
+        .with_type::<Terminal>()
+        .exhaustive()
+        .for_each(|terminal| {
+            let expected = match terminal {
+                Terminal::Attached => Ansi::Always,
+                Terminal::Detached => Ansi::Never,
+            };
+            assert_eq!(Ansi::IfTerminal.settled(*terminal), expected);
         });
 }

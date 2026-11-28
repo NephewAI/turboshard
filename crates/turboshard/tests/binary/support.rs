@@ -4,6 +4,7 @@ use std::path::Path;
 use std::process::{ExitStatus, Output};
 
 use assert_cmd::cargo::cargo_bin_cmd;
+use turboshard::environment::Environment;
 
 /// What a GitHub step sets besides the runner's files.
 const GITHUB: [(&str, &str); 17] = [
@@ -42,10 +43,13 @@ pub fn github(directory: &Path) -> Vec<(String, String)> {
     fixed.chain(files).collect()
 }
 
-/// Runs the binary with exactly these variables.
+/// Runs the binary with these variables and none else that it reads.
 pub fn run(vars: &[(String, String)]) -> Output {
     let mut command = cargo_bin_cmd!("turboshard");
-    command.env_clear().envs(vars.iter().map(|(n, v)| (n, v)));
+    for name in Environment::variable_names() {
+        command.env_remove(name.as_ref());
+    }
+    command.envs(vars.iter().map(|(n, v)| (n, v)));
     command.output().unwrap_or_else(|error| Output {
         status: ExitStatus::default(),
         stdout: error.to_string().into_bytes(),

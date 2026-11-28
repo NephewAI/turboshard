@@ -1,11 +1,11 @@
 //! Properties of key comparison.
 
-use bolero::check;
+use bolero::{check, one_value_of, produce};
 
 use super::Keys;
 use crate::actions::protocol::entry::EntryFile;
 use crate::actions::protocol::error::ProtocolError;
-use crate::actions::protocol::text::Message;
+use crate::actions::protocol::text::{EntryName, Message};
 
 #[test]
 fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
@@ -34,5 +34,21 @@ fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
                 Some(wins)
             );
             Ok::<(), ProtocolError>(())
+        });
+}
+
+#[test]
+fn folding_ignoring_case_maps_every_character_to_one_character() {
+    let characters = one_value_of(['ß', 'ŉ', 'a', 'é', 'Z']);
+    check!()
+        .with_generator(produce::<Vec<char>>().with().values(characters))
+        .for_each(|characters| {
+            let name: String = characters.iter().collect();
+            let folded = Keys::IgnoreCase.fold(&EntryName::from(name.clone()));
+            assert_eq!(folded.as_ref().chars().count(), characters.len());
+            assert_eq!(
+                Keys::Exact.fold(&EntryName::from(name.clone())).as_ref(),
+                name
+            );
         });
 }

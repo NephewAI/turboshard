@@ -1,8 +1,10 @@
 use bolero::check;
 use turboshard_plan::{Fleet, Max, PoolName, ProfileName};
 
-use crate::config::RawConfig;
+use super::{Locator, Side};
+use crate::config::span::SpanIndex;
 use crate::config::tests::support::CaseError;
+use crate::config::{RawConfig, SourceText};
 
 #[test]
 fn without_a_default_profile_it_holds_every_pool() {
@@ -49,6 +51,39 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
                 assert_eq!(probes.count(), usize::from(fixed));
             }
             assert_eq!(selected.max, max.or(raw.max));
+            Ok::<(), CaseError>(())
+        });
+}
+
+#[test]
+fn a_path_the_file_lacks_is_placed_at_the_nearest_path_it_has() {
+    check!()
+        .with_type::<(RawConfig, Vec<String>)>()
+        .for_each(|(raw, more)| {
+            let file = "c.yml".into();
+            let text = SourceText::from(serde_yaml_ng::to_string(raw)?);
+            let spans = SpanIndex::from_yaml(&file, &text)?;
+            let at = Locator {
+                file: &file,
+                text: &text,
+                spans: &spans,
+            };
+            let none = SpanIndex::default();
+            let bare = Locator { spans: &none, ..at };
+            for (path, _) in spans.paths() {
+                let deeper = more
+                    .iter()
+                    .fold(path.clone(), |built, key| built.key(key.as_str()));
+                let place = |locator: &Locator<'_>, path, side| {
+                    locator.place(path, side).to_string()
+                };
+                let (near, far) = (&path, &deeper);
+                assert_eq!(
+                    place(&at, far, Side::Key),
+                    place(&at, near, Side::Key)
+                );
+                assert_eq!(place(&bare, far, Side::Value), "c.yml:1:1");
+            }
             Ok::<(), CaseError>(())
         });
 }

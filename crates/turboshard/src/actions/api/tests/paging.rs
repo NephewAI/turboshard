@@ -18,6 +18,8 @@ pub(super) struct Paging {
     full: u8,
     /// How many runners spill onto one more page.
     spill: u8,
+    /// Whether the list claims one runner past the ten pages read.
+    unread: bool,
 }
 
 impl Paging {
@@ -36,11 +38,13 @@ impl Paging {
     /// The pages the server serves, each under its page number.
     async fn serve(&self, case: &Case) {
         let (size, total) = (usize::from(self.size), self.total());
+        let claimed =
+            total.saturating_add(usize::from(self.unread && self.full == 10));
         for page in 1..=total.div_ceil(size).max(1) {
             let first = page.saturating_sub(1).saturating_mul(size);
             let last = first.saturating_add(size).min(total);
             let runners: Vec<_> = (first..last).map(Self::runner).collect();
-            let body = Example::list("runners", &runners, total);
+            let body = Example::list("runners", &runners, claimed);
             let path = case.repo("/actions/runners");
             case.route(Method::GET, &path, |when, then| {
                 when.query_param("per_page", "100")

@@ -1,4 +1,4 @@
-use bolero::check;
+use bolero::{check, one_value_of};
 
 use super::SpanIndex;
 use crate::config::tests::support::CaseError;
@@ -35,4 +35,25 @@ fn a_value_span_holds_the_spans_of_what_is_inside_it() {
         }
         Ok::<(), CaseError>(())
     });
+}
+
+#[test]
+fn an_alias_spans_its_own_text_and_a_list_item_spans_all_of_itself() {
+    let snippets = one_value_of([
+        ("a: &x 1\nb: *x\n", "b", "*x"),
+        ("items:\n  - k: 1\n  - [2, 3]\n", "items.0", "k: 1"),
+    ]);
+    check!().with_generator(snippets).exhaustive().for_each(
+        |(text, at, covered)| {
+            let source = SourceText::from((*text).to_owned());
+            let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
+            let span = spans
+                .paths()
+                .find(|(path, _)| path.to_string() == *at)
+                .map(|(_, span)| span);
+            let found = span.map(|span| source.covered(span.value));
+            assert_eq!(found, Some(*covered));
+            Ok::<(), CaseError>(())
+        },
+    );
 }

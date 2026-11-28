@@ -44,6 +44,11 @@ fn text_that_is_no_command_is_refused() {
             line.parse::<WorkflowCommand>(),
             Err(ProtocolError::NotACommand { .. })
         ));
+        let unknown = format!("::nope::{text}");
+        assert!(matches!(
+            unknown.parse::<WorkflowCommand>(),
+            Err(ProtocolError::NotACommand { .. })
+        ));
         for property in ["colour=red", "line=nine", "novalue"] {
             let command = format!("::error {property}::{text}");
             assert!(matches!(

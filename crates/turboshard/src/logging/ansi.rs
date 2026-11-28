@@ -2,6 +2,7 @@
 
 use std::io::{IsTerminal, stderr};
 
+use bolero_generator::TypeGenerator;
 use color_eyre::config::Theme;
 
 use crate::environment::{Host, NoColor};
@@ -17,6 +18,26 @@ pub(super) enum Ansi {
     IfTerminal,
 }
 
+/// Whether stderr is a terminal.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum Terminal {
+    /// Stderr is a terminal.
+    Attached,
+    /// Stderr is a file or a pipe.
+    Detached,
+}
+
+impl Terminal {
+    /// Whether this process's stderr is a terminal.
+    pub(super) fn of_stderr() -> Self {
+        if stderr().is_terminal() {
+            Self::Attached
+        } else {
+            Self::Detached
+        }
+    }
+}
+
 impl Ansi {
     /// `NO_COLOR` wins, GitHub renders colour, anywhere else asks the terminal.
     pub(super) const fn of(no_color: NoColor, host: Host) -> Self {
@@ -28,11 +49,11 @@ impl Ansi {
     }
 
     /// The choice settled: a terminal check becomes always or never.
-    pub(super) fn settled(self) -> Self {
-        match self {
-            Self::IfTerminal if !stderr().is_terminal() => Self::Never,
-            Self::IfTerminal => Self::Always,
-            fixed => fixed,
+    pub(super) const fn settled(self, terminal: Terminal) -> Self {
+        match (self, terminal) {
+            (Self::IfTerminal, Terminal::Detached) => Self::Never,
+            (Self::IfTerminal, Terminal::Attached) => Self::Always,
+            (fixed, _) => fixed,
         }
     }
 
