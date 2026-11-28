@@ -1,8 +1,11 @@
 //! A failed try, and whether trying again could help.
 
+use std::error::Error;
+use std::iter;
 use std::time::Duration;
 
 use http::HeaderMap;
+use hyper_util::client::legacy;
 
 use super::{GitHubError, RetryAfter};
 
@@ -10,7 +13,7 @@ use super::{GitHubError, RetryAfter};
 pub(super) struct Refused {
     /// What to report if no try works.
     pub(super) error: GitHubError,
-    /// True for a 5xx, 408, a rate limit that may clear, or a lost connection.
+    /// True for a 5xx, 408, a rate limit that may clear, or a lost request.
     pub(super) transient: bool,
 }
 
@@ -24,10 +27,18 @@ impl From<octocrab::Error> for Refused {
 }
 
 impl Refused {
-    /// Whether the error is the connection failing, which can pass.
+    /// Whether the error is the connection failing in a way that can pass.
     fn is_transport(error: &octocrab::Error) -> bool {
         // Only `Service` is the transport; the other errors are ours.
-        matches!(error, octocrab::Error::Service { .. })
+        let octocrab::Error::Service { source, .. } = error else {
+            return false;
+        };
+        // A refused or unreachable connect will not clear in seconds.
+        !iter::successors(Some::<&dyn Error>(source.as_ref()), |&cause| {
+            cause.source()
+        })
+        .filter_map(|cause| cause.downcast_ref::<legacy::Error>())
+        .any(legacy::Error::is_connect)
     }
 
     /// A response GitHub refused with.
