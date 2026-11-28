@@ -120,19 +120,21 @@ impl Packing {
         order.sort_by_key(|(at, demand)| {
             (std::cmp::Reverse(demand.duration), *at)
         });
-        let mut lanes: Vec<Filling> =
-            self.lanes.iter().copied().map(Filling::empty).collect();
-        for (at, demand) in order {
-            let best = lanes
-                .iter_mut()
-                .map(|lane| (lane.finish_with(demand), lane))
-                .min_by(|(a, _), (b, _)| a.total_cmp(b))
-                .map(|(_, lane)| lane);
-            if let Some(lane) = best {
-                lane.push(UnitIndex(at), demand);
-            }
-        }
-        lanes.into_iter().map(|lane| lane.units).collect()
+        let lanes = self.lanes.iter().copied().map(Filling::empty);
+        let filled = order.into_iter().fold(
+            lanes.collect::<Vec<_>>(),
+            |mut lanes, (at, demand)| {
+                let best = lanes
+                    .iter_mut()
+                    .map(|lane| (lane.finish_with(demand), lane))
+                    .min_by(|(a, _), (b, _)| a.total_cmp(b));
+                if let Some((_, lane)) = best {
+                    lane.push(UnitIndex(at), demand);
+                }
+                lanes
+            },
+        );
+        filled.into_iter().map(|lane| lane.units).collect()
     }
 }
 

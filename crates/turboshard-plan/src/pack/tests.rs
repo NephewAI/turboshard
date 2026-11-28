@@ -43,7 +43,7 @@ fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
             let packing = Packing::plain(weights, lanes);
             let count = u64::try_from(lanes).unwrap_or(u64::MAX);
             let total: u64 = weights.iter().map(|weight| weight.0).sum();
-            for units in packing.pack() {
+            packing.pack().into_iter().for_each(|units| {
                 let smallest = units
                     .iter()
                     .filter_map(|at| weights.get(at.0))
@@ -54,7 +54,7 @@ fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
                     .saturating_mul(count.saturating_sub(1));
                 let load = packing.load(&units).saturating_mul(count);
                 assert!(load <= total.saturating_add(spread));
-            }
+            });
         },
     );
 }

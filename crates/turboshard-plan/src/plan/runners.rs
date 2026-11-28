@@ -11,14 +11,17 @@ impl Plan {
     /// Shards of each job group.
     #[must_use]
     pub fn runners_per_group(&self) -> BTreeMap<JobGroup, RunnerCount> {
-        let mut groups: BTreeMap<JobGroup, usize> = BTreeMap::new();
-        for shard in &self.shards {
-            let count = groups.entry(shard.entry.group.clone()).or_default();
-            *count = count.saturating_add(1);
-        }
-        let counted = groups.into_iter();
-        counted
-            .map(|(group, count)| (group, RunnerCount::of(count)))
+        let counts = self.shards.iter().fold(
+            BTreeMap::<&JobGroup, usize>::new(),
+            |mut counts, shard| {
+                let count = counts.entry(&shard.entry.group).or_default();
+                *count = count.saturating_add(1);
+                counts
+            },
+        );
+        counts
+            .into_iter()
+            .map(|(group, count)| (group.clone(), RunnerCount::of(count)))
             .collect()
     }
 

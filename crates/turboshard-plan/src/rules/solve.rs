@@ -64,11 +64,13 @@ pub(crate) struct Answers {
 fn grouped<A: Ord + Copy, B: Ord + Copy>(
     pairs: impl Iterator<Item = (A, B)>,
 ) -> BTreeMap<A, BTreeSet<B>> {
-    let mut groups: BTreeMap<A, BTreeSet<B>> = BTreeMap::new();
-    for (key, value) in pairs {
-        groups.entry(key).or_default().insert(value);
-    }
-    groups
+    pairs.fold(
+        BTreeMap::<A, BTreeSet<B>>::new(),
+        |mut groups, (key, value)| {
+            groups.entry(key).or_default().insert(value);
+            groups
+        },
+    )
 }
 
 impl Facts {

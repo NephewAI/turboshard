@@ -26,24 +26,22 @@ impl Subject<'_> {
         answer: Option<Paths>,
     ) -> Result<Agreement, ParityError> {
         self.same(disk, full)?;
-        let Some(memory) = answer else {
-            return Ok(Agreement::Disk);
-        };
-        self.same(disk, &memory)?;
-        Ok(Agreement::Memory)
+        answer.map_or(Ok(Agreement::Disk), |memory| {
+            self.same(disk, &memory)?;
+            Ok(Agreement::Memory)
+        })
     }
 
     /// Fails with the difference when the walks found different files.
     fn same(&self, disk: &Paths, memory: &Paths) -> Result<(), ParityError> {
-        if disk == memory {
-            return Ok(());
-        }
-        Err(ParityError::FilesDiffer {
-            case: self.label.clone(),
-            key: self.key.to_string(),
-            only_disk: self.only(disk, memory),
-            only_memory: self.only(memory, disk),
-        })
+        (disk == memory)
+            .then_some(())
+            .ok_or_else(|| ParityError::FilesDiffer {
+                case: self.label.clone(),
+                key: self.key.to_string(),
+                only_disk: self.only(disk, memory),
+                only_memory: self.only(memory, disk),
+            })
     }
 
     /// The repo relative paths in `these` and not in `others`, sorted.

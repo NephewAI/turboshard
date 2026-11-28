@@ -23,24 +23,26 @@ pub(super) struct Wants {
 impl Wants {
     /// The formula, at least one runner per class, within the cap.
     pub(super) fn of(placement: &Placement, cap: Option<Max>) -> Self {
-        let mut by_load: BTreeMap<&JobGroup, GroupLoad> = BTreeMap::new();
-        for class in &placement.classes {
-            let (time, classes) = by_load.entry(&class.group).or_default();
-            *time = time.saturating_add(class.duration.0);
-            *classes = classes.saturating_add(1);
-        }
-        let mut wants = Self {
+        let by_load = placement.classes.iter().fold(
+            BTreeMap::<&JobGroup, GroupLoad>::new(),
+            |mut by_load, class| {
+                let (time, classes) = by_load.entry(&class.group).or_default();
+                *time = time.saturating_add(class.duration.0);
+                *classes = classes.saturating_add(1);
+                by_load
+            },
+        );
+        let ceiling = usize::from(cap.unwrap_or(MATRIX_LIMIT).get());
+        let empty = Self {
             by_group: BTreeMap::new(),
             notes: Vec::new(),
         };
-        for (group, load) in by_load {
-            let ceiling = cap.unwrap_or(MATRIX_LIMIT).get();
+        by_load.into_iter().fold(empty, |mut wants, (group, load)| {
             if let Some(wanted) = wants.group(placement, group, load, cap) {
-                let wanted = wanted.min(usize::from(ceiling));
-                wants.by_group.insert(group.clone(), wanted);
+                wants.by_group.insert(group.clone(), wanted.min(ceiling));
             }
-        }
-        wants
+            wants
+        })
     }
 
     /// What one group's formula wants, with a note when it passes the matrix.

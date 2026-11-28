@@ -34,11 +34,14 @@ fn a_max_is_never_passed_and_a_group_never_passes_what_it_wanted() {
                 return;
             };
             let limit = cap.map_or(256, Max::get);
-            for (group, RunnerCount(runners)) in placed.runners_per_group() {
-                assert!(runners <= limit);
-                let wanted = placed.wanted().get(&group).map(|count| count.0);
-                assert!(wanted.is_none_or(|wanted| runners <= wanted));
-            }
+            placed.runners_per_group().into_iter().for_each(
+                |(group, RunnerCount(runners))| {
+                    assert!(runners <= limit);
+                    let wanted =
+                        placed.wanted().get(&group).map(|count| count.0);
+                    assert!(wanted.is_none_or(|wanted| runners <= wanted));
+                },
+            );
         },
     );
 }
@@ -50,7 +53,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free_unless_it_queues() {
             let Ok(placed) = placement.place(*cap) else {
                 return;
             };
-            for (at, slot) in placement.slots.iter().enumerate() {
+            placement.slots.iter().enumerate().for_each(|(at, slot)| {
                 let taken = placed
                     .runners
                     .iter()
@@ -62,7 +65,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free_unless_it_queues() {
                     slot.free.is_none_or(|free| taken <= usize::from(free.0))
                         || queued
                 );
-            }
+            });
         },
     );
 }
@@ -72,13 +75,14 @@ fn a_cap_below_a_groups_classes_fails() {
     check!()
         .with_type::<(Placement, Max)>()
         .for_each(|(placement, cap)| {
-            let mut classes: BTreeMap<&JobGroup, u16> = BTreeMap::new();
-            for class in &placement.classes {
-                classes
-                    .entry(&class.group)
-                    .and_modify(|n| *n = n.saturating_add(1))
-                    .or_insert(1);
-            }
+            let classes = placement.classes.iter().fold(
+                BTreeMap::<&JobGroup, u16>::new(),
+                |mut classes, class| {
+                    let n = classes.entry(&class.group).or_default();
+                    *n = n.saturating_add(1);
+                    classes
+                },
+            );
             let over = classes.values().any(|count| *count > cap.get());
             let placed = placement.place(Some(*cap));
             assert_eq!(

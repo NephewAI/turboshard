@@ -8,6 +8,7 @@ use crate::capability::CapabilityKind;
 use crate::error::PlanError;
 use crate::graph::Graph;
 use crate::names::{CapName, JobGroup, PoolName};
+use crate::pool::Pool;
 use crate::request::PlanRequest;
 
 use check::Check;
@@ -64,13 +65,14 @@ impl<'a> Prepared<'a> {
 
     /// The job groups of the profile's pools, in order of first appearance.
     pub(crate) fn groups(&self) -> Vec<JobGroup> {
-        let mut groups: Vec<JobGroup> = Vec::new();
-        for pool in &self.request.pools {
-            if !groups.contains(&pool.group) {
-                groups.push(pool.group.clone());
-            }
-        }
-        groups
+        let pools = &self.request.pools;
+        let first = |at: &usize, pool: &Pool| {
+            pools.iter().position(|other| other.group == pool.group)
+                == Some(*at)
+        };
+        let firsts = pools.iter().enumerate();
+        let firsts = firsts.filter(|(at, pool)| first(at, pool));
+        firsts.map(|(_, pool)| pool.group.clone()).collect()
     }
 
     /// The setup capabilities among a set of needs, and the hosts.

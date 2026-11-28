@@ -49,10 +49,9 @@ pub(crate) fn write_manifests(
     key: InputKey,
     defaults: Defaults,
 ) -> std::io::Result<()> {
-    let mut inputs = key.globs();
-    if defaults == Defaults::Included {
-        inputs.insert(0, "$TURBO_DEFAULT$".to_owned());
-    }
+    let default =
+        (defaults == Defaults::Included).then(|| "$TURBO_DEFAULT$".to_owned());
+    let inputs: Vec<String> = default.into_iter().chain(key.globs()).collect();
     let root = json!({
         "name": "root",
         "private": true,
@@ -67,7 +66,7 @@ pub(crate) fn write_manifests(
     });
     fs::write(repo.join("package.json"), root.to_string())?;
     fs::write(repo.join("turbo.json"), turbo.to_string())?;
-    for package in ["a", "b"] {
+    ["a", "b"].into_iter().try_for_each(|package| {
         let directory = repo.join("packages").join(package);
         let source = directory.join("src");
         fs::create_dir_all(&source)?;
@@ -76,25 +75,23 @@ pub(crate) fn write_manifests(
             json!({"build": format!("echo {package}"), "check": "echo ok"});
         let manifest = json!({"name": package, "scripts": scripts});
         fs::remove_file(directory.join("package.json")).ok();
-        fs::write(directory.join("package.json"), manifest.to_string())?;
-    }
-    Ok(())
+        fs::write(directory.join("package.json"), manifest.to_string())
+    })
 }
 
 /// Initialises a git repository in `repo` and commits everything.
 pub(crate) fn commit_all(repo: &Path) -> std::io::Result<()> {
-    for args in COMMANDS {
+    COMMANDS.into_iter().try_for_each(|args| {
         let status = Command::new("git")
             .args(args)
             .current_dir(repo)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
             .status()?;
-        if !status.success() {
-            return Err(std::io::Error::other(format!("git {args:?} failed")));
-        }
-    }
-    Ok(())
+        status.success().then_some(()).ok_or_else(|| {
+            std::io::Error::other(format!("git {args:?} failed"))
+        })
+    })
 }
 
 /// Links `path` to `target`.
@@ -112,15 +109,14 @@ pub(crate) fn symlink(_target: &Path, _path: &Path) -> std::io::Result<()> {
 /// Gives the root manifest a `packageManager` when it has none.
 pub(crate) fn pin_package_manager(repo: &Path) -> std::io::Result<()> {
     let path = repo.join("package.json");
-    let Ok(text) = fs::read_to_string(&path) else {
-        return Ok(());
-    };
-    let mut manifest = serde_json::from_str::<serde_json::Value>(&text)
-        .map_err(std::io::Error::other)?;
-    if let Some(object) = manifest.as_object_mut() {
-        object
-            .entry("packageManager")
-            .or_insert("npm@10.5.0".into());
-    }
-    fs::write(path, manifest.to_string())
+    fs::read_to_string(&path).map_or(Ok(()), |text| {
+        let mut manifest = serde_json::from_str::<serde_json::Value>(&text)
+            .map_err(std::io::Error::other)?;
+        if let Some(object) = manifest.as_object_mut() {
+            object
+                .entry("packageManager")
+                .or_insert("npm@10.5.0".into());
+        }
+        fs::write(&path, manifest.to_string())
+    })
 }

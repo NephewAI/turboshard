@@ -49,11 +49,11 @@ impl Handmade {
         fs::write(outside.join("elsewhere.ts"), "x")?;
         fs::create_dir_all(repo)?;
         fs::write(repo.join(".gitignore"), self.ignore)?;
-        for (path, content) in self.entries {
+        self.entries.iter().try_for_each(|(path, content)| {
             let target = repo.join(path);
             fs::create_dir_all(target.parent().unwrap_or(repo))?;
-            content.write_to(&target)?;
-        }
+            content.write_to(&target)
+        })?;
         write_manifests(
             repo,
             InputKey::of(Pattern::SourceTree),

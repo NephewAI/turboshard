@@ -48,16 +48,17 @@ impl Explainer<'_, '_> {
 
     /// The reasons for a task in the graph.
     fn reasons(&self, at: usize, node: &Node<'_>) -> Vec<Reason> {
-        let mut reasons =
-            vec![Reason::new(Step::Select, self.selection(at, node))];
+        let selected = Reason::new(Step::Select, self.selection(at, node));
         if self.left.contains(&at) {
             let text = "left out: the other run runs this id and hash";
-            reasons.push(Reason::new(Step::Deferred, text.to_owned()));
-            return reasons;
+            vec![selected, Reason::new(Step::Deferred, text.to_owned())]
+        } else {
+            let planned = (self.layout.tasks.iter())
+                .find(|task| task.id == *node.id)
+                .into_iter()
+                .flat_map(|task| self.placed(task));
+            std::iter::once(selected).chain(planned).collect()
         }
-        let planned = self.layout.tasks.iter().find(|task| task.id == *node.id);
-        reasons.extend(planned.into_iter().flat_map(|task| self.placed(task)));
-        reasons
     }
 
     /// The reasons for a task that was planned and placed.
@@ -115,10 +116,11 @@ impl Explainer<'_, '_> {
     /// Pool names for positions.
     fn pools(&self, eligible: &BTreeSet<usize>) -> String {
         let pools = &self.prepared.request.pools;
-        let mut names = String::new();
-        for pool in eligible.iter().filter_map(|at| pools.get(*at)) {
+        let listed = eligible.iter().filter_map(|at| pools.get(*at));
+        let names = listed.fold(String::new(), |mut names, pool| {
             let _ = write!(names, "{} ", pool.name);
-        }
+            names
+        });
         names.trim_end().to_owned()
     }
 

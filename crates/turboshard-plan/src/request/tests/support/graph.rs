@@ -52,11 +52,11 @@ impl PlanRequest {
             if !seen.insert(at) {
                 continue;
             }
-            for tag in task.all_tags() {
+            task.all_tags().for_each(|tag| {
                 if let Tag::Needs(name) = tag {
                     needs.insert(name.clone());
                 }
-            }
+            });
             stack.extend(&task.deps);
         }
         needs

@@ -37,13 +37,14 @@ fn a_tree_without_links_is_always_answered_from_memory() {
         .with_type::<(FixtureTree, InputKey)>()
         .for_each(|(tree, key)| {
             if key.walks_below_a_file() {
-                return Ok(());
-            }
-            match tree.linkless().agreement(*key)? {
-                Agreement::Memory => Ok(()),
-                Agreement::Disk => Err(ParityError::FellBack {
-                    key: key.to_string(),
-                }),
+                Ok(())
+            } else {
+                match tree.linkless().agreement(*key)? {
+                    Agreement::Memory => Ok(()),
+                    Agreement::Disk => Err(ParityError::FellBack {
+                        key: key.to_string(),
+                    }),
+                }
             }
         });
 }

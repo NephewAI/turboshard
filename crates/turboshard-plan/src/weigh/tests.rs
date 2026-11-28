@@ -22,10 +22,10 @@ fn a_recorded_duration_beats_any_fallback() {
         .with_type::<Inputs>()
         .for_each(|(tasks, durations, weights)| {
             let weigher = Weigher::new(tasks, durations, weights);
-            for (id, task) in tasks {
-                let Some(recorded) = durations.get(id) else {
-                    continue;
-                };
+            let recorded = tasks
+                .iter()
+                .filter_map(|(id, task)| Some((id, task, durations.get(id)?)));
+            recorded.for_each(|(id, task, recorded)| {
                 let weight = weigher.weigh(id, task);
                 assert_eq!(weight.duration, recorded.duration);
                 let source = WeightSource::Cache {
@@ -33,7 +33,7 @@ fn a_recorded_duration_beats_any_fallback() {
                     run: recorded.run,
                 };
                 assert_eq!(weight.source, source);
-            }
+            });
         });
 }
 
@@ -95,8 +95,8 @@ fn a_weight_writes_whole_seconds_rounded_up_and_its_source() {
         .with_type::<Inputs>()
         .for_each(|(tasks, durations, weights)| {
             let weigher = Weigher::new(tasks, durations, weights);
-            for (id, task) in tasks {
-                let weight = weigher.weigh(id, task);
+            let each = tasks.iter().map(|(id, task)| weigher.weigh(id, task));
+            each.for_each(|weight| {
                 let json = serde_json::to_value(&weight).unwrap_or_default();
                 let seconds = u64::from(Seconds::from(weight.duration).0);
                 assert_eq!(
@@ -107,6 +107,6 @@ fn a_weight_writes_whole_seconds_rounded_up_and_its_source() {
                     json.get("source")
                         .is_some_and(serde_json::Value::is_string)
                 );
-            }
+            });
         });
 }

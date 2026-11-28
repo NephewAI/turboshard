@@ -15,23 +15,23 @@ fn a_task_needs_its_tags_and_what_its_missed_prerequisites_need() {
         let needs = |task: &TaskIx| {
             answers.needs.get(task).cloned().unwrap_or_default()
         };
-        for (task, cap) in &facts.tagged {
+        facts.tagged.iter().for_each(|(task, cap)| {
             assert!(needs(task).contains(cap));
-        }
-        for (task, prerequisite) in &facts.missed {
+        });
+        facts.missed.iter().for_each(|(task, prerequisite)| {
             assert!(needs(prerequisite).is_subset(&needs(task)));
-        }
+        });
     });
 }
 
 #[test]
 fn every_need_traces_back_to_a_tag() {
     check!().with_type::<Facts>().for_each(|facts| {
-        for (task, caps) in &facts.clone().solve().needs {
-            for cap in caps {
-                assert!(facts.traces(*task, *cap));
-            }
-        }
+        let needs = facts.clone().solve().needs;
+        let mut traced = needs.iter().flat_map(|(task, caps)| {
+            caps.iter().map(move |cap| facts.traces(*task, *cap))
+        });
+        assert!(traced.all(|traced| traced));
     });
 }
 
@@ -39,10 +39,10 @@ fn every_need_traces_back_to_a_tag() {
 fn a_pool_is_eligible_exactly_when_it_has_every_host_need_and_refuses_none() {
     check!().with_type::<Facts>().for_each(|facts| {
         let answers = facts.clone().solve();
-        for task in &facts.tasks {
+        facts.tasks.iter().for_each(|task| {
             let needs = answers.needs.get(task).cloned().unwrap_or_default();
             let pins = answers.pinned.get(task).cloned().unwrap_or_default();
-            for pool in &facts.pools {
+            facts.pools.iter().for_each(|pool| {
                 let has = needs
                     .iter()
                     .filter(|cap| facts.hosts.contains(cap))
@@ -56,8 +56,8 @@ fn a_pool_is_eligible_exactly_when_it_has_every_host_need_and_refuses_none() {
                     .get(task)
                     .is_some_and(|pools| pools.contains(pool));
                 assert_eq!(eligible, has && !refuses && pinned);
-            }
-        }
+            });
+        });
     });
 }
 

@@ -12,10 +12,11 @@ fn the_run_wide_env_and_overlays_render_for_each_shard() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for shard in &plan.shards {
-            let Some(ctx) = request.context_of(shard) else {
-                return;
-            };
+        let shards = plan
+            .shards
+            .iter()
+            .filter_map(|shard| Some((shard, request.context_of(shard)?)));
+        shards.for_each(|(shard, ctx)| {
             let env = request.env.iter();
             let want: BTreeMap<_, _> = env
                 .filter_map(|(var, template)| {
@@ -23,10 +24,10 @@ fn the_run_wide_env_and_overlays_render_for_each_shard() {
                 })
                 .collect();
             assert_eq!(shard.entry.env, want);
-            for (id, matrix_task) in &shard.entry.tasks {
+            shard.entry.tasks.iter().for_each(|(id, matrix_task)| {
                 assert_eq!(matrix_task.env, request.expected_env(id, &ctx));
-            }
-        }
+            });
+        });
     });
 }
 
@@ -36,12 +37,12 @@ fn runs_on_is_rendered_per_shard() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for shard in &plan.shards {
-            let (Some(ctx), Some(pool)) =
-                (request.context_of(shard), request.pool_of(shard))
-            else {
-                return;
-            };
+        let shards = plan.shards.iter().filter_map(|shard| {
+            let (ctx, pool) =
+                (request.context_of(shard)?, request.pool_of(shard)?);
+            Some((shard, ctx, pool))
+        });
+        shards.for_each(|(shard, ctx, pool)| {
             let want = match &pool.runs_on {
                 RunsOn::Label(template) => {
                     template.render(&ctx).map(RenderedRunsOn::Label).ok()
@@ -57,7 +58,7 @@ fn runs_on_is_rendered_per_shard() {
                 }
             };
             assert_eq!(Some(&shard.entry.runs_on), want.as_ref());
-        }
+        });
     });
 }
 

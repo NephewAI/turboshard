@@ -35,9 +35,9 @@ impl FixtureTree {
     /// The same tree with every link a file.
     pub(super) fn linkless(&self) -> Self {
         let mut tree = self.clone();
-        for entry in &mut tree.entries {
+        tree.entries.iter_mut().for_each(|entry| {
             entry.kind = Kind::File;
-        }
+        });
         tree
     }
 }

@@ -7,9 +7,9 @@ use crate::time::Milliseconds;
 /// The placement with every class cut to a few units, so classes fill up.
 pub(super) fn small_classes(placement: &Placement, cut: u8) -> Placement {
     let mut placement = placement.clone();
-    for class in &mut placement.classes {
+    placement.classes.iter_mut().for_each(|class| {
         class.units.truncate(usize::from(cut % 3).saturating_add(1));
-    }
+    });
     placement
 }
 
@@ -63,8 +63,8 @@ pub(super) fn best_concurrency(
 /// The placement with class times scaled up, so groups want many runners.
 pub(super) fn heavy(placement: &Placement) -> Placement {
     let mut placement = placement.clone();
-    for class in &mut placement.classes {
+    placement.classes.iter_mut().for_each(|class| {
         class.duration.0 = class.duration.0.saturating_mul(200);
-    }
+    });
     placement
 }

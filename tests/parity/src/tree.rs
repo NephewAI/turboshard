@@ -56,10 +56,10 @@ impl FixtureTree {
         fs::write(package.join("src").join("index.ts"), "export {}")?;
         fs::create_dir_all(outside)?;
         fs::write(outside.join("elsewhere.ts"), "export {}")?;
-        for (index, entry) in self.entries.iter().enumerate() {
+        self.entries.iter().enumerate().for_each(|(index, entry)| {
             // A name taken by an earlier entry is a collision, not an error.
             entry.write_to(&package, repo, outside, index).ok();
-        }
+        });
         fs::write(repo.join(".gitignore"), self.ignore.contents())
     }
 }

@@ -113,15 +113,17 @@ impl Renderer<'_, '_> {
         });
         let total: Milliseconds =
             nodes.iter().map(|node| node.weight.duration).sum();
-        let mut tasks = IndexMap::new();
-        for node in nodes {
+        let tasks = nodes.into_iter().map(|node| {
             let task = MatrixTask {
                 seconds: Seconds::from(node.weight.duration),
                 hash: node.task.hash.clone(),
                 env: env.overlaid(node.id, node.task)?,
             };
-            tasks.insert(node.id.clone(), task);
-        }
-        Ok((tasks, Seconds::from(total)))
+            Ok((node.id.clone(), task))
+        });
+        Ok((
+            tasks.collect::<Result<_, PlanError>>()?,
+            Seconds::from(total),
+        ))
     }
 }

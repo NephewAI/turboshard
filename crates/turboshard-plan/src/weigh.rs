@@ -32,14 +32,18 @@ impl<'a> Weigher<'a> {
         durations: &'a BTreeMap<TaskKey, Recorded>,
         weights: &'a Weights,
     ) -> Self {
-        let mut sums: BTreeMap<&TaskName, Sum> = BTreeMap::new();
-        for id in tasks.keys() {
-            if let Some(recorded) = durations.get(id) {
-                let (sum, count) = sums.entry(&id.task).or_default();
+        let recorded = tasks
+            .keys()
+            .filter_map(|id| Some((&id.task, durations.get(id)?)));
+        let sums = recorded.fold(
+            BTreeMap::<&TaskName, Sum>::new(),
+            |mut sums, (name, recorded)| {
+                let (sum, count) = sums.entry(name).or_default();
                 *sum = sum.plus(recorded.duration);
                 *count = count.saturating_add(1);
-            }
-        }
+                sums
+            },
+        );
         let means = sums
             .into_iter()
             .map(|(name, (sum, count))| {
@@ -57,46 +61,44 @@ impl<'a> Weigher<'a> {
 
     /// The task's weight, by the first rule that applies.
     pub(crate) fn weigh(&self, id: &TaskKey, task: &Task) -> Weight {
-        if let Some(recorded) = self.durations.get(id) {
-            let source = WeightSource::Cache {
+        let cached = self.durations.get(id).map(|recorded| Weight {
+            duration: recorded.duration,
+            source: WeightSource::Cache {
                 hash: recorded.hash.clone(),
                 run: recorded.run,
-            };
-            return Weight {
-                duration: recorded.duration,
-                source,
-            };
-        }
-        if let Some(mean) = self.means.get(&id.task) {
-            let source = WeightSource::NameMean {
-                task: id.task.clone(),
-            };
-            return Weight {
+            },
+        });
+        let mean = || {
+            self.means.get(&id.task).map(|mean| Weight {
                 duration: *mean,
-                source,
-            };
-        }
-        self.fallback(id, task)
+                source: WeightSource::NameMean {
+                    task: id.task.clone(),
+                },
+            })
+        };
+        cached
+            .or_else(mean)
+            .unwrap_or_else(|| self.fallback(id, task))
     }
 
     /// The first matching fallback rule, else the default.
     fn fallback(&self, id: &TaskKey, task: &Task) -> Weight {
         let rules = self.weights.fallback.iter().enumerate();
         let first = rules.into_iter().find(|(_, rule)| rule.matches(id, task));
-        if let Some((position, rule)) = first {
-            let rule_index =
-                RuleIndex(u16::try_from(position).unwrap_or(u16::MAX));
-            let source = WeightSource::Fallback { rule: rule_index };
-            return Weight {
+        first.map_or_else(
+            || Weight {
+                duration: self.weights.default_seconds.into(),
+                source: WeightSource::Default,
+            },
+            |(position, rule)| Weight {
                 duration: rule.seconds.into(),
-                source,
-            };
-        }
-        let duration = self.weights.default_seconds.into();
-        Weight {
-            duration,
-            source: WeightSource::Default,
-        }
+                source: WeightSource::Fallback {
+                    rule: RuleIndex(
+                        u16::try_from(position).unwrap_or(u16::MAX),
+                    ),
+                },
+            },
+        )
     }
 }
 

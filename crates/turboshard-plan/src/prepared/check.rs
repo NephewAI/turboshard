@@ -19,27 +19,24 @@ impl Check<'_, '_> {
     /// Fails on a dependency the graph lacks.
     pub(super) fn dependencies(&self) -> Result<(), PlanError> {
         let tasks = &self.prepared.request.tasks;
-        for node in &self.prepared.graph.nodes {
-            let missing =
-                node.task.deps.iter().find(|dep| !tasks.contains_key(*dep));
-            if let Some(dependency) = missing {
-                return Err(PlanError::UnknownDependency {
-                    task: node.id.clone(),
-                    dependency: dependency.clone(),
-                });
-            }
-        }
-        Ok(())
+        let unknown = self.prepared.graph.nodes.iter().find_map(|node| {
+            let deps = &node.task.deps;
+            let dependency =
+                deps.iter().find(|dep| !tasks.contains_key(*dep))?;
+            Some(PlanError::UnknownDependency {
+                task: node.id.clone(),
+                dependency: dependency.clone(),
+            })
+        });
+        unknown.map_or(Ok(()), Err)
     }
 
     /// Fails on a tag that names no capability, pool or overlay.
     pub(super) fn tags(&self) -> Result<(), PlanError> {
-        for node in &self.prepared.graph.nodes {
-            for tag in node.task.all_tags() {
-                self.tag(node, tag)?;
-            }
-        }
-        Ok(())
+        let nodes = self.prepared.graph.nodes.iter();
+        nodes
+            .flat_map(|node| node.task.all_tags().map(move |tag| (node, tag)))
+            .try_for_each(|(node, tag)| self.tag(node, tag))
     }
 
     /// Fails when one tag names nothing the config has.
@@ -76,26 +73,27 @@ impl Check<'_, '_> {
         task: &Task,
         name: &OverlayName,
     ) -> Result<(), PlanError> {
-        let Some(overlay) = self.prepared.request.overlays.get(name) else {
-            return Err(PlanError::UnknownOverlay {
-                name: name.clone(),
-                task: id.clone(),
-            });
-        };
+        let overlay =
+            self.prepared.request.overlays.get(name).ok_or_else(|| {
+                PlanError::UnknownOverlay {
+                    name: name.clone(),
+                    task: id.clone(),
+                }
+            })?;
         let outside = overlay
             .set
             .keys()
             .find(|var| !task.pass_through_env.contains(var));
-        match outside {
-            Some(variable) if !overlay.except.contains(id) => {
+        outside.filter(|_| !overlay.except.contains(id)).map_or(
+            Ok(()),
+            |variable| {
                 Err(PlanError::OverlayOutsidePassThrough {
                     overlay: name.clone(),
                     variable: variable.clone(),
                     task: id.clone(),
                 })
-            }
-            _ => Ok(()),
-        }
+            },
+        )
     }
 
     /// Every template the config holds: env, overlays and pool labels.
@@ -122,16 +120,10 @@ impl Check<'_, '_> {
             });
             Some((template, named?))
         });
-        match missing {
-            Some((template, name)) => {
-                let template = InputText(template.to_string());
-                Err(TemplateError::Unknown {
-                    template,
-                    name: name.clone(),
-                }
-                .into())
-            }
-            None => Ok(()),
-        }
+        missing.map_or(Ok(()), |(template, name)| {
+            let template = InputText(template.to_string());
+            let name = name.clone();
+            Err(TemplateError::Unknown { template, name }.into())
+        })
     }
 }

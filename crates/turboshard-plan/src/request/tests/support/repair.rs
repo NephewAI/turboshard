@@ -14,44 +14,49 @@ use crate::time::Seconds;
 
 impl PlanRequest {
     /// The request with every name its tags and templates use defined.
-    pub(in super::super) fn repaired(mut self) -> Self {
+    pub(in super::super) fn repaired(self) -> Self {
         let tags: Vec<Tag> = self
             .tasks
             .values()
             .flat_map(|task| task.all_tags().cloned())
             .collect();
-        for tag in &tags {
-            match tag {
-                Tag::Needs(name) => {
-                    let kind = if name.0 == "a" {
-                        CapabilityKind::Host
-                    } else {
-                        CapabilityKind::Setup(Seconds(5))
-                    };
-                    self.capabilities
-                        .defined
-                        .entry(name.clone())
-                        .or_insert(kind);
-                }
-                Tag::Pool(name) => self.define_pool(name),
-                Tag::Env(name) => {
-                    self.overlays.entry(name.clone()).or_default();
-                }
-                Tag::Other(_) => {}
+        tags.iter()
+            .fold(self, Self::with_tag_defined)
+            .without_unknown_dependencies()
+            .with_overlay_variables_passed_through()
+            .with_variables_defined()
+    }
+
+    /// Defines the name a tag uses.
+    fn with_tag_defined(mut self, tag: &Tag) -> Self {
+        match tag {
+            Tag::Needs(name) => {
+                let kind = if name.0 == "a" {
+                    CapabilityKind::Host
+                } else {
+                    CapabilityKind::Setup(Seconds(5))
+                };
+                self.capabilities
+                    .defined
+                    .entry(name.clone())
+                    .or_insert(kind);
             }
+            Tag::Pool(name) => self.define_pool(name),
+            Tag::Env(name) => {
+                self.overlays.entry(name.clone()).or_default();
+            }
+            Tag::Other(_) => {}
         }
-        self.drop_unknown_dependencies();
-        self.pass_overlay_variables_through();
-        self.define_variables();
         self
     }
 
     /// Drops dependencies on tasks the request lacks.
-    fn drop_unknown_dependencies(&mut self) {
+    fn without_unknown_dependencies(mut self) -> Self {
         let known: BTreeSet<TaskKey> = self.tasks.keys().cloned().collect();
-        for task in self.tasks.values_mut() {
+        self.tasks.values_mut().for_each(|task| {
             task.deps.retain(|dep| known.contains(dep));
-        }
+        });
+        self
     }
 
     /// Adds a pool of this name, a copy of the first.
@@ -67,9 +72,9 @@ impl PlanRequest {
     }
 
     /// Lets every task pass through what its overlays set.
-    fn pass_overlay_variables_through(&mut self) {
+    fn with_overlay_variables_passed_through(mut self) -> Self {
         let overlays = self.overlays.clone();
-        for (id, task) in &mut self.tasks {
+        self.tasks.iter_mut().for_each(|(id, task)| {
             let names: Vec<OverlayName> = task
                 .all_tags()
                 .filter_map(|tag| match tag {
@@ -77,16 +82,18 @@ impl PlanRequest {
                     _ => None,
                 })
                 .collect();
-            for overlay in names.iter().filter_map(|name| overlays.get(name)) {
-                if !overlay.except.contains(id) {
-                    task.pass_through_env.extend(overlay.set.keys().cloned());
-                }
-            }
-        }
+            let applying = names.iter().filter_map(|name| overlays.get(name));
+            let applying =
+                applying.filter(|overlay| !overlay.except.contains(id));
+            task.pass_through_env.extend(
+                applying.flat_map(|overlay| overlay.set.keys().cloned()),
+            );
+        });
+        self
     }
 
     /// Gives every user variable a template names a value.
-    fn define_variables(&mut self) {
+    fn with_variables_defined(self) -> Self {
         let overlays = self.overlays.values();
         let from_overlays = overlays.flat_map(|overlay: &Overlay| {
             overlay.when.iter().chain(overlay.set.values())
@@ -106,8 +113,10 @@ impl PlanRequest {
                 _ => None,
             })
             .collect();
-        for name in named {
-            self.vars.entry(name).or_insert(VarValue::from("x"));
-        }
+        let vars = named.into_iter().fold(self.vars, |mut vars, name| {
+            vars.entry(name).or_insert(VarValue::from("x"));
+            vars
+        });
+        Self { vars, ..self }
     }
 }

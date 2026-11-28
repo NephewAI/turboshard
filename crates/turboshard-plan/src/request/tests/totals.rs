@@ -14,7 +14,7 @@ fn a_groups_totals_are_those_of_its_shards() {
         let groups: BTreeSet<&JobGroup> =
             request.pools.iter().map(|pool| &pool.group).collect();
         assert_eq!(plan.groups.keys().collect::<BTreeSet<_>>(), groups);
-        for (group, summary) in &plan.groups {
+        plan.groups.iter().for_each(|(group, summary)| {
             let own = plan.group(group);
             let units: Vec<&Unit> = own
                 .iter()
@@ -29,7 +29,7 @@ fn a_groups_totals_are_those_of_its_shards() {
                 time.0.div_ceil(1000)
             );
             assert!(usize::from(summary.wanted.0) >= own.len());
-        }
+        });
     });
 }
 
@@ -67,7 +67,7 @@ fn a_shard_lists_what_it_runs_and_flags_each_setup_it_needs() {
             let Ok(plan) = request.plan() else { return };
             let setups = request.capabilities.setups();
             let setups: BTreeSet<&CapName> = setups.map(|(n, _)| n).collect();
-            for shard in &plan.shards {
+            plan.shards.iter().for_each(|shard| {
                 let planned = shard.planned.iter();
                 let runs: BTreeSet<TaskKey> =
                     planned.flat_map(|id| request.runs_of(id)).collect();
@@ -75,7 +75,7 @@ fn a_shard_lists_what_it_runs_and_flags_each_setup_it_needs() {
                 assert_eq!(runs, listed);
                 let flagged = shard.entry.needs.keys().collect();
                 assert_eq!(setups, flagged);
-            }
+            });
         });
 }
 
@@ -86,13 +86,13 @@ fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
         .for_each(|(request, answers)| {
             let request = request.answered(answers).plannable();
             let Ok(plan) = request.plan() else { return };
-            for shard in &plan.shards {
-                for task in plan.tasks_of(shard) {
+            plan.shards.iter().for_each(|shard| {
+                plan.tasks_of(shard).for_each(|task| {
                     let listed = shard.entry.tasks.get(&task.id);
                     assert_eq!(listed.and_then(|l| l.hash.clone()), task.hash);
                     let seconds = Seconds::from(task.weight.duration);
                     assert_eq!(listed.map(|l| l.seconds), Some(seconds));
-                }
-            }
+                });
+            });
         });
 }

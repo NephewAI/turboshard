@@ -20,12 +20,12 @@ fn a_built_in_host_is_a_host_whatever_the_config_says() {
     check!()
         .with_type::<Capabilities>()
         .for_each(|capabilities| {
-            for host in BuiltinHost::ALL {
+            assert!(BuiltinHost::ALL.iter().all(|host| {
                 let kind = capabilities.kind(&host.name());
                 let own = capabilities.defined.get(&host.name()).copied();
-                assert_eq!(kind, own.or(Some(CapabilityKind::Host)));
-                assert!(capabilities.names().contains(&host.name()));
-            }
+                kind == own.or(Some(CapabilityKind::Host))
+                    && capabilities.names().contains(&host.name())
+            }));
         });
 }
 

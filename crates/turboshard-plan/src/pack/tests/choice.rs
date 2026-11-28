@@ -13,34 +13,32 @@ use std::collections::BTreeMap;
 #[test]
 fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
     check!().with_type::<Packing>().for_each(|packing| {
-        let mut order: Vec<usize> = (0..packing.demands.len()).collect();
-        order.sort_by_key(|at| {
-            (
-                std::cmp::Reverse(
-                    packing.demands.get(*at).map(|demand| demand.duration),
-                ),
-                *at,
-            )
+        let mut order: Vec<(usize, &Demand)> =
+            packing.demands.iter().enumerate().collect();
+        order.sort_by_key(|(at, demand)| {
+            (std::cmp::Reverse(demand.duration), *at)
         });
         let packed = packing.pack();
-        let mut lanes: Vec<Filling> =
-            packing.lanes.iter().copied().map(Filling::empty).collect();
-        for at in order {
-            let Some(demand) = packing.demands.get(at) else {
-                continue;
-            };
-            let chosen = packed
-                .iter()
-                .position(|units| units.contains(&UnitIndex(at)));
-            let finishes: Vec<f64> =
-                lanes.iter().map(|lane| lane.finish_with(demand)).collect();
-            let best = finishes.iter().copied().min_by(f64::total_cmp);
-            let own = chosen.and_then(|lane| finishes.get(lane)).copied();
-            assert_eq!(own.map(f64::to_bits), best.map(f64::to_bits));
-            if let Some(lane) = chosen.and_then(|lane| lanes.get_mut(lane)) {
-                lane.push(UnitIndex(at), demand);
-            }
-        }
+        let lanes = packing.lanes.iter().copied().map(Filling::empty);
+        let filled = order.into_iter().fold(
+            lanes.collect::<Vec<_>>(),
+            |mut lanes, (at, demand)| {
+                let chosen = packed
+                    .iter()
+                    .position(|units| units.contains(&UnitIndex(at)));
+                let finishes: Vec<f64> =
+                    lanes.iter().map(|lane| lane.finish_with(demand)).collect();
+                let best = finishes.iter().copied().min_by(f64::total_cmp);
+                let own = chosen.and_then(|lane| finishes.get(lane)).copied();
+                assert_eq!(own.map(f64::to_bits), best.map(f64::to_bits));
+                if let Some(lane) = chosen.and_then(|lane| lanes.get_mut(lane))
+                {
+                    lane.push(UnitIndex(at), demand);
+                }
+                lanes
+            },
+        );
+        assert_eq!(filled.len(), packing.lanes.len());
     });
 }
 
@@ -108,10 +106,15 @@ fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
                 lanes: vec![*first, *second],
             };
             let lane = usize::from(rate(first) < rate(second));
-            let mut want = vec![Vec::new(), Vec::new()];
-            if let Some(units) = want.get_mut(lane) {
-                units.push(UnitIndex(0));
-            }
+            let want: Vec<Vec<UnitIndex>> = (0..2)
+                .map(|at| {
+                    if at == lane {
+                        vec![UnitIndex(0)]
+                    } else {
+                        Vec::new()
+                    }
+                })
+                .collect();
             assert_eq!(packing.pack(), want);
         },
     );

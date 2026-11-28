@@ -35,15 +35,15 @@ fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
         let groups: Vec<&JobGroup> =
             request.pools.iter().map(|p| &p.group).collect();
         assert!(matrices.keys().all(|group| groups.contains(&group)));
-        for (group, entries) in &matrices {
+        matrices.iter().for_each(|(group, entries)| {
             assert!(entries.len() < 256);
-            for (nth, entry) in entries.iter().enumerate() {
+            entries.iter().enumerate().for_each(|(nth, entry)| {
                 let (index, total) = (nth.saturating_add(1), entries.len());
                 assert_eq!(usize::from(entry.index.0), index);
                 let name = format!("{group} {index}/{total} · {}", entry.pool);
                 assert_eq!(entry.name.0, name);
-            }
-        }
+            });
+        });
     });
 }
 
@@ -59,7 +59,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
             let Ok(matrices) = plan.matrices_within(limit) else {
                 return;
             };
-            for (group, entries) in &matrices {
+            matrices.iter().for_each(|(group, entries)| {
                 let own = plan.group(group);
                 let size = |entries: &[&MatrixEntry]| {
                     serde_json::to_vec(entries).map_or(0, |b| b.len())
@@ -77,7 +77,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
                     !kept
                         || size(&entries.iter().collect::<Vec<_>>()) <= limit.0
                 );
-            }
+            });
         });
 }
 
@@ -93,21 +93,21 @@ fn the_left_matrices_hold_the_rescue_shards_and_runners_on_counts_by_pool() {
             let Ok(left) = after.left_matrices() else {
                 return;
             };
-            for (group, entries) in &left {
+            left.iter().for_each(|(group, entries)| {
                 let name = group.0.strip_prefix("left-").map(JobGroup::from);
                 let own = name.iter().flat_map(|group| {
                     after.left.iter().filter(move |s| s.entry.group == *group)
                 });
                 assert_eq!(entries.len(), own.count());
-            }
-            for pool in &deferring.pools {
+            });
+            deferring.pools.iter().for_each(|pool| {
                 let count = after
                     .shards
                     .iter()
                     .filter(|shard| shard.entry.pool == pool.name)
                     .count();
                 assert_eq!(usize::from(after.runners_on(&pool.name).0), count);
-            }
+            });
         },
     );
 }

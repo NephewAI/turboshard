@@ -25,8 +25,11 @@ impl Plan {
             .iter()
             .flat_map(|left| left.tasks.iter().map(|task| task.id.clone()))
             .collect();
-        let mut notes = layout.notes();
-        notes.extend(left.iter().flat_map(Layout::notes));
+        let notes = layout
+            .notes()
+            .into_iter()
+            .chain(left.iter().flat_map(Layout::notes))
+            .collect();
         Self {
             version: PlanVersion(1),
             pools: Self::pool_use(prepared, &layout),

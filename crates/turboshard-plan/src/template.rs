@@ -6,6 +6,7 @@ mod reader;
 mod var;
 mod wire;
 
+use std::borrow::Cow;
 use std::fmt;
 
 use bolero_generator::{TypeGenerator, produce};
@@ -67,37 +68,28 @@ impl Template {
         &self,
         ctx: &TemplateContext<'_>,
     ) -> Result<Rendered, TemplateError> {
-        let mut out = String::new();
-        for part in &self.parts {
-            match part {
-                Part::Text(TemplateText(text)) => out.push_str(text),
-                Part::Var(var) => {
-                    let value = var.value(ctx).ok_or_else(|| {
-                        TemplateError::Unknown {
-                            template: InputText(self.to_string()),
-                            name: TemplateVariable::from(var.name()),
-                        }
-                    })?;
-                    out.push_str(&value);
+        let pieces = self.parts.iter().map(|part| match part {
+            Part::Text(TemplateText(text)) => Ok(Cow::Borrowed(text.as_str())),
+            Part::Var(var) => var.value(ctx).map(Cow::Owned).ok_or_else(|| {
+                TemplateError::Unknown {
+                    template: InputText(self.to_string()),
+                    name: TemplateVariable::from(var.name()),
                 }
-            }
-        }
-        Ok(Rendered(out))
+            }),
+        });
+        pieces.collect::<Result<String, _>>().map(Rendered)
     }
 }
 
 impl fmt::Display for Template {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for part in &self.parts {
-            match part {
-                Part::Text(TemplateText(text)) => {
-                    let text = text.replace('{', "{{").replace('}', "}}");
-                    f.write_str(&text)?;
-                }
-                Part::Var(var) => write!(f, "{{{}}}", var.name())?,
+        self.parts.iter().try_for_each(|part| match part {
+            Part::Text(TemplateText(text)) => {
+                let text = text.replace('{', "{{").replace('}', "}}");
+                f.write_str(&text)
             }
-        }
-        Ok(())
+            Part::Var(var) => write!(f, "{{{}}}", var.name()),
+        })
     }
 }
 

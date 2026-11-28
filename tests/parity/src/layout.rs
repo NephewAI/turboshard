@@ -40,18 +40,21 @@ impl Layout {
     /// Finds the packages below `relative`, sorted, depth first.
     fn visit(&mut self, relative: &Path) -> std::io::Result<()> {
         if self.packages.len() >= MOST_PACKAGES {
-            return Ok(());
+            Ok(())
+        } else {
+            let names = self.subdirectories(relative)?;
+            names.into_iter().try_for_each(|name| {
+                let child = relative.join(name);
+                if self.repo.join(&child).join("package.json").is_file() {
+                    self.packages.push(child.to_string_lossy().into_owned());
+                }
+                if child.components().count() < DEEPEST {
+                    self.visit(&child)
+                } else {
+                    Ok(())
+                }
+            })
         }
-        for name in self.subdirectories(relative)? {
-            let child = relative.join(name);
-            if self.repo.join(&child).join("package.json").is_file() {
-                self.packages.push(child.to_string_lossy().into_owned());
-            }
-            if child.components().count() < DEEPEST {
-                self.visit(&child)?;
-            }
-        }
-        Ok(())
     }
 
     /// The sorted directory names in `relative`, but `.git`, `node_modules`.

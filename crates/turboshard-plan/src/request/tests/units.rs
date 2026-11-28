@@ -12,11 +12,11 @@ fn a_task_needs_its_tags_and_every_need_traces_back_to_a_tag() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for task in &plan.tasks {
+        plan.tasks.iter().for_each(|task| {
             let needs: BTreeSet<CapName> = task.needs.iter().cloned().collect();
             assert!(request.own_needs(&task.id).is_subset(&needs));
             assert!(needs.is_subset(&request.tagged_needs(&task.id)));
-        }
+        });
     });
 }
 
@@ -26,11 +26,12 @@ fn a_shard_runs_on_a_pool_that_has_every_host_need_and_refuses_none() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for shard in &plan.shards {
-            let Some(pool) = request.pool_of(shard) else {
-                return;
-            };
-            for task in plan.tasks_of(shard) {
+        let shards = plan
+            .shards
+            .iter()
+            .filter_map(|shard| Some((shard, request.pool_of(shard)?)));
+        shards.for_each(|(shard, pool)| {
+            plan.tasks_of(shard).for_each(|task| {
                 let hosts = request.host_needs(task);
                 assert!(hosts.iter().all(|need| pool.has.contains(need)));
                 assert!(
@@ -42,8 +43,8 @@ fn a_shard_runs_on_a_pool_that_has_every_host_need_and_refuses_none() {
                         .iter()
                         .all(|pin| **pin == pool.name)
                 );
-            }
-        }
+            });
+        });
     });
 }
 
@@ -53,20 +54,21 @@ fn a_unit_holds_one_set_of_host_needs_and_a_shard_holds_whole_units() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for task in &plan.tasks {
-            let Some(unit) = plan.units.get(task.unit.0) else {
-                return;
-            };
+        let owned = plan
+            .tasks
+            .iter()
+            .filter_map(|task| Some((task, plan.units.get(task.unit.0)?)));
+        owned.for_each(|(task, unit)| {
             assert_eq!(request.host_needs(task), unit.host);
             assert!(unit.tasks.contains(&task.id));
-        }
-        for shard in &plan.shards {
+        });
+        plan.shards.iter().for_each(|shard| {
             let units =
                 shard.units.iter().filter_map(|at| plan.units.get(at.0));
             let tasks: BTreeSet<&TaskKey> =
                 units.flat_map(|unit| &unit.tasks).collect();
             assert_eq!(tasks, shard.planned.iter().collect::<BTreeSet<_>>());
-        }
+        });
     });
 }
 
@@ -84,18 +86,18 @@ fn same_package_dependencies_with_the_same_host_needs_share_a_shard() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for task in &plan.tasks {
-            let deps =
-                request.task(&task.id).into_iter().flat_map(|own| &own.deps);
-            for dep in deps.filter(|dep| dep.package == task.id.package) {
-                let Some(other) = plan.planned(dep) else {
-                    continue;
-                };
-                if request.host_needs(task) == request.host_needs(other) {
-                    assert_eq!(task.unit, other.unit);
-                }
-            }
-        }
+        let plan = &plan;
+        let pairs = plan.tasks.iter().flat_map(|task| {
+            let own = request.task(&task.id).into_iter();
+            let deps = own.flat_map(|own| &own.deps);
+            let same = deps.filter(|dep| dep.package == task.id.package);
+            same.filter_map(|dep| plan.planned(dep))
+                .map(move |other| (task, other))
+        });
+        let alike = pairs.filter(|(task, other)| {
+            request.host_needs(task) == request.host_needs(other)
+        });
+        alike.for_each(|(task, other)| assert_eq!(task.unit, other.unit));
     });
 }
 

@@ -1,6 +1,9 @@
 //! One generated file or link under package `a`.
 
-use std::{fs, path::Path};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use bolero_generator::{TypeGenerator, produce};
 
@@ -24,6 +27,25 @@ pub enum Kind {
     LinkOutside,
     /// A link to nothing.
     Dangling,
+}
+
+impl Kind {
+    /// What a link of this kind points at, none for a file.
+    fn target(
+        self,
+        package: &Path,
+        repo: &Path,
+        outside: &Path,
+    ) -> Option<PathBuf> {
+        match self {
+            Self::File => None,
+            Self::LinkToFile => Some(package.join("src").join("index.ts")),
+            Self::LinkToDirectory => Some(package.join("src")),
+            Self::LinkToAncestor => Some(package.to_owned()),
+            Self::LinkOutside => Some(outside.to_owned()),
+            Self::Dangling => Some(repo.join("missing")),
+        }
+    }
 }
 
 /// One generated entry under package `a`.
@@ -55,14 +77,10 @@ impl Entry {
             });
         fs::create_dir_all(&directory)?;
         let path = directory.join(self.leaf.name());
-        let target = match self.kind {
-            Kind::File => return fs::write(path, format!("entry {index}")),
-            Kind::LinkToFile => package.join("src").join("index.ts"),
-            Kind::LinkToDirectory => package.join("src"),
-            Kind::LinkToAncestor => package.to_owned(),
-            Kind::LinkOutside => outside.to_owned(),
-            Kind::Dangling => repo.join("missing"),
-        };
-        symlink(&target, &path)
+        let target = self.kind.target(package, repo, outside);
+        target.map_or_else(
+            || fs::write(&path, format!("entry {index}")),
+            |target| symlink(&target, &path),
+        )
     }
 }

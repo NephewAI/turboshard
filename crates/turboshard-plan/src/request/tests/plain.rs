@@ -27,13 +27,16 @@ fn the_plan_lists_every_hash_and_every_pools_use() {
             .filter_map(|(id, task)| Some((id.clone(), task.hash.clone()?)));
         assert_eq!(plan.hashes, hashed.collect());
         assert_eq!(plan.pools.len(), request.pools.len());
-        for (used, pool) in plan.pools.iter().zip(&request.pools) {
-            let shards =
-                plan.shards.iter().filter(|s| s.entry.pool == pool.name);
-            assert_eq!(used.name, pool.name);
-            assert_eq!(used.free, None);
-            assert_eq!(used.shards, RunnerCount::of(shards.count()));
-        }
+        plan.pools
+            .iter()
+            .zip(&request.pools)
+            .for_each(|(used, pool)| {
+                let shards =
+                    plan.shards.iter().filter(|s| s.entry.pool == pool.name);
+                assert_eq!(used.name, pool.name);
+                assert_eq!(used.free, None);
+                assert_eq!(used.shards, RunnerCount::of(shards.count()));
+            });
     });
 }
 
@@ -42,15 +45,15 @@ fn a_fixed_fleet_reports_its_free_runners() {
     check!().with_type::<(PlanRequest, FreeRunners)>().for_each(
         |(request, free)| {
             let mut request = request.clone().plannable();
-            for pool in &mut request.pools {
+            request.pools.iter_mut().for_each(|pool| {
                 pool.fleet = Fleet::Fixed;
                 pool.on_full = OnFull::Queue;
                 request.free.insert(pool.name.clone(), *free);
-            }
+            });
             let Ok(plan) = request.plan() else { return };
-            for used in &plan.pools {
+            plan.pools.iter().for_each(|used| {
                 assert_eq!(used.free, Some(*free));
-            }
+            });
         },
     );
 }
@@ -62,11 +65,11 @@ fn the_runners_of_a_group_are_the_shards_it_got() {
             return;
         };
         let per_group = plan.runners_per_group();
-        for group in plan.groups.keys() {
+        plan.groups.keys().for_each(|group| {
             let shards = RunnerCount::of(plan.group(group).len());
             let listed = per_group.get(group).copied().unwrap_or_default();
             assert_eq!(listed, shards);
-        }
+        });
         assert!(
             per_group
                 .keys()

@@ -18,20 +18,17 @@ fn units_partition_the_tasks_and_honour_every_merge() {
             answers.roots.keys().copied().collect::<BTreeSet<_>>(),
             tasks
         );
-        for (task, root) in &answers.roots {
+        answers.roots.iter().for_each(|(task, root)| {
             assert!(root <= task);
             assert_eq!(answers.roots.get(root), Some(root));
-        }
-        for first in &tasks {
-            for second in &tasks {
-                if facts.may_join(&answers, *first, *second) {
-                    assert_eq!(
-                        answers.roots.get(first),
-                        answers.roots.get(second)
-                    );
-                }
-            }
-        }
+        });
+        let pairs =
+            tasks.iter().flat_map(|a| tasks.iter().map(move |b| (a, b)));
+        pairs
+            .filter(|(a, b)| facts.may_join(&answers, **a, **b))
+            .for_each(|(a, b)| {
+                assert_eq!(answers.roots.get(a), answers.roots.get(b));
+            });
     });
 }
 
@@ -46,10 +43,13 @@ fn a_unit_holds_one_set_of_host_needs() {
                 .copied()
                 .collect()
         };
-        let mut by_root: HostSets = BTreeMap::new();
-        for (task, root) in &answers.roots {
-            by_root.entry(*root).or_default().insert(hosts(task));
-        }
+        let by_root = answers.roots.iter().fold(
+            HostSets::new(),
+            |mut by_root, (task, root)| {
+                by_root.entry(*root).or_default().insert(hosts(task));
+                by_root
+            },
+        );
         assert!(by_root.values().all(|sets| sets.len() == 1));
     });
 }
@@ -57,10 +57,8 @@ fn a_unit_holds_one_set_of_host_needs() {
 #[test]
 fn with_the_shared_prerequisite_rule_off_a_unit_holds_one_package() {
     check!().with_type::<Facts>().for_each(|facts| {
-        let mut one_each: BTreeMap<TaskIx, PackageIx> = BTreeMap::new();
-        for (task, package) in &facts.packages {
-            one_each.entry(*task).or_insert(*package);
-        }
+        let one_each: BTreeMap<TaskIx, PackageIx> =
+            facts.packages.iter().rev().copied().collect();
         let facts = Facts {
             threshold: None,
             packages: one_each.into_iter().collect(),
@@ -74,9 +72,9 @@ fn with_the_shared_prerequisite_rule_off_a_unit_holds_one_package() {
                 .find(|(at, _)| at == task)
                 .map(|(_, p)| *p)
         };
-        for (task, root) in &answers.roots {
+        answers.roots.iter().for_each(|(task, root)| {
             assert_eq!(package(task), package(root));
-        }
+        });
     });
 }
 
@@ -98,15 +96,13 @@ fn a_heavy_shared_prerequisite_joins_its_dependents() {
                 ..facts.clone()
             };
             let answers = on.clone().solve();
-            for first in &on.tasks {
-                for second in &on.tasks {
-                    if on.may_join(&answers, *first, *second) {
-                        assert_eq!(
-                            answers.roots.get(first),
-                            answers.roots.get(second)
-                        );
-                    }
-                }
-            }
+            let tasks = &on.tasks;
+            let pairs =
+                tasks.iter().flat_map(|a| tasks.iter().map(move |b| (a, b)));
+            pairs
+                .filter(|(a, b)| on.may_join(&answers, **a, **b))
+                .for_each(|(a, b)| {
+                    assert_eq!(answers.roots.get(a), answers.roots.get(b));
+                });
         });
 }

@@ -53,16 +53,18 @@ impl PlacedRunners {
     /// Runners of each job group.
     #[must_use]
     pub fn runners_per_group(&self) -> BTreeMap<JobGroup, RunnerCount> {
-        let mut groups: BTreeMap<JobGroup, usize> = BTreeMap::new();
-        for (group, runners) in self.groups.iter().zip(&self.runners) {
-            groups
-                .entry(group.clone())
-                .and_modify(|n| *n = n.saturating_add(runners.len()))
-                .or_insert(runners.len());
-        }
-        let counted = groups.into_iter();
-        counted
-            .map(|(group, total)| (group, RunnerCount::of(total)))
+        let groups = self.groups.iter().zip(&self.runners);
+        let totals = groups.fold(
+            BTreeMap::<&JobGroup, usize>::new(),
+            |mut totals, (group, runners)| {
+                let total = totals.entry(group).or_default();
+                *total = total.saturating_add(runners.len());
+                totals
+            },
+        );
+        totals
+            .into_iter()
+            .map(|(group, total)| (group.clone(), RunnerCount::of(total)))
             .collect()
     }
 }

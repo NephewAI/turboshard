@@ -63,7 +63,6 @@ fn a_speed_is_above_zero_and_finite() {
         let value = f64::from(*tenths) / 10.0;
         assert_eq!(Speed::try_from(value).is_ok(), *tenths > 0);
     });
-    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
-        assert!(Speed::try_from(bad).is_err());
-    }
+    let bad = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
+    assert!(bad.into_iter().all(|bad| Speed::try_from(bad).is_err()));
 }

@@ -27,11 +27,11 @@ impl EnvRenderer<'_, '_> {
         &self,
         templates: impl Iterator<Item = (&'t EnvVar, &'t Template)>,
     ) -> Result<Env, PlanError> {
-        let mut rendered = BTreeMap::new();
-        for (name, template) in templates {
-            rendered.insert(name.clone(), template.render(self.ctx)?);
-        }
-        Ok(rendered)
+        templates
+            .map(|(name, template)| {
+                Ok((name.clone(), template.render(self.ctx)?))
+            })
+            .collect()
     }
 
     /// The environment the task's `env:` overlays set, for this shard.
@@ -40,24 +40,30 @@ impl EnvRenderer<'_, '_> {
         id: &TaskKey,
         task: &Task,
     ) -> Result<Env, PlanError> {
-        let mut env = BTreeMap::new();
         let named = task.all_tags().filter_map(|tag| match tag {
             Tag::Env(name) => self.overlays.get(name),
             _ => None,
         });
-        for overlay in named.filter(|overlay| !overlay.except.contains(id)) {
-            if self.applies(overlay)? == Condition::Applies {
-                env.extend(self.all(overlay.set.iter())?);
-            }
-        }
-        Ok(env)
+        named
+            .filter(|overlay| !overlay.except.contains(id))
+            .map(|overlay| {
+                if self.applies(overlay)? == Condition::Applies {
+                    self.all(overlay.set.iter())
+                } else {
+                    Ok(Env::new())
+                }
+            })
+            .try_fold(Env::new(), |mut env, set| {
+                env.extend(set?);
+                Ok(env)
+            })
     }
 
     /// Whether the overlay's `when` lets it apply to this shard.
     fn applies(&self, overlay: &Overlay) -> Result<Condition, PlanError> {
-        match &overlay.when {
-            Some(when) => Ok(when.render(self.ctx)?.condition()),
-            None => Ok(Condition::Applies),
-        }
+        let when = overlay.when.as_ref();
+        when.map_or(Ok(Condition::Applies), |when| {
+            Ok(when.render(self.ctx)?.condition())
+        })
     }
 }

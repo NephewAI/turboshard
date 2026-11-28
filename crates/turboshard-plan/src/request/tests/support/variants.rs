@@ -22,14 +22,14 @@ impl PlanRequest {
             Tag::Pool(_) => false,
             Tag::Env(_) | Tag::Other(_) => true,
         };
-        for task in request.tasks.values_mut() {
+        request.tasks.values_mut().for_each(|task| {
             task.tags.retain(keep);
             task.package_tags.retain(keep);
-        }
-        for pool in &mut request.pools {
+        });
+        request.pools.iter_mut().for_each(|pool| {
             pool.refuses.clear();
             pool.fleet = Fleet::Unlimited;
-        }
+        });
         request.max = None;
         request
     }
@@ -37,15 +37,19 @@ impl PlanRequest {
     /// The request whose cache answers each hashed task by `answers`, in turn.
     pub(in super::super) fn answered(&self, answers: &[CacheState]) -> Self {
         let hashes = self.tasks.values().filter_map(|task| task.hash.clone());
-        let mut request = self.clone();
-        request.cache = hashes.zip(answers.iter().cycle().copied()).collect();
-        request
+        Self {
+            cache: hashes.zip(answers.iter().cycle().copied()).collect(),
+            ..self.clone()
+        }
     }
 
     /// The plannable request, explaining every task, and its plan.
     pub(in super::super) fn explained(&self) -> Option<(Self, Plan)> {
-        let mut request = self.clone().plannable();
-        request.explain = request.tasks.keys().cloned().collect();
+        let plannable = self.clone().plannable();
+        let request = Self {
+            explain: plannable.tasks.keys().cloned().collect(),
+            ..plannable
+        };
         let plan = request.plan().ok()?;
         Some((request, plan))
     }
@@ -58,9 +62,9 @@ impl PlanRequest {
             at.into_iter().flat_map(|at| graph.missed_prerequisites(at));
         let nodes = reached.filter_map(|at| graph.node(*at));
         let scripted = nodes.filter(|node| node.task.script == Script::Present);
-        let mut runs: BTreeSet<TaskKey> =
-            scripted.map(|node| node.id.clone()).collect();
-        runs.insert(id.clone());
-        runs
+        scripted
+            .map(|node| node.id.clone())
+            .chain(std::iter::once(id.clone()))
+            .collect()
     }
 }

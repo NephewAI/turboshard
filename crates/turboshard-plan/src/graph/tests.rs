@@ -12,7 +12,7 @@ fn a_node_has_the_sorted_positions_of_the_dependencies_the_graph_holds() {
         let graph = Graph::build(request);
         let ids: Vec<&TaskKey> = request.tasks.keys().collect();
         assert_eq!(graph.nodes.len(), ids.len());
-        for (at, node) in graph.nodes.iter().enumerate() {
+        graph.nodes.iter().enumerate().for_each(|(at, node)| {
             let held: BTreeSet<usize> = node
                 .task
                 .deps
@@ -22,7 +22,7 @@ fn a_node_has_the_sorted_positions_of_the_dependencies_the_graph_holds() {
                 .collect();
             assert_eq!(node.deps, held.into_iter().collect::<Vec<_>>());
             assert_eq!(graph.scripted(at), node.task.script == Script::Present);
-        }
+        });
         assert!(!graph.scripted(ids.len()));
     });
 }
@@ -39,12 +39,12 @@ fn reach_is_every_missed_task_a_chain_of_missed_dependencies_leads_to() {
             let mut stack = vec![start];
             while let Some(at) = stack.pop() {
                 let deps = graph.nodes.get(at).map(|n| n.deps.clone());
-                for dep in deps.unwrap_or_default() {
+                deps.unwrap_or_default().into_iter().for_each(|dep| {
                     let missed = graph.nodes.get(dep).is_some_and(|n| n.missed);
                     if missed && want.insert(dep) {
                         stack.push(dep);
                     }
-                }
+                });
             }
             want.remove(&start);
             assert_eq!(graph.missed_prerequisites(start), &want);
@@ -55,11 +55,11 @@ fn reach_is_every_missed_task_a_chain_of_missed_dependencies_leads_to() {
 fn a_task_has_to_run_unless_the_cache_has_it_and_the_run_is_not_forced() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let graph = Graph::build(request);
-        for node in &graph.nodes {
+        graph.nodes.iter().for_each(|node| {
             let answer = node.task.hash.as_ref().map(|h| request.cache.get(h));
             let hit = node.task.cacheable == Cacheable::Cached
                 && answer == Some(Some(&CacheState::Hit));
             assert_eq!(node.missed, !hit || request.force == Force::On);
-        }
+        });
     });
 }

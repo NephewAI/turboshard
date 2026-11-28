@@ -25,7 +25,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for (at, pool) in request.pools.iter().enumerate() {
+        request.pools.iter().enumerate().for_each(|(at, pool)| {
             let placed = plan.shards.iter().filter(|s| s.pool.0 == at).count();
             let free = request.free.get(&pool.name).map_or(0, |free| free.0);
             let queued = plan.queues_on(&pool.name);
@@ -34,7 +34,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
                     || placed <= usize::from(free)
                     || queued
             );
-        }
+        });
     });
 }
 
@@ -50,16 +50,16 @@ fn shards_set_up_only_what_their_tasks_need() {
                 Some(CapabilityKind::Setup(_))
             )
         };
-        for shard in &plan.shards {
+        plan.shards.iter().for_each(|shard| {
             let tasks = plan.tasks_of(shard);
             let needs = tasks.flat_map(|task| task.needs.iter());
             let needed: BTreeSet<CapName> =
                 needs.filter(is_setup).cloned().collect();
             assert_eq!(shard.setup, needed);
-            for (name, flag) in &shard.entry.needs {
+            shard.entry.needs.iter().for_each(|(name, flag)| {
                 assert_eq!(*flag == Flag::On, needed.contains(name));
-            }
-        }
+            });
+        });
     });
 }
 
@@ -69,10 +69,11 @@ fn an_entry_carries_its_pools_profile() {
         let Some((request, plan)) = request.solved() else {
             return;
         };
-        for shard in &plan.shards {
-            let Some(pool) = request.pool_of(shard) else {
-                return;
-            };
+        let shards = plan
+            .shards
+            .iter()
+            .filter_map(|shard| Some((shard, request.pool_of(shard)?)));
+        shards.for_each(|(shard, pool)| {
             let entry = &shard.entry;
             assert_eq!(entry.pool, pool.name);
             assert_eq!(entry.cpus, pool.shard.cpus);
@@ -81,7 +82,7 @@ fn an_entry_carries_its_pools_profile() {
             assert_eq!(entry.workers, pool.shard.workers());
             let has: BTreeSet<&CapName> = entry.has.keys().collect();
             assert_eq!(has, pool.has.iter().collect::<BTreeSet<_>>());
-        }
+        });
     });
 }
 
@@ -91,7 +92,7 @@ fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
         let Some((_, plan)) = request.solved() else {
             return;
         };
-        for shard in &plan.shards {
+        plan.shards.iter().for_each(|shard| {
             let tasks = shard.entry.tasks.values();
             let seconds: Vec<u32> = tasks.map(|task| task.seconds.0).collect();
             let sum = seconds
@@ -100,6 +101,6 @@ fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
             assert!(seconds.windows(2).all(|pair| pair.first() <= pair.get(1)));
             assert!(shard.entry.seconds.0 <= sum);
             assert!(seconds.iter().all(|each| *each <= shard.entry.seconds.0));
-        }
+        });
     });
 }

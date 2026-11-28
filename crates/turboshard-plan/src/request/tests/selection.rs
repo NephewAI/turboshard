@@ -13,11 +13,11 @@ fn every_planned_task_is_listed_or_reached_and_has_a_script() {
             return;
         };
         let reachable = request.planned_ids();
-        for task in &plan.tasks {
+        plan.tasks.iter().for_each(|task| {
             let script = request.task(&task.id).map(|task| task.script);
             assert!(reachable.contains(&task.id));
             assert_eq!(script, Some(Script::Present));
-        }
+        });
     });
 }
 
@@ -52,16 +52,17 @@ fn misses_keeps_what_the_cache_lacks_and_a_null_hash_is_a_miss() {
                 return;
             };
             let kept = plan.kept();
-            for id in request.planned_ids() {
-                let Some(task) = request.task(&id) else {
-                    continue;
-                };
+            let tasks = request.planned_ids().into_iter().filter_map(|id| {
+                let task = request.task(&id)?;
+                Some((id, task))
+            });
+            tasks.for_each(|(id, task)| {
                 let answer =
                     task.hash.as_ref().and_then(|hash| request.cache.get(hash));
                 let hit = task.cacheable == Cacheable::Cached
                     && answer == Some(&CacheState::Hit);
                 assert_eq!(kept.contains(&id), !hit);
-            }
+            });
         });
 }
 
@@ -74,9 +75,9 @@ fn affected_keeps_the_file_based_scope() {
             return;
         };
         let kept = plan.kept();
-        for id in request.planned_ids() {
+        request.planned_ids().into_iter().for_each(|id| {
             let scope = request.task(&id).map(|task| task.scope);
             assert_eq!(kept.contains(&id), scope == Some(Scope::Affected));
-        }
+        });
     });
 }

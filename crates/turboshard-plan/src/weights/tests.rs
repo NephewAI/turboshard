@@ -22,13 +22,14 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
                     .map(|package| ("package", package.to_string())),
                 tag.as_ref().map(|tag| ("tag", tag.to_string())),
             ];
-            let mut rule = serde_json::Map::new();
-            rule.insert("seconds".to_owned(), 5.into());
             let written: Vec<(&str, String)> =
                 matchers.into_iter().flatten().collect();
-            for (key, value) in &written {
-                rule.insert((*key).to_owned(), value.clone().into());
-            }
+            let seconds = std::iter::once(("seconds".to_owned(), 5.into()));
+            let named = written
+                .iter()
+                .map(|(key, value)| ((*key).to_owned(), value.clone().into()));
+            let rule: serde_json::Map<String, serde_json::Value> =
+                seconds.chain(named).collect();
             let loaded = serde_json::from_value::<FallbackRule>(rule.into());
             assert_eq!(loaded.is_ok(), written.len() == 1);
             if let (Err(error), false) = (loaded, written.is_empty()) {

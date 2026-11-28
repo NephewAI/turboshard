@@ -11,7 +11,7 @@ fn a_selection_reason_says_whether_the_task_was_kept_dropped_or_not_planned() {
             return;
         };
         let planned = request.planned_ids();
-        for explanation in &plan.explanations {
+        plan.explanations.iter().for_each(|explanation| {
             let id = &explanation.task;
             let kept = plan.planned(id).is_some() || plan.deferred.contains(id);
             let want = match (planned.contains(id), kept) {
@@ -20,7 +20,7 @@ fn a_selection_reason_says_whether_the_task_was_kept_dropped_or_not_planned() {
                 (true, false) => "; dropped (",
             };
             assert!(explanation.text(Step::Select).contains(want));
-        }
+        });
     });
 }
 
@@ -30,10 +30,10 @@ fn a_placed_tasks_reasons_say_its_weight_unit_runners_and_shard() {
         let Some((_, plan)) = request.explained() else {
             return;
         };
-        for explanation in &plan.explanations {
-            let Some(task) = plan.planned(&explanation.task) else {
-                continue;
-            };
+        let planned = plan.explanations.iter().filter_map(|explanation| {
+            Some((explanation, plan.planned(&explanation.task)?))
+        });
+        planned.for_each(|(explanation, task)| {
             let shard = &task.shard;
             let group = &shard.group;
             let own = plan.group(group).len();
@@ -47,7 +47,7 @@ fn a_placed_tasks_reasons_say_its_weight_unit_runners_and_shard() {
             let runners = explanation.text(Step::Runners);
             assert_eq!(runners, format!("{took}, of {wanted} wanted"));
             assert_eq!(explanation.text(Step::Placed), placed);
-        }
+        });
     });
 }
 
@@ -57,10 +57,10 @@ fn a_placed_tasks_eligible_pools_include_the_pool_of_its_shard() {
         let Some((_, plan)) = request.explained() else {
             return;
         };
-        for explanation in &plan.explanations {
-            let Some(task) = plan.planned(&explanation.task) else {
-                continue;
-            };
+        let planned = plan.explanations.iter().filter_map(|explanation| {
+            Some((explanation, plan.planned(&explanation.task)?))
+        });
+        planned.for_each(|(explanation, task)| {
             let own = plan.group(&task.shard.group);
             let shard = own.iter().find(|s| s.entry.index == task.shard.index);
             let pool = shard.map(|shard| shard.entry.pool.0.as_str());
@@ -70,6 +70,6 @@ fn a_placed_tasks_eligible_pools_include_the_pool_of_its_shard() {
                 names.split(' ').any(|name| Some(name) == pool)
             });
             assert!(listed, "{eligible}");
-        }
+        });
     });
 }

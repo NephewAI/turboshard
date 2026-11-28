@@ -30,25 +30,28 @@ impl<'p, 'a> Renderer<'p, 'a> {
         &self,
         drafts: Vec<Draft<'_>>,
     ) -> Result<Vec<Shard>, PlanError> {
-        let mut by_group: BTreeMap<&JobGroup, Vec<Draft<'_>>> = BTreeMap::new();
-        for draft in drafts {
-            by_group.entry(&draft.pool.group).or_default().push(draft);
-        }
-        let mut shards = Vec::new();
-        for group in self.prepared.groups() {
-            let mut drafts = by_group.remove(&group).unwrap_or_default();
-            drafts.sort_by(|a, b| a.precedes(b, self.units));
-            let total = drafts.len();
-            for (nth, draft) in drafts.iter().enumerate() {
-                let index = u16::try_from(nth.saturating_add(1));
-                let position = Position {
-                    index: index.unwrap_or(u16::MAX),
-                    total,
-                };
-                shards.push(self.render(&group, position, draft)?);
-            }
-        }
-        Ok(shards)
+        let mut by_group = drafts.into_iter().fold(
+            BTreeMap::<&JobGroup, Vec<Draft<'_>>>::new(),
+            |mut by_group, draft| {
+                by_group.entry(&draft.pool.group).or_default().push(draft);
+                by_group
+            },
+        );
+        let groups = self.prepared.groups();
+        groups
+            .into_iter()
+            .flat_map(|group| {
+                let mut drafts = by_group.remove(&group).unwrap_or_default();
+                drafts.sort_by(|a, b| a.precedes(b, self.units));
+                let total = drafts.len();
+                let numbered = drafts.into_iter().enumerate();
+                numbered.map(move |(nth, draft)| {
+                    let index = u16::try_from(nth.saturating_add(1));
+                    let index = index.unwrap_or(u16::MAX);
+                    self.render(&group, Position { index, total }, &draft)
+                })
+            })
+            .collect()
     }
 
     /// Renders one draft at its position in its group.

@@ -1,5 +1,6 @@
 //! Reading a template's text into parts.
 
+use std::ops::ControlFlow;
 use std::str::FromStr;
 
 use super::{Part, Template, TemplateError, Var};
@@ -43,33 +44,36 @@ impl<'a> Reader<'a> {
 
     /// Reads a variable name after `{`, through its `}`.
     fn variable(&mut self) -> Result<(), TemplateError> {
-        let mut name = String::new();
-        loop {
-            match self.chars.next() {
-                None => {
-                    return Err(TemplateError::Unclosed {
-                        template: self.template(),
-                    });
+        let closed =
+            self.chars.by_ref().try_fold(String::new(), |mut name, c| {
+                if c == '}' {
+                    ControlFlow::Break(name)
+                } else {
+                    name.push(c);
+                    ControlFlow::Continue(name)
                 }
-                Some('}') => break,
-                Some(c) => name.push(c),
-            }
-        }
+            });
+        let name =
+            closed
+                .break_value()
+                .ok_or_else(|| TemplateError::Unclosed {
+                    template: self.template(),
+                })?;
         let valid = !name.is_empty()
             && name
                 .chars()
                 .all(|c| c.is_alphanumeric() || c == '_' || c == '-');
-        if !valid {
-            let name = InputText(name);
-            return Err(TemplateError::BadName {
+        if valid {
+            self.flush();
+            let Ok(var) = name.parse::<Var>();
+            self.parts.push(Part::Var(var));
+            Ok(())
+        } else {
+            Err(TemplateError::BadName {
                 template: self.template(),
-                name,
-            });
+                name: InputText(name),
+            })
         }
-        self.flush();
-        let Ok(var) = name.parse::<Var>();
-        self.parts.push(Part::Var(var));
-        Ok(())
     }
 
     /// Reads one character, or one variable.
@@ -79,16 +83,17 @@ impl<'a> Reader<'a> {
             ('{', Some('{')) | ('}', Some('}')) => {
                 self.chars.next();
                 self.text.push(c);
+                Ok(())
             }
-            ('{', _) => self.variable()?,
-            ('}', _) => {
-                return Err(TemplateError::Unmatched {
-                    template: self.template(),
-                });
+            ('{', _) => self.variable(),
+            ('}', _) => Err(TemplateError::Unmatched {
+                template: self.template(),
+            }),
+            (other, _) => {
+                self.text.push(other);
+                Ok(())
             }
-            (other, _) => self.text.push(other),
         }
-        Ok(())
     }
 }
 

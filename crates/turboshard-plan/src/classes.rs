@@ -18,21 +18,24 @@ impl Class {
         prepared: &Prepared<'_>,
         units: &[Unit],
     ) -> Result<Vec<Self>, PlanError> {
-        let mut classes: BTreeMap<ClassKey, Vec<usize>> = BTreeMap::new();
-        let mut unserved = Vec::new();
-        for (at, unit) in units.iter().enumerate() {
-            match Self::key(prepared, unit) {
-                Some(key) => classes.entry(key).or_default().push(at),
-                None => unserved.extend(Self::unserved(unit)),
-            }
+        let (classes, unserved) = units.iter().enumerate().fold(
+            (BTreeMap::<ClassKey, Vec<usize>>::new(), Vec::new()),
+            |(mut classes, mut unserved), (at, unit)| {
+                match Self::key(prepared, unit) {
+                    Some(key) => classes.entry(key).or_default().push(at),
+                    None => unserved.extend(Self::unserved(unit)),
+                }
+                (classes, unserved)
+            },
+        );
+        if unserved.is_empty() {
+            Ok(classes
+                .into_iter()
+                .map(|(key, members)| Self::of(units, key, &members))
+                .collect())
+        } else {
+            Err(Self::no_eligible_pool(unserved))
         }
-        if !unserved.is_empty() {
-            return Err(Self::no_eligible_pool(unserved));
-        }
-        Ok(classes
-            .into_iter()
-            .map(|(key, members)| Self::of(units, key, &members))
-            .collect())
     }
 
     /// The unit's class key: its eligible pools in its best pool's group.

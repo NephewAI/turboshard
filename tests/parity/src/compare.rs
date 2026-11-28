@@ -106,12 +106,12 @@ impl<'a> Comparison<'a> {
         package: &str,
         keys: &[InputKey],
     ) -> Result<usize, ParityError> {
-        let mut from_memory = 0usize;
-        for key in keys {
-            if self.key(package, *key)? == Agreement::Memory {
-                from_memory = from_memory.saturating_add(1);
-            }
-        }
-        Ok(from_memory)
+        keys.iter().map(|key| self.key(package, *key)).try_fold(
+            0usize,
+            |count, agreement| {
+                let memory = agreement? == Agreement::Memory;
+                Ok(count.saturating_add(usize::from(memory)))
+            },
+        )
     }
 }

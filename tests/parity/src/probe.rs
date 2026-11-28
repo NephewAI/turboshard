@@ -81,24 +81,24 @@ impl Probe {
         shared: &Loaded,
     ) -> Result<(), ParityError> {
         let (stock, shared) = (&stock.graph.tasks, &shared.graph.tasks);
-        if stock.len() != shared.len() {
-            return Err(ParityError::TasksDiffer {
+        (stock.len() == shared.len()).then_some(()).ok_or_else(|| {
+            ParityError::TasksDiffer {
                 case: case.to_owned(),
-            });
-        }
-        for ((key_a, a), (key_b, b)) in stock.iter().zip(shared) {
-            if key_a != key_b
-                || a.hash != b.hash
-                || a.hash_reason != b.hash_reason
-            {
-                return Err(ParityError::HashesDiffer {
-                    case: case.to_owned(),
-                    task: key_a.to_string(),
-                    stock: format!("{:?}", a.hash),
-                    shared: format!("{:?}", b.hash),
-                });
             }
-        }
-        Ok(())
+        })?;
+        let differing =
+            stock.iter().zip(shared).find(|((key_a, a), (key_b, b))| {
+                key_a != key_b
+                    || a.hash != b.hash
+                    || a.hash_reason != b.hash_reason
+            });
+        differing.map_or(Ok(()), |((key_a, a), (_, b))| {
+            Err(ParityError::HashesDiffer {
+                case: case.to_owned(),
+                task: key_a.to_string(),
+                stock: format!("{:?}", a.hash),
+                shared: format!("{:?}", b.hash),
+            })
+        })
     }
 }

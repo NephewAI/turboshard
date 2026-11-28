@@ -92,9 +92,7 @@ impl MatrixEntry {
     #[must_use]
     pub fn without_hashes(&self) -> Self {
         let mut entry = self.clone();
-        for task in entry.tasks.values_mut() {
-            task.hash = None;
-        }
+        entry.tasks.values_mut().for_each(|task| task.hash = None);
         entry
     }
 }

@@ -78,21 +78,26 @@ impl Origin {
         repo: &Path,
         outside: &Path,
     ) -> std::io::Result<()> {
-        let source = match self {
-            Self::Turbo(name) => Path::new(FIXTURES).join(name),
-            Self::KitchenSink => Path::new(KITCHEN_SINK).to_owned(),
-            Self::Handmade(handmade) => {
-                return handmade.write_to(repo, outside);
+        match self {
+            Self::Handmade(handmade) => handmade.write_to(repo, outside),
+            Self::Turbo(name) => {
+                Self::copy(&Path::new(FIXTURES).join(name), repo)
             }
-        };
+            Self::KitchenSink => Self::copy(Path::new(KITCHEN_SINK), repo),
+        }
+    }
+
+    /// Copies the fixture at `source` to `repo` and pins its package manager.
+    fn copy(source: &Path, repo: &Path) -> std::io::Result<()> {
         let status = Command::new("cp")
             .arg("-R")
             .arg(source)
             .arg(repo)
             .status()?;
-        if !status.success() {
-            return Err(std::io::Error::other("cp failed"));
-        }
+        status
+            .success()
+            .then_some(())
+            .ok_or_else(|| std::io::Error::other("cp failed"))?;
         pin_package_manager(repo)
     }
 }

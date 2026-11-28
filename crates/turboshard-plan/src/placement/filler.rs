@@ -20,12 +20,10 @@ pub(super) struct Filler<'a> {
     placement: &'a Placement,
     /// Runners each group may have.
     want: BTreeMap<JobGroup, usize>,
-    /// Runners each group has so far.
-    used: Tally,
+    /// Runners given so far.
+    given: Tally,
     /// What each slot has left to give.
     room: Room,
-    /// Each class's runners so far.
-    runners: Vec<Vec<PoolIndex>>,
     /// Pools queued on.
     queued: BTreeSet<PoolIndex>,
     /// Warnings so far.
@@ -39,9 +37,8 @@ impl<'a> Filler<'a> {
         Self {
             placement,
             want: wants.by_group,
-            used: Tally::default(),
+            given: Tally::of(placement.classes.len()),
             room: Room::of(placement),
-            runners: placement.classes.iter().map(|_| Vec::new()).collect(),
             queued: BTreeSet::new(),
             notes: wants.notes,
         }
@@ -49,45 +46,46 @@ impl<'a> Filler<'a> {
 
     /// All pools full: the best pool's `on-full` queues one runner or fails.
     fn queue(&mut self, class: &Class) -> Result<PoolIndex, PlanError> {
+        let placement = self.placement;
         let best = class.first_choice;
-        let slot = self.placement.slot(best);
-        if slot.is_some_and(|slot| slot.pool.on_full == OnFull::Queue) {
-            self.queued.insert(best);
-            let pool =
-                slot.map(|slot| slot.pool.name.clone()).unwrap_or_default();
-            self.notes.push(Note::Queued {
-                pool,
-                group: class.group.clone(),
-            });
-            return Ok(best);
-        }
-        let names = class.pools().filter_map(|pool| self.placement.slot(pool));
-        let pools = names.map(|slot| slot.pool.name.clone()).collect();
-        Err(PlanError::AllFleetsFull {
-            group: class.group.clone(),
-            pools: List(pools),
-        })
+        let queues = placement
+            .slot(best)
+            .filter(|slot| slot.pool.on_full == OnFull::Queue);
+        queues
+            .map(|slot| {
+                self.queued.insert(best);
+                self.notes.push(Note::Queued {
+                    pool: slot.pool.name.clone(),
+                    group: class.group.clone(),
+                });
+                best
+            })
+            .ok_or_else(|| {
+                let slots = class.pools().filter_map(|at| placement.slot(at));
+                let pools = slots.map(|slot| slot.pool.name.clone()).collect();
+                PlanError::AllFleetsFull {
+                    group: class.group.clone(),
+                    pools: List(pools),
+                }
+            })
     }
 
     /// Round one: every class gets a runner before any class gets a second.
     pub(super) fn first_runners(&mut self) -> Result<(), PlanError> {
-        for (at, class) in self.placement.classes.iter().enumerate() {
-            let pool = match self.room.take(class) {
-                Some(pool) => pool,
-                None => self.queue(class)?,
-            };
-            if let Some(runners) = self.runners.get_mut(at) {
-                runners.push(pool);
-            }
-            self.used.add(&class.group);
-        }
-        Ok(())
+        let placement = self.placement;
+        let classes = &placement.classes;
+        classes.iter().enumerate().try_for_each(|(at, class)| {
+            let taken = self.room.take(class);
+            let pool = taken.map_or_else(|| self.queue(class), Ok)?;
+            self.given.give(at, class, pool);
+            Ok(())
+        })
     }
 
     /// Whether a class can take another runner.
     fn wants_more(&self, at: usize, class: &Class) -> bool {
-        let have = self.runners.get(at).map_or(0, Vec::len);
-        let used = self.used.of(&class.group);
+        let have = self.given.class(at).unwrap_or(0);
+        let used = self.given.group(&class.group);
         let want = self.want.get(&class.group).copied().unwrap_or(0);
         have < class.units.len()
             && used < want
@@ -96,30 +94,28 @@ impl<'a> Filler<'a> {
 
     /// Planned time per runner of a class so far.
     fn per_runner(&self, at: usize, class: &Class) -> f64 {
-        let have = self.runners.get(at).map_or(1, Vec::len);
+        let have = self.given.class(at).unwrap_or(1);
         class.duration.to_f64()
             / f64::from(u32::try_from(have).unwrap_or(u32::MAX).max(1))
     }
 
     /// Round two: each further runner goes to the class with most time each.
     pub(super) fn more_runners(&mut self) {
-        loop {
-            let classes = self.placement.classes.iter().enumerate();
-            let next = classes
+        let placement = self.placement;
+        std::iter::from_fn(|| {
+            let classes = placement.classes.iter().enumerate();
+            let (at, class) = classes
                 .filter(|(at, class)| self.wants_more(*at, class))
                 .max_by(|(a, x), (b, y)| {
                     self.per_runner(*a, x)
                         .total_cmp(&self.per_runner(*b, y))
                         .then(b.cmp(a))
-                });
-            let Some((at, class)) = next else { return };
-            let pool = self.room.take(class);
-            let Some(pool) = pool else { return };
-            if let Some(runners) = self.runners.get_mut(at) {
-                runners.push(pool);
-            }
-            self.used.add(&class.group);
-        }
+                })?;
+            let pool = self.room.take(class)?;
+            self.given.give(at, class, pool);
+            Some(())
+        })
+        .for_each(drop);
     }
 
     /// The finished placement.
@@ -134,7 +130,7 @@ impl<'a> Filler<'a> {
         PlacedRunners {
             names: slots.map(|slot| slot.pool.name.clone()).collect(),
             groups: classes.map(|class| class.group.clone()).collect(),
-            runners: self.runners,
+            runners: self.given.into_runners(),
             wanted,
             queued: self.queued,
             notes: self.notes,

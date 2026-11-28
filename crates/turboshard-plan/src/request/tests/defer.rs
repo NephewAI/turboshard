@@ -29,10 +29,10 @@ fn deferred_tasks_are_covered_by_the_other_run_and_rescued() {
                 usize::try_from(after.skipped.deferred.0).ok(),
                 Some(left.len())
             );
-            for id in &left {
+            assert!(left.iter().all(|id| {
                 let hash = plain.task(id).and_then(|task| task.hash.as_ref());
-                assert_eq!(runs.get(*id), hash);
-            }
+                runs.get(*id) == hash
+            }));
         },
     );
 }
@@ -59,11 +59,11 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             ..plain
         };
         let Ok(after) = deferring.plan() else { return };
-        for id in after.kept() {
+        after.kept().into_iter().for_each(|id| {
             let deps =
                 deferring.task(id).into_iter().flat_map(|task| &task.deps);
             assert!(deps.into_iter().all(|dep| !after.deferred.contains(dep)));
-        }
+        });
     });
 }
 
@@ -83,9 +83,10 @@ fn a_task_the_other_run_runs_and_nothing_needs_is_left_out() {
             let tasks = deferring.tasks.values();
             let needed: BTreeSet<&TaskKey> =
                 tasks.flat_map(|task| &task.deps).collect();
-            for id in runs.keys() {
-                assert!(needed.contains(id) || after.deferred.contains(id));
-            }
+            let covered = |id: &TaskKey| {
+                needed.contains(id) || after.deferred.contains(id)
+            };
+            assert!(runs.keys().all(covered));
         },
     );
 }

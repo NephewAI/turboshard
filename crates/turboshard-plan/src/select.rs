@@ -62,38 +62,39 @@ impl<'g, 'a> Selector<'g, 'a> {
         let affected = node.task.scope == Scope::Affected;
         let uncached = node.task.cacheable == Cacheable::Uncached;
         if self.request.force == Force::On {
-            return Verdict::Forced;
+            Verdict::Forced
+        } else if uncached && selection.run != SelectRun::All {
+            Verdict::of_uncached(selection.uncacheable, affected)
+        } else {
+            Verdict::of_run(selection.run, affected, node.standing)
         }
-        if uncached && selection.run != SelectRun::All {
-            return Verdict::of_uncached(selection.uncacheable, affected);
-        }
-        Verdict::of_run(selection.run, affected, node.standing)
     }
 
     /// Plans, judges and samples, in the order of the tasks' ids.
     pub(crate) fn run(&self) -> Selected {
-        let ordered: Vec<(usize, Verdict)> = self
+        let every = self.request.sample.step();
+        let verdicts: Vec<(usize, Verdict)> = self
             .planned()
             .iter()
             .filter_map(|at| Some((*at, self.verdict(self.graph.node(*at)?))))
+            .scan(0usize, |candidates, (at, verdict)| {
+                let counted = verdict.kept();
+                let skipped = counted && *candidates % every != 0;
+                *candidates = candidates.saturating_add(usize::from(counted));
+                Some((
+                    at,
+                    if skipped {
+                        Verdict::SampledOut
+                    } else {
+                        verdict
+                    },
+                ))
+            })
             .collect();
-        let every = self.request.sample.step();
-        let mut candidates = 0usize;
-        let mut kept = Vec::new();
-        let mut verdicts = Vec::with_capacity(ordered.len());
-        for (at, verdict) in ordered {
-            let mut verdict = verdict;
-            if verdict.kept() {
-                if candidates % every != 0 {
-                    verdict = Verdict::SampledOut;
-                }
-                candidates = candidates.saturating_add(1);
-            }
-            if verdict.kept() {
-                kept.push(at);
-            }
-            verdicts.push((at, verdict));
+        let kept = verdicts.iter().filter(|(_, verdict)| verdict.kept());
+        Selected {
+            kept: kept.map(|(at, _)| *at).collect(),
+            verdicts,
         }
-        Selected { verdicts, kept }
     }
 }

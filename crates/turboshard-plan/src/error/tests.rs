@@ -11,20 +11,20 @@ use support::Names;
 #[test]
 fn a_config_error_names_what_is_wrong_and_exits_as_config() {
     check!().with_type::<Names>().for_each(|names| {
-        for (error, named) in names.config() {
+        names.config().into_iter().for_each(|(error, named)| {
             assert_eq!(error.kind(), ErrorKind::Config);
             assert!(error.to_string().contains(&named), "{error}");
-        }
+        });
     });
 }
 
 #[test]
 fn a_routing_error_names_what_is_wrong_and_exits_as_routing() {
     check!().with_type::<Names>().for_each(|names| {
-        for (error, named) in names.routing() {
+        names.routing().into_iter().for_each(|(error, named)| {
             assert_eq!(error.kind(), ErrorKind::Routing);
             assert!(error.to_string().contains(&named), "{error}");
-        }
+        });
     });
 }
 

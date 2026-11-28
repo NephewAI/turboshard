@@ -16,24 +16,23 @@ impl Deferral {
     /// Leaves out what the other plan runs, unless a staying task needs it.
     pub(crate) fn split(prepared: &Prepared<'_>, kept: &[usize]) -> Self {
         // Reach is transitive: one pass settles what a pulled-back task needs.
-        let mut left = Self::covered(prepared, kept);
-        let staying = kept.iter().filter(|at| !left.contains(at));
+        let covered = Self::covered(prepared, kept);
+        let staying = kept.iter().filter(|at| !covered.contains(at));
         let needed: BTreeSet<usize> = staying
             .flat_map(|at| prepared.graph.missed_prerequisites(*at))
             .copied()
             .collect();
-        left.retain(|at| !needed.contains(at));
-        let (left, stay) = kept.iter().partition(|at| left.contains(at));
+        let (left, stay) = kept
+            .iter()
+            .partition(|at| covered.contains(at) && !needed.contains(at));
         Self { stay, left }
     }
 
     /// Tasks whose id and hash both match one the other plan runs.
     fn covered(prepared: &Prepared<'_>, kept: &[usize]) -> BTreeSet<usize> {
-        let Some(other) = &prepared.request.defer_to else {
-            return BTreeSet::new();
-        };
         let matching = |at: &usize| {
             let node = prepared.graph.node(*at)?;
+            let other = prepared.request.defer_to.as_ref()?;
             Some(other.runs.get(node.id)? == node.task.hash.as_ref()?)
         };
         kept.iter()

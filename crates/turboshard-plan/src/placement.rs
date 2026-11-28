@@ -125,26 +125,26 @@ impl Placement {
 
     /// Fails when a group has more classes than the cap has runners.
     fn check_classes_fit(&self, limit: Max) -> Result<(), PlanError> {
-        let mut counts: BTreeMap<&JobGroup, usize> = BTreeMap::new();
-        for class in &self.classes {
-            counts
-                .entry(&class.group)
-                .and_modify(|n| *n = n.saturating_add(1))
-                .or_insert(1);
-        }
-        match counts
+        let counts = self.classes.iter().fold(
+            BTreeMap::<&JobGroup, usize>::new(),
+            |mut counts, class| {
+                let n = counts.entry(&class.group).or_default();
+                *n = n.saturating_add(1);
+                counts
+            },
+        );
+        counts
             .iter()
             .find(|(_, classes)| **classes > usize::from(limit.get()))
-        {
-            Some((group, classes)) => Err(PlanError::CapBelowClasses {
-                group: (*group).clone(),
-                classes: ClassCount(
-                    u16::try_from(*classes).unwrap_or(u16::MAX),
-                ),
-                max: limit,
-            }),
-            None => Ok(()),
-        }
+            .map_or(Ok(()), |(group, classes)| {
+                Err(PlanError::CapBelowClasses {
+                    group: (*group).clone(),
+                    classes: ClassCount(
+                        u16::try_from(*classes).unwrap_or(u16::MAX),
+                    ),
+                    max: limit,
+                })
+            })
     }
 
     /// The slot of a pool.
@@ -154,14 +154,12 @@ impl Placement {
 
     /// The group's first-choice pool: the best pool any of its classes may use.
     fn first_choice(&self, group: &JobGroup) -> Option<&Slot> {
-        let mut pools: Vec<PoolIndex> = self
-            .classes
+        self.classes
             .iter()
             .filter(|class| class.group == *group)
             .flat_map(Class::pools)
-            .collect();
-        pools.sort_by(|a, b| self.compare(*a, *b));
-        pools.first().and_then(|pool| self.slot(*pool))
+            .min_by(|a, b| self.compare(*a, *b))
+            .and_then(|pool| self.slot(pool))
     }
 
     /// Orders pools by precedence, then config position.

@@ -68,12 +68,12 @@ impl ParityCase {
             self.name.clone(),
         );
         let keys = InputKey::battery();
-        if comparison.packages(&self.packages, &keys)? == 0 {
-            return Err(ParityError::NothingFromMemory {
+        let from_memory = comparison.packages(&self.packages, &keys)?;
+        (from_memory > 0).then_some(()).ok_or_else(|| {
+            ParityError::NothingFromMemory {
                 case: self.name.clone(),
-            });
-        }
-        Ok(())
+            }
+        })
     }
 
     /// Builds turbo's run both ways and compares every task's hash.

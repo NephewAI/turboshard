@@ -38,15 +38,15 @@ impl Unit {
         kept: &[usize],
         answers: &Answers,
     ) -> Vec<Self> {
-        let mut groups: BTreeMap<TaskIx, Vec<usize>> = BTreeMap::new();
-        for at in kept {
-            let root = answers
-                .roots
-                .get(&TaskIx(*at))
-                .copied()
-                .unwrap_or(TaskIx(*at));
-            groups.entry(root).or_default().push(*at);
-        }
+        let groups = kept.iter().fold(
+            BTreeMap::<TaskIx, Vec<usize>>::new(),
+            |mut groups, at| {
+                let task = TaskIx(*at);
+                let root = answers.roots.get(&task).copied().unwrap_or(task);
+                groups.entry(root).or_default().push(*at);
+                groups
+            },
+        );
         let mut units: Vec<Self> = groups
             .into_values()
             .map(|members| Self::of(prepared, answers, members))
@@ -62,10 +62,10 @@ impl Unit {
         mut members: Vec<usize>,
     ) -> Self {
         members.sort_by_key(|at| prepared.graph.node(*at).map(|node| node.id));
-        let mut gathered = Gathered::default();
-        for at in &members {
-            gathered.add(prepared, answers, *at);
-        }
+        let gathered =
+            members.iter().fold(Gathered::default(), |gathered, at| {
+                gathered.with(prepared, answers, *at)
+            });
         let (host, setup) = prepared.split(&gathered.needs);
         let scripted = gathered
             .runs
@@ -104,7 +104,12 @@ struct Gathered {
 
 impl Gathered {
     /// Takes one member into account.
-    fn add(&mut self, prepared: &Prepared<'_>, answers: &Answers, at: usize) {
+    fn with(
+        mut self,
+        prepared: &Prepared<'_>,
+        answers: &Answers,
+        at: usize,
+    ) -> Self {
         self.runs.insert(at);
         let reach = prepared.graph.missed_prerequisites(at);
         let scripted =
@@ -125,9 +130,10 @@ impl Gathered {
             .flatten()
             .map(|pool| pool.0)
             .collect();
-        self.eligible = Some(match self.eligible.take() {
+        self.eligible = Some(match self.eligible {
             Some(so_far) => so_far.intersection(&mine).copied().collect(),
             None => mine,
         });
+        self
     }
 }

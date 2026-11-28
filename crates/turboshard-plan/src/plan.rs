@@ -100,25 +100,25 @@ impl Plan {
         limit: MatrixBytes,
         name: impl Fn(&JobGroup) -> JobGroup,
     ) -> Result<Matrices, PlanError> {
-        let mut matrices = Matrices::new();
-        for group in groups {
-            let entries: Vec<&MatrixEntry> = shards
-                .iter()
-                .map(|shard| &shard.entry)
-                .filter(|entry| entry.group == *group)
-                .collect();
-            let size = serde_json::to_vec(&entries)?.len();
-            let entries = if size > limit.0 {
-                entries
-                    .into_iter()
-                    .map(MatrixEntry::without_hashes)
-                    .collect()
-            } else {
-                entries.into_iter().cloned().collect()
-            };
-            matrices.insert(name(group), entries);
-        }
-        Ok(matrices)
+        groups
+            .map(|group| {
+                let entries: Vec<&MatrixEntry> = shards
+                    .iter()
+                    .map(|shard| &shard.entry)
+                    .filter(|entry| entry.group == *group)
+                    .collect();
+                let size = serde_json::to_vec(&entries)?.len();
+                let entries = if size > limit.0 {
+                    entries
+                        .into_iter()
+                        .map(MatrixEntry::without_hashes)
+                        .collect()
+                } else {
+                    entries.into_iter().cloned().collect()
+                };
+                Ok((name(group), entries))
+            })
+            .collect()
     }
 
     /// The plan as one line of JSON: the same request gives the same bytes.

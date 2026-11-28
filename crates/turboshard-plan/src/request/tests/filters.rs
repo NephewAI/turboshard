@@ -16,10 +16,12 @@ fn a_cache_false_task_follows_the_uncacheable_rule() {
             };
             let kept = plan.kept();
             let uncached = |task: &&Task| task.cacheable == Cacheable::Uncached;
-            for id in request.planned_ids() {
-                let Some(task) = request.task(&id).filter(uncached) else {
-                    continue;
-                };
+            let uncacheable =
+                request.planned_ids().into_iter().filter_map(|id| {
+                    let task = request.task(&id).filter(uncached)?;
+                    Some((id, task))
+                });
+            uncacheable.for_each(|(id, task)| {
                 let affected = task.scope == Scope::Affected;
                 let want = match rule {
                     Uncacheable::Always => true,
@@ -27,7 +29,7 @@ fn a_cache_false_task_follows_the_uncacheable_rule() {
                     Uncacheable::Never => false,
                 };
                 assert_eq!(kept.contains(&id), want);
-            }
+            });
         },
     );
 }

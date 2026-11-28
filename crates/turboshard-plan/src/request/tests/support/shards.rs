@@ -48,21 +48,20 @@ impl PlanRequest {
         id: &TaskKey,
         ctx: &TemplateContext<'_>,
     ) -> BTreeMap<EnvVar, Rendered> {
-        let mut env = BTreeMap::new();
         let tags = self.tasks.get(id).into_iter().flat_map(Task::all_tags);
         let overlays = tags.filter_map(|tag| match tag {
             Tag::Env(name) => self.overlays.get(name),
             _ => None,
         });
-        for overlay in overlays.filter(|overlay| !overlay.except.contains(id)) {
-            if overlay.applies(ctx) {
-                let set = overlay.set.iter();
-                env.extend(set.filter_map(|(var, template)| {
-                    Some((var.clone(), template.render(ctx).ok()?))
-                }));
-            }
-        }
-        env
+        let applying = overlays
+            .filter(|overlay| !overlay.except.contains(id))
+            .filter(|overlay| overlay.applies(ctx));
+        applying
+            .flat_map(|overlay| overlay.set.iter())
+            .filter_map(|(var, template)| {
+                Some((var.clone(), template.render(ctx).ok()?))
+            })
+            .collect()
     }
 }
 

@@ -81,9 +81,9 @@ fn a_dependency_the_graph_lacks_fails_as_an_internal_error() {
         .for_each(|(request, id, task, missing)| {
             let mut request = request.clone().repaired();
             request.tasks.remove(missing);
-            for other in request.tasks.values_mut() {
+            request.tasks.values_mut().for_each(|other| {
                 other.deps.retain(|dep| dep != missing);
-            }
+            });
             let task = Task {
                 deps: vec![missing.clone()],
                 ..task.clone()
