@@ -4,6 +4,17 @@ bolero = { path = ".enter-the-dev-shell/bolero-0.13.4-patched" }
 ghactions-core = { path = ".enter-the-dev-shell/ghactions-core-0.20.0-patched" }
 ghactions-derive = { path = ".enter-the-dev-shell/ghactions-derive-0.20.0-patched" }
 
+[profile.dev]
+codegen-backend = "cranelift"
+
+[profile.dev.package."*"]
+codegen-backend = "llvm"
+opt-level = 1
+
+[profile.coverage]
+inherits = "dev"
+codegen-backend = "llvm"
+
 [profile.release]
 lto = "fat"
 codegen-units = 1

@@ -21,6 +21,9 @@ in
           dummySrc = workspace.dummySrcFor newest;
           pnameSuffix = "-deps-llvm-cov";
           doCheck = false;
+          env = workspace.args.env // {
+            CARGO_PROFILE = "coverage";
+          };
           nativeBuildInputs = workspace.args.nativeBuildInputs ++ [
             pkgs.cargo-llvm-cov
           ];
@@ -41,7 +44,9 @@ in
             cargoArtifacts = instrumented;
             nativeBuildInputs =
               workspace.args.nativeBuildInputs ++ workspace.testTools;
-            env = workspace.args.env // workspace.testEnv;
+            env = workspace.args.env // workspace.testEnv // {
+              CARGO_PROFILE = "coverage";
+            };
             cargoExtraArgs = "--locked";
             cargoLlvmCovExtraArgs =
               lib.escapeShellArgs [

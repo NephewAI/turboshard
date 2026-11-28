@@ -1,3 +1,6 @@
+[unstable]
+codegen-backend = true
+
 [env]
 BOLERO_RANDOM_ITERATIONS = "500"
 BOLERO_RANDOM_SEED = "1"

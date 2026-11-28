@@ -43,6 +43,7 @@ in
           extensions = [
             "clippy"
             "llvm-tools-preview"
+            "rustc-codegen-cranelift-preview"
             "rust-src"
             "rustfmt"
           ];
