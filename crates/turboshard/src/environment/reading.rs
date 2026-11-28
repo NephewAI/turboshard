@@ -1,9 +1,8 @@
-//! Reading the action's inputs as the binary's own.
-
-use ghactions::{ActionTrait, ActionsError};
+//! Reading the action's inputs from the variables, in tests and in production.
 
 use super::action::Action;
-use crate::environment::{InputName, InputValue, Inputs};
+use super::vars::Vars;
+use super::{InputName, InputValue, Inputs, VarName};
 
 impl std::fmt::Debug for Action {
     /// Prints no field, since `github_token` is a plain string.
@@ -13,55 +12,29 @@ impl std::fmt::Debug for Action {
 }
 
 impl Action {
-    /// The inputs' names, in the order of `into_inputs`.
-    pub(super) const INPUT_NAMES: [&'static str; 16] = [
-        "command",
-        "config",
-        "github-token",
-        "profile",
-        "max",
-        "vars",
-        "force",
-        "sample",
-        "defer-to",
-        "verify",
-        "explain",
-        "shard",
-        "results",
-        "plan-result",
-        "pass",
-        "fail",
-    ];
-
-    /// The inputs as ghactions read them from `INPUT_*`, by name.
-    pub(in crate::environment) fn read() -> Result<Inputs, ActionsError> {
-        Ok(Self::init()?.into_inputs())
+    /// The inputs' names, hyphens kept, from the struct's fields.
+    fn input_names() -> impl Iterator<Item = InputName> {
+        Self::INPUT_FIELDS
+            .iter()
+            .map(|field| InputName::from(field.replace('_', "-")))
     }
 
-    /// Every input as a name and value, hyphens kept.
-    pub(super) fn into_inputs(self) -> Inputs {
-        let values = [
-            self.command,
-            self.config,
-            self.github_token,
-            self.profile,
-            self.max,
-            self.vars,
-            self.force,
-            self.sample,
-            self.defer_to,
-            self.verify,
-            self.explain,
-            self.shard,
-            self.results,
-            self.plan_result,
-            self.pass,
-            self.fail,
-        ];
-        let pairs = Self::INPUT_NAMES.into_iter().zip(values);
-        let named = pairs.into_iter().map(|(name, value)| {
-            (InputName::from(name), InputValue::from(value))
-        });
-        named.collect()
+    /// The variable that carries an input, as the runner names it.
+    fn variable(input: &InputName) -> VarName {
+        VarName::from(format!("INPUT_{}", input.as_ref().to_uppercase()))
+    }
+
+    /// Every variable that carries an input.
+    pub(super) fn variable_names() -> impl Iterator<Item = VarName> {
+        Self::input_names().map(|input| Self::variable(&input))
+    }
+
+    /// Every input set in its variable; the runner sets them all.
+    pub(super) fn read(vars: &Vars) -> Inputs {
+        let read = |input: InputName| {
+            let value = vars.get(Self::variable(&input))?;
+            Some((input, InputValue::from(value.to_string())))
+        };
+        Self::input_names().filter_map(read).collect()
     }
 }

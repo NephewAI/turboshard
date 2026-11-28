@@ -8,7 +8,6 @@ use serde::Deserialize;
 
 use super::{FieldError, InputError, InputName, InputValue, Inputs, JsonInput};
 use crate::environment::tests::support::CaseError;
-use crate::environment::{Environment, VarName, VarValue};
 
 /// A command's inputs, as a command would declare them.
 #[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]
@@ -41,17 +40,17 @@ fn inputs_parse_back_from_their_variables_hyphens_and_all() {
             .map(|n| format!(" {n} "))
             .unwrap_or_default();
         let pairs = [
-            ("INPUT_NAME", sample.name.clone()),
-            ("INPUT_DEFER-TO", defer),
-            ("INPUT_MAX-RUNNERS", sample.max_runners.to_string()),
-            ("INPUT_FORCE", sample.force.to_string().to_uppercase()),
-            ("INPUT_OFFSET", sample.offset.to_string()),
+            ("name", sample.name.clone()),
+            ("defer-to", defer),
+            ("max-runners", sample.max_runners.to_string()),
+            ("force", sample.force.to_string().to_uppercase()),
+            ("offset", sample.offset.to_string()),
         ];
         let pairs = pairs
             .into_iter()
-            .map(|(n, v)| (VarName::from(n), VarValue::from(v)));
-        let environment = Environment::from_pairs(pairs)?;
-        assert_eq!(&environment.inputs.parse::<Sample>()?, sample);
+            .map(|(n, v)| (InputName::from(n), InputValue::from(v)));
+        let inputs: Inputs = pairs.collect();
+        assert_eq!(&inputs.parse::<Sample>()?, sample);
         Ok::<(), CaseError>(())
     });
 }
@@ -66,11 +65,10 @@ fn an_input_that_does_not_parse_names_itself() {
             } else {
                 text.clone()
             };
-            let pairs =
-                [("INPUT_MAX-RUNNERS", value), ("INPUT_NAME", String::new())];
+            let pairs = [("max-runners", value), ("name", String::new())];
             let set = |(n, v): (&str, String)| (n.into(), v.into());
             let pairs = pairs.into_iter().map(set);
-            let inputs = Environment::from_pairs(pairs)?.inputs;
+            let inputs: Inputs = pairs.collect();
             let parsed = inputs.parse::<Sample>();
             let Err(InputError::Invalid(error)) = parsed else {
                 return Err(CaseError::Input(InputError::NoCommand));

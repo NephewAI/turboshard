@@ -65,7 +65,9 @@ Other commands that exist:
 - **ghactions** provides the action. A `#[derive(Actions)]` struct holds every
   input and output, and its `generate` feature writes `action/action.yml` as a
   composite installer around `action/install.sh`. There is no JavaScript shim.
-  Only `environment.rs` calls ghactions' `init()`.
+  The struct's fields are the one list of inputs: `environment/reading.rs`
+  reads each as `INPUT_<NAME>` from the captured variables, for the binary and
+  the tests alike.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only `actions/` names it.
 - The composite action's binary step can lack `ACTIONS_RUNTIME_TOKEN`, and

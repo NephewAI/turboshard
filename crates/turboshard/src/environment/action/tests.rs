@@ -10,19 +10,23 @@ use serde_yaml_ng::Value;
 use self::support::{ACTION_DIR, CaseError, Published};
 use super::Action;
 use crate::actions::protocol::ActionOutput;
-use crate::environment::InputName;
+use crate::environment::vars::Vars;
+use crate::environment::{Environment, InputName, VarName, VarValue};
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
-    check!().with_type::<Action>().for_each(|action| {
+    check!().with_type::<bool>().exhaustive().for_each(|_| {
         let published = Published::read()?;
         let names = published.names("inputs");
-        let inputs = action.clone().into_inputs();
+        let vars: Vars = Action::variable_names()
+            .map(|name| (name, VarValue::from("")))
+            .collect();
+        let read = Action::read(&vars);
         for name in &names {
-            assert!(inputs.get(&InputName::from(name.as_str())).is_some());
+            assert!(read.get(&InputName::from(name.as_str())).is_some());
         }
         assert_eq!(
-            format!("{inputs:?}").matches(',').count().saturating_add(1),
+            format!("{read:?}").matches(',').count().saturating_add(1),
             names.len()
         );
         Ok::<(), CaseError>(())
@@ -90,4 +94,30 @@ fn an_action_prints_no_field_since_its_token_is_a_plain_string() {
     check!().with_type::<Action>().for_each(|action| {
         assert_eq!(format!("{action:?}"), "Action { .. }");
     });
+}
+
+#[test]
+fn from_pairs_and_the_production_read_agree_on_every_input() {
+    check!()
+        .with_type::<Vec<Option<String>>>()
+        .for_each(|values| {
+            let names = Action::variable_names();
+            let given: Vec<(VarName, VarValue)> = names
+                .zip(values)
+                .filter_map(|(name, value)| {
+                    Some((name, VarValue::from(value.clone()?)))
+                })
+                .collect();
+            let vars: Vars = given.iter().cloned().collect();
+            let from_pairs = Environment::from_pairs(given.clone())?.inputs;
+            assert_eq!(from_pairs, Action::read(&vars));
+            for (name, value) in &given {
+                let input = name.as_ref().trim_start_matches("INPUT_");
+                let read = from_pairs
+                    .get(&InputName::from(input.to_lowercase()))
+                    .map(ToString::to_string);
+                assert_eq!(read, Some(value.to_string()));
+            }
+            Ok::<(), crate::environment::EnvironmentError>(())
+        });
 }

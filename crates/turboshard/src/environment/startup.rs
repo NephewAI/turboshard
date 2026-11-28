@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use super::action::Action;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
@@ -68,20 +69,16 @@ impl Environment {
         pairs: impl IntoIterator<Item = (VarName, VarValue)>,
     ) -> Result<Self, EnvironmentError> {
         let vars: Vars = pairs.into_iter().collect();
-        let inputs = vars.inputs();
-        Self::build(vars, inputs)
+        Self::build(vars)
     }
 
-    /// The environment from its variables and the inputs read for the action.
-    pub(super) fn build(
-        vars: Vars,
-        inputs: Inputs,
-    ) -> Result<Self, EnvironmentError> {
+    /// The environment from its variables, for tests and production alike.
+    pub(super) fn build(vars: Vars) -> Result<Self, EnvironmentError> {
         let run = RunContext::from_vars(&vars)?;
         Var::require_on_github(&vars, run.host)?;
         let runner = RunnerContext::from_vars(&vars)?;
         Ok(Self {
-            inputs,
+            inputs: Action::read(&vars),
             files: RunnerFiles::from_vars(&vars),
             log: LogLevel::read(&vars, runner.debug)?,
             no_matching_build: vars.text(Var::NO_MATCHING_BUILD),

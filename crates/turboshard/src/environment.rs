@@ -1,5 +1,7 @@
 //! The one place that reads the process environment.
 
+#[macro_use]
+mod declare;
 mod action;
 mod base;
 mod error;
@@ -51,7 +53,7 @@ impl Environment {
             ))
         };
         let vars: Vars = std::env::vars_os().filter_map(text).collect();
-        let mut environment = Self::build(vars, Action::read()?)?;
+        let mut environment = Self::build(vars)?;
         environment.executable = std::env::current_exe().ok();
         environment.working_directory = std::env::current_dir().ok();
         environment.arguments =
@@ -75,9 +77,7 @@ impl Environment {
     #[must_use]
     pub fn variable_names() -> Vec<VarName> {
         let named = Var::ALL.iter().map(|var| VarName::from(var.0));
-        let inputs = Action::INPUT_NAMES.iter().map(|name| {
-            VarName::from(format!("INPUT_{}", name.to_uppercase()))
-        });
+        let inputs = Action::variable_names();
         named.chain(inputs).collect()
     }
 }

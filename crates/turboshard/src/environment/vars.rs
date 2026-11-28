@@ -6,9 +6,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 use super::var::Var;
-use super::{
-    EnvironmentError, InputName, InputValue, Inputs, Reason, VarName, VarValue,
-};
+use super::{EnvironmentError, Reason, VarName, VarValue};
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]
@@ -57,18 +55,6 @@ impl Vars {
             })
         };
         self.get(var).map(parse).transpose()
-    }
-
-    /// The `INPUT_*` variables, with the prefix cut and names lower-cased.
-    pub(super) fn inputs(&self) -> Inputs {
-        let named = self.0.iter().filter_map(|(name, value)| {
-            let input = name.as_ref().strip_prefix("INPUT_")?;
-            Some((
-                InputName::from(input.to_ascii_lowercase()),
-                InputValue::from(value.to_string()),
-            ))
-        });
-        named.collect()
     }
 }
 
