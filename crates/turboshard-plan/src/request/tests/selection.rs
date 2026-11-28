@@ -41,23 +41,28 @@ fn a_forced_run_plans_every_task_planning_reaches() {
 
 #[test]
 fn misses_keeps_what_the_cache_lacks_and_a_null_hash_is_a_miss() {
-    check!().with_type::<PlanRequest>().for_each(|request| {
-        let request = request.selecting(SelectRun::Misses, Uncacheable::Always);
-        let Some((request, plan)) = request.solved() else {
-            return;
-        };
-        let kept = plan.kept();
-        for id in request.planned_ids() {
-            let Some(task) = request.task(&id) else {
-                continue;
+    check!()
+        .with_type::<(PlanRequest, Vec<CacheState>)>()
+        .for_each(|(request, answers)| {
+            let request = request
+                .selecting(SelectRun::Misses, Uncacheable::Always)
+                .answered(answers)
+                .plannable();
+            let Some((request, plan)) = request.solved() else {
+                return;
             };
-            let answer =
-                task.hash.as_ref().and_then(|hash| request.cache.get(hash));
-            let hit = task.cacheable == Cacheable::Cached
-                && answer == Some(&CacheState::Hit);
-            assert_eq!(kept.contains(&id), !hit);
-        }
-    });
+            let kept = plan.kept();
+            for id in request.planned_ids() {
+                let Some(task) = request.task(&id) else {
+                    continue;
+                };
+                let answer =
+                    task.hash.as_ref().and_then(|hash| request.cache.get(hash));
+                let hit = task.cacheable == Cacheable::Cached
+                    && answer == Some(&CacheState::Hit);
+                assert_eq!(kept.contains(&id), !hit);
+            }
+        });
 }
 
 #[test]

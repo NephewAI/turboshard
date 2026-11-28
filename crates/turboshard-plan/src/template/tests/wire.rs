@@ -31,14 +31,25 @@ fn only_empty_and_false_skip_an_overlay() {
 fn a_stray_brace_or_a_bad_name_fails_with_the_error_that_names_it() {
     check!().with_type::<Template>().for_each(|template| {
         let text = template.to_string();
-        let stray = format!("{text}}}").parse::<Template>();
-        assert!(matches!(stray, Err(TemplateError::Unmatched { .. })));
-        let empty = format!("{text}{{}}").parse::<Template>();
-        assert!(matches!(empty, Err(TemplateError::BadName { .. })));
-        let odd = format!("{text}{{a b}}").parse::<Template>();
-        assert!(matches!(odd, Err(TemplateError::BadName { .. })));
-        let open = format!("{text}{{x").parse::<Template>();
-        assert!(matches!(open, Err(TemplateError::Unclosed { .. })));
+        let named = |raw: &str| InputText::from(raw);
+        let bad_name = |raw: &str| match raw.parse::<Template>() {
+            Err(TemplateError::BadName { template, .. }) => Some(template),
+            _ => None,
+        };
+        let raw = format!("{text}}}");
+        let want = TemplateError::Unmatched {
+            template: named(&raw),
+        };
+        assert_eq!(raw.parse::<Template>(), Err(want));
+        let raw = format!("{text}{{}}");
+        assert_eq!(bad_name(&raw), Some(named(&raw)));
+        let raw = format!("{text}{{a b}}");
+        assert_eq!(bad_name(&raw), Some(named(&raw)));
+        let raw = format!("{text}{{x");
+        let want = TemplateError::Unclosed {
+            template: named(&raw),
+        };
+        assert_eq!(raw.parse::<Template>(), Err(want));
     });
 }
 

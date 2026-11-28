@@ -1,5 +1,6 @@
 //! Properties of weights.
 
+mod describe;
 mod support;
 
 use std::collections::BTreeSet;

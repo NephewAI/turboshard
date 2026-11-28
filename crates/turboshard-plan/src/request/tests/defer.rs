@@ -10,7 +10,9 @@ use super::*;
 fn deferred_tasks_are_covered_by_the_other_run_and_rescued() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {
-            let Some((plain, before)) = request.standalone().solved() else {
+            let Some((plain, before)) =
+                request.standalone().plannable().solved()
+            else {
                 return;
             };
             let (deferring, runs) = plain.deferring(&before, picks);
@@ -43,7 +45,7 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             force: Force::On,
             ..request.clone()
         };
-        let Some((plain, before)) = plain.solved() else {
+        let Some((plain, before)) = plain.plannable().solved() else {
             return;
         };
         let runs = before
@@ -63,4 +65,27 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             assert!(deps.into_iter().all(|dep| !after.deferred.contains(dep)));
         }
     });
+}
+
+#[test]
+fn a_task_the_other_run_runs_and_nothing_needs_is_left_out() {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, picks)| {
+            let Some((plain, before)) =
+                request.standalone().plannable().solved()
+            else {
+                return;
+            };
+            let (deferring, runs) = plain.deferring(&before, picks);
+            let Ok(after) = deferring.plan() else {
+                return;
+            };
+            let tasks = deferring.tasks.values();
+            let needed: BTreeSet<&TaskKey> =
+                tasks.flat_map(|task| &task.deps).collect();
+            for id in runs.keys() {
+                assert!(needed.contains(id) || after.deferred.contains(id));
+            }
+        },
+    );
 }

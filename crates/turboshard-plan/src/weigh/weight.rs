@@ -1,5 +1,6 @@
 //! A task's weight and where it came from.
 
+use bolero_generator::TypeGenerator;
 use serde::{Serialize, Serializer};
 
 use crate::context::RunId;
@@ -7,12 +8,12 @@ use crate::names::{TaskHash, TaskName};
 use crate::time::{Milliseconds, Seconds};
 
 /// The position of a fallback rule in the config.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(transparent)]
 pub struct RuleIndex(pub u16);
 
 /// Where a task's weight came from.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(tag = "source", rename_all = "kebab-case")]
 pub enum WeightSource {
     /// The remote cache's duration for an older hash of the task.

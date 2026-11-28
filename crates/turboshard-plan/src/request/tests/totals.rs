@@ -1,0 +1,98 @@
+//! Properties of the totals a plan reports.
+
+use std::collections::BTreeSet;
+
+use bolero::check;
+
+use super::*;
+
+#[test]
+fn a_groups_totals_are_those_of_its_shards() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let request = request.clone().plannable();
+        let Ok(plan) = request.plan() else { return };
+        let groups: BTreeSet<&JobGroup> =
+            request.pools.iter().map(|pool| &pool.group).collect();
+        assert_eq!(plan.groups.keys().collect::<BTreeSet<_>>(), groups);
+        for (group, summary) in &plan.groups {
+            let own = plan.group(group);
+            let units: Vec<&Unit> = own
+                .iter()
+                .flat_map(|shard| &shard.units)
+                .filter_map(|at| plan.units.get(at.0))
+                .collect();
+            let time: Milliseconds = units.iter().map(|u| u.duration).sum();
+            assert_eq!(summary.shards, RunnerCount::of(own.len()));
+            assert_eq!(summary.units, Count::of(units.len()));
+            assert_eq!(
+                u64::from(summary.planned_seconds.0),
+                time.0.div_ceil(1000)
+            );
+            assert!(usize::from(summary.wanted.0) >= own.len());
+        }
+    });
+}
+
+#[test]
+fn skipped_counts_the_planned_tasks_that_hit_the_cache() {
+    check!()
+        .with_type::<(PlanRequest, Vec<CacheState>)>()
+        .for_each(|(request, answers)| {
+            let request = request
+                .selecting(SelectRun::Misses, Uncacheable::Always)
+                .answered(answers)
+                .plannable();
+            let Ok(plan) = request.plan() else { return };
+            let hits = request.planned_ids().into_iter().filter(|id| {
+                request.task(id).is_some_and(|task| {
+                    task.cacheable == Cacheable::Cached
+                        && task
+                            .hash
+                            .as_ref()
+                            .and_then(|hash| request.cache.get(hash))
+                            == Some(&CacheState::Hit)
+                })
+            });
+            assert_eq!(plan.skipped.cache_hits, Count::of(hits.count()));
+            assert_eq!(plan.skipped.deferred, Count(0));
+        });
+}
+
+#[test]
+fn a_shard_lists_what_it_runs_and_flags_each_setup_it_needs() {
+    check!()
+        .with_type::<(PlanRequest, Vec<CacheState>)>()
+        .for_each(|(request, answers)| {
+            let request = request.answered(answers).plannable();
+            let Ok(plan) = request.plan() else { return };
+            let setups = request.capabilities.setups();
+            let setups: BTreeSet<&CapName> = setups.map(|(n, _)| n).collect();
+            for shard in &plan.shards {
+                let planned = shard.planned.iter();
+                let runs: BTreeSet<TaskKey> =
+                    planned.flat_map(|id| request.runs_of(id)).collect();
+                let listed = shard.entry.tasks.keys().cloned().collect();
+                assert_eq!(runs, listed);
+                let flagged = shard.entry.needs.keys().collect();
+                assert_eq!(setups, flagged);
+            }
+        });
+}
+
+#[test]
+fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
+    check!()
+        .with_type::<(PlanRequest, Vec<CacheState>)>()
+        .for_each(|(request, answers)| {
+            let request = request.answered(answers).plannable();
+            let Ok(plan) = request.plan() else { return };
+            for shard in &plan.shards {
+                for task in plan.tasks_of(shard) {
+                    let listed = shard.entry.tasks.get(&task.id);
+                    assert_eq!(listed.and_then(|l| l.hash.clone()), task.hash);
+                    let seconds = Seconds::from(task.weight.duration);
+                    assert_eq!(listed.map(|l| l.seconds), Some(seconds));
+                }
+            }
+        });
+}

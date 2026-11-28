@@ -103,7 +103,7 @@ impl Packing {
     /// let demand = |ms| Demand {
     ///     duration: Milliseconds(ms),
     ///     setup: Default::default(),
-    /// };|ms| Demand { duration: Milliseconds(ms), setup: Default::default() };
+    /// };
     /// let lane = Lane { speed: Speed(1.0), concurrency: Concurrency(1) };
     /// let packing = Packing {
     ///     demands: vec![demand(5), demand(4), demand(3)],

@@ -8,7 +8,6 @@ use crate::cache::Force;
 use crate::graph::{Graph, Node};
 use crate::request::PlanRequest;
 use crate::selection::SelectRun;
-use crate::task::TaskKey;
 use crate::task::{Cacheable, Listing, Scope, Script};
 
 pub use verdict::Verdict;
@@ -71,14 +70,13 @@ impl<'g, 'a> Selector<'g, 'a> {
         Verdict::of_run(selection.run, affected, node.standing)
     }
 
-    /// Plans, judges and samples.
+    /// Plans, judges and samples, in the order of the tasks' ids.
     pub(crate) fn run(&self) -> Selected {
-        let mut ordered: Vec<(usize, Verdict)> = self
+        let ordered: Vec<(usize, Verdict)> = self
             .planned()
             .iter()
             .filter_map(|at| Some((*at, self.verdict(self.graph.node(*at)?))))
             .collect();
-        ordered.sort_by(|(a, _), (b, _)| self.key(*a).cmp(&self.key(*b)));
         let every = usize::try_from(self.request.sample.0).unwrap_or(1).max(1);
         let mut candidates = 0usize;
         let mut kept = Vec::new();
@@ -97,10 +95,5 @@ impl<'g, 'a> Selector<'g, 'a> {
             verdicts.push((at, verdict));
         }
         Selected { verdicts, kept }
-    }
-
-    /// The id a position sorts by.
-    fn key(&self, at: usize) -> Option<&TaskKey> {
-        self.graph.node(at).map(|node| node.id)
     }
 }

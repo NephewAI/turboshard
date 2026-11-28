@@ -2,7 +2,10 @@
 
 use bolero::check;
 
+mod support;
+
 use super::*;
+use support::capacity;
 
 /// The most milliseconds a property adds to a planned time.
 const EXTRA_LIMIT: u32 = 20_000_000;
@@ -62,5 +65,39 @@ fn a_looser_cap_never_wants_fewer_runners() {
                 RunnerCount::wanted(*planned, *concurrency, Some(*low));
             let wide = RunnerCount::wanted(*planned, *concurrency, Some(*high));
             assert!(narrow <= wide);
+        });
+}
+
+#[test]
+fn a_group_gets_the_fewest_runners_whose_widened_slots_hold_its_time() {
+    check!()
+        .with_type::<(GroupMilliseconds, Concurrency, Option<Max>)>()
+        .for_each(|(planned, concurrency, cap)| {
+            let cap = cap.unwrap_or(MATRIX_LIMIT).0;
+            let RunnerCount(got) =
+                RunnerCount::wanted(*planned, *concurrency, Some(Max(cap)));
+            let (fit, held) = capacity(planned.0, concurrency.0, got);
+            assert!(held >= fit - 1e-6 || got == cap);
+            if got > 1 {
+                let (_, fewer) =
+                    capacity(planned.0, concurrency.0, got.saturating_sub(1));
+                assert!(fewer < fit + 1e-6);
+            }
+        });
+}
+
+#[test]
+fn the_formula_alone_is_the_fewest_runners_up_to_u16_max() {
+    check!()
+        .with_type::<(GroupMilliseconds, Concurrency)>()
+        .for_each(|(planned, concurrency)| {
+            let RunnerCount(got) = RunnerCount::formula(*planned, *concurrency);
+            let (fit, held) = capacity(planned.0, concurrency.0, got);
+            assert!(held >= fit - 1e-6);
+            if got > 1 {
+                let (_, fewer) =
+                    capacity(planned.0, concurrency.0, got.saturating_sub(1));
+                assert!(fewer < fit + 1e-6);
+            }
         });
 }

@@ -8,3 +8,5 @@
 *.profraw
 # Written by the ghactions derive on every build.
 /action/action.yml
+# cargo-mutants writes its report here.
+/mutants.out*

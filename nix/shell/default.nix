@@ -47,6 +47,7 @@ in
           pkgs.capnproto
           pkgs.cargo-deny
           pkgs.cargo-llvm-cov
+          pkgs.cargo-mutants
           pkgs.cargo-nextest
           pkgs.cmake
           pkgs.editorconfig-checker

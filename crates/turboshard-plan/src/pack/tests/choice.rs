@@ -86,3 +86,29 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
             assert_eq!(packing.pack() == together, setup.0 > 0);
         });
 }
+
+#[test]
+fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
+    check!().with_type::<(Milliseconds, Lane, Lane)>().for_each(
+        |(duration, first, second)| {
+            if duration.0 == 0 {
+                return;
+            }
+            let rate =
+                |lane: &Lane| lane.speed.0 * f64::from(lane.concurrency.0);
+            let packing = Packing {
+                demands: vec![Demand {
+                    duration: *duration,
+                    setup: BTreeMap::new(),
+                }],
+                lanes: vec![*first, *second],
+            };
+            let lane = usize::from(rate(first) < rate(second));
+            let mut want = vec![Vec::new(), Vec::new()];
+            if let Some(units) = want.get_mut(lane) {
+                units.push(UnitIndex(0));
+            }
+            assert_eq!(packing.pack(), want);
+        },
+    );
+}

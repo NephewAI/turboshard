@@ -98,3 +98,6 @@ impl MatrixEntry {
         entry
     }
 }
+
+#[cfg(test)]
+mod tests;

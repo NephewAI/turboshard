@@ -61,3 +61,6 @@ impl Capabilities {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -104,3 +104,13 @@ fn the_built_in_variables_render_the_shards_own_values() {
         assert_eq!(rendered, Ok(Ok(Rendered(want))));
     });
 }
+
+#[test]
+fn two_templates_are_equal_exactly_when_they_write_the_same_text() {
+    check!()
+        .with_type::<(Template, Template)>()
+        .for_each(|(a, b)| {
+            assert_eq!(a == b, a.to_string() == b.to_string());
+            assert_eq!(a, a);
+        });
+}

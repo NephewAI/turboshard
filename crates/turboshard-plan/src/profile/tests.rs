@@ -56,3 +56,14 @@ fn an_unknown_key_or_a_bad_speed_fails() {
         assert!(unknown.is_err());
     });
 }
+
+#[test]
+fn a_speed_is_above_zero_and_finite() {
+    check!().with_type::<i8>().exhaustive().for_each(|tenths| {
+        let value = f64::from(*tenths) / 10.0;
+        assert_eq!(Speed::try_from(value).is_ok(), *tenths > 0);
+    });
+    for bad in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(Speed::try_from(bad).is_err());
+    }
+}

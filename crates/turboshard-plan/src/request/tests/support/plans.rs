@@ -2,6 +2,7 @@
 
 use std::collections::BTreeSet;
 
+use crate::explain::{Explanation, Step};
 use crate::names::JobGroup;
 use crate::plan::{Plan, PlannedTask};
 use crate::shard::Shard;
@@ -46,5 +47,13 @@ impl Plan {
     /// The ids of the tasks the left shards plan.
     pub(in super::super) fn rescued(&self) -> BTreeSet<&TaskKey> {
         self.left.iter().flat_map(|shard| &shard.planned).collect()
+    }
+}
+
+impl Explanation {
+    /// The text of the reason at a step, empty when it has none.
+    pub(in super::super) fn text(&self, step: Step) -> &str {
+        let found = self.reasons.iter().find(|reason| reason.step == step);
+        found.map_or("", |reason| reason.text.0.as_str())
     }
 }

@@ -120,3 +120,6 @@ impl<'a> Graph<'a> {
         reached
     }
 }
+
+#[cfg(test)]
+mod tests;

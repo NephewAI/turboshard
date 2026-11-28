@@ -62,16 +62,15 @@ impl Names {
 
     /// The errors that stop routing, each with a name its message holds.
     pub(super) fn routing(&self) -> Vec<Case> {
-        let unserved = Unserved {
-            task: self.task.clone(),
-            needs: self.known.clone(),
-        };
-        let none = PlanError::NoEligiblePool {
+        let none = || PlanError::NoEligiblePool {
             count: self.count,
-            tasks: List(vec![unserved]),
+            tasks: List(vec![Unserved {
+                task: self.task.clone(),
+                needs: self.known.clone(),
+            }]),
             fix: self.fix.clone(),
         };
-        let cap = PlanError::CapBelowClasses {
+        let cap = || PlanError::CapBelowClasses {
             group: self.group.clone(),
             classes: self.classes,
             max: self.max,
@@ -82,8 +81,10 @@ impl Names {
             pools,
         };
         vec![
-            (none, format!("{} needs", self.task)),
-            (cap, format!("max is {}", self.max)),
+            (none(), format!("{} needs", self.task)),
+            (none(), format!("{} task(s)", self.count.0)),
+            (cap(), format!("max is {}", self.max)),
+            (cap(), format!("the {} classes", self.classes.0)),
             (full, format!("group `{}`", self.group)),
         ]
     }
