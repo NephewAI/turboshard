@@ -1,4 +1,4 @@
-//! What a shard's tasks wait for: the setups their tags and missed prerequisites ask.
+//! What a shard's tasks wait for: setups their tags and prerequisites ask.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -80,7 +80,7 @@ impl<'a> Needing<'a> {
         .collect()
     }
 
-    /// Adds each listed prerequisite's needs to its dependents; whether any grew.
+    /// Adds listed prerequisites' needs to dependents; whether any grew.
     fn spread(&self, own: &PerTask, needs: &mut PerTask) -> bool {
         let mut grew = false;
         for id in own.keys() {

@@ -1,0 +1,78 @@
+//! The scheduler: orders ready tasks, gates them on setups, adds env.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, OnceLock};
+
+use turboshard_plan::{CapName, EnvVar, Flag, MatrixEntry, Rendered, TaskKey};
+
+use super::base_path::BasePath;
+use super::exported::Exported;
+use super::planned::Planned;
+use super::task_needs::TaskNeeds;
+use crate::readiness::Readiness;
+
+/// Orders ready tasks by planned seconds, gates them on setups, adds env.
+pub struct ShortestFirst {
+    /// The entry's tasks.
+    pub(super) planned: BTreeMap<TaskKey, Planned>,
+    /// The shard-level environment.
+    pub(super) shard_env: BTreeMap<EnvVar, Rendered>,
+    /// The setup capabilities the entry turns on.
+    on: BTreeSet<CapName>,
+    /// What each task needs, within the shard's own, once the run is built.
+    pub(super) needs: OnceLock<TaskNeeds>,
+    /// Says when capabilities are ready.
+    pub(super) readiness: Arc<dyn Readiness>,
+    /// What each task's setups exported.
+    pub(super) exports: Arc<Exported>,
+    /// The `PATH` the exports' directories go in front of.
+    pub(super) base_path: BasePath,
+}
+
+impl std::fmt::Debug for ShortestFirst {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ShortestFirst")
+            .field("planned", &self.planned)
+            .finish_non_exhaustive()
+    }
+}
+
+impl ShortestFirst {
+    /// The scheduler for `entry`, each task waiting on `readiness`.
+    pub fn new(
+        entry: &MatrixEntry,
+        readiness: Arc<dyn Readiness>,
+        base_path: BasePath,
+    ) -> Self {
+        let on = entry
+            .needs
+            .iter()
+            .filter(|(_, flag)| **flag == Flag::On)
+            .map(|(name, _)| name.clone())
+            .collect();
+        let planned = entry
+            .tasks
+            .iter()
+            .map(|(key, task)| (key.clone(), Planned::of(task)))
+            .collect();
+        Self {
+            planned,
+            shard_env: entry.env.clone(),
+            on,
+            needs: OnceLock::new(),
+            readiness,
+            exports: Arc::default(),
+            base_path,
+        }
+    }
+
+    /// Sets what each task waits for, once the run is built.
+    pub fn set_needs(&self, needs: &TaskNeeds) {
+        self.needs.set(needs.within(&self.on)).ok();
+    }
+
+    /// The planned seconds of a task: zero when the entry doesn't list it.
+    pub(super) fn seconds(&self, key: &TaskKey) -> f64 {
+        self.planned.get(key).map_or(0.0, |planned| planned.seconds)
+    }
+}

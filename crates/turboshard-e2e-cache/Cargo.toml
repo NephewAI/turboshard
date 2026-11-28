@@ -1,6 +1,6 @@
 [package]
 name = "turboshard-e2e-cache"
-description = "Serves turbo's remote-cache mock on a port, for the GitHub test; never shipped"
+description = "Serves a mock of turbo's remote cache for the GitHub test"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,6 +10,10 @@ publish = false
 workspace = true
 
 [dependencies]
+bpaf = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true }
+
+[dev-dependencies]
+bolero = { workspace = true }

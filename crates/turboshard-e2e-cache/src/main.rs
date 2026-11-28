@@ -2,8 +2,12 @@
 
 use std::process::ExitCode;
 
-use turboshard_e2e_cache::Server;
+use bpaf::{Parser, positional};
+use turboshard_e2e_cache::{Port, Server};
 
-fn main() -> ExitCode {
-    Server::main()
+#[tokio::main]
+async fn main() -> ExitCode {
+    Server::on(positional::<Port>("PORT").to_options().run())
+        .main()
+        .await
 }

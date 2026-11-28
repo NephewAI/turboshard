@@ -7422,6 +7422,8 @@ dependencies = [
 name = "turboshard-e2e-cache"
 version = "1.0.0"
 dependencies = [
+ "bolero",
+ "bpaf",
  "thiserror 2.0.18",
  "tokio",
  "turborepo-vercel-api-mock",

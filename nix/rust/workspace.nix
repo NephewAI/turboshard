@@ -131,6 +131,7 @@ in
           pkgs.git
           pkgs.gzip
           pkgs.nodejs_24
+          pkgs.pnpm
         ];
         inherit (args) src;
         artifacts = craneLib.buildDepsOnly (

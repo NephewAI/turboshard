@@ -1,1 +1,6 @@
-//! Properties of the graph.
+//! Properties of the graph: task definitions, the affected scope, walks.
+
+mod affected;
+mod definitions;
+mod disagree;
+mod faults;

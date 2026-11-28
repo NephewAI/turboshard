@@ -11,8 +11,6 @@ pub mod summary;
 pub mod version;
 
 #[cfg(test)]
-mod support;
-#[cfg(test)]
 mod tests;
 
 pub use cache::RemoteCache;

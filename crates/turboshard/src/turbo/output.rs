@@ -1,11 +1,11 @@
-//! Turbo's task output sinks for the lean build, installed once beside the subscriber.
+//! Turbo's task output sinks, installed once beside the subscriber.
 
 use std::sync::Arc;
 
 use turborepo_log::Logger;
 use turborepo_ui::{ColorConfig, TerminalSink};
 
-/// Installs turbo's sinks, so a shard prints its tasks' output, grouped per task on GitHub.
+/// Installs turbo's sinks, so a shard prints its tasks' output.
 #[derive(Debug, Clone, Copy)]
 pub struct TaskOutput;
 

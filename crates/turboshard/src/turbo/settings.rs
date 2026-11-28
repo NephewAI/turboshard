@@ -1,4 +1,4 @@
-//! What turbo's config resolves, built from values passed in, and the run builder's input.
+//! What turbo's config resolves, and the run builder's input.
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -25,7 +25,7 @@ const NAMES: [&str; 4] =
 pub struct TurboSettings(Vec<(VarName, VarValue)>);
 
 impl TurboSettings {
-    /// The `TURBO_API`, `TURBO_TEAMID`, `TURBO_TEAM` and `TURBO_TOKEN` the environment holds.
+    /// The `TURBO_*` variables of `NAMES` the environment holds.
     #[must_use]
     pub fn from_environment(environment: &Environment) -> Self {
         let given = NAMES.into_iter().filter_map(|name| {
@@ -67,7 +67,7 @@ pub(crate) struct RunSetup {
 }
 
 impl RunSetup {
-    /// A setup for `root` that streams output, with no daemon and the package manager required.
+    /// A setup for `root` that streams output and needs a package manager.
     pub(crate) fn new(
         root: AbsoluteSystemPathBuf,
         settings: TurboSettings,

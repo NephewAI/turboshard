@@ -5,9 +5,14 @@ use std::sync::Arc;
 
 use turboshard_plan::TaskHash;
 
-use super::{
-    Edit, Entries, Failure, FixtureWorkspace, Git, NoSetups, Place, Written,
-};
+use super::edit::Edit;
+use super::entries::Entries;
+use super::failure::Failure;
+use super::git::Git;
+use super::no_setups::NoSetups;
+use super::place::Place;
+use super::workspace::FixtureWorkspace;
+use super::written::Written;
 use crate::turbo::cache::Lookup;
 use crate::turbo::graph::Walk;
 use crate::turbo::shard::{Parity, Shard, ShardExit, ShardOutcome};
@@ -21,10 +26,12 @@ impl FixtureWorkspace {
         assert_eq!(shared.graph, stock.graph);
         let options = written.options(Walk::Shared);
         shared.graph.verify(written.turbo_root()?, options).await?;
+        let options = written.options(Walk::Stock);
+        stock.graph.verify(written.turbo_root()?, options).await?;
         Ok(())
     }
 
-    /// Runs one shard per package in clones, then loads again in a fresh clone.
+    /// Runs one shard per package in clones, then loads in a fresh clone.
     pub(in crate::turbo) async fn clones_fill_the_cache(
         &self,
     ) -> Result<(), Failure> {
@@ -52,7 +59,7 @@ impl FixtureWorkspace {
         Ok(())
     }
 
-    /// Runs every task as one shard; the failed tasks are exactly the expected ones.
+    /// Runs every task as one shard; exactly the expected tasks fail.
     pub(in crate::turbo) async fn reports_failures(
         &self,
     ) -> Result<(), Failure> {
@@ -66,7 +73,7 @@ impl FixtureWorkspace {
         Ok(())
     }
 
-    /// Plans every task from the committed workspace, edits a clone, and runs the shard there.
+    /// Plans every task, edits a clone, and runs the shard there.
     pub(in crate::turbo) async fn drifts(
         &self,
         edit: Edit,
@@ -77,7 +84,7 @@ impl FixtureWorkspace {
         let tasks: Vec<_> = fixture.tasks(written.case).into_iter().collect();
         let entry = Entries::entry(&loaded.graph, &tasks, 1);
         let clone = Git::clone_of(&written.root())?;
-        Written::edit_in(&clone.path().join("clone"), edit, fixture.count())?;
+        edit.apply(&clone.path().join("clone"), fixture.count())?;
         let root = Git::clone_root(&clone)?;
         let options = written.shard_options();
         let ran = Shard::run(root, &entry, Arc::new(NoSetups), options);

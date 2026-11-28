@@ -1,0 +1,52 @@
+//! What a generated task definition varies.
+
+use bolero_generator::TypeGenerator;
+
+/// Whether the dependency task's outputs are cached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum Caching {
+    /// Cached.
+    On,
+    /// `"cache": false`.
+    Off,
+}
+
+/// The `command` override of the dependency task in turbo.json.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum Command {
+    /// None: the package's own script decides.
+    Native,
+    /// An argument vector.
+    Argv,
+    /// `null`.
+    OptOut,
+}
+
+/// Whether the package defines the dependency task's script.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum Defined {
+    /// It does.
+    Yes,
+    /// It does not.
+    No,
+}
+
+impl Command {
+    /// The turbo.json fields the override adds.
+    pub(super) const fn json(self) -> &'static str {
+        match self {
+            Self::Native => "",
+            Self::Argv => r#","command":["echo","gen"]"#,
+            Self::OptOut => r#","command":null"#,
+        }
+    }
+
+    /// Whether the task runs a script, given what the package defines.
+    pub(super) fn scripted(self, defined: Defined) -> bool {
+        match self {
+            Self::Argv => true,
+            Self::OptOut => false,
+            Self::Native => defined == Defined::Yes,
+        }
+    }
+}

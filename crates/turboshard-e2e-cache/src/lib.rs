@@ -1,58 +1,91 @@
-//! Serves turbo's remote-cache mock on a port, for the GitHub test; never shipped.
+//! Serves a mock of turbo's remote cache for the GitHub test.
 
+use std::fmt::Display;
 use std::io::Write;
 use std::process::ExitCode;
+use std::str::FromStr;
 
-/// Why the server could not start.
+use tokio::sync::oneshot::Sender;
+
+#[cfg(test)]
+mod tests;
+
+/// Why the mock stopped.
 #[derive(Debug, thiserror::Error)]
-pub enum ServerError {
-    /// The port argument is missing or not a port.
-    #[error("usage: turboshard-e2e-cache <port>")]
-    Usage,
-    /// The runtime or the mock failed.
-    #[error("the cache mock failed: {0}")]
-    Mock(Reason),
-}
+#[error("the cache mock failed: {0}")]
+pub struct ServerError(pub Reason);
 
-/// What the runtime or the mock said.
+/// What the mock said.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reason(pub String);
 
-impl std::fmt::Display for Reason {
+impl Display for Reason {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str(&self.0)
     }
 }
 
+/// The TCP port the mock listens on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Port(pub u16);
+
+impl FromStr for Port {
+    type Err = std::num::ParseIntError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        text.parse().map(Self)
+    }
+}
+
 /// The mock cache server.
 #[derive(Debug, Clone, Copy)]
-pub struct Server;
+pub struct Server {
+    /// Where it listens.
+    pub port: Port,
+}
 
 impl Server {
-    /// Serves the mock on the port in the first argument until killed.
+    /// A server for `port`.
     #[must_use]
-    pub fn main() -> ExitCode {
-        match Self::serve() {
-            Ok(()) => ExitCode::SUCCESS,
-            Err(error) => {
-                writeln!(std::io::stderr(), "{error}").ok();
-                ExitCode::from(2)
-            }
-        }
+    pub const fn on(port: Port) -> Self {
+        Self { port }
     }
 
-    /// Parses the port and runs the mock.
-    fn serve() -> Result<(), ServerError> {
-        let port: u16 = std::env::args()
-            .nth(1)
-            .and_then(|port| port.parse().ok())
-            .ok_or(ServerError::Usage)?;
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .map_err(|error| ServerError::Mock(Reason(error.to_string())))?;
-        runtime
-            .block_on(turborepo_vercel_api_mock::start_test_server(port, None))
-            .map_err(|error| ServerError::Mock(Reason(error.to_string())))
+    /// Serves until killed, and reports why it stopped.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::net::TcpListener;
+    /// use std::process::ExitCode;
+    /// use turboshard_e2e_cache::{Port, Server};
+    ///
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let taken = TcpListener::bind("0.0.0.0:0")?;
+    /// let port = Port(taken.local_addr()?.port());
+    /// let runtime = tokio::runtime::Runtime::new()?;
+    /// let code = runtime.block_on(Server::on(port).main());
+    /// assert_ne!(format!("{code:?}"), format!("{:?}", ExitCode::SUCCESS));
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub async fn main(self) -> ExitCode {
+        self.serve(None)
+            .await
+            .err()
+            .map_or(ExitCode::SUCCESS, |error| {
+                writeln!(std::io::stderr(), "{error}").ok();
+                ExitCode::from(2)
+            })
+    }
+
+    /// Runs the mock, signalling `ready` once it listens.
+    pub async fn serve(
+        self,
+        ready: Option<Sender<()>>,
+    ) -> Result<(), ServerError> {
+        turborepo_vercel_api_mock::start_test_server(self.port.0, ready)
+            .await
+            .map_err(|error| ServerError(Reason(error.to_string())))
     }
 }

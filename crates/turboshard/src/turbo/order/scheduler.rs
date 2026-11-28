@@ -1,0 +1,52 @@
+//! The scheduler's hooks into the engine.
+
+use turborepo_engine::{Gate, GateFailure, Scheduler};
+use turborepo_task_id::TaskId;
+use turboshard_plan::TaskKey;
+
+use super::shortest_first::ShortestFirst;
+
+impl Scheduler for ShortestFirst {
+    fn priority(&self, task: &TaskId<'_>) -> f64 {
+        self.seconds(&TaskKey::from(task))
+    }
+
+    fn env(&self, task: &TaskId<'_>) -> Vec<(String, String)> {
+        let key = TaskKey::from(task);
+        let exports = self.exports.get(&key);
+        let shard = self.shard_env.iter();
+        let overlay = self
+            .planned
+            .get(&key)
+            .into_iter()
+            .flat_map(|planned| &planned.overlay);
+        let given = exports
+            .env
+            .iter()
+            .map(|(name, value)| (name, value.to_string()));
+        shard
+            .map(|(name, value)| (name, value.to_string()))
+            .chain(given)
+            .chain(overlay.map(|(name, value)| (name, value.to_string())))
+            .map(|(name, value)| (name.to_string(), value))
+            .chain(self.base_path.with(&exports))
+            .collect()
+    }
+
+    fn gate(&self, task: &TaskId<'_>) -> Gate {
+        let key = TaskKey::from(task);
+        let wanted = self.needs.get().map(|needs| needs.of(&key));
+        let Some(wanted) = wanted.filter(|wanted| !wanted.is_empty()) else {
+            return Gate::Open;
+        };
+        let waiting = self.readiness.wait(&wanted);
+        let exports = self.exports.clone();
+        Gate::Wait(Box::pin(async move {
+            let ready = waiting
+                .await
+                .map_err(|failed| GateFailure(failed.to_string()))?;
+            exports.insert(key, ready);
+            Ok(())
+        }))
+    }
+}

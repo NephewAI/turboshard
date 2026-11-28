@@ -1,8 +1,10 @@
-//! Properties over generated workspaces: walks, shards in clones, drift, cancellation.
+//! Properties over generated workspaces: walks, clones, drift, failures.
 
 use bolero::check;
 
-use crate::turbo::support::{Block, Budget, Edit, FixtureWorkspace};
+use self::support::{Block, Budget, Edit, FixtureWorkspace};
+
+pub(crate) mod support;
 
 /// How many generated workspaces each property runs.
 static WALKS: Budget = Budget::of(30);
