@@ -84,14 +84,31 @@ Other commands that exist:
   client-regeneration check. Only `actions/` names it.
 - The composite action's binary step can lack `ACTIONS_RUNTIME_TOKEN`, and
   setups find `node` on `PATH`. These are platform checks, not workarounds.
+- **GitHub runs the setups.** `prepare` writes a shard's setups from
+  turboshard.yml into a local composite action under `.git/turboshard/`.
+  `run` runs the tasks as a background step, and a `ready` step after each
+  setup tells it which tasks can start. turboshard evaluates no expressions
+  and runs no actions.
+- **Plain errors.** Errors are thiserror types that color-eyre prints, and
+  every failure exits with 1. There is no exit-code table.
+- **Crates over hand-written code.** actions-rs writes the workflow commands
+  and ghactions reads the inputs. Before you write a parser, protocol or
+  runner, check what an in-tree crate or GitHub itself already does.
+- **Four crates.** `turboshard-plan`, `turboshard-config`, `turboshard-turbo`
+  and `turboshard`, the binary.
+- **Plain strings.** Strings and paths need no newtype. A text newtype exists
+  only where building it checks something, such as a commit SHA's 40 hex
+  digits.
+- **The release need not rebuild bit for bit.** Wild links every build.
 
 ## Writing Rust
 
 - **No silencing.** No `#[allow]`, `#[expect]`, `rustfmt::skip`,
   `coverage(off)` or ast-grep-ignore comment. Lint levels live in
   `Cargo.toml` and thresholds in `clippy.toml`; ask before changing either.
-- **Newtypes in public APIs.** No integer, float, string, duration or web
-  address in a `pub` signature or field, and no bool except as a return value.
+- **Newtypes in public APIs.** No integer, float, duration or web address in
+  a `pub` signature or field, and no bool except as a return value. Strings
+  and paths can be plain.
 - **Banned constructs.** No `as` casts, `transmute`, `Any`, maps keyed by
   strings, matching on string literals, `pub` free functions, sleeps,
   `unwrap`, `expect`, `panic!` or indexing. `pub(crate)` and private free
