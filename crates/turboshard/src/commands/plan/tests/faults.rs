@@ -7,6 +7,16 @@ use super::support::{CONFIG, Case, Failure, Setup, Workspace};
 use crate::commands::PlanFailure;
 use crate::exit::{Classified, Exit};
 
+/// A setup step that reads a secret, which setups cannot see.
+const BROKEN_SETUP: &str = concat!(
+    "capabilities:\n  s:\n    steps:\n",
+    "      - run: echo ${{ secrets.T }}\n"
+);
+
+/// Comment lines above the broken setup, which move it down the file.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+struct Padding(#[generator(0..4u8)] u8);
+
 /// A way for the plan to fail, and the exit code it is documented to take.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum Fault {
@@ -60,10 +70,7 @@ impl Fault {
         match self {
             Self::BadYaml => vec![(config, "version: 1\nturbo: [".to_owned())],
             Self::MissingVar => vec![more("env: { X: '{spot}' }\n")],
-            Self::BrokenSetup => vec![more(concat!(
-                "capabilities:\n  s:\n    steps:\n",
-                "      - run: echo ${{ secrets.T }}\n"
-            ))],
+            Self::BrokenSetup => vec![more(BROKEN_SETUP)],
             Self::OldTurbo => vec![(
                 "package.json",
                 concat!(
@@ -117,17 +124,26 @@ fn every_error_exits_with_its_documented_code() {
 
 #[test]
 fn a_broken_setup_is_reported_at_its_place_in_the_config() {
-    check!().with_type::<u8>().for_each(|_| {
-        let case = Case::open(&Workspace::single())?;
-        for (path, text) in Fault::BrokenSetup.files() {
-            case.write(path, &text)?;
-        }
-        let failure = case.attempt(&Setup::run(1)).err();
-        let Some(PlanFailure::Setups(problems)) = &failure else {
-            return Err(Failure::Missing("setup problems"));
-        };
-        assert!(problems.to_string().contains("turboshard.yml:"));
-        assert!(failure.as_ref().and_then(Classified::location).is_some());
-        Ok(())
-    });
+    check!()
+        .with_type::<Padding>()
+        .exhaustive()
+        .for_each(|Padding(pad)| {
+            let case = Case::open(&Workspace::single())?;
+            let pad = "#\n".repeat(usize::from(*pad));
+            let text = format!("{CONFIG}{pad}{BROKEN_SETUP}");
+            case.write(".github/turboshard.yml", &text)?;
+            let failure = case.attempt(&Setup::run(1)).err();
+            let Some(PlanFailure::Setups(problems)) = &failure else {
+                return Err(Failure::Missing("setup problems"));
+            };
+            assert!(problems.to_string().contains("turboshard.yml:"));
+            let at = failure.as_ref().and_then(Classified::location);
+            let mut lines = text.lines().zip(1..);
+            let line = at
+                .as_ref()
+                .and_then(|at| lines.find(|(_, n)| *n == at.line.0));
+            let broken = line.is_some_and(|(line, _)| line.trim() == "steps:");
+            assert!(broken, "{at:?}");
+            Ok(())
+        });
 }

@@ -1,5 +1,6 @@
 //! The token never follows a redirect to another host.
 
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
 use httpmock::Method;
 
@@ -40,9 +41,15 @@ impl Redirect {
     }
 }
 
+/// How many cases the property below runs.
+static REDIRECTS: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_token_never_follows_a_redirect_to_another_host() {
-    check!()
-        .with_type::<Vec<u8>>()
-        .for_each(|archive| Block::on(Redirect::download(archive)));
+    check!().with_type::<Vec<u8>>().for_each(|archive| {
+        if !REDIRECTS.spend() {
+            return Ok(());
+        }
+        Block::on(Redirect::download(archive))
+    });
 }

@@ -1,5 +1,6 @@
 //! Paging: every runner once at any page size.
 
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
@@ -76,9 +77,15 @@ impl Paging {
     }
 }
 
+/// How many cases the property below runs.
+static PAGING: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn paging_returns_every_runner_once_at_any_page_size() {
-    check!()
-        .with_type::<Paging>()
-        .for_each(|paging| Block::on(paging.check()));
+    check!().with_type::<Paging>().for_each(|paging| {
+        if !PAGING.spend() {
+            return Ok(());
+        }
+        Block::on(paging.check())
+    });
 }

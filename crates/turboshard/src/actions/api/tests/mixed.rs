@@ -1,5 +1,6 @@
 //! A listing that mixes this repository's runs with others.
 
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
@@ -78,9 +79,15 @@ impl Mixed {
     }
 }
 
+/// How many cases the property below runs.
+static MIXED: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn only_runs_of_this_repositorys_own_code_are_listed() {
-    check!()
-        .with_type::<Mixed>()
-        .for_each(|mixed| Block::on(mixed.check()));
+    check!().with_type::<Mixed>().for_each(|mixed| {
+        if !MIXED.spend() {
+            return Ok(());
+        }
+        Block::on(mixed.check())
+    });
 }

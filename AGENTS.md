@@ -54,9 +54,11 @@ Cargo's `dev` and `test` builds compile turboshard's own crates with Cranelift
 (`codegen-backend` in the root `Cargo.toml`) and every dependency with LLVM, so
 an edit rebuilds fast while dependencies stay cached. Cranelift cannot
 instrument coverage, so run it through the `coverage` profile, which uses LLVM
-everywhere, and the Nix coverage gate does the same:
+everywhere, and the Nix coverage gate does the same. Leave kache out: it
+restores objects built from another checkout's paths, which corrupts the
+report.
 
-    cargo llvm-cov --profile coverage -p <crate> --doctests ...
+    RUSTC_WRAPPER= cargo llvm-cov --profile coverage -p <crate> --doctests ...
 
 Release builds stay on LLVM with fat LTO and one codegen unit.
 

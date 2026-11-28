@@ -2,6 +2,7 @@
 
 mod kinds;
 
+use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
@@ -12,7 +13,7 @@ use super::support::{
 };
 
 /// How many workspaces the property runs.
-static FLEETS: Budget = Budget::of(10);
+static FLEETS: Budget = Budget::of(Cases::SOME);
 
 /// The config before the fleets: an unlimited pool.
 const HEAD: &str = concat!(

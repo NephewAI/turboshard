@@ -3,6 +3,7 @@
 mod faults;
 mod needing;
 
+use crate::tests::support::Cases;
 use bolero::check;
 use turboshard_plan::Force;
 
@@ -12,7 +13,7 @@ use super::ForceMode;
 use crate::turbo::tests::support::{Block, Budget, FixtureWorkspace};
 
 /// Runs of the needs property.
-static NEEDS: Budget = Budget::of(40);
+static NEEDS: Budget = Budget::of(Cases::MANY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {

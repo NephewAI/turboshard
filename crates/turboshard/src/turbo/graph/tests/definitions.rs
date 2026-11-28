@@ -3,6 +3,7 @@
 mod kinds;
 mod layout;
 
+use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{
@@ -15,7 +16,7 @@ use crate::turbo::graph::{Graph, RequestedTask, Walk};
 use crate::turbo::tests::support::{Block, Budget, Failure, Written};
 
 /// How many workspaces the property writes.
-static CASES: Budget = Budget::of(25);
+static CASES: Budget = Budget::of(Cases::MANY);
 
 /// The definition of the task `gen`, which `build` depends on.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

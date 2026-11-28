@@ -1,5 +1,6 @@
 //! A fleet that fails, or outruns its deadline, counts none free.
 
+use crate::tests::support::{Budget, Cases};
 use std::time::Duration;
 
 use bolero::check;
@@ -49,9 +50,15 @@ impl Kind {
     }
 }
 
+/// How many cases the property below runs.
+static FAILURES: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_is_none_free_not_an_error() {
     check!().with_type::<Kind>().for_each(|kind| {
+        if !FAILURES.spend() {
+            return Ok(());
+        }
         let answer = Block::on(kind.probe(None))?;
         assert_eq!(answer, FleetAnswer::Failed);
         Ok::<_, Failure>(())

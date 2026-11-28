@@ -1,5 +1,6 @@
 //! Loads that fail, and the error they fail with.
 
+use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
@@ -9,7 +10,7 @@ use crate::turbo::graph::{Graph, GraphError, RequestedTask, Walk};
 use crate::turbo::tests::support::{Block, Budget, Failure, FixtureWorkspace};
 
 /// How many workspaces the property writes.
-static CASES: Budget = Budget::of(40);
+static CASES: Budget = Budget::of(Cases::MANY);
 
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

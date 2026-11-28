@@ -1,11 +1,12 @@
 //! `force` plans cache hits too; `verify` doesn't change the plan.
 
+use crate::tests::support::Cases;
 use bolero::check;
 
 use super::support::{Budget, Case, Failure, Setup, Workspace};
 
 /// How many workspaces the property runs.
-static FORCED: Budget = Budget::of(2);
+static FORCED: Budget = Budget::of(Cases::FEW);
 
 #[test]
 fn a_forced_and_verified_plan_runs_every_task_the_cache_already_holds() {

@@ -1,5 +1,6 @@
 //! `hashFiles` never reads what lies outside the workspace.
 
+use crate::tests::support::{Budget, Cases};
 use std::path::{Path, PathBuf};
 
 use bolero::{TypeGenerator, check};
@@ -60,10 +61,16 @@ impl Piece {
     }
 }
 
+/// How many cases the property below runs.
+static ESCAPES: Budget = Budget::of(Cases::PLENTY);
+
 #[test]
 fn no_file_outside_the_workspace_contributes_whatever_the_pattern() {
     check!().with_type::<(Vec<Piece>, u8, u8)>().for_each(
         |(pattern, one, other)| {
+            if !ESCAPES.spend() {
+                return Ok(());
+            }
             assert_eq!(
                 Piece::hashed(pattern, *one)?,
                 Piece::hashed(pattern, *other)?

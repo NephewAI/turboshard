@@ -1,5 +1,6 @@
 //! The affected scope against an uncommitted edit.
 
+use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::Scope;
@@ -11,7 +12,7 @@ use crate::turbo::tests::support::{
 };
 
 /// How many workspaces the property writes.
-static CASES: Budget = Budget::of(25);
+static CASES: Budget = Budget::of(Cases::MANY);
 
 /// A workspace and an uncommitted edit to it.
 #[derive(Debug, Clone, TypeGenerator)]

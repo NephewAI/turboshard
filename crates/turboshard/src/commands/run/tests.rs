@@ -4,16 +4,17 @@ mod broken;
 mod hosted;
 mod support;
 
+use crate::tests::support::Cases;
 use bolero::check;
 
 use self::support::{Budget, CaseError, Edit, GeneratedRepo, Scenarios};
 
 /// Failure runs.
-static FAILURES: Budget = Budget::of(12);
+static FAILURES: Budget = Budget::of(Cases::SOME);
 /// Drift runs.
-static DRIFT: Budget = Budget::of(12);
+static DRIFT: Budget = Budget::of(Cases::SOME);
 /// Setup runs.
-static SETUPS: Budget = Budget::of(8);
+static SETUPS: Budget = Budget::of(Cases::SOME);
 
 #[test]
 fn whatever_subset_of_tasks_fails_run_exits_1_and_lists_them() {

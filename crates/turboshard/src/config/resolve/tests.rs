@@ -1,4 +1,6 @@
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
+use bolero_generator::TypeGenerator;
 use turboshard_plan::{Fleet, Max, PoolName, ProfileName};
 
 use super::{Locator, Side};
@@ -55,35 +57,53 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
         });
 }
 
+/// A config, and more keys to append to each of its paths.
+#[derive(Debug, TypeGenerator)]
+struct Placing {
+    /// The config the file holds.
+    raw: RawConfig,
+    /// The keys that make a path the file lacks.
+    more: Vec<String>,
+}
+
+impl Placing {
+    /// A path the file lacks is placed where its nearest path is.
+    fn agrees(&self) -> Result<(), CaseError> {
+        let file = "c.yml".into();
+        let text = SourceText::from(serde_yaml_ng::to_string(&self.raw)?);
+        let spans = SpanIndex::from_yaml(&file, &text)?;
+        let at = Locator {
+            file: &file,
+            text: &text,
+            spans: &spans,
+        };
+        let none = SpanIndex::default();
+        let bare = Locator { spans: &none, ..at };
+        for (path, _) in spans.paths() {
+            let deeper = self
+                .more
+                .iter()
+                .fold(path.clone(), |built, key| built.key(key.as_str()));
+            let place = |locator: &Locator<'_>, path, side| {
+                locator.place(path, side).to_string()
+            };
+            let (near, far) = (&path, &deeper);
+            assert_eq!(place(&at, far, Side::Key), place(&at, near, Side::Key));
+            assert_eq!(place(&bare, far, Side::Value), "c.yml:1:1");
+        }
+        Ok(())
+    }
+}
+
+/// How many cases the placing property runs.
+static PLACES: Budget = Budget::of(Cases::PLENTY);
+
 #[test]
 fn a_path_the_file_lacks_is_placed_at_the_nearest_path_it_has() {
-    check!()
-        .with_type::<(RawConfig, Vec<String>)>()
-        .for_each(|(raw, more)| {
-            let file = "c.yml".into();
-            let text = SourceText::from(serde_yaml_ng::to_string(raw)?);
-            let spans = SpanIndex::from_yaml(&file, &text)?;
-            let at = Locator {
-                file: &file,
-                text: &text,
-                spans: &spans,
-            };
-            let none = SpanIndex::default();
-            let bare = Locator { spans: &none, ..at };
-            for (path, _) in spans.paths() {
-                let deeper = more
-                    .iter()
-                    .fold(path.clone(), |built, key| built.key(key.as_str()));
-                let place = |locator: &Locator<'_>, path, side| {
-                    locator.place(path, side).to_string()
-                };
-                let (near, far) = (&path, &deeper);
-                assert_eq!(
-                    place(&at, far, Side::Key),
-                    place(&at, near, Side::Key)
-                );
-                assert_eq!(place(&bare, far, Side::Value), "c.yml:1:1");
-            }
-            Ok::<(), CaseError>(())
-        });
+    check!().with_type::<Placing>().for_each(|placing| {
+        if !PLACES.spend() {
+            return Ok(());
+        }
+        placing.agrees()
+    });
 }

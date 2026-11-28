@@ -1,5 +1,6 @@
 //! Properties of the expression evaluator.
 
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
 
 use super::*;
@@ -91,11 +92,17 @@ fn an_unclosed_expression_is_an_error_and_a_secret_is_unavailable() {
     });
 }
 
+/// How many cases the property below runs.
+static HASHES: Budget = Budget::of(Cases::PLENTY);
+
 #[test]
 fn hash_files_is_stable_order_free_and_empty_without_matches() {
     check!()
         .with_type::<Vec<(u8, Vec<u8>)>>()
         .for_each(|files| {
+            if !HASHES.spend() {
+                return Ok(());
+            }
             let dir = Workspace::with(files)?;
             let all = dir.hash(&["**/*.txt"]);
             assert_eq!(all, dir.hash(&["**/*.txt", "./**/*.txt"]));

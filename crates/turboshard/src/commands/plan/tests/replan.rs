@@ -1,13 +1,14 @@
 //! Plans after earlier runs: the cache's hits and its recorded durations.
 
+use crate::tests::support::Cases;
 use bolero::check;
 use serde_json::Value;
 
 use super::support::{Budget, Case, Failure, Json, Setup, Workspace};
 
 /// How many workspaces each property runs.
-static HITS: Budget = Budget::of(2);
-static WEIGHTS: Budget = Budget::of(2);
+static HITS: Budget = Budget::of(Cases::FEW);
+static WEIGHTS: Budget = Budget::of(Cases::FEW);
 
 #[test]
 fn after_running_every_task_a_second_plan_plans_nothing() {

@@ -1,5 +1,6 @@
 //! Properties of stores and reads that fail.
 
+use crate::tests::support::Cases;
 use bolero::check;
 use turboshard_plan::CacheState;
 
@@ -11,7 +12,7 @@ use crate::turbo::cache::{Answers, CacheError, Lookup, RemoteCache, Staging};
 use crate::turbo::tests::support::{Block, Budget, Written};
 
 /// Fault cases run.
-static FAULTS: Budget = Budget::of(10);
+static FAULTS: Budget = Budget::of(Cases::SOME);
 
 #[test]
 fn states_and_durations_follow_the_hits() {

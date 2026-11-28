@@ -3,8 +3,8 @@
 mod reported;
 mod support;
 
+use crate::tests::support::{Budget, Cases};
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bolero::check;
 use bolero_generator::produce;
@@ -15,29 +15,34 @@ use crate::commands::gate::{Cancelled, JobCount, NewerRun, Outcome};
 use crate::commands::tests::support::mock::Case;
 
 /// How many runs the stored-state property reads.
-static STORED: AtomicUsize = AtomicUsize::new(15);
+static STORED: Budget = Budget::of(Cases::SOME);
 
 #[test]
 fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
     check!().with_type::<Run>().for_each(|run| {
-        let spent =
-            STORED.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-                n.checked_sub(1)
-            });
-        if spent.is_err() {
+        if !STORED.spend() {
             return Ok(());
         }
         run.explained()
     });
 }
 
+/// How many cases the property below runs.
+static CANCELS: Budget = Budget::of(Cases::PLENTY);
+
 #[test]
 fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
     let cases = (
-        produce::<BTreeSet<u16>>().with().len(0usize..=4),
-        produce::<u16>(),
+        produce::<BTreeSet<u16>>()
+            .with()
+            .len(0usize..=4)
+            .values(0..8u16),
+        0..8u16,
     );
     check!().with_generator(cases).for_each(|(ids, this)| {
+        if !CANCELS.spend() {
+            return Ok(());
+        }
         let step = Step::open(Case::open())?;
         let ids: Vec<u16> = ids.iter().copied().collect();
         let mut listing = Listing(&step).serve(&ids);

@@ -1,5 +1,6 @@
 //! `defer-to`: what the second run leaves out.
 
+use crate::tests::support::Cases;
 use std::collections::BTreeSet;
 
 use bolero::check;
@@ -8,7 +9,7 @@ use bolero_generator::TypeGenerator;
 use super::support::{Budget, Case, Failure, Setup, Workspace};
 
 /// How many workspaces the property runs.
-static DEFERRALS: Budget = Budget::of(3);
+static DEFERRALS: Budget = Budget::of(Cases::FEW);
 
 /// How the second run's workspace differs from the first's.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

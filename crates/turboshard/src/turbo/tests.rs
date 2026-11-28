@@ -1,5 +1,6 @@
 //! Properties over generated workspaces: walks, clones, drift, failures.
 
+use crate::tests::support::Cases;
 use bolero::check;
 
 use self::support::{Block, Budget, Edit, FixtureWorkspace};
@@ -7,13 +8,13 @@ use self::support::{Block, Budget, Edit, FixtureWorkspace};
 pub(crate) mod support;
 
 /// How many generated workspaces each property runs.
-static WALKS: Budget = Budget::of(30);
+static WALKS: Budget = Budget::of(Cases::MANY);
 /// Clone runs.
-static CLONES: Budget = Budget::of(15);
+static CLONES: Budget = Budget::of(Cases::SOME);
 /// Failure runs.
-static FAILURES: Budget = Budget::of(20);
+static FAILURES: Budget = Budget::of(Cases::SOME);
 /// Drift runs.
-static DRIFT: Budget = Budget::of(20);
+static DRIFT: Budget = Budget::of(Cases::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_stock_and_shared_walks_give_the_same_hashes() {

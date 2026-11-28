@@ -1,6 +1,5 @@
 //! Generated workspaces, the mock servers, and plans run against them.
 
-mod budget;
 mod case;
 mod case_env;
 mod case_fleets;
@@ -20,7 +19,6 @@ mod setup;
 mod unwritable;
 mod workspace;
 
-pub(super) use self::budget::Budget;
 pub(super) use self::case::Case;
 pub(super) use self::case_fleets::{Listed, RUN_TOKEN, Served, Tag, Where};
 pub(super) use self::case_stored::Cache;
@@ -29,3 +27,4 @@ pub(super) use self::json::Json;
 pub(super) use self::outcome::Outcome;
 pub(super) use self::setup::Setup;
 pub(super) use self::workspace::{CONFIG, Workspace};
+pub(super) use crate::tests::support::Budget;

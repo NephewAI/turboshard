@@ -1,5 +1,6 @@
 //! A list that shifts while it is read.
 
+use crate::tests::support::{Budget, Cases};
 use std::collections::BTreeSet;
 
 use bolero::check;
@@ -85,9 +86,15 @@ impl Shifting {
     }
 }
 
+/// How many cases the property below runs.
+static SHIFTING: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_runner_listed_twice_counts_once_whatever_the_totals_say() {
-    check!()
-        .with_type::<Shifting>()
-        .for_each(|shifting| Block::on(shifting.check()));
+    check!().with_type::<Shifting>().for_each(|shifting| {
+        if !SHIFTING.spend() {
+            return Ok(());
+        }
+        Block::on(shifting.check())
+    });
 }

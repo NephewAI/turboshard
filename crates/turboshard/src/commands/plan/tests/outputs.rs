@@ -1,5 +1,6 @@
 //! The outputs and plan.json of a plan.
 
+use crate::tests::support::Cases;
 use std::collections::BTreeMap;
 
 use bolero::check;
@@ -9,10 +10,10 @@ use turboshard_plan::JobGroup;
 use super::support::{Budget, Case, Failure, Json, Setup, Workspace};
 
 /// How many workspaces each property runs.
-static MATRICES: Budget = Budget::of(4);
-static COUNTS: Budget = Budget::of(4);
-static REPLANS: Budget = Budget::of(3);
-static FILES: Budget = Budget::of(2);
+static MATRICES: Budget = Budget::of(Cases::FEW);
+static COUNTS: Budget = Budget::of(Cases::FEW);
+static REPLANS: Budget = Budget::of(Cases::FEW);
+static FILES: Budget = Budget::of(Cases::FEW);
 
 #[test]
 fn the_matrices_hold_exactly_the_planned_tasks() {

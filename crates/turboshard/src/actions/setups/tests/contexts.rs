@@ -1,5 +1,6 @@
 //! The contexts setups read: the runner, the matrix and the event.
 
+use crate::tests::support::{Budget, Cases};
 use std::collections::BTreeMap;
 
 use bolero::check;
@@ -53,10 +54,16 @@ fn an_event_file_is_read_exactly_when_it_holds_json() {
     );
 }
 
+/// How many cases the property below runs.
+static CONTEXTS: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
     check!().with_type::<([String; 7], u64, bool)>().for_each(
         |(words, number, token)| {
+            if !CONTEXTS.spend() {
+                return Ok(());
+            }
             Block::on(Identity::new(words, *number, *token).run_it())
         },
     );

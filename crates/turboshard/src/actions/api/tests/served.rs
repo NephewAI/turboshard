@@ -1,5 +1,6 @@
 //! GitHub's list examples, read through the client.
 
+use crate::tests::support::{Budget, Cases};
 use bolero::check;
 
 use super::BUILD_RUNS;
@@ -52,9 +53,15 @@ impl Listing {
     }
 }
 
+/// How many cases the property below runs.
+static EXAMPLES: Budget = Budget::of(Cases::PLENTY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn each_example_is_read_through_the_client() {
     check!().with_type::<Listing>().for_each(|listing| {
+        if !EXAMPLES.spend() {
+            return Ok(());
+        }
         let found = Block::on(listing.read())?;
         assert!(found > 0 && found <= listing.items());
         Ok::<_, Failure>(())

@@ -71,6 +71,8 @@ pub mod environment;
 pub mod exit;
 pub mod logging;
 pub mod readiness;
+#[cfg(test)]
+mod tests;
 pub mod turbo;
 
 pub use entry::Entry;

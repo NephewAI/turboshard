@@ -1,7 +1,6 @@
 //! Generated pnpm workspaces, turbo's cache mock, and shards run in clones.
 
 mod block;
-mod budget;
 mod cases;
 mod edit;
 mod entries;
@@ -18,8 +17,8 @@ mod tags;
 mod workspace;
 mod written;
 
+pub(in crate::turbo) use crate::tests::support::Budget;
 pub(in crate::turbo) use block::Block;
-pub(in crate::turbo) use budget::Budget;
 pub(in crate::turbo) use edit::Edit;
 pub(in crate::turbo) use entries::Entries;
 pub(in crate::turbo) use failure::Failure;

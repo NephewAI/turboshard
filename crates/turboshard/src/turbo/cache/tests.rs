@@ -9,6 +9,7 @@ mod misread;
 mod probe;
 mod stores;
 
+use crate::tests::support::Cases;
 use bolero::check;
 use turboshard_plan::ShardName;
 
@@ -19,9 +20,9 @@ use crate::environment::{RunAttempt, RunId};
 use crate::turbo::tests::support::{Block, Budget};
 
 /// Lookup cases run.
-static LOOKUPS: Budget = Budget::of(25);
+static LOOKUPS: Budget = Budget::of(Cases::MANY);
 /// Store cases run.
-static STORES: Budget = Budget::of(15);
+static STORES: Budget = Budget::of(Cases::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
