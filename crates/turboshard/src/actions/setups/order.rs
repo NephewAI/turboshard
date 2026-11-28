@@ -37,30 +37,34 @@ impl Cycle {
 
     /// A cycle among the setups that couldn't be ordered.
     fn find(waits: &Waits, stuck: &BTreeSet<&CapName>) -> Self {
+        let first = stuck.iter().next().map(|cap| (*cap).clone());
+        let next = |cap: &CapName| {
+            let dep = waits
+                .get(cap)
+                .and_then(|w| w.iter().find(|d| stuck.contains(d)));
+            dep.cloned()
+        };
         let mut path: Vec<CapName> = Vec::new();
-        let mut at = stuck.iter().next().map(|cap| (*cap).clone());
-        while let Some(cap) = at {
-            if let Some(start) = path.iter().position(|seen| *seen == cap) {
-                return Self(path.split_off(start));
+        let start = std::iter::successors(first, next).find_map(|cap| {
+            let seen = path.iter().position(|earlier| *earlier == cap);
+            if seen.is_none() {
+                path.push(cap);
             }
-            at = waits
-                .get(&cap)
-                .and_then(|w| w.iter().find(|d| stuck.contains(d)))
-                .cloned();
-            path.push(cap);
-        }
-        Self(path)
+            seen
+        });
+        Self(path.split_off(start.unwrap_or(0)))
     }
 }
 
 impl std::fmt::Display for Cycle {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        for cap in &self.0 {
-            write!(out, "{cap} -> ")?;
+        let closed = self.0.iter().chain(self.0.first());
+        for (n, cap) in closed.enumerate() {
+            if n > 0 {
+                out.write_str(" -> ")?;
+            }
+            write!(out, "{cap}")?;
         }
-        match self.0.first() {
-            Some(first) => write!(out, "{first}"),
-            None => Ok(()),
-        }
+        Ok(())
     }
 }

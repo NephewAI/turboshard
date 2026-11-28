@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use tokio::process::Command;
 
 use super::super::context::ProcessEnv;
-use super::super::failure::RunError;
 use crate::environment::Reason;
 
 /// How a process ended.
@@ -30,18 +29,14 @@ pub(crate) struct Process {
 
 impl Process {
     /// The command, with only the environment given.
-    pub(super) fn command(&self) -> Result<Command, RunError> {
-        let (program, args) =
-            self.argv.split_first().ok_or_else(|| RunError::Io {
-                what: Reason::from("run"),
-                source: std::io::Error::other("an empty command"),
-            })?;
+    pub(super) fn command(&self) -> Command {
+        let program = self.argv.first().map_or("", String::as_str);
         let mut command = Command::new(program);
         command
-            .args(args)
+            .args(self.argv.iter().skip(1))
             .current_dir(&self.directory)
             .env_clear()
             .envs(self.env.iter().map(|(k, v)| (k.as_ref(), v.as_ref())));
-        Ok(command)
+        command
     }
 }

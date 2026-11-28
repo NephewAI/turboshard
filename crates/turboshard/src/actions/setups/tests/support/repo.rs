@@ -1,14 +1,9 @@
 //! A scratch repository to run setups in, with real `bash` and `node`.
 
-use std::collections::BTreeSet;
 use std::io;
 use std::path::PathBuf;
 
-use turboshard_plan::CapName;
-
 use super::capture::Capture;
-use super::scene::Scene;
-use crate::actions::setups::{Setup, SetupPlan, Setups};
 
 /// A temporary repository with a runner's temp and tool cache beside it.
 pub(in super::super) struct Repo {
@@ -57,18 +52,5 @@ impl Repo {
     /// Everything the setups printed.
     pub(in super::super) fn printed(&self) -> String {
         self.log.contents()
-    }
-
-    /// Checks the setups and starts those `needs` names.
-    pub(in super::super) fn start(
-        &self,
-        setups: Vec<Setup>,
-        needs: &[&str],
-    ) -> io::Result<Setups> {
-        let plan =
-            SetupPlan::check(setups, &self.work()).map_err(io::Error::other)?;
-        let needs: BTreeSet<CapName> =
-            needs.iter().map(|n| CapName::from(*n)).collect();
-        Ok(Setups::start(&plan, &needs, Scene(self).contexts()?))
     }
 }

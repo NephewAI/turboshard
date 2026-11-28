@@ -17,7 +17,8 @@ impl Defect {
             concat!(
                 "name: good\ninputs:\n  x:\n    default: ${{ github.sha }}\n",
                 "runs:\n  using: composite\n  steps:\n    - shell: bash\n",
-                "      run: echo ${{ inputs.x }}\n"
+                "      run: echo ${{ inputs.x }}\n",
+                "    - uses: actions/cache@v4\n"
             ),
         )?;
         repo.write(
@@ -34,6 +35,9 @@ impl Defect {
         Ok(match self {
             Self::UnknownAfter => vec![good, bad.after(&["ghost"])],
             Self::Cycle => vec![good.after(&["bad"]), bad.after(&["good"])],
+            Self::DuplicateCapability => {
+                vec![good, Setup::steps("good", &self.step())]
+            }
             _ => vec![good, bad],
         })
     }

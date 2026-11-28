@@ -13,7 +13,9 @@ impl Defect {
             Self::Needs => Some("echo ${{ needs.a.outputs.b }}"),
             Self::Inputs => Some("echo ${{ inputs.x }}"),
             Self::UnknownRead => Some("echo ${{ steps.ghost.outputs.x }}"),
-            Self::UnknownAfter | Self::Cycle => Some("true"),
+            Self::UnknownAfter | Self::Cycle | Self::DuplicateCapability => {
+                Some("true")
+            }
             _ => None,
         }
     }
@@ -30,6 +32,25 @@ impl Defect {
         }
     }
 
+    /// The step YAML of a defect that is neither a script nor an action.
+    fn unusual(self) -> Option<&'static str> {
+        match self {
+            Self::DuplicateId => {
+                Some("- id: good1\n  shell: bash\n  run: true\n")
+            }
+            Self::Foreign => Some("- wait:\n    - good1\n"),
+            Self::EnvExpression => Some(concat!(
+                "- shell: bash\n  run: true\n",
+                "  env: ${{ fromJSON('{}') }}\n"
+            )),
+            Self::Several => Some(concat!(
+                "- shell: bash\n  run: echo ${{ secrets.A }}\n",
+                "- shell: bash\n  run: echo ${{ vars.B }}\n"
+            )),
+            _ => None,
+        }
+    }
+
     /// The step YAML of the setup `bad`.
     pub(super) fn step(self) -> String {
         if let Some(script) = self.script() {
@@ -38,21 +59,20 @@ impl Defect {
         if let Some(action) = self.action() {
             return format!("- uses: {action}\n");
         }
-        match self {
-            Self::DuplicateId => {
-                "- id: good1\n  shell: bash\n  run: true\n".to_owned()
-            }
-            _ => format!(
-                concat!(
-                    "- id: s1\n  shell: bash\n",
-                    "  if: success() && matrix.name != 'x'\n",
-                    "  run: echo ${{{{ github.sha }}}} ${{{{ env.X }}}} ",
-                    "${{{{ steps.good1.outputs.x }}}}\n",
-                    "- uses: $/.github/actions/good\n",
-                    "- uses: actions/cache@{}\n"
-                ),
-                "a".repeat(40)
-            ),
+        if let Some(text) = self.unusual() {
+            return text.to_owned();
         }
+        format!(
+            concat!(
+                "- id: s1\n  shell: bash\n",
+                "  if: success() && matrix.name != 'x'\n",
+                "  run: echo ${{{{ github.sha }}}} ${{{{ env.X }}}} ",
+                "${{{{ steps.good1.outputs.x }}}}\n",
+                "- uses: $/.github/actions/good\n",
+                "- uses: $/.github/actions/good\n",
+                "- uses: actions/cache@{}\n"
+            ),
+            "a".repeat(40)
+        )
     }
 }

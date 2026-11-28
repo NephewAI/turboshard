@@ -5,6 +5,7 @@ use bolero::check;
 use super::*;
 
 mod fixture;
+mod parts;
 mod support;
 mod values;
 mod workspace;

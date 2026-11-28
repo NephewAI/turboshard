@@ -1,0 +1,54 @@
+//! The contexts setups read: the runner, the matrix and the event.
+
+use std::collections::BTreeMap;
+
+use bolero::check;
+
+use super::support::{Block, Repo, Runners, Scene};
+use crate::actions::setups::Matrix;
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_runner_context_spells_the_system_and_the_architecture() {
+    check!()
+        .with_generator((0_usize..3, 0_usize..4))
+        .exhaustive()
+        .for_each(|(os, arch)| Block::on(Runners::new(*os, *arch).run()));
+}
+
+#[test]
+fn a_matrix_entry_is_json_exactly_when_it_has_no_keys_of_bytes() {
+    check!()
+        .with_type::<BTreeMap<Vec<u8>, u8>>()
+        .for_each(|entry| {
+            let made = Matrix::of(entry);
+            assert_eq!(made.is_ok(), entry.is_empty());
+            if let Err(error) = made {
+                assert!(error.to_string().contains("isn't JSON"));
+            }
+        });
+}
+
+#[test]
+fn an_event_file_is_read_exactly_when_it_holds_json() {
+    check!().with_type::<(String, Vec<u8>, bool)>().for_each(
+        |(text, bytes, json)| {
+            let repo = Repo::new()?;
+            let path = repo.work().join("event.json");
+            let body = if *json {
+                serde_json::json!({ "text": text }).to_string().into_bytes()
+            } else {
+                bytes.clone()
+            };
+            std::fs::write(&path, &body)?;
+            let made = Scene::of(&repo).with_event(path).contexts();
+            let parsed = std::str::from_utf8(&body).is_ok_and(|t| {
+                serde_json::from_str::<serde_json::Value>(t).is_ok()
+            });
+            assert_eq!(made.is_ok(), parsed);
+            if let Err(error) = made {
+                assert!(error.to_string().contains("the event file"));
+            }
+            Ok::<_, std::io::Error>(())
+        },
+    );
+}

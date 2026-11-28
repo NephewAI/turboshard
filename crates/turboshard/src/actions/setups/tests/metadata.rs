@@ -1,0 +1,12 @@
+//! An action's metadata file, valid or not.
+
+use bolero::check;
+
+use super::support::Metadata;
+
+#[test]
+fn an_actions_metadata_is_unreadable_invalid_or_read() {
+    check!()
+        .with_type::<(Vec<u8>, bool)>()
+        .for_each(|(bytes, yaml)| Metadata(bytes).check(*yaml));
+}

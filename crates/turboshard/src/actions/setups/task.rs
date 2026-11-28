@@ -106,14 +106,9 @@ impl SetupTask {
             SetupBody::Action(used) => {
                 vec![StepSpec::action(&self.capability, used)]
             }
-            SetupBody::Steps(steps) => steps
-                .iter()
-                .map(StepSpec::from_job)
-                .collect::<Result<_, _>>()
-                .map_err(|reason| RunError::Io {
-                    what: reason,
-                    source: std::io::Error::other("a step a setup can't run"),
-                })?,
+            SetupBody::Steps(steps) => {
+                steps.iter().map(StepSpec::from_job).collect()
+            }
         };
         let frame = Frame::top(Arc::clone(&self.shared.steps));
         run.steps(&specs, &frame).await

@@ -56,14 +56,13 @@ impl Staging {
         if entry.is_dir() {
             return std::fs::create_dir_all(target);
         }
-        if let Some(parent) = target.parent() {
-            std::fs::create_dir_all(parent)?;
-        }
+        std::fs::create_dir_all(target.parent().unwrap_or(&self.0))?;
         let mut file = std::fs::File::create(target)?;
         io::copy(entry, &mut file)?;
         #[cfg(unix)]
-        if let Some(mode) = entry.unix_mode() {
+        {
             use std::os::unix::fs::PermissionsExt;
+            let mode = entry.unix_mode().unwrap_or(0o644);
             file.set_permissions(std::fs::Permissions::from_mode(mode))?;
         }
         Ok(())

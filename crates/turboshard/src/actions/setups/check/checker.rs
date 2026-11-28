@@ -84,29 +84,13 @@ impl<'r> Checker<'r> {
     /// Checks the steps of a config setup.
     fn steps(&mut self, at: &Place, prepared: &Prepared<'_>, scan: &mut Scan) {
         for (index, step) in prepared.steps.iter().enumerate() {
-            match step {
-                Err(reason) => {
-                    let label =
-                        StepId::from(format!("#{}", index.saturating_add(1)));
-                    let problem = super::problem::Problem::Unsupported {
-                        reason: reason.clone(),
-                    };
-                    self.findings.report(&at.at(label), problem);
-                }
-                Ok(step) => {
-                    let at = at.at(step.label(index));
-                    let mut own = Scan::default();
-                    own.step(step, Scope::Config);
-                    scan.reads.extend(own.reads);
-                    self.findings.report_all(&at, own.problems);
-                    self.actions.uses(
-                        &at,
-                        step,
-                        Pinning::Required,
-                        &mut self.findings,
-                    );
-                }
-            }
+            let at = at.at(step.label(index));
+            let mut own = Scan::default();
+            own.step(step, Scope::Config);
+            scan.reads.extend(own.reads);
+            self.findings.report_all(&at, own.problems);
+            self.actions
+                .uses(&at, step, Pinning::Required, &mut self.findings);
         }
     }
 }

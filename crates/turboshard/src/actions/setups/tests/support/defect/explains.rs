@@ -23,17 +23,50 @@ impl Defect {
             )
             | (Self::UnknownAfter, Problem::UnknownAfter { .. })
             | (Self::Cycle, Problem::Cycle { .. })
-            | (Self::UnknownRead, Problem::UnknownStep { .. }) => true,
-            (Self::Secrets, Problem::Unavailable { context }) => {
-                *context == ContextName::Secrets
-            }
-            (Self::Vars, Problem::Unavailable { context }) => {
-                *context == ContextName::Vars
-            }
-            (Self::Needs, Problem::Unavailable { context }) => {
-                *context == ContextName::Needs
+            | (Self::UnknownRead, Problem::UnknownStep { .. })
+            | (Self::DuplicateCapability, Problem::DuplicateCapability)
+            | (
+                Self::Foreign | Self::EnvExpression,
+                Problem::Unsupported { .. },
+            ) => true,
+            (_, Problem::Unavailable { context }) => self.reads(*context),
+            _ => false,
+        }
+    }
+
+    /// Whether this defect reads the context, which setups can't.
+    fn reads(self, context: ContextName) -> bool {
+        match self {
+            Self::Secrets => context == ContextName::Secrets,
+            Self::Vars => context == ContextName::Vars,
+            Self::Needs => context == ContextName::Needs,
+            Self::Several => {
+                matches!(context, ContextName::Secrets | ContextName::Vars)
             }
             _ => false,
+        }
+    }
+
+    /// What every message for this defect holds, when it names something.
+    pub(in super::super::super) fn says(self) -> Option<&'static str> {
+        match self {
+            Self::Cycle => Some("bad -> good -> bad"),
+            Self::Foreign => Some("only `run` and `uses` steps"),
+            Self::EnvExpression => Some("can't be one expression"),
+            _ => None,
+        }
+    }
+
+    /// What every suggestion for this defect says; none when it has none.
+    pub(in super::super::super) fn advice(self) -> Option<&'static str> {
+        match self {
+            Self::Secrets | Self::Vars | Self::Needs | Self::Several => {
+                Some("env")
+            }
+            Self::UnpinnedRemote => Some("40-digit commit SHA"),
+            Self::DockerAction => Some("composite or node action"),
+            Self::Cycle => Some("remove an `after`"),
+            _ => None,
         }
     }
 }

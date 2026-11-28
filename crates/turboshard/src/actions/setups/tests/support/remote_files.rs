@@ -1,0 +1,122 @@
+//! The files of the remote repositories the fetch scenarios serve.
+
+/// What a scenario's remote action is, and what happens to it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Remote {
+    /// A composite that uses a node action of another repository.
+    Composite,
+    /// A Docker action.
+    Docker,
+    /// An action that runs python.
+    Python,
+    /// A composite step whose action leaves the repository.
+    Escaping,
+    /// An `action.yml` that isn't YAML.
+    Garbled,
+    /// No `action.yml` at all.
+    Absent,
+    /// Nothing is served for it.
+    Unserved,
+    /// The archive isn't a zip.
+    NotZip,
+    /// The run has no GitHub client.
+    NoClient,
+    /// The runner has no tool cache.
+    NoCache,
+}
+
+/// A scenario and what its failed setup says, if it fails.
+pub(super) type Scenario = (Remote, Option<&'static str>);
+
+impl Remote {
+    /// Every scenario, with the text its failure holds.
+    pub(super) const ALL: [Scenario; 10] = [
+        (Self::Composite, None),
+        (Self::Docker, Some("is a Docker action")),
+        (Self::Python, Some("runs `python`")),
+        (Self::Escaping, Some("leaves the repository")),
+        (Self::Garbled, Some("isn't a valid action")),
+        (Self::Absent, Some("has no action.yml")),
+        (Self::Unserved, Some("couldn't download")),
+        (Self::NotZip, Some("couldn't unpack")),
+        (Self::NoClient, Some("has no GitHub client")),
+        (Self::NoCache, Some("RUNNER_TOOL_CACHE")),
+    ];
+
+    /// The text of the action's metadata, when it has any.
+    fn metadata(self, owner: &str, sha: &str) -> Option<String> {
+        let using = |runs: &str| format!("name: x\nruns:\n  using: {runs}\n");
+        match self {
+            Self::Composite => Some(Self::outer(owner, sha)),
+            Self::Docker => Some(using("docker\n  image: x")),
+            Self::Python => Some(using("python\n  main: x")),
+            Self::Escaping => {
+                Some(using("composite\n  steps:\n    - uses: ./../out"))
+            }
+            Self::Garbled => Some("runs: [".to_owned()),
+            _ => None,
+        }
+    }
+
+    /// The outer action: a composite with an output and a nested remote.
+    fn outer(owner: &str, sha: &str) -> String {
+        let say = concat!(
+            "    - id: say\n      shell: bash\n      working-directory: sub\n",
+            "      run: echo \"r=$(cat mark.txt)-${{ inputs.who }}\" ",
+            ">> \"$GITHUB_OUTPUT\"\n"
+        );
+        let inner = format!(
+            concat!(
+                "    - uses: {owner}/inner/node@{sha}\n      with:\n",
+                "        who: ${{{{ steps.say.outputs.r }}}}\n"
+            ),
+            owner = owner,
+            sha = sha
+        );
+        let hello = concat!(
+            "    - shell: bash\n",
+            "      run: echo \"REMOTE outer ${{ steps.say.outputs.r }}\"\n"
+        );
+        format!(
+            concat!(
+                "name: o\ninputs:\n  who:\n    default: nobody\noutputs:\n",
+                "  said:\n    value: ${{{{ steps.say.outputs.r }}}}\n",
+                "  silent:\n    description: no value\n",
+                "runs:\n  using: composite\n  steps:\n{}{}{}"
+            ),
+            say, inner, hello
+        )
+    }
+
+    /// The files of the repository `owner/outer`.
+    pub(super) fn outer_files(
+        self,
+        owner: &str,
+        sha: &str,
+    ) -> Vec<(&'static str, String)> {
+        let mut files = vec![("README", String::new())];
+        let meta = self.metadata(owner, sha);
+        files.extend(meta.map(|text| ("act/action.yml", text)));
+        files.push(("act/sub/keep", String::new()));
+        files
+    }
+
+    /// The files of the repository `owner/inner`: a node action with hooks.
+    pub(super) fn inner_files() -> Vec<(&'static str, String)> {
+        let action = concat!(
+            "name: i\ninputs:\n  who:\n    default: nobody\nruns:\n",
+            "  using: node24\n  pre: pre.js\n  pre-if: true\n  main: main.js\n",
+            "  post: post.js\n  post-if: true\n"
+        );
+        let say = |phase: &str| {
+            let who = "process.env.INPUT_WHO";
+            format!("console.log('REMOTE inner {phase} ' + {who});\n")
+        };
+        vec![
+            ("node/action.yml", action.to_owned()),
+            ("node/pre.js", say("pre")),
+            ("node/main.js", say("main")),
+            ("node/post.js", say("post")),
+        ]
+    }
+}

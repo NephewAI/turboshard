@@ -76,7 +76,7 @@ impl StepFiles {
             .into_std()
             .await;
         let twin = log.try_clone().map_err(RunError::io("open the log"))?;
-        let mut command = process.command()?;
+        let mut command = process.command();
         let status = command
             .stdin(Stdio::null())
             .stdout(Stdio::from(log))

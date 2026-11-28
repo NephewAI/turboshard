@@ -3,7 +3,6 @@
 use tokio::sync::watch;
 use turboshard_plan::CapName;
 
-use super::scope::Effects;
 use crate::readiness::{Exports, SetupFailed, SetupReason};
 
 /// What a setup settled on: nothing yet, or its exports or failure.
@@ -44,14 +43,5 @@ impl Ready {
                 ),
             })
         })
-    }
-}
-
-impl From<Effects> for Exports {
-    fn from(effects: Effects) -> Self {
-        Self {
-            env: effects.env,
-            path: effects.path,
-        }
     }
 }

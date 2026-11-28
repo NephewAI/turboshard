@@ -11,14 +11,32 @@ use super::{StepSpec, StepWork};
 use crate::environment::{InputName, Reason};
 
 impl StepSpec {
-    /// The step from a config's `steps:`; none for steps only a workflow runs.
-    pub(crate) fn from_job(step: &JobStep) -> Result<Self, Reason> {
+    /// The step from a config's `steps:`; a workflow-only step is unsupported.
+    pub(crate) fn from_job(step: &JobStep) -> Self {
         match step {
-            JobStep::Run(run) => Ok(Self::from_run(run)),
-            JobStep::Uses(uses) => Ok(Self::from_uses(uses)),
-            _ => {
-                Err(Reason::from("only `run` and `uses` steps run in a setup"))
-            }
+            JobStep::Run(run) => Self::from_run(run),
+            JobStep::Uses(uses) => Self::from_uses(uses),
+            _ => Self::foreign(),
+        }
+    }
+
+    /// A step only a workflow can run, which no setup can.
+    fn foreign() -> Self {
+        let work = StepWork::Run {
+            script: ExprText::from(""),
+            shell: None,
+            directory: None,
+        };
+        Self {
+            id: None,
+            name: None,
+            condition: None,
+            env: Vec::new(),
+            tolerate: None,
+            work,
+            unsupported: vec![Reason::from(
+                "only `run` and `uses` steps run in a setup",
+            )],
         }
     }
 

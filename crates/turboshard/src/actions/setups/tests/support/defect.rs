@@ -40,11 +40,19 @@ pub(in super::super) enum Defect {
     Cycle,
     /// Reads the output of a step nobody has.
     UnknownRead,
+    /// Two setups for one capability.
+    DuplicateCapability,
+    /// A `wait` step, which only a workflow runs.
+    Foreign,
+    /// An `env` written as one expression.
+    EnvExpression,
+    /// Reads `secrets` in one step and `vars` in another.
+    Several,
 }
 
 impl Defect {
     /// Every defect.
-    pub(in super::super) const ALL: [Self; 16] = [
+    pub(in super::super) const ALL: [Self; 20] = [
         Self::Valid,
         Self::BadSyntax,
         Self::Unclosed,
@@ -61,5 +69,9 @@ impl Defect {
         Self::UnknownAfter,
         Self::Cycle,
         Self::UnknownRead,
+        Self::DuplicateCapability,
+        Self::Foreign,
+        Self::EnvExpression,
+        Self::Several,
     ];
 }

@@ -29,12 +29,7 @@ impl Uses<'_> {
     pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
         let target: Target = self.action.as_ref().parse()?;
         let dir = Self::locate(run, &target).await?;
-        let action = tokio::task::spawn_blocking(move || ActionDir::read(&dir))
-            .await
-            .map_err(|e| RunError::Io {
-                what: Reason::from("read the action"),
-                source: std::io::Error::other(e),
-            })??;
+        let action = ActionDir::read(&dir)?;
         let inputs = self.inputs(&action)?;
         self.dispatch(run, &action, inputs).await
     }

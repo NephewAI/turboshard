@@ -17,8 +17,17 @@ impl Setup {
         path: &str,
         with: &[(&str, &str)],
     ) -> io::Result<Self> {
+        Self::remote(name, &format!("$/{path}"), with)
+    }
+
+    /// A setup running an action written as in the config, with inputs.
+    pub(in super::super) fn remote(
+        name: &str,
+        text: &str,
+        with: &[(&str, &str)],
+    ) -> io::Result<Self> {
         let used = ActionUse {
-            uses: format!("$/{path}").parse().map_err(io::Error::other)?,
+            uses: text.parse().map_err(io::Error::other)?,
             with: with
                 .iter()
                 .map(|(k, v)| (InputName::from(*k), InputValue::from(*v)))

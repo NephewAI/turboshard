@@ -3,14 +3,13 @@
 use super::place::Place;
 use crate::actions::setups::spec::{Setup, SetupBody, StepId};
 use crate::actions::setups::stepspec::StepSpec;
-use crate::environment::Reason;
 
 /// A setup's steps, converted for checking.
 pub(super) struct Prepared<'s> {
     /// The setup.
     pub(super) setup: &'s Setup,
-    /// Each of its steps, or why one can't run.
-    pub(super) steps: Vec<Result<StepSpec, Reason>>,
+    /// Each of its steps.
+    pub(super) steps: Vec<StepSpec>,
 }
 
 impl<'s> Prepared<'s> {
@@ -39,7 +38,6 @@ impl<'s> Prepared<'s> {
             SetupBody::Steps(_) => self
                 .steps
                 .iter()
-                .flatten()
                 .filter_map(|step| step.id.clone())
                 .collect(),
         }
