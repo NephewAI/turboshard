@@ -51,8 +51,8 @@ its whole derivation. Run these in order and fix each one before the next:
    checks
 
 Cargo's `dev` and `test` builds compile turboshard's own crates with Cranelift
-(`codegen-backend` in the root `Cargo.toml`) and every dependency with LLVM, so
-an edit rebuilds fast while dependencies stay cached. Cranelift cannot
+and every dependency with LLVM, as `codegen-backend` in the root `Cargo.toml`
+sets. An edit then rebuilds fast while dependencies stay cached. Cranelift cannot
 instrument coverage, so run it through the `coverage` profile, which uses LLVM
 everywhere, and the Nix coverage gate does the same. Leave kache out: it
 restores objects built from another checkout's paths, which corrupts the
@@ -60,7 +60,7 @@ report.
 
     RUSTC_WRAPPER= cargo llvm-cov --profile coverage -p <crate> --doctests ...
 
-Release builds stay on LLVM with fat LTO and one codegen unit.
+The release build stays on LLVM with fat LTO and one codegen unit.
 
 Other commands that exist:
 
@@ -103,7 +103,8 @@ Other commands that exist:
   - a builder or `with_*` chain, not a value assembled in steps.
 
   Keep a loop only where a chain reads worse, such as a work-list walk or
-  awaits in sequence. Don't `collect` between stages without need.
+  awaits in sequence. Do not `collect` between stages without need.
+
 - **Environment.** Only the binary's `Environment` reads the process
   environment, arguments and working directory. Everything else takes values
   as parameters.
