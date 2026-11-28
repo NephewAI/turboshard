@@ -76,11 +76,11 @@ impl fmt::Display for KeyPath {
 impl From<&serde_path_to_error::Path> for KeyPath {
     fn from(path: &serde_path_to_error::Path) -> Self {
         use serde_path_to_error::Segment as Step;
-        path.iter().fold(Self::root(), |built, step| match step {
-            Step::Seq { index } => built.item(ItemIndex(*index)),
-            Step::Map { key } => built.key(key.clone()),
-            Step::Enum { variant } => built.key(variant.clone()),
-            Step::Unknown => built,
-        })
+        path.iter()
+            .filter(|step| !matches!(step, Step::Unknown))
+            .fold(Self::root(), |built, step| match step {
+                Step::Seq { index } => built.item(ItemIndex(*index)),
+                other => built.key(other.to_string()),
+            })
     }
 }

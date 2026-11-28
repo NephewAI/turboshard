@@ -67,18 +67,19 @@ impl Builder {
         });
     }
 
-    /// Ends the innermost container, stretching its span over its contents.
-    fn close(&mut self) {
-        let finished = self.stack.pop().map(Frame::finished);
-        if let Some((path, whole)) = finished {
-            if let Some(span) = self.spans.get_mut(&path) {
-                let item = span.key == span.value;
-                span.value = whole;
-                if item {
-                    span.key = whole;
-                }
-            }
-            if let Some(parent) = self.stack.last_mut() {
+    /// Ends the innermost container; a flow one's closing bracket is its end.
+    fn close(&mut self, closing: ByteSpan) {
+        if let Some(frame) = self.stack.last_mut()
+            && closing.end > closing.start
+        {
+            frame.stretch(closing);
+        }
+        let finished = self.stack.pop().into_iter().map(Frame::finished);
+        for (path, whole) in finished {
+            self.spans
+                .entry(path)
+                .and_modify(|span| span.stretch(whole));
+            for parent in self.stack.iter_mut().rev().take(1) {
                 parent.stretch(whole);
             }
         }
@@ -101,7 +102,7 @@ impl SpannedEventReceiver<'_> for Builder {
             }
             Event::MappingStart(..) => self.open(node, true),
             Event::SequenceStart(..) => self.open(node, false),
-            Event::MappingEnd | Event::SequenceEnd => self.close(),
+            Event::MappingEnd | Event::SequenceEnd => self.close(node),
             _ => {}
         }
     }

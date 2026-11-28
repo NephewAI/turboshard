@@ -51,3 +51,14 @@ fn a_terminal_check_settles_on_what_the_terminal_is() {
             assert_eq!(Ansi::IfTerminal.settled(*terminal), expected);
         });
 }
+
+#[test]
+fn a_terminal_check_maps_to_attached_or_detached() {
+    check!()
+        .with_type::<bool>()
+        .exhaustive()
+        .for_each(|is_terminal| {
+            let terminal = Terminal::from(*is_terminal);
+            assert_eq!(terminal == Terminal::Attached, *is_terminal);
+        });
+}

@@ -2,14 +2,11 @@
 
 use crate::actions::protocol::Message;
 use crate::config::nearest::{Nearest, Word};
-use crate::config::span::Segment;
 
 /// What serde said, without its position.
 pub(super) struct Said {
     /// The message without its position and path.
     pub(super) message: Message,
-    /// The key serde says is unknown, if it does.
-    given: Option<String>,
 }
 
 /// Where serde puts the position in a message.
@@ -23,13 +20,8 @@ impl Said {
     pub(super) fn of(text: &str) -> Self {
         let bare = text.rsplit_once(POSITION).map_or(text, |(bare, _)| bare);
         let bare = Self::unprefixed(bare);
-        let given = bare
-            .strip_prefix(UNKNOWN)
-            .and_then(|named| named.split('`').nth(1))
-            .map(str::to_owned);
         Self {
             message: Message::from(bare),
-            given,
         }
     }
 
@@ -39,11 +31,6 @@ impl Said {
             Some((head, rest)) if !head.contains([' ', '`']) => rest,
             _ => text,
         }
-    }
-
-    /// The unknown key, as a path segment.
-    pub(super) fn given(&self) -> Option<Segment> {
-        self.given.clone().map(Segment::from)
     }
 
     /// For an unknown key, did you mean the nearest of the expected ones.

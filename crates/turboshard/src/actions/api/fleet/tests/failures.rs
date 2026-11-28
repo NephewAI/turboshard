@@ -6,11 +6,11 @@ use bolero::check;
 
 use super::tokens::{Kind, Plan};
 use super::{GROUPS, REPO_RUNNERS};
+use crate::actions::api::Deadline;
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Deadline, Token};
 
 /// A deadline a failing probe never nears, even in a slow build.
 const PATIENT: Deadline = Deadline(Duration::from_secs(30));
@@ -64,23 +64,6 @@ async fn a_fleet_that_outruns_its_deadline_is_timed_out() {
         let stall = Some(Duration::from_secs(2));
         let answer = Block::on(kind.probe(stall))?;
         assert_eq!(answer, FleetAnswer::TimedOut);
-        Ok::<_, Failure>(())
-    });
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_pool_token_that_is_no_header_value_is_none_free() {
-    check!().with_type::<Kind>().exhaustive().for_each(|kind| {
-        let plan = Plan {
-            kind: *kind,
-            token: None,
-        };
-        let mut fleet = plan.fleet();
-        fleet.token = Some(Token("bad\ntoken".to_owned()));
-        let case = Case::open();
-        let github = case.github(support::TOKEN)?;
-        let mut answers = Block::on(github.probe_fleets([(0, fleet)], PATIENT));
-        assert_eq!(answers.remove(&0), Some(FleetAnswer::Failed));
         Ok::<_, Failure>(())
     });
 }

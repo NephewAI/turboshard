@@ -80,16 +80,14 @@ impl GitHub {
         fleet: &Fleet,
         deadline: Deadline,
     ) -> FleetAnswer {
-        let github = match fleet.token.clone() {
-            Some(token) => self.with_token(token),
-            None => Ok(self.clone()),
+        let asked = async {
+            let github = match fleet.token.clone() {
+                Some(token) => self.with_token(token)?,
+                None => self.clone(),
+            };
+            github.list_fleet(&fleet.probe).await
         };
-        match github {
-            Ok(github) => timeout(deadline.0, github.list_fleet(&fleet.probe))
-                .await
-                .into(),
-            Err(error) => FleetAnswer::failed(&error),
-        }
+        timeout(deadline.0, asked).await.into()
     }
 
     /// The runners a probe names.

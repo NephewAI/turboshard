@@ -1,3 +1,5 @@
+mod shapes;
+
 use bolero::{check, one_value_of};
 
 use super::SpanIndex;

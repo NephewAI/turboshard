@@ -27,14 +27,20 @@ pub(super) enum Terminal {
     Detached,
 }
 
-impl Terminal {
-    /// Whether this process's stderr is a terminal.
-    pub(super) fn of_stderr() -> Self {
-        if stderr().is_terminal() {
+impl From<bool> for Terminal {
+    fn from(is_terminal: bool) -> Self {
+        if is_terminal {
             Self::Attached
         } else {
             Self::Detached
         }
+    }
+}
+
+impl Terminal {
+    /// Whether this process's stderr is a terminal.
+    pub(super) fn of_stderr() -> Self {
+        Self::from(stderr().is_terminal())
     }
 }
 

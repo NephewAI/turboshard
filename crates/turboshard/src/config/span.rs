@@ -24,6 +24,17 @@ pub struct Span {
     pub value: ByteSpan,
 }
 
+impl Span {
+    /// Stretches the value over a finished container; an item's key follows.
+    pub(super) fn stretch(&mut self, whole: ByteSpan) {
+        let item = self.key == self.value;
+        self.value = whole;
+        if item {
+            self.key = whole;
+        }
+    }
+}
+
 /// Every key path in the file and where it sits.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SpanIndex {

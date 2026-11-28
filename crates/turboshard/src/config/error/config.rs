@@ -89,14 +89,8 @@ impl ConfigError {
         at: &Locator<'_>,
         error: &serde_path_to_error::Error<serde_yaml_ng::Error>,
     ) -> Self {
-        let mut path = KeyPath::from(error.path());
+        let path = KeyPath::from(error.path());
         let said = Said::of(&error.inner().to_string());
-        let deeper = said.given().map(|given| path.key(given));
-        if let Some(deeper) =
-            deeper.filter(|deeper| at.spans.get(deeper).is_some())
-        {
-            path = deeper;
-        }
         let place = at.place(&path, Side::Key);
         let message = if path.last().is_some() {
             format!("{path}: {}", said.message)
