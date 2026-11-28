@@ -96,6 +96,14 @@ Other commands that exist:
   strings, matching on string literals, `pub` free functions, sleeps,
   `unwrap`, `expect`, `panic!` or indexing. `pub(crate)` and private free
   functions stay allowed, and the complexity limits bound them.
+- **Pipelines.** Write control flow as chains, in tests too:
+  - iterator adapters, not `for`, `while` or `loop`;
+  - `?`, `map`, `and_then`, `ok_or_else` and `map_err`, not nested `match`
+    or early returns;
+  - a builder or `with_*` chain, not a value assembled in steps.
+
+  Keep a loop only where a chain reads worse, such as a work-list walk or
+  awaits in sequence. Don't `collect` between stages without need.
 - **Environment.** Only the binary's `Environment` reads the process
   environment, arguments and working directory. Everything else takes values
   as parameters.
