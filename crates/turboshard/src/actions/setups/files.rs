@@ -3,7 +3,7 @@
 mod effects;
 mod process;
 
-use std::hash::{BuildHasher, Hasher, RandomState};
+use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
@@ -17,21 +17,26 @@ pub(crate) use process::{Finish, Process};
 /// The files one step's commands write to.
 #[derive(Debug)]
 pub(crate) struct StepFiles {
-    /// The directory holding them.
-    dir: PathBuf,
+    /// The directory holding them, private to the user and removed on drop.
+    dir: tempfile::TempDir,
 }
 
 impl StepFiles {
-    /// Fresh, empty files under `temp`, named by `serial`.
-    pub(crate) async fn create(
-        temp: &Path,
-        serial: u64,
-    ) -> Result<Self, RunError> {
-        let salt = RandomState::new().build_hasher().finish();
-        let dir = temp.join(format!("turboshard-step-{salt:x}-{serial}"));
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(RunError::io(format!("create {}", dir.display())))?;
+    /// Fresh, empty files in a new directory under `temp`.
+    pub(crate) async fn create(temp: &Path) -> Result<Self, RunError> {
+        let made = format!("create a directory in {}", temp.display());
+        let parent = temp.to_owned();
+        let dir = tokio::task::spawn_blocking(move || {
+            std::fs::create_dir_all(&parent)?;
+            tempfile::Builder::new()
+                .prefix("turboshard-step-")
+                .permissions(std::fs::Permissions::from_mode(0o700))
+                .tempdir_in(&parent)
+        })
+        .await
+        .map_err(std::io::Error::other)
+        .and_then(|dir| dir)
+        .map_err(RunError::io(made))?;
         let files = Self { dir };
         for name in ["output", "env", "path", "state", "summary", "log"] {
             let path = files.at(name);
@@ -44,7 +49,7 @@ impl StepFiles {
 
     /// A file in the step's directory.
     fn at(&self, name: &str) -> PathBuf {
-        self.dir.join(name)
+        self.dir.path().join(name)
     }
 
     /// Where the step's script goes.
@@ -111,7 +116,9 @@ impl StepFiles {
             summary: self.text("summary").await?,
             log: self.text("log").await?,
         };
-        tokio::fs::remove_dir_all(&self.dir).await.ok();
         StepEffects::parse(texts)
     }
 }
+
+#[cfg(test)]
+mod tests;

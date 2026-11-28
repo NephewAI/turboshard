@@ -16,7 +16,7 @@ fn no_output_value_can_end_its_entry_early() {
                 let value =
                     format!("{before}{separator}{candidate}{separator}{after}");
                 let entry = Entry {
-                    name: EntryName::from("name"),
+                    name: "name".parse::<EntryName>()?,
                     value: EntryValue::from(value),
                 };
                 let text = Entry::heredoc(

@@ -28,13 +28,13 @@ impl Outcome {
         &self,
         name: &'static str,
     ) -> Result<&str, Failure> {
-        let value = self.outputs.get(&EntryName::from(name));
+        let value = self.outputs.get(name);
         value.map(AsRef::as_ref).ok_or(Failure::Missing(name))
     }
 
     /// Whether an output was set.
     pub(in crate::commands::plan::tests) fn has(&self, name: &str) -> bool {
-        self.outputs.contains_key(&EntryName::from(name))
+        self.outputs.contains_key(name)
     }
 
     /// A matrices output.

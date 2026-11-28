@@ -36,7 +36,7 @@ impl Newest {
 
     /// Reads the listing, checking only the pages needed were fetched.
     async fn read(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let served = Self::serve(&case).await;
         let workflow = WorkflowPath(".github/workflows/build.yml".to_owned());
         let query = RunQuery::new(workflow).at_least(NewestRuns(self.0));

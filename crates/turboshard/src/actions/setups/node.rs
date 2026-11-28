@@ -110,9 +110,7 @@ impl Run {
         file: &str,
         state: &mut State,
     ) -> Result<StepEffects, RunError> {
-        let files =
-            StepFiles::create(&self.shared.contexts.temp, self.shared.next())
-                .await?;
+        let files = StepFiles::create(&self.shared.contexts.temp).await?;
         let mut env = self.process_env(&action.frame, &action.env, &files);
         env.extend(action.input_env());
         env.extend(state.iter().map(|(k, v)| {

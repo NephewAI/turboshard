@@ -52,7 +52,7 @@ impl GitHub {
         if let Some(status) = query.status {
             filters.append_pair("status", status.filter());
         }
-        let (owner, name) = (Segment(&owner.0), Segment(&name.0));
+        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
         let workflow = Segment(&query.workflow.0);
         let filters = filters.finish();
         format!(
@@ -67,7 +67,7 @@ impl GitHub {
         deadline: Deadline,
     ) -> Result<WorkflowRun, GitHubError> {
         let RepoSlug { owner, name } = &self.repo;
-        let (owner, name) = (Segment(&owner.0), Segment(&name.0));
+        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
         let path = format!("/repos/{owner}/{name}/actions/runs/{}", run.0);
         let body = deadline
             .run(self.fetch(Method::GET, &path, Limit::Api))
@@ -82,7 +82,7 @@ impl GitHub {
         deadline: Deadline,
     ) -> Result<(), GitHubError> {
         let RepoSlug { owner, name } = &self.repo;
-        let (owner, name) = (Segment(&owner.0), Segment(&name.0));
+        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
         let path =
             format!("/repos/{owner}/{name}/actions/runs/{}/cancel", run.0);
         // After a retried POST, a 409 means the first one got through.

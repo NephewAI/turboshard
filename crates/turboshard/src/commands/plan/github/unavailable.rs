@@ -1,6 +1,6 @@
 //! Why GitHub can't be asked.
 
-use crate::actions::api::{GitHubError, SlugError};
+use crate::actions::api::{ApiUrlError, GitHubError, SlugError};
 
 /// Why GitHub can't be asked at all.
 #[derive(Debug, thiserror::Error)]
@@ -18,8 +18,8 @@ pub(in crate::commands::plan) enum Unavailable {
     #[error(transparent)]
     Slug(#[from] SlugError),
     /// The API address isn't a URL.
-    #[error("GITHUB_API_URL isn't a URL: {0}")]
-    Url(#[from] url::ParseError),
+    #[error("GITHUB_API_URL isn't a safe URL: {0}")]
+    Url(#[from] ApiUrlError),
     /// The client didn't build.
     #[error(transparent)]
     Client(#[from] GitHubError),

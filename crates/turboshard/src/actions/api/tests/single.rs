@@ -41,7 +41,7 @@ impl Single {
 
     /// Makes the call against a server answering as GitHub's examples do.
     async fn check(self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let github = case.github(support::TOKEN)?;
         let run = Self::RUN;
         self.serve(&case).await;

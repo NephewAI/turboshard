@@ -1,5 +1,7 @@
 //! `hashFiles`: a digest of the workspace files that match globs.
 
+mod inside;
+
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
@@ -7,6 +9,8 @@ use std::path::{Path, PathBuf};
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
 use sha2::{Digest, Sha256};
 use walkdir::WalkDir;
+
+use self::inside::{Pattern, Root};
 
 /// What `hashFiles` computes.
 pub(super) struct Hashed;
@@ -33,13 +37,13 @@ struct Selection {
 impl Selection {
     /// Sorts the patterns, one per line, into those that add and subtract.
     fn of(patterns: &[String]) -> Result<Self, String> {
-        let mut include = Vec::new();
-        let mut exclude = Vec::new();
+        let mut include: Vec<Pattern<'_>> = Vec::new();
+        let mut exclude: Vec<Pattern<'_>> = Vec::new();
         let lines = patterns.iter().flat_map(|p| p.lines()).map(str::trim);
         for line in lines.filter(|line| !line.is_empty()) {
             match line.strip_prefix('!') {
-                Some(rest) => exclude.push(rest),
-                None => include.push(line),
+                Some(rest) => exclude.push(Pattern::try_from(rest)?),
+                None => include.push(Pattern::try_from(line)?),
             }
         }
         Ok(Self {
@@ -51,6 +55,7 @@ impl Selection {
     /// The picked files under the workspace, in path order.
     fn walk(&self, workspace: &Path) -> Result<BTreeSet<PathBuf>, String> {
         let mut files = BTreeSet::new();
+        let root = Root::of(workspace)?;
         let starts = self.include.starts(workspace);
         for start in starts.into_iter().filter(|start| start.is_dir()) {
             for entry in WalkDir::new(&start).sort_by_file_name() {
@@ -59,7 +64,8 @@ impl Selection {
                 let relative = path.strip_prefix(workspace).unwrap_or(path);
                 let picked = !entry.file_type().is_dir()
                     && self.include.set.is_match(relative)
-                    && !self.exclude.set.is_match(relative);
+                    && !self.exclude.set.is_match(relative)
+                    && root.holds(path);
                 if picked {
                     files.insert(path.to_path_buf());
                 }
@@ -98,15 +104,12 @@ struct Globs {
 }
 
 impl Globs {
-    /// Compiles patterns, stripping a leading `./`.
-    fn build(patterns: &[&str]) -> Result<Self, String> {
+    /// Compiles patterns, which are below the workspace.
+    fn build(patterns: &[Pattern<'_>]) -> Result<Self, String> {
         let mut set = GlobSetBuilder::new();
         let mut kept = Vec::new();
         for pattern in patterns {
-            let pattern = pattern
-                .strip_prefix("./")
-                .or(pattern.strip_prefix('/'))
-                .unwrap_or(pattern);
+            let pattern = pattern.glob();
             let glob = GlobBuilder::new(pattern)
                 .literal_separator(true)
                 .build()

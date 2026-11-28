@@ -2,7 +2,7 @@
 
 use std::future::Future;
 
-use crate::actions::api::GitHubError;
+use crate::actions::api::{GitHubError, SlugError};
 
 mod case;
 mod client;
@@ -53,6 +53,9 @@ pub(in crate::actions::api) enum Failure {
     /// The client under test failed.
     #[error(transparent)]
     GitHub(#[from] GitHubError),
+    /// A case's names were not valid.
+    #[error(transparent)]
+    Slug(#[from] SlugError),
     /// The shared client could not be built.
     #[error("the shared client could not be built: {0}")]
     Setup(String),

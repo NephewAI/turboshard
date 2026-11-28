@@ -15,7 +15,7 @@ impl GitHub {
         group: &RunnerGroupName,
     ) -> Result<Vec<Runner>, GitHubError> {
         let id = self.runner_group_id(org, group).await?;
-        let org = Segment(&org.0);
+        let org = Segment(org.as_ref());
         let path = format!("/orgs/{org}/actions/runner-groups/{id}/runners");
         self.runners_at(&path).await
     }
@@ -23,7 +23,7 @@ impl GitHub {
     /// The runners registered to this repository.
     pub async fn repo_runners(&self) -> Result<Vec<Runner>, GitHubError> {
         let RepoSlug { owner, name } = &self.repo;
-        let (owner, name) = (Segment(&owner.0), Segment(&name.0));
+        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
         let path = format!("/repos/{owner}/{name}/actions/runners");
         self.runners_at(&path).await
     }
@@ -49,7 +49,7 @@ impl GitHub {
         org: &Owner,
         group: &RunnerGroupName,
     ) -> Result<RunnerGroupId, GitHubError> {
-        let org = Segment(&org.0);
+        let org = Segment(org.as_ref());
         let path = format!("/orgs/{org}/actions/runner-groups");
         let groups = Pages::collect(
             Want::All,

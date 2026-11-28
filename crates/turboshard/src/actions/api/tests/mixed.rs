@@ -56,7 +56,7 @@ struct Mixed {
 impl Mixed {
     /// Lists the runs and checks only this repository's come back.
     async fn check(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let runs: Vec<_> = (1..)
             .zip(self.origins)
             .map(|(id, origin)| origin.json(id, &case))

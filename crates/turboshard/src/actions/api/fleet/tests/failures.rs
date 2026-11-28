@@ -24,7 +24,7 @@ impl Kind {
         self,
         stall: Option<Duration>,
     ) -> Result<FleetAnswer, Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let body = Example::list("runners", &[Example::runner(1, "box")], 1);
         for path in [case.repo(REPO_RUNNERS), case.org(GROUPS)] {
             match stall {

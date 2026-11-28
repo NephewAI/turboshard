@@ -5,7 +5,7 @@ use bolero::check;
 use super::BUILD_RUNS;
 use super::examples::Listing;
 use super::support::{self, Block, Case, Example, Failure};
-use crate::actions::api::{Owner, RunQuery, RunnerGroupName, WorkflowPath};
+use crate::actions::api::{RunQuery, RunnerGroupName, WorkflowPath};
 
 impl Listing {
     /// Serves every example under the case's own paths.
@@ -32,14 +32,14 @@ impl Listing {
 
     /// Serves the example and reads it through the client.
     async fn read(self) -> Result<usize, Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         Self::serve(&case).await;
         let github = case.github(support::TOKEN)?;
         let group = RunnerGroupName("Default".to_owned());
         let query = RunQuery::new(WorkflowPath(
             ".github/workflows/build.yml".to_owned(),
         ));
-        let org = Owner(case.slug().owner.0);
+        let org = case.slug().owner;
         Ok(match self {
             Self::RunnersForRepo | Self::RunnersForOrg => {
                 github.repo_runners().await?.len()

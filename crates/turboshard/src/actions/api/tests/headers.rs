@@ -20,7 +20,7 @@ enum Verb {
 impl Verb {
     /// Sends the request and checks each header went once, with our agent.
     async fn check(self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let github = Raw::github(&case)?;
         match self {
             Self::Get => drop(github.workflow_run(RunId(1), PATIENT).await?),
@@ -60,11 +60,12 @@ enum Fault {
 impl Fault {
     /// Makes the request fail this way and reads what octocrab reports.
     async fn error(self) -> Result<octocrab::Error, Failure> {
-        let (case, token) = match self {
-            Self::BadToken => (Case::open(), "bad\ntoken"),
-            Self::BadUri => (Case::open(), support::TOKEN),
-            Self::Dropped => (Case::named("drop"), support::TOKEN),
+        let (owner, token) = match self {
+            Self::BadToken => ("case", "bad\ntoken"),
+            Self::BadUri => ("case", support::TOKEN),
+            Self::Dropped => ("drop", support::TOKEN),
         };
+        let case = Case::named(owner)?;
         let github = Raw::github(&case)?.with_token(Token(token.into()))?;
         let target = match self {
             Self::BadUri => "http://[".to_owned(),
@@ -95,7 +96,7 @@ async fn only_a_lost_connection_is_a_transient_octocrab_error() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_dropped_connection_is_tried_three_times() {
     check!().with_type::<Verb>().exhaustive().for_each(|verb| {
-        let case = Case::named("drop");
+        let case = Case::named("drop")?;
         let github = Raw::github(&case)?;
         let failed = Block::on(async {
             match verb {

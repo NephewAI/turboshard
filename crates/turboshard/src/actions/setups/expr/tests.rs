@@ -4,6 +4,7 @@ use bolero::check;
 
 use super::*;
 
+mod escape;
 mod fixture;
 mod parts;
 mod support;

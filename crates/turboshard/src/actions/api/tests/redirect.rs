@@ -13,7 +13,7 @@ struct Redirect;
 impl Redirect {
     /// Downloads `archive` through the redirect, checking the token stays.
     async fn download(archive: &[u8]) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let bearer = format!("Bearer {}", support::TOKEN);
         let port = Case::port();
         let target = case.other("/archive");

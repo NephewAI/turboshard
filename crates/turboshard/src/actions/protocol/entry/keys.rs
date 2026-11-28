@@ -18,18 +18,7 @@ impl Keys {
     pub(super) fn fold(self, name: &EntryName) -> EntryName {
         match self {
             Self::Exact => name.clone(),
-            Self::IgnoreCase => EntryName::from(
-                name.as_ref().chars().map(Self::upper).collect::<String>(),
-            ),
-        }
-    }
-
-    /// A character upper-cased one-for-one, as .NET's ordinal ignore-case does.
-    fn upper(character: char) -> char {
-        let mut upper = character.to_uppercase();
-        match (upper.next(), upper.next()) {
-            (Some(single), None) => single,
-            _ => character,
+            Self::IgnoreCase => name.upper_cased(),
         }
     }
 }

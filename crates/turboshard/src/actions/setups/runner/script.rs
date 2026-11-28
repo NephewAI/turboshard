@@ -49,9 +49,7 @@ impl Script<'_> {
         let text = self.step.cx.interpolate(self.source.as_ref())?;
         let shell = self.shell()?;
         let directory = self.directory(run)?;
-        let files =
-            StepFiles::create(&run.shared.contexts.temp, run.shared.next())
-                .await?;
+        let files = StepFiles::create(&run.shared.contexts.temp).await?;
         let path = files.script(shell.extension());
         tokio::fs::write(&path, shell.wrap(&text))
             .await

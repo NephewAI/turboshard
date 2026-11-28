@@ -10,7 +10,12 @@ const KEPT: &AsciiSet =
 pub(super) struct Segment<'a>(pub(super) &'a str);
 
 impl std::fmt::Display for Segment<'_> {
+    /// Encodes dots-only text too, which a server would read as navigation.
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(out, "{}", utf8_percent_encode(self.0, KEPT))
+        let text = self.0;
+        if !text.is_empty() && text.chars().all(|c| c == '.') {
+            return out.write_str(&"%2E".repeat(text.len()));
+        }
+        write!(out, "{}", utf8_percent_encode(text, KEPT))
     }
 }

@@ -19,15 +19,13 @@ fn name_value_lines_read_with_the_last_write_winning() {
             .collect();
         let read = lines.concat().parse::<EntryFile>()?;
         assert_eq!(read.entries().len(), pairs.len());
-        let latest: BTreeMap<EntryName, EntryValue> = pairs
+        let latest = pairs
             .iter()
             .map(|(name, value)| {
-                (
-                    EntryName::from(format!("k{name}")),
-                    EntryValue::from(flat(value)),
-                )
+                let name: EntryName = format!("k{name}").parse()?;
+                Ok((name, EntryValue::from(flat(value))))
             })
-            .collect();
+            .collect::<Result<BTreeMap<_, _>, ProtocolError>>()?;
         assert_eq!(read.latest(Keys::Exact), latest);
         Ok::<(), ProtocolError>(())
     });
@@ -73,13 +71,21 @@ fn a_heredoc_that_never_closes_is_refused_and_so_is_an_empty_name() {
 }
 
 #[test]
-fn an_empty_name_before_the_equals_is_accepted_as_the_runner_accepts_it() {
-    check!().with_type::<Message>().for_each(|value| {
-        let value = value.to_string().replace(['\n', '\r'], " ");
-        let read = format!("={value}\n").parse::<EntryFile>()?;
-        let entry = read.entries().first();
-        assert_eq!(entry.map(|e| e.name.to_string()), Some(String::new()));
-        assert_eq!(entry.map(|e| e.value.to_string()), Some(value));
-        Ok::<(), ProtocolError>(())
-    });
+fn an_empty_name_or_one_with_a_nul_is_refused_at_its_line() {
+    check!()
+        .with_type::<(u8, Message)>()
+        .for_each(|(before, value)| {
+            let value = value.to_string().replace(['\n', '\r'], " ");
+            let good = "k=v\n".repeat(usize::from(*before));
+            let line = Line(u32::from(*before).saturating_add(1));
+            for name in ["", "a\0b"] {
+                let read =
+                    format!("{good}{name}={value}\n").parse::<EntryFile>();
+                let found = match read {
+                    Err(ProtocolError::BadEntry { line, .. }) => Some(line),
+                    _ => None,
+                };
+                assert_eq!(found, Some(line));
+            }
+        });
 }

@@ -94,7 +94,7 @@ impl Plan {
 
     /// Probes the plans together and checks each got its own token's runner.
     async fn probe_all(plans: &[Self; 3]) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         Self::serve_each_token(&case).await;
         let fleets = plans.iter().copied().map(Plan::fleet).enumerate();
         let deadline = Deadline(Duration::from_secs(10));

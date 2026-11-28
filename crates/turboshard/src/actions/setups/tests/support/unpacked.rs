@@ -3,7 +3,7 @@
 use std::io;
 
 use super::zips::{Numbered, Zips};
-use crate::actions::api::{GitRef, Owner, RepoName, RepoSlug};
+use crate::actions::api::{GitRef, RepoSlug};
 use crate::actions::setups::fetch::Remote;
 
 /// Files in a zipball, unpacked and reused.
@@ -15,10 +15,7 @@ impl Unpacked {
         let files = [&[(0, Vec::new())][..], files].concat();
         let files = files.as_slice();
         let dir = tempfile::tempdir()?;
-        let slug = RepoSlug {
-            owner: Owner("o".into()),
-            name: RepoName("r".into()),
-        };
+        let slug: RepoSlug = "o/r".parse().map_err(io::Error::other)?;
         let at = GitRef("a".repeat(40));
         let target =
             Remote::cache_dir(dir.path(), &slug.owner, &slug.name, &at);

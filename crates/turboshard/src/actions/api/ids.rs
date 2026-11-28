@@ -1,11 +1,13 @@
 //! The names and numbers GitHub's API speaks in, each its own type.
 
 use std::fmt;
-use std::str::FromStr;
 use std::time::Duration;
 
-use thiserror::Error;
-use url::Url;
+mod address;
+mod names;
+
+pub use address::{ApiUrl, ApiUrlError};
+pub use names::{NameError, Owner, RepoName, RepoSlug, SlugError};
 
 /// Declares string newtypes that print as the string they hold.
 macro_rules! string_newtypes {
@@ -23,10 +25,6 @@ macro_rules! string_newtypes {
 }
 
 string_newtypes! {
-    /// A user or organization that owns repositories and runner groups.
-    Owner;
-    /// A repository's name, without its owner.
-    RepoName;
     /// The name of an organization's runner group.
     RunnerGroupName;
     /// A label a runner carries, such as `self-hosted`.
@@ -39,56 +37,6 @@ string_newtypes! {
     GitRef;
     /// The event that started a workflow run, such as `push`.
     EventName;
-}
-
-/// A repository's owner and name.
-///
-/// # Examples
-///
-/// ```
-/// use turboshard::actions::api::RepoSlug;
-///
-/// let slug: RepoSlug = "nephewai/turboshard".parse().unwrap();
-/// assert_eq!(slug.owner.0, "nephewai");
-/// assert!("turboshard".parse::<RepoSlug>().is_err());
-/// ```
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RepoSlug {
-    /// Who owns the repository.
-    pub owner: Owner,
-    /// The repository's own name.
-    pub name: RepoName,
-}
-
-/// What `owner/name` failed to parse as.
-#[derive(Debug, Error, PartialEq, Eq)]
-#[error("a repository is `owner/name`, not `{0}`")]
-pub struct SlugError(String);
-
-impl FromStr for RepoSlug {
-    type Err = SlugError;
-
-    fn from_str(text: &str) -> Result<Self, SlugError> {
-        match text.split_once('/') {
-            Some((owner, name))
-                if !owner.is_empty()
-                    && !name.is_empty()
-                    && !name.contains('/') =>
-            {
-                Ok(Self {
-                    owner: Owner(owner.to_owned()),
-                    name: RepoName(name.to_owned()),
-                })
-            }
-            _ => Err(SlugError(text.to_owned())),
-        }
-    }
-}
-
-impl fmt::Display for RepoSlug {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(out, "{}/{}", self.owner, self.name)
-    }
 }
 
 /// A workflow file's path in its repository, like `.github/workflows/ci.yml`.
@@ -116,18 +64,6 @@ pub struct RunAttempt(pub u32);
 /// How many of the newest matching runs a listing needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewestRuns(pub u8);
-
-/// The address of GitHub's REST API, or of an Enterprise server's.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ApiUrl(pub Url);
-
-impl FromStr for ApiUrl {
-    type Err = url::ParseError;
-
-    fn from_str(text: &str) -> Result<Self, url::ParseError> {
-        text.parse().map(Self)
-    }
-}
 
 /// How long a call may take before the caller gives up on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -158,3 +94,6 @@ impl fmt::Display for HttpStatus {
         write!(out, "{}", self.0)
     }
 }
+
+#[cfg(test)]
+mod tests;

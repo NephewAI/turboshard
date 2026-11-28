@@ -24,9 +24,10 @@ mod tests;
 
 pub use error::{BodyError, GitHubError};
 pub use ids::{
-    ApiUrl, BackoffStart, Branch, Deadline, EventName, GitRef, HttpStatus,
-    NewestRuns, Owner, RepoName, RepoSlug, RetryAfter, RunAttempt, RunId,
-    RunnerGroupName, RunnerLabel, RunnerName, SlugError, Token, WorkflowPath,
+    ApiUrl, ApiUrlError, BackoffStart, Branch, Deadline, EventName, GitRef,
+    HttpStatus, NameError, NewestRuns, Owner, RepoName, RepoSlug, RetryAfter,
+    RunAttempt, RunId, RunnerGroupName, RunnerLabel, RunnerName, SlugError,
+    Token, WorkflowPath,
 };
 pub use model::{
     Activity, Presence, RunQuery, RunStatus, Runner, RunnerState, UpdatedAt,

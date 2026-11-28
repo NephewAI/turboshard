@@ -18,7 +18,7 @@ struct Quota {
 impl Quota {
     /// Calls the server and checks only a spent quota is a rate limit.
     async fn check(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let left = self.remaining.to_string();
         let path = case.repo("/actions/runs/7");
         let refused = case

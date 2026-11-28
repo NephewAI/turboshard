@@ -30,6 +30,7 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
 strsim = { workspace = true }
+tempfile = { workspace = true }
 semver = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
@@ -65,7 +66,6 @@ assert_cmd = { workspace = true }
 bolero = { workspace = true }
 insta = { workspace = true }
 jsonschema = { workspace = true }
-tempfile = { workspace = true }
 
 [lints]
 workspace = true

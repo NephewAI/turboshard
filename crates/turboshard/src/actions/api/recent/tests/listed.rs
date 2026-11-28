@@ -108,7 +108,7 @@ impl Listed {
 
     /// Looks the runs up and checks them against what was served.
     async fn check(runs: &[Self; 8]) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         Self::serve(runs, &case, false).await;
         Self::serve(runs, &case, true).await;
         let github = case.github(support::TOKEN)?;

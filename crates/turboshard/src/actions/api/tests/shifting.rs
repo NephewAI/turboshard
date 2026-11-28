@@ -69,7 +69,7 @@ impl Shifting {
 
     /// Reads the list and checks it against the model.
     async fn check(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         self.serve(&case).await;
         let runners = case.github(support::TOKEN)?.repo_runners().await?;
         case.close().await;

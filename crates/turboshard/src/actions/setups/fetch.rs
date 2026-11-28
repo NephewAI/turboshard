@@ -11,9 +11,13 @@ use crate::actions::api::{
     Deadline, GitHub, GitRef, Owner, RepoName, RepoSlug, Zipball,
 };
 use crate::environment::Reason;
-use unpack::Staging;
+use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
+use unpack::{Limits, Staging};
 
 pub use error::FetchError;
+
+#[cfg(test)]
+mod tests;
 
 /// How long a remote action's archive may take to download.
 const DOWNLOAD: Deadline = Deadline(Duration::from_secs(120));
@@ -39,11 +43,11 @@ impl Remote<'_> {
         repo: &RepoName,
         at: &GitRef,
     ) -> PathBuf {
-        let at = at.0.replace(['/', '\\'], "_");
+        let at = utf8_percent_encode(&at.0, NON_ALPHANUMERIC).to_string();
         cache
             .join("turboshard-actions")
-            .join(&owner.0)
-            .join(&repo.0)
+            .join(owner.to_string())
+            .join(repo.to_string())
             .join(at)
     }
 
@@ -88,8 +92,17 @@ impl Remote<'_> {
 
     /// Unpacks a zipball into `dir`, dropping its one top directory.
     pub(crate) fn unpack(zip: &Zipball, dir: &Path) -> io::Result<()> {
-        let staging = Staging::beside(dir);
-        staging.extract(zip)?;
+        Self::unpack_within(zip, dir, Limits::ARCHIVE)
+    }
+
+    /// Unpacks a zipball into `dir` if it stays within `limits`.
+    fn unpack_within(
+        zip: &Zipball,
+        dir: &Path,
+        limits: Limits,
+    ) -> io::Result<()> {
+        let staging = Staging::beside(dir)?;
+        staging.extract(zip, limits)?;
         staging.publish(dir)
     }
 }

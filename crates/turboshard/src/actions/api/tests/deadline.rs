@@ -23,7 +23,7 @@ enum Call {
 impl Call {
     /// Calls a server that stalls, with a deadline it outruns.
     async fn check(self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let stall = Duration::from_secs(2);
         let deadline = Deadline(Duration::from_millis(100));
         let (method, path) = match self {

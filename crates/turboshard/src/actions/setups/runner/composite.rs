@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex};
 use github_actions_models::action::Composite;
 
 use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
-use crate::actions::protocol::{EntryName, EntryValue};
+use crate::actions::protocol::{EntryName, EntryValue, ProtocolError};
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::expr::{Status, Value};
 use crate::actions::setups::failure::RunError;
@@ -63,7 +63,7 @@ impl CompositeAction<'_> {
         for (name, output) in &self.action.action.outputs {
             if let Some(value) = &output.value {
                 outputs.insert(
-                    EntryName::from(name.as_str()),
+                    name.parse::<EntryName>().map_err(ProtocolError::from)?,
                     EntryValue::from(cx.interpolate(value)?),
                 );
             }

@@ -33,7 +33,7 @@ impl Stack {
     /// A client for `url`, built from octocrab's own layers.
     pub(super) fn build(url: &ApiUrl) -> Result<Octocrab, GitHubError> {
         // octocrab's builder always sends `user-agent: octocrab`, then ours.
-        let base = Uri::try_from(url.0.as_str())?;
+        let base = Uri::try_from(url)?;
         let https = HttpsConnectorBuilder::new()
             .with_native_roots()?
             .https_or_http()

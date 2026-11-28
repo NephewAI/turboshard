@@ -81,7 +81,7 @@ impl Outage {
 
     /// Looks up and checks the working listing's runs survive the other.
     async fn check(self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         self.serve(self.pushed, 1, &case, false).await;
         self.serve(self.queued, 3, &case, true).await;
         let github = case.github(support::TOKEN)?;

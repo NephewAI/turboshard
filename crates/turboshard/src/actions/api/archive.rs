@@ -14,7 +14,8 @@ impl GitHub {
         at: &GitRef,
         deadline: Deadline,
     ) -> Result<Zipball, GitHubError> {
-        let (owner, name) = (Segment(&repo.owner.0), Segment(&repo.name.0));
+        let (owner, name) =
+            (Segment(repo.owner.as_ref()), Segment(repo.name.as_ref()));
         let path = format!("/repos/{owner}/{name}/zipball/{}", Segment(&at.0));
         let bytes = deadline
             .run(self.fetch(Method::GET, &path, Limit::Zipball))

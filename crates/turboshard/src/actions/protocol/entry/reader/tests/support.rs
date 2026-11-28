@@ -90,18 +90,25 @@ impl Runner {
         match Form::of(line) {
             Form::Plain => {
                 let (key, value) = line.split_once('=')?;
+                Self::named(key)?;
                 Some((key.to_owned(), value.to_owned()))
             }
             Form::Nested => {
                 let (key, delimiter) = line.split_once("<<")?;
-                if key.is_empty() || delimiter.is_empty() {
+                if delimiter.is_empty() {
                     return None;
                 }
+                Self::named(key)?;
                 let value = Self::heredoc(text, index, delimiter)?;
                 Some((key.to_owned(), value))
             }
             Form::Neither => None,
         }
+    }
+
+    /// The name: the runner refuses it empty, and this port a NUL too.
+    fn named(key: &str) -> Option<()> {
+        (!key.is_empty() && !key.contains('\0')).then_some(())
     }
 
     /// The value of a heredoc, from the line after its start to the delimiter.

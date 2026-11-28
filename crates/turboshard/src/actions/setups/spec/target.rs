@@ -58,10 +58,13 @@ impl Target {
         if owner.is_empty() || repo.is_empty() || at.is_empty() {
             return Err(bad());
         }
+        let name = |_| ActionRefError::BadName {
+            text: StepId::from(text),
+        };
         let path = parts.next().map(str::parse).transpose()?;
         Ok(Self::Remote {
-            owner: Owner(owner.to_owned()),
-            repo: RepoName(repo.to_owned()),
+            owner: owner.parse().map_err(name)?,
+            repo: repo.parse().map_err(name)?,
             path,
             at: GitRef(at.to_owned()),
         })

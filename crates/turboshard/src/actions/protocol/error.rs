@@ -6,7 +6,7 @@ use std::io;
 use bolero_generator::TypeGenerator;
 
 use super::position::Line;
-use super::text::{EntryName, Message};
+use super::text::{EntryName, EntryNameError, Message};
 use crate::exit::{Classified, Exit};
 
 /// One of the runner's files that file commands go to.
@@ -62,6 +62,9 @@ pub enum ProtocolError {
         /// The entry that was open.
         name: EntryName,
     },
+    /// A name that no entry can have.
+    #[error(transparent)]
+    Name(#[from] EntryNameError),
     /// A directory for `GITHUB_PATH` that a one-line file can't hold.
     #[error("a directory for the path file must be text without line breaks")]
     BadPath,
@@ -88,6 +91,7 @@ impl Classified for ProtocolError {
         match self {
             Self::NoFile { .. } => Exit::Config,
             Self::Io(_)
+            | Self::Name(_)
             | Self::Json(_)
             | Self::NotACommand { .. }
             | Self::BadProperty { .. }

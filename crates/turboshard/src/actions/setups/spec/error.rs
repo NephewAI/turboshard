@@ -29,6 +29,12 @@ pub enum ActionRefError {
         /// The `uses` text.
         text: StepId,
     },
+    /// An owner or repository GitHub can't have, such as `..`.
+    #[error("`{text}` names an owner or repository GitHub can't have")]
+    BadName {
+        /// The `uses` text.
+        text: StepId,
+    },
     /// A path that leaves the repository.
     #[error("`{text}` leaves the repository")]
     Escapes {

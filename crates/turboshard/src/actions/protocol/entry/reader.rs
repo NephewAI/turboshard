@@ -32,7 +32,7 @@ impl<'a> EntryReader<'a> {
         };
         let (name, value) = line.split_once('=').ok_or_else(bad)?;
         Ok(Entry {
-            name: EntryName::from(name),
+            name: name.parse().map_err(|_| bad())?,
             value: EntryValue::from(value),
         })
     }
@@ -48,23 +48,19 @@ impl<'a> EntryReader<'a> {
             text: Message::from(line),
         };
         let (name, delimiter) = line.split_once("<<").ok_or_else(bad)?;
-        if name.is_empty() || delimiter.is_empty() {
+        let name: EntryName = name.parse().map_err(|_| bad())?;
+        if delimiter.is_empty() {
             return Err(bad());
         }
         let mut body = Vec::new();
         for (_, next) in self.lines.by_ref() {
             if next == delimiter {
                 let value = EntryValue::from(body.join("\n"));
-                return Ok(Entry {
-                    name: EntryName::from(name),
-                    value,
-                });
+                return Ok(Entry { name, value });
             }
             body.push(next);
         }
-        Err(ProtocolError::Unterminated {
-            name: EntryName::from(name),
-        })
+        Err(ProtocolError::Unterminated { name })
     }
 }
 

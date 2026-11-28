@@ -6,7 +6,7 @@ use httpmock::MockServer;
 
 use super::TOKEN;
 use crate::actions::api::{
-    ApiUrl, BackoffStart, GitHub, Owner, RepoName, RepoSlug, Token,
+    ApiUrl, BackoffStart, GitHub, RepoSlug, SlugError, Token,
 };
 
 /// The server every case of the process shares.
@@ -22,10 +22,9 @@ impl Client {
         let url = address
             .parse::<ApiUrl>()
             .map_err(|error| error.to_string())?;
-        let repo = RepoSlug {
-            owner: Owner("shared".to_owned()),
-            name: RepoName("shared".to_owned()),
-        };
+        let repo: RepoSlug = "shared/shared"
+            .parse()
+            .map_err(|error: SlugError| error.to_string())?;
         let token = Token(TOKEN.to_owned());
         GitHub::with_backoff(&url, repo, token, BackoffStart::NONE)
             .map_err(|error| error.to_string())

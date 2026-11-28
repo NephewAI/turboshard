@@ -1,6 +1,6 @@
 //! Why a shard run or a gate's reading couldn't finish.
 
-use crate::actions::api::{GitHubError, SlugError};
+use crate::actions::api::{ApiUrlError, GitHubError, SlugError};
 use crate::actions::protocol::{Message, ProtocolError};
 use crate::actions::setups::{CheckErrors, ContextError};
 use crate::config::ConfigError;
@@ -42,8 +42,8 @@ pub enum RunError {
     #[error(transparent)]
     Repository(#[from] SlugError),
     /// `GITHUB_API_URL` isn't a URL.
-    #[error("`GITHUB_API_URL` isn't a URL: {0}")]
-    ApiUrl(url::ParseError),
+    #[error("`GITHUB_API_URL` isn't an https URL: {0}")]
+    ApiUrl(ApiUrlError),
     /// A file of the run couldn't be written.
     #[error("couldn't write {what}: {source}")]
     Write {

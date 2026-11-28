@@ -29,7 +29,7 @@ async fn an_answer_past_the_limit_fails_as_too_large_without_a_retry() {
         .exhaustive()
         .for_each(|extra| {
             Block::on(async {
-                let case = Case::open();
+                let case = Case::open()?;
                 let path = case.repo("/actions/runs/7");
                 let size = Limit::Api.bytes().saturating_add(*extra);
                 let served = case.serve(&path, "x".repeat(size)).await;

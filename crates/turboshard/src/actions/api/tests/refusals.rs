@@ -30,7 +30,7 @@ impl Refusal {
 
     /// Calls the refusing server and checks tries and error.
     async fn check(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let path = case.repo("/actions/runs/7");
         let refused = case.refuse(Method::GET, &path, self.status).await;
         let github = case.github(support::TOKEN)?;
@@ -76,7 +76,7 @@ struct Slowdown {
 impl Slowdown {
     /// Calls the limiting server, retrying only when the wait fits the backoff.
     async fn check(&self) -> Result<(), Failure> {
-        let case = Case::open();
+        let case = Case::open()?;
         let status = match self.limit {
             Pace::Forbidden => 403,
             Pace::TooMany => 429,
@@ -126,7 +126,7 @@ async fn refused_connection() -> Result<(), Failure> {
         .map_err(|error| Failure::Setup(error.to_string()))?;
     let github = GitHub::with_backoff(
         &url,
-        Case::open().slug(),
+        Case::open()?.slug(),
         Token(support::TOKEN.to_owned()),
         BackoffStart(Duration::from_secs(1)),
     )
