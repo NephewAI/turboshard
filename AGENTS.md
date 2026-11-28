@@ -105,6 +105,13 @@ Other commands that exist:
   Keep a loop only where a chain reads worse, such as a work-list walk or
   awaits in sequence. Do not `collect` between stages without need.
 
+- **Names.** A function or type name has two or more words and says what
+  the item does or is: `RunnerTally`, not `Tally`. A function name starts
+  with a verb, and these prefixes count as verbs: `as_`, `to_`, `into_`,
+  `from_`, `with_`, `is_`, `has_` and `can_`. A getter can be a noun of two
+  words, such as `pool_name`, and a bare `new` is fine. Trait methods,
+  `main` and test names stay as they are.
+
 - **Environment.** Only the binary's `Environment` reads the process
   environment, arguments and working directory. Everything else takes values
   as parameters.
@@ -152,5 +159,7 @@ Before you report back, start one review per question:
 - Do the types check real invariants at construction?
 - Can a branch move to construction time instead of a fallback later?
 - Read each new name cold: does it say what the thing is or does?
+- Does each function name start with a verb, and is any function or type
+  named in one word?
 
 Apply the findings that hold up, then run the workflow again from step 1.
