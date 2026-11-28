@@ -5,40 +5,92 @@ use std::path::Path;
 use super::{Contexts, ProcessEnv};
 use crate::actions::setups::expr::Value;
 use crate::actions::setups::scope::Effects;
-use crate::environment::{VarName, VarValue};
+use crate::environment::{RunContext, VarName, VarValue};
 
-impl Contexts {
-    /// The `github` context.
-    pub(in super::super) fn github_value(&self) -> Value {
-        let run = &self.run;
-        Value::object([
-            ("action_path", Value::Null),
-            ("api_url", Value::shown(run.api_url.as_ref())),
-            ("event", self.event.clone()),
-            ("event_name", Value::shown(run.event_name.as_ref())),
-            (
-                "event_path",
-                Value::shown(
-                    run.event_path
-                        .as_ref()
-                        .map(|p| p.display().to_string())
-                        .as_ref(),
-                ),
-            ),
-            ("head_ref", Value::shown(run.head_ref.as_ref())),
-            ("ref", Value::shown(run.git_ref.as_ref())),
-            ("ref_name", Value::shown(run.ref_name.as_ref())),
+/// Who the run is and which run it is.
+struct Identity<'a>(&'a RunContext);
+
+/// What started the run.
+struct Trigger<'a> {
+    /// The run's refs and event name.
+    run: &'a RunContext,
+    /// The event payload.
+    event: &'a Value,
+}
+
+impl Identity<'_> {
+    /// The `github` members that say who and which.
+    fn members(&self) -> [(&'static str, Value); 9] {
+        let run = self.0;
+        [
+            ("actor", Value::shown(run.actor.as_ref())),
+            ("job", Value::shown(run.job.as_ref())),
             ("repository", Value::shown(run.repository.as_ref())),
+            (
+                "repository_owner",
+                Value::shown(run.repository_owner.as_ref()),
+            ),
             (
                 "run_attempt",
                 Value::shown(run.run_attempt.map(|n| n.0).as_ref()),
             ),
             ("run_id", Value::shown(run.run_id.map(|n| n.0).as_ref())),
-            ("server_url", Value::shown(run.server_url.as_ref())),
+            (
+                "run_number",
+                Value::shown(run.run_number.map(|n| n.0).as_ref()),
+            ),
+            (
+                "triggering_actor",
+                Value::shown(run.triggering_actor.as_ref()),
+            ),
+            ("workflow", Value::shown(run.workflow.as_ref())),
+        ]
+    }
+}
+
+impl Trigger<'_> {
+    /// The `github` members that say what started the run.
+    fn members(&self) -> [(&'static str, Value); 9] {
+        let run = self.run;
+        let path = run.event_path.as_ref().map(|p| p.display().to_string());
+        [
+            ("base_ref", Value::shown(run.base_ref.as_ref())),
+            ("event", self.event.clone()),
+            ("event_name", Value::shown(run.event_name.as_ref())),
+            ("event_path", Value::shown(path.as_ref())),
+            ("head_ref", Value::shown(run.head_ref.as_ref())),
+            ("ref", Value::shown(run.git_ref.as_ref())),
+            ("ref_name", Value::shown(run.ref_name.as_ref())),
             ("sha", Value::shown(run.sha.as_ref())),
             ("workflow_ref", Value::shown(run.workflow_ref.as_ref())),
+        ]
+    }
+}
+
+impl Contexts {
+    /// The `github` context.
+    pub(in super::super) fn github_value(&self) -> Value {
+        let run = &self.run;
+        let token = self.token.as_ref().map(|t| t.as_ref().to_owned());
+        let own = [
+            ("action", Value::Null),
+            ("action_path", Value::Null),
+            ("action_ref", Value::Null),
+            ("action_repository", Value::Null),
+            ("api_url", Value::shown(run.api_url.as_ref())),
+            ("server_url", Value::shown(run.server_url.as_ref())),
+            ("token", Value::shown(token.as_ref())),
             ("workspace", Value::text(&self.workspace.display())),
-        ])
+        ];
+        let trigger = Trigger {
+            run,
+            event: &self.event,
+        };
+        Value::object(
+            own.into_iter()
+                .chain(Identity(run).members())
+                .chain(trigger.members()),
+        )
     }
 
     /// The `env` context: the run's variables, then what setups exported.

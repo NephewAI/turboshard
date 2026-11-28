@@ -7,7 +7,7 @@ use github_actions_models::action::{
 use super::super::expr::ExprText;
 use super::super::spec::StepId;
 use super::written::Written;
-use super::{StepSpec, StepWork};
+use super::{StepSpec, StepWork, Used};
 use crate::environment::{InputName, Reason};
 
 impl StepSpec {
@@ -42,7 +42,7 @@ impl StepSpec {
                 let (with, plain) = Written::pairs::<InputName>(with);
                 unsupported.extend(plain);
                 StepWork::Uses {
-                    uses: StepId::from(Written::raw(uses)),
+                    uses: Used::read(Written::raw(uses)),
                     with: with
                         .into_iter()
                         .map(|(k, v)| (InputName::from(k.as_ref()), v))

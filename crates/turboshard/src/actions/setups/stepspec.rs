@@ -7,7 +7,7 @@ mod written;
 use turboshard_plan::EnvVar;
 
 use super::expr::ExprText;
-use super::spec::{ActionUse, StepId};
+use super::spec::{ActionRefError, ActionUse, StepId, Target};
 use crate::environment::{InputName, Reason};
 
 /// A step's work.
@@ -24,11 +24,30 @@ pub(crate) enum StepWork {
     },
     /// An action.
     Uses {
-        /// Its `uses` text.
-        uses: StepId,
+        /// What its `uses` names.
+        uses: Used,
         /// Its inputs.
         with: Vec<(InputName, ExprText)>,
     },
+}
+
+/// A `uses`: its text, and the target it reads as.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Used {
+    /// As written.
+    pub(crate) text: StepId,
+    /// Where it points, or why it can't be run.
+    pub(crate) target: Result<Target, ActionRefError>,
+}
+
+impl Used {
+    /// Reads `uses` text once.
+    fn read(text: String) -> Self {
+        Self {
+            target: text.parse(),
+            text: StepId::from(text),
+        }
+    }
 }
 
 /// A step to run: from `steps:` in the config or from a composite action.
@@ -76,7 +95,10 @@ impl StepSpec {
                 .collect(),
             tolerate: None,
             work: StepWork::Uses {
-                uses: StepId::from(used.uses.to_string()),
+                uses: Used {
+                    text: StepId::from(used.uses.to_string()),
+                    target: Ok(Target::from(&used.uses)),
+                },
                 with: used
                     .with
                     .iter()

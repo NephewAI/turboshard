@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use github_actions_models::action::Composite;
 
-use super::{Frame, Inputs, Outputs, Run, Step};
+use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
 use crate::actions::protocol::{EntryName, EntryValue};
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::expr::{Status, Value};
@@ -18,6 +18,8 @@ pub(super) struct CompositeAction<'a> {
     pub(super) step: &'a Step<'a>,
     /// Where it is.
     pub(super) action: &'a ActionDir,
+    /// How the runner names it.
+    pub(super) info: &'a ActionInfo,
     /// Its steps.
     pub(super) composite: &'a Composite,
 }
@@ -30,7 +32,7 @@ impl CompositeAction<'_> {
             inputs: Some(Value::object(
                 inputs.iter().map(|(k, v)| (k.as_ref(), Value::text(v))),
             )),
-            action_path: Some(self.action.dir.clone()),
+            action: Some(self.info.clone()),
             env: self
                 .step
                 .frame

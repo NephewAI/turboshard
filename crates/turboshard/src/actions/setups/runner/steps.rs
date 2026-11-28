@@ -85,7 +85,8 @@ impl Run {
             StepWork::Uses { uses, with } => {
                 Uses {
                     step: &step,
-                    action: uses,
+                    id: spec.id.as_ref(),
+                    used: uses,
                     with,
                 }
                 .run(self)

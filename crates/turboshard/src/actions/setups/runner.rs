@@ -2,6 +2,7 @@
 
 mod composite;
 mod frame;
+mod info;
 mod run;
 mod script;
 mod settled;
@@ -12,6 +13,7 @@ mod uses;
 use std::collections::BTreeMap;
 
 pub(crate) use frame::{Frame, Step};
+pub(crate) use info::ActionInfo;
 pub(crate) use run::Run;
 pub(crate) use shared::Shared;
 

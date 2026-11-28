@@ -6,11 +6,12 @@ use super::var::Var;
 use super::vars::Vars;
 
 /// Where turboshard runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
 pub enum Host {
     /// A GitHub Actions runner, where `GITHUB_ACTIONS` is `true`.
     Github,
     /// Anywhere else, such as a developer's machine.
+    #[default]
     Local,
 }
 

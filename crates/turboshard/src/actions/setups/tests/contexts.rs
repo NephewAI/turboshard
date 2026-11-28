@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use bolero::check;
 
-use super::support::{Block, Repo, Runners, Scene};
+use super::support::{Block, Identity, Repo, Runners, Scene};
 use crate::actions::setups::Matrix;
 
 #[tokio::test(flavor = "multi_thread")]
@@ -49,6 +49,15 @@ fn an_event_file_is_read_exactly_when_it_holds_json() {
                 assert!(error.to_string().contains("the event file"));
             }
             Ok::<_, std::io::Error>(())
+        },
+    );
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
+    check!().with_type::<([String; 7], u64, bool)>().for_each(
+        |(words, number, token)| {
+            Block::on(Identity::new(words, *number, *token).run_it())
         },
     );
 }

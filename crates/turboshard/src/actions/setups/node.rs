@@ -1,6 +1,7 @@
 //! JavaScript actions: `node` on `pre`, `main` and `post`.
 
 mod post;
+mod runtime;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -9,11 +10,10 @@ use github_actions_models::action::JavaScript;
 use github_actions_models::common::If;
 use turboshard_plan::EnvVar;
 
-use super::action::ActionDir;
 use super::expr::Status;
 use super::failure::RunError;
 use super::files::{Process, StepEffects, StepFiles};
-use super::runner::{Frame, Inputs, Outputs, Run, Step};
+use super::runner::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
 use super::spec::StepId;
 use crate::actions::protocol::{EntryName, EntryValue};
 use crate::environment::{VarName, VarValue};
@@ -21,6 +21,7 @@ use crate::environment::{VarName, VarValue};
 pub use post::{PostOutcome, PostResult};
 
 pub(crate) use post::PostStep;
+pub(crate) use runtime::NodeRuntime;
 
 /// The values `STATE_*` carry from one phase of an action to the next.
 type State = BTreeMap<EntryName, EntryValue>;
@@ -58,14 +59,17 @@ impl Run {
     pub(crate) async fn node(
         &mut self,
         step: &Step<'_>,
-        dir: &ActionDir,
         js: &JavaScript,
+        info: &ActionInfo,
         inputs: Inputs,
     ) -> Result<Outputs, RunError> {
         let action = NodeAction {
-            dir: dir.dir.clone(),
+            dir: info.path().to_owned(),
             inputs,
-            frame: step.frame.clone(),
+            frame: Frame {
+                action: Some(info.clone()),
+                ..step.frame.clone()
+            },
             env: step.env.clone(),
             label: step.label.clone(),
         };

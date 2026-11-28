@@ -30,6 +30,9 @@ pub(crate) struct Shared {
 impl Shared {
     /// The state for a shard's setups, from what the run supplies.
     pub(crate) fn new(contexts: Contexts) -> Self {
+        if let Some(token) = &contexts.token {
+            contexts.sink.mask(token);
+        }
         Self {
             github: contexts.github_value(),
             runner: contexts.runner_value(),

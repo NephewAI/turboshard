@@ -7,7 +7,7 @@ use github_actions_models::workflow::job::{
 use super::super::expr::ExprText;
 use super::super::spec::StepId;
 use super::written::Written;
-use super::{StepSpec, StepWork};
+use super::{StepSpec, StepWork, Used};
 use crate::environment::{InputName, Reason};
 
 impl StepSpec {
@@ -57,7 +57,7 @@ impl StepSpec {
         let (with, plain) = Written::pairs::<InputName>(&step.with);
         spec.unsupported.extend(plain);
         spec.work = StepWork::Uses {
-            uses: StepId::from(Written::raw(&step.uses)),
+            uses: Used::read(Written::raw(&step.uses)),
             with: with
                 .into_iter()
                 .map(|(k, v)| (InputName::from(k.as_ref()), v))

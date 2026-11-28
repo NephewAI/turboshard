@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 
 use super::expr::Value;
 use crate::actions::api::GitHub;
-use crate::environment::{Reason, RunContext, RunnerContext};
+use crate::environment::{Reason, RunContext, RunnerContext, Secret};
 
 pub use env::BaseEnv;
 pub use error::ContextError;
@@ -40,6 +40,8 @@ pub struct Contexts {
     pub(super) github: Option<GitHub>,
     /// Where logs go.
     pub(super) sink: Sink,
+    /// The run step's `github-token`, which `github.token` reads.
+    pub(super) token: Option<Secret>,
     /// The checkout.
     pub(super) workspace: PathBuf,
     /// Where steps keep their files.
@@ -74,6 +76,7 @@ impl Contexts {
             event,
             summary: None,
             github: None,
+            token: None,
             sink: Sink::stdout(),
             workspace,
             temp,
@@ -93,6 +96,13 @@ impl Contexts {
         let json =
             serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
         Ok(Value::from_json(&json))
+    }
+
+    /// Makes `github.token` this token, which the log never shows.
+    #[must_use]
+    pub fn with_token(mut self, token: Secret) -> Self {
+        self.token = Some(token);
+        self
     }
 
     /// Downloads remote actions with this client.

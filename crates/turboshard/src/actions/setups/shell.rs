@@ -4,6 +4,15 @@ use std::convert::Infallible;
 use std::path::Path;
 use std::str::FromStr;
 
+/// What the runner puts before a PowerShell script.
+const POWERSHELL_PREFIX: &str = "$ErrorActionPreference = 'stop'\n";
+
+/// What the runner puts after it, so the last native exit code fails the step.
+const POWERSHELL_SUFFIX: &str = concat!(
+    "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) ",
+    "{ exit $LASTEXITCODE }"
+);
+
 /// A step's `shell`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Shell {
@@ -62,6 +71,16 @@ impl Shell {
             Self::Python => Some("python {0}"),
             Self::Custom(template) => Some(template),
             Self::Pwsh | Self::Powershell | Self::Cmd => None,
+        }
+    }
+
+    /// The script as the runner writes it for this shell.
+    pub(crate) fn wrap(&self, script: &str) -> String {
+        match self {
+            Self::Pwsh | Self::Powershell => {
+                format!("{POWERSHELL_PREFIX}{script}{POWERSHELL_SUFFIX}")
+            }
+            _ => script.to_owned(),
         }
     }
 

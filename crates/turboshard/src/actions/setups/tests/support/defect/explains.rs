@@ -12,7 +12,7 @@ impl Defect {
             | (Self::DuplicateId, Problem::DuplicateId { .. })
             | (Self::MissingAction, Problem::Action(_))
             | (Self::DockerAction, Problem::Docker { .. })
-            | (Self::BadRuntime, Problem::Runtime { .. })
+            | (Self::BadRuntime | Self::OldNode, Problem::Runtime { .. })
             | (
                 Self::UnpinnedRemote,
                 Problem::Reference(ActionRefError::NotPinned { .. }),
@@ -51,6 +51,7 @@ impl Defect {
     pub(in super::super::super) fn says(self) -> Option<&'static str> {
         match self {
             Self::Cycle => Some("bad -> good -> bad"),
+            Self::OldNode => Some("`node16`"),
             Self::Foreign => Some("only `run` and `uses` steps"),
             Self::EnvExpression => Some("can't be one expression"),
             _ => None,

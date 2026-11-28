@@ -5,17 +5,32 @@ use std::path::PathBuf;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
-    ApiUrl, EnvironmentError, EventName, GitRef, HeadRef, Host, RefName,
-    Repository, RunAttempt, RunId, ServerUrl, Sha, WorkflowRef,
+    Actor, ApiUrl, BaseRef, EnvironmentError, EventName, GitRef, HeadRef, Host,
+    JobId, RefName, RepoOwner, Repository, RunAttempt, RunId, RunNumber,
+    ServerUrl, Sha, WorkflowName, WorkflowRef,
 };
 
 /// The workflow run, from the `GITHUB_*` variables.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunContext {
     /// Whether this is a GitHub runner.
     pub host: Host,
     /// `GITHUB_REPOSITORY`.
     pub repository: Option<Repository>,
+    /// `GITHUB_REPOSITORY_OWNER`.
+    pub repository_owner: Option<RepoOwner>,
+    /// `GITHUB_ACTOR`.
+    pub actor: Option<Actor>,
+    /// `GITHUB_TRIGGERING_ACTOR`.
+    pub triggering_actor: Option<Actor>,
+    /// `GITHUB_JOB`.
+    pub job: Option<JobId>,
+    /// `GITHUB_WORKFLOW`.
+    pub workflow: Option<WorkflowName>,
+    /// `GITHUB_RUN_NUMBER`.
+    pub run_number: Option<RunNumber>,
+    /// `GITHUB_BASE_REF`, set on pull requests only.
+    pub base_ref: Option<BaseRef>,
     /// `GITHUB_API_URL`.
     pub api_url: Option<ApiUrl>,
     /// `GITHUB_SERVER_URL`.
@@ -48,6 +63,13 @@ impl RunContext {
         Ok(Self {
             host: Host::read(vars),
             repository: vars.text(Var::REPOSITORY),
+            repository_owner: vars.text(Var::REPOSITORY_OWNER),
+            actor: vars.text(Var::ACTOR),
+            triggering_actor: vars.text(Var::TRIGGERING_ACTOR),
+            job: vars.text(Var::JOB),
+            workflow: vars.text(Var::WORKFLOW),
+            run_number: vars.parsed(Var::RUN_NUMBER)?,
+            base_ref: vars.text(Var::BASE_REF),
             api_url: vars.text(Var::API_URL),
             server_url: vars.text(Var::SERVER_URL),
             run_id: vars.parsed(Var::RUN_ID)?,
@@ -69,3 +91,6 @@ impl RunContext {
         self.host == Host::Github
     }
 }
+
+#[cfg(test)]
+mod tests;

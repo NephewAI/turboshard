@@ -26,6 +26,7 @@ impl Defect {
             Self::MissingAction => Some("$/.github/actions/nope"),
             Self::DockerAction => Some("$/.github/actions/dockerized"),
             Self::BadRuntime => Some("$/.github/actions/python"),
+            Self::OldNode => Some("$/.github/actions/old"),
             Self::UnpinnedRemote => Some("actions/cache@v4"),
             Self::DockerImage => Some("docker://alpine:3"),
             _ => None,

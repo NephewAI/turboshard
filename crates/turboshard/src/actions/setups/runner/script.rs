@@ -24,12 +24,11 @@ impl Script<'_> {
     /// The shell the step names, or the default.
     fn shell(&self) -> Result<Shell, RunError> {
         Ok(match self.shell {
-            Some(shell) => self
-                .step
-                .cx
-                .interpolate(shell.as_ref())?
-                .parse()
-                .unwrap_or(Shell::Default),
+            Some(shell) => {
+                let text = self.step.cx.interpolate(shell.as_ref())?;
+                let Ok(shell) = text.parse::<Shell>();
+                shell
+            }
             None => Shell::Default,
         })
     }
@@ -54,7 +53,7 @@ impl Script<'_> {
             StepFiles::create(&run.shared.contexts.temp, run.shared.next())
                 .await?;
         let path = files.script(shell.extension());
-        tokio::fs::write(&path, text)
+        tokio::fs::write(&path, shell.wrap(&text))
             .await
             .map_err(RunError::io(format!("write {}", path.display())))?;
         let env = run.process_env(self.step.frame, &self.step.env, &files);

@@ -21,14 +21,15 @@ impl Defect {
                 "    - uses: actions/cache@v4\n"
             ),
         )?;
-        repo.write(
-            ".github/actions/dockerized/action.yml",
-            "name: d\nruns:\n  using: docker\n  image: Dockerfile\n",
-        )?;
-        repo.write(
-            ".github/actions/python/action.yml",
-            "name: p\nruns:\n  using: python\n  main: x.py\n",
-        )?;
+        let runtimes = [
+            ("dockerized", "docker\n  image: Dockerfile"),
+            ("python", "python\n  main: x.py"),
+            ("old", "node16\n  main: x.js"),
+        ];
+        for (dir, using) in runtimes {
+            let path = format!(".github/actions/{dir}/action.yml");
+            repo.write(&path, &format!("name: x\nruns:\n  using: {using}\n"))?;
+        }
         let good =
             Setup::steps("good", "- id: good1\n  shell: bash\n  run: true\n");
         let bad = Setup::steps("bad", &self.step());

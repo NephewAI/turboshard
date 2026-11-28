@@ -18,4 +18,5 @@ if (process.env.STATE_started) {
   appendFileSync(process.env.GITHUB_PATH, `${dir}\n`);
   appendFileSync(process.env.GITHUB_STATE, `started=${who}\n`);
   console.log(`CONTRACT main.js who=${who}`);
+  console.log(`CONTRACT action.js id=${process.env.GITHUB_ACTION}`);
 }

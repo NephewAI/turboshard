@@ -108,30 +108,38 @@ impl Fetched {
         Ok(())
     }
 
+    /// What the scenario prints, which names the actions as the runner does.
+    fn lines(&self) -> BTreeSet<String> {
+        let owner = &self.owner;
+        let (outer, inner) = ("a".repeat(40), "b".repeat(40));
+        let id = format!("__{owner}_inner_node {owner}/inner@{inner} node");
+        let at = format!("{owner}/outer@{outer}");
+        let all = [
+            format!("REMOTE inner pre m-w {id}"),
+            format!("REMOTE inner main m-w {id}"),
+            format!("REMOTE inner post m-w {id}"),
+            format!("REMOTE outer m-w tool {at} ctx={at}"),
+            "REMOTE report m-w".to_owned(),
+        ];
+        let composite = self.remote == Remote::Composite;
+        all.into_iter().filter(|_| composite).collect()
+    }
+
     /// Checks what was printed and how often each archive was fetched.
     fn verify(&self, repo: &Repo, outer: usize, inner: usize) {
         let printed = repo.printed();
-        let said: BTreeSet<&str> = printed
+        let said: BTreeSet<String> = printed
             .lines()
             .filter(|l| l.starts_with("REMOTE "))
+            .map(str::to_owned)
             .collect();
-        let all = [
-            "REMOTE inner pre m-w",
-            "REMOTE inner main m-w",
-            "REMOTE inner post m-w",
-            "REMOTE outer m-w",
-            "REMOTE report m-w",
-        ];
-        let composite = self.remote == Remote::Composite;
-        let want: BTreeSet<&str> =
-            all.into_iter().filter(|_| composite).collect();
-        assert_eq!(said, want);
+        assert_eq!(said, self.lines());
         let fetched = match self.remote {
             Remote::Unserved | Remote::NoClient | Remote::NoCache => 0,
             Remote::NotZip => 2,
             _ => 1,
         };
         assert_eq!(outer, fetched);
-        assert_eq!(inner, usize::from(composite));
+        assert_eq!(inner, usize::from(self.remote == Remote::Composite));
     }
 }

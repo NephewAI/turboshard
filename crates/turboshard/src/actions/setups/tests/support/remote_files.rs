@@ -75,7 +75,10 @@ impl Remote {
         );
         let hello = concat!(
             "    - shell: bash\n",
-            "      run: echo \"REMOTE outer ${{ steps.say.outputs.r }}\"\n"
+            "      run: echo \"REMOTE outer ${{ steps.say.outputs.r }} ",
+            "$GITHUB_ACTION ",
+            "$GITHUB_ACTION_REPOSITORY@$GITHUB_ACTION_REF ",
+            "ctx=${{ github.action_repository }}@${{ github.action_ref }}\"\n"
         );
         format!(
             concat!(
@@ -109,8 +112,19 @@ impl Remote {
             "  post: post.js\n  post-if: true\n"
         );
         let say = |phase: &str| {
-            let who = "process.env.INPUT_WHO";
-            format!("console.log('REMOTE inner {phase} ' + {who});\n")
+            let e = "process.env";
+            format!(
+                concat!(
+                    "console.log('REMOTE inner {phase} ' + ",
+                    "{e}.INPUT_WHO + ' ' + ",
+                    "{e}.GITHUB_ACTION + ' ' + ",
+                    "{e}.GITHUB_ACTION_REPOSITORY + '@' + ",
+                    "{e}.GITHUB_ACTION_REF + ' ' + ",
+                    "{e}.GITHUB_ACTION_PATH.split('/').pop());\n"
+                ),
+                phase = phase,
+                e = e
+            )
         };
         vec![
             ("node/action.yml", action.to_owned()),

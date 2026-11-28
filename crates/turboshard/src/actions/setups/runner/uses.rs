@@ -5,21 +5,25 @@ use std::path::PathBuf;
 use github_actions_models::action::Runs;
 
 use super::composite::CompositeAction;
-use super::{Inputs, Outputs, Run, Step};
+use super::{ActionInfo, Inputs, Outputs, Run, Step};
 use crate::actions::api::RepoSlug;
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::expr::ExprText;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::fetch::Remote;
+use crate::actions::setups::node::NodeRuntime;
 use crate::actions::setups::spec::{StepId, Target};
-use crate::environment::{InputName, InputValue, Reason};
+use crate::actions::setups::stepspec::Used;
+use crate::environment::{InputName, InputValue};
 
 /// A `uses:` step.
 pub(super) struct Uses<'a> {
     /// The step being run.
     pub(super) step: &'a Step<'a>,
+    /// Its id, when it has one.
+    pub(super) id: Option<&'a StepId>,
     /// The action it names.
-    pub(super) action: &'a StepId,
+    pub(super) used: &'a Used,
     /// The inputs it gives.
     pub(super) with: &'a [(InputName, ExprText)],
 }
@@ -27,11 +31,12 @@ pub(super) struct Uses<'a> {
 impl Uses<'_> {
     /// Finds the action, then runs it by kind.
     pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
-        let target: Target = self.action.as_ref().parse()?;
+        let target = self.used.target.clone()?;
         let dir = Self::locate(run, &target).await?;
         let action = ActionDir::read(&dir)?;
         let inputs = self.inputs(&action)?;
-        self.dispatch(run, &action, inputs).await
+        let info = ActionInfo::of(self.id, &target, action.dir.clone());
+        self.dispatch(run, &action, &info, inputs).await
     }
 
     /// The inputs an action sees: its defaults, then what `with` gave.
@@ -84,26 +89,29 @@ impl Uses<'_> {
         &self,
         run: &mut Run,
         action: &ActionDir,
+        info: &ActionInfo,
         inputs: Inputs,
     ) -> Result<Outputs, RunError> {
+        let named = &self.used.text;
         match &action.action.runs {
             Runs::Composite(composite) => {
                 let composite = CompositeAction {
                     step: self.step,
                     action,
+                    info,
                     composite,
                 };
                 composite.run(run, &inputs).await
             }
-            Runs::JavaScript(js) if js.using.starts_with("node") => {
-                run.node(self.step, action, js, inputs).await
-            }
-            Runs::JavaScript(js) => Err(RunError::Runtime {
-                action: self.action.clone(),
-                using: Reason::from(js.using.as_str()),
-            }),
+            Runs::JavaScript(js) => match js.using.parse::<NodeRuntime>() {
+                Ok(_) => run.node(self.step, js, info, inputs).await,
+                Err(error) => Err(RunError::Runtime {
+                    action: named.clone(),
+                    using: error.using,
+                }),
+            },
             Runs::Docker(_) => Err(RunError::Docker {
-                action: self.action.clone(),
+                action: named.clone(),
             }),
         }
     }

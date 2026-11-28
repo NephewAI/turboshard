@@ -13,9 +13,9 @@ use super::place::Place;
 use super::problem::Problem;
 use super::scan::{Scan, Scope};
 use crate::actions::setups::action::{ActionDir, ShownPath};
+use crate::actions::setups::node::NodeRuntime;
 use crate::actions::setups::spec::{ActionRef, RepoPath, StepId, Target};
 use crate::actions::setups::stepspec::{Bareness, StepSpec, StepWork};
-use crate::environment::Reason;
 
 /// The local actions under the repository's root, each checked once.
 pub(super) struct Actions<'r> {
@@ -45,11 +45,13 @@ impl<'r> Actions<'r> {
         let StepWork::Uses { uses, .. } = &step.work else {
             return;
         };
-        match uses.as_ref().parse::<Target>() {
-            Err(error) => findings.report(at, Problem::Reference(error)),
-            Ok(Target::Local(path)) => self.local(at, &path, findings),
+        match &uses.target {
+            Err(error) => {
+                findings.report(at, Problem::Reference(error.clone()));
+            }
+            Ok(Target::Local(path)) => self.local(at, path, findings),
             Ok(Target::Remote { at: git_ref, .. }) => {
-                if let Some(error) = pinning.check(&git_ref) {
+                if let Some(error) = pinning.check(git_ref) {
                     findings.report(at, Problem::Reference(error));
                 }
             }
@@ -113,8 +115,8 @@ impl<'r> Actions<'r> {
                 findings.report(at, Problem::Docker { action });
             }
             Runs::JavaScript(js) => {
-                if !js.using.starts_with("node") {
-                    let using = Reason::from(js.using.as_str());
+                if let Err(error) = js.using.parse::<NodeRuntime>() {
+                    let using = error.using;
                     findings.report(at, Problem::Runtime { using });
                 }
                 for condition in [&js.pre_if, &js.post_if].into_iter().flatten()

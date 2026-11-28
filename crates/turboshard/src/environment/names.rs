@@ -65,6 +65,31 @@ text_type!(
 );
 
 text_type!(
+    /// The base branch of a pull request; empty on other events.
+    BaseRef
+);
+
+text_type!(
+    /// The user or app that started the run, such as `octocat`.
+    Actor
+);
+
+text_type!(
+    /// The owner of the repository, such as `octocat`.
+    RepoOwner
+);
+
+text_type!(
+    /// The id of the job in the workflow.
+    JobId
+);
+
+text_type!(
+    /// The workflow's name, or its path when it has none.
+    WorkflowName
+);
+
+text_type!(
     /// The runner's name.
     RunnerName
 );
@@ -78,11 +103,23 @@ text_type!(
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub struct RunId(pub u64);
 
+/// The run's number in its workflow, from 1.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
+pub struct RunNumber(pub u64);
+
 /// How many times the run has been attempted, from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub struct RunAttempt(pub u32);
 
 impl FromStr for RunId {
+    type Err = std::num::ParseIntError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        text.parse().map(Self)
+    }
+}
+
+impl FromStr for RunNumber {
     type Err = std::num::ParseIntError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {

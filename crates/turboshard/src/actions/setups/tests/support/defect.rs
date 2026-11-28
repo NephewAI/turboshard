@@ -30,6 +30,8 @@ pub(in super::super) enum Defect {
     DockerAction,
     /// An action that runs python.
     BadRuntime,
+    /// An action that runs `node16`.
+    OldNode,
     /// A remote action pinned to a tag.
     UnpinnedRemote,
     /// A `docker://` step.
@@ -52,7 +54,7 @@ pub(in super::super) enum Defect {
 
 impl Defect {
     /// Every defect.
-    pub(in super::super) const ALL: [Self; 20] = [
+    pub(in super::super) const ALL: [Self; 21] = [
         Self::Valid,
         Self::BadSyntax,
         Self::Unclosed,
@@ -64,6 +66,7 @@ impl Defect {
         Self::MissingAction,
         Self::DockerAction,
         Self::BadRuntime,
+        Self::OldNode,
         Self::UnpinnedRemote,
         Self::DockerImage,
         Self::UnknownAfter,

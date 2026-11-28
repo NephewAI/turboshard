@@ -1,10 +1,10 @@
 //! One level of steps, and the step being run at it.
 
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use turboshard_plan::EnvVar;
 
+use super::ActionInfo;
 use crate::actions::setups::expr::{ExprContext, Value};
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::scope::StepMap;
@@ -18,8 +18,8 @@ pub(crate) struct Frame {
     pub(crate) steps: Arc<Mutex<StepMap>>,
     /// A composite action's inputs.
     pub(crate) inputs: Option<Value>,
-    /// Where the running action's files are.
-    pub(crate) action_path: Option<PathBuf>,
+    /// The running action.
+    pub(crate) action: Option<ActionInfo>,
     /// The env of the `uses` steps around this level.
     pub(crate) env: Vec<(EnvVar, String)>,
 }
@@ -42,7 +42,7 @@ impl Frame {
         Self {
             steps,
             inputs: None,
-            action_path: None,
+            action: None,
             env: Vec::new(),
         }
     }

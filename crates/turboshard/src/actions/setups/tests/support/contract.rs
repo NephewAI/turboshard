@@ -5,9 +5,14 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
+use super::scene::Scene;
 use super::tree::Tree;
 use crate::actions::setups::{PostResult, Setup, ShardStatus};
+use crate::environment::Secret;
 use crate::readiness::Readiness;
+
+/// The job token the run step was given.
+const TOKEN: &str = "contract-token";
 
 /// The contract fixture actions with one `who`.
 pub(in super::super) struct Contract {
@@ -34,7 +39,8 @@ impl Contract {
             "    echo \"CONTRACT path.composite=$(contract-composite)\"\n",
             "    echo \"CONTRACT path.js=$(contract-js)\"\n",
             "    echo \"CONTRACT env.composite=$CONTRACT_COMPOSITE_ENV\"\n",
-            "    echo \"CONTRACT env.js=$CONTRACT_JS_ENV\"\n"
+            "    echo \"CONTRACT env.js=$CONTRACT_JS_ENV\"\n",
+            "    echo \"CONTRACT token=${{ github.token }}\"\n"
         );
         Ok(vec![
             Setup::action(
@@ -59,6 +65,8 @@ impl Contract {
         [
             format!("CONTRACT main.composite who={who}"),
             format!("CONTRACT main.js who={who}"),
+            "CONTRACT action.js id=js".to_owned(),
+            format!("CONTRACT token={TOKEN}"),
             format!("CONTRACT output.composite={who}-composite"),
             format!("CONTRACT output.js={who}-js"),
             "CONTRACT path.composite=composite-tool".to_owned(),
@@ -83,7 +91,9 @@ impl Contract {
     pub(in super::super) async fn run(&self) -> io::Result<()> {
         let repo = Repo::new()?;
         Tree::copy_actions(&repo, "contract")?;
-        let running = repo.start(self.setups()?, &["report"])?;
+        let scene = Scene::of(&repo).with_token(Secret::from(TOKEN.to_owned()));
+        let running =
+            repo.start_with(self.setups()?, &["report"], scene.contexts()?)?;
         let needs = Pick::caps(&["composite", "js", "report"]);
         let exports = running.wait(&needs).await.map_err(io::Error::other)?;
         let main = Self::lines(&repo.printed());

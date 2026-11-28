@@ -85,6 +85,9 @@ impl<'a> Prepared<'a> {
         let matrix = Matrix::of(self.entry())?;
         let mut contexts =
             Contexts::new(run, runner, environment.base_env(), &matrix)?;
+        if let Some(token) = environment.github_token() {
+            contexts = contexts.with_token(token);
+        }
         if let Some(summary) = &environment.files.summary {
             contexts = contexts.with_summary(summary.clone());
         }

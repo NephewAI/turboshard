@@ -93,3 +93,25 @@ fn any_other_shell_is_a_template_that_gets_the_script_in_place_of_zero() {
             assert_eq!(shell.extension(), "sh");
         });
 }
+
+#[test]
+fn only_powershell_scripts_are_wrapped_to_stop_on_errors_and_exit_codes() {
+    check!().with_type::<String>().for_each(|script| {
+        for known in &KNOWN {
+            let Ok(shell) = known.name.parse::<Shell>();
+            let wrapped = shell.wrap(script);
+            if known.extension != "ps1" {
+                assert_eq!(&wrapped, script);
+                continue;
+            }
+            let suffix = concat!(
+                "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) ",
+                "{ exit $LASTEXITCODE }"
+            );
+            let body = wrapped
+                .strip_prefix("$ErrorActionPreference = 'stop'\n")
+                .and_then(|rest| rest.strip_suffix(suffix));
+            assert_eq!(body, Some(script.as_str()));
+        }
+    });
+}

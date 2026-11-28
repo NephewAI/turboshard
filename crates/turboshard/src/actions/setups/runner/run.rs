@@ -5,9 +5,9 @@ use std::sync::Arc;
 use tokio::io::AsyncWriteExt;
 use turboshard_plan::{CapName, EnvVar};
 
-use super::{Frame, Shared};
+use super::{ActionInfo, Frame, Shared};
 use crate::actions::setups::context::ProcessEnv;
-use crate::actions::setups::expr::{ExprContext, Status, Value};
+use crate::actions::setups::expr::{ExprContext, Status};
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::files::{Finish, Process, StepEffects, StepFiles};
 use crate::actions::setups::log::Log;
@@ -32,11 +32,8 @@ impl Run {
     pub(crate) fn expr(&self, frame: &Frame, status: Status) -> ExprContext {
         let effects = Shared::lock(&self.scope).view();
         let contexts = &self.shared.contexts;
-        let github = match &frame.action_path {
-            Some(path) => self
-                .shared
-                .github
-                .with("action_path", Value::text(&path.display())),
+        let github = match &frame.action {
+            Some(action) => action.github(&self.shared.github),
             None => self.shared.github.clone(),
         };
         ExprContext {
@@ -69,10 +66,7 @@ impl Run {
                 .variables()
                 .map(|(k, v)| (VarName::from(k), VarValue::from(v))),
         );
-        if let Some(path) = &frame.action_path {
-            let value = VarValue::from(path.display().to_string());
-            env.insert(VarName::from("GITHUB_ACTION_PATH"), value);
-        }
+        env.extend(frame.action.iter().flat_map(ActionInfo::variables));
         env
     }
 
