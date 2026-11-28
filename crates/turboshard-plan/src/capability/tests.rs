@@ -22,8 +22,8 @@ fn a_built_in_host_is_a_host_unless_the_config_redefines_it() {
         .with_type::<(CapabilitySet, DurationSeconds)>()
         .for_each(|(capabilities, seconds)| {
             let setup = CapabilityKind::Setup(*seconds);
-            let redefined = BuiltinHost::ALL.iter().map(|host| {
-                let name = host.cap_name();
+            let redefined = BUILTIN_HOSTS.iter().map(|host| {
+                let name = CapName::from(*host);
                 let mut own = capabilities.clone();
                 own.defined.remove(&name);
                 let before = (
@@ -35,8 +35,7 @@ fn a_built_in_host_is_a_host_unless_the_config_redefines_it() {
             });
             let host = (Some(CapabilityKind::Host), true);
             assert!(
-                redefined
-                    .eq(BuiltinHost::ALL.iter().map(|_| (host, Some(setup))))
+                redefined.eq(BUILTIN_HOSTS.iter().map(|_| (host, Some(setup))))
             );
         });
 }

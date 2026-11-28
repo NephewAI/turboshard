@@ -5,7 +5,7 @@ use std::ops::RangeInclusive;
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-use crate::max::{MATRIX_LIMIT, MaxRunners};
+use crate::max::MATRIX_LIMIT;
 use crate::profile::TaskConcurrency;
 use crate::time::DurationMillis;
 
@@ -47,10 +47,11 @@ impl RunnerCount {
     /// let wanted = |ms| {
     ///     let planned = DurationMillis(ms);
     ///     let concurrency = TaskConcurrency::default();
-    ///     RunnerCount::fit_to_cap(planned, concurrency, None)
+    ///     RunnerCount::from_formula(planned, concurrency)
     /// };
     /// assert_eq!(wanted(2_031_000), RunnerCount(11));
     /// assert_eq!(wanted(9_000_000), RunnerCount(40));
+    /// assert!(wanted(70_000_000) > RunnerCount(256));
     /// ```
     ///
     /// Widening on the rounded-up fit dips once: a second more, a runner fewer.
@@ -61,32 +62,10 @@ impl RunnerCount {
     /// let wanted = |ms| {
     ///     let planned = DurationMillis(ms);
     ///     let concurrency = TaskConcurrency::default();
-    ///     RunnerCount::fit_to_cap(planned, concurrency, None)
+    ///     RunnerCount::from_formula(planned, concurrency)
     /// };
     /// assert_eq!(wanted(2_352_000), RunnerCount(13));
     /// assert_eq!(wanted(2_353_000), RunnerCount(12));
-    /// ```
-    #[must_use]
-    pub fn fit_to_cap(
-        planned: DurationMillis,
-        concurrency: TaskConcurrency,
-        cap: Option<MaxRunners>,
-    ) -> Self {
-        let cap = cap.unwrap_or(MATRIX_LIMIT).as_count();
-        Self(Self::from_formula(planned, concurrency).0.min(cap))
-    }
-
-    /// What the formula wants with no cap at all, even past GitHub's limit.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
-    ///
-    /// let planned = DurationMillis(70_000_000);
-    /// let two = TaskConcurrency::default();
-    /// let formula = RunnerCount::from_formula(planned, two);
-    /// assert!(formula > RunnerCount(256));
     /// ```
     #[must_use]
     pub fn from_formula(
@@ -103,24 +82,10 @@ impl RunnerCount {
         Self(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
-    /// Whether the formula wants more runners than GitHub's matrix holds.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
-    ///
-    /// let two = TaskConcurrency::default();
-    /// let over = |ms| RunnerCount::exceeds_matrix(DurationMillis(ms), two);
-    /// assert!(over(70_000_000));
-    /// assert!(!over(9_000_000));
-    /// ```
+    /// Whether this is more runners than GitHub's matrix holds.
     #[must_use]
-    pub fn exceeds_matrix(
-        planned: DurationMillis,
-        concurrency: TaskConcurrency,
-    ) -> bool {
-        Self::from_formula(planned, concurrency).0 > MATRIX_LIMIT.as_count()
+    pub(crate) fn exceeds_matrix(self) -> bool {
+        self.0 > MATRIX_LIMIT.as_count()
     }
 
     /// One runner's slot in milliseconds; two shared tasks count at 0.7.

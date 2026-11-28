@@ -6,8 +6,8 @@ use serde::Serialize;
 
 use crate::names::{CapName, PoolName};
 use crate::prepared::PreparedRequest;
-use crate::rules::{RuleAnswers, TaskIx};
-use crate::task::{ScriptPresence, TaskKey};
+use crate::rules::{PlanRules, group_pairs};
+use crate::task::TaskKey;
 use crate::time::DurationMillis;
 
 /// Tasks that share a shard, with what they ask of it.
@@ -31,111 +31,71 @@ pub struct ShardUnit {
     pub(crate) eligible: BTreeSet<usize>,
 }
 
+/// What the program concluded about each unit, by the unit's first task.
+struct UnitFacts {
+    /// Each unit's tasks.
+    tasks: BTreeMap<usize, BTreeSet<usize>>,
+    /// Each unit's running tasks.
+    runs: BTreeMap<usize, BTreeSet<usize>>,
+    /// Each unit's eligible pools.
+    eligible: BTreeMap<usize, BTreeSet<usize>>,
+    /// Each unit's pins.
+    pins: BTreeMap<usize, BTreeSet<usize>>,
+    /// Each unit's host needs.
+    host: BTreeMap<usize, BTreeSet<CapName>>,
+    /// Each unit's setup needs.
+    setup: BTreeMap<usize, BTreeSet<CapName>>,
+    /// Each unit's planned time.
+    time: BTreeMap<usize, DurationMillis>,
+}
+
 impl ShardUnit {
-    /// Groups the kept tasks by root, in the order of each unit's first task.
+    /// The units of the given kept tasks, in the order of their first task.
     pub(crate) fn form_units(
         prepared: &PreparedRequest<'_>,
+        rules: &PlanRules,
         kept: &[usize],
-        answers: &RuleAnswers,
     ) -> Vec<Self> {
-        let groups = kept.iter().fold(
-            BTreeMap::<TaskIx, Vec<usize>>::new(),
-            |mut groups, at| {
-                let task = TaskIx(*at);
-                let root = answers.roots.get(&task).copied().unwrap_or(task);
-                groups.entry(root).or_default().push(*at);
-                groups
-            },
-        );
-        let mut units: Vec<Self> = groups
-            .into_values()
-            .map(|members| Self::from_members(prepared, answers, members))
-            .collect();
-        units.sort_by(|a, b| a.tasks.first().cmp(&b.tasks.first()));
-        units
+        let stay: BTreeSet<&usize> = kept.iter().collect();
+        let roots = rules.root.iter().filter(|(task, _)| stay.contains(task));
+        let facts = UnitFacts {
+            tasks: group_pairs(roots.map(|(task, head)| (*head, *task))),
+            runs: group_pairs(rules.runs.iter().copied()),
+            eligible: group_pairs(rules.unit_eligible.iter().copied()),
+            pins: group_pairs(rules.unit_pin.iter().copied()),
+            host: group_pairs(rules.unit_host.iter().cloned()),
+            setup: group_pairs(rules.unit_setup.iter().cloned()),
+            time: rules.unit_ms.iter().copied().collect(),
+        };
+        let tasks = facts.tasks.iter();
+        tasks
+            .map(|(head, members)| facts.unit(prepared, *head, members))
+            .collect()
     }
+}
 
-    /// One unit's facts, from its members.
-    fn from_members(
+impl UnitFacts {
+    /// The unit whose first task is `head`.
+    fn unit(
+        &self,
         prepared: &PreparedRequest<'_>,
-        answers: &RuleAnswers,
-        mut members: Vec<usize>,
-    ) -> Self {
-        members
-            .sort_by_key(|at| prepared.graph.node_at(*at).map(|node| node.id));
-        let gathered = members
-            .iter()
-            .fold(GatheredNeeds::default(), |gathered, at| {
-                gathered.with_member(prepared, answers, *at)
-            });
-        let (host, setup) = prepared.split_needs(&gathered.needs);
-        let scripted = gathered
-            .runs
-            .iter()
-            .filter_map(|at| prepared.graph.node_at(*at));
-        let duration = scripted
-            .filter(|node| node.task.script == ScriptPresence::Present)
-            .map(|node| node.weight.duration)
-            .sum();
-        let nodes = members.iter().filter_map(|at| prepared.graph.node_at(*at));
-        let tasks = nodes.map(|node| node.id.clone()).collect();
-        Self {
-            tasks,
-            duration,
-            host,
-            setup,
-            pins: gathered.pins,
-            runs: gathered.runs,
-            eligible: gathered.eligible.unwrap_or_default(),
+        head: usize,
+        members: &BTreeSet<usize>,
+    ) -> ShardUnit {
+        let pools = &prepared.request.pools;
+        let pins = self.pins.get(&head).into_iter().flatten();
+        let ids = members.iter().filter_map(|at| prepared.task_at(*at));
+        ShardUnit {
+            tasks: ids.map(|(id, _)| id.clone()).collect(),
+            duration: self.time.get(&head).copied().unwrap_or_default(),
+            host: self.host.get(&head).cloned().unwrap_or_default(),
+            setup: self.setup.get(&head).cloned().unwrap_or_default(),
+            pins: pins
+                .filter_map(|pool| pools.get(*pool))
+                .map(|pool| pool.name.clone())
+                .collect(),
+            runs: self.runs.get(&head).cloned().unwrap_or_default(),
+            eligible: self.eligible.get(&head).cloned().unwrap_or_default(),
         }
-    }
-}
-
-/// What a unit's members, taken together, run, need and may use.
-#[derive(Default)]
-struct GatheredNeeds {
-    /// Positions of every scripted task that runs for the unit.
-    runs: BTreeSet<usize>,
-    /// Capabilities the members need.
-    needs: BTreeSet<CapName>,
-    /// Pools the members are pinned to.
-    pins: BTreeSet<PoolName>,
-    /// Pools every member so far may use.
-    eligible: Option<BTreeSet<usize>>,
-}
-
-impl GatheredNeeds {
-    /// Takes one member into account.
-    fn with_member(
-        mut self,
-        prepared: &PreparedRequest<'_>,
-        answers: &RuleAnswers,
-        at: usize,
-    ) -> Self {
-        self.runs.insert(at);
-        let reach = prepared.graph.missed_prerequisites(at);
-        let scripted =
-            reach.iter().filter(|dep| prepared.graph.is_scripted(**dep));
-        self.runs.extend(scripted);
-        let task = TaskIx(at);
-        let needs = answers.needs.get(&task).into_iter().flatten();
-        self.needs
-            .extend(needs.filter_map(|cap| prepared.names.get(cap.0).cloned()));
-        let pinned = answers.pinned.get(&task).into_iter().flatten();
-        let pools =
-            pinned.filter_map(|pool| prepared.request.pools.get(pool.0));
-        self.pins.extend(pools.map(|pool| pool.name.clone()));
-        let mine: BTreeSet<usize> = answers
-            .eligible
-            .get(&task)
-            .into_iter()
-            .flatten()
-            .map(|pool| pool.0)
-            .collect();
-        self.eligible = Some(match self.eligible {
-            Some(so_far) => so_far.intersection(&mine).copied().collect(),
-            None => mine,
-        });
-        self
     }
 }

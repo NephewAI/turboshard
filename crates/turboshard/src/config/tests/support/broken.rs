@@ -41,9 +41,8 @@ impl Broken {
 
     /// Whether a name is a capability the config can use.
     fn known(raw: &RawConfig, name: &turboshard_plan::CapName) -> bool {
-        let builtin = turboshard_plan::BuiltinHost::ALL
-            .iter()
-            .any(|host| host.cap_name() == *name);
+        let defaults = turboshard_plan::CapabilitySet::default();
+        let builtin = defaults.capability_kind(name).is_some();
         builtin || raw.capabilities.contains_key(name)
     }
 

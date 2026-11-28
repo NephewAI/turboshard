@@ -11,6 +11,12 @@ use crate::tag::TaskTag;
 
 pub use key::{TaskKey, TaskKeyError};
 
+/// A task's position in the request's task map, which is sorted by id.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TypeGenerator,
+)]
+pub struct TaskIndex(#[generator(0..8usize)] pub usize);
+
 /// Whether turbo can cache a task.
 #[derive(
     Debug,
@@ -98,9 +104,9 @@ pub struct TurboTask {
     pub hash: Option<TaskHash>,
     /// Why turbo has no hash.
     pub hash_reason: Option<HashReason>,
-    /// The dependencies, by id; each must be a task of the graph.
+    /// The dependencies, by position in the tasks; an absent one is ignored.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub deps: Vec<TaskKey>,
+    pub deps: Vec<TaskIndex>,
     /// The task's own tags.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub tags: Vec<TaskTag>,

@@ -1,12 +1,12 @@
 //! The corpus: turbo's fixtures, its kitchen-sink and hand-built repos.
 
 use globwalk::TreeSnapshot;
-use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
 
 use crate::{
     compare::SnapshotComparison, error::ParityError, key::InputKey,
     layout::RepoLayout, origin::CaseOrigin, probe::HashProbe, repo::commit_all,
+    scratch::Scratch,
 };
 
 /// One repository of the corpus, with the snapshot taken of it.
@@ -15,7 +15,7 @@ pub struct ParityCase {
     /// The case's name.
     name: String,
     /// Holds the repository on disk until the case drops.
-    _directory: TempDir,
+    _scratch: Scratch,
     /// The repository.
     root: AbsoluteSystemPathBuf,
     /// The snapshot taken of it.
@@ -43,9 +43,9 @@ impl ParityCase {
 
     /// Writes `origin`'s repository, commits it and snapshots it.
     fn new(origin: CaseOrigin) -> Result<Self, ParityError> {
-        let directory = tempfile::tempdir()?;
-        let repo = directory.path().join("repo");
-        origin.write_to(&repo, &directory.path().join("outside"))?;
+        let scratch = Scratch::new()?;
+        let repo = scratch.repo();
+        origin.write_to(&repo)?;
         commit_all(&repo)?;
         let root = AbsoluteSystemPathBuf::try_from(repo.as_path())?;
         let layout = RepoLayout::find_in_repo(&repo)?;
@@ -57,7 +57,7 @@ impl ParityCase {
                 layout.tasks,
                 origin.package_manager(),
             ),
-            _directory: directory,
+            _scratch: scratch,
             root,
             packages: layout.packages,
         })
@@ -73,9 +73,10 @@ impl ParityCase {
         let keys = InputKey::build_battery();
         let from_memory = comparison.walk_packages(&self.packages, &keys)?;
         (from_memory > 0).then_some(()).ok_or_else(|| {
-            ParityError::NothingFromMemory {
-                case: self.name.clone(),
-            }
+            ParityError::Disagree(format!(
+                "{}: the snapshot answered nothing from memory",
+                self.name
+            ))
         })
     }
 

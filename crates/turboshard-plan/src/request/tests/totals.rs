@@ -66,7 +66,7 @@ fn skipped_counts_the_planned_tasks_that_hit_the_cache() {
 }
 
 #[test]
-fn a_shard_lists_what_it_runs_and_flags_each_setup_it_needs() {
+fn a_shard_lists_what_it_waits_for_and_flags_each_setup_it_needs() {
     check!()
         .with_type::<(PlanRequest, Vec<CacheState>)>()
         .for_each(|(request, answers)| {
@@ -77,11 +77,18 @@ fn a_shard_lists_what_it_runs_and_flags_each_setup_it_needs() {
             let setups = request.capabilities.setup_capabilities();
             let setups: BTreeSet<&CapName> = setups.map(|(n, _)| n).collect();
             plan.shards.iter().for_each(|shard| {
-                let planned = shard.planned.iter();
-                let runs: BTreeSet<TaskKey> =
-                    planned.flat_map(|id| request.runs_of(id)).collect();
-                let listed = shard.entry.tasks.keys().cloned().collect();
-                assert_eq!(runs, listed);
+                let listed: BTreeSet<&TaskKey> =
+                    shard.entry.tasks.keys().collect();
+                let planned: BTreeSet<&TaskKey> =
+                    shard.planned.iter().collect();
+                assert!(planned.is_subset(&listed));
+                let waited = |id: &&TaskKey| request.missed_scripts_of(id);
+                let closed = listed.iter().flat_map(waited);
+                assert!(closed.into_iter().all(|dep| listed.contains(dep)));
+                let others = listed.difference(&planned);
+                assert!(
+                    others.into_iter().all(|id| request.is_missed_script(id))
+                );
                 let flagged = shard.entry.needs.keys().collect();
                 assert_eq!(setups, flagged);
             });

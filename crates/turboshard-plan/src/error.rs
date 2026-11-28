@@ -81,14 +81,6 @@ pub enum PlanError {
         /// The tagged task.
         task: TaskKey,
     },
-    /// A task depends on one the graph doesn't hold: a bug in the graph.
-    #[error("{task} depends on {dependency}, which the task graph lacks")]
-    UnknownDependency {
-        /// The task.
-        task: TaskKey,
-        /// The dependency it names.
-        dependency: TaskKey,
-    },
     /// A template doesn't parse or can't render.
     #[error(transparent)]
     Template(#[from] TemplateError),
@@ -145,9 +137,7 @@ impl PlanError {
             Self::NoEligiblePool { .. }
             | Self::CapBelowClasses { .. }
             | Self::AllFleetsFull { .. } => ErrorKind::Routing,
-            Self::UnknownDependency { .. } | Self::Json(_) => {
-                ErrorKind::Internal
-            }
+            Self::Json(_) => ErrorKind::Internal,
         }
     }
 }

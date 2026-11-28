@@ -67,19 +67,3 @@ fn a_list_prints_its_items_joined_by_commas() {
         assert_eq!(list.to_string(), items.join(", "));
     });
 }
-
-#[test]
-fn a_missing_dependency_is_an_internal_error_naming_both_tasks() {
-    check!()
-        .with_type::<(TaskKey, TaskKey)>()
-        .for_each(|(task, dep)| {
-            let error = PlanError::UnknownDependency {
-                task: task.clone(),
-                dependency: dep.clone(),
-            };
-            assert_eq!(error.error_kind(), ErrorKind::Internal);
-            let text = error.to_string();
-            assert!(text.contains(&task.to_string()), "{error}");
-            assert!(text.contains(&dep.to_string()), "{error}");
-        });
-}

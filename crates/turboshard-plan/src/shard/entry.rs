@@ -109,23 +109,22 @@ impl ShardRenderer<'_, '_> {
         runs: &BTreeSet<usize>,
         env: &EnvRenderer<'_, '_>,
     ) -> Result<ListedTasks, PlanError> {
-        let nodes = runs.iter().filter_map(|i| self.prepared.graph.node_at(*i));
+        let nodes = runs.iter().filter_map(|at| {
+            Some((self.prepared.task_at(*at)?, self.weights.get(*at)?))
+        });
         let mut nodes: Vec<_> = nodes.collect();
-        nodes.sort_by(|a, b| {
-            a.weight
-                .duration
-                .cmp(&b.weight.duration)
-                .then_with(|| a.id.cmp(b.id))
+        nodes.sort_by(|((a, _), x), ((b, _), y)| {
+            x.duration.cmp(&y.duration).then_with(|| a.cmp(b))
         });
         let total: DurationMillis =
-            nodes.iter().map(|node| node.weight.duration).sum();
-        let tasks = nodes.into_iter().map(|node| {
-            let task = MatrixTask {
-                seconds: DurationSeconds::from(node.weight.duration),
-                hash: node.task.hash.clone(),
-                env: env.render_overlaid(node.id, node.task)?,
+            nodes.iter().map(|(_, weight)| weight.duration).sum();
+        let tasks = nodes.into_iter().map(|((id, task), weight)| {
+            let listed = MatrixTask {
+                seconds: DurationSeconds::from(weight.duration),
+                hash: task.hash.clone(),
+                env: env.render_overlaid(id, task)?,
             };
-            Ok((node.id.clone(), task))
+            Ok((id.clone(), listed))
         });
         Ok((
             tasks.collect::<Result<_, PlanError>>()?,

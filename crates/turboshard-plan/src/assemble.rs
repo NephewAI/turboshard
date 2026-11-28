@@ -52,9 +52,9 @@ impl ShardPlan {
     fn graph_hashes(
         prepared: &PreparedRequest<'_>,
     ) -> BTreeMap<TaskKey, TaskHash> {
-        let nodes = prepared.graph.nodes.iter();
-        nodes
-            .filter_map(|node| Some((node.id.clone(), node.task.hash.clone()?)))
+        let tasks = prepared.tasks.iter();
+        tasks
+            .filter_map(|(id, task)| Some(((*id).clone(), task.hash.clone()?)))
             .collect()
     }
 
@@ -73,7 +73,7 @@ impl ShardPlan {
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,
     ) -> IndexMap<JobGroup, GroupSummary> {
-        let groups = prepared.job_groups();
+        let groups = prepared.request.job_groups();
         let summarize = |group: JobGroup| {
             let summary = GroupSummary::from_layout(layout, &group);
             (group, summary)

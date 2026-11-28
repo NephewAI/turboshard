@@ -49,40 +49,6 @@ fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
 }
 
 #[test]
-fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
-    check!()
-        .with_type::<(PlanRequest, u16)>()
-        .for_each(|(request, limit)| {
-            let Some((_, plan)) = request.solve_repaired() else {
-                return;
-            };
-            let limit = MatrixBytes(usize::from(*limit));
-            let Ok(matrices) = plan.matrices_within(limit) else {
-                return;
-            };
-            matrices.iter().for_each(|(group, entries)| {
-                let own = plan.group_shards(group);
-                let size = |entries: &[&MatrixEntry]| {
-                    serde_json::to_vec(entries).map_or(0, |b| b.len())
-                };
-                let full: Vec<&MatrixEntry> =
-                    own.iter().map(|shard| &shard.entry).collect();
-                let kept = entries.iter().any(|entry| {
-                    entry.tasks.values().any(|t| t.hash.is_some())
-                });
-                assert_eq!(
-                    kept,
-                    ShardPlan::lists_hashes(&own) && size(&full) <= limit.0
-                );
-                assert!(
-                    !kept
-                        || size(&entries.iter().collect::<Vec<_>>()) <= limit.0
-                );
-            });
-        });
-}
-
-#[test]
 fn the_left_matrices_hold_the_rescue_shards_and_runners_on_counts_by_pool() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {

@@ -24,7 +24,7 @@ pub enum CacheState {
 }
 
 /// A duration the remote cache recorded for an older hash of a task.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TypeGenerator)]
 pub struct RecordedDuration {
     /// How long the task took.
     pub duration: DurationMillis,
@@ -43,7 +43,7 @@ pub struct OtherPlan {
 }
 
 /// Whether the run is forced past the cache.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, TypeGenerator)]
 pub enum CacheForce {
     /// Trust the cache.
     #[default]

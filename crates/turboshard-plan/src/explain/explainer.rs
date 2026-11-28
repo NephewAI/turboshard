@@ -1,17 +1,15 @@
 //! The explainer: a reason at each step for one task.
 
 use std::collections::BTreeSet;
-use std::fmt::Write as _;
 
 use super::{PlanStep, StepReason, TaskExplanation};
 use crate::cache::CacheState;
-use crate::graph::GraphNode;
 use crate::layout::PlanLayout;
 use crate::names::JobGroup;
 use crate::plan::PlannedTask;
 use crate::prepared::PreparedRequest;
 use crate::select::SelectedTasks;
-use crate::task::TaskKey;
+use crate::task::{TaskKey, TurboTask};
 
 /// What explanations are drawn from.
 pub(crate) struct TaskExplainer<'p, 'a> {
@@ -34,13 +32,13 @@ impl TaskExplainer<'_, '_> {
 
     /// Reasons for one task.
     fn explain_task(&self, id: &TaskKey) -> TaskExplanation {
-        let nodes = self.prepared.graph.nodes.iter().enumerate();
-        let found = nodes.into_iter().find(|(_, node)| node.id == id);
+        let tasks = self.prepared.tasks.iter().enumerate();
+        let found = tasks.into_iter().find(|(_, (own, _))| *own == id);
         let text = "not in the task graph".to_owned();
         let absent = StepReason::new(PlanStep::Select, text);
         let reasons = found.map_or_else(
             || vec![absent],
-            |(at, node)| self.node_reasons(at, node),
+            |(at, (_, task))| self.node_reasons(at, id, task),
         );
         TaskExplanation {
             task: id.clone(),
@@ -49,16 +47,21 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// The reasons for a task in the graph.
-    fn node_reasons(&self, at: usize, node: &GraphNode<'_>) -> Vec<StepReason> {
-        let selected =
-            StepReason::new(PlanStep::Select, self.selection_text(at, node));
+    fn node_reasons(
+        &self,
+        at: usize,
+        id: &TaskKey,
+        task: &TurboTask,
+    ) -> Vec<StepReason> {
+        let text = self.selection_text(at, task);
+        let selected = StepReason::new(PlanStep::Select, text);
         if self.left.contains(&at) {
             let text = "left out: the other run runs this id and hash";
             let deferred = StepReason::new(PlanStep::Deferred, text.to_owned());
             vec![selected, deferred]
         } else {
             let planned = (self.layout.tasks.iter())
-                .find(|task| task.id == *node.id)
+                .find(|task| task.id == *id)
                 .into_iter()
                 .flat_map(|task| self.placed_reasons(task));
             std::iter::once(selected).chain(planned).collect()
@@ -97,10 +100,10 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// Why selection kept or dropped the task.
-    fn selection_text(&self, at: usize, node: &GraphNode<'_>) -> String {
-        let hash = node.task.hash.as_ref();
+    fn selection_text(&self, at: usize, task: &TurboTask) -> String {
+        let hash = task.hash.as_ref();
         let hash = hash.map_or("no hash".to_owned(), ToString::to_string);
-        let cache = match node.standing {
+        let cache = match self.prepared.standing(task) {
             CacheState::Hit => "hit",
             CacheState::Miss => "miss",
             CacheState::Unknown => "unknown",
@@ -124,11 +127,9 @@ impl TaskExplainer<'_, '_> {
     fn pool_names_text(&self, eligible: &BTreeSet<usize>) -> String {
         let pools = &self.prepared.request.pools;
         let listed = eligible.iter().filter_map(|at| pools.get(*at));
-        let names = listed.fold(String::new(), |mut names, pool| {
-            let _ = write!(names, "{} ", pool.name);
-            names
-        });
-        names.trim_end().to_owned()
+        let names: Vec<String> =
+            listed.map(|pool| pool.name.to_string()).collect();
+        names.join(" ")
     }
 
     /// How many runners the group's classes took.

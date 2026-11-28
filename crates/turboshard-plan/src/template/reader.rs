@@ -4,7 +4,7 @@ use std::ops::ControlFlow;
 use std::str::FromStr;
 
 use super::{ShardTemplate, TemplateError, TemplatePart, TemplateVar};
-use crate::names::{InputText, TemplateText};
+use crate::names::{InputText, ReasonText, TemplateText};
 
 /// Reads a template's characters into parts.
 struct TemplateReader<'a> {
@@ -42,6 +42,14 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
+    /// The error for this template, with what is wrong with it.
+    fn malformed(&self, reason: &str) -> TemplateError {
+        TemplateError::Malformed {
+            template: self.template_text(),
+            reason: ReasonText::from(reason),
+        }
+    }
+
     /// Reads a variable name after `{`, through its `}`.
     fn read_variable(&mut self) -> Result<(), TemplateError> {
         let closed =
@@ -53,12 +61,10 @@ impl<'a> TemplateReader<'a> {
                     ControlFlow::Continue(name)
                 }
             });
-        let name =
-            closed
-                .break_value()
-                .ok_or_else(|| TemplateError::Unclosed {
-                    template: self.template_text(),
-                })?;
+        let name = closed.break_value().ok_or_else(|| {
+            let reason = "`{` is never closed; write `{{` for a literal brace";
+            self.malformed(reason)
+        })?;
         let valid = !name.is_empty()
             && name
                 .chars()
@@ -69,10 +75,11 @@ impl<'a> TemplateReader<'a> {
             self.parts.push(TemplatePart::Var(var));
             Ok(())
         } else {
-            Err(TemplateError::BadName {
-                template: self.template_text(),
-                name: InputText(name),
-            })
+            let text = format!(
+                "`{name}` is not a variable name; \
+                 use letters, digits, `_` and `-`"
+            );
+            Err(self.malformed(&text))
         }
     }
 
@@ -86,9 +93,9 @@ impl<'a> TemplateReader<'a> {
                 Ok(())
             }
             ('{', _) => self.read_variable(),
-            ('}', _) => Err(TemplateError::Unmatched {
-                template: self.template_text(),
-            }),
+            ('}', _) => Err(self.malformed(
+                "`}` closes nothing; write `}}` for a literal brace",
+            )),
             (other, _) => {
                 self.text.push(other);
                 Ok(())

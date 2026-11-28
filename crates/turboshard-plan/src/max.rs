@@ -63,12 +63,8 @@ pub struct MaxError {
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum MaxText {
-    /// A whole number.
-    Whole(u64),
-    /// A negative number.
-    Negative(i64),
-    /// A fraction.
-    Fraction(f64),
+    /// A number, whole or not.
+    Number(f64),
     /// Text.
     Text(String),
 }
@@ -107,9 +103,7 @@ impl fmt::Display for MaxRunners {
 impl<'de> Deserialize<'de> for MaxRunners {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let text = match MaxText::deserialize(de)? {
-            MaxText::Whole(n) => n.to_string(),
-            MaxText::Negative(n) => n.to_string(),
-            MaxText::Fraction(n) => n.to_string(),
+            MaxText::Number(number) => number.to_string(),
             MaxText::Text(text) => text,
         };
         text.parse().map_err(de::Error::custom)

@@ -28,28 +28,23 @@ fn only_empty_and_false_skip_an_overlay() {
 }
 
 #[test]
-fn a_stray_brace_or_a_bad_name_fails_with_the_error_that_names_it() {
+fn a_stray_brace_or_a_bad_name_fails_naming_the_template() {
     check!().with_type::<ShardTemplate>().for_each(|template| {
         let text = template.to_string();
-        let named = |raw: &str| InputText::from(raw);
-        let bad_name = |raw: &str| match raw.parse::<ShardTemplate>() {
-            Err(TemplateError::BadName { template, .. }) => Some(template),
-            _ => None,
+        let malformed = |tail: &str| {
+            let raw = format!("{text}{tail}");
+            match raw.parse::<ShardTemplate>() {
+                Err(TemplateError::Malformed { template, .. }) => {
+                    template == InputText::from(raw.as_str())
+                }
+                _ => false,
+            }
         };
-        let raw = format!("{text}}}");
-        let want = TemplateError::Unmatched {
-            template: named(&raw),
-        };
-        assert_eq!(raw.parse::<ShardTemplate>(), Err(want));
-        let raw = format!("{text}{{}}");
-        assert_eq!(bad_name(&raw), Some(named(&raw)));
-        let raw = format!("{text}{{a b}}");
-        assert_eq!(bad_name(&raw), Some(named(&raw)));
-        let raw = format!("{text}{{x");
-        let want = TemplateError::Unclosed {
-            template: named(&raw),
-        };
-        assert_eq!(raw.parse::<ShardTemplate>(), Err(want));
+        assert!(
+            ["}", "{}", "{a b}", "{x"]
+                .iter()
+                .all(|tail| malformed(tail))
+        );
     });
 }
 

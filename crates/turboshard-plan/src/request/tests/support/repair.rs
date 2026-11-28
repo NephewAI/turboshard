@@ -8,7 +8,6 @@ use crate::overlay::EnvOverlay;
 use crate::pool::{RunnerPool, RunsOn};
 use crate::request::PlanRequest;
 use crate::tag::TaskTag;
-use crate::task::TaskKey;
 use crate::template::{ShardTemplate, TemplateVar};
 use crate::time::DurationSeconds;
 
@@ -22,7 +21,6 @@ impl PlanRequest {
             .collect();
         tags.iter()
             .fold(self, Self::with_tag_defined)
-            .without_unknown_dependencies()
             .with_overlay_variables_passed_through()
             .with_variables_defined()
     }
@@ -47,15 +45,6 @@ impl PlanRequest {
             }
             TaskTag::Other(_) => {}
         }
-        self
-    }
-
-    /// Drops dependencies on tasks the request lacks.
-    fn without_unknown_dependencies(mut self) -> Self {
-        let known: BTreeSet<TaskKey> = self.tasks.keys().cloned().collect();
-        self.tasks.values_mut().for_each(|task| {
-            task.deps.retain(|dep| known.contains(dep));
-        });
         self
     }
 

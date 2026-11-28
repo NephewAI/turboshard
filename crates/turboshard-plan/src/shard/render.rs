@@ -10,6 +10,7 @@ use crate::names::JobGroup;
 use crate::prepared::PreparedRequest;
 use crate::routing::{PoolIndex, UnitIndex};
 use crate::units::ShardUnit;
+use crate::weigh::TaskWeight;
 
 /// Renders drafts as shards.
 pub(crate) struct ShardRenderer<'p, 'a> {
@@ -17,15 +18,22 @@ pub(crate) struct ShardRenderer<'p, 'a> {
     pub(super) prepared: &'p PreparedRequest<'a>,
     /// The plan's units.
     pub(super) units: &'p [ShardUnit],
+    /// Every task's weight, by position.
+    pub(super) weights: &'p [TaskWeight],
 }
 
 impl<'p, 'a> ShardRenderer<'p, 'a> {
-    /// A renderer over the plan's units.
+    /// A renderer over the plan's units and weights.
     pub(crate) fn new(
         prepared: &'p PreparedRequest<'a>,
         units: &'p [ShardUnit],
+        weights: &'p [TaskWeight],
     ) -> Self {
-        Self { prepared, units }
+        Self {
+            prepared,
+            units,
+            weights,
+        }
     }
 
     /// Orders drafts within their groups, numbers them and renders them.
@@ -40,7 +48,7 @@ impl<'p, 'a> ShardRenderer<'p, 'a> {
                 by_group
             },
         );
-        let groups = self.prepared.job_groups();
+        let groups = self.prepared.request.job_groups();
         groups
             .into_iter()
             .flat_map(|group| {

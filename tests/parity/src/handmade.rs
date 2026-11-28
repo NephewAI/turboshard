@@ -39,14 +39,8 @@ pub(crate) struct HandmadeRepo {
 }
 
 impl HandmadeRepo {
-    /// Writes the repository to `repo`, with a file for links in `outside`.
-    pub(crate) fn write_to(
-        &self,
-        repo: &Path,
-        outside: &Path,
-    ) -> std::io::Result<()> {
-        fs::create_dir_all(outside)?;
-        fs::write(outside.join("elsewhere.ts"), "x")?;
+    /// Writes the repository to `repo`.
+    pub(crate) fn write_to(&self, repo: &Path) -> std::io::Result<()> {
         fs::create_dir_all(repo)?;
         fs::write(repo.join(".gitignore"), self.ignore)?;
         self.entries.iter().try_for_each(|(path, content)| {

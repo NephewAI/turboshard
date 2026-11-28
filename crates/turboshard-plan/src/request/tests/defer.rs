@@ -64,8 +64,8 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             return;
         };
         after.kept_ids().into_iter().for_each(|id| {
-            let deps =
-                deferring.find_task(id).into_iter().flat_map(|t| &t.deps);
+            let task = deferring.find_task(id).into_iter();
+            let deps = task.flat_map(|task| deferring.dependency_ids(task));
             assert!(deps.into_iter().all(|dep| !after.deferred.contains(dep)));
         });
     });
@@ -85,8 +85,9 @@ fn a_task_the_other_run_runs_and_nothing_needs_is_left_out() {
                 return;
             };
             let tasks = deferring.tasks.values();
-            let needed: BTreeSet<&TaskKey> =
-                tasks.flat_map(|task| &task.deps).collect();
+            let needed: BTreeSet<&TaskKey> = tasks
+                .flat_map(|task| deferring.dependency_ids(task))
+                .collect();
             let covered = |id: &TaskKey| {
                 needed.contains(id) || after.deferred.contains(id)
             };

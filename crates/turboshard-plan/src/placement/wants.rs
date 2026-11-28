@@ -60,7 +60,7 @@ impl GroupWants {
         let planned = DurationMillis(time);
         let concurrency = placement.first_choice(group)?.pool.shard.concurrency;
         let formula = RunnerCount::from_formula(planned, concurrency);
-        if cap.is_none() && RunnerCount::exceeds_matrix(planned, concurrency) {
+        if cap.is_none() && formula.exceeds_matrix() {
             let planned = DurationSeconds::from(planned);
             let group = group.clone();
             self.notes.push(PlanNote::MatrixFull {

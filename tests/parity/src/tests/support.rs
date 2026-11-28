@@ -1,13 +1,12 @@
 //! Shared test code: the corpus, and the generated repositories.
 
 use globwalk::TreeSnapshot;
-use tempfile::tempdir;
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard::turbo::graph::{PackageManagerCheck, RequestedTask};
 
 use crate::{
     EntryKind, FixtureTree, FixtureWorkspace, HashOutcome, HashProbe, InputKey,
-    ParityCase, ParityError, SnapshotComparison, WalkAgreement,
+    ParityCase, ParityError, Scratch, SnapshotComparison, WalkAgreement,
 };
 
 /// The corpus, which must build.
@@ -23,10 +22,9 @@ impl FixtureTree {
         &self,
         key: InputKey,
     ) -> Result<WalkAgreement, ParityError> {
-        let directory = tempdir()?;
-        let repo = directory.path().join("repo");
-        self.write_to(&repo, &directory.path().join("outside"))?;
-        let root = AbsoluteSystemPathBuf::try_from(repo.as_path())?;
+        let scratch = Scratch::new()?;
+        self.write_to(&scratch)?;
+        let root = AbsoluteSystemPathBuf::try_from(scratch.repo().as_path())?;
         let snapshot = TreeSnapshot::capture(&root)?;
         SnapshotComparison::new(root, &snapshot, "generated".to_owned())
             .walk_key("packages/a", key)
@@ -45,17 +43,19 @@ impl FixtureTree {
 impl FixtureWorkspace {
     /// Fails unless both walks hash `check` alike on the written workspace.
     pub(super) fn check_hashes(&self) -> Result<(), ParityError> {
-        let directory = tempdir()?;
-        let repo = self.write_to(directory.path())?;
+        let scratch = Scratch::new()?;
+        self.write_to(&scratch)?;
         let probe = HashProbe::new(
-            AbsoluteSystemPathBuf::try_from(repo.as_path())?,
+            AbsoluteSystemPathBuf::try_from(scratch.repo().as_path())?,
             vec![RequestedTask::from("check".to_owned())],
             PackageManagerCheck::Skipped,
         );
         let case = format!("{self:?}");
         match probe.compare_case(&case)? {
             HashOutcome::Hashed => Ok(()),
-            HashOutcome::BothFailed => Err(ParityError::BothFailed { case }),
+            HashOutcome::BothFailed => Err(ParityError::Disagree(format!(
+                "{case}: neither walk built the run"
+            ))),
         }
     }
 }

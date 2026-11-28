@@ -45,9 +45,9 @@ fn a_tree_without_links_is_always_answered_from_memory() {
             } else {
                 match tree.without_links().compare_walks(*key)? {
                     WalkAgreement::Memory => Ok(()),
-                    WalkAgreement::Disk => Err(ParityError::FellBack {
-                        key: key.to_string(),
-                    }),
+                    WalkAgreement::Disk => Err(ParityError::Disagree(format!(
+                        "{key} fell back to the disk"
+                    ))),
                 }
             }
         });

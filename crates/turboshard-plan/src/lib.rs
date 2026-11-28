@@ -5,12 +5,9 @@ mod cache;
 mod capability;
 mod classes;
 mod context;
-mod defer;
 mod error;
 mod explain;
-mod facts;
 mod free;
-mod graph;
 mod layout;
 mod matrix;
 mod max;
@@ -64,8 +61,8 @@ pub use overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use pack::{RunnerLane, UnitDemand, UnitPacking};
 pub use placement::{PlacedRunners, PoolSlot, RunnerPlacement};
 pub use plan::{
-    GroupSummary, MatrixBytes, PlanJson, PlanVersion, PlannedTask, PoolUse,
-    ReportCount, ShardPlan, ShardRef, SkippedTasks,
+    GroupSummary, PlanJson, PlanVersion, PlannedTask, PoolUse, ReportCount,
+    ShardPlan, ShardRef, SkippedTasks,
 };
 pub use pool::{
     FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,
@@ -83,8 +80,8 @@ pub use selection::{SelectRun, SelectSettings, UncacheableRule};
 pub use shard::RunnerShard;
 pub use tag::TaskTag;
 pub use task::{
-    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskKey,
-    TaskKeyError, TurboTask,
+    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
+    TaskKey, TaskKeyError, TurboTask,
 };
 pub use template::{
     OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,

@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bolero_generator::{TypeGenerator, produce};
 
-use crate::names::{BuiltinHost, CapName};
+use crate::names::{BUILTIN_HOSTS, CapName};
 use crate::time::DurationSeconds;
 
 /// How a shard gets a capability.
@@ -39,7 +39,7 @@ impl CapabilitySet {
     /// What a name is, or none when no capability has it.
     #[must_use]
     pub fn capability_kind(&self, name: &CapName) -> Option<CapabilityKind> {
-        let builtin = BuiltinHost::ALL.iter().any(|host| host.is_named(name));
+        let builtin = BUILTIN_HOSTS.contains(&name.0.as_str());
         let host = builtin.then_some(CapabilityKind::Host);
         self.defined.get(name).copied().or(host)
     }
@@ -47,7 +47,7 @@ impl CapabilitySet {
     /// Every capability name, sorted.
     #[must_use]
     pub fn capability_names(&self) -> Vec<CapName> {
-        let builtin = BuiltinHost::ALL.iter().map(|host| host.cap_name());
+        let builtin = BUILTIN_HOSTS.iter().map(|host| CapName::from(*host));
         let defined = self.defined.keys().cloned();
         let names: BTreeSet<CapName> = builtin.chain(defined).collect();
         names.into_iter().collect()

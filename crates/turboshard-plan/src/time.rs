@@ -64,6 +64,13 @@ impl DurationMillis {
     pub(crate) fn to_f64(self) -> f64 {
         u32::try_from(self.0).map_or(f64::from(u32::MAX), f64::from)
     }
+
+    /// This total over `count` times, rounded; zero over none.
+    pub(crate) fn mean_over(self, count: usize) -> Self {
+        let count = u64::try_from(count).unwrap_or(u64::MAX);
+        let half = count.checked_div(2).unwrap_or(0);
+        Self(self.0.saturating_add(half).checked_div(count).unwrap_or(0))
+    }
 }
 
 impl DurationMillis {

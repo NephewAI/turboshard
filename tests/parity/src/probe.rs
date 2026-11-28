@@ -45,7 +45,16 @@ impl HashProbe {
 
     /// Builds turbo's run both ways and compares every task's hash.
     pub fn compare_case(&self, case: &str) -> Result<HashOutcome, ParityError> {
-        match (self.load_walk(Walk::Stock), self.load_walk(Walk::Shared)) {
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(2)
+            .enable_all()
+            .build()
+            .map_err(|error| ParityError::Setup(error.to_string()))?;
+        let loads = async {
+            let stock = self.load_walk(Walk::Stock).await;
+            (stock, self.load_walk(Walk::Shared).await)
+        };
+        match runtime.block_on(loads) {
             (Err(a), Err(b)) if a.to_string() == b.to_string() => {
                 Ok(HashOutcome::BothFailed)
             }
@@ -57,8 +66,8 @@ impl HashProbe {
         }
     }
 
-    /// Builds turbo's run through `walk` on a runtime of its own.
-    fn load_walk(&self, walk: Walk) -> Result<Loaded, ParityError> {
+    /// Builds turbo's run through `walk`.
+    async fn load_walk(&self, walk: Walk) -> Result<Loaded, ParityError> {
         let options = LoadOptions {
             tasks: self.tasks.clone(),
             walk,
@@ -66,12 +75,8 @@ impl HashProbe {
             settings: TurboSettings::default(),
             package_manager: self.package_manager,
         };
-        tokio::runtime::Builder::new_multi_thread()
-            .worker_threads(2)
-            .enable_all()
-            .build()
-            .map_err(|error| ParityError::Runtime(error.to_string()))?
-            .block_on(Graph::load(self.root.clone(), options))
+        Graph::load(self.root.clone(), options)
+            .await
             .map_err(ParityError::from)
     }
 
@@ -83,9 +88,9 @@ impl HashProbe {
     ) -> Result<(), ParityError> {
         let (stock, shared) = (&stock.graph.tasks, &shared.graph.tasks);
         (stock.len() == shared.len()).then_some(()).ok_or_else(|| {
-            ParityError::TasksDiffer {
-                case: case.to_owned(),
-            }
+            ParityError::Disagree(format!(
+                "{case}: the walks built different tasks"
+            ))
         })?;
         let differing =
             stock.iter().zip(shared).find(|((key_a, a), (key_b, b))| {
@@ -94,12 +99,10 @@ impl HashProbe {
                     || a.hash_reason != b.hash_reason
             });
         differing.map_or(Ok(()), |((key_a, a), (_, b))| {
-            Err(ParityError::HashesDiffer {
-                case: case.to_owned(),
-                task: key_a.to_string(),
-                stock: format!("{:?}", a.hash),
-                shared: format!("{:?}", b.hash),
-            })
+            Err(ParityError::Disagree(format!(
+                "{case}: {key_a} hashes {:?} on the disk and {:?} in memory",
+                a.hash, b.hash
+            )))
         })
     }
 }

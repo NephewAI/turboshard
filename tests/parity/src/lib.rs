@@ -13,7 +13,7 @@ mod origin;
 mod pattern;
 mod probe;
 mod repo;
-mod subject;
+mod scratch;
 mod tree;
 mod walk;
 
@@ -26,6 +26,7 @@ pub use names::{DirSegment, FileLeaf};
 pub use pattern::GlobPattern;
 pub use probe::{HashOutcome, HashProbe};
 pub use repo::InputDefaults;
+pub use scratch::Scratch;
 pub use tree::{FixtureTree, FixtureWorkspace, IgnoreRule};
 
 #[cfg(test)]

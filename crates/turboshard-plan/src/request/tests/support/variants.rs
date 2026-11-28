@@ -2,13 +2,10 @@
 
 use crate::cache::CacheState;
 use crate::capability::CapabilityKind;
-use crate::graph::TaskGraph;
 use crate::plan::ShardPlan;
 use crate::pool::FleetKind;
 use crate::request::PlanRequest;
 use crate::tag::TaskTag;
-use crate::task::{ScriptPresence, TaskKey};
-use std::collections::BTreeSet;
 
 impl PlanRequest {
     /// A repaired request that always plans.
@@ -57,20 +54,5 @@ impl PlanRequest {
         };
         let plan = request.plan_shards().ok()?;
         Some((request, plan))
-    }
-
-    /// The scripted tasks a shard runs for a planned task: it and its misses.
-    pub(in super::super) fn runs_of(&self, id: &TaskKey) -> BTreeSet<TaskKey> {
-        let graph = TaskGraph::build_graph(self);
-        let at = self.tasks.keys().position(|key| key == id);
-        let reached =
-            at.into_iter().flat_map(|at| graph.missed_prerequisites(at));
-        let nodes = reached.filter_map(|at| graph.node_at(*at));
-        let scripted =
-            nodes.filter(|node| node.task.script == ScriptPresence::Present);
-        scripted
-            .map(|node| node.id.clone())
-            .chain(std::iter::once(id.clone()))
-            .collect()
     }
 }

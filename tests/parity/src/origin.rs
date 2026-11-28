@@ -74,14 +74,10 @@ impl CaseOrigin {
         }
     }
 
-    /// Writes the repository to `repo`, and what links reach to `outside`.
-    pub(crate) fn write_to(
-        self,
-        repo: &Path,
-        outside: &Path,
-    ) -> std::io::Result<()> {
+    /// Writes the repository to `repo`.
+    pub(crate) fn write_to(self, repo: &Path) -> std::io::Result<()> {
         match self {
-            Self::Handmade(handmade) => handmade.write_to(repo, outside),
+            Self::Handmade(handmade) => handmade.write_to(repo),
             Self::Turbo(name) => {
                 Self::copy_fixture(&Path::new(FIXTURES).join(name), repo)
             }

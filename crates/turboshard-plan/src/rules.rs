@@ -1,86 +1,91 @@
-//! The planner's rules over one plan's facts, as one Datalog program.
+//! The planner's relational logic as one Datalog program, run in two passes.
 
-mod index;
-mod solve;
+mod facts;
+mod group;
+mod layer;
+mod need;
+mod select;
+mod unit;
+mod weight;
 
-use ascent::aggregators::min;
+use std::collections::{BTreeMap, BTreeSet};
+
+use ascent::aggregators::{count, min, sum};
 use ascent::ascent;
 
-pub(crate) use index::{CapIx, PackageIx, PoolIx, TaskIx, WeighedMillis};
-pub(crate) use solve::{RuleAnswers, RuleFacts};
+use crate::cache::{CacheForce, RecordedDuration};
+use crate::names::{CapName, PackageName, TaskHash, TaskName};
+use crate::select::TaskVerdict;
+use crate::selection::{SelectRun, UncacheableRule};
+use crate::task::TaskKey;
+use crate::time::DurationMillis;
+use crate::unit_rules::SamePackage;
+use crate::weigh::{RuleIndex, TaskWeight, WeightSource};
+
+pub(crate) use group::group_pairs;
+pub(crate) use layer::Layer;
 
 ascent! {
-    /// The planner's rules over one plan's facts.
+    /// The planner's rules over one request's facts.
     pub(crate) struct PlanRules;
 
-    relation task(TaskIx);
-    relation tagged(TaskIx, CapIx);
-    relation pin(TaskIx, PoolIx);
-    relation missed(TaskIx, TaskIx);
-    relation planned(TaskIx, TaskIx);
-    relation package(TaskIx, PackageIx);
-    relation weight(TaskIx, WeighedMillis);
-    relation threshold(WeighedMillis);
-    relation host(CapIx);
-    relation pool(PoolIx);
-    relation has(PoolIx, CapIx);
-    relation refuses(PoolIx, CapIx);
+    relation task(usize);
+    relation scripted(usize);
+    relation dep(usize, usize);
+    relation package(usize, PackageName);
+    relation weight(usize, DurationMillis, WeightSource);
+    relation missed(usize);
+    relation waits(usize, usize);
+    relation kept(usize);
+    relation layer(usize, Layer);
+    relation reach(usize, usize);
+    relation needs(usize, CapName);
+    relation pinned(usize, usize);
+    relation eligible(usize, usize);
+    relation root(usize, usize);
 
-    relation needs(TaskIx, CapIx);
-    relation pinned(TaskIx, PoolIx);
-    relation lacks(TaskIx, PoolIx);
-    relation blocked(TaskIx, PoolIx);
-    relation foreign(TaskIx, PoolIx);
-    relation eligible(TaskIx, PoolIx);
-    relation candidate(TaskIx, TaskIx);
-    relation heavy(TaskIx);
-    relation hosts_differ(TaskIx, TaskIx);
-    #[ds(ascent_byods_rels::eqrel)]
-    relation joined(TaskIx, TaskIx);
-    relation member(TaskIx, TaskIx);
-    relation root(TaskIx, TaskIx);
-
-    needs(task, cap) <-- tagged(task, cap);
-    needs(task, cap) <--
-        missed(task, prerequisite), needs(prerequisite, cap);
-
-    pinned(task, pool) <-- pin(task, pool);
-    pinned(task, pool) <--
-        missed(task, prerequisite), pinned(prerequisite, pool);
-
-    lacks(task, pool) <--
-        task(task), needs(task, cap), host(cap), pool(pool),
-        !has(pool, cap);
-    blocked(task, pool) <--
-        task(task), needs(task, cap), refuses(pool, cap);
-    foreign(task, pool) <--
-        task(task), pinned(task, wanted), pool(pool), if wanted != pool;
-    eligible(task, pool) <--
-        task(task), pool(pool),
-        !lacks(task, pool), !blocked(task, pool), !foreign(task, pool);
-
-    candidate(task, dependency) <--
-        planned(task, dependency), task(task), task(dependency),
-        package(task, shared), package(dependency, shared);
-    candidate(first, second) <--
-        heavy(prerequisite), missed(first, prerequisite),
-        missed(second, prerequisite), task(first), task(second);
-    heavy(prerequisite) <--
-        weight(prerequisite, ms), threshold(limit), if ms > limit;
-
-    hosts_differ(task, other) <--
-        candidate(task, other), needs(task, cap), host(cap),
-        !needs(other, cap);
-    hosts_differ(task, other) <--
-        candidate(task, other), needs(other, cap), host(cap),
-        !needs(task, cap);
-
-    joined(task, other) <-- candidate(task, other), !hosts_differ(task, other);
-    member(task, task) <-- task(task);
-    member(task, other) <-- joined(task, other);
-    root(task, smallest) <--
-        task(task), agg smallest = min(other) in member(task, other);
+    include_source!(weight::weights);
+    include_source!(select::selection);
+    include_source!(layer::layers);
+    include_source!(need::needing);
+    include_source!(unit::units);
 }
 
-#[cfg(test)]
-mod tests;
+impl PlanRules {
+    /// Runs the rules to a fixed point over everything inserted so far.
+    pub(crate) fn solved(mut self) -> Self {
+        self.run();
+        self
+    }
+
+    /// The positions of the tasks in a layer, in order.
+    pub(crate) fn in_layer(&self, side: Layer) -> Vec<usize> {
+        let layered = self.layer.iter().filter(|(_, own)| *own == side);
+        let tasks: BTreeSet<usize> = layered.map(|(at, _)| *at).collect();
+        tasks.into_iter().collect()
+    }
+
+    /// Every task's weight, by position.
+    pub(crate) fn weights(&self) -> Vec<TaskWeight> {
+        let by_task: BTreeMap<usize, TaskWeight> = self
+            .weight
+            .iter()
+            .map(|(at, ms, source)| {
+                (
+                    *at,
+                    TaskWeight {
+                        duration: *ms,
+                        source: source.clone(),
+                    },
+                )
+            })
+            .collect();
+        by_task.into_values().collect()
+    }
+
+    /// The same facts plus the tasks the plan keeps.
+    pub(crate) fn with_kept(mut self, kept: &[usize]) -> Self {
+        self.kept = kept.iter().map(|at| (*at,)).collect();
+        self
+    }
+}

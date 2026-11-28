@@ -2,7 +2,6 @@
 
 use super::PreparedRequest;
 use crate::error::{CommaList, PlanError};
-use crate::graph::GraphNode;
 use crate::names::{InputText, OverlayName};
 use crate::pool::RunsOn;
 use crate::tag::TaskTag;
@@ -16,47 +15,34 @@ pub(super) struct PreparedCheck<'p, 'a> {
 }
 
 impl PreparedCheck<'_, '_> {
-    /// Fails on a dependency the graph lacks.
-    pub(super) fn check_dependencies(&self) -> Result<(), PlanError> {
-        let tasks = &self.prepared.request.tasks;
-        let unknown = self.prepared.graph.nodes.iter().find_map(|node| {
-            let deps = &node.task.deps;
-            let dependency =
-                deps.iter().find(|dep| !tasks.contains_key(*dep))?;
-            Some(PlanError::UnknownDependency {
-                task: node.id.clone(),
-                dependency: dependency.clone(),
-            })
-        });
-        unknown.map_or(Ok(()), Err)
-    }
-
     /// Fails on a tag that names no capability, pool or overlay.
     pub(super) fn check_tags(&self) -> Result<(), PlanError> {
-        let nodes = self.prepared.graph.nodes.iter();
-        nodes
-            .flat_map(|node| node.task.all_tags().map(move |tag| (node, tag)))
-            .try_for_each(|(node, tag)| self.check_tag(node, tag))
+        let tasks = self.prepared.tasks.iter();
+        tasks
+            .flat_map(|task| task.1.all_tags().map(move |tag| (*task, tag)))
+            .try_for_each(|(task, tag)| self.check_tag(task, tag))
     }
 
     /// Fails when one tag names nothing the config has.
     fn check_tag(
         &self,
-        node: &GraphNode<'_>,
+        (id, own): (&TaskKey, &TurboTask),
         tag: &TaskTag,
     ) -> Result<(), PlanError> {
-        let prepared = self.prepared;
-        let task = node.id.clone();
+        let (prepared, task) = (self.prepared, id.clone());
         match tag {
-            TaskTag::Needs(name) if prepared.cap_index(name).is_none() => {
-                let known = CommaList(prepared.names.clone());
+            TaskTag::Needs(name) if !prepared.knows_cap(name) => {
+                let known =
+                    CommaList(prepared.request.capabilities.capability_names());
                 Err(PlanError::UnknownCapability {
                     name: name.clone(),
                     task,
                     known,
                 })
             }
-            TaskTag::Pool(name) if prepared.pool_index(name).is_none() => {
+            TaskTag::Pool(name)
+                if prepared.request.pool_index(name).is_none() =>
+            {
                 let pools = prepared.request.pools.iter();
                 let pools =
                     CommaList(pools.map(|pool| pool.name.clone()).collect());
@@ -66,7 +52,7 @@ impl PreparedCheck<'_, '_> {
                     pools,
                 })
             }
-            TaskTag::Env(name) => self.check_overlay(node.id, node.task, name),
+            TaskTag::Env(name) => self.check_overlay(id, own, name),
             TaskTag::Needs(_) | TaskTag::Pool(_) | TaskTag::Other(_) => Ok(()),
         }
     }

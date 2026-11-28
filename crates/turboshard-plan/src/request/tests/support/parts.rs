@@ -12,8 +12,8 @@ use crate::pool::{
 use crate::profile::ShardProfile;
 use crate::request::PlanRequest;
 use crate::task::{
-    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskKey,
-    TurboTask,
+    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
+    TaskKey, TurboTask,
 };
 use crate::template::ShardTemplate;
 use crate::time::DurationSeconds;
@@ -26,7 +26,7 @@ pub(in super::super) type Runs = BTreeMap<TaskKey, TaskHash>;
 impl TurboTask {
     /// A scripted task with no hash, tags or env.
     pub(in super::super) fn plain_task(
-        deps: Vec<TaskKey>,
+        deps: Vec<TaskIndex>,
         listing: ListingStatus,
     ) -> Self {
         Self {
@@ -94,18 +94,13 @@ impl PlanRequest {
         limit: DurationSeconds,
     ) -> Self {
         let key = |package: &str| TaskKey::from_str_parts(package, "t");
-        let prerequisite = key("z");
-        let needing = || {
-            TurboTask::plain_task(
-                vec![prerequisite.clone()],
-                ListingStatus::Listed,
-            )
-        };
+        let needing =
+            || TurboTask::plain_task(vec![TaskIndex(2)], ListingStatus::Listed);
         let tasks = [
             (key("x"), needing()),
             (key("y"), needing()),
             (
-                prerequisite.clone(),
+                key("z"),
                 TurboTask::plain_task(Vec::new(), ListingStatus::Unlisted),
             ),
         ];

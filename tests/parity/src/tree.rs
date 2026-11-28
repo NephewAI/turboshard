@@ -1,9 +1,6 @@
 //! Generated workspaces: a few packages, files, links and ignores.
 
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::fs;
 
 use bolero_generator::{TypeGenerator, produce};
 
@@ -11,6 +8,7 @@ use crate::{
     entry::GeneratedEntry,
     key::InputKey,
     repo::{InputDefaults, commit_all, write_manifests},
+    scratch::Scratch,
 };
 
 /// What `.gitignore` ignores.
@@ -49,16 +47,15 @@ pub struct FixtureTree {
 }
 
 impl FixtureTree {
-    /// Writes the tree as `packages/a` of `repo`, with `outside` for links.
-    pub fn write_to(&self, repo: &Path, outside: &Path) -> std::io::Result<()> {
+    /// Writes the tree as `packages/a` of the scratch repo.
+    pub fn write_to(&self, scratch: &Scratch) -> std::io::Result<()> {
+        let (repo, outside) = (scratch.repo(), scratch.outside());
         let package = repo.join("packages").join("a");
         fs::create_dir_all(package.join("src"))?;
         fs::write(package.join("src").join("index.ts"), "export {}")?;
-        fs::create_dir_all(outside)?;
-        fs::write(outside.join("elsewhere.ts"), "export {}")?;
         self.entries.iter().enumerate().for_each(|(index, entry)| {
             // A name taken by an earlier entry is a collision, not an error.
-            entry.write_to(&package, repo, outside, index).ok();
+            entry.write_to(&package, &repo, &outside, index).ok();
         });
         fs::write(repo.join(".gitignore"), self.ignore.ignore_text())
     }
@@ -76,12 +73,10 @@ pub struct FixtureWorkspace {
 }
 
 impl FixtureWorkspace {
-    /// Writes and commits the workspace as `base/repo`, and returns its path.
-    pub fn write_to(&self, base: &Path) -> std::io::Result<PathBuf> {
-        let repo = base.join("repo");
-        self.tree.write_to(&repo, &base.join("outside"))?;
-        write_manifests(&repo, self.key, self.defaults)?;
-        commit_all(&repo)?;
-        Ok(repo)
+    /// Writes and commits the workspace as the scratch repo.
+    pub fn write_to(&self, scratch: &Scratch) -> std::io::Result<()> {
+        self.tree.write_to(scratch)?;
+        write_manifests(&scratch.repo(), self.key, self.defaults)?;
+        commit_all(&scratch.repo())
     }
 }

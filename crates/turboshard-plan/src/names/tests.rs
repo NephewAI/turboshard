@@ -20,13 +20,12 @@ fn a_built_in_host_is_a_host_whatever_the_config_says() {
     check!()
         .with_type::<CapabilitySet>()
         .for_each(|capabilities| {
-            assert!(BuiltinHost::ALL.iter().all(|host| {
-                let kind = capabilities.capability_kind(&host.cap_name());
-                let own = capabilities.defined.get(&host.cap_name()).copied();
+            assert!(BUILTIN_HOSTS.iter().all(|host| {
+                let name = CapName::from(*host);
+                let kind = capabilities.capability_kind(&name);
+                let own = capabilities.defined.get(&name).copied();
                 kind == own.or(Some(CapabilityKind::Host))
-                    && capabilities
-                        .capability_names()
-                        .contains(&host.cap_name())
+                    && capabilities.capability_names().contains(&name)
             }));
         });
 }
@@ -36,14 +35,10 @@ fn the_built_in_hosts_have_distinct_names() {
     check!()
         .with_type::<(u8, u8)>()
         .for_each(|(first, second)| {
-            let hosts = BuiltinHost::ALL;
-            let count = hosts.len();
+            let count = BUILTIN_HOSTS.len();
             let pick = |at: u8| usize::from(at).checked_rem(count).unwrap_or(0);
             let (first, second) = (pick(*first), pick(*second));
-            let names = (
-                hosts.get(first).map(|h| h.cap_name()),
-                hosts.get(second).map(|h| h.cap_name()),
-            );
+            let names = (BUILTIN_HOSTS.get(first), BUILTIN_HOSTS.get(second));
             assert_eq!(names.0 == names.1, first == second);
         });
 }

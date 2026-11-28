@@ -3,18 +3,21 @@
 mod deal;
 mod places;
 
+use std::collections::BTreeSet;
+
 use crate::error::PlanError;
 use crate::free::FreeRunners;
+use crate::names::CapName;
 use crate::note::PlanNote;
 use crate::placement::{PlacedRunners, PoolSlot, RunnerPlacement};
 use crate::plan::PlannedTask;
 use crate::pool::{FleetKind, RunnerPool};
 use crate::prepared::PreparedRequest;
 use crate::routing::RoutingClass;
-use crate::rules::{RuleAnswers, RuleFacts, TaskIx};
+use crate::rules::{PlanRules, group_pairs};
 use crate::shard::{RunnerShard, ShardRenderer};
 use crate::units::ShardUnit;
-
+use crate::weigh::TaskWeight;
 use deal::UnitDealer;
 use places::TaskPlaces;
 
@@ -33,13 +36,14 @@ pub(crate) struct PlanLayout {
 }
 
 impl PlanLayout {
-    /// Runs the steps from the rules to the rendered shards.
+    /// Runs the steps from the units to the rendered shards.
     pub(crate) fn build_layout(
         prepared: &PreparedRequest<'_>,
+        rules: &PlanRules,
+        weights: &[TaskWeight],
         kept: &[usize],
     ) -> Result<Self, PlanError> {
-        let answers = RuleFacts::from_kept(prepared, kept).solve_rules();
-        let units = ShardUnit::form_units(prepared, kept, &answers);
+        let units = ShardUnit::form_units(prepared, rules, kept);
         let classes = RoutingClass::form_classes(prepared, &units)?;
         let placement = RunnerPlacement {
             slots: Self::pool_slots(prepared),
@@ -48,12 +52,16 @@ impl PlanLayout {
         let runners = placement.place_runners(prepared.request.max)?;
         let dealer = UnitDealer::new(prepared, &units);
         let drafts = dealer.deal_classes(&placement, &runners);
-        let renderer = ShardRenderer::new(prepared, &units);
+        let renderer = ShardRenderer::new(prepared, &units, weights);
         let shards = renderer.render_shards(drafts)?;
         let spots = TaskPlaces::from_shards(&shards, &units);
+        let needs = group_pairs(rules.needs.iter().cloned());
         let mut tasks: Vec<PlannedTask> = kept
             .iter()
-            .filter_map(|at| Self::placed_task(prepared, &answers, &spots, *at))
+            .filter_map(|at| {
+                let own = needs.get(at);
+                Self::placed_task(prepared, weights, own, &spots, *at)
+            })
             .collect();
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
         Ok(Self {
@@ -88,22 +96,21 @@ impl PlanLayout {
     /// One kept task with its unit and shard.
     fn placed_task(
         prepared: &PreparedRequest<'_>,
-        answers: &RuleAnswers,
+        weights: &[TaskWeight],
+        needs: Option<&BTreeSet<CapName>>,
         places: &TaskPlaces,
         at: usize,
     ) -> Option<PlannedTask> {
-        let node = prepared.graph.node_at(at)?;
-        let needs = answers.needs.get(&TaskIx(at)).into_iter().flatten();
-        let needs = needs.filter_map(|cap| prepared.names.get(cap.0).cloned());
-        let place = places.find_place(node.id)?;
+        let (id, task) = prepared.task_at(at)?;
+        let place = places.find_place(id)?;
         Some(PlannedTask {
-            id: node.id.clone(),
-            hash: node.task.hash.clone(),
-            hash_reason: node.task.hash_reason.clone(),
-            cache: node.standing,
-            tags: node.task.all_tags().cloned().collect(),
-            needs: needs.collect(),
-            weight: node.weight.clone(),
+            id: id.clone(),
+            hash: task.hash.clone(),
+            hash_reason: task.hash_reason.clone(),
+            cache: prepared.standing(task),
+            tags: task.all_tags().cloned().collect(),
+            needs: needs.into_iter().flatten().cloned().collect(),
+            weight: weights.get(at)?.clone(),
             unit: place.unit,
             shard: place.shard.clone(),
         })

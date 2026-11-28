@@ -23,7 +23,7 @@ pub use report::{GroupSummary, PoolUse, ReportCount, SkippedTasks};
 
 /// The size limit of one group's matrix output, in bytes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MatrixBytes(pub usize);
+pub(crate) struct MatrixBytes(pub usize);
 
 /// The plan written as JSON.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -90,21 +90,8 @@ impl ShardPlan {
         )
     }
 
-    /// Matrices with a limit of your own, for each group.
-    pub fn matrices_within(
-        &self,
-        limit: MatrixBytes,
-    ) -> Result<GroupMatrices, PlanError> {
-        Self::fit_matrices(
-            &self.shards,
-            self.groups.keys(),
-            limit,
-            JobGroup::clone,
-        )
-    }
-
     /// Collects each group's entries, dropping the hashes of one over limit.
-    fn fit_matrices<'g>(
+    pub(crate) fn fit_matrices<'g>(
         shards: &[RunnerShard],
         groups: impl Iterator<Item = &'g JobGroup>,
         limit: MatrixBytes,

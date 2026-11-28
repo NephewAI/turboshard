@@ -48,8 +48,11 @@ impl Asked {
         let mut caps = BTreeSet::new();
         while let Some(next) = todo.pop() {
             caps.extend(Self::own(graph, &next));
-            let deps = graph.tasks.get(&next).map(|task| task.deps.clone());
-            for dep in deps.unwrap_or_default() {
+            let keys: Vec<&TaskKey> = graph.tasks.keys().collect();
+            let task = graph.tasks.get(&next);
+            let deps = task
+                .map(|task| task.deps.iter().filter_map(|dep| keys.get(dep.0)));
+            for dep in deps.into_iter().flatten().map(|key| (*key).clone()) {
                 if listed.contains(&dep) && seen.insert(dep.clone()) {
                     todo.push(dep);
                 }

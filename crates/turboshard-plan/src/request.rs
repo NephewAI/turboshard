@@ -9,18 +9,18 @@ use crate::cache::{
 };
 use crate::capability::CapabilitySet;
 use crate::context::{RunContext, TemplateVars};
-use crate::defer::DeferSplit;
 use crate::error::PlanError;
 use crate::explain::TaskExplainer;
 use crate::free::FreeRunners;
 use crate::layout::PlanLayout;
 use crate::max::MaxRunners;
-use crate::names::{PoolName, TaskHash};
+use crate::names::{JobGroup, PoolName, TaskHash};
 use crate::overlay::{EnvTemplates, OverlayMap};
 use crate::plan::ShardPlan;
 use crate::pool::RunnerPool;
 use crate::prepared::PreparedRequest;
-use crate::select::TaskSelector;
+use crate::rules::Layer;
+use crate::select::SelectedTasks;
 use crate::selection::SelectSettings;
 use crate::task::{TaskKey, TurboTask};
 use crate::weights::WeightRules;
@@ -85,29 +85,51 @@ pub struct PlanRequest {
 }
 
 impl PlanRequest {
+    /// The position of a pool name.
+    pub(crate) fn pool_index(&self, name: &PoolName) -> Option<usize> {
+        self.pools.iter().position(|pool| pool.name == *name)
+    }
+
+    /// The job groups of the pools, in order of first appearance.
+    pub(crate) fn job_groups(&self) -> Vec<JobGroup> {
+        let pools = &self.pools;
+        let first = |at: &usize, pool: &RunnerPool| {
+            pools.iter().position(|other| other.group == pool.group)
+                == Some(*at)
+        };
+        let firsts = pools.iter().enumerate();
+        let firsts = firsts.filter(|(at, pool)| first(at, pool));
+        firsts.map(|(_, pool)| pool.group.clone()).collect()
+    }
+
     /// Plans the request: select, weigh, units, routing, pack, place, output.
     pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
         let prepared = PreparedRequest::new(self)?;
-        let selected = TaskSelector::new(&prepared.graph, self).select_tasks();
-        let deferral = DeferSplit::split_kept(&prepared, &selected.kept);
-        let layout = PlanLayout::build_layout(&prepared, &deferral.stay)?;
-        let left = if deferral.left.is_empty() {
+        let (selected, rules) = SelectedTasks::solve(&prepared);
+        let weights = rules.weights();
+        let (stay, left) =
+            (rules.in_layer(Layer::Stay), rules.in_layer(Layer::Left));
+        let build = |tasks: &[usize]| {
+            PlanLayout::build_layout(&prepared, &rules, &weights, tasks)
+        };
+        let layout = build(&stay)?;
+        let left_layout = if left.is_empty() {
             None
         } else {
-            Some(PlanLayout::build_layout(&prepared, &deferral.left)?)
+            Some(build(&left)?)
         };
         let explainer = TaskExplainer {
             prepared: &prepared,
             selected: &selected,
             layout: &layout,
-            left: &deferral.left,
+            left: &left,
         };
         let explanations = explainer.explain_all();
         Ok(ShardPlan::assemble_plan(
             &prepared,
             &selected,
             layout,
-            left,
+            left_layout,
             explanations,
         ))
     }

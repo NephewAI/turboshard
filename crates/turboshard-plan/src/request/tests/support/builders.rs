@@ -10,7 +10,7 @@ use crate::plan::ShardPlan;
 use crate::request::PlanRequest;
 use crate::selection::{SelectRun, SelectSettings, UncacheableRule};
 use crate::tag::TaskTag;
-use crate::task::{TaskKey, TurboTask};
+use crate::task::{ListingStatus, TaskKey, TurboTask};
 use crate::time::DurationSeconds;
 use crate::weights::WeightRules;
 
@@ -32,6 +32,24 @@ impl PlanRequest {
             sample: TaskSample::All,
             defer_to,
             ..self.clone()
+        }
+    }
+
+    /// The request with every task listed and every planned task kept.
+    pub(in super::super) fn keeping_every_task(&self) -> Self {
+        let tasks = self.tasks.iter().map(|(id, task)| {
+            let listing = ListingStatus::Listed;
+            (
+                id.clone(),
+                TurboTask {
+                    listing,
+                    ..task.clone()
+                },
+            )
+        });
+        Self {
+            tasks: tasks.collect(),
+            ..self.with_selection(SelectRun::All, UncacheableRule::Always)
         }
     }
 

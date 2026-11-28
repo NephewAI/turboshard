@@ -1,7 +1,5 @@
 //! Name newtypes shared by the config and the plan.
 
-mod host;
-
 use std::fmt;
 
 use bolero_generator::{TypeGenerator, produce};
@@ -145,7 +143,9 @@ name!(
     ShardName, 'a'..='c', 1usize..=1
 );
 
-pub use host::BuiltinHost;
+/// The capabilities every config has, as host capabilities.
+pub(crate) const BUILTIN_HOSTS: [&str; 5] =
+    ["linux", "macos", "windows", "x64", "arm64"];
 
 #[cfg(test)]
 mod tests;

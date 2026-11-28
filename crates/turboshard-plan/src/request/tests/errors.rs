@@ -78,29 +78,3 @@ fn an_overlay_naming_nothing_or_setting_what_the_task_keeps_out_fails() {
             assert!(blamed.is_none_or(|blamed| blamed != *id));
         });
 }
-
-#[test]
-fn a_dependency_the_graph_lacks_fails_as_an_internal_error() {
-    check!()
-        .with_type::<(PlanRequest, TaskKey, TurboTask, TaskKey)>()
-        .for_each(|(request, id, task, missing)| {
-            let mut request = request.clone().into_repaired();
-            request.tasks.remove(missing);
-            request.tasks.values_mut().for_each(|other| {
-                other.deps.retain(|dep| dep != missing);
-            });
-            let task = TurboTask {
-                deps: vec![missing.clone()],
-                ..task.clone()
-            };
-            request.tasks.insert(id.clone(), task);
-            let error = request.plan_shards().err();
-            let wanted = id != missing;
-            let blamed = matches!(
-                &error,
-                Some(PlanError::UnknownDependency { task, dependency })
-                    if task == id && dependency == missing
-            );
-            assert_eq!(blamed, wanted);
-        });
-}

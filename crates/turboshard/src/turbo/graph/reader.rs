@@ -1,12 +1,12 @@
 //! Reads a built run's tasks.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use turborepo_query_api::{QueryRun, QueryTaskHash, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
-use turboshard_plan::{PackageName, TaskKey, TaskName};
+use turboshard_plan::{PackageName, TaskIndex, TaskKey, TaskName};
 
 use super::affectedness::Affectedness;
 use super::listed::Listed;
@@ -44,6 +44,13 @@ impl<'a> Reader<'a> {
 
     /// The graph of every task in the run.
     pub(super) fn graph(&self) -> Result<Graph, GraphError> {
+        let keys: BTreeSet<TaskKey> =
+            self.run.task_ids().iter().map(Self::key).collect();
+        let ranks: BTreeMap<TaskKey, TaskIndex> = keys
+            .into_iter()
+            .enumerate()
+            .map(|(at, key)| (key, TaskIndex(at)))
+            .collect();
         let mut tasks = BTreeMap::new();
         for id in self.run.task_ids() {
             let key = Self::key(&id);
@@ -57,6 +64,7 @@ impl<'a> Reader<'a> {
                 id: &id,
                 definition,
                 package,
+                ranks: &ranks,
             };
             tasks.insert(key, reading.task());
         }

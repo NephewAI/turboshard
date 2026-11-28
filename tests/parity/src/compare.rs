@@ -3,12 +3,7 @@
 use globwalk::TreeSnapshot;
 use turbopath::AbsoluteSystemPathBuf;
 
-use crate::{
-    error::ParityError,
-    key::InputKey,
-    subject::WalkSubject,
-    walk::{KeyWalker, SplitGlobs},
-};
+use crate::{error::ParityError, key::InputKey, walk::KeyWalker};
 
 /// Where the shared walk's answer came from.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,34 +46,8 @@ impl<'a> SnapshotComparison<'a> {
         package: &str,
         key: InputKey,
     ) -> Result<WalkAgreement, ParityError> {
-        let walker = KeyWalker::new(
-            &self.root,
-            self.snapshot,
-            SplitGlobs::resolve_key(package, key)?,
-        );
-        let subject = WalkSubject {
-            root: &self.root,
-            label: format!("{} / {package:?}", self.case),
-            key,
-        };
-        match (
-            walker.walk_disk(),
-            walker.walk_snapshot(),
-            walker.walk_full(),
-        ) {
-            (Ok(disk), Ok(answer), Ok(full)) => {
-                subject.check_agreement(&disk, &full, answer)
-            }
-            (Err(a), Err(b), Err(c))
-                if a.to_string() == b.to_string()
-                    && a.to_string() == c.to_string() =>
-            {
-                Ok(WalkAgreement::Disk)
-            }
-            (Err(error), _, _) | (_, Err(error), _) | (_, _, Err(error)) => {
-                Err(error.into())
-            }
-        }
+        let label = (self.case.as_str(), package);
+        KeyWalker::new(&self.root, self.snapshot, label, key)?.agree()
     }
 
     /// Walks every key in every package, a thread each, counting memory.

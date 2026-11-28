@@ -3,6 +3,7 @@
 use bolero::check;
 
 use super::*;
+use crate::plan::MatrixBytes;
 
 #[test]
 fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {

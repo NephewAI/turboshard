@@ -4,7 +4,7 @@ use bolero::check;
 
 use crate::examples::{NephewRun, OverflowOnly};
 use crate::free::FreeRunners;
-use crate::max::MaxRunners;
+use crate::max::{MATRIX_LIMIT, MaxRunners};
 use crate::profile::TaskConcurrency;
 use crate::runner_count::RunnerCount;
 use crate::time::DurationMillis;
@@ -26,13 +26,9 @@ fn free_fleet_runners_go_first_and_the_rest_overflow() {
             assert_eq!(trx.saturating_add(starsling), total);
             assert_eq!(trx, total.min(free.0));
             let planned = DurationMillis::from(seconds);
-            let wanted = RunnerCount::fit_to_cap(
-                planned,
-                TaskConcurrency::default(),
-                *cap,
-            )
-            .0
-            .max(1);
+            let formula =
+                RunnerCount::from_formula(planned, TaskConcurrency::default());
+            let wanted = formula.0.min(cap.unwrap_or(MATRIX_LIMIT).as_count());
             assert_eq!(total, wanted);
         });
 }
@@ -67,7 +63,8 @@ fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
         };
         let planned = DurationMillis::from(seconds);
         let over =
-            RunnerCount::exceeds_matrix(planned, TaskConcurrency::default());
+            RunnerCount::from_formula(planned, TaskConcurrency::default())
+                .exceeds_matrix();
         assert_eq!(placed.warns_that_the_matrix_is_full(), over);
         assert!(placed.total_runners().0 <= 256);
     });
