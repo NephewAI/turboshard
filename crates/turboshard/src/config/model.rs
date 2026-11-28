@@ -53,6 +53,7 @@ pub struct RawConfig {
     #[serde(default)]
     pub units: Units,
     /// Where shards run, in order: it breaks priority and cost ties.
+    #[generator(NonEmpty::<IndexMap<PoolName, Pool>>::filled())]
     pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
     /// Named sets of pools; `default` is every pool when left out.
     #[serde(default)]

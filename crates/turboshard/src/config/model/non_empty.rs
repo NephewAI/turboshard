@@ -3,7 +3,7 @@
 use std::hash::Hash;
 use std::ops::Deref;
 
-use bolero_generator::{Driver, TypeGenerator, ValueGenerator};
+use bolero_generator::{TypeGenerator, ValueGenerator};
 use indexmap::IndexMap;
 use turboshard_plan::PoolName;
 
@@ -18,12 +18,13 @@ pub use many::Many;
 pub type PoolNames = NonEmpty<Vec<PoolName>>;
 
 /// A collection with at least one entry.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct NonEmpty<C: Many>(C);
+#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+pub struct NonEmpty<C: Many>(#[generator(C::filled())] C);
 
-impl<C: Many> TypeGenerator for NonEmpty<C> {
-    fn generate<D: Driver>(driver: &mut D) -> Option<Self> {
-        C::filled().generate(driver).map(Self)
+impl<C: Many> NonEmpty<C> {
+    /// Generates a filled collection, for a field's `#[generator]`.
+    pub fn filled() -> impl ValueGenerator<Output = Self> {
+        C::filled().map_gen(Self)
     }
 }
 

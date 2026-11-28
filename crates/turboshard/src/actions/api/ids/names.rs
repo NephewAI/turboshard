@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use thiserror::Error;
 
-/// Declares names GitHub allows: letters, digits, `-`, `_` and `.`, not only dots.
+/// Declares names GitHub allows: letters, digits, `-`, `_` and `.`.
 macro_rules! checked_names {
     ($($(#[$meta:meta])* $name:ident;)*) => {$(
         $(#[$meta])*

@@ -9,7 +9,7 @@ use std::path::Path;
 
 use turboshard_plan::PlanError;
 
-use self::literal::{Literal, Literals};
+use self::literal::{Key, Literal, Literals};
 use self::refused::Refused;
 use super::error::{PlanFailure, TagProblem};
 use crate::actions::protocol::SourcePath;
@@ -115,10 +115,12 @@ impl<'a> TagSites<'a> {
         let bare = task.task.0.as_str();
         let full = task.to_string();
         match literal.keys.as_slice() {
-            ["tasks", name, "tags"] if *name == bare || *name == full => {
+            [Key::Tasks, Key::Other(name), Key::Tags]
+                if *name == bare || *name == full =>
+            {
                 Some(Fit::Task)
             }
-            [.., "tags"] => Some(Fit::Tags),
+            [.., Key::Tags] => Some(Fit::Tags),
             _ => None,
         }
     }

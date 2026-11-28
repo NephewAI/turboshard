@@ -73,7 +73,7 @@ impl Alias {
 }
 
 impl Property {
-    /// Widens the type to take what `other`, the same key in another way, takes.
+    /// Widens the type to take what `other`, the same key another way, takes.
     pub(super) fn also(&mut self, other: &Self) {
         let ways = |ty: &str| -> Vec<String> {
             let bare = ty.trim_end_matches('?');

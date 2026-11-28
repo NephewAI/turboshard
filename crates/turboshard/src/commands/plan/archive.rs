@@ -32,7 +32,7 @@ impl Archive {
         })
     }
 
-    /// Writes the file to the workspace and the cache; a failed store or finish warns.
+    /// Writes it locally and to the cache; a failed store or finish warns.
     pub(super) async fn store<Plan: Serialize + Sync>(
         &self,
         file: &Plan,

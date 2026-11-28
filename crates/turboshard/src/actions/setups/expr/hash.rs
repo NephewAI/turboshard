@@ -52,6 +52,12 @@ impl Selection {
         })
     }
 
+    /// Whether an include matches the path and no exclude does.
+    fn picks(&self, relative: &Path) -> bool {
+        self.include.set.is_match(relative)
+            && !self.exclude.set.is_match(relative)
+    }
+
     /// The picked files under the workspace, in path order.
     fn walk(&self, workspace: &Path) -> Result<BTreeSet<PathBuf>, String> {
         let mut files = BTreeSet::new();
@@ -63,8 +69,7 @@ impl Selection {
                 let path = entry.path();
                 let relative = path.strip_prefix(workspace).unwrap_or(path);
                 let picked = !entry.file_type().is_dir()
-                    && self.include.set.is_match(relative)
-                    && !self.exclude.set.is_match(relative)
+                    && self.picks(relative)
                     && root.holds(path);
                 if picked {
                     files.insert(path.to_path_buf());

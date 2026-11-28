@@ -1,12 +1,10 @@
 //! A failed try, and whether trying again could help.
 
-use std::error::Error;
-use std::iter;
 use std::time::Duration;
 
 use http::HeaderMap;
-use hyper_util::client::legacy;
 
+use super::client::Reachability;
 use super::{GitHubError, RetryAfter};
 
 /// A failed try, and whether trying again could help.
@@ -17,28 +15,16 @@ pub(super) struct Refused {
     pub(super) transient: bool,
 }
 
-impl From<octocrab::Error> for Refused {
-    fn from(error: octocrab::Error) -> Self {
+impl Refused {
+    /// A failed call; a lost connection is transient unless the host refused it.
+    pub(super) fn of(error: octocrab::Error, reach: &Reachability) -> Self {
+        // Only `Service` is the transport; the other errors are ours.
+        let transient = matches!(error, octocrab::Error::Service { .. })
+            && !reach.refused();
         Self {
-            transient: Self::is_transport(&error),
+            transient,
             error: error.into(),
         }
-    }
-}
-
-impl Refused {
-    /// Whether the error is the connection failing in a way that can pass.
-    fn is_transport(error: &octocrab::Error) -> bool {
-        // Only `Service` is the transport; the other errors are ours.
-        let octocrab::Error::Service { source, .. } = error else {
-            return false;
-        };
-        // A refused or unreachable connect will not clear in seconds.
-        !iter::successors(Some::<&dyn Error>(source.as_ref()), |&cause| {
-            cause.source()
-        })
-        .filter_map(|cause| cause.downcast_ref::<legacy::Error>())
-        .any(legacy::Error::is_connect)
     }
 
     /// A response GitHub refused with.

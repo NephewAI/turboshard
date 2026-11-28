@@ -91,8 +91,7 @@ impl Shape {
 }
 
 impl Variant {
-    /// What a variant needs of its own keys: required ones set, and a key of
-    /// one value holding it.
+    /// The keys a variant needs: required ones set, constant ones pinned.
     pub(super) fn constraints(&self) -> Vec<String> {
         let keys = self.keys.iter();
         keys.filter_map(|(key, value)| {

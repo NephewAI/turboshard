@@ -47,6 +47,14 @@ pub(in crate::actions::api) const FORK_RUN: &str =
 /// The token a case's client signs in with unless a test says otherwise.
 pub(in crate::actions::api) const TOKEN: &str = "run-token";
 
+/// A port nothing listens on.
+pub(super) fn dead_address() -> Result<String, String> {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0")
+        .map_err(|e| e.to_string())?;
+    let port = listener.local_addr().map_err(|e| e.to_string())?.port();
+    Ok(format!("http://127.0.0.1:{port}"))
+}
+
 /// What fails a case before its assertions run.
 #[derive(Debug, thiserror::Error)]
 pub(in crate::actions::api) enum Failure {

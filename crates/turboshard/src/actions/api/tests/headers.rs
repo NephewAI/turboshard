@@ -59,7 +59,7 @@ enum Fault {
 
 impl Fault {
     /// Makes the request fail this way and reads what octocrab reports.
-    async fn error(self) -> Result<octocrab::Error, Failure> {
+    async fn error(self) -> Result<Refused, Failure> {
         let (owner, token) = match self {
             Self::BadToken => ("case", "bad\ntoken"),
             Self::BadUri => ("case", support::TOKEN),
@@ -72,14 +72,15 @@ impl Fault {
             _ => case.repo("/actions/runs/1"),
         };
         let answer = github.octo._get(target).await;
-        answer
-            .err()
-            .ok_or_else(|| Failure::Setup("the request succeeded".to_owned()))
+        let error = answer.err().ok_or_else(|| {
+            Failure::Setup("the request succeeded".to_owned())
+        })?;
+        Ok(Refused::of(error, &github.reach))
     }
 
     /// Checks only a lost connection is worth trying again.
     async fn check(self) -> Result<(), Failure> {
-        let retried = Refused::from(self.error().await?).transient;
+        let retried = self.error().await?.transient;
         assert_eq!(retried, matches!(self, Self::Dropped));
         Ok(())
     }

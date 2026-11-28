@@ -10,6 +10,8 @@ use super::kinds::{Decoy, Ending, Extension, Home, Kind, Lead};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::error::TagProblem;
 use crate::turbo::graph::{PackageDir, PackageDirs};
+mod files;
+pub(super) use files::{char_at, write_site};
 
 /// A refused tag, and the turbo.json files that write it.
 #[derive(Debug, Clone, TypeGenerator)]

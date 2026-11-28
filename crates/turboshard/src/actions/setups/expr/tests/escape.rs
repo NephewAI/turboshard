@@ -41,7 +41,7 @@ impl Piece {
 }
 
 impl Piece {
-    /// `hashFiles` of `pattern` in a workspace beside a secret holding `secret`.
+    /// `hashFiles` of `pattern` in a workspace beside a `secret` file.
     fn hashed(pattern: &[Self], secret: u8) -> std::io::Result<String> {
         let above = tempfile::tempdir()?;
         let workspace = above.path().join("work");

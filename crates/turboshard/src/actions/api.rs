@@ -39,6 +39,8 @@ pub use model::{
 pub struct GitHub {
     /// octocrab's client, which holds the connection pool.
     octo: Octocrab,
+    /// Whether the host refused the last connection.
+    reach: client::Reachability,
     /// The repository this run belongs to.
     repo: RepoSlug,
     /// The first wait between retries.

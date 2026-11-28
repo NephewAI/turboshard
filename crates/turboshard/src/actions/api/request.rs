@@ -44,11 +44,12 @@ impl GitHub {
         uri: &Uri,
         limit: Limit,
     ) -> Result<Bytes, Refused> {
-        let response = if *method == Method::POST {
-            self.octo._post(uri.clone(), None::<&()>).await?
+        let call = if *method == Method::POST {
+            self.octo._post(uri.clone(), None::<&()>).await
         } else {
-            self.octo._get(uri.clone()).await?
+            self.octo._get(uri.clone()).await
         };
+        let response = call.map_err(|error| Refused::of(error, &self.reach))?;
         let (parts, body) = response.into_parts();
         let status = parts.status.as_u16();
         if !parts.status.is_success() {

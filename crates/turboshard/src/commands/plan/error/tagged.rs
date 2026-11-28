@@ -2,13 +2,14 @@
 
 use std::fmt;
 
+use thiserror::Error;
 use turboshard_plan::PlanError;
 
 use crate::actions::protocol::Message;
 use crate::exit::{Classified, Exit, Location};
 
 /// A tag that names nothing the config has, and where its turbo.json has it.
-#[derive(Debug)]
+#[derive(Debug, Error)]
 pub struct TagProblem {
     /// What the planner said.
     pub error: PlanError,
@@ -30,8 +31,6 @@ impl fmt::Display for TagProblem {
         Ok(())
     }
 }
-
-impl std::error::Error for TagProblem {}
 
 impl Classified for TagProblem {
     fn exit(&self) -> Exit {

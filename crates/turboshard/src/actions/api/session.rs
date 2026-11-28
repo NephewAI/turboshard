@@ -20,9 +20,10 @@ impl GitHub {
         token: Token,
         backoff: BackoffStart,
     ) -> Result<Self, GitHubError> {
-        let octo = Stack::build(url)?.user_access_token(token.0)?;
+        let built = Stack::build(url)?;
         Ok(Self {
-            octo,
+            octo: built.octo.user_access_token(token.0)?,
+            reach: built.reach,
             repo,
             backoff,
         })

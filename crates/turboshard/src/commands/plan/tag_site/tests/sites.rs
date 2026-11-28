@@ -1,36 +1,19 @@
 //! The places refused tags are found at.
 
-use std::fs;
-use std::path::Path;
-
 use bolero::check;
 
 use super::kinds::Home;
-use super::layout::Layout;
-use super::support::{Site, problem};
+use super::support::{Site, problem, write_site};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::tag_site::TagSites;
 use crate::exit::{Classified, Exit, Location};
 use crate::turbo::graph::PackageDirs;
 
-/// Writes the site's files under `root`.
-fn write(site: &Site, root: &Path) -> std::io::Result<Location> {
-    let (files, at) = Layout(site).files();
-    for file in files {
-        let path = root.join(&file.path);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(path, file.text)?;
-    }
-    Ok(at)
-}
-
 #[test]
 fn a_refused_tag_is_reported_at_its_literal() {
     check!().with_type::<Site>().for_each(|site| {
         let dir = tempfile::tempdir()?;
-        let at = write(site, dir.path())?;
+        let at = write_site(site, dir.path())?;
         let dirs = Site::dirs();
         let failure = TagSites::new(dir.path(), &dirs).blame(site.error());
         assert_eq!(failure.exit(), Exit::Config);
@@ -61,7 +44,7 @@ fn a_tag_no_file_writes_has_no_place() {
 fn a_package_the_graph_lacks_has_no_place() {
     check!().with_type::<Site>().for_each(|site| {
         let dir = tempfile::tempdir()?;
-        write(site, dir.path())?;
+        write_site(site, dir.path())?;
         let dirs = PackageDirs::default();
         let failure = TagSites::new(dir.path(), &dirs).blame(site.error());
         assert_eq!(failure.location(), None);
@@ -73,7 +56,7 @@ fn a_package_the_graph_lacks_has_no_place() {
 fn a_package_at_the_root_reads_the_root_file_alone() {
     check!().with_type::<Site>().for_each(|site| {
         let dir = tempfile::tempdir()?;
-        let at = write(site, dir.path())?;
+        let at = write_site(site, dir.path())?;
         let rooted: PackageDirs =
             [(Site::package(), "".into())].into_iter().collect();
         let failure = TagSites::new(dir.path(), &rooted).blame(site.error());

@@ -1,5 +1,7 @@
 //! Shared test code for the config's properties.
 
+use serde_json::{Value, json};
+
 use crate::config::{
     ActionRefError, ConfigError, Loaded, RawConfig, SourceText,
 };
@@ -40,6 +42,22 @@ pub enum CaseError {
     /// Something the case expected is missing.
     #[error("the case expected something that isn't there")]
     Missing,
+}
+
+/// A valid config with a capability of each kind, a capacity and a step.
+pub(crate) fn base() -> Value {
+    json!({
+        "version": 1,
+        "turbo": { "tasks": ["build"] },
+        "pools": {
+            "a": { "runs-on": "x", "capacity": { "runner-group": "g" } }
+        },
+        "profiles": { "p": ["a"] },
+        "capabilities": {
+            "c": { "setup": "$/x" },
+            "s": { "steps": [{ "run": "echo" }] }
+        }
+    })
 }
 
 impl RawConfig {

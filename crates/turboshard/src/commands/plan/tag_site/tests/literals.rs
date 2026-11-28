@@ -3,6 +3,7 @@
 use bolero::check;
 use bolero_generator::{TypeGenerator, one_value_of};
 
+use super::support::char_at;
 use crate::commands::plan::tag_site::cursor::Spot;
 use crate::commands::plan::tag_site::literal::Literals;
 
@@ -14,13 +15,6 @@ struct Piece(
     ]))]
     char,
 );
-
-/// The character at a 1-based line and column.
-fn char_at(text: &str, line: u32, column: u32) -> Option<char> {
-    let line = usize::try_from(line.checked_sub(1)?).ok()?;
-    let column = usize::try_from(column.checked_sub(1)?).ok()?;
-    text.split('\n').nth(line)?.chars().nth(column)
-}
 
 #[test]
 fn a_literal_starts_where_its_spot_says() {

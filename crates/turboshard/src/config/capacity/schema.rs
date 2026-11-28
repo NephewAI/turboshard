@@ -21,7 +21,11 @@ impl JsonSchema for Capacity {
             "description": "exactly one of `runner-group` and `repo-runners`",
             "oneOf": [
                 shared.probe("runner-group", &group, Some("repo-runners")),
-                shared.probe("repo-runners", &json_schema!({ "const": true }), None),
+                shared.probe(
+                    "repo-runners",
+                    &json_schema!({ "const": true }),
+                    None,
+                ),
             ]
         })
     }
@@ -47,8 +51,7 @@ impl Shared {
         }
     }
 
-    /// A way to write a capacity: its probe key, the shared keys and the
-    /// other probe's key, which may be there as `false`.
+    /// A capacity form: the probe key, shared keys, and `off` set to false.
     fn probe(&self, key: &str, value: &Schema, off: Option<&str>) -> Schema {
         let mut schema = json_schema!({
             "type": "object",

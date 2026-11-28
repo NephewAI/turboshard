@@ -1,5 +1,6 @@
 //! The address of the API, which a token travels to.
 
+use std::fmt;
 use std::str::FromStr;
 
 use http::Uri;
@@ -11,6 +12,16 @@ use url::Url;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApiUrl(Url);
 
+/// An API address that is not https, kept for the error message.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InsecureUrl(Url);
+
+impl fmt::Display for InsecureUrl {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.0.fmt(f)
+    }
+}
+
 /// Why an API address can't carry a token.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ApiUrlError {
@@ -19,7 +30,7 @@ pub enum ApiUrlError {
     Parse(#[from] url::ParseError),
     /// Plain HTTP to a host that isn't this machine.
     #[error("`{0}` isn't https, so a token would travel in the clear")]
-    Insecure(Url),
+    Insecure(InsecureUrl),
 }
 
 impl FromStr for ApiUrl {
@@ -47,7 +58,7 @@ impl FromStr for ApiUrl {
         if url.scheme() == "https" || (url.scheme() == "http" && loopback) {
             Ok(Self(url))
         } else {
-            Err(ApiUrlError::Insecure(url))
+            Err(ApiUrlError::Insecure(InsecureUrl(url)))
         }
     }
 }
