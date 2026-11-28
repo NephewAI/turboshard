@@ -1,5 +1,7 @@
 //! Errors that decide the exit code.
 
+use std::fmt;
+
 use bolero_generator::TypeGenerator;
 
 use super::Exit;
@@ -14,6 +16,13 @@ pub struct Location {
     pub line: Line,
     /// The column.
     pub column: Column,
+}
+
+impl fmt::Display for Location {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let Self { file, line, column } = self;
+        write!(f, "{file}:{line}:{column}")
+    }
 }
 
 /// An error type that decides the exit code, and may know its file and line.

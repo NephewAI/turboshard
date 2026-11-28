@@ -11,12 +11,12 @@ fn without_a_default_profile_it_holds_every_pool() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let mut raw = raw.clone();
         raw.profiles.remove(&ProfileName::from("default"));
+        let every: Vec<PoolName> = raw.pools.keys().cloned().collect();
         let Some(loaded) = raw.loaded()? else {
             return Ok(());
         };
-        let every: Vec<PoolName> = raw.pools.keys().cloned().collect();
         let default = loaded.config.profiles.get(&ProfileName::from("default"));
-        assert_eq!(default, Some(&every));
+        assert_eq!(default.map(|names| &**names), Some(&every));
         Ok::<(), CaseError>(())
     });
 }

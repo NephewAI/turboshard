@@ -3,6 +3,7 @@
 mod cache;
 mod case;
 mod pin;
+mod recorded;
 mod routes;
 mod server;
 mod tools;

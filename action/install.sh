@@ -48,7 +48,8 @@ has_build() {
 }
 
 newest_build() {
-  jq -r --arg target "$1" 'keys[] | select(endswith("-" + $target))' \
+  jq -r --arg v "$VERSION" --arg target "$1" 'keys[] |
+    select(startswith($v + "+") and endswith("-" + $target))' \
     "$checksums" | sort -V | tail -n 1
 }
 

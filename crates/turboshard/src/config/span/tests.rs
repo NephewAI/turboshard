@@ -5,6 +5,7 @@ use bolero::{check, one_value_of};
 use super::SpanIndex;
 use crate::config::tests::support::CaseError;
 use crate::config::{RawConfig, SourceText};
+use crate::exit::Classified;
 
 #[test]
 fn every_key_path_spans_its_own_text() {
@@ -58,4 +59,26 @@ fn an_alias_spans_its_own_text_and_a_list_item_spans_all_of_itself() {
             Ok::<(), CaseError>(())
         },
     );
+}
+
+#[test]
+fn a_scan_error_is_reported_at_its_one_based_line_and_column() {
+    check!()
+        .with_generator((0..4usize, 1..6usize))
+        .exhaustive()
+        .for_each(|(lines, pad)| {
+            let text =
+                format!("{}k:{}@\n", "a: 1\n".repeat(*lines), " ".repeat(*pad));
+            let source = SourceText::from(text);
+            let error = SpanIndex::from_yaml(&"c.yml".into(), &source)
+                .err()
+                .ok_or(CaseError::Missing)?;
+            let at = error.location().ok_or(CaseError::Missing)?;
+            let found = (
+                usize::try_from(at.line.0).ok(),
+                usize::try_from(at.column.0).ok(),
+            );
+            assert_eq!(found, (lines.checked_add(1), pad.checked_add(3)));
+            Ok::<(), CaseError>(())
+        });
 }

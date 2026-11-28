@@ -71,3 +71,26 @@ impl Alias {
         )
     }
 }
+
+impl Property {
+    /// Widens the type to take what `other`, the same key in another way, takes.
+    pub(super) fn also(&mut self, other: &Self) {
+        let ways = |ty: &str| -> Vec<String> {
+            let bare = ty.trim_end_matches('?');
+            let bare = bare
+                .strip_prefix('(')
+                .and_then(|inner| inner.strip_suffix(')'))
+                .unwrap_or(bare);
+            bare.split('|').map(str::to_owned).collect()
+        };
+        let mut all = ways(&self.ty);
+        let fresh: Vec<String> = ways(&other.ty)
+            .into_iter()
+            .filter(|way| !all.contains(way))
+            .collect();
+        if !fresh.is_empty() {
+            all.extend(fresh);
+            self.ty = format!("({})?", all.join("|"));
+        }
+    }
+}

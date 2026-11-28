@@ -30,8 +30,7 @@ impl fmt::Display for SetupProblems {
 
 impl fmt::Display for Located {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Location { file, line, column } = &self.at;
-        write!(f, "{}, at {file}:{line}:{column}", self.error)
+        write!(f, "{}, at {}", self.error, self.at)
     }
 }
 

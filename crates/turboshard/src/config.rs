@@ -18,10 +18,11 @@ mod step;
 pub use action_ref::{ActionRef, ActionRefError, CommitSha};
 pub use capability::{Capability, CapabilityError, Setup, Uses};
 pub use capacity::{Capacity, CapacityError, Probe, Slots};
-pub use error::{ConfigError, Place, PoolList, Problems, ResolveError};
+pub use error::{ConfigError, PoolList, Problems, ResolveError};
 pub use load::Loaded;
 pub use model::{
-    Except, Overlay, Pool, RawConfig, RunSettings, Select, Turbo, Version,
+    Except, Many, NonEmpty, Overlay, Pool, PoolNames, RawConfig, RunSettings,
+    Select, Turbo, Version,
 };
 pub use nearest::{Nearest, Word};
 pub use resolve::{Config, Locator};

@@ -1,9 +1,9 @@
 //! Where things are in the file, for errors.
 
 use crate::actions::protocol::SourcePath;
-use crate::config::error::Place;
 use crate::config::source::{Offset, SourceText};
 use crate::config::span::{KeyPath, SpanIndex};
+use crate::exit::Location;
 
 /// Where things are in the file, for errors.
 #[derive(Debug, Clone, Copy)]
@@ -27,7 +27,11 @@ pub(in crate::config) enum Side {
 
 impl Locator<'_> {
     /// Where a path is, or its nearest ancestor that is.
-    pub(in crate::config) fn place(&self, path: &KeyPath, side: Side) -> Place {
+    pub(in crate::config) fn place(
+        &self,
+        path: &KeyPath,
+        side: Side,
+    ) -> Location {
         let mut path = path.clone();
         loop {
             if let Some(span) = self.spans.get(&path) {
@@ -35,11 +39,11 @@ impl Locator<'_> {
                     Side::Key => span.key.start,
                     Side::Value => span.value.start,
                 };
-                return Place(self.text.location(self.file, at));
+                return self.text.location(self.file, at);
             }
             let Some(parent) = path.parent() else {
                 let start = Offset(0);
-                return Place(self.text.location(self.file, start));
+                return self.text.location(self.file, start);
             };
             path = parent;
         }

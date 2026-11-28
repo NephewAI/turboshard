@@ -32,13 +32,9 @@ impl Pkl<'_> {
                  all(pool.refuses).every((name) -> known(name))))"
             ),
             Checked::Profiles => {
-                let kept = ty.replace(
-                    "Listing<PoolName>",
-                    "Listing<PoolName>(!isEmpty)",
-                );
                 let rule = "every((_, members) -> \
                     members.toList().every((name) -> pools.containsKey(name)))";
-                format!("{}({rule})?", kept.trim_end_matches('?'))
+                format!("{}({rule})?", ty.trim_end_matches('?'))
             }
             Checked::Neither => ty,
         }

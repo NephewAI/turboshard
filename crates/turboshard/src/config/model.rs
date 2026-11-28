@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use bolero_generator::{TypeGenerator, produce};
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -14,11 +14,13 @@ use turboshard_plan::{
 use super::capability::Capability;
 use super::text::TurboTarget;
 
+mod non_empty;
 mod overlay;
 mod pool;
 mod select;
 mod version;
 
+pub use non_empty::{Many, NonEmpty, PoolNames};
 pub use overlay::{Except, Overlay};
 pub use pool::Pool;
 pub use select::Select;
@@ -51,17 +53,11 @@ pub struct RawConfig {
     #[serde(default)]
     pub units: Units,
     /// Where shards run, in order: it breaks priority and cost ties.
-    #[generator(
-        produce::<Vec<(_, _)>>()
-            .with()
-            .len(1usize..=3)
-            .map_gen(|pairs| pairs.into_iter().collect::<IndexMap<_, _>>())
-    )]
-    pub pools: IndexMap<PoolName, Pool>,
+    pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
     /// Named sets of pools; `default` is every pool when left out.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
-    pub profiles: BTreeMap<ProfileName, Vec<PoolName>>,
+    pub profiles: BTreeMap<ProfileName, PoolNames>,
     /// Environment set for every task in a shard.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
@@ -89,8 +85,7 @@ pub struct RawConfig {
 #[serde(deny_unknown_fields)]
 pub struct Turbo {
     /// The tasks; one with no script is a group whose dependencies are planned.
-    #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub tasks: Vec<TurboTarget>,
+    pub tasks: NonEmpty<Vec<TurboTarget>>,
 }
 
 /// How a run behaves.

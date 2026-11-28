@@ -85,8 +85,10 @@ impl<'a> Pkl<'a> {
         }
         for variant in &shape.variants {
             for (key, value) in &variant.keys {
-                if props.iter().all(|have| have.key != *key) {
-                    props.push(self.property(owner, key, value, false));
+                let prop = self.property(owner, key, value, false);
+                match props.iter_mut().find(|have| have.key == *key) {
+                    Some(have) => have.also(&prop),
+                    None => props.push(prop),
                 }
             }
         }

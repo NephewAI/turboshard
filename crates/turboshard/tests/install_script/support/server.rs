@@ -4,6 +4,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::{Arc, OnceLock};
 
+use super::recorded::Recorded;
 use super::routes::Routes;
 use super::tools::{binary, key, pipe, sha256};
 
@@ -74,7 +75,7 @@ impl Server {
         stream.write_all(&body).ok();
     }
 
-    /// Serves every build under a case's prefix; returns their checksums.json.
+    /// Serves a case's builds; returns its checksums.json, with unserved ones.
     pub fn publish(
         &self,
         id: usize,
@@ -95,9 +96,12 @@ impl Server {
             } else {
                 sha256(&raw)?
             };
-            entries.push(format!(
-                "  \"{key}\": {{ \"gz\": \"{gz}\", \"bin\": \"{recorded}\" }}"
-            ));
+            let line = Recorded {
+                key: &key,
+                gz: &gz,
+                bin: &recorded,
+            };
+            entries.push(line.to_string());
             let offered = if tamper == Tamper::Archive {
                 pipe("gzip", &["-n", "-c"], b"tampered")
             } else {
@@ -105,6 +109,7 @@ impl Server {
             };
             self.routes.add(id, &key, offered);
         }
+        entries.extend(Recorded::unserved()?);
         Some(format!("{{\n{}\n}}\n", entries.join(",\n")))
     }
 

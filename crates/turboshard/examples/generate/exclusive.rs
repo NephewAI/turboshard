@@ -33,7 +33,7 @@ impl<'a> Exclusive<'a> {
             .base
             .iter()
             .filter(|base| base.needed)
-            .map(|base| format!("{} != null", Pkl::member(&base.key)))
+            .map(|base| format!("this.{} != null", Pkl::member(&base.key)))
             .collect();
         let ways: Vec<String> = self
             .shape
@@ -53,10 +53,7 @@ impl<'a> Exclusive<'a> {
     ) -> String {
         let own: BTreeSet<&str> =
             variant.keys.iter().map(|(key, _)| key.as_str()).collect();
-        let set = variant
-            .required
-            .iter()
-            .map(|key| format!("{} != null", Pkl::member(key)));
+        let set = variant.constraints();
         let unset = self
             .props
             .iter()
@@ -64,7 +61,7 @@ impl<'a> Exclusive<'a> {
                 !own.contains(prop.key.as_str())
                     && !base.contains(prop.key.as_str())
             })
-            .map(|prop| format!("{} == null", Pkl::member(&prop.key)));
+            .map(|prop| format!("this.{} == null", Pkl::member(&prop.key)));
         let all: Vec<String> =
             needed.iter().cloned().chain(set).chain(unset).collect();
         format!("({})", all.join(" && "))

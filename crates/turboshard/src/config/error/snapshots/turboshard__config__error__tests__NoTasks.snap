@@ -2,6 +2,4 @@
 source: crates/turboshard/src/config/error/tests.rs
 expression: sample.report()?
 ---
-`turbo.tasks` lists no tasks, at .github/turboshard.yml:2:10
-
-Suggestion: list what you would pass to `turbo run`, such as `tasks: [build, test]`
+turbo.tasks: must have at least one entry, at .github/turboshard.yml:2:10

@@ -110,10 +110,10 @@ const WITH_ON_RUN: &str = concat!(
 /// A capability with an empty list of steps.
 const EMPTY_STEPS: &str = "capabilities:\n  x:\n    steps: []\n";
 
-/// Two broken profiles.
+/// Two profiles that name pools that are not there.
 const TWO_PROBLEMS: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
-    "profiles:\n  default: [ubunto]\n  quick: []\n",
+    "profiles:\n  default: [ubunto]\n  quick: [ubuntu, mac]\n",
 );
 /// A setup map with a key it doesn't have.
 const SETUP_BOGUS: &str = concat!(
@@ -183,7 +183,7 @@ samples! {
     NumberSetup => "capabilities:\n  db:\n    setup: 5\n",
     /// No tasks to run.
     NoTasks => POOL,
-    /// Two broken profiles, reported together.
+    /// Two unknown pools, reported together.
     TwoProblems => TWO_PROBLEMS,
     /// A config with no version.
     NoVersion => POOL,

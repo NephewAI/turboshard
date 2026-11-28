@@ -10,7 +10,9 @@ use turboshard_plan::{
 
 use super::capability::Capability;
 use super::error::Problems;
-use super::model::{Overlay, Pool, RawConfig, RunSettings, Select, Turbo};
+use super::model::{
+    NonEmpty, Overlay, Pool, PoolNames, RawConfig, RunSettings, Select, Turbo,
+};
 
 mod capability;
 mod locator;
@@ -36,9 +38,9 @@ pub struct Config {
     /// Which tasks share a shard.
     pub units: Units,
     /// Where shards run, in config order.
-    pub pools: IndexMap<PoolName, Pool>,
+    pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
     /// Named sets of pools, `default` included.
-    pub profiles: BTreeMap<ProfileName, Vec<PoolName>>,
+    pub profiles: BTreeMap<ProfileName, PoolNames>,
     /// Environment for every task in a shard.
     pub env: EnvTemplates,
     /// Extra environment for tasks tagged `env:<name>`.
@@ -74,10 +76,9 @@ impl Config {
     /// The config, with the `default` profile filled in.
     fn from_raw(raw: RawConfig) -> Self {
         let mut profiles = raw.profiles;
-        let every: Vec<PoolName> = raw.pools.keys().cloned().collect();
         profiles
             .entry(ProfileName::from("default"))
-            .or_insert(every);
+            .or_insert_with(|| raw.pools.names());
         Self {
             turbo: raw.turbo,
             max: raw.max,

@@ -5,8 +5,8 @@ use std::fmt;
 use turboshard_plan::{CapName, List, PoolName, ProfileName};
 
 use super::guess::Guess;
-use super::place::Place;
 use crate::actions::protocol::Message;
+use crate::exit::Location;
 
 /// Which of a pool's lists a name was in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub enum ResolveError {
         /// Every capability there is.
         known: List<CapName>,
         /// Where it is written.
-        at: Place,
+        at: Location,
     },
     /// A profile names a pool that doesn't exist.
     #[error(
@@ -52,27 +52,7 @@ pub enum ResolveError {
         /// Every pool there is.
         known: List<PoolName>,
         /// Where it is written.
-        at: Place,
-    },
-    /// A profile with no pools.
-    #[error("profile `{profile}` lists no pools, at {at}")]
-    EmptyProfile {
-        /// The profile.
-        profile: ProfileName,
-        /// Where it is written.
-        at: Place,
-    },
-    /// No pool at all.
-    #[error("the config defines no pools, at {at}")]
-    NoPools {
-        /// Where `pools` is.
-        at: Place,
-    },
-    /// No tasks to run.
-    #[error("`turbo.tasks` lists no tasks, at {at}")]
-    NoTasks {
-        /// Where `tasks` is.
-        at: Place,
+        at: Location,
     },
 }
 
@@ -88,13 +68,10 @@ impl fmt::Display for PoolList {
 impl ResolveError {
     /// Where the problem is.
     #[must_use]
-    pub fn at(&self) -> &Place {
+    pub fn at(&self) -> &Location {
         match self {
             Self::UnknownCapability { at, .. }
-            | Self::UnknownPool { at, .. }
-            | Self::EmptyProfile { at, .. }
-            | Self::NoPools { at }
-            | Self::NoTasks { at } => at,
+            | Self::UnknownPool { at, .. } => at,
         }
     }
 
@@ -114,18 +91,6 @@ impl ResolveError {
             Self::UnknownPool { near, known, .. } => {
                 format!("{}Pools: {known}", Guess(near))
             }
-            Self::EmptyProfile { profile, .. } => format!(
-                "list a pool in `{profile}`, or remove it; \
-                 with no `default` profile, every pool is in the default"
-            ),
-            Self::NoPools { .. } => String::from(
-                "add one under `pools`, \
-                 such as `ubuntu: { runs-on: ubuntu-latest }`",
-            ),
-            Self::NoTasks { .. } => String::from(
-                "list what you would pass to `turbo run`, \
-                 such as `tasks: [build, test]`",
-            ),
         })
     }
 }

@@ -58,6 +58,7 @@ impl SetupKeys {
             "type": "object",
             "properties": {
                 key: value,
+                "host": { "const": false },
                 "after": self.after,
                 "setup-seconds": self.seconds
             },

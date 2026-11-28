@@ -1,10 +1,8 @@
 //! Workflow steps as a capability's `steps` holds them.
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
-use schemars::{JsonSchema, Schema, SchemaGenerator};
 use turboshard_plan::EnvVar;
 
 use super::action_ref::ActionRef;
@@ -16,6 +14,7 @@ use super::text::{
 mod error;
 mod raw;
 mod scalar;
+mod schema;
 
 pub use error::StepError;
 use raw::RawStep;
@@ -61,14 +60,4 @@ pub struct Step {
     pub continue_on_error: Option<ScalarText>,
     /// Minutes before it is cancelled.
     pub timeout_minutes: Option<ScalarText>,
-}
-
-impl JsonSchema for Step {
-    fn schema_name() -> Cow<'static, str> {
-        "Step".into()
-    }
-
-    fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        RawStep::json_schema(generator)
-    }
 }

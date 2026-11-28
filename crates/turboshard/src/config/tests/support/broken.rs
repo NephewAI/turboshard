@@ -9,10 +9,6 @@ pub enum Rule {
     UnknownCapability,
     /// A profile names no pool.
     UnknownPool,
-    /// A profile lists nothing.
-    EmptyProfile,
-    /// No pools, or no tasks.
-    Missing,
 }
 
 impl Rule {
@@ -21,10 +17,6 @@ impl Rule {
         match error {
             ResolveError::UnknownCapability { .. } => Self::UnknownCapability,
             ResolveError::UnknownPool { .. } => Self::UnknownPool,
-            ResolveError::EmptyProfile { .. } => Self::EmptyProfile,
-            ResolveError::NoPools { .. } | ResolveError::NoTasks { .. } => {
-                Self::Missing
-            }
         }
     }
 }
@@ -59,7 +51,7 @@ impl Broken {
     fn capabilities(raw: &RawConfig) -> Vec<Self> {
         let root = KeyPath::root();
         let mut broken = Vec::new();
-        for (pool, config) in &raw.pools {
+        for (pool, config) in raw.pools.iter() {
             let base = root.key("pools").key(pool.0.clone());
             let lists = [("has", &config.has), ("refuses", &config.refuses)];
             for (list, names) in lists {
@@ -76,18 +68,12 @@ impl Broken {
         broken
     }
 
-    /// The profiles that are empty or name no pool.
+    /// The profiles that name no pool.
     fn profiles(raw: &RawConfig) -> Vec<Self> {
         let root = KeyPath::root();
         let mut broken = Vec::new();
         for (profile, pools) in &raw.profiles {
             let base = root.key("profiles").key(profile.0.clone());
-            if pools.is_empty() {
-                broken.push(Self {
-                    rule: Rule::EmptyProfile,
-                    path: base.clone(),
-                });
-            }
             let unknown = pools
                 .iter()
                 .enumerate()

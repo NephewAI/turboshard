@@ -70,12 +70,17 @@ impl Pkl<'_> {
         }
     }
 
-    /// A map from names to values.
+    /// A map from names to values, not empty when the schema says so.
     pub(super) fn mapping(&mut self, owner: &str, schema: &Value) -> String {
         let value = schema
             .get("additionalProperties")
             .filter(|one| one.is_object())
             .map_or_else(|| String::from("Any"), |one| self.ty(owner, one));
-        format!("Mapping<String, {value}>")
+        match schema.get("minProperties").and_then(Value::as_u64) {
+            Some(least) if least > 0 => {
+                format!("Mapping<String, {value}>(!isEmpty)")
+            }
+            _ => format!("Mapping<String, {value}>"),
+        }
     }
 }

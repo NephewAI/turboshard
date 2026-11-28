@@ -5,10 +5,9 @@ use std::io;
 use turboshard_plan::{List, ProfileName};
 
 use super::guess::Guess;
-use super::place::Place;
 use super::problems::Problems;
 use super::said::Said;
-use crate::actions::protocol::{Message, SourcePath};
+use crate::actions::protocol::{Column, Line, Message, SourcePath};
 use crate::config::resolve::{Locator, Side};
 use crate::config::span::KeyPath;
 use crate::exit::{Classified, Exit, Location};
@@ -30,7 +29,7 @@ pub enum ConfigError {
         /// What is wrong.
         message: Message,
         /// Where.
-        at: Place,
+        at: Location,
         /// What to change, when we can tell.
         fix: Option<Message>,
     },
@@ -70,16 +69,21 @@ impl ConfigError {
         }
     }
 
-    /// A problem at a line and column, as the file's error.
+    /// A problem at a 1-based line and a 0-based column, as the file's error.
     pub(in crate::config) fn at_marker(
         path: &SourcePath,
         line: usize,
         column: usize,
         message: &str,
     ) -> Self {
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         Self::Syntax {
             message: Message::from(message),
-            at: Place::counted(path, line, column),
+            at: Location {
+                file: path.clone(),
+                line: Line(count(line)),
+                column: Column(count(column).saturating_add(1)),
+            },
             fix: None,
         }
     }
@@ -112,9 +116,9 @@ impl Classified for ConfigError {
 
     fn location(&self) -> Option<Location> {
         match self {
-            Self::Syntax { at, .. } => Some(at.0.clone()),
+            Self::Syntax { at, .. } => Some(at.clone()),
             Self::Unresolved(Problems(problems)) => {
-                problems.first().map(|first| first.at().0.clone())
+                problems.first().map(|first| first.at().clone())
             }
             Self::Read { .. } | Self::UnknownProfile { .. } => None,
         }

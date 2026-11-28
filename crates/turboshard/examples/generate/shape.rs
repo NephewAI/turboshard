@@ -2,6 +2,7 @@
 
 use serde_json::Value;
 
+use super::pkl::Pkl;
 use super::schema::Kind;
 
 /// A key every variant of an object has.
@@ -86,5 +87,26 @@ impl Shape {
             .flatten()
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect()
+    }
+}
+
+impl Variant {
+    /// What a variant needs of its own keys: required ones set, and a key of
+    /// one value holding it.
+    pub(super) fn constraints(&self) -> Vec<String> {
+        let keys = self.keys.iter();
+        keys.filter_map(|(key, value)| {
+            let member = format!("this.{}", Pkl::member(key));
+            let required = self.required.contains(key);
+            match (required, value.get("const")) {
+                (true, None) => Some(format!("{member} != null")),
+                (true, Some(only)) => Some(format!("{member} == {only}")),
+                (false, Some(only)) => {
+                    Some(format!("({member} == null || {member} == {only})"))
+                }
+                (false, None) => None,
+            }
+        })
+        .collect()
     }
 }

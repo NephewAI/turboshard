@@ -35,21 +35,13 @@ impl<'a> Resolver<'a> {
     /// Runs every check.
     pub(super) fn check(&mut self) {
         let root = KeyPath::root();
-        if self.raw.turbo.tasks.is_empty() {
-            let at = self.at.place(&root.key("turbo").key("tasks"), Side::Key);
-            self.problems.push(ResolveError::NoTasks { at });
-        }
-        if self.raw.pools.is_empty() {
-            let at = self.at.place(&root.key("pools"), Side::Key);
-            self.problems.push(ResolveError::NoPools { at });
-        }
         self.check_pools(&root.key("pools"));
         self.check_profiles(&root.key("profiles"));
     }
 
     /// Every `has` and `refuses` names a capability.
     fn check_pools(&mut self, base: &KeyPath) {
-        for (name, pool) in &self.raw.pools {
+        for (name, pool) in self.raw.pools.iter() {
             let path = base.key(name.0.clone());
             self.check_list(name, PoolList::Has, &pool.has, &path);
             self.check_list(name, PoolList::Refuses, &pool.refuses, &path);
@@ -89,13 +81,6 @@ impl<'a> Resolver<'a> {
     fn check_profiles(&mut self, base: &KeyPath) {
         for (profile, pools) in &self.raw.profiles {
             let path = base.key(profile.0.clone());
-            if pools.is_empty() {
-                let at = self.at.place(&path, Side::Value);
-                self.problems.push(ResolveError::EmptyProfile {
-                    profile: profile.clone(),
-                    at,
-                });
-            }
             for (index, name) in pools.iter().enumerate() {
                 let item = path.item(ItemIndex(index));
                 self.check_pool(profile, name, &item);

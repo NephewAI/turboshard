@@ -1,10 +1,8 @@
-use std::sync::LazyLock;
-
+mod schema;
 mod selecting;
 pub(crate) mod support;
 
 use bolero::check;
-use schemars::schema_for;
 
 use self::support::{Broken, CaseError, RepoConfig, Rule};
 use super::{ConfigError, Loaded, RawConfig, SourceText, SpanIndex};
@@ -32,25 +30,6 @@ fn every_config_serializes_back_to_itself() {
 }
 
 #[test]
-fn every_config_validates_against_the_json_schema() {
-    static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
-        LazyLock::new(|| {
-            let schema = serde_json::to_value(schema_for!(RawConfig)).ok()?;
-            jsonschema::validator_for(&schema).ok()
-        });
-    check!().with_type::<RawConfig>().for_each(|raw| {
-        let validator = VALIDATOR.as_ref().ok_or(CaseError::Missing)?;
-        let instance = serde_json::to_value(raw)?;
-        let errors: Vec<String> = validator
-            .iter_errors(&instance)
-            .map(|error| format!("{error} at {}", error.instance_path))
-            .collect();
-        assert!(errors.is_empty(), "{errors:?} in {instance}");
-        Ok::<(), CaseError>(())
-    });
-}
-
-#[test]
 fn every_file_loads_or_fails_at_the_rule_it_breaks() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
@@ -62,7 +41,7 @@ fn every_file_loads_or_fails_at_the_rule_it_breaks() {
                 .0
                 .iter()
                 .map(|error| {
-                    let at = &error.at().0;
+                    let at = error.at();
                     (Rule::of(error), at.line.0, at.column.0)
                 })
                 .collect(),

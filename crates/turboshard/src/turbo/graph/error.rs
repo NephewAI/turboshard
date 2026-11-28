@@ -58,6 +58,18 @@ from_turbo!(
 
 impl Classified for GraphError {
     fn exit(&self) -> Exit {
-        Exit::Turbo
+        match self {
+            Self::Run(run)
+                if matches!(
+                    **run,
+                    turborepo_run::Error::Builder(
+                        turborepo_engine::BuilderError::MissingTasks(_)
+                    )
+                ) =>
+            {
+                Exit::Config
+            }
+            _ => Exit::Turbo,
+        }
     }
 }

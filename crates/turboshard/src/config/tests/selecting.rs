@@ -5,7 +5,8 @@ use turboshard_plan::{ProfileName, RunContext, VarValue, Vars};
 
 use super::support::CaseError;
 use crate::actions::protocol::SourcePath;
-use crate::config::{Loaded, RawConfig};
+use crate::config::text::BaseRef;
+use crate::config::{Loaded, RawConfig, SourceText};
 use crate::exit::Classified;
 
 #[test]
@@ -59,5 +60,19 @@ fn reading_a_file_that_is_not_there_fails_without_advice_or_a_place() {
         let error = Loaded::read(&path).err();
         assert!(error.as_ref().is_some_and(|e| e.suggestion().is_none()));
         assert!(error.is_some_and(|e| e.location().is_none()));
+    });
+}
+
+#[test]
+fn an_empty_base_is_no_base() {
+    check!().with_type::<RawConfig>().for_each(|raw| {
+        let mut raw = raw.clone();
+        raw.select.base = Some(BaseRef::from(""));
+        let text = SourceText::from(serde_yaml_ng::to_string(&raw)?);
+        let Ok(loaded) = Loaded::parse(&"c.yml".into(), text) else {
+            return Ok(());
+        };
+        assert_eq!(loaded.config.select.base, None);
+        Ok::<(), CaseError>(())
     });
 }

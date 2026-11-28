@@ -2,7 +2,7 @@
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde::{Deserialize, Deserializer, Serialize};
 use turboshard_plan::{SelectRun, Selection, Uncacheable};
 
 use crate::config::text::BaseRef;
@@ -23,9 +23,19 @@ pub struct Select {
     /// Which tasks stay: cache misses, affected ones or all.
     pub run: SelectRun,
     /// With `affected`, the ref to diff against; empty is the PR's base.
+    #[serde(deserialize_with = "non_empty")]
     pub base: Option<BaseRef>,
     /// What happens to tasks with `cache: false`.
     pub uncacheable: Uncacheable,
+}
+
+/// What reading `base` gives.
+type Parsed<'de, D> = Result<Option<BaseRef>, <D as Deserializer<'de>>::Error>;
+
+/// A base ref, or nothing when it is empty.
+fn non_empty<'de, D: Deserializer<'de>>(de: D) -> Parsed<'de, D> {
+    let base = Option::<BaseRef>::deserialize(de)?;
+    Ok(base.filter(|base| !base.0.is_empty()))
 }
 
 impl Default for Select {

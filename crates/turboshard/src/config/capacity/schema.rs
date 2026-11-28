@@ -3,6 +3,7 @@
 use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use serde_json::{Value, json};
 use turboshard_plan::{EnvVar, Label};
 
 use super::{Capacity, Slots};
@@ -19,8 +20,8 @@ impl JsonSchema for Capacity {
         json_schema!({
             "description": "exactly one of `runner-group` and `repo-runners`",
             "oneOf": [
-                shared.probe("runner-group", &group),
-                shared.probe("repo-runners", &json_schema!({ "const": true })),
+                shared.probe("runner-group", &group, Some("repo-runners")),
+                shared.probe("repo-runners", &json_schema!({ "const": true }), None),
             ]
         })
     }
@@ -46,9 +47,10 @@ impl Shared {
         }
     }
 
-    /// A way to write a capacity: its probe key and the shared keys.
-    fn probe(&self, key: &str, value: &Schema) -> Schema {
-        json_schema!({
+    /// A way to write a capacity: its probe key, the shared keys and the
+    /// other probe's key, which may be there as `false`.
+    fn probe(&self, key: &str, value: &Schema, off: Option<&str>) -> Schema {
+        let mut schema = json_schema!({
             "type": "object",
             "properties": {
                 key: value,
@@ -58,6 +60,11 @@ impl Shared {
             },
             "required": [key],
             "additionalProperties": false
-        })
+        });
+        let props = schema.get_mut("properties").and_then(Value::as_object_mut);
+        if let (Some(props), Some(off)) = (props, off) {
+            props.insert(off.to_owned(), json!({ "const": false }));
+        }
+        schema
     }
 }
