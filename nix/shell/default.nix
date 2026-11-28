@@ -26,6 +26,11 @@ in
         ];
         runtimeEnv.PATCHED_CRATES = "${config.packages.patched-crates}";
       };
+      # Dev shell builds link with wild, as nextphew's do.
+      wildHook = pkgs.makeSetupHook {
+        name = "wild-hook";
+        propagatedBuildInputs = [ pkgs.wild ];
+      } ./wild-hook.sh;
     in
     {
       packages.link-patched = linkPatched;
@@ -56,9 +61,17 @@ in
           pkgs.rust-code-analysis
           pkgs.shellcheck
           pkgs.shfmt
+        ]
+        ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wildHook ]
+        ++ [
+          hook
+          pkgs.kache
         ];
-        shellHook = lib.getExe hook;
-        env.RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
+        shellHook = builtins.readFile ./shell-env.sh;
+        env = {
+          RUST_SRC_PATH = "${toolchain}/lib/rustlib/src/rust/library";
+          RUSTC_WRAPPER = "kache";
+        };
       };
     };
 }
