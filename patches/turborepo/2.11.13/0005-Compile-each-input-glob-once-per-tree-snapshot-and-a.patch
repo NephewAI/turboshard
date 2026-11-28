@@ -1,0 +1,412 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Sat, 28 Nov 2026 11:58:40 +0000
+Subject: [PATCH] Compile each input glob once per tree snapshot and answer
+ symlink checks from it
+
+---
+ crates/turborepo-globwalk/src/lib.rs      | 132 +++++++++++++++++-----
+ crates/turborepo-globwalk/src/snapshot.rs |  60 +++++++++-
+ crates/turborepo-scm/src/package_deps.rs  |  20 ++--
+ 3 files changed, 173 insertions(+), 39 deletions(-)
+
+diff --git a/crates/turborepo-globwalk/src/lib.rs b/crates/turborepo-globwalk/src/lib.rs
+index 67e0842..999a558 100644
+--- a/crates/turborepo-globwalk/src/lib.rs
++++ b/crates/turborepo-globwalk/src/lib.rs
+@@ -8,10 +8,11 @@
+ 
+ use std::{
+     borrow::Cow,
+-    collections::HashSet,
++    collections::{HashMap, HashSet},
+     ffi::OsString,
+     path::{Path, PathBuf},
+     str::FromStr,
++    sync::RwLock,
+ };
+ 
+ use itertools::Itertools;
+@@ -339,6 +340,59 @@ fn glob_with_contextual_error<S: AsRef<str>>(raw: S) -> Result<Glob<'static>, Wa
+         .map_err(|e| WalkError::BadPattern(raw.to_string(), Box::new(e)))
+ }
+ 
++fn cached_glob(raw: &str, cache: Option<&GlobCache>) -> Result<Glob<'static>, WalkError> {
++    let Some(cache) = cache else {
++        return glob_with_contextual_error(raw);
++    };
++    if let Some(glob) = cache
++        .globs
++        .read()
++        .ok()
++        .and_then(|globs| globs.get(raw).cloned())
++    {
++        return Ok(glob);
++    }
++    let glob = glob_with_contextual_error(raw)?;
++    if let Ok(mut globs) = cache.globs.write() {
++        globs.insert(raw.to_owned(), glob.clone());
++    }
++    Ok(glob)
++}
++
++fn cached_filter(
++    texts: &[String],
++    patterns: &[Glob<'static>],
++    cache: Option<&GlobCache>,
++) -> Result<FilterAny, WalkError> {
++    let build = || {
++        FilterAny::any(patterns.to_vec())
++            .map_err(|e| WalkError::BadPattern("exclusion".into(), Box::new(e)))
++    };
++    let Some(cache) = cache else {
++        return build();
++    };
++    if let Some(filter) = cache
++        .filters
++        .read()
++        .ok()
++        .and_then(|filters| filters.get(texts).cloned())
++    {
++        return Ok(filter);
++    }
++    let filter = build()?;
++    if let Ok(mut filters) = cache.filters.write() {
++        filters.insert(texts.to_vec(), filter.clone());
++    }
++    Ok(filter)
++}
++
++/// Compiled globs by their exact text, shared by the walks that use one cache.
++#[derive(Debug, Default)]
++pub struct GlobCache {
++    globs: RwLock<HashMap<String, Glob<'static>>>,
++    filters: RwLock<HashMap<Vec<String>, FilterAny>>,
++}
++
+ #[derive(Debug, thiserror::Error)]
+ #[error("Invalid globwalking input {raw_input}: {reason}")]
+ pub struct GlobError {
+@@ -637,7 +691,7 @@ pub fn globwalk_with_settings(
+ ) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
+     let compiled = {
+         let _span = tracing::info_span!("globwalk_compile").entered();
+-        compile_globs(base_path, include, exclude, settings)?
++        compile_globs(base_path, include, exclude, settings, None)?
+     };
+     let _span = tracing::info_span!("globwalk_walk").entered();
+     retry_on_emfile(|| walk_compiled_globs(&compiled, walk_type, settings))
+@@ -650,7 +704,7 @@ pub fn globwalk(
+     walk_type: WalkType,
+ ) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
+     let settings = Settings::default();
+-    let compiled = compile_globs(base_path, include, exclude, settings)?;
++    let compiled = compile_globs(base_path, include, exclude, settings, None)?;
+     retry_on_emfile(|| walk_compiled_globs(&compiled, walk_type, settings))
+ }
+ 
+@@ -1049,6 +1103,7 @@ fn tree_walk_split(pattern: &str) -> Option<(&str, &str)> {
+ /// behavior and per-pattern error reporting.
+ fn compile_complex_globs(
+     complex_paths: Vec<String>,
++    cache: Option<&GlobCache>,
+ ) -> Result<Vec<(Glob<'static>, Option<PathBuf>)>, WalkError> {
+     // Compile every original pattern exactly as before merging existed, so an
+     // invalid pattern surfaces the identical contextual error. Validating the
+@@ -1058,7 +1113,7 @@ fn compile_complex_globs(
+     // around the separator), silently accepting an invalid configuration.
+     let compiled_originals: Vec<Glob<'static>> = complex_paths
+         .par_iter()
+-        .map(glob_with_contextual_error)
++        .map(|path| cached_glob(path, cache))
+         .collect::<Result<Vec<_>, _>>()?;
+ 
+     // Group merge-eligible patterns by literal prefix. BTreeMap keeps the
+@@ -1088,7 +1143,7 @@ fn compile_complex_globs(
+             .join(",");
+         // The group's original globs were already validated above; if wax
+         // rejects the synthesized alternation itself, keep them as-is.
+-        if let Ok(glob) = glob_with_contextual_error(format!("{prefix}/**/{{{tails}}}")) {
++        if let Ok(glob) = cached_glob(&format!("{prefix}/**/{{{tails}}}"), cache) {
+             compiled.push((glob, Some(simple_path(prefix))));
+             for index in indices {
+                 replaced[index] = true;
+@@ -1115,6 +1170,7 @@ fn compile_globs<S: AsRef<str>>(
+     include: &[S],
+     exclude: &[S],
+     settings: Settings,
++    cache: Option<&GlobCache>,
+ ) -> Result<CompiledGlobs, WalkError> {
+     let (base_path_new, include_paths, exclude_paths) =
+         preprocess_paths_and_globs(base_path, include, exclude, settings.follows_links())?;
+@@ -1149,12 +1205,11 @@ fn compile_globs<S: AsRef<str>>(
+     }
+ 
+     let ex_patterns: Vec<Glob<'static>> = complex_exclusions
+-        .into_iter()
+-        .map(glob_with_contextual_error)
++        .iter()
++        .map(|path| cached_glob(path, cache))
+         .collect::<Result<_, _>>()?;
+ 
+-    let ex_filter = FilterAny::any(ex_patterns.clone())
+-        .map_err(|e| WalkError::BadPattern("exclusion".into(), Box::new(e)))?;
++    let ex_filter = cached_filter(&complex_exclusions, &ex_patterns, cache)?;
+ 
+     // Evaluate simple shapes without wax: compiling a glob costs 1-2ms of
+     // regex construction each, which dwarfs the walk itself for the common
+@@ -1188,8 +1243,9 @@ fn compile_globs<S: AsRef<str>>(
+         }
+     }
+ 
+-    let (include_patterns, include_tree_prefixes) =
+-        compile_complex_globs(complex_paths)?.into_iter().unzip();
++    let (include_patterns, include_tree_prefixes) = compile_complex_globs(complex_paths, cache)?
++        .into_iter()
++        .unzip();
+ 
+     deduplicate_recursive_all_prefixes(&mut recursive_all);
+ 
+@@ -3821,11 +3877,14 @@ mod combine_test {
+     /// `[` and `]x` form a valid character class across the `,` separator).
+     #[test]
+     fn malformed_patterns_are_not_healed_by_merging() {
+-        let err = compile_complex_globs(vec![
+-            "/repo/src/**/[".to_owned(),
+-            "/repo/src/**/]x".to_owned(),
+-            "/repo/src/**/z".to_owned(),
+-        ])
++        let err = compile_complex_globs(
++            vec![
++                "/repo/src/**/[".to_owned(),
++                "/repo/src/**/]x".to_owned(),
++                "/repo/src/**/z".to_owned(),
++            ],
++            None,
++        )
+         .unwrap_err();
+         let message = err.to_string();
+         assert!(
+@@ -3838,20 +3897,39 @@ mod combine_test {
+     /// rejection here would silently fall back to one walk per pattern.
+     #[test]
+     fn same_prefix_tree_patterns_compile_to_one_glob() {
+-        let compiled = compile_complex_globs(vec![
+-            "/repo/packages/app-store/**/api/**".to_owned(),
+-            "/repo/packages/app-store/**/components/**".to_owned(),
+-            "/repo/packages/app-store/**/config.json".to_owned(),
+-            "/repo/packages/app-store/**/static/**/*".to_owned(),
+-            "/repo/src/**/*.ts".to_owned(),
+-            "/repo/src/**/*.tsx".to_owned(),
+-            "/repo/*/mixed/**".to_owned(),
+-        ])
++        let compiled = compile_complex_globs(
++            vec![
++                "/repo/packages/app-store/**/api/**".to_owned(),
++                "/repo/packages/app-store/**/components/**".to_owned(),
++                "/repo/packages/app-store/**/config.json".to_owned(),
++                "/repo/packages/app-store/**/static/**/*".to_owned(),
++                "/repo/src/**/*.ts".to_owned(),
++                "/repo/src/**/*.tsx".to_owned(),
++                "/repo/*/mixed/**".to_owned(),
++            ],
++            None,
++        )
+         .unwrap();
+         // app-store group + src group + the unmergeable `*` pattern.
+         assert_eq!(compiled.len(), 3);
+     }
+ 
++    #[test]
++    fn a_cache_hands_back_the_glob_it_compiled() {
++        let cache = crate::GlobCache::default();
++        let first = crate::cached_glob("/repo/src/**/*.ts", Some(&cache)).unwrap();
++        let again = crate::cached_glob("/repo/src/**/*.ts", Some(&cache)).unwrap();
++        assert_eq!(cache.globs.read().unwrap().len(), 1);
++        for path in ["/repo/src/a.ts", "/repo/src/b/c.ts", "/repo/src/a.js"] {
++            assert_eq!(
++                wax::Program::is_match(&first, path),
++                wax::Program::is_match(&again, path)
++            );
++        }
++        assert!(crate::cached_glob("/repo/[", Some(&cache)).is_err());
++        assert_eq!(cache.globs.read().unwrap().len(), 1);
++    }
++
+     fn setup_files(files: &[&str]) -> tempfile::TempDir {
+         let tmp = tempfile::TempDir::with_prefix("globwalk-combine").unwrap();
+         for file in files {
+@@ -4146,7 +4224,7 @@ mod plain_exclusion_test {
+                 // Force every exclusion through wax by compiling it the way
+                 // `compile_globs` did before plain exclusions existed.
+                 let mut compiled =
+-                    compile_globs(&root, &include, &exclude, Settings::default()).unwrap();
++                    compile_globs(&root, &include, &exclude, Settings::default(), None).unwrap();
+                 let (_, _, exclude_paths) =
+                     preprocess_paths_and_globs(&root, &include, &exclude, false).unwrap();
+                 compiled.plain_exclusions.clear();
+@@ -4370,7 +4448,7 @@ mod segment_exclusion_test {
+                             globwalk_with_settings(&root, &include, &exclude, walk_type, settings)
+                                 .unwrap();
+                         let mut compiled =
+-                            compile_globs(&root, &include, &exclude, settings).unwrap();
++                            compile_globs(&root, &include, &exclude, settings, None).unwrap();
+                         assert!(
+                             compiled
+                                 .plain_exclusions
+diff --git a/crates/turborepo-globwalk/src/snapshot.rs b/crates/turborepo-globwalk/src/snapshot.rs
+index 72f77fe..583e824 100644
+--- a/crates/turborepo-globwalk/src/snapshot.rs
++++ b/crates/turborepo-globwalk/src/snapshot.rs
+@@ -18,8 +18,9 @@ use walkdir::WalkDir;
+ use wax::{Glob, Program, walk::EntryResidue};
+ 
+ use crate::{
+-    CompiledGlobs, LinkMode, Settings, ValidatedGlob, WalkError, WalkType, compile_globs,
+-    decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile, walk_compiled_globs,
++    CompiledGlobs, GlobCache, LinkMode, Settings, ValidatedGlob, WalkError, WalkType,
++    compile_globs, decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile,
++    walk_compiled_globs,
+ };
+ 
+ /// Every file and symlink under a root, as sorted repo-relative unix paths.
+@@ -28,6 +29,7 @@ pub struct TreeSnapshot {
+     root: AbsoluteSystemPathBuf,
+     files: Vec<String>,
+     symlinks: Vec<String>,
++    globs: GlobCache,
+ }
+ 
+ impl TreeSnapshot {
+@@ -64,6 +66,7 @@ impl TreeSnapshot {
+             root: root.to_owned(),
+             files,
+             symlinks,
++            globs: GlobCache::default(),
+         })
+     }
+ 
+@@ -72,6 +75,20 @@ impl TreeSnapshot {
+         &self.root
+     }
+ 
++    /// Whether `path` or a directory between it and the root is a symlink, or
++    /// `None` when the snapshot cannot say (`path` is outside the root).
++    pub fn crosses_symlink(&self, path: &AbsoluteSystemPath) -> Option<bool> {
++        if cfg!(any(windows, target_os = "macos")) {
++            return None;
++        }
++        let relative = path.as_str().strip_prefix(self.root.as_str())?;
++        if relative.is_empty() {
++            return Some(false);
++        }
++        let relative = relative.strip_prefix('/')?;
++        Some(self.symlink_at_or_above(relative))
++    }
++
+     fn under<'a>(sorted: &'a [String], dir: &str) -> &'a [String] {
+         if dir.is_empty() {
+             return sorted;
+@@ -158,7 +175,7 @@ pub fn globwalk_snapshot(
+     walk_type: WalkType,
+     settings: Settings,
+ ) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
+-    let compiled = compile_globs(base_path, include, exclude, settings)?;
++    let compiled = compile_globs(base_path, include, exclude, settings, Some(&snapshot.globs))?;
+     if let Some(found) = attempt(snapshot, base_path, &compiled, walk_type, settings)? {
+         return Ok(found);
+     }
+@@ -175,7 +192,7 @@ pub fn snapshot_answer(
+     walk_type: WalkType,
+     settings: Settings,
+ ) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
+-    let compiled = compile_globs(base_path, include, exclude, settings)?;
++    let compiled = compile_globs(base_path, include, exclude, settings, Some(&snapshot.globs))?;
+     attempt(snapshot, base_path, &compiled, walk_type, settings)
+ }
+ 
+@@ -517,5 +534,38 @@ mod test {
+         assert_eq!(disk, memory);
+         assert_eq!(disk.len(), 4);
+     }
+-}
+ 
++    #[cfg(unix)]
++    #[test]
++    fn crossing_a_symlink_is_answered_like_the_disk() {
++        let dir = tempfile::tempdir().unwrap();
++        let root = AbsoluteSystemPathBuf::try_from(dir.path()).unwrap();
++        write(dir.path(), "real/x.ts");
++        write(dir.path(), "plain/y.ts");
++        std::os::unix::fs::symlink(dir.path().join("real"), dir.path().join("link")).unwrap();
++        std::os::unix::fs::symlink(dir.path().join("plain/y.ts"), dir.path().join("plain/z.ts"))
++            .unwrap();
++        let snapshot = TreeSnapshot::capture(&root).unwrap();
++        for relative in [
++            "real/x.ts",
++            "plain/y.ts",
++            "plain/z.ts",
++            "link/x.ts",
++            "link",
++            "plain/missing.ts",
++            "link/missing.ts",
++        ] {
++            let path = AbsoluteSystemPathBuf::try_from(dir.path().join(relative)).unwrap();
++            let disk = path
++                .as_std_path()
++                .ancestors()
++                .take_while(|ancestor| *ancestor != dir.path())
++                .any(|ancestor| {
++                    std::fs::symlink_metadata(ancestor).is_ok_and(|meta| meta.is_symlink())
++                });
++            assert_eq!(snapshot.crosses_symlink(&path), Some(disk), "{relative}");
++        }
++        let outside = AbsoluteSystemPathBuf::try_from(std::env::temp_dir().as_path()).unwrap();
++        assert_eq!(snapshot.crosses_symlink(&outside), None);
++    }
++}
+diff --git a/crates/turborepo-scm/src/package_deps.rs b/crates/turborepo-scm/src/package_deps.rs
+index 2278891..4bf88f5 100644
+--- a/crates/turborepo-scm/src/package_deps.rs
++++ b/crates/turborepo-scm/src/package_deps.rs
+@@ -350,6 +350,17 @@ impl SCM {
+ }
+ 
+ impl GitRepo {
++    /// [`crate::hash_object::has_symlink`], answered from the shared snapshot
++    /// when it covers `path`.
++    fn crosses_symlink(&self, turbo_root: &AbsoluteSystemPath, path: &AbsoluteSystemPath) -> bool {
++        self.tree_snapshot
++            .as_deref()
++            .and_then(globwalk::LazyTreeSnapshot::get)
++            .filter(|snapshot| snapshot.root() == turbo_root)
++            .and_then(|snapshot| snapshot.crosses_symlink(path))
++            .unwrap_or_else(|| crate::hash_object::has_symlink(turbo_root, path))
++    }
++
+     /// Walks input globs from the run's shared snapshot of the tree when it
+     /// has one, and from the disk otherwise.
+     fn walk_input_globs(
+@@ -448,9 +459,7 @@ impl GitRepo {
+ 
+         let linked = hashes
+             .keys()
+-            .filter(|path| {
+-                crate::hash_object::has_symlink(turbo_root, &full_pkg_path.join_unix_path(path))
+-            })
++            .filter(|path| self.crosses_symlink(turbo_root, &full_pkg_path.join_unix_path(path)))
+             .cloned()
+             .collect::<Vec<_>>();
+         for path in linked {
+@@ -618,10 +627,7 @@ impl GitRepo {
+         hashes.reserve(known_hashes.len() + to_hash.len());
+         for (git_relative, oid) in known_hashes {
+             if crate::crlf::is_env_local(git_relative.as_str())
+-                || crate::hash_object::has_symlink(
+-                    turbo_root,
+-                    &self.root.join_unix_path(&git_relative),
+-                )
++                || self.crosses_symlink(turbo_root, &self.root.join_unix_path(&git_relative))
+             {
+                 to_hash.push(git_relative);
+                 continue;

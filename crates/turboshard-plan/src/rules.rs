@@ -60,11 +60,11 @@ ascent! {
         !lacks(task, pool), !blocked(task, pool), !foreign(task, pool);
 
     candidate(task, dependency) <--
-        task(task), task(dependency), planned(task, dependency),
+        planned(task, dependency), task(task), task(dependency),
         package(task, shared), package(dependency, shared);
     candidate(first, second) <--
-        task(first), task(second), missed(first, prerequisite),
-        missed(second, prerequisite), heavy(prerequisite);
+        heavy(prerequisite), missed(first, prerequisite),
+        missed(second, prerequisite), task(first), task(second);
     heavy(prerequisite) <--
         weight(prerequisite, ms), threshold(limit), if ms > limit;
 
