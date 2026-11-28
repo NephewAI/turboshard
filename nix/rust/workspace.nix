@@ -27,6 +27,9 @@ in
   config.perSystem =
     { config, pkgs, ... }:
     let
+      inherit (pkgs.stdenv) hostPlatform;
+      wildFlag = "-C link-arg=-fuse-ld=wild";
+
       # The repository's own files; the vendored turborepo comes on top.
       repository = lib.fileset.toSource {
         inherit root;
@@ -109,8 +112,15 @@ in
         nativeBuildInputs = [
           pkgs.capnproto
           pkgs.cmake
-        ];
-        inherit (cargo) env;
+        ]
+        ++ lib.optional hostPlatform.isLinux pkgs.wild;
+        # Every build links with wild; rustdoc reads its own flags.
+        env =
+          cargo.env
+          // lib.optionalAttrs hostPlatform.isLinux {
+            RUSTFLAGS = wildFlag;
+            RUSTDOCFLAGS = wildFlag;
+          };
       };
 
       args = argsFor newest;
@@ -123,6 +133,7 @@ in
           argsFor
           srcFor
           dummySrcFor
+          wildFlag
           ;
         # httpmock servers load native roots, and the sandbox has none.
         testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";

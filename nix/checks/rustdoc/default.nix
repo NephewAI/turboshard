@@ -12,7 +12,9 @@
           cargoArtifacts = workspace.artifacts;
           cargoDocExtraArgs = "--no-deps";
           env = workspace.args.env // {
-            RUSTDOCFLAGS = "-D rustdoc::broken_intra_doc_links";
+            RUSTDOCFLAGS = "${
+              workspace.args.env.RUSTDOCFLAGS or ""
+            } -D rustdoc::broken_intra_doc_links";
           };
         }
       );

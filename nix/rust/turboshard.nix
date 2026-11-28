@@ -42,7 +42,8 @@ in
       # A static build for a target, with its C compiler for the C crates.
       staticEnv = target: cc: {
         CARGO_BUILD_TARGET = target;
-        CARGO_BUILD_RUSTFLAGS = "-C target-feature=+crt-static";
+        # RUSTFLAGS beats the other flag settings, so it holds both flags.
+        RUSTFLAGS = "${workspace.wildFlag} -C target-feature=+crt-static";
         "CC_${envName target}" = "${cc}/bin/${cc.targetPrefix}cc";
         "CARGO_TARGET_${lib.toUpper (envName target)}_LINKER" =
           "${cc}/bin/${cc.targetPrefix}cc";
@@ -50,19 +51,22 @@ in
 
       argsFor =
         pin: extra:
-        workspace.argsFor pin
+        let
+          base = workspace.argsFor pin;
+        in
+        base
         // {
           pname = "turboshard";
           cargoToml = ../../crates/turboshard/Cargo.toml;
           cargoExtraArgs = "--locked --package turboshard";
           # The checks run the tests, on the host target.
           doCheck = false;
+          env = base.env // extra;
         }
         // lib.optionalAttrs hostPlatform.isDarwin {
           # As turborepo's .cargo/config.toml sets it.
           MACOSX_DEPLOYMENT_TARGET = "11.0";
-        }
-        // extra;
+        };
 
       buildFor =
         pin: extra:
