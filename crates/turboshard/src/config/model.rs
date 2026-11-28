@@ -7,8 +7,8 @@ use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    CapName, EnvTemplates, Event, Max, OverlayName, PoolName, ProfileName,
-    Units, Weights,
+    CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
+    ProfileName, UnitRules, WeightRules,
 };
 
 use super::capability::Capability;
@@ -38,7 +38,7 @@ pub struct RawConfig {
     pub turbo: Turbo,
     /// The most runners one run starts in a job group, 1 to 256.
     #[serde(default)]
-    pub max: Option<Max>,
+    pub max: Option<MaxRunners>,
     /// Which tasks a run keeps.
     #[serde(default)]
     pub select: Select,
@@ -48,10 +48,10 @@ pub struct RawConfig {
     pub capabilities: BTreeMap<CapName, Capability>,
     /// Durations for tasks the remote cache has none for.
     #[serde(default)]
-    pub weights: Weights,
+    pub weights: WeightRules,
     /// Which tasks share a shard.
     #[serde(default)]
-    pub units: Units,
+    pub units: UnitRules,
     /// Where shards run, in order: it breaks priority and cost ties.
     #[generator(NonEmpty::<IndexMap<PoolName, Pool>>::filled())]
     pub pools: NonEmpty<IndexMap<PoolName, Pool>>,

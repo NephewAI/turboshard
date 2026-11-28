@@ -6,14 +6,15 @@ use std::fmt;
 use bolero_generator::{TypeGenerator, produce};
 use serde::de;
 use serde::{Deserialize, Deserializer};
-use turboshard_plan::{TaskKey, TemplateVariable, VarValue, Vars};
+use turboshard_plan::{TaskKey, TemplateVariable, TemplateVars, VarValue};
 
 use crate::environment::InputValue;
 
 /// `key=value` lines, one variable each.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct VarLines(
-    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))] pub Vars,
+    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
+    pub  TemplateVars,
 );
 
 /// Task ids separated by white space.
@@ -61,7 +62,7 @@ impl VarLines {
     /// assert_eq!(bad.line.to_string(), "2");
     /// ```
     pub fn parse(text: &InputValue) -> Result<Self, VarsError> {
-        let mut vars = Vars::new();
+        let mut vars = TemplateVars::new();
         for (index, line) in text.as_ref().lines().enumerate() {
             if line.trim().is_empty() {
                 continue;

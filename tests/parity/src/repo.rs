@@ -13,7 +13,7 @@ use crate::key::InputKey;
 
 /// Whether the task lists `$TURBO_DEFAULT$` among its inputs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Defaults {
+pub enum InputDefaults {
     /// Only the key's globs.
     Omitted,
     /// `$TURBO_DEFAULT$` first, then the key's globs.
@@ -47,11 +47,12 @@ const COMMANDS: [&[&str]; 3] = [
 pub(crate) fn write_manifests(
     repo: &Path,
     key: InputKey,
-    defaults: Defaults,
+    defaults: InputDefaults,
 ) -> std::io::Result<()> {
-    let default =
-        (defaults == Defaults::Included).then(|| "$TURBO_DEFAULT$".to_owned());
-    let inputs: Vec<String> = default.into_iter().chain(key.globs()).collect();
+    let default = (defaults == InputDefaults::Included)
+        .then(|| "$TURBO_DEFAULT$".to_owned());
+    let inputs: Vec<String> =
+        default.into_iter().chain(key.as_globs()).collect();
     let root = json!({
         "name": "root",
         "private": true,
@@ -96,13 +97,16 @@ pub(crate) fn commit_all(repo: &Path) -> std::io::Result<()> {
 
 /// Links `path` to `target`.
 #[cfg(unix)]
-pub(crate) fn symlink(target: &Path, path: &Path) -> std::io::Result<()> {
+pub(crate) fn make_symlink(target: &Path, path: &Path) -> std::io::Result<()> {
     std::os::unix::fs::symlink(target, path)
 }
 
 /// Links `path` to `target`, which this platform cannot do.
 #[cfg(not(unix))]
-pub(crate) fn symlink(_target: &Path, _path: &Path) -> std::io::Result<()> {
+pub(crate) fn make_symlink(
+    _target: &Path,
+    _path: &Path,
+) -> std::io::Result<()> {
     Ok(())
 }
 

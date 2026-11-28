@@ -11,9 +11,10 @@ use crate::runner_count::RunnerCount;
 
 #[test]
 fn every_class_gets_a_runner_and_none_more_than_its_units() {
-    check!().with_type::<(Placement, Option<Max>)>().for_each(
-        |(placement, cap)| {
-            let Ok(placed) = placement.place(*cap) else {
+    check!()
+        .with_type::<(RunnerPlacement, Option<MaxRunners>)>()
+        .for_each(|(placement, cap)| {
+            let Ok(placed) = placement.place_runners(*cap) else {
                 return;
             };
             for (class, RunnerCount(runners)) in
@@ -22,35 +23,37 @@ fn every_class_gets_a_runner_and_none_more_than_its_units() {
                 assert!(runners >= 1);
                 assert!(usize::from(runners) <= class.units.len());
             }
-        },
-    );
+        });
 }
 
 #[test]
 fn a_max_is_never_passed_and_a_group_never_passes_what_it_wanted() {
-    check!().with_type::<(Placement, Option<Max>)>().for_each(
-        |(placement, cap)| {
-            let Ok(placed) = placement.place(*cap) else {
+    check!()
+        .with_type::<(RunnerPlacement, Option<MaxRunners>)>()
+        .for_each(|(placement, cap)| {
+            let Ok(placed) = placement.place_runners(*cap) else {
                 return;
             };
-            let limit = cap.map_or(256, Max::get);
+            let limit = cap.map_or(256, MaxRunners::as_count);
             placed.runners_per_group().into_iter().for_each(
                 |(group, RunnerCount(runners))| {
                     assert!(runners <= limit);
-                    let wanted =
-                        placed.wanted().get(&group).map(|count| count.0);
+                    let wanted = placed
+                        .wanted_runners()
+                        .get(&group)
+                        .map(|count| count.0);
                     assert!(wanted.is_none_or(|wanted| runners <= wanted));
                 },
             );
-        },
-    );
+        });
 }
 
 #[test]
 fn a_fixed_fleet_never_gets_more_than_it_has_free_unless_it_queues() {
-    check!().with_type::<(Placement, Option<Max>)>().for_each(
-        |(placement, cap)| {
-            let Ok(placed) = placement.place(*cap) else {
+    check!()
+        .with_type::<(RunnerPlacement, Option<MaxRunners>)>()
+        .for_each(|(placement, cap)| {
+            let Ok(placed) = placement.place_runners(*cap) else {
                 return;
             };
             placement.slots.iter().enumerate().for_each(|(at, slot)| {
@@ -66,14 +69,13 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free_unless_it_queues() {
                         || queued
                 );
             });
-        },
-    );
+        });
 }
 
 #[test]
 fn a_cap_below_a_groups_classes_fails() {
     check!()
-        .with_type::<(Placement, Max)>()
+        .with_type::<(RunnerPlacement, MaxRunners)>()
         .for_each(|(placement, cap)| {
             let classes = placement.classes.iter().fold(
                 BTreeMap::<&JobGroup, u16>::new(),
@@ -83,8 +85,8 @@ fn a_cap_below_a_groups_classes_fails() {
                     classes
                 },
             );
-            let over = classes.values().any(|count| *count > cap.get());
-            let placed = placement.place(Some(*cap));
+            let over = classes.values().any(|count| *count > cap.as_count());
+            let placed = placement.place_runners(Some(*cap));
             assert_eq!(
                 matches!(placed, Err(PlanError::CapBelowClasses { .. })),
                 over

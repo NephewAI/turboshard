@@ -2,7 +2,7 @@
 
 use bolero_generator::TypeGenerator;
 
-/// Declares `Pattern`, each variant documented with the glob it stands for.
+/// Declares `GlobPattern`, each variant documented with the glob it stands for.
 macro_rules! patterns {
     (
         plain { $($plain:ident = $plain_glob:literal,)* }
@@ -10,7 +10,7 @@ macro_rules! patterns {
     ) => {
         /// One input glob, from the shapes turbo's users write.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-        pub enum Pattern {
+        pub enum GlobPattern {
             $(
                 #[doc = concat!("`", $plain_glob, "`")]
                 $plain,
@@ -21,7 +21,7 @@ macro_rules! patterns {
             )*
         }
 
-        impl Pattern {
+        impl GlobPattern {
             /// Every pattern that does not walk from a file.
             pub const ALL: &[Self] = &[$(Self::$plain),*];
 
@@ -30,7 +30,7 @@ macro_rules! patterns {
 
             /// The glob as it appears in turbo.json.
             #[must_use]
-            pub fn glob(self) -> &'static str {
+            pub fn as_glob(self) -> &'static str {
                 match self {
                     $(Self::$plain => $plain_glob,)*
                     $(Self::$root => $root_glob,)*
@@ -72,7 +72,7 @@ patterns! {
     }
 }
 
-impl Pattern {
+impl GlobPattern {
     /// Whether the glob walks from a file, which the disk answers.
     #[must_use]
     pub fn walks_from_a_file(self) -> bool {

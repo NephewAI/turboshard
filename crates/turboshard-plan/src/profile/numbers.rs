@@ -29,7 +29,7 @@ pub struct NotPositive;
 #[serde(try_from = "u16")]
 #[serde(into = "u16")]
 #[schemars(extend("minimum" = 1))]
-pub struct Cpus(
+pub struct CpuCount(
     #[generator(
         produce::<u16>()
             .with()
@@ -85,7 +85,7 @@ pub struct RamPerCpu(
 #[serde(try_from = "u8")]
 #[serde(into = "u8")]
 #[schemars(extend("minimum" = 1))]
-pub struct Concurrency(
+pub struct TaskConcurrency(
     #[generator(
         produce::<u8>()
             .with()
@@ -101,7 +101,7 @@ macro_rules! positive {
         impl $ty {
             /// The number.
             #[must_use]
-            pub const fn get(self) -> $nonzero {
+            pub const fn as_number(self) -> $nonzero {
                 self.0
             }
         }
@@ -133,6 +133,6 @@ macro_rules! positive {
     };
 }
 
-positive!(Cpus, u16, NonZeroU16, 1);
+positive!(CpuCount, u16, NonZeroU16, 1);
 positive!(RamPerCpu, u16, NonZeroU16, 3);
-positive!(Concurrency, u8, NonZeroU8, 1);
+positive!(TaskConcurrency, u8, NonZeroU8, 1);

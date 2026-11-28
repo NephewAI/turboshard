@@ -7,16 +7,20 @@ use super::*;
 #[test]
 fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
     check!()
-        .with_type::<(Vec<RunnerState>, Vec<Label>, Reserve)>()
+        .with_type::<(Vec<RunnerState>, Vec<Label>, RunnerReserve)>()
         .for_each(|(runners, labels, reserve)| {
-            let probed = Probed::Runners(runners.clone());
-            let free =
-                Free::count(&PoolName::from("a"), probed, labels, *reserve);
+            let probed = ProbeResult::Runners(runners.clone());
+            let free = FreeFleet::count_free(
+                &PoolName::from("a"),
+                probed,
+                labels,
+                *reserve,
+            );
             let idle = runners
                 .iter()
                 .filter(|r| {
-                    r.presence == Connection::Online
-                        && r.activity == Activity::Idle
+                    r.presence == RunnerConnection::Online
+                        && r.activity == RunnerJobState::Idle
                 })
                 .filter(|r| labels.iter().all(|label| r.labels.contains(label)))
                 .count();
@@ -28,15 +32,19 @@ fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
 #[test]
 fn a_failed_or_timed_out_probe_is_none_free() {
     check!()
-        .with_type::<(bool, Vec<Label>, Reserve)>()
+        .with_type::<(bool, Vec<Label>, RunnerReserve)>()
         .for_each(|(timed_out, labels, reserve)| {
             let probed = if *timed_out {
-                Probed::TimedOut
+                ProbeResult::TimedOut
             } else {
-                Probed::Failed
+                ProbeResult::Failed
             };
-            let free =
-                Free::count(&PoolName::from("a"), probed, labels, *reserve);
+            let free = FreeFleet::count_free(
+                &PoolName::from("a"),
+                probed,
+                labels,
+                *reserve,
+            );
             assert_eq!(free.runners, FreeRunners(0));
         });
 }
@@ -44,7 +52,7 @@ fn a_failed_or_timed_out_probe_is_none_free() {
 #[test]
 fn more_reserve_never_frees_more() {
     check!()
-        .with_type::<(Vec<RunnerState>, Reserve, Reserve)>()
+        .with_type::<(Vec<RunnerState>, RunnerReserve, RunnerReserve)>()
         .for_each(|(runners, low, high)| {
             let (low, high) = if low <= &high.clone() {
                 (*low, *high)
@@ -52,8 +60,14 @@ fn more_reserve_never_frees_more() {
                 (*high, *low)
             };
             let count = |reserve| {
-                let probed = Probed::Runners(runners.clone());
-                Free::count(&PoolName::from("a"), probed, &[], reserve).runners
+                let probed = ProbeResult::Runners(runners.clone());
+                FreeFleet::count_free(
+                    &PoolName::from("a"),
+                    probed,
+                    &[],
+                    reserve,
+                )
+                .runners
             };
             assert!(count(high) <= count(low));
         });

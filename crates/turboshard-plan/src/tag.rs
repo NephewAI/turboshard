@@ -14,10 +14,10 @@ use crate::names::{CapName, OverlayName, PoolName, TagText};
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::{CapName, Tag};
+/// use turboshard_plan::{CapName, TaskTag};
 ///
-/// let tag: Tag = "needs:browser".parse().unwrap();
-/// assert_eq!(tag, Tag::Needs(CapName::from("browser")));
+/// let tag: TaskTag = "needs:browser".parse().unwrap();
+/// assert_eq!(tag, TaskTag::Needs(CapName::from("browser")));
 /// assert_eq!(tag.to_string(), "needs:browser");
 /// ```
 #[derive(
@@ -35,7 +35,7 @@ use crate::names::{CapName, OverlayName, PoolName, TagText};
 )]
 #[serde(from = "String", into = "String")]
 #[schemars(with = "String")]
-pub enum Tag {
+pub enum TaskTag {
     /// `needs:<capability>`: the task needs a capability.
     Needs(CapName),
     /// `pool:<name>`: the task is pinned to a pool.
@@ -53,7 +53,7 @@ const POOL: &str = "pool:";
 /// The prefix of an `env:` tag.
 const ENV: &str = "env:";
 
-impl FromStr for Tag {
+impl FromStr for TaskTag {
     type Err = std::convert::Infallible;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
@@ -69,14 +69,14 @@ impl FromStr for Tag {
     }
 }
 
-impl From<String> for Tag {
+impl From<String> for TaskTag {
     fn from(raw: String) -> Self {
         let Ok(tag) = raw.parse();
         tag
     }
 }
 
-impl fmt::Display for Tag {
+impl fmt::Display for TaskTag {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Needs(name) => write!(f, "{NEEDS}{name}"),
@@ -87,8 +87,8 @@ impl fmt::Display for Tag {
     }
 }
 
-impl From<Tag> for String {
-    fn from(tag: Tag) -> Self {
+impl From<TaskTag> for String {
+    fn from(tag: TaskTag) -> Self {
         tag.to_string()
     }
 }

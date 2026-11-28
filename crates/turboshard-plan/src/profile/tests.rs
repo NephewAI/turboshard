@@ -27,11 +27,12 @@ fn every_number_above_zero_loads_and_zero_never_does() {
 #[test]
 fn workers_are_cpus_over_concurrency_and_at_least_one() {
     check!().with_type::<ShardProfile>().for_each(|profile| {
-        let Workers(workers) = profile.workers();
-        let cpus = profile.cpus.get().get();
+        let TaskWorkers(workers) = profile.task_workers();
+        let cpus = profile.cpus.as_number().get();
         assert!(workers >= 1);
         assert!(workers <= cpus.max(1));
-        let each = cpus.checked_div(u16::from(profile.concurrency.get().get()));
+        let each =
+            cpus.checked_div(u16::from(profile.concurrency.as_number().get()));
         assert_eq!(Some(workers), each.map(|each| each.max(1)));
     });
 }
@@ -39,9 +40,9 @@ fn workers_are_cpus_over_concurrency_and_at_least_one() {
 #[test]
 fn ram_is_cpus_times_ram_per_cpu() {
     check!().with_type::<ShardProfile>().for_each(|profile| {
-        let Ram(ram) = profile.ram();
-        let want = u32::from(profile.cpus.get().get())
-            .saturating_mul(u32::from(profile.ram_per_cpu.get().get()));
+        let RunnerRam(ram) = profile.runner_ram();
+        let want = u32::from(profile.cpus.as_number().get())
+            .saturating_mul(u32::from(profile.ram_per_cpu.as_number().get()));
         assert_eq!(ram, want);
     });
 }
@@ -61,8 +62,11 @@ fn an_unknown_key_or_a_bad_speed_fails() {
 fn a_speed_is_above_zero_and_finite() {
     check!().with_type::<i8>().exhaustive().for_each(|tenths| {
         let value = f64::from(*tenths) / 10.0;
-        assert_eq!(Speed::try_from(value).is_ok(), *tenths > 0);
+        assert_eq!(RunnerSpeed::try_from(value).is_ok(), *tenths > 0);
     });
     let bad = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
-    assert!(bad.into_iter().all(|bad| Speed::try_from(bad).is_err()));
+    assert!(
+        bad.into_iter()
+            .all(|bad| RunnerSpeed::try_from(bad).is_err())
+    );
 }

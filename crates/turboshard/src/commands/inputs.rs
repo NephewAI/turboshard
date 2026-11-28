@@ -5,7 +5,7 @@ mod switch;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
-use turboshard_plan::{MatrixEntry, Max, ProfileName, RunId};
+use turboshard_plan::{MatrixEntry, MaxRunners, ProfileName, RunId};
 
 pub use self::lines::{TaskIds, VarLines, VarsError};
 pub use self::switch::{SampleEvery, Switch};
@@ -44,7 +44,7 @@ pub struct PlanInputs {
     pub profile: ProfileName,
     /// Replace the config's max for this run, 1-256; empty keeps it
     #[serde(default)]
-    pub max: Option<Max>,
+    pub max: Option<MaxRunners>,
     /// Template variables, one key=value per line
     #[serde(default)]
     pub vars: VarLines,

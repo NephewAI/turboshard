@@ -1,37 +1,40 @@
 //! One pool with no limit, and one class of many units.
 
-use super::parts::{UNITS, class, pool};
+use super::parts::{UNITS, build_class, build_pool};
 use crate::error::PlanError;
-use crate::max::Max;
-use crate::placement::{PlacedRunners, Placement, Slot};
-use crate::pool::Fleet;
-use crate::time::Seconds;
+use crate::max::MaxRunners;
+use crate::placement::{PlacedRunners, PoolSlot, RunnerPlacement};
+use crate::pool::FleetKind;
+use crate::time::DurationSeconds;
 
 /// One pool with no limit, and one class of many units.
 #[derive(Debug, Clone, PartialEq)]
 pub struct OverflowOnly {
     /// The scenario as a placement.
-    placement: Placement,
+    placement: RunnerPlacement,
 }
 
 impl OverflowOnly {
     /// A run of this many planned seconds.
     #[must_use]
-    pub fn run(seconds: Seconds) -> Self {
-        let slots = vec![Slot {
-            pool: pool("ubuntu", Fleet::Unlimited, 0, 1.0),
+    pub fn from_seconds(seconds: DurationSeconds) -> Self {
+        let slots = vec![PoolSlot {
+            pool: build_pool("ubuntu", FleetKind::Unlimited, 0, 1.0),
             free: None,
         }];
         Self {
-            placement: Placement {
+            placement: RunnerPlacement {
                 slots,
-                classes: vec![class(UNITS, seconds, &[0])],
+                classes: vec![build_class(UNITS, seconds, &[0])],
             },
         }
     }
 
     /// Places the run's runners.
-    pub fn place(&self, cap: Option<Max>) -> Result<PlacedRunners, PlanError> {
-        self.placement.place(cap)
+    pub fn place_runners(
+        &self,
+        cap: Option<MaxRunners>,
+    ) -> Result<PlacedRunners, PlanError> {
+        self.placement.place_runners(cap)
     }
 }

@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use turboshard_plan::{CapName, Flag, Script, Tag, TaskKey};
+use turboshard_plan::{CapFlag, CapName, ScriptPresence, TaskKey, TaskTag};
 
 use crate::turbo::graph::{Graph, Walk};
 use crate::turbo::shard::Shard;
@@ -25,7 +25,7 @@ impl Asked {
             .into_iter()
             .flat_map(|task| task.tags.iter().chain(task.package_tags.iter()));
         tags.filter_map(|tag| match tag {
-            Tag::Needs(cap) => Some(cap.clone()),
+            TaskTag::Needs(cap) => Some(cap.clone()),
             _ => None,
         })
         .collect()
@@ -34,7 +34,7 @@ impl Asked {
     /// Whether the task has a script, so it runs and passes a gate.
     fn scripted(graph: &Graph, key: &TaskKey) -> bool {
         let task = graph.tasks.get(key);
-        task.is_some_and(|task| task.script == Script::Present)
+        task.is_some_and(|task| task.script == ScriptPresence::Present)
     }
 
     /// A task's own needs and its listed prerequisites', transitively.
@@ -70,7 +70,7 @@ impl Asked {
         let mut entry = Entries::entry(&loaded.graph, &tasks, 1);
         entry.needs = CAPS
             .iter()
-            .map(|cap| (CapName::from(*cap), Flag::On))
+            .map(|cap| (CapName::from(*cap), CapFlag::On))
             .collect();
         let expected: BTreeSet<_> = listed
             .iter()

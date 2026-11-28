@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{CacheState, Milliseconds, TaskHash};
+use turboshard_plan::{CacheState, DurationMillis, TaskHash};
 
 use super::Lookup;
 
@@ -27,7 +27,7 @@ impl Answers {
 
     /// The recorded duration of each hit.
     #[must_use]
-    pub fn durations(&self) -> BTreeMap<TaskHash, Milliseconds> {
+    pub fn durations(&self) -> BTreeMap<TaskHash, DurationMillis> {
         let hit = |(hash, lookup): (&TaskHash, &Lookup)| match lookup {
             Lookup::Hit(duration) => Some((hash.clone(), *duration)),
             Lookup::Miss => None,

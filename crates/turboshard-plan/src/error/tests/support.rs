@@ -3,36 +3,36 @@
 use bolero_generator::TypeGenerator;
 
 use crate::error::*;
-use crate::max::Max;
+use crate::max::MaxRunners;
 use crate::names::{
     CapName, EnvVar, JobGroup, OverlayName, PoolName, ReasonText,
 };
 use crate::task::TaskKey;
 
 /// An error and a name its message holds.
-type Case = (PlanError, String);
+type ErrorCase = (PlanError, String);
 
 /// The names an error can carry.
 #[derive(Debug, TypeGenerator)]
-pub(super) struct Names {
+pub(super) struct ErrorNames {
     cap: CapName,
     pool: PoolName,
     overlay: OverlayName,
     var: EnvVar,
     task: TaskKey,
     group: JobGroup,
-    max: Max,
+    max: MaxRunners,
     classes: ClassCount,
     count: TaskCount,
     fix: ReasonText,
-    known: List<CapName>,
+    known: CommaList<CapName>,
 }
 
-impl Names {
+impl ErrorNames {
     /// The errors a config mistake gives, each with a name its message holds.
-    pub(super) fn config(&self) -> Vec<Case> {
+    pub(super) fn config_cases(&self) -> Vec<ErrorCase> {
         let task = self.task.clone();
-        let pools = List(vec![self.pool.clone()]);
+        let pools = CommaList(vec![self.pool.clone()]);
         let capability = PlanError::UnknownCapability {
             name: self.cap.clone(),
             task: task.clone(),
@@ -61,10 +61,10 @@ impl Names {
     }
 
     /// The errors that stop routing, each with a name its message holds.
-    pub(super) fn routing(&self) -> Vec<Case> {
+    pub(super) fn routing_cases(&self) -> Vec<ErrorCase> {
         let none = || PlanError::NoEligiblePool {
             count: self.count,
-            tasks: List(vec![Unserved {
+            tasks: CommaList(vec![UnservedTask {
                 task: self.task.clone(),
                 needs: self.known.clone(),
             }]),
@@ -75,7 +75,7 @@ impl Names {
             classes: self.classes,
             max: self.max,
         };
-        let pools = List(vec![self.pool.clone()]);
+        let pools = CommaList(vec![self.pool.clone()]);
         let full = PlanError::AllFleetsFull {
             group: self.group.clone(),
             pools,

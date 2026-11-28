@@ -8,7 +8,8 @@ use std::sync::Arc;
 use bolero_generator::TypeGenerator;
 use turborepo_engine::{Gate, Scheduler};
 use turboshard_plan::{
-    CapName, EnvVar, Flag, MatrixEntry, MatrixTask, Rendered, Seconds, TaskKey,
+    CapFlag, CapName, DurationSeconds, EnvVar, MatrixEntry, MatrixTask,
+    Rendered, TaskKey,
 };
 
 use super::recorder::Recorder;
@@ -58,16 +59,16 @@ impl Layers {
         if self.overlay == Layer::Present {
             let env = BTreeMap::from([(name, Rendered::from("overlay"))]);
             let overlay = MatrixTask {
-                seconds: Seconds(1),
+                seconds: DurationSeconds(1),
                 hash: None,
                 env,
             };
             entry.tasks.insert(task, overlay);
         }
         let on = if self.export == Layer::Present {
-            Flag::On
+            CapFlag::On
         } else {
-            Flag::Off
+            CapFlag::Off
         };
         entry.needs.insert(CapName::from("db"), on);
         entry

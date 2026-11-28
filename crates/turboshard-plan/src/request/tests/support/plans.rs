@@ -2,20 +2,20 @@
 
 use std::collections::BTreeSet;
 
-use crate::explain::{Explanation, Step};
+use crate::explain::{PlanStep, TaskExplanation};
 use crate::names::JobGroup;
-use crate::plan::{Plan, PlannedTask};
-use crate::shard::Shard;
+use crate::plan::{PlannedTask, ShardPlan};
+use crate::shard::RunnerShard;
 use crate::task::TaskKey;
 
-impl Plan {
+impl ShardPlan {
     /// The ids of the planned tasks.
-    pub(in super::super) fn kept(&self) -> BTreeSet<&TaskKey> {
+    pub(in super::super) fn kept_ids(&self) -> BTreeSet<&TaskKey> {
         self.tasks.iter().map(|task| &task.id).collect()
     }
 
     /// The ids of the tasks the shards list as planned.
-    pub(in super::super) fn placed(&self) -> Vec<&TaskKey> {
+    pub(in super::super) fn placed_ids(&self) -> Vec<&TaskKey> {
         self.shards
             .iter()
             .flat_map(|shard| &shard.planned)
@@ -23,7 +23,7 @@ impl Plan {
     }
 
     /// The planned tasks in the plan, by id.
-    pub(in super::super) fn planned(
+    pub(in super::super) fn planned_tasks(
         &self,
         id: &TaskKey,
     ) -> Option<&PlannedTask> {
@@ -31,7 +31,10 @@ impl Plan {
     }
 
     /// The shards of a group.
-    pub(in super::super) fn group(&self, group: &JobGroup) -> Vec<&Shard> {
+    pub(in super::super) fn group_shards(
+        &self,
+        group: &JobGroup,
+    ) -> Vec<&RunnerShard> {
         self.shards
             .iter()
             .filter(|shard| shard.entry.group == *group)
@@ -39,20 +42,20 @@ impl Plan {
     }
 
     /// Whether a shard's matrix entry lists a hash.
-    pub(in super::super) fn lists_hashes(shards: &[&Shard]) -> bool {
+    pub(in super::super) fn lists_hashes(shards: &[&RunnerShard]) -> bool {
         let tasks = shards.iter().flat_map(|shard| shard.entry.tasks.values());
         tasks.into_iter().any(|task| task.hash.is_some())
     }
 
     /// The ids of the tasks the left shards plan.
-    pub(in super::super) fn rescued(&self) -> BTreeSet<&TaskKey> {
+    pub(in super::super) fn rescued_ids(&self) -> BTreeSet<&TaskKey> {
         self.left.iter().flat_map(|shard| &shard.planned).collect()
     }
 }
 
-impl Explanation {
+impl TaskExplanation {
     /// The text of the reason at a step, empty when it has none.
-    pub(in super::super) fn text(&self, step: Step) -> &str {
+    pub(in super::super) fn reason_text(&self, step: PlanStep) -> &str {
         let found = self.reasons.iter().find(|reason| reason.step == step);
         found.map_or("", |reason| reason.text.0.as_str())
     }

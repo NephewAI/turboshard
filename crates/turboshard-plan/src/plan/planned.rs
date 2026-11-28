@@ -8,9 +8,9 @@ use crate::cache::CacheState;
 use crate::context::ShardIndex;
 use crate::names::{CapName, HashReason, JobGroup, TaskHash};
 use crate::routing::UnitIndex;
-use crate::tag::Tag;
+use crate::tag::TaskTag;
 use crate::task::TaskKey;
-use crate::weigh::Weight;
+use crate::weigh::TaskWeight;
 
 /// A shard's place in plan.json: `linux/31`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,11 +34,11 @@ pub struct PlannedTask {
     /// How it stood with the remote cache.
     pub cache: CacheState,
     /// Its tags and its package's.
-    pub tags: Vec<Tag>,
+    pub tags: Vec<TaskTag>,
     /// The capabilities it needs.
     pub needs: Vec<CapName>,
     /// What it is planned at.
-    pub weight: Weight,
+    pub weight: TaskWeight,
     /// Its unit.
     pub unit: UnitIndex,
     /// Its shard.

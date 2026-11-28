@@ -2,9 +2,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 use turboshard_plan::{
-    Concurrency, Cpus, JobGroup, MatrixEntry, MatrixTask, PackageName,
-    PoolName, Ram, Rendered, RenderedRunsOn, Script, Seconds, ShardIndex,
-    ShardName, TaskHash, TaskKey, Workers,
+    CpuCount, DurationSeconds, JobGroup, MatrixEntry, MatrixTask, PackageName,
+    PoolName, Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex,
+    ShardName, TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
 };
 
 use crate::turbo::graph::Graph;
@@ -25,7 +25,7 @@ impl Entries {
                 let hash =
                     graph.tasks.get(key).and_then(|task| task.hash.clone());
                 let task = MatrixTask {
-                    seconds: Seconds(1),
+                    seconds: DurationSeconds(1),
                     hash,
                     env: BTreeMap::new(),
                 };
@@ -38,11 +38,11 @@ impl Entries {
             index: ShardIndex(index),
             pool: PoolName::from("test"),
             runs_on: RenderedRunsOn::Label(Rendered::from("ubuntu")),
-            cpus: Cpus::default(),
-            ram: Ram(8),
-            concurrency: Concurrency::default(),
-            workers: Workers(1),
-            seconds: Seconds(1),
+            cpus: CpuCount::default(),
+            ram: RunnerRam(8),
+            concurrency: TaskConcurrency::default(),
+            workers: TaskWorkers(1),
+            seconds: DurationSeconds(1),
             needs: BTreeMap::new(),
             has: BTreeMap::new(),
             env: BTreeMap::new(),
@@ -77,7 +77,7 @@ impl Entries {
             .iter()
             .map(|(key, seconds)| {
                 let task = MatrixTask {
-                    seconds: Seconds(*seconds),
+                    seconds: DurationSeconds(*seconds),
                     hash: None,
                     env: BTreeMap::new(),
                 };
@@ -92,7 +92,7 @@ impl Entries {
         let scripted = graph
             .tasks
             .values()
-            .filter(|task| task.script == Script::Present);
+            .filter(|task| task.script == ScriptPresence::Present);
         scripted.filter_map(|task| task.hash.clone()).collect()
     }
 }

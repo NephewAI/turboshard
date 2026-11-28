@@ -6,12 +6,12 @@ mod solve;
 use ascent::aggregators::min;
 use ascent::ascent;
 
-pub(crate) use index::{CapIx, PackageIx, PoolIx, TaskIx, Weighed};
-pub(crate) use solve::{Answers, Facts};
+pub(crate) use index::{CapIx, PackageIx, PoolIx, TaskIx, WeighedMillis};
+pub(crate) use solve::{RuleAnswers, RuleFacts};
 
 ascent! {
     /// The planner's rules over one plan's facts.
-    pub(crate) struct Rules;
+    pub(crate) struct PlanRules;
 
     relation task(TaskIx);
     relation tagged(TaskIx, CapIx);
@@ -19,8 +19,8 @@ ascent! {
     relation missed(TaskIx, TaskIx);
     relation planned(TaskIx, TaskIx);
     relation package(TaskIx, PackageIx);
-    relation weight(TaskIx, Weighed);
-    relation threshold(Weighed);
+    relation weight(TaskIx, WeighedMillis);
+    relation threshold(WeighedMillis);
     relation host(CapIx);
     relation pool(PoolIx);
     relation has(PoolIx, CapIx);

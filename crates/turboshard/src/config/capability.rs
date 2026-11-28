@@ -1,7 +1,7 @@
 //! What a task can need: a host trait, or a setup the shard runs.
 
 use bolero_generator::{TypeGenerator, produce};
-use turboshard_plan::{CapName, Seconds};
+use turboshard_plan::{CapName, DurationSeconds};
 
 use super::step::Step;
 
@@ -37,7 +37,7 @@ pub enum Capability {
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
         /// What the setup takes, for planning.
-        setup_seconds: Seconds,
+        setup_seconds: DurationSeconds,
     },
     /// A shard sets it up with workflow steps.
     Steps {
@@ -48,7 +48,7 @@ pub enum Capability {
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
         /// What the setup takes, for planning.
-        setup_seconds: Seconds,
+        setup_seconds: DurationSeconds,
     },
 }
 

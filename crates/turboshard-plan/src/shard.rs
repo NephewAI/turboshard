@@ -15,12 +15,12 @@ use crate::names::CapName;
 use crate::routing::{PoolIndex, UnitIndex};
 use crate::task::TaskKey;
 
-pub(crate) use draft::Draft;
-pub(crate) use render::Renderer;
+pub(crate) use draft::ShardDraft;
+pub(crate) use render::ShardRenderer;
 
 /// One runner of the plan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Shard {
+pub struct RunnerShard {
     /// What the workflow reads.
     #[serde(flatten)]
     pub entry: MatrixEntry,

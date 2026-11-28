@@ -5,7 +5,7 @@ use std::time::Duration;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
 use serde_json::{Map, Value, json};
-use turboshard_plan::{Activity, Connection};
+use turboshard_plan::{RunnerConnection, RunnerJobState};
 
 use super::Case;
 use super::mocks::GITHUB;
@@ -34,9 +34,9 @@ pub(in crate::commands::plan::tests) enum Tag {
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(in crate::commands::plan::tests) struct Listed {
     /// Whether it is connected.
-    pub(in crate::commands::plan::tests) presence: Connection,
+    pub(in crate::commands::plan::tests) presence: RunnerConnection,
     /// Whether it is running a job.
-    pub(in crate::commands::plan::tests) activity: Activity,
+    pub(in crate::commands::plan::tests) activity: RunnerJobState,
     /// Its label.
     pub(in crate::commands::plan::tests) tag: Tag,
 }
@@ -129,8 +129,8 @@ impl Case {
             .cloned()
             .unwrap_or_else(Map::new);
         let status = match listed.presence {
-            Connection::Online => "online",
-            Connection::Offline => "offline",
+            RunnerConnection::Online => "online",
+            RunnerConnection::Offline => "offline",
         };
         let name = match listed.tag {
             Tag::Carries => "x",
@@ -141,7 +141,7 @@ impl Case {
         runner.insert("status".to_owned(), json!(status));
         runner.insert(
             "busy".to_owned(),
-            json!(listed.activity == Activity::Busy),
+            json!(listed.activity == RunnerJobState::Busy),
         );
         runner.insert("labels".to_owned(), json!([label]));
         Value::Object(runner)

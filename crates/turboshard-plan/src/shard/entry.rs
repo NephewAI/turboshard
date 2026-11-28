@@ -4,62 +4,63 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 
-use super::draft::{Draft, Position};
+use super::draft::{ShardDraft, ShardPosition};
 use super::env::EnvRenderer;
-use super::members::Members;
-use super::render::Renderer;
+use super::members::DraftMembers;
+use super::render::ShardRenderer;
 use crate::context::{ShardIndex, TemplateContext};
 use crate::error::PlanError;
-use crate::matrix::{Flag, MatrixEntry, MatrixTask};
+use crate::matrix::{CapFlag, MatrixEntry, MatrixTask};
 use crate::names::{CapName, JobGroup};
-use crate::pool::{Pool, RenderedRunsOn, RunsOn};
+use crate::pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::task::TaskKey;
-use crate::time::{Milliseconds, Seconds};
+use crate::time::{DurationMillis, DurationSeconds};
 
 /// A shard's tasks, shortest first, and their total seconds.
-type Listed = (IndexMap<TaskKey, MatrixTask>, Seconds);
+type ListedTasks = (IndexMap<TaskKey, MatrixTask>, DurationSeconds);
 
-impl Renderer<'_, '_> {
+impl ShardRenderer<'_, '_> {
     /// The matrix entry of a draft.
-    pub(super) fn entry(
+    pub(super) fn matrix_entry(
         &self,
         group: &JobGroup,
-        position: Position,
-        draft: &Draft<'_>,
-        members: &Members<'_>,
+        position: ShardPosition,
+        draft: &ShardDraft<'_>,
+        members: &DraftMembers<'_>,
     ) -> Result<MatrixEntry, PlanError> {
         let request = self.prepared.request;
         let pool = draft.pool;
-        let ctx = self.context(group, position, pool);
+        let ctx = self.template_context(group, position, pool);
         let env = EnvRenderer {
             overlays: &request.overlays,
             ctx: &ctx,
         };
-        let (tasks, seconds) = self.tasks(&members.runs(), &env)?;
+        let (tasks, seconds) =
+            self.list_tasks(&members.run_positions(), &env)?;
         Ok(MatrixEntry {
-            name: position.name(group, pool),
+            name: position.shard_name(group, pool),
             group: group.clone(),
             index: ctx.index,
             pool: pool.name.clone(),
             runs_on: Self::runs_on(pool, &ctx)?,
             cpus: pool.shard.cpus,
-            ram: pool.shard.ram(),
+            ram: pool.shard.runner_ram(),
             concurrency: pool.shard.concurrency,
-            workers: pool.shard.workers(),
+            workers: pool.shard.task_workers(),
             seconds,
-            needs: self.needs(&members.setup()),
-            has: pool.has.iter().map(|cap| (cap.clone(), Flag::On)).collect(),
-            env: env.all(request.env.iter())?,
+            needs: self.setup_flags(&members.setup_caps()),
+            has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
+            env: env.render_all(request.env.iter())?,
             tasks,
         })
     }
 
     /// What a template can name for this shard.
-    fn context<'c>(
+    fn template_context<'c>(
         &'c self,
         group: &'c JobGroup,
-        position: Position,
-        pool: &'c Pool,
+        position: ShardPosition,
+        pool: &'c RunnerPool,
     ) -> TemplateContext<'c> {
         let request = self.prepared.request;
         TemplateContext {
@@ -73,21 +74,26 @@ impl Renderer<'_, '_> {
     }
 
     /// A flag for every setup capability: whether the shard needs it.
-    fn needs(&self, setup: &BTreeSet<CapName>) -> BTreeMap<CapName, Flag> {
-        let setups = self.prepared.request.capabilities.setups();
+    fn setup_flags(
+        &self,
+        setup: &BTreeSet<CapName>,
+    ) -> BTreeMap<CapName, CapFlag> {
+        let setups = self.prepared.request.capabilities.setup_capabilities();
         setups
-            .map(|(name, _)| (name.clone(), Flag::from(setup.contains(name))))
+            .map(|(name, _)| {
+                (name.clone(), CapFlag::from(setup.contains(name)))
+            })
             .collect()
     }
 
     /// The pool's `runs-on`, with a label template filled in.
     fn runs_on(
-        pool: &Pool,
+        pool: &RunnerPool,
         ctx: &TemplateContext<'_>,
     ) -> Result<RenderedRunsOn, PlanError> {
         Ok(match &pool.runs_on {
             RunsOn::Label(template) => {
-                RenderedRunsOn::Label(template.render(ctx)?)
+                RenderedRunsOn::Label(template.render_shard(ctx)?)
             }
             RunsOn::Labels(labels) => RenderedRunsOn::Labels(labels.clone()),
             RunsOn::Group { group, labels } => RenderedRunsOn::Group {
@@ -98,12 +104,12 @@ impl Renderer<'_, '_> {
     }
 
     /// The shard's tasks, shortest first, and their total seconds.
-    fn tasks(
+    fn list_tasks(
         &self,
         runs: &BTreeSet<usize>,
         env: &EnvRenderer<'_, '_>,
-    ) -> Result<Listed, PlanError> {
-        let nodes = runs.iter().filter_map(|at| self.prepared.graph.node(*at));
+    ) -> Result<ListedTasks, PlanError> {
+        let nodes = runs.iter().filter_map(|i| self.prepared.graph.node_at(*i));
         let mut nodes: Vec<_> = nodes.collect();
         nodes.sort_by(|a, b| {
             a.weight
@@ -111,19 +117,19 @@ impl Renderer<'_, '_> {
                 .cmp(&b.weight.duration)
                 .then_with(|| a.id.cmp(b.id))
         });
-        let total: Milliseconds =
+        let total: DurationMillis =
             nodes.iter().map(|node| node.weight.duration).sum();
         let tasks = nodes.into_iter().map(|node| {
             let task = MatrixTask {
-                seconds: Seconds::from(node.weight.duration),
+                seconds: DurationSeconds::from(node.weight.duration),
                 hash: node.task.hash.clone(),
-                env: env.overlaid(node.id, node.task)?,
+                env: env.render_overlaid(node.id, node.task)?,
             };
             Ok((node.id.clone(), task))
         });
         Ok((
             tasks.collect::<Result<_, PlanError>>()?,
-            Seconds::from(total),
+            DurationSeconds::from(total),
         ))
     }
 }

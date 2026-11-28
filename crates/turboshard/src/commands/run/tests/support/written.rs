@@ -2,7 +2,7 @@
 
 use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard_plan::{CapName, Flag, MatrixEntry, TaskKey};
+use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
 
 use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
@@ -62,7 +62,7 @@ impl Written {
     /// An entry with the hashes turbo gives the committed workspace.
     pub(crate) fn entry(
         &self,
-        needs: &[(&str, Flag)],
+        needs: &[(&str, CapFlag)],
     ) -> Result<MatrixEntry, CaseError> {
         let root = AbsoluteSystemPathBuf::try_from(self.dir.path())?;
         let options = LoadOptions {

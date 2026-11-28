@@ -4,7 +4,7 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    CapName, Cost, JobGroup, OnFull, Priority, RunsOn, ShardProfile,
+    CapName, JobGroup, OnFull, PoolPriority, RunnerCost, RunsOn, ShardProfile,
 };
 
 use crate::config::capacity::Capacity;
@@ -36,10 +36,10 @@ pub struct Pool {
     pub on_full: OnFull,
     /// Higher fills first.
     #[serde(default)]
-    pub priority: Priority,
+    pub priority: PoolPriority,
     /// Relative cost per runner-minute; breaks priority ties.
     #[serde(default)]
-    pub cost: Cost,
+    pub cost: RunnerCost,
     /// The size and speed of one runner.
     #[serde(default)]
     pub shard: ShardProfile,

@@ -9,7 +9,7 @@ use super::*;
 #[test]
 fn the_run_wide_env_and_overlays_render_for_each_shard() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         let shards = plan
@@ -20,7 +20,7 @@ fn the_run_wide_env_and_overlays_render_for_each_shard() {
             let env = request.env.iter();
             let want: BTreeMap<_, _> = env
                 .filter_map(|(var, template)| {
-                    Some((var.clone(), template.render(&ctx).ok()?))
+                    Some((var.clone(), template.render_shard(&ctx).ok()?))
                 })
                 .collect();
             assert_eq!(shard.entry.env, want);
@@ -34,7 +34,7 @@ fn the_run_wide_env_and_overlays_render_for_each_shard() {
 #[test]
 fn runs_on_is_rendered_per_shard() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         let shards = plan.shards.iter().filter_map(|shard| {
@@ -45,7 +45,7 @@ fn runs_on_is_rendered_per_shard() {
         shards.for_each(|(shard, ctx, pool)| {
             let want = match &pool.runs_on {
                 RunsOn::Label(template) => {
-                    template.render(&ctx).map(RenderedRunsOn::Label).ok()
+                    template.render_shard(&ctx).map(RenderedRunsOn::Label).ok()
                 }
                 RunsOn::Labels(labels) => {
                     Some(RenderedRunsOn::Labels(labels.clone()))
@@ -65,30 +65,30 @@ fn runs_on_is_rendered_per_shard() {
 #[test]
 fn explain_gives_a_reason_at_each_step_a_requested_task_reaches() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         let placed = [
-            Step::Select,
-            Step::Needs,
-            Step::Weigh,
-            Step::Unit,
-            Step::Eligible,
-            Step::Runners,
-            Step::Placed,
+            PlanStep::Select,
+            PlanStep::Needs,
+            PlanStep::Weigh,
+            PlanStep::Unit,
+            PlanStep::Eligible,
+            PlanStep::Runners,
+            PlanStep::Placed,
         ];
         assert_eq!(plan.explanations.len(), request.explain.len());
         for (asked, explanation) in
             request.explain.iter().zip(&plan.explanations)
         {
-            let steps: Vec<Step> =
+            let steps: Vec<PlanStep> =
                 explanation.reasons.iter().map(|r| r.step).collect();
             assert_eq!(&explanation.task, asked);
-            assert_eq!(steps.first(), Some(&Step::Select));
-            assert!(plan.planned(asked).is_none() || steps == placed);
+            assert_eq!(steps.first(), Some(&PlanStep::Select));
+            assert!(plan.planned_tasks(asked).is_none() || steps == placed);
             assert!(
                 !plan.deferred.contains(asked)
-                    || steps.last() == Some(&Step::Deferred)
+                    || steps.last() == Some(&PlanStep::Deferred)
             );
         }
     });
@@ -99,13 +99,14 @@ fn an_unlisted_template_variable_fails_the_plan_before_any_shard() {
     check!()
         .with_type::<(PlanRequest, TemplateVariable, EnvVar)>()
         .for_each(|(request, name, var)| {
-            let mut request = request.clone().repaired();
+            let mut request = request.clone().into_repaired();
             let Ok(template) = format!("{{{name}}}").parse() else {
                 return;
             };
             request.vars.remove(name);
             request.env.insert(var.clone(), template);
-            let error = request.plan().err().map(|error| error.kind());
+            let error =
+                request.plan_shards().err().map(|error| error.error_kind());
             assert_eq!(error, Some(ErrorKind::Config));
         });
 }

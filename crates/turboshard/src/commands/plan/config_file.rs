@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use turboshard_plan::List;
+use turboshard_plan::CommaList;
 
 use super::error::PlanFailure;
 use crate::actions::protocol::SourcePath;
@@ -42,7 +42,7 @@ impl ConfigFile {
             return Ok(());
         }
         Err(PlanFailure::MissingVars {
-            names: List(missing),
+            names: CommaList(missing),
         })
     }
 }

@@ -2,10 +2,10 @@
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use super::Template;
+use super::ShardTemplate;
 use schemars::JsonSchema;
 
-impl Serialize for Template {
+impl Serialize for ShardTemplate {
     fn serialize<S: Serializer>(
         &self,
         serializer: S,
@@ -14,14 +14,14 @@ impl Serialize for Template {
     }
 }
 
-impl<'de> Deserialize<'de> for Template {
+impl<'de> Deserialize<'de> for ShardTemplate {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let raw = String::deserialize(de)?;
         raw.parse().map_err(serde::de::Error::custom)
     }
 }
 
-impl JsonSchema for Template {
+impl JsonSchema for ShardTemplate {
     fn schema_name() -> std::borrow::Cow<'static, str> {
         "Template".into()
     }

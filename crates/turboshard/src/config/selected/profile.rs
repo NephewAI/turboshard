@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::{List, Max, ProfileName};
+use turboshard_plan::{CommaList, MaxRunners, ProfileName};
 
 use super::Selected;
 use crate::config::error::ConfigError;
@@ -16,7 +16,7 @@ impl Config {
     ///
     /// ```
     /// use turboshard::config::{Loaded, SourceText};
-    /// use turboshard_plan::{Max, ProfileName};
+    /// use turboshard_plan::{MaxRunners, ProfileName};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x } }\n";
@@ -31,7 +31,7 @@ impl Config {
     pub fn select(
         &self,
         profile: &ProfileName,
-        max: Option<Max>,
+        max: Option<MaxRunners>,
     ) -> Result<Selected, ConfigError> {
         let names = self
             .profiles
@@ -68,7 +68,7 @@ impl Config {
         ConfigError::UnknownProfile {
             name: name.clone(),
             near,
-            known: List(known),
+            known: CommaList(known),
         }
     }
 }

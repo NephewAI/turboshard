@@ -4,24 +4,26 @@ use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
 
-use crate::cache::{CacheState, Force, OtherPlan, Recorded, Sample};
-use crate::capability::Capabilities;
-use crate::context::{RunContext, Vars};
-use crate::defer::Deferral;
+use crate::cache::{
+    CacheForce, CacheState, OtherPlan, RecordedDuration, TaskSample,
+};
+use crate::capability::CapabilitySet;
+use crate::context::{RunContext, TemplateVars};
+use crate::defer::DeferSplit;
 use crate::error::PlanError;
-use crate::explain::Explainer;
+use crate::explain::TaskExplainer;
 use crate::free::FreeRunners;
-use crate::layout::Layout;
-use crate::max::Max;
+use crate::layout::PlanLayout;
+use crate::max::MaxRunners;
 use crate::names::{PoolName, TaskHash};
-use crate::overlay::{EnvTemplates, Overlays};
-use crate::plan::Plan;
-use crate::pool::Pool;
-use crate::prepared::Prepared;
-use crate::select::Selector;
-use crate::selection::Selection;
-use crate::task::{Task, TaskKey};
-use crate::weights::Weights;
+use crate::overlay::{EnvTemplates, OverlayMap};
+use crate::plan::ShardPlan;
+use crate::pool::RunnerPool;
+use crate::prepared::PreparedRequest;
+use crate::select::TaskSelector;
+use crate::selection::SelectSettings;
+use crate::task::{TaskKey, TurboTask};
+use crate::weights::WeightRules;
 
 /// Everything the planner decides with, owned.
 ///
@@ -30,51 +32,51 @@ use crate::weights::Weights;
 /// ```
 /// use turboshard_plan::PlanRequest;
 ///
-/// let plan = PlanRequest::default().plan().unwrap();
+/// let plan = PlanRequest::default().plan_shards().unwrap();
 /// assert!(plan.shards.is_empty());
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, TypeGenerator)]
 pub struct PlanRequest {
     /// The task graph, by id.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
-    pub tasks: BTreeMap<TaskKey, Task>,
+    pub tasks: BTreeMap<TaskKey, TurboTask>,
     /// The profile's pools, in config order.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub pools: Vec<Pool>,
+    pub pools: Vec<RunnerPool>,
     /// The config's capabilities.
-    pub capabilities: Capabilities,
+    pub capabilities: CapabilitySet,
     /// Which planned tasks stay.
-    pub selection: Selection,
+    pub selection: SelectSettings,
     /// Fallback weights.
-    pub weights: Weights,
+    pub weights: WeightRules,
     /// Which tasks share a shard.
-    pub units: crate::unit_rules::Units,
+    pub units: crate::unit_rules::UnitRules,
     /// The config's run-wide `env`.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub env: EnvTemplates,
     /// The config's overlays.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
-    pub overlays: Overlays,
+    pub overlays: OverlayMap,
     /// The most runners a group may start, from the input or the config.
-    pub max: Option<Max>,
+    pub max: Option<MaxRunners>,
     /// The remote cache's answers, by hash.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
     pub cache: BTreeMap<TaskHash, CacheState>,
     /// Durations recorded for older hashes of tasks, by task.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
-    pub durations: BTreeMap<TaskKey, Recorded>,
+    pub durations: BTreeMap<TaskKey, RecordedDuration>,
     /// Free runners of each fixed fleet.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub free: BTreeMap<PoolName, FreeRunners>,
     /// The `vars` input.
-    #[generator(produce::<Vars>().with().len(0usize..=3))]
-    pub vars: Vars,
+    #[generator(produce::<TemplateVars>().with().len(0usize..=3))]
+    pub vars: TemplateVars,
     /// The run being planned.
     pub run: RunContext,
     /// Whether the run is forced past the cache.
-    pub force: Force,
+    pub force: CacheForce,
     /// Keep every nth planned task.
-    pub sample: Sample,
+    pub sample: TaskSample,
     /// The other run's plan, for `defer-to`.
     pub defer_to: Option<OtherPlan>,
     /// Tasks to explain.
@@ -84,24 +86,24 @@ pub struct PlanRequest {
 
 impl PlanRequest {
     /// Plans the request: select, weigh, units, routing, pack, place, output.
-    pub fn plan(&self) -> Result<Plan, PlanError> {
-        let prepared = Prepared::new(self)?;
-        let selected = Selector::new(&prepared.graph, self).run();
-        let deferral = Deferral::split(&prepared, &selected.kept);
-        let layout = Layout::build(&prepared, &deferral.stay)?;
+    pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
+        let prepared = PreparedRequest::new(self)?;
+        let selected = TaskSelector::new(&prepared.graph, self).select_tasks();
+        let deferral = DeferSplit::split_kept(&prepared, &selected.kept);
+        let layout = PlanLayout::build_layout(&prepared, &deferral.stay)?;
         let left = if deferral.left.is_empty() {
             None
         } else {
-            Some(Layout::build(&prepared, &deferral.left)?)
+            Some(PlanLayout::build_layout(&prepared, &deferral.left)?)
         };
-        let explainer = Explainer {
+        let explainer = TaskExplainer {
             prepared: &prepared,
             selected: &selected,
             layout: &layout,
             left: &deferral.left,
         };
-        let explanations = explainer.all();
-        Ok(Plan::assemble(
+        let explanations = explainer.explain_all();
+        Ok(ShardPlan::assemble_plan(
             &prepared,
             &selected,
             layout,

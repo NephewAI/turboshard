@@ -1,7 +1,9 @@
 //! Choosing a profile, rendering overlays and reading a missing file.
 
 use bolero::check;
-use turboshard_plan::{ProfileName, RunContext, TemplateError, VarValue, Vars};
+use turboshard_plan::{
+    ProfileName, RunContext, TemplateError, TemplateVars, VarValue,
+};
 
 use super::support::CaseError;
 use crate::actions::protocol::SourcePath;
@@ -41,7 +43,7 @@ fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
             return Ok(());
         };
         let selected = loaded.config.select(profile, None)?;
-        let vars: Vars = loaded
+        let vars: TemplateVars = loaded
             .config
             .user_variables()
             .into_iter()

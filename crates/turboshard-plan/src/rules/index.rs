@@ -30,4 +30,4 @@ pub(crate) struct PackageIx(#[generator(0..3usize)] pub(crate) usize);
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TypeGenerator,
 )]
-pub(crate) struct Weighed(#[generator(0..90_000u64)] pub(crate) u64);
+pub(crate) struct WeighedMillis(#[generator(0..90_000u64)] pub(crate) u64);

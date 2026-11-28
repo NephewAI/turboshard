@@ -1,6 +1,6 @@
 //! Why the run could not be built or read.
 
-use turboshard_plan::{List, TaskCount, TaskKey};
+use turboshard_plan::{CommaList, TaskCount, TaskKey};
 
 use super::Said;
 use crate::exit::{Classified, Exit};
@@ -32,7 +32,7 @@ pub enum GraphError {
     )]
     WalksDisagree {
         /// The first tasks that differ.
-        first: List<TaskKey>,
+        first: CommaList<TaskKey>,
         /// How many differ.
         total: TaskCount,
     },

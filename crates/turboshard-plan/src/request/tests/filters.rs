@@ -8,38 +8,39 @@ use super::*;
 
 #[test]
 fn a_cache_false_task_follows_the_uncacheable_rule() {
-    check!().with_type::<(PlanRequest, Uncacheable)>().for_each(
-        |(request, rule)| {
-            let request = request.selecting(SelectRun::Misses, *rule);
-            let Some((request, plan)) = request.solved() else {
+    check!()
+        .with_type::<(PlanRequest, UncacheableRule)>()
+        .for_each(|(request, rule)| {
+            let request = request.with_selection(SelectRun::Misses, *rule);
+            let Some((request, plan)) = request.solve_repaired() else {
                 return;
             };
-            let kept = plan.kept();
-            let uncached = |task: &&Task| task.cacheable == Cacheable::Uncached;
+            let kept = plan.kept_ids();
+            let uncached =
+                |task: &&TurboTask| task.cacheable == CachePolicy::Uncached;
             let uncacheable =
                 request.planned_ids().into_iter().filter_map(|id| {
-                    let task = request.task(&id).filter(uncached)?;
+                    let task = request.find_task(&id).filter(uncached)?;
                     Some((id, task))
                 });
             uncacheable.for_each(|(id, task)| {
-                let affected = task.scope == Scope::Affected;
+                let affected = task.scope == AffectedScope::Affected;
                 let want = match rule {
-                    Uncacheable::Always => true,
-                    Uncacheable::Affected => affected,
-                    Uncacheable::Never => false,
+                    UncacheableRule::Always => true,
+                    UncacheableRule::Affected => affected,
+                    UncacheableRule::Never => false,
                 };
                 assert_eq!(kept.contains(&id), want);
             });
-        },
-    );
+        });
 }
 
 #[test]
 fn sample_keeps_every_nth_task_of_those_selected() {
-    check!().with_type::<(PlanRequest, Sample)>().for_each(
+    check!().with_type::<(PlanRequest, TaskSample)>().for_each(
         |(request, sample)| {
             let all = PlanRequest {
-                sample: Sample::All,
+                sample: TaskSample::All,
                 defer_to: None,
                 ..request.clone()
             };
@@ -49,11 +50,11 @@ fn sample_keeps_every_nth_task_of_those_selected() {
                 ..request.clone()
             };
             let (Some((_, all)), Some((_, some))) =
-                (all.solved(), some.solved())
+                (all.solve_repaired(), some.solve_repaired())
             else {
                 return;
             };
-            let every = sample.step().get();
+            let every = sample.step_size().get();
             let want: Vec<&TaskKey> = all
                 .tasks
                 .iter()
@@ -70,7 +71,7 @@ fn sample_keeps_every_nth_task_of_those_selected() {
 #[test]
 fn a_sample_steps_by_its_every_and_all_steps_by_one() {
     check!().with_type::<NonZeroUsize>().for_each(|every| {
-        assert_eq!(Sample::from(*every).step(), *every);
-        assert_eq!(Sample::All.step(), NonZeroUsize::MIN);
+        assert_eq!(TaskSample::from(*every).step_size(), *every);
+        assert_eq!(TaskSample::All.step_size(), NonZeroUsize::MIN);
     });
 }

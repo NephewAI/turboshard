@@ -5,40 +5,45 @@ mod nodes;
 use std::collections::BTreeSet;
 
 use crate::names::CapName;
-use crate::pool::Pool;
-use crate::prepared::Prepared;
-use crate::rules::{CapIx, Facts, PoolIx, TaskIx, Weighed};
-use crate::time::Milliseconds;
+use crate::pool::RunnerPool;
+use crate::prepared::PreparedRequest;
+use crate::rules::{CapIx, PoolIx, RuleFacts, TaskIx, WeighedMillis};
+use crate::time::DurationMillis;
 
-use nodes::Nodes;
+use nodes::NodeFacts;
 
-impl Facts {
+impl RuleFacts {
     /// The facts for the kept tasks of a prepared request.
-    pub(crate) fn of(prepared: &Prepared<'_>, kept: &[usize]) -> Self {
-        let nodes = Nodes(prepared);
-        let limit = Milliseconds::from(
+    pub(crate) fn from_kept(
+        prepared: &PreparedRequest<'_>,
+        kept: &[usize],
+    ) -> Self {
+        let nodes = NodeFacts(prepared);
+        let limit = DurationMillis::from(
             prepared.request.units.shared_prerequisite_seconds,
         );
         let pools = prepared.request.pools.iter().enumerate();
         Self {
             tasks: kept.iter().map(|at| TaskIx(*at)).collect(),
-            tagged: nodes.tagged(),
-            pinned: nodes.pinned(),
-            missed: nodes.missed(),
-            planned: Self::planned(prepared, kept),
-            packages: nodes.packages(),
-            weights: nodes.weights(),
-            threshold: Some(Weighed(limit.0)).filter(|limit| limit.0 > 0),
-            hosts: Self::hosts(prepared),
+            tagged: nodes.tagged_caps(),
+            pinned: nodes.pinned_pools(),
+            missed: nodes.missed_pairs(),
+            planned: Self::planned_pairs(prepared, kept),
+            packages: nodes.task_packages(),
+            weights: nodes.task_weights(),
+            threshold: Some(WeighedMillis(limit.0)).filter(|limit| limit.0 > 0),
+            hosts: Self::host_caps(prepared),
             pools: pools.map(|(at, _)| PoolIx(at)).collect(),
-            has: Self::grants(prepared, |pool| pool.has.as_slice()),
-            refuses: Self::grants(prepared, |pool| pool.refuses.as_slice()),
+            has: Self::pool_grants(prepared, |pool| pool.has.as_slice()),
+            refuses: Self::pool_grants(prepared, |pool| {
+                pool.refuses.as_slice()
+            }),
         }
     }
 
     /// Each kept task paired with the kept tasks it must wait for.
-    fn planned(
-        prepared: &Prepared<'_>,
+    fn planned_pairs(
+        prepared: &PreparedRequest<'_>,
         kept: &[usize],
     ) -> Vec<(TaskIx, TaskIx)> {
         let stay: BTreeSet<&usize> = kept.iter().collect();
@@ -52,7 +57,7 @@ impl Facts {
     }
 
     /// The capabilities that are hosts.
-    fn hosts(prepared: &Prepared<'_>) -> Vec<CapIx> {
+    fn host_caps(prepared: &PreparedRequest<'_>) -> Vec<CapIx> {
         let names = prepared.names.iter().enumerate();
         names
             .filter(|(_, name)| prepared.is_host(name))
@@ -61,9 +66,9 @@ impl Facts {
     }
 
     /// Each pool with the capabilities one of its lists names.
-    fn grants(
-        prepared: &Prepared<'_>,
-        list: impl Fn(&Pool) -> &[CapName],
+    fn pool_grants(
+        prepared: &PreparedRequest<'_>,
+        list: impl Fn(&RunnerPool) -> &[CapName],
     ) -> Vec<(PoolIx, CapIx)> {
         let pools = prepared.request.pools.iter().enumerate();
         pools

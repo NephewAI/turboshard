@@ -6,8 +6,8 @@ use crate::capability::CapabilityKind;
 use crate::names::{CapName, PoolName};
 use crate::plan::PlannedTask;
 use crate::request::PlanRequest;
-use crate::tag::Tag;
-use crate::task::{Listing, Script, Task, TaskKey};
+use crate::tag::TaskTag;
+use crate::task::{ListingStatus, ScriptPresence, TaskKey, TurboTask};
 
 impl PlanRequest {
     /// The tasks planning reaches: listed, scripted, or via scriptless ones.
@@ -15,7 +15,7 @@ impl PlanRequest {
         let mut stack: Vec<&TaskKey> = self
             .tasks
             .iter()
-            .filter(|(_, task)| task.listing == Listing::Listed)
+            .filter(|(_, task)| task.listing == ListingStatus::Listed)
             .map(|(id, _)| id)
             .collect();
         let mut seen = BTreeSet::new();
@@ -28,10 +28,10 @@ impl PlanRequest {
                 continue;
             }
             match task.script {
-                Script::Present => {
+                ScriptPresence::Present => {
                     planned.insert(id.clone());
                 }
-                Script::Absent => stack.extend(&task.deps),
+                ScriptPresence::Absent => stack.extend(&task.deps),
             }
         }
         planned
@@ -53,7 +53,7 @@ impl PlanRequest {
                 continue;
             }
             task.all_tags().for_each(|tag| {
-                if let Tag::Needs(name) = tag {
+                if let TaskTag::Needs(name) = tag {
                     needs.insert(name.clone());
                 }
             });
@@ -63,15 +63,18 @@ impl PlanRequest {
     }
 
     /// The task with this id.
-    pub(in super::super) fn task(&self, id: &TaskKey) -> Option<&Task> {
+    pub(in super::super) fn find_task(
+        &self,
+        id: &TaskKey,
+    ) -> Option<&TurboTask> {
         self.tasks.get(id)
     }
 
     /// The pins a task's tags name.
     pub(in super::super) fn pins_of(&self, id: &TaskKey) -> Vec<&PoolName> {
-        let tags = self.task(id).into_iter().flat_map(Task::all_tags);
+        let tags = self.find_task(id).into_iter().flat_map(TurboTask::all_tags);
         tags.filter_map(|tag| match tag {
-            Tag::Pool(name) => Some(name),
+            TaskTag::Pool(name) => Some(name),
             _ => None,
         })
         .collect()
@@ -82,9 +85,9 @@ impl PlanRequest {
         &self,
         id: &TaskKey,
     ) -> BTreeSet<CapName> {
-        let tags = self.task(id).into_iter().flat_map(Task::all_tags);
+        let tags = self.find_task(id).into_iter().flat_map(TurboTask::all_tags);
         tags.filter_map(|tag| match tag {
-            Tag::Needs(name) => Some(name.clone()),
+            TaskTag::Needs(name) => Some(name.clone()),
             _ => None,
         })
         .collect()
@@ -92,7 +95,7 @@ impl PlanRequest {
 
     /// Whether a capability is a host.
     pub(in super::super) fn is_host(&self, name: &CapName) -> bool {
-        self.capabilities.kind(name) == Some(CapabilityKind::Host)
+        self.capabilities.capability_kind(name) == Some(CapabilityKind::Host)
     }
 
     /// The host needs among a planned task's needs.

@@ -23,7 +23,7 @@ pub struct BadSpeed(pub f64);
 #[serde(try_from = "f64")]
 #[serde(into = "f64")]
 #[schemars(extend("exclusiveMinimum" = 0))]
-pub struct Speed(
+pub struct RunnerSpeed(
     #[generator(
         produce::<u16>()
             .with()
@@ -33,23 +33,23 @@ pub struct Speed(
     f64,
 );
 
-impl Speed {
+impl RunnerSpeed {
     /// Normal speed.
     pub const ONE: Self = Self(1.0);
 
     /// The speed as a factor.
-    pub(crate) const fn get(self) -> f64 {
+    pub(crate) const fn as_factor(self) -> f64 {
         self.0
     }
 }
 
-impl Default for Speed {
+impl Default for RunnerSpeed {
     fn default() -> Self {
         Self::ONE
     }
 }
 
-impl TryFrom<f64> for Speed {
+impl TryFrom<f64> for RunnerSpeed {
     type Error = BadSpeed;
 
     fn try_from(value: f64) -> Result<Self, Self::Error> {
@@ -59,8 +59,8 @@ impl TryFrom<f64> for Speed {
     }
 }
 
-impl From<Speed> for f64 {
-    fn from(speed: Speed) -> Self {
+impl From<RunnerSpeed> for f64 {
+    fn from(speed: RunnerSpeed) -> Self {
         speed.0
     }
 }

@@ -2,21 +2,24 @@
 
 use std::collections::BTreeMap;
 
-use crate::pack::{Demand, Lane, Packing};
-use crate::profile::{Concurrency, Speed};
+use crate::pack::{RunnerLane, UnitDemand, UnitPacking};
+use crate::profile::{RunnerSpeed, TaskConcurrency};
 use crate::routing::UnitIndex;
-use crate::time::Milliseconds;
+use crate::time::DurationMillis;
 
 /// The lanes of a plain pool: one task at a time, at normal speed.
-pub(super) const PLAIN: Lane = Lane {
-    speed: Speed::ONE,
-    concurrency: Concurrency::ONE,
+pub(super) const PLAIN: RunnerLane = RunnerLane {
+    speed: RunnerSpeed::ONE,
+    concurrency: TaskConcurrency::ONE,
 };
 
-impl Packing {
+impl UnitPacking {
     /// Units with no setup, on `lanes` plain runners.
-    pub(super) fn plain(weights: &[Milliseconds], lanes: usize) -> Self {
-        let demand = |duration: &Milliseconds| Demand {
+    pub(super) fn plain_packing(
+        weights: &[DurationMillis],
+        lanes: usize,
+    ) -> Self {
+        let demand = |duration: &DurationMillis| UnitDemand {
             duration: *duration,
             setup: BTreeMap::new(),
         };
@@ -27,7 +30,7 @@ impl Packing {
     }
 
     /// The total time of the units on a runner.
-    pub(super) fn load(&self, units: &[UnitIndex]) -> u64 {
+    pub(super) fn lane_load(&self, units: &[UnitIndex]) -> u64 {
         units
             .iter()
             .filter_map(|at| self.demands.get(at.0))

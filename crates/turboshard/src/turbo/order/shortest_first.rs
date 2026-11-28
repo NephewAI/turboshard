@@ -3,7 +3,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
-use turboshard_plan::{CapName, EnvVar, Flag, MatrixEntry, Rendered, TaskKey};
+use turboshard_plan::{
+    CapFlag, CapName, EnvVar, MatrixEntry, Rendered, TaskKey,
+};
 
 use super::base_path::BasePath;
 use super::exported::Exported;
@@ -47,7 +49,7 @@ impl ShortestFirst {
         let on = entry
             .needs
             .iter()
-            .filter(|(_, flag)| **flag == Flag::On)
+            .filter(|(_, flag)| **flag == CapFlag::On)
             .map(|(name, _)| name.clone())
             .collect();
         let planned = entry

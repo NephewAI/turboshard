@@ -9,7 +9,7 @@ use turborepo_run_opts::RunSelector;
 use turborepo_signals::SignalHandler;
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::DryRunMode;
-use turboshard_plan::{List, Task, TaskCount, TaskHash, TaskKey};
+use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TurboTask};
 
 use super::reader::Reader;
 use super::{GraphError, LoadOptions, Loaded, PackageDirs, Said, Walk};
@@ -23,7 +23,7 @@ const FIRST_DIFFERING: usize = 5;
 pub struct Graph {
     /// The tasks by id.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
-    pub tasks: BTreeMap<TaskKey, Task>,
+    pub tasks: BTreeMap<TaskKey, TurboTask>,
 }
 
 impl Graph {
@@ -62,7 +62,8 @@ impl Graph {
         }
         let total =
             TaskCount(u32::try_from(differing.len()).unwrap_or(u32::MAX));
-        let first = List(differing.into_iter().take(FIRST_DIFFERING).collect());
+        let first =
+            CommaList(differing.into_iter().take(FIRST_DIFFERING).collect());
         Err(GraphError::WalksDisagree { first, total })
     }
 

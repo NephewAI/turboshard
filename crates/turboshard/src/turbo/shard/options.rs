@@ -1,6 +1,6 @@
 //! What a shard run needs beyond its entry.
 
-use turboshard_plan::Force;
+use turboshard_plan::CacheForce;
 
 use crate::turbo::order::BasePath;
 use crate::turbo::settings::TurboSettings;
@@ -26,11 +26,11 @@ pub enum ForceMode {
     On,
 }
 
-impl From<Force> for ForceMode {
-    fn from(force: Force) -> Self {
+impl From<CacheForce> for ForceMode {
+    fn from(force: CacheForce) -> Self {
         match force {
-            Force::Off => Self::Off,
-            Force::On => Self::On,
+            CacheForce::Off => Self::Off,
+            CacheForce::On => Self::On,
         }
     }
 }

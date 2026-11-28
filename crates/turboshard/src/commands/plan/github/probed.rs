@@ -1,11 +1,13 @@
 //! What a probe found, in the planner's types.
 
-use turboshard_plan::{Activity, Connection, Label, Probed, RunnerState};
+use turboshard_plan::{
+    Label, ProbeResult, RunnerConnection, RunnerJobState, RunnerState,
+};
 
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::{Activity as RunnerActivity, Presence, Runner};
 
-impl From<FleetAnswer> for Probed {
+impl From<FleetAnswer> for ProbeResult {
     fn from(answer: FleetAnswer) -> Self {
         match answer {
             FleetAnswer::Runners(runners) => Self::Runners(
@@ -22,12 +24,12 @@ impl From<Runner> for RunnerState {
         let state = runner.state;
         Self {
             presence: match state.presence {
-                Presence::Online => Connection::Online,
-                Presence::Offline => Connection::Offline,
+                Presence::Online => RunnerConnection::Online,
+                Presence::Offline => RunnerConnection::Offline,
             },
             activity: match state.activity {
-                RunnerActivity::Idle => Activity::Idle,
-                RunnerActivity::Busy => Activity::Busy,
+                RunnerActivity::Idle => RunnerJobState::Idle,
+                RunnerActivity::Busy => RunnerJobState::Busy,
             },
             labels: state
                 .labels

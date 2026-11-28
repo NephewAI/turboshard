@@ -39,7 +39,7 @@ pub enum SelectRun {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum Uncacheable {
+pub enum UncacheableRule {
     /// Keep them only when affected.
     Affected,
     /// Always keep them.
@@ -53,11 +53,11 @@ pub enum Uncacheable {
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::{SelectRun, Selection, Uncacheable};
+/// use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 ///
-/// let selection = Selection::default();
+/// let selection = SelectSettings::default();
 /// assert_eq!(selection.run, SelectRun::Misses);
-/// assert_eq!(selection.uncacheable, Uncacheable::Affected);
+/// assert_eq!(selection.uncacheable, UncacheableRule::Affected);
 /// ```
 #[derive(
     Debug,
@@ -71,18 +71,18 @@ pub enum Uncacheable {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
-pub struct Selection {
+pub struct SelectSettings {
     /// Which tasks stay.
     pub run: SelectRun,
     /// What happens to `cache: false` tasks.
-    pub uncacheable: Uncacheable,
+    pub uncacheable: UncacheableRule,
 }
 
-impl Default for Selection {
+impl Default for SelectSettings {
     fn default() -> Self {
         Self {
             run: SelectRun::Misses,
-            uncacheable: Uncacheable::Affected,
+            uncacheable: UncacheableRule::Affected,
         }
     }
 }

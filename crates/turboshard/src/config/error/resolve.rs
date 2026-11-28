@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use turboshard_plan::{CapName, List, PoolName, ProfileName};
+use turboshard_plan::{CapName, CommaList, PoolName, ProfileName};
 
 use super::guess::Guess;
 use crate::actions::protocol::Message;
@@ -34,7 +34,7 @@ pub enum ResolveError {
         /// The closest known name.
         near: Option<CapName>,
         /// Every capability there is.
-        known: List<CapName>,
+        known: CommaList<CapName>,
         /// Where it is written.
         at: Location,
     },
@@ -50,7 +50,7 @@ pub enum ResolveError {
         /// The closest pool.
         near: Option<PoolName>,
         /// Every pool there is.
-        known: List<PoolName>,
+        known: CommaList<PoolName>,
         /// Where it is written.
         at: Location,
     },

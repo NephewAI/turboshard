@@ -9,20 +9,20 @@ use super::*;
 #[test]
 fn every_planned_task_lands_on_exactly_one_runner() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((_, plan)) = request.solved() else {
+        let Some((_, plan)) = request.solve_repaired() else {
             return;
         };
-        let placed = plan.placed();
+        let placed = plan.placed_ids();
         let unique: BTreeSet<&TaskKey> = placed.iter().copied().collect();
         assert_eq!(unique.len(), placed.len(), "a task placed twice");
-        assert_eq!(unique, plan.kept());
+        assert_eq!(unique, plan.kept_ids());
     });
 }
 
 #[test]
 fn a_fixed_fleet_never_gets_more_than_it_has_free() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         request.pools.iter().enumerate().for_each(|(at, pool)| {
@@ -30,7 +30,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
             let free = request.free.get(&pool.name).map_or(0, |free| free.0);
             let queued = plan.queues_on(&pool.name);
             assert!(
-                pool.fleet == Fleet::Unlimited
+                pool.fleet == FleetKind::Unlimited
                     || placed <= usize::from(free)
                     || queued
             );
@@ -41,12 +41,12 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
 #[test]
 fn shards_set_up_only_what_their_tasks_need() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         let is_setup = |name: &&CapName| {
             matches!(
-                request.capabilities.kind(name),
+                request.capabilities.capability_kind(name),
                 Some(CapabilityKind::Setup(_))
             )
         };
@@ -57,7 +57,7 @@ fn shards_set_up_only_what_their_tasks_need() {
                 needs.filter(is_setup).cloned().collect();
             assert_eq!(shard.setup, needed);
             shard.entry.needs.iter().for_each(|(name, flag)| {
-                assert_eq!(*flag == Flag::On, needed.contains(name));
+                assert_eq!(*flag == CapFlag::On, needed.contains(name));
             });
         });
     });
@@ -66,7 +66,7 @@ fn shards_set_up_only_what_their_tasks_need() {
 #[test]
 fn an_entry_carries_its_pools_profile() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         let shards = plan
@@ -77,9 +77,9 @@ fn an_entry_carries_its_pools_profile() {
             let entry = &shard.entry;
             assert_eq!(entry.pool, pool.name);
             assert_eq!(entry.cpus, pool.shard.cpus);
-            assert_eq!(entry.ram, pool.shard.ram());
+            assert_eq!(entry.ram, pool.shard.runner_ram());
             assert_eq!(entry.concurrency, pool.shard.concurrency);
-            assert_eq!(entry.workers, pool.shard.workers());
+            assert_eq!(entry.workers, pool.shard.task_workers());
             let has: BTreeSet<&CapName> = entry.has.keys().collect();
             assert_eq!(has, pool.has.iter().collect::<BTreeSet<_>>());
         });
@@ -89,7 +89,7 @@ fn an_entry_carries_its_pools_profile() {
 #[test]
 fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((_, plan)) = request.solved() else {
+        let Some((_, plan)) = request.solve_repaired() else {
             return;
         };
         plan.shards.iter().for_each(|shard| {

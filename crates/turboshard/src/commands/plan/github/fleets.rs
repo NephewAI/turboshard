@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use turboshard_plan::{Free, FreeRunners, PoolName, Probed};
+use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::Hub;
 use crate::actions::api::fleet::{Fleet, Probe};
@@ -42,9 +42,14 @@ impl Fleets<'_> {
             .iter()
             .map(|each| {
                 let answer = answers.remove(&each.pool);
-                let probed = answer.map_or(Probed::Failed, Probed::from);
-                let free =
-                    Free::count(&each.pool, probed, &each.labels, each.reserve);
+                let probed =
+                    answer.map_or(ProbeResult::Failed, ProbeResult::from);
+                let free = FreeFleet::count_free(
+                    &each.pool,
+                    probed,
+                    &each.labels,
+                    each.reserve,
+                );
                 (free.pool, free.runners)
             })
             .collect()

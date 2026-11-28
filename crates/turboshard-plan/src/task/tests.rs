@@ -52,8 +52,8 @@ fn an_id_serializes_as_a_string() {
 
 #[test]
 fn a_tasks_tags_are_its_own_then_its_packages() {
-    check!().with_type::<Task>().for_each(|task| {
-        let all: Vec<&Tag> = task.all_tags().collect();
+    check!().with_type::<TurboTask>().for_each(|task| {
+        let all: Vec<&TaskTag> = task.all_tags().collect();
         let own = task.tags.iter().chain(&task.package_tags);
         assert_eq!(all, own.collect::<Vec<_>>());
     });

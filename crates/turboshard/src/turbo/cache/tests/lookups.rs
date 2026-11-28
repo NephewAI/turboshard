@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bolero_generator::{TypeGenerator, produce};
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
-use turboshard_plan::{Milliseconds, TaskHash};
+use turboshard_plan::{DurationMillis, TaskHash};
 
 use super::connected::{Connected, SERVER};
 use super::probe::{Held, Probe};
@@ -79,7 +79,7 @@ impl Lookups {
     fn expected(held: &Held) -> BTreeMap<TaskHash, Lookup> {
         let lookup = |ms: &Option<u32>| {
             ms.map_or(Lookup::Miss, |ms| {
-                Lookup::Hit(Milliseconds(u64::from(ms)))
+                Lookup::Hit(DurationMillis(u64::from(ms)))
             })
         };
         held.iter()

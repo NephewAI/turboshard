@@ -4,15 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bolero::check;
 
-use crate::rules::{CapIx, Facts, PackageIx, TaskIx, Weighed};
+use crate::rules::{CapIx, PackageIx, RuleFacts, TaskIx, WeighedMillis};
 
 /// The sets of host needs among each unit's tasks.
 type HostSets = BTreeMap<TaskIx, BTreeSet<BTreeSet<CapIx>>>;
 
 #[test]
 fn units_partition_the_tasks_and_honour_every_merge() {
-    check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.clone().solve();
+    check!().with_type::<RuleFacts>().for_each(|facts| {
+        let answers = facts.clone().solve_rules();
         let tasks: BTreeSet<TaskIx> = facts.tasks.iter().copied().collect();
         assert_eq!(
             answers.roots.keys().copied().collect::<BTreeSet<_>>(),
@@ -34,8 +34,8 @@ fn units_partition_the_tasks_and_honour_every_merge() {
 
 #[test]
 fn a_unit_holds_one_set_of_host_needs() {
-    check!().with_type::<Facts>().for_each(|facts| {
-        let answers = facts.clone().solve();
+    check!().with_type::<RuleFacts>().for_each(|facts| {
+        let answers = facts.clone().solve_rules();
         let hosts = |task: &TaskIx| -> BTreeSet<CapIx> {
             let needs = answers.needs.get(task).into_iter().flatten();
             needs
@@ -56,15 +56,15 @@ fn a_unit_holds_one_set_of_host_needs() {
 
 #[test]
 fn with_the_shared_prerequisite_rule_off_a_unit_holds_one_package() {
-    check!().with_type::<Facts>().for_each(|facts| {
+    check!().with_type::<RuleFacts>().for_each(|facts| {
         let one_each: BTreeMap<TaskIx, PackageIx> =
             facts.packages.iter().rev().copied().collect();
-        let facts = Facts {
+        let facts = RuleFacts {
             threshold: None,
             packages: one_each.into_iter().collect(),
             ..facts.clone()
         };
-        let answers = facts.clone().solve();
+        let answers = facts.clone().solve_rules();
         let package = |task: &TaskIx| {
             facts
                 .packages
@@ -80,22 +80,21 @@ fn with_the_shared_prerequisite_rule_off_a_unit_holds_one_package() {
 
 #[test]
 fn a_heavy_shared_prerequisite_joins_its_dependents() {
-    check!()
-        .with_type::<(Facts, Weighed)>()
-        .for_each(|(facts, limit)| {
-            let off = Facts {
+    check!().with_type::<(RuleFacts, WeighedMillis)>().for_each(
+        |(facts, limit)| {
+            let off = RuleFacts {
                 threshold: None,
                 planned: Vec::new(),
                 ..facts.clone()
             };
-            let answers = off.clone().solve();
+            let answers = off.clone().solve_rules();
             assert!(answers.roots.iter().all(|(task, root)| task == root));
-            let on = Facts {
+            let on = RuleFacts {
                 threshold: Some(*limit),
                 planned: Vec::new(),
                 ..facts.clone()
             };
-            let answers = on.clone().solve();
+            let answers = on.clone().solve_rules();
             let tasks = &on.tasks;
             let pairs =
                 tasks.iter().flat_map(|a| tasks.iter().map(move |b| (a, b)));
@@ -104,5 +103,6 @@ fn a_heavy_shared_prerequisite_joins_its_dependents() {
                 .for_each(|(a, b)| {
                     assert_eq!(answers.roots.get(a), answers.roots.get(b));
                 });
-        });
+        },
+    );
 }

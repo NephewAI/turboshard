@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
-use turboshard_plan::{CapName, Milliseconds};
+use turboshard_plan::{CapName, DurationMillis};
 
 use super::expr::Status;
 
@@ -24,9 +24,9 @@ pub struct Timing {
     /// The capability.
     pub capability: CapName,
     /// When its steps began, after the setups it waited for.
-    pub started: Milliseconds,
+    pub started: DurationMillis,
     /// When it finished, well or not.
-    pub ready: Milliseconds,
+    pub ready: DurationMillis,
 }
 
 /// When each setup started and finished, shared with their tasks.

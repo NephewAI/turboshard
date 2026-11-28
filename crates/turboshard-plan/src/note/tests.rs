@@ -6,10 +6,10 @@ use super::*;
 
 #[test]
 fn a_note_says_which_group_and_pool_it_is_about() {
-    check!().with_type::<Note>().for_each(|note| {
+    check!().with_type::<PlanNote>().for_each(|note| {
         let text = note.to_string();
         match note {
-            Note::MatrixFull {
+            PlanNote::MatrixFull {
                 group,
                 wanted,
                 planned,
@@ -18,7 +18,7 @@ fn a_note_says_which_group_and_pool_it_is_about() {
                 assert!(text.contains(&wanted.0.to_string()));
                 assert!(text.contains(&planned.0.to_string()));
             }
-            Note::Queued { pool, group } => {
+            PlanNote::Queued { pool, group } => {
                 assert!(text.contains(&format!("`{group}`")));
                 assert!(text.contains(&format!("`{pool}`")));
             }
@@ -28,7 +28,7 @@ fn a_note_says_which_group_and_pool_it_is_about() {
 
 #[test]
 fn a_note_serializes_with_its_kind() {
-    check!().with_type::<Note>().for_each(|note| {
+    check!().with_type::<PlanNote>().for_each(|note| {
         let json = serde_json::to_value(note).unwrap_or_default();
         let kind = json.get("note").and_then(serde_json::Value::as_str);
         let known =

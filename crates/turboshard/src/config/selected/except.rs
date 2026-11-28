@@ -1,7 +1,7 @@
 //! The task ids an overlay skips, as a template renders them.
 
 use turboshard_plan::{
-    InputText, TaskKey, Template, TemplateContext, TemplateError,
+    InputText, ShardTemplate, TaskKey, TemplateContext, TemplateError,
 };
 
 use crate::config::model::Except;
@@ -20,10 +20,10 @@ impl Except {
 
     /// A rendered template's words, each a task id or an error.
     fn split(
-        template: &Template,
+        template: &ShardTemplate,
         context: &TemplateContext<'_>,
     ) -> Result<Vec<TaskKey>, TemplateError> {
-        let rendered = template.render(context)?;
+        let rendered = template.render_shard(context)?;
         rendered
             .0
             .split_whitespace()

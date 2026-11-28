@@ -5,18 +5,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::Serialize;
 
 use crate::names::{CapName, PoolName};
-use crate::prepared::Prepared;
-use crate::rules::{Answers, TaskIx};
-use crate::task::{Script, TaskKey};
-use crate::time::Milliseconds;
+use crate::prepared::PreparedRequest;
+use crate::rules::{RuleAnswers, TaskIx};
+use crate::task::{ScriptPresence, TaskKey};
+use crate::time::DurationMillis;
 
 /// Tasks that share a shard, with what they ask of it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Unit {
+pub struct ShardUnit {
     /// The tasks, sorted by id.
     pub tasks: Vec<TaskKey>,
     /// Their planned time, each missed prerequisite counted once.
-    pub duration: Milliseconds,
+    pub duration: DurationMillis,
     /// Host capabilities the unit needs.
     pub host: BTreeSet<CapName>,
     /// Setup capabilities it needs.
@@ -31,12 +31,12 @@ pub struct Unit {
     pub(crate) eligible: BTreeSet<usize>,
 }
 
-impl Unit {
+impl ShardUnit {
     /// Groups the kept tasks by root, in the order of each unit's first task.
-    pub(crate) fn form(
-        prepared: &Prepared<'_>,
+    pub(crate) fn form_units(
+        prepared: &PreparedRequest<'_>,
         kept: &[usize],
-        answers: &Answers,
+        answers: &RuleAnswers,
     ) -> Vec<Self> {
         let groups = kept.iter().fold(
             BTreeMap::<TaskIx, Vec<usize>>::new(),
@@ -49,33 +49,35 @@ impl Unit {
         );
         let mut units: Vec<Self> = groups
             .into_values()
-            .map(|members| Self::of(prepared, answers, members))
+            .map(|members| Self::from_members(prepared, answers, members))
             .collect();
         units.sort_by(|a, b| a.tasks.first().cmp(&b.tasks.first()));
         units
     }
 
     /// One unit's facts, from its members.
-    fn of(
-        prepared: &Prepared<'_>,
-        answers: &Answers,
+    fn from_members(
+        prepared: &PreparedRequest<'_>,
+        answers: &RuleAnswers,
         mut members: Vec<usize>,
     ) -> Self {
-        members.sort_by_key(|at| prepared.graph.node(*at).map(|node| node.id));
-        let gathered =
-            members.iter().fold(Gathered::default(), |gathered, at| {
-                gathered.with(prepared, answers, *at)
+        members
+            .sort_by_key(|at| prepared.graph.node_at(*at).map(|node| node.id));
+        let gathered = members
+            .iter()
+            .fold(GatheredNeeds::default(), |gathered, at| {
+                gathered.with_member(prepared, answers, *at)
             });
-        let (host, setup) = prepared.split(&gathered.needs);
+        let (host, setup) = prepared.split_needs(&gathered.needs);
         let scripted = gathered
             .runs
             .iter()
-            .filter_map(|at| prepared.graph.node(*at));
+            .filter_map(|at| prepared.graph.node_at(*at));
         let duration = scripted
-            .filter(|node| node.task.script == Script::Present)
+            .filter(|node| node.task.script == ScriptPresence::Present)
             .map(|node| node.weight.duration)
             .sum();
-        let nodes = members.iter().filter_map(|at| prepared.graph.node(*at));
+        let nodes = members.iter().filter_map(|at| prepared.graph.node_at(*at));
         let tasks = nodes.map(|node| node.id.clone()).collect();
         Self {
             tasks,
@@ -91,7 +93,7 @@ impl Unit {
 
 /// What a unit's members, taken together, run, need and may use.
 #[derive(Default)]
-struct Gathered {
+struct GatheredNeeds {
     /// Positions of every scripted task that runs for the unit.
     runs: BTreeSet<usize>,
     /// Capabilities the members need.
@@ -102,18 +104,18 @@ struct Gathered {
     eligible: Option<BTreeSet<usize>>,
 }
 
-impl Gathered {
+impl GatheredNeeds {
     /// Takes one member into account.
-    fn with(
+    fn with_member(
         mut self,
-        prepared: &Prepared<'_>,
-        answers: &Answers,
+        prepared: &PreparedRequest<'_>,
+        answers: &RuleAnswers,
         at: usize,
     ) -> Self {
         self.runs.insert(at);
         let reach = prepared.graph.missed_prerequisites(at);
         let scripted =
-            reach.iter().filter(|dep| prepared.graph.scripted(**dep));
+            reach.iter().filter(|dep| prepared.graph.is_scripted(**dep));
         self.runs.extend(scripted);
         let task = TaskIx(at);
         let needs = answers.needs.get(&task).into_iter().flatten();

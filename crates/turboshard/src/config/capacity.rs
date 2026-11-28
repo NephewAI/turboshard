@@ -1,7 +1,7 @@
 //! A fixed fleet's capacity: the one probe that counts its free runners.
 
 use bolero_generator::{TypeGenerator, produce};
-use turboshard_plan::{EnvVar, Label, Reserve};
+use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::text::RunnerGroup;
 
@@ -40,7 +40,7 @@ pub struct Capacity {
     /// The variable holding the probe's token; none uses `github-token`.
     pub token_env: Option<EnvVar>,
     /// Free runners to leave unclaimed.
-    pub reserve: Reserve,
+    pub reserve: RunnerReserve,
 }
 
 /// A capacity that names no probe, or two.

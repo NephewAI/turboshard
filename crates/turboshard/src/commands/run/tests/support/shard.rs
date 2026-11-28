@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use crate::turbo::graph::Graph;
 use indexmap::IndexMap;
 use turboshard_plan::{
-    CapName, Concurrency, Cpus, Flag, JobGroup, MatrixEntry, MatrixTask,
-    PoolName, Ram, Rendered, RenderedRunsOn, Seconds, ShardIndex, ShardName,
-    TaskKey, Workers,
+    CapFlag, CapName, CpuCount, DurationSeconds, JobGroup, MatrixEntry,
+    MatrixTask, PoolName, Rendered, RenderedRunsOn, RunnerRam, ShardIndex,
+    ShardName, TaskConcurrency, TaskKey, TaskWorkers,
 };
 
 /// A one-shard matrix entry.
@@ -17,11 +17,11 @@ impl OneShard {
     /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.
     pub(in crate::commands::run) fn listing(
         name: ShardName,
-        concurrency: Concurrency,
+        concurrency: TaskConcurrency,
         keys: &[TaskKey],
     ) -> MatrixEntry {
         let task = MatrixTask {
-            seconds: Seconds(1),
+            seconds: DurationSeconds(1),
             hash: None,
             env: BTreeMap::new(),
         };
@@ -41,7 +41,7 @@ impl OneShard {
         keys.into_iter()
             .map(|key| {
                 let hash = graph.tasks.get(&key).and_then(|t| t.hash.clone());
-                let seconds = Seconds(1);
+                let seconds = DurationSeconds(1);
                 let env = BTreeMap::new();
                 (key, MatrixTask { seconds, hash, env })
             })
@@ -51,7 +51,7 @@ impl OneShard {
     /// The entry listing `tasks`, with the setups it needs.
     pub(in crate::commands::run) fn entry(
         tasks: IndexMap<TaskKey, MatrixTask>,
-        needs: BTreeMap<CapName, Flag>,
+        needs: BTreeMap<CapName, CapFlag>,
     ) -> MatrixEntry {
         MatrixEntry {
             name: ShardName::from("linux 1/1 · test"),
@@ -59,11 +59,11 @@ impl OneShard {
             index: ShardIndex(1),
             pool: PoolName::from("linux"),
             runs_on: RenderedRunsOn::Label(Rendered::from("ubuntu")),
-            cpus: Cpus::default(),
-            ram: Ram(8),
-            concurrency: Concurrency::default(),
-            workers: Workers(1),
-            seconds: Seconds(1),
+            cpus: CpuCount::default(),
+            ram: RunnerRam(8),
+            concurrency: TaskConcurrency::default(),
+            workers: TaskWorkers(1),
+            seconds: DurationSeconds(1),
             needs,
             has: BTreeMap::new(),
             env: BTreeMap::new(),

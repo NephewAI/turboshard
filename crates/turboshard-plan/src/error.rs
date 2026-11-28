@@ -3,15 +3,15 @@
 mod count;
 mod list;
 
-use crate::max::Max;
+use crate::max::MaxRunners;
 use crate::names::{
     CapName, EnvVar, JobGroup, OverlayName, PoolName, ReasonText,
 };
 use crate::task::TaskKey;
 use crate::template::TemplateError;
 
-pub use count::{ClassCount, TaskCount, Unserved};
-pub use list::List;
+pub use count::{ClassCount, TaskCount, UnservedTask};
+pub use list::CommaList;
 
 /// What kind of failure an error is, so the binary can pick an exit code.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -39,7 +39,7 @@ pub enum PlanError {
         /// The task whose tags carry it.
         task: TaskKey,
         /// Every capability the config knows.
-        known: List<CapName>,
+        known: CommaList<CapName>,
     },
     /// A `pool:` tag names no pool of the profile.
     #[error(
@@ -53,7 +53,7 @@ pub enum PlanError {
         /// The task whose tags carry it.
         task: TaskKey,
         /// The pools the plan may use.
-        pools: List<PoolName>,
+        pools: CommaList<PoolName>,
     },
     /// An `env:` tag names no overlay.
     #[error(
@@ -98,7 +98,7 @@ pub enum PlanError {
         /// How many tasks.
         count: TaskCount,
         /// The tasks and their needs.
-        tasks: List<Unserved>,
+        tasks: CommaList<UnservedTask>,
         /// What to change.
         fix: ReasonText,
     },
@@ -113,7 +113,7 @@ pub enum PlanError {
         /// How many classes it has.
         classes: ClassCount,
         /// The cap.
-        max: Max,
+        max: MaxRunners,
     },
     /// A class's only pools are full fixed fleets, under `on-full: fail`.
     #[error(
@@ -125,7 +125,7 @@ pub enum PlanError {
         /// The job group.
         group: JobGroup,
         /// The full pools.
-        pools: List<PoolName>,
+        pools: CommaList<PoolName>,
     },
     /// The plan couldn't be written as JSON.
     #[error("couldn't write the plan as JSON: {0}")]
@@ -135,7 +135,7 @@ pub enum PlanError {
 impl PlanError {
     /// The class of failure, for the exit code.
     #[must_use]
-    pub fn kind(&self) -> ErrorKind {
+    pub fn error_kind(&self) -> ErrorKind {
         match self {
             Self::UnknownCapability { .. }
             | Self::UnknownPool { .. }

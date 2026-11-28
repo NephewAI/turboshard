@@ -1,7 +1,7 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{Max, PlanRequest, Sample};
+use turboshard_plan::{MaxRunners, PlanRequest, TaskSample};
 
 use self::support::CaseError;
 use super::lines::LineNumber;
@@ -25,10 +25,10 @@ fn plan_inputs_parse_back_from_the_runners_variables() {
 #[test]
 fn run_inputs_parse_back_every_planned_shard() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Ok(plan) = request.plan() else {
+        let Ok(plan) = request.plan_shards() else {
             return Ok(());
         };
-        let Ok(matrices) = plan.matrices() else {
+        let Ok(matrices) = plan.bounded_matrices() else {
             return Ok(());
         };
         for entry in matrices.values().flatten() {
@@ -52,7 +52,7 @@ fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
                 .into_iter()
                 .collect();
         let parsed = inputs.parse::<PlanInputs>();
-        let direct = number.to_string().parse::<Max>();
+        let direct = number.to_string().parse::<MaxRunners>();
         match (parsed, direct) {
             (Ok(plan), Ok(max)) => assert_eq!(plan.max, Some(max)),
             (Err(input), Err(max)) => {
@@ -76,8 +76,8 @@ fn a_sample_of_zero_keeps_all_and_any_other_keeps_every_nth() {
         .with_generator(0..1000_u32)
         .exhaustive()
         .for_each(|every| {
-            let sample = Sample::from(SampleEvery(*every));
-            assert_eq!(sample == Sample::All, *every == 0);
+            let sample = TaskSample::from(SampleEvery(*every));
+            assert_eq!(sample == TaskSample::All, *every == 0);
             let shown = format!("{sample:?}");
             assert_eq!(
                 shown.contains(&every.to_string()),

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use bolero::check;
-use turboshard_plan::{CapName, Concurrency, ShardName, TaskKey};
+use turboshard_plan::{CapName, ShardName, TaskConcurrency, TaskKey};
 
 use super::super::names::Names;
 use super::super::{Elapsed, RunLog};
@@ -12,12 +12,13 @@ use crate::commands::run::tests::support::shard::OneShard;
 #[test]
 fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
     check!()
-        .with_type::<(ShardName, Concurrency, Vec<TaskKey>)>()
+        .with_type::<(ShardName, TaskConcurrency, Vec<TaskKey>)>()
         .for_each(|(name, concurrency, tasks)| {
             let entry = OneShard::listing(name.clone(), *concurrency, tasks);
             let mut out = Vec::new();
             RunLog::new(&mut out).header(&entry);
-            let (tasks, concurrency) = (entry.tasks.len(), concurrency.get());
+            let (tasks, concurrency) =
+                (entry.tasks.len(), concurrency.as_number());
             let wanted = format!(
                 "turboshard run · {name} · {tasks} tasks, \
                  shortest first · concurrency {concurrency}\n"

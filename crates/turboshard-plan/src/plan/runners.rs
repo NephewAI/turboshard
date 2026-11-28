@@ -2,12 +2,12 @@
 
 use std::collections::BTreeMap;
 
-use super::Plan;
+use super::ShardPlan;
 use crate::names::{JobGroup, PoolName};
-use crate::note::Note;
+use crate::note::PlanNote;
 use crate::runner_count::RunnerCount;
 
-impl Plan {
+impl ShardPlan {
     /// Shards of each job group.
     #[must_use]
     pub fn runners_per_group(&self) -> BTreeMap<JobGroup, RunnerCount> {
@@ -21,7 +21,9 @@ impl Plan {
         );
         counts
             .into_iter()
-            .map(|(group, count)| (group.clone(), RunnerCount::of(count)))
+            .map(|(group, count)| {
+                (group.clone(), RunnerCount::from_shards(count))
+            })
             .collect()
     }
 
@@ -29,15 +31,17 @@ impl Plan {
     #[must_use]
     pub fn runners_on(&self, pool: &PoolName) -> RunnerCount {
         let shards = self.shards.iter();
-        RunnerCount::of(shards.filter(|s| s.entry.pool == *pool).count())
+        RunnerCount::from_shards(
+            shards.filter(|s| s.entry.pool == *pool).count(),
+        )
     }
 
     /// Whether the plan queued shards on a full fixed fleet.
     #[must_use]
     pub fn queues_on(&self, pool: &PoolName) -> bool {
-        let queued = |note: &Note| match note {
-            Note::Queued { pool: queued, .. } => queued == pool,
-            Note::MatrixFull { .. } => false,
+        let queued = |note: &PlanNote| match note {
+            PlanNote::Queued { pool: queued, .. } => queued == pool,
+            PlanNote::MatrixFull { .. } => false,
         };
         self.notes.iter().any(queued)
     }

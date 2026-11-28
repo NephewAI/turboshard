@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::Flag;
+use turboshard_plan::CapFlag;
 
 use super::{
     CaseError, Checkout, Edit, Exits, GeneratedRepo, Need, Place, Written,
@@ -59,7 +59,8 @@ impl Scenarios<'_> {
     pub(crate) fn setups(&self) -> Result<(), CaseError> {
         let repo = self.0.passing();
         let written: Written = repo.write(Case::open())?;
-        let entry = written.entry(&[("boom", Flag::On), ("fine", Flag::On)])?;
+        let entry =
+            written.entry(&[("boom", CapFlag::On), ("fine", CapFlag::On)])?;
         let checkout = Checkout::of(&written)?;
         let ran = checkout.run(&written, &entry)?;
         let expected = repo.expected_failures(&written);

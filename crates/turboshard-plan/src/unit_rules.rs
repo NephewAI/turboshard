@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::time::Seconds;
+use crate::time::DurationSeconds;
 
 /// Whether a task shares a shard with its planned in-package dependencies.
 #[derive(
@@ -44,11 +44,11 @@ impl From<SamePackage> for bool {
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::{SamePackage, Seconds, Units};
+/// use turboshard_plan::{SamePackage, DurationSeconds, UnitRules};
 ///
-/// let units = Units::default();
+/// let units = UnitRules::default();
 /// assert_eq!(units.same_package, SamePackage::Join);
-/// assert_eq!(units.shared_prerequisite_seconds, Seconds(30));
+/// assert_eq!(units.shared_prerequisite_seconds, DurationSeconds(30));
 /// ```
 #[derive(
     Debug,
@@ -62,18 +62,18 @@ impl From<SamePackage> for bool {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
-pub struct Units {
+pub struct UnitRules {
     /// A task shares a shard with its planned in-package dependency.
     pub same_package: SamePackage,
     /// Tasks sharing a missed prerequisite heavier than this share a shard.
-    pub shared_prerequisite_seconds: Seconds,
+    pub shared_prerequisite_seconds: DurationSeconds,
 }
 
-impl Default for Units {
+impl Default for UnitRules {
     fn default() -> Self {
         Self {
             same_package: SamePackage::Join,
-            shared_prerequisite_seconds: Seconds(30),
+            shared_prerequisite_seconds: DurationSeconds(30),
         }
     }
 }

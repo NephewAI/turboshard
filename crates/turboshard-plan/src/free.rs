@@ -38,11 +38,11 @@ pub struct FreeRunners(#[generator(0..20u16)] pub u16);
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Reserve(#[generator(0..5u16)] pub u16);
+pub struct RunnerReserve(#[generator(0..5u16)] pub u16);
 
 /// Whether a runner is connected.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Connection {
+pub enum RunnerConnection {
     /// Connected.
     Online,
     /// Not connected.
@@ -51,7 +51,7 @@ pub enum Connection {
 
 /// Whether a runner is running a job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Activity {
+pub enum RunnerJobState {
     /// Running a job.
     Busy,
     /// Free.
@@ -62,9 +62,9 @@ pub enum Activity {
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct RunnerState {
     /// Connected or not.
-    pub presence: Connection,
+    pub presence: RunnerConnection,
     /// Busy or not.
-    pub activity: Activity,
+    pub activity: RunnerJobState,
     /// The labels it carries.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub labels: Vec<Label>,
@@ -72,7 +72,7 @@ pub struct RunnerState {
 
 /// What a fleet probe came back with.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub enum Probed {
+pub enum ProbeResult {
     /// The fleet's runners.
     Runners(
         #[generator(produce::<Vec<_>>().with().len(0usize..=6))]
@@ -86,42 +86,44 @@ pub enum Probed {
 
 /// A fixed fleet and how many of its runners are free.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Free {
+pub struct FreeFleet {
     /// The pool.
     pub pool: PoolName,
     /// Idle online runners with every label, less the reserve.
     pub runners: FreeRunners,
 }
 
-impl Free {
+impl FreeFleet {
     /// Idle runners with every label, less the reserve; none if probing failed.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Free, FreeRunners, PoolName, Probed, Reserve};
+    /// use turboshard_plan::{FreeFleet, FreeRunners, PoolName};
+    /// use turboshard_plan::{ProbeResult, RunnerReserve};
     ///
     /// let trx = PoolName::from("trx");
-    /// let free = Free::count(&trx, Probed::TimedOut, &[], Reserve(1));
+    /// let probe = ProbeResult::TimedOut;
+    /// let free = FreeFleet::count_free(&trx, probe, &[], RunnerReserve(1));
     /// assert_eq!(free.runners, FreeRunners(0));
     /// ```
     #[must_use]
-    pub fn count(
+    pub fn count_free(
         pool: &PoolName,
-        probed: Probed,
+        probed: ProbeResult,
         labels: &[Label],
-        reserve: Reserve,
+        reserve: RunnerReserve,
     ) -> Self {
         let idle = match probed {
-            Probed::Runners(runners) => runners
+            ProbeResult::Runners(runners) => runners
                 .iter()
-                .filter(|runner| runner.presence == Connection::Online)
-                .filter(|runner| runner.activity == Activity::Idle)
+                .filter(|runner| runner.presence == RunnerConnection::Online)
+                .filter(|runner| runner.activity == RunnerJobState::Idle)
                 .filter(|runner| {
                     labels.iter().all(|label| runner.labels.contains(label))
                 })
                 .count(),
-            Probed::Failed | Probed::TimedOut => 0,
+            ProbeResult::Failed | ProbeResult::TimedOut => 0,
         };
         let idle = u16::try_from(idle).unwrap_or(u16::MAX);
         Self {

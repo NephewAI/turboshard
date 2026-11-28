@@ -2,10 +2,10 @@
 
 use bolero::ValueGenerator;
 
-use crate::time::Milliseconds;
+use crate::time::DurationMillis;
 
 /// The planned time in slots, and the slots `runners` runners hold, by the ADR.
-pub(super) fn capacity(
+pub(super) fn slot_capacity(
     planned: u64,
     concurrency: u8,
     runners: u16,
@@ -20,6 +20,6 @@ pub(super) fn capacity(
 }
 
 /// Planned times up to what a large run holds.
-pub(super) fn planned() -> impl ValueGenerator<Output = Milliseconds> {
-    (0..200_000_000u64).map_gen(Milliseconds)
+pub(super) fn planned_millis() -> impl ValueGenerator<Output = DurationMillis> {
+    (0..200_000_000u64).map_gen(DurationMillis)
 }

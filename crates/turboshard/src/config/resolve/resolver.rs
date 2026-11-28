@@ -1,6 +1,8 @@
 //! Collects every problem while checking names.
 
-use turboshard_plan::{CapName, Capabilities, List, PoolName, ProfileName};
+use turboshard_plan::{
+    CapName, CapabilitySet, CommaList, PoolName, ProfileName,
+};
 
 use super::locator::{Locator, Side};
 use crate::config::capability::Capability;
@@ -16,7 +18,7 @@ pub(super) struct Resolver<'a> {
     /// Where things are.
     at: Locator<'a>,
     /// The capabilities, as the planner knows them.
-    capabilities: Capabilities,
+    capabilities: CapabilitySet,
     /// What has gone wrong so far.
     pub(super) problems: Vec<ResolveError>,
 }
@@ -58,10 +60,10 @@ impl<'a> Resolver<'a> {
     ) {
         let path = path.key(list.to_string());
         for (index, name) in names.iter().enumerate() {
-            if self.capabilities.kind(name).is_some() {
+            if self.capabilities.capability_kind(name).is_some() {
                 continue;
             }
-            let known = self.capabilities.names();
+            let known = self.capabilities.capability_names();
             let options = known.iter().map(|each| Word(&each.0));
             let near = Nearest::of(Word(&name.0), options)
                 .map(|near| CapName::from(near.0));
@@ -71,7 +73,7 @@ impl<'a> Resolver<'a> {
                 pool: pool.clone(),
                 name: name.clone(),
                 near,
-                known: List(known),
+                known: CommaList(known),
                 at,
             });
         }
@@ -107,7 +109,7 @@ impl<'a> Resolver<'a> {
             profile: profile.clone(),
             name: name.clone(),
             near,
-            known: List(known),
+            known: CommaList(known),
             at,
         });
     }

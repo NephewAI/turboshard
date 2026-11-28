@@ -1,23 +1,23 @@
 //! Checks of a request's tags and templates.
 
-use super::Prepared;
-use crate::error::{List, PlanError};
-use crate::graph::Node;
+use super::PreparedRequest;
+use crate::error::{CommaList, PlanError};
+use crate::graph::GraphNode;
 use crate::names::{InputText, OverlayName};
 use crate::pool::RunsOn;
-use crate::tag::Tag;
-use crate::task::{Task, TaskKey};
-use crate::template::{Template, TemplateError, Var};
+use crate::tag::TaskTag;
+use crate::task::{TaskKey, TurboTask};
+use crate::template::{ShardTemplate, TemplateError, TemplateVar};
 
 /// Checks the names a prepared request uses against what the config has.
-pub(super) struct Check<'p, 'a> {
+pub(super) struct PreparedCheck<'p, 'a> {
     /// The request and its graph.
-    pub(super) prepared: &'p Prepared<'a>,
+    pub(super) prepared: &'p PreparedRequest<'a>,
 }
 
-impl Check<'_, '_> {
+impl PreparedCheck<'_, '_> {
     /// Fails on a dependency the graph lacks.
-    pub(super) fn dependencies(&self) -> Result<(), PlanError> {
+    pub(super) fn check_dependencies(&self) -> Result<(), PlanError> {
         let tasks = &self.prepared.request.tasks;
         let unknown = self.prepared.graph.nodes.iter().find_map(|node| {
             let deps = &node.task.deps;
@@ -32,45 +32,50 @@ impl Check<'_, '_> {
     }
 
     /// Fails on a tag that names no capability, pool or overlay.
-    pub(super) fn tags(&self) -> Result<(), PlanError> {
+    pub(super) fn check_tags(&self) -> Result<(), PlanError> {
         let nodes = self.prepared.graph.nodes.iter();
         nodes
             .flat_map(|node| node.task.all_tags().map(move |tag| (node, tag)))
-            .try_for_each(|(node, tag)| self.tag(node, tag))
+            .try_for_each(|(node, tag)| self.check_tag(node, tag))
     }
 
     /// Fails when one tag names nothing the config has.
-    fn tag(&self, node: &Node<'_>, tag: &Tag) -> Result<(), PlanError> {
+    fn check_tag(
+        &self,
+        node: &GraphNode<'_>,
+        tag: &TaskTag,
+    ) -> Result<(), PlanError> {
         let prepared = self.prepared;
         let task = node.id.clone();
         match tag {
-            Tag::Needs(name) if prepared.cap_index(name).is_none() => {
-                let known = List(prepared.names.clone());
+            TaskTag::Needs(name) if prepared.cap_index(name).is_none() => {
+                let known = CommaList(prepared.names.clone());
                 Err(PlanError::UnknownCapability {
                     name: name.clone(),
                     task,
                     known,
                 })
             }
-            Tag::Pool(name) if prepared.pool_index(name).is_none() => {
+            TaskTag::Pool(name) if prepared.pool_index(name).is_none() => {
                 let pools = prepared.request.pools.iter();
-                let pools = List(pools.map(|pool| pool.name.clone()).collect());
+                let pools =
+                    CommaList(pools.map(|pool| pool.name.clone()).collect());
                 Err(PlanError::UnknownPool {
                     name: name.clone(),
                     task,
                     pools,
                 })
             }
-            Tag::Env(name) => self.overlay(node.id, node.task, name),
-            Tag::Needs(_) | Tag::Pool(_) | Tag::Other(_) => Ok(()),
+            TaskTag::Env(name) => self.check_overlay(node.id, node.task, name),
+            TaskTag::Needs(_) | TaskTag::Pool(_) | TaskTag::Other(_) => Ok(()),
         }
     }
 
     /// Fails when an overlay is missing, or sets what the task keeps out.
-    fn overlay(
+    fn check_overlay(
         &self,
         id: &TaskKey,
-        task: &Task,
+        task: &TurboTask,
         name: &OverlayName,
     ) -> Result<(), PlanError> {
         let overlay =
@@ -97,7 +102,7 @@ impl Check<'_, '_> {
     }
 
     /// Every template the config holds: env, overlays and pool labels.
-    fn templates(&self) -> impl Iterator<Item = &Template> {
+    fn all_templates(&self) -> impl Iterator<Item = &ShardTemplate> {
         let request = self.prepared.request;
         let overlays = request.overlays.values();
         let overlays =
@@ -111,11 +116,13 @@ impl Check<'_, '_> {
     }
 
     /// Fails when a template names a variable the `vars` input lacks.
-    pub(super) fn variables(&self) -> Result<(), PlanError> {
+    pub(super) fn check_variables(&self) -> Result<(), PlanError> {
         let vars = &self.prepared.request.vars;
-        let missing = self.templates().find_map(|template| {
-            let named = template.variables().find_map(|var| match var {
-                Var::User(name) if !vars.contains_key(name) => Some(name),
+        let missing = self.all_templates().find_map(|template| {
+            let named = template.named_variables().find_map(|var| match var {
+                TemplateVar::User(name) if !vars.contains_key(name) => {
+                    Some(name)
+                }
                 _ => None,
             });
             Some((template, named?))

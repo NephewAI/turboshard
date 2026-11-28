@@ -2,7 +2,7 @@
 
 use std::io::Write;
 
-use turboshard_plan::{Plan, PlanRequest};
+use turboshard_plan::{PlanRequest, ShardPlan};
 
 use super::archive::Archive;
 use super::error::PlanFailure;
@@ -20,7 +20,7 @@ pub(super) struct Planned {
     /// What the planner was given.
     pub(super) request: PlanRequest,
     /// What it decided.
-    pub(super) plan: Plan,
+    pub(super) plan: ShardPlan,
 }
 
 impl Planning<'_> {

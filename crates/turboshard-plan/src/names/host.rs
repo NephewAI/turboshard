@@ -29,17 +29,17 @@ impl BuiltinHost {
 
     /// The capability name the config writes.
     #[must_use]
-    pub fn name(self) -> CapName {
-        CapName::from(self.text())
+    pub fn cap_name(self) -> CapName {
+        CapName::from(self.as_text())
     }
 
     /// Whether a capability name is this host.
-    pub(crate) fn is(self, name: &CapName) -> bool {
-        self.text() == name.0
+    pub(crate) fn is_named(self, name: &CapName) -> bool {
+        self.as_text() == name.0
     }
 
     /// The name as text.
-    fn text(self) -> &'static str {
+    fn as_text(self) -> &'static str {
         match self {
             Self::Linux => "linux",
             Self::Macos => "macos",

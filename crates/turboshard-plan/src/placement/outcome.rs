@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 
 use super::PlacedRunners;
 use crate::names::{JobGroup, PoolName};
-use crate::note::Note;
+use crate::note::PlanNote;
 use crate::runner_count::RunnerCount;
 
 impl PlacedRunners {
     /// What each job group's formula wanted, within its cap.
     #[must_use]
-    pub fn wanted(&self) -> &BTreeMap<JobGroup, RunnerCount> {
+    pub fn wanted_runners(&self) -> &BTreeMap<JobGroup, RunnerCount> {
         &self.wanted
     }
 
@@ -27,12 +27,12 @@ impl PlacedRunners {
     pub fn warns_that_the_matrix_is_full(&self) -> bool {
         self.notes
             .iter()
-            .any(|note| matches!(note, Note::MatrixFull { .. }))
+            .any(|note| matches!(note, PlanNote::MatrixFull { .. }))
     }
 
     /// The warnings.
     #[must_use]
-    pub fn notes(&self) -> &[Note] {
+    pub fn placement_notes(&self) -> &[PlanNote] {
         &self.notes
     }
 }

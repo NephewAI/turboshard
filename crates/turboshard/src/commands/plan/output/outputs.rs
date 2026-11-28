@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use indexmap::IndexMap;
-use turboshard_plan::{JobGroup, RunnerCount, Seconds};
+use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
 
 use super::{Deferred, Report};
 use crate::actions::protocol::{ActionOutput, OutputValue, Protocol};
@@ -16,7 +16,7 @@ impl Report<'_> {
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), PlanFailure> {
         let plan = self.plan;
-        protocol.set_json(ActionOutput::Matrices, &plan.matrices()?)?;
+        protocol.set_json(ActionOutput::Matrices, &plan.bounded_matrices()?)?;
         protocol.set_json(ActionOutput::Counts, &self.counts())?;
         self.totals(protocol)?;
         if self.deferred == Deferred::To {
@@ -50,6 +50,6 @@ impl Report<'_> {
     /// The planned seconds of every group.
     fn seconds(&self) -> u64 {
         let seconds = self.plan.groups.values().map(|sum| sum.planned_seconds);
-        seconds.map(|Seconds(each)| u64::from(each)).sum()
+        seconds.map(|DurationSeconds(each)| u64::from(each)).sum()
     }
 }

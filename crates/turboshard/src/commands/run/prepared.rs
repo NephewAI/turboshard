@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard_plan::{CapName, Event, Flag, MatrixEntry};
+use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
 use super::{Connection, RunError, Workspace};
 use crate::actions::protocol::SourcePath;
@@ -66,7 +66,7 @@ impl<'a> Prepared<'a> {
     pub(super) fn on(&self) -> BTreeSet<CapName> {
         let flags = self.entry().needs.iter();
         flags
-            .filter(|(_, flag)| **flag == Flag::On)
+            .filter(|(_, flag)| **flag == CapFlag::On)
             .map(|(name, _)| name.clone())
             .collect()
     }

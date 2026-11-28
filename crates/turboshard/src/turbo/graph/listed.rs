@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 
 use turborepo_query_api::QueryTaskId;
-use turboshard_plan::Listing;
+use turboshard_plan::ListingStatus;
 
 use super::LoadOptions;
 
@@ -18,13 +18,13 @@ impl Listed {
     }
 
     /// Whether the config names the task.
-    pub(super) fn listing(&self, id: &QueryTaskId) -> Listing {
+    pub(super) fn listing(&self, id: &QueryTaskId) -> ListingStatus {
         let (package, task) = (&id.package, &id.task);
         let qualified = format!("{package}#{task}");
         if self.0.contains(task) || self.0.contains(&qualified) {
-            Listing::Listed
+            ListingStatus::Listed
         } else {
-            Listing::Unlisted
+            ListingStatus::Unlisted
         }
     }
 }

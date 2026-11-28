@@ -4,18 +4,18 @@ use std::collections::BTreeSet;
 
 use crate::capability::CapabilityKind;
 use crate::names::{OverlayName, PoolName, TemplateVariable, VarValue};
-use crate::overlay::Overlay;
-use crate::pool::{Pool, RunsOn};
+use crate::overlay::EnvOverlay;
+use crate::pool::{RunnerPool, RunsOn};
 use crate::request::PlanRequest;
-use crate::tag::Tag;
+use crate::tag::TaskTag;
 use crate::task::TaskKey;
-use crate::template::{Template, Var};
-use crate::time::Seconds;
+use crate::template::{ShardTemplate, TemplateVar};
+use crate::time::DurationSeconds;
 
 impl PlanRequest {
     /// The request with every name its tags and templates use defined.
-    pub(in super::super) fn repaired(self) -> Self {
-        let tags: Vec<Tag> = self
+    pub(in super::super) fn into_repaired(self) -> Self {
+        let tags: Vec<TaskTag> = self
             .tasks
             .values()
             .flat_map(|task| task.all_tags().cloned())
@@ -28,24 +28,24 @@ impl PlanRequest {
     }
 
     /// Defines the name a tag uses.
-    fn with_tag_defined(mut self, tag: &Tag) -> Self {
+    fn with_tag_defined(mut self, tag: &TaskTag) -> Self {
         match tag {
-            Tag::Needs(name) => {
+            TaskTag::Needs(name) => {
                 let kind = if name.0 == "a" {
                     CapabilityKind::Host
                 } else {
-                    CapabilityKind::Setup(Seconds(5))
+                    CapabilityKind::Setup(DurationSeconds(5))
                 };
                 self.capabilities
                     .defined
                     .entry(name.clone())
                     .or_insert(kind);
             }
-            Tag::Pool(name) => self.define_pool(name),
-            Tag::Env(name) => {
+            TaskTag::Pool(name) => self.define_pool(name),
+            TaskTag::Env(name) => {
                 self.overlays.entry(name.clone()).or_default();
             }
-            Tag::Other(_) => {}
+            TaskTag::Other(_) => {}
         }
         self
     }
@@ -64,7 +64,7 @@ impl PlanRequest {
         let missing = self.pools.iter().all(|pool| pool.name != *name);
         let first = self.pools.first().cloned().filter(|_| missing);
         if let Some(first) = first {
-            self.pools.push(Pool {
+            self.pools.push(RunnerPool {
                 name: name.clone(),
                 ..first
             });
@@ -78,7 +78,7 @@ impl PlanRequest {
             let names: Vec<OverlayName> = task
                 .all_tags()
                 .filter_map(|tag| match tag {
-                    Tag::Env(name) => Some(name.clone()),
+                    TaskTag::Env(name) => Some(name.clone()),
                     _ => None,
                 })
                 .collect();
@@ -95,7 +95,7 @@ impl PlanRequest {
     /// Gives every user variable a template names a value.
     fn with_variables_defined(self) -> Self {
         let overlays = self.overlays.values();
-        let from_overlays = overlays.flat_map(|overlay: &Overlay| {
+        let from_overlays = overlays.flat_map(|overlay: &EnvOverlay| {
             overlay.when.iter().chain(overlay.set.values())
         });
         let labels = self.pools.iter().filter_map(|pool| match &pool.runs_on {
@@ -107,9 +107,9 @@ impl PlanRequest {
             .values()
             .chain(from_overlays)
             .chain(labels)
-            .flat_map(Template::variables)
+            .flat_map(ShardTemplate::named_variables)
             .filter_map(|var| match var {
-                Var::User(name) => Some(name.clone()),
+                TemplateVar::User(name) => Some(name.clone()),
                 _ => None,
             })
             .collect();

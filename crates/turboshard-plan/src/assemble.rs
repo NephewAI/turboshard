@@ -4,39 +4,41 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 
-use crate::explain::Explanation;
-use crate::layout::Layout;
+use crate::explain::TaskExplanation;
+use crate::layout::PlanLayout;
 use crate::names::{JobGroup, TaskHash};
-use crate::plan::{GroupSummary, Plan, PlanVersion, PoolUse, Skipped};
-use crate::prepared::Prepared;
-use crate::select::Selected;
+use crate::plan::{
+    GroupSummary, PlanVersion, PoolUse, ShardPlan, SkippedTasks,
+};
+use crate::prepared::PreparedRequest;
+use crate::select::SelectedTasks;
 use crate::task::TaskKey;
 
-impl Plan {
+impl ShardPlan {
     /// Puts the main layout, the left layout and the explanations together.
-    pub(crate) fn assemble(
-        prepared: &Prepared<'_>,
-        selected: &Selected,
-        layout: Layout,
-        left: Option<Layout>,
-        explanations: Vec<Explanation>,
+    pub(crate) fn assemble_plan(
+        prepared: &PreparedRequest<'_>,
+        selected: &SelectedTasks,
+        layout: PlanLayout,
+        left: Option<PlanLayout>,
+        explanations: Vec<TaskExplanation>,
     ) -> Self {
         let deferred: Vec<TaskKey> = left
             .iter()
             .flat_map(|left| left.tasks.iter().map(|task| task.id.clone()))
             .collect();
         let notes = layout
-            .notes()
+            .placement_notes()
             .into_iter()
-            .chain(left.iter().flat_map(Layout::notes))
+            .chain(left.iter().flat_map(PlanLayout::placement_notes))
             .collect();
         Self {
             version: PlanVersion(1),
-            pools: Self::pool_use(prepared, &layout),
-            groups: Self::summaries(prepared, &layout),
+            pools: Self::summarize_pool_use(prepared, &layout),
+            groups: Self::group_summaries(prepared, &layout),
             tasks: layout.tasks,
-            skipped: Skipped::of(selected, deferred.len()),
-            hashes: Self::hashes(prepared),
+            skipped: SkippedTasks::from_selection(selected, deferred.len()),
+            hashes: Self::graph_hashes(prepared),
             units: layout.units,
             shards: layout.shards,
             left: left.map(|left| left.shards).unwrap_or_default(),
@@ -47,7 +49,9 @@ impl Plan {
     }
 
     /// Every task's hash in the graph, hit or miss.
-    fn hashes(prepared: &Prepared<'_>) -> BTreeMap<TaskKey, TaskHash> {
+    fn graph_hashes(
+        prepared: &PreparedRequest<'_>,
+    ) -> BTreeMap<TaskKey, TaskHash> {
         let nodes = prepared.graph.nodes.iter();
         nodes
             .filter_map(|node| Some((node.id.clone(), node.task.hash.clone()?)))
@@ -55,20 +59,23 @@ impl Plan {
     }
 
     /// Each pool's free runners and shards.
-    fn pool_use(prepared: &Prepared<'_>, layout: &Layout) -> Vec<PoolUse> {
+    fn summarize_pool_use(
+        prepared: &PreparedRequest<'_>,
+        layout: &PlanLayout,
+    ) -> Vec<PoolUse> {
         let pools = prepared.request.pools.iter();
-        let used = pools.map(|pool| PoolUse::of(prepared, layout, pool));
+        let used = pools.map(|pool| PoolUse::from_pool(prepared, layout, pool));
         used.collect()
     }
 
     /// Each job group's totals, empty groups included.
-    fn summaries(
-        prepared: &Prepared<'_>,
-        layout: &Layout,
+    fn group_summaries(
+        prepared: &PreparedRequest<'_>,
+        layout: &PlanLayout,
     ) -> IndexMap<JobGroup, GroupSummary> {
-        let groups = prepared.groups();
+        let groups = prepared.job_groups();
         let summarize = |group: JobGroup| {
-            let summary = GroupSummary::of(layout, &group);
+            let summary = GroupSummary::from_layout(layout, &group);
             (group, summary)
         };
         groups.into_iter().map(summarize).collect()

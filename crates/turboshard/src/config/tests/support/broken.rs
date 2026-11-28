@@ -43,7 +43,7 @@ impl Broken {
     fn known(raw: &RawConfig, name: &turboshard_plan::CapName) -> bool {
         let builtin = turboshard_plan::BuiltinHost::ALL
             .iter()
-            .any(|host| host.name() == *name);
+            .any(|host| host.cap_name() == *name);
         builtin || raw.capabilities.contains_key(name)
     }
 

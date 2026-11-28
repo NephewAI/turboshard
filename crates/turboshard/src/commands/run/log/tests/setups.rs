@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
-use turboshard_plan::{CapName, Milliseconds};
+use turboshard_plan::{CapName, DurationMillis};
 
 use super::super::{Cancelling, Failures, RunLog, SetupLines};
 use crate::actions::setups::{PostOutcome, PostResult, StepId, Timing};
@@ -16,9 +16,9 @@ struct Ready {
     /// The setup.
     setup: CapName,
     /// When it started.
-    began: Milliseconds,
+    began: DurationMillis,
     /// When it was ready.
-    done: Milliseconds,
+    done: DurationMillis,
 }
 
 /// The setups a shard turns on and when each was ready.

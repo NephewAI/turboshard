@@ -2,11 +2,11 @@
 
 use std::collections::BTreeSet;
 
-use crate::rules::{Answers, CapIx, Facts, TaskIx};
+use crate::rules::{CapIx, RuleAnswers, RuleFacts, TaskIx};
 
-impl Facts {
+impl RuleFacts {
     /// Whether the cap is tagged on the task or a prerequisite it reaches.
-    pub(super) fn traces(&self, task: TaskIx, cap: CapIx) -> bool {
+    pub(super) fn traces_to_tag(&self, task: TaskIx, cap: CapIx) -> bool {
         let mut seen = BTreeSet::new();
         let mut stack = vec![task];
         while let Some(at) = stack.pop() {
@@ -27,8 +27,8 @@ impl Facts {
     }
 
     /// The same facts with every list rotated and reversed.
-    pub(super) fn shuffled(&self, turn: usize) -> Self {
-        fn turned<T: Clone>(items: &[T], turn: usize) -> Vec<T> {
+    pub(super) fn shuffle_lists(&self, turn: usize) -> Self {
+        fn rotate_list<T: Clone>(items: &[T], turn: usize) -> Vec<T> {
             let mut items = items.to_vec();
             let by = turn.checked_rem(items.len()).unwrap_or(0);
             items.rotate_left(by);
@@ -36,25 +36,25 @@ impl Facts {
             items
         }
         Self {
-            tasks: turned(&self.tasks, turn),
-            tagged: turned(&self.tagged, turn),
-            pinned: turned(&self.pinned, turn),
-            missed: turned(&self.missed, turn),
-            planned: turned(&self.planned, turn),
-            packages: turned(&self.packages, turn),
-            weights: turned(&self.weights, turn),
+            tasks: rotate_list(&self.tasks, turn),
+            tagged: rotate_list(&self.tagged, turn),
+            pinned: rotate_list(&self.pinned, turn),
+            missed: rotate_list(&self.missed, turn),
+            planned: rotate_list(&self.planned, turn),
+            packages: rotate_list(&self.packages, turn),
+            weights: rotate_list(&self.weights, turn),
             threshold: self.threshold,
-            hosts: turned(&self.hosts, turn),
-            pools: turned(&self.pools, turn),
-            has: turned(&self.has, turn),
-            refuses: turned(&self.refuses, turn),
+            hosts: rotate_list(&self.hosts, turn),
+            pools: rotate_list(&self.pools, turn),
+            has: rotate_list(&self.has, turn),
+            refuses: rotate_list(&self.refuses, turn),
         }
     }
 
     /// The host capabilities a task needs.
     pub(super) fn host_needs(
         &self,
-        answers: &Answers,
+        answers: &RuleAnswers,
         task: TaskIx,
     ) -> BTreeSet<CapIx> {
         let needs = answers.needs.get(&task).into_iter().flatten();

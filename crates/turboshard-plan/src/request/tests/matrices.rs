@@ -7,8 +7,9 @@ use super::*;
 #[test]
 fn the_same_request_plans_the_same_bytes() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let request = request.clone().repaired();
-        let json = || request.plan().and_then(|plan| plan.to_json()).ok();
+        let request = request.clone().into_repaired();
+        let json =
+            || request.plan_shards().and_then(|plan| plan.to_json()).ok();
         let first = json();
         assert_eq!(first, json());
         let parsed = first
@@ -26,10 +27,10 @@ fn the_same_request_plans_the_same_bytes() {
 #[test]
 fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solved() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let Ok(matrices) = plan.matrices() else {
+        let Ok(matrices) = plan.bounded_matrices() else {
             return;
         };
         let groups: Vec<&JobGroup> =
@@ -52,7 +53,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
     check!()
         .with_type::<(PlanRequest, u16)>()
         .for_each(|(request, limit)| {
-            let Some((_, plan)) = request.solved() else {
+            let Some((_, plan)) = request.solve_repaired() else {
                 return;
             };
             let limit = MatrixBytes(usize::from(*limit));
@@ -60,7 +61,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
                 return;
             };
             matrices.iter().for_each(|(group, entries)| {
-                let own = plan.group(group);
+                let own = plan.group_shards(group);
                 let size = |entries: &[&MatrixEntry]| {
                     serde_json::to_vec(entries).map_or(0, |b| b.len())
                 };
@@ -71,7 +72,7 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
                 });
                 assert_eq!(
                     kept,
-                    Plan::lists_hashes(&own) && size(&full) <= limit.0
+                    ShardPlan::lists_hashes(&own) && size(&full) <= limit.0
                 );
                 assert!(
                     !kept
@@ -85,28 +86,31 @@ fn a_matrix_over_its_limit_drops_its_hashes_and_one_under_it_keeps_them() {
 fn the_left_matrices_hold_the_rescue_shards_and_runners_on_counts_by_pool() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {
-            let Some((plain, before)) = request.standalone().solved() else {
+            let Some((base, before)) = request.without_defer().solve_repaired()
+            else {
                 return;
             };
-            let (deferring, _) = plain.deferring(&before, picks);
-            let Ok(after) = deferring.plan() else { return };
-            let Ok(left) = after.left_matrices() else {
+            let (next, _) = base.with_deferral(&before, picks);
+            let Ok(plan) = next.plan_shards() else {
+                return;
+            };
+            let Ok(left) = plan.left_matrices() else {
                 return;
             };
             left.iter().for_each(|(group, entries)| {
                 let name = group.0.strip_prefix("left-").map(JobGroup::from);
                 let own = name.iter().flat_map(|group| {
-                    after.left.iter().filter(move |s| s.entry.group == *group)
+                    plan.left.iter().filter(move |s| s.entry.group == *group)
                 });
                 assert_eq!(entries.len(), own.count());
             });
-            deferring.pools.iter().for_each(|pool| {
-                let count = after
+            next.pools.iter().for_each(|pool| {
+                let count = plan
                     .shards
                     .iter()
                     .filter(|shard| shard.entry.pool == pool.name)
                     .count();
-                assert_eq!(usize::from(after.runners_on(&pool.name).0), count);
+                assert_eq!(usize::from(plan.runners_on(&pool.name).0), count);
             });
         },
     );

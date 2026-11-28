@@ -10,9 +10,9 @@ use turbopath::AbsoluteSystemPathBuf;
 use turboshard::turbo::graph::{PackageManagerCheck, RequestedTask};
 use turboshard::turbo::{Graph, LoadOptions, TurboSettings, Walk};
 use turboshard_plan::{
-    Concurrency, Cpus, JobGroup, MatrixEntry, MatrixTask, PoolName, Ram,
-    Rendered, RenderedRunsOn, Script, Seconds, ShardIndex, ShardName, TaskKey,
-    Workers,
+    CpuCount, DurationSeconds, JobGroup, MatrixEntry, MatrixTask, PoolName,
+    Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex, ShardName,
+    TaskConcurrency, TaskKey, TaskWorkers,
 };
 
 /// The tasks of one shard.
@@ -26,11 +26,11 @@ fn entry(tasks: Tasks, index: u16, total: usize) -> MatrixEntry {
         index: ShardIndex(index),
         pool: PoolName::from("linux"),
         runs_on: RenderedRunsOn::Label(Rendered::from("ubuntu")),
-        cpus: Cpus::default(),
-        ram: Ram(8),
-        concurrency: Concurrency::default(),
-        workers: Workers(1),
-        seconds: Seconds(1),
+        cpus: CpuCount::default(),
+        ram: RunnerRam(8),
+        concurrency: TaskConcurrency::default(),
+        workers: TaskWorkers(1),
+        seconds: DurationSeconds(1),
         needs: BTreeMap::new(),
         has: BTreeMap::new(),
         env: BTreeMap::new(),
@@ -44,11 +44,11 @@ fn deal(graph: &Graph, count: usize) -> Vec<Tasks> {
     let scripted = graph
         .tasks
         .iter()
-        .filter(|(_, task)| task.script == Script::Present);
+        .filter(|(_, task)| task.script == ScriptPresence::Present);
     for (at, (key, task)) in scripted.enumerate() {
         let hash = task.hash.clone();
         let matrix = MatrixTask {
-            seconds: Seconds(1),
+            seconds: DurationSeconds(1),
             hash,
             env: BTreeMap::new(),
         };

@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 /// A directory name from a small vocabulary that collides on purpose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Segment {
+pub enum DirSegment {
     /// `src`
     Src,
     /// `lib`
@@ -23,9 +23,9 @@ pub enum Segment {
     Spaced,
 }
 
-impl Segment {
+impl DirSegment {
     /// The directory's name.
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn dir_name(self) -> &'static str {
         match self {
             Self::Src => "src",
             Self::Lib => "lib",
@@ -41,7 +41,7 @@ impl Segment {
 
 /// A file name from a small vocabulary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Leaf {
+pub enum FileLeaf {
     /// `index.ts`
     Index,
     /// `Upper.ts`
@@ -60,9 +60,9 @@ pub enum Leaf {
     Data,
 }
 
-impl Leaf {
+impl FileLeaf {
     /// The file's name.
-    pub(crate) fn name(self) -> &'static str {
+    pub(crate) fn file_name(self) -> &'static str {
         match self {
             Self::Index => "index.ts",
             Self::Upper => "Upper.ts",

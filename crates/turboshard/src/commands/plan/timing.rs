@@ -4,7 +4,7 @@ use std::future::Future;
 use std::time::Instant;
 
 use serde::Serialize;
-use turboshard_plan::Milliseconds;
+use turboshard_plan::DurationMillis;
 
 /// A step's result and how long it took.
 #[derive(Debug)]
@@ -12,22 +12,22 @@ pub(super) struct Timed<T> {
     /// What the step returned.
     pub(super) value: T,
     /// Its wall time.
-    pub(super) took: Milliseconds,
+    pub(super) took: DurationMillis,
 }
 
 /// The steps of a plan, as plan.json records them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub(super) struct Timings {
     /// Building and hashing the graph.
-    pub(super) hash: Milliseconds,
+    pub(super) hash: DurationMillis,
     /// The cache query.
-    pub(super) cache: Milliseconds,
+    pub(super) cache: DurationMillis,
     /// The fleet probes.
-    pub(super) probes: Milliseconds,
+    pub(super) probes: DurationMillis,
     /// Finding the recent plan.
-    pub(super) recent_plan: Milliseconds,
+    pub(super) recent_plan: DurationMillis,
     /// The planner.
-    pub(super) plan: Milliseconds,
+    pub(super) plan: DurationMillis,
 }
 
 impl<T> Timed<T> {
@@ -52,8 +52,8 @@ impl<T> Timed<T> {
     }
 
     /// The milliseconds since `start`.
-    fn since(start: Instant) -> Milliseconds {
-        Milliseconds(
+    fn since(start: Instant) -> DurationMillis {
+        DurationMillis(
             u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
         )
     }

@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, produce};
-use turboshard_plan::{Activity, Connection};
+use turboshard_plan::{RunnerConnection, RunnerJobState};
 
 use crate::commands::plan::tests::support::{Listed, Served, Tag, Where};
 
@@ -26,8 +26,8 @@ impl Reply {
     /// The runners the answer lists, when it lists any.
     fn listing(&self) -> Option<Vec<Listed>> {
         let free = Listed {
-            presence: Connection::Online,
-            activity: Activity::Idle,
+            presence: RunnerConnection::Online,
+            activity: RunnerJobState::Idle,
             tag: Tag::Carries,
         };
         match self {
@@ -51,8 +51,8 @@ impl Reply {
     /// The free runners of a pool leaving `reserve`: online, idle, labelled.
     pub(super) fn free(&self, reserve: u16) -> u16 {
         let free = |each: &&Listed| {
-            each.presence == Connection::Online
-                && each.activity == Activity::Idle
+            each.presence == RunnerConnection::Online
+                && each.activity == RunnerJobState::Idle
                 && each.tag == Tag::Carries
         };
         let idle = self.listing().map_or(0, |listed| {

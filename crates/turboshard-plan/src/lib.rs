@@ -41,45 +41,58 @@ mod weights;
 
 pub mod examples;
 
-pub use cache::{CacheState, Force, OtherPlan, Recorded, Sample, SampleStep};
-pub use capability::{Capabilities, CapabilityKind};
+pub use cache::{
+    CacheForce, CacheState, OtherPlan, RecordedDuration, SampleStep, TaskSample,
+};
+pub use capability::{CapabilityKind, CapabilitySet};
 pub use context::{
-    RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, Vars,
+    RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,
 };
-pub use error::{ClassCount, ErrorKind, List, PlanError, TaskCount, Unserved};
-pub use explain::{Explanation, Reason, Step};
+pub use error::{
+    ClassCount, CommaList, ErrorKind, PlanError, TaskCount, UnservedTask,
+};
+pub use explain::{PlanStep, StepReason, TaskExplanation};
 pub use free::{
-    Activity, Connection, Free, FreeRunners, Probed, Reserve, RunnerState,
+    FreeFleet, FreeRunners, ProbeResult, RunnerConnection, RunnerJobState,
+    RunnerReserve, RunnerState,
 };
-pub use matrix::{Flag, Matrices, MatrixEntry, MatrixTask};
-pub use max::{MATRIX_LIMIT, Max, MaxError};
+pub use matrix::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
+pub use max::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
-pub use note::Note;
-pub use overlay::{EnvTemplates, Overlay, Overlays};
-pub use pack::{Demand, Lane, Packing};
-pub use placement::{PlacedRunners, Placement, Slot};
+pub use note::PlanNote;
+pub use overlay::{EnvOverlay, EnvTemplates, OverlayMap};
+pub use pack::{RunnerLane, UnitDemand, UnitPacking};
+pub use placement::{PlacedRunners, PoolSlot, RunnerPlacement};
 pub use plan::{
-    Count, GroupSummary, Json, MatrixBytes, Plan, PlanVersion, PlannedTask,
-    PoolUse, ShardRef, Skipped,
+    GroupSummary, MatrixBytes, PlanJson, PlanVersion, PlannedTask, PoolUse,
+    ReportCount, ShardPlan, ShardRef, SkippedTasks,
 };
-pub use pool::{Cost, Fleet, OnFull, Pool, Priority, RenderedRunsOn, RunsOn};
+pub use pool::{
+    FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,
+    RunsOn,
+};
 pub use profile::{
-    BadSpeed, Concurrency, Cpus, NotPositive, Ram, RamPerCpu, ShardProfile,
-    Speed, Workers,
+    BadSpeed, CpuCount, NotPositive, RamPerCpu, RunnerRam, RunnerSpeed,
+    ShardProfile, TaskConcurrency, TaskWorkers,
 };
 pub use request::PlanRequest;
-pub use routing::{Class, PoolIndex, UnitIndex};
+pub use routing::{PoolIndex, RoutingClass, UnitIndex};
 pub use runner_count::RunnerCount;
-pub use select::Verdict;
-pub use selection::{SelectRun, Selection, Uncacheable};
-pub use shard::Shard;
-pub use tag::Tag;
+pub use select::TaskVerdict;
+pub use selection::{SelectRun, SelectSettings, UncacheableRule};
+pub use shard::RunnerShard;
+pub use tag::TaskTag;
 pub use task::{
-    Cacheable, Listing, Scope, Script, Task, TaskKey, TaskKeyError,
+    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskKey,
+    TaskKeyError, TurboTask,
 };
-pub use template::{Condition, Part, Template, TemplateError, Var};
-pub use time::{Milliseconds, Seconds};
-pub use unit_rules::{SamePackage, Units};
-pub use units::Unit;
-pub use weigh::{RuleIndex, Weight, WeightSource};
-pub use weights::{FallbackRule, Matcher, MatcherCount, RuleError, Weights};
+pub use template::{
+    OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,
+};
+pub use time::{DurationMillis, DurationSeconds};
+pub use unit_rules::{SamePackage, UnitRules};
+pub use units::ShardUnit;
+pub use weigh::{RuleIndex, TaskWeight, WeightSource};
+pub use weights::{
+    FallbackRule, MatcherCount, RuleError, RuleMatcher, WeightRules,
+};

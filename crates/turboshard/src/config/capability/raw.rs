@@ -1,7 +1,7 @@
 //! A capability as written, and how it becomes one of the three kinds.
 
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{CapName, Seconds};
+use turboshard_plan::{CapName, DurationSeconds};
 
 use super::{Capability, CapabilityError, Setup};
 use crate::config::step::Step;
@@ -24,7 +24,7 @@ pub(super) struct RawCapability {
     after: Vec<CapName>,
     /// Planned setup time.
     #[serde(skip_serializing_if = "Option::is_none")]
-    setup_seconds: Option<Seconds>,
+    setup_seconds: Option<DurationSeconds>,
 }
 
 /// The keys a setup and steps capability share, as written.
@@ -32,7 +32,7 @@ struct Timing {
     /// Setups to start after.
     after: Vec<CapName>,
     /// Planned setup time.
-    seconds: Option<Seconds>,
+    seconds: Option<DurationSeconds>,
 }
 
 impl Timing {

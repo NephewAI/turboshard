@@ -16,7 +16,7 @@ const DEEPEST: usize = 4;
 
 /// Where a repository's packages are and what to run in them.
 #[derive(Debug)]
-pub(crate) struct Layout {
+pub(crate) struct RepoLayout {
     /// The repo relative paths of the packages, the root's first and empty.
     pub(crate) packages: Vec<String>,
     /// The tasks to request.
@@ -25,31 +25,31 @@ pub(crate) struct Layout {
     repo: PathBuf,
 }
 
-impl Layout {
+impl RepoLayout {
     /// Finds the packages and tasks of the repository at `repo`.
-    pub(crate) fn of(repo: &Path) -> std::io::Result<Self> {
+    pub(crate) fn find_in_repo(repo: &Path) -> std::io::Result<Self> {
         let mut layout = Self {
             packages: vec![String::new()],
-            tasks: Self::tasks(repo),
+            tasks: Self::read_tasks(repo),
             repo: repo.to_owned(),
         };
-        layout.visit(Path::new(""))?;
+        layout.find_packages(Path::new(""))?;
         Ok(layout)
     }
 
     /// Finds the packages below `relative`, sorted, depth first.
-    fn visit(&mut self, relative: &Path) -> std::io::Result<()> {
+    fn find_packages(&mut self, relative: &Path) -> std::io::Result<()> {
         if self.packages.len() >= MOST_PACKAGES {
             Ok(())
         } else {
-            let names = self.subdirectories(relative)?;
+            let names = self.list_subdirectories(relative)?;
             names.into_iter().try_for_each(|name| {
                 let child = relative.join(name);
                 if self.repo.join(&child).join("package.json").is_file() {
                     self.packages.push(child.to_string_lossy().into_owned());
                 }
                 if child.components().count() < DEEPEST {
-                    self.visit(&child)
+                    self.find_packages(&child)
                 } else {
                     Ok(())
                 }
@@ -58,7 +58,7 @@ impl Layout {
     }
 
     /// The sorted directory names in `relative`, but `.git`, `node_modules`.
-    fn subdirectories(
+    fn list_subdirectories(
         &self,
         relative: &Path,
     ) -> std::io::Result<Vec<OsString>> {
@@ -73,7 +73,7 @@ impl Layout {
     }
 
     /// Up to four of the tasks `turbo.json` names, else `build`.
-    fn tasks(repo: &Path) -> Vec<RequestedTask> {
+    fn read_tasks(repo: &Path) -> Vec<RequestedTask> {
         let names = fs::read_to_string(repo.join("turbo.json"))
             .ok()
             .and_then(|text| {

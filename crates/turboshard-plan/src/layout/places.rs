@@ -4,12 +4,12 @@ use std::collections::BTreeMap;
 
 use crate::plan::ShardRef;
 use crate::routing::UnitIndex;
-use crate::shard::Shard;
+use crate::shard::RunnerShard;
 use crate::task::TaskKey;
-use crate::units::Unit;
+use crate::units::ShardUnit;
 
 /// Where a planned task went.
-pub(super) struct Place {
+pub(super) struct TaskPlace {
     /// Its unit.
     pub(super) unit: UnitIndex,
     /// Its shard.
@@ -17,11 +17,14 @@ pub(super) struct Place {
 }
 
 /// Each planned task's unit and shard.
-pub(super) struct TaskPlaces(BTreeMap<TaskKey, Place>);
+pub(super) struct TaskPlaces(BTreeMap<TaskKey, TaskPlace>);
 
 impl TaskPlaces {
     /// Maps each planned task to its unit and shard.
-    pub(super) fn of(shards: &[Shard], units: &[Unit]) -> Self {
+    pub(super) fn from_shards(
+        shards: &[RunnerShard],
+        units: &[ShardUnit],
+    ) -> Self {
         let seats = shards
             .iter()
             .flat_map(|shard| shard.units.iter().map(move |at| (shard, at)));
@@ -32,14 +35,14 @@ impl TaskPlaces {
                     group: shard.entry.group.clone(),
                     index: shard.entry.index,
                 };
-                (task.clone(), Place { unit: *at, shard })
+                (task.clone(), TaskPlace { unit: *at, shard })
             })
         });
         Self(refs.collect())
     }
 
     /// The unit and shard of a task.
-    pub(super) fn get(&self, task: &TaskKey) -> Option<&Place> {
+    pub(super) fn find_place(&self, task: &TaskKey) -> Option<&TaskPlace> {
         self.0.get(task)
     }
 }

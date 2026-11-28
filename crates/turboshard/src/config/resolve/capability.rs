@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use turboshard_plan::{CapName, Capabilities, CapabilityKind};
+use turboshard_plan::{CapName, CapabilityKind, CapabilitySet};
 
 use crate::config::capability::Capability;
 
@@ -10,12 +10,12 @@ impl Capability {
     /// The planner's view of a config's capabilities.
     pub(in crate::config) fn planner_view(
         defined: &BTreeMap<CapName, Self>,
-    ) -> Capabilities {
+    ) -> CapabilitySet {
         let defined = defined
             .iter()
             .map(|(name, capability)| (name.clone(), capability.kind()))
             .collect();
-        Capabilities { defined }
+        CapabilitySet { defined }
     }
 
     /// How the planner sees this capability.

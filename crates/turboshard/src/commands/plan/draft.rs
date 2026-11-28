@@ -3,8 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::{
-    CacheState, PlanError, PlanRequest, Recorded, RunContext, RunId, TaskHash,
-    TaskKey,
+    CacheState, PlanError, PlanRequest, RecordedDuration, RunContext, RunId,
+    TaskHash, TaskKey,
 };
 
 use super::evidence::Evidence;
@@ -66,7 +66,7 @@ impl Draft<'_> {
     }
 
     /// The cache's recorded duration for each task's hash in the recent plan.
-    fn durations(&self) -> BTreeMap<TaskKey, Recorded> {
+    fn durations(&self) -> BTreeMap<TaskKey, RecordedDuration> {
         let Some(recent) = &self.gathered.recent else {
             return BTreeMap::new();
         };
@@ -77,7 +77,7 @@ impl Draft<'_> {
         let known = hashes.filter(|(task, _)| tasks.contains_key(*task));
         let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
             let duration = Self::hit(answers, hash)?;
-            let recorded = Recorded {
+            let recorded = RecordedDuration {
                 duration,
                 hash: hash.clone(),
                 run,
@@ -91,7 +91,7 @@ impl Draft<'_> {
     fn hit(
         answers: &Answers,
         hash: &TaskHash,
-    ) -> Option<turboshard_plan::Milliseconds> {
+    ) -> Option<turboshard_plan::DurationMillis> {
         match answers.0.get(hash)? {
             Lookup::Hit(duration) if duration.0 > 0 => Some(*duration),
             Lookup::Hit(_) | Lookup::Miss => None,

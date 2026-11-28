@@ -7,12 +7,12 @@ use serde::Serialize;
 use crate::names::ReasonText;
 use crate::task::TaskKey;
 
-pub(crate) use explainer::Explainer;
+pub(crate) use explainer::TaskExplainer;
 
 /// A step of the planning algorithm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "kebab-case")]
-pub enum Step {
+pub enum PlanStep {
     /// Whether the task is planned and kept.
     Select,
     /// What it needs, and from where.
@@ -33,25 +33,25 @@ pub enum Step {
 
 /// One reason, at one step.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Reason {
+pub struct StepReason {
     /// The step.
-    pub step: Step,
+    pub step: PlanStep,
     /// What happened there.
     pub text: ReasonText,
 }
 
 /// Why one task went where it did.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-pub struct Explanation {
+pub struct TaskExplanation {
     /// The task.
     pub task: TaskKey,
     /// A reason for each step it reached.
-    pub reasons: Vec<Reason>,
+    pub reasons: Vec<StepReason>,
 }
 
-impl Reason {
+impl StepReason {
     /// A reason at a step.
-    pub(super) fn new(step: Step, text: String) -> Self {
+    pub(super) fn new(step: PlanStep, text: String) -> Self {
         Self {
             step,
             text: ReasonText(text),

@@ -5,14 +5,14 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::names::{PackageName, TaskName};
-use crate::tag::Tag;
-use crate::task::{Task, TaskKey};
-use crate::time::Seconds;
+use crate::tag::TaskTag;
+use crate::task::{TaskKey, TurboTask};
+use crate::time::DurationSeconds;
 
 /// What a fallback rule matches on.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
-pub enum Matcher {
+pub enum RuleMatcher {
     /// One task, by its full id.
     Id(TaskKey),
     /// Every task of this name.
@@ -20,7 +20,7 @@ pub enum Matcher {
     /// Every task of this package.
     Package(PackageName),
     /// Every task carrying this tag, its own or its package's.
-    Tag(Tag),
+    Tag(TaskTag),
 }
 
 /// A weight for the tasks a matcher picks.
@@ -29,9 +29,9 @@ pub enum Matcher {
 pub struct FallbackRule {
     /// Which tasks the rule weighs.
     #[serde(flatten)]
-    pub matcher: Matcher,
+    pub matcher: RuleMatcher,
     /// Their planned seconds.
-    pub seconds: Seconds,
+    pub seconds: DurationSeconds,
 }
 
 /// A fallback rule as written: every matcher optional, to be checked.
@@ -45,9 +45,9 @@ struct RawFallbackRule {
     /// The `package` matcher.
     package: Option<PackageName>,
     /// The `tag` matcher.
-    tag: Option<Tag>,
+    tag: Option<TaskTag>,
     /// The rule's weight.
-    seconds: Seconds,
+    seconds: DurationSeconds,
 }
 
 /// A fallback rule with no matcher, or with several.
@@ -76,10 +76,10 @@ impl TryFrom<RawFallbackRule> for FallbackRule {
 
     fn try_from(raw: RawFallbackRule) -> Result<Self, Self::Error> {
         let matchers = [
-            raw.id.map(Matcher::Id),
-            raw.task.map(Matcher::Task),
-            raw.package.map(Matcher::Package),
-            raw.tag.map(Matcher::Tag),
+            raw.id.map(RuleMatcher::Id),
+            raw.task.map(RuleMatcher::Task),
+            raw.package.map(RuleMatcher::Package),
+            raw.tag.map(RuleMatcher::Tag),
         ];
         let mut written = matchers.into_iter().flatten();
         match (written.next(), written.next()) {
@@ -109,12 +109,12 @@ impl<'de> Deserialize<'de> for FallbackRule {
 impl FallbackRule {
     /// Whether the rule weighs this task.
     #[must_use]
-    pub fn matches(&self, id: &TaskKey, task: &Task) -> bool {
+    pub fn matches_task(&self, id: &TaskKey, task: &TurboTask) -> bool {
         match &self.matcher {
-            Matcher::Id(own) => own == id,
-            Matcher::Task(name) => *name == id.task,
-            Matcher::Package(package) => *package == id.package,
-            Matcher::Tag(tag) => task.all_tags().any(|own| own == tag),
+            RuleMatcher::Id(own) => own == id,
+            RuleMatcher::Task(name) => *name == id.task,
+            RuleMatcher::Package(package) => *package == id.package,
+            RuleMatcher::Tag(tag) => task.all_tags().any(|own| own == tag),
         }
     }
 }
@@ -124,13 +124,13 @@ impl FallbackRule {
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::{Seconds, Weights};
+/// use turboshard_plan::{DurationSeconds, WeightRules};
 ///
-/// let weights: Weights = serde_json::from_str(
+/// let weights: WeightRules = serde_json::from_str(
 ///     r#"{"fallback": [{"task": "test", "seconds": 60}]}"#,
 /// ).unwrap();
-/// assert_eq!(weights.default_seconds, Seconds(10));
-/// assert!(serde_json::from_str::<Weights>(
+/// assert_eq!(weights.default_seconds, DurationSeconds(10));
+/// assert!(serde_json::from_str::<WeightRules>(
 ///     r#"{"fallback": [{"task": "test", "package": "//", "seconds": 1}]}"#,
 /// ).is_err());
 /// ```
@@ -145,19 +145,19 @@ impl FallbackRule {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
-pub struct Weights {
+pub struct WeightRules {
     /// Rules in order; the first match wins.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub fallback: Vec<FallbackRule>,
     /// Seconds for a task no rule matches.
-    pub default_seconds: Seconds,
+    pub default_seconds: DurationSeconds,
 }
 
-impl Default for Weights {
+impl Default for WeightRules {
     fn default() -> Self {
         Self {
             fallback: Vec::new(),
-            default_seconds: Seconds(10),
+            default_seconds: DurationSeconds(10),
         }
     }
 }

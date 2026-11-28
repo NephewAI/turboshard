@@ -11,26 +11,27 @@ fn deferred_tasks_are_covered_by_the_other_run_and_rescued() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {
             let Some((plain, before)) =
-                request.standalone().plannable().solved()
+                request.without_defer().into_plannable().solve_repaired()
             else {
                 return;
             };
-            let (deferring, runs) = plain.deferring(&before, picks);
-            let Ok(after) = deferring.plan() else {
+            let (deferring, runs) = plain.with_deferral(&before, picks);
+            let Ok(after) = deferring.plan_shards() else {
                 return;
             };
             let left: BTreeSet<&TaskKey> = after.deferred.iter().collect();
             let both: BTreeSet<&TaskKey> =
-                after.kept().union(&left).copied().collect();
-            assert!(after.kept().is_disjoint(&left));
-            assert_eq!(both, before.kept());
-            assert_eq!(after.rescued(), left);
+                after.kept_ids().union(&left).copied().collect();
+            assert!(after.kept_ids().is_disjoint(&left));
+            assert_eq!(both, before.kept_ids());
+            assert_eq!(after.rescued_ids(), left);
             assert_eq!(
                 usize::try_from(after.skipped.deferred.0).ok(),
                 Some(left.len())
             );
             assert!(left.iter().all(|id| {
-                let hash = plain.task(id).and_then(|task| task.hash.as_ref());
+                let hash =
+                    plain.find_task(id).and_then(|task| task.hash.as_ref());
                 runs.get(*id) == hash
             }));
         },
@@ -42,10 +43,11 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let plain = PlanRequest {
             defer_to: None,
-            force: Force::On,
+            force: CacheForce::On,
             ..request.clone()
         };
-        let Some((plain, before)) = plain.plannable().solved() else {
+        let Some((plain, before)) = plain.into_plannable().solve_repaired()
+        else {
             return;
         };
         let runs = before
@@ -58,10 +60,12 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             }),
             ..plain
         };
-        let Ok(after) = deferring.plan() else { return };
-        after.kept().into_iter().for_each(|id| {
+        let Ok(after) = deferring.plan_shards() else {
+            return;
+        };
+        after.kept_ids().into_iter().for_each(|id| {
             let deps =
-                deferring.task(id).into_iter().flat_map(|task| &task.deps);
+                deferring.find_task(id).into_iter().flat_map(|t| &t.deps);
             assert!(deps.into_iter().all(|dep| !after.deferred.contains(dep)));
         });
     });
@@ -72,12 +76,12 @@ fn a_task_the_other_run_runs_and_nothing_needs_is_left_out() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {
             let Some((plain, before)) =
-                request.standalone().plannable().solved()
+                request.without_defer().into_plannable().solve_repaired()
             else {
                 return;
             };
-            let (deferring, runs) = plain.deferring(&before, picks);
-            let Ok(after) = deferring.plan() else {
+            let (deferring, runs) = plain.with_deferral(&before, picks);
+            let Ok(after) = deferring.plan_shards() else {
                 return;
             };
             let tasks = deferring.tasks.values();

@@ -3,11 +3,11 @@
 use std::ops::ControlFlow;
 use std::str::FromStr;
 
-use super::{Part, Template, TemplateError, Var};
+use super::{ShardTemplate, TemplateError, TemplatePart, TemplateVar};
 use crate::names::{InputText, TemplateText};
 
 /// Reads a template's characters into parts.
-struct Reader<'a> {
+struct TemplateReader<'a> {
     /// The template as written.
     raw: &'a str,
     /// Characters not yet read.
@@ -15,10 +15,10 @@ struct Reader<'a> {
     /// Literal text since the last variable.
     text: String,
     /// Parts read so far.
-    parts: Vec<Part>,
+    parts: Vec<TemplatePart>,
 }
 
-impl<'a> Reader<'a> {
+impl<'a> TemplateReader<'a> {
     /// Starts at the beginning of `raw`.
     fn new(raw: &'a str) -> Self {
         Self {
@@ -30,20 +30,20 @@ impl<'a> Reader<'a> {
     }
 
     /// The template as the error messages show it.
-    fn template(&self) -> InputText {
+    fn template_text(&self) -> InputText {
         InputText::from(self.raw)
     }
 
     /// Moves the literal text into a part.
-    fn flush(&mut self) {
+    fn flush_literal(&mut self) {
         if !self.text.is_empty() {
             let text = std::mem::take(&mut self.text);
-            self.parts.push(Part::Text(TemplateText(text)));
+            self.parts.push(TemplatePart::Text(TemplateText(text)));
         }
     }
 
     /// Reads a variable name after `{`, through its `}`.
-    fn variable(&mut self) -> Result<(), TemplateError> {
+    fn read_variable(&mut self) -> Result<(), TemplateError> {
         let closed =
             self.chars.by_ref().try_fold(String::new(), |mut name, c| {
                 if c == '}' {
@@ -57,27 +57,27 @@ impl<'a> Reader<'a> {
             closed
                 .break_value()
                 .ok_or_else(|| TemplateError::Unclosed {
-                    template: self.template(),
+                    template: self.template_text(),
                 })?;
         let valid = !name.is_empty()
             && name
                 .chars()
                 .all(|c| c.is_alphanumeric() || c == '_' || c == '-');
         if valid {
-            self.flush();
-            let Ok(var) = name.parse::<Var>();
-            self.parts.push(Part::Var(var));
+            self.flush_literal();
+            let Ok(var) = name.parse::<TemplateVar>();
+            self.parts.push(TemplatePart::Var(var));
             Ok(())
         } else {
             Err(TemplateError::BadName {
-                template: self.template(),
+                template: self.template_text(),
                 name: InputText(name),
             })
         }
     }
 
     /// Reads one character, or one variable.
-    fn step(&mut self, c: char) -> Result<(), TemplateError> {
+    fn read_char(&mut self, c: char) -> Result<(), TemplateError> {
         let next = self.chars.peek().copied();
         match (c, next) {
             ('{', Some('{')) | ('}', Some('}')) => {
@@ -85,9 +85,9 @@ impl<'a> Reader<'a> {
                 self.text.push(c);
                 Ok(())
             }
-            ('{', _) => self.variable(),
+            ('{', _) => self.read_variable(),
             ('}', _) => Err(TemplateError::Unmatched {
-                template: self.template(),
+                template: self.template_text(),
             }),
             (other, _) => {
                 self.text.push(other);
@@ -97,15 +97,15 @@ impl<'a> Reader<'a> {
     }
 }
 
-impl FromStr for Template {
+impl FromStr for ShardTemplate {
     type Err = TemplateError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        let mut reader = Reader::new(raw);
+        let mut reader = TemplateReader::new(raw);
         while let Some(c) = reader.chars.next() {
-            reader.step(c)?;
+            reader.read_char(c)?;
         }
-        reader.flush();
+        reader.flush_literal();
         Ok(Self {
             parts: reader.parts,
         })

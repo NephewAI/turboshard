@@ -96,7 +96,7 @@ impl Default for RunAttempt {
 }
 
 /// The plan's `vars` input: `{key}` in a template reads a key.
-pub type Vars = BTreeMap<TemplateVariable, VarValue>;
+pub type TemplateVars = BTreeMap<TemplateVariable, VarValue>;
 
 /// Everything a template can name, for one shard.
 #[derive(Debug, Clone, Copy)]
@@ -104,7 +104,7 @@ pub struct TemplateContext<'a> {
     /// The run's identity.
     pub run: &'a RunContext,
     /// The plan's `vars` input.
-    pub vars: &'a Vars,
+    pub vars: &'a TemplateVars,
     /// The shard's job group.
     pub group: &'a JobGroup,
     /// The shard's pool.

@@ -4,7 +4,7 @@ use std::num::NonZeroUsize;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
-use turboshard_plan::{Force, Sample};
+use turboshard_plan::{CacheForce, TaskSample};
 
 /// A flag input: `true` or `false`.
 #[derive(
@@ -31,7 +31,7 @@ impl From<bool> for Switch {
     }
 }
 
-impl From<Switch> for Force {
+impl From<Switch> for CacheForce {
     fn from(switch: Switch) -> Self {
         match switch {
             Switch::Off => Self::Off,
@@ -40,7 +40,7 @@ impl From<Switch> for Force {
     }
 }
 
-impl From<SampleEvery> for Sample {
+impl From<SampleEvery> for TaskSample {
     fn from(every: SampleEvery) -> Self {
         NonZeroUsize::new(usize::try_from(every.0).unwrap_or(1))
             .map_or(Self::All, Self::from)

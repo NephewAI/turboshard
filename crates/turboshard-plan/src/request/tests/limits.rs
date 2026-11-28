@@ -8,12 +8,12 @@ use super::*;
 fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {
     check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
         |(request, picks)| {
-            let request = request.standalone().plannable();
-            let Ok(before) = request.plan() else { return };
-            let (deferring, _) = request.deferring(&before, picks);
-            let Ok(plan) = deferring.plan() else { return };
+            let req = request.without_defer().into_plannable();
+            let Ok(old) = req.plan_shards() else { return };
+            let (next, _) = req.with_deferral(&old, picks);
+            let Ok(plan) = next.plan_shards() else { return };
             let (Ok(matrices), Ok(left)) =
-                (plan.matrices(), plan.left_matrices())
+                (plan.bounded_matrices(), plan.left_matrices())
             else {
                 return;
             };
@@ -25,7 +25,7 @@ fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {
                     plan.left.iter().filter(|s| s.entry.group == *group);
                 assert_eq!(
                     matrices.get(group).map(Vec::len),
-                    Some(plan.group(group).len())
+                    Some(plan.group_shards(group).len())
                 );
                 assert_eq!(
                     left.get(&named).map(Vec::len),
@@ -41,17 +41,19 @@ fn a_matrix_keeps_its_hashes_up_to_exactly_its_limit() {
     check!()
         .with_type::<(PlanRequest, Vec<CacheState>)>()
         .for_each(|(request, answers)| {
-            let request = request.answered(answers).plannable();
-            let Ok(plan) = request.plan() else { return };
+            let request = request.with_cache_answers(answers).into_plannable();
+            let Ok(plan) = request.plan_shards() else {
+                return;
+            };
             let sized = plan.groups.keys().filter_map(|group| {
-                let own = plan.group(group);
+                let own = plan.group_shards(group);
                 let entries: Vec<&MatrixEntry> =
                     own.iter().map(|shard| &shard.entry).collect();
                 let size = serde_json::to_vec(&entries).ok()?.len();
                 Some((group, own, size))
             });
             sized.for_each(|(group, own, size)| {
-                let hashed = Plan::lists_hashes(&own);
+                let hashed = ShardPlan::lists_hashes(&own);
                 let kept = |limit: usize| {
                     let matrices = plan.matrices_within(MatrixBytes(limit));
                     let entries =

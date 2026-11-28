@@ -5,7 +5,7 @@ use serde::{Serialize, Serializer};
 
 use crate::context::RunId;
 use crate::names::{TaskHash, TaskName};
-use crate::time::{Milliseconds, Seconds};
+use crate::time::{DurationMillis, DurationSeconds};
 
 /// The position of a fallback rule in the config.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
@@ -39,9 +39,9 @@ pub enum WeightSource {
 
 /// What a task is planned at, and why.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Weight {
+pub struct TaskWeight {
     /// The planned duration.
-    pub duration: Milliseconds,
+    pub duration: DurationMillis,
     /// Where it came from.
     pub source: WeightSource,
 }
@@ -50,18 +50,18 @@ pub struct Weight {
 #[derive(Serialize)]
 struct WeightJson<'a> {
     /// The planned seconds.
-    seconds: Seconds,
+    seconds: DurationSeconds,
     /// Where they came from.
     #[serde(flatten)]
     source: &'a WeightSource,
 }
 
-impl Serialize for Weight {
+impl Serialize for TaskWeight {
     fn serialize<S: Serializer>(
         &self,
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
-        let seconds = Seconds::from(self.duration);
+        let seconds = DurationSeconds::from(self.duration);
         WeightJson {
             seconds,
             source: &self.source,
@@ -72,7 +72,7 @@ impl Serialize for Weight {
 
 impl WeightSource {
     /// Where the weight came from, in words.
-    pub(crate) fn describe(&self) -> String {
+    pub(crate) fn describe_source(&self) -> String {
         match self {
             Self::Cache { hash, run } => {
                 format!(
@@ -89,9 +89,13 @@ impl WeightSource {
     }
 }
 
-impl Weight {
+impl TaskWeight {
     /// The planned milliseconds and where they came from, in words.
-    pub(crate) fn describe(&self) -> String {
-        format!("{} ms, from {}", self.duration.0, self.source.describe())
+    pub(crate) fn describe_weight(&self) -> String {
+        format!(
+            "{} ms, from {}",
+            self.duration.0,
+            self.source.describe_source()
+        )
     }
 }

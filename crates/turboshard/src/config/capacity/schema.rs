@@ -4,7 +4,7 @@ use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde_json::{Value, json};
-use turboshard_plan::{EnvVar, Label, Reserve};
+use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::Capacity;
 use crate::config::text::RunnerGroup;
@@ -47,7 +47,7 @@ impl Shared {
         Self {
             labels: generator.subschema_for::<Vec<Label>>(),
             token: generator.subschema_for::<EnvVar>(),
-            reserve: generator.subschema_for::<Reserve>(),
+            reserve: generator.subschema_for::<RunnerReserve>(),
         }
     }
 

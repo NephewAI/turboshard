@@ -10,7 +10,7 @@ use crate::error::ParityError;
 
 /// What comparing a repository's hashes came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Outcome {
+pub enum HashOutcome {
     /// Both walks hashed every task alike.
     Hashed,
     /// Both walks failed to build the run, with the same error.
@@ -19,7 +19,7 @@ pub enum Outcome {
 
 /// A repository whose run turbo builds through either walk.
 #[derive(Debug)]
-pub struct Probe {
+pub struct HashProbe {
     /// The repository.
     root: AbsoluteSystemPathBuf,
     /// The tasks to request.
@@ -28,7 +28,7 @@ pub struct Probe {
     package_manager: PackageManagerCheck,
 }
 
-impl Probe {
+impl HashProbe {
     /// A probe of `root` requesting `tasks`.
     #[must_use]
     pub fn new(
@@ -44,20 +44,21 @@ impl Probe {
     }
 
     /// Builds turbo's run both ways and compares every task's hash.
-    pub fn compare(&self, case: &str) -> Result<Outcome, ParityError> {
-        match (self.load(Walk::Stock), self.load(Walk::Shared)) {
+    pub fn compare_case(&self, case: &str) -> Result<HashOutcome, ParityError> {
+        match (self.load_walk(Walk::Stock), self.load_walk(Walk::Shared)) {
             (Err(a), Err(b)) if a.to_string() == b.to_string() => {
-                Ok(Outcome::BothFailed)
+                Ok(HashOutcome::BothFailed)
             }
             (Err(error), _) | (_, Err(error)) => Err(error),
             (Ok(stock), Ok(shared)) => {
-                Self::same(case, &stock, &shared).map(|()| Outcome::Hashed)
+                Self::check_same_walks(case, &stock, &shared)
+                    .map(|()| HashOutcome::Hashed)
             }
         }
     }
 
     /// Builds turbo's run through `walk` on a runtime of its own.
-    fn load(&self, walk: Walk) -> Result<Loaded, ParityError> {
+    fn load_walk(&self, walk: Walk) -> Result<Loaded, ParityError> {
         let options = LoadOptions {
             tasks: self.tasks.clone(),
             walk,
@@ -75,7 +76,7 @@ impl Probe {
     }
 
     /// Fails when the walks built other tasks or hashed one differently.
-    fn same(
+    fn check_same_walks(
         case: &str,
         stock: &Loaded,
         shared: &Loaded,

@@ -1,6 +1,6 @@
 //! A pool's fleet probe, and the pool as the planner sees it.
 
-use turboshard_plan::{EnvVar, Fleet, Label, PoolName, Reserve};
+use turboshard_plan::{EnvVar, FleetKind, Label, PoolName, RunnerReserve};
 
 use crate::config::capacity::Probe;
 use crate::config::model::Pool;
@@ -17,7 +17,7 @@ pub struct FleetProbe {
     /// The variable holding the probe's token; none uses `github-token`.
     pub token_env: Option<EnvVar>,
     /// Free runners to leave unclaimed.
-    pub reserve: Reserve,
+    pub reserve: RunnerReserve,
 }
 
 impl Pool {
@@ -34,17 +34,20 @@ impl Pool {
     }
 
     /// The pool as the planner sees it.
-    pub(super) fn planned(&self, name: &PoolName) -> turboshard_plan::Pool {
-        turboshard_plan::Pool {
+    pub(super) fn planned(
+        &self,
+        name: &PoolName,
+    ) -> turboshard_plan::RunnerPool {
+        turboshard_plan::RunnerPool {
             name: name.clone(),
             group: self.group.clone(),
             runs_on: self.runs_on.clone(),
             has: self.has.clone(),
             refuses: self.refuses.clone(),
             fleet: if self.capacity.is_some() {
-                Fleet::Fixed
+                FleetKind::Fixed
             } else {
-                Fleet::Unlimited
+                FleetKind::Unlimited
             },
             on_full: self.on_full,
             priority: self.priority,

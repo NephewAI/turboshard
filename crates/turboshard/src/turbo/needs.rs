@@ -6,7 +6,7 @@ use turborepo_query_api::{QueryRun, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turboshard_plan::{
-    CapName, MatrixEntry, PackageName, Tag, TaskKey, TaskName,
+    CapName, MatrixEntry, PackageName, TaskKey, TaskName, TaskTag,
 };
 
 use crate::turbo::order::TaskNeeds;
@@ -73,8 +73,8 @@ impl<'a> Needing<'a> {
             .map(|definition| definition.tags.clone())
             .unwrap_or_default();
         let tags = own.into_iter().chain(self.run.package_tags(&package));
-        tags.filter_map(|tag| match Tag::from(tag) {
-            Tag::Needs(cap) => Some(cap),
+        tags.filter_map(|tag| match TaskTag::from(tag) {
+            TaskTag::Needs(cap) => Some(cap),
             _ => None,
         })
         .collect()

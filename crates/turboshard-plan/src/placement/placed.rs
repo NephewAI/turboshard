@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::names::{JobGroup, PoolName};
-use crate::note::Note;
+use crate::note::PlanNote;
 use crate::routing::PoolIndex;
 use crate::runner_count::RunnerCount;
 
@@ -21,14 +21,14 @@ pub struct PlacedRunners {
     /// Pools whose full fleets were queued on.
     pub(super) queued: BTreeSet<PoolIndex>,
     /// Warnings.
-    pub(super) notes: Vec<Note>,
+    pub(super) notes: Vec<PlanNote>,
 }
 
 impl PlacedRunners {
     /// Every runner of every class.
     #[must_use]
-    pub fn runners(&self) -> RunnerCount {
-        RunnerCount::of(self.runners.iter().map(Vec::len).sum())
+    pub fn total_runners(&self) -> RunnerCount {
+        RunnerCount::from_shards(self.runners.iter().map(Vec::len).sum())
     }
 
     /// Runners that come from one pool.
@@ -40,13 +40,14 @@ impl PlacedRunners {
             .flatten()
             .filter(|at| self.names.get(at.0) == Some(pool))
             .count();
-        RunnerCount::of(total)
+        RunnerCount::from_shards(total)
     }
 
     /// Runners of each class, in class order.
     #[must_use]
     pub fn runners_per_class(&self) -> Vec<RunnerCount> {
-        let count = |runners: &Vec<PoolIndex>| RunnerCount::of(runners.len());
+        let count =
+            |runners: &Vec<PoolIndex>| RunnerCount::from_shards(runners.len());
         self.runners.iter().map(count).collect()
     }
 
@@ -64,7 +65,9 @@ impl PlacedRunners {
         );
         totals
             .into_iter()
-            .map(|(group, total)| (group.clone(), RunnerCount::of(total)))
+            .map(|(group, total)| {
+                (group.clone(), RunnerCount::from_shards(total))
+            })
             .collect()
     }
 }

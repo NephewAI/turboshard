@@ -10,29 +10,29 @@ use crate::names::{
     CapName, EnvVar, JobGroup, PoolName, Rendered, ShardName, TaskHash,
 };
 use crate::pool::RenderedRunsOn;
-use crate::profile::{Concurrency, Cpus, Ram, Workers};
+use crate::profile::{CpuCount, RunnerRam, TaskConcurrency, TaskWorkers};
 use crate::task::TaskKey;
-use crate::time::Seconds;
+use crate::time::DurationSeconds;
 
 /// A boolean in a matrix entry: whether a shard needs or has a capability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "bool", into = "bool")]
-pub enum Flag {
+pub enum CapFlag {
     /// False.
     Off,
     /// True.
     On,
 }
 
-impl From<bool> for Flag {
+impl From<bool> for CapFlag {
     fn from(on: bool) -> Self {
         if on { Self::On } else { Self::Off }
     }
 }
 
-impl From<Flag> for bool {
-    fn from(flag: Flag) -> Self {
-        flag == Flag::On
+impl From<CapFlag> for bool {
+    fn from(flag: CapFlag) -> Self {
+        flag == CapFlag::On
     }
 }
 
@@ -40,7 +40,7 @@ impl From<Flag> for bool {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
     /// The planned seconds.
-    pub seconds: Seconds,
+    pub seconds: DurationSeconds,
     /// The plan's hash for the task, if it has one and the matrix is small.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
@@ -64,19 +64,19 @@ pub struct MatrixEntry {
     #[serde(rename = "runs-on")]
     pub runs_on: RenderedRunsOn,
     /// Vcpus.
-    pub cpus: Cpus,
+    pub cpus: CpuCount,
     /// Gigabytes of memory.
-    pub ram: Ram,
+    pub ram: RunnerRam,
     /// Tasks at once.
-    pub concurrency: Concurrency,
+    pub concurrency: TaskConcurrency,
     /// Test-runner workers per task.
-    pub workers: Workers,
+    pub workers: TaskWorkers,
     /// The shard's planned seconds.
-    pub seconds: Seconds,
+    pub seconds: DurationSeconds,
     /// A flag per setup capability: whether the shard needs it.
-    pub needs: BTreeMap<CapName, Flag>,
+    pub needs: BTreeMap<CapName, CapFlag>,
     /// The pool's host capabilities.
-    pub has: BTreeMap<CapName, Flag>,
+    pub has: BTreeMap<CapName, CapFlag>,
     /// The config's run-wide `env`, rendered for this shard.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
@@ -85,7 +85,7 @@ pub struct MatrixEntry {
 }
 
 /// One matrix per job group.
-pub type Matrices = IndexMap<JobGroup, Vec<MatrixEntry>>;
+pub type GroupMatrices = IndexMap<JobGroup, Vec<MatrixEntry>>;
 
 impl MatrixEntry {
     /// The entry without the plan's hashes.

@@ -12,24 +12,24 @@ use turbopath::AbsoluteSystemPathBuf;
 use crate::{error::ParityError, key::InputKey};
 
 /// The files a walk found.
-pub(crate) type Paths = HashSet<AbsoluteSystemPathBuf>;
+pub(crate) type FoundPaths = HashSet<AbsoluteSystemPathBuf>;
 
 /// A key's globs resolved for a package, split into includes and excludes.
 #[derive(Debug)]
-pub(crate) struct Globs {
+pub(crate) struct SplitGlobs {
     /// The globs that add files.
     includes: Vec<ValidatedGlob>,
     /// The globs that remove them.
     excludes: Vec<ValidatedGlob>,
 }
 
-impl Globs {
+impl SplitGlobs {
     /// Resolves `key` in `package`, a repo relative path, with config files.
-    pub(crate) fn resolve(
+    pub(crate) fn resolve_key(
         package: &str,
         key: InputKey,
     ) -> Result<Self, ParityError> {
-        let raw = key.globs();
+        let raw = key.as_globs();
         let (excludes, includes): (Vec<_>, Vec<_>) = raw
             .iter()
             .map(String::as_str)
@@ -54,21 +54,21 @@ impl Globs {
 
 /// One repository's walks of one key's globs.
 #[derive(Debug)]
-pub(crate) struct Walker<'a> {
+pub(crate) struct KeyWalker<'a> {
     /// The repository.
     root: &'a AbsoluteSystemPathBuf,
     /// Its snapshot.
     snapshot: &'a TreeSnapshot,
     /// The globs to walk.
-    globs: Globs,
+    globs: SplitGlobs,
 }
 
-impl<'a> Walker<'a> {
+impl<'a> KeyWalker<'a> {
     /// Walks `globs` from `root`, and from `snapshot` of it.
     pub(crate) fn new(
         root: &'a AbsoluteSystemPathBuf,
         snapshot: &'a TreeSnapshot,
-        globs: Globs,
+        globs: SplitGlobs,
     ) -> Self {
         Self {
             root,
@@ -78,7 +78,7 @@ impl<'a> Walker<'a> {
     }
 
     /// The disk walk, as turbo's stock hashing does it.
-    pub(crate) fn disk(&self) -> Result<Paths, WalkError> {
+    pub(crate) fn walk_disk(&self) -> Result<FoundPaths, WalkError> {
         globwalk_with_settings(
             self.root,
             &self.globs.includes,
@@ -89,7 +89,9 @@ impl<'a> Walker<'a> {
     }
 
     /// The snapshot's answer, or `None` when it falls back to the disk.
-    pub(crate) fn answer(&self) -> Result<Option<Paths>, WalkError> {
+    pub(crate) fn walk_snapshot(
+        &self,
+    ) -> Result<Option<FoundPaths>, WalkError> {
         snapshot_answer(
             self.snapshot,
             self.root,
@@ -101,7 +103,7 @@ impl<'a> Walker<'a> {
     }
 
     /// The snapshot's walk, falling back to the disk where it must.
-    pub(crate) fn full(&self) -> Result<Paths, WalkError> {
+    pub(crate) fn walk_full(&self) -> Result<FoundPaths, WalkError> {
         globwalk_snapshot(
             self.snapshot,
             self.root,

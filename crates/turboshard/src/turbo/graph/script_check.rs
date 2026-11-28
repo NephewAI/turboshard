@@ -4,7 +4,7 @@ use turborepo_repository::{
     native_tasks::NativeTaskExecution, package_graph::PackageTaskContext,
 };
 use turborepo_types::TaskCommandOverride;
-use turboshard_plan::Script;
+use turboshard_plan::ScriptPresence;
 
 use super::reading::Reading;
 
@@ -18,7 +18,7 @@ impl<'a, 'r> ScriptCheck<'a, 'r> {
     }
 
     /// Whether the task has a script.
-    pub(super) fn script(&self) -> Script {
+    pub(super) fn script(&self) -> ScriptPresence {
         let reading = self.0;
         let context: Option<PackageTaskContext<'_>> = reading
             .reader
@@ -37,9 +37,9 @@ impl<'a, 'r> ScriptCheck<'a, 'r> {
             None => native.unwrap_or(false),
         };
         if scripted {
-            Script::Present
+            ScriptPresence::Present
         } else {
-            Script::Absent
+            ScriptPresence::Absent
         }
     }
 }

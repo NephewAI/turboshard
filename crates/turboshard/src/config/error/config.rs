@@ -2,7 +2,7 @@
 
 use std::io;
 
-use turboshard_plan::{List, ProfileName};
+use turboshard_plan::{CommaList, ProfileName};
 
 use super::guess::Guess;
 use super::problems::Problems;
@@ -44,7 +44,7 @@ pub enum ConfigError {
         /// The closest profile.
         near: Option<ProfileName>,
         /// Every profile there is.
-        known: List<ProfileName>,
+        known: CommaList<ProfileName>,
     },
 }
 

@@ -5,8 +5,8 @@ use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
 
 use crate::{
-    compare::Comparison, error::ParityError, key::InputKey, layout::Layout,
-    origin::Origin, probe::Probe, repo::commit_all,
+    compare::SnapshotComparison, error::ParityError, key::InputKey,
+    layout::RepoLayout, origin::CaseOrigin, probe::HashProbe, repo::commit_all,
 };
 
 /// One repository of the corpus, with the snapshot taken of it.
@@ -23,7 +23,7 @@ pub struct ParityCase {
     /// The repo relative paths of its packages, the root's empty.
     packages: Vec<String>,
     /// Builds turbo's run through either walk.
-    probe: Probe,
+    probe: HashProbe,
 }
 
 impl std::fmt::Display for ParityCase {
@@ -34,22 +34,25 @@ impl std::fmt::Display for ParityCase {
 
 impl ParityCase {
     /// Every case of the corpus, each written to a directory of its own.
-    pub fn corpus() -> Result<Vec<Self>, ParityError> {
-        Origin::all().into_iter().map(Self::new).collect()
+    pub fn build_corpus() -> Result<Vec<Self>, ParityError> {
+        CaseOrigin::all_origins()
+            .into_iter()
+            .map(Self::new)
+            .collect()
     }
 
     /// Writes `origin`'s repository, commits it and snapshots it.
-    fn new(origin: Origin) -> Result<Self, ParityError> {
+    fn new(origin: CaseOrigin) -> Result<Self, ParityError> {
         let directory = tempfile::tempdir()?;
         let repo = directory.path().join("repo");
         origin.write_to(&repo, &directory.path().join("outside"))?;
         commit_all(&repo)?;
         let root = AbsoluteSystemPathBuf::try_from(repo.as_path())?;
-        let layout = Layout::of(&repo)?;
+        let layout = RepoLayout::find_in_repo(&repo)?;
         Ok(Self {
-            name: origin.name().to_owned(),
+            name: origin.case_name().to_owned(),
             snapshot: TreeSnapshot::capture(&root)?,
-            probe: Probe::new(
+            probe: HashProbe::new(
                 root.clone(),
                 layout.tasks,
                 origin.package_manager(),
@@ -61,14 +64,14 @@ impl ParityCase {
     }
 
     /// Walks the battery in every package both ways, expecting some memory.
-    pub fn walks(&self) -> Result<(), ParityError> {
-        let comparison = Comparison::new(
+    pub fn check_walks(&self) -> Result<(), ParityError> {
+        let comparison = SnapshotComparison::new(
             self.root.clone(),
             &self.snapshot,
             self.name.clone(),
         );
-        let keys = InputKey::battery();
-        let from_memory = comparison.packages(&self.packages, &keys)?;
+        let keys = InputKey::build_battery();
+        let from_memory = comparison.walk_packages(&self.packages, &keys)?;
         (from_memory > 0).then_some(()).ok_or_else(|| {
             ParityError::NothingFromMemory {
                 case: self.name.clone(),
@@ -77,7 +80,7 @@ impl ParityCase {
     }
 
     /// Builds turbo's run both ways and compares every task's hash.
-    pub fn hashes(&self) -> Result<(), ParityError> {
-        self.probe.compare(&self.name).map(drop)
+    pub fn check_hashes(&self) -> Result<(), ParityError> {
+        self.probe.compare_case(&self.name).map(drop)
     }
 }

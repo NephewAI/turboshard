@@ -7,7 +7,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::names::{EnvVar, HashReason, TaskHash};
-use crate::tag::Tag;
+use crate::tag::TaskTag;
 
 pub use key::{TaskKey, TaskKeyError};
 
@@ -24,7 +24,7 @@ pub use key::{TaskKey, TaskKeyError};
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum Cacheable {
+pub enum CachePolicy {
     /// The task's outputs go to the cache.
     Cached,
     /// `cache: false`: the task always runs.
@@ -44,7 +44,7 @@ pub enum Cacheable {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum Script {
+pub enum ScriptPresence {
     /// A script: the task is planned.
     Present,
     /// No script: a group, looked through.
@@ -64,7 +64,7 @@ pub enum Script {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum Listing {
+pub enum ListingStatus {
     /// Listed: planning starts here.
     Listed,
     /// Reached only as a dependency.
@@ -84,7 +84,7 @@ pub enum Listing {
     TypeGenerator,
 )]
 #[serde(rename_all = "kebab-case")]
-pub enum Scope {
+pub enum AffectedScope {
     /// Inputs changed since the base.
     Affected,
     /// Untouched.
@@ -93,7 +93,7 @@ pub enum Scope {
 
 /// A task of turbo's graph with what the planner reads; its id is its key.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Task {
+pub struct TurboTask {
     /// Turbo's hash; none when turbo defers it to run time.
     pub hash: Option<TaskHash>,
     /// Why turbo has no hash.
@@ -103,26 +103,26 @@ pub struct Task {
     pub deps: Vec<TaskKey>,
     /// The task's own tags.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
-    pub tags: Vec<Tag>,
+    pub tags: Vec<TaskTag>,
     /// The tags of the task's package.
     #[generator(produce::<Vec<_>>().with().len(0usize..=1))]
-    pub package_tags: Vec<Tag>,
+    pub package_tags: Vec<TaskTag>,
     /// Whether turbo caches it.
-    pub cacheable: Cacheable,
+    pub cacheable: CachePolicy,
     /// Whether it has a script.
-    pub script: Script,
+    pub script: ScriptPresence,
     /// Whether `turbo.tasks` lists it.
-    pub listing: Listing,
+    pub listing: ListingStatus,
     /// Whether it is in the affected scope.
-    pub scope: Scope,
+    pub scope: AffectedScope,
     /// The variables it passes through: all an overlay may set.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub pass_through_env: Vec<EnvVar>,
 }
 
-impl Task {
+impl TurboTask {
     /// Every tag that applies to the task: its own, then its package's.
-    pub fn all_tags(&self) -> impl Iterator<Item = &Tag> {
+    pub fn all_tags(&self) -> impl Iterator<Item = &TaskTag> {
         self.tags.iter().chain(&self.package_tags)
     }
 }

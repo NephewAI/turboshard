@@ -3,42 +3,42 @@
 use std::collections::BTreeMap;
 
 use super::parts::Runs;
-use crate::cache::{Force, OtherPlan, Sample};
+use crate::cache::{CacheForce, OtherPlan, TaskSample};
 use crate::names::OverlayName;
-use crate::overlay::Overlay;
-use crate::plan::Plan;
+use crate::overlay::EnvOverlay;
+use crate::plan::ShardPlan;
 use crate::request::PlanRequest;
-use crate::selection::{SelectRun, Selection, Uncacheable};
-use crate::tag::Tag;
-use crate::task::{Task, TaskKey};
-use crate::time::Seconds;
-use crate::weights::Weights;
+use crate::selection::{SelectRun, SelectSettings, UncacheableRule};
+use crate::tag::TaskTag;
+use crate::task::{TaskKey, TurboTask};
+use crate::time::DurationSeconds;
+use crate::weights::WeightRules;
 
 impl PlanRequest {
     /// The request with one selection rule, no force, sampling or deferral.
-    pub(in super::super) fn selecting(
+    pub(in super::super) fn with_selection(
         &self,
         run: SelectRun,
-        rule: Uncacheable,
+        rule: UncacheableRule,
     ) -> Self {
-        let selection = Selection {
+        let selection = SelectSettings {
             run,
             uncacheable: rule,
         };
         let defer_to = None;
         Self {
             selection,
-            force: Force::Off,
-            sample: Sample::All,
+            force: CacheForce::Off,
+            sample: TaskSample::All,
             defer_to,
             ..self.clone()
         }
     }
 
     /// A copy that defers to a run with the plan's tasks that `picks` choose.
-    pub(in super::super) fn deferring(
+    pub(in super::super) fn with_deferral(
         &self,
-        before: &Plan,
+        before: &ShardPlan,
         picks: &[bool],
     ) -> (Self, Runs) {
         let chosen = before.tasks.iter().zip(picks.iter().cycle());
@@ -57,7 +57,7 @@ impl PlanRequest {
     }
 
     /// The request without `defer-to`.
-    pub(in super::super) fn standalone(&self) -> Self {
+    pub(in super::super) fn without_defer(&self) -> Self {
         Self {
             defer_to: None,
             ..self.clone()
@@ -65,8 +65,11 @@ impl PlanRequest {
     }
 
     /// The request with default weights at `seconds`, no recordings or max.
-    pub(in super::super) fn weighed_at(&self, seconds: Seconds) -> Self {
-        let weights = Weights {
+    pub(in super::super) fn weigh_all_at(
+        &self,
+        seconds: DurationSeconds,
+    ) -> Self {
+        let weights = WeightRules {
             fallback: Vec::new(),
             default_seconds: seconds,
         };
@@ -82,11 +85,11 @@ impl PlanRequest {
     pub(in super::super) fn tagged_env(
         &self,
         id: &TaskKey,
-        task: &Task,
+        task: &TurboTask,
         overlay: &OverlayName,
     ) -> Self {
-        let tags = vec![Tag::Env(overlay.clone())];
-        let task = Task {
+        let tags = vec![TaskTag::Env(overlay.clone())];
+        let task = TurboTask {
             tags,
             package_tags: Vec::new(),
             pass_through_env: Vec::new(),
@@ -103,7 +106,7 @@ impl PlanRequest {
     pub(in super::super) fn with_overlay(
         &self,
         name: &OverlayName,
-        overlay: Overlay,
+        overlay: EnvOverlay,
     ) -> Self {
         let mut request = self.clone();
         request.overlays.insert(name.clone(), overlay);

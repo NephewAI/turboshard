@@ -8,13 +8,13 @@ use std::{
 use bolero_generator::{TypeGenerator, produce};
 
 use crate::{
-    names::{Leaf, Segment},
-    repo::symlink,
+    names::{DirSegment, FileLeaf},
+    repo::make_symlink,
 };
 
 /// What a generated entry is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Kind {
+pub enum EntryKind {
     /// A regular file.
     File,
     /// A link to a file inside the repository.
@@ -29,9 +29,9 @@ pub enum Kind {
     Dangling,
 }
 
-impl Kind {
+impl EntryKind {
     /// What a link of this kind points at, none for a file.
-    fn target(
+    fn link_target(
         self,
         package: &Path,
         repo: &Path,
@@ -50,17 +50,17 @@ impl Kind {
 
 /// One generated entry under package `a`.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Entry {
+pub struct GeneratedEntry {
     /// The directories above it.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub directories: Vec<Segment>,
+    pub directories: Vec<DirSegment>,
     /// Its name.
-    pub leaf: Leaf,
+    pub leaf: FileLeaf,
     /// What it is.
-    pub kind: Kind,
+    pub kind: EntryKind,
 }
 
-impl Entry {
+impl GeneratedEntry {
     /// Writes the entry under `package`, as entry `index`.
     pub(crate) fn write_to(
         &self,
@@ -73,14 +73,14 @@ impl Entry {
             .directories
             .iter()
             .fold(package.to_owned(), |path, segment| {
-                path.join(segment.name())
+                path.join(segment.dir_name())
             });
         fs::create_dir_all(&directory)?;
-        let path = directory.join(self.leaf.name());
-        let target = self.kind.target(package, repo, outside);
+        let path = directory.join(self.leaf.file_name());
+        let target = self.kind.link_target(package, repo, outside);
         target.map_or_else(
             || fs::write(&path, format!("entry {index}")),
-            |target| symlink(&target, &path),
+            |target| make_symlink(&target, &path),
         )
     }
 }

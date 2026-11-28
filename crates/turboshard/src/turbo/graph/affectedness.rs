@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use turborepo_query_api::QueryRun;
 use turborepo_run::Run;
-use turboshard_plan::Scope;
+use turboshard_plan::AffectedScope;
 
 use crate::environment::GitRef;
 
@@ -28,10 +28,12 @@ impl Affectedness {
     }
 
     /// Whether `package` is in the affected scope.
-    pub(super) fn scope(&self, package: &str) -> Scope {
+    pub(super) fn scope(&self, package: &str) -> AffectedScope {
         match &self.0 {
-            Some(packages) if !packages.contains(package) => Scope::Unaffected,
-            _ => Scope::Affected,
+            Some(packages) if !packages.contains(package) => {
+                AffectedScope::Unaffected
+            }
+            _ => AffectedScope::Affected,
         }
     }
 }

@@ -4,8 +4,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 use turboshard_plan::{
-    CapName, Capabilities, EnvTemplates, Max, OverlayName, PoolName,
-    ProfileName, RunsOn, Template, TemplateVariable, Units, Var, Weights,
+    CapName, CapabilitySet, EnvTemplates, MaxRunners, OverlayName, PoolName,
+    ProfileName, RunsOn, ShardTemplate, TemplateVar, TemplateVariable,
+    UnitRules, WeightRules,
 };
 
 use super::capability::Capability;
@@ -28,15 +29,15 @@ pub struct Config {
     /// What to run.
     pub turbo: Turbo,
     /// The most runners one run starts in a job group.
-    pub max: Option<Max>,
+    pub max: Option<MaxRunners>,
     /// Which tasks a run keeps.
     pub select: Select,
     /// What a task can need.
     pub capabilities: BTreeMap<CapName, Capability>,
     /// Durations for tasks the remote cache has none for.
-    pub weights: Weights,
+    pub weights: WeightRules,
     /// Which tasks share a shard.
-    pub units: Units,
+    pub units: UnitRules,
     /// Where shards run, in config order.
     pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
     /// Named sets of pools, `default` included.
@@ -123,9 +124,9 @@ impl Config {
             .values()
             .chain(overlays)
             .chain(runs_on)
-            .flat_map(Template::variables)
+            .flat_map(ShardTemplate::named_variables)
             .filter_map(|var| match var {
-                Var::User(name) => Some(name.clone()),
+                TemplateVar::User(name) => Some(name.clone()),
                 _ => None,
             })
             .collect()
@@ -133,7 +134,7 @@ impl Config {
 
     /// The capabilities as the planner knows them.
     #[must_use]
-    pub fn planner_capabilities(&self) -> Capabilities {
+    pub fn planner_capabilities(&self) -> CapabilitySet {
         Capability::planner_view(&self.capabilities)
     }
 }

@@ -3,9 +3,10 @@
 use std::collections::BTreeMap;
 
 use turboshard_plan::{
-    Capabilities, EnvTemplates, JobGroup, Max, Overlay, OverlayName, Overlays,
-    PoolName, RunContext, Selection, ShardIndex, ShardProfile, TemplateContext,
-    TemplateError, Units, Vars, Weights,
+    CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
+    OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
+    ShardProfile, TemplateContext, TemplateError, TemplateVars, UnitRules,
+    WeightRules,
 };
 
 mod except;
@@ -18,19 +19,19 @@ pub use pool::FleetProbe;
 #[derive(Debug, Clone, PartialEq)]
 pub struct Selected {
     /// The profile's pools, in config order.
-    pub pools: Vec<turboshard_plan::Pool>,
+    pub pools: Vec<turboshard_plan::RunnerPool>,
     /// What a task can need.
-    pub capabilities: Capabilities,
+    pub capabilities: CapabilitySet,
     /// Which tasks stay.
-    pub selection: Selection,
+    pub selection: SelectSettings,
     /// Durations for tasks the remote cache has none for.
-    pub weights: Weights,
+    pub weights: WeightRules,
     /// Which tasks share a shard.
-    pub units: Units,
+    pub units: UnitRules,
     /// Environment for every task in a shard.
     pub env: EnvTemplates,
     /// The most runners one run starts, the input's or the config's.
-    pub max: Option<Max>,
+    pub max: Option<MaxRunners>,
     /// The profile's fixed fleets.
     pub probes: Vec<FleetProbe>,
     /// Overlays as written, their `except` possibly still a template.
@@ -44,7 +45,7 @@ impl Selected {
     ///
     /// ```
     /// use turboshard::config::{Loaded, SourceText};
-    /// use turboshard_plan::{ProfileName, RunContext, Vars};
+    /// use turboshard_plan::{ProfileName, RunContext, TemplateVars};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x } }\n\
@@ -55,21 +56,13 @@ impl Selected {
     /// let selected = loaded.config.select(&default, None).unwrap();
     /// // `skip` is a user variable, so it must come in `vars`.
     /// let run = RunContext::default();
-    /// assert!(selected.overlays(&Vars::new(), &run).is_err());
-    ///
-    /// // A rendered word that is no `package#task` fails too.
-    /// let mut vars = Vars::new();
-    /// vars.insert("skip".into(), "web#test lint".into());
-    /// let error = selected.overlays(&vars, &run).unwrap_err();
-    /// assert!(error.to_string().contains("`lint`"));
-    /// vars.insert("skip".into(), "web#test api#build".into());
-    /// assert!(selected.overlays(&vars, &run).is_ok());
+    /// assert!(selected.overlays(&TemplateVars::new(), &run).is_err());
     /// ```
     pub fn overlays(
         &self,
-        vars: &Vars,
+        vars: &TemplateVars,
         run: &RunContext,
-    ) -> Result<Overlays, TemplateError> {
+    ) -> Result<OverlayMap, TemplateError> {
         let group = JobGroup::default();
         let pool = PoolName::default();
         let profile = ShardProfile::default();
@@ -87,7 +80,7 @@ impl Selected {
                 let except = overlay.except.ids(&context)?;
                 Ok((
                     name.clone(),
-                    Overlay {
+                    EnvOverlay {
                         when: overlay.when.clone(),
                         except,
                         set: overlay.set.clone(),

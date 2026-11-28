@@ -11,7 +11,7 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
             Option<TaskKey>,
             Option<TaskName>,
             Option<PackageName>,
-            Option<Tag>,
+            Option<TaskTag>,
         )>()
         .for_each(|(id, task, package, tag)| {
             let matchers = [
@@ -40,10 +40,10 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
 
 #[test]
 fn weights_serialize_back_to_themselves() {
-    check!().with_type::<Weights>().for_each(|weights| {
+    check!().with_type::<WeightRules>().for_each(|weights| {
         let json = serde_json::to_string(weights).unwrap_or_default();
         assert_eq!(
-            serde_json::from_str::<Weights>(&json).ok().as_ref(),
+            serde_json::from_str::<WeightRules>(&json).ok().as_ref(),
             Some(weights)
         );
     });
@@ -52,27 +52,27 @@ fn weights_serialize_back_to_themselves() {
 #[test]
 fn a_rule_matches_the_tasks_its_matcher_names() {
     check!()
-        .with_type::<(FallbackRule, TaskKey, Task)>()
+        .with_type::<(FallbackRule, TaskKey, TurboTask)>()
         .for_each(|(rule, id, task)| {
             let expected = match &rule.matcher {
-                Matcher::Id(own) => own == id,
-                Matcher::Task(name) => *name == id.task,
-                Matcher::Package(package) => *package == id.package,
-                Matcher::Tag(tag) => {
+                RuleMatcher::Id(own) => own == id,
+                RuleMatcher::Task(name) => *name == id.task,
+                RuleMatcher::Package(package) => *package == id.package,
+                RuleMatcher::Tag(tag) => {
                     task.tags.contains(tag) || task.package_tags.contains(tag)
                 }
             };
-            assert_eq!(rule.matches(id, task), expected);
+            assert_eq!(rule.matches_task(id, task), expected);
         });
 }
 
 #[test]
 fn an_unknown_key_in_weights_fails_to_load() {
-    check!().with_type::<Weights>().for_each(|weights| {
+    check!().with_type::<WeightRules>().for_each(|weights| {
         let mut json = serde_json::to_value(weights).unwrap_or_default();
         if let Some(object) = json.as_object_mut() {
             object.insert("extra".to_owned(), 1.into());
         }
-        assert!(serde_json::from_value::<Weights>(json).is_err());
+        assert!(serde_json::from_value::<WeightRules>(json).is_err());
     });
 }

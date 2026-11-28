@@ -6,42 +6,42 @@ use std::collections::BTreeSet;
 
 use crate::capability::CapabilityKind;
 use crate::error::PlanError;
-use crate::graph::Graph;
+use crate::graph::TaskGraph;
 use crate::names::{CapName, JobGroup, PoolName};
-use crate::pool::Pool;
+use crate::pool::RunnerPool;
 use crate::request::PlanRequest;
 
-use check::Check;
+use check::PreparedCheck;
 
 /// Hosts and setups among a set of needs.
-pub(crate) type Split = (BTreeSet<CapName>, BTreeSet<CapName>);
+pub(crate) type NeedsSplit = (BTreeSet<CapName>, BTreeSet<CapName>);
 
 /// A request with its graph built and its names resolved.
-pub(crate) struct Prepared<'a> {
+pub(crate) struct PreparedRequest<'a> {
     /// The request.
     pub(crate) request: &'a PlanRequest,
     /// The task graph.
-    pub(crate) graph: Graph<'a>,
+    pub(crate) graph: TaskGraph<'a>,
     /// Every capability name, sorted: its index is its position.
     pub(crate) names: Vec<CapName>,
 }
 
-impl<'a> Prepared<'a> {
+impl<'a> PreparedRequest<'a> {
     /// Builds the graph and checks every tag and template.
     pub(crate) fn new(request: &'a PlanRequest) -> Result<Self, PlanError> {
-        let graph = Graph::build(request);
-        let names = request.capabilities.names();
+        let graph = TaskGraph::build_graph(request);
+        let names = request.capabilities.capability_names();
         let prepared = Self {
             request,
             graph,
             names,
         };
-        let check = Check {
+        let check = PreparedCheck {
             prepared: &prepared,
         };
-        check.dependencies()?;
-        check.tags()?;
-        check.variables()?;
+        check.check_dependencies()?;
+        check.check_tags()?;
+        check.check_variables()?;
         Ok(prepared)
     }
 
@@ -60,13 +60,14 @@ impl<'a> Prepared<'a> {
 
     /// Whether a capability is a host.
     pub(crate) fn is_host(&self, name: &CapName) -> bool {
-        self.request.capabilities.kind(name) == Some(CapabilityKind::Host)
+        self.request.capabilities.capability_kind(name)
+            == Some(CapabilityKind::Host)
     }
 
     /// The job groups of the profile's pools, in order of first appearance.
-    pub(crate) fn groups(&self) -> Vec<JobGroup> {
+    pub(crate) fn job_groups(&self) -> Vec<JobGroup> {
         let pools = &self.request.pools;
-        let first = |at: &usize, pool: &Pool| {
+        let first = |at: &usize, pool: &RunnerPool| {
             pools.iter().position(|other| other.group == pool.group)
                 == Some(*at)
         };
@@ -76,7 +77,7 @@ impl<'a> Prepared<'a> {
     }
 
     /// The setup capabilities among a set of needs, and the hosts.
-    pub(crate) fn split(&self, needs: &BTreeSet<CapName>) -> Split {
+    pub(crate) fn split_needs(&self, needs: &BTreeSet<CapName>) -> NeedsSplit {
         needs.iter().cloned().partition(|name| self.is_host(name))
     }
 }

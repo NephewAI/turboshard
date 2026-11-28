@@ -18,29 +18,29 @@ fn a_runs_on_serializes_back_to_itself() {
 
 #[test]
 fn pools_order_by_priority_then_cost() {
-    check!()
-        .with_type::<(Pool, Pool)>()
-        .for_each(|(first, second)| {
+    check!().with_type::<(RunnerPool, RunnerPool)>().for_each(
+        |(first, second)| {
             let want = second
                 .priority
                 .cmp(&first.priority)
                 .then(first.cost.0.total_cmp(&second.cost.0));
-            assert_eq!(first.precedence(second), want);
+            assert_eq!(first.compare_precedence(second), want);
             assert_eq!(
-                first.precedence(second),
-                second.precedence(first).reverse()
+                first.compare_precedence(second),
+                second.compare_precedence(first).reverse()
             );
-            assert_eq!(first.precedence(first), Ordering::Equal);
-        });
+            assert_eq!(first.compare_precedence(first), Ordering::Equal);
+        },
+    );
 }
 
 #[test]
 fn priority_and_cost_read_plain_numbers_and_a_full_on_full_reads_its_name() {
-    check!().with_type::<(Priority, OnFull)>().for_each(
+    check!().with_type::<(PoolPriority, OnFull)>().for_each(
         |(priority, on_full)| {
             let json = serde_json::to_string(priority).unwrap_or_default();
             assert_eq!(
-                serde_json::from_str::<Priority>(&json).ok().as_ref(),
+                serde_json::from_str::<PoolPriority>(&json).ok().as_ref(),
                 Some(priority)
             );
             let json = serde_json::to_string(on_full).unwrap_or_default();

@@ -1,7 +1,7 @@
 use crate::tests::support::{Budget, Cases};
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{Fleet, Max, PoolName, ProfileName};
+use turboshard_plan::{FleetKind, MaxRunners, PoolName, ProfileName};
 
 use super::{Locator, Side};
 use crate::config::span::SpanIndex;
@@ -26,7 +26,7 @@ fn without_a_default_profile_it_holds_every_pool() {
 #[test]
 fn a_selected_profile_gives_its_pools_fleets_and_max() {
     check!()
-        .with_type::<(RawConfig, ProfileName, Option<Max>)>()
+        .with_type::<(RawConfig, ProfileName, Option<MaxRunners>)>()
         .for_each(|(raw, profile, max)| {
             let Some(loaded) = raw.loaded()? else {
                 return Ok(());
@@ -46,7 +46,7 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
             for pool in &selected.pools {
                 let own =
                     raw.pools.get(&pool.name).ok_or(CaseError::Missing)?;
-                let fixed = pool.fleet == Fleet::Fixed;
+                let fixed = pool.fleet == FleetKind::Fixed;
                 assert_eq!(fixed, own.capacity.is_some());
                 let probes =
                     selected.probes.iter().filter(|p| p.pool == pool.name);

@@ -2,9 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use crate::rules::{Answers, Facts, PackageIx, TaskIx};
+use crate::rules::{PackageIx, RuleAnswers, RuleFacts, TaskIx};
 
-impl Facts {
+impl RuleFacts {
     /// The packages a task belongs to.
     fn packages_of(&self, task: TaskIx) -> BTreeSet<PackageIx> {
         self.packages
@@ -48,7 +48,7 @@ impl Facts {
     /// Whether two tasks may share a unit: a package or a heavy prerequisite.
     pub(super) fn may_join(
         &self,
-        answers: &Answers,
+        answers: &RuleAnswers,
         first: TaskIx,
         second: TaskIx,
     ) -> bool {

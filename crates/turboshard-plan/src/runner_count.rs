@@ -5,9 +5,9 @@ use std::ops::RangeInclusive;
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-use crate::max::{MATRIX_LIMIT, Max};
-use crate::profile::Concurrency;
-use crate::time::Milliseconds;
+use crate::max::{MATRIX_LIMIT, MaxRunners};
+use crate::profile::TaskConcurrency;
+use crate::time::DurationMillis;
 
 /// Runners a job group wants.
 #[derive(
@@ -33,7 +33,7 @@ const WIDEN: RangeInclusive<u128> = 40..=54;
 
 impl RunnerCount {
     /// A count of shards, held to what the type holds.
-    pub(crate) fn of(total: usize) -> Self {
+    pub(crate) fn from_shards(total: usize) -> Self {
         Self(u16::try_from(total).unwrap_or(u16::MAX))
     }
 
@@ -42,10 +42,12 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
+    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
     ///
     /// let wanted = |ms| {
-    ///     RunnerCount::wanted(Milliseconds(ms), Concurrency::default(), None)
+    ///     let planned = DurationMillis(ms);
+    ///     let concurrency = TaskConcurrency::default();
+    ///     RunnerCount::fit_to_cap(planned, concurrency, None)
     /// };
     /// assert_eq!(wanted(2_031_000), RunnerCount(11));
     /// assert_eq!(wanted(9_000_000), RunnerCount(40));
@@ -54,22 +56,24 @@ impl RunnerCount {
     /// Widening on the rounded-up fit dips once: a second more, a runner fewer.
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
+    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
     ///
     /// let wanted = |ms| {
-    ///     RunnerCount::wanted(Milliseconds(ms), Concurrency::default(), None)
+    ///     let planned = DurationMillis(ms);
+    ///     let concurrency = TaskConcurrency::default();
+    ///     RunnerCount::fit_to_cap(planned, concurrency, None)
     /// };
     /// assert_eq!(wanted(2_352_000), RunnerCount(13));
     /// assert_eq!(wanted(2_353_000), RunnerCount(12));
     /// ```
     #[must_use]
-    pub fn wanted(
-        planned: Milliseconds,
-        concurrency: Concurrency,
-        cap: Option<Max>,
+    pub fn fit_to_cap(
+        planned: DurationMillis,
+        concurrency: TaskConcurrency,
+        cap: Option<MaxRunners>,
     ) -> Self {
-        let cap = cap.unwrap_or(MATRIX_LIMIT).get();
-        Self(Self::formula(planned, concurrency).0.min(cap))
+        let cap = cap.unwrap_or(MATRIX_LIMIT).as_count();
+        Self(Self::from_formula(planned, concurrency).0.min(cap))
     }
 
     /// What the formula wants with no cap at all, even past GitHub's limit.
@@ -77,16 +81,20 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
+    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
     ///
-    /// let planned = Milliseconds(70_000_000);
-    /// let formula = RunnerCount::formula(planned, Concurrency::default());
+    /// let planned = DurationMillis(70_000_000);
+    /// let two = TaskConcurrency::default();
+    /// let formula = RunnerCount::from_formula(planned, two);
     /// assert!(formula > RunnerCount(256));
     /// ```
     #[must_use]
-    pub fn formula(planned: Milliseconds, concurrency: Concurrency) -> Self {
+    pub fn from_formula(
+        planned: DurationMillis,
+        concurrency: TaskConcurrency,
+    ) -> Self {
         let time = u128::from(planned.0);
-        let slot = Self::slot(concurrency);
+        let slot = Self::slot_millis(concurrency);
         let slots = time.div_ceil(slot);
         let widen =
             slots.saturating_add(32).clamp(*WIDEN.start(), *WIDEN.end());
@@ -100,26 +108,26 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{Concurrency, Milliseconds, RunnerCount};
+    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
     ///
-    /// let two = Concurrency::default();
-    /// let over = |ms| RunnerCount::exceeds_matrix(Milliseconds(ms), two);
+    /// let two = TaskConcurrency::default();
+    /// let over = |ms| RunnerCount::exceeds_matrix(DurationMillis(ms), two);
     /// assert!(over(70_000_000));
     /// assert!(!over(9_000_000));
     /// ```
     #[must_use]
     pub fn exceeds_matrix(
-        planned: Milliseconds,
-        concurrency: Concurrency,
+        planned: DurationMillis,
+        concurrency: TaskConcurrency,
     ) -> bool {
-        Self::formula(planned, concurrency).0 > MATRIX_LIMIT.get()
+        Self::from_formula(planned, concurrency).0 > MATRIX_LIMIT.as_count()
     }
 
     /// One runner's slot in milliseconds; two shared tasks count at 0.7.
-    fn slot(concurrency: Concurrency) -> u128 {
+    fn slot_millis(concurrency: TaskConcurrency) -> u128 {
         let each = SLOT_MILLISECONDS
-            .saturating_mul(u128::from(concurrency.get().get()));
-        if concurrency.get().get() == 2 {
+            .saturating_mul(u128::from(concurrency.as_number().get()));
+        if concurrency.as_number().get() == 2 {
             each.saturating_mul(7).div_euclid(10)
         } else {
             each

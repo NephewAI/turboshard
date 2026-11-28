@@ -2,8 +2,8 @@
 
 use serde::Serialize;
 use turboshard_plan::{
-    Event, Force, Max, Plan, ProfileName, RunAttempt, RunContext, RunId, Sha,
-    Vars,
+    CacheForce, Event, MaxRunners, ProfileName, RunAttempt, RunContext, RunId,
+    Sha, ShardPlan, TemplateVars,
 };
 
 use super::timing::Timings;
@@ -39,11 +39,11 @@ struct InputsHeader<'a> {
     /// The profile.
     profile: &'a ProfileName,
     /// The cap given as an input.
-    max: Option<Max>,
+    max: Option<MaxRunners>,
     /// Whether the run was forced.
     force: bool,
     /// The template variables.
-    vars: &'a Vars,
+    vars: &'a TemplateVars,
 }
 
 /// The plan as stored: a header, the timings and the planner's plan.
@@ -61,7 +61,7 @@ pub(super) struct PlanFile<'a> {
     timings_ms: Timings,
     /// The planner's plan.
     #[serde(flatten)]
-    plan: &'a Plan,
+    plan: &'a ShardPlan,
 }
 
 /// What the header records besides the plan.
@@ -74,18 +74,18 @@ pub(super) struct Header<'a> {
     /// The profile.
     pub(super) profile: &'a ProfileName,
     /// The `max` input.
-    pub(super) max: Option<Max>,
+    pub(super) max: Option<MaxRunners>,
     /// The `force` input.
-    pub(super) force: Force,
+    pub(super) force: CacheForce,
     /// The `vars` input.
-    pub(super) vars: &'a Vars,
+    pub(super) vars: &'a TemplateVars,
     /// The timings so far.
     pub(super) timings: Timings,
 }
 
 impl<'a> PlanFile<'a> {
     /// The plan under its header.
-    pub(super) fn new(header: Header<'a>, plan: &'a Plan) -> Self {
+    pub(super) fn new(header: Header<'a>, plan: &'a ShardPlan) -> Self {
         Self {
             turboshard: &header.versions.turboshard,
             turbo: TurboHeader {
@@ -102,7 +102,7 @@ impl<'a> PlanFile<'a> {
             inputs: InputsHeader {
                 profile: header.profile,
                 max: header.max,
-                force: header.force == Force::On,
+                force: header.force == CacheForce::On,
                 vars: header.vars,
             },
             timings_ms: header.timings,

@@ -1,20 +1,26 @@
 //! What a weight should be, worked out from the rules alone.
 
-use crate::task::{Task, TaskKey};
-use crate::weigh::{RuleIndex, Weight, WeightSource};
-use crate::weights::Weights;
+use crate::task::{TaskKey, TurboTask};
+use crate::weigh::{RuleIndex, TaskWeight, WeightSource};
+use crate::weights::WeightRules;
 
-impl Weights {
+impl WeightRules {
     /// The weight the first matching rule gives, else the default.
-    pub(super) fn expected(&self, id: &TaskKey, task: &Task) -> Weight {
+    pub(super) fn expected_weight(
+        &self,
+        id: &TaskKey,
+        task: &TurboTask,
+    ) -> TaskWeight {
         let rules = self.fallback.iter().enumerate();
-        let first = rules.into_iter().find(|(_, rule)| rule.matches(id, task));
+        let first = rules
+            .into_iter()
+            .find(|(_, rule)| rule.matches_task(id, task));
         first.map_or_else(
-            || Weight {
+            || TaskWeight {
                 duration: self.default_seconds.into(),
                 source: WeightSource::Default,
             },
-            |(at, rule)| Weight {
+            |(at, rule)| TaskWeight {
                 duration: rule.seconds.into(),
                 source: WeightSource::Fallback {
                     rule: RuleIndex(u16::try_from(at).unwrap_or(u16::MAX)),

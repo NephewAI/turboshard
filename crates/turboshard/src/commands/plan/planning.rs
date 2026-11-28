@@ -104,7 +104,7 @@ impl<'a> Planning<'a> {
             evidence: asked.value,
         };
         let request = draft.request()?;
-        let planned = Timed::now(|| request.plan());
+        let planned = Timed::now(|| request.plan_shards());
         gathered.timings.plan = planned.took;
         let sites = TagSites::new(&self.workspace, &gathered.graph.packages);
         let plan = planned.value.map_err(|error| sites.blame(error))?;

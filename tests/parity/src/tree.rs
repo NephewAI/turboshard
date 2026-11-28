@@ -8,14 +8,14 @@ use std::{
 use bolero_generator::{TypeGenerator, produce};
 
 use crate::{
-    entry::Entry,
+    entry::GeneratedEntry,
     key::InputKey,
-    repo::{Defaults, commit_all, write_manifests},
+    repo::{InputDefaults, commit_all, write_manifests},
 };
 
 /// What `.gitignore` ignores.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Ignore {
+pub enum IgnoreRule {
     /// Nothing.
     Nothing,
     /// `dist`
@@ -26,9 +26,9 @@ pub enum Ignore {
     Lib,
 }
 
-impl Ignore {
+impl IgnoreRule {
     /// The `.gitignore`'s text.
-    fn contents(self) -> &'static str {
+    fn ignore_text(self) -> &'static str {
         match self {
             Self::Nothing => "",
             Self::Dist => "dist\n",
@@ -43,9 +43,9 @@ impl Ignore {
 pub struct FixtureTree {
     /// Generated entries.
     #[generator(produce::<Vec<_>>().with().len(0usize..=8))]
-    pub entries: Vec<Entry>,
+    pub entries: Vec<GeneratedEntry>,
     /// What git ignores.
-    pub ignore: Ignore,
+    pub ignore: IgnoreRule,
 }
 
 impl FixtureTree {
@@ -60,7 +60,7 @@ impl FixtureTree {
             // A name taken by an earlier entry is a collision, not an error.
             entry.write_to(&package, repo, outside, index).ok();
         });
-        fs::write(repo.join(".gitignore"), self.ignore.contents())
+        fs::write(repo.join(".gitignore"), self.ignore.ignore_text())
     }
 }
 
@@ -72,7 +72,7 @@ pub struct FixtureWorkspace {
     /// The inputs of `a#build`.
     pub key: InputKey,
     /// Whether `$TURBO_DEFAULT$` is among them.
-    pub defaults: Defaults,
+    pub defaults: InputDefaults,
 }
 
 impl FixtureWorkspace {

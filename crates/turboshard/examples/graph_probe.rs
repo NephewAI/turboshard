@@ -11,7 +11,7 @@ use turboshard::{
         graph::{PackageManagerCheck, RequestedTask},
     },
 };
-use turboshard_plan::{Scope, Task, TaskKey};
+use turboshard_plan::{AffectedScope, TaskKey, TurboTask};
 
 /// The walk `INPUT_WALK` names.
 #[derive(Debug, Clone, Copy, Deserialize)]
@@ -47,14 +47,14 @@ struct Probe {
 
 impl Probe {
     /// The line printed for one task.
-    fn row(&self, key: &TaskKey, task: &Task) -> String {
+    fn row(&self, key: &TaskKey, task: &TurboTask) -> String {
         let hash = task
             .hash
             .as_ref()
             .map_or("null".to_owned(), ToString::to_string);
         let scope = match task.scope {
-            Scope::Affected => "affected",
-            Scope::Unaffected => "unaffected",
+            AffectedScope::Affected => "affected",
+            AffectedScope::Unaffected => "unaffected",
         };
         match self.affected {
             Some(_) => format!("{key} {hash} {scope}"),

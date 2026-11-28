@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
-use turboshard_plan::{SelectRun, Selection, Uncacheable};
+use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 
 use crate::config::text::BaseRef;
 
@@ -26,7 +26,7 @@ pub struct Select {
     #[serde(deserialize_with = "non_empty")]
     pub base: Option<BaseRef>,
     /// What happens to tasks with `cache: false`.
-    pub uncacheable: Uncacheable,
+    pub uncacheable: UncacheableRule,
 }
 
 /// What reading `base` gives.
@@ -40,7 +40,7 @@ fn non_empty<'de, D: Deserializer<'de>>(de: D) -> Parsed<'de, D> {
 
 impl Default for Select {
     fn default() -> Self {
-        let Selection { run, uncacheable } = Selection::default();
+        let SelectSettings { run, uncacheable } = SelectSettings::default();
         Self {
             run,
             base: None,
@@ -52,8 +52,8 @@ impl Default for Select {
 impl Select {
     /// The planner's selection.
     #[must_use]
-    pub fn selection(&self) -> Selection {
-        Selection {
+    pub fn selection(&self) -> SelectSettings {
+        SelectSettings {
             run: self.run,
             uncacheable: self.uncacheable,
         }

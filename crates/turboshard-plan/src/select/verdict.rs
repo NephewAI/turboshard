@@ -1,11 +1,11 @@
 //! Why a planned task stays or goes.
 
 use crate::cache::CacheState;
-use crate::selection::{SelectRun, Uncacheable};
+use crate::selection::{SelectRun, UncacheableRule};
 
 /// Why a planned task stays or goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Verdict {
+pub enum TaskVerdict {
     /// Kept: it missed the cache.
     Missed,
     /// Kept: it is in the affected scope.
@@ -26,10 +26,10 @@ pub enum Verdict {
     SampledOut,
 }
 
-impl Verdict {
+impl TaskVerdict {
     /// Whether the task stays.
     #[must_use]
-    pub fn kept(self) -> bool {
+    pub fn is_kept(self) -> bool {
         match self {
             Self::Missed
             | Self::Affected
@@ -44,7 +44,7 @@ impl Verdict {
     }
 
     /// The verdict of a run's `select.run` for a cacheable task.
-    pub(super) fn of_run(
+    pub(super) fn from_run_rule(
         run: SelectRun,
         affected: bool,
         standing: CacheState,
@@ -59,13 +59,15 @@ impl Verdict {
     }
 
     /// The `cache: false` rule.
-    pub(super) fn of_uncached(rule: Uncacheable, affected: bool) -> Self {
+    pub(super) fn from_uncached_rule(
+        rule: UncacheableRule,
+        affected: bool,
+    ) -> Self {
         match (rule, affected) {
-            (Uncacheable::Never, _) => Self::NeverUncached,
-            (Uncacheable::Affected, false) => Self::Unaffected,
-            (Uncacheable::Affected, true) | (Uncacheable::Always, _) => {
-                Self::Uncached
-            }
+            (UncacheableRule::Never, _) => Self::NeverUncached,
+            (UncacheableRule::Affected, false) => Self::Unaffected,
+            (UncacheableRule::Affected, true)
+            | (UncacheableRule::Always, _) => Self::Uncached,
         }
     }
 }

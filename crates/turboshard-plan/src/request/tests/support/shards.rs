@@ -4,32 +4,35 @@ use std::collections::BTreeMap;
 
 use crate::context::TemplateContext;
 use crate::names::{EnvVar, Rendered};
-use crate::overlay::Overlay;
-use crate::plan::{Plan, PlannedTask};
-use crate::pool::Pool;
+use crate::overlay::EnvOverlay;
+use crate::plan::{PlannedTask, ShardPlan};
+use crate::pool::RunnerPool;
 use crate::request::PlanRequest;
-use crate::shard::Shard;
-use crate::tag::Tag;
-use crate::task::{Task, TaskKey};
-use crate::template::Condition;
+use crate::shard::RunnerShard;
+use crate::tag::TaskTag;
+use crate::task::{TaskKey, TurboTask};
+use crate::template::OverlayCondition;
 
 impl PlanRequest {
     /// The repaired request and its plan, when it plans.
-    pub(in super::super) fn solved(&self) -> Option<(Self, Plan)> {
-        let repaired = self.clone().repaired();
-        let plan = repaired.plan().ok()?;
+    pub(in super::super) fn solve_repaired(&self) -> Option<(Self, ShardPlan)> {
+        let repaired = self.clone().into_repaired();
+        let plan = repaired.plan_shards().ok()?;
         Some((repaired, plan))
     }
 
     /// The pool a shard runs on.
-    pub(in super::super) fn pool_of(&self, shard: &Shard) -> Option<&Pool> {
+    pub(in super::super) fn pool_of(
+        &self,
+        shard: &RunnerShard,
+    ) -> Option<&RunnerPool> {
         self.pools.get(shard.pool.0)
     }
 
     /// The templates' context for a shard.
     pub(in super::super) fn context_of<'a>(
         &'a self,
-        shard: &'a Shard,
+        shard: &'a RunnerShard,
     ) -> Option<TemplateContext<'a>> {
         let pool = self.pool_of(shard)?;
         Some(TemplateContext {
@@ -48,38 +51,39 @@ impl PlanRequest {
         id: &TaskKey,
         ctx: &TemplateContext<'_>,
     ) -> BTreeMap<EnvVar, Rendered> {
-        let tags = self.tasks.get(id).into_iter().flat_map(Task::all_tags);
+        let tags = self.tasks.get(id).into_iter().flat_map(TurboTask::all_tags);
         let overlays = tags.filter_map(|tag| match tag {
-            Tag::Env(name) => self.overlays.get(name),
+            TaskTag::Env(name) => self.overlays.get(name),
             _ => None,
         });
         let applying = overlays
             .filter(|overlay| !overlay.except.contains(id))
-            .filter(|overlay| overlay.applies(ctx));
+            .filter(|overlay| overlay.overlay_applies(ctx));
         applying
             .flat_map(|overlay| overlay.set.iter())
             .filter_map(|(var, template)| {
-                Some((var.clone(), template.render(ctx).ok()?))
+                Some((var.clone(), template.render_shard(ctx).ok()?))
             })
             .collect()
     }
 }
 
-impl Overlay {
+impl EnvOverlay {
     /// Whether the overlay's `when` lets it apply in this context.
-    fn applies(&self, ctx: &TemplateContext<'_>) -> bool {
+    fn overlay_applies(&self, ctx: &TemplateContext<'_>) -> bool {
         self.when.as_ref().is_none_or(|when| {
-            when.render(ctx)
-                .is_ok_and(|text| text.condition() == Condition::Applies)
+            when.render_shard(ctx).is_ok_and(|text| {
+                text.as_condition() == OverlayCondition::Applies
+            })
         })
     }
 }
 
-impl Plan {
+impl ShardPlan {
     /// The planned tasks of one shard.
     pub(in super::super) fn tasks_of<'a>(
         &'a self,
-        shard: &'a Shard,
+        shard: &'a RunnerShard,
     ) -> impl Iterator<Item = &'a PlannedTask> {
         self.tasks
             .iter()

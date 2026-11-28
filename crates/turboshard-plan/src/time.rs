@@ -24,7 +24,7 @@ use serde::{Deserialize, Serialize};
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Milliseconds(#[generator(0..600_000u64)] pub u64);
+pub struct DurationMillis(#[generator(0..600_000u64)] pub u64);
 
 /// A time in whole seconds, as the config writes it.
 #[derive(
@@ -43,9 +43,9 @@ pub struct Milliseconds(#[generator(0..600_000u64)] pub u64);
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Seconds(#[generator(0..3_600u32)] pub u32);
+pub struct DurationSeconds(#[generator(0..3_600u32)] pub u32);
 
-impl Add for Milliseconds {
+impl Add for DurationMillis {
     type Output = Self;
 
     fn add(self, other: Self) -> Self {
@@ -53,36 +53,36 @@ impl Add for Milliseconds {
     }
 }
 
-impl Sum for Milliseconds {
+impl Sum for DurationMillis {
     fn sum<I: Iterator<Item = Self>>(times: I) -> Self {
         times.fold(Self(0), Add::add)
     }
 }
 
-impl Milliseconds {
+impl DurationMillis {
     /// The time as a float, for dividing by a rate.
     pub(crate) fn to_f64(self) -> f64 {
         u32::try_from(self.0).map_or(f64::from(u32::MAX), f64::from)
     }
 }
 
-impl Milliseconds {
+impl DurationMillis {
     /// The sum of two times, held to what the type holds.
     #[must_use]
-    pub fn plus(self, other: Self) -> Self {
+    pub fn saturating_plus(self, other: Self) -> Self {
         Self(self.0.saturating_add(other.0))
     }
 }
 
-impl From<Seconds> for Milliseconds {
-    fn from(seconds: Seconds) -> Self {
+impl From<DurationSeconds> for DurationMillis {
+    fn from(seconds: DurationSeconds) -> Self {
         Self(u64::from(seconds.0).saturating_mul(1000))
     }
 }
 
-impl From<Milliseconds> for Seconds {
+impl From<DurationMillis> for DurationSeconds {
     /// Rounds up, so a task that takes any time plans as at least a second.
-    fn from(time: Milliseconds) -> Self {
+    fn from(time: DurationMillis) -> Self {
         Self(u32::try_from(time.0.div_ceil(1000)).unwrap_or(u32::MAX))
     }
 }

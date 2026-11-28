@@ -4,12 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use bolero_generator::{TypeGenerator, produce};
 
-use super::Rules;
-use super::index::{CapIx, PackageIx, PoolIx, TaskIx, Weighed};
+use super::PlanRules;
+use super::index::{CapIx, PackageIx, PoolIx, TaskIx, WeighedMillis};
 
 /// The facts one plan's rules start from.
 #[derive(Debug, Clone, Default, TypeGenerator)]
-pub(crate) struct Facts {
+pub(crate) struct RuleFacts {
     /// The tasks the plan keeps.
     #[generator(produce::<Vec<_>>().with().len(0usize..=6))]
     pub(crate) tasks: Vec<TaskIx>,
@@ -30,9 +30,9 @@ pub(crate) struct Facts {
     pub(crate) packages: Vec<(TaskIx, PackageIx)>,
     /// The weight of each scripted task.
     #[generator(produce::<Vec<_>>().with().len(0usize..=6))]
-    pub(crate) weights: Vec<(TaskIx, Weighed)>,
+    pub(crate) weights: Vec<(TaskIx, WeighedMillis)>,
     /// The heaviness a shared prerequisite must beat; none turns the rule off.
-    pub(crate) threshold: Option<Weighed>,
+    pub(crate) threshold: Option<WeighedMillis>,
     /// Capabilities that are hosts.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub(crate) hosts: Vec<CapIx>,
@@ -49,7 +49,7 @@ pub(crate) struct Facts {
 
 /// What the rules concluded, in sorted collections.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Answers {
+pub(crate) struct RuleAnswers {
     /// Capabilities each task needs, its prerequisites' included.
     pub(crate) needs: BTreeMap<TaskIx, BTreeSet<CapIx>>,
     /// Pools each task is pinned to, its prerequisites' included.
@@ -61,7 +61,7 @@ pub(crate) struct Answers {
 }
 
 /// Groups pairs by their first element into sorted sets.
-fn grouped<A: Ord + Copy, B: Ord + Copy>(
+fn group_pairs<A: Ord + Copy, B: Ord + Copy>(
     pairs: impl Iterator<Item = (A, B)>,
 ) -> BTreeMap<A, BTreeSet<B>> {
     pairs.fold(
@@ -73,10 +73,10 @@ fn grouped<A: Ord + Copy, B: Ord + Copy>(
     )
 }
 
-impl Facts {
+impl RuleFacts {
     /// Runs the rules to a fixed point.
-    pub(crate) fn solve(self) -> Answers {
-        let mut rules = Rules {
+    pub(crate) fn solve_rules(self) -> RuleAnswers {
+        let mut rules = PlanRules {
             task: self.tasks.iter().map(|task| (*task,)).collect(),
             tagged: self.tagged,
             pin: self.pinned,
@@ -89,13 +89,13 @@ impl Facts {
             pool: self.pools.iter().map(|pool| (*pool,)).collect(),
             has: self.has,
             refuses: self.refuses,
-            ..Rules::default()
+            ..PlanRules::default()
         };
         rules.run();
-        Answers {
-            needs: grouped(rules.needs.iter().copied()),
-            pinned: grouped(rules.pinned.iter().copied()),
-            eligible: grouped(rules.eligible.iter().copied()),
+        RuleAnswers {
+            needs: group_pairs(rules.needs.iter().copied()),
+            pinned: group_pairs(rules.pinned.iter().copied()),
+            eligible: group_pairs(rules.eligible.iter().copied()),
             roots: rules.root.iter().copied().collect(),
         }
     }

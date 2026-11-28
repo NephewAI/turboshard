@@ -9,7 +9,7 @@ use serde::Serialize;
 use crate::context::RunId;
 use crate::names::TaskHash;
 use crate::task::TaskKey;
-use crate::time::Milliseconds;
+use crate::time::DurationMillis;
 
 /// What the remote cache said about a hash.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
@@ -25,9 +25,9 @@ pub enum CacheState {
 
 /// A duration the remote cache recorded for an older hash of a task.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
-pub struct Recorded {
+pub struct RecordedDuration {
     /// How long the task took.
-    pub duration: Milliseconds,
+    pub duration: DurationMillis,
     /// The hash the duration is for.
     pub hash: TaskHash,
     /// The run that produced it.
@@ -44,7 +44,7 @@ pub struct OtherPlan {
 
 /// Whether the run is forced past the cache.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
-pub enum Force {
+pub enum CacheForce {
     /// Trust the cache.
     #[default]
     Off,
@@ -54,7 +54,7 @@ pub enum Force {
 
 /// Which planned tasks stay: all of them, or every nth.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
-pub enum Sample {
+pub enum TaskSample {
     /// Every planned task.
     #[default]
     All,
@@ -74,15 +74,15 @@ pub struct SampleStep(
     NonZeroUsize,
 );
 
-impl From<NonZeroUsize> for Sample {
+impl From<NonZeroUsize> for TaskSample {
     fn from(step: NonZeroUsize) -> Self {
         Self::Every(SampleStep(step))
     }
 }
 
-impl Sample {
+impl TaskSample {
     /// The gap between kept tasks.
-    pub(crate) fn step(self) -> NonZeroUsize {
+    pub(crate) fn step_size(self) -> NonZeroUsize {
         match self {
             Self::All => NonZeroUsize::MIN,
             Self::Every(SampleStep(step)) => step,

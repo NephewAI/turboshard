@@ -7,7 +7,7 @@ use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{
-    Cacheable, Listing, PackageName, Script, TaskKey, TaskName,
+    CachePolicy, ListingStatus, PackageName, ScriptPresence, TaskKey, TaskName,
 };
 
 use self::kinds::{Caching, Command, Defined};
@@ -52,12 +52,12 @@ impl Definition {
         let (Some(build), Some(generated)) = (build, generated) else {
             return Err(Failure::Command("a task is missing".to_owned()));
         };
-        assert_eq!(build.listing, Listing::Listed);
-        assert_eq!(generated.listing, Listing::Unlisted);
-        let cached = generated.cacheable == Cacheable::Cached;
+        assert_eq!(build.listing, ListingStatus::Listed);
+        assert_eq!(generated.listing, ListingStatus::Unlisted);
+        let cached = generated.cacheable == CachePolicy::Cached;
         assert_eq!(cached, self.caching == Caching::On);
         let scripted = self.command.scripted(self.defined);
-        assert_eq!(generated.script == Script::Present, scripted);
+        assert_eq!(generated.script == ScriptPresence::Present, scripted);
         Ok(())
     }
 }

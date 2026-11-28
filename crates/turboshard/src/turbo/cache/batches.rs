@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use futures::{StreamExt, stream};
 use turborepo_cache::CacheHitMetadata;
-use turboshard_plan::{Milliseconds, TaskHash};
+use turboshard_plan::{DurationMillis, TaskHash};
 
 use super::{Answers, Lookup, RemoteCache};
 
@@ -47,7 +47,7 @@ impl Batches<'_> {
         let hits = self.0.cache.batch_exists(batch).await;
         let lookup = |hit: Option<CacheHitMetadata>| {
             hit.map_or(Lookup::Miss, |hit| {
-                Lookup::Hit(Milliseconds(hit.time_saved))
+                Lookup::Hit(DurationMillis(hit.time_saved))
             })
         };
         let answers = hits.into_iter().map(lookup);

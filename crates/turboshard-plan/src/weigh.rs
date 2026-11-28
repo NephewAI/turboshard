@@ -4,42 +4,42 @@ mod weight;
 
 use std::collections::BTreeMap;
 
-use crate::cache::Recorded;
+use crate::cache::RecordedDuration;
 use crate::names::TaskName;
-use crate::task::{Task, TaskKey};
-use crate::time::Milliseconds;
-use crate::weights::Weights;
+use crate::task::{TaskKey, TurboTask};
+use crate::time::DurationMillis;
+use crate::weights::WeightRules;
 
-pub use weight::{RuleIndex, Weight, WeightSource};
+pub use weight::{RuleIndex, TaskWeight, WeightSource};
 
 /// Recorded time of a task name, and how many tasks it covers.
-type Sum = (Milliseconds, u64);
+type NameSum = (DurationMillis, u64);
 
 /// Weighs every task of a request.
-pub(crate) struct Weigher<'a> {
+pub(crate) struct TaskWeigher<'a> {
     /// The recorded durations, by task.
-    durations: &'a BTreeMap<TaskKey, Recorded>,
+    durations: &'a BTreeMap<TaskKey, RecordedDuration>,
     /// The fallback rules and the default.
-    weights: &'a Weights,
+    weights: &'a WeightRules,
     /// Mean recorded duration of each task name.
-    means: BTreeMap<&'a TaskName, Milliseconds>,
+    means: BTreeMap<&'a TaskName, DurationMillis>,
 }
 
-impl<'a> Weigher<'a> {
+impl<'a> TaskWeigher<'a> {
     /// Computes each task name's mean over the tasks with a recorded duration.
     pub(crate) fn new(
-        tasks: &'a BTreeMap<TaskKey, Task>,
-        durations: &'a BTreeMap<TaskKey, Recorded>,
-        weights: &'a Weights,
+        tasks: &'a BTreeMap<TaskKey, TurboTask>,
+        durations: &'a BTreeMap<TaskKey, RecordedDuration>,
+        weights: &'a WeightRules,
     ) -> Self {
         let recorded = tasks
             .keys()
             .filter_map(|id| Some((&id.task, durations.get(id)?)));
         let sums = recorded.fold(
-            BTreeMap::<&TaskName, Sum>::new(),
+            BTreeMap::<&TaskName, NameSum>::new(),
             |mut sums, (name, recorded)| {
                 let (sum, count) = sums.entry(name).or_default();
-                *sum = sum.plus(recorded.duration);
+                *sum = sum.saturating_plus(recorded.duration);
                 *count = count.saturating_add(1);
                 sums
             },
@@ -49,7 +49,7 @@ impl<'a> Weigher<'a> {
             .map(|(name, (sum, count))| {
                 let half = count.checked_div(2).unwrap_or(0);
                 let mean = sum.0.saturating_add(half).checked_div(count);
-                (name, Milliseconds(mean.unwrap_or(0)))
+                (name, DurationMillis(mean.unwrap_or(0)))
             })
             .collect();
         Self {
@@ -60,8 +60,12 @@ impl<'a> Weigher<'a> {
     }
 
     /// The task's weight, by the first rule that applies.
-    pub(crate) fn weigh(&self, id: &TaskKey, task: &Task) -> Weight {
-        let cached = self.durations.get(id).map(|recorded| Weight {
+    pub(crate) fn weigh_task(
+        &self,
+        id: &TaskKey,
+        task: &TurboTask,
+    ) -> TaskWeight {
+        let cached = self.durations.get(id).map(|recorded| TaskWeight {
             duration: recorded.duration,
             source: WeightSource::Cache {
                 hash: recorded.hash.clone(),
@@ -69,7 +73,7 @@ impl<'a> Weigher<'a> {
             },
         });
         let mean = || {
-            self.means.get(&id.task).map(|mean| Weight {
+            self.means.get(&id.task).map(|mean| TaskWeight {
                 duration: *mean,
                 source: WeightSource::NameMean {
                     task: id.task.clone(),
@@ -78,19 +82,21 @@ impl<'a> Weigher<'a> {
         };
         cached
             .or_else(mean)
-            .unwrap_or_else(|| self.fallback(id, task))
+            .unwrap_or_else(|| self.fallback_weight(id, task))
     }
 
     /// The first matching fallback rule, else the default.
-    fn fallback(&self, id: &TaskKey, task: &Task) -> Weight {
+    fn fallback_weight(&self, id: &TaskKey, task: &TurboTask) -> TaskWeight {
         let rules = self.weights.fallback.iter().enumerate();
-        let first = rules.into_iter().find(|(_, rule)| rule.matches(id, task));
+        let first = rules
+            .into_iter()
+            .find(|(_, rule)| rule.matches_task(id, task));
         first.map_or_else(
-            || Weight {
+            || TaskWeight {
                 duration: self.weights.default_seconds.into(),
                 source: WeightSource::Default,
             },
-            |(position, rule)| Weight {
+            |(position, rule)| TaskWeight {
                 duration: rule.seconds.into(),
                 source: WeightSource::Fallback {
                     rule: RuleIndex(

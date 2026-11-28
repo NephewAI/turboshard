@@ -11,18 +11,19 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 use crate::names::InputText;
 
 /// GitHub's matrix limit, and the highest max.
-pub const MATRIX_LIMIT: Max = Max(NonZeroU16::MIN.saturating_add(255));
+pub const MATRIX_LIMIT: MaxRunners =
+    MaxRunners(NonZeroU16::MIN.saturating_add(255));
 
 /// The most runners one run may start in a job group, from 1 to 256.
 ///
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::Max;
+/// use turboshard_plan::MaxRunners;
 ///
-/// assert!("48".parse::<Max>().is_ok());
-/// assert!("unlimited".parse::<Max>().is_err());
-/// assert_eq!("0".parse::<Max>().unwrap_err().to_string(),
+/// assert!("48".parse::<MaxRunners>().is_ok());
+/// assert!("unlimited".parse::<MaxRunners>().is_err());
+/// assert_eq!("0".parse::<MaxRunners>().unwrap_err().to_string(),
 ///     "max must be a whole number from 1 to 256, got 0");
 /// ```
 #[derive(
@@ -39,7 +40,7 @@ pub const MATRIX_LIMIT: Max = Max(NonZeroU16::MIN.saturating_add(255));
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Max(
+pub struct MaxRunners(
     #[generator(
         produce::<u16>()
             .with()
@@ -72,38 +73,38 @@ enum MaxText {
     Text(String),
 }
 
-impl Max {
+impl MaxRunners {
     /// The lowest max, one runner.
     pub const MIN: Self = Self(NonZeroU16::MIN);
 
     /// The cap as a plain count.
     #[must_use]
-    pub(crate) const fn get(self) -> u16 {
+    pub(crate) const fn as_count(self) -> u16 {
         self.0.get()
     }
 }
 
-impl FromStr for Max {
+impl FromStr for MaxRunners {
     type Err = MaxError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
         raw.parse::<NonZeroU16>()
             .ok()
             .filter(|n| *n <= MATRIX_LIMIT.0)
-            .map(Max)
+            .map(MaxRunners)
             .ok_or_else(|| MaxError {
                 raw: InputText::from(raw),
             })
     }
 }
 
-impl fmt::Display for Max {
+impl fmt::Display for MaxRunners {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
     }
 }
 
-impl<'de> Deserialize<'de> for Max {
+impl<'de> Deserialize<'de> for MaxRunners {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let text = match MaxText::deserialize(de)? {
             MaxText::Whole(n) => n.to_string(),

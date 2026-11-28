@@ -7,12 +7,12 @@ use serde::Serialize;
 
 use crate::names::{JobGroup, PoolName};
 use crate::runner_count::RunnerCount;
-use crate::time::Seconds;
+use crate::time::DurationSeconds;
 
 /// A warning the plan carries.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(tag = "note", rename_all = "kebab-case")]
-pub enum Note {
+pub enum PlanNote {
     /// The formula wanted more runners than GitHub's matrix holds.
     MatrixFull {
         /// The job group.
@@ -20,7 +20,7 @@ pub enum Note {
         /// What the formula wanted.
         wanted: RunnerCount,
         /// The group's planned seconds.
-        planned: Seconds,
+        planned: DurationSeconds,
     },
     /// A class's shards wait on a fixed fleet with nothing free.
     Queued {
@@ -31,7 +31,7 @@ pub enum Note {
     },
 }
 
-impl fmt::Display for Note {
+impl fmt::Display for PlanNote {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::MatrixFull {

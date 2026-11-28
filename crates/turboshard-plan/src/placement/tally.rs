@@ -3,19 +3,19 @@
 use std::collections::BTreeMap;
 
 use crate::names::JobGroup;
-use crate::routing::{Class, PoolIndex};
+use crate::routing::{PoolIndex, RoutingClass};
 
 /// Runners given out so far, by class and by group.
-pub(super) struct Tally {
+pub(super) struct RunnerTally {
     /// Each class's runners, by the pool they come from.
     by_class: Vec<Vec<PoolIndex>>,
     /// Runners each group has so far.
     by_group: BTreeMap<JobGroup, usize>,
 }
 
-impl Tally {
+impl RunnerTally {
     /// A tally with no runners for this many classes.
-    pub(super) fn of(classes: usize) -> Self {
+    pub(super) fn with_classes(classes: usize) -> Self {
         Self {
             by_class: (0..classes).map(|_| Vec::new()).collect(),
             by_group: BTreeMap::new(),
@@ -23,7 +23,12 @@ impl Tally {
     }
 
     /// Gives the class at `at` a runner from `pool`.
-    pub(super) fn give(&mut self, at: usize, class: &Class, pool: PoolIndex) {
+    pub(super) fn give_runner(
+        &mut self,
+        at: usize,
+        class: &RoutingClass,
+        pool: PoolIndex,
+    ) {
         if let Some(runners) = self.by_class.get_mut(at) {
             runners.push(pool);
         }
@@ -34,12 +39,12 @@ impl Tally {
     }
 
     /// The class's runners so far.
-    pub(super) fn class(&self, at: usize) -> Option<usize> {
+    pub(super) fn class_runners(&self, at: usize) -> Option<usize> {
         self.by_class.get(at).map(Vec::len)
     }
 
     /// The group's runners so far.
-    pub(super) fn group(&self, group: &JobGroup) -> usize {
+    pub(super) fn group_runners(&self, group: &JobGroup) -> usize {
         self.by_group.get(group).copied().unwrap_or(0)
     }
 

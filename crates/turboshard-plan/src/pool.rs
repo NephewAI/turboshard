@@ -52,16 +52,16 @@ pub enum OnFull {
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Priority(#[generator(-2..=2i32)] pub i32);
+pub struct PoolPriority(#[generator(-2..=2i32)] pub i32);
 
 /// Relative cost per runner-minute; breaks priority ties.
 ///
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::Cost;
+/// use turboshard_plan::RunnerCost;
 ///
-/// assert_eq!(Cost::default(), Cost(1.0));
+/// assert_eq!(RunnerCost::default(), RunnerCost(1.0));
 /// ```
 #[derive(
     Debug,
@@ -74,7 +74,7 @@ pub struct Priority(#[generator(-2..=2i32)] pub i32);
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Cost(
+pub struct RunnerCost(
     #[generator(
         produce::<u8>()
             .with()
@@ -84,7 +84,7 @@ pub struct Cost(
     pub f64,
 );
 
-impl Default for Cost {
+impl Default for RunnerCost {
     fn default() -> Self {
         Self(1.0)
     }
@@ -92,7 +92,7 @@ impl Default for Cost {
 
 /// Whether a pool has a limit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Fleet {
+pub enum FleetKind {
     /// `StarSling`, `RunsOn` or GitHub-hosted: takes every shard sent to it.
     Unlimited,
     /// Runners every run shares; only the free ones can take shards.
@@ -101,7 +101,7 @@ pub enum Fleet {
 
 /// A pool of interchangeable runners behind one `runs-on`.
 #[derive(Debug, Clone, PartialEq, TypeGenerator)]
-pub struct Pool {
+pub struct RunnerPool {
     /// The pool's key in the config.
     pub name: PoolName,
     /// The job group whose matrix its shards go in.
@@ -115,21 +115,21 @@ pub struct Pool {
     #[generator(produce::<Vec<_>>().with().len(0usize..=1))]
     pub refuses: Vec<CapName>,
     /// Whether it has a limit.
-    pub fleet: Fleet,
+    pub fleet: FleetKind,
     /// What happens when a fixed fleet has nothing free.
     pub on_full: OnFull,
     /// Higher fills first.
-    pub priority: Priority,
+    pub priority: PoolPriority,
     /// Cost per runner-minute.
-    pub cost: Cost,
+    pub cost: RunnerCost,
     /// The size and speed of one of its runners.
     pub shard: ShardProfile,
 }
 
-impl Pool {
+impl RunnerPool {
     /// Orders pools: priority descending, then cost ascending.
     #[must_use]
-    pub fn precedence(&self, other: &Self) -> Ordering {
+    pub fn compare_precedence(&self, other: &Self) -> Ordering {
         other
             .priority
             .cmp(&self.priority)

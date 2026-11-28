@@ -5,7 +5,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::names::{Label, Rendered};
-use crate::template::Template;
+use crate::template::ShardTemplate;
 
 /// The `runs-on` of a pool: a label, labels, or a runner group.
 #[derive(
@@ -21,7 +21,7 @@ use crate::template::Template;
 #[serde(untagged)]
 pub enum RunsOn {
     /// One label, or a template filled per shard.
-    Label(Template),
+    Label(ShardTemplate),
     /// Several labels.
     Labels(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<Label>),
     /// A runner group and labels within it.

@@ -3,7 +3,7 @@
 use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::Scope;
+use turboshard_plan::AffectedScope;
 
 use crate::environment::GitRef;
 use crate::turbo::graph::{Graph, Walk};
@@ -31,10 +31,12 @@ impl Edited {
         let package = format!("c{}-p{edited}", written.case);
         let tasks = &loaded.graph.tasks;
         for (key, task) in tasks {
-            let unaffected = task.scope == Scope::Unaffected;
+            let unaffected = task.scope == AffectedScope::Unaffected;
             assert!(!unaffected || key.package.to_string() != package);
             let deps = task.deps.iter().filter_map(|dep| tasks.get(dep));
-            let held = deps.clone().all(|dep| dep.scope == Scope::Unaffected);
+            let held = deps
+                .clone()
+                .all(|dep| dep.scope == AffectedScope::Unaffected);
             assert!(
                 !unaffected || held,
                 "{key:?} has an affected prerequisite"

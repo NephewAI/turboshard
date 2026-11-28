@@ -7,11 +7,11 @@ use super::*;
 #[test]
 fn a_request_without_host_needs_pins_refusals_or_caps_always_plans() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let request = request.clone().plannable();
-        let plan = request.plan();
+        let request = request.clone().into_plannable();
+        let plan = request.plan_shards();
         assert!(plan.is_ok(), "{:?}", plan.err());
         let Ok(plan) = plan else { return };
-        assert_eq!(plan.placed().len(), plan.tasks.len());
+        assert_eq!(plan.placed_ids().len(), plan.tasks.len());
         assert_eq!(plan.shards.is_empty(), plan.tasks.is_empty());
     });
 }
@@ -19,8 +19,10 @@ fn a_request_without_host_needs_pins_refusals_or_caps_always_plans() {
 #[test]
 fn the_plan_lists_every_hash_and_every_pools_use() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let request = request.clone().plannable();
-        let Ok(plan) = request.plan() else { return };
+        let request = request.clone().into_plannable();
+        let Ok(plan) = request.plan_shards() else {
+            return;
+        };
         let hashed = request
             .tasks
             .iter()
@@ -35,7 +37,10 @@ fn the_plan_lists_every_hash_and_every_pools_use() {
                     plan.shards.iter().filter(|s| s.entry.pool == pool.name);
                 assert_eq!(used.name, pool.name);
                 assert_eq!(used.free, None);
-                assert_eq!(used.shards, RunnerCount::of(shards.count()));
+                assert_eq!(
+                    used.shards,
+                    RunnerCount::from_shards(shards.count())
+                );
             });
     });
 }
@@ -44,13 +49,15 @@ fn the_plan_lists_every_hash_and_every_pools_use() {
 fn a_fixed_fleet_reports_its_free_runners() {
     check!().with_type::<(PlanRequest, FreeRunners)>().for_each(
         |(request, free)| {
-            let mut request = request.clone().plannable();
+            let mut request = request.clone().into_plannable();
             request.pools.iter_mut().for_each(|pool| {
-                pool.fleet = Fleet::Fixed;
+                pool.fleet = FleetKind::Fixed;
                 pool.on_full = OnFull::Queue;
                 request.free.insert(pool.name.clone(), *free);
             });
-            let Ok(plan) = request.plan() else { return };
+            let Ok(plan) = request.plan_shards() else {
+                return;
+            };
             plan.pools.iter().for_each(|used| {
                 assert_eq!(used.free, Some(*free));
             });
@@ -61,12 +68,13 @@ fn a_fixed_fleet_reports_its_free_runners() {
 #[test]
 fn the_runners_of_a_group_are_the_shards_it_got() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Ok(plan) = request.clone().plannable().plan() else {
+        let Ok(plan) = request.clone().into_plannable().plan_shards() else {
             return;
         };
         let per_group = plan.runners_per_group();
         plan.groups.keys().for_each(|group| {
-            let shards = RunnerCount::of(plan.group(group).len());
+            let shards =
+                RunnerCount::from_shards(plan.group_shards(group).len());
             let listed = per_group.get(group).copied().unwrap_or_default();
             assert_eq!(listed, shards);
         });

@@ -9,8 +9,8 @@ use super::*;
 
 #[test]
 fn packing_places_every_unit_once() {
-    check!().with_type::<Packing>().for_each(|packing| {
-        let packed = packing.pack();
+    check!().with_type::<UnitPacking>().for_each(|packing| {
+        let packed = packing.pack_units();
         assert_eq!(packed.len(), packing.lanes.len());
         let mut placed: Vec<UnitIndex> = packed.concat();
         placed.sort_unstable();
@@ -22,13 +22,14 @@ fn packing_places_every_unit_once() {
 
 #[test]
 fn equal_runners_leave_none_empty_while_there_are_units_to_go_round() {
-    check!().with_type::<(Vec<Milliseconds>, u8)>().for_each(
+    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
         |(weights, lanes)| {
             let lanes = usize::from(*lanes % 8) + 1;
             if weights.iter().any(|weight| weight.0 == 0) {
                 return;
             }
-            let packed = Packing::plain(weights, lanes).pack();
+            let packed =
+                UnitPacking::plain_packing(weights, lanes).pack_units();
             let busy = packed.iter().filter(|units| !units.is_empty()).count();
             assert_eq!(busy, lanes.min(weights.len()));
         },
@@ -37,13 +38,13 @@ fn equal_runners_leave_none_empty_while_there_are_units_to_go_round() {
 
 #[test]
 fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
-    check!().with_type::<(Vec<Milliseconds>, u8)>().for_each(
+    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
         |(weights, lanes)| {
             let lanes = usize::from(*lanes % 8) + 1;
-            let packing = Packing::plain(weights, lanes);
+            let packing = UnitPacking::plain_packing(weights, lanes);
             let count = u64::try_from(lanes).unwrap_or(u64::MAX);
             let total: u64 = weights.iter().map(|weight| weight.0).sum();
-            packing.pack().into_iter().for_each(|units| {
+            packing.pack_units().into_iter().for_each(|units| {
                 let smallest = units
                     .iter()
                     .filter_map(|at| weights.get(at.0))
@@ -52,7 +53,7 @@ fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
                 let spread = smallest
                     .unwrap_or(0)
                     .saturating_mul(count.saturating_sub(1));
-                let load = packing.load(&units).saturating_mul(count);
+                let load = packing.lane_load(&units).saturating_mul(count);
                 assert!(load <= total.saturating_add(spread));
             });
         },
@@ -61,10 +62,11 @@ fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
 
 #[test]
 fn the_heaviest_unit_is_placed_first_and_ties_go_to_the_first_unit() {
-    check!().with_type::<(Vec<Milliseconds>, u8)>().for_each(
+    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
         |(weights, lanes)| {
             let lanes = usize::from(*lanes % 8) + 1;
-            let packed = Packing::plain(weights, lanes).pack();
+            let packed =
+                UnitPacking::plain_packing(weights, lanes).pack_units();
             let heaviest = weights
                 .iter()
                 .enumerate()

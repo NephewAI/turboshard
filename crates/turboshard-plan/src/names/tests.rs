@@ -3,7 +3,7 @@
 use bolero::check;
 
 use super::*;
-use crate::capability::{Capabilities, CapabilityKind};
+use crate::capability::{CapabilityKind, CapabilitySet};
 
 #[test]
 fn a_name_keeps_its_text_whichever_way_it_is_made() {
@@ -18,13 +18,15 @@ fn a_name_keeps_its_text_whichever_way_it_is_made() {
 #[test]
 fn a_built_in_host_is_a_host_whatever_the_config_says() {
     check!()
-        .with_type::<Capabilities>()
+        .with_type::<CapabilitySet>()
         .for_each(|capabilities| {
             assert!(BuiltinHost::ALL.iter().all(|host| {
-                let kind = capabilities.kind(&host.name());
-                let own = capabilities.defined.get(&host.name()).copied();
+                let kind = capabilities.capability_kind(&host.cap_name());
+                let own = capabilities.defined.get(&host.cap_name()).copied();
                 kind == own.or(Some(CapabilityKind::Host))
-                    && capabilities.names().contains(&host.name())
+                    && capabilities
+                        .capability_names()
+                        .contains(&host.cap_name())
             }));
         });
 }
@@ -39,8 +41,8 @@ fn the_built_in_hosts_have_distinct_names() {
             let pick = |at: u8| usize::from(at).checked_rem(count).unwrap_or(0);
             let (first, second) = (pick(*first), pick(*second));
             let names = (
-                hosts.get(first).map(|h| h.name()),
-                hosts.get(second).map(|h| h.name()),
+                hosts.get(first).map(|h| h.cap_name()),
+                hosts.get(second).map(|h| h.cap_name()),
             );
             assert_eq!(names.0 == names.1, first == second);
         });

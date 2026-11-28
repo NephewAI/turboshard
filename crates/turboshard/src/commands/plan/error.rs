@@ -5,7 +5,7 @@ mod tagged;
 use std::io;
 
 use turbopath::PathError;
-use turboshard_plan::{ErrorKind, List, PlanError, TemplateVariable};
+use turboshard_plan::{CommaList, ErrorKind, PlanError, TemplateVariable};
 
 use super::setups::SetupProblems;
 use crate::actions::protocol::ProtocolError;
@@ -38,7 +38,7 @@ pub enum PlanFailure {
     )]
     MissingVars {
         /// The variables with no value.
-        names: List<TemplateVariable>,
+        names: CommaList<TemplateVariable>,
     },
     /// The repository pins another turbo.
     #[error(transparent)]
@@ -68,7 +68,7 @@ pub enum PlanFailure {
 
 impl Classified for PlanError {
     fn exit(&self) -> Exit {
-        match self.kind() {
+        match self.error_kind() {
             ErrorKind::Config => Exit::Config,
             ErrorKind::Routing => Exit::NoPool,
             ErrorKind::Internal => Exit::Other,

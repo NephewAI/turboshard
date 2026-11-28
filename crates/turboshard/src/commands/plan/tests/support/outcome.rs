@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
-use turboshard_plan::{Matrices, MatrixEntry};
+use turboshard_plan::{GroupMatrices, MatrixEntry};
 
 use super::Failure;
 use crate::actions::protocol::{EntryName, EntryValue};
@@ -41,7 +41,7 @@ impl Outcome {
     pub(in crate::commands::plan::tests) fn matrices(
         &self,
         name: &'static str,
-    ) -> Result<Matrices, Failure> {
+    ) -> Result<GroupMatrices, Failure> {
         Ok(serde_json::from_str(self.output(name)?)?)
     }
 

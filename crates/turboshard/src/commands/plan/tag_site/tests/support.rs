@@ -2,7 +2,7 @@
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{
-    CapName, EnvVar, List, OverlayName, PackageName, PlanError, PoolName,
+    CapName, CommaList, EnvVar, OverlayName, PackageName, PlanError, PoolName,
     TaskKey, TaskName,
 };
 
@@ -89,12 +89,12 @@ impl Site {
             Kind::Needs => PlanError::UnknownCapability {
                 name: CapName::from(name),
                 task,
-                known: List(Vec::new()),
+                known: CommaList(Vec::new()),
             },
             Kind::Pool => PlanError::UnknownPool {
                 name: PoolName::from(name),
                 task,
-                pools: List(Vec::new()),
+                pools: CommaList(Vec::new()),
             },
             Kind::Env => PlanError::UnknownOverlay {
                 name: OverlayName::from(name),

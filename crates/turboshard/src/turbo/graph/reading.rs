@@ -4,7 +4,7 @@ use turborepo_query_api::{QueryRun, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_types::TaskDefinition;
 use turboshard_plan::{
-    Cacheable, EnvVar, HashReason, Tag, Task, TaskHash, TaskKey,
+    CachePolicy, EnvVar, HashReason, TaskHash, TaskKey, TaskTag, TurboTask,
 };
 
 use super::reader::Reader;
@@ -24,9 +24,9 @@ pub(super) struct Reading<'a, 'r> {
 
 impl Reading<'_, '_> {
     /// The planner's view of the task.
-    pub(super) fn task(&self) -> Task {
+    pub(super) fn task(&self) -> TurboTask {
         let hash = self.reader.hashes.get(self.id);
-        Task {
+        TurboTask {
             hash: hash.and_then(|hash| hash.hash.clone()).map(TaskHash::from),
             hash_reason: hash
                 .and_then(|hash| hash.hash_reason.clone())
@@ -49,27 +49,27 @@ impl Reading<'_, '_> {
     }
 
     /// Its own tags, after `$TURBO_EXTENDS$`.
-    fn tags(&self) -> Vec<Tag> {
+    fn tags(&self) -> Vec<TaskTag> {
         self.definition
             .tags
             .iter()
             .cloned()
-            .map(Tag::from)
+            .map(TaskTag::from)
             .collect()
     }
 
     /// Its package's tags.
-    fn package_tags(&self) -> Vec<Tag> {
+    fn package_tags(&self) -> Vec<TaskTag> {
         let tags = self.reader.run.package_tags(&self.package);
-        tags.into_iter().map(Tag::from).collect()
+        tags.into_iter().map(TaskTag::from).collect()
     }
 
     /// Whether outputs are cached.
-    fn cacheable(&self) -> Cacheable {
+    fn cacheable(&self) -> CachePolicy {
         if self.definition.cache {
-            Cacheable::Cached
+            CachePolicy::Cached
         } else {
-            Cacheable::Uncached
+            CachePolicy::Uncached
         }
     }
 

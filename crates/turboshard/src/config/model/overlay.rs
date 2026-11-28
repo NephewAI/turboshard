@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{EnvVar, TaskKey, Template};
+use turboshard_plan::{EnvVar, ShardTemplate, TaskKey};
 
 /// Task ids an overlay skips: listed, or a template that renders to a list.
 #[derive(
@@ -16,7 +16,7 @@ pub enum Except {
     /// Task ids.
     Ids(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<TaskKey>),
     /// Space-separated task ids, filled from the `vars` input.
-    Template(Template),
+    Template(ShardTemplate),
 }
 
 /// Extra environment for the tasks that ask for it.
@@ -27,14 +27,14 @@ pub enum Except {
 pub struct Overlay {
     /// Applies when this renders to other than empty or `false`; else always.
     #[serde(default)]
-    pub when: Option<Template>,
+    pub when: Option<ShardTemplate>,
     /// Task ids the overlay skips.
     #[serde(default)]
     pub except: Except,
     /// Variables it sets; each must be in the task's `passThroughEnv`.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
-    pub set: BTreeMap<EnvVar, Template>,
+    pub set: BTreeMap<EnvVar, ShardTemplate>,
 }
 
 impl Default for Except {
@@ -45,7 +45,7 @@ impl Default for Except {
 
 impl Overlay {
     /// Every template the overlay holds.
-    pub fn templates(&self) -> impl Iterator<Item = &Template> {
+    pub fn templates(&self) -> impl Iterator<Item = &ShardTemplate> {
         let except = match &self.except {
             Except::Template(template) => Some(template),
             Except::Ids(_) => None,

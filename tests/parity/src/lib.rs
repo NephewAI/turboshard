@@ -17,16 +17,16 @@ mod subject;
 mod tree;
 mod walk;
 
-pub use compare::{Agreement, Comparison};
+pub use compare::{SnapshotComparison, WalkAgreement};
 pub use corpus::ParityCase;
-pub use entry::{Entry, Kind};
+pub use entry::{EntryKind, GeneratedEntry};
 pub use error::ParityError;
 pub use key::InputKey;
-pub use names::{Leaf, Segment};
-pub use pattern::Pattern;
-pub use probe::{Outcome, Probe};
-pub use repo::Defaults;
-pub use tree::{FixtureTree, FixtureWorkspace, Ignore};
+pub use names::{DirSegment, FileLeaf};
+pub use pattern::GlobPattern;
+pub use probe::{HashOutcome, HashProbe};
+pub use repo::InputDefaults;
+pub use tree::{FixtureTree, FixtureWorkspace, IgnoreRule};
 
 #[cfg(test)]
 mod tests;

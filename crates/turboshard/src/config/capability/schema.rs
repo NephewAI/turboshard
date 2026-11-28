@@ -3,7 +3,7 @@
 use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use turboshard_plan::{CapName, Seconds};
+use turboshard_plan::{CapName, DurationSeconds};
 
 use super::{Capability, Setup};
 use crate::config::step::Step;
@@ -48,7 +48,7 @@ impl SetupKeys {
     fn of(generator: &mut SchemaGenerator) -> Self {
         Self {
             after: generator.subschema_for::<Vec<CapName>>(),
-            seconds: generator.subschema_for::<Seconds>(),
+            seconds: generator.subschema_for::<DurationSeconds>(),
         }
     }
 

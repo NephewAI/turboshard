@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use tokio::sync::watch;
-use turboshard_plan::{CapName, Milliseconds};
+use turboshard_plan::{CapName, DurationMillis};
 
 use super::failure::RunError;
 use super::log::Log;
@@ -117,7 +117,7 @@ impl SetupTask {
     /// Notes when the setup started and finished.
     fn time(&self, started: Duration) {
         let millis = |d: Duration| {
-            Milliseconds(u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
+            DurationMillis(u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
         };
         Shared::lock(&self.timings).insert(
             self.capability.clone(),

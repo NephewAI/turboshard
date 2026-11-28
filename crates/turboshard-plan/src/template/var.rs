@@ -15,15 +15,15 @@ macro_rules! builtins {
     ) => {
         /// A variable a template can name.
         #[derive(Debug, Clone, PartialEq, Eq, Hash, TypeGenerator)]
-        pub enum Var {
+        pub enum TemplateVar {
             $($(#[$doc])* $variant,)*
             /// A key of the plan's `vars` input.
             User(TemplateVariable),
         }
 
-        impl Var {
+        impl TemplateVar {
             /// The name a template writes.
-            pub(super) fn name(&self) -> &str {
+            pub(super) fn variable_name(&self) -> &str {
                 match self {
                     $(Self::$variant => $name,)*
                     Self::User(TemplateVariable(name)) => name,
@@ -31,7 +31,7 @@ macro_rules! builtins {
             }
 
             /// The value for one shard, or none when `vars` lacks it.
-            pub(super) fn value(
+            pub(super) fn shard_value(
                 &self,
                 $ctx: &TemplateContext<'_>,
             ) -> Option<String> {
@@ -42,7 +42,7 @@ macro_rules! builtins {
             }
         }
 
-        impl FromStr for Var {
+        impl FromStr for TemplateVar {
             type Err = std::convert::Infallible;
 
             fn from_str(name: &str) -> Result<Self, Self::Err> {
@@ -72,11 +72,12 @@ builtins! {
     /// The shard's position in its group, from 1.
     Index = "index", ctx.index.0.to_string();
     /// The pool's vcpus.
-    Cpus = "cpus", ctx.profile.cpus.get().to_string();
+    Cpus = "cpus", ctx.profile.cpus.as_number().to_string();
     /// The pool's memory in gigabytes.
-    Ram = "ram", ctx.profile.ram().0.to_string();
+    Ram = "ram", ctx.profile.runner_ram().0.to_string();
     /// The pool's concurrency.
-    Concurrency = "concurrency", ctx.profile.concurrency.get().to_string();
+    Concurrency = "concurrency",
+        ctx.profile.concurrency.as_number().to_string();
     /// Test-runner workers per task.
-    Workers = "workers", ctx.profile.workers().0.to_string();
+    Workers = "workers", ctx.profile.task_workers().0.to_string();
 }

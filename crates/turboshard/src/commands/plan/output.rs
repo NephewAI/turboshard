@@ -5,7 +5,7 @@ mod summary;
 
 use std::io::Write;
 
-use turboshard_plan::Plan;
+use turboshard_plan::ShardPlan;
 
 use super::error::PlanFailure;
 use crate::actions::protocol::Protocol;
@@ -22,7 +22,7 @@ pub(super) enum Deferred {
 /// A plan, to report.
 pub(super) struct Report<'a> {
     /// The plan.
-    pub(super) plan: &'a Plan,
+    pub(super) plan: &'a ShardPlan,
     /// Whether it deferred.
     pub(super) deferred: Deferred,
 }

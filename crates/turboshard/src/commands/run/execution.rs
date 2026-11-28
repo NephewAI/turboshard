@@ -4,7 +4,7 @@ use std::io;
 use std::process::ExitCode;
 use std::sync::Arc;
 
-use turboshard_plan::{EnvVar, Force, Rendered};
+use turboshard_plan::{CacheForce, EnvVar, Rendered};
 
 use super::finish::Finish;
 use super::prepared::Prepared;
@@ -64,7 +64,7 @@ impl Execution<'_> {
         let path = environment.base_env().0.remove(&VarName::from("PATH"));
         let force = prepared.inputs.force.unwrap_or_default();
         let options = ShardOptions {
-            force: ForceMode::from(Force::from(force)),
+            force: ForceMode::from(CacheForce::from(force)),
             settings: TurboSettings::from_environment(environment),
             path: BasePath(path),
         };
