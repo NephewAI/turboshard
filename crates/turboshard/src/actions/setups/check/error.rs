@@ -5,7 +5,8 @@ use std::fmt;
 use turboshard_plan::CapName;
 
 use super::problem::{Problem, Suggestion};
-use crate::actions::setups::spec::{ActionRefError, StepId};
+use crate::actions::setups::spec::StepId;
+use crate::config::ActionRefError;
 
 /// A problem in one setup, at one step when it has one.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -50,7 +51,8 @@ impl CheckError {
                  in the run step's env, then read ${{{{ env.NAME }}}}"
             ),
             Problem::Reference(
-                ActionRefError::NotPinned { .. } | ActionRefError::NoRef { .. },
+                ActionRefError::NotASha { .. }
+                | ActionRefError::Unpinned { .. },
             ) => "pin the action to a full 40-digit commit SHA".to_owned(),
             Problem::Docker { .. } => {
                 "use a composite or node action instead".to_owned()

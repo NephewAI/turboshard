@@ -1,22 +1,23 @@
 //! What a plan hands to turbo and where it stages values.
 
+use std::path::PathBuf;
+
 use turboshard_plan::SelectRun;
 
 use super::planning::Planning;
 use crate::environment::GitRef;
 use crate::turbo::TurboSettings;
-use crate::turbo::cache::Staging;
 use crate::turbo::graph::{
     LoadOptions, PackageManagerCheck, RequestedTask, Walk,
 };
 
 impl Planning<'_> {
     /// Where values are staged before the cache stores them.
-    pub(super) fn staging(&self) -> Staging {
+    pub(super) fn staging(&self) -> PathBuf {
         let temp = self.environment.runner.temp.clone();
         let temp = temp.unwrap_or_else(|| self.workspace.join(".turboshard"));
         std::fs::create_dir_all(&temp).ok();
-        Staging(temp)
+        temp
     }
 
     /// What turbo builds for the config's tasks.

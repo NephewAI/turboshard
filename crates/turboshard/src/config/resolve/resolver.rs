@@ -1,12 +1,10 @@
 //! Collects every problem while checking names.
 
-use turboshard_plan::{
-    CapName, CapabilitySet, CommaList, PoolName, ProfileName,
-};
+use turboshard_plan::{CapabilitySet, CommaList};
 
 use super::locator::{Locator, Side};
 use crate::config::capability::Capability;
-use crate::config::error::{PoolList, ResolveError};
+use crate::config::error::{NameKind, UnknownName, Usage, WrittenName};
 use crate::config::model::RawConfig;
 use crate::config::nearest::{Nearest, Word};
 use crate::config::span::{ItemIndex, KeyPath};
@@ -20,7 +18,7 @@ pub(super) struct Resolver<'a> {
     /// The capabilities, as the planner knows them.
     capabilities: CapabilitySet,
     /// What has gone wrong so far.
-    pub(super) problems: Vec<ResolveError>,
+    pub(super) problems: Vec<UnknownName>,
 }
 
 impl<'a> Resolver<'a> {
@@ -43,74 +41,83 @@ impl<'a> Resolver<'a> {
 
     /// Every `has` and `refuses` names a capability.
     fn check_pools(&mut self, base: &KeyPath) {
-        for (name, pool) in self.raw.pools.iter() {
-            let path = base.key(name.0.clone());
-            self.check_list(name, PoolList::Has, &pool.has, &path);
-            self.check_list(name, PoolList::Refuses, &pool.refuses, &path);
+        let known = self.capabilities.capability_names();
+        let known: Vec<WrittenName> =
+            known.into_iter().map(|name| WrittenName(name.0)).collect();
+        for (pool, config) in self.raw.pools.iter() {
+            let path = base.key(pool.0.clone());
+            let lists = [("has", &config.has), ("refuses", &config.refuses)];
+            for (list, names) in lists {
+                let within = Usage(format!("in `{list}` of pool `{pool}`"));
+                let names = names.iter().map(|name| name.0.as_str());
+                let listed = Listed {
+                    kind: NameKind::Capability,
+                    known: &known,
+                    within: &within,
+                    path: path.key(list),
+                };
+                self.check_names(&listed, names);
+            }
         }
     }
 
-    /// One of a pool's lists names only capabilities.
-    fn check_list(
+    /// Every profile lists only pools that exist.
+    fn check_profiles(&mut self, base: &KeyPath) {
+        let known: Vec<WrittenName> = self
+            .raw
+            .pools
+            .keys()
+            .map(|pool| WrittenName(pool.0.clone()))
+            .collect();
+        for (profile, pools) in &self.raw.profiles {
+            let within = Usage(format!("in profile `{profile}`"));
+            let names = pools.iter().map(|pool| pool.0.as_str());
+            let listed = Listed {
+                kind: NameKind::Pool,
+                known: &known,
+                within: &within,
+                path: base.key(profile.0.clone()),
+            };
+            self.check_names(&listed, names);
+        }
+    }
+
+    /// Records each listed name that isn't one of the known ones.
+    fn check_names<'n>(
         &mut self,
-        pool: &PoolName,
-        list: PoolList,
-        names: &[CapName],
-        path: &KeyPath,
+        listed: &Listed<'_>,
+        names: impl Iterator<Item = &'n str>,
     ) {
-        let path = path.key(list.to_string());
-        for (index, name) in names.iter().enumerate() {
-            if self.capabilities.capability_kind(name).is_some() {
-                continue;
-            }
-            let known = self.capabilities.capability_names();
-            let options = known.iter().map(|each| Word(&each.0));
-            let near = Nearest::of(Word(&name.0), options)
-                .map(|near| CapName::from(near.0));
-            let at = self.at.place(&path.item(ItemIndex(index)), Side::Value);
-            self.problems.push(ResolveError::UnknownCapability {
-                list,
-                pool: pool.clone(),
-                name: name.clone(),
+        let unknown = names.enumerate().filter(|(_, name)| {
+            !listed.known.iter().any(|each| each.0 == *name)
+        });
+        for (index, name) in unknown {
+            let options = listed.known.iter().map(|each| Word(&each.0));
+            let near = Nearest::of(Word(name), options)
+                .map(|near| WrittenName::from(near.0));
+            let at = self
+                .at
+                .place(&listed.path.item(ItemIndex(index)), Side::Value);
+            self.problems.push(UnknownName {
+                kind: listed.kind,
+                name: WrittenName::from(name),
+                within: listed.within.clone(),
                 near,
-                known: CommaList(known),
+                known: CommaList(listed.known.to_vec()),
                 at,
             });
         }
     }
+}
 
-    /// Every profile lists pools, and only pools that exist.
-    fn check_profiles(&mut self, base: &KeyPath) {
-        for (profile, pools) in &self.raw.profiles {
-            let path = base.key(profile.0.clone());
-            for (index, name) in pools.iter().enumerate() {
-                let item = path.item(ItemIndex(index));
-                self.check_pool(profile, name, &item);
-            }
-        }
-    }
-
-    /// A profile's pool exists.
-    fn check_pool(
-        &mut self,
-        profile: &ProfileName,
-        name: &PoolName,
-        item: &KeyPath,
-    ) {
-        if self.raw.pools.contains_key(name) {
-            return;
-        }
-        let known: Vec<PoolName> = self.raw.pools.keys().cloned().collect();
-        let options = known.iter().map(|each| Word(&each.0));
-        let near = Nearest::of(Word(&name.0), options)
-            .map(|near| PoolName::from(near.0));
-        let at = self.at.place(item, Side::Value);
-        self.problems.push(ResolveError::UnknownPool {
-            profile: profile.clone(),
-            name: name.clone(),
-            near,
-            known: CommaList(known),
-            at,
-        });
-    }
+/// A list of names in the config, and the names it may hold.
+struct Listed<'a> {
+    /// What the names should name.
+    kind: NameKind,
+    /// The names that exist.
+    known: &'a [WrittenName],
+    /// Where the list is, as words.
+    within: &'a Usage,
+    /// Where the list is, as a path.
+    path: KeyPath,
 }

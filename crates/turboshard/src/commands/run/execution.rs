@@ -15,9 +15,7 @@ use crate::environment::VarName;
 use crate::exit::{Context, Failure};
 use crate::turbo::order::BasePath;
 use crate::turbo::settings::TurboSettings;
-use crate::turbo::shard::{
-    ForceMode, Shard, ShardError, ShardOptions, ShardOutcome,
-};
+use crate::turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
 
 /// The variable every task gets: the shard's name.
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
@@ -64,7 +62,7 @@ impl Execution<'_> {
         let path = environment.base_env().0.remove(&VarName::from("PATH"));
         let force = prepared.inputs.force.unwrap_or_default();
         let options = ShardOptions {
-            force: ForceMode::from(CacheForce::from(force)),
+            force: CacheForce::from(force),
             settings: TurboSettings::from_environment(environment),
             path: BasePath(path),
         };

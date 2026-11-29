@@ -3,42 +3,41 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
+use turborepo_engine::task_has_command;
 use turborepo_query_api::{QueryRun, QueryTaskHash, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
-use turboshard_plan::{PackageName, TaskKey, TaskList, TaskName};
+use turborepo_task_id::TaskId;
+use turboshard_plan::{
+    HashReason, ScriptPresence, TaskHash, TaskIndex, TaskKey, TaskList,
+    TaskTag, TurboTask,
+};
 
-use super::affectedness::Affectedness;
-use super::listed::Listed;
-use super::reading::Reading;
+use super::definition::DefinitionView;
+use super::scope::RunScope;
+use super::task_key::to_task_key;
 use super::{Graph, GraphError, LoadOptions};
 
 /// Reads a built run's tasks.
-pub(super) struct Reader<'a> {
+pub(super) struct RunReader<'a> {
     /// The run.
-    pub(super) run: &'a Run,
+    run: &'a Run,
     /// Every task's hash.
-    pub(super) hashes: Arc<HashMap<QueryTaskId, QueryTaskHash>>,
-    /// The names the config lists.
-    pub(super) listed: Listed,
-    /// The packages in the affected scope.
-    pub(super) affected: Affectedness,
+    hashes: Arc<HashMap<QueryTaskId, QueryTaskHash>>,
+    /// Which tasks the config lists and the diff affects.
+    scope: RunScope,
 }
 
-impl<'a> Reader<'a> {
+impl<'a> RunReader<'a> {
     /// Hashes the run and resolves its affected scope.
     pub(super) async fn new(
         run: &'a Run,
         options: &LoadOptions,
     ) -> Result<Self, GraphError> {
-        let hashes = run.task_hashes().await?;
-        let affected =
-            Affectedness::since(run, options.affected_base.as_ref())?;
         Ok(Self {
             run,
-            hashes,
-            listed: Listed::of(options),
-            affected,
+            hashes: run.task_hashes().await?,
+            scope: RunScope::of(run, options)?,
         })
     }
 
@@ -48,33 +47,72 @@ impl<'a> Reader<'a> {
             .run
             .task_ids()
             .into_iter()
-            .map(|id| (Self::key(&id), id))
+            .map(|id| (to_task_key(&id), id))
             .collect();
         ids.sort_by(|(first, _), (second, _)| first.cmp(second));
         let keys: Vec<&TaskKey> = ids.iter().map(|(key, _)| key).collect();
-        let tasks = ids.iter().map(|(key, id)| {
-            let definition = self
-                .run
-                .task_definition(id)
-                .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?;
-            let reading = Reading {
-                reader: self,
-                id,
-                definition,
-                package: TurboPackage::from(id.package.as_str()),
-                keys: &keys,
-            };
-            Ok((key.clone(), reading.task()))
-        });
-        let tasks = TaskList::new(tasks.collect::<Result<_, GraphError>>()?)?;
-        Ok(Graph { tasks })
+        let tasks = ids
+            .iter()
+            .map(|(key, id)| Ok((key.clone(), self.read_task(key, id, &keys)?)))
+            .collect::<Result<_, GraphError>>()?;
+        Ok(Graph {
+            tasks: TaskList::new(tasks)?,
+        })
     }
 
-    /// The planner's id for turbo's.
-    pub(super) fn key(id: &QueryTaskId) -> TaskKey {
-        TaskKey {
-            package: PackageName::from(id.package.as_str()),
-            task: TaskName::from(id.task.as_str()),
+    /// The planner's view of one task; `keys` are the run's, sorted.
+    fn read_task(
+        &self,
+        key: &TaskKey,
+        id: &QueryTaskId,
+        keys: &[&TaskKey],
+    ) -> Result<TurboTask, GraphError> {
+        let definition = DefinitionView(
+            self.run
+                .task_definition(id)
+                .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?,
+        );
+        let hash = self.hashes.get(id);
+        let package = TurboPackage::from(id.package.as_str());
+        let package_tags = self.run.package_tags(&package);
+        Ok(TurboTask {
+            hash: hash.and_then(|hash| hash.hash.clone()).map(TaskHash::from),
+            hash_reason: hash
+                .and_then(|hash| hash.hash_reason.clone())
+                .map(HashReason::from),
+            deps: self.dependency_positions(id, keys),
+            tags: definition.own_tags(),
+            package_tags: package_tags.into_iter().map(TaskTag::from).collect(),
+            cacheable: definition.cache_policy(),
+            script: self.script_presence(id),
+            listing: self.scope.listing(id),
+            scope: self.scope.affected(&id.package),
+            pass_through_env: definition.pass_through_names(),
+        })
+    }
+
+    /// The positions of the tasks it waits for.
+    fn dependency_positions(
+        &self,
+        id: &QueryTaskId,
+        keys: &[&TaskKey],
+    ) -> Vec<TaskIndex> {
+        let deps = self.run.task_dependencies(id);
+        let placed = deps
+            .iter()
+            .map(to_task_key)
+            .filter_map(|key| keys.binary_search(&&key).ok());
+        placed.map(TaskIndex).collect()
+    }
+
+    /// Whether turbo would run a command for the task.
+    fn script_presence(&self, id: &QueryTaskId) -> ScriptPresence {
+        let task = TaskId::from_static(id.package.clone(), id.task.clone());
+        let graph = self.run.pkg_dep_graph();
+        if task_has_command(self.run.engine(), graph, &task) {
+            ScriptPresence::Present
+        } else {
+            ScriptPresence::Absent
         }
     }
 }

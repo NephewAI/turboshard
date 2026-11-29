@@ -32,6 +32,6 @@ pub struct RecordVersion(pub u8);
 pub struct ExitStatus(pub i32);
 
 text_type!(
-    /// The first line of a failed task's log that looks like an error.
+    /// What turbo said went wrong with a failed task.
     ErrorLine
 );

@@ -2,11 +2,11 @@
 
 use std::fmt;
 
-use super::resolve::ResolveError;
+use super::resolve::UnknownName;
 
 /// Every problem the names in a config have, reported together.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Problems(pub Vec<ResolveError>);
+pub struct Problems(pub Vec<UnknownName>);
 
 impl fmt::Display for Problems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {

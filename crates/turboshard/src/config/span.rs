@@ -1,11 +1,11 @@
-//! Byte ranges for every key and value in the file, from one pass.
+//! Byte offsets of every key and value in the file, from one pass.
 
 use std::collections::BTreeMap;
 
 use saphyr_parser::{Parser, ScanError};
 
 use super::error::ConfigError;
-use super::source::{ByteSpan, SourceText};
+use super::source::{Offset, SourceText};
 use crate::actions::protocol::SourcePath;
 
 mod builder;
@@ -15,24 +15,13 @@ mod path;
 use builder::Builder;
 pub use path::{ItemIndex, KeyPath, Segment};
 
-/// Where a key and its value sit in the file.
+/// Where a key and its value start in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Span {
-    /// The key's text; a list item has none, so this is its value.
-    pub key: ByteSpan,
-    /// The value's text, a whole mapping or list included.
-    pub value: ByteSpan,
-}
-
-impl Span {
-    /// Stretches the value over a finished container; an item's key follows.
-    pub(super) fn stretch(&mut self, whole: ByteSpan) {
-        let item = self.key == self.value;
-        self.value = whole;
-        if item {
-            self.key = whole;
-        }
-    }
+    /// Where the key starts; a list item has none, so this is its value.
+    pub key: Offset,
+    /// Where the value starts.
+    pub value: Offset,
 }
 
 /// Every key path in the file and where it sits.

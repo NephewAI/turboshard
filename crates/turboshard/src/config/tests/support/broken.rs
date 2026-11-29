@@ -1,87 +1,64 @@
-//! The rules a config breaks, worked out from the config alone.
+//! The unknown names a config has, worked out from the config alone.
 
-use crate::config::{ItemIndex, KeyPath, RawConfig, ResolveError};
+use crate::config::{ItemIndex, KeyPath, NameKind, RawConfig};
 
-/// The rule a resolve error enforces, without its details.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub enum Rule {
-    /// A pool's list names no capability.
-    UnknownCapability,
-    /// A profile names no pool.
-    UnknownPool,
-}
-
-impl Rule {
-    /// The rule an error enforces.
-    pub fn of(error: &ResolveError) -> Self {
-        match error {
-            ResolveError::UnknownCapability { .. } => Self::UnknownCapability,
-            ResolveError::UnknownPool { .. } => Self::UnknownPool,
-        }
-    }
-}
-
-/// A rule a config breaks, and the path of the key it breaks it at.
+/// A name that names nothing, and the path of the key it is written at.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Broken {
-    /// The rule.
-    pub rule: Rule,
+    /// What the name should have named.
+    pub kind: NameKind,
     /// Where, as a path.
     pub path: KeyPath,
 }
 
 impl Broken {
-    /// Every rule the names in a config break, from the config alone.
+    /// Every unknown name in a config, from the config alone.
     pub fn all(raw: &RawConfig) -> Vec<Self> {
-        let mut broken = Self::capabilities(raw);
-        broken.extend(Self::profiles(raw));
+        let mut broken: Vec<_> =
+            Self::capabilities(raw).chain(Self::pools(raw)).collect();
         broken.sort();
         broken
     }
 
     /// Whether a name is a capability the config can use.
-    fn known(raw: &RawConfig, name: &turboshard_plan::CapName) -> bool {
-        let defaults = turboshard_plan::CapabilitySet::default();
-        let builtin = defaults.capability_kind(name).is_some();
-        builtin || raw.capabilities.contains_key(name)
+    fn is_known(raw: &RawConfig, name: &turboshard_plan::CapName) -> bool {
+        let builtin = turboshard_plan::CapabilitySet::default();
+        builtin.capability_kind(name).is_some()
+            || raw.capabilities.contains_key(name)
     }
 
-    /// The names in `has` and `refuses` that name nothing.
-    fn capabilities(raw: &RawConfig) -> Vec<Self> {
-        let root = KeyPath::root();
-        let mut broken = Vec::new();
-        for (pool, config) in raw.pools.iter() {
-            let base = root.key("pools").key(pool.0.clone());
-            let lists = [("has", &config.has), ("refuses", &config.refuses)];
-            for (list, names) in lists {
-                let unknown = names
-                    .iter()
-                    .enumerate()
-                    .filter(|(_, name)| !Self::known(raw, name));
-                broken.extend(unknown.map(|(index, _)| Self {
-                    rule: Rule::UnknownCapability,
-                    path: base.key(list).item(ItemIndex(index)),
-                }));
-            }
-        }
-        broken
+    /// The names in `has` and `refuses` that name no capability.
+    fn capabilities(raw: &RawConfig) -> impl Iterator<Item = Self> {
+        raw.pools.iter().flat_map(move |(pool, config)| {
+            let base = KeyPath::root().key("pools").key(pool.0.clone());
+            [("has", &config.has), ("refuses", &config.refuses)]
+                .into_iter()
+                .flat_map(move |(list, names)| {
+                    let at = base.key(list);
+                    names
+                        .iter()
+                        .enumerate()
+                        .filter(|(_, name)| !Self::is_known(raw, name))
+                        .map(move |(index, _)| Self {
+                            kind: NameKind::Capability,
+                            path: at.item(ItemIndex(index)),
+                        })
+                })
+        })
     }
 
-    /// The profiles that name no pool.
-    fn profiles(raw: &RawConfig) -> Vec<Self> {
-        let root = KeyPath::root();
-        let mut broken = Vec::new();
-        for (profile, pools) in &raw.profiles {
-            let base = root.key("profiles").key(profile.0.clone());
-            let unknown = pools
+    /// The profile entries that name no pool.
+    fn pools(raw: &RawConfig) -> impl Iterator<Item = Self> {
+        raw.profiles.iter().flat_map(|(profile, names)| {
+            let at = KeyPath::root().key("profiles").key(profile.0.clone());
+            names
                 .iter()
                 .enumerate()
-                .filter(|(_, name)| !raw.pools.contains_key(*name));
-            broken.extend(unknown.map(|(index, _)| Self {
-                rule: Rule::UnknownPool,
-                path: base.item(ItemIndex(index)),
-            }));
-        }
-        broken
+                .filter(|(_, name)| !raw.pools.contains_key(*name))
+                .map(move |(index, _)| Self {
+                    kind: NameKind::Pool,
+                    path: at.item(ItemIndex(index)),
+                })
+        })
     }
 }

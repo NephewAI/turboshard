@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 
+use crate::config::model::Overlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
@@ -17,7 +18,7 @@ pub use pool::FleetProbe;
 
 /// What the planner takes from the config, for one profile.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Selected {
+pub struct Selected<'a> {
     /// The profile's pools, in config order.
     pub pools: Vec<turboshard_plan::RunnerPool>,
     /// What a task can need.
@@ -25,20 +26,20 @@ pub struct Selected {
     /// Which tasks stay.
     pub selection: SelectSettings,
     /// Durations for tasks the remote cache has none for.
-    pub weights: WeightRules,
+    pub weights: &'a WeightRules,
     /// Which tasks share a shard.
     pub units: UnitRules,
     /// Environment for every task in a shard.
-    pub env: EnvTemplates,
+    pub env: &'a EnvTemplates,
     /// The most runners one run starts, the input's or the config's.
     pub max: Option<MaxRunners>,
     /// The profile's fixed fleets.
-    pub probes: Vec<FleetProbe>,
+    pub probes: Vec<FleetProbe<'a>>,
     /// Overlays as written, their `except` possibly still a template.
-    overlays: BTreeMap<OverlayName, crate::config::model::Overlay>,
+    overlays: &'a BTreeMap<OverlayName, Overlay>,
 }
 
-impl Selected {
+impl Selected<'_> {
     /// The overlays, each `except` template filled from the run and its `vars`.
     ///
     /// # Examples

@@ -1,15 +1,16 @@
 //! What a task can need: a host trait, or a setup the shard runs.
 
 use bolero_generator::{TypeGenerator, produce};
+use serde::{Deserialize, Serialize};
 use turboshard_plan::{CapName, DurationSeconds};
 
 use super::step::Step;
+use raw::RawCapability;
 
 mod error;
 mod raw;
 mod schema;
 mod setup;
-mod wire;
 
 pub use error::CapabilityError;
 pub use setup::{Setup, Uses};
@@ -25,7 +26,10 @@ pub use setup::{Setup, Uses};
 /// assert_eq!(host, Capability::Host);
 /// assert!(serde_yaml_ng::from_str::<Capability>("after: [a]").is_err());
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+#[serde(try_from = "RawCapability", into = "RawCapability")]
 pub enum Capability {
     /// The runner has it already: `host: true`.
     Host,

@@ -12,7 +12,7 @@ use crate::environment::{
     Host, LogLevel, Repository, RunAttempt, RunId, VarName, VarValue,
 };
 use crate::logging::Logging;
-use crate::turbo::cache::{RunKey, Staging};
+use crate::turbo::cache::RunKey;
 use crate::turbo::{RemoteCache, TurboSettings};
 
 /// Whether the cache has already shut down when the plan is stored.
@@ -62,7 +62,7 @@ impl Case {
         let runtime = tokio::runtime::Runtime::new()?;
         runtime.block_on(async {
             let cache = self.stored_cache()?;
-            cache.put_plan(&self.stored_key(id), value).await;
+            cache.put_plan(&self.stored_key(id), value).await?;
             Ok::<(), Failure>(cache.finish().await?)
         })?;
         Ok(())
@@ -118,8 +118,8 @@ impl Case {
             .settings()
             .into_iter()
             .map(|(name, text)| (VarName::from(name), VarValue::from(text)));
-        let staging = Staging(self.dir.path().join("stored"));
-        std::fs::create_dir_all(&staging.0)?;
+        let staging = self.dir.path().join("stored");
+        std::fs::create_dir_all(&staging)?;
         Ok(RemoteCache::connect(
             &TurboSettings::from_pairs(pairs),
             staging,

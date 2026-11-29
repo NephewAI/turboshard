@@ -4,7 +4,7 @@ pub(crate) mod support;
 
 use bolero::check;
 
-use self::support::{Broken, CaseError, RepoConfig, Rule};
+use self::support::{Broken, CaseError, RepoConfig};
 use super::{ConfigError, Loaded, RawConfig, SourceText, SpanIndex};
 
 #[test]
@@ -41,8 +41,8 @@ fn every_file_loads_or_fails_at_the_rule_it_breaks() {
                 .0
                 .iter()
                 .map(|error| {
-                    let at = error.at();
-                    (Rule::of(error), at.line.0, at.column.0)
+                    let at = &error.at;
+                    (error.kind, at.line.0, at.column.0)
                 })
                 .collect(),
             Err(other) => return Err(CaseError::Config(other)),
@@ -50,8 +50,8 @@ fn every_file_loads_or_fails_at_the_rule_it_breaks() {
         let mut want = Vec::new();
         for broken in Broken::all(raw) {
             let span = spans.get(&broken.path).ok_or(CaseError::Missing)?;
-            let at = source.location(&file, span.value.start);
-            want.push((broken.rule, at.line.0, at.column.0));
+            let at = source.location(&file, span.value);
+            want.push((broken.kind, at.line.0, at.column.0));
         }
         found.sort();
         want.sort();

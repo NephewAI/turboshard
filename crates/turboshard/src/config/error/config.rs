@@ -118,7 +118,7 @@ impl Classified for ConfigError {
         match self {
             Self::Syntax { at, .. } => Some(at.clone()),
             Self::Unresolved(Problems(problems)) => {
-                problems.first().map(|first| first.at().clone())
+                problems.first().map(|first| first.at.clone())
             }
             Self::Read { .. } | Self::UnknownProfile { .. } => None,
         }

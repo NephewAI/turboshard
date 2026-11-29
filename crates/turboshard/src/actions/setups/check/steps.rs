@@ -6,10 +6,9 @@ use super::checker::Checker;
 use super::place::Place;
 use super::problem::Problem;
 use super::scan::{Scan, Scope};
-use crate::actions::setups::spec::{
-    ActionRef, CommitSha, Setup, SetupBody, StepId, Target,
-};
+use crate::actions::setups::spec::{Setup, SetupBody, StepId, Target};
 use crate::actions::setups::stepspec::{StepSpec, StepWork};
+use crate::config::{ActionPath, ActionRef, ActionRefError, CommitSha};
 use crate::environment::Reason;
 
 impl Checker<'_> {
@@ -85,8 +84,11 @@ impl Checker<'_> {
             Err(error) => self.report(at, Problem::Reference(error)),
             Ok(Target::Local(path)) => self.local(at, &path),
             Ok(Target::Remote { at: git_ref, .. }) => {
-                let pin = git_ref.0.parse::<CommitSha>().err();
-                if let Some(error) = pin.filter(|_| scope == Scope::Config) {
+                let pinned = git_ref.0.parse::<CommitSha>().is_ok();
+                if !pinned && scope == Scope::Config {
+                    let given = ActionPath::from(uses.as_ref());
+                    let pin = ActionPath::from(git_ref.0);
+                    let error = ActionRefError::NotASha { given, pin };
                     self.report(at, Problem::Reference(error));
                 }
             }

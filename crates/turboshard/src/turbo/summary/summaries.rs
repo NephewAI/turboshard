@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::error::SummaryError;
-use super::file::Summary;
+use super::task::Summary;
 
 /// The run summaries under `.turbo/runs`.
 #[derive(Debug, Clone, PartialEq, Eq)]

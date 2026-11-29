@@ -23,7 +23,7 @@ impl Recipes<'_> {
             .into_iter()
             .flatten()
             .find_map(|path| loaded.spans.get(&path));
-        let at = found.map_or(Offset(0), |span: &Span| span.key.start);
+        let at = found.map_or(Offset(0), |span: &Span| span.key);
         loaded.source.location(&loaded.path, at)
     }
 

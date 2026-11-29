@@ -1,96 +1,75 @@
-//! A name in the config that points at nothing, or a part that is missing.
+//! A name in the config that points at nothing.
 
 use std::fmt;
 
-use turboshard_plan::{CapName, CommaList, PoolName, ProfileName};
+use turboshard_plan::CommaList;
+
+use crate::config::text::config_text;
 
 use super::guess::Guess;
 use crate::actions::protocol::Message;
 use crate::exit::Location;
 
-/// Which of a pool's lists a name was in.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PoolList {
-    /// `has`.
-    Has,
-    /// `refuses`.
-    Refuses,
+/// What a name in the config should have named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NameKind {
+    /// A capability.
+    Capability,
+    /// A pool.
+    Pool,
 }
 
-/// One name in the config that points at nothing, or a part that is missing.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum ResolveError {
-    /// A pool's `has` or `refuses` names no capability.
-    #[error(
-        "unknown capability `{name}` in `{list}` of pool `{pool}`, at {at}"
-    )]
-    UnknownCapability {
-        /// The list it was in.
-        list: PoolList,
-        /// The pool.
-        pool: PoolName,
-        /// The name.
-        name: CapName,
-        /// The closest known name.
-        near: Option<CapName>,
-        /// Every capability there is.
-        known: CommaList<CapName>,
-        /// Where it is written.
-        at: Location,
-    },
-    /// A profile names a pool that doesn't exist.
-    #[error(
-        "profile `{profile}` names pool `{name}`, which isn't defined, at {at}"
-    )]
-    UnknownPool {
-        /// The profile.
-        profile: ProfileName,
-        /// The name.
-        name: PoolName,
-        /// The closest pool.
-        near: Option<PoolName>,
-        /// Every pool there is.
-        known: CommaList<PoolName>,
-        /// Where it is written.
-        at: Location,
-    },
-}
-
-impl fmt::Display for PoolList {
+impl fmt::Display for NameKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
-            Self::Has => "has",
-            Self::Refuses => "refuses",
+            Self::Capability => "capability",
+            Self::Pool => "pool",
         })
     }
 }
 
-impl ResolveError {
-    /// Where the problem is.
-    #[must_use]
-    pub fn at(&self) -> &Location {
-        match self {
-            Self::UnknownCapability { at, .. }
-            | Self::UnknownPool { at, .. } => at,
-        }
-    }
+config_text!(
+    /// A name written in the config.
+    WrittenName
+);
 
+config_text!(
+    /// Where in the config a name was used, such as "in profile `ci`".
+    Usage
+);
+
+/// A name in the config that points at nothing.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown {kind} `{name}` {within}, at {at}")]
+pub struct UnknownName {
+    /// What it should have named.
+    pub kind: NameKind,
+    /// The name.
+    pub name: WrittenName,
+    /// Where in the config it was used, such as "in profile `ci`".
+    pub within: Usage,
+    /// The closest known name.
+    pub near: Option<WrittenName>,
+    /// Every name there is.
+    pub known: CommaList<WrittenName>,
+    /// Where it is written.
+    pub at: Location,
+}
+
+impl UnknownName {
     /// What to change.
     #[must_use]
     pub fn suggestion(&self) -> Message {
-        Message::from(match self {
-            Self::UnknownCapability {
-                name, near, known, ..
-            } => {
-                let guess = Guess(near);
-                format!(
-                    "{guess}Known capabilities: {known}; \
-                     to add `{name}`, define it under `capabilities`"
-                )
-            }
-            Self::UnknownPool { near, known, .. } => {
-                format!("{}Pools: {known}", Guess(near))
-            }
+        let Self {
+            kind, name, known, ..
+        } = self;
+        let guess = Guess(&self.near);
+        Message::from(match kind {
+            NameKind::Capability => format!(
+                "{guess}Known capabilities: {known}; \
+                 to add `{name}`, define it under `capabilities`"
+            ),
+            NameKind::Pool => format!("{guess}Pools: {known}"),
         })
     }
 }

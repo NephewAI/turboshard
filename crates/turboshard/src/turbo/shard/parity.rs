@@ -6,17 +6,6 @@ use turboshard_plan::{MatrixEntry, TaskHash, TaskKey};
 
 use crate::turbo::summary::Summary;
 
-/// A task whose hash in the shard differs from the plan's.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct HashMismatch {
-    /// The task.
-    pub task: TaskKey,
-    /// The plan's hash.
-    pub plan: TaskHash,
-    /// Turbo's hash in this shard.
-    pub turbo: TaskHash,
-}
-
 /// Whether the shard's hashes are the plan's.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Parity {
@@ -25,7 +14,14 @@ pub enum Parity {
     /// The entry holds no hashes, so there was nothing to check.
     Skipped,
     /// The first task, by id, whose hash differs.
-    Mismatch(HashMismatch),
+    Mismatch {
+        /// The task.
+        task: TaskKey,
+        /// The plan's hash.
+        plan: TaskHash,
+        /// Turbo's hash in this shard.
+        turbo: TaskHash,
+    },
 }
 
 impl Parity {
@@ -44,12 +40,12 @@ impl Parity {
         let differing = tasks.into_iter().find_map(|task| {
             let plan = planned.get(&task.task_id)?;
             let turbo = task.hash.as_ref()?;
-            (turbo != *plan).then(|| HashMismatch {
+            (turbo != *plan).then(|| Self::Mismatch {
                 task: task.task_id.clone(),
                 plan: (*plan).clone(),
                 turbo: turbo.clone(),
             })
         });
-        differing.map_or(Self::Matched, Self::Mismatch)
+        differing.unwrap_or(Self::Matched)
     }
 }

@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 
 use crate::environment::{Repository, RunAttempt, RunId};
-use crate::turbo::cache::{CacheError, RemoteCache, RunKey, Staging, Stored};
+use crate::turbo::cache::{CacheError, RemoteCache, RunKey};
 use crate::turbo::tests::support::{Failure, Written};
 
 /// A cache that has finished, then is asked to store and finish again.
@@ -22,10 +22,10 @@ impl Finished {
             run: RunId(1),
             attempt: RunAttempt(1),
         };
-        let staging = Staging(written.root());
+        let staging = written.root();
         let cache = RemoteCache::connect(&written.settings(), staging)?;
         cache.finish().await?;
-        assert_eq!(cache.put_plan(&key, &self.plan).await, Stored::Warned);
+        assert!(cache.put_plan(&key, &self.plan).await.is_err());
         assert!(matches!(cache.finish().await, Err(CacheError::Cache(_))));
         Ok(())
     }

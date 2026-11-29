@@ -1,54 +1,73 @@
-//! One task of the summary file.
-
-use std::path::{Path, PathBuf};
+//! A run summary file and the tasks in it.
 
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
-use super::execution::Execution;
 use crate::turbo::cache::{ErrorLine, ExitStatus};
 
-/// The longest error line kept.
-const LINE_LIMIT: usize = 200;
-
-/// What marks a log line as the error.
-const MARKERS: [&str; 4] = ["timed out", "FAIL", "Error", "error"];
+/// A summary file.
+#[derive(Debug, Clone, Deserialize)]
+pub struct Summary {
+    /// Every task of the run.
+    pub tasks: Vec<SummaryTask>,
+}
 
 /// One task of the summary file.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SummaryTask {
     /// The task id.
     pub task_id: TaskKey,
     /// Turbo's hash for it.
     pub hash: Option<TaskHash>,
-    /// Its log, relative to the repository.
-    pub log_file: Option<PathBuf>,
     /// How it ran.
     pub execution: Option<Execution>,
 }
 
+/// How a task ran.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Execution {
+    /// Its exit code, when it ran to one.
+    pub exit_code: Option<ExitStatus>,
+    /// Why it never ran, or was killed.
+    pub error: Option<ErrorLine>,
+}
+
+impl Summary {
+    /// The failed tasks, by id.
+    #[must_use]
+    pub fn failed_tasks(&self) -> Vec<SummaryTask> {
+        let mut failed: Vec<_> = self
+            .tasks
+            .iter()
+            .filter(|task| task.has_failed())
+            .cloned()
+            .collect();
+        failed.sort_by(|a, b| a.task_id.cmp(&b.task_id));
+        failed
+    }
+}
+
 impl SummaryTask {
     /// Whether the task failed, including one that never started.
-    pub(super) fn failed(&self) -> bool {
+    #[must_use]
+    pub fn has_failed(&self) -> bool {
         self.execution
             .as_ref()
             .is_some_and(|run| run.exit_code != Some(ExitStatus(0)))
     }
 
-    /// The first log line that looks like an error, cut to 200 characters.
-    pub(super) fn error_line(&self, root: &Path) -> ErrorLine {
-        let from_log = self.log_file.as_ref().and_then(|log| {
-            let text = std::fs::read_to_string(root.join(log)).ok()?;
-            let line = text.lines().find(|line| {
-                MARKERS.iter().any(|marker| line.contains(marker))
-            })?;
-            Some(line.trim().chars().take(LINE_LIMIT).collect::<String>())
-        });
-        let reason = || {
-            let why = self.execution.as_ref()?.error.as_ref()?;
-            Some(why.as_ref().chars().take(LINE_LIMIT).collect::<String>())
-        };
-        ErrorLine::from(from_log.or_else(reason).unwrap_or_default())
+    /// Its exit code, when it ran to one.
+    #[must_use]
+    pub fn exit_status(&self) -> Option<ExitStatus> {
+        self.execution.as_ref()?.exit_code
+    }
+
+    /// Why it failed, or nothing when turbo gave no reason.
+    #[must_use]
+    pub fn error_line(&self) -> ErrorLine {
+        let error = self.execution.as_ref().and_then(|run| run.error.clone());
+        error.unwrap_or_else(|| ErrorLine::from(""))
     }
 }

@@ -19,7 +19,7 @@ pub(super) struct Draft<'a> {
     /// The command's inputs.
     pub(super) inputs: &'a PlanInputs,
     /// The config for the profile.
-    pub(super) selected: &'a Selected,
+    pub(super) selected: &'a Selected<'a>,
     /// The run.
     pub(super) workflow: &'a Workflow,
     /// The graph, the recent plan and the free runners.
@@ -61,8 +61,11 @@ impl Draft<'_> {
     fn states(&self) -> BTreeMap<TaskHash, CacheState> {
         let graph = &self.gathered.graph.graph;
         let wanted: BTreeSet<&TaskHash> = graph.hashes().collect();
-        let states = self.evidence.answers.states().into_iter();
-        states.filter(|(hash, _)| wanted.contains(hash)).collect()
+        let answers = self.evidence.answers.0.iter();
+        let wanted = answers.filter(|(hash, _)| wanted.contains(hash));
+        wanted
+            .map(|(hash, lookup)| (hash.clone(), lookup.into()))
+            .collect()
     }
 
     /// The cache's recorded duration for each task's hash in the recent plan.

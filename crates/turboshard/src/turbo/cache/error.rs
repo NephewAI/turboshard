@@ -43,3 +43,15 @@ impl CacheError {
         Self::Value(Cause::from(error.to_string()))
     }
 }
+
+impl From<std::io::Error> for CacheError {
+    fn from(error: std::io::Error) -> Self {
+        Self::stage(&error)
+    }
+}
+
+impl From<turbopath::PathError> for CacheError {
+    fn from(error: turbopath::PathError) -> Self {
+        Self::stage(&error)
+    }
+}

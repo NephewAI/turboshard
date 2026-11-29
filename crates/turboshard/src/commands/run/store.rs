@@ -9,7 +9,7 @@ use super::github::Connection;
 use super::workspace::Workspace;
 use crate::actions::protocol::Message;
 use crate::environment::Environment;
-use crate::turbo::cache::{FailedList, RemoteCache, Staging};
+use crate::turbo::cache::{FailedList, RemoteCache};
 use crate::turbo::settings::TurboSettings;
 
 /// Where the shard keeps its files in the checkout.
@@ -49,9 +49,14 @@ impl FailedStore<'_> {
         }
         let key = Connection(self.environment).key()?;
         let settings = TurboSettings::from_environment(self.environment);
-        let staging = Staging(self.workspace.temp.clone());
+        let staging = self.workspace.temp.clone();
         let cache = RemoteCache::connect(&settings, staging)?;
-        cache.put_failed(&key, &self.entry.name, list).await;
+        let stored = cache.put_failed(&key, &self.entry.name, list).await;
+        stored
+            .inspect_err(|error| {
+                tracing::warn!(%error, "couldn't store the failed list");
+            })
+            .ok();
         Ok(cache.finish().await?)
     }
 

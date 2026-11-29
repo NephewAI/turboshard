@@ -52,7 +52,12 @@ impl Archive {
             tracing::warn!("the run is unknown, so plan.json isn't stored");
             return;
         };
-        self.cache.put_plan(key, file).await;
+        let stored = self.cache.put_plan(key, file).await;
+        stored
+            .inspect_err(
+                |error| tracing::warn!(%error, "couldn't store plan.json"),
+            )
+            .ok();
     }
 
     /// Writes the file under the workspace; a failure warns.

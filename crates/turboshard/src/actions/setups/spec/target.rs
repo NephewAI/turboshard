@@ -2,9 +2,8 @@
 
 use std::str::FromStr;
 
-use super::{ActionRefError, RepoPath, StepId};
 use crate::actions::api::{GitRef, Owner, RepoName};
-use crate::environment::Reason;
+use crate::config::{ActionPath, ActionRefError, RepoPath};
 
 /// Where a `uses` points, whatever its ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -18,10 +17,42 @@ pub(crate) enum Target {
         /// Its name.
         repo: RepoName,
         /// The action's directory.
-        path: Option<RepoPath>,
+        path: Option<ActionPath>,
         /// The commit, tag or branch.
         at: GitRef,
     },
+}
+
+/// The `owner/repo[/dir]` of a remote action.
+struct Slug {
+    /// Who owns it.
+    owner: Owner,
+    /// Its name.
+    repo: RepoName,
+    /// The action's directory.
+    path: Option<ActionPath>,
+}
+
+impl FromStr for Slug {
+    type Err = ActionRefError;
+
+    fn from_str(text: &str) -> Result<Self, Self::Err> {
+        let given = || ActionPath::from(text);
+        let shape = || ActionRefError::Shape { given: given() };
+        let mut parts = text.splitn(3, '/');
+        let (Some(owner), Some(repo)) = (parts.next(), parts.next()) else {
+            return Err(shape());
+        };
+        let path = parts.next();
+        if path.is_some_and(RepoPath::escapes) {
+            return Err(ActionRefError::Escapes { given: given() });
+        }
+        Ok(Self {
+            owner: owner.parse().map_err(|_| shape())?,
+            repo: repo.parse().map_err(|_| shape())?,
+            path: path.map(ActionPath::from),
+        })
+    }
 }
 
 impl FromStr for Target {
@@ -29,50 +60,39 @@ impl FromStr for Target {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let text = text.trim();
+        let given = ActionPath::from(text);
         if text.starts_with("docker://") {
-            return Err(ActionRefError::Invalid {
-                text: StepId::from(text),
-                reason: Reason::from(
-                    "is a Docker action, which `run` can't run",
-                ),
-            });
+            return Err(ActionRefError::Docker { given });
         }
-        if let Some(local) = text.strip_prefix("$/").or(text.strip_prefix("./"))
-        {
-            return local.parse().map(Self::Local);
+        let local = text.strip_prefix("$/").or(text.strip_prefix("./"));
+        let Some(local) = local else {
+            return Self::remote(text);
+        };
+        let path = local.trim_end_matches('/');
+        if path.is_empty() {
+            Err(ActionRefError::Shape { given })
+        } else if RepoPath::escapes(path) {
+            Err(ActionRefError::Escapes { given })
+        } else {
+            Ok(Self::Local(RepoPath::from(path)))
         }
-        Self::remote(text)
     }
 }
 
 impl Target {
     /// Reads `owner/repo[/dir]@ref`.
     fn remote(text: &str) -> Result<Self, ActionRefError> {
-        let bad = || ActionRefError::Invalid {
-            text: StepId::from(text),
-            reason: Reason::from("isn't `$/dir` or `owner/repo/dir@sha`"),
-        };
-        let (slug, at) =
-            text.rsplit_once('@').ok_or(ActionRefError::NoRef {
-                text: StepId::from(text),
-            })?;
-        let mut parts = slug.splitn(3, '/');
-        let (Some(owner), Some(repo)) = (parts.next(), parts.next()) else {
-            return Err(bad());
-        };
-        if owner.is_empty() || repo.is_empty() || at.is_empty() {
-            return Err(bad());
+        let given = || ActionPath::from(text);
+        let (slug, at) = text
+            .rsplit_once('@')
+            .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
+        let Slug { owner, repo, path } = slug.parse()?;
+        if at.is_empty() {
+            return Err(ActionRefError::Shape { given: given() });
         }
-        let name = |_| ActionRefError::Invalid {
-            text: StepId::from(text),
-            reason: Reason::from(
-                "names an owner or repository GitHub can't have",
-            ),
-        };
-        let path = parts.next().map(str::parse).transpose()?;
         Ok(Self::Remote {
-            owner: owner.parse().map_err(name)?,
-            repo: repo.parse().map_err(name)?,
+            owner,
+            repo,
             path,
             at: GitRef(at.to_owned()),
         })

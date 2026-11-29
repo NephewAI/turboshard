@@ -1,6 +1,8 @@
 //! A fixed fleet's capacity: the one probe that counts its free runners.
 
 use bolero_generator::{TypeGenerator, produce};
+use raw::RawCapacity;
+use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::text::RunnerGroup;
@@ -30,7 +32,10 @@ pub enum Probe {
 /// let both = "repo-runners: true\nrunner-group: box";
 /// assert!(serde_yaml_ng::from_str::<Capacity>(both).is_err());
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+#[serde(try_from = "RawCapacity", into = "RawCapacity")]
 pub struct Capacity {
     /// The probe.
     pub probe: Probe,

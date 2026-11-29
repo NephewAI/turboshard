@@ -3,6 +3,8 @@
 use std::fmt;
 use std::str::FromStr;
 
+use std::path::{Component, Path};
+
 use bolero_generator::TypeGenerator;
 
 use super::text::{ActionPath, RemoteOwner, RemoteRepo, RepoPath};
@@ -24,6 +26,7 @@ pub use sha::CommitSha;
 /// let local: ActionRef = "$/.github/actions/postgres".parse().unwrap();
 /// assert_eq!(local.to_string(), "$/.github/actions/postgres");
 /// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
+/// assert!("$/../outside".parse::<ActionRef>().is_err());
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum ActionRef {
@@ -48,12 +51,13 @@ impl FromStr for ActionRef {
     fn from_str(text: &str) -> Result<Self, ActionRefError> {
         let given = || ActionPath::from(text);
         if let Some(path) = text.strip_prefix("$/") {
-            let empty = path.is_empty();
-            return if empty {
-                Err(ActionRefError::Shape { given: given() })
-            } else {
-                Ok(Self::Local(RepoPath::from(path)))
-            };
+            return Self::local(path).ok_or_else(|| {
+                if path.is_empty() {
+                    ActionRefError::Shape { given: given() }
+                } else {
+                    ActionRefError::Escapes { given: given() }
+                }
+            });
         }
         if text.starts_with("docker://") {
             return Err(ActionRefError::Docker { given: given() });
@@ -69,6 +73,12 @@ impl FromStr for ActionRef {
 }
 
 impl ActionRef {
+    /// A path inside the repository: not empty, and with no way out.
+    fn local(path: &str) -> Option<Self> {
+        (!path.is_empty() && !RepoPath::escapes(path))
+            .then(|| Self::Local(RepoPath::from(path)))
+    }
+
     /// `owner/repo[/path]@sha`.
     fn remote(text: &str) -> Result<Self, ActionRefError> {
         let given = || ActionPath::from(text);
@@ -116,5 +126,14 @@ impl fmt::Display for ActionRef {
                 write!(f, "@{}", sha.0)
             }
         }
+    }
+}
+
+impl RepoPath {
+    /// Whether a path starts at a root or climbs out of the directory it is in.
+    pub(crate) fn escapes(path: &str) -> bool {
+        let path = Path::new(path);
+        path.has_root()
+            || path.components().any(|part| part == Component::ParentDir)
     }
 }

@@ -49,7 +49,7 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
                 let fixed = pool.fleet == FleetKind::Fixed;
                 assert_eq!(fixed, own.capacity.is_some());
                 let probes =
-                    selected.probes.iter().filter(|p| p.pool == pool.name);
+                    selected.probes.iter().filter(|p| *p.pool == pool.name);
                 assert_eq!(probes.count(), usize::from(fixed));
             }
             assert_eq!(selected.max, max.or(raw.max));

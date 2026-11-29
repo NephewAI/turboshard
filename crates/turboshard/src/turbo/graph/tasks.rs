@@ -11,7 +11,7 @@ use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::DryRunMode;
 use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
-use super::reader::Reader;
+use super::reader::RunReader;
 use super::{GraphError, LoadOptions, Loaded, PackageDirs, Said, Walk};
 use crate::turbo::cache::RemoteCache;
 
@@ -104,7 +104,7 @@ impl Graph {
         let signals = SignalHandler::new(futures::stream::pending());
         let building = builder.build(&signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;
-        let graph = Reader::new(&run, &options).await?.graph()?;
+        let graph = RunReader::new(&run, &options).await?.graph()?;
         let cache = RemoteCache::from_run(
             run.run_cache().async_cache().clone(),
             cache_root,

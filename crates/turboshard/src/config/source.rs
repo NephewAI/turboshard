@@ -11,15 +11,6 @@ pub struct SourceText(pub String);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Offset(pub usize);
 
-/// A range of the text, in bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ByteSpan {
-    /// Where it starts.
-    pub start: Offset,
-    /// Where it ends, exclusive.
-    pub end: Offset,
-}
-
 /// The byte offset of each char in a text.
 #[derive(Debug, Clone)]
 pub(super) struct Offsets(Vec<usize>);
@@ -68,14 +59,9 @@ impl Offsets {
         Self(at)
     }
 
-    /// The bytes between two char positions.
-    pub(super) fn span(&self, start: usize, end: usize) -> ByteSpan {
-        let byte = |index: usize| {
-            self.0.get(index).or(self.0.last()).copied().unwrap_or(0)
-        };
-        ByteSpan {
-            start: Offset(byte(start)),
-            end: Offset(byte(end)),
-        }
+    /// The byte offset of a char position.
+    pub(super) fn at(&self, index: usize) -> Offset {
+        let byte = self.0.get(index).or(self.0.last()).copied();
+        Offset(byte.unwrap_or(0))
     }
 }

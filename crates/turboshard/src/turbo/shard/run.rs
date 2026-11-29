@@ -8,11 +8,11 @@ use turborepo_run_opts::ExecutionSelector;
 use turborepo_signals::{ShutdownReason, SignalHandler, listeners::get_signal};
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::ContinueMode;
-use turboshard_plan::MatrixEntry;
+use turboshard_plan::{CacheForce, MatrixEntry};
 
 use super::error::ShardError;
 use super::exit::ShardExit;
-use super::options::{ForceMode, ShardOptions};
+use super::options::ShardOptions;
 use super::outcome::ShardOutcome;
 use crate::readiness::Readiness;
 use crate::turbo::needs::Needing;
@@ -48,8 +48,7 @@ impl Shard {
         let summary =
             Summaries::list(root.as_std_path())?.newest_since(&before)?;
         turborepo_log::flush();
-        let root = root.as_std_path();
-        Ok(ShardOutcome::new(entry, exit, &summary, root))
+        Ok(ShardOutcome::new(entry, exit, &summary))
     }
 
     /// Turbo's run for exactly the entry's tasks.
@@ -70,7 +69,7 @@ impl Shard {
         setup.layer.concurrency =
             Some(entry.concurrency.as_number().to_string());
         setup.layer.run_summary = Some(true);
-        setup.layer.force = (options.force == ForceMode::On).then_some(true);
+        setup.layer.force = (options.force == CacheForce::On).then_some(true);
         let builder = RunBuilder::new(setup.input()?, None)
             .map_err(ShardError::from)?
             .with_scheduler(scheduler.clone());

@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 
 use crate::environment::{Repository, RunAttempt, RunId};
-use crate::turbo::cache::{CacheError, RemoteCache, RunKey, Staging, Stored};
+use crate::turbo::cache::{CacheError, RemoteCache, RunKey};
 use crate::turbo::tests::support::{Failure, Written};
 
 /// How a stored plan is read back wrongly.
@@ -22,12 +22,12 @@ impl Misread {
             run: RunId(1),
             attempt: RunAttempt(1),
         };
-        let staging = Staging(written.root());
+        let staging = written.root();
         let cache = RemoteCache::connect(&written.settings(), staging)?;
-        assert_eq!(cache.put_plan(&key, &self.plan).await, Stored::Queued);
+        cache.put_plan(&key, &self.plan).await?;
         cache.finish().await?;
         let other = Written::mock_only()?;
-        let staging = Staging(other.root());
+        let staging = other.root();
         let reader = RemoteCache::connect(&written.settings(), staging)?;
         let read = reader.plan::<String>(&key).await;
         assert!(matches!(read, Err(CacheError::Value(_))), "{read:?}");

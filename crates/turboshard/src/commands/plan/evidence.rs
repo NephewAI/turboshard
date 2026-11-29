@@ -1,6 +1,7 @@
 //! What one cache round and the other run's plan add to the graph.
 
 use std::collections::BTreeSet;
+use std::path::PathBuf;
 
 use turboshard_plan::{OtherPlan, RunId, TaskHash};
 
@@ -9,7 +10,7 @@ use super::github::RunsPlan;
 use super::timing::Timed;
 use crate::actions::api::RunId as ApiRunId;
 use crate::turbo::RemoteCache;
-use crate::turbo::cache::{Answers, Staging};
+use crate::turbo::cache::Answers;
 
 /// The cache's answers and the plan to defer to.
 pub(super) struct Evidence {
@@ -24,7 +25,7 @@ impl Evidence {
     pub(super) async fn ask(
         gathered: &Gathered,
         defer_to: Option<RunId>,
-        staging: Staging,
+        staging: PathBuf,
     ) -> Timed<Self> {
         let hashes = Self::hashes(gathered);
         let cache = gathered.graph.cache.clone().staged_in(staging);

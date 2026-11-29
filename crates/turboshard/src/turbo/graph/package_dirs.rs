@@ -6,7 +6,7 @@ use turborepo_query_api::QueryRun;
 use turborepo_run::Run;
 use turboshard_plan::PackageName;
 
-use super::reader::Reader;
+use super::task_key::to_task_key;
 
 text_type!(
     /// A package's directory, relative to the repository root.
@@ -30,7 +30,7 @@ impl PackageDirs {
         run.task_ids()
             .into_iter()
             .filter_map(|id| {
-                let key = Reader::key(&id);
+                let key = to_task_key(&id);
                 let dir = graph.package_dir(&id.package.as_str().into())?;
                 Some((key.package, PackageDir::from(dir.as_str())))
             })

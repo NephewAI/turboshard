@@ -18,7 +18,7 @@ use super::{Decision, NewerRun, Verdict};
 use crate::actions::protocol::{Message, Protocol};
 use crate::commands::run::{Connection, RunError};
 use crate::environment::Environment;
-use crate::turbo::cache::{RemoteCache, Staging};
+use crate::turbo::cache::RemoteCache;
 use crate::turbo::settings::TurboSettings;
 
 /// The gate's I/O: the remote cache and GitHub.
@@ -65,9 +65,9 @@ impl<'a> GateIo<'a> {
         let key = Connection(self.environment).key()?;
         let settings = TurboSettings::from_environment(self.environment);
         let temp = self.environment.runner.temp.clone();
-        let staging = Staging(temp.ok_or_else(|| RunError::Missing {
+        let staging = temp.ok_or_else(|| RunError::Missing {
             name: Message::from("RUNNER_TEMP"),
-        })?);
+        })?;
         let cache = RemoteCache::connect(&settings, staging)?;
         let plan: StoredPlan = cache.plan(&key).await?.unwrap_or_default();
         let reading = plan.shards.iter().map(|s| cache.failed(&key, &s.name));

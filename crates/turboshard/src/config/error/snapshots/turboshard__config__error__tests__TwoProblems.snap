@@ -3,8 +3,8 @@ source: crates/turboshard/src/config/error/tests.rs
 expression: sample.report()?
 ---
 2 problems in the config
-  - profile `default` names pool `ubunto`, which isn't defined, at .github/turboshard.yml:6:13
-  - profile `quick` names pool `mac`, which isn't defined, at .github/turboshard.yml:7:19
+  - unknown pool `ubunto` in profile `default`, at .github/turboshard.yml:6:13
+  - unknown pool `mac` in profile `quick`, at .github/turboshard.yml:7:19
 
 Suggestion: did you mean `ubuntu`? Pools: ubuntu
 Pools: ubuntu

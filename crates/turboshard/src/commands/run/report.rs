@@ -14,7 +14,7 @@ use crate::actions::protocol::{
 };
 use crate::actions::setups::Timing;
 use crate::readiness::SetupFailed;
-use crate::turbo::summary::FailedTask;
+use crate::turbo::summary::SummaryTask;
 
 /// What the shard found, for the runner.
 #[derive(Debug, Clone, Copy)]
@@ -22,7 +22,7 @@ pub struct ShardReport<'a> {
     /// The shard's name.
     pub shard: &'a ShardName,
     /// Its failed tasks.
-    pub failed: &'a [FailedTask],
+    pub failed: &'a [SummaryTask],
     /// The setup that failed, if one did.
     pub setup: Option<&'a SetupFailed>,
     /// When each setup started and was ready.
@@ -36,8 +36,11 @@ impl ShardReport<'_> {
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), ProtocolError> {
         for task in self.failed {
-            let message =
-                Message::from(format!("{}: {}", task.task, Self::reason(task)));
+            let message = Message::from(format!(
+                "{}: {}",
+                task.task_id,
+                Self::reason(task)
+            ));
             let title = Title::from("Failed task");
             let annotation = Annotation::new(message).titled(title);
             protocol.annotate(Level::Error, &annotation)?;
@@ -54,21 +57,20 @@ impl ShardReport<'_> {
         let ids: Vec<String> = self
             .failed
             .iter()
-            .map(|task| task.task.to_string())
+            .map(|task| task.task_id.to_string())
             .collect();
         protocol
             .set_output(ActionOutput::Failed, &OutputValue::from(ids.join(" ")))
     }
 
-    /// The task's first error line, else its exit code.
-    fn reason(task: &FailedTask) -> String {
-        if !task.error.as_ref().is_empty() {
-            return task.error.to_string();
-        }
-        task.exit.map_or_else(
-            || "failed".to_owned(),
-            |code| format!("exit {}", code.0),
-        )
+    /// The task's error, else its exit code.
+    fn reason(task: &SummaryTask) -> String {
+        Some(task.error_line().to_string())
+            .filter(|line| !line.is_empty())
+            .or_else(|| {
+                task.exit_status().map(|code| format!("exit {}", code.0))
+            })
+            .unwrap_or_else(|| "failed".to_owned())
     }
 
     /// The failure table and the setup times, when there is anything to show.
@@ -93,11 +95,13 @@ impl ShardReport<'_> {
     fn failures(&self) -> Table {
         let mut table = Table::new(&["Task", "Exit", "First error"]);
         for task in self.failed {
-            let exit = task.exit.map_or_else(String::new, |c| c.0.to_string());
+            let exit = task
+                .exit_status()
+                .map_or_else(String::new, |c| c.0.to_string());
             table.push(vec![
-                Cell::code(&task.task.to_string()),
+                Cell::code(&task.task_id.to_string()),
                 Cell::text(&exit),
-                Cell::text(task.error.as_ref()),
+                Cell::text(task.error_line().as_ref()),
             ]);
         }
         table

@@ -19,7 +19,7 @@ pub(in crate::commands::plan) struct Fleets<'a> {
     /// Where the pools' tokens are.
     pub(in crate::commands::plan) environment: &'a Environment,
     /// The profile's fixed fleets.
-    pub(in crate::commands::plan) probes: &'a [FleetProbe],
+    pub(in crate::commands::plan) probes: &'a [FleetProbe<'a>],
 }
 
 impl Fleets<'_> {
@@ -41,14 +41,14 @@ impl Fleets<'_> {
         self.probes
             .iter()
             .map(|each| {
-                let answer = answers.remove(&each.pool);
+                let answer = answers.remove(each.pool);
                 let probed =
                     answer.map_or(ProbeResult::Failed, ProbeResult::from);
                 let free = FreeFleet::count_free(
-                    &each.pool,
+                    each.pool,
                     probed,
-                    &each.labels,
-                    each.reserve,
+                    &each.capacity.labels,
+                    each.capacity.reserve,
                 );
                 (free.pool, free.runners)
             })
@@ -56,14 +56,14 @@ impl Fleets<'_> {
     }
 
     /// What to ask for one fleet, and with which token.
-    fn fleet(&self, each: &FleetProbe) -> Fleet {
-        let probe = match &each.probe {
+    fn fleet(&self, each: &FleetProbe<'_>) -> Fleet {
+        let probe = match &each.capacity.probe {
             ConfigProbe::RunnerGroup(group) => {
                 Probe::RunnerGroup(RunnerGroupName(group.to_string()))
             }
             ConfigProbe::RepoRunners => Probe::RepoRunners,
         };
-        let secret = each.token_env.as_ref().and_then(|name| {
+        let secret = each.capacity.token_env.as_ref().and_then(|name| {
             let name = VarName::from(name.to_string());
             let secret = self.environment.secret(&name);
             if secret.is_none() {

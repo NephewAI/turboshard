@@ -91,8 +91,8 @@ impl TryFrom<RawCapability> for Capability {
     }
 }
 
-impl From<&Capability> for RawCapability {
-    fn from(capability: &Capability) -> Self {
+impl From<Capability> for RawCapability {
+    fn from(capability: Capability) -> Self {
         match capability {
             Capability::Host => Self {
                 host: Some(true),
@@ -103,9 +103,9 @@ impl From<&Capability> for RawCapability {
                 after,
                 setup_seconds,
             } => Self {
-                setup: Some(setup.clone()),
-                after: after.clone(),
-                setup_seconds: Some(*setup_seconds),
+                setup: Some(setup),
+                after,
+                setup_seconds: Some(setup_seconds),
                 ..Self::default()
             },
             Capability::Steps {
@@ -113,9 +113,9 @@ impl From<&Capability> for RawCapability {
                 after,
                 setup_seconds,
             } => Self {
-                steps: Some(steps.clone()),
-                after: after.clone(),
-                setup_seconds: Some(*setup_seconds),
+                steps: Some(steps),
+                after,
+                setup_seconds: Some(setup_seconds),
                 ..Self::default()
             },
         }

@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::config::{
-    ActionRefError, ConfigError, Loaded, RawConfig, SourceText,
+    ActionRefError, ConfigError, Loaded, Offset, RawConfig, SourceText,
 };
 use crate::environment::{EnvironmentError, InputError};
 
@@ -11,7 +11,7 @@ mod broken;
 mod repo;
 mod sample;
 
-pub use broken::{Broken, Rule};
+pub use broken::Broken;
 pub use repo::RepoConfig;
 pub use sample::Sample;
 
@@ -70,8 +70,8 @@ impl RawConfig {
 }
 
 impl SourceText {
-    /// The text a span covers; empty when it lies outside the text.
-    pub(crate) fn covered(&self, span: super::super::ByteSpan) -> &str {
-        self.0.get(span.start.0..span.end.0).unwrap_or_default()
+    /// The text from an offset on; empty when it lies outside the text.
+    pub(crate) fn text_from(&self, at: Offset) -> &str {
+        self.0.get(at.0..).unwrap_or_default()
     }
 }

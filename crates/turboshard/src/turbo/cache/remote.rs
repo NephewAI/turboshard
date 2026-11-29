@@ -1,11 +1,13 @@
 //! The remote cache turbo's run builder set up.
 
+use std::path::PathBuf;
+
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_cache::{AsyncCache, LazyScmState};
 use turborepo_run_opts::ExecutionSelector;
 
+use super::CacheError;
 use super::endpoint::Endpoint;
-use super::{CacheError, Staging};
 use crate::turbo::graph::GraphError;
 use crate::turbo::settings::{RunSetup, TurboSettings};
 
@@ -17,7 +19,7 @@ pub struct RemoteCache {
     /// Where turbo restores what it fetches.
     pub(super) root: AbsoluteSystemPathBuf,
     /// Where values are staged, when the command stores any.
-    pub(super) staging: Option<Staging>,
+    pub(super) staging: Option<PathBuf>,
 }
 
 impl std::fmt::Debug for RemoteCache {
@@ -43,7 +45,7 @@ impl RemoteCache {
 
     /// Stages stored values under `staging`, such as `RUNNER_TEMP`.
     #[must_use]
-    pub fn staged_in(mut self, staging: Staging) -> Self {
+    pub fn staged_in(mut self, staging: PathBuf) -> Self {
         self.staging = Some(staging);
         self
     }
@@ -51,9 +53,9 @@ impl RemoteCache {
     /// Builds the cache from the `TURBO_*` values alone, in a tokio runtime.
     pub fn connect(
         settings: &TurboSettings,
-        staging: Staging,
+        staging: PathBuf,
     ) -> Result<Self, CacheError> {
-        let root = AbsoluteSystemPathBuf::try_from(staging.0.as_path())
+        let root = AbsoluteSystemPathBuf::try_from(staging.as_path())
             .map_err(|error| CacheError::setup(&error))?;
         let selector = ExecutionSelector::default();
         let setup = RunSetup::new(root.clone(), settings.clone(), selector);

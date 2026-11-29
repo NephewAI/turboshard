@@ -1,7 +1,8 @@
 //! One value file in an artifact of the cache.
 
-use super::staged::Staged;
-use super::{ArtifactHash, CacheError, RemoteCache, Staging, Stored};
+use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
+
+use super::{ArtifactHash, CacheError, RemoteCache};
 
 /// A value file inside the artifact stored under a hash.
 pub(super) struct Artifact<'a> {
@@ -14,46 +15,27 @@ pub(super) struct Artifact<'a> {
 }
 
 impl Artifact<'_> {
-    /// The artifact's directory below a root, under turbo's `.turbo`.
-    fn directory(&self) -> String {
-        format!(".turbo/turboshard/{}", self.hash)
+    /// The file's path below a root, under turbo's `.turbo`.
+    fn relative_path(&self) -> String {
+        format!(".turbo/turboshard/{}/{}", self.hash, self.file)
     }
 
-    /// The staging directory.
-    fn staging(&self) -> Result<&Staging, CacheError> {
-        self.cache.staging.as_ref().ok_or_else(|| {
+    /// Stages `text` below the staging directory and hands it to turbo's cache.
+    pub(super) async fn store(&self, text: &str) -> Result<(), CacheError> {
+        let staging = self.cache.staging.as_ref().ok_or_else(|| {
             CacheError::Stage("no staging directory was given".into())
-        })
-    }
-
-    /// Stages `text` and hands it to turbo's cache, warning on failure.
-    pub(super) async fn store(
-        &self,
-        text: Result<String, CacheError>,
-    ) -> Stored {
-        match self.put(text).await {
-            Ok(()) => Stored::Queued,
-            Err(error) => {
-                let file = self.file;
-                tracing::warn!(
-                    "couldn't store {file} in the remote cache: {error}"
-                );
-                Stored::Warned
-            }
+        })?;
+        let anchor = AbsoluteSystemPathBuf::try_from(staging.as_path())?;
+        let relative = self.relative_path();
+        let name = AnchoredSystemPathBuf::from_raw(&relative)?;
+        let path = staging.join(&relative);
+        if let Some(directory) = path.parent() {
+            tokio::fs::create_dir_all(directory).await?;
         }
-    }
-
-    /// The fallible half of [`Self::store`].
-    async fn put(
-        &self,
-        text: Result<String, CacheError>,
-    ) -> Result<(), CacheError> {
-        let staged =
-            Staged::new(self.staging()?, &self.directory(), self.file)?;
-        staged.write(&text?).await?;
+        tokio::fs::write(&path, text).await?;
         self.cache
             .cache
-            .put(staged.anchor, self.hash.to_string(), vec![staged.name], 0)
+            .put(anchor, self.hash.to_string(), vec![name], 0)
             .await
             .map_err(|error| CacheError::cache(&error))
     }
@@ -70,11 +52,13 @@ impl Artifact<'_> {
         if fetched.is_none() {
             return Ok(None);
         }
-        let directory = root.as_std_path().join(self.directory());
-        let text = tokio::fs::read_to_string(directory.join(self.file))
+        let path = root.as_std_path().join(self.relative_path());
+        let text = tokio::fs::read_to_string(&path)
             .await
             .map_err(|error| CacheError::stage(&error));
-        tokio::fs::remove_dir_all(directory).await.ok();
+        if let Some(directory) = path.parent() {
+            tokio::fs::remove_dir_all(directory).await.ok();
+        }
         text.map(Some)
     }
 }

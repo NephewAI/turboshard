@@ -17,7 +17,7 @@ pub use self::cancelling::Cancelling;
 pub use self::elapsed::Elapsed;
 pub use self::failures::Failures;
 pub use self::setup_lines::SetupLines;
-use crate::turbo::summary::FailedTask;
+use crate::turbo::summary::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
 pub struct RunLog<W: Write> {
@@ -70,12 +70,12 @@ impl<W: Write> RunLog<W> {
     }
 
     /// One `FAIL` line per failed task.
-    pub fn failed(&mut self, failed: &[FailedTask]) {
+    pub fn failed(&mut self, failed: &[SummaryTask]) {
         self.lines(failed.iter().map(|task| {
             let exit = task
-                .exit
+                .exit_status()
                 .map_or_else(String::new, |code| format!("exit {}", code.0));
-            format!("{:>8}  FAIL   {}  {exit}", "", task.task)
+            format!("{:>8}  FAIL   {}  {exit}", "", task.task_id)
         }));
     }
 

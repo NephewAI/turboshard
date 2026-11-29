@@ -33,8 +33,6 @@ pub(super) struct Planning<'a> {
     pub(super) root: AbsoluteSystemPathBuf,
     /// The config.
     pub(super) loaded: Loaded,
-    /// The config for the profile.
-    pub(super) selected: Selected,
     /// The event that started the run.
     pub(super) event: EventFile,
 }
@@ -54,7 +52,6 @@ impl<'a> Planning<'a> {
         let loaded = ConfigFile::load(inputs, &workspace)?;
         ConfigFile::check_vars(inputs, &loaded)?;
         Version::check(&root)?;
-        let selected = loaded.config.select(&inputs.profile, inputs.max)?;
         Recipes::check(&loaded, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());
         Ok(Self {
@@ -63,7 +60,6 @@ impl<'a> Planning<'a> {
             workspace,
             root,
             loaded,
-            selected,
             event,
         })
     }
@@ -74,17 +70,21 @@ impl<'a> Planning<'a> {
         protocol: &mut Protocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
+        let selected = self
+            .loaded
+            .config
+            .select(&self.inputs.profile, self.inputs.max)?;
         let gathering = Gathering {
             environment: self.environment,
             event: &self.event,
             root: &self.root,
             options: self.options(),
-            probes: &self.selected.probes,
+            probes: &selected.probes,
             staging: self.staging(),
         };
         let gathered = Box::pin(gathering.run()).await?;
         self.verify(&gathered).await?;
-        let planned = self.decide(gathered).await?;
+        let planned = self.decide(gathered, &selected).await?;
         self.publish(&planned, protocol, log).await
     }
 
@@ -92,13 +92,14 @@ impl<'a> Planning<'a> {
     async fn decide(
         &self,
         mut gathered: Gathered,
+        selected: &Selected<'_>,
     ) -> Result<Planned, PlanFailure> {
         let defer_to = self.inputs.defer_to;
         let asked = Evidence::ask(&gathered, defer_to, self.staging()).await;
         gathered.timings.cache = asked.took;
         let draft = Draft {
             inputs: self.inputs,
-            selected: &self.selected,
+            selected,
             workflow: &self.environment.run,
             gathered: &gathered,
             evidence: asked.value,

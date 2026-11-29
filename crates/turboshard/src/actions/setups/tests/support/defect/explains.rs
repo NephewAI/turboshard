@@ -1,7 +1,8 @@
 //! Which problem a defect should cause.
 
 use super::Defect;
-use crate::actions::setups::{ActionRefError, ContextName, Problem};
+use crate::actions::setups::{ContextName, Problem};
+use crate::config::ActionRefError;
 
 impl Defect {
     /// Whether a problem is the one this defect should cause.
@@ -15,11 +16,11 @@ impl Defect {
             | (Self::BadRuntime | Self::OldNode, Problem::Runtime { .. })
             | (
                 Self::UnpinnedRemote,
-                Problem::Reference(ActionRefError::NotPinned { .. }),
+                Problem::Reference(ActionRefError::NotASha { .. }),
             )
             | (
                 Self::DockerImage,
-                Problem::Reference(ActionRefError::Invalid { .. }),
+                Problem::Reference(ActionRefError::Docker { .. }),
             )
             | (Self::UnknownAfter, Problem::UnknownAfter { .. })
             | (Self::Cycle, Problem::Cycle { .. })

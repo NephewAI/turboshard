@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
+use serde::{Deserialize, Serialize};
 use turboshard_plan::EnvVar;
 
 use super::action_ref::ActionRef;
@@ -41,7 +42,10 @@ pub enum StepAction {
 }
 
 /// A workflow step, as a job holds it.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+#[serde(try_from = "RawStep", into = "RawStep")]
 pub struct Step {
     /// The id later steps read outputs by.
     pub id: Option<StepId>,

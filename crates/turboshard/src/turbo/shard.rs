@@ -9,9 +9,9 @@ mod run;
 
 pub use error::{Abbreviated, ShardError};
 pub use exit::ShardExit;
-pub use options::{ForceMode, ShardOptions};
+pub use options::ShardOptions;
 pub use outcome::ShardOutcome;
-pub use parity::{HashMismatch, Parity};
+pub use parity::Parity;
 pub use run::Shard;
 
 #[cfg(test)]

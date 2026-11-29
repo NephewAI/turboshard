@@ -1,6 +1,7 @@
 //! The steps that run while turbo hashes: graph, recent plan, fleet probes.
 
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::{FreeRunners, PoolName};
@@ -9,7 +10,6 @@ use super::github::{EventFile, Fleets, Hub, Recent};
 use super::timing::{Timed, Timings};
 use crate::config::FleetProbe;
 use crate::environment::Environment;
-use crate::turbo::cache::Staging;
 use crate::turbo::graph::{Graph, GraphError, LoadOptions, Loaded};
 use crate::turbo::{RemoteCache, TurboSettings};
 
@@ -38,9 +38,9 @@ pub(super) struct Gathering<'a> {
     /// What turbo builds.
     pub(super) options: LoadOptions,
     /// The profile's fixed fleets.
-    pub(super) probes: &'a [FleetProbe],
+    pub(super) probes: &'a [FleetProbe<'a>],
     /// Where a recent plan is read through.
-    pub(super) staging: Staging,
+    pub(super) staging: PathBuf,
 }
 
 impl Gathering<'_> {

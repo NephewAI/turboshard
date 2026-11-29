@@ -6,8 +6,9 @@ use super::action::ActionError;
 use super::check::Problem;
 use super::expr::ExprError;
 use super::fetch::FetchError;
-use super::spec::{ActionRefError, StepId};
+use super::spec::StepId;
 use crate::actions::protocol::ProtocolError;
+use crate::config::ActionRefError;
 use crate::environment::Reason;
 
 /// What went wrong running a step.

@@ -52,7 +52,7 @@ impl<'a> Prepared<'a> {
             environment,
             workspace,
             root,
-            cancel_on: loaded.config.run.cancel_on_failure,
+            cancel_on: loaded.config.run.cancel_on_failure.clone(),
             plan,
         })
     }

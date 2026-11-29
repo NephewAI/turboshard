@@ -34,10 +34,7 @@ pub use context::{BaseEnv, ContextError, Contexts, Matrix, Sink};
 pub use expr::{ContextName, ExprError, ExprText, Status};
 pub use fetch::FetchError;
 pub use node::{PostOutcome, PostResult};
-pub use spec::{
-    ActionRef, ActionRefError, ActionUse, CommitSha, RepoPath, Setup,
-    SetupBody, StepId,
-};
+pub use spec::{ActionUse, Setup, SetupBody, StepId};
 pub use status::{ShardStatus, Timing};
 
 use launch::Launch;

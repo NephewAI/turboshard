@@ -12,9 +12,6 @@ mod lookup;
 mod record_fields;
 mod remote;
 mod run_key;
-mod staged;
-mod staging;
-mod stored;
 mod values;
 
 pub use answers::Answers;
@@ -26,8 +23,6 @@ pub use lookup::Lookup;
 pub use record_fields::{ErrorLine, ExitStatus, RecordVersion};
 pub use remote::RemoteCache;
 pub use run_key::RunKey;
-pub use staging::Staging;
-pub use stored::Stored;
 
 #[cfg(test)]
 mod tests;

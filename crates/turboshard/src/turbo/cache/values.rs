@@ -4,9 +4,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
 use super::artifact::Artifact;
-use super::{
-    ArtifactHash, CacheError, FailedList, RemoteCache, RunKey, Stored,
-};
+use super::{ArtifactHash, CacheError, FailedList, RemoteCache, RunKey};
 
 /// The value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
@@ -29,10 +27,10 @@ impl RemoteCache {
         &self,
         at: &RunKey,
         plan: &Plan,
-    ) -> Stored {
+    ) -> Result<(), CacheError> {
         let text = serde_json::to_string(plan)
-            .map_err(|error| CacheError::value(&error));
-        self.artifact(at.plan_hash(), PLAN_FILE).store(text).await
+            .map_err(|error| CacheError::value(&error))?;
+        self.artifact(at.plan_hash(), PLAN_FILE).store(&text).await
     }
 
     /// The plan a run attempt stored, if any.
@@ -55,10 +53,10 @@ impl RemoteCache {
         at: &RunKey,
         shard: &ShardName,
         failed: &FailedList,
-    ) -> Stored {
-        let text = failed.to_ndjson();
+    ) -> Result<(), CacheError> {
         let hash = at.failed_hash(shard);
-        self.artifact(hash, FAILED_FILE).store(text).await
+        let artifact = self.artifact(hash, FAILED_FILE);
+        artifact.store(&failed.to_ndjson()?).await
     }
 
     /// One shard's failed tasks, if it stored any.

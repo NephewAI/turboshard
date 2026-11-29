@@ -36,8 +36,8 @@ impl Locator<'_> {
         loop {
             if let Some(span) = self.spans.get(&path) {
                 let at = match side {
-                    Side::Key => span.key.start,
-                    Side::Value => span.value.start,
+                    Side::Key => span.key,
+                    Side::Value => span.value,
                 };
                 return self.text.location(self.file, at);
             }

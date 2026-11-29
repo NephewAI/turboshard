@@ -12,7 +12,7 @@ use crate::commands::gate::{
 };
 use crate::commands::run::Cell;
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::turbo::cache::{RemoteCache, RunKey, Staging};
+use crate::turbo::cache::{RemoteCache, RunKey};
 use crate::turbo::settings::TurboSettings;
 
 /// A run's stored state: the plan, if it got that far, and each shard's list.
@@ -43,13 +43,14 @@ impl Run {
     ) -> Result<(), CaseError> {
         let settings = TurboSettings::from_pairs(case.turbo());
         Block::on(async {
-            let cache = RemoteCache::connect(&settings, Staging(staging))?;
+            let cache = RemoteCache::connect(&settings, staging)?;
             if self.planned {
-                cache.put_plan(key, &self.plan()).await;
+                cache.put_plan(key, &self.plan()).await?;
             }
             for (at, shard) in self.shards.iter().enumerate() {
                 if let Some(list) = &shard.list {
-                    cache.put_failed(key, &shard.planned(at).name, list).await;
+                    let name = &shard.planned(at).name;
+                    cache.put_failed(key, name, list).await?;
                 }
             }
             cache.finish().await

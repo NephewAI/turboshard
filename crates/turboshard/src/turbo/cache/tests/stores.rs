@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
 use crate::environment::{Repository, RunAttempt};
-use crate::turbo::cache::{FailedList, RemoteCache, RunKey, Staging, Stored};
+use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 use crate::turbo::tests::support::{Failure, Git, Written};
 
 /// A plan and a failed list to store under a run key and shard.
@@ -36,11 +36,10 @@ impl Stores {
         key: &RunKey,
         written: &Written,
     ) -> Result<(), Failure> {
-        let staging = Staging(written.root());
+        let staging = written.root();
         let first = RemoteCache::connect(&written.settings(), staging)?;
-        assert_eq!(first.put_plan(key, &self.plan).await, Stored::Queued);
-        let put = first.put_failed(key, &self.shard, &self.failed).await;
-        assert_eq!(put, Stored::Queued);
+        first.put_plan(key, &self.plan).await?;
+        first.put_failed(key, &self.shard, &self.failed).await?;
         Ok(first.finish().await?)
     }
 
@@ -50,7 +49,7 @@ impl Stores {
         let key = self.keyed(written.case);
         self.store(&key, &written).await?;
         let other = Git::scratch()?;
-        let staging = Staging(other.path().to_path_buf());
+        let staging = other.path().to_path_buf();
         let second = RemoteCache::connect(&written.settings(), staging)?;
         let plan = second.plan::<Vec<u16>>(&key).await?;
         assert_eq!(plan, Some(self.plan.clone()));

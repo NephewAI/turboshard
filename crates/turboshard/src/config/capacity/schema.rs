@@ -2,11 +2,12 @@
 
 use std::borrow::Cow;
 
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde_json::{Value, json};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde_json::json;
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::Capacity;
+use crate::config::one_of::{one_of, way};
 use crate::config::text::RunnerGroup;
 
 impl JsonSchema for Capacity {
@@ -15,59 +16,34 @@ impl JsonSchema for Capacity {
     }
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        let shared = Shared::of(generator);
+        let labels = generator.subschema_for::<Vec<Label>>();
+        let token = generator.subschema_for::<EnvVar>();
+        let reserve = generator.subschema_for::<RunnerReserve>();
         let group = generator.subschema_for::<RunnerGroup>();
-        json_schema!({
-            "description": "exactly one of `runner-group` and `repo-runners`",
-            "oneOf": [
-                shared.probe("runner-group", &group, Some("repo-runners")),
-                shared.probe(
-                    "repo-runners",
-                    &json_schema!({ "const": true }),
-                    None,
-                ),
-            ]
-        })
-    }
-}
-
-/// The keys every capacity may have, as schemas.
-struct Shared {
-    /// Labels a runner must carry.
-    labels: Schema,
-    /// The probe token's variable.
-    token: Schema,
-    /// Free runners to leave.
-    reserve: Schema,
-}
-
-impl Shared {
-    /// The shared keys' schemas.
-    fn of(generator: &mut SchemaGenerator) -> Self {
-        Self {
-            labels: generator.subschema_for::<Vec<Label>>(),
-            token: generator.subschema_for::<EnvVar>(),
-            reserve: generator.subschema_for::<RunnerReserve>(),
-        }
-    }
-
-    /// A capacity form: the probe key, shared keys, and `off` set to false.
-    fn probe(&self, key: &str, value: &Schema, off: Option<&str>) -> Schema {
-        let mut schema = json_schema!({
-            "type": "object",
-            "properties": {
+        let probe_way = |key: &str, value: serde_json::Value, off: &str| {
+            let properties = json!({
                 key: value,
-                "labels": self.labels,
-                "token-env": self.token,
-                "reserve": self.reserve
-            },
-            "required": [key],
-            "additionalProperties": false
-        });
-        let props = schema.get_mut("properties").and_then(Value::as_object_mut);
-        if let (Some(props), Some(off)) = (props, off) {
-            props.insert(off.to_owned(), json!({ "const": false }));
-        }
-        schema
+                off: { "const": false },
+                "labels": labels,
+                "token-env": token,
+                "reserve": reserve
+            });
+            way(key, &properties)
+        };
+        one_of(
+            "exactly one of `runner-group` and `repo-runners`",
+            &[
+                probe_way("runner-group", json!(group), "repo-runners"),
+                way(
+                    "repo-runners",
+                    &json!({
+                        "repo-runners": { "const": true },
+                        "labels": labels,
+                        "token-env": token,
+                        "reserve": reserve
+                    }),
+                ),
+            ],
+        )
     }
 }

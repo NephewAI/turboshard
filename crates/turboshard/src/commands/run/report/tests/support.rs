@@ -9,7 +9,7 @@ use crate::actions::protocol::{
 };
 use crate::readiness::{SetupFailed, SetupReason};
 use crate::turbo::cache::{ErrorLine, ExitStatus};
-use crate::turbo::summary::FailedTask;
+use crate::turbo::summary::{Execution, SummaryTask};
 
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -36,7 +36,7 @@ pub(super) struct Findings {
 impl Findings {
     /// The annotations the report should raise, written independently.
     fn annotations(
-        failed: &[FailedTask],
+        failed: &[SummaryTask],
         setup: Option<&SetupFailed>,
     ) -> String {
         let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
@@ -46,12 +46,13 @@ impl Findings {
             protocol.annotate(Level::Error, &annotation).ok();
         };
         for task in failed {
-            let reason = match (task.error.to_string(), task.exit) {
-                (error, _) if !error.is_empty() => error,
-                (_, Some(code)) => format!("exit {}", code.0),
-                (_, None) => "failed".to_owned(),
-            };
-            raise(format!("{}: {reason}", task.task), "Failed task");
+            let reason =
+                match (task.error_line().to_string(), task.exit_status()) {
+                    (error, _) if !error.is_empty() => error,
+                    (_, Some(code)) => format!("exit {}", code.0),
+                    (_, None) => "failed".to_owned(),
+                };
+            raise(format!("{}: {reason}", task.task_id), "Failed task");
         }
         if let Some(setup) = setup {
             raise(setup.to_string(), "Failed setup");
@@ -60,12 +61,14 @@ impl Findings {
     }
 
     /// The failed tasks, built.
-    fn failed(&self) -> Vec<FailedTask> {
-        let build = |each: &Failing| FailedTask {
-            task: each.task.clone(),
+    fn failed(&self) -> Vec<SummaryTask> {
+        let build = |each: &Failing| SummaryTask {
+            task_id: each.task.clone(),
             hash: None,
-            exit: each.exit,
-            error: each.error.clone(),
+            execution: Some(Execution {
+                exit_code: each.exit,
+                error: Some(each.error.clone()),
+            }),
         };
         self.tasks.iter().map(build).collect()
     }
@@ -94,7 +97,7 @@ impl Findings {
         let outputs: EntryFile = text.parse().unwrap_or_default();
         let latest = outputs.latest(Keys::IgnoreCase);
         let ids: Vec<String> =
-            failed.iter().map(|each| each.task.to_string()).collect();
+            failed.iter().map(|each| each.task_id.to_string()).collect();
         let got = latest.get("failed").map(ToString::to_string);
         assert_eq!(got, Some(ids.join(" ")));
         let summary = String::from_utf8_lossy(&parts.summary);

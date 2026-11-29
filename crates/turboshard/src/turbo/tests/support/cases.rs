@@ -66,7 +66,7 @@ impl FixtureWorkspace {
         let written = self.write()?;
         let ran = self.run_all(&written).await?;
         let failed: BTreeSet<_> =
-            ran.failed.iter().map(|task| task.task.clone()).collect();
+            ran.failed.iter().map(|task| task.task_id.clone()).collect();
         let expected = self.expected_failures(written.case);
         assert_eq!(failed, expected);
         assert_eq!(ran.exit == ShardExit::Passed, expected.is_empty());
@@ -93,7 +93,7 @@ impl FixtureWorkspace {
         let drifts =
             edit.place() == Place::Input && fixture.reaches_a_task(package);
         assert_eq!(
-            matches!(ran.parity, Parity::Mismatch(_)),
+            matches!(ran.parity, Parity::Mismatch { .. }),
             drifts,
             "{ran:?}"
         );

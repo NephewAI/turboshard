@@ -5,11 +5,9 @@ mod needing;
 
 use crate::tests::support::Cases;
 use bolero::check;
-use turboshard_plan::CacheForce;
 
 use self::faults::Faults;
 use self::needing::Asked;
-use super::ForceMode;
 use crate::turbo::tests::support::{Block, Budget, FixtureWorkspace};
 
 /// Runs of the needs property.
@@ -33,17 +31,4 @@ async fn a_shard_that_cannot_run_fails_as_turbo_or_other() {
         let outcome = Block::on(faults.check());
         assert!(outcome.is_ok(), "{outcome:?}");
     });
-}
-
-#[test]
-fn a_forced_plan_forces_the_run() {
-    check!()
-        .exhaustive()
-        .with_type::<CacheForce>()
-        .for_each(|force| {
-            assert_eq!(
-                ForceMode::from(*force) == ForceMode::On,
-                *force == CacheForce::On
-            );
-        });
 }

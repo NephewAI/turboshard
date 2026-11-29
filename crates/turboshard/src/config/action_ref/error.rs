@@ -25,6 +25,15 @@ pub enum ActionRefError {
         /// The path without its dot.
         rest: ActionPath,
     },
+    /// A local path that climbs out of the repository.
+    #[error(
+        "`{given}` leaves the repository; \
+         write a path inside it, such as `$/.github/actions/x`"
+    )]
+    Escapes {
+        /// What was written.
+        given: ActionPath,
+    },
     /// No `@`.
     #[error(
         "`{given}` has no `@<sha>`; \

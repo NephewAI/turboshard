@@ -3,8 +3,7 @@
 use std::collections::BTreeMap;
 
 use schemars::JsonSchema;
-use serde::de;
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 use turboshard_plan::EnvVar;
 
 use super::{ScalarText, Step, StepAction, StepError};
@@ -88,41 +87,28 @@ impl TryFrom<RawStep> for Step {
     }
 }
 
-impl From<&Step> for RawStep {
-    fn from(step: &Step) -> Self {
+impl From<Step> for RawStep {
+    fn from(step: Step) -> Self {
         let mut raw = Self {
-            id: step.id.clone(),
-            name: step.name.clone(),
-            condition: step.condition.clone(),
-            env: step.env.clone(),
-            working_directory: step.working_directory.clone(),
-            continue_on_error: step.continue_on_error.clone(),
-            timeout_minutes: step.timeout_minutes.clone(),
+            id: step.id,
+            name: step.name,
+            condition: step.condition,
+            env: step.env,
+            working_directory: step.working_directory,
+            continue_on_error: step.continue_on_error,
+            timeout_minutes: step.timeout_minutes,
             ..Self::default()
         };
-        match &step.action {
+        match step.action {
             StepAction::Uses { uses, with } => {
-                raw.uses = Some(uses.clone());
-                raw.with.clone_from(with);
+                raw.uses = Some(uses);
+                raw.with = with;
             }
             StepAction::Run { run, shell } => {
-                raw.run = Some(run.clone());
-                raw.shell.clone_from(shell);
+                raw.run = Some(run);
+                raw.shell = shell;
             }
         }
         raw
-    }
-}
-
-impl Serialize for Step {
-    fn serialize<S: Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
-        RawStep::from(self).serialize(out)
-    }
-}
-
-impl<'de> Deserialize<'de> for Step {
-    fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        let raw = RawStep::deserialize(de)?;
-        Self::try_from(raw).map_err(de::Error::custom)
     }
 }

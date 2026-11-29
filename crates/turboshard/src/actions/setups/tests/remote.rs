@@ -5,7 +5,8 @@ use bolero::check;
 use std::fmt::Write as _;
 
 use super::support::{Block, Unpacked};
-use crate::actions::setups::{ActionRef, ActionRefError};
+use crate::actions::setups::spec::Target;
+use crate::config::{ActionRef, ActionRefError};
 
 #[test]
 fn a_remote_action_is_pinned_exactly_when_its_ref_is_forty_hex_digits() {
@@ -70,8 +71,8 @@ fn a_remote_ref_missing_its_owner_repository_or_ref_is_malformed() {
             format!("{part}/{part}@"),
         ];
         for text in refs {
-            let parsed = text.parse::<ActionRef>();
-            assert!(matches!(parsed, Err(ActionRefError::Invalid { .. })));
+            let parsed = text.parse::<Target>();
+            assert!(matches!(parsed, Err(ActionRefError::Shape { .. })));
         }
     });
 }

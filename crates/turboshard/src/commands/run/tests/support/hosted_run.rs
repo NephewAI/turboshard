@@ -12,7 +12,7 @@ use crate::commands::tests::support::mock::{Block, Case};
 use crate::environment::{Repository, RunAttempt, RunId};
 use crate::exit::Exit;
 use crate::turbo::TurboSettings;
-use crate::turbo::cache::{FailedList, RemoteCache, RunKey, Staging};
+use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 
 /// The tasks a shard stored as failed, when it stored any.
 pub(super) type Stored = Option<BTreeSet<TaskKey>>;
@@ -43,8 +43,8 @@ impl Hosting {
             attempt: RunAttempt(1),
         };
         let settings = TurboSettings::from_pairs(self.0.turbo());
-        let staging = Staging(checkout.root().join("read-back"));
-        std::fs::create_dir_all(&staging.0)?;
+        let staging = checkout.root().join("read-back");
+        std::fs::create_dir_all(&staging)?;
         let list = Block::on(async {
             let cache = RemoteCache::connect(&settings, staging)?;
             cache.failed(&key, &entry.name).await

@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
 use crate::environment::{Repository, RunAttempt, RunId};
-use crate::turbo::cache::{FailedList, RemoteCache, RunKey, Staging, Stored};
+use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 use crate::turbo::graph::Walk;
 use crate::turbo::tests::support::{Failure, FixtureWorkspace, Written};
 
@@ -49,10 +49,8 @@ impl Faults {
             Unstageable::FileInPlace => {
                 let dir = tempfile::tempdir()?;
                 let path = dir.path().to_path_buf();
-                let cache = RemoteCache::connect(
-                    &written.settings(),
-                    Staging(path.clone()),
-                )?;
+                let cache =
+                    RemoteCache::connect(&written.settings(), path.clone())?;
                 drop(dir);
                 tokio::fs::write(&path, "").await?;
                 Ok(cache)
@@ -65,10 +63,10 @@ impl Faults {
         let written = self.workspace.write()?;
         let cache = self.cache(&written).await?;
         let key = Self::key(written.case);
-        assert_eq!(cache.put_plan(&key, &1u8).await, Stored::Warned);
+        assert!(cache.put_plan(&key, &1u8).await.is_err());
         let failed = FailedList::default();
         let put = cache.put_failed(&key, &self.shard, &failed).await;
-        assert_eq!(put, Stored::Warned);
+        assert!(put.is_err());
         assert!(format!("{cache:?}").starts_with("RemoteCache"));
         Ok(())
     }

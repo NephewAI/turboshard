@@ -6,7 +6,7 @@ use super::error::{Abbreviated, ShardError};
 use super::exit::ShardExit;
 use super::parity::Parity;
 use crate::turbo::cache::{FailedList, FailedRecord, RecordVersion};
-use crate::turbo::summary::{FailedTask, Summary};
+use crate::turbo::summary::{Summary, SummaryTask};
 
 /// What a shard run found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,7 +14,7 @@ pub struct ShardOutcome {
     /// How it ended.
     pub exit: ShardExit,
     /// The failed tasks, by id.
-    pub failed: Vec<FailedTask>,
+    pub failed: Vec<SummaryTask>,
     /// The hash check.
     pub parity: Parity,
 }
@@ -25,17 +25,16 @@ impl ShardOutcome {
         entry: &MatrixEntry,
         exit: ShardExit,
         summary: &Summary,
-        root: &std::path::Path,
     ) -> Self {
         let parity = Parity::check(entry, summary);
-        let exit = if matches!(parity, Parity::Mismatch(_)) {
+        let exit = if matches!(parity, Parity::Mismatch { .. }) {
             ShardExit::HashMismatch
         } else {
             exit
         };
         Self {
             exit,
-            failed: summary.failed(root),
+            failed: summary.failed_tasks(),
             parity,
         }
     }
@@ -43,7 +42,7 @@ impl ShardOutcome {
     /// The error a mismatch makes, returned after reporting failed tasks.
     #[must_use]
     pub fn mismatch(&self) -> Option<ShardError> {
-        let Parity::Mismatch(mismatch) = &self.parity else {
+        let Parity::Mismatch { task, plan, turbo } = &self.parity else {
             return None;
         };
         let short = |hash: &TaskHash| {
@@ -53,9 +52,9 @@ impl ShardOutcome {
             ))
         };
         Some(ShardError::HashMismatch {
-            task: mismatch.task.clone(),
-            plan: short(&mismatch.plan),
-            turbo: short(&mismatch.turbo),
+            task: task.clone(),
+            plan: short(plan),
+            turbo: short(turbo),
         })
     }
 
@@ -67,11 +66,11 @@ impl ShardOutcome {
                 .iter()
                 .map(|task| FailedRecord {
                     version: RecordVersion(1),
-                    task: task.task.clone(),
+                    task: task.task_id.clone(),
                     hash: task.hash.clone(),
                     shard: entry.name.clone(),
-                    error: task.error.clone(),
-                    exit: task.exit,
+                    error: task.error_line(),
+                    exit: task.exit_status(),
                 })
                 .collect(),
         )

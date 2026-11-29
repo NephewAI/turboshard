@@ -1,8 +1,5 @@
 //! What the config says about a setup: the action to run, or the steps.
 
-mod action_ref;
-mod error;
-mod pin;
 mod target;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -10,12 +7,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, EnvVar};
 
+use crate::config::ActionRef;
 use crate::environment::{InputName, InputValue};
 use crate::readiness::EnvValue;
-
-pub use action_ref::ActionRef;
-pub use error::ActionRefError;
-pub use pin::{CommitSha, RepoPath};
 
 pub(crate) use target::Target;
 

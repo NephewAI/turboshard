@@ -1,5 +1,3 @@
-mod shapes;
-
 use bolero::{check, one_value_of};
 
 use super::SpanIndex;
@@ -8,24 +6,28 @@ use crate::config::{RawConfig, SourceText};
 use crate::exit::Classified;
 
 #[test]
-fn every_key_path_spans_its_own_text() {
+fn every_key_path_starts_at_its_own_key() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
         for (path, span) in spans.paths() {
-            let key = source.covered(span.key).trim_matches(['\'', '"']);
+            let key =
+                source.text_from(span.key).trim_start_matches(['\'', '"']);
             let named = path.last().map_or("", AsRef::as_ref);
             if span.key != span.value {
-                assert_eq!(key, named, "{path} in\n{}", source.as_ref());
+                assert!(
+                    key.starts_with(named),
+                    "{path} in\n{}",
+                    source.as_ref()
+                );
             }
-            assert!(span.value.start <= span.value.end, "{path}");
         }
         Ok::<(), CaseError>(())
     });
 }
 
 #[test]
-fn a_value_span_holds_the_spans_of_what_is_inside_it() {
+fn a_path_starts_inside_its_parent() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
@@ -33,29 +35,32 @@ fn a_value_span_holds_the_spans_of_what_is_inside_it() {
             let Some(parent) = path.parent().and_then(|p| spans.get(&p)) else {
                 continue;
             };
-            assert!(parent.value.start <= span.key.start, "{path}");
-            assert!(span.value.end <= parent.value.end, "{path}");
+            assert!(parent.value <= span.key, "{path}");
         }
         Ok::<(), CaseError>(())
     });
 }
 
 #[test]
-fn an_alias_spans_its_own_text_and_a_list_item_spans_all_of_itself() {
+fn a_value_starts_at_its_own_text_in_flow_or_block_style() {
     let snippets = one_value_of([
         ("a: &x 1\nb: *x\n", "b", "*x"),
         ("items:\n  - k: 1\n  - [2, 3]\n", "items.0", "k: 1"),
+        ("items:\n  - k: 1\n  - [2, 3]\n", "items.1", "[2, 3]"),
+        ("key: {a: 1}\nnext: 1\n", "key", "{a: 1}"),
+        ("key:\n  - 2\nnext: 1\n", "key", "- 2"),
+        ("key: 4\nnext: 1\n", "key", "4"),
     ]);
     check!().with_generator(snippets).exhaustive().for_each(
-        |(text, at, covered)| {
+        |(text, at, starts)| {
             let source = SourceText::from((*text).to_owned());
             let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
             let span = spans
                 .paths()
                 .find(|(path, _)| path.to_string() == *at)
-                .map(|(_, span)| span);
-            let found = span.map(|span| source.covered(span.value));
-            assert_eq!(found, Some(*covered));
+                .map(|(_, span)| span)
+                .ok_or(CaseError::Missing)?;
+            assert!(source.text_from(span.value).starts_with(starts));
             Ok::<(), CaseError>(())
         },
     );

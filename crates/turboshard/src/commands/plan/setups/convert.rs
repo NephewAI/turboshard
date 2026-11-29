@@ -23,7 +23,7 @@ impl Recipes<'_> {
         let (body, after) = match capability {
             Capability::Host => return Ok(None),
             Capability::Action { setup, after, .. } => {
-                (Self::action(setup), after)
+                (Ok(Self::use_action(setup)), after)
             }
             Capability::Steps { steps, after, .. } => {
                 (Self::steps(steps), after)
@@ -38,7 +38,7 @@ impl Recipes<'_> {
     }
 
     /// The action a setup runs, with its inputs and environment.
-    fn action(setup: &ConfigSetup) -> Result<SetupBody, Reason> {
+    fn use_action(setup: &ConfigSetup) -> SetupBody {
         let none = (BTreeMap::new(), BTreeMap::new());
         let (uses, (with, env)) = match setup {
             ConfigSetup::Action(uses) => (uses, none),
@@ -46,10 +46,6 @@ impl Recipes<'_> {
                 (&map.uses, (map.with.clone(), map.env.clone()))
             }
         };
-        let uses = uses
-            .to_string()
-            .parse()
-            .map_err(|error| Reason::from(format!("{error}")))?;
         let with = with
             .into_iter()
             .map(|(name, text)| {
@@ -60,7 +56,11 @@ impl Recipes<'_> {
             .into_iter()
             .map(|(name, text)| (name, EnvValue::from(text.0)))
             .collect();
-        Ok(SetupBody::Action(ActionUse { uses, with, env }))
+        SetupBody::Action(ActionUse {
+            uses: uses.clone(),
+            with,
+            env,
+        })
     }
 
     /// The workflow steps a setup runs.

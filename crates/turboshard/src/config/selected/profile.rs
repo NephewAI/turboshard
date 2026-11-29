@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::{CommaList, MaxRunners, ProfileName};
 
-use super::Selected;
+use super::{FleetProbe, Selected};
 use crate::config::error::ConfigError;
 use crate::config::nearest::{Nearest, Word};
 use crate::config::resolve::Config;
@@ -32,7 +32,7 @@ impl Config {
         &self,
         profile: &ProfileName,
         max: Option<MaxRunners>,
-    ) -> Result<Selected, ConfigError> {
+    ) -> Result<Selected<'_>, ConfigError> {
         let names = self
             .profiles
             .get(profile)
@@ -42,20 +42,22 @@ impl Config {
             .iter()
             .filter(|name| seen.insert(*name))
             .filter_map(|name| self.pools.get_key_value(name));
-        let (pools, probes): (Vec<_>, Vec<_>) = chosen
-            .map(|(name, pool)| (pool.planned(name), pool.probe(name)))
-            .unzip();
-        let probes = probes.into_iter().flatten().collect();
+        let chosen: Vec<_> = chosen.collect();
+        let pools = chosen.iter().map(|(name, pool)| pool.planned(name));
+        let probes = chosen.iter().filter_map(|(pool, config)| {
+            let capacity = config.capacity.as_ref()?;
+            Some(FleetProbe { pool, capacity })
+        });
         Ok(Selected {
-            pools,
+            pools: pools.collect(),
             capabilities: self.planner_capabilities(),
             selection: self.select.selection(),
-            weights: self.weights.clone(),
+            weights: &self.weights,
             units: self.units,
-            env: self.env.clone(),
+            env: &self.env,
             max: max.or(self.max),
-            probes,
-            overlays: self.overlays.clone(),
+            probes: probes.collect(),
+            overlays: &self.overlays,
         })
     }
 

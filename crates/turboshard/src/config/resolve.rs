@@ -1,19 +1,16 @@
 //! Names resolved: every reference in the config points at something.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
+use std::ops::Deref;
 
-use indexmap::IndexMap;
 use turboshard_plan::{
-    CapName, CapabilitySet, EnvTemplates, MaxRunners, OverlayName, PoolName,
-    ProfileName, RunsOn, ShardTemplate, TemplateVar, TemplateVariable,
-    UnitRules, WeightRules,
+    CapabilitySet, ProfileName, RunsOn, ShardTemplate, TemplateVar,
+    TemplateVariable,
 };
 
 use super::capability::Capability;
 use super::error::Problems;
-use super::model::{
-    NonEmpty, Overlay, Pool, PoolNames, RawConfig, RunSettings, Select, Turbo,
-};
+use super::model::{Overlay, RawConfig};
 
 mod capability;
 mod locator;
@@ -25,29 +22,15 @@ use resolver::Resolver;
 
 /// The config with every name resolved, so no reference in it can dangle.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
-pub struct Config {
-    /// What to run.
-    pub turbo: Turbo,
-    /// The most runners one run starts in a job group.
-    pub max: Option<MaxRunners>,
-    /// Which tasks a run keeps.
-    pub select: Select,
-    /// What a task can need.
-    pub capabilities: BTreeMap<CapName, Capability>,
-    /// Durations for tasks the remote cache has none for.
-    pub weights: WeightRules,
-    /// Which tasks share a shard.
-    pub units: UnitRules,
-    /// Where shards run, in config order.
-    pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
-    /// Named sets of pools, `default` included.
-    pub profiles: BTreeMap<ProfileName, PoolNames>,
-    /// Environment for every task in a shard.
-    pub env: EnvTemplates,
-    /// Extra environment for tasks tagged `env:<name>`.
-    pub overlays: BTreeMap<OverlayName, Overlay>,
-    /// How a run behaves.
-    pub run: RunSettings,
+#[serde(transparent)]
+pub struct Config(RawConfig);
+
+impl Deref for Config {
+    type Target = RawConfig;
+
+    fn deref(&self) -> &RawConfig {
+        &self.0
+    }
 }
 
 impl Config {
@@ -71,28 +54,16 @@ impl Config {
         if !problems.is_empty() {
             return Err(Problems(problems));
         }
-        Ok(Self::from_raw(raw))
+        Ok(Self::with_default_profile(raw))
     }
 
     /// The config, with the `default` profile filled in.
-    fn from_raw(raw: RawConfig) -> Self {
-        let mut profiles = raw.profiles;
-        profiles
+    fn with_default_profile(mut raw: RawConfig) -> Self {
+        let pools = raw.pools.names();
+        raw.profiles
             .entry(ProfileName::from("default"))
-            .or_insert_with(|| raw.pools.names());
-        Self {
-            turbo: raw.turbo,
-            max: raw.max,
-            select: raw.select,
-            capabilities: raw.capabilities,
-            weights: raw.weights,
-            units: raw.units,
-            pools: raw.pools,
-            profiles,
-            env: raw.env,
-            overlays: raw.overlays,
-            run: raw.run,
-        }
+            .or_insert(pools);
+        Self(raw)
     }
 
     /// The user variables the config's templates read; `vars` must supply them.

@@ -2,10 +2,12 @@
 
 use std::borrow::Cow;
 
-use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
+use schemars::{JsonSchema, Schema, SchemaGenerator};
+use serde_json::json;
 use turboshard_plan::{CapName, DurationSeconds};
 
 use super::{Capability, Setup};
+use crate::config::one_of::{one_of, way};
 use crate::config::step::Step;
 
 impl JsonSchema for Capability {
@@ -14,56 +16,29 @@ impl JsonSchema for Capability {
     }
 
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
-        let shared = SetupKeys::of(generator);
+        let after = generator.subschema_for::<Vec<CapName>>();
+        let seconds = generator.subschema_for::<DurationSeconds>();
         let setup = generator.subschema_for::<Setup>();
         let steps = generator.subschema_for::<Step>();
-        json_schema!({
-            "description": "exactly one of `host: true`, `setup` and `steps`",
-            "oneOf": [
-                {
-                    "type": "object",
-                    "properties": { "host": { "const": true } },
-                    "required": ["host"],
-                    "additionalProperties": false
-                },
-                shared.way("setup", &setup),
-                shared.way("steps", &json_schema!({
-                    "type": "array", "items": steps, "minItems": 1
-                })),
-            ]
-        })
-    }
-}
-
-/// The keys a setup and steps capability share, as schemas.
-struct SetupKeys {
-    /// Setups to start after.
-    after: Schema,
-    /// Planned setup time.
-    seconds: Schema,
-}
-
-impl SetupKeys {
-    /// The shared keys' schemas.
-    fn of(generator: &mut SchemaGenerator) -> Self {
-        Self {
-            after: generator.subschema_for::<Vec<CapName>>(),
-            seconds: generator.subschema_for::<DurationSeconds>(),
-        }
-    }
-
-    /// A way to write a capability: its own key and the shared keys.
-    fn way(&self, key: &str, value: &Schema) -> Schema {
-        json_schema!({
-            "type": "object",
-            "properties": {
+        let setup_way = |key: &str, value: serde_json::Value| {
+            let properties = json!({
                 key: value,
                 "host": { "const": false },
-                "after": self.after,
-                "setup-seconds": self.seconds
-            },
-            "required": [key],
-            "additionalProperties": false
-        })
+                "after": after,
+                "setup-seconds": seconds
+            });
+            way(key, &properties)
+        };
+        one_of(
+            "exactly one of `host: true`, `setup` and `steps`",
+            &[
+                way("host", &json!({ "host": { "const": true } })),
+                setup_way("setup", json!(setup)),
+                setup_way(
+                    "steps",
+                    json!({ "type": "array", "items": steps, "minItems": 1 }),
+                ),
+            ],
+        )
     }
 }

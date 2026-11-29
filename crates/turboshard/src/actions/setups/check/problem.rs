@@ -5,7 +5,8 @@ use turboshard_plan::CapName;
 use crate::actions::setups::action::{ActionError, ShownPath};
 use crate::actions::setups::expr::{ContextName, ExprError};
 use crate::actions::setups::order::Cycle;
-use crate::actions::setups::spec::{ActionRefError, StepId};
+use crate::actions::setups::spec::StepId;
+use crate::config::ActionRefError;
 use crate::environment::Reason;
 
 text_type!(

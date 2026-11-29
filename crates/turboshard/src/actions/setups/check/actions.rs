@@ -9,13 +9,14 @@ use super::problem::Problem;
 use super::scan::{Scan, Scope};
 use crate::actions::setups::action::{ActionDir, ShownPath};
 use crate::actions::setups::node::NodeRuntime;
-use crate::actions::setups::spec::{RepoPath, StepId};
+use crate::actions::setups::spec::StepId;
 use crate::actions::setups::stepspec::StepSpec;
+use crate::config::RepoPath;
 
 impl Checker<'_> {
     /// Checks a local action once: it exists, runs and has sound expressions.
     pub(super) fn local(&mut self, at: &Place, path: &RepoPath) {
-        let dir = self.root.join(path.path());
+        let dir = self.root.join(&path.0);
         if !self.seen.insert(dir.clone()) {
             return;
         }
