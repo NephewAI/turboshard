@@ -7,7 +7,6 @@ use super::repo::Repo;
 use crate::actions::setups::{BaseEnv, Contexts, Matrix, Sink};
 use crate::environment::{
     Host, RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, Secret,
-    VarName, VarValue,
 };
 
 /// A repository seen as a runner and a run.
@@ -24,6 +23,8 @@ pub(in super::super) struct Scene<'r> {
     run: RunContext,
     /// The run step's `github-token`, if any.
     token: Option<Secret>,
+    /// Variables the run step started with, besides `PATH`.
+    env: BaseEnv,
 }
 
 impl<'r> Scene<'r> {
@@ -41,6 +42,7 @@ impl<'r> Scene<'r> {
             tools: true,
             run,
             token: None,
+            env: BaseEnv::default(),
         }
     }
 
@@ -77,6 +79,11 @@ impl<'r> Scene<'r> {
         self
     }
 
+    /// The same run with these variables in its environment.
+    pub(in super::super) fn with_env(self, env: BaseEnv) -> Self {
+        Self { env, ..self }
+    }
+
     /// The same run with a `github-token`.
     pub(in super::super) fn with_token(self, token: Secret) -> Self {
         Self {
@@ -96,15 +103,19 @@ impl<'r> Scene<'r> {
             name: None,
             debug: RunnerDebug::Off,
         };
-        let path = option_env!("PATH").unwrap_or("/usr/bin:/bin");
-        let env: BaseEnv = [(VarName::from("PATH"), VarValue::from(path))]
-            .into_iter()
-            .collect();
+        let mut env = self.repo.runner_env();
+        env.0.extend(self.env.0.clone());
         let matrix = Matrix::of(&serde_json::json!({"name": "test 1/1"}))
             .map_err(io::Error::other)?;
-        let contexts = Contexts::new(self.run.clone(), runner, env, &matrix)
-            .map_err(io::Error::other)?
-            .with_sink(Sink::to(self.repo.log.clone()));
+        let contexts = Contexts::new(
+            self.run.clone(),
+            runner,
+            env,
+            &matrix,
+            (self.repo.work(), dir.join("temp")),
+        )
+        .map_err(io::Error::other)?
+        .with_sink(Sink::to(self.repo.log.clone()));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),
             None => contexts,

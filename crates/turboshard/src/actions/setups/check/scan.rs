@@ -7,7 +7,7 @@ use github_actions_expressions::Expr;
 use super::problem::Problem;
 use crate::actions::setups::expr::{ContextName, ExprError, ExprText, Piece};
 use crate::actions::setups::spec::StepId;
-use crate::actions::setups::stepspec::{Bareness, StepSpec};
+use crate::actions::setups::stepspec::StepSpec;
 use crate::environment::Reason;
 
 /// Which `${{ }}` contexts are in scope.
@@ -30,27 +30,33 @@ pub(super) struct Scan {
 
 impl Scan {
     /// Reads every expression in `text` for problems and `steps.<id>` reads.
-    pub(super) fn text(
+    pub(super) fn text(&mut self, text: &str, scope: Scope) {
+        self.pieces(Piece::split(text), scope);
+    }
+
+    /// Reads an `if`, which is an expression as it stands unless it has `${{`.
+    pub(super) fn condition(&mut self, text: &str, scope: Scope) {
+        let pieces = if text.contains("${{") {
+            Piece::split(text)
+        } else {
+            Ok(vec![Piece::Expression(text)])
+        };
+        self.pieces(pieces, scope);
+    }
+
+    /// Checks the expressions among some pieces.
+    fn pieces(
         &mut self,
-        text: &str,
-        bareness: Bareness,
+        pieces: Result<Vec<Piece<'_>>, ExprError>,
         scope: Scope,
     ) {
-        let whole = matches!(bareness, Bareness::Bare) && !text.contains("${{");
-        let pieces = if whole {
-            Ok(vec![Piece::Expression(text)])
-        } else {
-            Piece::split(text)
-        };
         match pieces {
             Err(error) => self.problems.push(Problem::Expression(error)),
-            Ok(pieces) => {
-                for piece in pieces {
-                    if let Piece::Expression(body) = piece {
-                        self.body(body, scope);
-                    }
+            Ok(pieces) => pieces.into_iter().for_each(|piece| {
+                if let Piece::Expression(body) = piece {
+                    self.body(body, scope);
                 }
-            }
+            }),
         }
     }
 
@@ -100,15 +106,10 @@ impl Scan {
     /// Reads a step's texts.
     pub(super) fn step(&mut self, step: &StepSpec, scope: Scope) {
         for text in step.texts() {
-            self.text(text.as_ref(), Bareness::Wrapped, scope);
+            self.text(text.as_ref(), scope);
         }
         if let Some(condition) = &step.condition {
-            self.text(condition.as_ref(), Bareness::Bare, scope);
+            self.condition(condition.as_ref(), scope);
         }
-        self.problems.extend(step.unsupported.iter().map(|reason| {
-            Problem::Unsupported {
-                reason: reason.clone(),
-            }
-        }));
     }
 }

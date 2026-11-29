@@ -7,8 +7,8 @@ mod written;
 use turboshard_plan::EnvVar;
 
 use super::expr::ExprText;
-use super::spec::{ActionRefError, ActionUse, StepId, Target};
-use crate::environment::{InputName, Reason};
+use super::spec::{ActionUse, StepId};
+use crate::environment::InputName;
 
 /// A step's work.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -25,29 +25,10 @@ pub(crate) enum StepWork {
     /// An action.
     Uses {
         /// What its `uses` names.
-        uses: Used,
+        uses: StepId,
         /// Its inputs.
         with: Vec<(InputName, ExprText)>,
     },
-}
-
-/// A `uses`: its text, and the target it reads as.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Used {
-    /// As written.
-    pub(crate) text: StepId,
-    /// Where it points, or why it can't be run.
-    pub(crate) target: Result<Target, ActionRefError>,
-}
-
-impl Used {
-    /// Reads `uses` text once.
-    fn read(text: String) -> Self {
-        Self {
-            target: text.parse(),
-            text: StepId::from(text),
-        }
-    }
 }
 
 /// A step to run: from `steps:` in the config or from a composite action.
@@ -65,17 +46,6 @@ pub(crate) struct StepSpec {
     pub(crate) tolerate: Option<ExprText>,
     /// What it does.
     pub(crate) work: StepWork,
-    /// Parts of it written as expressions where a map belongs.
-    pub(crate) unsupported: Vec<Reason>,
-}
-
-/// Whether text is an expression as it stands, as an `if` is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Bareness {
-    /// The whole text is an expression unless it holds `${{`.
-    Bare,
-    /// Only what lies inside `${{ }}` is.
-    Wrapped,
 }
 
 impl StepSpec {
@@ -95,17 +65,13 @@ impl StepSpec {
                 .collect(),
             tolerate: None,
             work: StepWork::Uses {
-                uses: Used {
-                    text: StepId::from(used.uses.to_string()),
-                    target: Ok(Target::from(&used.uses)),
-                },
+                uses: StepId::from(used.uses.to_string()),
                 with: used
                     .with
                     .iter()
                     .map(|(k, v)| (k.clone(), ExprText::from(v.as_ref())))
                     .collect(),
             },
-            unsupported: Vec::new(),
         }
     }
 

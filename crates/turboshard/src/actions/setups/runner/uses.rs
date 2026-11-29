@@ -7,13 +7,13 @@ use github_actions_models::action::Runs;
 use super::composite::CompositeAction;
 use super::{ActionInfo, Inputs, Outputs, Run, Step};
 use crate::actions::api::RepoSlug;
-use crate::actions::setups::action::ActionDir;
+use crate::actions::setups::action::{ActionDir, ShownPath};
+use crate::actions::setups::check::Problem;
 use crate::actions::setups::expr::ExprText;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::fetch::Remote;
 use crate::actions::setups::node::NodeRuntime;
 use crate::actions::setups::spec::{StepId, Target};
-use crate::actions::setups::stepspec::Used;
 use crate::environment::{InputName, InputValue};
 
 /// A `uses:` step.
@@ -22,8 +22,8 @@ pub(super) struct Uses<'a> {
     pub(super) step: &'a Step<'a>,
     /// Its id, when it has one.
     pub(super) id: Option<&'a StepId>,
-    /// The action it names.
-    pub(super) used: &'a Used,
+    /// What its `uses` says.
+    pub(super) text: &'a StepId,
     /// The inputs it gives.
     pub(super) with: &'a [(InputName, ExprText)],
 }
@@ -31,7 +31,7 @@ pub(super) struct Uses<'a> {
 impl Uses<'_> {
     /// Finds the action, then runs it by kind.
     pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
-        let target = self.used.target.clone()?;
+        let target: Target = self.text.as_ref().parse()?;
         let dir = Self::locate(run, &target).await?;
         let action = ActionDir::read(&dir)?;
         let inputs = self.inputs(&action)?;
@@ -92,7 +92,7 @@ impl Uses<'_> {
         info: &ActionInfo,
         inputs: Inputs,
     ) -> Result<Outputs, RunError> {
-        let named = &self.used.text;
+        let named = ShownPath::from(self.text.to_string());
         match &action.action.runs {
             Runs::Composite(composite) => {
                 let composite = CompositeAction {
@@ -105,14 +105,11 @@ impl Uses<'_> {
             }
             Runs::JavaScript(js) => match js.using.parse::<NodeRuntime>() {
                 Ok(_) => run.node(self.step, js, info, inputs).await,
-                Err(error) => Err(RunError::Runtime {
-                    action: named.clone(),
-                    using: error.using,
-                }),
+                Err(error) => {
+                    Err(Problem::Runtime { using: error.using }.into())
+                }
             },
-            Runs::Docker(_) => Err(RunError::Docker {
-                action: named.clone(),
-            }),
+            Runs::Docker(_) => Err(Problem::Docker { action: named }.into()),
         }
     }
 }

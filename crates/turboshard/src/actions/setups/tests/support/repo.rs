@@ -4,6 +4,8 @@ use std::io;
 use std::path::PathBuf;
 
 use super::capture::Capture;
+use crate::actions::setups::BaseEnv;
+use crate::environment::{VarName, VarValue};
 
 /// A temporary repository with a runner's temp and tool cache beside it.
 pub(in super::super) struct Repo {
@@ -52,5 +54,22 @@ impl Repo {
     /// Everything the setups printed.
     pub(in super::super) fn printed(&self) -> String {
         self.log.contents()
+    }
+}
+
+impl Repo {
+    /// The variables a run step starts with: `PATH`, temp and work.
+    pub(in super::super) fn runner_env(&self) -> BaseEnv {
+        let dir = self.dir.path();
+        let path = option_env!("PATH").unwrap_or("/usr/bin:/bin");
+        let shown = |name: &str| dir.join(name).display().to_string();
+        [
+            ("PATH", path.to_owned()),
+            ("RUNNER_TEMP", shown("temp")),
+            ("GITHUB_WORKSPACE", shown("work")),
+        ]
+        .into_iter()
+        .map(|(k, v)| (VarName::from(k), VarValue::from(v)))
+        .collect()
     }
 }

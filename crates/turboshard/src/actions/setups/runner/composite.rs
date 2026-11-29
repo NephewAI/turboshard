@@ -7,6 +7,7 @@ use github_actions_models::action::Composite;
 use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
 use crate::actions::protocol::{EntryName, EntryValue, ProtocolError};
 use crate::actions::setups::action::ActionDir;
+use crate::actions::setups::check::Problem;
 use crate::actions::setups::expr::{Status, Value};
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::scope::StepMap;
@@ -51,12 +52,10 @@ impl CompositeAction<'_> {
         inputs: &Inputs,
     ) -> Result<Outputs, RunError> {
         let local = self.frame(inputs);
-        let specs: Vec<StepSpec> = self
-            .composite
-            .steps
-            .iter()
+        let specs = (self.composite.steps.iter())
             .map(StepSpec::from_action)
-            .collect();
+            .collect::<Result<Vec<_>, _>>()
+            .map_err(|reason| Problem::Unsupported { reason })?;
         run.steps(&specs, &local).await?;
         let cx = run.expr(&local, Status::Success);
         let mut outputs = Outputs::new();

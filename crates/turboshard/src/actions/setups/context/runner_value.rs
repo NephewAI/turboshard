@@ -33,13 +33,16 @@ impl Contexts {
     pub(in super::super) fn runner_value(&self) -> Value {
         let runner = &self.runner;
         let text = |value: Option<&str>| value.map_or(Value::Null, Value::text);
-        let tool_cache =
-            runner.tool_cache.as_ref().map(|p| p.display().to_string());
+        let shown = |path: &Option<std::path::PathBuf>| {
+            path.as_ref().map(|p| p.display().to_string())
+        };
+        let temp = shown(&runner.temp);
+        let tool_cache = shown(&runner.tool_cache);
         Value::object([
             ("os", text(runner.os.map(Spelling::os))),
             ("arch", text(runner.arch.map(Spelling::arch))),
             ("name", text(runner.name.as_ref().map(AsRef::as_ref))),
-            ("temp", Value::text(&self.temp.display())),
+            ("temp", text(temp.as_deref())),
             ("tool_cache", text(tool_cache.as_deref())),
         ])
     }

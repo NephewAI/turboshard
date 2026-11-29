@@ -1,61 +1,47 @@
-//! The channels and tasks being set up.
+//! The tasks being set up, each waiting on what it inherits from.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
-use tokio::sync::watch;
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
 use super::check::SetupPlan;
-use super::ready::{Ready, Settled};
+use super::ready::{Capability, Settled};
 use super::runner::Shared;
-use super::status::Timings;
 use super::task::SetupTask;
 
-/// The channels and tasks being set up.
-pub(super) struct Launch<'p> {
-    /// The checked setups.
-    plan: &'p SetupPlan,
-    /// What the setups share.
-    pub(super) shared: Arc<Shared>,
-    /// Where each setup's times go.
-    pub(super) timings: Timings,
-    /// What each setup settles on, as others read it.
-    pub(super) ready: BTreeMap<CapName, Ready>,
-    /// Where each setup sends what it settles on.
-    senders: BTreeMap<CapName, watch::Sender<Settled>>,
+/// The setups started for a shard.
+pub(super) struct Launch {
+    /// Each started setup, waited on by others.
+    pub(super) ready: BTreeMap<CapName, Capability>,
+    /// The tasks running the setups.
+    pub(super) handles: Vec<AbortHandle>,
 }
 
-impl<'p> Launch<'p> {
-    /// A channel for each wanted setup.
-    pub(super) fn open(
-        plan: &'p SetupPlan,
+impl Launch {
+    /// Starts every wanted setup in merge order, after what it waits on.
+    pub(super) fn start(
+        plan: &SetupPlan,
         wanted: &BTreeSet<CapName>,
-        shared: Arc<Shared>,
+        shared: &Arc<Shared>,
     ) -> Self {
-        let mut senders = BTreeMap::new();
-        let mut ready = BTreeMap::new();
-        for cap in wanted {
-            let (tx, rx) = Ready::channel();
-            senders.insert(cap.clone(), tx);
-            ready.insert(cap.clone(), rx);
+        let mut launch = Self {
+            ready: BTreeMap::new(),
+            handles: Vec::new(),
+        };
+        for cap in plan.order().iter().filter(|cap| wanted.contains(*cap)) {
+            launch.spawn(plan, cap, shared);
         }
-        Self {
-            plan,
-            shared,
-            timings: Arc::new(Mutex::new(BTreeMap::new())),
-            ready,
-            senders,
-        }
+        launch
     }
 
     /// Starts the task for `cap`, waiting on what it inherits from.
-    pub(super) fn spawn(&mut self, cap: &CapName) -> Option<AbortHandle> {
-        let setup = self.plan.setup(cap)?;
-        let result = self.senders.remove(cap)?;
-        let waits = self
-            .plan
+    fn spawn(&mut self, plan: &SetupPlan, cap: &CapName, shared: &Arc<Shared>) {
+        let Some(setup) = plan.setup(cap) else {
+            return;
+        };
+        let waits = plan
             .inherits(cap)
             .into_iter()
             .filter_map(|dep| self.ready.get(&dep).map(|rx| (dep, rx.clone())))
@@ -64,10 +50,10 @@ impl<'p> Launch<'p> {
             capability: cap.clone(),
             setup: Arc::clone(setup),
             waits,
-            shared: Arc::clone(&self.shared),
-            result,
-            timings: Arc::clone(&self.timings),
+            shared: Arc::clone(shared),
         };
-        Some(tokio::spawn(task.run()).abort_handle())
+        let (ready, handle) = Settled::spawn_task(cap.clone(), task.run());
+        self.ready.insert(cap.clone(), ready);
+        self.handles.push(handle);
     }
 }

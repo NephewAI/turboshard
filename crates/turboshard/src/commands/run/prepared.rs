@@ -12,7 +12,7 @@ use crate::actions::setups::{Contexts, Matrix, SetupPlan};
 use crate::commands::Recipes;
 use crate::commands::{ConfigPath, RunInputs};
 use crate::config::Loaded;
-use crate::environment::{Environment, Reason, RunContext, RunnerContext};
+use crate::environment::{Environment, Reason};
 
 /// A shard ready to start: its config read and its setups checked.
 pub(super) struct Prepared<'a> {
@@ -74,17 +74,14 @@ impl<'a> Prepared<'a> {
     /// What the setups read from the run.
     pub(super) fn contexts(&self) -> Result<Contexts, RunError> {
         let environment = self.environment;
-        let run = RunContext {
-            workspace: Some(self.workspace.root.clone()),
-            ..environment.run.clone()
-        };
-        let runner = RunnerContext {
-            temp: Some(self.workspace.temp.clone()),
-            ..environment.runner.clone()
-        };
         let matrix = Matrix::of(self.entry())?;
-        let mut contexts =
-            Contexts::new(run, runner, environment.base_env(), &matrix)?;
+        let mut contexts = Contexts::new(
+            environment.run.clone(),
+            environment.runner.clone(),
+            environment.base_env(),
+            &matrix,
+            (self.workspace.root.clone(), self.workspace.temp.clone()),
+        )?;
         if let Some(token) = environment.github_token() {
             contexts = contexts.with_token(token);
         }

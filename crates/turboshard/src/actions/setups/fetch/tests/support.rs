@@ -1,12 +1,11 @@
 //! Archives and names for the fetch properties.
 
-use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 
 use bolero::TypeGenerator;
 
 use super::super::Remote;
-use crate::actions::api::{GitRef, Owner, RepoName, Zipball};
+use crate::actions::api::{GitRef, Owner, RepoName};
 
 /// A character of a name, most of them a path's trouble.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -48,24 +47,6 @@ impl Chars {
         };
         self.0.iter().map(spell).collect()
     }
-}
-
-/// A file's bytes and its Unix mode.
-pub(super) type Moded = (Vec<u8>, u32);
-
-/// An archive of `top/f<i>` for each file and its mode.
-pub(super) fn zipball(files: &[Moded]) -> io::Result<Zipball> {
-    let mut writer = zip::ZipWriter::new(io::Cursor::new(Vec::new()));
-    for (index, (bytes, mode)) in files.iter().enumerate() {
-        let options = zip::write::SimpleFileOptions::default()
-            .external_attributes(*mode << 16);
-        writer
-            .start_file(format!("top/f{index}"), options)
-            .map_err(io::Error::other)?;
-        writer.write_all(bytes)?;
-    }
-    let done = writer.finish().map_err(io::Error::other)?;
-    Ok(Zipball(bytes::Bytes::from(done.into_inner())))
 }
 
 /// The directory of owner, repo and ref text, when the names are valid.

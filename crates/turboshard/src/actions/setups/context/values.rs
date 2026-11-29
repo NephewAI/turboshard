@@ -1,7 +1,5 @@
 //! The `github` and `env` contexts and a process's env.
 
-use std::path::Path;
-
 use super::{Contexts, ProcessEnv};
 use crate::actions::setups::expr::Value;
 use crate::actions::setups::scope::Effects;
@@ -72,6 +70,7 @@ impl Contexts {
     pub(in super::super) fn github_value(&self) -> Value {
         let run = &self.run;
         let token = self.token.as_ref().map(|t| t.as_ref().to_owned());
+        let workspace = run.workspace.as_ref().map(|p| p.display().to_string());
         let own = [
             ("action", Value::Null),
             ("action_path", Value::Null),
@@ -80,7 +79,7 @@ impl Contexts {
             ("api_url", Value::shown(run.api_url.as_ref())),
             ("server_url", Value::shown(run.server_url.as_ref())),
             ("token", Value::shown(token.as_ref())),
-            ("workspace", Value::text(&self.workspace.display())),
+            ("workspace", Value::shown(workspace.as_ref())),
         ];
         let trigger = Trigger {
             run,
@@ -113,11 +112,6 @@ impl Contexts {
         effects: &Effects,
     ) -> ProcessEnv {
         let mut env = self.env.0.clone();
-        let shown = |path: &Path| VarValue::from(path.display().to_string());
-        env.entry(VarName::from("GITHUB_WORKSPACE"))
-            .or_insert_with(|| shown(&self.workspace));
-        env.entry(VarName::from("RUNNER_TEMP"))
-            .or_insert_with(|| shown(&self.temp));
         env.extend(effects.env.iter().map(|(k, v)| {
             (VarName::from(k.to_string()), VarValue::from(v.to_string()))
         }));

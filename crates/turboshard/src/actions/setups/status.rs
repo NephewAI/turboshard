@@ -1,8 +1,5 @@
 //! How a shard went, and when its setups ran.
 
-use std::collections::BTreeMap;
-use std::sync::{Arc, Mutex};
-
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::expr::Status;
@@ -28,9 +25,6 @@ pub struct Timing {
     /// When it finished, well or not.
     pub ready: DurationMillis,
 }
-
-/// When each setup started and finished, shared with their tasks.
-pub(super) type Timings = Arc<Mutex<BTreeMap<CapName, Timing>>>;
 
 impl From<ShardStatus> for Status {
     fn from(status: ShardStatus) -> Self {

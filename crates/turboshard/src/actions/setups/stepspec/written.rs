@@ -6,8 +6,8 @@ use github_actions_models::common::{Env, If, Uses};
 use super::super::expr::ExprText;
 use crate::environment::Reason;
 
-/// Names with their texts, and why a map written as one expression isn't read.
-pub(super) type Pairs<K> = (Vec<(K, ExprText)>, Vec<Reason>);
+/// Names with their texts.
+pub(super) type Pairs<K> = Vec<(K, ExprText)>;
 
 /// Step fields read back as the text they were written in.
 pub(super) struct Written;
@@ -47,20 +47,19 @@ impl Written {
     }
 
     /// A map of values, or why it isn't one.
-    pub(super) fn pairs<K: From<String>>(map: &LoE<Env>) -> Pairs<K> {
+    pub(super) fn pairs<K: From<String>>(
+        map: &LoE<Env>,
+    ) -> Result<Pairs<K>, Reason> {
         match map {
-            LoE::Literal(env) => (
-                env.iter()
-                    .map(|(k, v)| {
-                        (K::from(k.clone()), ExprText::from(v.to_string()))
-                    })
-                    .collect(),
-                Vec::new(),
-            ),
-            LoE::Expr(_) => (
-                Vec::new(),
-                vec![Reason::from("`env` and `with` can't be one expression")],
-            ),
+            LoE::Literal(env) => Ok(env
+                .iter()
+                .map(|(k, v)| {
+                    (K::from(k.clone()), ExprText::from(v.to_string()))
+                })
+                .collect()),
+            LoE::Expr(_) => {
+                Err(Reason::from("`env` and `with` can't be one expression"))
+            }
         }
     }
 }

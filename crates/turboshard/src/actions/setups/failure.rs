@@ -3,6 +3,7 @@
 use std::io;
 
 use super::action::ActionError;
+use super::check::Problem;
 use super::expr::ExprError;
 use super::fetch::FetchError;
 use super::spec::{ActionRefError, StepId};
@@ -18,6 +19,9 @@ pub(crate) enum RunError {
     /// An action's metadata couldn't be read.
     #[error(transparent)]
     Action(#[from] ActionError),
+    /// An action `run` can't run: Docker or another runtime.
+    #[error(transparent)]
+    Unsupported(#[from] Problem),
     /// A `uses` isn't one `run` can use.
     #[error(transparent)]
     Reference(#[from] ActionRefError),
@@ -42,20 +46,6 @@ pub(crate) enum RunError {
         step: StepId,
         /// How it ended.
         status: Reason,
-    },
-    /// A Docker action.
-    #[error("`{action}` is a Docker action, which `run` can't run")]
-    Docker {
-        /// The action.
-        action: StepId,
-    },
-    /// An action that runs on something else.
-    #[error("`{action}` runs `{using}`, which `run` can't run")]
-    Runtime {
-        /// The action.
-        action: StepId,
-        /// Its `using`.
-        using: Reason,
     },
 }
 

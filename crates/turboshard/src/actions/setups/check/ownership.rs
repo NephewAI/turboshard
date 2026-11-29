@@ -1,47 +1,47 @@
 //! Which capability's step owns each id, and who waits for whom.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use super::findings::Findings;
-use super::prepared::Prepared;
+use super::checker::Checker;
+use super::place::Place;
 use super::problem::Problem;
-use crate::actions::setups::spec::StepId;
+use crate::actions::setups::spec::{Setup, SetupBody, StepId};
+use crate::actions::setups::stepspec::StepSpec;
 
-/// Which capability's step owns each id, among the capabilities with setups.
-#[derive(Default)]
-pub(super) struct Ownership {
-    /// Which capability's step owns each id.
-    owners: BTreeMap<StepId, CapName>,
-    /// The capabilities that have setups.
-    capabilities: BTreeSet<CapName>,
-}
-
-impl Ownership {
-    /// Fills the owners, reporting an id two setups share.
-    pub(super) fn own(
-        &mut self,
-        prepared: &[Prepared<'_>],
-        findings: &mut Findings,
-    ) {
-        for each in prepared {
-            let capability = &each.setup.capability;
-            let at = each.place();
-            if !self.capabilities.insert(capability.clone()) {
-                findings.report(&at, Problem::DuplicateCapability);
+impl Checker<'_> {
+    /// The ids a setup's steps own: the capability's name for an action.
+    fn ids(setup: &Setup) -> Vec<StepId> {
+        match &setup.body {
+            SetupBody::Action(_) => {
+                vec![StepId::from(setup.capability.to_string())]
             }
-            for id in each.ids() {
-                match self.owners.get(&id) {
+            SetupBody::Steps(steps) => steps
+                .iter()
+                .filter_map(|step| StepSpec::from_job(step).ok()?.id)
+                .collect(),
+        }
+    }
+
+    /// Fills the owners, reporting a capability or an id two setups share.
+    pub(super) fn own(&mut self, setups: &[Setup]) {
+        for setup in setups {
+            let at = Place::setup(setup.capability.clone());
+            if !self.capabilities.insert(setup.capability.clone()) {
+                self.report(&at, Problem::DuplicateCapability);
+            }
+            for id in Self::ids(setup) {
+                match self.owners.get(&id).cloned() {
                     Some(first) => {
                         let problem = Problem::DuplicateId {
                             id: id.clone(),
-                            first: first.clone(),
+                            first,
                         };
-                        findings.report(&at.at(id), problem);
+                        self.report(&at.at(id), problem);
                     }
                     None => {
-                        self.owners.insert(id, capability.clone());
+                        self.owners.insert(id, setup.capability.clone());
                     }
                 }
             }
@@ -50,31 +50,27 @@ impl Ownership {
 
     /// What a setup waits for: its `after`, and who owns the steps it reads.
     pub(super) fn waits_of(
-        &self,
-        each: &Prepared<'_>,
+        &mut self,
+        setup: &Setup,
         reads: &BTreeSet<StepId>,
-        findings: &mut Findings,
     ) -> BTreeSet<CapName> {
-        let own = &each.setup.capability;
-        let at = each.place();
+        let at = Place::setup(setup.capability.clone());
         let mut waits = BTreeSet::new();
-        for name in &each.setup.after {
+        for name in &setup.after {
             if self.capabilities.contains(name) {
                 waits.insert(name.clone());
             } else {
-                findings
-                    .report(&at, Problem::UnknownAfter { name: name.clone() });
+                self.report(&at, Problem::UnknownAfter { name: name.clone() });
             }
         }
         for id in reads {
-            match self.owners.get(id) {
-                Some(owner) if owner != own => {
-                    waits.insert(owner.clone());
+            match self.owners.get(id).cloned() {
+                Some(owner) if owner != setup.capability => {
+                    waits.insert(owner);
                 }
                 Some(_) => {}
                 None => {
-                    findings
-                        .report(&at, Problem::UnknownStep { id: id.clone() });
+                    self.report(&at, Problem::UnknownStep { id: id.clone() });
                 }
             }
         }

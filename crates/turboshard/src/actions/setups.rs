@@ -24,6 +24,7 @@ mod wait;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use futures::future::join_all;
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
@@ -40,9 +41,8 @@ pub use spec::{
 pub use status::{ShardStatus, Timing};
 
 use launch::Launch;
-use ready::Ready;
+use ready::Capability;
 use runner::Shared;
-use status::Timings;
 
 /// A shard's setups, running; cheap to clone.
 #[derive(Debug, Clone)]
@@ -56,13 +56,11 @@ struct Inner {
     /// What the setups share while they run.
     shared: Arc<Shared>,
     /// Each started setup's result, once it has one.
-    ready: BTreeMap<CapName, Ready>,
+    ready: BTreeMap<CapName, Capability>,
     /// The order exports merge in.
     order: Vec<CapName>,
     /// The tasks running the setups.
     handles: Vec<AbortHandle>,
-    /// When each setup started and finished.
-    timings: Timings,
 }
 
 impl std::fmt::Debug for Inner {
@@ -82,31 +80,21 @@ impl Setups {
     ) -> Self {
         let shared = Arc::new(Shared::new(contexts));
         let wanted = plan.closure(needs);
-        let mut launch = Launch::open(plan, &wanted, Arc::clone(&shared));
-        let handles = plan
-            .order()
-            .iter()
-            .filter(|cap| wanted.contains(*cap))
-            .filter_map(|cap| launch.spawn(cap))
-            .collect();
+        let Launch { ready, handles } = Launch::start(plan, &wanted, &shared);
         Self {
             inner: Arc::new(Inner {
                 shared,
-                ready: launch.ready,
+                ready,
                 order: plan.order().to_vec(),
                 handles,
-                timings: launch.timings,
             }),
         }
     }
 
-    /// When each setup started and finished, so far.
-    #[must_use]
-    pub fn timings(&self) -> Vec<Timing> {
-        Shared::lock(&self.inner.timings)
-            .values()
-            .cloned()
-            .collect()
+    /// When each setup started and finished; waits for the setups to settle.
+    pub async fn timings(&self) -> Vec<Timing> {
+        let settled = join_all(self.inner.ready.values().cloned()).await;
+        settled.into_iter().filter_map(|one| one.timing).collect()
     }
 
     /// Runs the post steps, last first, by `post-if`; a cancel stops setups.
@@ -114,9 +102,7 @@ impl Setups {
         if status == ShardStatus::Cancelled {
             self.inner.handles.iter().for_each(AbortHandle::abort);
         }
-        for ready in self.inner.ready.values() {
-            ready.done().await;
-        }
+        join_all(self.inner.ready.values().cloned()).await;
         let mut outcomes = Vec::new();
         loop {
             let next = Shared::lock(&self.inner.shared.posts).pop();

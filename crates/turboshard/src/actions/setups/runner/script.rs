@@ -51,7 +51,7 @@ impl Script<'_> {
         let directory = self.directory(run)?;
         let files = StepFiles::create(&run.shared.contexts.temp).await?;
         let path = files.script(shell.extension());
-        tokio::fs::write(&path, shell.wrap(&text))
+        tokio::fs::write(&path, &text)
             .await
             .map_err(RunError::io(format!("write {}", path.display())))?;
         let env = run.process_env(self.step.frame, &self.step.env, &files);

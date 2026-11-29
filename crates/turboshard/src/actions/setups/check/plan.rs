@@ -6,9 +6,8 @@ use std::sync::Arc;
 
 use turboshard_plan::CapName;
 
-use super::checker::Checker;
+use super::checker::{Checked, Checker};
 use super::error::CheckErrors;
-use super::prepared::Prepared;
 use crate::actions::setups::order::Waits;
 use crate::actions::setups::spec::Setup;
 
@@ -35,17 +34,7 @@ impl SetupPlan {
     /// assert!(plan.is_ok());
     /// ```
     pub fn check(setups: Vec<Setup>, root: &Path) -> Result<Self, CheckErrors> {
-        let prepared: Vec<Prepared<'_>> =
-            setups.iter().map(Prepared::of).collect();
-        let mut checker = Checker::new(root);
-        checker.own(&prepared);
-        let mut waits = Waits::new();
-        for each in &prepared {
-            let reads = checker.setup(each);
-            let own = &each.setup.capability;
-            waits.insert(own.clone(), checker.waits_of(each, &reads));
-        }
-        let order = checker.finish(&waits)?;
+        let Checked { waits, order } = Checker::new(root).run(&setups)?;
         let setups = setups
             .into_iter()
             .map(|setup| (setup.capability.clone(), Arc::new(setup)))

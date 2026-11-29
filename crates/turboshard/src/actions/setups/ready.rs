@@ -1,47 +1,51 @@
 //! A setup's result, as other setups and tasks wait for it.
 
-use tokio::sync::watch;
+use std::future::Future;
+
+use futures::FutureExt;
+use futures::future::{BoxFuture, Shared};
+use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
+use super::status::Timing;
 use crate::readiness::{Exports, SetupFailed, SetupReason};
 
-/// What a setup settled on: nothing yet, or its exports or failure.
-pub(super) type Settled = Option<Result<Exports, SetupFailed>>;
-
-/// A setup's result as other setups and tasks see it.
+/// How a setup ended: when it ran, and its exports or failure.
 #[derive(Clone)]
-pub(super) struct Ready(watch::Receiver<Settled>);
+pub(super) struct Settled {
+    /// When it ran; none when it never started.
+    pub(super) timing: Option<Timing>,
+    /// What it exported, or why it failed.
+    pub(super) result: Result<Exports, SetupFailed>,
+}
 
-impl Ready {
-    /// Where a setup sends its result, and where others read it.
-    pub(super) fn channel() -> (watch::Sender<Settled>, Self) {
-        let (tx, rx) = watch::channel(None);
-        (tx, Self(rx))
-    }
+/// A setup running, which every clone waits on.
+pub(super) type Capability = Shared<BoxFuture<'static, Settled>>;
 
-    /// Waits until the setup has settled, or its task is gone.
-    pub(super) async fn done(&self) {
-        let mut rx = self.0.clone();
-        rx.wait_for(Option::is_some).await.ok();
-    }
-
-    /// One capability's exports, once it is ready.
-    pub(super) async fn settle(
-        self,
-        cap: CapName,
-    ) -> Result<Exports, SetupFailed> {
-        let mut rx = self.0;
-        let settled: Settled = match rx.wait_for(Option::is_some).await {
-            Ok(settled) => settled.clone(),
-            Err(_) => None,
-        };
-        settled.unwrap_or_else(|| {
-            Err(SetupFailed {
-                capability: cap,
+impl Settled {
+    /// What a task that was stopped before it finished left.
+    fn from_stop(capability: CapName) -> Self {
+        Self {
+            timing: None,
+            result: Err(SetupFailed {
+                capability,
                 reason: SetupReason::from(
                     "the setup stopped without finishing",
                 ),
-            })
-        })
+            }),
+        }
+    }
+
+    /// Runs `task` on its own tokio task, giving what waits on it and stops it.
+    pub(super) fn spawn_task(
+        capability: CapName,
+        task: impl Future<Output = Self> + Send + 'static,
+    ) -> (Capability, AbortHandle) {
+        let joined = tokio::spawn(task);
+        let handle = joined.abort_handle();
+        let waiting = async move {
+            joined.await.unwrap_or_else(|_| Self::from_stop(capability))
+        };
+        (waiting.boxed().shared(), handle)
     }
 }

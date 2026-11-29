@@ -19,7 +19,7 @@ impl Defect {
             )
             | (
                 Self::DockerImage,
-                Problem::Reference(ActionRefError::Docker { .. }),
+                Problem::Reference(ActionRefError::Invalid { .. }),
             )
             | (Self::UnknownAfter, Problem::UnknownAfter { .. })
             | (Self::Cycle, Problem::Cycle { .. })

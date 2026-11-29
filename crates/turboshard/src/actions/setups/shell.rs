@@ -1,17 +1,8 @@
-//! The shells a `run` step can name, wrapped as the runner wraps them.
+//! The shells a `run` step can name.
 
 use std::convert::Infallible;
 use std::path::Path;
 use std::str::FromStr;
-
-/// What the runner puts before a PowerShell script.
-const POWERSHELL_PREFIX: &str = "$ErrorActionPreference = 'stop'\n";
-
-/// What the runner puts after it, so the last native exit code fails the step.
-const POWERSHELL_SUFFIX: &str = concat!(
-    "\nif ((Test-Path -LiteralPath variable:\\LASTEXITCODE)) ",
-    "{ exit $LASTEXITCODE }"
-);
 
 /// A step's `shell`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,14 +13,8 @@ pub(crate) enum Shell {
     Bash,
     /// `sh -e {0}`.
     Sh,
-    /// `pwsh -command ". '{0}'"`.
-    Pwsh,
-    /// `powershell -command ". '{0}'"`.
-    Powershell,
     /// `python {0}`.
     Python,
-    /// `cmd /D /E:ON /V:OFF /S /C "CALL "{0}""`.
-    Cmd,
     /// A command with `{0}` for the script's path.
     Custom(String),
 }
@@ -42,10 +27,7 @@ impl FromStr for Shell {
             "" => Self::Default,
             "bash" => Self::Bash,
             "sh" => Self::Sh,
-            "pwsh" => Self::Pwsh,
-            "powershell" => Self::Powershell,
             "python" => Self::Python,
-            "cmd" => Self::Cmd,
             custom => Self::Custom(custom.to_owned()),
         })
     }
@@ -53,66 +35,34 @@ impl FromStr for Shell {
 
 impl Shell {
     /// The script file's extension.
-    pub(crate) fn extension(&self) -> &'static str {
+    pub(crate) const fn extension(&self) -> &'static str {
         match self {
-            Self::Default | Self::Bash | Self::Sh | Self::Custom(_) => "sh",
-            Self::Pwsh | Self::Powershell => "ps1",
             Self::Python => "py",
-            Self::Cmd => "cmd",
+            _ => "sh",
         }
     }
 
-    /// The command template, with `{0}` for the script, for word-taking shells.
-    fn template(&self) -> Option<&str> {
+    /// The command template, with `{0}` for the script.
+    fn template(&self) -> &str {
         match self {
-            Self::Default => Some("bash -e {0}"),
-            Self::Bash => Some("bash --noprofile --norc -eo pipefail {0}"),
-            Self::Sh => Some("sh -e {0}"),
-            Self::Python => Some("python {0}"),
-            Self::Custom(template) => Some(template),
-            Self::Pwsh | Self::Powershell | Self::Cmd => None,
-        }
-    }
-
-    /// The script as the runner writes it for this shell.
-    pub(crate) fn wrap(&self, script: &str) -> String {
-        match self {
-            Self::Pwsh | Self::Powershell => {
-                format!("{POWERSHELL_PREFIX}{script}{POWERSHELL_SUFFIX}")
-            }
-            _ => script.to_owned(),
+            Self::Default => "bash -e {0}",
+            Self::Bash => "bash --noprofile --norc -eo pipefail {0}",
+            Self::Sh => "sh -e {0}",
+            Self::Python => "python {0}",
+            Self::Custom(template) => template,
         }
     }
 
     /// The program and its arguments that run the script at `script`.
     pub(crate) fn argv(&self, script: &Path) -> Vec<String> {
         let file = script.display().to_string();
-        if let Some(template) = self.template() {
-            let mut argv: Vec<String> = template
-                .split_whitespace()
-                .map(|word| word.replace("{0}", &file))
-                .collect();
-            if !template.contains("{0}") {
-                argv.push(file);
-            }
-            return argv;
-        }
-        let powershell = |program: &str| {
-            vec![
-                program.to_owned(),
-                "-command".to_owned(),
-                format!(". '{file}'"),
-            ]
-        };
-        match self {
-            Self::Pwsh => powershell("pwsh"),
-            Self::Powershell => powershell("powershell"),
-            _ => ["cmd", "/D", "/E:ON", "/V:OFF", "/S", "/C"]
-                .into_iter()
-                .map(str::to_owned)
-                .chain([format!("CALL \"{file}\"")])
-                .collect(),
-        }
+        let template = self.template();
+        let words = template
+            .split_whitespace()
+            .map(|word| word.replace("{0}", &file));
+        words
+            .chain((!template.contains("{0}")).then(|| file.clone()))
+            .collect()
     }
 }
 

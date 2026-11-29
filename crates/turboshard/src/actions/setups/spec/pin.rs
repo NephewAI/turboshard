@@ -5,6 +5,7 @@ use std::path::Path;
 use std::str::FromStr;
 
 use super::{ActionRefError, StepId};
+use crate::environment::Reason;
 
 /// A relative path inside the repository, with no `..`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -43,8 +44,9 @@ impl FromStr for RepoPath {
         let escapes = trimmed.starts_with('/')
             || trimmed.split('/').any(|part| part == "..");
         if escapes {
-            return Err(ActionRefError::Escapes {
+            return Err(ActionRefError::Invalid {
                 text: StepId::from(text),
+                reason: Reason::from("leaves the repository"),
             });
         }
         Ok(Self(trimmed.to_owned()))

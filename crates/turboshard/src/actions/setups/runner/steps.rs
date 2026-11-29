@@ -86,7 +86,7 @@ impl Run {
                 Uses {
                     step: &step,
                     id: spec.id.as_ref(),
-                    used: uses,
+                    text: uses,
                     with,
                 }
                 .run(self)

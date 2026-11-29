@@ -11,29 +11,23 @@ use crate::readiness::{Exports, Readiness, Waiting};
 impl Readiness for Setups {
     /// Waits for every needed setup; one with no setup is ready.
     fn wait(&self, needs: &BTreeSet<CapName>) -> Waiting {
-        let picked: Vec<_> = self
-            .inner
-            .order
-            .iter()
+        let inner = &self.inner;
+        let picked: Vec<_> = (inner.order.iter())
             .filter(|cap| needs.contains(*cap))
-            .filter_map(|cap| {
-                self.inner
-                    .ready
-                    .get(cap)
-                    .map(|ready| (cap.clone(), ready.clone()))
-            })
+            .filter_map(|cap| inner.ready.get(cap).cloned())
             .collect();
         Box::pin(async move {
             let all = try_join_all(
-                picked.into_iter().map(|(cap, ready)| ready.settle(cap)),
+                picked
+                    .into_iter()
+                    .map(|ready| async move { ready.await.result }),
             )
             .await?;
-            let mut merged = Exports::default();
-            for exports in all {
-                merged.env.extend(exports.env);
-                merged.path.extend(exports.path);
-            }
-            Ok(merged)
+            Ok(all.into_iter().fold(Exports::default(), |mut all, one| {
+                all.env.extend(one.env);
+                all.path.extend(one.path);
+                all
+            }))
         })
     }
 }

@@ -71,7 +71,26 @@ fn a_remote_ref_missing_its_owner_repository_or_ref_is_malformed() {
         ];
         for text in refs {
             let parsed = text.parse::<ActionRef>();
-            assert!(matches!(parsed, Err(ActionRefError::Malformed { .. })));
+            assert!(matches!(parsed, Err(ActionRefError::Invalid { .. })));
         }
     });
+}
+
+#[test]
+fn concurrent_unpacks_of_one_archive_all_succeed_and_leave_one_intact_tree() {
+    check!()
+        .with_type::<(Vec<Vec<u8>>, u8)>()
+        .for_each(|(files, threads)| {
+            if !FILE_BLOCKS.spend() {
+                return Ok(());
+            }
+            Unpacked::race(files, *threads)
+        });
+}
+
+#[test]
+fn unpacked_files_keep_only_their_permission_bits() {
+    check!()
+        .with_type::<u16>()
+        .for_each(|mode| Unpacked::mode(*mode));
 }

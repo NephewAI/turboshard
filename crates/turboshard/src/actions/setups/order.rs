@@ -14,45 +14,38 @@ pub(crate) struct Cycle(pub(crate) Vec<CapName>);
 impl Cycle {
     /// The setups ordered so each follows those it waits for; ties by name.
     pub(crate) fn order(waits: &Waits) -> Result<Vec<CapName>, Self> {
-        let mut done: Vec<CapName> = Vec::new();
         let mut left: BTreeSet<&CapName> = waits.keys().collect();
-        while !left.is_empty() {
-            let ready: Option<CapName> = left
-                .iter()
-                .find(|cap| {
-                    waits.get(**cap).is_none_or(|w| {
-                        w.iter()
-                            .all(|d| done.contains(d) || !waits.contains_key(d))
-                    })
-                })
-                .map(|cap| (*cap).clone());
-            let Some(next) = ready else {
-                return Err(Self::find(waits, &left));
-            };
-            left.remove(&next);
-            done.push(next);
+        let mut order = Vec::new();
+        while let Some(next) = left
+            .iter()
+            .find(|cap| {
+                let deps = waits.get(**cap);
+                deps.is_none_or(|w| w.iter().all(|dep| !left.contains(dep)))
+            })
+            .copied()
+        {
+            left.remove(next);
+            order.push(next.clone());
         }
-        Ok(done)
+        if left.is_empty() {
+            Ok(order)
+        } else {
+            Err(Self::find(waits, &left))
+        }
     }
 
     /// A cycle among the setups that couldn't be ordered.
     fn find(waits: &Waits, stuck: &BTreeSet<&CapName>) -> Self {
-        let first = stuck.iter().next().map(|cap| (*cap).clone());
-        let next = |cap: &CapName| {
-            let dep = waits
-                .get(cap)
-                .and_then(|w| w.iter().find(|d| stuck.contains(d)));
-            dep.cloned()
-        };
-        let mut path: Vec<CapName> = Vec::new();
-        let start = std::iter::successors(first, next).find_map(|cap| {
-            let seen = path.iter().position(|earlier| *earlier == cap);
-            if seen.is_none() {
-                path.push(cap);
-            }
-            seen
-        });
-        Self(path.split_off(start.unwrap_or(0)))
+        let mut path: Vec<&CapName> = Vec::new();
+        let mut at = stuck.iter().next().copied();
+        while let Some(cap) = at.filter(|cap| !path.contains(cap)) {
+            path.push(cap);
+            let deps = waits.get(cap);
+            at = deps.and_then(|w| w.iter().find(|dep| stuck.contains(dep)));
+        }
+        let start = path.iter().position(|cap| Some(*cap) == at);
+        let cycle = path.split_off(start.unwrap_or(0));
+        Self(cycle.into_iter().cloned().collect())
     }
 }
 

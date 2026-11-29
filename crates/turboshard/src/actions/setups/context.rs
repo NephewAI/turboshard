@@ -42,7 +42,7 @@ pub struct Contexts {
     pub(super) sink: Sink,
     /// The run step's `github-token`, which `github.token` reads.
     pub(super) token: Option<Secret>,
-    /// The checkout.
+    /// Where steps run.
     pub(super) workspace: PathBuf,
     /// Where steps keep their files.
     pub(super) temp: PathBuf,
@@ -63,10 +63,8 @@ impl Contexts {
         runner: RunnerContext,
         env: BaseEnv,
         matrix: &Matrix,
+        (workspace, temp): (PathBuf, PathBuf),
     ) -> Result<Self, ContextError> {
-        let workspace =
-            run.workspace.clone().ok_or(ContextError::NoWorkspace)?;
-        let temp = runner.temp.clone().ok_or(ContextError::NoTemp)?;
         let event = Self::read_event(run.event_path.as_deref())?;
         Ok(Self {
             run,

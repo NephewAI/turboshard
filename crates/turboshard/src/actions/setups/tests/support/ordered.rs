@@ -52,7 +52,7 @@ impl Ordered {
             .await
             .map_err(io::Error::other)?;
         running.finish(ShardStatus::Success).await;
-        let timings = running.timings();
+        let timings = running.timings().await;
         let at = |name: &str| timings.iter().find(|t| t.capability.0 == name);
         let (Some(first), Some(second)) = (at("first"), at("second")) else {
             return Err(io::Error::other("a setup never started"));

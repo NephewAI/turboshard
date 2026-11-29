@@ -12,7 +12,7 @@ use crate::actions::api::{
 };
 use crate::environment::Reason;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
-use unpack::{Limits, Staging};
+use unpack::Staging;
 
 pub use error::FetchError;
 
@@ -92,17 +92,8 @@ impl Remote<'_> {
 
     /// Unpacks a zipball into `dir`, dropping its one top directory.
     pub(crate) fn unpack(zip: &Zipball, dir: &Path) -> io::Result<()> {
-        Self::unpack_within(zip, dir, Limits::ARCHIVE)
-    }
-
-    /// Unpacks a zipball into `dir` if it stays within `limits`.
-    fn unpack_within(
-        zip: &Zipball,
-        dir: &Path,
-        limits: Limits,
-    ) -> io::Result<()> {
         let staging = Staging::beside(dir)?;
-        staging.extract(zip, limits)?;
+        staging.extract(zip)?;
         staging.publish(dir)
     }
 }

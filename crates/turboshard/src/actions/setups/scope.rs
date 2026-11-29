@@ -9,7 +9,7 @@ use turboshard_plan::EnvVar;
 use super::expr::Value;
 use super::spec::StepId;
 use crate::actions::protocol::{EntryName, EntryValue};
-use crate::readiness::EnvValue;
+use crate::readiness::{EnvValue, Exports};
 
 /// Env and path directories, in the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -18,6 +18,24 @@ pub(crate) struct Effects {
     pub(crate) env: BTreeMap<EnvVar, EnvValue>,
     /// Directories from `GITHUB_PATH`.
     pub(crate) path: Vec<PathBuf>,
+}
+
+impl From<Exports> for Effects {
+    fn from(exports: Exports) -> Self {
+        Self {
+            env: exports.env,
+            path: exports.path,
+        }
+    }
+}
+
+impl From<Effects> for Exports {
+    fn from(effects: Effects) -> Self {
+        Self {
+            env: effects.env,
+            path: effects.path,
+        }
+    }
 }
 
 /// A capability's effects: what it inherited and what its own steps wrote.

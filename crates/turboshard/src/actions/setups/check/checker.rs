@@ -1,96 +1,82 @@
-//! The checks over every setup.
+//! The checks over every setup, filling one list of errors.
 
-use std::collections::BTreeSet;
-use std::path::Path;
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
 
 use turboshard_plan::CapName;
 
-use super::actions::Actions;
-use super::error::CheckErrors;
-use super::findings::Findings;
-use super::ownership::Ownership;
-use super::pinning::Pinning;
+use super::error::{CheckError, CheckErrors};
 use super::place::Place;
-use super::prepared::Prepared;
-use super::scan::{Scan, Scope};
-use crate::actions::setups::order::Waits;
-use crate::actions::setups::spec::{SetupBody, StepId};
-use crate::actions::setups::stepspec::Bareness;
+use super::problem::Problem;
+use crate::actions::setups::order::{Cycle, Waits};
+use crate::actions::setups::spec::{Setup, StepId};
+
+/// What the checks learned about setups with no errors.
+pub(super) struct Checked {
+    /// Each setup's waits.
+    pub(super) waits: Waits,
+    /// The order to merge exports in.
+    pub(super) order: Vec<CapName>,
+}
 
 /// The checks over every setup.
 pub(super) struct Checker<'r> {
+    /// The repository's root, where local actions live.
+    pub(super) root: &'r Path,
     /// What has been found.
-    findings: Findings,
+    pub(super) errors: Vec<CheckError>,
     /// Which capability's step owns each id.
-    ownership: Ownership,
-    /// The actions the setups use.
-    actions: Actions<'r>,
+    pub(super) owners: BTreeMap<StepId, CapName>,
+    /// The capabilities that have setups.
+    pub(super) capabilities: BTreeSet<CapName>,
+    /// Local actions already checked.
+    pub(super) seen: BTreeSet<PathBuf>,
 }
 
 impl<'r> Checker<'r> {
     /// A checker for setups whose local actions live under `root`.
     pub(super) fn new(root: &'r Path) -> Self {
         Self {
-            findings: Findings::default(),
-            ownership: Ownership::default(),
-            actions: Actions::new(root),
+            root,
+            errors: Vec::new(),
+            owners: BTreeMap::new(),
+            capabilities: BTreeSet::new(),
+            seen: BTreeSet::new(),
         }
     }
 
-    /// Fills the step owners, reporting an id two setups share.
-    pub(super) fn own(&mut self, prepared: &[Prepared<'_>]) {
-        self.ownership.own(prepared, &mut self.findings);
+    /// Records a problem at a place.
+    pub(super) fn report(&mut self, at: &Place, problem: Problem) {
+        self.errors.push(CheckError {
+            capability: at.capability.clone(),
+            step: at.step.clone(),
+            problem,
+        });
     }
 
-    /// What a setup waits for: its `after`, and who owns the steps it reads.
-    pub(super) fn waits_of(
-        &mut self,
-        each: &Prepared<'_>,
-        reads: &BTreeSet<StepId>,
-    ) -> BTreeSet<CapName> {
-        self.ownership.waits_of(each, reads, &mut self.findings)
-    }
-
-    /// The order, or the errors found, cycles included.
-    pub(super) fn finish(
-        self,
-        waits: &Waits,
-    ) -> Result<Vec<CapName>, CheckErrors> {
-        self.findings.conclude(waits)
-    }
-
-    /// Checks one setup, returning the ids its expressions read.
-    pub(super) fn setup(
-        &mut self,
-        prepared: &Prepared<'_>,
-    ) -> BTreeSet<StepId> {
-        let at = prepared.place();
-        let mut scan = Scan::default();
-        match &prepared.setup.body {
-            SetupBody::Action(used) => {
-                let with = used.with.values().map(AsRef::<str>::as_ref);
-                let env = used.env.values().map(AsRef::<str>::as_ref);
-                for text in with.chain(env) {
-                    scan.text(text, Bareness::Wrapped, Scope::Config);
-                }
-                self.actions.action_ref(&at, &used.uses, &mut self.findings);
-            }
-            SetupBody::Steps(_) => self.steps(&at, prepared, &mut scan),
+    /// Checks every setup: its waits and the order, or every error found.
+    pub(super) fn run(
+        mut self,
+        setups: &[Setup],
+    ) -> Result<Checked, CheckErrors> {
+        self.own(setups);
+        let waits: Waits = setups
+            .iter()
+            .map(|setup| {
+                let reads = self.setup(setup);
+                (setup.capability.clone(), self.waits_of(setup, &reads))
+            })
+            .collect();
+        let order = Cycle::order(&waits);
+        if let Err(cycle) = &order
+            && let Some(first) = cycle.0.first()
+        {
+            let path = cycle.0.clone();
+            self.report(&Place::setup(first.clone()), Problem::Cycle { path });
         }
-        self.findings.report_all(&at, scan.problems);
-        scan.reads
-    }
-
-    /// Checks the steps of a config setup.
-    fn steps(&mut self, at: &Place, prepared: &Prepared<'_>, scan: &mut Scan) {
-        for (index, step) in prepared.steps.iter().enumerate() {
-            let at = at.at(step.label(index));
-            let mut own = Scan::default();
-            own.step(step, Scope::Config);
-            scan.reads.extend(own.reads);
-            self.findings.report_all(&at, own.problems);
-            self.actions
-                .uses(&at, step, Pinning::Required, &mut self.findings);
+        match order {
+            Ok(order) if self.errors.is_empty() => Ok(Checked { waits, order }),
+            _ => Err(CheckErrors(self.errors)),
         }
     }
 }

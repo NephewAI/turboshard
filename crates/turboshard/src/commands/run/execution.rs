@@ -40,7 +40,7 @@ impl Execution<'_> {
         let ran = self.shard(&setups).await;
         let settled = Settled::of(&ran, &setups, &on).await;
         let posts = setups.finish(settled.status).await;
-        let timings = setups.timings();
+        let timings = setups.timings().await;
         let mut lines = SetupLines(&mut log);
         lines.ready(&timings);
         lines.posts(&posts);

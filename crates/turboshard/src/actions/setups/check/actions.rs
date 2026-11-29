@@ -1,134 +1,60 @@
-//! The actions a setup uses: they exist, run, and hold sound expressions.
-
-use std::collections::BTreeSet;
-use std::path::{Path, PathBuf};
+//! The local actions a setup uses: they exist, run, and hold sound expressions.
 
 use github_actions_models::action::Runs;
 use github_actions_models::common::If;
 
-use super::composite::CompositeSteps;
-use super::findings::Findings;
-use super::pinning::Pinning;
+use super::checker::Checker;
 use super::place::Place;
 use super::problem::Problem;
 use super::scan::{Scan, Scope};
 use crate::actions::setups::action::{ActionDir, ShownPath};
 use crate::actions::setups::node::NodeRuntime;
-use crate::actions::setups::spec::{ActionRef, RepoPath, StepId, Target};
-use crate::actions::setups::stepspec::{Bareness, StepSpec, StepWork};
+use crate::actions::setups::spec::{RepoPath, StepId};
+use crate::actions::setups::stepspec::StepSpec;
 
-/// The local actions under the repository's root, each checked once.
-pub(super) struct Actions<'r> {
-    /// The repository's root, where local actions live.
-    root: &'r Path,
-    /// Local actions already checked.
-    seen: BTreeSet<PathBuf>,
-}
-
-impl<'r> Actions<'r> {
-    /// Actions whose local ones live under `root`.
-    pub(super) fn new(root: &'r Path) -> Self {
-        Self {
-            root,
-            seen: BTreeSet::new(),
-        }
-    }
-
-    /// Checks the action a step uses, if it uses one.
-    pub(super) fn uses(
-        &mut self,
-        at: &Place,
-        step: &StepSpec,
-        pinning: Pinning,
-        findings: &mut Findings,
-    ) {
-        let StepWork::Uses { uses, .. } = &step.work else {
-            return;
-        };
-        match &uses.target {
-            Err(error) => {
-                findings.report(at, Problem::Reference(error.clone()));
-            }
-            Ok(Target::Local(path)) => self.local(at, path, findings),
-            Ok(Target::Remote { at: git_ref, .. }) => {
-                if let Some(error) = pinning.check(git_ref) {
-                    findings.report(at, Problem::Reference(error));
-                }
-            }
-        }
-    }
-
-    /// Checks a setup's action.
-    pub(super) fn action_ref(
-        &mut self,
-        at: &Place,
-        action: &ActionRef,
-        findings: &mut Findings,
-    ) {
-        if let ActionRef::Local(path) = action {
-            self.local(at, path, findings);
-        }
-    }
-
-    /// Checks a local action: it exists, runs, and holds sound expressions.
-    fn local(&mut self, at: &Place, path: &RepoPath, findings: &mut Findings) {
+impl Checker<'_> {
+    /// Checks a local action once: it exists, runs and has sound expressions.
+    pub(super) fn local(&mut self, at: &Place, path: &RepoPath) {
         let dir = self.root.join(path.path());
         if !self.seen.insert(dir.clone()) {
             return;
         }
         let dir = match ActionDir::read(&dir) {
             Ok(dir) => dir,
-            Err(error) => {
-                return findings.report(at, Problem::Action(error));
-            }
+            Err(error) => return self.report(at, Problem::Action(error)),
         };
         let at = at.at(StepId::from(format!("$/{path}")));
         let mut scan = Scan::default();
-        self.runs(&at, &dir.action.runs, &mut scan, findings);
-        for output in dir
-            .action
-            .outputs
-            .values()
-            .filter_map(|o| o.value.as_deref())
-        {
-            scan.text(output, Bareness::Wrapped, Scope::Composite);
+        self.runs(&at, &dir.action.runs, &mut scan);
+        let outputs = dir.action.outputs.values();
+        for output in outputs.filter_map(|o| o.value.as_deref()) {
+            scan.text(output, Scope::Composite);
         }
-        findings.report_all(&at, scan.problems);
+        scan.problems.into_iter().for_each(|p| self.report(&at, p));
     }
 
     /// Checks what an action runs: the kind, and the expressions in it.
-    fn runs(
-        &mut self,
-        at: &Place,
-        runs: &Runs,
-        scan: &mut Scan,
-        findings: &mut Findings,
-    ) {
+    fn runs(&mut self, at: &Place, runs: &Runs, scan: &mut Scan) {
         match runs {
             Runs::Docker(_) => {
-                let action = ShownPath::from(
-                    at.step
-                        .as_ref()
-                        .map(ToString::to_string)
-                        .unwrap_or_default(),
-                );
-                findings.report(at, Problem::Docker { action });
+                let step = at.step.as_ref().map(ToString::to_string);
+                let action = ShownPath::from(step.unwrap_or_default());
+                self.report(at, Problem::Docker { action });
             }
             Runs::JavaScript(js) => {
                 if let Err(error) = js.using.parse::<NodeRuntime>() {
-                    let using = error.using;
-                    findings.report(at, Problem::Runtime { using });
+                    self.report(at, Problem::Runtime { using: error.using });
                 }
-                for condition in [&js.pre_if, &js.post_if].into_iter().flatten()
-                {
-                    if let If::Expr(text) = condition {
-                        scan.text(text, Bareness::Bare, Scope::Composite);
+                let hooks = [&js.pre_if, &js.post_if].into_iter().flatten();
+                for hook in hooks {
+                    if let If::Expr(text) = hook {
+                        scan.condition(text, Scope::Composite);
                     }
                 }
             }
             Runs::Composite(composite) => {
-                let steps = &composite.steps;
-                CompositeSteps { at, steps }.check(self, scan, findings);
+                let specs = composite.steps.iter().map(StepSpec::from_action);
+                self.steps(at, specs, Scope::Composite);
             }
         }
     }
