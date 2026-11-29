@@ -11,26 +11,8 @@ use crate::pool::RunnerPool;
 use support::{PLAIN, fill_plain, pools_of, timed_units};
 
 #[test]
-fn every_unit_is_placed_once_and_no_runner_idles_while_units_go_round() {
-    check!()
-        .with_type::<(Vec<DurationMillis>, RunnerPool, u8)>()
-        .for_each(|(times, pool, lanes)| {
-            let lanes = usize::from(*lanes % 8) + 1;
-            let pools = pools_of(pool, &vec![PLAIN; lanes]);
-            let units = timed_units(times);
-            let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
-            let mut placed: Vec<usize> =
-                drafts.iter().flat_map(|d| d.units.clone()).collect();
-            placed.sort_unstable();
-            assert_eq!(placed, (0..units.len()).collect::<Vec<_>>());
-            let busy = drafts.iter().filter(|d| !d.units.is_empty()).count();
-            let filled = times.iter().all(|time| time.0 > 0);
-            assert!(!filled || busy == lanes.min(times.len()));
-        });
-}
-
-#[test]
-fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
+fn every_unit_is_placed_once_no_runner_idles_and_every_shard_fits_the_average()
+{
     check!()
         .with_type::<(Vec<DurationMillis>, RunnerPool, u8)>()
         .for_each(|(times, pool, lanes)| {
@@ -40,6 +22,13 @@ fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
             let units = timed_units(times);
             let total: u64 = times.iter().map(|time| time.0).sum();
             let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
+            let mut placed: Vec<usize> =
+                drafts.iter().flat_map(|d| d.units.clone()).collect();
+            placed.sort_unstable();
+            assert_eq!(placed, (0..units.len()).collect::<Vec<_>>());
+            let busy = drafts.iter().filter(|d| !d.units.is_empty()).count();
+            let filled = times.iter().all(|time| time.0 > 0);
+            assert!(!filled || busy == lanes.min(times.len()));
             let fits = drafts.iter().all(|draft| {
                 let held = draft.units.iter().filter_map(|at| times.get(*at));
                 let smallest = held.map(|time| time.0).min().unwrap_or(0);

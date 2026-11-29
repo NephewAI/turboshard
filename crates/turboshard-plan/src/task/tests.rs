@@ -6,20 +6,20 @@ use super::*;
 use crate::names::{PackageName, TaskName};
 
 #[test]
-fn an_id_prints_as_package_hash_task_and_parses_back() {
+fn an_id_prints_as_package_hash_task_and_matches_turbos_and_serializes() {
     check!().with_type::<TaskKey>().for_each(|key| {
         let text = key.to_string();
         assert_eq!(text, format!("{}#{}", key.package, key.task));
         assert_eq!(text.parse::<TaskKey>().ok().as_ref(), Some(key));
-    });
-}
-
-#[test]
-fn an_id_matches_turbos_own_and_converts_both_ways() {
-    check!().with_type::<TaskKey>().for_each(|key| {
         let id = key.to_task_id();
-        assert_eq!(id.to_string(), key.to_string());
+        assert_eq!(id.to_string(), text);
         assert_eq!(&TaskKey::from(&id), key);
+        let json = serde_json::to_value(key).unwrap_or_default();
+        assert_eq!(json.as_str(), Some(text.as_str()));
+        assert_eq!(
+            serde_json::from_value::<TaskKey>(json).ok().as_ref(),
+            Some(key)
+        );
     });
 }
 
@@ -35,18 +35,6 @@ fn a_string_is_an_id_exactly_when_it_has_a_package_before_the_hash() {
         if let Err(error) = parsed {
             assert!(error.to_string().contains(text.as_str()));
         }
-    });
-}
-
-#[test]
-fn an_id_serializes_as_a_string() {
-    check!().with_type::<TaskKey>().for_each(|key| {
-        let json = serde_json::to_value(key).unwrap_or_default();
-        assert_eq!(json.as_str(), Some(key.to_string().as_str()));
-        assert_eq!(
-            serde_json::from_value::<TaskKey>(json).ok().as_ref(),
-            Some(key)
-        );
     });
 }
 

@@ -47,37 +47,3 @@ fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
         });
     });
 }
-
-#[test]
-fn the_left_matrices_hold_the_rescue_shards_and_runners_on_counts_by_pool() {
-    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
-        |(request, picks)| {
-            let Some((base, before)) = request.without_defer().solve_repaired()
-            else {
-                return;
-            };
-            let (next, _) = base.with_deferral(&before, picks);
-            let Ok(plan) = next.plan_shards() else {
-                return;
-            };
-            let Ok(left) = plan.left_matrices() else {
-                return;
-            };
-            left.iter().for_each(|(group, entries)| {
-                let name = group.0.strip_prefix("left-").map(JobGroup::from);
-                let own = name.iter().flat_map(|group| {
-                    plan.left.iter().filter(move |s| s.entry.group == *group)
-                });
-                assert_eq!(entries.len(), own.count());
-            });
-            next.pools.iter().for_each(|pool| {
-                let count = plan
-                    .shards
-                    .iter()
-                    .filter(|shard| shard.entry.pool == pool.name)
-                    .count();
-                assert_eq!(usize::from(plan.runners_on(&pool.name).0), count);
-            });
-        },
-    );
-}

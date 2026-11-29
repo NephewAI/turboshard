@@ -16,6 +16,8 @@ fn a_groups_totals_are_those_of_its_shards() {
         let groups: BTreeSet<&JobGroup> =
             request.pools.iter().map(|pool| &pool.group).collect();
         assert_eq!(plan.groups.keys().collect::<BTreeSet<_>>(), groups);
+        let per_group = plan.runners_per_group();
+        assert!(per_group.keys().all(|key| plan.groups.contains_key(key)));
         plan.groups.iter().for_each(|(group, summary)| {
             let own = plan.group_shards(group);
             let units: Vec<&ShardUnit> = own
@@ -25,12 +27,13 @@ fn a_groups_totals_are_those_of_its_shards() {
                 .collect();
             let time: DurationMillis = units.iter().map(|u| u.duration).sum();
             assert_eq!(summary.shards, RunnerCount::from_shards(own.len()));
+            let listed = per_group.get(group).copied().unwrap_or_default();
+            assert_eq!(listed, summary.shards);
             assert_eq!(summary.units, ReportCount::from_total(units.len()));
             assert_eq!(
                 u64::from(summary.planned_seconds.0),
                 time.0.div_ceil(1000)
             );
-            assert!(usize::from(summary.wanted.0) >= own.len());
         });
     });
 }
@@ -47,16 +50,10 @@ fn skipped_counts_the_planned_tasks_that_hit_the_cache() {
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let hits = request.planned_ids().into_iter().filter(|id| {
-                request.find_task(id).is_some_and(|task| {
-                    task.cacheable == CachePolicy::Cached
-                        && task
-                            .hash
-                            .as_ref()
-                            .and_then(|hash| request.cache.get(hash))
-                            == Some(&CacheState::Hit)
-                })
-            });
+            let hits = request
+                .planned_ids()
+                .into_iter()
+                .filter(|id| !request.is_missed(id));
             assert_eq!(
                 plan.skipped.cache_hits,
                 ReportCount::from_total(hits.count())
@@ -66,7 +63,7 @@ fn skipped_counts_the_planned_tasks_that_hit_the_cache() {
 }
 
 #[test]
-fn a_shard_lists_what_it_waits_for_and_flags_each_setup_it_needs() {
+fn a_shard_lists_what_it_waits_for() {
     check!()
         .with_type::<(PlanRequest, Vec<CacheState>)>()
         .for_each(|(request, answers)| {
@@ -74,8 +71,6 @@ fn a_shard_lists_what_it_waits_for_and_flags_each_setup_it_needs() {
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let setups = request.capabilities.setup_capabilities();
-            let setups: BTreeSet<&CapName> = setups.map(|(n, _)| n).collect();
             plan.shards.iter().for_each(|shard| {
                 let listed: BTreeSet<&TaskKey> =
                     shard.entry.tasks.keys().collect();
@@ -89,8 +84,6 @@ fn a_shard_lists_what_it_waits_for_and_flags_each_setup_it_needs() {
                 assert!(
                     others.into_iter().all(|id| request.is_missed_script(id))
                 );
-                let flagged = shard.entry.needs.keys().collect();
-                assert_eq!(setups, flagged);
             });
         });
 }

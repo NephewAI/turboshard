@@ -21,21 +21,26 @@ fn every_planned_task_lands_on_exactly_one_runner() {
 
 #[test]
 fn a_fixed_fleet_never_gets_more_than_it_has_free() {
-    check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((request, plan)) = request.solve_repaired() else {
-            return;
-        };
-        request.pools.iter().enumerate().for_each(|(at, pool)| {
-            let placed = plan.shards.iter().filter(|s| s.pool == at).count();
-            let free = request.free.get(&pool.name).map_or(0, |free| free.0);
-            let queued = plan.queues_on(&pool.name);
-            assert!(
-                pool.fleet == FleetKind::Unlimited
-                    || placed <= usize::from(free)
-                    || queued
-            );
-        });
-    });
+    check!().with_type::<(PlanRequest, FreeRunners)>().for_each(
+        |(request, free)| {
+            let Some((mut request, _)) = request.solve_repaired() else {
+                return;
+            };
+            request.pools.iter_mut().for_each(|pool| {
+                pool.fleet = FleetKind::Fixed;
+                request.free.insert(pool.name.clone(), *free);
+            });
+            let Ok(plan) = request.plan_shards() else {
+                return;
+            };
+            request.pools.iter().enumerate().for_each(|(at, pool)| {
+                let placed =
+                    plan.shards.iter().filter(|s| s.pool == at).count();
+                let queued = plan.queues_on(&pool.name);
+                assert!(placed <= usize::from(free.0) || queued);
+            });
+        },
+    );
 }
 
 #[test]
@@ -50,6 +55,11 @@ fn shards_set_up_only_what_their_tasks_need() {
                 Some(CapabilityKind::Setup(_))
             )
         };
+        let setups: BTreeSet<&CapName> = request
+            .capabilities
+            .setup_capabilities()
+            .map(|(name, _)| name)
+            .collect();
         plan.shards.iter().for_each(|shard| {
             let tasks = plan.tasks_of(shard);
             let needs = tasks.flat_map(|task| task.needs.iter());
@@ -59,6 +69,9 @@ fn shards_set_up_only_what_their_tasks_need() {
             shard.entry.needs.iter().for_each(|(name, flag)| {
                 assert_eq!(*flag == CapFlag::On, needed.contains(name));
             });
+            let flagged: BTreeSet<&CapName> =
+                shard.entry.needs.keys().collect();
+            assert_eq!(setups, flagged);
         });
     });
 }

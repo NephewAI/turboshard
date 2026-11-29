@@ -52,16 +52,8 @@ fn misses_keeps_what_the_cache_lacks_and_a_null_hash_is_a_miss() {
                 return;
             };
             let kept = plan.kept_ids();
-            let tasks = request.planned_ids().into_iter().filter_map(|id| {
-                let task = request.find_task(&id)?;
-                Some((id, task))
-            });
-            tasks.for_each(|(id, task)| {
-                let answer =
-                    task.hash.as_ref().and_then(|hash| request.cache.get(hash));
-                let hit = task.cacheable == CachePolicy::Cached
-                    && answer == Some(&CacheState::Hit);
-                assert_eq!(kept.contains(&id), !hit);
+            request.planned_ids().iter().for_each(|id| {
+                assert_eq!(kept.contains(id), request.is_missed(id));
             });
         });
 }

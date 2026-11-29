@@ -39,13 +39,18 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
 }
 
 #[test]
-fn weights_serialize_back_to_themselves() {
+fn weights_serialize_back_to_themselves_and_reject_an_unknown_key() {
     check!().with_type::<WeightRules>().for_each(|weights| {
         let json = serde_json::to_string(weights).unwrap_or_default();
         assert_eq!(
             serde_json::from_str::<WeightRules>(&json).ok().as_ref(),
             Some(weights)
         );
+        let mut value = serde_json::to_value(weights).unwrap_or_default();
+        if let Some(object) = value.as_object_mut() {
+            object.insert("extra".to_owned(), 1.into());
+        }
+        assert!(serde_json::from_value::<WeightRules>(value).is_err());
     });
 }
 
@@ -64,15 +69,4 @@ fn a_rule_matches_the_tasks_its_matcher_names() {
             };
             assert_eq!(rule.matches_task(id, task), expected);
         });
-}
-
-#[test]
-fn an_unknown_key_in_weights_fails_to_load() {
-    check!().with_type::<WeightRules>().for_each(|weights| {
-        let mut json = serde_json::to_value(weights).unwrap_or_default();
-        if let Some(object) = json.as_object_mut() {
-            object.insert("extra".to_owned(), 1.into());
-        }
-        assert!(serde_json::from_value::<WeightRules>(json).is_err());
-    });
 }

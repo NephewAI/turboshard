@@ -3,7 +3,6 @@
 use bolero::check;
 use schemars::JsonSchema;
 
-use super::support::ShardFacts;
 use super::*;
 
 #[test]
@@ -46,22 +45,6 @@ fn a_stray_brace_or_a_bad_name_fails_naming_the_template() {
                 .all(|tail| malformed(tail))
         );
     });
-}
-
-#[test]
-fn a_template_serializes_as_its_text_and_loads_back_alike() {
-    check!()
-        .with_type::<(ShardTemplate, ShardFacts)>()
-        .for_each(|(template, shard)| {
-            let json = serde_json::to_value(template).unwrap_or_default();
-            assert_eq!(json.as_str(), Some(template.to_string().as_str()));
-            let back = serde_json::from_value::<ShardTemplate>(json).ok();
-            let ctx = shard.template_context();
-            assert_eq!(
-                back.map(|t| t.render_shard(&ctx)),
-                Some(template.render_shard(&ctx))
-            );
-        });
 }
 
 #[test]

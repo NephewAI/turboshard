@@ -10,7 +10,7 @@ use crate::context::TemplateVars;
 use support::ShardFacts;
 
 #[test]
-fn a_template_written_out_parses_back_to_one_that_renders_alike() {
+fn a_template_written_or_serialized_loads_back_to_one_that_renders_alike() {
     check!()
         .with_type::<(ShardTemplate, ShardFacts)>()
         .for_each(|(template, shard)| {
@@ -19,6 +19,13 @@ fn a_template_written_out_parses_back_to_one_that_renders_alike() {
             assert_eq!(
                 again.map(|t| t.render_shard(&ctx)),
                 Ok(template.render_shard(&ctx))
+            );
+            let json = serde_json::to_value(template).unwrap_or_default();
+            assert_eq!(json.as_str(), Some(template.to_string().as_str()));
+            let back = serde_json::from_value::<ShardTemplate>(json).ok();
+            assert_eq!(
+                back.map(|t| t.render_shard(&ctx)),
+                Some(template.render_shard(&ctx))
             );
         });
 }

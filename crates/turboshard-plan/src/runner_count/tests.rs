@@ -11,15 +11,6 @@ use support::{planned_millis, slot_capacity};
 const EXTRA_LIMIT: u64 = 20_000_000;
 
 #[test]
-fn a_group_wants_at_least_one_runner() {
-    check!()
-        .with_generator((planned_millis(), produce::<TaskConcurrency>()))
-        .for_each(|(planned, concurrency)| {
-            assert!(RunnerCount::from_formula(*planned, *concurrency).0 >= 1);
-        });
-}
-
-#[test]
 fn more_planned_time_never_costs_more_than_one_runner() {
     check!()
         .with_generator((
@@ -49,6 +40,7 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
         .for_each(|(planned, concurrency)| {
             let RunnerCount(got) =
                 RunnerCount::from_formula(*planned, *concurrency);
+            assert!(got >= 1);
             let (fit, held) =
                 slot_capacity(planned.0, concurrency.as_number().get(), got);
             assert!(held >= fit - 1e-6);

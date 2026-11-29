@@ -9,23 +9,13 @@ use crate::names::{InputText, TemplateVariable};
 use support::ErrorNames;
 
 #[test]
-fn a_config_error_names_what_is_wrong_and_exits_as_config() {
+fn a_config_or_routing_error_names_what_is_wrong() {
     check!().with_type::<ErrorNames>().for_each(|names| {
-        names.config_cases().into_iter().for_each(|(error, named)| {
+        let cases = names.config_cases().into_iter();
+        let cases = cases.chain(names.routing_cases());
+        cases.for_each(|(error, named)| {
             assert!(error.to_string().contains(&named), "{error}");
         });
-    });
-}
-
-#[test]
-fn a_routing_error_names_what_is_wrong_and_exits_as_routing() {
-    check!().with_type::<ErrorNames>().for_each(|names| {
-        names
-            .routing_cases()
-            .into_iter()
-            .for_each(|(error, named)| {
-                assert!(error.to_string().contains(&named), "{error}");
-            });
     });
 }
 

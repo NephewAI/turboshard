@@ -20,29 +20,14 @@ fn a_task_needs_its_tags_and_those_of_its_missed_prerequisites() {
 }
 
 #[test]
-fn a_shard_runs_on_a_pool_that_has_every_host_need_and_refuses_none() {
+fn a_shard_runs_on_a_pool_that_fits_every_task_it_holds() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let shards = plan
-            .shards
-            .iter()
-            .filter_map(|shard| Some((shard, request.pool_of(shard)?)));
-        shards.for_each(|(shard, pool)| {
-            plan.tasks_of(shard).for_each(|task| {
-                let hosts = request.host_needs(task);
-                assert!(hosts.iter().all(|need| pool.has.contains(need)));
-                assert!(
-                    task.needs.iter().all(|need| !pool.refuses.contains(need))
-                );
-                assert!(
-                    request
-                        .pins_of(&task.id)
-                        .iter()
-                        .all(|pin| **pin == pool.name)
-                );
-            });
+        plan.shards.iter().for_each(|shard| {
+            let members: Vec<_> = plan.tasks_of(shard).collect();
+            assert!(request.pool_fits(shard.pool, &members));
         });
     });
 }

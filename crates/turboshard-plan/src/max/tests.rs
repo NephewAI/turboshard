@@ -33,13 +33,14 @@ fn a_max_reads_the_same_from_a_number_and_from_text() {
 }
 
 #[test]
-fn a_max_serializes_back_to_itself() {
+fn a_max_serializes_back_to_itself_and_prints_its_number() {
     check!().with_type::<MaxRunners>().for_each(|max| {
         let json = serde_json::to_value(max);
         assert_eq!(
             json.and_then(serde_json::from_value::<MaxRunners>).ok(),
             Some(*max)
         );
+        assert_eq!(max.to_string(), max.as_count().to_string());
     });
 }
 
@@ -54,12 +55,5 @@ fn a_fraction_never_loads_as_a_max() {
             loaded.is_ok(),
             number.fract() == 0.0 && (1.0..=256.0).contains(number)
         );
-    });
-}
-
-#[test]
-fn a_max_prints_its_number() {
-    check!().with_type::<MaxRunners>().for_each(|max| {
-        assert_eq!(max.to_string(), max.as_count().to_string());
     });
 }

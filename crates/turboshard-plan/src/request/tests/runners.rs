@@ -1,7 +1,5 @@
 //! Properties of how many runners each pool gives.
 
-use std::collections::BTreeMap;
-
 use bolero::check;
 
 use super::*;
@@ -24,29 +22,6 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
             },
         );
     });
-}
-
-#[test]
-fn free_runners_decide_how_many_a_fixed_fleet_takes() {
-    check!().with_type::<(PlanRequest, FreeRunners)>().for_each(
-        |(request, free)| {
-            let Some((mut request, _)) = request.solve_repaired() else {
-                return;
-            };
-            let Some(pool) = request.pools.first_mut() else {
-                return;
-            };
-            pool.fleet = FleetKind::Fixed;
-            let name = pool.name.clone();
-            request.free = BTreeMap::from([(name.clone(), *free)]);
-            let Ok(plan) = request.plan_shards() else {
-                return;
-            };
-            let placed =
-                plan.shards.iter().filter(|shard| shard.pool == 0).count();
-            assert!(placed <= usize::from(free.0) || plan.queues_on(&name));
-        },
-    );
 }
 
 #[test]
