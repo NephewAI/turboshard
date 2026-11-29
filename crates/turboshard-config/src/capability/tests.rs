@@ -2,11 +2,11 @@ use std::collections::BTreeSet;
 
 use bolero::{TypeGenerator, check};
 
-use crate::{ActionRef, ActionRefError, Capability, Capacity};
+use crate::{ActionRef, ActionRefError, ResolvedCapability, RunnerCapacity};
 
 /// A key a capability may have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
-enum Key {
+enum CapabilityKey {
     Host,
     Setup,
     Steps,
@@ -14,8 +14,8 @@ enum Key {
     Seconds,
 }
 
-impl Key {
-    fn line(self) -> &'static str {
+impl CapabilityKey {
+    fn expected_line(self) -> &'static str {
         match self {
             Self::Host => "host: true",
             Self::Setup => "setup: $/a",
@@ -28,30 +28,39 @@ impl Key {
 
 #[test]
 fn a_capability_is_exactly_one_of_host_setup_and_steps() {
-    check!().with_type::<BTreeSet<Key>>().for_each(|keys| {
-        let yaml: Vec<_> = keys.iter().map(|key| key.line()).collect();
-        let parsed = serde_yaml_ng::from_str::<Capability>(&yaml.join("\n"));
-        let kinds = [Key::Host, Key::Setup, Key::Steps]
+    check!()
+        .with_type::<BTreeSet<CapabilityKey>>()
+        .for_each(|keys| {
+            let yaml: Vec<_> =
+                keys.iter().map(|key| key.expected_line()).collect();
+            let parsed =
+                serde_yaml_ng::from_str::<ResolvedCapability>(&yaml.join("\n"));
+            let kinds = [
+                CapabilityKey::Host,
+                CapabilityKey::Setup,
+                CapabilityKey::Steps,
+            ]
             .iter()
             .filter(|kind| keys.contains(kind))
             .count();
-        let host_extras = keys.contains(&Key::Host)
-            && (keys.contains(&Key::After) || keys.contains(&Key::Seconds));
-        assert_eq!(parsed.is_ok(), kinds == 1 && !host_extras, "{yaml:?}");
-    });
+            let host_extras = keys.contains(&CapabilityKey::Host)
+                && (keys.contains(&CapabilityKey::After)
+                    || keys.contains(&CapabilityKey::Seconds));
+            assert_eq!(parsed.is_ok(), kinds == 1 && !host_extras, "{yaml:?}");
+        });
 }
 
 /// A key a capacity may have.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
-enum Part {
+enum CapabilityPart {
     Group,
     Repo,
     Labels,
     Reserve,
 }
 
-impl Part {
-    fn line(self) -> &'static str {
+impl CapabilityPart {
+    fn expected_line(self) -> &'static str {
         match self {
             Self::Group => "runner-group: box",
             Self::Repo => "repo-runners: true",
@@ -63,15 +72,19 @@ impl Part {
 
 #[test]
 fn a_capacity_has_exactly_one_probe() {
-    check!().with_type::<BTreeSet<Part>>().for_each(|parts| {
-        let yaml: Vec<_> = parts.iter().map(|part| part.line()).collect();
-        let parsed = serde_yaml_ng::from_str::<Capacity>(&yaml.join("\n"));
-        let probes = [Part::Group, Part::Repo]
-            .iter()
-            .filter(|probe| parts.contains(probe))
-            .count();
-        assert_eq!(parsed.is_ok(), probes == 1, "{yaml:?}");
-    });
+    check!()
+        .with_type::<BTreeSet<CapabilityPart>>()
+        .for_each(|parts| {
+            let yaml: Vec<_> =
+                parts.iter().map(|part| part.expected_line()).collect();
+            let parsed =
+                serde_yaml_ng::from_str::<RunnerCapacity>(&yaml.join("\n"));
+            let probes = [CapabilityPart::Group, CapabilityPart::Repo]
+                .iter()
+                .filter(|probe| parts.contains(probe))
+                .count();
+            assert_eq!(parsed.is_ok(), probes == 1, "{yaml:?}");
+        });
 }
 
 #[test]

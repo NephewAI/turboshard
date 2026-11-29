@@ -3,7 +3,8 @@
 use serde_json::{Value, json};
 
 use crate::{
-    ActionRefError, ConfigError, Loaded, Offset, RawConfig, SourceText,
+    ActionRefError, ConfigError, LoadedConfig, RawConfig, SourceOffset,
+    SourceText,
 };
 
 mod broken;
@@ -11,10 +12,10 @@ mod budget;
 mod repo;
 mod sample;
 
-pub use broken::Broken;
-pub(crate) use budget::{Budget, Cases};
+pub use broken::BrokenName;
+pub(crate) use budget::{CaseBudget, CaseCount};
 pub use repo::RepoConfig;
-pub use sample::Sample;
+pub use sample::SampleCase;
 
 /// What can go wrong in a property, besides its assertions.
 #[derive(Debug, thiserror::Error)]
@@ -40,7 +41,7 @@ pub enum CaseError {
 }
 
 /// A valid config with a capability of each kind, a capacity and a step.
-pub(crate) fn base() -> Value {
+pub(crate) fn build_base_config() -> Value {
     json!({
         "version": 1,
         "turbo": { "tasks": ["build"] },
@@ -57,16 +58,16 @@ pub(crate) fn base() -> Value {
 
 impl RawConfig {
     /// The config as written, and loaded; none when its names don't resolve.
-    pub(crate) fn loaded(&self) -> Result<Option<Loaded>, CaseError> {
+    pub(crate) fn load_case(&self) -> Result<Option<LoadedConfig>, CaseError> {
         let yaml = serde_yaml_ng::to_string(self)?;
         let text = SourceText::from(yaml);
-        Ok(Loaded::parse(&"c.yml".into(), text).ok())
+        Ok(LoadedConfig::parse_config_text(&"c.yml".into(), text).ok())
     }
 }
 
 impl SourceText {
     /// The text from an offset on; empty when it lies outside the text.
-    pub(crate) fn text_from(&self, at: Offset) -> &str {
+    pub(crate) fn text_from(&self, at: SourceOffset) -> &str {
         self.0.get(at.0..).unwrap_or_default()
     }
 }

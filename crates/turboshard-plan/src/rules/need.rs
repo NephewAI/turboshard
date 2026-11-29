@@ -5,30 +5,33 @@ use ascent::ascent_source;
 ascent_source! {
     /// The needs and eligibility rules.
     needing:
-    relation tagged(usize, CapName);
-    relation pin(usize, usize);
-    relation host(CapName);
-    relation pool(usize);
-    relation has(usize, CapName);
-    relation refuses(usize, CapName);
+    relation need_tag(usize, CapName);
+    relation requested_pin(usize, usize);
+    relation host_cap(CapName);
+    relation pool_at(usize);
+    relation pool_has(usize, CapName);
+    relation pool_refuses(usize, CapName);
 
-    relation lacks(usize, usize);
-    relation blocked(usize, usize);
-    relation foreign(usize, usize);
+    relation lacks_pool(usize, usize);
+    relation blocked_pool(usize, usize);
+    relation foreign_pool(usize, usize);
 
-    needs(task, cap) <-- tagged(task, cap);
-    needs(task, cap) <-- waits(task, prior), needs(prior, cap);
+    task_needs(task, cap) <-- need_tag(task, cap);
+    task_needs(task, cap) <-- waits_for(task, prior), task_needs(prior, cap);
 
-    pinned(task, pool) <-- pin(task, pool);
-    pinned(task, pool) <-- waits(task, prior), pinned(prior, pool);
+    pinned_to(task, pool) <-- requested_pin(task, pool);
+    pinned_to(task, pool) <-- waits_for(task, prior), pinned_to(prior, pool);
 
-    lacks(task, pool) <--
-        kept(task), needs(task, cap), host(cap), pool(pool),
-        !has(pool, cap);
-    blocked(task, pool) <-- kept(task), needs(task, cap), refuses(pool, cap);
-    foreign(task, pool) <--
-        kept(task), pinned(task, wanted), pool(pool), if wanted != pool;
-    eligible(task, pool) <--
-        kept(task), pool(pool),
-        !lacks(task, pool), !blocked(task, pool), !foreign(task, pool);
+    lacks_pool(task, pool) <--
+        kept_task(task), task_needs(task, cap), host_cap(cap), pool_at(pool),
+        !pool_has(pool, cap);
+    blocked_pool(task, pool) <--
+        kept_task(task), task_needs(task, cap), pool_refuses(pool, cap);
+    foreign_pool(task, pool) <--
+        kept_task(task), pinned_to(task, wanted), pool_at(pool),
+        if wanted != pool;
+    eligible_pool(task, pool) <--
+        kept_task(task), pool_at(pool),
+        !lacks_pool(task, pool), !blocked_pool(task, pool), !foreign_pool(task,
+        pool);
 }

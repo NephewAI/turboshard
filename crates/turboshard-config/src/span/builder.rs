@@ -4,77 +4,85 @@ use std::collections::BTreeMap;
 
 use saphyr_parser::{Event, Span as Scanned, SpannedEventReceiver};
 
-use super::Span;
-use super::frame::{Frame, Place};
+use super::KeySpan;
+use super::frame::{NodeFrame, NodePlace};
 use super::path::KeyPath;
-use crate::source::{Offset, Offsets, SourceText};
+use crate::source::{LineOffsets, SourceOffset, SourceText};
 
 /// Collects spans from the parser's events.
-pub(super) struct Builder {
+pub(super) struct SpanBuilder {
     /// Char positions to byte offsets.
-    offsets: Offsets,
+    offsets: LineOffsets,
     /// The containers the parser is inside, innermost last.
-    stack: Vec<Frame>,
+    stack: Vec<NodeFrame>,
     /// What's collected so far.
-    pub(super) spans: BTreeMap<KeyPath, Span>,
+    pub(super) spans: BTreeMap<KeyPath, KeySpan>,
 }
 
-impl Builder {
+impl SpanBuilder {
     /// A builder for this file.
     pub(super) fn new(text: &SourceText) -> Self {
         Self {
-            offsets: Offsets::new(text),
+            offsets: LineOffsets::new(text),
             stack: Vec::new(),
             spans: BTreeMap::new(),
         }
     }
 
     /// Where the next node goes; a key is held back until its value.
-    fn place(&mut self, node: Offset, scalar: Option<&str>) -> Option<Place> {
+    fn place_node(
+        &mut self,
+        node: SourceOffset,
+        scalar: Option<&str>,
+    ) -> Option<NodePlace> {
         let Some(frame) = self.stack.last_mut() else {
-            return Some(Place {
-                path: KeyPath::root(),
+            return Some(NodePlace {
+                path: KeyPath::from_root(),
                 key: None,
             });
         };
-        frame.place(node, scalar)
+        frame.place_node(node, scalar)
     }
 
     /// Records a value that starts here.
-    fn record(&mut self, place: Place, value: Offset) {
+    fn record_value(&mut self, place: NodePlace, value: SourceOffset) {
         let key = place.key.unwrap_or(value);
-        self.spans.insert(place.path, Span { key, value });
+        self.spans.insert(place.path, KeySpan { key, value });
     }
 
     /// Records a node, and gives its path.
-    fn node(&mut self, start: Offset, scalar: Option<&str>) -> KeyPath {
-        let place = self.place(start, scalar);
+    fn record_node(
+        &mut self,
+        start: SourceOffset,
+        scalar: Option<&str>,
+    ) -> KeyPath {
+        let place = self.place_node(start, scalar);
         let path = place.as_ref().map(|at| at.path.clone());
         if let Some(place) = place {
-            self.record(place, start);
+            self.record_value(place, start);
         }
         path.unwrap_or_default()
     }
 
     /// Records a mapping or list and starts reading inside it.
-    fn open(&mut self, start: Offset, mapping: bool) {
-        let path = self.node(start, None);
-        self.stack.push(Frame::open(path, mapping));
+    fn open_container(&mut self, start: SourceOffset, mapping: bool) {
+        let path = self.record_node(start, None);
+        self.stack.push(NodeFrame::open_frame(path, mapping));
     }
 }
 
-impl SpannedEventReceiver<'_> for Builder {
+impl SpannedEventReceiver<'_> for SpanBuilder {
     fn on_event(&mut self, event: Event<'_>, scanned: Scanned) {
-        let start = self.offsets.at(scanned.start.index());
+        let start = self.offsets.offset_at(scanned.start.index());
         match event {
             Event::Scalar(text, ..) => {
-                self.node(start, Some(text.as_ref()));
+                self.record_node(start, Some(text.as_ref()));
             }
             Event::Alias(_) => {
-                self.node(start, None);
+                self.record_node(start, None);
             }
-            Event::MappingStart(..) => self.open(start, true),
-            Event::SequenceStart(..) => self.open(start, false),
+            Event::MappingStart(..) => self.open_container(start, true),
+            Event::SequenceStart(..) => self.open_container(start, false),
             Event::MappingEnd | Event::SequenceEnd => {
                 self.stack.pop();
             }

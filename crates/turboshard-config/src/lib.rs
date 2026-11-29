@@ -18,21 +18,24 @@ mod span;
 mod step;
 
 pub use action_ref::{ActionRef, ActionRefError, CommitSha};
-pub use capability::{Capability, CapabilityError, Setup, Uses};
-pub use capacity::{Capacity, CapacityError, Probe};
-pub use error::{ConfigError, NameKind, Problems, UnknownName};
-pub use load::Loaded;
-pub use model::{
-    Except, Many, NonEmpty, Overlay, Pool, PoolNames, RawConfig, RunSettings,
-    Select, Turbo, Version,
+pub use capability::{
+    CapabilityError, CapabilitySetup, ResolvedCapability, SetupMap,
 };
-pub use nearest::{Nearest, Word};
-pub use place::{Column, Line, SourcePlace};
-pub use resolve::{Config, Locator};
-pub use selected::{FleetProbe, Selected};
-pub use source::{Offset, SourceText};
-pub use span::{ItemIndex, KeyPath, Span, SpanIndex};
-pub use step::{ScalarText, Step, StepAction, StepError};
+pub use capacity::{CapacityError, CapacityProbe, RunnerCapacity};
+pub use error::{ConfigError, ConfigProblems, NameKind, UnknownName};
+pub use load::LoadedConfig;
+pub use model::{
+    FillableCollection, NonEmpty, OverlayExcept, PoolConfig, PoolNames,
+    RawConfig, RunSettings, SchemaVersion, SelectConfig, TaskOverlay,
+    TurboSettings,
+};
+pub use nearest::{BorrowedName, NearestName};
+pub use place::{SourceColumn, SourceLine, SourcePlace};
+pub use resolve::{ResolvedConfig, SourceLocator};
+pub use selected::{FleetProbe, SelectedProfile};
+pub use source::{SourceOffset, SourceText};
+pub use span::{ItemIndex, KeyPath, KeySpan, SpanIndex};
+pub use step::{ScalarText, SetupStep, StepAction, StepError};
 pub use text::{StepId, StepInput};
 pub(crate) use text::{generate_optional_text, generate_text};
 

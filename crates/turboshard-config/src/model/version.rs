@@ -10,7 +10,7 @@ use serde::{Deserialize, Deserializer, Serialize};
     Debug, Clone, Copy, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct Version(
+pub struct SchemaVersion(
     #[generator(1..=1u8)]
     #[schemars(range(min = 1, max = 1))]
     pub u8,
@@ -21,7 +21,7 @@ pub struct Version(
 #[error("the version must be 1, the only version there is")]
 pub struct VersionError;
 
-impl<'de> Deserialize<'de> for Version {
+impl<'de> Deserialize<'de> for SchemaVersion {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         match u8::deserialize(de)? {
             1 => Ok(Self(1)),

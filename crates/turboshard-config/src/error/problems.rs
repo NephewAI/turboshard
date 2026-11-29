@@ -6,9 +6,9 @@ use super::resolve::UnknownName;
 
 /// Every problem the names in a config have, reported together.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Problems(pub Vec<UnknownName>);
+pub struct ConfigProblems(pub Vec<UnknownName>);
 
-impl fmt::Display for Problems {
+impl fmt::Display for ConfigProblems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self.0.as_slice() {
             [only] => only.fmt(f),

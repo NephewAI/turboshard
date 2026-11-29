@@ -4,7 +4,7 @@ use schemars::{Schema, json_schema};
 use serde_json::{Value, json};
 
 /// One way to write a value: an object with `key` and only `properties`.
-pub(super) fn way(key: &str, properties: &Value) -> Value {
+pub(super) fn build_way(key: &str, properties: &Value) -> Value {
     json!({
         "type": "object",
         "properties": properties,

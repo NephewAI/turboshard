@@ -1,34 +1,38 @@
 //! Where in the config a setup problem is.
 
 use turboshard_config::{
-    Capability, ItemIndex, KeyPath, Loaded, Offset, Span, Step as ConfigStep,
+    ItemIndex, KeyPath, KeySpan, LoadedConfig, ResolvedCapability,
+    SetupStep as ConfigStep, SourceOffset,
 };
 use turboshard_setups::CheckError;
 use turboshard_setups::protocol::SourcePlace;
 
 /// Where the error's setup sits: its step, steps, action or capability.
-pub(super) fn place_of(loaded: &Loaded, error: &CheckError) -> SourcePlace {
-    let capability = KeyPath::root()
-        .key("capabilities")
-        .key(error.capability.to_string());
+pub(super) fn place_of(
+    loaded: &LoadedConfig,
+    error: &CheckError,
+) -> SourcePlace {
+    let capability = KeyPath::from_root()
+        .with_key("capabilities")
+        .with_key(error.capability.to_string());
     let paths = [
         step_path(loaded, error),
-        Some(capability.key("setup")),
-        Some(capability.key("steps")),
+        Some(capability.with_key("setup")),
+        Some(capability.with_key("steps")),
         Some(capability),
     ];
     let found = paths
         .into_iter()
         .flatten()
-        .find_map(|path| loaded.spans.get(&path));
-    let at = found.map_or(Offset(0), |span: &Span| span.key);
-    loaded.source.location(&loaded.path, at)
+        .find_map(|path| loaded.spans.find_span(&path));
+    let at = found.map_or(SourceOffset(0), |span: &KeySpan| span.key);
+    loaded.source.source_place_at(&loaded.path, at)
 }
 
 /// The path of the capability's step that the error names by id.
-fn step_path(loaded: &Loaded, error: &CheckError) -> Option<KeyPath> {
+fn step_path(loaded: &LoadedConfig, error: &CheckError) -> Option<KeyPath> {
     let wanted = error.step.as_ref()?.clone();
-    let Capability::Steps { steps, .. } =
+    let ResolvedCapability::Steps { steps, .. } =
         loaded.config.capabilities.get(&error.capability)?
     else {
         return None;
@@ -36,7 +40,9 @@ fn step_path(loaded: &Loaded, error: &CheckError) -> Option<KeyPath> {
     let named =
         |step: &ConfigStep| step.id.as_ref().is_some_and(|id| id.0 == wanted);
     let at = steps.iter().position(named)?;
-    let path = KeyPath::root().key("capabilities");
-    let path = path.key(error.capability.to_string()).key("steps");
-    Some(path.item(ItemIndex(at)))
+    let path = KeyPath::from_root().with_key("capabilities");
+    let path = path
+        .with_key(error.capability.to_string())
+        .with_key("steps");
+    Some(path.with_item(ItemIndex(at)))
 }

@@ -18,7 +18,7 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
             let tasks = TaskCount(u32::from(*tasks % 120));
             let request = PlanRequest {
                 max: *cap,
-                ..ExampleRuns::nephew(tasks, *free)
+                ..ExampleRuns::build_nephew_run(tasks, *free)
             };
             let Ok(plan) = request.plan_shards() else {
                 return;

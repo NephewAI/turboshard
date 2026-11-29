@@ -7,7 +7,7 @@ use bolero::check;
 use super::{EntryFile, Keys};
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::EntryName;
-use turboshard_config::Line;
+use turboshard_config::SourceLine;
 
 #[test]
 fn name_value_lines_read_with_the_last_write_winning() {
@@ -40,7 +40,7 @@ fn a_line_that_is_no_entry_is_refused_at_its_number() {
             let good_lines: Vec<String> =
                 good.iter().map(|n| format!("k{n}=v\n")).collect();
             let text = format!("{}{junk}\n", good_lines.concat());
-            let line = Line(
+            let line = SourceLine(
                 u32::try_from(good.len())
                     .unwrap_or(u32::MAX)
                     .saturating_add(1),
@@ -77,7 +77,7 @@ fn an_empty_name_or_one_with_a_nul_is_refused_at_its_line() {
         .for_each(|(before, value)| {
             let value = value.clone().replace(['\n', '\r'], " ");
             let good = "k=v\n".repeat(usize::from(*before));
-            let line = Line(u32::from(*before).saturating_add(1));
+            let line = SourceLine(u32::from(*before).saturating_add(1));
             for name in ["", "a\0b"] {
                 let read =
                     format!("{good}{name}={value}\n").parse::<EntryFile>();

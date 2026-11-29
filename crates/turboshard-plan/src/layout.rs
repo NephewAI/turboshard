@@ -52,7 +52,7 @@ impl PlanLayout {
         let renderer = ShardRenderer { prepared, weights };
         let shards = renderer.render_shards(drafts)?;
         let spots = TaskPlaces::from_shards(&shards, &units);
-        let needs = group_pairs(rules.needs.iter().cloned());
+        let needs = group_pairs(rules.task_needs.iter().cloned());
         let mut tasks: Vec<PlannedTask> = kept
             .iter()
             .filter_map(|at| {
@@ -106,7 +106,7 @@ impl PlanLayout {
             id: id.clone(),
             hash: task.hash.clone(),
             hash_reason: task.hash_reason.clone(),
-            cache: prepared.standing(task),
+            cache: prepared.task_cache_state(task),
             tags: task.all_tags().cloned().collect(),
             needs: needs.into_iter().flatten().cloned().collect(),
             weight: weights.get(at)?.clone(),

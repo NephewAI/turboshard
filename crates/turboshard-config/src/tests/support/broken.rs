@@ -4,18 +4,19 @@ use crate::{ItemIndex, KeyPath, NameKind, RawConfig};
 
 /// A name that names nothing, and the path of the key it is written at.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Broken {
+pub struct BrokenName {
     /// What the name should have named.
     pub kind: NameKind,
     /// Where, as a path.
     pub path: KeyPath,
 }
 
-impl Broken {
+impl BrokenName {
     /// Every unknown name in a config, from the config alone.
-    pub fn all(raw: &RawConfig) -> Vec<Self> {
-        let mut broken: Vec<_> =
-            Self::capabilities(raw).chain(Self::pools(raw)).collect();
+    pub fn list_breaks(raw: &RawConfig) -> Vec<Self> {
+        let mut broken: Vec<_> = Self::capability_breaks(raw)
+            .chain(Self::pool_breaks(raw))
+            .collect();
         broken.sort();
         broken
     }
@@ -28,36 +29,40 @@ impl Broken {
     }
 
     /// The names in `has` and `refuses` that name no capability.
-    fn capabilities(raw: &RawConfig) -> impl Iterator<Item = Self> {
+    fn capability_breaks(raw: &RawConfig) -> impl Iterator<Item = Self> {
         raw.pools.iter().flat_map(move |(pool, config)| {
-            let base = KeyPath::root().key("pools").key(pool.0.clone());
+            let base = KeyPath::from_root()
+                .with_key("pools")
+                .with_key(pool.0.clone());
             [("has", &config.has), ("refuses", &config.refuses)]
                 .into_iter()
                 .flat_map(move |(list, names)| {
-                    let at = base.key(list);
+                    let at = base.with_key(list);
                     names
                         .iter()
                         .enumerate()
                         .filter(|(_, name)| !Self::is_known(raw, name))
                         .map(move |(index, _)| Self {
                             kind: NameKind::Capability,
-                            path: at.item(ItemIndex(index)),
+                            path: at.with_item(ItemIndex(index)),
                         })
                 })
         })
     }
 
     /// The profile entries that name no pool.
-    fn pools(raw: &RawConfig) -> impl Iterator<Item = Self> {
+    fn pool_breaks(raw: &RawConfig) -> impl Iterator<Item = Self> {
         raw.profiles.iter().flat_map(|(profile, names)| {
-            let at = KeyPath::root().key("profiles").key(profile.0.clone());
+            let at = KeyPath::from_root()
+                .with_key("profiles")
+                .with_key(profile.0.clone());
             names
                 .iter()
                 .enumerate()
                 .filter(|(_, name)| !raw.pools.contains_key(*name))
                 .map(move |(index, _)| Self {
                     kind: NameKind::Pool,
-                    path: at.item(ItemIndex(index)),
+                    path: at.with_item(ItemIndex(index)),
                 })
         })
     }

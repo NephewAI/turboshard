@@ -5,28 +5,31 @@ const ALIKE: f64 = 0.6;
 
 /// A name, borrowed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Word<'a>(pub &'a str);
+pub struct BorrowedName<'a>(pub &'a str);
 
 /// A name a person likely meant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Nearest;
+pub struct NearestName;
 
-impl Nearest {
+impl NearestName {
     /// The option closest to `given`, if any is close enough.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{Nearest, Word};
+    /// use turboshard_config::{NearestName, BorrowedName};
     ///
-    /// let known = [Word("browser"), Word("postgres")];
-    /// assert_eq!(Nearest::of(Word("brwoser"), known), Some(Word("browser")));
-    /// assert_eq!(Nearest::of(Word("zzz"), known), None);
+    /// let known = [BorrowedName("browser"), BorrowedName("postgres")];
+    /// assert_eq!(
+    ///     NearestName::find_nearest(BorrowedName("brwoser"), known),
+    ///     Some(BorrowedName("browser")),
+    /// );
+    /// assert_eq!(NearestName::find_nearest(BorrowedName("zzz"), known), None);
     /// ```
-    pub fn of<'a>(
-        given: Word<'_>,
-        options: impl IntoIterator<Item = Word<'a>>,
-    ) -> Option<Word<'a>> {
+    pub fn find_nearest<'a>(
+        given: BorrowedName<'_>,
+        options: impl IntoIterator<Item = BorrowedName<'a>>,
+    ) -> Option<BorrowedName<'a>> {
         options
             .into_iter()
             .map(|option| {

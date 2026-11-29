@@ -45,7 +45,7 @@ pub enum StepAction {
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(try_from = "RawStep", into = "RawStep")]
-pub struct Step {
+pub struct SetupStep {
     /// The id later steps read outputs by.
     pub id: Option<StepId>,
     /// The name shown in the log.

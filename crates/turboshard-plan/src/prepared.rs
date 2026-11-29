@@ -36,7 +36,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// Every task tag, with the position of its task.
-    pub(crate) fn tags(&self) -> Vec<(usize, &'a TaskTag)> {
+    pub(crate) fn tags_by_position(&self) -> Vec<(usize, &'a TaskTag)> {
         let tasks = self.tasks.iter().enumerate();
         let tags = tasks.flat_map(|(at, (_, task))| {
             task.all_tags().map(move |tag| (at, tag))
@@ -63,7 +63,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// What the cache says about the task's hash; uncacheable tasks never hit.
-    pub(crate) fn standing(&self, task: &TurboTask) -> CacheState {
+    pub(crate) fn task_cache_state(&self, task: &TurboTask) -> CacheState {
         let answer = task
             .hash
             .as_ref()

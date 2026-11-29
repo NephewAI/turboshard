@@ -4,11 +4,11 @@ use std::io;
 
 use turboshard_plan::{CommaList, ProfileName};
 
-use super::guess::Guess;
-use super::problems::Problems;
-use super::said::Said;
-use crate::place::{Column, Line, SourcePlace};
-use crate::resolve::{Locator, Side};
+use super::guess::DidYouMean;
+use super::problems::ConfigProblems;
+use super::said::SerdeMessage;
+use crate::place::{SourceColumn, SourceLine, SourcePlace};
+use crate::resolve::{PlaceSide, SourceLocator};
 use crate::span::KeyPath;
 
 /// The config file couldn't be used.
@@ -34,7 +34,7 @@ pub enum ConfigError {
     },
     /// Names that point at nothing.
     #[error("{0}")]
-    Unresolved(Problems),
+    Unresolved(ConfigProblems),
     /// The `profile` input names no profile.
     #[error("profile `{name}` isn't in the config")]
     UnknownProfile {
@@ -50,19 +50,19 @@ pub enum ConfigError {
 impl ConfigError {
     /// What to change, as advice for the report.
     #[must_use]
-    pub fn suggestion(&self) -> Option<String> {
+    pub fn suggested_fix(&self) -> Option<String> {
         match self {
             Self::Read { .. } => None,
             Self::Syntax { fix, .. } => fix.clone(),
-            Self::Unresolved(Problems(problems)) => {
+            Self::Unresolved(ConfigProblems(problems)) => {
                 let lines: Vec<String> = problems
                     .iter()
-                    .map(|each| each.suggestion().as_str().to_owned())
+                    .map(|each| each.suggestion_text().as_str().to_owned())
                     .collect();
                 (!problems.is_empty()).then(|| lines.join("\n"))
             }
             Self::UnknownProfile { near, known, .. } => {
-                let guess = Guess(near);
+                let guess = DidYouMean(near);
                 Some(format!("{guess}Profiles: {known}"))
             }
         }
@@ -70,10 +70,10 @@ impl ConfigError {
 
     /// Where in the file the error is, if it is at a place.
     #[must_use]
-    pub fn location(&self) -> Option<SourcePlace> {
+    pub fn source_place(&self) -> Option<SourcePlace> {
         match self {
             Self::Syntax { at, .. } => Some(at.clone()),
-            Self::Unresolved(Problems(problems)) => {
+            Self::Unresolved(ConfigProblems(problems)) => {
                 problems.first().map(|first| first.at.clone())
             }
             Self::Read { .. } | Self::UnknownProfile { .. } => None,
@@ -92,28 +92,28 @@ impl ConfigError {
             message: String::from(message),
             at: SourcePlace {
                 file: path.to_owned(),
-                line: Line(count(line)),
-                column: Column(count(column).saturating_add(1)),
+                line: SourceLine(count(line)),
+                column: SourceColumn(count(column).saturating_add(1)),
             },
             fix: None,
         }
     }
 
     /// A value of the wrong shape: at its key, with serde's reason.
-    pub(crate) fn shape(
-        at: &Locator<'_>,
+    pub(crate) fn build_shape_error(
+        at: &SourceLocator<'_>,
         error: &serde_path_to_error::Error<serde_yaml_ng::Error>,
     ) -> Self {
         let path = KeyPath::from(error.path());
-        let said = Said::of(&error.inner().to_string());
-        let place = at.place(&path, Side::Key);
-        let message = if path.last().is_some() {
+        let said = SerdeMessage::read_message(&error.inner().to_string());
+        let place = at.place_path(&path, PlaceSide::Key);
+        let message = if path.last_key().is_some() {
             format!("{path}: {}", said.message)
         } else {
             said.message.as_str().to_owned()
         };
         Self::Syntax {
-            fix: said.suggestion(),
+            fix: said.suggestion_text(),
             message,
             at: place,
         }

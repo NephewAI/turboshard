@@ -11,7 +11,7 @@ use turboshard_plan::{
 use super::evidence::Evidence;
 use super::gather::Gathered;
 use crate::commands::PlanInputs;
-use turboshard_config::Selected;
+use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::cache::{Answers, Lookup};
 
@@ -20,7 +20,7 @@ pub(super) struct Draft<'a> {
     /// The command's inputs.
     pub(super) inputs: &'a PlanInputs,
     /// The config for the profile.
-    pub(super) selected: &'a Selected<'a>,
+    pub(super) selected: &'a SelectedProfile<'a>,
     /// The run.
     pub(super) workflow: &'a Workflow,
     /// The graph, the recent plan and the free runners.

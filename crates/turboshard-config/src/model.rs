@@ -11,7 +11,7 @@ use turboshard_plan::{
     ProfileName, UnitRules, WeightRules,
 };
 
-use super::capability::Capability;
+use super::capability::ResolvedCapability;
 
 mod non_empty;
 mod overlay;
@@ -19,32 +19,32 @@ mod pool;
 mod select;
 mod version;
 
-pub use non_empty::{Many, NonEmpty, PoolNames};
-pub use overlay::{Except, Overlay};
-pub use pool::Pool;
-pub use select::Select;
-pub use version::Version;
+pub use non_empty::{FillableCollection, NonEmpty, PoolNames};
+pub use overlay::{OverlayExcept, TaskOverlay};
+pub use pool::PoolConfig;
+pub use select::SelectConfig;
+pub use version::SchemaVersion;
 
-/// The file as written; resolving turns it into a `Config`.
+/// The file as written; resolving turns it into a `ResolvedConfig`.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct RawConfig {
     /// The file format's version.
-    pub version: Version,
+    pub version: SchemaVersion,
     /// What to run.
-    pub turbo: Turbo,
+    pub turbo: TurboSettings,
     /// The most runners one run starts in a job group, 1 to 256.
     #[serde(default)]
     pub max: Option<MaxRunners>,
     /// Which tasks a run keeps.
     #[serde(default)]
-    pub select: Select,
+    pub select: SelectConfig,
     /// What a task can need.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
-    pub capabilities: BTreeMap<CapName, Capability>,
+    pub capabilities: BTreeMap<CapName, ResolvedCapability>,
     /// Durations for tasks the remote cache has none for.
     #[serde(default)]
     pub weights: WeightRules,
@@ -52,8 +52,8 @@ pub struct RawConfig {
     #[serde(default)]
     pub units: UnitRules,
     /// Where shards run, in order: it breaks priority and cost ties.
-    #[generator(NonEmpty::<IndexMap<PoolName, Pool>>::filled())]
-    pub pools: NonEmpty<IndexMap<PoolName, Pool>>,
+    #[generator(NonEmpty::<IndexMap<PoolName, PoolConfig>>::generate_filled())]
+    pub pools: NonEmpty<IndexMap<PoolName, PoolConfig>>,
     /// Named sets of pools; `default` is every pool when left out.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
@@ -65,7 +65,7 @@ pub struct RawConfig {
     /// Extra environment for tasks tagged `env:<name>`.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
-    pub overlays: BTreeMap<OverlayName, Overlay>,
+    pub overlays: BTreeMap<OverlayName, TaskOverlay>,
     /// How a run behaves.
     #[serde(default)]
     pub run: RunSettings,
@@ -83,7 +83,7 @@ pub struct RawConfig {
     TypeGenerator,
 )]
 #[serde(deny_unknown_fields)]
-pub struct Turbo {
+pub struct TurboSettings {
     /// The tasks; one with no script is a group whose dependencies are planned.
     pub tasks: NonEmpty<Vec<String>>,
 }

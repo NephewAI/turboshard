@@ -14,18 +14,18 @@ impl PlanRules {
     /// The tags that name needs and pins, and the unit rules.
     pub(super) fn with_tags(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
-        let tags = prepared.tags();
+        let tags = prepared.tags_by_position();
         let limit = request.units.shared_prerequisite_seconds;
         let limit = DurationMillis::from(limit);
         Self {
-            tagged: tags
+            need_tag: tags
                 .iter()
                 .filter_map(|(at, tag)| match tag {
                     TaskTag::Needs(name) => Some((*at, name.clone())),
                     _ => None,
                 })
                 .collect(),
-            pin: tags
+            requested_pin: tags
                 .iter()
                 .filter_map(|(at, tag)| match tag {
                     TaskTag::Pool(name) => {
@@ -34,7 +34,10 @@ impl PlanRules {
                     _ => None,
                 })
                 .collect(),
-            threshold: (limit.0 > 0).then_some((limit,)).into_iter().collect(),
+            shared_threshold: (limit.0 > 0)
+                .then_some((limit,))
+                .into_iter()
+                .collect(),
             package_rule: vec![(request.units.same_package,)],
             ..self
         }
@@ -52,14 +55,14 @@ impl PlanRules {
             offers.collect()
         };
         Self {
-            host: names
+            host_cap: names
                 .into_iter()
                 .filter(|name| prepared.is_host(name))
                 .map(|name| (name,))
                 .collect(),
-            pool: pools().map(|(at, _)| (at,)).collect(),
-            has: offered(|pool| pool.has.as_slice()),
-            refuses: offered(|pool| pool.refuses.as_slice()),
+            pool_at: pools().map(|(at, _)| (at,)).collect(),
+            pool_has: offered(|pool| pool.has.as_slice()),
+            pool_refuses: offered(|pool| pool.refuses.as_slice()),
             ..self
         }
     }

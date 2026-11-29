@@ -6,10 +6,10 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde_json::json;
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
-use super::Capacity;
-use crate::one_of::{one_of, way};
+use super::RunnerCapacity;
+use crate::one_of::{build_way, one_of};
 
-impl JsonSchema for Capacity {
+impl JsonSchema for RunnerCapacity {
     fn schema_name() -> Cow<'static, str> {
         "Capacity".into()
     }
@@ -27,13 +27,13 @@ impl JsonSchema for Capacity {
                 "token-env": token,
                 "reserve": reserve
             });
-            way(key, &properties)
+            build_way(key, &properties)
         };
         one_of(
             "exactly one of `runner-group` and `repo-runners`",
             &[
                 probe_way("runner-group", json!(group), "repo-runners"),
-                way(
+                build_way(
                     "repo-runners",
                     &json!({
                         "repo-runners": { "const": true },

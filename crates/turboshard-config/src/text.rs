@@ -1,4 +1,4 @@
-//! Step ids and input names, kept as types for the id field and the map key.
+//! Setup ids and input names, kept as types for the id field and the map key.
 
 use bolero_generator::{ValueGenerator, produce};
 

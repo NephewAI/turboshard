@@ -4,7 +4,7 @@ use std::fmt;
 
 use turboshard_plan::CommaList;
 
-use super::guess::Guess;
+use super::guess::DidYouMean;
 use crate::place::SourcePlace;
 
 /// What a name in the config should have named.
@@ -46,11 +46,11 @@ pub struct UnknownName {
 impl UnknownName {
     /// What to change.
     #[must_use]
-    pub fn suggestion(&self) -> String {
+    pub fn suggestion_text(&self) -> String {
         let Self {
             kind, name, known, ..
         } = self;
-        let guess = Guess(&self.near);
+        let guess = DidYouMean(&self.near);
         match kind {
             NameKind::Capability => format!(
                 "{guess}Known capabilities: {known}; \

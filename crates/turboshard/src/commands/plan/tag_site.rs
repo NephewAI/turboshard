@@ -99,7 +99,7 @@ impl<'a> TagSites<'a> {
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
                 let fit = Self::fit(literal, refused)?;
-                Some((fit, source.location(&file, literal.at)))
+                Some((fit, source.source_place_at(&file, literal.at)))
             })
             .collect()
     }

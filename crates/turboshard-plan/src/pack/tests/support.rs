@@ -11,14 +11,17 @@ use crate::time::{DurationMillis, DurationSeconds};
 use crate::units::ShardUnit;
 
 /// A runner's speed and how many tasks it runs at once.
-pub(super) type Lane = (RunnerSpeed, TaskConcurrency);
+pub(super) type RunnerLane = (RunnerSpeed, TaskConcurrency);
 
 /// One task at a time, at normal speed.
-pub(super) const PLAIN: Lane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
+pub(super) const PLAIN: RunnerLane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
 
 impl ShardUnit {
     /// A unit that takes this long and needs these setups.
-    pub(super) fn asking(duration: DurationMillis, setup: &[CapName]) -> Self {
+    pub(super) fn with_time_and_setup(
+        duration: DurationMillis,
+        setup: &[CapName],
+    ) -> Self {
         let setup = setup.iter().cloned().collect();
         Self {
             duration,
@@ -29,8 +32,11 @@ impl ShardUnit {
 }
 
 /// Copies of a pool, one per lane, each with that lane's speed.
-pub(super) fn pools_of(pool: &RunnerPool, lanes: &[Lane]) -> Vec<RunnerPool> {
-    let with = |(speed, concurrency): &Lane| RunnerPool {
+pub(super) fn pools_of(
+    pool: &RunnerPool,
+    lanes: &[RunnerLane],
+) -> Vec<RunnerPool> {
+    let with = |(speed, concurrency): &RunnerLane| RunnerPool {
         shard: ShardProfile {
             speed: *speed,
             concurrency: *concurrency,
@@ -64,12 +70,12 @@ pub(super) fn fill_plain<'p>(
 pub(super) fn timed_units(times: &[DurationMillis]) -> Vec<ShardUnit> {
     times
         .iter()
-        .map(|time| ShardUnit::asking(*time, &[]))
+        .map(|time| ShardUnit::with_time_and_setup(*time, &[]))
         .collect()
 }
 
 /// A one-setup config and units that take these times, some needing it.
-pub(super) fn demanding(
+pub(super) fn build_demanding_units(
     demands: &[(DurationMillis, bool)],
 ) -> (CapabilitySet, Vec<ShardUnit>) {
     let setup = CapName::from("s");
@@ -78,7 +84,10 @@ pub(super) fn demanding(
         defined: [(setup.clone(), kind)].into(),
     };
     let unit = |(time, needs): &(DurationMillis, bool)| {
-        ShardUnit::asking(*time, needs.then(|| setup.clone()).as_slice())
+        ShardUnit::with_time_and_setup(
+            *time,
+            needs.then(|| setup.clone()).as_slice(),
+        )
     };
     (caps, demands.iter().map(unit).collect())
 }

@@ -7,12 +7,12 @@ use bolero_generator::produce;
 use turboshard_plan::CapName;
 
 use crate::commands::plan::setups::to_setups;
-use turboshard_config::Capability;
+use turboshard_config::ResolvedCapability;
 use turboshard_setups::{CheckError, SetupProblem};
 
 #[test]
 fn capabilities_become_a_setup_each_unless_they_are_host_traits() {
-    let capabilities = produce::<BTreeMap<CapName, Capability>>()
+    let capabilities = produce::<BTreeMap<CapName, ResolvedCapability>>()
         .with()
         .len(0usize..=3);
     check!()
@@ -23,7 +23,9 @@ fn capabilities_become_a_setup_each_unless_they_are_host_traits() {
                     setups.iter().map(|each| &each.capability).collect();
                 let wanted: BTreeSet<_> = capabilities
                     .iter()
-                    .filter(|(_, each)| !matches!(each, Capability::Host))
+                    .filter(|(_, each)| {
+                        !matches!(each, ResolvedCapability::Host)
+                    })
                     .map(|(name, _)| name)
                     .collect();
                 assert_eq!(named, wanted);

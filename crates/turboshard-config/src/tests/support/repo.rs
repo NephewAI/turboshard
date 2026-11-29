@@ -2,7 +2,7 @@
 
 use bolero::TypeGenerator;
 
-use crate::{ConfigError, Loaded, SourceText};
+use crate::{ConfigError, LoadedConfig, SourceText};
 
 /// A config file that lives in the repository.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -36,7 +36,7 @@ macro_rules! repo_file {
 
 impl RepoConfig {
     /// The file's text.
-    pub(crate) fn text(self) -> &'static str {
+    pub(crate) fn file_text(self) -> &'static str {
         match self {
             Self::AcmeUi => repo_file!("examples/acme-ui"),
             Self::Nephew => repo_file!("examples/nephew"),
@@ -49,8 +49,8 @@ impl RepoConfig {
     }
 
     /// The file, loaded.
-    pub fn load(self) -> Result<Loaded, ConfigError> {
-        let text = SourceText::from(self.text().to_owned());
-        Loaded::parse(&"turboshard.yml".into(), text)
+    pub fn load_file(self) -> Result<LoadedConfig, ConfigError> {
+        let text = SourceText::from(self.file_text().to_owned());
+        LoadedConfig::parse_config_text(&"turboshard.yml".into(), text)
     }
 }

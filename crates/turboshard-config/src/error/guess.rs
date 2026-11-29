@@ -3,9 +3,9 @@
 use std::fmt;
 
 /// A "did you mean" lead-in, empty when there is no near name.
-pub(super) struct Guess<'a, T>(pub(super) &'a Option<T>);
+pub(super) struct DidYouMean<'a, T>(pub(super) &'a Option<T>);
 
-impl<T: fmt::Display> fmt::Display for Guess<'_, T> {
+impl<T: fmt::Display> fmt::Display for DidYouMean<'_, T> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0
             .as_ref()

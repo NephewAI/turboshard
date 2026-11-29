@@ -57,10 +57,13 @@ impl ShardUnit {
         kept: &[usize],
     ) -> Vec<Self> {
         let stay: BTreeSet<&usize> = kept.iter().collect();
-        let roots = rules.root.iter().filter(|(task, _)| stay.contains(task));
+        let roots = rules
+            .unit_root
+            .iter()
+            .filter(|(task, _)| stay.contains(task));
         let facts = UnitFacts {
             tasks: group_pairs(roots.map(|(task, head)| (*head, *task))),
-            runs: group_pairs(rules.runs.iter().copied()),
+            runs: group_pairs(rules.unit_run.iter().copied()),
             eligible: group_pairs(rules.unit_eligible.iter().copied()),
             pins: group_pairs(rules.unit_pin.iter().copied()),
             host: group_pairs(rules.unit_host.iter().cloned()),
@@ -69,14 +72,14 @@ impl ShardUnit {
         };
         let tasks = facts.tasks.iter();
         tasks
-            .map(|(head, members)| facts.unit(prepared, *head, members))
+            .map(|(head, members)| facts.build_unit(prepared, *head, members))
             .collect()
     }
 }
 
 impl UnitFacts {
     /// The unit whose first task is `head`.
-    fn unit(
+    fn build_unit(
         &self,
         prepared: &PreparedRequest<'_>,
         head: usize,

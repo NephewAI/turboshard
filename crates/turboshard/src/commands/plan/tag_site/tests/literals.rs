@@ -22,7 +22,7 @@ fn a_literal_starts_where_its_location_says() {
         let text: String = pieces.iter().map(|piece| piece.0).collect();
         let source = SourceText::from(text.clone());
         for literal in Literals::of(&text) {
-            let place = source.location(&String::from("t"), literal.at);
+            let place = source.source_place_at(&String::from("t"), literal.at);
             let at = char_at(&text, place.line.0, place.column.0);
             assert_eq!(at, Some('"'), "{text:?} {literal:?}");
             assert!(literal.quoted.starts_with('"'));

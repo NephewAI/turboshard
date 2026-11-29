@@ -52,7 +52,7 @@ impl FromStr for ActionRef {
     fn from_str(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         if let Some(path) = text.strip_prefix("$/") {
-            return Self::local(path).ok_or_else(|| {
+            return Self::parse_local_path(path).ok_or_else(|| {
                 if path.is_empty() {
                     ActionRefError::Shape { given: given() }
                 } else {
@@ -69,7 +69,7 @@ impl FromStr for ActionRef {
                 rest: rest.to_owned(),
             });
         }
-        Self::remote(text)
+        Self::parse_remote_ref(text)
     }
 }
 
@@ -83,13 +83,13 @@ impl ActionRef {
     }
 
     /// A path inside the repository: not empty, and with no way out.
-    fn local(path: &str) -> Option<Self> {
+    fn parse_local_path(path: &str) -> Option<Self> {
         (!path.is_empty() && !Self::leaves_repo(path))
             .then(|| Self::Local(path.to_owned()))
     }
 
     /// `owner/repo[/path]@sha`.
-    fn remote(text: &str) -> Result<Self, ActionRefError> {
+    fn parse_remote_ref(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         let (name, pin) = text
             .split_once('@')

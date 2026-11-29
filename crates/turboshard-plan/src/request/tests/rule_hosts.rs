@@ -7,14 +7,14 @@ use super::*;
 
 /// A built-in host a task may need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-enum Host {
+enum RuleHost {
     /// Linux runners.
     Linux,
     /// macOS runners.
     Macos,
 }
 
-impl Host {
+impl RuleHost {
     /// The tag that needs this host.
     fn needing_tag(self) -> TaskTag {
         let name = match self {
@@ -28,7 +28,7 @@ impl Host {
 #[test]
 fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
     check!()
-        .with_type::<(Option<Host>, Option<Host>)>()
+        .with_type::<(Option<RuleHost>, Option<RuleHost>)>()
         .exhaustive()
         .for_each(|(first, second)| {
             let base = PlanRequest::sharing_a_prerequisite(
@@ -39,11 +39,11 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
                 has: vec![CapName::from("linux"), CapName::from("macos")],
                 ..RunnerPool::plain_pool()
             };
-            let hosts = [*first, *second].into_iter();
-            let mut hosts = hosts.chain([None]);
+            let mut hosts = [*first, *second].into_iter().chain([None]);
             let tasks = base.tasks.mapped(|_, task| {
                 let host = hosts.next().flatten();
-                let tags = host.map(Host::needing_tag).into_iter().collect();
+                let tags =
+                    host.map(RuleHost::needing_tag).into_iter().collect();
                 TurboTask { tags, ..task }
             });
             let request = PlanRequest {

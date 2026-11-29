@@ -4,7 +4,7 @@ use bolero_generator::ValueGenerator;
 use schemars::Schema;
 
 /// A collection that can be empty, and the schema key that says it may not.
-pub trait Many: 'static {
+pub trait FillableCollection: 'static {
     /// Whether it holds nothing.
     fn is_empty(&self) -> bool;
 
@@ -12,5 +12,5 @@ pub trait Many: 'static {
     fn at_least_one(schema: &mut Schema);
 
     /// Generates a small, filled collection.
-    fn filled() -> impl ValueGenerator<Output = Self>;
+    fn generate_filled() -> impl ValueGenerator<Output = Self>;
 }

@@ -9,10 +9,10 @@ fn every_key_path_starts_at_its_own_key() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
-        for (path, span) in spans.paths() {
+        spans.span_paths().for_each(|(path, span)| {
             let key =
                 source.text_from(span.key).trim_start_matches(['\'', '"']);
-            let named = path.last().map_or("", AsRef::as_ref);
+            let named = path.last_key().map_or("", AsRef::as_ref);
             if span.key != span.value {
                 assert!(
                     key.starts_with(named),
@@ -20,7 +20,7 @@ fn every_key_path_starts_at_its_own_key() {
                     source.as_ref()
                 );
             }
-        }
+        });
         Ok::<(), CaseError>(())
     });
 }
@@ -30,12 +30,12 @@ fn a_path_starts_inside_its_parent() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
-        for (path, span) in spans.paths() {
-            let Some(parent) = path.parent().and_then(|p| spans.get(&p)) else {
-                continue;
-            };
-            assert!(parent.value <= span.key, "{path}");
-        }
+        spans.span_paths().for_each(|(path, span)| {
+            let parent = path.parent_path().and_then(|p| spans.find_span(&p));
+            if let Some(parent) = parent {
+                assert!(parent.value <= span.key, "{path}");
+            }
+        });
         Ok::<(), CaseError>(())
     });
 }
@@ -55,7 +55,7 @@ fn a_value_starts_at_its_own_text_in_flow_or_block_style() {
             let source = SourceText::from((*text).to_owned());
             let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
             let span = spans
-                .paths()
+                .span_paths()
                 .find(|(path, _)| path.to_string() == *at)
                 .map(|(_, span)| span)
                 .ok_or(CaseError::Missing)?;
@@ -77,7 +77,7 @@ fn a_scan_error_is_reported_at_its_one_based_line_and_column() {
             let error = SpanIndex::from_yaml(&String::from("c.yml"), &source)
                 .err()
                 .ok_or(CaseError::Missing)?;
-            let at = error.location().ok_or(CaseError::Missing)?;
+            let at = error.source_place().ok_or(CaseError::Missing)?;
             let found = (
                 usize::try_from(at.line.0).ok(),
                 usize::try_from(at.column.0).ok(),

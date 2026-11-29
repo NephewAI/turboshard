@@ -6,7 +6,7 @@ use turboshard_plan::CommaList;
 
 use super::error::PlanFailure;
 use crate::commands::PlanInputs;
-use turboshard_config::{ConfigError, Loaded, SourceText};
+use turboshard_config::{ConfigError, LoadedConfig, SourceText};
 
 /// The config file of a plan.
 pub(super) struct ConfigFile;
@@ -16,7 +16,7 @@ impl ConfigFile {
     pub(super) fn load(
         inputs: &PlanInputs,
         workspace: &Path,
-    ) -> Result<Loaded, ConfigError> {
+    ) -> Result<LoadedConfig, ConfigError> {
         let name = inputs.config.clone();
         let path = workspace.join(&inputs.config);
         let text = std::fs::read_to_string(path).map_err(|source| {
@@ -25,13 +25,13 @@ impl ConfigFile {
                 source,
             }
         })?;
-        Loaded::parse(&name, SourceText::from(text))
+        LoadedConfig::parse(&name, SourceText::from(text))
     }
 
     /// Fails when a template reads a variable `vars` doesn't set.
     pub(super) fn check_vars(
         inputs: &PlanInputs,
-        loaded: &Loaded,
+        loaded: &LoadedConfig,
     ) -> Result<(), PlanFailure> {
         let wanted = loaded.config.user_variables().into_iter();
         let missing: Vec<_> = wanted

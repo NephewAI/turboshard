@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use super::error::ProtocolError;
 use super::level::Level;
 use super::property::Setting;
-use turboshard_config::{Column, Line};
+use turboshard_config::{SourceColumn, SourceLine};
 
 /// A message the runner shows on the run page, on a file's line if it has one.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -19,13 +19,13 @@ pub struct Annotation {
     /// The file it is about.
     pub file: Option<String>,
     /// The first line it is about.
-    pub line: Option<Line>,
+    pub line: Option<SourceLine>,
     /// The first column it is about.
-    pub col: Option<Column>,
+    pub col: Option<SourceColumn>,
     /// The last line it is about.
-    pub end_line: Option<Line>,
+    pub end_line: Option<SourceLine>,
     /// The last column it is about, which `actions-rs` writes with a column.
-    pub end_column: Option<Column>,
+    pub end_column: Option<SourceColumn>,
 }
 
 impl Annotation {

@@ -10,7 +10,7 @@ pub(in crate::commands::plan::tests) fn placed(
     failure: &PlanFailure,
 ) -> Option<SourcePlace> {
     match failure {
-        PlanFailure::Config(error) => error.location(),
+        PlanFailure::Config(error) => error.source_place(),
         PlanFailure::Setups(SetupProblems(problems)) => {
             problems.first().map(|first| first.at.clone())
         }

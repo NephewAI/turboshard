@@ -5,42 +5,43 @@ use ascent::ascent_source;
 ascent_source! {
     /// The weight rules.
     weights:
-    relation named(usize, TaskName);
-    relation recorded(usize, RecordedDuration);
-    relation matches(usize, RuleIndex);
-    relation fallback(RuleIndex, DurationMillis);
+    relation task_name(usize, TaskName);
+    relation recorded_duration(usize, RecordedDuration);
+    relation rule_match(usize, RuleIndex);
+    relation fallback_rule(RuleIndex, DurationMillis);
     relation default_weight(DurationMillis);
 
     relation recorded_ms(TaskName, usize, DurationMillis);
     relation recorded_name(TaskName);
-    relation mean(TaskName, DurationMillis);
+    relation name_mean(TaskName, DurationMillis);
     relation first_match(usize, RuleIndex);
     relation has_record(usize);
     relation has_mean(usize);
     relation has_rule(usize);
 
     recorded_ms(name, task, record.duration) <--
-        recorded(task, record), named(task, name);
+        recorded_duration(task, record), task_name(task, name);
     recorded_name(name) <-- recorded_ms(name, _, _);
-    mean(name, total.mean_over(taken)) <--
+    name_mean(name, total.mean_over(taken)) <--
         recorded_name(name),
         agg total = sum(ms) in recorded_ms(name, _, ms),
         agg taken = count() in recorded_ms(name, _, _);
     first_match(task, rule) <--
-        named(task, _), agg rule = min(each) in matches(task, each);
-    has_record(task) <-- recorded(task, _);
-    has_mean(task) <-- named(task, name), mean(name, _);
-    has_rule(task) <-- matches(task, _);
+        task_name(task, _), agg rule = min(each) in rule_match(task, each);
+    has_record(task) <-- recorded_duration(task, _);
+    has_mean(task) <-- task_name(task, name), name_mean(name, _);
+    has_rule(task) <-- rule_match(task, _);
 
-    weight(task, record.duration, WeightSource::Cache {
+    task_weight(task, record.duration, WeightSource::Cache {
         hash: record.hash.clone(),
         run: record.run,
-    }) <-- recorded(task, record);
-    weight(task, average, WeightSource::NameMean { task: name.clone() }) <--
-        named(task, name), !has_record(task), mean(name, average);
-    weight(task, ms, WeightSource::Fallback { rule: *rule }) <--
-        first_match(task, rule), fallback(rule, ms), !has_mean(task);
-    weight(task, ms, WeightSource::Default) <--
-        named(task, _), default_weight(ms),
+    }) <-- recorded_duration(task, record);
+    task_weight(task, average,
+    WeightSource::NameMean { task: name.clone() }) <--
+        task_name(task, name), !has_record(task), name_mean(name, average);
+    task_weight(task, ms, WeightSource::Fallback { rule: *rule }) <--
+        first_match(task, rule), fallback_rule(rule, ms), !has_mean(task);
+    task_weight(task, ms, WeightSource::Default) <--
+        task_name(task, _), default_weight(ms),
         !has_mean(task), !has_rule(task);
 }

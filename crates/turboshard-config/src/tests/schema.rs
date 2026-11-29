@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 use bolero::check;
 use schemars::schema_for;
 
-use super::support::{CaseError, base};
+use super::support::{CaseError, build_base_config};
 use crate::RawConfig;
 
 /// The compiled schema of the config.
@@ -81,7 +81,7 @@ fn the_schema_and_the_parser_accept_and_refuse_the_same_edits() {
         .for_each(|index| {
             let validator = VALIDATOR.as_ref().ok_or(CaseError::Missing)?;
             let (at, text) = EDITS.get(*index).ok_or(CaseError::Missing)?;
-            let mut config = base();
+            let mut config = build_base_config();
             let slot = config.pointer_mut(at).ok_or(CaseError::Missing)?;
             *slot = serde_json::from_str(text)?;
             let parsed = serde_json::from_value::<RawConfig>(config.clone());

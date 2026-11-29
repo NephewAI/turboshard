@@ -3,9 +3,9 @@
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::Schema;
 
-use super::Many;
+use super::FillableCollection;
 
-impl<T: TypeGenerator> Many for Vec<T> {
+impl<T: TypeGenerator> FillableCollection for Vec<T> {
     fn is_empty(&self) -> bool {
         Self::is_empty(self)
     }
@@ -14,7 +14,7 @@ impl<T: TypeGenerator> Many for Vec<T> {
         schema.insert("minItems".to_owned(), 1.into());
     }
 
-    fn filled() -> impl ValueGenerator<Output = Self> {
+    fn generate_filled() -> impl ValueGenerator<Output = Self> {
         produce::<Self>().with().len(1usize..=3)
     }
 }

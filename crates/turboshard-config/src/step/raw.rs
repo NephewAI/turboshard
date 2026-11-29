@@ -6,7 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::EnvVar;
 
-use super::{ScalarText, Step, StepAction, StepError};
+use super::{ScalarText, SetupStep, StepAction, StepError};
 use crate::action_ref::ActionRef;
 use crate::text::{StepId, StepInput};
 
@@ -49,7 +49,7 @@ pub(super) struct RawStep {
     timeout_minutes: Option<ScalarText>,
 }
 
-impl TryFrom<RawStep> for Step {
+impl TryFrom<RawStep> for SetupStep {
     type Error = StepError;
 
     fn try_from(raw: RawStep) -> Result<Self, StepError> {
@@ -84,8 +84,8 @@ impl TryFrom<RawStep> for Step {
     }
 }
 
-impl From<Step> for RawStep {
-    fn from(step: Step) -> Self {
+impl From<SetupStep> for RawStep {
+    fn from(step: SetupStep) -> Self {
         let mut raw = Self {
             id: step.id,
             name: step.name,

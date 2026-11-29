@@ -3,7 +3,7 @@
 use super::kinds::{Decoy, Ending, Extension, Home, Lead, Placed};
 use super::support::Site;
 use turboshard_setups::protocol::SourcePlace;
-use turboshard_setups::protocol::{Column, Line};
+use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
 /// A file to write.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -44,8 +44,8 @@ impl Layout<'_> {
         });
         let at = SourcePlace {
             file,
-            line: Line(line),
-            column: Column(column),
+            line: SourceLine(line),
+            column: SourceColumn(column),
         };
         (written.collect(), at)
     }

@@ -3,7 +3,7 @@
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
 
-use super::Placer;
+use super::ShardPlacer;
 use crate::error::{ClassCount, PlanError};
 use crate::max::{MATRIX_LIMIT, MaxRunners};
 use crate::names::JobGroup;
@@ -14,7 +14,7 @@ use crate::runner_count::RunnerCount;
 use crate::time::{DurationMillis, DurationSeconds};
 
 /// The runners each group wants.
-pub(super) type Wants = BTreeMap<JobGroup, usize>;
+pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
 
 /// A group's planned time and its number of classes.
 struct GroupLoad {
@@ -55,7 +55,7 @@ impl GroupLoad {
     }
 }
 
-impl Placer<'_> {
+impl ShardPlacer<'_> {
     /// The pool at the front of the group: the best any of its classes may use.
     fn best_pool(&self, group: &JobGroup) -> Option<&RunnerPool> {
         let own = self.classes.iter().filter(|class| class.group == *group);
@@ -72,12 +72,12 @@ impl Placer<'_> {
     pub(super) fn group_wants(
         &mut self,
         cap: Option<MaxRunners>,
-    ) -> Result<Wants, PlanError> {
+    ) -> Result<GroupWants, PlanError> {
         let limit = cap.unwrap_or(MATRIX_LIMIT);
         let loads = GroupLoad::of_groups(self.classes);
-        loads
-            .into_iter()
-            .try_fold(Wants::new(), |mut wants, (group, load)| {
+        loads.into_iter().try_fold(
+            GroupWants::new(),
+            |mut wants, (group, load)| {
                 load.check_fits(group, limit)?;
                 let pool = self.best_pool(group);
                 let formula = pool.map(|pool| {
@@ -95,6 +95,7 @@ impl Placer<'_> {
                     formula.map(|n| usize::from(n.0).max(load.classes));
                 wants.extend(wanted.map(|n| (group.clone(), n.min(ceiling))));
                 Ok(wants)
-            })
+            },
+        )
     }
 }

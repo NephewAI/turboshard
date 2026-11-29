@@ -3,8 +3,8 @@
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{CapName, DurationSeconds};
 
-use super::{Capability, CapabilityError, Setup};
-use crate::step::Step;
+use super::{CapabilityError, CapabilitySetup, ResolvedCapability};
+use crate::step::SetupStep;
 
 /// A capability as written: every key optional.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -15,10 +15,10 @@ pub(super) struct RawCapability {
     host: Option<bool>,
     /// One action.
     #[serde(skip_serializing_if = "Option::is_none")]
-    setup: Option<Setup>,
+    setup: Option<CapabilitySetup>,
     /// Workflow steps.
     #[serde(skip_serializing_if = "Option::is_none")]
-    steps: Option<Vec<Step>>,
+    steps: Option<Vec<SetupStep>>,
     /// Setups to start after.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     after: Vec<CapName>,
@@ -28,31 +28,36 @@ pub(super) struct RawCapability {
 }
 
 /// The keys a setup and steps capability share, as written.
-struct Timing {
+struct SharedKeys {
     /// Setups to start after.
     after: Vec<CapName>,
     /// Planned setup time.
     seconds: Option<DurationSeconds>,
 }
 
-impl Timing {
+impl SharedKeys {
     /// Neither key was written.
     fn is_empty(&self) -> bool {
         self.after.is_empty() && self.seconds.is_none()
     }
 
     /// A host takes neither key.
-    fn host(self) -> Result<Capability, CapabilityError> {
+    fn into_host_capability(
+        self,
+    ) -> Result<ResolvedCapability, CapabilityError> {
         if self.is_empty() {
-            Ok(Capability::Host)
+            Ok(ResolvedCapability::Host)
         } else {
             Err(CapabilityError::HostWithSetupKeys)
         }
     }
 
     /// A capability set up by one action.
-    fn action(self, setup: Setup) -> Capability {
-        Capability::Action {
+    fn into_action_capability(
+        self,
+        setup: CapabilitySetup,
+    ) -> ResolvedCapability {
+        ResolvedCapability::Action {
             setup,
             after: self.after,
             setup_seconds: self.seconds.unwrap_or_default(),
@@ -60,11 +65,14 @@ impl Timing {
     }
 
     /// A capability set up by steps, of which there must be one.
-    fn steps(self, steps: Vec<Step>) -> Result<Capability, CapabilityError> {
+    fn into_steps_capability(
+        self,
+        steps: Vec<SetupStep>,
+    ) -> Result<ResolvedCapability, CapabilityError> {
         if steps.is_empty() {
             return Err(CapabilityError::NoSteps);
         }
-        Ok(Capability::Steps {
+        Ok(ResolvedCapability::Steps {
             steps,
             after: self.after,
             setup_seconds: self.seconds.unwrap_or_default(),
@@ -72,33 +80,35 @@ impl Timing {
     }
 }
 
-impl TryFrom<RawCapability> for Capability {
+impl TryFrom<RawCapability> for ResolvedCapability {
     type Error = CapabilityError;
 
     fn try_from(raw: RawCapability) -> Result<Self, CapabilityError> {
         let host = raw.host.unwrap_or(false);
-        let timing = Timing {
+        let timing = SharedKeys {
             after: raw.after,
             seconds: raw.setup_seconds,
         };
         match (host, raw.setup, raw.steps) {
             (false, None, None) => Err(CapabilityError::Nothing),
-            (true, None, None) => timing.host(),
-            (false, Some(setup), None) => Ok(timing.action(setup)),
-            (false, None, Some(steps)) => timing.steps(steps),
+            (true, None, None) => timing.into_host_capability(),
+            (false, Some(setup), None) => {
+                Ok(timing.into_action_capability(setup))
+            }
+            (false, None, Some(steps)) => timing.into_steps_capability(steps),
             _ => Err(CapabilityError::Several),
         }
     }
 }
 
-impl From<Capability> for RawCapability {
-    fn from(capability: Capability) -> Self {
+impl From<ResolvedCapability> for RawCapability {
+    fn from(capability: ResolvedCapability) -> Self {
         match capability {
-            Capability::Host => Self {
+            ResolvedCapability::Host => Self {
                 host: Some(true),
                 ..Self::default()
             },
-            Capability::Action {
+            ResolvedCapability::Action {
                 setup,
                 after,
                 setup_seconds,
@@ -108,7 +118,7 @@ impl From<Capability> for RawCapability {
                 setup_seconds: Some(setup_seconds),
                 ..Self::default()
             },
-            Capability::Steps {
+            ResolvedCapability::Steps {
                 steps,
                 after,
                 setup_seconds,

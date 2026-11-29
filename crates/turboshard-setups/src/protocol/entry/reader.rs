@@ -3,7 +3,7 @@
 use super::Entry;
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::EntryName;
-use turboshard_config::Line;
+use turboshard_config::SourceLine;
 
 /// Reads a file command's file entry by entry, the way the runner does.
 pub(super) struct EntryReader<'a> {
@@ -19,9 +19,9 @@ impl<'a> EntryReader<'a> {
         }
     }
 
-    /// The line number, from 1, as a `Line`.
-    fn number(index: usize) -> Line {
-        Line(u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1))
+    /// The line number, from 1, as a `SourceLine`.
+    fn number(index: usize) -> SourceLine {
+        SourceLine(u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1))
     }
 
     /// The entry of a `name=value` line.

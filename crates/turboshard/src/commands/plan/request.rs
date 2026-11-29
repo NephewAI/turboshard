@@ -12,7 +12,7 @@ use super::gather::Found;
 use super::github::{Recent, RunsPlan};
 use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
-use turboshard_config::Selected;
+use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::cache::{Answers, Lookup};
 use turboshard_turbo::graph::Graph;
@@ -57,7 +57,7 @@ async fn find_other(
 /// The request, with each input where the planner reads it.
 pub(super) fn build_request(
     inputs: &PlanInputs,
-    selected: &Selected<'_>,
+    selected: &SelectedProfile<'_>,
     workflow: &Workflow,
     found: &Found,
     asked: (Answers, Option<OtherPlan>),
@@ -74,7 +74,7 @@ pub(super) fn build_request(
         weights: selected.weights.clone(),
         units: selected.units,
         env: selected.env.clone(),
-        overlays: selected.overlays(&vars, &run)?,
+        overlays: selected.overlay_map(&vars, &run)?,
         max: selected.max,
         cache: cache_states(graph, &answers),
         durations: recorded_durations(graph, found.recent.as_ref(), &answers),

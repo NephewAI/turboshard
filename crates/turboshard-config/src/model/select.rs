@@ -17,7 +17,7 @@ use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
     TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
-pub struct Select {
+pub struct SelectConfig {
     /// Which tasks stay: cache misses, affected ones or all.
     pub run: SelectRun,
     /// With `affected`, the ref to diff against; empty is the PR's base.
@@ -29,15 +29,16 @@ pub struct Select {
 }
 
 /// What reading `base` gives.
-type Parsed<'de, D> = Result<Option<String>, <D as Deserializer<'de>>::Error>;
+type OptionalResult<'de, D> =
+    Result<Option<String>, <D as Deserializer<'de>>::Error>;
 
 /// A base ref, or nothing when it is empty.
-fn non_empty<'de, D: Deserializer<'de>>(de: D) -> Parsed<'de, D> {
+fn non_empty<'de, D: Deserializer<'de>>(de: D) -> OptionalResult<'de, D> {
     let base = Option::<String>::deserialize(de)?;
     Ok(base.filter(|base| !base.is_empty()))
 }
 
-impl Default for Select {
+impl Default for SelectConfig {
     fn default() -> Self {
         let SelectSettings { run, uncacheable } = SelectSettings::default();
         Self {
@@ -48,10 +49,10 @@ impl Default for Select {
     }
 }
 
-impl Select {
+impl SelectConfig {
     /// The planner's selection.
     #[must_use]
-    pub fn selection(&self) -> SelectSettings {
+    pub fn to_select_settings(&self) -> SelectSettings {
         SelectSettings {
             run: self.run,
             uncacheable: self.uncacheable,

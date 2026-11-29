@@ -23,26 +23,26 @@ use crate::unit_rules::SamePackage;
 use crate::weigh::{RuleIndex, TaskWeight, WeightSource};
 
 pub(crate) use group::group_pairs;
-pub(crate) use layer::Layer;
+pub(crate) use layer::DeferLayer;
 
 ascent! {
     /// The planner's rules over one request's facts.
     pub(crate) struct PlanRules;
 
-    relation task(usize);
-    relation scripted(usize);
-    relation dep(usize, usize);
-    relation package(usize, PackageName);
-    relation weight(usize, DurationMillis, WeightSource);
-    relation missed(usize);
-    relation waits(usize, usize);
-    relation kept(usize);
-    relation layer(usize, Layer);
-    relation reach(usize, usize);
-    relation needs(usize, CapName);
-    relation pinned(usize, usize);
-    relation eligible(usize, usize);
-    relation root(usize, usize);
+    relation all_tasks(usize);
+    relation scripted_task(usize);
+    relation task_dep(usize, usize);
+    relation task_package(usize, PackageName);
+    relation task_weight(usize, DurationMillis, WeightSource);
+    relation missed_task(usize);
+    relation waits_for(usize, usize);
+    relation kept_task(usize);
+    relation task_layer(usize, DeferLayer);
+    relation wait_chain(usize, usize);
+    relation task_needs(usize, CapName);
+    relation pinned_to(usize, usize);
+    relation eligible_pool(usize, usize);
+    relation unit_root(usize, usize);
 
     include_source!(weight::weights);
     include_source!(select::selection);
@@ -53,22 +53,22 @@ ascent! {
 
 impl PlanRules {
     /// Runs the rules to a fixed point over everything inserted so far.
-    pub(crate) fn solved(mut self) -> Self {
+    pub(crate) fn run_to_fixpoint(mut self) -> Self {
         self.run();
         self
     }
 
     /// The positions of the tasks in a layer, in order.
-    pub(crate) fn in_layer(&self, side: Layer) -> Vec<usize> {
-        let layered = self.layer.iter().filter(|(_, own)| *own == side);
+    pub(crate) fn in_layer(&self, side: DeferLayer) -> Vec<usize> {
+        let layered = self.task_layer.iter().filter(|(_, own)| *own == side);
         let tasks: BTreeSet<usize> = layered.map(|(at, _)| *at).collect();
         tasks.into_iter().collect()
     }
 
     /// Every task's weight, by position.
-    pub(crate) fn weights(&self) -> Vec<TaskWeight> {
+    pub(crate) fn task_weights(&self) -> Vec<TaskWeight> {
         let by_task: BTreeMap<usize, TaskWeight> = self
-            .weight
+            .task_weight
             .iter()
             .map(|(at, ms, source)| {
                 (
@@ -85,7 +85,7 @@ impl PlanRules {
 
     /// The same facts plus the tasks the plan keeps.
     pub(crate) fn with_kept(mut self, kept: &[usize]) -> Self {
-        self.kept = kept.iter().map(|at| (*at,)).collect();
+        self.kept_task = kept.iter().map(|at| (*at,)).collect();
         self
     }
 }

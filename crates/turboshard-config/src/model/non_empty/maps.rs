@@ -6,9 +6,11 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use indexmap::IndexMap;
 use schemars::Schema;
 
-use super::Many;
+use super::FillableCollection;
 
-impl<K: TypeGenerator + Hash + Eq, V: TypeGenerator> Many for IndexMap<K, V> {
+impl<K: TypeGenerator + Hash + Eq, V: TypeGenerator> FillableCollection
+    for IndexMap<K, V>
+{
     fn is_empty(&self) -> bool {
         Self::is_empty(self)
     }
@@ -17,7 +19,7 @@ impl<K: TypeGenerator + Hash + Eq, V: TypeGenerator> Many for IndexMap<K, V> {
         schema.insert("minProperties".to_owned(), 1.into());
     }
 
-    fn filled() -> impl ValueGenerator<Output = Self> {
+    fn generate_filled() -> impl ValueGenerator<Output = Self> {
         produce::<Vec<(K, V)>>()
             .with()
             .len(1usize..=3)

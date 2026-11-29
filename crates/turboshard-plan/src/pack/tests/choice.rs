@@ -3,7 +3,7 @@
 use bolero::check;
 
 use super::support::{
-    Lane, PLAIN, demanding, fill_plain, pools_of, timed_units,
+    PLAIN, RunnerLane, build_demanding_units, fill_plain, pools_of, timed_units,
 };
 use crate::capability::{CapabilityKind, CapabilitySet};
 use crate::names::CapName;
@@ -12,14 +12,14 @@ use crate::time::{DurationMillis, DurationSeconds};
 use crate::units::ShardUnit;
 
 /// A unit's time, and whether it needs the one setup.
-type Demand = (DurationMillis, bool);
+type TaskDemand = (DurationMillis, bool);
 
 #[test]
 fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
     check!()
-        .with_type::<(Vec<Demand>, Vec<Lane>, RunnerPool)>()
+        .with_type::<(Vec<TaskDemand>, Vec<RunnerLane>, RunnerPool)>()
         .for_each(|(demands, lanes, pool)| {
-            let (caps, units) = demanding(demands);
+            let (caps, units) = build_demanding_units(demands);
             let pools = pools_of(pool, lanes);
             let chosen = fill_plain(&units, &pools, &caps);
             let mut order: Vec<_> = units.iter().enumerate().collect();
@@ -52,7 +52,10 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
                 defined: defined.into(),
             };
             let needing = |cap: &CapName| {
-                ShardUnit::asking(*duration, std::slice::from_ref(cap))
+                ShardUnit::with_time_and_setup(
+                    *duration,
+                    std::slice::from_ref(cap),
+                )
             };
             let units = [needing(cap), needing(&other), needing(&other)];
             let pools = pools_of(pool, &[PLAIN, PLAIN]);
@@ -66,9 +69,9 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
 #[test]
 fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
     check!()
-        .with_type::<(DurationMillis, Lane, Lane, RunnerPool)>()
+        .with_type::<(DurationMillis, RunnerLane, RunnerLane, RunnerPool)>()
         .for_each(|(duration, first, second, pool)| {
-            let rate = |(speed, tasks): &Lane| {
+            let rate = |(speed, tasks): &RunnerLane| {
                 f64::from(*speed) * f64::from(tasks.as_number().get())
             };
             let pools = pools_of(pool, &[*first, *second]);

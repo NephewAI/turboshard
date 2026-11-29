@@ -7,7 +7,7 @@ use super::github::EventFile;
 use super::setups::SetupProblems;
 use crate::commands::{PlanInputs, Workspace};
 use crate::environment::Environment;
-use turboshard_config::Loaded;
+use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
 use turboshard_turbo::version::Version;
 
@@ -15,9 +15,9 @@ use turboshard_turbo::version::Version;
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &Workspace,
-) -> Result<Loaded, PlanFailure> {
+) -> Result<LoadedConfig, PlanFailure> {
     let name = inputs.config.clone();
-    let loaded = Loaded::read_in(&workspace.root, &name)?;
+    let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
     let wanted = loaded.config.user_variables().into_iter();
     let missing: Vec<_> = wanted
         .filter(|name| !inputs.vars.0.contains_key(name))
@@ -32,7 +32,7 @@ pub(super) fn read_config(
 
 /// What turbo builds for the config's tasks.
 pub(super) fn load_options(
-    loaded: &Loaded,
+    loaded: &LoadedConfig,
     event: &EventFile,
     environment: &Environment,
 ) -> LoadOptions {

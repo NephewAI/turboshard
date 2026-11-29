@@ -4,7 +4,7 @@ use ascent::ascent_source;
 
 /// Whether a kept task stays in this plan or is left to the other run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub(crate) enum Layer {
+pub(crate) enum DeferLayer {
     /// This plan runs it.
     Stay,
     /// The other run runs it.
@@ -14,20 +14,23 @@ pub(crate) enum Layer {
 ascent_source! {
     /// The defer rules.
     layers:
-    relation hashed(usize, TaskKey, TaskHash);
+    relation hashed_task(usize, TaskKey, TaskHash);
     relation deferred_to(TaskKey, TaskHash);
 
-    relation covered(usize);
-    relation needed(usize);
+    relation covered_task(usize);
+    relation needed_task(usize);
 
-    reach(task, prior) <-- kept(task), waits(task, prior);
-    reach(task, next) <--
-        reach(task, prior), waits(prior, next), if task != next;
+    wait_chain(task, prior) <-- kept_task(task), waits_for(task, prior);
+    wait_chain(task, next) <--
+        wait_chain(task, prior), waits_for(prior, next), if task != next;
 
-    covered(task) <--
-        kept(task), hashed(task, key, hash), deferred_to(key, hash);
-    needed(prior) <-- kept(task), !covered(task), reach(task, prior);
-    layer(task, Layer::Left) <-- covered(task), !needed(task);
-    layer(task, Layer::Stay) <-- kept(task), !covered(task);
-    layer(task, Layer::Stay) <-- covered(task), needed(task);
+    covered_task(task) <--
+        kept_task(task), hashed_task(task, key, hash), deferred_to(key, hash);
+    needed_task(prior) <--
+        kept_task(task), !covered_task(task), wait_chain(task, prior);
+    task_layer(task, DeferLayer::Left) <--
+        covered_task(task), !needed_task(task);
+    task_layer(task, DeferLayer::Stay) <-- kept_task(task), !covered_task(task);
+    task_layer(task, DeferLayer::Stay) <--
+        covered_task(task), needed_task(task);
 }

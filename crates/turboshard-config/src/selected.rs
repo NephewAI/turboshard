@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::Overlay;
+use crate::model::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
@@ -18,7 +18,7 @@ pub use pool::FleetProbe;
 
 /// What the planner takes from the config, for one profile.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Selected<'a> {
+pub struct SelectedProfile<'a> {
     /// The profile's pools, in config order.
     pub pools: Vec<turboshard_plan::RunnerPool>,
     /// What a task can need.
@@ -36,30 +36,31 @@ pub struct Selected<'a> {
     /// The profile's fixed fleets.
     pub probes: Vec<FleetProbe<'a>>,
     /// Overlays as written, their `except` possibly still a template.
-    overlays: &'a BTreeMap<OverlayName, Overlay>,
+    overlays: &'a BTreeMap<OverlayName, TaskOverlay>,
 }
 
-impl Selected<'_> {
+impl SelectedProfile<'_> {
     /// The overlays, each `except` template filled from the run and its `vars`.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{Loaded, SourceText};
+    /// use turboshard_config::{LoadedConfig, SourceText};
     /// use turboshard_plan::{ProfileName, RunContext, TemplateVars};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x } }\n\
     ///             overlays: { n: { except: '{skip}' } }\n";
     /// let text = SourceText::from(yaml.to_owned());
-    /// let loaded = Loaded::parse(&"c.yml".into(), text).unwrap();
+    /// let loaded =
+    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
     /// let default = ProfileName::from("default");
-    /// let selected = loaded.config.select(&default, None).unwrap();
+    /// let selected = loaded.config.select_profile(&default, None).unwrap();
     /// // `skip` is a user variable, so it must come in `vars`.
     /// let run = RunContext::default();
-    /// assert!(selected.overlays(&TemplateVars::new(), &run).is_err());
+    /// assert!(selected.overlay_map(&TemplateVars::new(), &run).is_err());
     /// ```
-    pub fn overlays(
+    pub fn overlay_map(
         &self,
         vars: &TemplateVars,
         run: &RunContext,
@@ -78,7 +79,7 @@ impl Selected<'_> {
         self.overlays
             .iter()
             .map(|(name, overlay)| {
-                let except = overlay.except.ids(&context)?;
+                let except = overlay.except.collect_task_ids(&context)?;
                 Ok((
                     name.clone(),
                     EnvOverlay {

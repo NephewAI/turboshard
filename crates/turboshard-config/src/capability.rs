@@ -4,7 +4,7 @@ use bolero_generator::{TypeGenerator, produce};
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{CapName, DurationSeconds};
 
-use super::step::Step;
+use super::step::SetupStep;
 use raw::RawCapability;
 
 mod error;
@@ -13,30 +13,33 @@ mod schema;
 mod setup;
 
 pub use error::CapabilityError;
-pub use setup::{Setup, Uses};
+pub use setup::{CapabilitySetup, SetupMap};
 
 /// A capability: exactly one of a host trait, one action, or steps.
 ///
 /// # Examples
 ///
 /// ```
-/// use turboshard_config::Capability;
+/// use turboshard_config::ResolvedCapability;
 ///
-/// let host: Capability = serde_yaml_ng::from_str("host: true").unwrap();
-/// assert_eq!(host, Capability::Host);
-/// assert!(serde_yaml_ng::from_str::<Capability>("after: [a]").is_err());
+/// let host: ResolvedCapability =
+///     serde_yaml_ng::from_str("host: true").unwrap();
+/// assert_eq!(host, ResolvedCapability::Host);
+/// assert!(
+///     serde_yaml_ng::from_str::<ResolvedCapability>("after: [a]").is_err()
+/// );
 /// ```
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(try_from = "RawCapability", into = "RawCapability")]
-pub enum Capability {
+pub enum ResolvedCapability {
     /// The runner has it already: `host: true`.
     Host,
     /// A shard sets it up with one action.
     Action {
         /// The action.
-        setup: Setup,
+        setup: CapabilitySetup,
         /// Setups this one starts after.
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
@@ -47,7 +50,7 @@ pub enum Capability {
     Steps {
         /// The steps.
         #[generator(produce::<Vec<_>>().with().len(1usize..=2))]
-        steps: Vec<Step>,
+        steps: Vec<SetupStep>,
         /// Setups this one starts after.
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,

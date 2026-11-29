@@ -6,11 +6,11 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde_json::json;
 use turboshard_plan::{CapName, DurationSeconds};
 
-use super::{Capability, Setup};
-use crate::one_of::{one_of, way};
-use crate::step::Step;
+use super::{CapabilitySetup, ResolvedCapability};
+use crate::one_of::{build_way, one_of};
+use crate::step::SetupStep;
 
-impl JsonSchema for Capability {
+impl JsonSchema for ResolvedCapability {
     fn schema_name() -> Cow<'static, str> {
         "Capability".into()
     }
@@ -18,8 +18,8 @@ impl JsonSchema for Capability {
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let after = generator.subschema_for::<Vec<CapName>>();
         let seconds = generator.subschema_for::<DurationSeconds>();
-        let setup = generator.subschema_for::<Setup>();
-        let steps = generator.subschema_for::<Step>();
+        let setup = generator.subschema_for::<CapabilitySetup>();
+        let steps = generator.subschema_for::<SetupStep>();
         let setup_way = |key: &str, value: serde_json::Value| {
             let properties = json!({
                 key: value,
@@ -27,12 +27,12 @@ impl JsonSchema for Capability {
                 "after": after,
                 "setup-seconds": seconds
             });
-            way(key, &properties)
+            build_way(key, &properties)
         };
         one_of(
             "exactly one of `host: true`, `setup` and `steps`",
             &[
-                way("host", &json!({ "host": { "const": true } })),
+                build_way("host", &json!({ "host": { "const": true } })),
                 setup_way("setup", json!(setup)),
                 setup_way(
                     "steps",

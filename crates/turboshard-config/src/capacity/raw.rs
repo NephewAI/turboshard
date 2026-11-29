@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
-use super::{Capacity, CapacityError, Probe};
+use super::{CapacityError, CapacityProbe, RunnerCapacity};
 
 /// A capacity as written: every key optional.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -24,7 +24,7 @@ pub(super) struct RawCapacity {
     reserve: RunnerReserve,
 }
 
-impl TryFrom<RawCapacity> for Capacity {
+impl TryFrom<RawCapacity> for RunnerCapacity {
     type Error = CapacityError;
 
     fn try_from(raw: RawCapacity) -> Result<Self, CapacityError> {
@@ -32,8 +32,8 @@ impl TryFrom<RawCapacity> for Capacity {
         let probe = match (raw.runner_group, repo) {
             (None, false) => Err(CapacityError::NoProbe),
             (Some(_), true) => Err(CapacityError::TwoProbes),
-            (Some(group), false) => Ok(Probe::RunnerGroup(group)),
-            (None, true) => Ok(Probe::RepoRunners),
+            (Some(group), false) => Ok(CapacityProbe::RunnerGroup(group)),
+            (None, true) => Ok(CapacityProbe::RepoRunners),
         }?;
         let token_env = raw.token_env.filter(|name| !name.0.is_empty());
         Ok(Self {
@@ -45,11 +45,11 @@ impl TryFrom<RawCapacity> for Capacity {
     }
 }
 
-impl From<Capacity> for RawCapacity {
-    fn from(capacity: Capacity) -> Self {
+impl From<RunnerCapacity> for RawCapacity {
+    fn from(capacity: RunnerCapacity) -> Self {
         let (runner_group, repo_runners) = match capacity.probe {
-            Probe::RunnerGroup(group) => (Some(group), None),
-            Probe::RepoRunners => (None, Some(true)),
+            CapacityProbe::RunnerGroup(group) => (Some(group), None),
+            CapacityProbe::RepoRunners => (None, Some(true)),
         };
         Self {
             runner_group,

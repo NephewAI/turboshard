@@ -6,15 +6,17 @@ use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::{self, Deserialize, Deserializer};
 use serde::{Serialize, Serializer};
 
-use super::{Many, NonEmpty};
+use super::{FillableCollection, NonEmpty};
 
-impl<C: Many + Serialize> Serialize for NonEmpty<C> {
+impl<C: FillableCollection + Serialize> Serialize for NonEmpty<C> {
     fn serialize<S: Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
         self.0.serialize(out)
     }
 }
 
-impl<'de, C: Many + Deserialize<'de>> Deserialize<'de> for NonEmpty<C> {
+impl<'de, C: FillableCollection + Deserialize<'de>> Deserialize<'de>
+    for NonEmpty<C>
+{
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let items = C::deserialize(de)?;
         if items.is_empty() {
@@ -24,7 +26,7 @@ impl<'de, C: Many + Deserialize<'de>> Deserialize<'de> for NonEmpty<C> {
     }
 }
 
-impl<C: Many + JsonSchema> JsonSchema for NonEmpty<C> {
+impl<C: FillableCollection + JsonSchema> JsonSchema for NonEmpty<C> {
     fn schema_name() -> Cow<'static, str> {
         C::schema_name()
     }

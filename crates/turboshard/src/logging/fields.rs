@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use tracing::field::{Field, Visit};
 
 use super::field_name::FieldName;
-use turboshard_setups::protocol::{Annotation, Column, Line};
+use turboshard_setups::protocol::{Annotation, SourceColumn, SourceLine};
 
 /// An event's fields that annotations use.
 #[derive(Debug, Default)]
@@ -17,11 +17,11 @@ pub(super) struct Fields {
     /// The file the event is about.
     file: Option<String>,
     /// Its line.
-    line: Option<Line>,
+    line: Option<SourceLine>,
     /// Its column.
-    col: Option<Column>,
+    col: Option<SourceColumn>,
     /// Its last line.
-    end_line: Option<Line>,
+    end_line: Option<SourceLine>,
 }
 
 impl Fields {
@@ -41,9 +41,11 @@ impl Fields {
     fn number(&mut self, field: &Field, number: u64) {
         let number = u32::try_from(number).unwrap_or(u32::MAX);
         match field.name().parse().ok() {
-            Some(FieldName::Line) => self.line = Some(Line(number)),
-            Some(FieldName::Col) => self.col = Some(Column(number)),
-            Some(FieldName::EndLine) => self.end_line = Some(Line(number)),
+            Some(FieldName::Line) => self.line = Some(SourceLine(number)),
+            Some(FieldName::Col) => self.col = Some(SourceColumn(number)),
+            Some(FieldName::EndLine) => {
+                self.end_line = Some(SourceLine(number));
+            }
             _ => {}
         }
     }

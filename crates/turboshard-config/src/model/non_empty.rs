@@ -12,23 +12,25 @@ mod many;
 mod maps;
 mod wire;
 
-pub use many::Many;
+pub use many::FillableCollection;
 
 /// The pools of a profile, at least one.
 pub type PoolNames = NonEmpty<Vec<PoolName>>;
 
 /// A collection with at least one entry.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct NonEmpty<C: Many>(#[generator(C::filled())] C);
+pub struct NonEmpty<C: FillableCollection>(
+    #[generator(C::generate_filled())] C,
+);
 
-impl<C: Many> NonEmpty<C> {
+impl<C: FillableCollection> NonEmpty<C> {
     /// Generates a filled collection, for a field's `#[generator]`.
-    pub fn filled() -> impl ValueGenerator<Output = Self> {
-        C::filled().map_gen(Self)
+    pub fn generate_filled() -> impl ValueGenerator<Output = Self> {
+        C::generate_filled().map_gen(Self)
     }
 }
 
-impl<C: Many> Deref for NonEmpty<C> {
+impl<C: FillableCollection> Deref for NonEmpty<C> {
     type Target = C;
 
     fn deref(&self) -> &C {
@@ -43,7 +45,7 @@ where
 {
     /// The keys, in order.
     #[must_use]
-    pub fn names(&self) -> NonEmpty<Vec<K>> {
+    pub fn key_names(&self) -> NonEmpty<Vec<K>> {
         NonEmpty(self.0.keys().cloned().collect())
     }
 }

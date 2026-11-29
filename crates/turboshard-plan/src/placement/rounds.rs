@@ -1,12 +1,12 @@
 //! Filling the runners round by round.
 
-use super::Placer;
-use super::wants::Wants;
+use super::ShardPlacer;
+use super::wants::GroupWants;
 use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::routing::RoutingClass;
 
-impl Placer<'_> {
+impl ShardPlacer<'_> {
     /// The runners a group has so far.
     fn used_runners(&self, group: &JobGroup) -> usize {
         let own = self.classes.iter().zip(&self.given);
@@ -38,7 +38,7 @@ impl Placer<'_> {
         &self,
         at: usize,
         class: &RoutingClass,
-        want: &Wants,
+        want: &GroupWants,
     ) -> bool {
         let have = self.given.get(at).map_or(0, Vec::len);
         let wanted = want.get(&class.group).copied().unwrap_or(0);
@@ -54,7 +54,7 @@ impl Placer<'_> {
     }
 
     /// Round two: each further runner goes to the class with most time each.
-    pub(super) fn give_more_runners(&mut self, want: &Wants) {
+    pub(super) fn give_more_runners(&mut self, want: &GroupWants) {
         let classes = self.classes;
         std::iter::from_fn(|| {
             let waiting = classes.iter().enumerate();

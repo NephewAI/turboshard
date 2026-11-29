@@ -4,13 +4,13 @@ use std::path::Path;
 
 use super::error::ConfigError;
 use super::model::RawConfig;
-use super::resolve::{Config, Locator};
+use super::resolve::{ResolvedConfig, SourceLocator};
 use super::source::SourceText;
 use super::span::SpanIndex;
 
 /// A config file, loaded.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Loaded {
+pub struct LoadedConfig {
     /// The file's name, as errors show it.
     pub path: String,
     /// Its text.
@@ -18,12 +18,12 @@ pub struct Loaded {
     /// Where each key and value sits.
     pub spans: SpanIndex,
     /// The config.
-    pub config: Config,
+    pub config: ResolvedConfig,
 }
 
-impl Loaded {
+impl LoadedConfig {
     /// Loads a file from disk.
-    pub fn read(path: &String) -> Result<Self, ConfigError> {
+    pub fn read_config_file(path: &String) -> Result<Self, ConfigError> {
         Self::read_in(Path::new(""), path)
     }
 
@@ -36,7 +36,7 @@ impl Loaded {
                     source,
                 }
             })?;
-        Self::parse(name, SourceText::from(text))
+        Self::parse_config_text(name, SourceText::from(text))
     }
 
     /// Loads text: parse and shape errors stop at the first; names report all.
@@ -44,29 +44,30 @@ impl Loaded {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{Loaded, SourceText};
+    /// use turboshard_config::{LoadedConfig, SourceText};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: ubuntu-latest } }\n";
     /// let text = SourceText::from(yaml.to_owned());
-    /// let loaded = Loaded::parse(&"c.yml".into(), text).unwrap();
+    /// let loaded =
+    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
     /// assert_eq!(loaded.config.pools.len(), 1);
     /// ```
-    pub fn parse(
+    pub fn parse_config_text(
         path: &String,
         source: SourceText,
     ) -> Result<Self, ConfigError> {
         let spans = SpanIndex::from_yaml(path, &source)?;
-        let at = Locator {
+        let at = SourceLocator {
             file: path,
             text: &source,
             spans: &spans,
         };
         let yaml = serde_yaml_ng::Deserializer::from_str(source.as_ref());
         let raw: RawConfig = serde_path_to_error::deserialize(yaml)
-            .map_err(|error| ConfigError::shape(&at, &error))?;
-        let config =
-            Config::resolve(raw, at).map_err(ConfigError::Unresolved)?;
+            .map_err(|error| ConfigError::build_shape_error(&at, &error))?;
+        let config = ResolvedConfig::resolve_config(raw, at)
+            .map_err(ConfigError::Unresolved)?;
         Ok(Self {
             path: path.clone(),
             source,

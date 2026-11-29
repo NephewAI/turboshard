@@ -13,8 +13,8 @@ pub struct ItemIndex(pub usize);
 /// ```
 /// use turboshard_config::{ItemIndex, KeyPath};
 ///
-/// let pools = KeyPath::root().key("pools");
-/// let path = pools.key("trx").key("has").item(ItemIndex(1));
+/// let pools = KeyPath::from_root().with_key("pools");
+/// let path = pools.with_key("trx").with_key("has").with_item(ItemIndex(1));
 /// assert_eq!(path.to_string(), "pools.trx.has.1");
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
@@ -23,13 +23,13 @@ pub struct KeyPath(Vec<String>);
 impl KeyPath {
     /// The file's root.
     #[must_use]
-    pub fn root() -> Self {
+    pub fn from_root() -> Self {
         Self::default()
     }
 
     /// This path and one more key.
     #[must_use]
-    pub fn key(&self, key: impl Into<String>) -> Self {
+    pub fn with_key(&self, key: impl Into<String>) -> Self {
         let mut segments = self.0.clone();
         segments.push(key.into());
         Self(segments)
@@ -37,13 +37,13 @@ impl KeyPath {
 
     /// This path and one list item.
     #[must_use]
-    pub fn item(&self, index: ItemIndex) -> Self {
-        self.key(index.0.to_string())
+    pub fn with_item(&self, index: ItemIndex) -> Self {
+        self.with_key(index.0.to_string())
     }
 
     /// The path without its last key, or none at the root.
     #[must_use]
-    pub fn parent(&self) -> Option<Self> {
+    pub fn parent_path(&self) -> Option<Self> {
         let mut segments = self.0.clone();
         segments.pop()?;
         Some(Self(segments))
@@ -51,7 +51,7 @@ impl KeyPath {
 
     /// The last key, or none at the root.
     #[must_use]
-    pub fn last(&self) -> Option<&String> {
+    pub fn last_key(&self) -> Option<&String> {
         self.0.last()
     }
 }
@@ -68,12 +68,14 @@ impl fmt::Display for KeyPath {
 
 impl From<&serde_path_to_error::Path> for KeyPath {
     fn from(path: &serde_path_to_error::Path) -> Self {
-        use serde_path_to_error::Segment as Step;
+        use serde_path_to_error::Segment as PathSegment;
         path.iter()
-            .filter(|step| !matches!(step, Step::Unknown))
-            .fold(Self::root(), |built, step| match step {
-                Step::Seq { index } => built.item(ItemIndex(*index)),
-                other => built.key(other.to_string()),
+            .filter(|step| !matches!(step, PathSegment::Unknown))
+            .fold(Self::from_root(), |built, step| match step {
+                PathSegment::Seq { index } => {
+                    built.with_item(ItemIndex(*index))
+                }
+                other => built.with_key(other.to_string()),
             })
     }
 }

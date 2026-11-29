@@ -7,18 +7,18 @@ use turboshard_plan::{
     CapName, JobGroup, OnFull, PoolPriority, RunnerCost, RunsOn, ShardProfile,
 };
 
-use crate::capacity::Capacity;
+use crate::capacity::RunnerCapacity;
 
 /// A pool of runners.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Pool {
+pub struct PoolConfig {
     /// A label, labels, a runner group, or a template.
     pub runs_on: RunsOn,
     /// The key of this pool's matrix in the matrices output.
-    #[serde(default = "Pool::default_group")]
+    #[serde(default = "PoolConfig::default_group")]
     pub group: JobGroup,
     /// Host capabilities the pool has.
     #[serde(default)]
@@ -30,7 +30,7 @@ pub struct Pool {
     pub refuses: Vec<CapName>,
     /// A fixed fleet's probe; none means no limit.
     #[serde(default)]
-    pub capacity: Option<Capacity>,
+    pub capacity: Option<RunnerCapacity>,
     /// What a class does when its only pools are full fixed fleets.
     #[serde(default)]
     pub on_full: OnFull,
@@ -45,7 +45,7 @@ pub struct Pool {
     pub shard: ShardProfile,
 }
 
-impl Pool {
+impl PoolConfig {
     /// The job group of a pool that names none.
     #[must_use]
     pub fn default_group() -> JobGroup {

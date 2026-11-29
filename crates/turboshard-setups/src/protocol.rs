@@ -24,7 +24,7 @@ pub use self::live::Live;
 pub use self::output::{ActionOutput, OutputDescription, OutputName};
 pub use self::path_file::PathFile;
 pub use self::text::EntryName;
-pub use turboshard_config::{Column, Line, SourcePlace};
+pub use turboshard_config::{SourceColumn, SourceLine, SourcePlace};
 
 /// The runner's protocol over a log and its file commands.
 #[derive(Debug)]

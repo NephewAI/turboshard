@@ -21,10 +21,10 @@ impl RoutingClass {
         let (classes, unserved) = units.iter().enumerate().fold(
             (BTreeMap::<ClassKey, Vec<usize>>::new(), Vec::new()),
             |(mut classes, mut unserved), (at, unit)| {
-                match Self::class_key(prepared, unit) {
-                    Some(key) => classes.entry(key).or_default().push(at),
-                    None => unserved.extend(Self::unserved_tasks(unit)),
-                }
+                Self::class_key(prepared, unit).map_or_else(
+                    || unserved.extend(Self::unserved_tasks(unit)),
+                    |key| classes.entry(key).or_default().push(at),
+                );
                 (classes, unserved)
             },
         );

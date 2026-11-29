@@ -9,13 +9,13 @@ macro_rules! samples {
     ($($(#[$doc:meta])* $name:ident => $text:expr,)*) => {
         /// A broken config whose message is a documented sample.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-        pub enum Sample {
+        pub enum SampleCase {
             $($(#[$doc])* $name,)*
         }
 
-        impl Sample {
+        impl SampleCase {
             /// The config text, after its head.
-            pub(super) fn body(self) -> &'static str {
+            pub(super) fn sample_body(self) -> &'static str {
                 match self {
                     $(Self::$name => $text,)*
                 }

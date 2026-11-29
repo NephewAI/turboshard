@@ -6,7 +6,7 @@ use std::io;
 use bolero_generator::TypeGenerator;
 
 use super::text::{EntryName, EntryNameError};
-use turboshard_config::Line;
+use turboshard_config::SourceLine;
 
 /// One of the runner's files that file commands go to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -49,7 +49,7 @@ pub enum ProtocolError {
     )]
     BadEntry {
         /// Its line number.
-        line: Line,
+        line: SourceLine,
         /// The line.
         text: String,
     },

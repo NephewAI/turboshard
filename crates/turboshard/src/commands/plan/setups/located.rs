@@ -3,7 +3,7 @@
 use std::fmt;
 
 use super::place::place_of;
-use turboshard_config::Loaded;
+use turboshard_config::LoadedConfig;
 use turboshard_setups::protocol::SourcePlace;
 use turboshard_setups::{CheckError, CheckErrors};
 
@@ -36,7 +36,7 @@ impl fmt::Display for Located {
 
 impl SetupProblems {
     /// The problems, each placed at its capability in the config's file.
-    pub(super) fn placed(loaded: &Loaded, errors: CheckErrors) -> Self {
+    pub(super) fn placed(loaded: &LoadedConfig, errors: CheckErrors) -> Self {
         let place = |error: CheckError| Located {
             at: place_of(loaded, &error),
             error,

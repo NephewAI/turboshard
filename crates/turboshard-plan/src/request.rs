@@ -19,7 +19,7 @@ use crate::overlay::{EnvTemplates, OverlayMap};
 use crate::plan::ShardPlan;
 use crate::pool::RunnerPool;
 use crate::prepared::PreparedRequest;
-use crate::rules::Layer;
+use crate::rules::DeferLayer;
 use crate::select::SelectedTasks;
 use crate::selection::SelectSettings;
 use crate::task::{TaskKey, TaskList};
@@ -104,10 +104,12 @@ impl PlanRequest {
     /// Plans the request: select, weigh, units, routing, pack, place, output.
     pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
         let prepared = PreparedRequest::new(self)?;
-        let (selected, rules) = SelectedTasks::solve(&prepared);
-        let weights = rules.weights();
-        let (stay, left) =
-            (rules.in_layer(Layer::Stay), rules.in_layer(Layer::Left));
+        let (selected, rules) = SelectedTasks::solve_selection(&prepared);
+        let weights = rules.task_weights();
+        let (stay, left) = (
+            rules.in_layer(DeferLayer::Stay),
+            rules.in_layer(DeferLayer::Left),
+        );
         let build = |tasks: &[usize]| {
             PlanLayout::build_layout(&prepared, &rules, &weights, tasks)
         };

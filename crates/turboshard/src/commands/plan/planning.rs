@@ -17,7 +17,7 @@ use super::tag_site::TagSites;
 use super::timing::Timed;
 use crate::commands::{PlanInputs, Switch};
 use crate::environment::Environment;
-use turboshard_config::{Loaded, Selected};
+use turboshard_config::{LoadedConfig, SelectedProfile};
 use turboshard_setups::protocol::Protocol;
 use turboshard_turbo::version::Version;
 
@@ -32,7 +32,7 @@ pub(super) struct Planning<'a> {
     /// The checkout as turbo takes it.
     pub(super) root: AbsoluteSystemPathBuf,
     /// The config.
-    pub(super) loaded: Loaded,
+    pub(super) loaded: LoadedConfig,
     /// The event that started the run.
     pub(super) event: EventFile,
 }
@@ -92,7 +92,7 @@ impl<'a> Planning<'a> {
     async fn decide(
         &self,
         mut gathered: Gathered,
-        selected: &Selected<'_>,
+        selected: &SelectedProfile<'_>,
     ) -> Result<Planned, PlanFailure> {
         let defer_to = self.inputs.defer_to;
         let asked = Evidence::ask(&gathered, defer_to, self.staging()).await;

@@ -12,7 +12,7 @@ use turboshard_plan::{EnvVar, ShardTemplate, TaskKey};
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(untagged)]
-pub enum Except {
+pub enum OverlayExcept {
     /// Task ids.
     Ids(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<TaskKey>),
     /// Space-separated task ids, filled from the `vars` input.
@@ -24,31 +24,31 @@ pub enum Except {
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
-pub struct Overlay {
+pub struct TaskOverlay {
     /// Applies when this renders to other than empty or `false`; else always.
     #[serde(default)]
     pub when: Option<ShardTemplate>,
     /// Task ids the overlay skips.
     #[serde(default)]
-    pub except: Except,
+    pub except: OverlayExcept,
     /// Variables it sets; each must be in the task's `passThroughEnv`.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub set: BTreeMap<EnvVar, ShardTemplate>,
 }
 
-impl Default for Except {
+impl Default for OverlayExcept {
     fn default() -> Self {
         Self::Ids(Vec::new())
     }
 }
 
-impl Overlay {
+impl TaskOverlay {
     /// Every template the overlay holds.
-    pub fn templates(&self) -> impl Iterator<Item = &ShardTemplate> {
+    pub fn shard_templates(&self) -> impl Iterator<Item = &ShardTemplate> {
         let except = match &self.except {
-            Except::Template(template) => Some(template),
-            Except::Ids(_) => None,
+            OverlayExcept::Template(template) => Some(template),
+            OverlayExcept::Ids(_) => None,
         };
         self.when.iter().chain(except).chain(self.set.values())
     }

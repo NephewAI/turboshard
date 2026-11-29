@@ -149,7 +149,7 @@ impl ExampleRuns {
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
     /// use turboshard_plan::{RunnerCount, TaskCount};
     ///
-    /// let run = ExampleRuns::nephew(TaskCount(20), FreeRunners(0));
+    /// let run = ExampleRuns::build_nephew_run(TaskCount(20), FreeRunners(0));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// let starsling = PoolName::from("starsling");
@@ -163,7 +163,7 @@ impl ExampleRuns {
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
     /// use turboshard_plan::{RunnerCount, TaskCount};
     ///
-    /// let run = ExampleRuns::nephew(TaskCount(90), FreeRunners(2));
+    /// let run = ExampleRuns::build_nephew_run(TaskCount(90), FreeRunners(2));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// assert_eq!(plan.runners_on(&PoolName::from("trx")), RunnerCount(2));
@@ -171,7 +171,10 @@ impl ExampleRuns {
     /// assert_eq!(plan.runners_on(&starsling), RunnerCount(38));
     /// ```
     #[must_use]
-    pub fn nephew(count: TaskCount, trx_free: FreeRunners) -> PlanRequest {
+    pub fn build_nephew_run(
+        count: TaskCount,
+        trx_free: FreeRunners,
+    ) -> PlanRequest {
         let trx = Self::build_pool("trx", FleetKind::Fixed, 100);
         let starsling = Self::build_pool("starsling", FleetKind::Unlimited, 50);
         let tasks = Self::build_tasks("p", count, None);

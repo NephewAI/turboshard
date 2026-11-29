@@ -78,19 +78,19 @@ fn explain_gives_a_reason_at_each_step_a_requested_task_reaches() {
             PlanStep::Placed,
         ];
         assert_eq!(plan.explanations.len(), request.explain.len());
-        for (asked, explanation) in
-            request.explain.iter().zip(&plan.explanations)
-        {
-            let steps: Vec<PlanStep> =
-                explanation.reasons.iter().map(|r| r.step).collect();
-            assert_eq!(&explanation.task, asked);
-            assert_eq!(steps.first(), Some(&PlanStep::Select));
-            assert!(plan.planned_tasks(asked).is_none() || steps == placed);
-            assert!(
-                !plan.deferred.contains(asked)
-                    || steps.last() == Some(&PlanStep::Deferred)
-            );
-        }
+        request.explain.iter().zip(&plan.explanations).for_each(
+            |(asked, explanation)| {
+                let steps: Vec<PlanStep> =
+                    explanation.reasons.iter().map(|r| r.step).collect();
+                assert_eq!(&explanation.task, asked);
+                assert_eq!(steps.first(), Some(&PlanStep::Select));
+                assert!(plan.planned_tasks(asked).is_none() || steps == placed);
+                assert!(
+                    !plan.deferred.contains(asked)
+                        || steps.last() == Some(&PlanStep::Deferred)
+                );
+            },
+        );
     });
 }
 

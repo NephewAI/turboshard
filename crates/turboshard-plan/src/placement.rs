@@ -25,7 +25,7 @@ pub(crate) struct PlacedRunners {
 }
 
 /// Runners given so far, and the free runners each pool has left.
-struct Placer<'a> {
+struct ShardPlacer<'a> {
     /// The classes, fewest eligible pools first.
     classes: &'a [RoutingClass],
     /// The profile's pools, in config order.
@@ -50,7 +50,7 @@ impl PlacedRunners {
             let free = free.get(&pool.name).map_or(0, |free| free.0);
             (pool.fleet == FleetKind::Fixed).then_some(free)
         });
-        let mut placer = Placer {
+        let mut placer = ShardPlacer {
             classes,
             pools,
             room: room.collect(),
@@ -83,7 +83,7 @@ impl PlacedRunners {
     }
 }
 
-impl Placer<'_> {
+impl ShardPlacer<'_> {
     /// Whether a pool's fleet has a runner left to give.
     fn has_room(&self, pool: usize) -> bool {
         self.room

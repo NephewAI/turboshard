@@ -16,11 +16,11 @@ use crate::text::StepInput;
 /// An action, and the inputs and environment it runs with.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(untagged)]
-pub enum Setup {
+pub enum CapabilitySetup {
     /// An action with no inputs.
     Action(ActionRef),
     /// An action with inputs or environment.
-    Uses(Uses),
+    Uses(SetupMap),
 }
 
 /// The map form of a setup: `{ uses, with, env }`.
@@ -35,7 +35,7 @@ pub enum Setup {
     TypeGenerator,
 )]
 #[serde(deny_unknown_fields)]
-pub struct Uses {
+pub struct SetupMap {
     /// The action.
     pub uses: ActionRef,
     /// Its inputs.
@@ -52,7 +52,7 @@ pub struct Uses {
 struct SetupVisitor;
 
 impl<'de> Visitor<'de> for SetupVisitor {
-    type Value = Setup;
+    type Value = CapabilitySetup;
 
     fn expecting(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(
@@ -60,18 +60,21 @@ impl<'de> Visitor<'de> for SetupVisitor {
         )
     }
 
-    fn visit_str<E: de::Error>(self, text: &str) -> Result<Setup, E> {
-        text.parse().map(Setup::Action).map_err(E::custom)
+    fn visit_str<E: de::Error>(self, text: &str) -> Result<CapabilitySetup, E> {
+        text.parse().map(CapabilitySetup::Action).map_err(E::custom)
     }
 
-    fn visit_map<A: MapAccess<'de>>(self, map: A) -> Result<Setup, A::Error> {
+    fn visit_map<A: MapAccess<'de>>(
+        self,
+        map: A,
+    ) -> Result<CapabilitySetup, A::Error> {
         let uses =
-            Uses::deserialize(de::value::MapAccessDeserializer::new(map))?;
-        Ok(Setup::Uses(uses))
+            SetupMap::deserialize(de::value::MapAccessDeserializer::new(map))?;
+        Ok(CapabilitySetup::Uses(uses))
     }
 }
 
-impl<'de> Deserialize<'de> for Setup {
+impl<'de> Deserialize<'de> for CapabilitySetup {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         de.deserialize_any(SetupVisitor)
     }

@@ -5,13 +5,13 @@ use std::borrow::Cow;
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde_json::{Map, Value};
 
-use super::{RawStep, Step};
-use crate::one_of::{one_of, way};
+use super::{RawStep, SetupStep};
+use crate::one_of::{build_way, one_of};
 
 /// The keys that belong to one way of writing a step.
 const WAY_KEYS: [&str; 4] = ["uses", "with", "run", "shell"];
 
-impl JsonSchema for Step {
+impl JsonSchema for SetupStep {
     fn schema_name() -> Cow<'static, str> {
         "Step".into()
     }
@@ -29,7 +29,7 @@ impl JsonSchema for Step {
                 })
                 .map(|(name, value)| (name.clone(), value.clone()))
                 .collect();
-            way(key, &Value::Object(kept))
+            build_way(key, &Value::Object(kept))
         };
         one_of(
             "exactly one of `uses` and `run`",

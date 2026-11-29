@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 use super::error::ProtocolError;
 use super::escape::Codes;
-use turboshard_config::{Column, Line};
+use turboshard_config::{SourceColumn, SourceLine};
 
 /// A property of an annotation, as the runner names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,13 +31,13 @@ pub(super) enum Setting {
     /// `file`.
     File(String),
     /// `line`.
-    Line(Line),
+    Line(SourceLine),
     /// `col`.
-    Col(Column),
+    Col(SourceColumn),
     /// `endLine`.
-    EndLine(Line),
+    EndLine(SourceLine),
     /// `endColumn`.
-    EndColumn(Column),
+    EndColumn(SourceColumn),
 }
 
 impl FromStr for Property {
@@ -62,11 +62,13 @@ impl Property {
         match self {
             Self::Title => Some(Setting::Title(value)),
             Self::File => Some(Setting::File(value)),
-            Self::Line => value.parse().ok().map(Line).map(Setting::Line),
-            Self::Col => value.parse().ok().map(Column).map(Setting::Col),
-            Self::EndLine => value.parse().ok().map(Line).map(Setting::EndLine),
+            Self::Line => value.parse().ok().map(SourceLine).map(Setting::Line),
+            Self::Col => value.parse().ok().map(SourceColumn).map(Setting::Col),
+            Self::EndLine => {
+                value.parse().ok().map(SourceLine).map(Setting::EndLine)
+            }
             Self::EndColumn => {
-                value.parse().ok().map(Column).map(Setting::EndColumn)
+                value.parse().ok().map(SourceColumn).map(Setting::EndColumn)
             }
         }
     }

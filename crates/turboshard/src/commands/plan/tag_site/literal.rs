@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::str::FromStr;
 
 use super::cursor::{Cursor, Taken};
-use turboshard_config::Offset;
+use turboshard_config::SourceOffset;
 
 /// An object key, as the tag lookup tells them apart.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,7 +35,7 @@ pub(super) struct Literal<'t> {
     /// The text with its quotes.
     pub(super) quoted: &'t str,
     /// Where the opening quote is.
-    pub(super) at: Offset,
+    pub(super) at: SourceOffset,
     /// The object keys the literal is under, outermost first.
     pub(super) keys: Vec<Key>,
 }
@@ -103,12 +103,12 @@ impl<'t> Literals<'t> {
             escaped = next.c == '\\' && !escaped;
         }
         if let Some(quoted) = self.cursor.since(quote.at) {
-            self.record(quoted, Offset(quote.at));
+            self.record(quoted, SourceOffset(quote.at));
         }
     }
 
     /// Files a string as the current object's key or as a value.
-    fn record(&mut self, quoted: &'t str, at: Offset) {
+    fn record(&mut self, quoted: &'t str, at: SourceOffset) {
         match self.frames.last_mut() {
             Some(frame) if frame.object && frame.key.is_none() => {
                 let inner = quoted.strip_prefix('"');

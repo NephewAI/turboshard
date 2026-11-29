@@ -4,23 +4,25 @@ use std::collections::BTreeMap;
 
 use turboshard_plan::{CapName, CapabilityKind, CapabilitySet};
 
-use crate::capability::Capability;
+use crate::capability::ResolvedCapability;
 
-impl Capability {
+impl ResolvedCapability {
     /// The planner's view of a config's capabilities.
     pub(crate) fn planner_view(
         defined: &BTreeMap<CapName, Self>,
     ) -> CapabilitySet {
         let defined = defined
             .iter()
-            .map(|(name, capability)| (name.clone(), capability.kind()))
+            .map(|(name, capability)| {
+                (name.clone(), capability.capability_kind())
+            })
             .collect();
         CapabilitySet { defined }
     }
 
     /// How the planner sees this capability.
     #[must_use]
-    pub fn kind(&self) -> CapabilityKind {
+    pub fn capability_kind(&self) -> CapabilityKind {
         match self {
             Self::Host => CapabilityKind::Host,
             Self::Action { setup_seconds, .. }

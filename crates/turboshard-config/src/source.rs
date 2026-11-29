@@ -1,6 +1,6 @@
 //! The file's text and positions in it.
 
-use crate::place::{Column, Line, SourcePlace};
+use crate::place::{SourceColumn, SourceLine, SourcePlace};
 
 /// The config file's text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -8,11 +8,11 @@ pub struct SourceText(pub String);
 
 /// A position in the text, in bytes from its start.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Offset(pub usize);
+pub struct SourceOffset(pub usize);
 
 /// The byte offset of each char in a text.
 #[derive(Debug, Clone)]
-pub(super) struct Offsets(Vec<usize>);
+pub(super) struct LineOffsets(Vec<usize>);
 
 impl From<String> for SourceText {
     fn from(text: String) -> Self {
@@ -29,7 +29,7 @@ impl AsRef<str> for SourceText {
 impl SourceText {
     /// The file, line and column of a position, counted in chars from 1.
     #[must_use]
-    pub fn location(&self, file: &str, at: Offset) -> SourcePlace {
+    pub fn source_place_at(&self, file: &str, at: SourceOffset) -> SourcePlace {
         let before = self.0.get(..at.0).unwrap_or_default();
         let lines = before.matches('\n').count();
         let column = before
@@ -38,8 +38,8 @@ impl SourceText {
             .map_or(0, |last| last.chars().count());
         SourcePlace {
             file: file.to_owned(),
-            line: Line(Self::from_one(lines)),
-            column: Column(Self::from_one(column)),
+            line: SourceLine(Self::from_one(lines)),
+            column: SourceColumn(Self::from_one(column)),
         }
     }
 
@@ -49,7 +49,7 @@ impl SourceText {
     }
 }
 
-impl Offsets {
+impl LineOffsets {
     /// The offsets of a text's chars.
     pub(super) fn new(text: &SourceText) -> Self {
         let mut at: Vec<usize> =
@@ -59,8 +59,8 @@ impl Offsets {
     }
 
     /// The byte offset of a char position.
-    pub(super) fn at(&self, index: usize) -> Offset {
+    pub(super) fn offset_at(&self, index: usize) -> SourceOffset {
         let byte = self.0.get(index).or(self.0.last()).copied();
-        Offset(byte.unwrap_or(0))
+        SourceOffset(byte.unwrap_or(0))
     }
 }

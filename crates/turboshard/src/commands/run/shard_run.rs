@@ -10,7 +10,7 @@ use super::RunError;
 use crate::actions::api::GitHub;
 use crate::commands::{PlanInputs, RunInputs, SetupProblems, Workspace};
 use crate::environment::Environment;
-use turboshard_config::Loaded;
+use turboshard_config::LoadedConfig;
 use turboshard_setups::{MatrixContext, SetupContexts, SetupPlan};
 
 /// A shard ready to start: its config read and its setups checked.
@@ -37,7 +37,7 @@ impl<'a> ShardRun<'a> {
         let named = inputs.config.clone();
         let named = named.unwrap_or_else(PlanInputs::default_config);
         let name = named;
-        let loaded = Loaded::read_in(&workspace.root, &name)?;
+        let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
         let plan = SetupProblems::check(&loaded, &workspace.root)?;
         Ok(Self {
             inputs,

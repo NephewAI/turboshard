@@ -20,10 +20,12 @@ pub(crate) struct SelectedTasks {
 
 impl SelectedTasks {
     /// Runs the program, samples its verdicts, then runs it on what is kept.
-    pub(crate) fn solve(prepared: &PreparedRequest<'_>) -> (Self, PlanRules) {
-        let rules = PlanRules::from_request(prepared).solved();
+    pub(crate) fn solve_selection(
+        prepared: &PreparedRequest<'_>,
+    ) -> (Self, PlanRules) {
+        let rules = PlanRules::from_request(prepared).run_to_fixpoint();
         let selected = Self::sample_verdicts(&rules, prepared.request.sample);
-        let rules = rules.with_kept(&selected.kept).solved();
+        let rules = rules.with_kept(&selected.kept).run_to_fixpoint();
         (selected, rules)
     }
 
@@ -31,7 +33,7 @@ impl SelectedTasks {
     fn sample_verdicts(rules: &PlanRules, sample: TaskSample) -> Self {
         let every = sample.step_size();
         let ordered: BTreeMap<usize, TaskVerdict> =
-            rules.verdict.iter().copied().collect();
+            rules.task_verdict.iter().copied().collect();
         let verdicts: Vec<(usize, TaskVerdict)> = ordered
             .into_iter()
             .scan(0usize, |candidates, (at, verdict)| {

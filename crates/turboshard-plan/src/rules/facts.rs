@@ -23,18 +23,20 @@ impl PlanRules {
     fn with_tasks(self, prepared: &PreparedRequest<'_>) -> Self {
         let tasks = || prepared.tasks.iter().enumerate();
         Self {
-            task: prepared.positions_where(|_| true),
-            scripted: prepared
+            all_tasks: prepared.positions_where(|_| true),
+            scripted_task: prepared
                 .positions_where(|task| task.script == ScriptPresence::Present),
-            dep: tasks()
+            task_dep: tasks()
                 .flat_map(|(at, (_, task))| {
                     task.deps.iter().map(move |dep| (at, dep.0))
                 })
                 .collect(),
-            package: tasks()
+            task_package: tasks()
                 .map(|(at, (id, _))| (at, id.package.clone()))
                 .collect(),
-            named: tasks().map(|(at, (id, _))| (at, id.task.clone())).collect(),
+            task_name: tasks()
+                .map(|(at, (id, _))| (at, id.task.clone()))
+                .collect(),
             ..self
         }
     }
@@ -45,20 +47,20 @@ impl PlanRules {
         let tasks = prepared.tasks.iter().enumerate();
         let other = request.defer_to.iter().flat_map(|other| &other.runs);
         Self {
-            listed: prepared
+            listed_task: prepared
                 .positions_where(|task| task.listing == ListingStatus::Listed),
-            uncached: prepared.positions_where(|task| {
+            uncached_task: prepared.positions_where(|task| {
                 task.cacheable == CachePolicy::Uncached
             }),
-            affected: prepared
+            affected_task: prepared
                 .positions_where(|task| task.scope == AffectedScope::Affected),
-            hit: prepared.positions_where(|task| {
-                prepared.standing(task) == CacheState::Hit
+            cache_hit: prepared.positions_where(|task| {
+                prepared.task_cache_state(task) == CacheState::Hit
             }),
-            forced: vec![(request.force,)],
+            cache_force: vec![(request.force,)],
             run_is: vec![(request.selection.run,)],
             uncacheable_is: vec![(request.selection.uncacheable,)],
-            hashed: tasks
+            hashed_task: tasks
                 .filter_map(|(at, (id, task))| {
                     Some((at, (*id).clone(), task.hash.clone()?))
                 })
@@ -76,19 +78,19 @@ impl PlanRules {
         let tasks = || prepared.tasks.iter().enumerate();
         let rules = || request.weights.fallback.iter().zip(0u16..);
         Self {
-            recorded: tasks()
+            recorded_duration: tasks()
                 .filter_map(|(at, (id, _))| {
                     Some((at, request.durations.get(id)?.clone()))
                 })
                 .collect(),
-            matches: tasks()
+            rule_match: tasks()
                 .flat_map(|(at, (id, task))| {
                     let hits =
                         rules().filter(|(rule, _)| rule.matches_task(id, task));
                     hits.map(move |(_, rule)| (at, RuleIndex(rule)))
                 })
                 .collect(),
-            fallback: rules()
+            fallback_rule: rules()
                 .map(|(rule, at)| (RuleIndex(at), rule.seconds.into()))
                 .collect(),
             default_weight: vec![(request.weights.default_seconds.into(),)],

@@ -33,7 +33,7 @@ use super::inputs::PlanInputs;
 use super::{Switch, Workspace};
 use crate::environment::Environment;
 use crate::logging::Versions;
-use turboshard_config::Selected;
+use turboshard_config::SelectedProfile;
 use turboshard_setups::protocol::Protocol;
 
 /// The plan command.
@@ -67,7 +67,8 @@ impl PlanCommand {
         let loaded = read_config(inputs, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());
         let options = load_options(&loaded, &event, environment);
-        let selected = loaded.config.select(&inputs.profile, inputs.max)?;
+        let selected =
+            loaded.config.select_profile(&inputs.profile, inputs.max)?;
         let probes = &selected.probes;
         let hashing =
             find_inputs(environment, &workspace, &options, &event, probes);
@@ -92,7 +93,7 @@ impl PlanCommand {
 async fn plan_found(
     inputs: &PlanInputs,
     environment: &Environment,
-    selected: &Selected<'_>,
+    selected: &SelectedProfile<'_>,
     found: &Found,
     workspace: &Workspace,
 ) -> Result<(PlanRequest, ShardPlan, Timings), PlanFailure> {

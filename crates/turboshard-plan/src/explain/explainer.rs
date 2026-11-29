@@ -103,7 +103,7 @@ impl TaskExplainer<'_, '_> {
     fn selection_text(&self, at: usize, task: &TurboTask) -> String {
         let hash = task.hash.as_ref();
         let hash = hash.map_or("no hash".to_owned(), ToString::to_string);
-        let cache = match self.prepared.standing(task) {
+        let cache = match self.prepared.task_cache_state(task) {
             CacheState::Hit => "hit",
             CacheState::Miss => "miss",
             CacheState::Unknown => "unknown",

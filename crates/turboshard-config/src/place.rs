@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
     Serialize,
     Deserialize,
 )]
-pub struct Line(pub u32);
+pub struct SourceLine(pub u32);
 
 /// A column number, from 1.
 #[derive(
@@ -33,15 +33,15 @@ pub struct Line(pub u32);
     Serialize,
     Deserialize,
 )]
-pub struct Column(pub u32);
+pub struct SourceColumn(pub u32);
 
-impl Display for Line {
+impl Display for SourceLine {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
     }
 }
 
-impl Display for Column {
+impl Display for SourceColumn {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)
     }
@@ -53,9 +53,9 @@ pub struct SourcePlace {
     /// The file.
     pub file: String,
     /// The line.
-    pub line: Line,
+    pub line: SourceLine,
     /// The column.
-    pub column: Column,
+    pub column: SourceColumn,
 }
 
 impl Display for SourcePlace {

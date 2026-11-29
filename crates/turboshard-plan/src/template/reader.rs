@@ -43,7 +43,7 @@ impl<'a> TemplateReader<'a> {
     }
 
     /// The error for this template, with what is wrong with it.
-    fn malformed(&self, reason: &str) -> TemplateError {
+    fn report_malformed(&self, reason: &str) -> TemplateError {
         TemplateError::Malformed {
             template: self.template_text(),
             reason: ReasonText::from(reason),
@@ -63,7 +63,7 @@ impl<'a> TemplateReader<'a> {
             });
         let name = closed.break_value().ok_or_else(|| {
             let reason = "`{` is never closed; write `{{` for a literal brace";
-            self.malformed(reason)
+            self.report_malformed(reason)
         })?;
         let valid = !name.is_empty()
             && name
@@ -79,7 +79,7 @@ impl<'a> TemplateReader<'a> {
                 "`{name}` is not a variable name; \
                  use letters, digits, `_` and `-`"
             );
-            Err(self.malformed(&text))
+            Err(self.report_malformed(&text))
         }
     }
 
@@ -93,7 +93,7 @@ impl<'a> TemplateReader<'a> {
                 Ok(())
             }
             ('{', _) => self.read_variable(),
-            ('}', _) => Err(self.malformed(
+            ('}', _) => Err(self.report_malformed(
                 "`}` closes nothing; write `}}` for a literal brace",
             )),
             (other, _) => {

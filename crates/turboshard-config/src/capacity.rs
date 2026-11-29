@@ -10,7 +10,7 @@ mod schema;
 
 /// What a fleet probe asks GitHub for.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub enum Probe {
+pub enum CapacityProbe {
     /// The runners of an org runner group.
     RunnerGroup(#[generator(crate::generate_text())] String),
     /// The repository's own runners.
@@ -22,21 +22,21 @@ pub enum Probe {
 /// # Examples
 ///
 /// ```
-/// use turboshard_config::{Capacity, Probe};
+/// use turboshard_config::{RunnerCapacity, CapacityProbe};
 ///
 /// let yaml = "repo-runners: true";
-/// let capacity: Capacity = serde_yaml_ng::from_str(yaml).unwrap();
-/// assert_eq!(capacity.probe, Probe::RepoRunners);
+/// let capacity: RunnerCapacity = serde_yaml_ng::from_str(yaml).unwrap();
+/// assert_eq!(capacity.probe, CapacityProbe::RepoRunners);
 /// let both = "repo-runners: true\nrunner-group: box";
-/// assert!(serde_yaml_ng::from_str::<Capacity>(both).is_err());
+/// assert!(serde_yaml_ng::from_str::<RunnerCapacity>(both).is_err());
 /// ```
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(try_from = "RawCapacity", into = "RawCapacity")]
-pub struct Capacity {
+pub struct RunnerCapacity {
     /// The probe.
-    pub probe: Probe,
+    pub probe: CapacityProbe,
     /// Runners count only when they carry all of these.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub labels: Vec<Label>,

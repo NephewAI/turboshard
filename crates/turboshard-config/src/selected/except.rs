@@ -4,22 +4,24 @@ use turboshard_plan::{
     InputText, ShardTemplate, TaskKey, TemplateContext, TemplateError,
 };
 
-use crate::model::Except;
+use crate::model::OverlayExcept;
 
-impl Except {
+impl OverlayExcept {
     /// The task ids: as listed, or a template's rendering split on whitespace.
-    pub(super) fn ids(
+    pub(super) fn collect_task_ids(
         &self,
         context: &TemplateContext<'_>,
     ) -> Result<Vec<TaskKey>, TemplateError> {
         match self {
             Self::Ids(ids) => Ok(ids.clone()),
-            Self::Template(template) => Self::split(template, context),
+            Self::Template(template) => {
+                Self::split_rendering(template, context)
+            }
         }
     }
 
     /// A rendered template's words, each a task id or an error.
-    fn split(
+    fn split_rendering(
         template: &ShardTemplate,
         context: &TemplateContext<'_>,
     ) -> Result<Vec<TaskKey>, TemplateError> {

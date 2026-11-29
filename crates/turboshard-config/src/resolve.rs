@@ -8,24 +8,24 @@ use turboshard_plan::{
     TemplateVariable,
 };
 
-use super::capability::Capability;
-use super::error::Problems;
-use super::model::{Overlay, RawConfig};
+use super::capability::ResolvedCapability;
+use super::error::ConfigProblems;
+use super::model::{RawConfig, TaskOverlay};
 
 mod capability;
 mod locator;
 mod resolver;
 
-pub use locator::Locator;
-pub(crate) use locator::Side;
-use resolver::Resolver;
+pub(crate) use locator::PlaceSide;
+pub use locator::SourceLocator;
+use resolver::NameResolver;
 
 /// The config with every name resolved, so no reference in it can dangle.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
-pub struct Config(RawConfig);
+pub struct ResolvedConfig(RawConfig);
 
-impl Deref for Config {
+impl Deref for ResolvedConfig {
     type Target = RawConfig;
 
     fn deref(&self) -> &RawConfig {
@@ -33,33 +33,40 @@ impl Deref for Config {
     }
 }
 
-impl Config {
+impl ResolvedConfig {
     /// Checks every name in the file, reporting each that points at nothing.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{Loaded, SourceText};
+    /// use turboshard_config::{LoadedConfig, SourceText};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x, has: [linx] } }\n";
     /// let text = SourceText::from(yaml.to_owned());
-    /// let error = Loaded::parse(&"turboshard.yml".into(), text).unwrap_err();
+    /// let error = LoadedConfig::parse_config_text(
+    ///     &"turboshard.yml".into(),
+    ///     text,
+    /// )
+    /// .unwrap_err();
     /// assert!(error.to_string().contains("unknown capability `linx`"));
     /// ```
-    pub fn resolve(raw: RawConfig, at: Locator<'_>) -> Result<Self, Problems> {
-        let mut resolver = Resolver::new(&raw, at);
-        resolver.check();
+    pub fn resolve_config(
+        raw: RawConfig,
+        at: SourceLocator<'_>,
+    ) -> Result<Self, ConfigProblems> {
+        let mut resolver = NameResolver::new(&raw, at);
+        resolver.check_names();
         let problems = resolver.problems;
         if !problems.is_empty() {
-            return Err(Problems(problems));
+            return Err(ConfigProblems(problems));
         }
         Ok(Self::with_default_profile(raw))
     }
 
     /// The config, with the `default` profile filled in.
     fn with_default_profile(mut raw: RawConfig) -> Self {
-        let pools = raw.pools.names();
+        let pools = raw.pools.key_names();
         raw.profiles
             .entry(ProfileName::from("default"))
             .or_insert(pools);
@@ -71,21 +78,25 @@ impl Config {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{Loaded, SourceText};
+    /// use turboshard_config::{LoadedConfig, SourceText};
     /// use turboshard_plan::TemplateVariable;
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: 'x-{spot}' } }\n\
     ///             env: { W: '{workers}' }\n";
     /// let text = SourceText::from(yaml.to_owned());
-    /// let loaded = Loaded::parse(&"c.yml".into(), text).unwrap();
+    /// let loaded =
+    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
     /// let names = loaded.config.user_variables();
     /// let names: Vec<_> = names.into_iter().collect();
     /// assert_eq!(names, [TemplateVariable::from("spot")]);
     /// ```
     #[must_use]
     pub fn user_variables(&self) -> BTreeSet<TemplateVariable> {
-        let overlays = self.overlays.values().flat_map(Overlay::templates);
+        let overlays = self
+            .overlays
+            .values()
+            .flat_map(TaskOverlay::shard_templates);
         let runs_on =
             self.pools.values().filter_map(|pool| match &pool.runs_on {
                 RunsOn::Label(template) => Some(template),
@@ -106,7 +117,7 @@ impl Config {
     /// The capabilities as the planner knows them.
     #[must_use]
     pub fn planner_capabilities(&self) -> CapabilitySet {
-        Capability::planner_view(&self.capabilities)
+        ResolvedCapability::planner_view(&self.capabilities)
     }
 }
 
