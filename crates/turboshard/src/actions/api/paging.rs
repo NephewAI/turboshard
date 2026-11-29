@@ -3,25 +3,34 @@
 use std::collections::BTreeSet;
 use std::future::Future;
 
-use http::Method;
+use octocrab::Page;
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 
-use super::limit::Limit;
 use super::{GitHub, GitHubError};
 
 /// One page of a list.
 pub(super) struct Chunk<T> {
     /// The page's items.
     pub(super) items: Vec<T>,
-    /// How many items the whole list holds.
+    /// How many items the whole list holds; unbounded when GitHub omits it.
     pub(super) total: usize,
 }
 
 impl<T> Chunk<T> {
     /// A page of `items` out of `total`.
-    pub(super) fn new(items: Vec<T>, total: u64) -> Result<Self, GitHubError> {
-        let total =
-            usize::try_from(total).map_err(|_| GitHubError::TotalOutOfRange)?;
-        Ok(Self { items, total })
+    pub(super) fn new(items: Vec<T>, total: Option<u64>) -> Self {
+        let total = total.map(usize::try_from).and_then(Result::ok);
+        Self {
+            items,
+            total: total.unwrap_or(usize::MAX),
+        }
+    }
+}
+
+impl<T> From<Page<T>> for Chunk<T> {
+    fn from(mut page: Page<T>) -> Self {
+        Self::new(page.take_items(), page.total_count)
     }
 }
 
@@ -44,12 +53,31 @@ impl Want {
     }
 }
 
+/// The paging query of a list request.
+#[derive(Serialize)]
+pub(super) struct PageQuery {
+    /// How many items a page holds.
+    per_page: u8,
+    /// Which page, from 1.
+    page: u32,
+}
+
+impl PageQuery {
+    /// The query for `page`, at the full page size.
+    pub(super) fn at(page: u32) -> Self {
+        Self {
+            per_page: Pages::PER_PAGE,
+            page,
+        }
+    }
+}
+
 /// Collects a list page by page.
 pub(super) struct Pages;
 
 impl Pages {
     /// The page size every list asks for.
-    pub(super) const PER_PAGE: u32 = 100;
+    pub(super) const PER_PAGE: u8 = 100;
 
     /// The most pages one list is read for.
     const MOST: u32 = 10;
@@ -88,16 +116,13 @@ impl Pages {
 }
 
 impl GitHub {
-    /// One page of a list, decoded as `T`.
-    pub(super) async fn page<T: serde::de::DeserializeOwned>(
+    /// One page of the list at `path`, asked with `query`.
+    pub(super) async fn get_chunk<T: DeserializeOwned>(
         &self,
         path: &str,
-        page: u32,
-    ) -> Result<T, GitHubError> {
-        let joined = if path.contains('?') { '&' } else { '?' };
-        let per = Pages::PER_PAGE;
-        let path = format!("{path}{joined}per_page={per}&page={page}");
-        let body = self.fetch(Method::GET, &path, Limit::Api).await?;
-        Ok(serde_json::from_slice(&body)?)
+        query: impl Serialize + Send,
+    ) -> Result<Chunk<T>, GitHubError> {
+        let list: Page<T> = self.octo.get(path, Some(&query)).await?;
+        Ok(Chunk::from(list))
     }
 }

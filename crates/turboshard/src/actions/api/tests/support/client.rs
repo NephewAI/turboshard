@@ -6,9 +6,7 @@ use httpmock::MockServer;
 use tokio::runtime::{Handle, Id};
 
 use super::TOKEN;
-use crate::actions::api::{
-    ApiUrl, BackoffStart, GitHub, RepoSlug, SlugError, Token,
-};
+use crate::actions::api::{ApiUrl, GitHub, RepoSlug, SlugError, Token};
 
 /// The server every case of the process shares.
 pub(super) static SERVER: LazyLock<MockServer> =
@@ -29,7 +27,7 @@ struct Built {
 pub(super) struct Client;
 
 impl Client {
-    /// A client for `address`, whose retries do not wait.
+    /// A client for `address`.
     pub(super) fn at(address: &str) -> Result<GitHub, String> {
         let runtime = Handle::current().id();
         let mut slot = CLIENT.lock().map_err(|error| error.to_string())?;
@@ -46,7 +44,7 @@ impl Client {
         Ok(client)
     }
 
-    /// A new client for `address`, whose retries do not wait.
+    /// A new client for `address`.
     fn build(address: &str) -> Result<GitHub, String> {
         let url = address
             .parse::<ApiUrl>()
@@ -55,7 +53,6 @@ impl Client {
             .parse()
             .map_err(|error: SlugError| error.to_string())?;
         let token = Token(TOKEN.to_owned());
-        GitHub::with_backoff(&url, repo, token, BackoffStart::NONE)
-            .map_err(|error| error.to_string())
+        GitHub::new(&url, repo, token).map_err(|error| error.to_string())
     }
 }

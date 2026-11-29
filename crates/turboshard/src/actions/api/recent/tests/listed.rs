@@ -51,10 +51,7 @@ impl Listed {
         let id = Self::number(index);
         let run = match self.origin {
             Origin::Own => Example::run(id, &case.slug().to_string()),
-            Origin::Fork => Example::with(
-                Example::json(support::FORK_RUN),
-                [("id", Value::from(id))],
-            ),
+            Origin::Fork => Example::run(id, "stranger/octo-repo"),
         };
         let at = DateTime::from_timestamp(i64::from(self.updated), 0);
         let stamp = at.map(|at| at.to_rfc3339_opts(SecondsFormat::Secs, true));

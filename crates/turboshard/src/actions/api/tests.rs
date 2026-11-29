@@ -4,27 +4,24 @@ use std::time::Duration;
 
 use super::Deadline;
 
-mod deadline;
-mod debug;
+mod calls;
 mod examples;
 mod groups;
-mod headers;
 mod mixed;
 mod newest;
 mod paging;
-mod quota;
-mod redirect;
 mod refusals;
 mod served;
 mod shifting;
-mod single;
-mod size;
-mod streamed;
 pub(super) mod support;
+mod transport;
 
 /// The listing of the workflow every case asks about, below its repository.
 const BUILD_RUNS: &str =
     "/actions/workflows/.github%2Fworkflows%2Fbuild.yml/runs";
+
+/// The workflow file every case asks about.
+const BUILD_FILE: &str = ".github/workflows/build.yml";
 
 /// A deadline no case comes near.
 const PATIENT: Deadline = Deadline(Duration::from_secs(30));

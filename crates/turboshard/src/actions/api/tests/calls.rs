@@ -1,0 +1,123 @@
+//! One run read, cancelled and timed out.
+
+use std::time::Duration;
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+use httpmock::Method;
+
+use super::PATIENT;
+use super::support::{self, Block, Case, Failure};
+use crate::actions::api::{Deadline, GitHubError, GitRef, RunAttempt, RunId};
+
+/// A call about one workflow run.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Single {
+    /// Reading the run.
+    Read,
+    /// Cancelling a run that is going.
+    Cancel,
+    /// Cancelling a run that has finished, or that a retry already cancelled.
+    CancelFinished,
+}
+
+impl Single {
+    /// The run the server knows.
+    const RUN: RunId = RunId(30_433_642);
+
+    /// Serves the run and its cancellation to requests with our headers.
+    async fn serve(self, case: &Case) {
+        let (status, body) = match self {
+            Self::CancelFinished => (409, r#"{"message":"finished"}"#),
+            Self::Read | Self::Cancel => (202, "{}"),
+        };
+        let agent = concat!("turboshard/", env!("CARGO_PKG_VERSION"));
+        let base = case.repo("/actions/runs/30433642");
+        let cancel = format!("{base}/cancel");
+        case.route(Method::GET, &base, |when, then| {
+            when.header("user-agent", agent)
+                .header("x-github-api-version", "2022-11-28");
+            then.status(200).body(support::WORKFLOW_RUN);
+        })
+        .await;
+        case.route(Method::POST, &cancel, |when, then| {
+            when.header("user-agent", agent)
+                .header("x-github-api-version", "2022-11-28");
+            then.status(status).body(body);
+        })
+        .await;
+    }
+
+    /// Makes the call against a server answering as GitHub's examples do.
+    async fn check(self) -> Result<(), Failure> {
+        let case = Case::open()?;
+        let github = case.github(support::TOKEN)?;
+        let run = Self::RUN;
+        self.serve(&case).await;
+        match self {
+            Self::Read => {
+                let found = github.workflow_run(run, PATIENT).await?;
+                assert_eq!((found.id, found.attempt), (run, RunAttempt(1)));
+            }
+            Self::Cancel | Self::CancelFinished => {
+                github.cancel_run(run, PATIENT).await?;
+            }
+        }
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_is_read_and_cancelled_with_our_headers_even_when_cancelled() {
+    check!()
+        .with_type::<Single>()
+        .for_each(|call| Block::on(call.check()));
+}
+
+/// A call that takes a deadline.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum Call {
+    /// Reading a run.
+    Read,
+    /// Cancelling a run.
+    Cancel,
+    /// Downloading a zipball.
+    Zipball,
+}
+
+impl Call {
+    /// Calls a server that stalls, with a deadline it outruns.
+    async fn check(self) -> Result<(), Failure> {
+        let case = Case::open()?;
+        let stall = Duration::from_secs(2);
+        let deadline = Deadline(Duration::from_millis(100));
+        let (method, path) = match self {
+            Self::Read => (Method::GET, case.repo("/actions/runs/1")),
+            Self::Cancel => (Method::POST, case.repo("/actions/runs/1/cancel")),
+            Self::Zipball => (Method::GET, case.repo("/zipball/abc")),
+        };
+        case.serve_slowly(method, &path, stall, support::WORKFLOW_RUN)
+            .await;
+        let github = case.github(support::TOKEN)?;
+        let at = GitRef("abc".to_owned());
+        let failed = match self {
+            Self::Read => github.workflow_run(RunId(1), deadline).await.err(),
+            Self::Cancel => github.cancel_run(RunId(1), deadline).await.err(),
+            Self::Zipball => {
+                github.zipball(&case.slug(), &at, deadline).await.err()
+            }
+        };
+        let late = GitHubError::TimedOut(deadline);
+        let failed = failed.map(|error| error.to_string());
+        assert_eq!(failed, Some(late.to_string()));
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_call_that_outruns_its_deadline_is_timed_out() {
+    check!()
+        .with_type::<Call>()
+        .exhaustive()
+        .for_each(|call| Block::on(call.check()));
+}

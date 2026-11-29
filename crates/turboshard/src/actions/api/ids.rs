@@ -1,7 +1,12 @@
 //! The names and numbers GitHub's API speaks in, each its own type.
 
 use std::fmt;
+use std::future::Future;
 use std::time::Duration;
+
+use tokio::time::timeout;
+
+use super::GitHubError;
 
 mod address;
 mod names;
@@ -40,7 +45,7 @@ string_newtypes! {
 }
 
 /// A workflow file's path in its repository, like `.github/workflows/ci.yml`.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorkflowPath(pub String);
 
 /// A token GitHub accepts as a bearer; it never prints.
@@ -69,29 +74,15 @@ pub struct NewestRuns(pub u8);
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Deadline(pub Duration);
 
-/// The first wait between retries; each later one doubles it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct BackoffStart(pub Duration);
-
-impl BackoffStart {
-    /// What requests to GitHub wait in production.
-    pub const PRODUCTION: Self = Self(Duration::from_secs(1));
-
-    /// No wait, for tests that cannot sleep.
-    pub const NONE: Self = Self(Duration::ZERO);
-}
-
-/// How long GitHub asked a client to wait.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RetryAfter(pub Duration);
-
-/// The status code of a response GitHub refused with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct HttpStatus(pub u16);
-
-impl fmt::Display for HttpStatus {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(out, "{}", self.0)
+impl Deadline {
+    /// Runs `call`, or fails with `TimedOut` once the deadline passes.
+    pub(super) async fn run<T>(
+        self,
+        call: impl Future<Output = Result<T, GitHubError>>,
+    ) -> Result<T, GitHubError> {
+        timeout(self.0, call)
+            .await
+            .map_err(|_| GitHubError::TimedOut(self))?
     }
 }
 

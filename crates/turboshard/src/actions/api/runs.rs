@@ -1,16 +1,30 @@
 //! Workflow runs: listed, read and cancelled.
 
-use http::Method;
-use url::form_urlencoded::Serializer;
+use http::StatusCode;
+use octocrab::models::RunId as RunNumber;
+use serde::Serialize;
 
-use super::limit::Limit;
-use super::paging::{Chunk, Pages, Want};
+use super::paging::{Pages, Want};
 use super::segment::Segment;
-use super::wire;
+use super::wire::Listed;
 use super::{
-    Deadline, GitHub, GitHubError, HttpStatus, RepoSlug, RunId, RunQuery,
-    WorkflowRun,
+    Deadline, GitHub, GitHubError, RunId, RunQuery, RunStatus, WorkflowRun,
 };
+
+/// The query string of one page of a run listing.
+#[derive(Serialize)]
+struct RunFilters<'a> {
+    /// Only runs on this branch.
+    branch: Option<&'a str>,
+    /// Only runs an event started.
+    event: Option<&'a str>,
+    /// Only runs in this status.
+    status: Option<&'static str>,
+    /// How many runs a page holds.
+    per_page: u8,
+    /// Which page, from 1.
+    page: u32,
+}
 
 impl GitHub {
     /// The runs of one workflow file that match `query`, of this repository.
@@ -21,43 +35,28 @@ impl GitHub {
         let want = query
             .newest
             .map_or(Want::All, |newest| Want::AtLeast(usize::from(newest.0)));
+        let workflow = Segment(&query.workflow.0);
+        let path =
+            format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
+        let path = &path;
         // A fork's PR has the fork's `main` as `head_branch`; check the repo.
-        let path = self.runs_path(query);
         let runs = Pages::collect(
             want,
             |page| {
-                let path = &path;
-                async move {
-                    let list: wire::Runs = self.page(path, page).await?;
-                    Chunk::new(list.workflow_runs, list.total_count)
-                }
+                let filters = RunFilters {
+                    branch: query.branch.as_ref().map(|branch| &*branch.0),
+                    event: query.event.as_ref().map(|event| &*event.0),
+                    status: query.status.map(RunStatus::filter),
+                    per_page: Pages::PER_PAGE,
+                    page,
+                };
+                self.get_chunk(path, filters)
             },
-            |run| run.id,
+            |run: &Listed| run.id,
             |run| run.is_from(&self.repo),
         )
         .await?;
         Ok(runs.into_iter().map(WorkflowRun::from).collect())
-    }
-
-    /// The listing's path: the workflow's own runs, with the query's filters.
-    fn runs_path(&self, query: &RunQuery) -> String {
-        let RepoSlug { owner, name } = &self.repo;
-        let mut filters = Serializer::new(String::new());
-        if let Some(branch) = &query.branch {
-            filters.append_pair("branch", &branch.0);
-        }
-        if let Some(event) = &query.event {
-            filters.append_pair("event", &event.0);
-        }
-        if let Some(status) = query.status {
-            filters.append_pair("status", status.filter());
-        }
-        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
-        let workflow = Segment(&query.workflow.0);
-        let filters = filters.finish();
-        format!(
-            "/repos/{owner}/{name}/actions/workflows/{workflow}/runs?{filters}"
-        )
     }
 
     /// One workflow run, in its current attempt.
@@ -66,13 +65,12 @@ impl GitHub {
         run: RunId,
         deadline: Deadline,
     ) -> Result<WorkflowRun, GitHubError> {
-        let RepoSlug { owner, name } = &self.repo;
-        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
-        let path = format!("/repos/{owner}/{name}/actions/runs/{}", run.0);
-        let body = deadline
-            .run(self.fetch(Method::GET, &path, Limit::Api))
-            .await?;
-        Ok(serde_json::from_slice::<wire::Listed>(&body)?.into())
+        let path = format!("/repos/{}/actions/runs/{}", self.repo, run.0);
+        let fetch = async {
+            let listed: Listed = self.octo.get(path, None::<&()>).await?;
+            Ok(WorkflowRun::from(listed))
+        };
+        deadline.run(fetch).await
     }
 
     /// Asks GitHub to cancel a workflow run, which a 409 says is already done.
@@ -81,15 +79,20 @@ impl GitHub {
         run: RunId,
         deadline: Deadline,
     ) -> Result<(), GitHubError> {
-        let RepoSlug { owner, name } = &self.repo;
-        let (owner, name) = (Segment(owner.as_ref()), Segment(name.as_ref()));
-        let path =
-            format!("/repos/{owner}/{name}/actions/runs/{}/cancel", run.0);
+        let repo = &self.repo;
+        let actions = self.octo.actions();
+        let cancel = actions.cancel_workflow_run(
+            repo.owner.to_string(),
+            repo.name.to_string(),
+            RunNumber(run.0),
+        );
         // After a retried POST, a 409 means the first one got through.
-        let sent = deadline.run(self.fetch(Method::POST, &path, Limit::Api));
-        match sent.await {
-            Ok(_) | Err(GitHubError::Status(HttpStatus(409))) => Ok(()),
-            Err(error) => Err(error),
-        }
+        deadline
+            .run(async { Ok(cancel.await?) })
+            .await
+            .or_else(|error| match error.status_code() {
+                Some(StatusCode::CONFLICT) => Ok(()),
+                _ => Err(error),
+            })
     }
 }

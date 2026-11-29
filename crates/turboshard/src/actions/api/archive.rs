@@ -1,8 +1,8 @@
 //! A repository's archive.
 
-use http::Method;
+use http_body_util::BodyExt;
+use octocrab::map_github_error;
 
-use super::limit::Limit;
 use super::segment::Segment;
 use super::{Deadline, GitHub, GitHubError, GitRef, RepoSlug, Zipball};
 
@@ -14,12 +14,12 @@ impl GitHub {
         at: &GitRef,
         deadline: Deadline,
     ) -> Result<Zipball, GitHubError> {
-        let (owner, name) =
-            (Segment(repo.owner.as_ref()), Segment(repo.name.as_ref()));
-        let path = format!("/repos/{owner}/{name}/zipball/{}", Segment(&at.0));
-        let bytes = deadline
-            .run(self.fetch(Method::GET, &path, Limit::Zipball))
-            .await?;
-        Ok(Zipball(bytes))
+        let path = format!("/repos/{repo}/zipball/{}", Segment(&at.0));
+        let fetch = async {
+            let response =
+                map_github_error(self.octo._get(path).await?).await?;
+            Ok(response.into_body().collect().await?.to_bytes())
+        };
+        deadline.run(fetch).await.map(Zipball)
     }
 }

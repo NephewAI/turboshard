@@ -5,8 +5,8 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::BUILD_RUNS;
 use super::support::{self, Block, Case, Example, Failure};
+use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, WorkflowPath};
 
 /// Where a listed run's code came from.
@@ -31,10 +31,7 @@ impl Origin {
         match self {
             Self::Own => run,
             Self::OwnShouting => Example::headed_by(run, &own.to_uppercase()),
-            Self::Fork => Example::with(
-                Example::json(support::FORK_RUN),
-                [("id", Value::from(id))],
-            ),
+            Self::Fork => Example::run(id, "stranger/octo-repo"),
             Self::Deleted => {
                 Example::with(run, [("head_repository", Value::Null)])
             }
@@ -64,9 +61,10 @@ impl Mixed {
             .collect();
         let body = Example::list("workflow_runs", &runs, runs.len());
         case.serve(&case.repo(BUILD_RUNS), body).await;
-        let query = RunQuery::new(WorkflowPath(
-            ".github/workflows/build.yml".to_owned(),
-        ));
+        let query = RunQuery {
+            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            ..RunQuery::default()
+        };
         let found = case.github(support::TOKEN)?.workflow_runs(&query).await?;
         let found: Vec<_> = found.into_iter().map(|run| run.id.0).collect();
         let own: Vec<_> = (1..)

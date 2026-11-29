@@ -4,8 +4,8 @@ use bolero::{check, one_value_of};
 use httpmock::{Method, Mock};
 use serde_json::Value;
 
-use super::BUILD_RUNS;
 use super::support::{self, Block, Case, Example, Failure};
+use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
 
 /// The newest runs a read asks for, out of three pages of a hundred.
@@ -38,8 +38,11 @@ impl Newest {
     async fn read(&self) -> Result<(), Failure> {
         let case = Case::open()?;
         let served = Self::serve(&case).await;
-        let workflow = WorkflowPath(".github/workflows/build.yml".to_owned());
-        let query = RunQuery::new(workflow).at_least(NewestRuns(self.0));
+        let query = RunQuery {
+            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            newest: Some(NewestRuns(self.0)),
+            ..RunQuery::default()
+        };
         let runs = case.github(support::TOKEN)?.workflow_runs(&query).await?;
         let pages = usize::from(self.0).div_ceil(100);
         assert_eq!(runs.len(), pages.saturating_mul(100));

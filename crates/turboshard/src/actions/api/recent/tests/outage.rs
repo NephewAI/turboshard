@@ -12,7 +12,7 @@ use super::{BUDGET, RUNS, WORKFLOW};
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Branch, GitHubError, HttpStatus, WorkflowPath};
+use crate::actions::api::{Branch, GitHubError, WorkflowPath};
 
 /// What one of the two listings does.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -50,6 +50,7 @@ impl Outage {
             })
             .collect();
         let body = Example::list("workflow_runs", &runs, runs.len());
+        let refusal = r#"{"message":"boom"}"#.to_owned();
         let event = if queued { "merge_group" } else { "push" };
         let (status, delay) = match fate {
             Fate::Serves => (200, Duration::ZERO),
@@ -58,7 +59,9 @@ impl Outage {
         };
         case.route(Method::GET, &case.repo(RUNS), |when, then| {
             when.query_param("event", event);
-            then.status(status).body(body).delay(delay);
+            then.status(status)
+                .body(if status == 500 { refusal } else { body })
+                .delay(delay);
         })
         .await;
     }
@@ -71,12 +74,14 @@ impl Outage {
         }
     }
 
-    /// The error the pushes listing ends in, which the lookup reports.
-    fn error(fate: Fate) -> GitHubError {
-        match fate {
-            Fate::Stalls => GitHubError::TimedOut(BUDGET),
-            Fate::Serves | Fate::Fails => GitHubError::Status(HttpStatus(500)),
-        }
+    /// The numbers the lookup offers, newest first.
+    fn expected(self) -> Vec<u64> {
+        let both =
+            [Self::offered(self.pushed, 1), Self::offered(self.queued, 3)];
+        let mut numbers = both.concat();
+        numbers.sort_by_key(|id| Reverse(*id));
+        numbers.truncate(3);
+        numbers
     }
 
     /// Looks up and checks the working listing's runs survive the other.
@@ -88,24 +93,19 @@ impl Outage {
         let workflow = WorkflowPath(WORKFLOW.to_owned());
         let main = Branch("main".to_owned());
         let found = github.recent_runs(&workflow, &main, BUDGET).await;
-        let mut expected = Self::offered(self.pushed, 1);
-        expected.extend(Self::offered(self.queued, 3));
-        expected.sort_by_key(|id| Reverse(*id));
         match found {
             Ok(runs) => {
                 let numbers: Vec<_> =
                     runs.iter().map(|run| run.run.0).collect();
-                assert_eq!(
-                    numbers,
-                    expected.into_iter().take(3).collect::<Vec<_>>()
-                );
+                assert_eq!(numbers, self.expected());
             }
             Err(error) => {
-                assert!(expected.is_empty());
-                assert_eq!(
-                    error.to_string(),
-                    Self::error(self.pushed).to_string()
-                );
+                assert!(self.expected().is_empty());
+                assert!(matches!(
+                    (self.pushed, error),
+                    (Fate::Stalls, GitHubError::TimedOut(_))
+                        | (Fate::Fails, GitHubError::Client(_))
+                ));
             }
         }
         Ok(())

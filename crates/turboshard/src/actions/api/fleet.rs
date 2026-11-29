@@ -3,8 +3,6 @@
 use std::collections::BTreeMap;
 
 use futures::future::join_all;
-use tokio::time::error::Elapsed;
-use tokio::time::timeout;
 
 use super::{Deadline, GitHub, GitHubError, Runner, RunnerGroupName, Token};
 
@@ -37,30 +35,6 @@ pub enum FleetAnswer {
     TimedOut,
 }
 
-impl FleetAnswer {
-    /// A probe GitHub could not answer, warned about.
-    fn failed(error: &GitHubError) -> Self {
-        tracing::warn!(%error, "a fleet probe failed, counting none free");
-        Self::Failed
-    }
-
-    /// A probe that ran out of time, warned about.
-    fn timed_out() -> Self {
-        tracing::warn!("a fleet probe timed out, counting none free");
-        Self::TimedOut
-    }
-}
-
-impl From<Result<Result<Vec<Runner>, GitHubError>, Elapsed>> for FleetAnswer {
-    fn from(answer: Result<Result<Vec<Runner>, GitHubError>, Elapsed>) -> Self {
-        match answer {
-            Ok(Ok(runners)) => Self::Runners(runners),
-            Ok(Err(error)) => Self::failed(&error),
-            Err(_) => Self::timed_out(),
-        }
-    }
-}
-
 impl GitHub {
     /// Asks about each fleet concurrently, each under `deadline`.
     pub async fn probe_fleets<K: Ord + Send>(
@@ -81,26 +55,28 @@ impl GitHub {
         deadline: Deadline,
     ) -> FleetAnswer {
         let asked = async {
-            let github = match fleet.token.clone() {
-                Some(token) => self.with_token(token)?,
-                None => self.clone(),
-            };
-            github.list_fleet(&fleet.probe).await
-        };
-        timeout(deadline.0, asked).await.into()
-    }
-
-    /// The runners a probe names.
-    async fn list_fleet(
-        &self,
-        probe: &Probe,
-    ) -> Result<Vec<Runner>, GitHubError> {
-        match probe {
-            Probe::RunnerGroup(group) => {
-                self.runner_group_runners(&self.repo().owner, group).await
+            let token = fleet.token.clone();
+            let github = token.map_or_else(
+                || Ok(self.clone()),
+                |token| self.with_token(token),
+            )?;
+            match &fleet.probe {
+                Probe::RunnerGroup(group) => {
+                    github.runner_group_runners(&self.repo.owner, group).await
+                }
+                Probe::RepoRunners => github.repo_runners().await,
             }
-            Probe::RepoRunners => self.repo_runners().await,
-        }
+        };
+        deadline.run(asked).await.map_or_else(
+            |error| {
+                tracing::warn!(%error, "a fleet probe failed, none free");
+                match error {
+                    GitHubError::TimedOut(_) => FleetAnswer::TimedOut,
+                    _ => FleetAnswer::Failed,
+                }
+            },
+            FleetAnswer::Runners,
+        )
     }
 }
 

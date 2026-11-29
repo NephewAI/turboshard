@@ -1,12 +1,27 @@
-//! The token never follows a redirect to another host.
+//! What a client prints, and where the token goes on a redirect.
 
-use crate::tests::support::{Budget, Cases};
 use bolero::check;
 use httpmock::Method;
 
 use super::PATIENT;
 use super::support::{self, Block, Case, Failure};
-use crate::actions::api::{GitRef, Zipball};
+use crate::actions::api::{GitRef, Token, Zipball};
+use crate::tests::support::{Budget, Cases};
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_token_and_the_client_holding_one_print_without_it() {
+    check!().with_type::<String>().for_each(|secret| {
+        Block::on(async {
+            assert_eq!(format!("{:?}", Token(secret.clone())), "Token(..)");
+            let case = Case::open()?;
+            let shown = format!("{:?}", case.github(support::TOKEN)?);
+            assert!(shown.starts_with("GitHub { repo: "));
+            assert!(shown.contains(&format!("{:?}", case.slug())));
+            assert!(!shown.contains(support::TOKEN));
+            Ok::<(), Failure>(())
+        })
+    });
+}
 
 /// A zipball whose redirect names another host.
 struct Redirect;

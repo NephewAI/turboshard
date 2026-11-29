@@ -44,10 +44,13 @@ impl SameWorkflow {
         };
         let file = workflow.as_ref().split('@').next().unwrap_or_default();
         let file = file.rsplit('/').next().unwrap_or_default();
-        let query = RunQuery::new(WorkflowPath(file.to_owned()))
-            .on_branch(Branch(branch))
-            .from_event(EventName(event.to_string()))
-            .at_least(NEWEST);
+        let query = RunQuery {
+            workflow: WorkflowPath(file.to_owned()),
+            branch: Some(Branch(branch)),
+            event: Some(EventName(event.to_string())),
+            newest: Some(NEWEST),
+            ..RunQuery::default()
+        };
         Ok(Self { this, query })
     }
 }

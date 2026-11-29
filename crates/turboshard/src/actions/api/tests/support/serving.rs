@@ -56,7 +56,7 @@ impl Case {
         .await
     }
 
-    /// Answers `path` with an empty body and `status`.
+    /// Answers `path` with `status` and a GitHub error body.
     pub(in crate::actions::api) async fn refuse(
         &self,
         method: Method,
@@ -64,7 +64,9 @@ impl Case {
         status: u16,
     ) -> Mock<'static> {
         self.route(method, path, |_, then| {
-            then.status(status);
+            then.status(status)
+                .header("content-type", "application/json")
+                .body(r#"{"message":"refused"}"#);
         })
         .await
     }

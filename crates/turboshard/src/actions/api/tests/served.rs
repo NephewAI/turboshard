@@ -3,9 +3,9 @@
 use crate::tests::support::{Budget, Cases};
 use bolero::check;
 
-use super::BUILD_RUNS;
 use super::examples::Listing;
 use super::support::{self, Block, Case, Example, Failure};
+use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, RunnerGroupName, WorkflowPath};
 
 impl Listing {
@@ -37,9 +37,10 @@ impl Listing {
         Self::serve(&case).await;
         let github = case.github(support::TOKEN)?;
         let group = RunnerGroupName("Default".to_owned());
-        let query = RunQuery::new(WorkflowPath(
-            ".github/workflows/build.yml".to_owned(),
-        ));
+        let query = RunQuery {
+            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            ..RunQuery::default()
+        };
         let org = case.slug().owner;
         Ok(match self {
             Self::RunnersForRepo | Self::RunnersForOrg => {

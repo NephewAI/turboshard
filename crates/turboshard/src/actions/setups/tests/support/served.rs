@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 use httpmock::{Method, Mock, MockServer};
 
-use crate::actions::api::{ApiUrl, BackoffStart, GitHub, RepoSlug, Token};
+use crate::actions::api::{ApiUrl, GitHub, RepoSlug, Token};
 
 /// The server every case of the process shares.
 static SERVER: LazyLock<MockServer> = LazyLock::new(MockServer::start);
@@ -36,12 +36,7 @@ impl Served {
         let repo: RepoSlug = format!("{owner}/shared")
             .parse()
             .map_err(std::io::Error::other)?;
-        GitHub::with_backoff(
-            &url,
-            repo,
-            Token("token".to_owned()),
-            BackoffStart::NONE,
-        )
-        .map_err(std::io::Error::other)
+        GitHub::new(&url, repo, Token("token".to_owned()))
+            .map_err(std::io::Error::other)
     }
 }

@@ -26,32 +26,7 @@ impl From<&WorkflowRun> for RunRef {
 }
 
 /// How many recent runs are offered, since the newest may have failed early.
-const OFFERED: u8 = 3;
-
-/// The two listings a lookup reads, each as it ended.
-struct Listings {
-    /// The default branch's pushes.
-    pushed: Result<Vec<WorkflowRun>, GitHubError>,
-    /// The merge queue's runs.
-    queued: Result<Vec<WorkflowRun>, GitHubError>,
-}
-
-impl Listings {
-    /// The runs of both, or of the one that worked; else the pushes' error.
-    fn combine(self) -> Result<Vec<WorkflowRun>, GitHubError> {
-        match (self.pushed, self.queued) {
-            (Ok(mut pushed), Ok(queued)) => {
-                pushed.extend(queued);
-                Ok(pushed)
-            }
-            (Ok(runs), Err(error)) | (Err(error), Ok(runs)) => {
-                tracing::warn!(%error, "one recent-run listing failed");
-                Ok(runs)
-            }
-            (Err(error), Err(_)) => Err(error),
-        }
-    }
-}
+const OFFERED: NewestRuns = NewestRuns(3);
 
 impl GitHub {
     /// The three newest completed default-branch pushes and merge-queue runs.
@@ -61,26 +36,44 @@ impl GitHub {
         default_branch: &Branch,
         budget: Deadline,
     ) -> Result<Vec<RunRef>, GitHubError> {
-        // One listing failing or timing out leaves the other's runs.
-        let finished = RunQuery::new(workflow.clone())
-            .in_status(RunStatus::Completed)
-            .at_least(NewestRuns(OFFERED));
-        let pushed = finished
-            .clone()
-            .on_branch(default_branch.clone())
-            .from_event(EventName("push".to_owned()));
-        let queued = finished.from_event(EventName("merge_group".to_owned()));
+        let branch = Some(default_branch.clone());
         let (pushed, queued) = tokio::join!(
-            budget.run(self.workflow_runs(&pushed)),
-            budget.run(self.workflow_runs(&queued))
+            self.list_finished(workflow, branch, "push", budget),
+            self.list_finished(workflow, None, "merge_group", budget)
         );
-        let mut runs = Listings { pushed, queued }.combine()?;
+        // One listing failing or timing out leaves the other's runs.
+        let mut runs = match (pushed, queued) {
+            (Ok(pushed), Ok(queued)) => Ok([pushed, queued].concat()),
+            (Ok(runs), Err(_)) | (Err(_), Ok(runs)) => Ok(runs),
+            (Err(error), Err(_)) => Err(error),
+        }?;
         runs.sort_by_key(|run| Reverse((run.updated_at, run.id)));
         Ok(runs
             .iter()
-            .take(usize::from(OFFERED))
+            .take(usize::from(OFFERED.0))
             .map(RunRef::from)
             .collect())
+    }
+
+    /// The newest finished runs an `event` started, warning when it fails.
+    async fn list_finished(
+        &self,
+        workflow: &WorkflowPath,
+        branch: Option<Branch>,
+        event: &str,
+        budget: Deadline,
+    ) -> Result<Vec<WorkflowRun>, GitHubError> {
+        let query = RunQuery {
+            workflow: workflow.clone(),
+            branch,
+            event: Some(EventName(event.to_owned())),
+            status: Some(RunStatus::Completed),
+            newest: Some(OFFERED),
+        };
+        let runs = budget.run(self.workflow_runs(&query)).await;
+        runs.inspect_err(|error| {
+            tracing::warn!(%error, "a recent-run listing failed");
+        })
     }
 }
 

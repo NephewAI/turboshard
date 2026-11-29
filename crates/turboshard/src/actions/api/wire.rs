@@ -1,20 +1,10 @@
 //! The JSON of GitHub's answers that octocrab's models do not cover.
 
 use chrono::{DateTime, Utc};
-use octocrab::models::actions::SelfHostedRunner;
 use octocrab::models::{RunId, RunnerGroupId};
 use serde::Deserialize;
 
 use super::RepoSlug;
-
-/// A page of self-hosted runners.
-#[derive(Debug, Deserialize)]
-pub(super) struct Runners {
-    /// How many runners the list holds.
-    pub(super) total_count: u64,
-    /// This page's runners.
-    pub(super) runners: Vec<SelfHostedRunner>,
-}
 
 /// A runner group, as far as a lookup by name needs.
 #[derive(Debug, Deserialize)]
@@ -70,13 +60,4 @@ impl Listed {
             head.full_name.eq_ignore_ascii_case(&repo.to_string())
         })
     }
-}
-
-/// A page of workflow runs.
-#[derive(Debug, Deserialize)]
-pub(super) struct Runs {
-    /// How many runs match.
-    pub(super) total_count: u64,
-    /// This page's runs.
-    pub(super) workflow_runs: Vec<Listed>,
 }
