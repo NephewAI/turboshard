@@ -12,7 +12,7 @@ use futures::future::join_all;
 pub use self::planned_shard::PlannedShard;
 use self::same_workflow::SameWorkflow;
 pub use self::stored_plan::StoredPlan;
-pub use self::why::Why;
+pub use self::why::TaskFailure;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHub;
@@ -36,7 +36,7 @@ impl<'a> GateIo<'a> {
     }
 
     /// Reads this attempt's plan and failed lists, and writes what they say.
-    pub async fn explain(&self) -> Result<WhyFailed, RunError> {
+    pub async fn explain_failed_run(&self) -> Result<WhyFailed, RunError> {
         let key = RunKeys::of_context(&self.environment.run)?;
         let staging = CheckoutWorkspace::from_checkout(self.environment)?.temp;
         let cache = self.environment.connect_cache(staging)?;
@@ -45,15 +45,15 @@ impl<'a> GateIo<'a> {
             plan.shards.iter().map(|s| cache.read_failed(&key, &s.name));
         let lists: Result<Vec<_>, _> =
             join_all(reading).await.into_iter().collect();
-        let why = WhyFailed::gather(&plan.shards, &lists?);
-        why.publish(&mut self.environment.files.open_protocol()?)?;
+        let why = WhyFailed::gather_failed_tasks(&plan.shards, &lists?);
+        why.publish_summary(&mut self.environment.files.open_protocol()?)?;
         Ok(why)
     }
 
     /// Whether a run of the same workflow, event and branch is newer.
     pub async fn find_newer_run(&self) -> Result<NewerRun, RunError> {
         let github = GitHub::from_environment(self.environment)?;
-        let same = SameWorkflow::of(&self.environment.run)?;
+        let same = SameWorkflow::from_run_context(&self.environment.run)?;
         let runs = github.workflow_runs(&same.query).await?;
         let newer = runs.iter().any(|found| found.id.0 > same.this.0);
         Ok(if newer {

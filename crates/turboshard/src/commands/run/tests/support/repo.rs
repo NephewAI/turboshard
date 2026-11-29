@@ -6,8 +6,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::TaskKey;
 
-use super::layout::Layout;
-use super::{CaseError, Check, Need, Package, Written};
+use super::layout::WorkspaceLayout;
+use super::{CaseError, CheckOutcome, PackageSpec, TaskNeed, WrittenWorkspace};
 use crate::commands::tests::support::git::GitRunner;
 use crate::commands::tests::support::mock::MockCase;
 
@@ -19,15 +19,15 @@ static WRITTEN: AtomicUsize = AtomicUsize::new(0);
 pub(crate) struct GeneratedRepo {
     /// The packages.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub(crate) packages: Vec<Package>,
+    pub(crate) packages: Vec<PackageSpec>,
 }
 
 impl GeneratedRepo {
     /// A workspace of one package whose script ends as `check` says.
-    pub(crate) fn one(check: Check) -> Self {
-        let package = Package {
+    pub(crate) fn single_package(check: CheckOutcome) -> Self {
+        let package = PackageSpec {
             check,
-            need: Need::Nothing,
+            need: TaskNeed::Nothing,
         };
         Self {
             packages: vec![package],
@@ -35,36 +35,46 @@ impl GeneratedRepo {
     }
 
     /// Writes the workspace under a new temp dir and commits it.
-    pub(crate) fn write(&self, case: MockCase) -> Result<Written, CaseError> {
+    pub(crate) fn write_workspace(
+        &self,
+        case: MockCase,
+    ) -> Result<WrittenWorkspace, CaseError> {
         let dir = tempfile::tempdir()?;
         let number = WRITTEN.fetch_add(1, Ordering::Relaxed);
-        Layout(self.packages.len()).write(dir.path())?;
-        for (at, package) in self.packages.iter().enumerate() {
-            let name = Written::package_name(number, at);
-            package.write(dir.path(), at, &name)?;
-        }
+        WorkspaceLayout(self.packages.len()).write_shared_files(dir.path())?;
+        self.packages
+            .iter()
+            .enumerate()
+            .try_for_each(|(at, package)| {
+                let name = WrittenWorkspace::name_package(number, at);
+                package.write_package(dir.path(), at, &name)
+            })?;
         GitRunner::init_and_commit(dir.path())?;
-        Ok(Written::new(dir, case, self.clone(), number))
+        Ok(WrittenWorkspace::new(dir, case, self.clone(), number))
     }
 
     /// The failing scripts, and the tasks that need the failing setup.
     pub(crate) fn expected_failures(
         &self,
-        written: &Written,
+        written: &WrittenWorkspace,
     ) -> BTreeSet<TaskKey> {
-        let failing = |package: &Package| {
-            package.check == Check::Fail || package.need == Need::Boom
+        let failing = |package: &PackageSpec| {
+            package.check == CheckOutcome::Fail
+                || package.need == TaskNeed::Boom
         };
         let packages = self.packages.iter().enumerate();
         packages
             .filter(|(_, package)| failing(package))
-            .map(|(at, _)| written.task(at))
+            .map(|(at, _)| written.package_task(at))
             .collect()
     }
 
     /// The same workspace with the given needs.
-    pub(crate) fn needing(&self, needs: impl Fn(Need) -> Need) -> Self {
-        let each = |package: &Package| Package {
+    pub(crate) fn with_needs(
+        &self,
+        needs: impl Fn(TaskNeed) -> TaskNeed,
+    ) -> Self {
+        let each = |package: &PackageSpec| PackageSpec {
             need: needs(package.need),
             ..*package
         };
@@ -74,9 +84,9 @@ impl GeneratedRepo {
     }
 
     /// The same workspace with every script passing.
-    pub(crate) fn passing(&self) -> Self {
-        let each = |package: &Package| Package {
-            check: Check::Pass,
+    pub(crate) fn with_passing_scripts(&self) -> Self {
+        let each = |package: &PackageSpec| PackageSpec {
+            check: CheckOutcome::Pass,
             ..*package
         };
         Self {

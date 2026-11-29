@@ -3,7 +3,7 @@
 use bolero::check;
 use turboshard_plan::{Label, Rendered, RenderedRunsOn};
 
-use super::Runner;
+use super::RunnerLabels;
 
 #[test]
 fn a_runner_reads_as_its_label_its_labels_or_its_group_and_labels() {
@@ -27,6 +27,6 @@ fn a_runner_reads_as_its_label_its_labels_or_its_group_and_labels() {
                     format!("{one}: {}", list.join(", ")),
                 ),
             };
-            assert_eq!(Runner(&runs_on).to_string(), wanted);
+            assert_eq!(RunnerLabels(&runs_on).to_string(), wanted);
         });
 }

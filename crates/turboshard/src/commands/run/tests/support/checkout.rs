@@ -7,25 +7,27 @@ use std::process::Command;
 use tempfile::TempDir;
 use turboshard_plan::MatrixEntry;
 
-use super::hosted::Hosting;
-use super::{CaseError, Edit, Event, Place, Written};
-use crate::commands::run::Run;
+use super::hosted::GitHubRun;
+use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
+use crate::commands::run::RunCommand;
 use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
-pub(super) type Ran = eyre::Result<()>;
+pub(super) type RunOutcome = eyre::Result<()>;
 
 /// A clone of a workspace in a temp dir.
-pub(crate) struct Checkout {
+pub(crate) struct WorkspaceClone {
     /// The temp directory.
     dir: TempDir,
 }
 
-impl Checkout {
+impl WorkspaceClone {
     /// A clone of the committed workspace.
-    pub(crate) fn of(written: &Written) -> Result<Self, CaseError> {
+    pub(crate) fn from_written(
+        written: &WrittenWorkspace,
+    ) -> Result<Self, CaseError> {
         let dir = tempfile::tempdir()?;
         let target = dir.path().join("clone");
         let status = Command::new("git")
@@ -34,28 +36,29 @@ impl Checkout {
             .arg(written.dir.path())
             .arg(&target)
             .status()?;
-        if !status.success() {
-            return Err(CaseError::Command("git clone".to_owned()));
-        }
+        status
+            .success()
+            .then_some(())
+            .ok_or_else(|| CaseError::Command("git clone".to_owned()))?;
         Ok(Self { dir })
     }
 
     /// The checkout.
-    pub(crate) fn root(&self) -> PathBuf {
+    pub(crate) fn clone_root(&self) -> PathBuf {
         self.dir.path().join("clone")
     }
 
     /// Applies an edit under the checkout, without committing it.
-    pub(crate) fn edit(
+    pub(crate) fn apply_edit(
         &self,
-        edit: Edit,
+        edit: FileEdit,
         count: usize,
     ) -> Result<(), CaseError> {
-        let at = edit.package(count);
-        let package = self.root().join("packages").join(format!("p{at}"));
+        let at = edit.pick_package(count);
+        let package = self.clone_root().join("packages").join(format!("p{at}"));
         let file = match edit.place {
-            Place::Input => package.join("src/index.txt"),
-            Place::Outside => package.join("NOTES.md"),
+            EditPlace::Input => package.join("src/index.txt"),
+            EditPlace::Outside => package.join("NOTES.md"),
         };
         let mut text = fs::read_to_string(&file)?;
         text.push_str("edited\n");
@@ -63,25 +66,26 @@ impl Checkout {
     }
 
     /// Runs `entry` here as a GitHub step of the case's run, unlisted.
-    pub(crate) fn run(
+    pub(crate) fn run_entry(
         &self,
-        written: &Written,
+        written: &WrittenWorkspace,
         entry: &MatrixEntry,
-    ) -> Result<Ran, CaseError> {
-        let more = Hosting(written.case).variables(self, Event::Unlisted);
-        self.run_with(written, entry, more)
+    ) -> Result<RunOutcome, CaseError> {
+        let more =
+            GitHubRun(written.case).runner_variables(self, RunEvent::Unlisted);
+        self.run_entry_with(written, entry, more)
     }
 
     /// Runs `entry` here, with `more` variables over the cache's.
-    pub(crate) fn run_with(
+    pub(crate) fn run_entry_with(
         &self,
-        written: &Written,
+        written: &WrittenWorkspace,
         entry: &MatrixEntry,
         more: Vec<(String, String)>,
-    ) -> Result<Ran, CaseError> {
+    ) -> Result<RunOutcome, CaseError> {
         let workspace = (
             String::from("GITHUB_WORKSPACE"),
-            self.root().display().to_string(),
+            self.clone_root().display().to_string(),
         );
         let path = (String::from("PATH"), String::from(env!("PATH")));
         let node = (String::from("TURBOSHARD_NODE"), String::from("node"));
@@ -100,7 +104,7 @@ impl Checkout {
             force: Some(Switch::Off),
             shard: JsonInput(entry.clone()),
         };
-        Ok(RuntimeBlock::run_case(Run::run_shard(
+        Ok(RuntimeBlock::run_case(RunCommand::run_shard(
             &inputs,
             &environment,
         ))?)

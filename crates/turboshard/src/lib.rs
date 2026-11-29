@@ -10,7 +10,7 @@ mod tests;
 
 pub use entry::ProcessEntry;
 pub use environment::ProcessEnvironment;
-pub use logging::Logging;
+pub use logging::LoggingSetup;
 
 /// The global allocator, as in turbo; main.rs may hold no statics.
 #[global_allocator]

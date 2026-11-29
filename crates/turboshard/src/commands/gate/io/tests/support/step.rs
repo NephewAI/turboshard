@@ -16,7 +16,7 @@ use turboshard_turbo::cache::RunKey;
 static RUNS: AtomicU64 = AtomicU64::new(1);
 
 /// A gate step: the environment and the files it writes.
-pub(crate) struct Step {
+pub(crate) struct StepFixture {
     /// A directory for the runner's files.
     pub(crate) dir: TempDir,
     /// The run it belongs to.
@@ -25,9 +25,9 @@ pub(crate) struct Step {
     pub(crate) case: MockCase,
 }
 
-impl Step {
+impl StepFixture {
     /// A step of a new run of this case's repository.
-    pub(crate) fn open(case: MockCase) -> Result<Self, CaseError> {
+    pub(crate) fn open_step(case: MockCase) -> Result<Self, CaseError> {
         let id = RUNS.fetch_add(1, Ordering::Relaxed);
         let key = RunKey {
             repository: case.repository_name().as_str().into(),
@@ -42,7 +42,7 @@ impl Step {
     }
 
     /// The environment of the step, with `more` variables.
-    pub(crate) fn environment(
+    pub(crate) fn build_step_environment(
         &self,
         more: &[(&str, String)],
     ) -> Result<ProcessEnvironment, CaseError> {
@@ -68,7 +68,7 @@ impl Step {
     }
 
     /// What the step wrote to one of the runner's files.
-    pub(crate) fn written(&self, name: &str) -> String {
+    pub(crate) fn read_written_file(&self, name: &str) -> String {
         fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
     }
 }

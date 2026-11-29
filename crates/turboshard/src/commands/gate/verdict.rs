@@ -11,7 +11,7 @@ use crate::logging::NOTICE_TARGET;
 
 /// Whether the run passes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Outcome {
+pub enum VerdictOutcome {
     /// The required check goes green.
     Pass,
     /// The required check goes red.
@@ -29,9 +29,9 @@ pub enum NewerRun {
 
 /// The gate's final word, and why.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub enum Verdict {
+pub enum GateVerdict {
     /// The `pass` or `fail` input said so.
-    Requested(Outcome, String),
+    Requested(VerdictOutcome, String),
     /// The plan job succeeded and every other job succeeded or was skipped.
     AllSucceeded,
     /// This many jobs failed.
@@ -44,7 +44,7 @@ pub enum Verdict {
     PlanDidNotRun(JobResult),
 }
 
-impl Verdict {
+impl GateVerdict {
     /// The rules after fail and pass; only a cancellation asks `newer`.
     pub async fn judge_jobs(
         results: &JobResults,
@@ -52,8 +52,8 @@ impl Verdict {
         newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
     ) -> Result<Self, RunError> {
         let (failed, cancelled) = (
-            results.count(JobResult::Failure),
-            results.count(JobResult::Cancelled),
+            results.count_result(JobResult::Failure),
+            results.count_result(JobResult::Cancelled),
         );
         let green = results.0.iter().all(|each| each.keeps_green());
         Ok(if plan == JobResult::Success && green {
@@ -72,30 +72,30 @@ impl Verdict {
 
     /// Whether the run passes.
     #[must_use]
-    pub const fn outcome(&self) -> Outcome {
+    pub const fn to_outcome(&self) -> VerdictOutcome {
         match self {
             Self::Requested(outcome, _) => *outcome,
-            Self::AllSucceeded | Self::Replaced(_) => Outcome::Pass,
+            Self::AllSucceeded | Self::Replaced(_) => VerdictOutcome::Pass,
             Self::JobsFailed(_)
             | Self::CancelledWithNoNewerRun(_)
-            | Self::PlanDidNotRun(_) => Outcome::Fail,
+            | Self::PlanDidNotRun(_) => VerdictOutcome::Fail,
         }
     }
 
     /// Logs a pass as a notice; a fail is an error carrying its reason.
-    pub(super) fn conclude(self) -> Result<(), GateError> {
-        match self.outcome() {
-            Outcome::Pass => {
+    pub(super) fn conclude_gate(self) -> Result<(), GateError> {
+        match self.to_outcome() {
+            VerdictOutcome::Pass => {
                 let title = "Gate passed";
                 tracing::info!(target: NOTICE_TARGET, title, "{self}");
                 Ok(())
             }
-            Outcome::Fail => Err(GateError::Failed(self)),
+            VerdictOutcome::Fail => Err(GateError::Failed(self)),
         }
     }
 }
 
-impl Display for Verdict {
+impl Display for GateVerdict {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Requested(_, message) => message.fmt(f),

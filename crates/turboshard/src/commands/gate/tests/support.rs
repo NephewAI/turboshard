@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 
 use crate::commands::gate::{
-    GateInputs, JobCount, JobResult, JobResults, NewerRun, Verdict,
+    GateInputs, GateVerdict, JobCount, JobResult, JobResults, NewerRun,
 };
 use crate::commands::tests::support::CaseError;
 use crate::commands::tests::support::mock::RuntimeBlock;
@@ -11,7 +11,7 @@ use crate::environment::{ActionInputs, JsonInput};
 
 /// A gate's inputs, before they are built.
 #[derive(Debug, Clone, TypeGenerator)]
-pub struct Case {
+pub struct GateCase {
     /// The `fail` input.
     pub fail: Option<String>,
     /// The `pass` input.
@@ -22,16 +22,16 @@ pub struct Case {
     pub plan: JobResult,
 }
 
-impl Case {
+impl GateCase {
     /// Every job's result, plan included.
-    pub fn all(&self) -> JobResults {
+    pub fn all_results(&self) -> JobResults {
         JobResults(self.others.iter().copied().chain([self.plan]).collect())
     }
 
     /// The inputs these cases make.
-    pub fn inputs(&self) -> GateInputs {
+    pub fn gate_inputs(&self) -> GateInputs {
         GateInputs {
-            results: Some(JsonInput(self.all())),
+            results: Some(JsonInput(self.all_results())),
             plan_result: Some(self.plan),
             pass: self.pass.clone(),
             fail: self.fail.clone(),
@@ -39,12 +39,12 @@ impl Case {
     }
 
     /// The inputs as the runner sets them, every one a string.
-    pub fn variables(&self) -> Result<ActionInputs, serde_json::Error> {
+    pub fn input_variables(&self) -> Result<ActionInputs, serde_json::Error> {
         let set = |name: &str, value: Option<&String>| {
             let text = value.map(ToString::to_string).unwrap_or_default();
             (String::from(name), text)
         };
-        let results = serde_json::to_string(&self.all())?;
+        let results = serde_json::to_string(&self.all_results())?;
         let plan = self.plan.to_string();
         Ok([
             set("results", Some(&results)),
@@ -57,7 +57,7 @@ impl Case {
     }
 
     /// The same case with `fail` and `pass` unset, so the jobs decide.
-    pub fn judged(&self) -> Self {
+    pub fn judge_case(&self) -> Self {
         Self {
             fail: None,
             pass: None,
@@ -67,10 +67,13 @@ impl Case {
 }
 
 /// The plan's result and three other jobs'.
-pub(crate) type Jobs = (JobResult, JobResult, JobResult, JobResult);
+pub(crate) type FourJobResults = (JobResult, JobResult, JobResult, JobResult);
 
 /// The verdict the rules give, and whether it asks about a newer run.
-pub(crate) fn expected_verdict(jobs: Jobs, newer: NewerRun) -> (Verdict, bool) {
+pub(crate) fn apply_verdict_rules(
+    jobs: FourJobResults,
+    newer: NewerRun,
+) -> (GateVerdict, bool) {
     let (plan, first, second, third) = jobs;
     let all = [first, second, third, plan];
     let count =
@@ -79,22 +82,22 @@ pub(crate) fn expected_verdict(jobs: Jobs, newer: NewerRun) -> (Verdict, bool) {
         (count(JobResult::Failure), count(JobResult::Cancelled));
     let green = all.iter().all(|each| each.keeps_green());
     if plan == JobResult::Success && green {
-        (Verdict::AllSucceeded, false)
+        (GateVerdict::AllSucceeded, false)
     } else if failed.0 > 0 {
-        (Verdict::JobsFailed(failed), false)
+        (GateVerdict::JobsFailed(failed), false)
     } else if cancelled.0 > 0 && newer == NewerRun::Exists {
-        (Verdict::Replaced(cancelled), true)
+        (GateVerdict::Replaced(cancelled), true)
     } else if cancelled.0 > 0 {
-        (Verdict::CancelledWithNoNewerRun(cancelled), true)
+        (GateVerdict::CancelledWithNoNewerRun(cancelled), true)
     } else {
-        (Verdict::PlanDidNotRun(plan), false)
+        (GateVerdict::PlanDidNotRun(plan), false)
     }
 }
 
 /// What the inputs decide, with no newer run to find.
-pub(crate) fn decided_verdict(
+pub(crate) fn decide_with_no_newer_run(
     inputs: &GateInputs,
-) -> Result<Verdict, CaseError> {
-    let decided = inputs.decide(async || Ok(NewerRun::Absent));
+) -> Result<GateVerdict, CaseError> {
+    let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
     Ok(RuntimeBlock::run_case(decided)??)
 }

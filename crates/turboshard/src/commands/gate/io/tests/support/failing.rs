@@ -3,12 +3,12 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{ShardName, TaskKey};
 
-use crate::commands::gate::Why;
+use crate::commands::gate::TaskFailure;
 use turboshard_setups::protocol::{AnnotationLevel, RunAnnotation};
 
 /// A failed task, its shard and its first error line.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(crate) struct Failing {
+pub(crate) struct FailingTask {
     /// The task.
     task: TaskKey,
     /// The shard it ran in.
@@ -17,10 +17,10 @@ pub(crate) struct Failing {
     error: String,
 }
 
-impl Failing {
+impl FailingTask {
     /// The failure as the gate holds it.
-    pub(crate) fn why(&self) -> Why {
-        Why {
+    pub(crate) fn explain_task_failure(&self) -> TaskFailure {
+        TaskFailure {
             task: self.task.clone(),
             shard: self.shard.clone(),
             runner: String::from("pool · ubuntu"),
@@ -29,7 +29,7 @@ impl Failing {
     }
 
     /// The log line that annotates the failure.
-    pub(crate) fn line(&self) -> String {
+    pub(crate) fn error_line(&self) -> String {
         let message = if self.error.is_empty() {
             self.task.to_string()
         } else {

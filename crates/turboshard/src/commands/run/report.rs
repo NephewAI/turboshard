@@ -8,7 +8,7 @@ use turboshard_plan::ShardName;
 
 use super::failed_tasks::FailedTasks;
 use super::log::stamp_of;
-use super::table::{Cell, Table};
+use super::table::{MarkdownTable, TableCell};
 use turboshard_setups::SetupFailed;
 use turboshard_setups::SetupTiming;
 use turboshard_setups::protocol::{
@@ -31,19 +31,19 @@ pub struct ShardReport<'a> {
 
 impl ShardReport<'_> {
     /// An annotation per failed task and setup, the summary, the output.
-    pub fn publish<L: Write, F: Write>(
+    pub fn write_failure_report<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
         let failed = self.failed_tasks();
-        failed.annotate(protocol)?;
+        failed.annotate_failed_tasks(protocol)?;
         if let Some(setup) = self.setup {
             let message = setup.to_string();
             let title = String::from("Failed setup");
             let annotation = RunAnnotation::new(message).with_title(title);
             protocol.write_annotation(AnnotationLevel::Error, &annotation)?;
         }
-        if let Some(summary) = self.summary() {
+        if let Some(summary) = self.render_summary() {
             protocol.append_summary(&summary)?;
         }
         failed.set_output(protocol)
@@ -52,13 +52,14 @@ impl ShardReport<'_> {
     /// The failed tasks, each with its error or exit code.
     fn failed_tasks(&self) -> FailedTasks {
         let tasks = self.failed.iter();
-        let said =
-            |task: &SummaryTask| (task.task_id.to_string(), Self::reason(task));
+        let said = |task: &SummaryTask| {
+            (task.task_id.to_string(), Self::describe_failure(task))
+        };
         FailedTasks(tasks.map(said).collect())
     }
 
     /// The task's error, else its exit code.
-    fn reason(task: &SummaryTask) -> String {
+    fn describe_failure(task: &SummaryTask) -> String {
         Some(task.error_line().clone())
             .filter(|line| !line.is_empty())
             .or_else(|| {
@@ -69,47 +70,48 @@ impl ShardReport<'_> {
 
     /// The failure table and the setup times, when there is anything to show.
     #[must_use]
-    pub fn summary(&self) -> Option<String> {
+    pub fn render_summary(&self) -> Option<String> {
         let mut text = String::new();
         if !self.failed.is_empty() {
             write!(text, "### Failed tasks in {}\n\n", self.shard).ok();
-            text.push_str(&self.failures().to_string());
+            text.push_str(&self.render_failure_table().to_string());
         }
         if let Some(setup) = self.setup {
-            write!(text, "\n{}\n", Cell::text(&setup.to_string())).ok();
+            write!(text, "\n{}\n", TableCell::from_text(&setup.to_string()))
+                .ok();
         }
         if !self.timings.is_empty() {
             text.push_str("\n### Setups\n\n");
-            text.push_str(&self.times().to_string());
+            text.push_str(&self.render_setup_times().to_string());
         }
         (!text.is_empty()).then_some(text)
     }
 
     /// One row per failed task.
-    fn failures(&self) -> Table {
-        let mut table = Table::new(&["Task", "Exit", "First error"]);
+    fn render_failure_table(&self) -> MarkdownTable {
+        let mut table = MarkdownTable::new(&["Task", "Exit", "First error"]);
         for task in self.failed {
             let exit = task
                 .exit_status()
                 .map_or_else(String::new, |c| c.0.to_string());
-            table.push(vec![
-                Cell::code(&task.task_id.to_string()),
-                Cell::text(&exit),
-                Cell::text(task.error_line().as_ref()),
+            table.push_row(vec![
+                TableCell::from_code(&task.task_id.to_string()),
+                TableCell::from_text(&exit),
+                TableCell::from_text(task.error_line().as_ref()),
             ]);
         }
         table
     }
 
     /// One row per setup: when it started and when it was ready.
-    fn times(&self) -> Table {
-        let mut table = Table::new(&["Setup", "Started", "Ready"]);
+    fn render_setup_times(&self) -> MarkdownTable {
+        let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {
             let at = |ms: u64| stamp_of(Duration::from_millis(ms));
-            table.push(vec![
-                Cell::code(&timing.capability.to_string()),
-                Cell::text(at(timing.started.0).trim()),
-                Cell::text(at(timing.ready.0).trim()),
+            table.push_row(vec![
+                TableCell::from_code(&timing.capability.to_string()),
+                TableCell::from_text(at(timing.started.0).trim()),
+                TableCell::from_text(at(timing.ready.0).trim()),
             ]);
         }
         table

@@ -8,7 +8,7 @@ use turboshard_plan::{
 
 use super::timing::PlanTimings;
 use crate::commands::PlanInputs;
-use crate::logging::Versions;
+use crate::logging::ProgramVersions;
 use turboshard_turbo::version::TurboVersion;
 
 /// The turbo this build links, and how it hashed.
@@ -70,7 +70,7 @@ pub(super) struct PlanFile<'a> {
 #[derive(Debug, Clone, Copy)]
 pub(super) struct PlanHeader<'a> {
     /// The build's versions.
-    pub(super) versions: &'a Versions,
+    pub(super) versions: &'a ProgramVersions,
     /// The run.
     pub(super) run: &'a RunContext,
     /// The profile.
@@ -88,7 +88,7 @@ pub(super) struct PlanHeader<'a> {
 impl<'a> PlanHeader<'a> {
     /// The header of the plan `request` made for `inputs`.
     pub(super) fn new(
-        versions: &'a Versions,
+        versions: &'a ProgramVersions,
         inputs: &'a PlanInputs,
         request: &'a PlanRequest,
         timings: PlanTimings,

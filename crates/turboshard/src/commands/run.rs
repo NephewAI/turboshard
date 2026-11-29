@@ -21,15 +21,15 @@ pub use self::log::{RunLog, SetupLines};
 pub use self::report::ShardReport;
 use self::shard_run::ShardRun;
 pub use self::store::FailedStore;
-pub use self::table::{Cell, Table};
+pub use self::table::{MarkdownTable, TableCell};
 use super::RunInputs;
 use crate::environment::ProcessEnvironment;
 
 /// The run command.
 #[derive(Debug, Clone, Copy)]
-pub struct Run;
+pub struct RunCommand;
 
-impl Run {
+impl RunCommand {
     /// Prepares the shard and runs it.
     pub async fn run_shard(
         inputs: &RunInputs,

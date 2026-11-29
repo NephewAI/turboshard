@@ -8,7 +8,7 @@ use crate::tests::support::CaseCount;
 use bolero::check;
 
 use self::support::{
-    Answer, CaseBudget, CaseError, Edit, Event, GeneratedRepo, Scenarios,
+    CancelAnswer, CaseBudget, FileEdit, GeneratedRepo, RunEvent, RunScenarios,
 };
 
 /// Failure runs.
@@ -21,30 +21,34 @@ static SETUPS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 #[test]
 fn whatever_subset_of_tasks_fails_run_exits_1_and_lists_them() {
     check!().with_type::<GeneratedRepo>().for_each(|repo| {
-        if !FAILURES.spend_case() {
-            return Ok(());
+        if FAILURES.spend_case() {
+            RunScenarios(repo)
+                .run_hosted(RunEvent::Unlisted, CancelAnswer::Accepted)
+        } else {
+            Ok(())
         }
-        Scenarios(repo).hosted_step_variables(Event::Unlisted, Answer::Accepted)
     });
 }
 
 #[test]
 fn an_edit_to_a_planned_input_fails_the_shard_with_exit_4() {
-    let cases = check!().with_type::<(GeneratedRepo, Edit)>();
+    let cases = check!().with_type::<(GeneratedRepo, FileEdit)>();
     cases.for_each(|(repo, edit)| {
-        if !DRIFT.spend_case() {
-            return Ok::<(), CaseError>(());
+        if DRIFT.spend_case() {
+            RunScenarios(repo).run_after_edit(*edit)
+        } else {
+            Ok(())
         }
-        Scenarios(repo).drift(*edit)
     });
 }
 
 #[test]
 fn a_failed_setup_fails_only_the_tasks_that_need_it() {
     check!().with_type::<GeneratedRepo>().for_each(|repo| {
-        if !SETUPS.spend_case() {
-            return Ok(());
+        if SETUPS.spend_case() {
+            RunScenarios(repo).run_failing_setup()
+        } else {
+            Ok(())
         }
-        Scenarios(repo).setups()
     });
 }

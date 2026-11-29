@@ -12,7 +12,7 @@ pub struct FailedTasks(pub Vec<(String, String)>);
 
 impl FailedTasks {
     /// An error annotation per task; a task with nothing to say shows its id.
-    pub(crate) fn annotate<L: Write, F: Write>(
+    pub(crate) fn annotate_failed_tasks<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {

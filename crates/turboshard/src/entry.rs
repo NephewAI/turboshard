@@ -7,7 +7,7 @@ use eyre::WrapErr as _;
 
 use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;
-use crate::logging::{ANNOTATION_TARGET, Logging, Versions};
+use crate::logging::{ANNOTATION_TARGET, LoggingSetup, ProgramVersions};
 
 /// The process: what `main` runs.
 #[derive(Debug, Clone, Copy)]
@@ -26,11 +26,16 @@ impl ProcessEntry {
     fn setup_logging_and_run() -> eyre::Result<()> {
         let environment = ProcessEnvironment::read_once()
             .wrap_err("couldn't read the environment")?;
-        Logging::new(&environment)
+        LoggingSetup::new(&environment)
             .with_hook(turboshard_turbo::output::TaskOutput::install_sinks)
-            .install()
+            .install_logging()
             .wrap_err("couldn't set up logging")?;
-        writeln!(io::stderr().lock(), "{}", Versions::current()).ok();
+        writeln!(
+            io::stderr().lock(),
+            "{}",
+            ProgramVersions::current_versions()
+        )
+        .ok();
         Self::run_command_on_runtime(&environment)
     }
 

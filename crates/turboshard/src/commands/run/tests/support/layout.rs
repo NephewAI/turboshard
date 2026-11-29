@@ -33,11 +33,14 @@ const TURBO_JSON: &str = r#"{
 "#;
 
 /// The files at the root of a workspace of `count` packages.
-pub(super) struct Layout(pub(super) usize);
+pub(super) struct WorkspaceLayout(pub(super) usize);
 
-impl Layout {
+impl WorkspaceLayout {
     /// Writes the files every workspace shares.
-    pub(super) fn write(&self, root: &Path) -> Result<(), CaseError> {
+    pub(super) fn write_shared_files(
+        &self,
+        root: &Path,
+    ) -> Result<(), CaseError> {
         let shared = PnpmRoot {
             turbo_json: TURBO_JSON,
             config: CONFIG,

@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 /// How a shard's `runs-on` is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(crate) enum Runs {
+pub(crate) enum RunsOnShape {
     /// One label.
     Label,
     /// Several labels.

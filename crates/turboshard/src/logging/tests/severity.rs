@@ -3,12 +3,12 @@
 use bolero_generator::TypeGenerator;
 
 use super::quiet::{AtDebug, AtTrace};
-use super::raise::{AtError, AtInfo, AtWarn, Raise};
+use super::raise::{AtError, AtInfo, AtWarn, RaiseEvent};
 use crate::environment::LogLevel;
 
 /// How serious an event is, as tracing levels.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub enum Severity {
+pub enum EventSeverity {
     /// `error!`.
     Error,
     /// `warn!`.
@@ -21,9 +21,9 @@ pub enum Severity {
     Trace,
 }
 
-impl Severity {
+impl EventSeverity {
     /// The log level at which this severity first shows.
-    pub const fn level(self) -> LogLevel {
+    pub const fn to_log_level(self) -> LogLevel {
         match self {
             Self::Error => LogLevel::Error,
             Self::Warn => LogLevel::Warn,
@@ -34,13 +34,13 @@ impl Severity {
     }
 
     /// Raises an event of this severity.
-    pub fn emit(self, marker: &str) {
+    pub fn emit_event(self, marker: &str) {
         match self {
-            Self::Error => AtError::raise(marker),
-            Self::Warn => AtWarn::raise(marker),
-            Self::Info => AtInfo::raise(marker),
-            Self::Debug => AtDebug::raise(marker),
-            Self::Trace => AtTrace::raise(marker),
+            Self::Error => AtError::raise_event(marker),
+            Self::Warn => AtWarn::raise_event(marker),
+            Self::Info => AtInfo::raise_event(marker),
+            Self::Debug => AtDebug::raise_event(marker),
+            Self::Trace => AtTrace::raise_event(marker),
         }
     }
 }

@@ -5,24 +5,27 @@ mod raised;
 use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
-use self::raised::Raised;
+use self::raised::RaisedFields;
 use crate::environment::LogLevel;
-use crate::logging::Annotations;
-use crate::logging::Logging;
-use crate::logging::tests::support::Captured;
+use crate::logging::AnnotationLayer;
+use crate::logging::LoggingSetup;
+use crate::logging::tests::support::CapturedOutput;
 use crate::tests::support::CaptureBuffer;
 use turboshard_setups::protocol::RunAnnotation;
 
 #[test]
 fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
-    check!().with_type::<Raised>().for_each(|raised| {
-        let logging = Logging::with(LogLevel::Warn);
-        let Captured { out, .. } = Captured::run(&logging, || raised.emit());
+    check!().with_type::<RaisedFields>().for_each(|raised| {
+        let logging = LoggingSetup::with_level(LogLevel::Warn);
+        let CapturedOutput { out, .. } =
+            CapturedOutput::run_under_subscriber(&logging, || {
+                raised.raise_on_current_subscriber();
+            });
         let expected = RunAnnotation {
             end_column: None,
             ..raised.annotation.clone()
         };
-        let command = expected.to_command(raised.alarm.level());
+        let command = expected.to_command(raised.alarm.to_log_level());
         assert_eq!(out, format!("{command}\n"));
     });
 }
@@ -30,9 +33,11 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
 #[test]
 fn an_event_without_a_message_is_not_annotated() {
     check!().with_type::<LogLevel>().for_each(|level| {
-        let logging = Logging::with(*level);
-        let Captured { out, .. } =
-            Captured::run(&logging, || tracing::error!(line = 3_u32));
+        let logging = LoggingSetup::with_level(*level);
+        let CapturedOutput { out, .. } =
+            CapturedOutput::run_under_subscriber(&logging, || {
+                tracing::error!(line = 3_u32);
+            });
         assert_eq!(out, "");
     });
 }
@@ -42,10 +47,11 @@ fn negative_and_oversized_numbers_clamp_instead_of_failing() {
     check!()
         .with_type::<(i64, u64)>()
         .for_each(|(signed, unsigned)| {
-            let logging = Logging::with(LogLevel::Warn);
-            let Captured { out, .. } = Captured::run(&logging, || {
-                tracing::warn!(line = *signed, col = *unsigned, "m");
-            });
+            let logging = LoggingSetup::with_level(LogLevel::Warn);
+            let CapturedOutput { out, .. } =
+                CapturedOutput::run_under_subscriber(&logging, || {
+                    tracing::warn!(line = *signed, col = *unsigned, "m");
+                });
             let line = u32::try_from(*signed).unwrap_or(if *signed < 0 {
                 0
             } else {
@@ -72,7 +78,7 @@ fn trace_event() {
 fn an_event_below_info_is_not_annotated_even_without_the_filter() {
     check!().with_type::<bool>().exhaustive().for_each(|_| {
         let out = CaptureBuffer::default();
-        let layer = Annotations::new(out.clone());
+        let layer = AnnotationLayer::new(out.clone());
         let subscriber = tracing_subscriber::registry().with(layer);
         tracing::subscriber::with_default(subscriber, || {
             debug_event();
@@ -87,15 +93,16 @@ fn a_field_that_is_no_part_of_an_annotation_is_ignored() {
     check!()
         .with_type::<(String, u64)>()
         .for_each(|(text, number)| {
-            let logging = Logging::with(LogLevel::Warn);
-            let Captured { out, .. } = Captured::run(&logging, || {
-                tracing::warn!(
-                    line = text.as_str(),
-                    title = *number,
-                    other = *number,
-                    "m"
-                );
-            });
+            let logging = LoggingSetup::with_level(LogLevel::Warn);
+            let CapturedOutput { out, .. } =
+                CapturedOutput::run_under_subscriber(&logging, || {
+                    tracing::warn!(
+                        line = text.as_str(),
+                        title = *number,
+                        other = *number,
+                        "m"
+                    );
+                });
             assert_eq!(out, "::warning::m\n");
         });
 }

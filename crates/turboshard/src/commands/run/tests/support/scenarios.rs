@@ -1,45 +1,52 @@
 //! The properties' cases, one run each.
 
-use super::hosted::Hosting;
+use super::hosted::GitHubRun;
 use super::{
-    CaseError, Checkout, Edit, GeneratedRepo, Need, Place, ShardEnded, Written,
+    CaseError, EditPlace, FileEdit, GeneratedRepo, ShardOutcome, TaskNeed,
+    WorkspaceClone, WrittenWorkspace,
 };
 use crate::commands::tests::support::mock::MockCase;
 use turboshard_plan::CapFlag;
 
 /// The cases of `run`'s properties.
-pub(crate) struct Scenarios<'a>(pub(crate) &'a GeneratedRepo);
+pub(crate) struct RunScenarios<'a>(pub(crate) &'a GeneratedRepo);
 
-impl Scenarios<'_> {
+impl RunScenarios<'_> {
     /// Edits the checkout after planning; an input fails the shard.
-    pub(crate) fn drift(&self, edit: Edit) -> Result<(), CaseError> {
-        let repo = self.0.passing().needing(|_| Need::Nothing);
-        let written = repo.write(MockCase::open_mock_case())?;
-        let entry = written.entry(&[])?;
-        let checkout = Checkout::of(&written)?;
-        checkout.edit(edit, repo.packages.len())?;
-        match checkout.run(&written, &entry)? {
+    pub(crate) fn run_after_edit(
+        &self,
+        edit: FileEdit,
+    ) -> Result<(), CaseError> {
+        let repo = self
+            .0
+            .with_passing_scripts()
+            .with_needs(|_| TaskNeed::Nothing);
+        let written = repo.write_workspace(MockCase::open_mock_case())?;
+        let entry = written.shard_entry(&[])?;
+        let checkout = WorkspaceClone::from_written(&written)?;
+        checkout.apply_edit(edit, repo.packages.len())?;
+        match checkout.run_entry(&written, &entry)? {
             Err(failure) => {
-                assert_eq!(edit.place, Place::Input, "{failure:?}");
+                assert_eq!(edit.place, EditPlace::Input, "{failure:?}");
             }
-            Ok(()) => assert_eq!(edit.place, Place::Outside),
+            Ok(()) => assert_eq!(edit.place, EditPlace::Outside),
         }
         Ok(())
     }
 
     /// Runs with a failing setup on; only the tasks that need it fail.
-    pub(crate) fn setups(&self) -> Result<(), CaseError> {
-        let repo = self.0.passing();
+    pub(crate) fn run_failing_setup(&self) -> Result<(), CaseError> {
+        let repo = self.0.with_passing_scripts();
         let case = MockCase::open_mock_case();
-        let written: Written = repo.write(case)?;
-        let entry =
-            written.entry(&[("boom", CapFlag::On), ("fine", CapFlag::On)])?;
-        let checkout = Checkout::of(&written)?;
-        let ran = checkout.run(&written, &entry)?;
+        let written: WrittenWorkspace = repo.write_workspace(case)?;
+        let entry = written
+            .shard_entry(&[("boom", CapFlag::On), ("fine", CapFlag::On)])?;
+        let checkout = WorkspaceClone::from_written(&written)?;
+        let ran = checkout.run_entry(&written, &entry)?;
         let expected = repo.expected_failures(&written);
-        let listed = Hosting(case).stored(&checkout, &entry)?;
+        let listed = GitHubRun(case).read_stored_failures(&checkout, &entry)?;
         assert_eq!(listed.unwrap_or_default(), expected);
-        assert!(!ShardEnded::passed(ran)?);
+        assert!(!ShardOutcome::into_passed(ran)?);
         Ok(())
     }
 }

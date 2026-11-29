@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use super::error::GateError;
 use super::results::{JobResult, JobResults};
-use super::verdict::{NewerRun, Outcome, Verdict};
+use super::verdict::{GateVerdict, NewerRun, VerdictOutcome};
 use crate::commands::run::RunError;
 use crate::environment::JsonInput;
 
@@ -28,18 +28,20 @@ pub struct GateInputs {
 
 impl GateInputs {
     /// Fail, pass, all green, a failed job, then a cancelled job asks `newer`.
-    pub async fn decide(
+    pub async fn decide_verdict(
         &self,
         newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
-    ) -> Result<Verdict, GateError> {
+    ) -> Result<GateVerdict, GateError> {
         let requested = |outcome, message: &String| {
-            Ok(Verdict::Requested(outcome, message.clone()))
+            Ok(GateVerdict::Requested(outcome, message.clone()))
         };
         match (&self.fail, &self.pass, &self.results, self.plan_result) {
-            (Some(message), ..) => requested(Outcome::Fail, message),
-            (None, Some(message), ..) => requested(Outcome::Pass, message),
+            (Some(message), ..) => requested(VerdictOutcome::Fail, message),
+            (None, Some(message), ..) => {
+                requested(VerdictOutcome::Pass, message)
+            }
             (None, None, Some(results), Some(plan)) => {
-                Ok(Verdict::judge_jobs(&results.0, plan, newer).await?)
+                Ok(GateVerdict::judge_jobs(&results.0, plan, newer).await?)
             }
             (None, None, Some(_), None) => Err(GateError::NoPlanResult),
             (None, None, None, _) => Err(GateError::NothingToJudge),

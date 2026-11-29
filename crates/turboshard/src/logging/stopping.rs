@@ -8,12 +8,12 @@ use tracing_subscriber::fmt::MakeWriter;
 
 /// A `MakeWriter` whose writers stop commands for each event.
 #[derive(Debug, Clone, Copy)]
-pub struct Stopping<M>(pub M);
+pub struct StoppingMakeWriter<M>(pub M);
 
 /// One event's writer, which resumes commands when it drops.
 pub struct StoppedEvent<W: Write>(io::Result<StopGuardTo<W>>);
 
-impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for Stopping<M> {
+impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for StoppingMakeWriter<M> {
     type Writer = StoppedEvent<M::Writer>;
 
     fn make_writer(&'a self) -> Self::Writer {

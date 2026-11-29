@@ -4,7 +4,7 @@ use turboshard_plan::{ShardName, TaskKey};
 
 /// A failed task, with where it ran.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Why {
+pub struct TaskFailure {
     /// The task.
     pub task: TaskKey,
     /// The shard.

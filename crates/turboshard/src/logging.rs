@@ -19,10 +19,10 @@ use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
-pub use self::annotations::Annotations;
+pub use self::annotations::AnnotationLayer;
 pub use self::error::LoggingError;
-pub use self::stopping::Stopping;
-pub use self::versions::Versions;
+pub use self::stopping::StoppingMakeWriter;
+pub use self::versions::ProgramVersions;
 use crate::environment::{LogLevel, NoColor, ProcessEnvironment};
 
 /// The target of events that annotate without printing: the exit report.
@@ -36,23 +36,23 @@ const OWN_TARGETS: [&str; 3] =
     ["turboshard", "turboshard_plan", "turboshard_turbo"];
 
 /// Something run once logging is installed.
-type Hook = fn();
+type LogHook = fn();
 
 /// How turboshard logs, from what the environment says.
 #[derive(Debug, Clone)]
-pub struct Logging {
+pub struct LoggingSetup {
     /// The level of the stderr formatter.
     level: LogLevel,
     /// Whether `NO_COLOR` asks for plain text.
     no_color: NoColor,
     /// Run once the subscriber is set: turbo's task-output sinks go here.
-    hooks: Vec<Hook>,
+    hooks: Vec<LogHook>,
 }
 
 impl LogLevel {
     /// The tracing filter for this level.
     #[must_use]
-    pub const fn filter(self) -> LevelFilter {
+    pub const fn to_filter(self) -> LevelFilter {
         match self {
             Self::Error => LevelFilter::ERROR,
             Self::Warn => LevelFilter::WARN,
@@ -63,19 +63,19 @@ impl LogLevel {
     }
 }
 
-impl Logging {
+impl LoggingSetup {
     /// The level and colour the environment names.
     #[must_use]
     pub fn new(environment: &ProcessEnvironment) -> Self {
         Self {
             no_color: environment.no_color,
-            ..Self::with(environment.log)
+            ..Self::with_level(environment.log)
         }
     }
 
     /// A logging setup at a level, as plain text.
     #[must_use]
-    pub const fn with(level: LogLevel) -> Self {
+    pub const fn with_level(level: LogLevel) -> Self {
         Self {
             level,
             no_color: NoColor::Requested,
@@ -85,13 +85,13 @@ impl Logging {
 
     /// Runs `hook` once the subscriber is installed, such as turbo's sinks.
     #[must_use]
-    pub fn with_hook(mut self, hook: Hook) -> Self {
+    pub fn with_hook(mut self, hook: LogHook) -> Self {
         self.hooks.push(hook);
         self
     }
 
     /// The subscriber: the formatter on `stderr`, and annotations.
-    pub fn subscriber<E, A>(
+    pub fn build_subscriber<E, A>(
         &self,
         stderr: E,
         annotations: A,
@@ -101,14 +101,14 @@ impl Logging {
         A: Write + Send + 'static,
     {
         let shown = Targets::new()
-            .with_default(self.level.filter())
+            .with_default(self.level.to_filter())
             .with_target(ANNOTATION_TARGET, LevelFilter::OFF)
             .with_target(
                 NOTICE_TARGET,
-                self.level.filter().max(LevelFilter::INFO),
+                self.level.to_filter().max(LevelFilter::INFO),
             );
         let formatter = format_layer::layer()
-            .with_writer(Stopping(stderr))
+            .with_writer(StoppingMakeWriter(stderr))
             .with_ansi(self.no_color == NoColor::Unset)
             .without_time()
             .with_target(false)
@@ -117,7 +117,7 @@ impl Logging {
             targets.with_target(*name, LevelFilter::WARN)
         });
         let own = own.with_target(NOTICE_TARGET, LevelFilter::INFO);
-        let annotated = Annotations::new(annotations).with_filter(own);
+        let annotated = AnnotationLayer::new(annotations).with_filter(own);
         tracing_subscriber::registry()
             .with(formatter)
             .with(annotated)
@@ -125,11 +125,11 @@ impl Logging {
     }
 
     /// Installs reports and the subscriber, then runs the hooks, once, in main.
-    pub fn install(self) -> Result<(), LoggingError> {
+    pub fn install_logging(self) -> Result<(), LoggingError> {
         let theme = self.report_theme();
         let (_, reports) = HookBuilder::default().theme(theme).into_hooks();
         reports.install()?;
-        self.subscriber(io::stderr, io::stdout()).try_init()?;
+        self.build_subscriber(io::stderr, io::stdout()).try_init()?;
         self.hooks.iter().for_each(|hook| hook());
         Ok(())
     }

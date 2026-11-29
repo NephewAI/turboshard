@@ -9,16 +9,16 @@ use turboshard_setups::{RunningSetups, ShardStatus};
 use turboshard_turbo::shard::{ShardError, ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
-pub(super) struct Settled {
+pub(super) struct ShardSettlement {
     /// The status the post steps judge themselves by.
     pub(super) status: ShardStatus,
     /// A setup that failed, if one did.
     pub(super) setup: Option<SetupFailed>,
 }
 
-impl Settled {
+impl ShardSettlement {
     /// Waits for every setup unless interrupted, and picks the status.
-    pub(super) async fn of(
+    pub(super) async fn settle_shard(
         ran: &Result<ShardOutcome, ShardError>,
         setups: &RunningSetups,
         on: &BTreeSet<CapName>,

@@ -4,9 +4,9 @@ use std::path::PathBuf;
 
 use bolero_generator::{TypeGenerator, produce};
 
-use super::{CaseError, Step, Stored, Summary};
+use super::{CaseError, FailureSummary, StepFixture, StoredPlanFixture};
 use crate::commands::gate::{GateIo, StoredPlan};
-use crate::commands::run::Cell;
+use crate::commands::run::TableCell;
 use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
 use turboshard_setups::protocol::{EntryFile, EntryKeys};
 use turboshard_turbo::cache::{RemoteCache, RunKey};
@@ -14,25 +14,27 @@ use turboshard_turbo::settings::TurboSettings;
 
 /// A run's stored state: the plan, if it got that far, and each shard's list.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(crate) struct Run {
+pub(crate) struct RunFixture {
     /// Whether the plan was stored.
     pub(crate) planned: bool,
     /// The shards.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub(crate) shards: Vec<Stored>,
+    pub(crate) shards: Vec<StoredPlanFixture>,
 }
 
-impl Run {
+impl RunFixture {
     /// The plan as the plan job stored it.
-    fn plan(&self) -> StoredPlan {
+    fn stored_plan(&self) -> StoredPlan {
         let shards = self.shards.iter().enumerate();
         StoredPlan {
-            shards: shards.map(|(at, shard)| shard.planned(at)).collect(),
+            shards: shards
+                .map(|(at, shard)| shard.planned_shard_at(at))
+                .collect(),
         }
     }
 
     /// Stores the plan and the lists under `key`, as the jobs do.
-    fn store(
+    fn store_in_cache(
         &self,
         case: MockCase,
         key: &RunKey,
@@ -42,11 +44,11 @@ impl Run {
         RuntimeBlock::run_case(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             if self.planned {
-                cache.put_plan(key, &self.plan()).await?;
+                cache.put_plan(key, &self.stored_plan()).await?;
             }
             for (at, shard) in self.shards.iter().enumerate() {
                 if let Some(list) = &shard.list {
-                    let name = &shard.planned(at).name;
+                    let name = &shard.planned_shard_at(at).name;
                     cache.put_failed(key, name, list).await?;
                 }
             }
@@ -56,31 +58,39 @@ impl Run {
     }
 
     /// The task cells the stored lists should be named by.
-    fn expected(&self) -> Vec<String> {
+    fn expected_failures(&self) -> Vec<String> {
         let lists = self.shards.iter().filter_map(|shard| shard.list.as_ref());
         let records = lists.flat_map(|list| &list.0);
         let mut cells: Vec<String> = records
             .filter(|_| self.planned)
-            .map(|record| Cell::code(&record.task.to_string()).to_string())
+            .map(|record| {
+                TableCell::from_code(&record.task.to_string()).to_string()
+            })
             .collect();
         cells.sort();
         cells
     }
 
     /// Gates the stored run as failed; the summary names the stored tasks.
-    pub(crate) fn explained(&self) -> Result<(), CaseError> {
-        let step = Step::open(MockCase::open_mock_case())?;
-        self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
-        let environment = step.environment(&[])?;
-        let why = RuntimeBlock::run_case(GateIo::new(&environment).explain())??;
-        assert_eq!(why.0.len(), self.expected().len());
-        let text = step.written("summary");
-        let mut named = Summary(&text).first_cells();
+    pub(crate) fn check_explanation(&self) -> Result<(), CaseError> {
+        let step = StepFixture::open_step(MockCase::open_mock_case())?;
+        self.store_in_cache(
+            step.case,
+            &step.key,
+            step.dir.path().to_path_buf(),
+        )?;
+        let environment = step.build_step_environment(&[])?;
+        let why = RuntimeBlock::run_case(
+            GateIo::new(&environment).explain_failed_run(),
+        )??;
+        assert_eq!(why.0.len(), self.expected_failures().len());
+        let text = step.read_written_file("summary");
+        let mut named = FailureSummary(&text).first_cells();
         named.sort();
-        let stored = self.expected();
+        let stored = self.expected_failures();
         assert_eq!(named, stored, "{text}");
         assert_eq!(text.contains("timed out or broke"), stored.is_empty());
-        let outputs: EntryFile = step.written("output").parse()?;
+        let outputs: EntryFile = step.read_written_file("output").parse()?;
         let latest = outputs.latest_values(EntryKeys::IgnoreCase);
         let ids = latest.get("failed").map(ToString::to_string);
         let count =

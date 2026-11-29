@@ -15,8 +15,9 @@ use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
 pub use self::gate::{
-    Gate, GateError, GateInputs, GateIo, JobCount, JobResult, JobResults,
-    NewerRun, Outcome, PlannedShard, StoredPlan, Verdict, Why, WhyFailed,
+    GateCommand, GateError, GateInputs, GateIo, GateVerdict, JobCount,
+    JobResult, JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
+    VerdictOutcome, WhyFailed,
 };
 pub use self::github::GitHubUnavailable;
 pub use self::inputs::{
@@ -27,7 +28,8 @@ pub use self::plan::{
     LocatedSetupProblems, PlanCommand, PlanFailure, SetupProblems,
 };
 pub use self::run::{
-    Cell, FailedStore, FailedTasks, Run, RunError, RunLog, ShardReport, Table,
+    FailedStore, FailedTasks, MarkdownTable, RunCommand, RunError, RunLog,
+    ShardReport, TableCell,
 };
 pub use self::run_key::MissingRunVariable;
 pub(crate) use self::run_key::RunKeys;
@@ -105,8 +107,12 @@ impl ChosenCommand {
             Self::Plan(inputs) => {
                 PlanCommand::run_live(&inputs, environment).await
             }
-            Self::Run(inputs) => Run::run_shard(&inputs, environment).await,
-            Self::Gate(inputs) => Gate::run_gate(&inputs, environment).await,
+            Self::Run(inputs) => {
+                RunCommand::run_shard(&inputs, environment).await
+            }
+            Self::Gate(inputs) => {
+                GateCommand::run_gate(&inputs, environment).await
+            }
             Self::Install => InstallCommand::put_binary_on_path(environment)
                 .wrap_err("couldn't install turboshard"),
         }

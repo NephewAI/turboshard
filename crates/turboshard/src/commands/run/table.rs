@@ -5,30 +5,33 @@ mod line;
 
 use std::fmt::{self, Display};
 
-pub use self::cell::Cell;
-use self::line::Line;
+pub use self::cell::TableCell;
+use self::line::TableLine;
 
 /// A Markdown table: a header, then a row per entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Table {
+pub struct MarkdownTable {
     /// The column titles.
-    head: Vec<Cell>,
+    head: Vec<TableCell>,
     /// The rows, each as wide as the head.
-    rows: Vec<Vec<Cell>>,
+    rows: Vec<Vec<TableCell>>,
 }
 
-impl Table {
+impl MarkdownTable {
     /// A table with these column titles and no rows.
     #[must_use]
     pub(crate) fn new(head: &[&str]) -> Self {
         Self {
-            head: head.iter().map(|title| Cell::text(title)).collect(),
+            head: head
+                .iter()
+                .map(|title| TableCell::from_text(title))
+                .collect(),
             rows: Vec::new(),
         }
     }
 
     /// Adds a row.
-    pub fn push(&mut self, row: Vec<Cell>) {
+    pub fn push_row(&mut self, row: Vec<TableCell>) {
         self.rows.push(row);
     }
 
@@ -40,19 +43,19 @@ impl Table {
 
     /// The table as the step summary's Markdown.
     #[must_use]
-    pub fn markdown(&self) -> String {
+    pub fn render_markdown(&self) -> String {
         self.to_string()
     }
 }
 
-impl Display for Table {
+impl Display for MarkdownTable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        writeln!(f, "{}", Line(&self.head))?;
-        let rule = vec![Cell::text("---"); self.head.len()];
-        writeln!(f, "{}", Line(&rule))?;
+        writeln!(f, "{}", TableLine(&self.head))?;
+        let rule = vec![TableCell::from_text("---"); self.head.len()];
+        writeln!(f, "{}", TableLine(&rule))?;
         self.rows
             .iter()
-            .try_for_each(|row| writeln!(f, "{}", Line(row)))
+            .try_for_each(|row| writeln!(f, "{}", TableLine(row)))
     }
 }
 

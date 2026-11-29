@@ -5,14 +5,14 @@ use std::io::{self, Write};
 use bolero::check;
 use tracing_subscriber::fmt::MakeWriter;
 
-use super::Stopping;
+use super::StoppingMakeWriter;
 use crate::tests::support::CaptureBuffer;
 
 /// A writer that refuses everything.
 #[derive(Debug, Clone, Copy)]
-struct Refusing;
+struct RefusingWriter;
 
-impl Write for Refusing {
+impl Write for RefusingWriter {
     fn write(&mut self, _bytes: &[u8]) -> io::Result<usize> {
         Err(io::ErrorKind::BrokenPipe.into())
     }
@@ -22,7 +22,7 @@ impl Write for Refusing {
     }
 }
 
-impl MakeWriter<'_> for Refusing {
+impl MakeWriter<'_> for RefusingWriter {
     type Writer = Self;
 
     fn make_writer(&self) -> Self {
@@ -34,7 +34,7 @@ impl MakeWriter<'_> for Refusing {
 fn an_event_is_written_between_a_stop_and_its_resume() {
     check!().with_type::<String>().for_each(|text| {
         let capture = CaptureBuffer::default();
-        let mut writer = Stopping(capture.clone()).make_writer();
+        let mut writer = StoppingMakeWriter(capture.clone()).make_writer();
         assert_eq!(format!("{writer:?}"), "StoppedEvent { .. }");
         assert!(writer.write_all(text.as_bytes()).is_ok());
         assert!(writer.flush().is_ok());
@@ -52,7 +52,7 @@ fn an_event_is_written_between_a_stop_and_its_resume() {
 #[test]
 fn a_writer_that_cannot_stop_commands_writes_nothing() {
     check!().with_type::<Vec<u8>>().for_each(|bytes| {
-        let mut writer = Stopping(Refusing).make_writer();
+        let mut writer = StoppingMakeWriter(RefusingWriter).make_writer();
         assert!(writer.write(bytes).is_err());
         assert!(writer.flush().is_err());
     });

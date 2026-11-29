@@ -21,7 +21,10 @@ pub struct FailedStore<'a> {
 
 impl FailedStore<'_> {
     /// Stores a non-empty list under this run, attempt and shard.
-    pub async fn save(&self, list: &FailedList) -> Result<(), RunError> {
+    pub async fn save_failed_list(
+        &self,
+        list: &FailedList,
+    ) -> Result<(), RunError> {
         if list.0.is_empty() {
             return Ok(());
         }

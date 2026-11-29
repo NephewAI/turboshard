@@ -3,15 +3,15 @@
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
 
-use super::Step;
+use super::StepFixture;
 use crate::commands::tests::support::mock::MockCase;
 
 /// A runs listing of a case's repository.
-pub(crate) struct Listing<'a>(pub(crate) &'a Step);
+pub(crate) struct RunListing<'a>(pub(crate) &'a StepFixture);
 
-impl Listing<'_> {
+impl RunListing<'_> {
     /// The listing's JSON, with the ids given.
-    fn body(&self, ids: &[u16]) -> Value {
+    fn build_listing_json(&self, ids: &[u16]) -> Value {
         let repository = self.0.case.repository_name();
         let run = |id: &u16| {
             json!({
@@ -29,10 +29,10 @@ impl Listing<'_> {
     }
 
     /// Answers the listing, for `feat` and `pull_request` only.
-    pub(crate) fn serve(&self, ids: &[u16]) -> Mock<'static> {
+    pub(crate) fn serve_listing(&self, ids: &[u16]) -> Mock<'static> {
         let repository = self.0.case.repository_name();
         let path = format!("/repos/{repository}/actions/workflows/ci.yml/runs");
-        let body = self.body(ids);
+        let body = self.build_listing_json(ids);
         MockCase::github_mock().mock(|when, then| {
             when.method(Method::GET)
                 .path(path)
@@ -45,7 +45,7 @@ impl Listing<'_> {
     }
 
     /// The variables of a pull request's gate step, signed in to the mock.
-    pub(crate) fn pull_request(&self) -> Vec<(&'static str, String)> {
+    pub(crate) fn pull_request_variables(&self) -> Vec<(&'static str, String)> {
         let repository = self.0.case.repository_name();
         let workflow =
             format!("{repository}/.github/workflows/ci.yml@refs/pull/7/merge");

@@ -13,7 +13,7 @@ use turboshard_plan::RunId as RunNumber;
 const LIMIT: Duration = Duration::from_secs(30);
 
 /// A run that may be cancelled: its event is listed.
-pub(super) struct Cancel<'a> {
+pub(super) struct RunCancellation<'a> {
     /// The run's environment.
     environment: &'a ProcessEnvironment,
     /// The run.
@@ -22,9 +22,9 @@ pub(super) struct Cancel<'a> {
     event: String,
 }
 
-impl<'a> Cancel<'a> {
+impl<'a> RunCancellation<'a> {
     /// The cancel for a GitHub run whose event `listed` holds.
-    pub(super) fn of(
+    pub(super) fn from_listed_event(
         environment: &'a ProcessEnvironment,
         listed: &[Event],
     ) -> Option<Self> {
@@ -39,8 +39,8 @@ impl<'a> Cancel<'a> {
     }
 
     /// Cancels the run and says so; a failure only warns.
-    pub(super) async fn send(self) -> Option<String> {
-        match self.ask().await {
+    pub(super) async fn cancel_and_describe(self) -> Option<String> {
+        match self.ask_github_to_cancel().await {
             Ok(()) => Some(format!(
                 " · cancelling run {} ({})",
                 self.run.0, self.event
@@ -53,7 +53,7 @@ impl<'a> Cancel<'a> {
     }
 
     /// Asks GitHub to cancel.
-    async fn ask(&self) -> Result<(), RunError> {
+    async fn ask_github_to_cancel(&self) -> Result<(), RunError> {
         let github = GitHub::from_environment(self.environment)?;
         Ok(github
             .cancel_run(RunId(self.run.0), CallDeadline(LIMIT))

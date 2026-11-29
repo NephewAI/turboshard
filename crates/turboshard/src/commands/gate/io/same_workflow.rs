@@ -17,7 +17,10 @@ pub(super) struct SameWorkflow {
 }
 
 /// What the runner set, or the error naming what it didn't.
-fn needed<T: Clone>(value: Option<&T>, name: &str) -> Result<T, RunError> {
+fn require_field<T: Clone>(
+    value: Option<&T>,
+    name: &str,
+) -> Result<T, RunError> {
     value.cloned().ok_or_else(|| RunError::Missing {
         name: String::from(name),
     })
@@ -25,18 +28,21 @@ fn needed<T: Clone>(value: Option<&T>, name: &str) -> Result<T, RunError> {
 
 impl SameWorkflow {
     /// The query from the run's own workflow, event and branch.
-    pub(super) fn of(run: &RunContext) -> Result<Self, RunError> {
-        let this = needed(run.run_id.as_ref(), "GITHUB_RUN_ID")?;
+    pub(super) fn from_run_context(run: &RunContext) -> Result<Self, RunError> {
+        let this = require_field(run.run_id.as_ref(), "GITHUB_RUN_ID")?;
         let workflow =
-            needed(run.workflow_ref.as_ref(), "GITHUB_WORKFLOW_REF")?;
-        let event = needed(run.event_name.as_ref(), "GITHUB_EVENT_NAME")?;
+            require_field(run.workflow_ref.as_ref(), "GITHUB_WORKFLOW_REF")?;
+        let event =
+            require_field(run.event_name.as_ref(), "GITHUB_EVENT_NAME")?;
         let head = run
             .head_ref
             .as_ref()
             .filter(|head| !head.as_str().is_empty());
         let branch = match head {
             Some(head) => head.clone(),
-            None => needed(run.ref_name.as_ref(), "GITHUB_REF_NAME")?.clone(),
+            None => {
+                require_field(run.ref_name.as_ref(), "GITHUB_REF_NAME")?.clone()
+            }
         };
         let file = workflow.as_str().split('@').next().unwrap_or_default();
         let file = file.rsplit('/').next().unwrap_or_default();

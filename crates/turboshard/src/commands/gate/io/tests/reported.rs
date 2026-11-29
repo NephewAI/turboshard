@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::support::{CaseError, Failing, Given};
+use super::support::{CaseError, FailingTask, RunFacts};
 use crate::commands::gate::WhyFailed;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
@@ -10,13 +10,17 @@ use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
 
 #[test]
 fn every_failed_task_is_one_annotation_naming_it_and_its_first_error() {
-    check!().with_type::<Vec<Failing>>().for_each(|failed| {
-        let whys = failed.iter().map(Failing::why).collect();
+    check!().with_type::<Vec<FailingTask>>().for_each(|failed| {
+        let whys = failed
+            .iter()
+            .map(FailingTask::explain_task_failure)
+            .collect();
         let mut protocol =
             RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
-        WhyFailed(whys).publish(&mut protocol)?;
+        WhyFailed(whys).publish_summary(&mut protocol)?;
         let log = protocol.into_parts().log;
-        let expected: String = failed.iter().map(Failing::line).collect();
+        let expected: String =
+            failed.iter().map(FailingTask::error_line).collect();
         assert_eq!(String::from_utf8_lossy(&log), expected);
         Ok::<(), ProtocolError>(())
     });
@@ -28,12 +32,14 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
         .with_generator(0_u8..64)
         .exhaustive()
         .for_each(|mask| {
-            let given = Given(*mask);
+            let given = RunFacts(*mask);
             let mut environment =
                 ProcessEnvironment::from_pairs(hosted_step_variables([]))?;
-            given.apply(&mut environment.run);
+            given.apply_to_run(&mut environment.run);
             let found =
-                super::super::same_workflow::SameWorkflow::of(&environment.run);
+                super::super::same_workflow::SameWorkflow::from_run_context(
+                    &environment.run,
+                );
             assert_eq!(found.is_ok(), given.is_enough());
             Ok::<(), CaseError>(())
         });

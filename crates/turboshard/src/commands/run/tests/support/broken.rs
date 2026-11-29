@@ -4,13 +4,13 @@ use std::fs;
 
 use bolero_generator::TypeGenerator;
 
-use super::hosted::{Hosting, Variables};
-use super::{CaseError, Checkout, Event, Need, Scenarios};
+use super::hosted::{GitHubRun, StepVariables};
+use super::{CaseError, RunEvent, RunScenarios, TaskNeed, WorkspaceClone};
 use crate::commands::tests::support::mock::MockCase;
 
 /// A way the run can't finish.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(crate) enum Broken {
+pub(crate) enum BrokenFile {
     /// The config isn't YAML.
     Config,
     /// turbo.json isn't JSON.
@@ -18,18 +18,19 @@ pub(crate) enum Broken {
     /// The runner's output file is in a directory that isn't there.
     Output,
     /// The event file isn't JSON.
-    Event,
+    RunEvent,
 }
 
-impl Broken {
+impl BrokenFile {
     /// Breaks the checkout, and gives the variables the run needs for it.
-    fn spoil(
+    fn break_checkout(
         self,
-        checkout: &Checkout,
+        checkout: &WorkspaceClone,
         case: MockCase,
-    ) -> Result<Variables, CaseError> {
-        let root = checkout.root();
-        let mut vars = Hosting(case).variables(checkout, Event::Unlisted);
+    ) -> Result<StepVariables, CaseError> {
+        let root = checkout.clone_root();
+        let mut vars =
+            GitHubRun(case).runner_variables(checkout, RunEvent::Unlisted);
         match self {
             Self::Config => {
                 fs::write(root.join(".github/turboshard.yml"), "version: [")?;
@@ -40,7 +41,7 @@ impl Broken {
                 let nowhere = nowhere.display().to_string();
                 vars.push((String::from("GITHUB_OUTPUT"), nowhere));
             }
-            Self::Event => {
+            Self::RunEvent => {
                 let path = root.join("event.json");
                 fs::write(&path, "{")?;
                 let path = path.display().to_string();
@@ -51,16 +52,22 @@ impl Broken {
     }
 }
 
-impl Scenarios<'_> {
+impl RunScenarios<'_> {
     /// Runs with `broken` in the way; the run fails.
-    pub(crate) fn broken(&self, broken: Broken) -> Result<(), CaseError> {
-        let repo = self.0.passing().needing(|_| Need::Nothing);
+    pub(crate) fn run_with_broken_file(
+        &self,
+        broken: BrokenFile,
+    ) -> Result<(), CaseError> {
+        let repo = self
+            .0
+            .with_passing_scripts()
+            .with_needs(|_| TaskNeed::Nothing);
         let case = MockCase::open_mock_case();
-        let written = repo.write(case)?;
-        let entry = written.entry(&[])?;
-        let checkout = Checkout::of(&written)?;
-        let more = broken.spoil(&checkout, case)?;
-        let failure = checkout.run_with(&written, &entry, more)?.err();
+        let written = repo.write_workspace(case)?;
+        let entry = written.shard_entry(&[])?;
+        let checkout = WorkspaceClone::from_written(&written)?;
+        let more = broken.break_checkout(&checkout, case)?;
+        let failure = checkout.run_entry_with(&written, &entry, more)?.err();
         assert!(failure.is_some());
         Ok(())
     }

@@ -5,20 +5,20 @@ use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use super::{CaseError, Check, Need};
+use super::{CaseError, CheckOutcome, TaskNeed};
 
 /// One package of a workspace.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(crate) struct Package {
+pub(crate) struct PackageSpec {
     /// Its `check` script.
-    pub(crate) check: Check,
+    pub(crate) check: CheckOutcome,
     /// What its tasks need.
-    pub(crate) need: Need,
+    pub(crate) need: TaskNeed,
 }
 
-impl Package {
+impl PackageSpec {
     /// Writes the package's manifest, turbo.json and sources.
-    pub(super) fn write(
+    pub(super) fn write_package(
         self,
         root: &Path,
         at: usize,
@@ -28,14 +28,14 @@ impl Package {
         fs::create_dir_all(directory.join("src"))?;
         fs::write(directory.join("src/index.txt"), format!("package {at}\n"))?;
         fs::write(directory.join("NOTES.md"), "notes\n")?;
-        let script = self.check.script();
+        let script = self.check.script_text();
         let manifest = serde_json::json!({
             "name": name,
             "version": "1.0.0",
             "scripts": { "check": script },
         });
         fs::write(directory.join("package.json"), manifest.to_string())?;
-        if let Some(tag) = self.need.tag() {
+        if let Some(tag) = self.need.needs_tag() {
             let turbo =
                 format!("{{\"extends\":[\"//\"],\"tags\":[\"{tag}\"]}}\n");
             fs::write(directory.join("turbo.json"), turbo)?;

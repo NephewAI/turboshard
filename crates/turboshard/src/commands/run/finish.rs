@@ -4,8 +4,8 @@ use std::io::Write;
 
 use eyre::WrapErr as _;
 
-use super::cancel::Cancel;
-use super::settled::Settled;
+use super::cancel::RunCancellation;
+use super::settled::ShardSettlement;
 use super::shard_run::ShardRun;
 use super::{FailedStore, RunError, RunLog, ShardReport};
 use turboshard_setups::SetupTiming;
@@ -16,11 +16,11 @@ impl ShardRun<'_> {
     pub(super) async fn finish_shard<W: Write>(
         &self,
         outcome: &ShardOutcome,
-        settled: &Settled,
+        settled: &ShardSettlement,
         timings: &[SetupTiming],
         log: &mut RunLog<W>,
     ) -> eyre::Result<()> {
-        log.failed(&outcome.failed);
+        log.write_failed_lines(&outcome.failed);
         self.publish_report(outcome, settled, timings)
             .wrap_err("couldn't report to the runner")?;
         self.store_failed(outcome)
@@ -28,12 +28,15 @@ impl ShardRun<'_> {
             .wrap_err("couldn't store the failed tasks")?;
         let setup = usize::from(settled.setup.is_some());
         let failures = outcome.failed.len().saturating_add(setup);
-        let cancel = Cancel::of(self.environment, &self.cancel_on);
+        let cancel = RunCancellation::from_listed_event(
+            self.environment,
+            &self.cancel_on,
+        );
         let cancelling = match cancel {
-            Some(cancel) if failures > 0 => cancel.send().await,
+            Some(cancel) if failures > 0 => cancel.cancel_and_describe().await,
             _ => None,
         };
-        log.finished(failures, cancelling.as_deref());
+        log.write_finished_line(failures, cancelling.as_deref());
         Self::judge_outcome(outcome, failures)
     }
 
@@ -41,7 +44,7 @@ impl ShardRun<'_> {
     fn publish_report(
         &self,
         outcome: &ShardOutcome,
-        settled: &Settled,
+        settled: &ShardSettlement,
         timings: &[SetupTiming],
     ) -> Result<(), RunError> {
         let report = ShardReport {
@@ -51,7 +54,7 @@ impl ShardRun<'_> {
             timings,
         };
         let mut live = self.environment.files.open_protocol()?;
-        Ok(report.publish(&mut live)?)
+        Ok(report.write_failure_report(&mut live)?)
     }
 
     /// Stores the failed list in the remote cache, where the gate reads it.
@@ -65,7 +68,7 @@ impl ShardRun<'_> {
             workspace: &self.workspace,
             entry,
         };
-        store.save(&outcome.failed_records(entry)).await
+        store.save_failed_list(&outcome.failed_records(entry)).await
     }
 
     /// A hash mismatch or any failure is an error.

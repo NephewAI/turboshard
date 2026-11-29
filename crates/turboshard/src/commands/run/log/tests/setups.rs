@@ -12,7 +12,7 @@ use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
 /// When one setup started and was ready.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Ready {
+struct GeneratedSetupTiming {
     /// The setup.
     setup: CapName,
     /// When it started.
@@ -23,28 +23,28 @@ struct Ready {
 
 /// The setups a shard turns on and when each was ready.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Setups {
+struct GeneratedSetups {
     /// The setups it starts, which also have post steps.
     #[generator(produce::<BTreeSet<_>>().with().len(0usize..=3))]
     on: BTreeSet<CapName>,
     /// When each started and was ready.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    timed: Vec<Ready>,
+    timed: Vec<GeneratedSetupTiming>,
 }
 
 /// The run a failed shard cancels.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Cancel {
+struct CancelledRun {
     /// The run.
     run: u64,
     /// How many tasks failed.
     failed: u8,
 }
 
-impl Setups {
+impl GeneratedSetups {
     /// The timings, as the setups report them.
-    fn timings(&self) -> Vec<SetupTiming> {
-        let timing = |each: &Ready| SetupTiming {
+    fn setup_timings(&self) -> Vec<SetupTiming> {
+        let timing = |each: &GeneratedSetupTiming| SetupTiming {
             capability: each.setup.clone(),
             started: each.began,
             ready: each.done,
@@ -53,7 +53,7 @@ impl Setups {
     }
 
     /// A post step that passed for each setup.
-    fn posts(&self) -> Vec<PostOutcome> {
+    fn post_outcomes(&self) -> Vec<PostOutcome> {
         let post = |capability: &CapName| PostOutcome {
             capability: capability.clone(),
             action: String::from("post"),
@@ -63,7 +63,7 @@ impl Setups {
     }
 
     /// The lines the setups write: started, each ready, posts.
-    fn lines(&self) -> usize {
+    fn count_setup_lines(&self) -> usize {
         let each = usize::from(!self.on.is_empty());
         [each, self.timed.len(), each].iter().sum()
     }
@@ -72,20 +72,23 @@ impl Setups {
 #[test]
 fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
     check!()
-        .with_type::<(Setups, Cancel)>()
+        .with_type::<(GeneratedSetups, CancelledRun)>()
         .for_each(|(setups, cancel)| {
             let cancelling = format!(" · cancelling run {} (e)", cancel.run);
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out);
-            SetupLines(&mut log).started(&setups.on);
-            SetupLines(&mut log).ready(&setups.timings());
-            SetupLines(&mut log).posts(&setups.posts());
+            SetupLines(&mut log).add_started_lines(&setups.on);
+            SetupLines(&mut log).add_ready_lines(&setups.setup_timings());
+            SetupLines(&mut log).add_post_lines(&setups.post_outcomes());
             let failures = usize::from(cancel.failed);
-            log.finished(failures, Some(&cancelling));
+            log.write_finished_line(failures, Some(&cancelling));
             assert!(format!("{log:?}").starts_with("RunLog"));
             let text = String::from_utf8_lossy(&out);
             let inside = StoppedBlocks::split_stop_blocks(&text).inside;
-            assert_eq!(inside.len(), setups.lines().saturating_add(1));
+            assert_eq!(
+                inside.len(),
+                setups.count_setup_lines().saturating_add(1)
+            );
             let last = inside.last().copied().unwrap_or_default();
             let named = format!("cancelling run {} ", cancel.run);
             assert_eq!(last.contains(&named), cancel.failed > 0);

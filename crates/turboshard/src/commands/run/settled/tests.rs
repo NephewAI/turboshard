@@ -24,7 +24,7 @@ fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels() {
             let setup = failed
                 .clone()
                 .map(|(capability, reason)| SetupFailed { capability, reason });
-            let settled = Settled::new(exit, setup);
+            let settled = ShardSettlement::new(exit, setup);
             let wanted = if exit == Some(ShardExit::Interrupted) {
                 ShardStatus::Cancelled
             } else if exit == Some(ShardExit::Passed) && failed.is_none() {

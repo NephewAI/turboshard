@@ -13,7 +13,7 @@ use turboshard_turbo::summary::{SummaryTask, TaskExecution};
 
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Failing {
+pub(super) struct GeneratedFailure {
     /// The task.
     task: TaskKey,
     /// Its exit code.
@@ -24,18 +24,18 @@ pub(super) struct Failing {
 
 /// A shard's findings, before they are built.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Findings {
+pub(super) struct GeneratedFindings {
     /// The failed tasks.
-    tasks: Vec<Failing>,
+    tasks: Vec<GeneratedFailure>,
     /// The setup that failed.
     setup: Option<(CapName, String)>,
     /// The shard.
     shard: ShardName,
 }
 
-impl Findings {
+impl GeneratedFindings {
     /// The annotations the report should raise, written independently.
-    fn annotations(
+    fn expected_annotations(
         failed: &[SummaryTask],
         setup: Option<&SetupFailed>,
     ) -> String {
@@ -62,8 +62,8 @@ impl Findings {
     }
 
     /// The failed tasks, built.
-    fn failed(&self) -> Vec<SummaryTask> {
-        let build = |each: &Failing| SummaryTask {
+    fn build_failed_tasks(&self) -> Vec<SummaryTask> {
+        let build = |each: &GeneratedFailure| SummaryTask {
             task_id: each.task.clone(),
             hash: None,
             execution: Some(TaskExecution {
@@ -75,14 +75,15 @@ impl Findings {
     }
 
     /// The failed setup, built.
-    fn setup(&self) -> Option<SetupFailed> {
+    fn build_setup_failure(&self) -> Option<SetupFailed> {
         let (capability, reason) = self.setup.clone()?;
         Some(SetupFailed { capability, reason })
     }
 
     /// Publishes the report; each failure is an annotation and an id.
-    pub(super) fn published(&self) {
-        let (failed, setup) = (self.failed(), self.setup());
+    pub(super) fn publish_report(&self) {
+        let (failed, setup) =
+            (self.build_failed_tasks(), self.build_setup_failure());
         let report = ShardReport {
             shard: &self.shard,
             failed: &failed,
@@ -90,10 +91,10 @@ impl Findings {
             timings: &[],
         };
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
-        report.publish(&mut protocol).ok();
+        report.write_failure_report(&mut protocol).ok();
         let parts = protocol.into_parts();
         let log = String::from_utf8_lossy(&parts.log);
-        assert_eq!(log, Self::annotations(&failed, setup.as_ref()));
+        assert_eq!(log, Self::expected_annotations(&failed, setup.as_ref()));
         let text = String::from_utf8_lossy(&parts.outputs);
         let outputs: EntryFile = text.parse().unwrap_or_default();
         let latest = outputs.latest_values(EntryKeys::IgnoreCase);

@@ -2,20 +2,20 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::logging::tests::alarm::Alarm;
+use crate::logging::tests::alarm::AlarmLevel;
 use turboshard_setups::protocol::RunAnnotation;
 
 /// An annotation raised as an event, at error or warning level.
 #[derive(Debug, Clone, TypeGenerator)]
-pub struct Raised {
+pub struct RaisedFields {
     /// What the event carries.
     pub annotation: RunAnnotation,
     /// How serious it is.
-    pub alarm: Alarm,
+    pub alarm: AlarmLevel,
 }
 
 /// An annotation's fields as tracing takes them, borrowed.
-struct Carried<'a> {
+struct AnnotationFields<'a> {
     /// The file.
     file: Option<&'a str>,
     /// The heading.
@@ -30,9 +30,9 @@ struct Carried<'a> {
     message: &'a str,
 }
 
-impl<'a> Carried<'a> {
+impl<'a> AnnotationFields<'a> {
     /// The fields of an annotation.
-    fn of(annotation: &'a RunAnnotation) -> Self {
+    fn from_annotation(annotation: &'a RunAnnotation) -> Self {
         Self {
             file: annotation.file.as_ref().map(AsRef::as_ref),
             title: annotation.title.as_ref().map(AsRef::as_ref),
@@ -44,7 +44,7 @@ impl<'a> Carried<'a> {
     }
 
     /// Raises them at error.
-    fn error(&self) {
+    fn raise_error(&self) {
         let Self {
             file,
             title,
@@ -57,7 +57,7 @@ impl<'a> Carried<'a> {
     }
 
     /// Raises them at warn.
-    fn warn(&self) {
+    fn raise_warning(&self) {
         let Self {
             file,
             title,
@@ -70,13 +70,13 @@ impl<'a> Carried<'a> {
     }
 }
 
-impl Raised {
+impl RaisedFields {
     /// Raises the event on the current subscriber.
-    pub fn emit(&self) {
-        let carried = Carried::of(&self.annotation);
+    pub fn raise_on_current_subscriber(&self) {
+        let carried = AnnotationFields::from_annotation(&self.annotation);
         match self.alarm {
-            Alarm::Error => carried.error(),
-            Alarm::Warning => carried.warn(),
+            AlarmLevel::Error => carried.raise_error(),
+            AlarmLevel::Warning => carried.raise_warning(),
         }
     }
 }

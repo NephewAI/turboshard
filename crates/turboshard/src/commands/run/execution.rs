@@ -7,7 +7,7 @@ use turboshard_setups::VarName;
 use eyre::WrapErr as _;
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
 
-use super::settled::Settled;
+use super::settled::ShardSettlement;
 use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
@@ -24,21 +24,21 @@ impl ShardRun<'_> {
     /// Starts the setups, runs the shard, finishes the setups, then reports.
     pub(super) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
-        log.header(self.shard_entry());
+        log.write_header(self.shard_entry());
         let on = self.needed_setups();
         let contexts = self
             .make_contexts()
             .wrap_err("couldn't make the setups' contexts")?;
         let setups = RunningSetups::start_needed(&self.plan, &on, contexts);
-        SetupLines(&mut log).started(&on);
+        SetupLines(&mut log).add_started_lines(&on);
         let signals = ShardSignals::listen_for_signals()?;
         let ran = self.run_tasks(&setups, &signals).await;
-        let settled = Settled::of(&ran, &setups, &on).await;
+        let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
         let mut lines = SetupLines(&mut log);
-        lines.ready(&timings);
-        lines.posts(&posts);
+        lines.add_ready_lines(&timings);
+        lines.add_post_lines(&posts);
         let outcome = ran.wrap_err("couldn't run the shard")?;
         self.finish_shard(&outcome, &settled, &timings, &mut log)
             .await

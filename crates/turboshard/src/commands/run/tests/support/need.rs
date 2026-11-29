@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 /// What a package's tasks need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(crate) enum Need {
+pub(crate) enum TaskNeed {
     /// No setup.
     Nothing,
     /// A setup that fails.
@@ -13,9 +13,9 @@ pub(crate) enum Need {
     Fine,
 }
 
-impl Need {
+impl TaskNeed {
     /// The `needs:` tag of a package's turbo.json, when it has one.
-    pub(super) const fn tag(self) -> Option<&'static str> {
+    pub(super) const fn needs_tag(self) -> Option<&'static str> {
         match self {
             Self::Nothing => None,
             Self::Boom => Some("needs:boom"),

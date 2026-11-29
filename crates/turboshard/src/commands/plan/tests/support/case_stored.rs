@@ -9,7 +9,7 @@ use super::Case;
 use super::Failure;
 use crate::commands::plan::archive::PlanArchive;
 use crate::environment::LogLevel;
-use crate::logging::Logging;
+use crate::logging::LoggingSetup;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 use turboshard_turbo::{RemoteCache, TurboSettings};
@@ -87,8 +87,8 @@ impl Case {
             key: self.stored_key(1),
         };
         let seen = Arc::new(Mutex::new(Vec::new()));
-        let subscriber = Logging::with(LogLevel::Warn)
-            .subscriber(std::io::sink, SharedBuffer(seen.clone()));
+        let subscriber = LoggingSetup::with_level(LogLevel::Warn)
+            .build_subscriber(std::io::sink, SharedBuffer(seen.clone()));
         let result = tracing::subscriber::with_default(subscriber, || {
             runtime.block_on(archive.write_plan_locally_and_cache(value))
         });

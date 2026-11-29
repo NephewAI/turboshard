@@ -5,7 +5,7 @@ mod support;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use self::support::delimiters;
+use self::support::count_cell_delimiters;
 
 use super::*;
 
@@ -14,30 +14,32 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
     check!()
         .with_type::<(Vec<String>, bool)>()
         .for_each(|(texts, code)| {
-            let mut table = Table::new(&["A", "B", "C"]);
+            let mut table = MarkdownTable::new(&["A", "B", "C"]);
             assert!(table.is_empty());
             let cell = |text: &String| {
                 if *code {
-                    Cell::code(text)
+                    TableCell::from_code(text)
                 } else {
-                    Cell::text(text)
+                    TableCell::from_text(text)
                 }
             };
-            table.push(texts.iter().take(3).map(cell).collect::<Vec<_>>());
+            table.push_row(texts.iter().take(3).map(cell).collect::<Vec<_>>());
             assert!(!table.is_empty());
             if texts.len() >= 3 {
                 let shown = table.to_string();
                 let lines: Vec<&str> = shown.lines().collect();
                 assert_eq!(lines.len(), 3, "{shown:?}");
-                assert!(lines.iter().all(|line| delimiters(line) == 4));
-                assert_eq!(table.markdown().as_str(), shown);
+                assert!(
+                    lines.iter().all(|line| count_cell_delimiters(line) == 4)
+                );
+                assert_eq!(table.render_markdown().as_str(), shown);
             }
         });
 }
 
 /// A piece of cell text.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Piece {
+enum MarkdownPiece {
     /// A pipe, which would split the cell.
     Pipe,
     /// Markup.
@@ -50,9 +52,9 @@ enum Piece {
     Plain,
 }
 
-impl Piece {
+impl MarkdownPiece {
     /// The piece as text.
-    const fn text(self) -> &'static str {
+    const fn to_text(self) -> &'static str {
         match self {
             Self::Pipe => "|",
             Self::Markup => "<b>&</b>",
@@ -65,11 +67,14 @@ impl Piece {
 
 #[test]
 fn a_cell_keeps_no_markup_pipe_tick_or_line_break_of_its_text() {
-    check!().with_type::<Vec<Piece>>().for_each(|pieces| {
-        let text: String = pieces.iter().map(|piece| piece.text()).collect();
-        let shown = Cell::text(&text).to_string();
-        assert!(!shown.contains(['<', '>', '`', '\r', '\n']));
-        assert_eq!(delimiters(&shown), 0);
-        assert!(shown.matches('&').count() >= text.matches('&').count());
-    });
+    check!()
+        .with_type::<Vec<MarkdownPiece>>()
+        .for_each(|pieces| {
+            let text: String =
+                pieces.iter().map(|piece| piece.to_text()).collect();
+            let shown = TableCell::from_text(&text).to_string();
+            assert!(!shown.contains(['<', '>', '`', '\r', '\n']));
+            assert_eq!(count_cell_delimiters(&shown), 0);
+            assert!(shown.matches('&').count() >= text.matches('&').count());
+        });
 }

@@ -38,12 +38,12 @@ impl<W: Write> RunLog<W> {
     }
 
     /// The time since the log began, as `12.8 s`.
-    fn stamp(&self) -> String {
+    fn render_elapsed(&self) -> String {
         stamp_of(self.began.elapsed())
     }
 
     /// Writes lines as one block with commands stopped; failures are lost.
-    fn lines(&mut self, lines: impl IntoIterator<Item = String>) {
+    fn write_stopped_lines(&mut self, lines: impl IntoIterator<Item = String>) {
         stop_commands_to(&mut self.out)
             .and_then(|mut stopped| {
                 lines
@@ -55,18 +55,18 @@ impl<W: Write> RunLog<W> {
     }
 
     /// The header: shard, task count and concurrency.
-    pub fn header(&mut self, entry: &MatrixEntry) {
+    pub fn write_header(&mut self, entry: &MatrixEntry) {
         let (name, tasks) = (&entry.name, entry.tasks.len());
         let concurrency = entry.concurrency.as_number();
         let rest = format!("shortest first · concurrency {concurrency}");
-        self.lines([format!(
+        self.write_stopped_lines([format!(
             "turboshard run · {name} · {tasks} tasks, {rest}"
         )]);
     }
 
     /// One `FAIL` line per failed task.
-    pub fn failed(&mut self, failed: &[SummaryTask]) {
-        self.lines(failed.iter().map(|task| {
+    pub fn write_failed_lines(&mut self, failed: &[SummaryTask]) {
+        self.write_stopped_lines(failed.iter().map(|task| {
             let exit = task
                 .exit_status()
                 .map_or_else(String::new, |code| format!("exit {}", code.0));
@@ -75,14 +75,14 @@ impl<W: Write> RunLog<W> {
     }
 
     /// The last line: how many failed, and the cancel when there is one.
-    pub(super) fn finished(
+    pub(super) fn write_finished_line(
         &mut self,
         failures: usize,
         cancelling: Option<&str>,
     ) {
         let at = self.began.elapsed().as_secs_f64();
         let cancel = cancelling.unwrap_or_default();
-        self.lines([match failures {
+        self.write_stopped_lines([match failures {
             0 => format!("turboshard run · done at {at:.1} s"),
             _ => format!(
                 "turboshard run · {failures} failed at {at:.1} s{cancel}"

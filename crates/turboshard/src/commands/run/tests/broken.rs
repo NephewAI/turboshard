@@ -2,16 +2,18 @@
 
 use bolero::check;
 
-use super::support::{Broken, CaseError, Check, GeneratedRepo, Scenarios};
+use super::support::{
+    BrokenFile, CaseError, CheckOutcome, GeneratedRepo, RunScenarios,
+};
 
 #[test]
 fn a_run_that_cant_finish_fails_with_the_exit_of_what_broke() {
     check!()
         .exhaustive()
-        .with_type::<Broken>()
+        .with_type::<BrokenFile>()
         .for_each(|broken| {
-            let repo = GeneratedRepo::one(Check::Pass);
-            Scenarios(&repo).broken(*broken)?;
+            let repo = GeneratedRepo::single_package(CheckOutcome::Pass);
+            RunScenarios(&repo).run_with_broken_file(*broken)?;
             Ok::<(), CaseError>(())
         });
 }

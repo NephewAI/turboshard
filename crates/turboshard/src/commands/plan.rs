@@ -32,7 +32,7 @@ use self::timing::{PlanTimings, TimedStep};
 use super::inputs::PlanInputs;
 use super::{CheckoutWorkspace, Switch};
 use crate::environment::ProcessEnvironment;
-use crate::logging::Versions;
+use crate::logging::ProgramVersions;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::protocol::RunnerProtocol;
 
@@ -83,7 +83,7 @@ impl PlanCommand {
         let (request, plan, timings) = planned;
         PlanReport::new(&plan, inputs.defer_to)
             .log_and_write_outputs(protocol, log)?;
-        let versions = Versions::current();
+        let versions = ProgramVersions::current_versions();
         let header = PlanHeader::new(&versions, inputs, &request, timings);
         let archive =
             PlanArchive::new(&workspace, found.cache, &environment.run)?;
