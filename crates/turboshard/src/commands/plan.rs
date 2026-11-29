@@ -34,7 +34,7 @@ use super::{Switch, Workspace};
 use crate::environment::Environment;
 use crate::logging::Versions;
 use turboshard_config::SelectedProfile;
-use turboshard_setups::protocol::Protocol;
+use turboshard_setups::protocol::RunnerProtocol;
 
 /// The plan command.
 #[derive(Debug, Clone, Copy)]
@@ -60,7 +60,7 @@ impl PlanCommand {
     pub async fn run_plan<L: Write, F: Write>(
         inputs: &PlanInputs,
         environment: &Environment,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
         let workspace = Workspace::of(environment)?;

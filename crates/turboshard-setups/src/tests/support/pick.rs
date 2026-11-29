@@ -7,16 +7,16 @@ use turboshard_plan::CapName;
 use crate::SetupExports;
 
 /// Lookups over capability names and exports.
-pub(in super::super) struct Pick;
+pub(in super::super) struct CapPicks;
 
-impl Pick {
+impl CapPicks {
     /// Capability names as a set.
-    pub(in super::super) fn caps(names: &[&str]) -> BTreeSet<CapName> {
+    pub(in super::super) fn pick_caps(names: &[&str]) -> BTreeSet<CapName> {
         names.iter().map(|n| CapName::from(*n)).collect()
     }
 
     /// The value an export set has for a variable.
-    pub(in super::super) fn env_of(
+    pub(in super::super) fn pick_env_of(
         exports: &SetupExports,
         name: &str,
     ) -> Option<String> {

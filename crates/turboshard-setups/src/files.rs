@@ -8,10 +8,10 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use super::failure::RunError;
-use effects::Texts;
+use effects::StepFileTexts;
 
 pub(crate) use effects::StepEffects;
-pub(crate) use process::{Finish, Process};
+pub(crate) use process::{ProcessFinish, ProcessSpec};
 
 /// The files one step's commands write to.
 #[derive(Debug)]
@@ -22,7 +22,7 @@ pub(crate) struct StepFiles {
 
 impl StepFiles {
     /// Fresh, empty files in a new directory under `temp`.
-    pub(crate) async fn create(temp: &Path) -> Result<Self, RunError> {
+    pub(crate) async fn create_in_temp(temp: &Path) -> Result<Self, RunError> {
         let made = format!("create a directory in {}", temp.display());
         let parent = temp.to_owned();
         let dir = tokio::task::spawn_blocking(move || {
@@ -35,30 +35,30 @@ impl StepFiles {
         .await
         .map_err(std::io::Error::other)
         .and_then(|dir| dir)
-        .map_err(RunError::io(made))?;
+        .map_err(RunError::from_io_context(made))?;
         let files = Self { dir };
         for name in ["output", "env", "path", "state", "summary", "log"] {
-            let path = files.at(name);
-            tokio::fs::write(&path, b"")
-                .await
-                .map_err(RunError::io(format!("create {}", path.display())))?;
+            let path = files.file_in_dir(name);
+            tokio::fs::write(&path, b"").await.map_err(
+                RunError::from_io_context(format!("create {}", path.display())),
+            )?;
         }
         Ok(files)
     }
 
     /// A file in the step's directory.
-    fn at(&self, name: &str) -> PathBuf {
+    fn file_in_dir(&self, name: &str) -> PathBuf {
         self.dir.path().join(name)
     }
 
     /// Where the step's script goes.
-    pub(crate) fn script(&self, extension: &str) -> PathBuf {
-        self.at(&format!("script.{extension}"))
+    pub(crate) fn script_path(&self, extension: &str) -> PathBuf {
+        self.file_in_dir(&format!("script.{extension}"))
     }
 
     /// The variables that point a step at its files.
-    pub(crate) fn variables(&self) -> [(&'static str, String); 5] {
-        let shown = |name: &str| self.at(name).display().to_string();
+    pub(crate) fn step_variables(&self) -> [(&'static str, String); 5] {
+        let shown = |name: &str| self.file_in_dir(name).display().to_string();
         [
             ("GITHUB_OUTPUT", shown("output")),
             ("GITHUB_ENV", shown("env")),
@@ -69,18 +69,20 @@ impl StepFiles {
     }
 
     /// Runs the process with its output going to the log file.
-    pub(crate) async fn run(
+    pub(crate) async fn run_logged_process(
         &self,
-        process: Process,
-    ) -> Result<Finish, RunError> {
+        process: ProcessSpec,
+    ) -> Result<ProcessFinish, RunError> {
         let what = process.argv.join(" ");
-        let log = tokio::fs::File::create(self.at("log"))
+        let log = tokio::fs::File::create(self.file_in_dir("log"))
             .await
-            .map_err(RunError::io("open the log"))?
+            .map_err(RunError::from_io_context("open the log"))?
             .into_std()
             .await;
-        let twin = log.try_clone().map_err(RunError::io("open the log"))?;
-        let mut command = process.command();
+        let twin = log
+            .try_clone()
+            .map_err(RunError::from_io_context("open the log"))?;
+        let mut command = process.build_command();
         let status = command
             .stdin(Stdio::null())
             .stdout(Stdio::from(log))
@@ -88,34 +90,38 @@ impl StepFiles {
             .kill_on_drop(true)
             .status()
             .await
-            .map_err(RunError::io(format!("start `{what}`")))?;
+            .map_err(RunError::from_io_context(format!("start `{what}`")))?;
         Ok(if status.success() {
-            Finish::Passed
+            ProcessFinish::Passed
         } else {
-            Finish::Failed(status.to_string())
+            ProcessFinish::Failed(status.to_string())
         })
     }
 
     /// The text of one of the files.
-    async fn text(&self, name: &str) -> Result<String, RunError> {
-        let path = self.at(name);
-        let bytes = tokio::fs::read(&path)
-            .await
-            .map_err(RunError::io(format!("read {}", path.display())))?;
+    async fn read_text_file(&self, name: &str) -> Result<String, RunError> {
+        let path = self.file_in_dir(name);
+        let bytes =
+            tokio::fs::read(&path)
+                .await
+                .map_err(RunError::from_io_context(format!(
+                    "read {}",
+                    path.display()
+                )))?;
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 
     /// Reads back what the step wrote, then removes the files.
-    pub(crate) async fn read(self) -> Result<StepEffects, RunError> {
-        let texts = Texts {
-            output: self.text("output").await?,
-            env: self.text("env").await?,
-            path: self.text("path").await?,
-            state: self.text("state").await?,
-            summary: self.text("summary").await?,
-            log: self.text("log").await?,
+    pub(crate) async fn read_effects(self) -> Result<StepEffects, RunError> {
+        let texts = StepFileTexts {
+            output: self.read_text_file("output").await?,
+            env: self.read_text_file("env").await?,
+            path: self.read_text_file("path").await?,
+            state: self.read_text_file("state").await?,
+            summary: self.read_text_file("summary").await?,
+            log: self.read_text_file("log").await?,
         };
-        StepEffects::parse(texts)
+        StepEffects::from_texts(texts)
     }
 }
 

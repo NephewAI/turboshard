@@ -2,52 +2,60 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::SetupRecipe;
 
 /// Which setups fail and which a task needs.
-pub(in super::super) struct Failures {
+pub(in super::super) struct FailingSetups {
     /// Bits of `a`, `b` and `c` that fail.
     failing: u8,
     /// Bits of `a`, `b`, `c` and `d` that are needed.
     needed: u8,
 }
 
-impl Failures {
+impl FailingSetups {
     /// Which of `a`, `b`, `c` fail, and which of `a`, `b`, `c`, `d` are needed.
     pub(in super::super) fn new(failing: u8, needed: u8) -> Self {
         Self { failing, needed }
     }
 
     /// Whether setup `n` fails by itself; `d` never does.
-    fn fails(&self, n: usize) -> bool {
+    fn fails_by_itself(&self, n: usize) -> bool {
         n < 3 && self.failing & (1_u8 << n) != 0
     }
 
     /// Whether setup `n` ends failed: by itself, or `d` after a failed `a`.
-    fn broken(&self, n: usize) -> bool {
-        self.fails(n) || (n == 3 && self.fails(0))
+    fn ends_failed(&self, n: usize) -> bool {
+        self.fails_by_itself(n) || (n == 3 && self.fails_by_itself(0))
     }
 
     /// The setups, `d` after `a`.
-    fn setups(&self) -> Vec<SetupRecipe> {
+    fn build_failing_setups(&self) -> Vec<SetupRecipe> {
         ["a", "b", "c", "d"]
             .iter()
             .enumerate()
             .map(|(n, name)| {
-                let run = if self.fails(n) { "exit 1" } else { "true" };
-                let setup = SetupRecipe::steps(
+                let run = if self.fails_by_itself(n) {
+                    "exit 1"
+                } else {
+                    "true"
+                };
+                let setup = SetupRecipe::from_steps_yaml(
                     name,
                     &format!("- shell: bash\n  run: {run}\n"),
                 );
-                if n == 3 { setup.after(&["a"]) } else { setup }
+                if n == 3 {
+                    setup.with_waits_after(&["a"])
+                } else {
+                    setup
+                }
             })
             .collect()
     }
 
     /// The needed setups' names.
-    fn wanted(&self) -> Vec<&'static str> {
+    fn needed_setup_names(&self) -> Vec<&'static str> {
         let names = ["a", "b", "c", "d"];
         let picked = names.iter().enumerate();
         picked
@@ -57,21 +65,23 @@ impl Failures {
     }
 
     /// Waits for the needed setups; the wait fails when one needed is broken.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        let wanted = self.wanted();
-        let running = repo.start(self.setups(), &wanted)?;
-        let result = running.wait_for(&Pick::caps(&wanted)).await;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        let wanted = self.needed_setup_names();
+        let running =
+            repo.start_setups(self.build_failing_setups(), &wanted)?;
+        let result = running.wait_for(&CapPicks::pick_caps(&wanted)).await;
         let position =
             |name: &str| ["a", "b", "c", "d"].iter().position(|x| *x == name);
         let should_fail = wanted
             .iter()
             .filter_map(|name| position(name))
-            .any(|n| self.broken(n));
+            .any(|n| self.ends_failed(n));
         assert_eq!(result.is_err(), should_fail);
         if let Err(failed) = result {
             assert!(
-                position(&failed.capability.0).is_some_and(|n| self.broken(n))
+                position(&failed.capability.0)
+                    .is_some_and(|n| self.ends_failed(n))
             );
             let inherited = failed.capability.0 == "d";
             let said = failed.reason.clone().contains("`a` failed first");

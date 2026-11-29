@@ -4,15 +4,15 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::Path;
 
-use super::Protocol;
+use super::RunnerProtocol;
 use super::error::{ProtocolError, RunnerFile};
 
 /// The protocol on stdout and the runner's real files.
-pub type Live = Protocol<io::Stdout, File>;
+pub type LiveProtocol = RunnerProtocol<io::Stdout, File>;
 
-impl Protocol<io::Stdout, File> {
+impl RunnerProtocol<io::Stdout, File> {
     /// The protocol on stdout and the files the runner named.
-    pub fn live(
+    pub fn open_live(
         output: Option<&Path>,
         summary: Option<&Path>,
         path: Option<&Path>,

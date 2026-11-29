@@ -3,59 +3,67 @@
 use crate::spec::StepId;
 use std::collections::BTreeSet;
 
-use super::checker::Checker;
-use super::place::Place;
+use super::checker::SetupChecker;
+use super::place::CheckPlace;
 use super::problem::SetupProblem;
-use super::scan::{Scan, Scope};
-use crate::spec::{SetupBody, SetupRecipe, Target};
+use super::scan::{ScanScope, StepScan};
+use crate::spec::{ActionTarget, SetupBody, SetupRecipe};
 use crate::stepspec::{StepSpec, StepWork};
 use turboshard_config::{ActionRef, ActionRefError, CommitSha};
 
-impl Checker<'_> {
+impl SetupChecker<'_> {
     /// Checks one setup, returning the ids its expressions read.
-    pub(super) fn setup(&mut self, setup: &SetupRecipe) -> BTreeSet<StepId> {
-        let at = Place::setup(setup.capability.clone());
+    pub(super) fn check_setup(
+        &mut self,
+        setup: &SetupRecipe,
+    ) -> BTreeSet<StepId> {
+        let at = CheckPlace::build_setup_place(setup.capability.clone());
         match &setup.body {
             SetupBody::Action(used) => {
-                let mut scan = Scan::default();
+                let mut scan = StepScan::default();
                 let with = used.with.values().map(AsRef::<str>::as_ref);
                 let env = used.env.values().map(AsRef::<str>::as_ref);
                 with.chain(env)
-                    .for_each(|text| scan.text(text, Scope::Config));
+                    .for_each(|text| scan.scan_text(text, ScanScope::Config));
                 if let ActionRef::Local(path) = &used.uses {
-                    self.local(&at, path);
+                    self.check_local_action(&at, path);
                 }
-                scan.problems.into_iter().for_each(|p| self.report(&at, p));
+                scan.problems
+                    .into_iter()
+                    .for_each(|p| self.report_problem(&at, p));
                 scan.reads
             }
             SetupBody::Steps(steps) => {
                 let specs = steps.iter().map(StepSpec::from_job);
-                self.steps(&at, specs, Scope::Config)
+                self.check_steps(&at, specs, ScanScope::Config)
             }
         }
     }
 
     /// Checks steps in order, returning the ids their expressions read.
-    pub(super) fn steps(
+    pub(super) fn check_steps(
         &mut self,
-        at: &Place,
+        at: &CheckPlace,
         specs: impl Iterator<Item = Result<StepSpec, String>>,
-        scope: Scope,
+        scope: ScanScope,
     ) -> BTreeSet<StepId> {
         let mut reads = BTreeSet::new();
         for (index, spec) in specs.enumerate() {
             let label = match &spec {
-                Ok(spec) => spec.label(index),
+                Ok(spec) => spec.step_label(index),
                 Err(_) => format!("#{}", index.saturating_add(1)),
             };
-            let place = at.at(match &at.step {
+            let place = at.with_step(match &at.step {
                 Some(parent) => format!("{parent} / {label}"),
                 None => label,
             });
             match spec {
-                Ok(spec) => reads.extend(self.step(&place, &spec, scope)),
+                Ok(spec) => reads.extend(self.check_step(&place, &spec, scope)),
                 Err(reason) => {
-                    self.report(&place, SetupProblem::Unsupported { reason });
+                    self.report_problem(
+                        &place,
+                        SetupProblem::Unsupported { reason },
+                    );
                 }
             }
         }
@@ -63,33 +71,37 @@ impl Checker<'_> {
     }
 
     /// Checks one step's texts and the action it uses.
-    fn step(
+    fn check_step(
         &mut self,
-        at: &Place,
+        at: &CheckPlace,
         spec: &StepSpec,
-        scope: Scope,
+        scope: ScanScope,
     ) -> BTreeSet<StepId> {
-        let mut scan = Scan::default();
-        scan.step(spec, scope);
-        scan.problems.into_iter().for_each(|p| self.report(at, p));
+        let mut scan = StepScan::default();
+        scan.scan_step(spec, scope);
+        scan.problems
+            .into_iter()
+            .for_each(|p| self.report_problem(at, p));
         if let StepWork::Uses { uses, .. } = &spec.work {
-            self.uses(at, uses, scope);
+            self.check_uses(at, uses, scope);
         }
         scan.reads
     }
 
     /// Checks the action a `uses` names: it parses, and is pinned in config.
-    fn uses(&mut self, at: &Place, uses: &str, scope: Scope) {
-        match uses.parse::<Target>() {
-            Err(error) => self.report(at, SetupProblem::Reference(error)),
-            Ok(Target::Local(path)) => self.local(at, &path),
-            Ok(Target::Remote { at: git_ref, .. }) => {
+    fn check_uses(&mut self, at: &CheckPlace, uses: &str, scope: ScanScope) {
+        match uses.parse::<ActionTarget>() {
+            Err(error) => {
+                self.report_problem(at, SetupProblem::Reference(error));
+            }
+            Ok(ActionTarget::Local(path)) => self.check_local_action(at, &path),
+            Ok(ActionTarget::Remote { at: git_ref, .. }) => {
                 let pinned = git_ref.parse::<CommitSha>().is_ok();
-                if !pinned && scope == Scope::Config {
+                if !pinned && scope == ScanScope::Config {
                     let given = uses.to_owned();
                     let pin = git_ref;
                     let error = ActionRefError::NotASha { given, pin };
-                    self.report(at, SetupProblem::Reference(error));
+                    self.report_problem(at, SetupProblem::Reference(error));
                 }
             }
         }

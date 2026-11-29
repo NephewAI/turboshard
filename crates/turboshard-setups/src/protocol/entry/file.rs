@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 use std::str::FromStr;
 
 use super::reader::EntryReader;
-use super::{Entry, Keys};
+use super::{EntryKeys, FileEntry};
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::EntryName;
 
 /// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct EntryFile(Vec<Entry>);
+pub struct EntryFile(Vec<FileEntry>);
 
 impl FromStr for EntryFile {
     type Err = ProtocolError;
@@ -20,10 +20,10 @@ impl FromStr for EntryFile {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_setups::protocol::{EntryFile, Keys};
+    /// use turboshard_setups::protocol::{EntryFile, EntryKeys};
     ///
     /// let file: EntryFile = "a=1\nb<<EOF\ntwo\nlines\nEOF\n".parse().unwrap();
-    /// let latest = file.latest(Keys::Exact);
+    /// let latest = file.latest_values(EntryKeys::Exact);
     /// let value = |name: &str| latest.get(name).map(ToString::to_string);
     /// assert_eq!(value("a").as_deref(), Some("1"));
     /// assert_eq!(value("b").as_deref(), Some("two\nlines"));
@@ -36,18 +36,21 @@ impl FromStr for EntryFile {
 impl EntryFile {
     /// Every entry, in the order written.
     #[must_use]
-    pub fn entries(&self) -> &[Entry] {
+    pub fn file_entries(&self) -> &[FileEntry] {
         &self.0
     }
 
     /// Each name's value, the last write winning, under its first spelling.
     #[must_use]
-    pub fn latest(&self, keys: Keys) -> BTreeMap<EntryName, String> {
+    pub fn latest_values(
+        &self,
+        keys: EntryKeys,
+    ) -> BTreeMap<EntryName, String> {
         let mut spellings: BTreeMap<EntryName, EntryName> = BTreeMap::new();
         let mut latest = BTreeMap::new();
         for entry in &self.0 {
             let first = spellings
-                .entry(keys.fold(&entry.name))
+                .entry(keys.fold_name(&entry.name))
                 .or_insert_with(|| entry.name.clone());
             latest.insert(first.clone(), entry.value.clone());
         }

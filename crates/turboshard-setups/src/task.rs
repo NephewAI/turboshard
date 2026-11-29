@@ -7,10 +7,10 @@ use turboshard_plan::{CapName, DurationMillis};
 
 use super::check::SetupProblem;
 use super::failure::RunError;
-use super::log::Log;
-use super::ready::{Capability, Settled};
-use super::runner::{Frame, Run, Shared};
-use super::scope::{Effects, Scope};
+use super::log::RunLog;
+use super::ready::{SettledSetup, SetupFuture};
+use super::runner::{SetupRun, SharedSetupState, StepFrame};
+use super::scope::{CapabilityScope, EnvAndPath};
 use super::spec::{SetupBody, SetupRecipe};
 use super::status::SetupTiming;
 use super::stepspec::StepSpec;
@@ -23,17 +23,17 @@ pub(super) struct SetupTask {
     /// Its recipe.
     pub(super) setup: Arc<SetupRecipe>,
     /// The setups it inherits from, in merge order.
-    pub(super) waits: Vec<(CapName, Capability)>,
+    pub(super) waits: Vec<(CapName, SetupFuture)>,
     /// What the shard shares.
-    pub(super) shared: Arc<Shared>,
+    pub(super) shared: Arc<SharedSetupState>,
 }
 
 impl SetupTask {
     /// Waits for the setups it inherits from, runs, and says how it went.
-    pub(super) async fn run(self) -> Settled {
-        match self.inherit().await {
-            Ok(inherited) => self.execute(inherited).await,
-            Err(failed) => Settled {
+    pub(super) async fn run_task(self) -> SettledSetup {
+        match self.inherit_waited_exports().await {
+            Ok(inherited) => self.execute_and_report(inherited).await,
+            Err(failed) => SettledSetup {
                 timing: None,
                 result: Err(failed),
             },
@@ -41,11 +41,13 @@ impl SetupTask {
     }
 
     /// What the setups it waited for left, or why it can't start.
-    async fn inherit(&self) -> Result<Effects, SetupFailed> {
-        let mut inherited = Effects::default();
+    async fn inherit_waited_exports(&self) -> Result<EnvAndPath, SetupFailed> {
+        let mut inherited = EnvAndPath::default();
         for (cap, ready) in &self.waits {
             match ready.clone().await.result {
-                Ok(exports) => inherited.layer(&Effects::from(exports)),
+                Ok(exports) => {
+                    inherited.overlay_later(&EnvAndPath::from(exports));
+                }
                 Err(failed) => {
                     return Err(SetupFailed {
                         capability: self.capability.clone(),
@@ -61,26 +63,26 @@ impl SetupTask {
     }
 
     /// Runs the steps and prints the group; says what they exported and when.
-    async fn execute(&self, inherited: Effects) -> Settled {
+    async fn execute_and_report(&self, inherited: EnvAndPath) -> SettledSetup {
         let began = Instant::now();
         let started = self.shared.began.elapsed();
-        let scope = Arc::new(Mutex::new(Scope {
+        let scope = Arc::new(Mutex::new(CapabilityScope {
             inherited,
-            own: Effects::default(),
+            own: EnvAndPath::default(),
         }));
-        let mut run = Run {
+        let mut run = SetupRun {
             shared: Arc::clone(&self.shared),
             capability: self.capability.clone(),
             scope: Arc::clone(&scope),
-            log: Log::default(),
+            log: RunLog::default(),
         };
-        let result = self.steps(&mut run).await;
+        let result = self.run_setup_steps(&mut run).await;
         let title = self.capability.to_string();
         let sink = &self.shared.contexts.sink;
-        sink.put(&run.log.group(&title, began.elapsed()));
-        let own = Shared::lock(&scope).own.clone();
-        Settled {
-            timing: Some(self.time(started)),
+        sink.write_piece(&run.log.format_group(&title, began.elapsed()));
+        let own = SharedSetupState::lock_cell(&scope).own.clone();
+        SettledSetup {
+            timing: Some(self.to_setup_timing(started)),
             result: result.map(|()| SetupExports::from(own)).map_err(|error| {
                 SetupFailed {
                     capability: self.capability.clone(),
@@ -91,10 +93,13 @@ impl SetupTask {
     }
 
     /// Runs the setup's steps.
-    async fn steps(&self, run: &mut Run) -> Result<(), RunError> {
+    async fn run_setup_steps(
+        &self,
+        run: &mut SetupRun,
+    ) -> Result<(), RunError> {
         let specs = match &self.setup.body {
             SetupBody::Action(used) => {
-                vec![StepSpec::action(&self.capability, used)]
+                vec![StepSpec::build_action_step(&self.capability, used)]
             }
             SetupBody::Steps(steps) => steps
                 .iter()
@@ -102,12 +107,12 @@ impl SetupTask {
                 .collect::<Result<_, _>>()
                 .map_err(|reason| SetupProblem::Unsupported { reason })?,
         };
-        let frame = Frame::top(Arc::clone(&self.shared.steps));
-        run.steps(&specs, &frame).await
+        let frame = StepFrame::with_steps(Arc::clone(&self.shared.steps));
+        run.run_steps(&specs, &frame).await
     }
 
     /// When the setup started and, now, finished.
-    fn time(&self, started: Duration) -> SetupTiming {
+    fn to_setup_timing(&self, started: Duration) -> SetupTiming {
         let millis = |d: Duration| {
             DurationMillis(u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
         };

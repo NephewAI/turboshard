@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A number of cases.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Cases(usize);
+pub(crate) struct CaseCount(usize);
 
-impl Cases {
+impl CaseCount {
     /// Whole plans or runs in generated workspaces, behaving alike.
     pub(crate) const FEW: Self = Self(3);
     /// Cases that only spawn a shell or talk to the mock server.
@@ -15,16 +15,16 @@ impl Cases {
 
 /// How many cases a property runs; the rest return at once.
 #[derive(Debug)]
-pub(crate) struct Budget(AtomicUsize);
+pub(crate) struct CaseBudget(AtomicUsize);
 
-impl Budget {
+impl CaseBudget {
     /// A budget of `cases`.
-    pub(crate) const fn of(cases: Cases) -> Self {
+    pub(crate) const fn from_cases(cases: CaseCount) -> Self {
         Self(AtomicUsize::new(cases.0))
     }
 
     /// Whether a case may run, spending one.
-    pub(crate) fn spend(&self) -> bool {
+    pub(crate) fn try_spend_case(&self) -> bool {
         let spend = |left: usize| left.checked_sub(1);
         self.0
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, spend)

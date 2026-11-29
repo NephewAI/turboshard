@@ -11,17 +11,17 @@ use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 
 /// A file name with its bytes.
-type Named = (String, Vec<u8>);
+type NamedFile = (String, Vec<u8>);
 
 /// A file number with its bytes.
-pub(super) type Written = (u8, Vec<u8>);
+pub(super) type WrittenFile = (u8, Vec<u8>);
 
 /// Contexts served by a fresh Node helper.
-pub(super) struct Served;
+pub(super) struct ServedHelper;
 
-impl Served {
+impl ServedHelper {
     /// A context over `contexts`.
-    pub(super) fn context(contexts: Value) -> ExprContext {
+    pub(super) fn build_context(contexts: Value) -> ExprContext {
         ExprContext {
             contexts,
             status: ConditionStatus::Success,
@@ -32,16 +32,16 @@ impl Served {
 }
 
 /// A workspace with an outside file beside it, and what its hash should be.
-pub(super) struct Workspace {
+pub(super) struct HashWorkspace {
     /// Holds the workspace and the outside file.
     pub(super) root: tempfile::TempDir,
     /// The files written, by name.
-    names: BTreeSet<Named>,
+    names: BTreeSet<NamedFile>,
 }
 
-impl Workspace {
+impl HashWorkspace {
     /// Writes `written` as `<n>.txt` files, the last of a repeated `n` winning.
-    pub(super) fn write(written: &[Written]) -> io::Result<Self> {
+    pub(super) fn write_files(written: &[WrittenFile]) -> io::Result<Self> {
         let root = tempfile::tempdir()?;
         std::fs::create_dir(root.path().join("work"))?;
         std::fs::write(root.path().join("outside.txt"), b"outside")?;
@@ -69,10 +69,10 @@ impl Workspace {
     }
 
     /// A context whose `hashFiles` looks in the workspace.
-    pub(super) fn context(&self) -> ExprContext {
+    pub(super) fn workspace_context(&self) -> ExprContext {
         ExprContext {
             workspace: self.root.path().join("work"),
-            ..Served::context(Value::Null)
+            ..ServedHelper::build_context(Value::Null)
         }
     }
 }

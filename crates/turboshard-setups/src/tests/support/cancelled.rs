@@ -2,14 +2,14 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::{SetupRecipe, ShardStatus};
 
 /// A slow setup, and two that wait for it in turn.
-pub(in super::super) struct Cancelled(&'static str);
+pub(in super::super) struct CancelledCase(&'static str);
 
-impl Cancelled {
+impl CancelledCase {
     /// The setup picked of the three to wait for, wrapping.
     pub(in super::super) fn new(pick: usize) -> Self {
         let names = ["slow", "next", "last"];
@@ -18,19 +18,24 @@ impl Cancelled {
     }
 
     /// Cancels the shard at once; what waited for the slow setup stops.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
         let slow = "- shell: bash\n  run: sleep 1\n";
         let quick = "- shell: bash\n  run: true\n";
         let setups = vec![
-            SetupRecipe::steps("slow", slow),
-            SetupRecipe::steps("next", quick).after(&["slow"]),
-            SetupRecipe::steps("last", quick).after(&["next"]),
+            SetupRecipe::from_steps_yaml("slow", slow),
+            SetupRecipe::from_steps_yaml("next", quick)
+                .with_waits_after(&["slow"]),
+            SetupRecipe::from_steps_yaml("last", quick)
+                .with_waits_after(&["next"]),
         ];
-        let running = repo.start(setups, &[self.0])?;
+        let running = repo.start_setups(setups, &[self.0])?;
         let outcomes = running.finish_posts(ShardStatus::Cancelled).await;
         assert!(outcomes.is_empty());
-        let failed = running.wait_for(&Pick::caps(&[self.0])).await.err();
+        let failed = running
+            .wait_for(&CapPicks::pick_caps(&[self.0]))
+            .await
+            .err();
         let reason = failed.map(|f| (f.capability.to_string(), f.reason));
         let (cap, reason) = reason.ok_or_else(|| io::Error::other("ready"))?;
         assert_eq!(cap, self.0);

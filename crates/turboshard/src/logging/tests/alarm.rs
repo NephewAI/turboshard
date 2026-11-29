@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 use super::foreign::{ForeignError, ForeignWarn};
 use super::raise::Raise;
-use turboshard_setups::protocol::Level;
+use turboshard_setups::protocol::AnnotationLevel;
 
 /// Whether an annotation event is an error or a warning.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -25,10 +25,10 @@ impl Alarm {
     }
 
     /// The level the annotation carries.
-    pub const fn level(self) -> Level {
+    pub const fn level(self) -> AnnotationLevel {
         match self {
-            Self::Error => Level::Error,
-            Self::Warning => Level::Warning,
+            Self::Error => AnnotationLevel::Error,
+            Self::Warning => AnnotationLevel::Warning,
         }
     }
 }

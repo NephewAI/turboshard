@@ -7,13 +7,13 @@ use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
 
 use super::Report;
 use crate::commands::plan::error::PlanFailure;
-use turboshard_setups::protocol::{ActionOutput, Protocol};
+use turboshard_setups::protocol::{ActionOutput, RunnerProtocol};
 
 impl Report<'_> {
     /// Sets `matrices`, `counts`, `empty`, `tasks`, `seconds` and `left`.
     pub(super) fn outputs<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), PlanFailure> {
         let plan = self.plan;
         protocol.set_json(ActionOutput::Matrices, &plan.bounded_matrices()?)?;
@@ -28,7 +28,7 @@ impl Report<'_> {
     /// Sets `empty`, `tasks` and `seconds`.
     fn totals<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), PlanFailure> {
         let tasks = self.plan.tasks.len();
         let empty = if tasks == 0 { "true" } else { "false" };

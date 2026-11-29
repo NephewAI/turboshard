@@ -5,7 +5,7 @@ pub struct PathRunner;
 
 impl PathRunner {
     /// The directories prepended: `ReadAllLines`, blanks skipped, repeats last.
-    pub fn directories(text: &str) -> Vec<String> {
+    pub fn parse_directories(text: &str) -> Vec<String> {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut lines = Vec::new();
         let mut current = String::new();

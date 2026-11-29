@@ -1,18 +1,21 @@
 //! The runner's ordinal ignore-case dictionary.
 
-use super::Entries;
+use super::EntryPairs;
 
 /// An ordinal ignore-case dictionary of entries, the first spelling kept.
-pub struct Dictionary;
+pub struct EntryDictionary;
 
-impl Dictionary {
+impl EntryDictionary {
     /// The dictionary of the entries, sorted.
-    pub fn of(entries: &[(String, String)], ignore_case: bool) -> Entries {
+    pub fn with_entries(
+        entries: &[(String, String)],
+        ignore_case: bool,
+    ) -> EntryPairs {
         let fold = |name: &str| -> String {
             if !ignore_case {
                 return name.to_owned();
             }
-            name.chars().map(Self::upper).collect()
+            name.chars().map(Self::to_upper_char).collect()
         };
         let mut kept: Vec<(String, String)> = Vec::new();
         for (key, value) in entries {
@@ -27,7 +30,7 @@ impl Dictionary {
     }
 
     /// A character upper-cased when that is one character.
-    fn upper(character: char) -> char {
+    fn to_upper_char(character: char) -> char {
         let mut upper = character.to_uppercase();
         match (upper.next(), upper.next()) {
             (Some(single), None) => single,

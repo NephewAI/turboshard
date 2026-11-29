@@ -5,38 +5,41 @@ use std::path::Path;
 
 use serde::Serialize;
 
-use super::Protocol;
-use super::delimiter::Seed;
-use super::entry::Entry;
+use super::RunnerProtocol;
+use super::delimiter::DelimiterSeed;
+use super::entry::FileEntry;
 use super::error::ProtocolError;
 use super::output::ActionOutput;
 
-impl<L: Write, F: Write> Protocol<L, F> {
+impl<L: Write, F: Write> RunnerProtocol<L, F> {
     /// Sets an output, in heredoc form so no value can end its entry early.
     ///
     /// # Examples
     ///
     /// ```
     /// use turboshard_setups::protocol::{
-    ///     ActionOutput, EntryFile, Protocol,
+    ///     ActionOutput, EntryFile, RunnerProtocol,
     /// };
     ///
-    /// let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+    /// let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
     /// let value = String::from("one\ntwo");
     /// protocol.set_output(ActionOutput::Tasks, &value).unwrap();
     /// let written = String::from_utf8(protocol.into_parts().outputs).unwrap();
     /// let file: EntryFile = written.parse().unwrap();
-    /// assert_eq!(file.entries().len(), 1);
-    /// assert_eq!(file.entries()[0].value, value);
+    /// assert_eq!(file.file_entries().len(), 1);
+    /// assert_eq!(file.file_entries()[0].value, value);
     /// ```
     pub fn set_output(
         &mut self,
         output: ActionOutput,
         value: &String,
     ) -> Result<(), ProtocolError> {
-        let name = output.name();
-        let entry =
-            Entry::heredoc(name.as_ref(), value.as_ref(), Seed::random());
+        let name = output.output_name();
+        let entry = FileEntry::render_heredoc(
+            name.as_ref(),
+            value.as_ref(),
+            DelimiterSeed::random_delimiter(),
+        );
         Ok(self.outputs.write_all(entry.as_bytes())?)
     }
 

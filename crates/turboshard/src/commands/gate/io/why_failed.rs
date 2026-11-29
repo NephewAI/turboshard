@@ -5,7 +5,7 @@ use std::io::Write;
 use super::runner::Runner;
 use super::{PlannedShard, Why};
 use crate::commands::run::{Cell, FailedTasks, Table};
-use turboshard_setups::protocol::{Protocol, ProtocolError};
+use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
 use turboshard_turbo::cache::FailedList;
 
 /// Every stored failure of the run.
@@ -65,7 +65,7 @@ impl WhyFailed {
     /// An error annotation per task, the summary, and the `failed` output.
     pub fn publish<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
         let tasks = self.0.iter();
         let tasks = tasks.map(|why| (why.task.to_string(), why.error.clone()));

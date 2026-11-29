@@ -1,13 +1,13 @@
 //! How a step ended, and whether the failure counts.
 
-use super::{Frame, Outputs};
+use super::{StepFrame, StepOutputs};
 use crate::failure::RunError;
-use crate::log::Log;
-use crate::scope::{Outcome, StepRecord};
+use crate::log::RunLog;
+use crate::scope::{StepOutcome, StepRecord};
 use crate::stepspec::StepSpec;
 
 /// A step's result, and the failure that may count against the setup.
-pub(super) struct Settled {
+pub(super) struct SettledStep {
     /// What `steps.<id>` reads.
     record: StepRecord,
     /// What failed, if anything.
@@ -16,14 +16,14 @@ pub(super) struct Settled {
     tolerated: bool,
 }
 
-impl Settled {
+impl SettledStep {
     /// A step that didn't run.
-    pub(super) fn skipped() -> Self {
+    pub(super) fn build_skipped() -> Self {
         Self {
             record: StepRecord {
-                outputs: Outputs::new(),
-                outcome: Outcome::Skipped,
-                conclusion: Outcome::Skipped,
+                outputs: StepOutputs::new(),
+                outcome: StepOutcome::Skipped,
+                conclusion: StepOutcome::Skipped,
             },
             error: None,
             tolerated: false,
@@ -31,15 +31,21 @@ impl Settled {
     }
 
     /// A step that ran: its outputs, or its failure.
-    pub(super) fn of(
-        result: Result<Outputs, RunError>,
+    pub(super) fn from_result(
+        result: Result<StepOutputs, RunError>,
         tolerated: bool,
     ) -> Self {
         let (outputs, outcome, error) = match result {
-            Ok(outputs) => (outputs, Outcome::Success, None),
-            Err(error) => (Outputs::new(), Outcome::Failure, Some(error)),
+            Ok(outputs) => (outputs, StepOutcome::Success, None),
+            Err(error) => {
+                (StepOutputs::new(), StepOutcome::Failure, Some(error))
+            }
         };
-        let conclusion = if tolerated { Outcome::Success } else { outcome };
+        let conclusion = if tolerated {
+            StepOutcome::Success
+        } else {
+            outcome
+        };
         Self {
             record: StepRecord {
                 outputs,
@@ -52,19 +58,20 @@ impl Settled {
     }
 
     /// Files the result under the step's id, and decides if the failure counts.
-    pub(super) fn conclude(
+    pub(super) fn conclude_step(
         self,
-        frame: &Frame,
+        frame: &StepFrame,
         spec: &StepSpec,
-        log: &mut Log,
+        log: &mut RunLog,
     ) -> Result<(), RunError> {
         if let Some(id) = &spec.id {
-            super::Shared::lock(&frame.steps).insert(id.clone(), self.record);
+            super::SharedSetupState::lock_cell(&frame.steps)
+                .insert(id.clone(), self.record);
         }
         match self.error {
             Some(error) if !self.tolerated => Err(error),
             Some(error) => {
-                log.note(&format!("ignored: {error}"));
+                log.push_note(&format!("ignored: {error}"));
                 Ok(())
             }
             None => Ok(()),

@@ -3,23 +3,23 @@
 use std::io;
 use std::path::PathBuf;
 
-use super::capture::Capture;
+use super::capture::OutputCapture;
 use crate::BaseEnv;
 
 /// A temporary repository with a runner's temp and tool cache beside it.
-pub(in super::super) struct Repo {
+pub(in super::super) struct TestRepo {
     /// Holds everything, removed on drop.
     pub(super) dir: tempfile::TempDir,
     /// What setups print.
-    pub(super) log: Capture,
+    pub(super) log: OutputCapture,
 }
 
-impl Repo {
+impl TestRepo {
     /// An empty repository.
     pub(in super::super) fn new() -> io::Result<Self> {
         let repo = Self {
             dir: tempfile::tempdir()?,
-            log: Capture::default(),
+            log: OutputCapture::default(),
         };
         for sub in ["work", "temp", "tools"] {
             std::fs::create_dir_all(repo.dir.path().join(sub))?;
@@ -28,17 +28,17 @@ impl Repo {
     }
 
     /// The checkout.
-    pub(in super::super) fn work(&self) -> PathBuf {
+    pub(in super::super) fn work_dir(&self) -> PathBuf {
         self.dir.path().join("work")
     }
 
     /// Writes a file in the checkout, making directories.
-    pub(in super::super) fn write(
+    pub(in super::super) fn write_file(
         &self,
         relative: &str,
         text: &str,
     ) -> io::Result<()> {
-        let path = self.work().join(relative);
+        let path = self.work_dir().join(relative);
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
@@ -46,17 +46,18 @@ impl Repo {
     }
 
     /// Reads a file of the checkout.
-    pub(in super::super) fn read(&self, relative: &str) -> String {
-        std::fs::read_to_string(self.work().join(relative)).unwrap_or_default()
+    pub(in super::super) fn read_file(&self, relative: &str) -> String {
+        std::fs::read_to_string(self.work_dir().join(relative))
+            .unwrap_or_default()
     }
 
     /// Everything the setups printed.
-    pub(in super::super) fn printed(&self) -> String {
-        self.log.contents()
+    pub(in super::super) fn printed_output(&self) -> String {
+        self.log.read_contents()
     }
 }
 
-impl Repo {
+impl TestRepo {
     /// The variables a run step starts with: `PATH`, temp and work.
     pub(in super::super) fn runner_env(&self) -> BaseEnv {
         let dir = self.dir.path();

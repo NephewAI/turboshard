@@ -22,7 +22,7 @@ impl From<&str> for PathFile {
 impl PathFile {
     /// Every directory, in the order written.
     #[must_use]
-    pub fn directories(&self) -> &[PathBuf] {
+    pub fn directory_paths(&self) -> &[PathBuf] {
         &self.0
     }
 }

@@ -15,12 +15,12 @@ mod path_file;
 mod property;
 mod text;
 
-pub use self::annotation::Annotation;
+pub use self::annotation::RunAnnotation;
 pub use self::command::WorkflowCommand;
-pub use self::entry::{Entry, EntryFile, Keys};
+pub use self::entry::{EntryFile, EntryKeys, FileEntry};
 pub use self::error::{ProtocolError, RunnerFile};
-pub use self::level::Level;
-pub use self::live::Live;
+pub use self::level::AnnotationLevel;
+pub use self::live::LiveProtocol;
 pub use self::output::{ActionOutput, OutputDescription, OutputName};
 pub use self::path_file::PathFile;
 pub use self::text::EntryName;
@@ -28,7 +28,7 @@ pub use turboshard_config::{SourceColumn, SourceLine, SourcePlace};
 
 /// The runner's protocol over a log and its file commands.
 #[derive(Debug)]
-pub struct Protocol<L, F> {
+pub struct RunnerProtocol<L, F> {
     /// Stdout, where workflow commands go.
     log: L,
     /// `GITHUB_OUTPUT`.
@@ -41,7 +41,7 @@ pub struct Protocol<L, F> {
 
 /// The writers a protocol held, taken back.
 #[derive(Debug)]
-pub struct Parts<L, F> {
+pub struct ProtocolParts<L, F> {
     /// The log.
     pub log: L,
     /// The outputs file.
@@ -52,7 +52,7 @@ pub struct Parts<L, F> {
     pub path: F,
 }
 
-impl<L, F> Protocol<L, F> {
+impl<L, F> RunnerProtocol<L, F> {
     /// A protocol over a log and the three files, whatever they are.
     pub const fn new(log: L, outputs: F, summary: F, path: F) -> Self {
         Self {
@@ -64,8 +64,8 @@ impl<L, F> Protocol<L, F> {
     }
 
     /// The writers, to read back what was written.
-    pub fn into_parts(self) -> Parts<L, F> {
-        Parts {
+    pub fn into_parts(self) -> ProtocolParts<L, F> {
+        ProtocolParts {
             log: self.log,
             outputs: self.outputs,
             summary: self.summary,

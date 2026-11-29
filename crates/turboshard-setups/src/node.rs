@@ -11,10 +11,12 @@ use github_actions_models::action::JavaScript;
 use github_actions_models::common::If;
 use turboshard_plan::EnvVar;
 
-use super::expr::ConditionStatus;
+use super::expr::{ConditionStatus, condition_text};
 use super::failure::RunError;
-use super::files::{Process, StepEffects, StepFiles};
-use super::runner::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
+use super::files::{ProcessSpec, StepEffects, StepFiles};
+use super::runner::{
+    ActionInfo, ActionInputs, SetupRun, SetupStep, StepFrame, StepOutputs,
+};
 use crate::protocol::EntryName;
 
 pub use post::{PostOutcome, PostResult};
@@ -23,7 +25,7 @@ pub(crate) use post::PostStep;
 pub(crate) use runtime::NodeRuntime;
 
 /// The values `STATE_*` carry from one phase of an action to the next.
-type State = BTreeMap<EntryName, String>;
+type StateValues = BTreeMap<EntryName, String>;
 
 /// A JavaScript action's pieces that every phase shares.
 #[derive(Clone)]
@@ -31,9 +33,9 @@ pub(crate) struct NodeAction {
     /// The action's directory.
     dir: PathBuf,
     /// Its `INPUT_*` variables.
-    inputs: Inputs,
+    inputs: ActionInputs,
     /// The level it ran at.
-    frame: Frame,
+    frame: StepFrame,
     /// The env of the step that used it.
     env: Vec<(EnvVar, String)>,
     /// What to call it.
@@ -50,65 +52,71 @@ impl NodeAction {
     }
 }
 
-impl Run {
+impl SetupRun {
     /// Runs a JavaScript action: `pre`, `main`, and registers `post`.
-    pub(crate) async fn node(
+    pub(crate) async fn run_node(
         &mut self,
-        step: &Step<'_>,
+        step: &SetupStep<'_>,
         js: &JavaScript,
         info: &ActionInfo,
-        inputs: Inputs,
-    ) -> Result<Outputs, RunError> {
+        inputs: ActionInputs,
+    ) -> Result<StepOutputs, RunError> {
         let action = NodeAction {
-            dir: info.path().to_owned(),
+            dir: info.action_path().to_owned(),
             inputs,
-            frame: Frame {
+            frame: StepFrame {
                 action: Some(info.clone()),
                 ..step.frame.clone()
             },
             env: step.env.clone(),
             label: step.label.clone(),
         };
-        let mut state = State::new();
+        let mut state = StateValues::new();
         if let Some(pre) = &js.pre {
             let run = self
-                .holds(&action, js.pre_if.as_ref(), ConditionStatus::Success)
+                .condition_holds(
+                    &action,
+                    js.pre_if.as_ref(),
+                    ConditionStatus::Success,
+                )
                 .await?;
             if run {
-                self.phase(&action, pre, &mut state).await?;
+                self.run_phase(&action, pre, &mut state).await?;
             }
         }
-        let main = self.phase(&action, &js.main, &mut state).await;
+        let main = self.run_phase(&action, &js.main, &mut state).await;
         if let Some(post) = &js.post {
-            self.register(&action, post, js.post_if.as_ref(), state);
+            self.queue_post_step(&action, post, js.post_if.as_ref(), state);
         }
         Ok(main?.outputs)
     }
 
     /// Whether a `pre-if` or `post-if` holds; absent means `always()`.
-    async fn holds(
+    async fn condition_holds(
         &self,
         action: &NodeAction,
         condition: Option<&If>,
         status: ConditionStatus,
     ) -> Result<bool, RunError> {
-        let text = match condition {
-            Some(If::Bool(flag)) => flag.to_string(),
-            Some(If::Expr(text)) => text.clone(),
-            None => "always()".to_owned(),
-        };
-        Ok(self.expr(&action.frame, status).condition(&text).await?)
+        let text =
+            condition.map_or_else(|| "always()".to_owned(), condition_text);
+        Ok(self
+            .build_expr_context(&action.frame, status)
+            .evaluate_condition(&text)
+            .await?)
     }
 
     /// Runs one `node` file of the action, keeping the state it saves.
-    async fn phase(
+    async fn run_phase(
         &mut self,
         action: &NodeAction,
         file: &str,
-        state: &mut State,
+        state: &mut StateValues,
     ) -> Result<StepEffects, RunError> {
-        let files = StepFiles::create(&self.shared.contexts.temp).await?;
-        let mut env = self.process_env(&action.frame, &action.env, &files);
+        let files =
+            StepFiles::create_in_temp(&self.shared.contexts.temp).await?;
+        let mut env =
+            self.build_process_env(&action.frame, &action.env, &files);
         env.extend(
             action
                 .input_env()
@@ -119,7 +127,7 @@ impl Run {
                 .iter()
                 .map(|(k, v)| (VarName::from(format!("STATE_{k}")), v.clone())),
         );
-        let process = Process {
+        let process = ProcessSpec {
             argv: vec![
                 "node".to_owned(),
                 action.dir.join(file).display().to_string(),
@@ -127,7 +135,7 @@ impl Run {
             directory: self.shared.contexts.workspace.clone(),
             env,
         };
-        let read = self.exec(files, process, &action.label).await?;
+        let read = self.run_process(files, process, &action.label).await?;
         state.extend(read.state.clone());
         Ok(read)
     }

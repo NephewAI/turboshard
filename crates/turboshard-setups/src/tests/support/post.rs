@@ -2,7 +2,7 @@
 
 use std::io;
 
-use super::repo::Repo;
+use super::repo::TestRepo;
 use crate::ShardStatus;
 
 /// A post action's `post-if`.
@@ -31,7 +31,7 @@ impl PostIf {
     ];
 
     /// A directory-safe name.
-    pub(in super::super) fn name(self) -> &'static str {
+    pub(in super::super) fn safe_dir_name(self) -> &'static str {
         match self {
             Self::Success => "success",
             Self::Failure => "failure",
@@ -42,7 +42,7 @@ impl PostIf {
     }
 
     /// The `post-if` line, if any.
-    fn line(self) -> &'static str {
+    fn post_if_line(self) -> &'static str {
         match self {
             Self::Success => "  post-if: success()\n",
             Self::Failure => "  post-if: failure()\n",
@@ -53,7 +53,10 @@ impl PostIf {
     }
 
     /// Whether the post step runs when the shard ends with `status`.
-    pub(in super::super) fn holds(self, status: ShardStatus) -> bool {
+    pub(in super::super) fn runs_when_shard_ends(
+        self,
+        status: ShardStatus,
+    ) -> bool {
         match self {
             Self::Success => status == ShardStatus::Success,
             Self::Failure => status == ShardStatus::Failure,
@@ -63,16 +66,19 @@ impl PostIf {
     }
 
     /// Writes a JavaScript action whose post prints `POST <tag>`.
-    pub(in super::super) fn install(self, repo: &Repo) -> io::Result<()> {
-        let dir = format!(".github/actions/post-{}", self.name());
+    pub(in super::super) fn write_post_action(
+        self,
+        repo: &TestRepo,
+    ) -> io::Result<()> {
+        let dir = format!(".github/actions/post-{}", self.safe_dir_name());
         let yaml = format!(
             concat!(
                 "name: post\ninputs:\n  tag: {{}}\nruns:\n  using: node24\n",
                 "  main: index.js\n  post: index.js\n{}"
             ),
-            self.line()
+            self.post_if_line()
         );
-        repo.write(&format!("{dir}/action.yml"), &yaml)?;
+        repo.write_file(&format!("{dir}/action.yml"), &yaml)?;
         let js = concat!(
             "if (process.env.STATE_r) {\n",
             "  console.log('POST ' + process.env.INPUT_TAG);\n",
@@ -81,6 +87,6 @@ impl PostIf {
             "'r=1\\n');\n",
             "}\n"
         );
-        repo.write(&format!("{dir}/index.js"), js)
+        repo.write_file(&format!("{dir}/index.js"), js)
     }
 }

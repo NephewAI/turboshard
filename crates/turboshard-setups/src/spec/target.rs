@@ -7,7 +7,7 @@ use turboshard_config::{ActionRef, ActionRefError};
 
 /// Where a `uses` points, whatever its ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Target {
+pub(crate) enum ActionTarget {
     /// A directory of the repository.
     Local(String),
     /// A repository's directory at a ref.
@@ -24,7 +24,7 @@ pub(crate) enum Target {
 }
 
 /// The `owner/repo[/dir]` of a remote action.
-struct Slug {
+struct ActionSlug {
     /// Who owns it.
     owner: RepoOwner,
     /// Its name.
@@ -33,7 +33,7 @@ struct Slug {
     path: Option<String>,
 }
 
-impl FromStr for Slug {
+impl FromStr for ActionSlug {
     type Err = ActionRefError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
@@ -55,7 +55,7 @@ impl FromStr for Slug {
     }
 }
 
-impl FromStr for Target {
+impl FromStr for ActionTarget {
     type Err = ActionRefError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
@@ -66,7 +66,7 @@ impl FromStr for Target {
         }
         let local = text.strip_prefix("$/").or(text.strip_prefix("./"));
         let Some(local) = local else {
-            return Self::remote(text);
+            return Self::parse_remote(text);
         };
         let path = local.trim_end_matches('/');
         if path.is_empty() {
@@ -79,14 +79,14 @@ impl FromStr for Target {
     }
 }
 
-impl Target {
+impl ActionTarget {
     /// Reads `owner/repo[/dir]@ref`.
-    fn remote(text: &str) -> Result<Self, ActionRefError> {
+    fn parse_remote(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         let (slug, at) = text
             .rsplit_once('@')
             .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
-        let Slug { owner, repo, path } = slug.parse()?;
+        let ActionSlug { owner, repo, path } = slug.parse()?;
         if at.is_empty() {
             return Err(ActionRefError::Shape { given: given() });
         }

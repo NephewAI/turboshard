@@ -6,20 +6,20 @@ use crate::protocol::WorkflowCommand;
 
 /// The text a setup printed so far.
 #[derive(Debug, Default)]
-pub(crate) struct Log {
+pub(crate) struct RunLog {
     /// Everything, in order.
     text: String,
 }
 
-impl Log {
+impl RunLog {
     /// Adds a line of our own.
-    pub(crate) fn note(&mut self, line: &str) {
+    pub(crate) fn push_note(&mut self, line: &str) {
         self.text.push_str(line);
         self.text.push('\n');
     }
 
     /// Adds output as a step printed it.
-    pub(crate) fn raw(&mut self, output: &str) {
+    pub(crate) fn push_raw_output(&mut self, output: &str) {
         self.text.push_str(output);
         if !output.is_empty() && !output.ends_with('\n') {
             self.text.push('\n');
@@ -27,7 +27,7 @@ impl Log {
     }
 
     /// The group: a timed header, the lines, the end; inner groups print plain.
-    pub(crate) fn group(&self, title: &str, took: Duration) -> String {
+    pub(crate) fn format_group(&self, title: &str, took: Duration) -> String {
         let mut out =
             format!("::group::{title} ({:.1}s)\n", took.as_secs_f64());
         for line in self.text.lines() {

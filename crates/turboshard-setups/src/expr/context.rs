@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use serde_json::Value;
 
-use super::client::{Mode, Request};
+use super::client::{HelperMode, HelperRequest};
 use super::{ConditionStatus, ExprClient, ExprError};
 
 /// What expressions read: the contexts as JSON, and the job's status.
@@ -23,13 +23,13 @@ pub(crate) struct ExprContext {
 
 impl ExprContext {
     /// Sends `text` to the helper in `mode`.
-    pub(crate) async fn ask<T: serde::de::DeserializeOwned>(
+    pub(crate) async fn ask_helper<T: serde::de::DeserializeOwned>(
         &self,
-        mode: Mode,
+        mode: HelperMode,
         text: &str,
     ) -> Result<T, ExprError> {
         self.client
-            .ask(&Request {
+            .ask_session(&HelperRequest {
                 text,
                 mode,
                 status: self.status,
@@ -40,18 +40,18 @@ impl ExprContext {
     }
 
     /// Text with every `${{ }}` replaced by its value.
-    pub(crate) async fn interpolate(
+    pub(crate) async fn interpolate_text(
         &self,
         text: &str,
     ) -> Result<String, ExprError> {
-        self.ask(Mode::Interpolate, text).await
+        self.ask_helper(HelperMode::Interpolate, text).await
     }
 
     /// A step's `if`: bare or wrapped in `${{ }}`, true when it holds.
-    pub(crate) async fn condition(
+    pub(crate) async fn evaluate_condition(
         &self,
         text: &str,
     ) -> Result<bool, ExprError> {
-        self.ask(Mode::Condition, text).await
+        self.ask_helper(HelperMode::Condition, text).await
     }
 }

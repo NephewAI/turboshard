@@ -10,7 +10,7 @@ use crate::scope::StepMap;
 use serde_json::Value;
 
 /// What every setup of a shard shares.
-pub(crate) struct Shared {
+pub(crate) struct SharedSetupState {
     /// What the run supplies.
     pub(crate) contexts: SetupContexts,
     /// The shard's expression helper.
@@ -27,11 +27,11 @@ pub(crate) struct Shared {
     pub(crate) began: Instant,
 }
 
-impl Shared {
+impl SharedSetupState {
     /// The state for a shard's setups, from what the run supplies.
     pub(crate) fn new(contexts: SetupContexts) -> Self {
         if let Some(token) = &contexts.token {
-            contexts.sink.mask(token);
+            contexts.sink.mask_secret_lines(token);
         }
         Self {
             expressions: Arc::new(ExprClient::new(
@@ -47,7 +47,7 @@ impl Shared {
     }
 
     /// Locks a mutex, taking what a panicked holder left.
-    pub(crate) fn lock<T>(cell: &Mutex<T>) -> MutexGuard<'_, T> {
+    pub(crate) fn lock_cell<T>(cell: &Mutex<T>) -> MutexGuard<'_, T> {
         cell.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }

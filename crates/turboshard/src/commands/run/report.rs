@@ -11,7 +11,9 @@ use super::log::stamp_of;
 use super::table::{Cell, Table};
 use turboshard_setups::SetupFailed;
 use turboshard_setups::SetupTiming;
-use turboshard_setups::protocol::{Annotation, Level, Protocol, ProtocolError};
+use turboshard_setups::protocol::{
+    AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
+};
 use turboshard_turbo::summary::SummaryTask;
 
 /// What the shard found, for the runner.
@@ -31,15 +33,15 @@ impl ShardReport<'_> {
     /// An annotation per failed task and setup, the summary, the output.
     pub fn publish<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
         let failed = self.failed_tasks();
         failed.annotate(protocol)?;
         if let Some(setup) = self.setup {
             let message = setup.to_string();
             let title = String::from("Failed setup");
-            let annotation = Annotation::new(message).with_title(title);
-            protocol.annotate(Level::Error, &annotation)?;
+            let annotation = RunAnnotation::new(message).with_title(title);
+            protocol.write_annotation(AnnotationLevel::Error, &annotation)?;
         }
         if let Some(summary) = self.summary() {
             protocol.append_summary(&summary)?;

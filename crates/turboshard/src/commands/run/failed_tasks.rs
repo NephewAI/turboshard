@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use turboshard_setups::protocol::{
-    ActionOutput, Annotation, Level, Protocol, ProtocolError,
+    ActionOutput, AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
 };
 
 /// The failed tasks, each with its id and what to say about it.
@@ -14,7 +14,7 @@ impl FailedTasks {
     /// An error annotation per task; a task with nothing to say shows its id.
     pub(crate) fn annotate<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
         self.0.iter().try_for_each(|(task, said)| {
             let text = if said.is_empty() {
@@ -23,15 +23,15 @@ impl FailedTasks {
                 format!("{task}: {said}")
             };
             let title = String::from("Failed task");
-            let annotation = Annotation::new(text).with_title(title);
-            protocol.annotate(Level::Error, &annotation)
+            let annotation = RunAnnotation::new(text).with_title(title);
+            protocol.write_annotation(AnnotationLevel::Error, &annotation)
         })
     }
 
     /// Sets `failed` to the ids, separated by spaces.
     pub(crate) fn set_output<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
         let ids: Vec<&str> = self.0.iter().map(|(id, _)| id.as_str()).collect();
         protocol.set_output(ActionOutput::Failed, &ids.join(" "))

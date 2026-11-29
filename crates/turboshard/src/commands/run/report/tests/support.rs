@@ -6,7 +6,7 @@ use turboshard_plan::{CapName, ShardName, TaskKey};
 use super::super::ShardReport;
 use turboshard_setups::SetupFailed;
 use turboshard_setups::protocol::{
-    Annotation, EntryFile, Keys, Level, Protocol,
+    AnnotationLevel, EntryFile, EntryKeys, RunAnnotation, RunnerProtocol,
 };
 use turboshard_turbo::cache::ExitStatus;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
@@ -39,11 +39,13 @@ impl Findings {
         failed: &[SummaryTask],
         setup: Option<&SetupFailed>,
     ) -> String {
-        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         let mut raise = |text: String, title: &str| {
             let annotation =
-                Annotation::new(text).with_title(String::from(title));
-            protocol.annotate(Level::Error, &annotation).ok();
+                RunAnnotation::new(text).with_title(String::from(title));
+            protocol
+                .write_annotation(AnnotationLevel::Error, &annotation)
+                .ok();
         };
         for task in failed {
             let reason = match (task.error_line().clone(), task.exit_status()) {
@@ -87,14 +89,14 @@ impl Findings {
             setup: setup.as_ref(),
             timings: &[],
         };
-        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         report.publish(&mut protocol).ok();
         let parts = protocol.into_parts();
         let log = String::from_utf8_lossy(&parts.log);
         assert_eq!(log, Self::annotations(&failed, setup.as_ref()));
         let text = String::from_utf8_lossy(&parts.outputs);
         let outputs: EntryFile = text.parse().unwrap_or_default();
-        let latest = outputs.latest(Keys::IgnoreCase);
+        let latest = outputs.latest_values(EntryKeys::IgnoreCase);
         let ids: Vec<String> =
             failed.iter().map(|each| each.task_id.to_string()).collect();
         let got = latest.get("failed").map(ToString::to_string);

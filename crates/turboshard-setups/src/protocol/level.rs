@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 
 /// How serious an annotation is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Level {
+pub enum AnnotationLevel {
     /// `::notice`.
     Notice,
     /// `::warning`.
@@ -14,7 +14,7 @@ pub enum Level {
     Error,
 }
 
-impl Level {
+impl AnnotationLevel {
     /// The kind `actions-rs` writes for this level.
     pub(crate) const fn to_kind(self) -> AnnotationKind {
         match self {

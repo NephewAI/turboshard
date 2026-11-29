@@ -6,12 +6,12 @@ use std::collections::BTreeSet;
 use github_actions_expressions::Expr;
 
 use super::problem::SetupProblem;
-use crate::expr::{ContextName, ExprError, Piece};
+use crate::expr::{ContextName, ExprError, TemplatePiece};
 use crate::stepspec::StepSpec;
 
 /// Which `${{ }}` contexts are in scope.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Scope {
+pub(super) enum ScanScope {
     /// The config's own steps: no `inputs`.
     Config,
     /// A composite action's steps.
@@ -20,47 +20,47 @@ pub(super) enum Scope {
 
 /// What a setup's texts hold.
 #[derive(Default)]
-pub(super) struct Scan {
+pub(super) struct StepScan {
     /// What is wrong.
     pub(super) problems: Vec<SetupProblem>,
     /// The ids `steps.<id>` reads.
     pub(super) reads: BTreeSet<StepId>,
 }
 
-impl Scan {
+impl StepScan {
     /// Reads every expression in `text` for problems and `steps.<id>` reads.
-    pub(super) fn text(&mut self, text: &str, scope: Scope) {
-        self.pieces(Piece::split(text), scope);
+    pub(super) fn scan_text(&mut self, text: &str, scope: ScanScope) {
+        self.scan_pieces(TemplatePiece::split_template(text), scope);
     }
 
     /// Reads an `if`, which is an expression as it stands unless it has `${{`.
-    pub(super) fn condition(&mut self, text: &str, scope: Scope) {
+    pub(super) fn scan_condition(&mut self, text: &str, scope: ScanScope) {
         let pieces = if text.contains("${{") {
-            Piece::split(text)
+            TemplatePiece::split_template(text)
         } else {
-            Ok(vec![Piece::Expression(text)])
+            Ok(vec![TemplatePiece::Expression(text)])
         };
-        self.pieces(pieces, scope);
+        self.scan_pieces(pieces, scope);
     }
 
     /// Checks the expressions among some pieces.
-    fn pieces(
+    fn scan_pieces(
         &mut self,
-        pieces: Result<Vec<Piece<'_>>, ExprError>,
-        scope: Scope,
+        pieces: Result<Vec<TemplatePiece<'_>>, ExprError>,
+        scope: ScanScope,
     ) {
         match pieces {
             Err(error) => self.problems.push(SetupProblem::Expression(error)),
             Ok(pieces) => pieces.into_iter().for_each(|piece| {
-                if let Piece::Expression(body) = piece {
-                    self.body(body, scope);
+                if let TemplatePiece::Expression(body) = piece {
+                    self.scan_body(body, scope);
                 }
             }),
         }
     }
 
     /// Parses one expression and checks the contexts it reads.
-    fn body(&mut self, body: &str, scope: Scope) {
+    fn scan_body(&mut self, body: &str, scope: ScanScope) {
         let parsed = match Expr::parse(body) {
             Ok(parsed) => parsed,
             Err(error) => {
@@ -74,24 +74,27 @@ impl Scan {
             }
         };
         for (context, _) in parsed.contexts() {
-            self.read(&context.as_pattern().unwrap_or_default(), scope);
+            self.scan_context_read(
+                &context.as_pattern().unwrap_or_default(),
+                scope,
+            );
         }
     }
 
     /// Checks one context read, written as `name.part.part`.
-    fn read(&mut self, pattern: &str, scope: Scope) {
+    fn scan_context_read(&mut self, pattern: &str, scope: ScanScope) {
         let mut parts = pattern.split('.');
         let name: ContextName = parts
             .next()
             .and_then(|n| n.parse().ok())
             .unwrap_or(ContextName::Other);
         match name {
-            ContextName::Steps if scope == Scope::Config => {
+            ContextName::Steps if scope == ScanScope::Config => {
                 if let Some(id) = parts.next().filter(|id| !id.contains('*')) {
                     self.reads.insert(StepId::from(id));
                 }
             }
-            ContextName::Inputs if scope == Scope::Config => {
+            ContextName::ActionInputs if scope == ScanScope::Config => {
                 self.problems.push(SetupProblem::InputsOutsideAction);
             }
             ContextName::Secrets
@@ -106,12 +109,12 @@ impl Scan {
     }
 
     /// Reads a step's texts.
-    pub(super) fn step(&mut self, step: &StepSpec, scope: Scope) {
-        for text in step.texts() {
-            self.text(text.as_ref(), scope);
+    pub(super) fn scan_step(&mut self, step: &StepSpec, scope: ScanScope) {
+        for text in step.step_texts() {
+            self.scan_text(text.as_ref(), scope);
         }
         if let Some(condition) = &step.condition {
-            self.condition(condition.as_ref(), scope);
+            self.scan_condition(condition.as_ref(), scope);
         }
     }
 }

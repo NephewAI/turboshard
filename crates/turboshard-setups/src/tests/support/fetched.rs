@@ -4,33 +4,32 @@ use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
 
-use super::pick::Pick;
-use super::remote_files::Remote;
-use super::repo::Repo;
-use super::scene::Scene;
-use super::served::Served;
-use super::zips::Zips;
-use crate::{RunnerArch, RunnerOs};
-use crate::{SetupRecipe, ShardStatus};
+use super::pick::CapPicks;
+use super::remote_files::RemoteKind;
+use super::repo::TestRepo;
+use super::scene::SceneBuilder;
+use super::served::ServedArchives;
+use super::zips::ZipArchives;
+use crate::{RunnerArch, RunnerOs, SetupRecipe, ShardStatus};
 
 /// A remote action scenario, under an owner name of its own.
-pub(in super::super) struct Fetched {
+pub(in super::super) struct FetchedCase {
     /// What the action is.
-    remote: Remote,
+    remote: RemoteKind,
     /// What its failure says, when it fails.
     failure: Option<&'static str>,
     /// The owner every archive of the case is served under.
     owner: String,
 }
 
-impl Fetched {
+impl FetchedCase {
     /// Scenario `n`, wrapping.
     pub(in super::super) fn new(n: usize) -> Self {
-        let at = n.checked_rem(Remote::ALL.len()).unwrap_or(0);
-        let (remote, failure) = Remote::ALL
+        let at = n.checked_rem(RemoteKind::ALL.len()).unwrap_or(0);
+        let (remote, failure) = RemoteKind::ALL
             .get(at)
             .copied()
-            .unwrap_or((Remote::Composite, None));
+            .unwrap_or((RemoteKind::Composite, None));
         Self {
             remote,
             failure,
@@ -39,49 +38,55 @@ impl Fetched {
     }
 
     /// The setups: the remote action, and one that reads its output.
-    fn setups(&self) -> io::Result<Vec<SetupRecipe>> {
+    fn build_remote_setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let uses = format!("{}/outer/act@{}", self.owner, "a".repeat(40));
         let report = concat!(
             "- shell: bash\n",
             "  run: echo \"REMOTE report ${{ steps.tool.outputs.said }}\"\n"
         );
         Ok(vec![
-            SetupRecipe::remote("tool", &uses, &[("who", "w")])?,
-            SetupRecipe::steps("report", report),
+            SetupRecipe::from_remote_action("tool", &uses, &[("who", "w")])?,
+            SetupRecipe::from_steps_yaml("report", report),
         ])
     }
 
     /// Serves the archives of the outer and the inner repository.
-    fn serve(&self) -> Served {
-        let owner = &self.owner;
+    fn build_served_archives(&self) -> ServedArchives {
         let (outer, inner) = ("a".repeat(40), "b".repeat(40));
-        let files = self.remote.outer_files(owner, &inner);
+        let files = self.remote.outer_files(&self.owner, &inner);
         let body = match self.remote {
-            Remote::NotZip => b"not a zip".to_vec(),
-            _ => Zips::tree(&files),
+            RemoteKind::NotZip => b"not a zip".to_vec(),
+            _ => ZipArchives::build_tree(&files),
         };
         let at = match self.remote {
-            Remote::Unserved => "c".repeat(40),
+            RemoteKind::Unserved => "c".repeat(40),
             _ => outer,
         };
-        let second = Zips::tree(&Remote::inner_files());
-        Served::default()
-            .with_zipball(&format!("{owner}/outer"), &at, body)
-            .with_zipball(&format!("{owner}/inner"), &inner, second)
+        let second = ZipArchives::build_tree(&RemoteKind::inner_files());
+        ServedArchives::default()
+            .with_zipball(&format!("{}/outer", self.owner), &at, body)
+            .with_zipball(&format!("{}/inner", self.owner), &inner, second)
     }
 
     /// One start of the setups over the repository's tool cache.
-    async fn once(&self, repo: &Repo, served: &Arc<Served>) -> io::Result<()> {
-        let tools = self.remote != Remote::NoCache;
-        let scene = Scene::of(repo).on(RunnerOs::Linux, RunnerArch::X64, tools);
-        let mut contexts = scene.contexts()?;
-        if self.remote != Remote::NoClient {
-            contexts = contexts.with_zipballs(served.clone());
-        }
-        let running = repo.start_with(self.setups()?, &["report"], contexts)?;
-        let waited = running.wait_for(&Pick::caps(&["report"])).await;
+    async fn run_setups_once(
+        &self,
+        repo: &TestRepo,
+        served: &Arc<ServedArchives>,
+    ) -> io::Result<()> {
+        let tools = self.remote != RemoteKind::NoCache;
+        let contexts = SceneBuilder::from_repo(repo)
+            .with_runner(RunnerOs::Linux, RunnerArch::X64, tools)
+            .build_contexts()?;
+        let contexts = match self.remote {
+            RemoteKind::NoClient => contexts,
+            _ => contexts.with_zipballs(served.clone()),
+        };
+        let setups = self.build_remote_setups()?;
+        let running = repo.start_setups_with(setups, &["report"], contexts)?;
+        let waited = running.wait_for(&CapPicks::pick_caps(&["report"])).await;
         running.finish_posts(ShardStatus::Success).await;
-        let reason = waited.err().map(|failed| failed.reason.clone());
+        let reason = waited.err().map(|failed| failed.reason);
         assert_eq!(self.failure.is_some(), reason.is_some());
         if let (Some(want), Some(got)) = (self.failure, reason) {
             assert!(got.contains(want), "{got}");
@@ -90,51 +95,48 @@ impl Fetched {
     }
 
     /// Runs the setups twice over one tool cache, checking what each did.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        repo.write("sub/mark.txt", "m")?;
-        let served = Arc::new(self.serve());
-        self.once(&repo, &served).await?;
-        self.once(&repo, &served).await?;
-        self.verify(&repo, &served);
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        repo.write_file("sub/mark.txt", "m")?;
+        let served = Arc::new(self.build_served_archives());
+        self.run_setups_once(&repo, &served).await?;
+        self.run_setups_once(&repo, &served).await?;
+        self.check_run_and_fetches(&repo, &served);
         Ok(())
     }
 
     /// What the scenario prints, which names the actions as the runner does.
-    fn lines(&self) -> BTreeSet<String> {
+    fn build_expected_lines(&self) -> BTreeSet<String> {
         let owner = &self.owner;
-        let (outer, inner) = ("a".repeat(40), "b".repeat(40));
+        let inner = "b".repeat(40);
         let id = format!("__{owner}_inner_node {owner}/inner@{inner} node");
-        let at = format!("{owner}/outer@{outer}");
-        let all = [
+        let at = format!("{owner}/outer@{}", "a".repeat(40));
+        [
             format!("REMOTE inner pre m-w {id}"),
             format!("REMOTE inner main m-w {id}"),
             format!("REMOTE inner post m-w {id}"),
             format!("REMOTE outer m-w tool {at} ctx={at}"),
             "REMOTE report m-w".to_owned(),
-        ];
-        let composite = self.remote == Remote::Composite;
-        all.into_iter().filter(|_| composite).collect()
+        ]
+        .into_iter()
+        .filter(|_| self.remote == RemoteKind::Composite)
+        .collect()
     }
 
     /// Checks what was printed and how often each archive was fetched.
-    fn verify(&self, repo: &Repo, served: &Served) {
-        let owner = &self.owner;
-        let outer = served.fetches(&format!("{owner}/outer"), &"a".repeat(40));
-        let inner = served.fetches(&format!("{owner}/inner"), &"b".repeat(40));
-        let printed = repo.printed();
-        let said: BTreeSet<String> = printed
+    fn check_run_and_fetches(&self, repo: &TestRepo, served: &ServedArchives) {
+        let outer = served
+            .fetch_count(&format!("{}/outer", self.owner), &"a".repeat(40));
+        let inner = served
+            .fetch_count(&format!("{}/inner", self.owner), &"b".repeat(40));
+        let said: BTreeSet<String> = repo
+            .printed_output()
             .lines()
             .filter(|l| l.starts_with("REMOTE "))
             .map(str::to_owned)
             .collect();
-        assert_eq!(said, self.lines());
-        let fetched = match self.remote {
-            Remote::Unserved | Remote::NoClient | Remote::NoCache => 0,
-            Remote::NotZip => 2,
-            _ => 1,
-        };
-        assert_eq!(outer, fetched);
-        assert_eq!(inner, usize::from(self.remote == Remote::Composite));
+        assert_eq!(said, self.build_expected_lines());
+        assert_eq!(outer, self.remote.fetch_count());
+        assert_eq!(inner, usize::from(self.remote == RemoteKind::Composite));
     }
 }

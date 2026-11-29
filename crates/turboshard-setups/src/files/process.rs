@@ -8,7 +8,7 @@ use super::super::context::ProcessEnv;
 
 /// How a process ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Finish {
+pub(crate) enum ProcessFinish {
     /// Exit status zero.
     Passed,
     /// Anything else, as text.
@@ -17,7 +17,7 @@ pub(crate) enum Finish {
 
 /// A process to run for a step.
 #[derive(Debug)]
-pub(crate) struct Process {
+pub(crate) struct ProcessSpec {
     /// The program and its arguments.
     pub(crate) argv: Vec<String>,
     /// Where it runs.
@@ -26,9 +26,9 @@ pub(crate) struct Process {
     pub(crate) env: ProcessEnv,
 }
 
-impl Process {
+impl ProcessSpec {
     /// The command, with only the environment given.
-    pub(super) fn command(&self) -> Command {
+    pub(super) fn build_command(&self) -> Command {
         let program = self.argv.first().map_or("", String::as_str);
         let mut command = Command::new(program);
         command

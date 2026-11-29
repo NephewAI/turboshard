@@ -6,11 +6,11 @@ use std::time::Instant;
 use github_actions_models::common::If;
 use turboshard_plan::CapName;
 
-use super::super::expr::ConditionStatus;
-use super::super::log::Log;
-use super::super::runner::{Run, Shared};
+use super::super::expr::{ConditionStatus, condition_text};
+use super::super::log::RunLog;
+use super::super::runner::{SetupRun, SharedSetupState};
 use super::super::scope::ScopeCell;
-use super::{NodeAction, State};
+use super::{NodeAction, StateValues};
 
 /// A post step waiting for the end of the shard.
 pub(crate) struct PostStep {
@@ -23,7 +23,7 @@ pub(crate) struct PostStep {
     /// Its `post-if`.
     condition: Option<String>,
     /// What the earlier phases saved.
-    state: State,
+    state: StateValues,
     /// The capability's env and path.
     scope: ScopeCell,
 }
@@ -50,20 +50,17 @@ pub struct PostOutcome {
     pub result: PostResult,
 }
 
-impl Run {
+impl SetupRun {
     /// Queues the action's `post` step for the end of the shard.
-    pub(super) fn register(
+    pub(super) fn queue_post_step(
         &self,
         action: &NodeAction,
         file: &str,
         condition: Option<&If>,
-        state: State,
+        state: StateValues,
     ) {
-        let condition = condition.map(|c| match c {
-            If::Bool(flag) => flag.to_string(),
-            If::Expr(text) => String::from(text.as_str()),
-        });
-        Shared::lock(&self.shared.posts).push(PostStep {
+        let condition = condition.map(condition_text);
+        SharedSetupState::lock_cell(&self.shared.posts).push(PostStep {
             capability: self.capability.clone(),
             action: action.clone(),
             file: file.to_owned(),
@@ -76,24 +73,24 @@ impl Run {
 
 impl PostStep {
     /// Runs the post step if its `post-if` holds for the shard's `status`.
-    pub(crate) async fn run(
+    pub(crate) async fn run_post_step(
         mut self,
-        shared: Arc<Shared>,
+        shared: Arc<SharedSetupState>,
         status: ConditionStatus,
     ) -> PostOutcome {
         let began = Instant::now();
-        let mut run = Run {
+        let mut run = SetupRun {
             shared: Arc::clone(&shared),
             capability: self.capability.clone(),
             scope: Arc::clone(&self.scope),
-            log: Log::default(),
+            log: RunLog::default(),
         };
-        let result = self.execute(&mut run, status).await;
+        let result = self.run_post_file(&mut run, status).await;
         let title = format!("post {} ({})", self.capability, self.action.label);
         shared
             .contexts
             .sink
-            .put(&run.log.group(&title, began.elapsed()));
+            .write_piece(&run.log.format_group(&title, began.elapsed()));
         PostOutcome {
             capability: self.capability,
             action: self.action.label,
@@ -102,20 +99,26 @@ impl PostStep {
     }
 
     /// Judges the `post-if`, then runs the `post` file.
-    async fn execute(
+    async fn run_post_file(
         &mut self,
-        run: &mut Run,
+        run: &mut SetupRun,
         status: ConditionStatus,
     ) -> PostResult {
         let condition = self.condition.take().map(|c| If::Expr(c.clone()));
-        match run.holds(&self.action, condition.as_ref(), status).await {
+        match run
+            .condition_holds(&self.action, condition.as_ref(), status)
+            .await
+        {
             Ok(true) => {}
             Ok(false) => return PostResult::Skipped,
             Err(error) => {
                 return PostResult::Failed(error.to_string());
             }
         }
-        match run.phase(&self.action, &self.file, &mut self.state).await {
+        match run
+            .run_phase(&self.action, &self.file, &mut self.state)
+            .await
+        {
             Ok(_) => PostResult::Succeeded,
             Err(error) => PostResult::Failed(error.to_string()),
         }

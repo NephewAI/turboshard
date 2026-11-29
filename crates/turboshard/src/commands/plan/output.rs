@@ -8,7 +8,7 @@ use std::io::Write;
 use turboshard_plan::{RunId, ShardPlan};
 
 use super::error::PlanFailure;
-use turboshard_setups::protocol::Protocol;
+use turboshard_setups::protocol::RunnerProtocol;
 
 /// A plan, to report.
 pub(super) struct Report<'a> {
@@ -30,7 +30,7 @@ impl<'a> Report<'a> {
     /// Explains in the log, writes the outputs and summary, warns of notes.
     pub(super) fn emit<L: Write, F: Write>(
         &self,
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
         self.explain(log);

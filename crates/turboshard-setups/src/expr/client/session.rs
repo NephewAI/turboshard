@@ -8,14 +8,14 @@ use serde::de::DeserializeOwned;
 use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio_util::codec::{FramedRead, FramedWrite, LinesCodec};
 
-use super::Request;
+use super::HelperRequest;
 use crate::context::ExpressionHelper;
 use crate::expr::ExprError;
 
 /// One reply line from the helper.
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
-enum Reply<T> {
+enum HelperReply<T> {
     /// What the request evaluated to.
     Ok(T),
     /// Why it didn't.
@@ -23,7 +23,7 @@ enum Reply<T> {
 }
 
 /// A running helper: its process and the two ends of its pipes.
-pub(super) struct Session {
+pub(super) struct HelperSession {
     /// Killed when the session drops.
     _process: Child,
     /// Requests, a line each.
@@ -32,21 +32,23 @@ pub(super) struct Session {
     replies: FramedRead<ChildStdout, LinesCodec>,
 }
 
-impl Session {
+impl HelperSession {
     /// Starts the helper's Node process.
-    pub(super) fn start(helper: &ExpressionHelper) -> Result<Self, ExprError> {
+    pub(super) fn spawn_helper(
+        helper: &ExpressionHelper,
+    ) -> Result<Self, ExprError> {
         let mut process = Command::new(&helper.node)
             .arg(&helper.script)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|error| Self::failure(&error))?;
+            .map_err(|error| Self::build_failure(&error))?;
         let stdin = process.stdin.take();
         let stdout = process.stdout.take();
         let (stdin, stdout) = stdin
             .zip(stdout)
-            .ok_or_else(|| Self::failure("no pipes to the helper"))?;
+            .ok_or_else(|| Self::build_failure("no pipes to the helper"))?;
         Ok(Self {
             _process: process,
             requests: FramedWrite::new(stdin, LinesCodec::new()),
@@ -55,46 +57,53 @@ impl Session {
     }
 
     /// A helper failure with this reason.
-    pub(super) fn failure(reason: &(impl ToString + ?Sized)) -> ExprError {
+    pub(super) fn build_failure(
+        reason: &(impl ToString + ?Sized),
+    ) -> ExprError {
         ExprError::Helper {
             reason: reason.to_string(),
         }
     }
 
     /// Writes a request line and reads the reply line.
-    pub(super) async fn exchange<T: DeserializeOwned>(
+    pub(super) async fn exchange_request<T: DeserializeOwned>(
         &mut self,
-        request: &Request<'_>,
+        request: &HelperRequest<'_>,
     ) -> Result<T, ExprError> {
-        self.send(request).await?;
-        self.receive().await
+        self.send_request(request).await?;
+        self.receive_reply().await
     }
 
     /// Writes a request as one line.
-    async fn send(&mut self, request: &Request<'_>) -> Result<(), ExprError> {
+    async fn send_request(
+        &mut self,
+        request: &HelperRequest<'_>,
+    ) -> Result<(), ExprError> {
         let line = serde_json::to_string(request)
-            .map_err(|error| Self::failure(&error))?;
+            .map_err(|error| Self::build_failure(&error))?;
         self.requests
             .send(line)
             .await
-            .map_err(|error| Self::failure(&error))
+            .map_err(|error| Self::build_failure(&error))
     }
 
     /// Reads one reply line.
-    async fn receive<T: DeserializeOwned>(&mut self) -> Result<T, ExprError> {
+    async fn receive_reply<T: DeserializeOwned>(
+        &mut self,
+    ) -> Result<T, ExprError> {
         let line = self
             .replies
             .next()
             .await
-            .ok_or_else(|| Self::failure("it exited"))?
-            .map_err(|error| Self::failure(&error))?;
-        serde_json::from_str::<Reply<T>>(&line)
-            .map_err(|error| Self::failure(&error))?
+            .ok_or_else(|| Self::build_failure("it exited"))?
+            .map_err(|error| Self::build_failure(&error))?;
+        serde_json::from_str::<HelperReply<T>>(&line)
+            .map_err(|error| Self::build_failure(&error))?
             .into_result()
     }
 }
 
-impl<T> Reply<T> {
+impl<T> HelperReply<T> {
     /// The value, or the helper's reason for refusing.
     fn into_result(self) -> Result<T, ExprError> {
         match self {

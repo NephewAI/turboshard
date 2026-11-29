@@ -8,7 +8,7 @@ use bolero::check;
 
 use super::*;
 use crate::commands::tests::support::{CaseError, Run};
-use turboshard_setups::protocol::{EntryFile, Keys, PathFile};
+use turboshard_setups::protocol::{EntryFile, EntryKeys, PathFile};
 
 #[test]
 fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
@@ -18,26 +18,27 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
             let directory =
                 directory.replace(['/', '\n', '\r', '\u{feff}'], "_");
             let binary = format!("{directory}/x{}", name.replace('/', "_"));
-            let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
-            assert!(
-                Install::publish(&mut protocol, Path::new(&binary)).is_ok()
-            );
+            let mut protocol =
+                RunnerProtocol::new(vec![], vec![], vec![], vec![]);
+            Install::publish(&mut protocol, Path::new(&binary))?;
             let parts = protocol.into_parts();
             let outputs = String::from_utf8_lossy(&parts.outputs).into_owned();
             let paths = String::from_utf8_lossy(&parts.path).into_owned();
-            let latest = outputs.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
+            let latest = outputs
+                .parse::<EntryFile>()?
+                .latest_values(EntryKeys::IgnoreCase);
             assert_eq!(
                 latest.get("bin").map(ToString::to_string),
                 Some(binary)
             );
-            let expected = if directory.is_empty() {
-                "/"
-            } else {
-                &directory
-            };
+            let expected =
+                Some(directory.as_str()).filter(|dir| !dir.is_empty());
             let directories = PathFile::from(paths.as_str());
-            assert_eq!(directories.directories(), [PathBuf::from(expected)]);
-            Ok::<(), ProtocolError>(())
+            assert_eq!(
+                directories.directory_paths(),
+                [PathBuf::from(expected.unwrap_or("/"))]
+            );
+            Ok::<(), InstallError>(())
         });
 }
 
@@ -47,10 +48,11 @@ fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
         .with_type::<(String, String)>()
         .for_each(|(before, after)| {
             let binary = format!("{before}\n{after}/bin");
-            let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+            let mut protocol =
+                RunnerProtocol::new(vec![], vec![], vec![], vec![]);
             let published = Install::publish(&mut protocol, Path::new(&binary));
             let bad_path: Result<(), InstallError> =
-                Err(InstallError::Protocol(ProtocolError::BadPath));
+                Err(InstallError::RunnerProtocol(ProtocolError::BadPath));
             assert_eq!(format!("{published:?}"), format!("{bad_path:?}"));
             assert!(protocol.into_parts().outputs.is_empty());
         });
@@ -59,7 +61,7 @@ fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
 #[test]
 fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
     check!().with_type::<Vec<u8>>().for_each(|bytes| {
-        let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
+        let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         let path = Path::new(OsStr::from_bytes(bytes));
         let published = Install::publish(&mut protocol, path);
         if std::str::from_utf8(bytes).is_err() {

@@ -4,23 +4,23 @@ use super::run::RunContext;
 use super::{ProcessEnv, SetupContexts};
 use crate::expr::{build_object, show_or_null, show_text};
 use crate::names::VarName;
-use crate::scope::Effects;
+use crate::scope::EnvAndPath;
 use serde_json::Value;
 
 /// Who the run is and which run it is.
-struct Identity<'a>(&'a RunContext);
+struct IdentityMembers<'a>(&'a RunContext);
 
 /// What started the run.
-struct Trigger<'a> {
+struct TriggerMembers<'a> {
     /// The run's refs and event name.
     run: &'a RunContext,
     /// The event payload.
     event: &'a Value,
 }
 
-impl Identity<'_> {
+impl IdentityMembers<'_> {
     /// The `github` members that say who and which.
-    fn members(&self) -> [(&'static str, Value); 9] {
+    fn identity_members(&self) -> [(&'static str, Value); 9] {
         let run = self.0;
         [
             ("actor", show_or_null(run.actor.as_ref())),
@@ -48,9 +48,9 @@ impl Identity<'_> {
     }
 }
 
-impl Trigger<'_> {
+impl TriggerMembers<'_> {
     /// The `github` members that say what started the run.
-    fn members(&self) -> [(&'static str, Value); 9] {
+    fn trigger_members(&self) -> [(&'static str, Value); 9] {
         let run = self.run;
         let path = run.event_path.as_ref().map(|p| p.display().to_string());
         [
@@ -83,19 +83,19 @@ impl SetupContexts {
             ("token", show_or_null(token.as_ref())),
             ("workspace", show_or_null(workspace.as_ref())),
         ];
-        let trigger = Trigger {
+        let trigger = TriggerMembers {
             run,
             event: &self.event,
         };
         build_object(
             own.into_iter()
-                .chain(Identity(run).members())
-                .chain(trigger.members()),
+                .chain(IdentityMembers(run).identity_members())
+                .chain(trigger.trigger_members()),
         )
     }
 
     /// The `env` context: the run's variables, then what setups exported.
-    pub(in super::super) fn env_value(&self, effects: &Effects) -> Value {
+    pub(in super::super) fn env_value(&self, effects: &EnvAndPath) -> Value {
         let base = self.env.0.iter().map(|(k, v)| (k.0.clone(), show_text(v)));
         let added =
             effects.env.iter().map(|(k, v)| (k.0.clone(), show_text(v)));
@@ -105,7 +105,7 @@ impl SetupContexts {
     /// A process's env before a step adds its own: the run's, then the setups'.
     pub(in super::super) fn process_env(
         &self,
-        effects: &Effects,
+        effects: &EnvAndPath,
     ) -> ProcessEnv {
         let mut env = self.env.0.clone();
         env.extend(

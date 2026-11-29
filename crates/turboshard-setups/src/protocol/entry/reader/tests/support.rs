@@ -5,17 +5,17 @@ mod pieces;
 
 use crate::protocol::EntryFile;
 
-pub use self::dictionary::Dictionary;
-pub use self::pieces::{Ending, Piece};
+pub use self::dictionary::EntryDictionary;
+pub use self::pieces::{FilePiece, LineEnding};
 
 /// What `EnvFileKeyValuePairs` does with a file, from `FileCommandManager.cs`.
-pub struct Runner;
+pub struct FileCommandRunner;
 
 /// Names and values, in the order read.
-pub type Entries = Vec<(String, String)>;
+pub type EntryPairs = Vec<(String, String)>;
 
 /// A line read from the text, and whether a line feed ended it.
-struct Read {
+struct ReadLine {
     /// The line without its line feed.
     line: String,
     /// Whether it ended in one.
@@ -23,7 +23,7 @@ struct Read {
 }
 
 /// How a line starts an entry.
-enum Form {
+enum LineForm {
     /// `name=value`.
     Plain,
     /// `name<<delimiter`.
@@ -32,9 +32,9 @@ enum Form {
     Neither,
 }
 
-impl Form {
+impl LineForm {
     /// The form of a line: whichever of `=` and `<<` comes first.
-    fn of(line: &str) -> Self {
+    fn classify_line(line: &str) -> Self {
         match (line.find('='), line.find("<<")) {
             (None, None) => Self::Neither,
             (Some(_), None) => Self::Plain,
@@ -44,9 +44,9 @@ impl Form {
     }
 }
 
-impl Runner {
+impl FileCommandRunner {
     /// `ReadLine` from the runner: up to the next line feed, `None` at the end.
-    fn read_line(text: &str, index: &mut usize) -> Option<Read> {
+    fn read_line(text: &str, index: &mut usize) -> Option<ReadLine> {
         if *index >= text.len() {
             return None;
         }
@@ -54,27 +54,27 @@ impl Runner {
         let rest = text.get(original..)?;
         let Some(offset) = rest.find('\n') else {
             *index = text.len();
-            return Some(Read {
+            return Some(ReadLine {
                 line: rest.to_owned(),
                 newline: false,
             });
         };
         let lf = original.checked_add(offset)?;
         *index = lf.checked_add(1)?;
-        Some(Read {
+        Some(ReadLine {
             line: text.get(original..lf)?.to_owned(),
             newline: true,
         })
     }
 
     /// The entries of a `GITHUB_OUTPUT`-style file, or `None` on a throw.
-    pub fn entries(text: &str) -> Option<Entries> {
+    pub fn parse_entries(text: &str) -> Option<EntryPairs> {
         let mut index = 0;
         let mut entries = Vec::new();
         let mut current = Self::read_line(text, &mut index);
-        while let Some(Read { line, .. }) = current {
+        while let Some(ReadLine { line, .. }) = current {
             if !line.is_empty() {
-                entries.push(Self::entry(text, &mut index, &line)?);
+                entries.push(Self::build_entry(text, &mut index, &line)?);
             }
             current = Self::read_line(text, &mut index);
         }
@@ -82,37 +82,37 @@ impl Runner {
     }
 
     /// The entry a non-empty line starts.
-    fn entry(
+    fn build_entry(
         text: &str,
         index: &mut usize,
         line: &str,
     ) -> Option<(String, String)> {
-        match Form::of(line) {
-            Form::Plain => {
+        match LineForm::classify_line(line) {
+            LineForm::Plain => {
                 let (key, value) = line.split_once('=')?;
-                Self::named(key)?;
+                Self::is_named(key)?;
                 Some((key.to_owned(), value.to_owned()))
             }
-            Form::Nested => {
+            LineForm::Nested => {
                 let (key, delimiter) = line.split_once("<<")?;
                 if delimiter.is_empty() {
                     return None;
                 }
-                Self::named(key)?;
-                let value = Self::heredoc(text, index, delimiter)?;
+                Self::is_named(key)?;
+                let value = Self::build_heredoc(text, index, delimiter)?;
                 Some((key.to_owned(), value))
             }
-            Form::Neither => None,
+            LineForm::Neither => None,
         }
     }
 
     /// The name: the runner refuses it empty, and this port a NUL too.
-    fn named(key: &str) -> Option<()> {
+    fn is_named(key: &str) -> Option<()> {
         (!key.is_empty() && !key.contains('\0')).then_some(())
     }
 
     /// The value of a heredoc, from the line after its start to the delimiter.
-    fn heredoc(
+    fn build_heredoc(
         text: &str,
         index: &mut usize,
         delimiter: &str,
@@ -121,7 +121,7 @@ impl Runner {
         let mut end = *index;
         let mut next = Self::read_line(text, index);
         loop {
-            let Read { line, newline } = next?;
+            let ReadLine { line, newline } = next?;
             if line == delimiter {
                 break;
             }
@@ -140,8 +140,8 @@ impl Runner {
     }
 
     /// A file's entries as names and values.
-    pub fn pairs(file: &EntryFile) -> Entries {
-        let entries = file.entries().iter();
+    pub fn collect_pairs(file: &EntryFile) -> EntryPairs {
+        let entries = file.file_entries().iter();
         entries
             .map(|e| (e.name.to_string(), e.value.clone()))
             .collect()

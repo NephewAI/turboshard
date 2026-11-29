@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use bolero::check;
 
-use super::{EntryFile, Keys};
+use super::{EntryFile, EntryKeys};
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::EntryName;
 use turboshard_config::SourceLine;
@@ -18,7 +18,7 @@ fn name_value_lines_read_with_the_last_write_winning() {
             .map(|(name, value)| format!("k{name}={}\n", flat(value)))
             .collect();
         let read = lines.concat().parse::<EntryFile>()?;
-        assert_eq!(read.entries().len(), pairs.len());
+        assert_eq!(read.file_entries().len(), pairs.len());
         let latest = pairs
             .iter()
             .map(|(name, value)| {
@@ -26,7 +26,7 @@ fn name_value_lines_read_with_the_last_write_winning() {
                 Ok((name, flat(value)))
             })
             .collect::<Result<BTreeMap<_, _>, ProtocolError>>()?;
-        assert_eq!(read.latest(Keys::Exact), latest);
+        assert_eq!(read.latest_values(EntryKeys::Exact), latest);
         Ok::<(), ProtocolError>(())
     });
 }

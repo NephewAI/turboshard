@@ -4,7 +4,7 @@ use crate::spec::StepId;
 use std::path::{Path, PathBuf};
 
 use crate::expr::{build_object, show_text};
-use crate::spec::Target;
+use crate::spec::ActionTarget;
 use serde_json::Value;
 
 /// The action a level runs, as `github.action*` and `GITHUB_ACTION*` say.
@@ -20,14 +20,14 @@ pub(crate) struct ActionInfo {
 
 impl ActionInfo {
     /// The action a step with this id uses, found at `path`.
-    pub(crate) fn of(
+    pub(crate) fn from_uses(
         id: Option<&StepId>,
-        target: &Target,
+        target: &ActionTarget,
         path: PathBuf,
     ) -> Self {
         let (made, origin) = match target {
-            Target::Local(_) => ("__self".to_owned(), None),
-            Target::Remote {
+            ActionTarget::Local(_) => ("__self".to_owned(), None),
+            ActionTarget::Remote {
                 owner,
                 repo,
                 path,
@@ -49,12 +49,12 @@ impl ActionInfo {
     }
 
     /// Where the action's files are.
-    pub(crate) fn path(&self) -> &Path {
+    pub(crate) fn action_path(&self) -> &Path {
         &self.path
     }
 
     /// The `github` context with this action's members set.
-    pub(crate) fn github(&self, base: &Value) -> Value {
+    pub(crate) fn github_context(&self, base: &Value) -> Value {
         let (repository, git_ref) = match &self.origin {
             Some((repository, git_ref)) => {
                 (show_text(repository), show_text(git_ref))
@@ -75,7 +75,7 @@ impl ActionInfo {
     }
 
     /// The `GITHUB_ACTION*` variables a step of this action starts with.
-    pub(crate) fn variables(&self) -> Vec<(String, String)> {
+    pub(crate) fn env_variables(&self) -> Vec<(String, String)> {
         let set =
             |name: &str, value: &str| (String::from(name), String::from(value));
         let mut env = vec![

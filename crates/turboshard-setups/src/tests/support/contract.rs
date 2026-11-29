@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
-use super::scene::Scene;
-use super::tree::Tree;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
+use super::scene::SceneBuilder;
+use super::tree::ActionTree;
 use crate::SecretValue;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
@@ -14,12 +14,12 @@ use crate::{PostResult, SetupRecipe, ShardStatus};
 const TOKEN: &str = "contract-token";
 
 /// The contract fixture actions with one `who`.
-pub(in super::super) struct Contract {
+pub(in super::super) struct ContractCase {
     /// The input written into every effect.
     who: String,
 }
 
-impl Contract {
+impl ContractCase {
     /// A contract run for number `n`.
     pub(in super::super) fn new(n: u8) -> Self {
         Self {
@@ -28,7 +28,7 @@ impl Contract {
     }
 
     /// The setups: both actions, and a report that reads what they left.
-    fn setups(&self) -> io::Result<Vec<SetupRecipe>> {
+    fn build_contract_setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let who = [("who", self.who.as_str())];
         let report = concat!(
             "- shell: bash\n  run: |\n",
@@ -42,18 +42,22 @@ impl Contract {
             "    echo \"CONTRACT token=${{ github.token }}\"\n"
         );
         Ok(vec![
-            SetupRecipe::action(
+            SetupRecipe::from_local_action(
                 "composite",
                 ".github/actions/contract/composite",
                 &who,
             )?,
-            SetupRecipe::action("js", ".github/actions/contract/js", &who)?,
-            SetupRecipe::steps("report", report),
+            SetupRecipe::from_local_action(
+                "js",
+                ".github/actions/contract/js",
+                &who,
+            )?,
+            SetupRecipe::from_steps_yaml("report", report),
         ])
     }
 
     /// The `CONTRACT` lines of some output.
-    fn lines(text: &str) -> BTreeSet<String> {
+    fn parse_contract_lines(text: &str) -> BTreeSet<String> {
         let marked = text.lines().filter(|l| l.starts_with("CONTRACT "));
         marked.map(str::to_owned).collect()
     }
@@ -87,30 +91,28 @@ impl Contract {
     }
 
     /// Runs the setups and checks every effect, then the post steps.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        Tree::copy_actions(&repo, "contract")?;
-        let scene =
-            Scene::of(&repo).with_token(SecretValue::from(TOKEN.to_owned()));
-        let running =
-            repo.start_with(self.setups()?, &["report"], scene.contexts()?)?;
-        let needs = Pick::caps(&["composite", "js", "report"]);
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        ActionTree::copy_actions(&repo, "contract")?;
+        let contexts = SceneBuilder::from_repo(&repo)
+            .with_token(SecretValue::from(TOKEN.to_owned()))
+            .build_contexts()?;
+        let setups = self.build_contract_setups()?;
+        let running = repo.start_setups_with(setups, &["report"], contexts)?;
+        let needs = CapPicks::pick_caps(&["composite", "js", "report"]);
         let exports =
             running.wait_for(&needs).await.map_err(io::Error::other)?;
-        let main = Self::lines(&repo.printed());
+        let main = Self::parse_contract_lines(&repo.printed_output());
         assert_eq!(main, self.main_lines());
         assert_eq!(
-            Pick::env_of(&exports, "CONTRACT_COMPOSITE_ENV"),
-            Some(self.who.clone())
-        );
-        assert_eq!(
-            Pick::env_of(&exports, "CONTRACT_JS_ENV"),
-            Some(self.who.clone())
+            ["CONTRACT_COMPOSITE_ENV", "CONTRACT_JS_ENV"]
+                .map(|name| CapPicks::pick_env_of(&exports, name)),
+            [Some(self.who.clone()), Some(self.who.clone())]
         );
         assert_eq!(exports.path.len(), 2);
         let outcomes = running.finish_posts(ShardStatus::Success).await;
         assert!(outcomes.iter().all(|o| o.result == PostResult::Succeeded));
-        let all = Self::lines(&repo.printed());
+        let all = Self::parse_contract_lines(&repo.printed_output());
         assert_eq!(
             all.difference(&main).cloned().collect::<BTreeSet<_>>(),
             self.post_lines()

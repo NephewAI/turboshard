@@ -10,14 +10,14 @@ use crate::environment::LogLevel;
 use crate::logging::Annotations;
 use crate::logging::Logging;
 use crate::logging::tests::support::{Capture, Captured};
-use turboshard_setups::protocol::Annotation;
+use turboshard_setups::protocol::RunAnnotation;
 
 #[test]
 fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
     check!().with_type::<Raised>().for_each(|raised| {
         let logging = Logging::with(LogLevel::Warn);
         let Captured { out, .. } = Captured::run(&logging, || raised.emit());
-        let expected = Annotation {
+        let expected = RunAnnotation {
             end_column: None,
             ..raised.annotation.clone()
         };

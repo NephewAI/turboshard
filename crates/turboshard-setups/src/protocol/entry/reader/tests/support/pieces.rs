@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 
 /// One piece of a generated file, rendered with a chosen line ending.
 #[derive(Debug, Clone, TypeGenerator)]
-pub enum Piece {
+pub enum FilePiece {
     /// `name=value`.
     Pair(String, String),
     /// `name<<delimiter`, a body and the delimiter.
@@ -17,7 +17,7 @@ pub enum Piece {
 
 /// A line ending a generated file's piece uses.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub enum Ending {
+pub enum LineEnding {
     /// `\n`.
     Lf,
     /// `\r\n`.
@@ -26,9 +26,9 @@ pub enum Ending {
     Bare,
 }
 
-impl Ending {
+impl LineEnding {
     /// The text of the ending.
-    const fn text(self) -> &'static str {
+    const fn piece_text(self) -> &'static str {
         match self {
             Self::Lf => "\n",
             Self::CrLf => "\r\n",
@@ -37,10 +37,10 @@ impl Ending {
     }
 }
 
-impl Piece {
+impl FilePiece {
     /// The piece as text, each line ended by `ending`.
-    fn render(&self, ending: Ending) -> String {
-        let end = ending.text();
+    fn render_with_ending(&self, ending: LineEnding) -> String {
+        let end = ending.piece_text();
         match self {
             Self::Pair(name, value) => format!("{name}={value}{end}"),
             Self::Heredoc(name, delimiter, body) => {
@@ -55,10 +55,10 @@ impl Piece {
     }
 
     /// A file of pieces.
-    pub fn file(pieces: &[(Self, Ending)]) -> String {
+    pub fn build_file(pieces: &[(Self, LineEnding)]) -> String {
         pieces
             .iter()
-            .map(|(piece, ending)| piece.render(*ending))
+            .map(|(piece, ending)| piece.render_with_ending(*ending))
             .collect()
     }
 }

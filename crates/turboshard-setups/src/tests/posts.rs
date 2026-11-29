@@ -2,12 +2,16 @@
 
 use bolero::check;
 
-use super::support::{Block, PostChain};
+use super::support::{BlockingRuntime, PostChainCase};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn posts_run_last_registered_first_each_by_its_post_if() {
     check!()
         .with_generator(0_u8..3)
         .exhaustive()
-        .for_each(|pick| Block::on(PostChain::new(*pick).run()));
+        .for_each(|pick| {
+            BlockingRuntime::block_on_future(
+                PostChainCase::new(*pick).run_case(),
+            )
+        });
 }

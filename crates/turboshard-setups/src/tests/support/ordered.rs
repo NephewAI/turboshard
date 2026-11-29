@@ -2,25 +2,25 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::{SetupRecipe, ShardStatus};
 
 /// Two setups, one after the other.
-pub(in super::super) struct Ordered {
+pub(in super::super) struct OrderedCase {
     /// Whether the second reads the first's output or only comes after it.
     reads: bool,
 }
 
-impl Ordered {
+impl OrderedCase {
     /// A pair that reads output if `reads`, else is only after.
     pub(in super::super) fn new(pick: u8) -> Self {
         Self { reads: pick == 0 }
     }
 
     /// The slow first setup writing an output; the second reads or follows it.
-    fn setups(&self) -> Vec<SetupRecipe> {
-        let first = SetupRecipe::steps(
+    fn build_slow_first_setups(&self) -> Vec<SetupRecipe> {
+        let first = SetupRecipe::from_steps_yaml(
             "first",
             concat!(
                 "- id: gen\n  shell: bash\n  run: |\n    sleep 0.3\n",
@@ -35,19 +35,21 @@ impl Ordered {
         let plain =
             "- shell: bash\n  run: echo \"got=ready\" >> \"$GITHUB_ENV\"\n";
         let second = if self.reads {
-            SetupRecipe::steps("second", reading)
+            SetupRecipe::from_steps_yaml("second", reading)
         } else {
-            SetupRecipe::steps("second", plain).after(&["first"])
+            SetupRecipe::from_steps_yaml("second", plain)
+                .with_waits_after(&["first"])
         };
         vec![first, second]
     }
 
     /// Runs both and checks that the second started after the first was ready.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        let running = repo.start(self.setups(), &["second"])?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        let running =
+            repo.start_setups(self.build_slow_first_setups(), &["second"])?;
         let exports = running
-            .wait_for(&Pick::caps(&["second"]))
+            .wait_for(&CapPicks::pick_caps(&["second"]))
             .await
             .map_err(io::Error::other)?;
         running.finish_posts(ShardStatus::Success).await;
@@ -57,7 +59,10 @@ impl Ordered {
             return Err(io::Error::other("a setup never started"));
         };
         assert!(second.started >= first.ready);
-        assert_eq!(Pick::env_of(&exports, "got").as_deref(), Some("ready"));
+        assert_eq!(
+            CapPicks::pick_env_of(&exports, "got").as_deref(),
+            Some("ready")
+        );
         Ok(())
     }
 }

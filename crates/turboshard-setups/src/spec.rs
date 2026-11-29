@@ -10,7 +10,7 @@ use turboshard_plan::{CapName, EnvVar};
 
 use turboshard_config::ActionRef;
 
-pub(crate) use target::Target;
+pub(crate) use target::ActionTarget;
 
 /// A setup capability's recipe, as the config holds it.
 #[derive(Debug)]

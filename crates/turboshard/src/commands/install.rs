@@ -4,7 +4,9 @@ use std::io::Write;
 use std::path::Path;
 
 use crate::environment::Environment;
-use turboshard_setups::protocol::{ActionOutput, Protocol, ProtocolError};
+use turboshard_setups::protocol::{
+    ActionOutput, ProtocolError, RunnerProtocol,
+};
 
 /// The install command.
 #[derive(Debug, Clone, Copy)]
@@ -21,7 +23,7 @@ pub enum InstallError {
     BadBinaryPath,
     /// The runner's files couldn't be written.
     #[error("couldn't write the runner's files")]
-    Protocol(#[from] ProtocolError),
+    RunnerProtocol(#[from] ProtocolError),
 }
 
 impl Install {
@@ -37,7 +39,7 @@ impl Install {
 
     /// Writes the `bin` output and the path entry for a binary.
     fn publish<L: Write, F: Write>(
-        protocol: &mut Protocol<L, F>,
+        protocol: &mut RunnerProtocol<L, F>,
         binary: &Path,
     ) -> Result<(), InstallError> {
         let text = binary.to_str().ok_or(InstallError::BadBinaryPath)?;

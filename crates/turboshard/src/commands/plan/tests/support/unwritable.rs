@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use super::{Attempt, Case, Setup};
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanCommand, PlanInputs};
-use turboshard_setups::protocol::Protocol;
+use turboshard_setups::protocol::RunnerProtocol;
 
 /// A writer that refuses everything.
 struct Unwritable;
@@ -29,7 +29,7 @@ impl Case {
         let environment = self.environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
-            Protocol::new(Unwritable, Unwritable, Unwritable, Unwritable);
+            RunnerProtocol::new(Unwritable, Unwritable, Unwritable, Unwritable);
         let mut log = Unwritable;
         let planned = PlanCommand::run_plan(
             &inputs,

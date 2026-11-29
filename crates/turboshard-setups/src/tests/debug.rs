@@ -2,11 +2,15 @@
 
 use bolero::check;
 
-use super::support::{Block, Debugs};
+use super::support::{BlockingRuntime, DebugVars};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn debug_output_counts_the_variables_and_names_the_types() {
     check!()
         .with_type::<Vec<(String, String)>>()
-        .for_each(|vars| Block::on(async { Debugs::new(vars).run() }));
+        .for_each(|vars| {
+            BlockingRuntime::block_on_future(async {
+                DebugVars::new(vars).run_case()
+            })
+        });
 }

@@ -12,10 +12,10 @@ fn the_path_reader_agrees_with_a_port_of_read_all_lines_and_prepend() {
     check!().with_type::<String>().for_each(|text| {
         let ours = PathFile::from(text.as_ref());
         let directories: Vec<String> = ours
-            .directories()
+            .directory_paths()
             .iter()
             .map(|d| d.to_string_lossy().into_owned())
             .collect();
-        assert_eq!(directories, PathRunner::directories(text.as_ref()));
+        assert_eq!(directories, PathRunner::parse_directories(text.as_ref()));
     });
 }

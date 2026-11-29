@@ -9,7 +9,7 @@ use tokio::sync::{Mutex, OnceCell};
 
 mod session;
 
-use session::Session;
+use session::HelperSession;
 
 use super::{ConditionStatus, ExprError};
 use crate::context::ExpressionHelper;
@@ -17,7 +17,7 @@ use crate::context::ExpressionHelper;
 /// How the helper reads a request's text.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(crate) enum Mode {
+pub(crate) enum HelperMode {
     /// An expression's value.
     Evaluate,
     /// A step's `if`, as a bool.
@@ -28,11 +28,11 @@ pub(crate) enum Mode {
 
 /// One request line to the helper.
 #[derive(Debug, Serialize)]
-pub(crate) struct Request<'a> {
+pub(crate) struct HelperRequest<'a> {
     /// The expression or text.
     pub(super) text: &'a str,
     /// How to read it.
-    pub(super) mode: Mode,
+    pub(super) mode: HelperMode,
     /// What `success()` and friends judge.
     pub(super) status: ConditionStatus,
     /// Where `hashFiles` looks.
@@ -46,7 +46,7 @@ pub(crate) struct ExprClient {
     /// Where to find Node and the script, when the launcher said.
     helper: Option<ExpressionHelper>,
     /// The session, once started.
-    session: OnceCell<Mutex<Session>>,
+    session: OnceCell<Mutex<HelperSession>>,
 }
 
 impl ExprClient {
@@ -59,22 +59,24 @@ impl ExprClient {
     }
 
     /// Sends a request and reads its reply.
-    pub(super) async fn ask<T: DeserializeOwned>(
+    pub(super) async fn ask_session<T: DeserializeOwned>(
         &self,
-        request: &Request<'_>,
+        request: &HelperRequest<'_>,
     ) -> Result<T, ExprError> {
         let session = self
             .session
-            .get_or_try_init(|| async { self.start() })
+            .get_or_try_init(|| async { self.start_session() })
             .await?;
-        session.lock().await.exchange(request).await
+        session.lock().await.exchange_request(request).await
     }
 
     /// Starts the helper's Node process.
-    fn start(&self) -> Result<Mutex<Session>, ExprError> {
+    fn start_session(&self) -> Result<Mutex<HelperSession>, ExprError> {
         let helper = self.helper.as_ref().ok_or_else(|| {
-            Session::failure("TURBOSHARD_NODE and TURBOSHARD_ACTION_DIR unset")
+            HelperSession::build_failure(
+                "TURBOSHARD_NODE and TURBOSHARD_ACTION_DIR unset",
+            )
         })?;
-        Session::start(helper).map(Mutex::new)
+        HelperSession::spawn_helper(helper).map(Mutex::new)
     }
 }

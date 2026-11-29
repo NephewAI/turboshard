@@ -6,16 +6,16 @@ use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 
-use self::head::{CommandName, Head};
-use super::annotation::Annotation;
+use self::head::{CommandHead, CommandName};
+use super::annotation::RunAnnotation;
 use super::error::ProtocolError;
-use super::level::Level;
+use super::level::AnnotationLevel;
 
 /// A command a step wrote to stdout, as the runner reads it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum WorkflowCommand {
     /// `::error`, `::warning` or `::notice`.
-    Annotation(Level, Annotation),
+    RunAnnotation(AnnotationLevel, RunAnnotation),
     /// `::group::`, which folds the lines up to the matching end.
     Group(String),
     /// `::endgroup::`.
@@ -28,12 +28,12 @@ impl FromStr for WorkflowCommand {
     type Err = ProtocolError;
 
     fn from_str(line: &str) -> Result<Self, ProtocolError> {
-        let head = Head::of(line)?;
+        let head = CommandHead::parse_head(line)?;
         let data = head.data;
         match head.name {
-            CommandName::Annotation(level) => {
-                Annotation::read(data, head.properties)
-                    .map(|annotation| Self::Annotation(level, annotation))
+            CommandName::RunAnnotation(level) => {
+                RunAnnotation::read_annotation(data, head.properties)
+                    .map(|annotation| Self::RunAnnotation(level, annotation))
             }
             CommandName::Group => Ok(Self::Group(data)),
             CommandName::EndGroup => Ok(Self::EndGroup),

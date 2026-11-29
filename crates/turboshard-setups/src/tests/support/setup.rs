@@ -11,16 +11,16 @@ use crate::{ActionUse, SetupBody, SetupRecipe};
 
 impl SetupRecipe {
     /// A setup running a local action with inputs.
-    pub(in super::super) fn action(
+    pub(in super::super) fn from_local_action(
         name: &str,
         path: &str,
         with: &[(&str, &str)],
     ) -> io::Result<Self> {
-        Self::remote(name, &format!("$/{path}"), with)
+        Self::from_remote_action(name, &format!("$/{path}"), with)
     }
 
     /// A setup running an action written as in the config, with inputs.
-    pub(in super::super) fn remote(
+    pub(in super::super) fn from_remote_action(
         name: &str,
         text: &str,
         with: &[(&str, &str)],
@@ -41,7 +41,7 @@ impl SetupRecipe {
     }
 
     /// A setup of workflow steps written as YAML.
-    pub(in super::super) fn steps(name: &str, yaml: &str) -> Self {
+    pub(in super::super) fn from_steps_yaml(name: &str, yaml: &str) -> Self {
         let steps: Vec<Step> =
             serde_yaml_ng::from_str(yaml).unwrap_or_default();
         Self {
@@ -52,7 +52,10 @@ impl SetupRecipe {
     }
 
     /// The same setup, started after others.
-    pub(in super::super) fn after(mut self, others: &[&str]) -> Self {
+    pub(in super::super) fn with_waits_after(
+        mut self,
+        others: &[&str],
+    ) -> Self {
         self.after = others.iter().map(|o| CapName::from(*o)).collect();
         self
     }

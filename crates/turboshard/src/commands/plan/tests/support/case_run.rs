@@ -15,7 +15,7 @@ use super::{Attempt, Failure};
 use crate::commands::tests::support::git::Git;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanCommand, PlanInputs};
-use turboshard_setups::protocol::{EntryFile, Keys, Protocol};
+use turboshard_setups::protocol::{EntryFile, EntryKeys, RunnerProtocol};
 
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::shard::{
@@ -58,7 +58,7 @@ impl Case {
         let environment = self.environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
-            Protocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
+            RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut log = Vec::new();
         let planned = PlanCommand::run_plan(
             &inputs,
@@ -69,7 +69,9 @@ impl Case {
         Block::on(planned)??;
         let parts = protocol.into_parts();
         let written = String::from_utf8_lossy(&parts.outputs).into_owned();
-        let outputs = written.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
+        let outputs = written
+            .parse::<EntryFile>()?
+            .latest_values(EntryKeys::IgnoreCase);
         Ok(Outcome {
             outputs,
             summary: String::from_utf8_lossy(&parts.summary).into_owned(),

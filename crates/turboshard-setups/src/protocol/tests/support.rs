@@ -9,7 +9,7 @@ use std::path::PathBuf;
 
 /// Whether the runner named a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub enum Presence {
+pub enum FilePresence {
     /// The file is named.
     Named,
     /// The file is not.
@@ -18,17 +18,17 @@ pub enum Presence {
 
 /// Which of the three files the runner named.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub struct Layout {
+pub struct RunnerLayout {
     /// `GITHUB_OUTPUT`.
-    output: Presence,
+    output: FilePresence,
     /// `GITHUB_STEP_SUMMARY`.
-    summary: Presence,
+    summary: FilePresence,
     /// `GITHUB_PATH`.
-    path: Presence,
+    path: FilePresence,
 }
 
 /// The paths of the runner's files a case names.
-pub struct Paths {
+pub struct RunnerPaths {
     /// `GITHUB_OUTPUT`.
     pub output: Option<PathBuf>,
     /// `GITHUB_STEP_SUMMARY`.
@@ -37,17 +37,17 @@ pub struct Paths {
     pub path: Option<PathBuf>,
 }
 
-impl Presence {
+impl FilePresence {
     /// The path of a file in a directory, when the runner named it.
     fn in_directory(self, directory: &Path, name: &str) -> Option<PathBuf> {
         (self == Self::Named).then(|| directory.join(name))
     }
 }
 
-impl Layout {
+impl RunnerLayout {
     /// The output, summary and path files in a directory, when named.
-    pub fn paths(self, directory: &Path) -> Paths {
-        Paths {
+    pub fn to_paths(self, directory: &Path) -> RunnerPaths {
+        RunnerPaths {
             output: self.output.in_directory(directory, "output"),
             summary: self.summary.in_directory(directory, "summary"),
             path: self.path.in_directory(directory, "path"),
@@ -55,14 +55,14 @@ impl Layout {
     }
 
     /// The first file the runner did not name, in the order `live` opens.
-    pub fn missing(self) -> Option<RunnerFile> {
+    pub fn missing_runner_file(self) -> Option<RunnerFile> {
         [
             (self.output, RunnerFile::Output),
             (self.summary, RunnerFile::Summary),
             (self.path, RunnerFile::Path),
         ]
         .into_iter()
-        .find(|(presence, _)| *presence == Presence::Unnamed)
+        .find(|(presence, _)| *presence == FilePresence::Unnamed)
         .map(|(_, file)| file)
     }
 }

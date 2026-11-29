@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{ShardName, TaskKey};
 
 use crate::commands::gate::Why;
-use turboshard_setups::protocol::{Annotation, Level};
+use turboshard_setups::protocol::{AnnotationLevel, RunAnnotation};
 
 /// A failed task, its shard and its first error line.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -36,7 +36,7 @@ impl Failing {
             format!("{}: {}", self.task, self.error)
         };
         let annotation =
-            Annotation::new(message).with_title(String::from("Failed task"));
-        format!("{}\n", annotation.to_command(Level::Error))
+            RunAnnotation::new(message).with_title(String::from("Failed task"));
+        format!("{}\n", annotation.to_command(AnnotationLevel::Error))
     }
 }

@@ -6,13 +6,16 @@ use std::path::{Component, Path};
 
 use bolero::check;
 
-use self::support::{Chars, cache_dir};
+use self::support::{SlugChars, cache_dir};
 
 #[test]
 fn a_cache_directory_lies_strictly_inside_the_tool_cache_and_is_unique() {
     let cache = Path::new("/cache");
     check!()
-        .with_type::<((Chars, Chars, Chars), (Chars, Chars, Chars))>()
+        .with_type::<(
+            (SlugChars, SlugChars, SlugChars),
+            (SlugChars, SlugChars, SlugChars),
+        )>()
         .for_each(|(one, other)| {
             let dirs = (cache_dir(cache, one), cache_dir(cache, other));
             for dir in [&dirs.0, &dirs.1].into_iter().flatten() {

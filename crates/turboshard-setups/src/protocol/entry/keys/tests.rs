@@ -2,7 +2,7 @@
 
 use bolero::{check, one_value_of, produce};
 
-use super::Keys;
+use super::EntryKeys;
 use crate::protocol::entry::EntryFile;
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::{EntryName, EntryNameError};
@@ -21,7 +21,7 @@ fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
                 second.clone().replace(['\n', '\r'], " ")
             );
             let read = text.parse::<EntryFile>()?;
-            let folded = read.latest(Keys::IgnoreCase);
+            let folded = read.latest_values(EntryKeys::IgnoreCase);
             assert_eq!(folded.len(), 1);
             let kept = folded.keys().next().map(ToString::to_string);
             assert_eq!(kept, Some(name));
@@ -48,9 +48,9 @@ fn folding_ignoring_case_maps_every_character_to_one_character() {
         .for_each(|characters| {
             let name: String = characters.iter().collect();
             let named: EntryName = name.parse()?;
-            let folded = Keys::IgnoreCase.fold(&named);
+            let folded = EntryKeys::IgnoreCase.fold_name(&named);
             assert_eq!(folded.as_ref().chars().count(), characters.len());
-            assert_eq!(Keys::Exact.fold(&named).as_ref(), name);
+            assert_eq!(EntryKeys::Exact.fold_name(&named).as_ref(), name);
             Ok::<(), EntryNameError>(())
         });
 }

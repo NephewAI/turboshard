@@ -4,10 +4,10 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use super::Shell;
+use super::ScriptShell;
 
 /// A shell the runner knows by name: its program and script extension.
-struct Known {
+struct KnownShell {
     /// What `shell:` says.
     name: &'static str,
     /// The program that runs the script.
@@ -17,23 +17,23 @@ struct Known {
 }
 
 /// Each shell the runner knows by name.
-const KNOWN: [Known; 4] = [
-    Known {
+const KNOWN: [KnownShell; 4] = [
+    KnownShell {
         name: "",
         program: "bash",
         extension: "sh",
     },
-    Known {
+    KnownShell {
         name: "bash",
         program: "bash",
         extension: "sh",
     },
-    Known {
+    KnownShell {
         name: "sh",
         program: "sh",
         extension: "sh",
     },
-    Known {
+    KnownShell {
         name: "python",
         program: "python",
         extension: "py",
@@ -49,11 +49,11 @@ fn a_known_shell_runs_its_program_over_the_script_with_its_extension() {
             let Some(known) = KNOWN.get(*at) else {
                 return;
             };
-            let Ok(shell) = known.name.parse::<Shell>();
-            let argv = shell.argv(&PathBuf::from("/w/step.sh"));
+            let Ok(shell) = known.name.parse::<ScriptShell>();
+            let argv = shell.build_argv(&PathBuf::from("/w/step.sh"));
             assert_eq!(argv.first().map(String::as_str), Some(known.program));
             assert!(argv.iter().any(|word| word.contains("/w/step.sh")));
-            assert_eq!(shell.extension(), known.extension);
+            assert_eq!(shell.script_extension(), known.extension);
         });
 }
 
@@ -66,15 +66,15 @@ fn any_other_shell_is_a_template_that_gets_the_script_in_place_of_zero() {
             if KNOWN.iter().any(|known| known.name == trimmed) {
                 return;
             }
-            let Ok(shell) = text.parse::<Shell>();
-            assert_eq!(shell, Shell::Custom(trimmed.to_owned()));
+            let Ok(shell) = text.parse::<ScriptShell>();
+            assert_eq!(shell, ScriptShell::Custom(trimmed.to_owned()));
             let file = format!("/w/step-{number}.sh");
-            let argv = shell.argv(&PathBuf::from(&file));
+            let argv = shell.build_argv(&PathBuf::from(&file));
             let words = trimmed.split_whitespace().count();
             let spliced = trimmed.contains("{0}");
             let expected = words.saturating_add(usize::from(!spliced));
             assert_eq!(argv.len(), expected);
             assert!(argv.iter().any(|word| word.contains(&file)));
-            assert_eq!(shell.extension(), "sh");
+            assert_eq!(shell.script_extension(), "sh");
         });
 }

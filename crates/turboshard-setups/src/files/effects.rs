@@ -6,8 +6,8 @@ use std::str::FromStr;
 use turboshard_plan::EnvVar;
 
 use super::super::failure::RunError;
-use super::super::scope::Effects;
-use crate::protocol::{EntryFile, EntryName, Keys, PathFile};
+use super::super::scope::EnvAndPath;
+use crate::protocol::{EntryFile, EntryKeys, EntryName, PathFile};
 
 /// What a step wrote to its file commands.
 #[derive(Debug, Default)]
@@ -15,7 +15,7 @@ pub(crate) struct StepEffects {
     /// `GITHUB_OUTPUT`, the last write of each name.
     pub(crate) outputs: BTreeMap<EntryName, String>,
     /// `GITHUB_ENV` and `GITHUB_PATH`.
-    pub(crate) effects: Effects,
+    pub(crate) effects: EnvAndPath,
     /// `GITHUB_STATE`, the last write of each name.
     pub(crate) state: BTreeMap<EntryName, String>,
     /// `GITHUB_STEP_SUMMARY`.
@@ -25,7 +25,7 @@ pub(crate) struct StepEffects {
 }
 
 /// The text of each file a step wrote.
-pub(super) struct Texts {
+pub(super) struct StepFileTexts {
     /// `GITHUB_OUTPUT`.
     pub(super) output: String,
     /// `GITHUB_ENV`.
@@ -42,21 +42,22 @@ pub(super) struct Texts {
 
 impl StepEffects {
     /// Reads the file commands the way the runner does.
-    pub(super) fn parse(texts: Texts) -> Result<Self, RunError> {
+    pub(super) fn from_texts(texts: StepFileTexts) -> Result<Self, RunError> {
         let env = EntryFile::from_str(&texts.env)?;
         let path = PathFile::from(texts.path.as_str());
         Ok(Self {
             outputs: EntryFile::from_str(&texts.output)?
-                .latest(Keys::IgnoreCase),
-            effects: Effects {
+                .latest_values(EntryKeys::IgnoreCase),
+            effects: EnvAndPath {
                 env: env
-                    .latest(Keys::Exact)
+                    .latest_values(EntryKeys::Exact)
                     .into_iter()
                     .map(|(k, v)| (EnvVar::from(k.to_string()), v.clone()))
                     .collect(),
-                path: path.directories().to_vec(),
+                path: path.directory_paths().to_vec(),
             },
-            state: EntryFile::from_str(&texts.state)?.latest(Keys::IgnoreCase),
+            state: EntryFile::from_str(&texts.state)?
+                .latest_values(EntryKeys::IgnoreCase),
             summary: texts.summary,
             printed: texts.log,
         })

@@ -2,17 +2,17 @@
 
 use std::io::Write;
 
-use super::Protocol;
-use super::annotation::Annotation;
+use super::RunnerProtocol;
+use super::annotation::RunAnnotation;
 use super::error::ProtocolError;
-use super::level::Level;
+use super::level::AnnotationLevel;
 
-impl<L: Write, F: Write> Protocol<L, F> {
+impl<L: Write, F: Write> RunnerProtocol<L, F> {
     /// Shows an annotation of the given level.
-    pub fn annotate(
+    pub fn write_annotation(
         &mut self,
-        level: Level,
-        annotation: &Annotation,
+        level: AnnotationLevel,
+        annotation: &RunAnnotation,
     ) -> Result<(), ProtocolError> {
         Ok(annotation.to_command(level).issue_to(&mut self.log)?)
     }

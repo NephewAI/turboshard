@@ -4,16 +4,16 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use super::checker::Checker;
-use super::place::Place;
+use super::checker::SetupChecker;
+use super::place::CheckPlace;
 use super::problem::SetupProblem;
 use crate::spec::StepId;
 use crate::spec::{SetupBody, SetupRecipe};
 use crate::stepspec::StepSpec;
 
-impl Checker<'_> {
+impl SetupChecker<'_> {
     /// The ids a setup's steps own: the capability's name for an action.
-    fn ids(setup: &SetupRecipe) -> Vec<StepId> {
+    fn collect_owned_ids(setup: &SetupRecipe) -> Vec<StepId> {
         match &setup.body {
             SetupBody::Action(_) => {
                 vec![StepId::from(setup.capability.to_string())]
@@ -26,20 +26,20 @@ impl Checker<'_> {
     }
 
     /// Fills the owners, reporting a capability or an id two setups share.
-    pub(super) fn own(&mut self, setups: &[SetupRecipe]) {
+    pub(super) fn record_owners(&mut self, setups: &[SetupRecipe]) {
         for setup in setups {
-            let at = Place::setup(setup.capability.clone());
+            let at = CheckPlace::build_setup_place(setup.capability.clone());
             if !self.capabilities.insert(setup.capability.clone()) {
-                self.report(&at, SetupProblem::DuplicateCapability);
+                self.report_problem(&at, SetupProblem::DuplicateCapability);
             }
-            for id in Self::ids(setup) {
+            for id in Self::collect_owned_ids(setup) {
                 match self.owners.get(&id).cloned() {
                     Some(first) => {
                         let problem = SetupProblem::DuplicateId {
                             id: id.clone(),
                             first,
                         };
-                        self.report(&at.at(id.0), problem);
+                        self.report_problem(&at.with_step(id.0), problem);
                     }
                     None => {
                         self.owners.insert(id, setup.capability.clone());
@@ -50,18 +50,18 @@ impl Checker<'_> {
     }
 
     /// What a setup waits for: its `after`, and who owns the steps it reads.
-    pub(super) fn waits_of(
+    pub(super) fn collect_setup_waits(
         &mut self,
         setup: &SetupRecipe,
         reads: &BTreeSet<StepId>,
     ) -> BTreeSet<CapName> {
-        let at = Place::setup(setup.capability.clone());
+        let at = CheckPlace::build_setup_place(setup.capability.clone());
         let mut waits = BTreeSet::new();
         for name in &setup.after {
             if self.capabilities.contains(name) {
                 waits.insert(name.clone());
             } else {
-                self.report(
+                self.report_problem(
                     &at,
                     SetupProblem::UnknownAfter { name: name.clone() },
                 );
@@ -74,7 +74,7 @@ impl Checker<'_> {
                 }
                 Some(_) => {}
                 None => {
-                    self.report(
+                    self.report_problem(
                         &at,
                         SetupProblem::UnknownStep { id: id.clone() },
                     );

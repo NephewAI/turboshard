@@ -6,7 +6,7 @@ use std::str::FromStr;
 
 /// A step's `shell`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum Shell {
+pub(crate) enum ScriptShell {
     /// No `shell:`: `bash -e {0}`.
     Default,
     /// `bash --noprofile --norc -eo pipefail {0}`.
@@ -19,7 +19,7 @@ pub(crate) enum Shell {
     Custom(String),
 }
 
-impl FromStr for Shell {
+impl FromStr for ScriptShell {
     type Err = Infallible;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
@@ -33,9 +33,9 @@ impl FromStr for Shell {
     }
 }
 
-impl Shell {
+impl ScriptShell {
     /// The script file's extension.
-    pub(crate) const fn extension(&self) -> &'static str {
+    pub(crate) const fn script_extension(&self) -> &'static str {
         match self {
             Self::Python => "py",
             _ => "sh",
@@ -43,7 +43,7 @@ impl Shell {
     }
 
     /// The command template, with `{0}` for the script.
-    fn template(&self) -> &str {
+    fn script_template(&self) -> &str {
         match self {
             Self::Default => "bash -e {0}",
             Self::Bash => "bash --noprofile --norc -eo pipefail {0}",
@@ -54,9 +54,9 @@ impl Shell {
     }
 
     /// The program and its arguments that run the script at `script`.
-    pub(crate) fn argv(&self, script: &Path) -> Vec<String> {
+    pub(crate) fn build_argv(&self, script: &Path) -> Vec<String> {
         let file = script.display().to_string();
-        let template = self.template();
+        let template = self.script_template();
         let words = template
             .split_whitespace()
             .map(|word| word.replace("{0}", &file));

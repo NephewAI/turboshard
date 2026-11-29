@@ -14,14 +14,14 @@ use serde_json::Value;
 
 /// Env and path directories, in the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct Effects {
+pub(crate) struct EnvAndPath {
     /// Variables from `GITHUB_ENV`.
     pub(crate) env: BTreeMap<EnvVar, String>,
     /// Directories from `GITHUB_PATH`.
     pub(crate) path: Vec<PathBuf>,
 }
 
-impl From<SetupExports> for Effects {
+impl From<SetupExports> for EnvAndPath {
     fn from(exports: SetupExports) -> Self {
         Self {
             env: exports.env,
@@ -30,8 +30,8 @@ impl From<SetupExports> for Effects {
     }
 }
 
-impl From<Effects> for SetupExports {
-    fn from(effects: Effects) -> Self {
+impl From<EnvAndPath> for SetupExports {
+    fn from(effects: EnvAndPath) -> Self {
         Self {
             env: effects.env,
             path: effects.path,
@@ -41,19 +41,19 @@ impl From<Effects> for SetupExports {
 
 /// A capability's effects: what it inherited and what its own steps wrote.
 #[derive(Debug, Default)]
-pub(crate) struct Scope {
+pub(crate) struct CapabilityScope {
     /// What the setups it waited for left.
-    pub(crate) inherited: Effects,
+    pub(crate) inherited: EnvAndPath,
     /// What its own steps wrote.
-    pub(crate) own: Effects,
+    pub(crate) own: EnvAndPath,
 }
 
 /// A scope shared by a setup's steps and its post steps.
-pub(crate) type ScopeCell = Arc<Mutex<Scope>>;
+pub(crate) type ScopeCell = Arc<Mutex<CapabilityScope>>;
 
 /// How a step ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) enum Outcome {
+pub(crate) enum StepOutcome {
     /// It passed.
     Success,
     /// It failed.
@@ -68,32 +68,32 @@ pub(crate) struct StepRecord {
     /// What it wrote to `GITHUB_OUTPUT`, or the composite's outputs.
     pub(crate) outputs: BTreeMap<EntryName, String>,
     /// How it ended before `continue-on-error`.
-    pub(crate) outcome: Outcome,
+    pub(crate) outcome: StepOutcome,
     /// How it ended after.
-    pub(crate) conclusion: Outcome,
+    pub(crate) conclusion: StepOutcome,
 }
 
 /// Step results by id.
 pub(crate) type StepMap = BTreeMap<StepId, StepRecord>;
 
-impl Effects {
+impl EnvAndPath {
     /// Adds what a later writer left over this one's.
-    pub(crate) fn layer(&mut self, later: &Self) {
+    pub(crate) fn overlay_later(&mut self, later: &Self) {
         self.env.extend(later.env.clone());
         self.path.extend(later.path.iter().cloned());
     }
 }
 
-impl Scope {
+impl CapabilityScope {
     /// What a step sees: inherited, then own.
-    pub(crate) fn view(&self) -> Effects {
+    pub(crate) fn view_as_step(&self) -> EnvAndPath {
         let mut all = self.inherited.clone();
-        all.layer(&self.own);
+        all.overlay_later(&self.own);
         all
     }
 }
 
-impl std::fmt::Display for Outcome {
+impl std::fmt::Display for StepOutcome {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         out.write_str(match self {
             Self::Success => "success",
@@ -105,7 +105,7 @@ impl std::fmt::Display for Outcome {
 
 impl StepRecord {
     /// The record as the `steps.<id>` value.
-    fn value(&self) -> Value {
+    fn to_step_value(&self) -> Value {
         let outputs = build_object(
             self.outputs
                 .iter()
@@ -119,9 +119,11 @@ impl StepRecord {
     }
 
     /// The `steps` context for these records.
-    pub(crate) fn context(steps: &StepMap) -> Value {
+    pub(crate) fn to_steps_context(steps: &StepMap) -> Value {
         build_object(
-            steps.iter().map(|(id, step)| (id.0.clone(), step.value())),
+            steps
+                .iter()
+                .map(|(id, step)| (id.0.clone(), step.to_step_value())),
         )
     }
 }

@@ -42,7 +42,7 @@ impl ActionOutput {
 
     /// The name `action.yml` declares and `steps.<id>.outputs` reads.
     #[must_use]
-    pub const fn name(self) -> OutputName {
+    pub const fn output_name(self) -> OutputName {
         OutputName::new(match self {
             Self::Matrices => "matrices",
             Self::Counts => "counts",
@@ -57,7 +57,7 @@ impl ActionOutput {
 
     /// The description `action.yml` gives, led by the commands that set it.
     #[must_use]
-    pub const fn description(self) -> OutputDescription {
+    pub const fn output_description(self) -> OutputDescription {
         OutputDescription::new(match self {
             Self::Matrices => {
                 "plan: one matrix per job group, as a JSON object"

@@ -4,7 +4,7 @@ use std::str::FromStr;
 
 /// A character that command text escapes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Code {
+pub(super) enum EscapeCode {
     /// `%` as `%25`.
     Percent,
     /// A carriage return as `%0D`.
@@ -17,9 +17,9 @@ pub(super) enum Code {
     Comma,
 }
 
-impl Code {
+impl EscapeCode {
     /// The character an escape stands for.
-    pub(super) const fn character(self) -> char {
+    pub(super) const fn as_char(self) -> char {
         match self {
             Self::Percent => '%',
             Self::Cr => '\r',
@@ -30,7 +30,7 @@ impl Code {
     }
 }
 
-impl FromStr for Code {
+impl FromStr for EscapeCode {
     type Err = ();
 
     fn from_str(digits: &str) -> Result<Self, ()> {

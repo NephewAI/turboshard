@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use tracing::field::{Field, Visit};
 
 use super::field_name::FieldName;
-use turboshard_setups::protocol::{Annotation, SourceColumn, SourceLine};
+use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
 /// An event's fields that annotations use.
 #[derive(Debug, Default)]
@@ -51,8 +51,8 @@ impl Fields {
     }
 
     /// The annotation these fields make, if the event had a message.
-    pub(super) fn into_annotation(self) -> Option<Annotation> {
-        Some(Annotation {
+    pub(super) fn into_annotation(self) -> Option<RunAnnotation> {
+        Some(RunAnnotation {
             title: self.title,
             message: self.message?,
             file: self.file,

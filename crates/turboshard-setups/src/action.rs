@@ -42,7 +42,7 @@ pub(crate) struct ActionDir {
 
 impl ActionDir {
     /// Reads the metadata file of the action in `dir`.
-    pub(crate) fn read(dir: &Path) -> Result<Self, ActionError> {
+    pub(crate) fn read_action_file(dir: &Path) -> Result<Self, ActionError> {
         for name in ["action.yml", "action.yaml"] {
             let file = dir.join(name);
             if !file.is_file() {

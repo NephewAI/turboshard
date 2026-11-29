@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use turboshard_plan::CapName;
 
-use super::checker::{Checked, Checker};
+use super::checker::{CheckedSetups, SetupChecker};
 use super::error::CheckErrors;
-use crate::order::Waits;
+use crate::order::SetupWaits;
 use crate::spec::SetupRecipe;
 
 /// The setups, checked, with the order they wait in.
@@ -17,7 +17,7 @@ pub struct SetupPlan {
     /// The setups by capability.
     setups: BTreeMap<CapName, Arc<SetupRecipe>>,
     /// Each setup's waits.
-    waits: Waits,
+    waits: SetupWaits,
     /// The order to merge exports in.
     order: Vec<CapName>,
 }
@@ -38,7 +38,8 @@ impl SetupPlan {
         setups: Vec<SetupRecipe>,
         root: &Path,
     ) -> Result<Self, CheckErrors> {
-        let Checked { waits, order } = Checker::new(root).run(&setups)?;
+        let CheckedSetups { waits, order } =
+            SetupChecker::new(root).run_checks(&setups)?;
         let setups = setups
             .into_iter()
             .map(|setup| (setup.capability.clone(), Arc::new(setup)))
@@ -70,7 +71,10 @@ impl SetupPlan {
 
     /// The capabilities among `needs` that have setups, and all they wait for.
     #[must_use]
-    pub fn closure(&self, needs: &BTreeSet<CapName>) -> BTreeSet<CapName> {
+    pub fn resolve_needed_setups(
+        &self,
+        needs: &BTreeSet<CapName>,
+    ) -> BTreeSet<CapName> {
         let mut all = BTreeSet::new();
         let mut todo: Vec<CapName> = needs
             .iter()
@@ -87,7 +91,10 @@ impl SetupPlan {
 
     /// Every setup `capability` waits for, directly or not, in merge order.
     #[must_use]
-    pub fn inherits(&self, capability: &CapName) -> Vec<CapName> {
+    pub fn collect_transitive_waits(
+        &self,
+        capability: &CapName,
+    ) -> Vec<CapName> {
         let mut seen = BTreeSet::new();
         let mut todo: Vec<CapName> =
             self.waits_for(capability).into_iter().collect();

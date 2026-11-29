@@ -13,15 +13,15 @@ mod uses;
 use crate::names::InputName;
 use std::collections::BTreeMap;
 
-pub(crate) use frame::{Frame, Step};
+pub(crate) use frame::{SetupStep, StepFrame};
 pub(crate) use info::ActionInfo;
-pub(crate) use run::Run;
-pub(crate) use shared::Shared;
+pub(crate) use run::SetupRun;
+pub(crate) use shared::SharedSetupState;
 
 use crate::protocol::EntryName;
 
 /// An action's inputs by name.
-pub(crate) type Inputs = BTreeMap<InputName, String>;
+pub(crate) type ActionInputs = BTreeMap<InputName, String>;
 
 /// What a step or action wrote to its outputs.
-pub(crate) type Outputs = BTreeMap<EntryName, String>;
+pub(crate) type StepOutputs = BTreeMap<EntryName, String>;

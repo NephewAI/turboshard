@@ -7,7 +7,7 @@ mod verify;
 
 /// One way a setup can be wrong, or none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(in super::super) enum Defect {
+pub(in super::super) enum SetupDefect {
     /// Nothing is wrong.
     Valid,
     /// `${{ 1 + }}`.
@@ -21,7 +21,7 @@ pub(in super::super) enum Defect {
     /// Reads `needs`.
     Needs,
     /// Reads `inputs` outside an action.
-    Inputs,
+    ActionInputs,
     /// A step id another setup has.
     DuplicateId,
     /// A local action with no `action.yml`.
@@ -39,7 +39,7 @@ pub(in super::super) enum Defect {
     /// An `after` with no setup.
     UnknownAfter,
     /// Two setups after each other.
-    Cycle,
+    SetupCycle,
     /// Reads the output of a step nobody has.
     UnknownRead,
     /// Two setups for one capability.
@@ -52,7 +52,7 @@ pub(in super::super) enum Defect {
     Several,
 }
 
-impl Defect {
+impl SetupDefect {
     /// Every defect.
     pub(in super::super) const ALL: [Self; 21] = [
         Self::Valid,
@@ -61,7 +61,7 @@ impl Defect {
         Self::Secrets,
         Self::Vars,
         Self::Needs,
-        Self::Inputs,
+        Self::ActionInputs,
         Self::DuplicateId,
         Self::MissingAction,
         Self::DockerAction,
@@ -70,7 +70,7 @@ impl Defect {
         Self::UnpinnedRemote,
         Self::DockerImage,
         Self::UnknownAfter,
-        Self::Cycle,
+        Self::SetupCycle,
         Self::UnknownRead,
         Self::DuplicateCapability,
         Self::Foreign,

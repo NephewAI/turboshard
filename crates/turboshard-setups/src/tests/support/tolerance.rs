@@ -2,36 +2,36 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::SetupRecipe;
 
 /// A failing step written with one of several `if`s and tolerances.
-pub(in super::super) struct Tolerance {
+pub(in super::super) struct TolerantSetup {
     /// Which `if`: none, `false`, an expression that holds, one that doesn't.
     when: usize,
     /// Which `continue-on-error`: none, `true`, an expression, `false`.
     tolerate: usize,
 }
 
-impl Tolerance {
+impl TolerantSetup {
     /// The failing step written by two indexes.
     pub(in super::super) fn new(when: usize, tolerate: usize) -> Self {
         Self { when, tolerate }
     }
 
     /// Whether the failing step runs.
-    fn runs(&self) -> bool {
+    fn is_failing_step_run(&self) -> bool {
         self.when == 0 || self.when == 2
     }
 
     /// Whether its failure is let through.
-    fn tolerated(&self) -> bool {
+    fn is_failure_tolerated(&self) -> bool {
         self.tolerate == 1 || self.tolerate == 2
     }
 
     /// The steps: the failing one, then one that reports on it.
-    fn yaml(&self) -> String {
+    fn build_steps_yaml(&self) -> String {
         let when = [
             "",
             "  if: false\n",
@@ -59,24 +59,29 @@ impl Tolerance {
     }
 
     /// Runs the steps and checks how the failing one is recorded and judged.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        repo.write("sub/mark.txt", "m")?;
-        let setup = SetupRecipe::steps("tol", &self.yaml());
-        let running = repo.start(vec![setup], &["tol"])?;
-        let waited = running.wait_for(&Pick::caps(&["tol"])).await;
-        assert_eq!(waited.is_err(), self.runs() && !self.tolerated());
-        let (outcome, conclusion) = match (self.runs(), self.tolerated()) {
-            (false, _) => ("skipped", "skipped"),
-            (true, true) => ("failure", "success"),
-            (true, false) => ("failure", "failure"),
-        };
-        let printed = repo.printed();
-        assert_eq!(printed.contains("DIR m"), self.runs());
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        repo.write_file("sub/mark.txt", "m")?;
+        let setup =
+            SetupRecipe::from_steps_yaml("tol", &self.build_steps_yaml());
+        let running = repo.start_setups(vec![setup], &["tol"])?;
+        let waited = running.wait_for(&CapPicks::pick_caps(&["tol"])).await;
+        assert_eq!(
+            waited.is_err(),
+            self.is_failing_step_run() && !self.is_failure_tolerated()
+        );
+        let (outcome, conclusion) =
+            match (self.is_failing_step_run(), self.is_failure_tolerated()) {
+                (false, _) => ("skipped", "skipped"),
+                (true, true) => ("failure", "success"),
+                (true, false) => ("failure", "failure"),
+            };
+        let printed = repo.printed_output();
+        assert_eq!(printed.contains("DIR m"), self.is_failing_step_run());
         assert!(printed.contains(&format!("TOL {outcome}/{conclusion}")));
         assert_eq!(
             printed.contains("ignored: "),
-            self.runs() && self.tolerated()
+            self.is_failing_step_run() && self.is_failure_tolerated()
         );
         Ok(())
     }

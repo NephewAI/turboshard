@@ -19,7 +19,9 @@ fn every_step_gets_its_own_directory_that_only_its_user_can_enter() {
             let (mut dirs, mut kept) = (BTreeSet::new(), Vec::new());
             for _ in 0..=*count {
                 let files = runtime
-                    .block_on(StepFiles::create(&temp.path().join("run")))
+                    .block_on(StepFiles::create_in_temp(
+                        &temp.path().join("run"),
+                    ))
                     .map_err(std::io::Error::other)?;
                 let mode =
                     std::fs::metadata(files.dir.path())?.permissions().mode();

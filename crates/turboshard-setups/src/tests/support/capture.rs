@@ -5,17 +5,17 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 /// A writer whose clones share one buffer, for what setups print.
 #[derive(Debug, Clone, Default)]
-pub(super) struct Capture(Arc<Mutex<Vec<u8>>>);
+pub(super) struct OutputCapture(Arc<Mutex<Vec<u8>>>);
 
-impl Capture {
+impl OutputCapture {
     /// Everything written so far, as text.
-    pub(super) fn contents(&self) -> String {
+    pub(super) fn read_contents(&self) -> String {
         let buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         String::from_utf8_lossy(&buffer).into_owned()
     }
 }
 
-impl Write for Capture {
+impl Write for OutputCapture {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         buffer.extend_from_slice(bytes);

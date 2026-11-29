@@ -8,7 +8,7 @@ use super::{CaseError, Step, Stored, Summary};
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::Cell;
 use crate::commands::tests::support::mock::{Block, Case};
-use turboshard_setups::protocol::{EntryFile, Keys};
+use turboshard_setups::protocol::{EntryFile, EntryKeys};
 use turboshard_turbo::cache::{RemoteCache, RunKey};
 use turboshard_turbo::settings::TurboSettings;
 
@@ -81,7 +81,7 @@ impl Run {
         assert_eq!(named, stored, "{text}");
         assert_eq!(text.contains("timed out or broke"), stored.is_empty());
         let outputs: EntryFile = step.written("output").parse()?;
-        let latest = outputs.latest(Keys::IgnoreCase);
+        let latest = outputs.latest_values(EntryKeys::IgnoreCase);
         let ids = latest.get("failed").map(ToString::to_string);
         let count =
             |ids: String| ids.split(' ').filter(|id| !id.is_empty()).count();

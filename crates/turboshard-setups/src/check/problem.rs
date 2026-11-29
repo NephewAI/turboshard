@@ -5,7 +5,7 @@ use turboshard_plan::CapName;
 
 use crate::action::ActionError;
 use crate::expr::{ContextName, ExprError};
-use crate::order::Cycle;
+use crate::order::SetupCycle;
 use turboshard_config::ActionRefError;
 
 /// What is wrong with a setup.
@@ -73,8 +73,8 @@ pub enum SetupProblem {
         name: CapName,
     },
     /// Setups waiting on each other in a circle.
-    #[error("setups wait on each other: {}", Cycle(path.clone()))]
-    Cycle {
+    #[error("setups wait on each other: {}", SetupCycle(path.clone()))]
+    SetupCycle {
         /// The setups, each waiting on the next.
         path: Vec<CapName>,
     },

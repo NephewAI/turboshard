@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
-use super::scene::Scene;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
+use super::scene::SceneBuilder;
 use crate::SetupRecipe;
 use crate::{RunContext, RunNumber, SecretValue};
 
@@ -27,7 +27,7 @@ const STEP: &str = concat!(
 );
 
 /// The run's identity: made of letters and digits so one line holds each.
-pub(in super::super) struct Identity {
+pub(in super::super) struct IdentityCase {
     /// Owner, actor, triggering actor, job, workflow, base ref and token.
     words: [String; 7],
     /// The run's number.
@@ -36,7 +36,7 @@ pub(in super::super) struct Identity {
     token: bool,
 }
 
-impl Identity {
+impl IdentityCase {
     /// An identity from any texts, keeping their letters and digits.
     pub(in super::super) fn new(
         words: &[String; 7],
@@ -55,7 +55,7 @@ impl Identity {
     }
 
     /// Sets the identity these words and number describe.
-    fn set(&self, run: &mut RunContext) {
+    fn set_identity_on_run(&self, run: &mut RunContext) {
         let [owner, actor, trigger, job, workflow, base, _] = &self.words;
         run.repository_owner = Some(String::from(owner.as_str()));
         run.actor = Some(String::from(actor.as_str()));
@@ -67,28 +67,29 @@ impl Identity {
     }
 
     /// Runs a step that prints the context's identity members.
-    pub(in super::super) async fn run_it(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        let mut scene = Scene::of(&repo).with_run(|run| self.set(run));
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        let mut scene = SceneBuilder::from_repo(&repo)
+            .with_run(|run| self.set_identity_on_run(run));
         let [.., token] = &self.words;
         if self.token {
             scene = scene.with_token(SecretValue::from(token.clone()));
         }
-        let running = repo.start_with(
-            vec![SetupRecipe::steps("i", STEP)],
+        let running = repo.start_setups_with(
+            vec![SetupRecipe::from_steps_yaml("i", STEP)],
             &["i"],
-            scene.contexts()?,
+            scene.build_contexts()?,
         )?;
         running
-            .wait_for(&Pick::caps(&["i"]))
+            .wait_for(&CapPicks::pick_caps(&["i"]))
             .await
             .map_err(io::Error::other)?;
-        self.verify(&repo.printed());
+        self.verify_printed_members(&repo.printed_output());
         Ok(())
     }
 
     /// Checks each printed member, and that the token was masked first.
-    fn verify(&self, printed: &str) {
+    fn verify_printed_members(&self, printed: &str) {
         let [owner, actor, trigger, job, workflow, base, token] = &self.words;
         let shown = if self.token { token.as_str() } else { "" };
         let lines: Vec<&str> = printed.lines().collect();

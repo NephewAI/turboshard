@@ -1,11 +1,12 @@
 //! A step from a composite action's `steps:`.
 
+use crate::expr::condition_text;
 use crate::spec::StepId;
 use github_actions_models::action::{
     Step as ActionStep, StepBody as ActionBody,
 };
 
-use super::written::Written;
+use super::written::WrittenFields;
 use super::{StepSpec, StepWork};
 
 impl StepSpec {
@@ -18,20 +19,20 @@ impl StepSpec {
                 working_directory,
             } => StepWork::Run {
                 script: String::from(run.as_str()),
-                shell: Some(Written::text_of(shell)),
+                shell: Some(WrittenFields::render_text(shell)),
                 directory: working_directory.as_deref().map(String::from),
             },
             ActionBody::Uses { uses, with } => StepWork::Uses {
-                uses: Written::raw(uses),
-                with: Written::pairs::<String>(with)?,
+                uses: WrittenFields::render_uses(uses),
+                with: WrittenFields::render_pairs::<String>(with)?,
             },
         };
         Ok(Self {
             id: step.id.as_deref().map(StepId::from),
             name: step.name.as_deref().map(String::from),
-            condition: step.r#if.as_ref().map(Written::condition_of),
-            env: Written::pairs(&step.env)?,
-            tolerate: Written::tolerate_of(&step.continue_on_error),
+            condition: step.r#if.as_ref().map(condition_text),
+            env: WrittenFields::render_pairs(&step.env)?,
+            tolerate: WrittenFields::render_tolerate(&step.continue_on_error),
             work,
         })
     }

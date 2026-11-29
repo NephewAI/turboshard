@@ -4,36 +4,41 @@ mod support;
 
 use bolero::check;
 
-use self::support::{Dictionary, Ending, Entries, Piece, Runner};
-use crate::protocol::entry::{EntryFile, Keys};
+use self::support::{
+    EntryDictionary, EntryPairs, FileCommandRunner, FilePiece, LineEnding,
+};
+use crate::protocol::entry::{EntryFile, EntryKeys};
 
 #[test]
 fn the_entry_reader_agrees_with_a_port_of_the_runners_on_any_text() {
     check!().with_type::<String>().for_each(|text| {
         let ours = text.as_str().parse::<EntryFile>().ok();
-        let read = ours.map(|file| Runner::pairs(&file));
-        assert_eq!(read, Runner::entries(text.as_ref()));
+        let read = ours.map(|file| FileCommandRunner::collect_pairs(&file));
+        assert_eq!(read, FileCommandRunner::parse_entries(text.as_ref()));
     });
 }
 
 #[test]
 fn the_entry_reader_agrees_with_the_port_on_files_of_entries_in_any_endings() {
     check!()
-        .with_type::<Vec<(Piece, Ending)>>()
+        .with_type::<Vec<(FilePiece, LineEnding)>>()
         .for_each(|pieces| {
-            let text = Piece::file(pieces);
+            let text = FilePiece::build_file(pieces);
             let ours = text.parse::<EntryFile>();
-            let theirs = Runner::entries(&text);
+            let theirs = FileCommandRunner::parse_entries(&text);
             let Ok(file) = ours else {
                 assert!(theirs.is_none(), "{text:?}");
                 return;
             };
-            let read = Runner::pairs(&file);
+            let read = FileCommandRunner::collect_pairs(&file);
             assert_eq!(Some(read.clone()), theirs, "{text:?}");
-            for keys in [Keys::Exact, Keys::IgnoreCase] {
-                let expected = Dictionary::of(&read, keys == Keys::IgnoreCase);
-                let latest: Entries = file
-                    .latest(keys)
+            for keys in [EntryKeys::Exact, EntryKeys::IgnoreCase] {
+                let expected = EntryDictionary::with_entries(
+                    &read,
+                    keys == EntryKeys::IgnoreCase,
+                );
+                let latest: EntryPairs = file
+                    .latest_values(keys)
                     .into_iter()
                     .map(|(name, value)| (name.to_string(), value.clone()))
                     .collect();

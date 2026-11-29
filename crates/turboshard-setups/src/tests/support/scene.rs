@@ -4,16 +4,16 @@ use crate::tests::support::find_expression_helper;
 use std::io;
 use std::path::PathBuf;
 
-use super::repo::Repo;
+use super::repo::TestRepo;
 use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
 use crate::{
     RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, SecretValue,
 };
 
 /// A repository seen as a runner and a run.
-pub(in super::super) struct Scene<'r> {
+pub(in super::super) struct SceneBuilder<'r> {
     /// The checkout, temp and tools.
-    repo: &'r Repo,
+    repo: &'r TestRepo,
     /// The runner's system.
     os: RunnerOs,
     /// The runner's architecture.
@@ -28,11 +28,11 @@ pub(in super::super) struct Scene<'r> {
     env: BaseEnv,
 }
 
-impl<'r> Scene<'r> {
+impl<'r> SceneBuilder<'r> {
     /// A Linux runner with a tool cache and a run that knows nothing.
-    pub(in super::super) fn of(repo: &'r Repo) -> Self {
+    pub(in super::super) fn from_repo(repo: &'r TestRepo) -> Self {
         let run = RunContext {
-            workspace: Some(repo.work()),
+            workspace: Some(repo.work_dir()),
             ..RunContext::default()
         };
         Self {
@@ -47,7 +47,7 @@ impl<'r> Scene<'r> {
     }
 
     /// The same run on another kind of runner, with or without a tool cache.
-    pub(in super::super) fn on(
+    pub(in super::super) fn with_runner(
         self,
         os: RunnerOs,
         arch: RunnerArch,
@@ -93,7 +93,7 @@ impl<'r> Scene<'r> {
     }
 
     /// The contexts: a runner whose env is this build's `PATH`.
-    pub(in super::super) fn contexts(&self) -> io::Result<SetupContexts> {
+    pub(in super::super) fn build_contexts(&self) -> io::Result<SetupContexts> {
         let dir = self.repo.dir.path();
         let runner = RunnerContext {
             os: Some(self.os),
@@ -113,7 +113,7 @@ impl<'r> Scene<'r> {
             runner,
             env,
             &matrix,
-            (self.repo.work(), dir.join("temp")),
+            (self.repo.work_dir(), dir.join("temp")),
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())

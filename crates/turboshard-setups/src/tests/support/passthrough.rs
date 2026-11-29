@@ -2,18 +2,18 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
-use super::scene::Scene;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
+use super::scene::SceneBuilder;
 use crate::{BaseEnv, SetupRecipe};
 
 /// An environment given to the setups, and the two processes that dump it.
-pub(in super::super) struct Passthrough {
+pub(in super::super) struct PassthroughCase {
     /// What the setups start with.
     env: BaseEnv,
 }
 
-impl Passthrough {
+impl PassthroughCase {
     /// The runtime token, the repository and some more variables, as given.
     pub(in super::super) fn new(
         (token, repository): (&str, &str),
@@ -32,7 +32,7 @@ impl Passthrough {
     }
 
     /// The dumps as `NAME=value` entries.
-    fn entries(dump: &str) -> BaseEnv {
+    fn parse_dump_entries(dump: &str) -> BaseEnv {
         dump.split('\0')
             .filter_map(|entry| entry.split_once('='))
             .map(|(k, v)| (String::from(k), String::from(v)))
@@ -40,12 +40,12 @@ impl Passthrough {
     }
 
     /// Writes the node action that dumps its environment.
-    fn install(repo: &Repo) -> io::Result<()> {
-        repo.write(
+    fn write_env_dump_action(repo: &TestRepo) -> io::Result<()> {
+        repo.write_file(
             ".github/actions/dump/action.yml",
             "name: dump\nruns:\n  using: node24\n  main: main.js\n",
         )?;
-        repo.write(
+        repo.write_file(
             ".github/actions/dump/main.js",
             concat!(
                 "const env = Object.entries(process.env)",
@@ -56,23 +56,30 @@ impl Passthrough {
     }
 
     /// Runs both and checks each saw every variable unchanged.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        Self::install(&repo)?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        Self::write_env_dump_action(&repo)?;
         let run = "- shell: bash\n  run: env -0 > run.dump\n";
         let setups = vec![
-            SetupRecipe::steps("run", run),
-            SetupRecipe::action("node", ".github/actions/dump", &[])?,
+            SetupRecipe::from_steps_yaml("run", run),
+            SetupRecipe::from_local_action(
+                "node",
+                ".github/actions/dump",
+                &[],
+            )?,
         ];
-        let scene = Scene::of(&repo).with_env(self.env.clone());
-        let running =
-            repo.start_with(setups, &["run", "node"], scene.contexts()?)?;
+        let scene = SceneBuilder::from_repo(&repo).with_env(self.env.clone());
+        let running = repo.start_setups_with(
+            setups,
+            &["run", "node"],
+            scene.build_contexts()?,
+        )?;
         running
-            .wait_for(&Pick::caps(&["run", "node"]))
+            .wait_for(&CapPicks::pick_caps(&["run", "node"]))
             .await
             .map_err(io::Error::other)?;
         let seen = ["run.dump", "node.dump"]
-            .map(|name| Self::entries(&repo.read(name)));
+            .map(|name| Self::parse_dump_entries(&repo.read_file(name)));
         assert!(seen.iter().all(|seen| {
             self.env.0.iter().all(|(k, v)| seen.0.get(k) == Some(v))
         }));

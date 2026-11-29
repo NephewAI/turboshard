@@ -5,13 +5,13 @@ use actions_rs::annotation::Annotation as Placed;
 use bolero_generator::TypeGenerator;
 
 use super::error::ProtocolError;
-use super::level::Level;
-use super::property::Setting;
+use super::level::AnnotationLevel;
+use super::property::PropertySetting;
 use turboshard_config::{SourceColumn, SourceLine};
 
 /// A message the runner shows on the run page, on a file's line if it has one.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Annotation {
+pub struct RunAnnotation {
     /// A heading above the message.
     pub title: Option<String>,
     /// The text.
@@ -28,7 +28,7 @@ pub struct Annotation {
     pub end_column: Option<SourceColumn>,
 }
 
-impl Annotation {
+impl RunAnnotation {
     /// An annotation with a message and nothing else.
     #[must_use]
     pub const fn new(message: String) -> Self {
@@ -48,9 +48,9 @@ impl Annotation {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_setups::protocol::Annotation;
+    /// use turboshard_setups::protocol::RunAnnotation;
     ///
-    /// let annotation = Annotation::new(String::from("bad"))
+    /// let annotation = RunAnnotation::new(String::from("bad"))
     ///     .with_title(String::from("lint"));
     /// assert_eq!(annotation.title.as_deref(), Some("lint"));
     /// ```
@@ -61,32 +61,32 @@ impl Annotation {
     }
 
     /// An annotation of a message and the `name=value,..` properties.
-    pub(super) fn read(
+    pub(super) fn read_annotation(
         message: String,
         properties: &str,
     ) -> Result<Self, ProtocolError> {
         let mut pairs = properties.split(',').filter(|pair| !pair.is_empty());
         pairs.try_fold(Self::new(message), |annotation, pair| {
-            pair.parse().map(|setting| annotation.with(setting))
+            pair.parse().map(|setting| annotation.with_setting(setting))
         })
     }
 
     /// The annotation with one property set.
-    fn with(mut self, setting: Setting) -> Self {
+    fn with_setting(mut self, setting: PropertySetting) -> Self {
         match setting {
-            Setting::Title(title) => self.title = Some(title),
-            Setting::File(file) => self.file = Some(file),
-            Setting::Line(line) => self.line = Some(line),
-            Setting::Col(col) => self.col = Some(col),
-            Setting::EndLine(line) => self.end_line = Some(line),
-            Setting::EndColumn(col) => self.end_column = Some(col),
+            PropertySetting::Title(title) => self.title = Some(title),
+            PropertySetting::File(file) => self.file = Some(file),
+            PropertySetting::Line(line) => self.line = Some(line),
+            PropertySetting::Col(col) => self.col = Some(col),
+            PropertySetting::EndLine(line) => self.end_line = Some(line),
+            PropertySetting::EndColumn(col) => self.end_column = Some(col),
         }
         self
     }
 
     /// The command `actions-rs` writes for this annotation at a level.
     #[must_use]
-    pub fn to_command(&self, level: Level) -> WorkflowCommand {
+    pub fn to_command(&self, level: AnnotationLevel) -> WorkflowCommand {
         let placed = self
             .title
             .iter()

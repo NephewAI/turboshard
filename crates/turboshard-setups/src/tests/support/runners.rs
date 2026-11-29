@@ -2,21 +2,21 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
-use super::scene::Scene;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
+use super::scene::SceneBuilder;
 use crate::SetupRecipe;
 use crate::{RunnerArch, RunnerOs};
 
 /// A runner of one system and architecture.
-pub(in super::super) struct Runners {
+pub(in super::super) struct RunnerMatrix {
     /// The system and how GitHub spells it.
     os: (RunnerOs, &'static str),
     /// The architecture and how GitHub spells it.
     arch: (RunnerArch, &'static str),
 }
 
-impl Runners {
+impl RunnerMatrix {
     /// The runner picked by two indexes.
     pub(in super::super) fn new(os: usize, arch: usize) -> Self {
         let systems = [
@@ -40,22 +40,29 @@ impl Runners {
     }
 
     /// Runs a step that prints the runner context, and compares.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
         let yaml = concat!(
             "- shell: bash\n  run: echo \"RUNNER ${{ runner.os }} ",
             "${{ runner.arch }}\"\n"
         );
-        let scene = Scene::of(&repo).on(self.os.0, self.arch.0, true);
-        let setup = SetupRecipe::steps("r", yaml);
-        let running =
-            repo.start_with(vec![setup], &["r"], scene.contexts()?)?;
+        let scene = SceneBuilder::from_repo(&repo).with_runner(
+            self.os.0,
+            self.arch.0,
+            true,
+        );
+        let setup = SetupRecipe::from_steps_yaml("r", yaml);
+        let running = repo.start_setups_with(
+            vec![setup],
+            &["r"],
+            scene.build_contexts()?,
+        )?;
         running
-            .wait_for(&Pick::caps(&["r"]))
+            .wait_for(&CapPicks::pick_caps(&["r"]))
             .await
             .map_err(io::Error::other)?;
         let want = format!("RUNNER {} {}", self.os.1, self.arch.1);
-        assert!(repo.printed().lines().any(|line| line == want));
+        assert!(repo.printed_output().lines().any(|line| line == want));
         Ok(())
     }
 }

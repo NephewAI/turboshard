@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// The `pre-if` lines: none, `true`, `false`, `success()`.
@@ -23,7 +23,7 @@ const POST: [&str; 4] = [
 ];
 
 /// A node action's hooks: its two conditions and which phase fails.
-pub(in super::super) struct Hooks {
+pub(in super::super) struct HookCase {
     /// Which `pre-if` is written: none, `true`, `false`, `success()`.
     pre_if: usize,
     /// Which `post-if`: none, `true`, `false`, one that fails when read.
@@ -32,7 +32,7 @@ pub(in super::super) struct Hooks {
     fail: usize,
 }
 
-impl Hooks {
+impl HookCase {
     /// The hooks picked by three indexes.
     pub(in super::super) fn new(
         pre_if: usize,
@@ -47,7 +47,7 @@ impl Hooks {
     }
 
     /// Writes the action: its metadata and one script per phase.
-    fn install(&self, repo: &Repo) -> io::Result<()> {
+    fn write_hook_action(&self, repo: &TestRepo) -> io::Result<()> {
         let yaml = format!(
             concat!(
                 "name: hooks\ninputs:\n  fail:\n    default: none\nruns:\n",
@@ -57,7 +57,7 @@ impl Hooks {
             PRE.get(self.pre_if).unwrap_or(&""),
             POST.get(self.post_if).unwrap_or(&"")
         );
-        repo.write(".github/actions/hooks/action.yml", &yaml)?;
+        repo.write_file(".github/actions/hooks/action.yml", &yaml)?;
         for phase in ["pre", "main", "post"] {
             let js = format!(
                 concat!(
@@ -67,7 +67,7 @@ impl Hooks {
                 ),
                 phase = phase
             );
-            repo.write(&format!(".github/actions/hooks/{phase}.js"), &js)?;
+            repo.write_file(&format!(".github/actions/hooks/{phase}.js"), &js)?;
         }
         Ok(())
     }
@@ -78,7 +78,7 @@ impl Hooks {
     }
 
     /// Whether the setup fails: a `pre` that runs and fails.
-    fn broken(&self) -> bool {
+    fn fails_in_pre(&self) -> bool {
         self.pre_runs() && self.fail == 1
     }
 
@@ -86,7 +86,7 @@ impl Hooks {
     fn post_result(&self) -> Option<PostResult> {
         let failed = |text: &str| PostResult::Failed(text.into());
         Some(match (self.post_if, self.fail) {
-            _ if self.broken() => return None,
+            _ if self.fails_in_pre() => return None,
             (2, _) => PostResult::Skipped,
             (3, _) => failed("an expression"),
             (_, 2) => failed("post"),
@@ -95,21 +95,21 @@ impl Hooks {
     }
 
     /// Runs the action, finishes the shard, and checks every phase.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
-        self.install(&repo)?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        self.write_hook_action(&repo)?;
         let fail = ["none", "pre", "post"]
             .get(self.fail)
             .copied()
             .unwrap_or("none");
-        let setup = SetupRecipe::action(
+        let setup = SetupRecipe::from_local_action(
             "hooks",
             ".github/actions/hooks",
             &[("fail", fail)],
         )?;
-        let running = repo.start(vec![setup], &["hooks"])?;
-        let waited = running.wait_for(&Pick::caps(&["hooks"])).await;
-        assert_eq!(waited.is_err(), self.broken());
+        let running = repo.start_setups(vec![setup], &["hooks"])?;
+        let waited = running.wait_for(&CapPicks::pick_caps(&["hooks"])).await;
+        assert_eq!(waited.is_err(), self.fails_in_pre());
         let outcomes = running.finish_posts(ShardStatus::Success).await;
         let results: Vec<PostResult> =
             outcomes.into_iter().map(|o| o.result).collect();
@@ -121,15 +121,15 @@ impl Hooks {
                 std::mem::discriminant(want)
             );
         }
-        self.verify(&repo.printed());
+        self.verify_printed_phases(&repo.printed_output());
         Ok(())
     }
 
     /// Checks which phases printed.
-    fn verify(&self, printed: &str) {
+    fn verify_printed_phases(&self, printed: &str) {
         let said = |phase: &str| printed.contains(&format!("HOOK {phase}"));
         assert_eq!(said("pre"), self.pre_runs());
-        assert_eq!(said("main"), !self.broken());
+        assert_eq!(said("main"), !self.fails_in_pre());
         let post = matches!(
             self.post_result(),
             Some(PostResult::Succeeded | PostResult::Failed(_))

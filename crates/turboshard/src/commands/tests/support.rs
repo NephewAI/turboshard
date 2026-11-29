@@ -38,7 +38,7 @@ pub enum CaseError {
     Plan(#[from] PlanFailure),
     /// The protocol failed.
     #[error(transparent)]
-    Protocol(#[from] ProtocolError),
+    RunnerProtocol(#[from] ProtocolError),
     /// Install failed.
     #[error(transparent)]
     Install(#[from] InstallError),

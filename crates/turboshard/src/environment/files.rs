@@ -2,7 +2,9 @@
 
 use std::path::PathBuf;
 
-use turboshard_setups::protocol::{Live, Protocol, ProtocolError};
+use turboshard_setups::protocol::{
+    LiveProtocol, ProtocolError, RunnerProtocol,
+};
 
 use super::var::Var;
 use super::vars::Vars;
@@ -24,8 +26,8 @@ pub struct RunnerFiles {
 
 impl RunnerFiles {
     /// The protocol on stdout and the files the runner named.
-    pub fn open_protocol(&self) -> Result<Live, ProtocolError> {
-        Protocol::live(
+    pub fn open_protocol(&self) -> Result<LiveProtocol, ProtocolError> {
+        RunnerProtocol::open_live(
             self.output.as_deref(),
             self.summary.as_deref(),
             self.path.as_deref(),

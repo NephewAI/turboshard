@@ -2,18 +2,18 @@
 
 use std::io;
 
-use super::pick::Pick;
+use super::pick::CapPicks;
 use super::post::PostIf;
-use super::repo::Repo;
+use super::repo::TestRepo;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// Post steps of every `post-if`, registered in a chain.
-pub(in super::super) struct PostChain {
+pub(in super::super) struct PostChainCase {
     /// How the shard ends.
     status: ShardStatus,
 }
 
-impl PostChain {
+impl PostChainCase {
     /// A chain ending in the status picked by `pick`.
     pub(in super::super) fn new(pick: u8) -> Self {
         let statuses = [
@@ -28,16 +28,17 @@ impl PostChain {
     }
 
     /// One post setup per kind, each after the one before.
-    fn setups(repo: &Repo) -> io::Result<Vec<SetupRecipe>> {
+    fn build_chain_setups(repo: &TestRepo) -> io::Result<Vec<SetupRecipe>> {
         let mut setups: Vec<SetupRecipe> = Vec::new();
         for (n, kind) in PostIf::ALL.iter().enumerate() {
-            kind.install(repo)?;
+            kind.write_post_action(repo)?;
             let tag = format!("s{n}");
-            let path = format!(".github/actions/post-{}", kind.name());
-            let setup = SetupRecipe::action(&tag, &path, &[("tag", &tag)])?;
+            let path = format!(".github/actions/post-{}", kind.safe_dir_name());
+            let setup =
+                SetupRecipe::from_local_action(&tag, &path, &[("tag", &tag)])?;
             let before = n.checked_sub(1).map(|m| format!("s{m}"));
             setups.push(match before {
-                Some(before) => setup.after(&[&before]),
+                Some(before) => setup.with_waits_after(&[&before]),
                 None => setup,
             });
         }
@@ -45,29 +46,31 @@ impl PostChain {
     }
 
     /// The `POST` lines the post steps should print, last registered first.
-    fn expected(&self) -> Vec<String> {
+    fn build_expected_post_lines(&self) -> Vec<String> {
         let kinds = PostIf::ALL.iter().enumerate().rev();
-        let held = kinds.filter(|(_, kind)| kind.holds(self.status));
+        let held =
+            kinds.filter(|(_, kind)| kind.runs_when_shard_ends(self.status));
         held.map(|(n, _)| format!("POST s{n}")).collect()
     }
 
     /// Runs the chain, finishes with the status, checks the order and skips.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
         let last = format!("s{}", PostIf::ALL.len().saturating_sub(1));
-        let running = repo.start(Self::setups(&repo)?, &[&last])?;
+        let running =
+            repo.start_setups(Self::build_chain_setups(&repo)?, &[&last])?;
         running
-            .wait_for(&Pick::caps(&[&last]))
+            .wait_for(&CapPicks::pick_caps(&[&last]))
             .await
             .map_err(io::Error::other)?;
         let outcomes = running.finish_posts(self.status).await;
-        let printed = repo.printed();
+        let printed = repo.printed_output();
         let ran: Vec<String> = printed
             .lines()
             .filter(|l| l.starts_with("POST "))
             .map(str::to_owned)
             .collect();
-        assert_eq!(ran, self.expected());
+        assert_eq!(ran, self.build_expected_post_lines());
         let skipped =
             outcomes.iter().filter(|o| o.result == PostResult::Skipped);
         assert_eq!(

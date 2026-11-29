@@ -1,11 +1,13 @@
 //! The contexts setups read: the runner, the matrix and the event.
 
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 use std::collections::BTreeMap;
 
 use bolero::check;
 
-use super::support::{Block, Identity, Repo, Runners, Scene};
+use super::support::{
+    BlockingRuntime, IdentityCase, RunnerMatrix, SceneBuilder, TestRepo,
+};
 use crate::{MatrixContext, RunnerArch, RunnerOs, SecretValue};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -13,7 +15,11 @@ async fn the_runner_context_spells_the_system_and_the_architecture() {
     check!()
         .with_generator((0_usize..3, 0_usize..4))
         .exhaustive()
-        .for_each(|(os, arch)| Block::on(Runners::new(*os, *arch).run()));
+        .for_each(|(os, arch)| {
+            BlockingRuntime::block_on_future(
+                RunnerMatrix::new(*os, *arch).run_case(),
+            )
+        });
 }
 
 #[test]
@@ -64,15 +70,17 @@ fn a_matrix_entry_is_json_exactly_when_it_has_no_keys_of_bytes() {
 fn an_event_file_is_read_exactly_when_it_holds_json() {
     check!().with_type::<(String, Vec<u8>, bool)>().for_each(
         |(text, bytes, json)| {
-            let repo = Repo::new()?;
-            let path = repo.work().join("event.json");
+            let repo = TestRepo::new()?;
+            let path = repo.work_dir().join("event.json");
             let body = if *json {
                 serde_json::json!({ "text": text }).to_string().into_bytes()
             } else {
                 bytes.clone()
             };
             std::fs::write(&path, &body)?;
-            let made = Scene::of(&repo).with_event(path).contexts();
+            let made = SceneBuilder::from_repo(&repo)
+                .with_event(path)
+                .build_contexts();
             let parsed = std::str::from_utf8(&body).is_ok_and(|t| {
                 serde_json::from_str::<serde_json::Value>(t).is_ok()
             });
@@ -86,16 +94,18 @@ fn an_event_file_is_read_exactly_when_it_holds_json() {
 }
 
 /// How many cases the property below runs.
-static CONTEXTS: Budget = Budget::of(Cases::PLENTY);
+static CONTEXTS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
     check!().with_type::<([String; 7], u64, bool)>().for_each(
         |(words, number, token)| {
-            if !CONTEXTS.spend() {
+            if !CONTEXTS.try_spend_case() {
                 return Ok(());
             }
-            Block::on(Identity::new(words, *number, *token).run_it())
+            BlockingRuntime::block_on_future(
+                IdentityCase::new(words, *number, *token).run_case(),
+            )
         },
     );
 }

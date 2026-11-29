@@ -19,7 +19,7 @@ pub enum ContextName {
     /// The job's status.
     Job,
     /// A composite action's inputs.
-    Inputs,
+    ActionInputs,
     /// Secrets, which `run` never supplies.
     Secrets,
     /// Variables, which `run` never supplies.
@@ -41,7 +41,7 @@ impl ContextName {
         (Self::MatrixContext, "matrix"),
         (Self::Steps, "steps"),
         (Self::Job, "job"),
-        (Self::Inputs, "inputs"),
+        (Self::ActionInputs, "inputs"),
         (Self::Secrets, "secrets"),
         (Self::Vars, "vars"),
         (Self::Needs, "needs"),

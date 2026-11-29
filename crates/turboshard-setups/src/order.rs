@@ -5,15 +5,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use turboshard_plan::CapName;
 
 /// For each setup, the setups it waits for.
-pub(crate) type Waits = BTreeMap<CapName, BTreeSet<CapName>>;
+pub(crate) type SetupWaits = BTreeMap<CapName, BTreeSet<CapName>>;
 
 /// A cycle among setups, in the order its members wait.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Cycle(pub(crate) Vec<CapName>);
+pub(crate) struct SetupCycle(pub(crate) Vec<CapName>);
 
-impl Cycle {
+impl SetupCycle {
     /// The setups ordered so each follows those it waits for; ties by name.
-    pub(crate) fn order(waits: &Waits) -> Result<Vec<CapName>, Self> {
+    pub(crate) fn order_setups(
+        waits: &SetupWaits,
+    ) -> Result<Vec<CapName>, Self> {
         let mut left: BTreeSet<&CapName> = waits.keys().collect();
         let mut order = Vec::new();
         while let Some(next) = left
@@ -30,12 +32,12 @@ impl Cycle {
         if left.is_empty() {
             Ok(order)
         } else {
-            Err(Self::find(waits, &left))
+            Err(Self::find_cycle(waits, &left))
         }
     }
 
     /// A cycle among the setups that couldn't be ordered.
-    fn find(waits: &Waits, stuck: &BTreeSet<&CapName>) -> Self {
+    fn find_cycle(waits: &SetupWaits, stuck: &BTreeSet<&CapName>) -> Self {
         let mut path: Vec<&CapName> = Vec::new();
         let mut at = stuck.iter().next().copied();
         while let Some(cap) = at.filter(|cap| !path.contains(cap)) {
@@ -49,7 +51,7 @@ impl Cycle {
     }
 }
 
-impl std::fmt::Display for Cycle {
+impl std::fmt::Display for SetupCycle {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let closed = self.0.iter().chain(self.0.first());
         for (n, cap) in closed.enumerate() {

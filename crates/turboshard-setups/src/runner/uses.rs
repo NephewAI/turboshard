@@ -8,19 +8,19 @@ use futures::future::try_join_all;
 use github_actions_models::action::Runs;
 
 use super::composite::CompositeAction;
-use super::{ActionInfo, Inputs, Outputs, Run, Step};
+use super::{ActionInfo, ActionInputs, SetupRun, SetupStep, StepOutputs};
 use crate::action::ActionDir;
 use crate::check::SetupProblem;
 use crate::failure::RunError;
-use crate::fetch::Remote;
+use crate::fetch::RemoteAction;
 use crate::fetch::RepoSlug;
 use crate::node::NodeRuntime;
-use crate::spec::Target;
+use crate::spec::ActionTarget;
 
 /// A `uses:` step.
-pub(super) struct Uses<'a> {
+pub(super) struct UsesStep<'a> {
     /// The step being run.
-    pub(super) step: &'a Step<'a>,
+    pub(super) step: &'a SetupStep<'a>,
     /// Its id, when it has one.
     pub(super) id: Option<&'a StepId>,
     /// What its `uses` says.
@@ -29,19 +29,25 @@ pub(super) struct Uses<'a> {
     pub(super) with: &'a [(String, String)],
 }
 
-impl Uses<'_> {
+impl UsesStep<'_> {
     /// Finds the action, then runs it by kind.
-    pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
-        let target: Target = self.text.as_str().parse()?;
-        let dir = Self::locate(run, &target).await?;
-        let action = ActionDir::read(&dir)?;
-        let inputs = self.inputs(&action).await?;
-        let info = ActionInfo::of(self.id, &target, action.dir.clone());
-        self.dispatch(run, &action, &info, inputs).await
+    pub(super) async fn run_uses(
+        &self,
+        run: &mut SetupRun,
+    ) -> Result<StepOutputs, RunError> {
+        let target: ActionTarget = self.text.as_str().parse()?;
+        let dir = Self::locate_action(run, &target).await?;
+        let action = ActionDir::read_action_file(&dir)?;
+        let inputs = self.collect_action_inputs(&action).await?;
+        let info = ActionInfo::from_uses(self.id, &target, action.dir.clone());
+        self.dispatch_action(run, &action, &info, inputs).await
     }
 
     /// The inputs an action sees: its defaults, then what `with` gave.
-    async fn inputs(&self, action: &ActionDir) -> Result<Inputs, RunError> {
+    async fn collect_action_inputs(
+        &self,
+        action: &ActionDir,
+    ) -> Result<ActionInputs, RunError> {
         let cx = self.step.cx;
         let defaults =
             action.action.inputs.iter().filter_map(|(name, input)| {
@@ -54,7 +60,7 @@ impl Uses<'_> {
             .map(|(name, text)| (name.clone(), text.as_ref()));
         let pairs = try_join_all(defaults.chain(given).map(
             |(name, text)| async move {
-                let value = cx.interpolate(text).await?;
+                let value = cx.interpolate_text(text).await?;
                 Ok::<_, RunError>((name, value))
             },
         ))
@@ -66,17 +72,20 @@ impl Uses<'_> {
     }
 
     /// Where an action's files are, downloading it if need be.
-    async fn locate(run: &Run, target: &Target) -> Result<PathBuf, RunError> {
+    async fn locate_action(
+        run: &SetupRun,
+        target: &ActionTarget,
+    ) -> Result<PathBuf, RunError> {
         let contexts = &run.shared.contexts;
         Ok(match target {
-            Target::Local(path) => contexts.workspace.join(path),
-            Target::Remote {
+            ActionTarget::Local(path) => contexts.workspace.join(path),
+            ActionTarget::Remote {
                 owner,
                 repo,
                 path,
                 at,
             } => {
-                let remote = Remote {
+                let remote = RemoteAction {
                     slug: RepoSlug {
                         owner: owner.clone(),
                         name: repo.clone(),
@@ -85,20 +94,20 @@ impl Uses<'_> {
                     zipballs: contexts.zipballs.as_deref(),
                     tool_cache: contexts.runner.tool_cache.as_deref(),
                 };
-                let root = remote.ensure().await?;
+                let root = remote.ensure_checkout().await?;
                 path.as_ref().map_or(root.clone(), |p| root.join(p))
             }
         })
     }
 
     /// Runs an action by its kind.
-    async fn dispatch(
+    async fn dispatch_action(
         &self,
-        run: &mut Run,
+        run: &mut SetupRun,
         action: &ActionDir,
         info: &ActionInfo,
-        inputs: Inputs,
-    ) -> Result<Outputs, RunError> {
+        inputs: ActionInputs,
+    ) -> Result<StepOutputs, RunError> {
         let named = self.text.clone();
         match &action.action.runs {
             Runs::Composite(composite) => {
@@ -108,10 +117,10 @@ impl Uses<'_> {
                     info,
                     composite,
                 };
-                composite.run(run, &inputs).await
+                composite.run_composite(run, &inputs).await
             }
             Runs::JavaScript(js) => match js.using.parse::<NodeRuntime>() {
-                Ok(_) => run.node(self.step, js, info, inputs).await,
+                Ok(_) => run.run_node(self.step, js, info, inputs).await,
                 Err(error) => {
                     Err(SetupProblem::Runtime { using: error.using }.into())
                 }

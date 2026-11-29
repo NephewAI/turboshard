@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::SetupRecipe;
 
 /// A file command round trip of three values.
@@ -21,7 +21,7 @@ impl FileCommands {
     }
 
     /// Text indented four spaces, for a YAML block.
-    fn indent(text: &str) -> String {
+    fn indent_yaml_block(text: &str) -> String {
         let lines = text.lines();
         lines.fold(String::new(), |mut out, line| {
             out.push_str("    ");
@@ -32,7 +32,7 @@ impl FileCommands {
     }
 
     /// The step that writes each value to output and env, then reads them back.
-    fn yaml() -> String {
+    fn build_round_trip_yaml() -> String {
         let write = concat!(
             "for i in 0 1 2; do\n",
             "  d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
@@ -57,28 +57,33 @@ impl FileCommands {
                 "- id: gen\n  shell: bash\n  run: |\n{}",
                 "- shell: bash\n  env:\n{}  run: |\n{}"
             ),
-            Self::indent(write),
+            Self::indent_yaml_block(write),
             env,
-            Self::indent(read)
+            Self::indent_yaml_block(read)
         )
     }
 
     /// Writes the values, runs the steps, and compares what came back.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
         for (n, value) in self.values.iter().enumerate() {
-            repo.write(&format!("value{n}.txt"), value)?;
+            repo.write_file(&format!("value{n}.txt"), value)?;
         }
-        let running = repo
-            .start(vec![SetupRecipe::steps("gen", &Self::yaml())], &["gen"])?;
+        let running = repo.start_setups(
+            vec![SetupRecipe::from_steps_yaml(
+                "gen",
+                &Self::build_round_trip_yaml(),
+            )],
+            &["gen"],
+        )?;
         let exports = running
-            .wait_for(&Pick::caps(&["gen"]))
+            .wait_for(&CapPicks::pick_caps(&["gen"]))
             .await
             .map_err(io::Error::other)?;
         for (n, value) in self.values.iter().enumerate() {
-            assert_eq!(&repo.read(&format!("got{n}.txt")), value);
+            assert_eq!(&repo.read_file(&format!("got{n}.txt")), value);
             assert_eq!(
-                Pick::env_of(&exports, &format!("V{n}")).as_ref(),
+                CapPicks::pick_env_of(&exports, &format!("V{n}")).as_ref(),
                 Some(value)
             );
         }

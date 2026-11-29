@@ -3,13 +3,13 @@
 use bolero_generator::TypeGenerator;
 
 use crate::logging::tests::alarm::Alarm;
-use turboshard_setups::protocol::Annotation;
+use turboshard_setups::protocol::RunAnnotation;
 
 /// An annotation raised as an event, at error or warning level.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct Raised {
     /// What the event carries.
-    pub annotation: Annotation,
+    pub annotation: RunAnnotation,
     /// How serious it is.
     pub alarm: Alarm,
 }
@@ -32,7 +32,7 @@ struct Carried<'a> {
 
 impl<'a> Carried<'a> {
     /// The fields of an annotation.
-    fn of(annotation: &'a Annotation) -> Self {
+    fn of(annotation: &'a RunAnnotation) -> Self {
         Self {
             file: annotation.file.as_ref().map(AsRef::as_ref),
             title: annotation.title.as_ref().map(AsRef::as_ref),

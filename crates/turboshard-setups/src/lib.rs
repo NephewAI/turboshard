@@ -49,30 +49,30 @@ pub use node::{PostOutcome, PostResult};
 pub use spec::{ActionUse, SetupBody, SetupRecipe};
 pub use status::{SetupTiming, ShardStatus};
 
-use launch::Launch;
-use ready::Capability;
-use runner::Shared;
+use launch::SetupLaunch;
+use ready::SetupFuture;
+use runner::SharedSetupState;
 
 /// A shard's setups, running; cheap to clone.
 #[derive(Debug, Clone)]
 pub struct RunningSetups {
     /// The shared state.
-    inner: Arc<Inner>,
+    inner: Arc<RunningSetupsInner>,
 }
 
 /// What every clone of `RunningSetups` shares.
-struct Inner {
+struct RunningSetupsInner {
     /// What the setups share while they run.
-    shared: Arc<Shared>,
+    shared: Arc<SharedSetupState>,
     /// Each started setup's result, once it has one.
-    ready: BTreeMap<CapName, Capability>,
+    ready: BTreeMap<CapName, SetupFuture>,
     /// The order exports merge in.
     order: Vec<CapName>,
     /// The tasks running the setups.
     handles: Vec<AbortHandle>,
 }
 
-impl std::fmt::Debug for Inner {
+impl std::fmt::Debug for RunningSetupsInner {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         out.debug_struct("RunningSetups")
             .field("order", &self.order)
@@ -88,11 +88,12 @@ impl RunningSetups {
         needs: &BTreeSet<CapName>,
         contexts: SetupContexts,
     ) -> Self {
-        let shared = Arc::new(Shared::new(contexts));
-        let wanted = plan.closure(needs);
-        let Launch { ready, handles } = Launch::start(plan, &wanted, &shared);
+        let shared = Arc::new(SharedSetupState::new(contexts));
+        let wanted = plan.resolve_needed_setups(needs);
+        let SetupLaunch { ready, handles } =
+            SetupLaunch::start_setups(plan, &wanted, &shared);
         Self {
-            inner: Arc::new(Inner {
+            inner: Arc::new(RunningSetupsInner {
                 shared,
                 ready,
                 order: plan.merge_order().to_vec(),
@@ -115,13 +116,17 @@ impl RunningSetups {
         join_all(self.inner.ready.values().cloned()).await;
         let mut outcomes = Vec::new();
         loop {
-            let next = Shared::lock(&self.inner.shared.posts).pop();
+            let next =
+                SharedSetupState::lock_cell(&self.inner.shared.posts).pop();
             let Some(post) = next else {
                 return outcomes;
             };
             outcomes.push(
-                post.run(Arc::clone(&self.inner.shared), status.into())
-                    .await,
+                post.run_post_step(
+                    Arc::clone(&self.inner.shared),
+                    status.into(),
+                )
+                .await,
             );
         }
     }

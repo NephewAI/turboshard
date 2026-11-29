@@ -42,9 +42,12 @@ fn every_output_is_declared_with_its_description() {
         .exhaustive()
         .for_each(|output| {
             let published = Published::read()?;
-            let name = output.name().to_string();
+            let name = output.output_name().to_string();
             let description = published.text("outputs", &name, "description");
-            assert_eq!(description, Some(output.description().to_string()));
+            assert_eq!(
+                description,
+                Some(output.output_description().to_string())
+            );
             Ok::<(), CaseError>(())
         });
 }

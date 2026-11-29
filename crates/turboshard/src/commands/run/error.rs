@@ -26,7 +26,7 @@ pub enum RunError {
     Contexts(#[from] ContextError),
     /// The runner's files or log couldn't be written.
     #[error(transparent)]
-    Protocol(#[from] ProtocolError),
+    RunnerProtocol(#[from] ProtocolError),
     /// The remote cache couldn't be set up or read.
     #[error(transparent)]
     Cache(#[from] CacheError),

@@ -2,7 +2,7 @@
 
 /// What a scenario's remote action is, and what happens to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) enum Remote {
+pub(super) enum RemoteKind {
     /// A composite that uses a node action of another repository.
     Composite,
     /// A Docker action.
@@ -26,11 +26,11 @@ pub(super) enum Remote {
 }
 
 /// A scenario and what its failed setup says, if it fails.
-pub(super) type Scenario = (Remote, Option<&'static str>);
+pub(super) type RemoteScenario = (RemoteKind, Option<&'static str>);
 
-impl Remote {
+impl RemoteKind {
     /// Every scenario, with the text its failure holds.
-    pub(super) const ALL: [Scenario; 10] = [
+    pub(super) const ALL: [RemoteScenario; 10] = [
         (Self::Composite, None),
         (Self::Docker, Some("is a Docker action")),
         (Self::Python, Some("runs `python`")),
@@ -44,10 +44,10 @@ impl Remote {
     ];
 
     /// The text of the action's metadata, when it has any.
-    fn metadata(self, owner: &str, sha: &str) -> Option<String> {
+    fn build_metadata_yaml(self, owner: &str, sha: &str) -> Option<String> {
         let using = |runs: &str| format!("name: x\nruns:\n  using: {runs}\n");
         match self {
-            Self::Composite => Some(Self::outer(owner, sha)),
+            Self::Composite => Some(Self::build_outer_action_yaml(owner, sha)),
             Self::Docker => Some(using("docker\n  image: x")),
             Self::Python => Some(using("python\n  main: x")),
             Self::Escaping => {
@@ -59,7 +59,7 @@ impl Remote {
     }
 
     /// The outer action: a composite with an output and a nested remote.
-    fn outer(owner: &str, sha: &str) -> String {
+    fn build_outer_action_yaml(owner: &str, sha: &str) -> String {
         let say = concat!(
             "    - id: say\n      shell: bash\n      working-directory: sub\n",
             "      run: echo \"r=$(cat mark.txt)-${{ inputs.who }}\" ",
@@ -98,7 +98,7 @@ impl Remote {
         sha: &str,
     ) -> Vec<(&'static str, String)> {
         let mut files = vec![("README", String::new())];
-        let meta = self.metadata(owner, sha);
+        let meta = self.build_metadata_yaml(owner, sha);
         files.extend(meta.map(|text| ("act/action.yml", text)));
         files.push(("act/sub/keep", String::new()));
         files
@@ -132,5 +132,14 @@ impl Remote {
             ("node/main.js", say("main")),
             ("node/post.js", say("post")),
         ]
+    }
+
+    /// How many archives a run of the scenario fetches.
+    pub(super) fn fetch_count(self) -> usize {
+        match self {
+            Self::NotZip => 2,
+            Self::Unserved | Self::NoClient | Self::NoCache => 0,
+            _ => 1,
+        }
     }
 }

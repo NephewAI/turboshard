@@ -1,6 +1,6 @@
 //! A file command's file read entry by entry.
 
-use super::Entry;
+use super::FileEntry;
 use crate::protocol::error::ProtocolError;
 use crate::protocol::text::EntryName;
 use turboshard_config::SourceLine;
@@ -20,31 +20,34 @@ impl<'a> EntryReader<'a> {
     }
 
     /// The line number, from 1, as a `SourceLine`.
-    fn number(index: usize) -> SourceLine {
+    fn to_line(index: usize) -> SourceLine {
         SourceLine(u32::try_from(index).unwrap_or(u32::MAX).saturating_add(1))
     }
 
     /// The entry of a `name=value` line.
-    fn pair(index: usize, line: &str) -> Result<Entry, ProtocolError> {
+    fn parse_pair(
+        index: usize,
+        line: &str,
+    ) -> Result<FileEntry, ProtocolError> {
         let bad = || ProtocolError::BadEntry {
-            line: Self::number(index),
+            line: Self::to_line(index),
             text: String::from(line),
         };
         let (name, value) = line.split_once('=').ok_or_else(bad)?;
-        Ok(Entry {
+        Ok(FileEntry {
             name: name.parse().map_err(|_| bad())?,
             value: String::from(value),
         })
     }
 
     /// The entry of a `name<<DELIMITER` line and the lines up to the delimiter.
-    fn heredoc(
+    fn parse_heredoc(
         &mut self,
         index: usize,
         line: &str,
-    ) -> Result<Entry, ProtocolError> {
+    ) -> Result<FileEntry, ProtocolError> {
         let bad = || ProtocolError::BadEntry {
-            line: Self::number(index),
+            line: Self::to_line(index),
             text: String::from(line),
         };
         let (name, delimiter) = line.split_once("<<").ok_or_else(bad)?;
@@ -56,7 +59,7 @@ impl<'a> EntryReader<'a> {
         for (_, next) in self.lines.by_ref() {
             if next == delimiter {
                 let value = body.join("\n");
-                return Ok(Entry { name, value });
+                return Ok(FileEntry { name, value });
             }
             body.push(next);
         }
@@ -65,7 +68,7 @@ impl<'a> EntryReader<'a> {
 }
 
 impl Iterator for EntryReader<'_> {
-    type Item = Result<Entry, ProtocolError>;
+    type Item = Result<FileEntry, ProtocolError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         let (index, line) =
@@ -76,9 +79,9 @@ impl Iterator for EntryReader<'_> {
             (Some(equals), Some(heredoc)) => heredoc < equals,
         };
         Some(if heredoc_first {
-            self.heredoc(index, line)
+            self.parse_heredoc(index, line)
         } else {
-            Self::pair(index, line)
+            Self::parse_pair(index, line)
         })
     }
 }

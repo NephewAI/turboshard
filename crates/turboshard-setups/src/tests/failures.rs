@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::support::{Block, Failures};
+use super::support::{BlockingRuntime, FailingSetups};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_setup_fails_only_the_readiness_that_includes_it() {
@@ -10,6 +10,8 @@ async fn a_failed_setup_fails_only_the_readiness_that_includes_it() {
         .with_generator((0_u8..8, 1_u8..16))
         .exhaustive()
         .for_each(|(failing, needed)| {
-            Block::on(Failures::new(*failing, *needed).run())
+            BlockingRuntime::block_on_future(
+                FailingSetups::new(*failing, *needed).run_case(),
+            )
         });
 }

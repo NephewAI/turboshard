@@ -2,14 +2,14 @@
 
 use std::io;
 
-use super::pick::Pick;
-use super::repo::Repo;
+use super::pick::CapPicks;
+use super::repo::TestRepo;
 use crate::SetupRecipe;
 
 /// The title of a group a step prints itself.
-pub(in super::super) struct Groups(String);
+pub(in super::super) struct GroupedLog(String);
 
-impl Groups {
+impl GroupedLog {
     /// A group titled by the letters and digits of `title`.
     pub(in super::super) fn new(title: &str) -> Self {
         let kept = title.chars().filter(char::is_ascii_alphanumeric);
@@ -17,18 +17,20 @@ impl Groups {
     }
 
     /// Runs the step and checks the setup's group holds the inner one plain.
-    pub(in super::super) async fn run(&self) -> io::Result<()> {
-        let repo = Repo::new()?;
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
         let text = format!("::group::{0}\nbody {0}\n::endgroup::", self.0);
-        repo.write("out.txt", &text)?;
+        repo.write_file("out.txt", &text)?;
         let steps = "- shell: bash\n  run: cat out.txt\n";
-        let running =
-            repo.start(vec![SetupRecipe::steps("g", steps)], &["g"])?;
+        let running = repo.start_setups(
+            vec![SetupRecipe::from_steps_yaml("g", steps)],
+            &["g"],
+        )?;
         running
-            .wait_for(&Pick::caps(&["g"]))
+            .wait_for(&CapPicks::pick_caps(&["g"]))
             .await
             .map_err(io::Error::other)?;
-        let printed = repo.printed();
+        let printed = repo.printed_output();
         let lines: Vec<&str> = printed.lines().collect();
         let count = |prefix: &str| {
             lines.iter().filter(|l| l.starts_with(prefix)).count()

@@ -1,27 +1,27 @@
 //! The step YAML of the setup a defect makes bad.
 
-use super::Defect;
+use super::SetupDefect;
 
-impl Defect {
+impl SetupDefect {
     /// The script of a `run` step that has this defect, if it is one.
-    fn script(self) -> Option<&'static str> {
+    fn render_run_script(self) -> Option<&'static str> {
         match self {
             Self::BadSyntax => Some("echo ${{ 1 + }}"),
             Self::Unclosed => Some("echo ${{ github.sha"),
             Self::Secrets => Some("echo ${{ secrets.TOKEN }}"),
             Self::Vars => Some("echo ${{ vars.X }}"),
             Self::Needs => Some("echo ${{ needs.a.outputs.b }}"),
-            Self::Inputs => Some("echo ${{ inputs.x }}"),
+            Self::ActionInputs => Some("echo ${{ inputs.x }}"),
             Self::UnknownRead => Some("echo ${{ steps.ghost.outputs.x }}"),
-            Self::UnknownAfter | Self::Cycle | Self::DuplicateCapability => {
-                Some("true")
-            }
+            Self::UnknownAfter
+            | Self::SetupCycle
+            | Self::DuplicateCapability => Some("true"),
             _ => None,
         }
     }
 
     /// The action a `uses` step that has this defect names, if it is one.
-    fn action(self) -> Option<&'static str> {
+    fn to_action_step(self) -> Option<&'static str> {
         match self {
             Self::MissingAction => Some("$/.github/actions/nope"),
             Self::DockerAction => Some("$/.github/actions/dockerized"),
@@ -34,7 +34,7 @@ impl Defect {
     }
 
     /// The step YAML of a defect that is neither a script nor an action.
-    fn unusual(self) -> Option<&'static str> {
+    fn render_unusual_step_yaml(self) -> Option<&'static str> {
         match self {
             Self::DuplicateId => {
                 Some("- id: good1\n  shell: bash\n  run: true\n")
@@ -53,14 +53,14 @@ impl Defect {
     }
 
     /// The step YAML of the setup `bad`.
-    pub(super) fn step(self) -> String {
-        if let Some(script) = self.script() {
+    pub(super) fn to_step_yaml(self) -> String {
+        if let Some(script) = self.render_run_script() {
             return format!("- shell: bash\n  run: {script}\n");
         }
-        if let Some(action) = self.action() {
+        if let Some(action) = self.to_action_step() {
             return format!("- uses: {action}\n");
         }
-        if let Some(text) = self.unusual() {
+        if let Some(text) = self.render_unusual_step_yaml() {
             return text.to_owned();
         }
         format!(

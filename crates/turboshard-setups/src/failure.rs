@@ -26,7 +26,7 @@ pub(crate) enum RunError {
     Reference(#[from] ActionRefError),
     /// A file command's file was malformed.
     #[error(transparent)]
-    Protocol(#[from] ProtocolError),
+    RunnerProtocol(#[from] ProtocolError),
     /// A remote action couldn't be fetched.
     #[error(transparent)]
     Fetch(#[from] FetchError),
@@ -50,7 +50,7 @@ pub(crate) enum RunError {
 
 impl RunError {
     /// An I/O failure while doing `what`.
-    pub(crate) fn io(
+    pub(crate) fn from_io_context(
         what: impl Into<String>,
     ) -> impl FnOnce(io::Error) -> Self {
         let what = what.into();

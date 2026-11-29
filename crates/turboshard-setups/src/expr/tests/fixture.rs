@@ -3,18 +3,18 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::expr::client::Mode;
+use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprContext, ExprError};
 
 /// One documented example.
 #[derive(Debug, Deserialize)]
-pub(super) struct Case {
+pub(super) struct DocsCase {
     /// The expression.
     pub(super) expr: String,
     /// What the docs say it gives.
     pub(super) result: Value,
     /// What `success()` and friends judge.
-    #[serde(default = "Case::succeeding")]
+    #[serde(default = "DocsCase::assume_success")]
     pub(super) status: ConditionStatus,
     /// How the expression is read.
     #[serde(default)]
@@ -44,44 +44,51 @@ pub(super) struct DocsFile {
     /// The contexts, by name.
     pub(super) contexts: Value,
     /// The examples.
-    pub(super) cases: Vec<Case>,
+    pub(super) cases: Vec<DocsCase>,
 }
 
-impl Case {
+impl DocsCase {
     /// The status of a case that doesn't name one.
-    const fn succeeding() -> ConditionStatus {
+    const fn assume_success() -> ConditionStatus {
         ConditionStatus::Success
     }
 }
 
 impl DocsFile {
     /// The docs' examples and contexts.
-    pub(super) fn load() -> serde_json::Result<Self> {
+    pub(super) fn read_bundled_docs() -> serde_json::Result<Self> {
         serde_json::from_str(include_str!("../fixtures/docs.json"))
     }
 }
 
-impl Case {
+impl DocsCase {
     /// What the case gives under `base`, or none when it errors.
-    pub(super) async fn answer(&self, base: &ExprContext) -> Option<Value> {
+    pub(super) async fn answer_under(
+        &self,
+        base: &ExprContext,
+    ) -> Option<Value> {
         let cx = ExprContext {
             status: self.status,
             ..base.clone()
         };
         let text = &self.expr;
         match self.mode {
-            CaseMode::Evaluate => cx.ask(Mode::Evaluate, text).await.ok(),
+            CaseMode::Evaluate => {
+                cx.ask_helper(HelperMode::Evaluate, text).await.ok()
+            }
             CaseMode::Fails => cx
-                .ask::<Value>(Mode::Evaluate, text)
+                .ask_helper::<Value>(HelperMode::Evaluate, text)
                 .await
                 .err()
                 .filter(|error| matches!(error, ExprError::Rejected { .. }))
                 .map(|_| Value::Bool(true)),
-            CaseMode::Condition => {
-                cx.ask(Mode::Condition, text).await.ok().map(Value::Bool)
-            }
+            CaseMode::Condition => cx
+                .ask_helper(HelperMode::Condition, text)
+                .await
+                .ok()
+                .map(Value::Bool),
             CaseMode::Interpolate => cx
-                .ask(Mode::Interpolate, text)
+                .ask_helper(HelperMode::Interpolate, text)
                 .await
                 .ok()
                 .map(Value::String),

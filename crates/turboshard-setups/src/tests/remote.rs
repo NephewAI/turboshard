@@ -1,11 +1,11 @@
 //! Remote action references and the tool cache.
 
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 use bolero::check;
 use std::fmt::Write as _;
 
-use super::support::{Block, Unpacked};
-use crate::spec::Target;
+use super::support::{BlockingRuntime, UnpackedFiles};
+use crate::spec::ActionTarget;
 use turboshard_config::{ActionRef, ActionRefError};
 
 #[test]
@@ -30,32 +30,32 @@ fn a_remote_action_is_pinned_exactly_when_its_ref_is_forty_hex_digits() {
 }
 
 /// How many cases the property below runs.
-static ZIPBALLS: Budget = Budget::of(Cases::PLENTY);
+static ZIPBALLS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_unpacked_zipball_drops_its_top_directory_and_is_reused() {
     check!()
         .with_type::<Vec<(u8, Vec<u8>)>>()
         .for_each(|files| {
-            if !ZIPBALLS.spend() {
+            if !ZIPBALLS.try_spend_case() {
                 return Ok(());
             }
-            Block::on(Unpacked::run(files))
+            BlockingRuntime::block_on_future(UnpackedFiles::run_case(files))
         });
 }
 
 /// How many cases the property below runs.
-static FILE_BLOCKS: Budget = Budget::of(Cases::PLENTY);
+static FILE_BLOCKS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
 
 #[test]
 fn an_archive_is_never_unpacked_over_a_file() {
     check!()
         .with_type::<Vec<(u8, Vec<u8>)>>()
         .for_each(|files| {
-            if !FILE_BLOCKS.spend() {
+            if !FILE_BLOCKS.try_spend_case() {
                 return Ok(());
             }
-            Unpacked::onto_a_file(files)
+            UnpackedFiles::onto_a_file(files)
         });
 }
 
@@ -71,7 +71,7 @@ fn a_remote_ref_missing_its_owner_repository_or_ref_is_malformed() {
             format!("{part}/{part}@"),
         ];
         for text in refs {
-            let parsed = text.parse::<Target>();
+            let parsed = text.parse::<ActionTarget>();
             assert!(matches!(parsed, Err(ActionRefError::Shape { .. })));
         }
     });
@@ -82,10 +82,10 @@ fn concurrent_unpacks_of_one_archive_all_succeed_and_leave_one_intact_tree() {
     check!()
         .with_type::<(Vec<Vec<u8>>, u8)>()
         .for_each(|(files, threads)| {
-            if !FILE_BLOCKS.spend() {
+            if !FILE_BLOCKS.try_spend_case() {
                 return Ok(());
             }
-            Unpacked::race(files, *threads)
+            UnpackedFiles::unpack_on_every_thread(files, *threads)
         });
 }
 
@@ -93,5 +93,5 @@ fn concurrent_unpacks_of_one_archive_all_succeed_and_leave_one_intact_tree() {
 fn unpacked_files_keep_only_their_permission_bits() {
     check!()
         .with_type::<u16>()
-        .for_each(|mode| Unpacked::mode(*mode));
+        .for_each(|mode| UnpackedFiles::check_keeps_mode_bits(*mode));
 }

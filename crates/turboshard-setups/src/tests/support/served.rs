@@ -9,7 +9,7 @@ use crate::{DownloadError, RepoSlug, RepoZipball, ZipballSource};
 
 /// An archive, counting how often it was fetched.
 #[derive(Debug)]
-struct Held {
+struct HeldArchive {
     /// `owner/repo/ref`.
     key: String,
     /// The zip file.
@@ -20,9 +20,9 @@ struct Held {
 
 /// Archives by `owner/repo/ref`.
 #[derive(Debug, Default)]
-pub(in super::super) struct Served(Vec<Held>);
+pub(in super::super) struct ServedArchives(Vec<HeldArchive>);
 
-impl Served {
+impl ServedArchives {
     /// This source with one more archive.
     pub(in super::super) fn with_zipball(
         mut self,
@@ -30,7 +30,7 @@ impl Served {
         sha: &str,
         body: Vec<u8>,
     ) -> Self {
-        self.0.push(Held {
+        self.0.push(HeldArchive {
             key: format!("{repo}/{sha}"),
             body,
             fetched: AtomicUsize::new(0),
@@ -39,24 +39,24 @@ impl Served {
     }
 
     /// The archive held under a key.
-    fn find(&self, key: &str) -> Option<&Held> {
+    fn find_held_archive(&self, key: &str) -> Option<&HeldArchive> {
         self.0.iter().find(|held| held.key == key)
     }
 
     /// How often an archive was fetched.
-    pub(in super::super) fn fetches(&self, repo: &str, sha: &str) -> usize {
-        let held = self.find(&format!("{repo}/{sha}"));
+    pub(in super::super) fn fetch_count(&self, repo: &str, sha: &str) -> usize {
+        let held = self.find_held_archive(&format!("{repo}/{sha}"));
         held.map_or(0, |held| held.fetched.load(Ordering::Relaxed))
     }
 }
 
-impl ZipballSource for Served {
+impl ZipballSource for ServedArchives {
     fn fetch_zipball<'a>(
         &'a self,
         repo: &'a RepoSlug,
         at: &'a str,
     ) -> BoxFuture<'a, Result<RepoZipball, DownloadError>> {
-        let held = self.find(&format!("{repo}/{at}"));
+        let held = self.find_held_archive(&format!("{repo}/{at}"));
         let body = held.map(|held| {
             held.fetched.fetch_add(1, Ordering::Relaxed);
             RepoZipball(Bytes::from(held.body.clone()))

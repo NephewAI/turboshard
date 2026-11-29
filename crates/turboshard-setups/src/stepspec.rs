@@ -49,7 +49,7 @@ pub(crate) struct StepSpec {
 
 impl StepSpec {
     /// The step that runs a setup's action, whose id is the capability's name.
-    pub(crate) fn action(
+    pub(crate) fn build_action_step(
         capability: &turboshard_plan::CapName,
         used: &ActionUse,
     ) -> Self {
@@ -75,7 +75,7 @@ impl StepSpec {
     }
 
     /// What to call the step in messages: its id, its name, or its place.
-    pub(crate) fn label(&self, index: usize) -> String {
+    pub(crate) fn step_label(&self, index: usize) -> String {
         let named = self
             .id
             .clone()
@@ -84,7 +84,7 @@ impl StepSpec {
     }
 
     /// Every text but the `if` that may hold expressions.
-    pub(crate) fn texts(&self) -> Vec<&String> {
+    pub(crate) fn step_texts(&self) -> Vec<&String> {
         let own = self
             .name
             .iter()

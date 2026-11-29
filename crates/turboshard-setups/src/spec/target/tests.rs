@@ -2,7 +2,7 @@
 
 use bolero::{check, one_value_of};
 
-use super::Target;
+use super::ActionTarget;
 
 #[test]
 fn a_uses_that_is_empty_or_leaves_its_repo_is_refused() {
@@ -15,5 +15,5 @@ fn a_uses_that_is_empty_or_leaves_its_repo_is_refused() {
             "o/r@",
         ]))
         .exhaustive()
-        .for_each(|text| assert!(text.parse::<Target>().is_err()));
+        .for_each(|text| assert!(text.parse::<ActionTarget>().is_err()));
 }

@@ -12,7 +12,7 @@ use crate::exports::{SetupExports, SetupFailed};
 
 /// How a setup ended: when it ran, and its exports or failure.
 #[derive(Clone)]
-pub(super) struct Settled {
+pub(super) struct SettledSetup {
     /// When it ran; none when it never started.
     pub(super) timing: Option<SetupTiming>,
     /// What it exported, or why it failed.
@@ -20,9 +20,9 @@ pub(super) struct Settled {
 }
 
 /// A setup running, which every clone waits on.
-pub(super) type Capability = Shared<BoxFuture<'static, Settled>>;
+pub(super) type SetupFuture = Shared<BoxFuture<'static, SettledSetup>>;
 
-impl Settled {
+impl SettledSetup {
     /// What a task that was stopped before it finished left.
     fn from_stop(capability: CapName) -> Self {
         Self {
@@ -38,7 +38,7 @@ impl Settled {
     pub(super) fn spawn_task(
         capability: CapName,
         task: impl Future<Output = Self> + Send + 'static,
-    ) -> (Capability, AbortHandle) {
+    ) -> (SetupFuture, AbortHandle) {
         let joined = tokio::spawn(task);
         let handle = joined.abort_handle();
         let waiting = async move {

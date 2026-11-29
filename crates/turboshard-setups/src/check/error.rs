@@ -9,7 +9,7 @@ use turboshard_config::ActionRefError;
 
 /// A problem in one setup, at one step when it has one.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("setup `{capability}`{}: {problem}", Self::at(step.as_ref()))]
+#[error("setup `{capability}`{}: {problem}", Self::step_clause(step.as_ref()))]
 pub struct CheckError {
     /// The capability whose setup it is.
     pub capability: CapName,
@@ -37,31 +37,32 @@ impl fmt::Display for CheckErrors {
 
 impl CheckError {
     /// The step as a message names it, with its leading comma.
-    fn at(step: Option<&String>) -> String {
+    fn step_clause(step: Option<&String>) -> String {
         step.map_or_else(String::new, |step| format!(", step `{step}`"))
     }
 
     /// What to change, when there is one thing to say.
     #[must_use]
-    pub fn suggestion(&self) -> Option<String> {
-        let text = match &self.problem {
-            SetupProblem::Unavailable { context } => format!(
+    pub fn suggested_change(&self) -> Option<String> {
+        match &self.problem {
+            SetupProblem::Unavailable { context } => Some(format!(
                 "{context} reach an action only through env: set NAME \
                  in the run step's env, then read ${{{{ env.NAME }}}}"
-            ),
+            )),
             SetupProblem::Reference(
                 ActionRefError::NotASha { .. }
                 | ActionRefError::Unpinned { .. },
-            ) => "pin the action to a full 40-digit commit SHA".to_owned(),
+            ) => {
+                Some("pin the action to a full 40-digit commit SHA".to_owned())
+            }
             SetupProblem::Docker { .. } => {
-                "use a composite or node action instead".to_owned()
+                Some("use a composite or node action instead".to_owned())
             }
-            SetupProblem::Cycle { .. } => {
+            SetupProblem::SetupCycle { .. } => Some(
                 "remove an `after` or a read of another setup's step output"
-                    .to_owned()
-            }
-            _ => return None,
-        };
-        Some(text)
+                    .to_owned(),
+            ),
+            _ => None,
+        }
     }
 }

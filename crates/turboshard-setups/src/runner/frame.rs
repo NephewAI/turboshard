@@ -14,7 +14,7 @@ use serde_json::Value;
 
 /// One level of steps: the top of a setup, or a composite action's body.
 #[derive(Clone)]
-pub(crate) struct Frame {
+pub(crate) struct StepFrame {
     /// The results `steps.<id>` reads at this level.
     pub(crate) steps: Arc<Mutex<StepMap>>,
     /// A composite action's inputs.
@@ -26,20 +26,20 @@ pub(crate) struct Frame {
 }
 
 /// A step being run, with what its expressions read.
-pub(crate) struct Step<'a> {
+pub(crate) struct SetupStep<'a> {
     /// What to call it.
     pub(crate) label: &'a String,
     /// Its level.
-    pub(crate) frame: &'a Frame,
+    pub(crate) frame: &'a StepFrame,
     /// What its expressions read.
     pub(crate) cx: &'a ExprContext,
     /// Its env, evaluated.
     pub(crate) env: Vec<(EnvVar, String)>,
 }
 
-impl Frame {
+impl StepFrame {
     /// A level with no results yet.
-    pub(crate) fn top(steps: Arc<Mutex<StepMap>>) -> Self {
+    pub(crate) fn with_steps(steps: Arc<Mutex<StepMap>>) -> Self {
         Self {
             steps,
             inputs: None,
@@ -49,16 +49,19 @@ impl Frame {
     }
 }
 
-impl<'a> Step<'a> {
+impl<'a> SetupStep<'a> {
     /// A step of `spec` at `frame`, with its env evaluated.
-    pub(crate) async fn of(
+    pub(crate) async fn with_env(
         spec: &StepSpec,
         label: &'a String,
-        frame: &'a Frame,
+        frame: &'a StepFrame,
         cx: &'a ExprContext,
     ) -> Result<Self, RunError> {
         let env = try_join_all(spec.env.iter().map(|(k, v)| async move {
-            Ok::<_, RunError>((k.clone(), cx.interpolate(v.as_ref()).await?))
+            Ok::<_, RunError>((
+                k.clone(),
+                cx.interpolate_text(v.as_ref()).await?,
+            ))
         }))
         .await?;
         Ok(Self {
