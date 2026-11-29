@@ -11,7 +11,7 @@ use super::support::{Case, Failure, Json, Setup, Workspace};
 
 /// What the recent runs are, newest first, and whether the earlier run ran.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Listing {
+enum RecentListing {
     /// The run that stored its plan is the newest.
     Newest,
     /// A run that stored no plan is newer.
@@ -30,9 +30,9 @@ enum Listing {
     NeverRan,
 }
 
-impl Listing {
+impl RecentListing {
     /// Serves the listing, with the stored plan under run `stored`.
-    fn serve(
+    fn serve_recent_listing(
         self,
         case: &Case,
         stored: u64,
@@ -62,7 +62,7 @@ impl Listing {
     }
 
     /// Whether the weights come from the stored plan's recorded durations.
-    const fn weighs(self) -> bool {
+    const fn is_weighed(self) -> bool {
         matches!(
             self,
             Self::Newest | Self::AfterUnstored | Self::AfterGarbage
@@ -70,7 +70,7 @@ impl Listing {
     }
 
     /// Whether the earlier run's shards ran.
-    const fn ran(self) -> bool {
+    const fn has_run(self) -> bool {
         !matches!(self, Self::NeverRan)
     }
 }
@@ -79,23 +79,23 @@ impl Listing {
 fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
     check!()
         .exhaustive()
-        .with_type::<Listing>()
+        .with_type::<RecentListing>()
         .for_each(|listing| {
             let case = Case::open(&Workspace::single())?;
             let first = case.plan(&Setup::run(3001))?;
-            if listing.ran() {
+            if listing.has_run() {
                 case.run_shards(&first.entries()?)?;
             }
             let setup = Setup::run(3002);
-            let setup = listing.serve(&case, 3001, setup)?;
+            let setup = listing.serve_recent_listing(&case, 3001, setup)?;
             case.write("packages/p0/src/index.txt", "edited\n")?;
             let second = case.plan(&setup)?;
             let weighed = second.weighed_from(&first, 3001);
-            assert_eq!(weighed, listing.weighs(), "{}", second.file);
+            assert_eq!(weighed, listing.is_weighed(), "{}", second.file);
             let waited = Json::at(&second.file, &["timings_ms", "recent_plan"]);
             let waited = waited.and_then(Value::as_u64).unwrap_or(0);
             assert!(
-                waited >= 1500 || !matches!(listing, Listing::Slow),
+                waited >= 1500 || !matches!(listing, RecentListing::Slow),
                 "{waited}"
             );
             Ok::<(), Failure>(())

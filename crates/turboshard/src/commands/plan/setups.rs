@@ -9,7 +9,7 @@ use std::path::Path;
 
 use turboshard_plan::CapName;
 
-pub use self::located::{Located, SetupProblems};
+pub use self::located::{LocatedSetupProblems, SetupProblems};
 use turboshard_config::{LoadedConfig, ResolvedCapability};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
@@ -34,11 +34,12 @@ pub(super) fn to_setups(
 
 impl SetupProblems {
     /// Checks every setup of the config against the checkout at `root`.
-    pub fn check(
+    pub fn check_against_checkout(
         loaded: &LoadedConfig,
         root: &Path,
     ) -> Result<SetupPlan, Self> {
-        let placed = |errors: CheckErrors| Self::placed(loaded, errors);
+        let placed =
+            |errors: CheckErrors| Self::from_config_errors(loaded, errors);
         let setups = to_setups(&loaded.config.capabilities).map_err(placed)?;
         SetupPlan::check_setups(setups, root).map_err(placed)
     }

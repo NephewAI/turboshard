@@ -11,14 +11,14 @@ use super::error::PlanFailure;
 use turboshard_setups::protocol::RunnerProtocol;
 
 /// A plan, to report.
-pub(super) struct Report<'a> {
+pub(super) struct PlanReport<'a> {
     /// The plan.
     pub(super) plan: &'a ShardPlan,
     /// The run the plan deferred to, which adds the `left` output.
     pub(super) defer_to: Option<RunId>,
 }
 
-impl<'a> Report<'a> {
+impl<'a> PlanReport<'a> {
     /// A report of the plan, which deferred to `defer_to` if it did.
     pub(super) const fn new(
         plan: &'a ShardPlan,
@@ -28,17 +28,18 @@ impl<'a> Report<'a> {
     }
 
     /// Explains in the log, writes the outputs and summary, warns of notes.
-    pub(super) fn emit<L: Write, F: Write>(
+    pub(super) fn log_and_write_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
         self.explain(log);
-        for note in &self.plan.notes {
-            tracing::warn!("{note}");
-        }
-        self.outputs(protocol)?;
-        protocol.append_summary(&self.summary())?;
+        self.plan
+            .notes
+            .iter()
+            .for_each(|note| tracing::warn!("{note}"));
+        self.set_protocol_outputs(protocol)?;
+        protocol.append_summary(&self.render_step_summary())?;
         Ok(())
     }
 }

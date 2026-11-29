@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use bolero::check;
 
 use super::*;
-use crate::commands::tests::support::{CaseError, Run};
+use crate::commands::tests::support::{CaseError, CommandRunCase};
 use turboshard_setups::protocol::{EntryFile, EntryKeys, PathFile};
 
 #[test]
@@ -20,7 +20,10 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
             let binary = format!("{directory}/x{}", name.replace('/', "_"));
             let mut protocol =
                 RunnerProtocol::new(vec![], vec![], vec![], vec![]);
-            Install::publish(&mut protocol, Path::new(&binary))?;
+            InstallCommand::write_path_and_bin_output(
+                &mut protocol,
+                Path::new(&binary),
+            )?;
             let parts = protocol.into_parts();
             let outputs = String::from_utf8_lossy(&parts.outputs).into_owned();
             let paths = String::from_utf8_lossy(&parts.path).into_owned();
@@ -33,9 +36,8 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
             );
             let expected =
                 Some(directory.as_str()).filter(|dir| !dir.is_empty());
-            let directories = PathFile::from(paths.as_str());
             assert_eq!(
-                directories.directory_paths(),
+                PathFile::from(paths.as_str()).directory_paths(),
                 [PathBuf::from(expected.unwrap_or("/"))]
             );
             Ok::<(), InstallError>(())
@@ -50,7 +52,10 @@ fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
             let binary = format!("{before}\n{after}/bin");
             let mut protocol =
                 RunnerProtocol::new(vec![], vec![], vec![], vec![]);
-            let published = Install::publish(&mut protocol, Path::new(&binary));
+            let published = InstallCommand::write_path_and_bin_output(
+                &mut protocol,
+                Path::new(&binary),
+            );
             let bad_path: Result<(), InstallError> =
                 Err(InstallError::RunnerProtocol(ProtocolError::BadPath));
             assert_eq!(format!("{published:?}"), format!("{bad_path:?}"));
@@ -63,7 +68,8 @@ fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
     check!().with_type::<Vec<u8>>().for_each(|bytes| {
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         let path = Path::new(OsStr::from_bytes(bytes));
-        let published = Install::publish(&mut protocol, path);
+        let published =
+            InstallCommand::write_path_and_bin_output(&mut protocol, path);
         if std::str::from_utf8(bytes).is_err() {
             assert!(matches!(published, Err(InstallError::BadBinaryPath)));
             assert!(protocol.into_parts().outputs.is_empty());
@@ -74,12 +80,12 @@ fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
 #[test]
 fn without_the_running_binary_install_fails_and_writes_nothing() {
     check!()
-        .with_type::<Run>()
+        .with_type::<CommandRunCase>()
         .with_iterations(8)
         .for_each(|run| {
             let directory = tempfile::tempdir()?;
-            let environment = run.environment(Some(directory.path()))?;
-            let failed = Install::run(&environment);
+            let environment = run.build_environment(Some(directory.path()))?;
+            let failed = InstallCommand::put_binary_on_path(&environment);
             assert!(matches!(failed, Err(InstallError::NoExecutable)));
             let outputs =
                 std::fs::read_to_string(directory.path().join("output"));

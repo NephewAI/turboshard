@@ -28,7 +28,7 @@ pub(super) fn to_setup(
             (job_steps(steps), after)
         }
     };
-    let body = body.map_err(|reason| refused(name, &reason))?;
+    let body = body.map_err(|reason| refuse_setup_as_written(name, &reason))?;
     Ok(Some(SetupRecipe {
         capability: name.clone(),
         body,
@@ -87,14 +87,14 @@ fn as_job(map: &mut Map<String, Value>) {
     }
     for key in ["continue-on-error", "timeout-minutes"] {
         let text = map.get(key).and_then(Value::as_str);
-        if let Some(spelled) = text.map(scalar) {
+        if let Some(spelled) = text.map(to_scalar_value) {
             map.insert(key.to_owned(), spelled);
         }
     }
 }
 
 /// Text as the boolean or number it spells, else as the text it is.
-fn scalar(text: &str) -> Value {
+fn to_scalar_value(text: &str) -> Value {
     text.parse::<bool>()
         .map(Value::from)
         .or_else(|_| text.parse::<u64>().map(Value::from))
@@ -102,7 +102,7 @@ fn scalar(text: &str) -> Value {
 }
 
 /// A setup the runner can't take as written.
-fn refused(name: &CapName, reason: &str) -> CheckError {
+fn refuse_setup_as_written(name: &CapName, reason: &str) -> CheckError {
     CheckError {
         capability: name.clone(),
         step: None,

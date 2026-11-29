@@ -10,7 +10,7 @@ use turboshard_plan::MatrixEntry;
 use super::hosted::Hosting;
 use super::{CaseError, Edit, Event, Place, Written};
 use crate::commands::run::Run;
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
@@ -91,7 +91,7 @@ impl Checkout {
         );
         let pairs = written
             .case
-            .turbo()
+            .turbo_team_values()
             .into_iter()
             .chain([workspace, path, node, action]);
         let environment = ProcessEnvironment::from_pairs(pairs.chain(more))?;
@@ -100,6 +100,9 @@ impl Checkout {
             force: Some(Switch::Off),
             shard: JsonInput(entry.clone()),
         };
-        Ok(Block::on(Run::run_shard(&inputs, &environment))?)
+        Ok(RuntimeBlock::run_case(Run::run_shard(
+            &inputs,
+            &environment,
+        ))?)
     }
 }

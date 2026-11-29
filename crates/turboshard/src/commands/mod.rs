@@ -18,18 +18,20 @@ pub use self::gate::{
     Gate, GateError, GateInputs, GateIo, JobCount, JobResult, JobResults,
     NewerRun, Outcome, PlannedShard, StoredPlan, Verdict, Why, WhyFailed,
 };
-pub use self::github::Unavailable;
+pub use self::github::GitHubUnavailable;
 pub use self::inputs::{
     PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines, VarsError,
 };
-pub use self::install::{Install, InstallError};
-pub use self::plan::{Located, PlanCommand, PlanFailure, SetupProblems};
+pub use self::install::{InstallCommand, InstallError};
+pub use self::plan::{
+    LocatedSetupProblems, PlanCommand, PlanFailure, SetupProblems,
+};
 pub use self::run::{
     Cell, FailedStore, FailedTasks, Run, RunError, RunLog, ShardReport, Table,
 };
 pub use self::run_key::MissingRunVariable;
 pub(crate) use self::run_key::RunKeys;
-pub use self::workspace::{Workspace, WorkspaceError};
+pub use self::workspace::{CheckoutWorkspace, WorkspaceError};
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_setups::InputName;
 
@@ -51,7 +53,7 @@ pub enum CommandName {
 
 /// A command and its inputs.
 #[derive(Debug, Clone)]
-pub enum Command {
+pub enum ChosenCommand {
     /// `plan`.
     Plan(PlanInputs),
     /// `run`.
@@ -64,7 +66,7 @@ pub enum Command {
 
 impl CommandName {
     /// The command the inputs name.
-    pub fn of(inputs: &ActionInputs) -> Result<Self, InputError> {
+    pub fn parse_inputs(inputs: &ActionInputs) -> Result<Self, InputError> {
         let given = inputs
             .get_input(&InputName::from("command"))
             .filter(|given| !given.is_empty());
@@ -78,13 +80,13 @@ impl CommandName {
     }
 }
 
-impl Command {
+impl ChosenCommand {
     /// The command and its inputs, from the runner's `INPUT_*` variables.
     pub fn from_inputs(
         environment: &ProcessEnvironment,
     ) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
-        match CommandName::of(inputs)? {
+        match CommandName::parse_inputs(inputs)? {
             CommandName::Plan => inputs.parse_into().map(Self::Plan),
             CommandName::Run => {
                 inputs.parse_into().map(Box::new).map(Self::Run)
@@ -95,7 +97,7 @@ impl Command {
     }
 
     /// Runs the command.
-    pub async fn dispatch(
+    pub async fn run_command(
         self,
         environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
@@ -105,7 +107,7 @@ impl Command {
             }
             Self::Run(inputs) => Run::run_shard(&inputs, environment).await,
             Self::Gate(inputs) => Gate::run_gate(&inputs, environment).await,
-            Self::Install => Install::run(environment)
+            Self::Install => InstallCommand::put_binary_on_path(environment)
                 .wrap_err("couldn't install turboshard"),
         }
     }

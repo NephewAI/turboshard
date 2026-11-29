@@ -5,7 +5,7 @@ use std::io::{self, Write};
 use actions_rs::log::stop_commands_to;
 use eyre::WrapErr as _;
 
-use crate::commands::Command;
+use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;
 use crate::logging::{ANNOTATION_TARGET, Logging, Versions};
 
@@ -38,11 +38,11 @@ impl ProcessEntry {
     fn run_command_on_runtime(
         environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
-        let command = Command::from_inputs(environment)
+        let command = ChosenCommand::from_inputs(environment)
             .wrap_err("couldn't read the action's inputs")?;
         let runtime = tokio::runtime::Runtime::new()
             .wrap_err("couldn't start the async runtime")?;
-        runtime.block_on(command.dispatch(environment))
+        runtime.block_on(command.run_command(environment))
     }
 
     /// Stops workflow commands for the step, so the report starts none.

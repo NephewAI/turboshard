@@ -13,16 +13,16 @@ static DEFERRALS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 /// How the second run's workspace differs from the first's.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Change {
+enum DeferChange {
     /// Nothing.
     Nothing,
     /// The last package's source.
     LastPackage,
 }
 
-impl Change {
+impl DeferChange {
     /// Makes the change, and gives the tasks the second plan must still run.
-    fn make(
+    fn make_deferred_plan(
         self,
         case: &Case,
         workspace: &Workspace,
@@ -42,7 +42,7 @@ impl Change {
 
 #[test]
 fn defer_to_leaves_out_exactly_the_shared_tasks_and_puts_them_in_left() {
-    check!().with_type::<(Workspace, Change)>().for_each(
+    check!().with_type::<(Workspace, DeferChange)>().for_each(
         |(workspace, change)| {
             if !DEFERRALS.spend_case() {
                 return Ok(());
@@ -51,7 +51,7 @@ fn defer_to_leaves_out_exactly_the_shared_tasks_and_puts_them_in_left() {
             let case = Case::open(&workspace)?;
             case.plan(&Setup::run(4001))?;
             case.serve_run(4001);
-            let staying = change.make(&case, &workspace)?;
+            let staying = change.make_deferred_plan(&case, &workspace)?;
             let setup = Setup::run(4002).input("defer-to", "4001");
             let second = case.plan(&setup)?;
             let scripted = workspace.scripted(case.id);

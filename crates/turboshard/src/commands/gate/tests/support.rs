@@ -6,7 +6,7 @@ use crate::commands::gate::{
     GateInputs, JobCount, JobResult, JobResults, NewerRun, Verdict,
 };
 use crate::commands::tests::support::CaseError;
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::environment::{ActionInputs, JsonInput};
 
 /// A gate's inputs, before they are built.
@@ -96,5 +96,5 @@ pub(crate) fn decided_verdict(
     inputs: &GateInputs,
 ) -> Result<Verdict, CaseError> {
     let decided = inputs.decide(async || Ok(NewerRun::Absent));
-    Ok(Block::on(decided)??)
+    Ok(RuntimeBlock::run_case(decided)??)
 }

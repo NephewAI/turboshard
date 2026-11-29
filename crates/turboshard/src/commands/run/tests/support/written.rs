@@ -6,7 +6,7 @@ use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
-use crate::commands::tests::support::mock::{Block, Case};
+use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
 use turboshard_turbo::graph::{
     GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
 };
@@ -17,7 +17,7 @@ pub(crate) struct Written {
     /// The temp directory.
     pub(super) dir: TempDir,
     /// This case.
-    pub(super) case: Case,
+    pub(super) case: MockCase,
     /// The workspace it came from.
     pub(super) repo: GeneratedRepo,
     /// This workspace's number, in every package name.
@@ -28,7 +28,7 @@ impl Written {
     /// A written workspace.
     pub(super) const fn new(
         dir: TempDir,
-        case: Case,
+        case: MockCase,
         repo: GeneratedRepo,
         number: usize,
     ) -> Self {
@@ -69,10 +69,11 @@ impl Written {
             tasks: vec![String::from("check")],
             walk: GraphWalk::Shared,
             affected_base: None,
-            settings: TurboSettings::from_pairs(self.case.turbo()),
+            settings: TurboSettings::from_pairs(self.case.turbo_team_values()),
             package_manager: PackageManagerCheck::Required,
         };
-        let loaded = Block::on(TaskGraph::load_graph(root, options))??;
+        let loaded =
+            RuntimeBlock::run_case(TaskGraph::load_graph(root, options))??;
         let tasks = OneShard::tasks(self.tasks(), &loaded.graph);
         let needs = needs
             .iter()

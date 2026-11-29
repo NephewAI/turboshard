@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 
 use super::Checkout;
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::mock::MockCase;
 
 /// Variables of the runner's step.
 pub(super) type Variables = Vec<(String, String)>;
@@ -30,7 +30,7 @@ pub(crate) enum Answer {
 
 /// A case's run on GitHub.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Hosting(pub(super) Case);
+pub(super) struct Hosting(pub(super) MockCase);
 
 impl Event {
     /// The event's name.
@@ -65,8 +65,8 @@ impl Hosting {
     fn identity(self, event: Event) -> Vec<(&'static str, String)> {
         vec![
             ("GITHUB_ACTIONS", "true".to_owned()),
-            ("GITHUB_REPOSITORY", self.0.repository()),
-            ("GITHUB_API_URL", Case::github().base_url()),
+            ("GITHUB_REPOSITORY", self.0.repository_name()),
+            ("GITHUB_API_URL", MockCase::github_mock().base_url()),
             ("GITHUB_SERVER_URL", "https://github.com".to_owned()),
             ("GITHUB_RUN_ID", self.id().to_string()),
             ("GITHUB_RUN_ATTEMPT", "1".to_owned()),

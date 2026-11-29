@@ -7,7 +7,7 @@ use bolero_generator::{TypeGenerator, produce};
 use super::{CaseError, Step, Stored, Summary};
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::Cell;
-use crate::commands::tests::support::mock::{Block, Case};
+use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
 use turboshard_setups::protocol::{EntryFile, EntryKeys};
 use turboshard_turbo::cache::{RemoteCache, RunKey};
 use turboshard_turbo::settings::TurboSettings;
@@ -34,12 +34,12 @@ impl Run {
     /// Stores the plan and the lists under `key`, as the jobs do.
     fn store(
         &self,
-        case: Case,
+        case: MockCase,
         key: &RunKey,
         staging: PathBuf,
     ) -> Result<(), CaseError> {
-        let settings = TurboSettings::from_pairs(case.turbo());
-        Block::on(async {
+        let settings = TurboSettings::from_pairs(case.turbo_team_values());
+        RuntimeBlock::run_case(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             if self.planned {
                 cache.put_plan(key, &self.plan()).await?;
@@ -69,10 +69,10 @@ impl Run {
 
     /// Gates the stored run as failed; the summary names the stored tasks.
     pub(crate) fn explained(&self) -> Result<(), CaseError> {
-        let step = Step::open(Case::open())?;
+        let step = Step::open(MockCase::open_mock_case())?;
         self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
         let environment = step.environment(&[])?;
-        let why = Block::on(GateIo::new(&environment).explain())??;
+        let why = RuntimeBlock::run_case(GateIo::new(&environment).explain())??;
         assert_eq!(why.0.len(), self.expected().len());
         let text = step.written("summary");
         let mut named = Summary(&text).first_cells();

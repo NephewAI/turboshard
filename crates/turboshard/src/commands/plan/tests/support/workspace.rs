@@ -51,16 +51,16 @@ impl Workspace {
         &self,
         case: usize,
     ) -> BTreeSet<String> {
-        let mut tasks = BTreeSet::new();
-        for (n, package) in self.packages.iter().enumerate() {
-            let scripts = [("build", package.build), ("test", package.test)];
-            for (name, script) in scripts {
-                if script == Script::Pass {
-                    tasks.insert(format!("c{case}-p{n}#{name}"));
-                }
-            }
-        }
-        tasks
+        self.packages
+            .iter()
+            .enumerate()
+            .flat_map(|(n, package)| {
+                [("build", package.build), ("test", package.test)]
+                    .map(|(name, script)| (n, name, script))
+            })
+            .filter(|(_, _, script)| *script == Script::Pass)
+            .map(|(n, name, _)| format!("c{case}-p{n}#{name}"))
+            .collect()
     }
 
     /// The package indexes package `at` depends on, directly or not.
@@ -71,7 +71,7 @@ impl Workspace {
         let mut seen = BTreeSet::new();
         let mut todo = vec![at];
         while let Some(next) = todo.pop() {
-            let deps = self.packages.get(next).map(|p| p.deps(next));
+            let deps = self.packages.get(next).map(|p| p.find_deps_at(next));
             for dep in deps.into_iter().flatten() {
                 if seen.insert(dep) {
                     todo.push(dep);

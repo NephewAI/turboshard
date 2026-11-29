@@ -8,7 +8,9 @@ use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
 use super::RunError;
 use crate::actions::api::GitHub;
-use crate::commands::{PlanInputs, RunInputs, SetupProblems, Workspace};
+use crate::commands::{
+    CheckoutWorkspace, PlanInputs, RunInputs, SetupProblems,
+};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 use turboshard_setups::{MatrixContext, SetupContexts, SetupPlan};
@@ -20,7 +22,7 @@ pub(super) struct ShardRun<'a> {
     /// The run's environment.
     pub(super) environment: &'a ProcessEnvironment,
     /// The checkout and scratch directory.
-    pub(super) workspace: Workspace,
+    pub(super) workspace: CheckoutWorkspace,
     /// The events where a failed shard cancels the run.
     pub(super) cancel_on: Vec<Event>,
     /// The checked setups.
@@ -33,12 +35,13 @@ impl<'a> ShardRun<'a> {
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
     ) -> Result<Self, RunError> {
-        let workspace = Workspace::of(environment)?;
+        let workspace = CheckoutWorkspace::from_checkout(environment)?;
         let named = inputs.config.clone();
         let named = named.unwrap_or_else(PlanInputs::default_config);
         let name = named;
         let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
-        let plan = SetupProblems::check(&loaded, &workspace.root)?;
+        let plan =
+            SetupProblems::check_against_checkout(&loaded, &workspace.root)?;
         Ok(Self {
             inputs,
             environment,

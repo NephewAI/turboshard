@@ -8,7 +8,7 @@ use crate::environment::ProcessEnvironment;
 
 /// The checkout, and where the command keeps its files.
 #[derive(Debug, Clone)]
-pub struct Workspace {
+pub struct CheckoutWorkspace {
     /// The repository's root.
     pub root: PathBuf,
     /// The root as turbo takes it.
@@ -39,9 +39,9 @@ pub enum WorkspaceError {
     },
 }
 
-impl Workspace {
+impl CheckoutWorkspace {
     /// The checkout and scratch directory the environment names.
-    pub fn of(
+    pub fn from_checkout(
         environment: &ProcessEnvironment,
     ) -> Result<Self, WorkspaceError> {
         let root = environment

@@ -5,9 +5,9 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::error::PlanFailure;
+use crate::commands::CheckoutWorkspace;
 use crate::commands::MissingRunVariable;
 use crate::commands::RunKeys;
-use crate::commands::Workspace;
 use turboshard_setups::RunContext;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::RunKey;
@@ -16,7 +16,7 @@ use turboshard_turbo::cache::RunKey;
 const LOCAL: &str = ".turboshard/plan.json";
 
 /// A plan's two homes.
-pub(super) struct Archive {
+pub(super) struct PlanArchive {
     /// The checkout.
     pub(super) workspace: PathBuf,
     /// The cache, staged for stores.
@@ -25,10 +25,10 @@ pub(super) struct Archive {
     pub(super) key: RunKey,
 }
 
-impl Archive {
+impl PlanArchive {
     /// The archive of this attempt's plan, in `cache` and under `workspace`.
     pub(super) fn new(
-        workspace: &Workspace,
+        workspace: &CheckoutWorkspace,
         cache: RemoteCache,
         run: &RunContext,
     ) -> Result<Self, MissingRunVariable> {
@@ -40,13 +40,13 @@ impl Archive {
     }
 
     /// Writes it locally and to the cache; a failed store or finish warns.
-    pub(super) async fn store<Plan: Serialize + Sync>(
+    pub(super) async fn write_plan_locally_and_cache<Plan: Serialize + Sync>(
         &self,
         file: &Plan,
     ) -> Result<(), PlanFailure> {
         let json = serde_json::to_string(file)?;
         self.write_local(&json);
-        self.upload(file).await;
+        self.upload_to_cache(file).await;
         if let Err(error) = self.cache.finish_uploads().await {
             tracing::warn!(%error, "couldn't finish the remote cache uploads");
         }
@@ -54,7 +54,7 @@ impl Archive {
     }
 
     /// Hands the file to the cache, which warns when it can't store it.
-    async fn upload<Plan: Serialize + Sync>(&self, file: &Plan) {
+    async fn upload_to_cache<Plan: Serialize + Sync>(&self, file: &Plan) {
         let stored = self.cache.put_plan(&self.key, file).await;
         stored
             .inspect_err(

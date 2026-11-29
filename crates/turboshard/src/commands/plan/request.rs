@@ -8,7 +8,7 @@ use turboshard_plan::{
     RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
-use super::gather::Found;
+use super::gather::ConcurrentResults;
 use super::github::{Recent, RunsPlan};
 use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
@@ -19,7 +19,7 @@ use turboshard_turbo::graph::TaskGraph;
 
 /// One cache query for the graph and recent plan, then the run to defer to.
 pub(super) async fn ask_cache(
-    found: &Found,
+    found: &ConcurrentResults,
     inputs: &PlanInputs,
 ) -> (HashAnswers, Option<OtherPlan>) {
     let hashes = query_hashes(&found.graph.graph, found.recent.as_ref());
@@ -38,7 +38,7 @@ fn query_hashes(graph: &TaskGraph, recent: Option<&Recent>) -> Vec<TaskHash> {
 
 /// The tasks the run to defer to plans, when `defer-to` is set and found.
 async fn find_other(
-    found: &Found,
+    found: &ConcurrentResults,
     defer_to: Option<RunId>,
 ) -> Option<OtherPlan> {
     let run = defer_to?;
@@ -59,11 +59,11 @@ pub(super) fn build_request(
     inputs: &PlanInputs,
     selected: &SelectedProfile<'_>,
     workflow: &Workflow,
-    found: &Found,
+    found: &ConcurrentResults,
     asked: (HashAnswers, Option<OtherPlan>),
 ) -> Result<PlanRequest, PlanError> {
     let (answers, other) = asked;
-    let run = RunIdentity::of(workflow);
+    let run = RunIdentity::from_workflow_run(workflow);
     let vars = inputs.vars.0.clone();
     let graph = &found.graph.graph;
     Ok(PlanRequest {
@@ -114,7 +114,7 @@ fn recorded_durations(
     let known =
         hashes.filter(|(task, _)| graph.tasks.find_task(task).is_some());
     let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
-        let duration = hit(answers, hash)?;
+        let duration = read_hit(answers, hash)?;
         Some((
             task.clone(),
             RecordedDuration {
@@ -128,7 +128,7 @@ fn recorded_durations(
 }
 
 /// The duration a hit recorded, when it recorded one.
-fn hit(answers: &HashAnswers, hash: &TaskHash) -> Option<DurationMillis> {
+fn read_hit(answers: &HashAnswers, hash: &TaskHash) -> Option<DurationMillis> {
     match answers.0.get(hash)? {
         CacheLookup::Hit(duration) if duration.0 > 0 => Some(*duration),
         CacheLookup::Hit(_) | CacheLookup::Miss => None,

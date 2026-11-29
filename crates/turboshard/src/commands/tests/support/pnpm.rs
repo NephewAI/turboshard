@@ -26,7 +26,10 @@ pub(crate) struct PnpmRoot<'a> {
 
 impl PnpmRoot<'_> {
     /// Writes the files every workspace shares under `root`.
-    pub(crate) fn write(&self, root: &Path) -> Result<(), CaseError> {
+    pub(crate) fn write_shared_files(
+        &self,
+        root: &Path,
+    ) -> Result<(), CaseError> {
         fs::create_dir_all(root.join(".github"))?;
         let workspace =
             "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n";
@@ -40,11 +43,14 @@ impl PnpmRoot<'_> {
         files
             .into_iter()
             .try_for_each(|(name, text)| fs::write(root.join(name), text))?;
-        Ok(fs::write(root.join("pnpm-lock.yaml"), self.lockfile())?)
+        Ok(fs::write(
+            root.join("pnpm-lock.yaml"),
+            self.lockfile_text(),
+        )?)
     }
 
     /// A pnpm lockfile with no external dependencies.
-    fn lockfile(&self) -> String {
+    fn lockfile_text(&self) -> String {
         let head = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n";
         (0..self.packages).fold(head.to_owned(), |mut text, at| {
             write!(text, "\n  packages/p{at}: {{}}\n").ok();

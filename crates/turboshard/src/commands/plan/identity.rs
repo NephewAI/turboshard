@@ -9,7 +9,7 @@ pub(crate) struct RunIdentity;
 
 impl RunIdentity {
     /// The run the planner knows; local runs get zeros and empty text.
-    pub(crate) fn of(run: &Workflow) -> RunContext {
+    pub(crate) fn from_workflow_run(run: &Workflow) -> RunContext {
         let default = RunContext::default();
         RunContext {
             run_id: run.run_id.unwrap_or(default.run_id),

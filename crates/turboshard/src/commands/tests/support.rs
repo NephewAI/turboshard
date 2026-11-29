@@ -73,16 +73,16 @@ pub enum CaseError {
 
 /// The inputs and runner files a command runs with.
 #[derive(Debug, Clone, TypeGenerator)]
-pub struct Run {
+pub struct CommandRunCase {
     /// The command's name as the input spells it.
     pub command: Option<String>,
     /// The gate's `fail` input.
     pub fail: String,
 }
 
-impl Run {
+impl CommandRunCase {
     /// The environment these inputs make, with the runner's files in place.
-    pub fn environment(
+    pub fn build_environment(
         &self,
         directory: Option<&Path>,
     ) -> Result<ProcessEnvironment, EnvironmentError> {

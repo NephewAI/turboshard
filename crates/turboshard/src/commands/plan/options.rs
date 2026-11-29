@@ -5,7 +5,7 @@ use turboshard_plan::{CommaList, SelectRun};
 use super::error::PlanFailure;
 use super::github::EventFile;
 use super::setups::SetupProblems;
-use crate::commands::{PlanInputs, Workspace};
+use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
@@ -14,7 +14,7 @@ use turboshard_turbo::version::VersionGuard;
 /// Reads the config, and fails on what needs no hashing to see.
 pub(super) fn read_config(
     inputs: &PlanInputs,
-    workspace: &Workspace,
+    workspace: &CheckoutWorkspace,
 ) -> Result<LoadedConfig, PlanFailure> {
     let name = inputs.config.clone();
     let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
@@ -26,7 +26,7 @@ pub(super) fn read_config(
     let unset = (!names.0.is_empty()).then_some(names);
     unset.map_or(Ok(()), |names| Err(PlanFailure::MissingVars { names }))?;
     VersionGuard::check_linked_version(&workspace.turbo_root)?;
-    SetupProblems::check(&loaded, &workspace.root)?;
+    SetupProblems::check_against_checkout(&loaded, &workspace.root)?;
     Ok(loaded)
 }
 

@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::Case;
 use super::Failure;
-use crate::commands::plan::archive::Archive;
+use crate::commands::plan::archive::PlanArchive;
 use crate::environment::LogLevel;
 use crate::logging::Logging;
 use turboshard_plan::{RunAttempt, RunId};
@@ -34,9 +34,9 @@ pub(in crate::commands::plan::tests) struct Stored {
 }
 
 /// A writer into a buffer shared with the test.
-struct Shared(Arc<Mutex<Vec<u8>>>);
+struct SharedBuffer(Arc<Mutex<Vec<u8>>>);
 
-impl Write for Shared {
+impl Write for SharedBuffer {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         if let Ok(mut buffer) = self.0.lock() {
             buffer.extend_from_slice(bytes);
@@ -81,16 +81,16 @@ impl Case {
         if matches!(state, Cache::Closed) {
             runtime.block_on(cache.finish_uploads())?;
         }
-        let archive = Archive {
+        let archive = PlanArchive {
             workspace: self.root(),
             cache,
             key: self.stored_key(1),
         };
         let seen = Arc::new(Mutex::new(Vec::new()));
         let subscriber = Logging::with(LogLevel::Warn)
-            .subscriber(std::io::sink, Shared(seen.clone()));
+            .subscriber(std::io::sink, SharedBuffer(seen.clone()));
         let result = tracing::subscriber::with_default(subscriber, || {
-            runtime.block_on(archive.store(value))
+            runtime.block_on(archive.write_plan_locally_and_cache(value))
         });
         let bytes =
             seen.lock().map(|buffer| buffer.clone()).unwrap_or_default();
@@ -105,7 +105,7 @@ impl Case {
     /// The key of run `id`'s first attempt.
     fn stored_key(&self, id: u64) -> RunKey {
         RunKey {
-            repository: format!("{}/repo", self.owner()),
+            repository: format!("{}/repo", self.owner_name()),
             run: RunId(id),
             attempt: RunAttempt(1),
         }
@@ -114,7 +114,7 @@ impl Case {
     /// A cache on the case's team, staged in its directory; needs a runtime.
     fn stored_cache(&self) -> Result<RemoteCache, Failure> {
         let pairs = self
-            .settings()
+            .env_settings()
             .into_iter()
             .map(|(name, text)| (String::from(name), text));
         let staging = self.dir.path().join("stored");

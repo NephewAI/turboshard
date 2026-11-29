@@ -10,7 +10,7 @@ use turboshard_setups::protocol::{
 
 /// The install command.
 #[derive(Debug, Clone, Copy)]
-pub struct Install;
+pub struct InstallCommand;
 
 /// Why the binary couldn't be put on `PATH`.
 #[derive(Debug, thiserror::Error)]
@@ -26,19 +26,21 @@ pub enum InstallError {
     RunnerProtocol(#[from] ProtocolError),
 }
 
-impl Install {
+impl InstallCommand {
     /// Adds this binary's directory to `PATH` and outputs its path as `bin`.
-    pub fn run(environment: &ProcessEnvironment) -> Result<(), InstallError> {
+    pub fn put_binary_on_path(
+        environment: &ProcessEnvironment,
+    ) -> Result<(), InstallError> {
         let mut protocol = environment.files.open_protocol()?;
         let binary = environment
             .executable
             .as_deref()
             .ok_or(InstallError::NoExecutable)?;
-        Self::publish(&mut protocol, binary)
+        Self::write_path_and_bin_output(&mut protocol, binary)
     }
 
     /// Writes the `bin` output and the path entry for a binary.
-    fn publish<L: Write, F: Write>(
+    fn write_path_and_bin_output<L: Write, F: Write>(
         protocol: &mut RunnerProtocol<L, F>,
         binary: &Path,
     ) -> Result<(), InstallError> {

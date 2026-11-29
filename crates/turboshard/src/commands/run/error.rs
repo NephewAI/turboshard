@@ -2,7 +2,7 @@
 
 use crate::actions::api::GitHubError;
 use crate::commands::{
-    MissingRunVariable, SetupProblems, Unavailable, WorkspaceError,
+    GitHubUnavailable, MissingRunVariable, SetupProblems, WorkspaceError,
 };
 use turboshard_config::ConfigError;
 use turboshard_setups::ContextError;
@@ -32,7 +32,7 @@ pub enum RunError {
     Cache(#[from] CacheError),
     /// GitHub can't be asked.
     #[error(transparent)]
-    Unavailable(#[from] Unavailable),
+    Unavailable(#[from] GitHubUnavailable),
     /// GitHub didn't answer.
     #[error(transparent)]
     GitHub(#[from] GitHubError),

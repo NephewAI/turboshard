@@ -13,7 +13,7 @@ const BROKEN_SETUP: &str = concat!(
 
 /// A way for the plan to fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Fault {
+enum PlanFault {
     /// The config file isn't there.
     NoConfig,
     /// The config isn't YAML.
@@ -34,20 +34,20 @@ enum Fault {
     UnknownNeeds,
 }
 
-impl Fault {
+impl PlanFault {
     /// Whether the failure points into a file.
-    const fn located(self) -> bool {
+    const fn is_located(self) -> bool {
         matches!(self, Self::BadYaml | Self::BrokenSetup | Self::UnknownNeeds)
     }
 
     /// The turbo.json that tags every task.
-    fn tagged(tag: &str) -> String {
+    fn build_turbo_json_with_tag(tag: &str) -> String {
         let task = format!("{{\"tags\":[\"{tag}\"],\"outputs\":[\"out/**\"]}}");
         format!("{{\"tasks\":{{\"build\":{task},\"test\":{task}}}}}")
     }
 
     /// The files the fault replaces.
-    fn files(self) -> Vec<(&'static str, String)> {
+    fn fault_files(self) -> Vec<(&'static str, String)> {
         let config = ".github/turboshard.yml";
         let more = |extra: &str| (config, format!("{CONFIG}{extra}"));
         match self {
@@ -65,17 +65,20 @@ impl Fault {
             Self::BadTurboJson => vec![("turbo.json", "{".to_owned())],
             Self::NoEligiblePool => vec![
                 more("capabilities:\n  kvm: { host: true }\n"),
-                ("turbo.json", Self::tagged("needs:kvm")),
+                ("turbo.json", Self::build_turbo_json_with_tag("needs:kvm")),
             ],
             Self::UnknownNeeds => {
-                vec![("turbo.json", Self::tagged("needs:ghost"))]
+                vec![(
+                    "turbo.json",
+                    Self::build_turbo_json_with_tag("needs:ghost"),
+                )]
             }
             _ => Vec::new(),
         }
     }
 
     /// The plan to run on the broken case.
-    fn setup(self) -> Setup {
+    fn fault_setup(self) -> Setup {
         let setup = Setup::run(1);
         match self {
             Self::NoConfig => setup.input("config", "absent.yml"),
@@ -89,16 +92,17 @@ impl Fault {
 fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
     check!()
         .exhaustive()
-        .with_type::<Fault>()
+        .with_type::<PlanFault>()
         .for_each(|fault| {
             let case = Case::open(&Workspace::single())?;
-            for (path, text) in fault.files() {
-                case.write(path, &text)?;
-            }
-            let failure = case.attempt(&fault.setup())?.err();
+            fault
+                .fault_files()
+                .into_iter()
+                .try_for_each(|(path, text)| case.write(path, &text))?;
+            let failure = case.attempt(&fault.fault_setup())?.err();
             assert!(failure.is_some());
             let located = failure.as_ref().and_then(placed);
-            assert_eq!(located.is_some(), fault.located(), "{failure:?}");
+            assert_eq!(located.is_some(), fault.is_located(), "{failure:?}");
             Ok::<(), Failure>(())
         });
 }

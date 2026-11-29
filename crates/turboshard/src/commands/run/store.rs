@@ -3,8 +3,8 @@
 use turboshard_plan::MatrixEntry;
 
 use super::RunError;
+use crate::commands::CheckoutWorkspace;
 use crate::commands::RunKeys;
-use crate::commands::Workspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_turbo::cache::FailedList;
 
@@ -14,7 +14,7 @@ pub struct FailedStore<'a> {
     /// The run's environment.
     pub environment: &'a ProcessEnvironment,
     /// Where the shard ran.
-    pub workspace: &'a Workspace,
+    pub workspace: &'a CheckoutWorkspace,
     /// The shard.
     pub entry: &'a MatrixEntry,
 }

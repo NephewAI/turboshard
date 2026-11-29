@@ -3,8 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use super::super::layout::Layout;
-use super::Site;
+use super::super::layout::TagLayout;
+use super::TagSite;
 use turboshard_setups::protocol::SourcePlace;
 
 /// The 1-based line and column's character.
@@ -20,10 +20,10 @@ pub(in super::super) fn char_at(
 
 /// Writes the site's files under `root`.
 pub(in super::super) fn write_site(
-    site: &Site,
+    site: &TagSite,
     root: &Path,
 ) -> std::io::Result<SourcePlace> {
-    let (files, at) = Layout(site).files();
+    let (files, at) = TagLayout(site).write_layout();
     for file in files {
         let path = root.join(&file.path);
         if let Some(parent) = path.parent() {

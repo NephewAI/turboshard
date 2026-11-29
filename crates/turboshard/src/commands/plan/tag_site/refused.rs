@@ -5,7 +5,7 @@ use turboshard_plan::{PlanError, TaskKey};
 use turboshard_config::NearestName;
 
 /// A tag the planner refused.
-pub(super) struct Refused {
+pub(super) struct RefusedTag {
     /// The task whose tags carry it.
     pub(super) task: TaskKey,
     /// The tag as turbo.json writes it, with its quotes.
@@ -14,17 +14,25 @@ pub(super) struct Refused {
     pub(super) near: Option<String>,
 }
 
-impl Refused {
+impl RefusedTag {
     /// The tag `error` refuses, if it refuses one.
-    pub(super) fn of(error: &PlanError) -> Option<Self> {
+    pub(super) fn from_plan_error(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {
             PlanError::UnknownCapability { name, task, known } => {
                 let known = known.0.iter().map(|known| known.0.as_str());
-                (task, format!("needs:{name}"), Self::near(&name.0, known))
+                (
+                    task,
+                    format!("needs:{name}"),
+                    Self::find_closest_known_name(&name.0, known),
+                )
             }
             PlanError::UnknownPool { name, task, pools } => {
                 let pools = pools.0.iter().map(|pool| pool.0.as_str());
-                (task, format!("pool:{name}"), Self::near(&name.0, pools))
+                (
+                    task,
+                    format!("pool:{name}"),
+                    Self::find_closest_known_name(&name.0, pools),
+                )
             }
             PlanError::UnknownOverlay { name, task } => {
                 (task, format!("env:{name}"), None)
@@ -39,7 +47,7 @@ impl Refused {
     }
 
     /// The known name closest to `given`.
-    fn near<'a>(
+    fn find_closest_known_name<'a>(
         given: &str,
         known: impl Iterator<Item = &'a str>,
     ) -> Option<String> {

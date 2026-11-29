@@ -11,7 +11,7 @@ use bolero_generator::produce;
 use self::support::{CaseError, Listing, Run, Step, cancelled_verdict};
 use super::*;
 use crate::commands::gate::{JobCount, Verdict};
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::mock::MockCase;
 use crate::tests::support::{CaseBudget, CaseCount};
 
 /// How many runs the stored-state property reads.
@@ -43,7 +43,7 @@ fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
         if !CANCELS.spend_case() {
             return Ok(());
         }
-        let step = Step::open(Case::open())?;
+        let step = Step::open(MockCase::open_mock_case())?;
         let ids: Vec<u16> = ids.iter().copied().collect();
         let mut listing = Listing(&step).serve(&ids);
         let mut more = Listing(&step).pull_request();

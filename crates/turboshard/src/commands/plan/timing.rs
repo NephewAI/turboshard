@@ -8,7 +8,7 @@ use turboshard_plan::DurationMillis;
 
 /// A step's result and how long it took.
 #[derive(Debug)]
-pub(super) struct Timed<T> {
+pub(super) struct TimedStep<T> {
     /// What the step returned.
     pub(super) value: T,
     /// Its wall time.
@@ -17,7 +17,7 @@ pub(super) struct Timed<T> {
 
 /// The steps of a plan, as plan.json records them.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
-pub(super) struct Timings {
+pub(super) struct PlanTimings {
     /// Building and hashing the graph.
     pub(super) hash: DurationMillis,
     /// The cache query.
@@ -30,9 +30,9 @@ pub(super) struct Timings {
     pub(super) plan: DurationMillis,
 }
 
-impl Timings {
+impl PlanTimings {
     /// These timings with the cache query's and the planner's added.
-    pub(super) const fn after(
+    pub(super) const fn with_query_and_plan_times(
         self,
         cache: DurationMillis,
         plan: DurationMillis,
@@ -45,29 +45,29 @@ impl Timings {
     }
 }
 
-impl<T> Timed<T> {
+impl<T> TimedStep<T> {
     /// Runs the step and times it.
-    pub(super) async fn of(work: impl Future<Output = T>) -> Self {
+    pub(super) async fn run_and_time(work: impl Future<Output = T>) -> Self {
         let start = Instant::now();
         let value = work.await;
         Self {
             value,
-            took: Self::since(start),
+            took: Self::measure_millis_since(start),
         }
     }
 
     /// Runs a step that doesn't wait, and times it.
-    pub(super) fn now(work: impl FnOnce() -> T) -> Self {
+    pub(super) fn run_sync_and_time(work: impl FnOnce() -> T) -> Self {
         let start = Instant::now();
         let value = work();
         Self {
             value,
-            took: Self::since(start),
+            took: Self::measure_millis_since(start),
         }
     }
 
     /// The milliseconds since `start`.
-    fn since(start: Instant) -> DurationMillis {
+    fn measure_millis_since(start: Instant) -> DurationMillis {
         DurationMillis(
             u64::try_from(start.elapsed().as_millis()).unwrap_or(u64::MAX),
         )

@@ -30,7 +30,7 @@ pub(in crate::commands::plan::tests) struct Package {
 
 impl Script {
     /// The package.json script, when there is one.
-    fn text(self, name: &str) -> Option<String> {
+    fn find_package_text(self, name: &str) -> Option<String> {
         matches!(self, Self::Pass).then(|| {
             format!("sleep 0.05; mkdir -p out && echo {name} > out/{name}.txt")
         })
@@ -39,7 +39,7 @@ impl Script {
 
 impl Package {
     /// The earlier packages this one depends on.
-    pub(super) fn deps(&self, at: usize) -> Vec<usize> {
+    pub(super) fn find_deps_at(&self, at: usize) -> Vec<usize> {
         [1u8, 2, 4]
             .iter()
             .take(at)
@@ -50,16 +50,19 @@ impl Package {
     }
 
     /// The package.json text.
-    fn manifest(&self, at: usize, names: &[String]) -> String {
+    fn build_manifest(&self, at: usize, names: &[String]) -> String {
         let scripts: Vec<String> = [("build", self.build), ("test", self.test)]
             .into_iter()
             .filter_map(|(name, script)| {
-                Some(format!("\"{name}\": \"{}\"", script.text(name)?))
+                Some(format!(
+                    "\"{name}\": \"{}\"",
+                    script.find_package_text(name)?
+                ))
             })
             .collect();
         let dependency = |name: &String| format!("\"{name}\": \"workspace:*\"");
         let deps: Vec<String> = self
-            .deps(at)
+            .find_deps_at(at)
             .into_iter()
             .filter_map(|dep| names.get(dep))
             .map(dependency)
@@ -74,7 +77,7 @@ impl Package {
     }
 
     /// Writes the package's manifest and one source file.
-    pub(super) fn write(
+    pub(super) fn write_package_files(
         &self,
         root: &Path,
         at: usize,
@@ -83,7 +86,10 @@ impl Package {
         let directory = root.join("packages").join(format!("p{at}"));
         fs::create_dir_all(directory.join("src"))?;
         fs::write(directory.join("src/index.txt"), format!("package {at}\n"))?;
-        fs::write(directory.join("package.json"), self.manifest(at, names))?;
+        fs::write(
+            directory.join("package.json"),
+            self.build_manifest(at, names),
+        )?;
         Ok(())
     }
 }

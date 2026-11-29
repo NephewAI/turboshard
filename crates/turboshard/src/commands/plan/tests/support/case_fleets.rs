@@ -69,7 +69,7 @@ impl Case {
         token: &str,
         served: &Served,
     ) {
-        let owner = self.owner();
+        let owner = self.owner_name();
         let path = match place {
             Where::Repository => format!("/repos/{owner}/repo/actions/runners"),
             Where::Group => {
@@ -100,7 +100,7 @@ impl Case {
 
     /// Serves the org's groups to callers with `token`.
     fn serve_groups(&self, token: &str) {
-        let path = format!("/orgs/{}/actions/runner-groups", self.owner());
+        let path = format!("/orgs/{}/actions/runner-groups", self.owner_name());
         let bearer = format!("Bearer {token}");
         GITHUB.mock(|when, then| {
             when.method(Method::GET)

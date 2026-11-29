@@ -8,7 +8,7 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 use super::checkout::Ran;
 use super::hosted::Hosting;
 use super::{Answer, CaseError, Checkout, Event, Need, Scenarios, ShardEnded};
-use crate::commands::tests::support::mock::{Block, Case};
+use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
 use crate::tests::support::CaptureBuffer;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
@@ -22,10 +22,10 @@ impl Hosting {
     fn cancel(self, answer: Answer) -> Mock<'static> {
         let path = format!(
             "/repos/{}/actions/runs/{}/cancel",
-            self.0.repository(),
+            self.0.repository_name(),
             self.id()
         );
-        Case::github().mock(|when, then| {
+        MockCase::github_mock().mock(|when, then| {
             when.method(Method::POST).path(path);
             then.status(answer.status());
         })
@@ -38,14 +38,14 @@ impl Hosting {
         entry: &MatrixEntry,
     ) -> Result<Stored, CaseError> {
         let key = RunKey {
-            repository: self.0.repository(),
+            repository: self.0.repository_name(),
             run: RunId(self.id()),
             attempt: RunAttempt(1),
         };
-        let settings = TurboSettings::from_pairs(self.0.turbo());
+        let settings = TurboSettings::from_pairs(self.0.turbo_team_values());
         let staging = checkout.root().join("read-back");
         std::fs::create_dir_all(&staging)?;
-        let list = Block::on(async {
+        let list = RuntimeBlock::run_case(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             cache.read_failed(&key, &entry.name).await
         })??;
@@ -79,7 +79,7 @@ impl Scenarios<'_> {
         event: Event,
     ) -> Result<(), CaseError> {
         let repo = self.0.needing(|_| Need::Nothing);
-        let hosting = Hosting(Case::open());
+        let hosting = Hosting(MockCase::open_mock_case());
         let written = repo.write(hosting.0)?;
         let entry = written.entry(&[])?;
         let checkout = Checkout::of(&written)?;
@@ -114,7 +114,7 @@ impl Scenarios<'_> {
         answer: Answer,
     ) -> Result<(), CaseError> {
         let repo = self.0.needing(|_| Need::Nothing);
-        let hosting = Hosting(Case::open());
+        let hosting = Hosting(MockCase::open_mock_case());
         let written = repo.write(hosting.0)?;
         let entry = written.entry(&[])?;
         let checkout = Checkout::of(&written)?;

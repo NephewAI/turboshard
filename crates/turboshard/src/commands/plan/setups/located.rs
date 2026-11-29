@@ -9,7 +9,7 @@ use turboshard_setups::{CheckError, CheckErrors};
 
 /// One setup problem and where the config has the setup.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Located {
+pub struct LocatedSetupProblems {
     /// The config's file, line and column.
     pub at: SourcePlace,
     /// The problem.
@@ -18,7 +18,7 @@ pub struct Located {
 
 /// Every setup problem, each at its place in the config.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub struct SetupProblems(pub Vec<Located>);
+pub struct SetupProblems(pub Vec<LocatedSetupProblems>);
 
 impl fmt::Display for SetupProblems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -28,7 +28,7 @@ impl fmt::Display for SetupProblems {
     }
 }
 
-impl fmt::Display for Located {
+impl fmt::Display for LocatedSetupProblems {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}, at {}", self.error, self.at)
     }
@@ -36,8 +36,11 @@ impl fmt::Display for Located {
 
 impl SetupProblems {
     /// The problems, each placed at its capability in the config's file.
-    pub(super) fn placed(loaded: &LoadedConfig, errors: CheckErrors) -> Self {
-        let place = |error: CheckError| Located {
+    pub(super) fn from_config_errors(
+        loaded: &LoadedConfig,
+        errors: CheckErrors,
+    ) -> Self {
+        let place = |error: CheckError| LocatedSetupProblems {
             at: place_of(loaded, &error),
             error,
         };

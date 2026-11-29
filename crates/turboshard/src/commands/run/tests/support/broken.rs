@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 
 use super::hosted::{Hosting, Variables};
 use super::{CaseError, Checkout, Event, Need, Scenarios};
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::mock::MockCase;
 
 /// A way the run can't finish.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -26,7 +26,7 @@ impl Broken {
     fn spoil(
         self,
         checkout: &Checkout,
-        case: Case,
+        case: MockCase,
     ) -> Result<Variables, CaseError> {
         let root = checkout.root();
         let mut vars = Hosting(case).variables(checkout, Event::Unlisted);
@@ -55,7 +55,7 @@ impl Scenarios<'_> {
     /// Runs with `broken` in the way; the run fails.
     pub(crate) fn broken(&self, broken: Broken) -> Result<(), CaseError> {
         let repo = self.0.passing().needing(|_| Need::Nothing);
-        let case = Case::open();
+        let case = MockCase::open_mock_case();
         let written = repo.write(case)?;
         let entry = written.entry(&[])?;
         let checkout = Checkout::of(&written)?;

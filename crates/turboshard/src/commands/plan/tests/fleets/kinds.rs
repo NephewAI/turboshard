@@ -9,7 +9,7 @@ use crate::commands::plan::tests::support::{Listed, Served, Tag, Where};
 
 /// What GitHub answers a token's probe with.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) enum Reply {
+pub(super) enum FleetReply {
     /// A list of runners.
     Runners(
         #[generator(produce::<Vec<_>>().with().len(0usize..=4))] Vec<Listed>,
@@ -22,9 +22,9 @@ pub(super) enum Reply {
     Slow,
 }
 
-impl Reply {
+impl FleetReply {
     /// The runners the answer lists, when it lists any.
-    fn listing(&self) -> Option<Vec<Listed>> {
+    fn read_listing(&self) -> Option<Vec<Listed>> {
         let free = Listed {
             presence: RunnerConnection::Online,
             activity: RunnerJobState::Idle,
@@ -38,8 +38,8 @@ impl Reply {
     }
 
     /// What the mock serves.
-    pub(super) fn served(&self) -> Served {
-        self.listing().map_or_else(
+    pub(super) fn to_served(&self) -> Served {
+        self.read_listing().map_or_else(
             || match self {
                 Self::Slow => Served::After(Duration::from_millis(1500)),
                 _ => Served::Refused,
@@ -49,13 +49,13 @@ impl Reply {
     }
 
     /// The free runners of a pool leaving `reserve`: online, idle, labelled.
-    pub(super) fn free(&self, reserve: u16) -> u16 {
+    pub(super) fn count_free_slots(&self, reserve: u16) -> u16 {
         let free = |each: &&Listed| {
             each.presence == RunnerConnection::Online
                 && each.activity == RunnerJobState::Idle
                 && each.tag == Tag::Carries
         };
-        let idle = self.listing().map_or(0, |listed| {
+        let idle = self.read_listing().map_or(0, |listed| {
             u16::try_from(listed.iter().filter(free).count()).unwrap_or(0)
         });
         idle.saturating_sub(reserve)
@@ -64,7 +64,7 @@ impl Reply {
 
 /// Which token a pool probes with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Credential {
+pub(super) enum FleetCredential {
     /// The run's, because the pool names none.
     Run,
     /// The pool's own, from its `token-env`.
@@ -75,28 +75,28 @@ pub(super) enum Credential {
 
 /// A fixed fleet.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Fleet {
+pub(super) struct TestFleet {
     /// Where its runners are listed.
     pub(super) place: Where,
     /// Its token.
-    pub(super) credential: Credential,
+    pub(super) credential: FleetCredential,
     /// What its own token sees.
-    pub(super) reply: Reply,
+    pub(super) reply: FleetReply,
     /// The free runners it leaves unclaimed.
     #[generator(0..3u16)]
     pub(super) reserve: u16,
 }
 
-impl Fleet {
+impl TestFleet {
     /// The pool's config.
-    pub(super) fn config(&self, index: usize) -> String {
+    pub(super) fn fleet_config(&self, index: usize) -> String {
         let probe = match self.place {
             Where::Repository => "repo-runners: true",
             Where::Group => "runner-group: Default",
         };
         let token = match self.credential {
-            Credential::Run => String::new(),
-            Credential::Own | Credential::Unset => {
+            FleetCredential::Run => String::new(),
+            FleetCredential::Own | FleetCredential::Unset => {
                 format!("      token-env: POOL_TOKEN_{index}\n")
             }
         };
@@ -108,10 +108,13 @@ impl Fleet {
     }
 
     /// The reply this fleet's probe gets.
-    pub(super) fn heard<'a>(&'a self, run: &'a Reply) -> &'a Reply {
+    pub(super) fn find_heard_reply<'a>(
+        &'a self,
+        run: &'a FleetReply,
+    ) -> &'a FleetReply {
         match self.credential {
-            Credential::Own => &self.reply,
-            Credential::Run | Credential::Unset => run,
+            FleetCredential::Own => &self.reply,
+            FleetCredential::Run | FleetCredential::Unset => run,
         }
     }
 }

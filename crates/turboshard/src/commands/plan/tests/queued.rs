@@ -10,16 +10,16 @@ use super::support::{
 
 /// What the full fleet's pool does when it has no free runner.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Full {
+enum QueueFullness {
     /// The shards wait for a runner.
     Queue,
     /// The plan stops.
     Fail,
 }
 
-impl Full {
+impl QueueFullness {
     /// The config, whose one pool is a fleet that GitHub refuses to list.
-    fn config(self) -> String {
+    fn queued_config(self) -> String {
         let on_full = match self {
             Self::Queue => "queue",
             Self::Fail => "fail",
@@ -34,23 +34,28 @@ impl Full {
 
 #[test]
 fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
-    check!().exhaustive().with_type::<Full>().for_each(|full| {
-        let case = Case::open(&Workspace::single())?;
-        case.write(".github/turboshard.yml", &full.config())?;
-        case.serve_fleet(Where::Repository, RUN_TOKEN, &Served::Refused);
-        let attempt = case.attempt(&Setup::run(6001))?;
-        match (full, attempt) {
-            (Full::Queue, Ok(outcome)) => {
-                let notes = Json::at(&outcome.file, &["notes"]);
-                assert_eq!(
-                    notes.and_then(Value::as_array).map(Vec::len),
-                    Some(1)
-                );
-                assert!(outcome.summary.contains("queue on `f0`"));
+    check!()
+        .exhaustive()
+        .with_type::<QueueFullness>()
+        .for_each(|full| {
+            let case = Case::open(&Workspace::single())?;
+            case.write(".github/turboshard.yml", &full.queued_config())?;
+            case.serve_fleet(Where::Repository, RUN_TOKEN, &Served::Refused);
+            let attempt = case.attempt(&Setup::run(6001))?;
+            match (full, attempt) {
+                (QueueFullness::Queue, Ok(outcome)) => {
+                    let notes = Json::at(&outcome.file, &["notes"]);
+                    assert_eq!(
+                        notes.and_then(Value::as_array).map(Vec::len),
+                        Some(1)
+                    );
+                    assert!(outcome.summary.contains("queue on `f0`"));
+                }
+                (QueueFullness::Fail, Err(_)) => {}
+                (_, other) => {
+                    return Err(Failure::Command(format!("{other:?}")));
+                }
             }
-            (Full::Fail, Err(_)) => {}
-            (_, other) => return Err(Failure::Command(format!("{other:?}"))),
-        }
-        Ok::<(), Failure>(())
-    });
+            Ok::<(), Failure>(())
+        });
 }

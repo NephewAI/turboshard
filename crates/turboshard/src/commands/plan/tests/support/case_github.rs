@@ -11,7 +11,7 @@ use super::mocks::GITHUB;
 impl Case {
     /// Serves the case's recent runs: push runs on `main`.
     pub(in crate::commands::plan::tests) fn serve_recent(&self, runs: &[u64]) {
-        let owner = self.owner();
+        let owner = self.owner_name();
         let listing = |event: &'static str, listed: Vec<Value>| {
             let body =
                 json!({"total_count": listed.len(), "workflow_runs": listed});
@@ -34,7 +34,8 @@ impl Case {
     /// Serves one run by its number.
     pub(in crate::commands::plan::tests) fn serve_run(&self, id: u64) {
         let body = self.run_json(id).to_string();
-        let path = format!("/repos/{}/repo/actions/runs/{id}", self.owner());
+        let path =
+            format!("/repos/{}/repo/actions/runs/{id}", self.owner_name());
         GITHUB.mock(|when, then| {
             when.method(Method::GET).path(path);
             then.status(200).body(body);
@@ -49,7 +50,9 @@ impl Case {
             "status": "completed",
             "event": "push",
             "head_branch": "main",
-            "head_repository": {"full_name": format!("{}/repo", self.owner())},
+            "head_repository": {
+                "full_name": format!("{}/repo", self.owner_name())
+            },
             "updated_at": "2026-01-01T00:00:00Z",
         })
     }
@@ -65,7 +68,7 @@ impl Case {
         let path = format!(
             "/repos/{}/repo/actions/workflows/\
              .github%2Fworkflows%2Fci.yml/runs",
-            self.owner()
+            self.owner_name()
         );
         GITHUB.mock(|when, then| {
             when.method(Method::GET).path(path);

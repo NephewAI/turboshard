@@ -9,8 +9,8 @@ use std::path::Path;
 
 use turboshard_plan::PlanError;
 
-use self::literal::{Key, Literal, Literals};
-use self::refused::Refused;
+use self::literal::{DocumentLiteral, LiteralKey, LiteralScan};
+use self::refused::RefusedTag;
 use super::error::{PlanFailure, TagProblem};
 use turboshard_config::SourceText;
 use turboshard_setups::protocol::SourcePlace;
@@ -29,7 +29,7 @@ pub(super) struct TagSites<'a> {
 
 /// How well a literal sits in the definition it should be in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Fit {
+enum LiteralFit {
     /// In the task's own `tags`.
     Task,
     /// In some other `tags` array.
@@ -46,10 +46,10 @@ impl<'a> TagSites<'a> {
     }
 
     /// The failure for `error`, with its tag's place when it refuses a tag.
-    pub(super) fn blame(&self, error: PlanError) -> PlanFailure {
-        match Refused::of(&error) {
+    pub(super) fn blame_error_on_tag(&self, error: PlanError) -> PlanFailure {
+        match RefusedTag::from_plan_error(&error) {
             Some(refused) => PlanFailure::Tagged(TagProblem {
-                at: self.locate(&refused),
+                at: self.locate_tag_place(&refused),
                 near: refused.near,
                 error,
             }),
@@ -58,7 +58,7 @@ impl<'a> TagSites<'a> {
     }
 
     /// The best place for the tag: the package's file, then the root's.
-    fn locate(&self, refused: &Refused) -> Option<SourcePlace> {
+    fn locate_tag_place(&self, refused: &RefusedTag) -> Option<SourcePlace> {
         let package = self.dirs.package_dir(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
@@ -80,8 +80,8 @@ impl<'a> TagSites<'a> {
     fn in_directory(
         &self,
         dir: &str,
-        refused: &Refused,
-    ) -> Vec<(Fit, SourcePlace)> {
+        refused: &RefusedTag,
+    ) -> Vec<(LiteralFit, SourcePlace)> {
         let read = FILES.iter().find_map(|name| {
             let relative = if dir.is_empty() {
                 (*name).to_owned()
@@ -94,28 +94,31 @@ impl<'a> TagSites<'a> {
         let Some((file, source)) = read else {
             return Vec::new();
         };
-        Literals::of(source.as_ref())
+        LiteralScan::scan_value_literals(source.as_ref())
             .iter()
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
-                let fit = Self::fit(literal, refused)?;
+                let fit = Self::rate_literal_fit(literal, refused)?;
                 Some((fit, source.source_place_at(&file, literal.at)))
             })
             .collect()
     }
 
     /// How well a literal sits among the keys of the task's definition.
-    fn fit(literal: &Literal<'_>, refused: &Refused) -> Option<Fit> {
+    fn rate_literal_fit(
+        literal: &DocumentLiteral<'_>,
+        refused: &RefusedTag,
+    ) -> Option<LiteralFit> {
         let task = &refused.task;
         let bare = task.task.0.as_str();
         let full = task.to_string();
         match literal.keys.as_slice() {
-            [Key::Tasks, Key::Other(name), Key::Tags]
+            [LiteralKey::Tasks, LiteralKey::Other(name), LiteralKey::Tags]
                 if *name == bare || *name == full =>
             {
-                Some(Fit::Task)
+                Some(LiteralFit::Task)
             }
-            [.., Key::Tags] => Some(Fit::Tags),
+            [.., LiteralKey::Tags] => Some(LiteralFit::Tags),
             _ => None,
         }
     }

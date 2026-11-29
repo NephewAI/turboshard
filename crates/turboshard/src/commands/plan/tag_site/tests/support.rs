@@ -6,7 +6,9 @@ use turboshard_plan::{
     TaskKey, TaskName,
 };
 
-use super::kinds::{Decoy, Ending, Extension, Home, Kind, Lead, Placed};
+use super::kinds::{
+    PlacedTag, TagDecoy, TagEnding, TagExtension, TagHome, TagKind, TagLead,
+};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::error::TagProblem;
 use turboshard_turbo::graph::PackageDirs;
@@ -15,88 +17,88 @@ pub(super) use files::{char_at, write_site};
 
 /// A refused tag, and the turbo.json files that write it.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Site {
+pub(super) struct TagSite {
     /// The kind of tag.
-    pub(super) kind: Kind,
+    pub(super) kind: TagKind,
     /// The name in the tag.
     pub(super) name: CapName,
     /// Where it is written.
-    pub(super) home: Home,
+    pub(super) home: TagHome,
     /// What else holds the literal.
-    pub(super) decoy: Decoy,
+    pub(super) decoy: TagDecoy,
     /// What comes before the tag.
-    pub(super) lead: Lead,
+    pub(super) lead: TagLead,
     /// Which task's tags hold it.
-    pub(super) placed: Placed,
+    pub(super) placed: PlacedTag,
     /// How lines end.
-    pub(super) ending: Ending,
+    pub(super) ending: TagEnding,
     /// The extension.
-    pub(super) extension: Extension,
+    pub(super) extension: TagExtension,
     /// The spaces of one indent.
     #[generator(0usize..=3)]
     pub(super) indent: usize,
 }
 
 /// The problem a failure holds, when it is a tag's.
-pub(super) fn problem(failure: PlanFailure) -> Option<TagProblem> {
+pub(super) fn find_tag_problem(failure: PlanFailure) -> Option<TagProblem> {
     match failure {
         PlanFailure::Tagged(problem) => Some(problem),
         _ => None,
     }
 }
 
-impl Site {
+impl TagSite {
     /// The package's directory.
     pub(super) const DIR: &'static str = "packages/p";
 
     /// The package's name.
-    pub(super) fn package() -> PackageName {
+    pub(super) fn package_name() -> PackageName {
         PackageName::from("p")
     }
 
     /// The refused task.
-    pub(super) fn task() -> TaskKey {
+    pub(super) fn task_key() -> TaskKey {
         TaskKey {
-            package: Self::package(),
+            package: Self::package_name(),
             task: TaskName::from("build"),
         }
     }
 
     /// The directories of the root and the package.
-    pub(super) fn dirs() -> PackageDirs {
+    pub(super) fn package_dirs() -> PackageDirs {
         [
             (PackageName::from("//"), String::new()),
-            (Self::package(), String::from(Self::DIR)),
+            (Self::package_name(), String::from(Self::DIR)),
         ]
         .into_iter()
         .collect()
     }
 
     /// The tag as turbo.json writes it, with its quotes.
-    pub(super) fn literal(&self) -> String {
+    pub(super) fn literal_text(&self) -> String {
         let prefix = match self.kind {
-            Kind::Needs => "needs",
-            Kind::Pool => "pool",
-            Kind::Env => "env",
+            TagKind::Needs => "needs",
+            TagKind::Pool => "pool",
+            TagKind::Env => "env",
         };
         format!("\"{prefix}:{}\"", self.name)
     }
 
     /// The error the planner raises for the tag, knowing nothing else.
-    pub(super) fn error(&self) -> PlanError {
-        let (name, task) = (self.name.0.as_str(), Self::task());
+    pub(super) fn plan_error(&self) -> PlanError {
+        let (name, task) = (self.name.0.as_str(), Self::task_key());
         match self.kind {
-            Kind::Needs => PlanError::UnknownCapability {
+            TagKind::Needs => PlanError::UnknownCapability {
                 name: CapName::from(name),
                 task,
                 known: CommaList(Vec::new()),
             },
-            Kind::Pool => PlanError::UnknownPool {
+            TagKind::Pool => PlanError::UnknownPool {
                 name: PoolName::from(name),
                 task,
                 pools: CommaList(Vec::new()),
             },
-            Kind::Env => PlanError::UnknownOverlay {
+            TagKind::Env => PlanError::UnknownOverlay {
                 name: OverlayName::from(name),
                 task,
             },
@@ -104,11 +106,11 @@ impl Site {
     }
 
     /// An error that refuses no tag.
-    pub(super) fn untagged(&self) -> PlanError {
+    pub(super) fn untagged_plan_error(&self) -> PlanError {
         PlanError::OverlayOutsidePassThrough {
             overlay: OverlayName::from(self.name.0.as_str()),
             variable: EnvVar::from("A"),
-            task: Self::task(),
+            task: Self::task_key(),
         }
     }
 }

@@ -30,10 +30,9 @@ impl Fleets<'_> {
     ) -> BTreeMap<PoolName, FreeRunners> {
         let mut answers = match hub {
             Some(hub) => {
-                let asked = self
-                    .probes
-                    .iter()
-                    .map(|each| (each.pool.clone(), self.fleet(each)));
+                let asked = self.probes.iter().map(|each| {
+                    (each.pool.clone(), self.build_fleet_request(each))
+                });
                 hub.client.probe_fleets(asked, CallDeadline(PROBE)).await
             }
             None => BTreeMap::new(),
@@ -56,7 +55,7 @@ impl Fleets<'_> {
     }
 
     /// What to ask for one fleet, and with which token.
-    fn fleet(&self, each: &FleetProbe<'_>) -> RunnerFleet {
+    fn build_fleet_request(&self, each: &FleetProbe<'_>) -> RunnerFleet {
         let probe = match &each.capacity.probe {
             ConfigProbe::RunnerGroup(group) => {
                 FleetSource::RunnerGroup(group.clone())

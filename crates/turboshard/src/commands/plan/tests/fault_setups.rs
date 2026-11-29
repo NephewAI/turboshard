@@ -13,7 +13,7 @@ const BAD_ACTION: &str = concat!(
 
 /// A setup the plan refuses.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Refused {
+enum RefusedSetup {
     /// A step with an id that reads `secrets`.
     StepWithId,
     /// A setup that is a local action that isn't there.
@@ -24,16 +24,16 @@ enum Refused {
 
 /// A setup the plan takes.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Taken {
+enum TakenSetup {
     /// A step that may fail and has a timeout, as booleans and numbers.
     Tuned,
     /// The same, as text.
     TunedAsText,
 }
 
-impl Refused {
+impl RefusedSetup {
     /// The capabilities the config adds.
-    const fn capabilities(self) -> &'static str {
+    const fn refused_capabilities(self) -> &'static str {
         match self {
             Self::StepWithId => concat!(
                 "capabilities:\n  s:\n    steps:\n      - id: boom\n",
@@ -49,9 +49,9 @@ impl Refused {
     }
 }
 
-impl Refused {
+impl RefusedSetup {
     /// The text of the config line the error points at.
-    const fn marker(self) -> &'static str {
+    const fn marker_text(self) -> &'static str {
         match self {
             Self::StepWithId => "- id: boom",
             Self::MissingAction | Self::BadLocalAction => "setup:",
@@ -59,9 +59,9 @@ impl Refused {
     }
 }
 
-impl Taken {
+impl TakenSetup {
     /// The capabilities the config adds.
-    const fn capabilities(self) -> &'static str {
+    const fn taken_capabilities(self) -> &'static str {
         match self {
             Self::Tuned => concat!(
                 "capabilities:\n  s:\n    steps:\n      - run: echo hi\n",
@@ -80,13 +80,13 @@ impl Taken {
 fn a_refused_setup_fails_at_its_place_in_the_config() {
     check!()
         .exhaustive()
-        .with_type::<Refused>()
+        .with_type::<RefusedSetup>()
         .for_each(|refused| {
             let case = Case::open(&Workspace::single())?;
-            if let Refused::BadLocalAction = refused {
+            if let RefusedSetup::BadLocalAction = refused {
                 case.write(".github/actions/bad/action.yml", BAD_ACTION)?;
             }
-            let config = format!("{CONFIG}{}", refused.capabilities());
+            let config = format!("{CONFIG}{}", refused.refused_capabilities());
             case.write(".github/turboshard.yml", &config)?;
             let failure = case.attempt(&Setup::run(1))?.err();
             let at = failure.as_ref().and_then(placed);
@@ -100,7 +100,7 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
             assert!(said_at);
             let line = config
                 .lines()
-                .position(|text| text.contains(refused.marker()))
+                .position(|text| text.contains(refused.marker_text()))
                 .and_then(|index| u32::try_from(index.saturating_add(1)).ok());
             assert_eq!(at.map(|place| Some(place.line.0)), Some(line));
             Ok::<(), Failure>(())
@@ -111,10 +111,10 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
 fn a_setup_with_a_timeout_and_a_may_fail_flag_is_planned_either_way() {
     check!()
         .exhaustive()
-        .with_type::<Taken>()
+        .with_type::<TakenSetup>()
         .for_each(|taken| {
             let case = Case::open(&Workspace::single())?;
-            let config = format!("{CONFIG}{}", taken.capabilities());
+            let config = format!("{CONFIG}{}", taken.taken_capabilities());
             case.write(".github/turboshard.yml", &config)?;
             let outcome = case.plan(&Setup::run(1))?;
             assert_eq!(outcome.output("tasks")?, "2");

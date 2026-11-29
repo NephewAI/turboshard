@@ -8,9 +8,9 @@ use crate::logging::Logging;
 
 /// A writer whose clones share one buffer.
 #[derive(Clone, Default)]
-struct Shared(Arc<Mutex<Vec<u8>>>);
+struct SharedBuffer(Arc<Mutex<Vec<u8>>>);
 
-impl Write for Shared {
+impl Write for SharedBuffer {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         buffer.extend_from_slice(bytes);
@@ -23,12 +23,12 @@ impl Write for Shared {
 }
 
 /// The workflow commands that `emit` raises on GitHub.
-pub(crate) struct Annotated;
+pub(crate) struct AnnotationCapture;
 
-impl Annotated {
+impl AnnotationCapture {
     /// The annotation lines `emit` writes.
-    pub(crate) fn by(emit: impl FnOnce()) -> String {
-        let seen = Shared::default();
+    pub(crate) fn capture_annotations(emit: impl FnOnce()) -> String {
+        let seen = SharedBuffer::default();
         let logging = Logging::with(LogLevel::Warn);
         let subscriber = logging.subscriber(io::sink, seen.clone());
         tracing::subscriber::with_default(subscriber, emit);

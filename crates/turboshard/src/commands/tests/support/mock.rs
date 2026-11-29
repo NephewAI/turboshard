@@ -15,16 +15,16 @@ static OPENED: AtomicUsize = AtomicUsize::new(0);
 
 /// A case that shares the mocks with the others, under a number of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct Case(pub(crate) usize);
+pub(crate) struct MockCase(pub(crate) usize);
 
-impl Case {
+impl MockCase {
     /// The next case.
-    pub(crate) fn open() -> Self {
+    pub(crate) fn open_mock_case() -> Self {
         Self(OPENED.fetch_add(1, Ordering::Relaxed))
     }
 
     /// The `TURBO_*` values that reach the cache mock as this case's team.
-    pub(crate) fn turbo(self) -> Vec<(String, String)> {
+    pub(crate) fn turbo_team_values(self) -> Vec<(String, String)> {
         let vars = [
             ("TURBO_API", CacheMock::api_url()),
             ("TURBO_TEAMID", format!("team_case_{}", self.0)),
@@ -36,22 +36,22 @@ impl Case {
     }
 
     /// The repository of this case's runs, under an owner of its own.
-    pub(crate) fn repository(self) -> String {
+    pub(crate) fn repository_name(self) -> String {
         format!("owner-{}/r", self.0)
     }
 
     /// The GitHub mock.
-    pub(crate) fn github() -> &'static MockServer {
+    pub(crate) fn github_mock() -> &'static MockServer {
         &GITHUB
     }
 }
 
 /// Runs async cases from a sync bolero property.
-pub(crate) struct Block;
+pub(crate) struct RuntimeBlock;
 
-impl Block {
+impl RuntimeBlock {
     /// Drives `case` on a runtime of its own.
-    pub(crate) fn on<Case: Future>(
+    pub(crate) fn run_case<Case: Future>(
         case: Case,
     ) -> Result<Case::Output, std::io::Error> {
         Ok(tokio::runtime::Runtime::new()?.block_on(case))

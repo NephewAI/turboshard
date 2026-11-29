@@ -8,8 +8,8 @@ use turboshard_plan::TaskKey;
 
 use super::layout::Layout;
 use super::{CaseError, Check, Need, Package, Written};
-use crate::commands::tests::support::git::Git;
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::git::GitRunner;
+use crate::commands::tests::support::mock::MockCase;
 
 /// How many workspaces this process wrote, which names their packages.
 static WRITTEN: AtomicUsize = AtomicUsize::new(0);
@@ -35,7 +35,7 @@ impl GeneratedRepo {
     }
 
     /// Writes the workspace under a new temp dir and commits it.
-    pub(crate) fn write(&self, case: Case) -> Result<Written, CaseError> {
+    pub(crate) fn write(&self, case: MockCase) -> Result<Written, CaseError> {
         let dir = tempfile::tempdir()?;
         let number = WRITTEN.fetch_add(1, Ordering::Relaxed);
         Layout(self.packages.len()).write(dir.path())?;
@@ -43,7 +43,7 @@ impl GeneratedRepo {
             let name = Written::package_name(number, at);
             package.write(dir.path(), at, &name)?;
         }
-        Git::init_and_commit(dir.path())?;
+        GitRunner::init_and_commit(dir.path())?;
         Ok(Written::new(dir, case, self.clone(), number))
     }
 

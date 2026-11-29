@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 /// Which kind of tag the planner refuses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Kind {
+pub(super) enum TagKind {
     /// `needs:`.
     Needs,
     /// `pool:`.
@@ -15,7 +15,7 @@ pub(super) enum Kind {
 
 /// Where the task's tag is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Home {
+pub(super) enum TagHome {
     /// In the package's own turbo.json.
     Own,
     /// In the root's, which the package's extends.
@@ -24,7 +24,7 @@ pub(super) enum Home {
 
 /// Text that holds the tag's literal but doesn't write the tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Decoy {
+pub(super) enum TagDecoy {
     /// Nothing.
     None,
     /// A line comment.
@@ -39,7 +39,7 @@ pub(super) enum Decoy {
 
 /// What comes before the tag in its array.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Lead {
+pub(super) enum TagLead {
     /// Nothing.
     Plain,
     /// A string with a character wider than a byte.
@@ -52,9 +52,9 @@ pub(super) enum Lead {
     Line,
 }
 
-impl Lead {
+impl TagLead {
     /// The text between the array's bracket and the tag.
-    pub(super) fn inline(self, literal: &str) -> String {
+    pub(super) fn render_inline(self, literal: &str) -> String {
         match self {
             Self::Plain | Self::Line => String::new(),
             Self::Wide => "\"é\", ".to_owned(),
@@ -66,7 +66,7 @@ impl Lead {
 
 /// Which task's tags hold the tag.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Placed {
+pub(super) enum PlacedTag {
     /// The refused task's own.
     Task,
     /// Another task's, the one place the literal is.
@@ -75,7 +75,7 @@ pub(super) enum Placed {
 
 /// How lines end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Ending {
+pub(super) enum TagEnding {
     /// `\n`.
     Lf,
     /// `\r\n`.
@@ -84,7 +84,7 @@ pub(super) enum Ending {
 
 /// The file's extension.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Extension {
+pub(super) enum TagExtension {
     /// `turbo.json`.
     Json,
     /// `turbo.jsonc`.

@@ -6,8 +6,8 @@ use bolero::check;
 
 use super::*;
 use crate::commands::gate::tests::support::{Jobs, expected_verdict};
-use crate::commands::tests::support::annotated::Annotated;
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::annotated::AnnotationCapture;
+use crate::commands::tests::support::mock::RuntimeBlock;
 
 #[test]
 fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
@@ -22,7 +22,9 @@ fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
                 asked.fetch_add(1, Ordering::Relaxed);
                 Ok(newer)
             };
-            let got = Block::on(Verdict::judge_jobs(&results, plan, lookup));
+            let got = RuntimeBlock::run_case(Verdict::judge_jobs(
+                &results, plan, lookup,
+            ));
             let (wanted, asks) = expected_verdict(jobs, newer);
             assert_eq!(got.ok().and_then(Result::ok), Some(wanted));
             assert_eq!(asked.load(Ordering::Relaxed), usize::from(asks));
@@ -32,7 +34,7 @@ fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
 #[test]
 fn a_pass_is_one_notice_and_a_fail_an_error_carrying_its_reason() {
     check!().with_type::<Verdict>().for_each(|verdict| {
-        let text = Annotated::by(|| {
+        let text = AnnotationCapture::capture_annotations(|| {
             let concluded = verdict.clone().conclude();
             let failed = concluded.err().map(|error| error.to_string());
             assert_eq!(

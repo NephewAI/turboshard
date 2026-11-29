@@ -12,8 +12,8 @@ use super::Outcome;
 use super::Setup;
 use super::no_setups::NoSetups;
 use super::{Attempt, Failure};
-use crate::commands::tests::support::git::Git;
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::git::GitRunner;
+use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::commands::{PlanCommand, PlanInputs};
 use turboshard_setups::protocol::{EntryFile, EntryKeys, RunnerProtocol};
 
@@ -55,7 +55,7 @@ impl Case {
         &self,
         setup: &Setup,
     ) -> Result<Outcome, Failure> {
-        let environment = self.environment(setup)?;
+        let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
             RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
@@ -66,7 +66,7 @@ impl Case {
             &mut protocol,
             &mut log,
         );
-        Block::on(planned)??;
+        RuntimeBlock::run_case(planned)??;
         let parts = protocol.into_parts();
         let written = String::from_utf8_lossy(&parts.outputs).into_owned();
         let outputs = written
@@ -85,9 +85,9 @@ impl Case {
         &self,
         setup: &Setup,
     ) -> Result<String, Failure> {
-        let environment = self.environment(setup)?;
+        let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
-        Block::on(PlanCommand::run_live(&inputs, &environment))?
+        RuntimeBlock::run_case(PlanCommand::run_live(&inputs, &environment))?
             .map_err(|failure| Failure::Command(format!("{failure:?}")))?;
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
@@ -99,14 +99,14 @@ impl Case {
     ) -> Result<(), Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
         let settings = self
-            .settings()
+            .env_settings()
             .into_iter()
             .map(|(name, value)| (String::from(name), value));
         let settings = TurboSettings::from_pairs(settings);
         for entry in entries {
             let clone = tempfile::tempdir()?;
             let target = clone.path().join("clone");
-            Git::clone_of(&self.root(), &target)?;
+            GitRunner::clone_of(&self.root(), &target)?;
             let root = AbsoluteSystemPathBuf::try_from(target.as_path())?;
             let options = ShardOptions {
                 settings: settings.clone(),

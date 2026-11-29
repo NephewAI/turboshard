@@ -7,7 +7,7 @@ use crate::environment::ProcessEnvironment;
 
 /// Why GitHub can't be asked at all.
 #[derive(Debug, thiserror::Error)]
-pub enum Unavailable {
+pub enum GitHubUnavailable {
     /// `GITHUB_REPOSITORY` is unset.
     #[error("GITHUB_REPOSITORY is unset")]
     NoRepository,
@@ -32,14 +32,14 @@ impl GitHub {
     /// A client of the run's repository, signed in with `github-token`.
     pub fn from_environment(
         environment: &ProcessEnvironment,
-    ) -> Result<Self, Unavailable> {
+    ) -> Result<Self, GitHubUnavailable> {
         let run = &environment.run;
         let repository = run.repository.as_ref();
         let slug: RepoSlug = repository
-            .ok_or(Unavailable::NoRepository)?
+            .ok_or(GitHubUnavailable::NoRepository)?
             .as_str()
             .parse()?;
-        let url = run.api_url.as_ref().ok_or(Unavailable::NoApiUrl)?;
+        let url = run.api_url.as_ref().ok_or(GitHubUnavailable::NoApiUrl)?;
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());

@@ -7,7 +7,7 @@ use super::support::{Case, Failure, Setup, Workspace};
 
 /// Why the run to defer to can't be used.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Unusable {
+enum UnusableDeferral {
     /// GitHub can't be asked.
     NoGithub,
     /// GitHub doesn't know the run.
@@ -22,19 +22,19 @@ enum Unusable {
 fn a_run_that_cant_be_deferred_to_leaves_nothing_out() {
     check!()
         .exhaustive()
-        .with_type::<Unusable>()
+        .with_type::<UnusableDeferral>()
         .for_each(|why| {
             let workspace = Workspace::single();
             let case = Case::open(&workspace)?;
             let setup = Setup::run(4002).input("defer-to", "4001");
             let setup = match why {
-                Unusable::NoGithub => setup.var("GITHUB_API_URL", ""),
-                Unusable::NoRun => setup,
-                Unusable::NoPlan => {
+                UnusableDeferral::NoGithub => setup.var("GITHUB_API_URL", ""),
+                UnusableDeferral::NoRun => setup,
+                UnusableDeferral::NoPlan => {
                     case.serve_run(4001);
                     setup
                 }
-                Unusable::BadPlan => {
+                UnusableDeferral::BadPlan => {
                     case.serve_run(4001);
                     case.store_plan(4001, &"not a plan")?;
                     setup

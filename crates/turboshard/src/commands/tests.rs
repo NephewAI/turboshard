@@ -7,40 +7,39 @@ use std::path::{Path, PathBuf};
 
 use bolero::check;
 
-use self::support::{CaseError, Run};
+use self::support::{CaseError, CommandRunCase};
 use super::*;
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::mock::RuntimeBlock;
 use turboshard_setups::protocol::{EntryFile, EntryKeys, PathFile};
 
 #[test]
 fn the_command_input_names_one_of_four_commands() {
     check!()
-        .with_type::<(Run, CommandName)>()
+        .with_type::<(CommandRunCase, CommandName)>()
         .for_each(|(run, name)| {
             let mut run = run.clone();
             run.command =
                 Some(format!(" {} ", format!("{name:?}").to_lowercase()));
-            let environment = run.environment(None)?;
-            assert_eq!(CommandName::of(&environment.inputs)?, *name);
+            let environment = run.build_environment(None)?;
+            assert_eq!(CommandName::parse_inputs(&environment.inputs)?, *name);
             Ok::<(), CaseError>(())
         });
 }
 
 #[test]
 fn any_other_command_text_is_an_input_error_naming_it() {
-    check!().with_type::<Run>().for_each(|run| {
-        let environment = run.environment(None)?;
+    check!().with_type::<CommandRunCase>().for_each(|run| {
+        let environment = run.build_environment(None)?;
         let known = ["plan", "run", "gate", "install"];
         let valid = run
             .command
             .as_deref()
             .map(str::trim)
             .is_some_and(|t| known.contains(&t));
-        match (CommandName::of(&environment.inputs), run.command.as_deref()) {
+        let parsed = CommandName::parse_inputs(&environment.inputs);
+        match (parsed, run.command.as_deref()) {
             (Err(InputError::NoCommand), None) => {}
-            (Err(InputError::NoCommand), Some(text)) => {
-                assert!(text.is_empty());
-            }
+            (Err(InputError::NoCommand), Some(t)) => assert!(t.is_empty()),
             (Err(InputError::UnknownCommand { given }), Some(text)) => {
                 assert!(!valid && given.as_str() == text);
             }
@@ -53,16 +52,18 @@ fn any_other_command_text_is_an_input_error_naming_it() {
 
 #[test]
 fn a_gate_with_nothing_to_judge_fails() {
-    check!().with_type::<Run>().for_each(|run| {
-        let environment = run.environment(None)?;
+    check!().with_type::<CommandRunCase>().for_each(|run| {
+        let environment = run.build_environment(None)?;
         let nothing = GateInputs {
             results: None,
             plan_result: None,
             pass: None,
             fail: None,
         };
-        let failure =
-            Block::on(Command::Gate(nothing).dispatch(&environment))?.err();
+        let failure = RuntimeBlock::run_case(
+            ChosenCommand::Gate(nothing).run_command(&environment),
+        )?
+        .err();
         assert!(failure.is_some());
         Ok::<(), CaseError>(())
     });
@@ -71,15 +72,17 @@ fn a_gate_with_nothing_to_judge_fails() {
 #[test]
 fn install_appends_the_running_binary_to_the_runners_files() {
     check!()
-        .with_type::<Run>()
+        .with_type::<CommandRunCase>()
         .with_iterations(8)
         .for_each(|run| {
             let directory = tempfile::tempdir()?;
             let binary = PathBuf::from("/opt/tools/turboshard");
             let environment = run
-                .environment(Some(directory.path()))?
+                .build_environment(Some(directory.path()))?
                 .with_executable(binary.clone());
-            let installed = Block::on(Command::Install.dispatch(&environment))?;
+            let installed = RuntimeBlock::run_case(
+                ChosenCommand::Install.run_command(&environment),
+            )?;
             assert!(installed.is_ok());
             let read = |name: &str| {
                 std::fs::read_to_string(directory.path().join(name))
@@ -98,26 +101,29 @@ fn install_appends_the_running_binary_to_the_runners_files() {
 #[test]
 fn the_gate_command_reads_its_inputs_and_install_needs_the_runners_files() {
     check!()
-        .with_type::<Run>()
+        .with_type::<CommandRunCase>()
         .with_iterations(8)
         .for_each(|run| {
             let mut run = run.clone();
             run.command = Some("gate".to_owned());
-            let environment = run.environment(None)?;
-            let Command::Gate(inputs) = Command::from_inputs(&environment)?
+            let environment = run.build_environment(None)?;
+            let ChosenCommand::Gate(inputs) =
+                ChosenCommand::from_inputs(&environment)?
             else {
                 return Err(CaseError::Unexpected);
             };
             let blank = |text: &str| text.trim().is_empty();
-            let fail = inputs.fail;
             assert_eq!(
-                fail,
+                inputs.fail,
                 Some(run.fail.clone()).filter(|text| !blank(text))
             );
             run.command = Some("install".to_owned());
-            let environment = run.environment(None)?;
+            let environment = run.build_environment(None)?;
             assert!(
-                Block::on(Command::Install.dispatch(&environment))?.is_err()
+                RuntimeBlock::run_case(
+                    ChosenCommand::Install.run_command(&environment)
+                )?
+                .is_err()
             );
             Ok::<(), CaseError>(())
         });

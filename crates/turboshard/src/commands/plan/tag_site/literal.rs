@@ -3,12 +3,12 @@
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use super::cursor::{Cursor, Taken};
+use super::cursor::{TakenChar, TextCursor};
 use turboshard_config::SourceOffset;
 
 /// An object key, as the tag lookup tells them apart.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) enum Key {
+pub(super) enum LiteralKey {
     /// The `tasks` table.
     Tasks,
     /// A `tags` array.
@@ -17,7 +17,7 @@ pub(super) enum Key {
     Other(String),
 }
 
-impl FromStr for Key {
+impl FromStr for LiteralKey {
     type Err = Infallible;
 
     fn from_str(text: &str) -> Result<Self, Infallible> {
@@ -31,53 +31,55 @@ impl FromStr for Key {
 
 /// A string literal's quoted text, where it starts, and the keys round it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(super) struct Literal<'t> {
+pub(super) struct DocumentLiteral<'t> {
     /// The text with its quotes.
     pub(super) quoted: &'t str,
     /// Where the opening quote is.
     pub(super) at: SourceOffset,
     /// The object keys the literal is under, outermost first.
-    pub(super) keys: Vec<Key>,
+    pub(super) keys: Vec<LiteralKey>,
 }
 
 /// What a bracket of the document holds.
-struct Frame {
+struct BracketFrame {
     /// Whether this is an object, not an array.
     object: bool,
     /// The key whose value is being read, once read.
-    key: Option<Key>,
+    key: Option<LiteralKey>,
 }
 
 /// A scan for the string literals of a JSONC document.
-pub(super) struct Literals<'t> {
+pub(super) struct LiteralScan<'t> {
     /// The text being walked.
-    cursor: Cursor<'t>,
+    cursor: TextCursor<'t>,
     /// The brackets round the cursor.
-    frames: Vec<Frame>,
+    frames: Vec<BracketFrame>,
     /// The literals found so far.
-    found: Vec<Literal<'t>>,
+    found: Vec<DocumentLiteral<'t>>,
 }
 
-impl<'t> Literals<'t> {
+impl<'t> LiteralScan<'t> {
     /// Every value literal of `text`, skipping comments and object keys.
-    pub(super) fn of(text: &'t str) -> Vec<Literal<'t>> {
+    pub(super) fn scan_value_literals(
+        text: &'t str,
+    ) -> Vec<DocumentLiteral<'t>> {
         let mut scan = Self {
-            cursor: Cursor::new(text),
+            cursor: TextCursor::new(text),
             frames: Vec::new(),
             found: Vec::new(),
         };
-        while let Some(taken) = scan.cursor.take() {
-            scan.step(taken);
+        while let Some(taken) = scan.cursor.take_char() {
+            scan.react_to_character(taken);
         }
         scan.found
     }
 
     /// Reacts to one character of the document.
-    fn step(&mut self, taken: Taken) {
+    fn react_to_character(&mut self, taken: TakenChar) {
         match taken.c {
-            '"' => self.string(taken),
-            '/' => self.comment(),
-            '{' | '[' => self.frames.push(Frame {
+            '"' => self.read_string_literal(taken),
+            '/' => self.skip_comment(),
+            '{' | '[' => self.frames.push(BracketFrame {
                 object: taken.c == '{',
                 key: None,
             }),
@@ -94,46 +96,50 @@ impl<'t> Literals<'t> {
     }
 
     /// Reads a string from its opening quote.
-    fn string(&mut self, quote: Taken) {
+    fn read_string_literal(&mut self, quote: TakenChar) {
         let mut escaped = false;
-        while let Some(next) = self.cursor.take() {
+        while let Some(next) = self.cursor.take_char() {
             if next.c == '"' && !escaped {
                 break;
             }
             escaped = next.c == '\\' && !escaped;
         }
-        if let Some(quoted) = self.cursor.since(quote.at) {
-            self.record(quoted, SourceOffset(quote.at));
+        if let Some(quoted) = self.cursor.take_text_since(quote.at) {
+            self.file_quoted_string(quoted, SourceOffset(quote.at));
         }
     }
 
     /// Files a string as the current object's key or as a value.
-    fn record(&mut self, quoted: &'t str, at: SourceOffset) {
+    fn file_quoted_string(&mut self, quoted: &'t str, at: SourceOffset) {
         match self.frames.last_mut() {
             Some(frame) if frame.object && frame.key.is_none() => {
                 let inner = quoted.strip_prefix('"');
                 frame.key = inner
                     .and_then(|rest| rest.strip_suffix('"'))
-                    .and_then(|text| text.parse::<Key>().ok());
+                    .and_then(|text| text.parse::<LiteralKey>().ok());
             }
             _ => {
                 let keys =
                     self.frames.iter().filter_map(|f| f.key.clone()).collect();
-                self.found.push(Literal { quoted, at, keys });
+                self.found.push(DocumentLiteral { quoted, at, keys });
             }
         }
     }
 
     /// Skips a comment, when a `/` starts one.
-    fn comment(&mut self) {
-        match self.cursor.peek() {
+    fn skip_comment(&mut self) {
+        match self.cursor.peek_char() {
             Some('/') => {
-                while self.cursor.take().is_some_and(|taken| taken.c != '\n') {}
+                while self
+                    .cursor
+                    .take_char()
+                    .is_some_and(|taken| taken.c != '\n')
+                {}
             }
             Some('*') => {
-                self.cursor.take();
+                self.cursor.take_char();
                 let mut last = ' ';
-                while let Some(taken) = self.cursor.take() {
+                while let Some(taken) = self.cursor.take_char() {
                     if last == '*' && taken.c == '/' {
                         break;
                     }

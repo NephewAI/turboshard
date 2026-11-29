@@ -3,8 +3,8 @@
 use super::event::EventFile;
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::{GitHub, WorkflowPath};
+use crate::commands::GitHubUnavailable;
 use crate::commands::RunKeys;
-use crate::commands::Unavailable;
 use crate::environment::ProcessEnvironment;
 use turboshard_turbo::cache::RunKey;
 
@@ -26,16 +26,16 @@ impl Hub {
     pub(in crate::commands::plan) fn connect(
         environment: &ProcessEnvironment,
         event: &EventFile,
-    ) -> Result<Self, Unavailable> {
+    ) -> Result<Self, GitHubUnavailable> {
         let run = &environment.run;
         let client = GitHub::from_environment(environment)?;
         let repository = run.repository.clone();
-        let repository = repository.ok_or(Unavailable::NoRepository)?;
+        let repository = repository.ok_or(GitHubUnavailable::NoRepository)?;
         let workflow = run
             .workflow_ref
             .as_ref()
             .and_then(|given| Self::workflow_path(given, &repository))
-            .ok_or(Unavailable::NoWorkflow)?;
+            .ok_or(GitHubUnavailable::NoWorkflow)?;
         Ok(Self {
             client,
             workflow,

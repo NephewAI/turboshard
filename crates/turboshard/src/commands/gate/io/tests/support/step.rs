@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tempfile::TempDir;
 
 use super::CaseError;
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::mock::MockCase;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
@@ -22,15 +22,15 @@ pub(crate) struct Step {
     /// The run it belongs to.
     pub(crate) key: RunKey,
     /// The case.
-    pub(crate) case: Case,
+    pub(crate) case: MockCase,
 }
 
 impl Step {
     /// A step of a new run of this case's repository.
-    pub(crate) fn open(case: Case) -> Result<Self, CaseError> {
+    pub(crate) fn open(case: MockCase) -> Result<Self, CaseError> {
         let id = RUNS.fetch_add(1, Ordering::Relaxed);
         let key = RunKey {
-            repository: case.repository().as_str().into(),
+            repository: case.repository_name().as_str().into(),
             run: RunId(id),
             attempt: RunAttempt(1),
         };
@@ -49,7 +49,7 @@ impl Step {
         let file =
             |name: &str| self.dir.path().join(name).display().to_string();
         let own = [
-            ("GITHUB_REPOSITORY", self.case.repository()),
+            ("GITHUB_REPOSITORY", self.case.repository_name()),
             ("GITHUB_RUN_ID", self.key.run.0.to_string()),
             ("GITHUB_RUN_ATTEMPT", "1".to_owned()),
             ("GITHUB_WORKSPACE", self.dir.path().display().to_string()),
@@ -61,7 +61,7 @@ impl Step {
         let pairs = own.iter().chain(more).map(|(name, value)| {
             (String::from(*name), String::from(value.as_str()))
         });
-        let pairs = self.case.turbo().into_iter().chain(pairs);
+        let pairs = self.case.turbo_team_values().into_iter().chain(pairs);
         Ok(ProcessEnvironment::from_pairs(hosted_step_variables(
             pairs,
         ))?)

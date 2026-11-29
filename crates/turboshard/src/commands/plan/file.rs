@@ -6,7 +6,7 @@ use turboshard_plan::{
     RunContext, RunId, Sha, ShardPlan, TemplateVars,
 };
 
-use super::timing::Timings;
+use super::timing::PlanTimings;
 use crate::commands::PlanInputs;
 use crate::logging::Versions;
 use turboshard_turbo::version::TurboVersion;
@@ -60,7 +60,7 @@ pub(super) struct PlanFile<'a> {
     /// The inputs.
     inputs: InputsHeader<'a>,
     /// How long each step took.
-    timings_ms: Timings,
+    timings_ms: PlanTimings,
     /// The planner's plan.
     #[serde(flatten)]
     plan: &'a ShardPlan,
@@ -68,7 +68,7 @@ pub(super) struct PlanFile<'a> {
 
 /// What the header records besides the plan.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Header<'a> {
+pub(super) struct PlanHeader<'a> {
     /// The build's versions.
     pub(super) versions: &'a Versions,
     /// The run.
@@ -82,16 +82,16 @@ pub(super) struct Header<'a> {
     /// The `vars` input.
     pub(super) vars: &'a TemplateVars,
     /// The timings so far.
-    pub(super) timings: Timings,
+    pub(super) timings: PlanTimings,
 }
 
-impl<'a> Header<'a> {
+impl<'a> PlanHeader<'a> {
     /// The header of the plan `request` made for `inputs`.
     pub(super) fn new(
         versions: &'a Versions,
         inputs: &'a PlanInputs,
         request: &'a PlanRequest,
-        timings: Timings,
+        timings: PlanTimings,
     ) -> Self {
         Self {
             versions,
@@ -107,7 +107,7 @@ impl<'a> Header<'a> {
 
 impl<'a> PlanFile<'a> {
     /// The plan under its header.
-    pub(super) fn new(header: Header<'a>, plan: &'a ShardPlan) -> Self {
+    pub(super) fn new(header: PlanHeader<'a>, plan: &'a ShardPlan) -> Self {
         Self {
             turboshard: &header.versions.turboshard,
             turbo: TurboHeader {

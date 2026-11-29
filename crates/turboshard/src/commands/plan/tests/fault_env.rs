@@ -8,7 +8,7 @@ use crate::commands::PlanFailure;
 
 /// A way the environment makes the plan fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Broken {
+enum BrokenEnvironment {
     /// The checkout's path is relative.
     RelativeWorkspace,
     /// The runner's files refuse every write.
@@ -17,16 +17,19 @@ enum Broken {
 
 /// A way the environment degrades the plan, which still succeeds.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Degraded {
+enum DegradedEnvironment {
     /// `.turboshard` is a file, so plan.json isn't written.
     NoDirectory,
     /// The runner's temp holds a turbo.json that isn't JSON.
     BadTemp,
 }
 
-impl Broken {
+impl BrokenEnvironment {
     /// How the plan fails in `case`.
-    fn failure(self, case: &Case) -> Result<Option<PlanFailure>, Failure> {
+    fn check_failure_for_case(
+        self,
+        case: &Case,
+    ) -> Result<Option<PlanFailure>, Failure> {
         let setup = Setup::run(1);
         match self {
             Self::RelativeWorkspace => {
@@ -38,9 +41,9 @@ impl Broken {
     }
 }
 
-impl Degraded {
+impl DegradedEnvironment {
     /// The plan in `case`, which succeeds.
-    fn plan(self, case: &Case) -> Result<Outcome, Failure> {
+    fn run_plan_for_case(self, case: &Case) -> Result<Outcome, Failure> {
         let setup = Setup::run(1);
         match self {
             Self::NoDirectory => {
@@ -59,10 +62,10 @@ impl Degraded {
 fn a_broken_environment_fails_the_plan() {
     check!()
         .exhaustive()
-        .with_type::<Broken>()
+        .with_type::<BrokenEnvironment>()
         .for_each(|broken| {
             let case = Case::open(&Workspace::single())?;
-            let failure = broken.failure(&case)?;
+            let failure = broken.check_failure_for_case(&case)?;
             assert!(failure.is_some());
             Ok::<(), Failure>(())
         });
@@ -72,10 +75,13 @@ fn a_broken_environment_fails_the_plan() {
 fn a_degraded_environment_still_plans_every_task() {
     check!()
         .exhaustive()
-        .with_type::<Degraded>()
+        .with_type::<DegradedEnvironment>()
         .for_each(|degraded| {
             let case = Case::open(&Workspace::single())?;
-            assert_eq!(degraded.plan(&case)?.output("tasks")?, "2");
+            assert_eq!(
+                degraded.run_plan_for_case(&case)?.output("tasks")?,
+                "2"
+            );
             Ok::<(), Failure>(())
         });
 }

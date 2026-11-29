@@ -5,7 +5,7 @@ use std::str::CharIndices;
 
 /// A character taken from the text.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Taken {
+pub(super) struct TakenChar {
     /// The character.
     pub(super) c: char,
     /// Its byte offset.
@@ -13,14 +13,14 @@ pub(super) struct Taken {
 }
 
 /// A walk over text, character by character.
-pub(super) struct Cursor<'t> {
+pub(super) struct TextCursor<'t> {
     /// The text.
     text: &'t str,
     /// The characters not yet taken.
     chars: Peekable<CharIndices<'t>>,
 }
 
-impl<'t> Cursor<'t> {
+impl<'t> TextCursor<'t> {
     /// A cursor at the start of `text`.
     pub(super) fn new(text: &'t str) -> Self {
         Self {
@@ -30,17 +30,17 @@ impl<'t> Cursor<'t> {
     }
 
     /// The next character, without taking it.
-    pub(super) fn peek(&mut self) -> Option<char> {
+    pub(super) fn peek_char(&mut self) -> Option<char> {
         self.chars.peek().map(|&(_, c)| c)
     }
 
     /// Takes the next character.
-    pub(super) fn take(&mut self) -> Option<Taken> {
-        self.chars.next().map(|(at, c)| Taken { c, at })
+    pub(super) fn take_char(&mut self) -> Option<TakenChar> {
+        self.chars.next().map(|(at, c)| TakenChar { c, at })
     }
 
     /// The text from byte offset `from` up to the next character.
-    pub(super) fn since(&mut self, from: usize) -> Option<&'t str> {
+    pub(super) fn take_text_since(&mut self, from: usize) -> Option<&'t str> {
         let to = self.chars.peek().map_or(self.text.len(), |&(at, _)| at);
         self.text.get(from..to)
     }

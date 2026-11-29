@@ -18,19 +18,19 @@ use std::io::{self, Write};
 use eyre::WrapErr as _;
 use turboshard_plan::{PlanRequest, ShardPlan};
 
-use self::archive::Archive;
+use self::archive::PlanArchive;
 pub use self::error::PlanFailure;
-use self::file::{Header, PlanFile};
-use self::gather::{Found, find_inputs};
+use self::file::{PlanFile, PlanHeader};
+use self::gather::{ConcurrentResults, find_inputs};
 use self::github::EventFile;
 use self::options::{load_options, read_config};
-use self::output::Report;
+use self::output::PlanReport;
 use self::request::{ask_cache, build_request};
-pub use self::setups::{Located, SetupProblems};
+pub use self::setups::{LocatedSetupProblems, SetupProblems};
 use self::tag_site::TagSites;
-use self::timing::{Timed, Timings};
+use self::timing::{PlanTimings, TimedStep};
 use super::inputs::PlanInputs;
-use super::{Switch, Workspace};
+use super::{CheckoutWorkspace, Switch};
 use crate::environment::ProcessEnvironment;
 use crate::logging::Versions;
 use turboshard_config::SelectedProfile;
@@ -63,7 +63,7 @@ impl PlanCommand {
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
-        let workspace = Workspace::of(environment)?;
+        let workspace = CheckoutWorkspace::from_checkout(environment)?;
         let loaded = read_config(inputs, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());
         let options = load_options(&loaded, &event, environment);
@@ -81,11 +81,15 @@ impl PlanCommand {
             plan_found(inputs, environment, &selected, &found, &workspace)
                 .await?;
         let (request, plan, timings) = planned;
-        Report::new(&plan, inputs.defer_to).emit(protocol, log)?;
+        PlanReport::new(&plan, inputs.defer_to)
+            .log_and_write_outputs(protocol, log)?;
         let versions = Versions::current();
-        let header = Header::new(&versions, inputs, &request, timings);
-        let archive = Archive::new(&workspace, found.cache, &environment.run)?;
-        archive.store(&PlanFile::new(header, &plan)).await
+        let header = PlanHeader::new(&versions, inputs, &request, timings);
+        let archive =
+            PlanArchive::new(&workspace, found.cache, &environment.run)?;
+        archive
+            .write_plan_locally_and_cache(&PlanFile::new(header, &plan))
+            .await
     }
 }
 
@@ -94,17 +98,25 @@ async fn plan_found(
     inputs: &PlanInputs,
     environment: &ProcessEnvironment,
     selected: &SelectedProfile<'_>,
-    found: &Found,
-    workspace: &Workspace,
-) -> Result<(PlanRequest, ShardPlan, Timings), PlanFailure> {
-    let asked = Timed::of(ask_cache(found, inputs)).await;
+    found: &ConcurrentResults,
+    workspace: &CheckoutWorkspace,
+) -> Result<(PlanRequest, ShardPlan, PlanTimings), PlanFailure> {
+    let asked = TimedStep::run_and_time(ask_cache(found, inputs)).await;
     let workflow = &environment.run;
     let request =
         build_request(inputs, selected, workflow, found, asked.value)?;
-    let planned = Timed::now(|| request.plan_shards());
+    let planned = TimedStep::run_sync_and_time(|| request.plan_shards());
     let sites = TagSites::new(&workspace.root, &found.graph.packages);
-    let plan = planned.value.map_err(|error| sites.blame(error))?;
-    Ok((request, plan, found.timings.after(asked.took, planned.took)))
+    let plan = planned
+        .value
+        .map_err(|error| sites.blame_error_on_tag(error))?;
+    Ok((
+        request,
+        plan,
+        found
+            .timings
+            .with_query_and_plan_times(asked.took, planned.took),
+    ))
 }
 
 #[cfg(test)]

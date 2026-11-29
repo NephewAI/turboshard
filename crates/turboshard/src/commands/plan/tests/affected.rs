@@ -13,7 +13,7 @@ static AFFECTED: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 /// The tasks a plan may hold, and the ones it must.
 #[derive(Debug, Default)]
-struct Expected {
+struct AffectedExpectation {
     /// Every task the plan may hold.
     bound: BTreeSet<String>,
     /// The tasks it must hold.
@@ -22,16 +22,16 @@ struct Expected {
 
 /// Where the base to diff against comes from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Base {
+enum AffectedBase {
     /// The config's `select.base`.
     Config,
     /// The base of the event's pull request, which is the head itself.
     Event,
 }
 
-impl Base {
+impl AffectedBase {
     /// The config, and the event file when the event gives the base.
-    fn config(self) -> String {
+    fn affected_config(self) -> String {
         let named = match self {
             Self::Config => "  base: HEAD~1\n",
             Self::Event => "",
@@ -40,7 +40,7 @@ impl Base {
     }
 
     /// The plan, with the event's path when the event gives the base.
-    fn setup(self, case: &Case) -> Result<Setup, Failure> {
+    fn build_setup_for_case(self, case: &Case) -> Result<Setup, Failure> {
         let setup = Setup::run(1);
         let Self::Event = self else {
             return Ok(setup);
@@ -51,12 +51,12 @@ impl Base {
     }
 
     /// The tasks a plan from this base may hold, and those it must.
-    fn expected(
+    fn build_expected_affected(
         self,
         case: &Case,
         workspace: &Workspace,
         last: usize,
-    ) -> Expected {
+    ) -> AffectedExpectation {
         let of = |package: usize| format!("c{}-p{package}#", case.id);
         let related: Vec<_> = workspace.reach(last).into_iter().collect();
         let related: Vec<String> =
@@ -72,22 +72,26 @@ impl Base {
             .cloned()
             .collect();
         match self {
-            Self::Config => Expected {
+            Self::Config => AffectedExpectation {
                 bound: near,
                 edited,
             },
-            Self::Event => Expected::default(),
+            Self::Event => AffectedExpectation::default(),
         }
     }
 
     /// Plans in a case from this base after the last package changed.
-    fn holds(self, workspace: &Workspace) -> Result<(), Failure> {
+    fn assert_affected_holds(
+        self,
+        workspace: &Workspace,
+    ) -> Result<(), Failure> {
         let case = Case::open(workspace)?;
-        case.write(".github/turboshard.yml", &self.config())?;
+        case.write(".github/turboshard.yml", &self.affected_config())?;
         let last = workspace.count().saturating_sub(1);
         case.write(&format!("packages/p{last}/src/index.txt"), "edited\n")?;
-        let planned = case.plan(&self.setup(&case)?)?.planned();
-        let Expected { bound, edited } = self.expected(&case, workspace, last);
+        let planned = case.plan(&self.build_setup_for_case(&case)?)?.planned();
+        let AffectedExpectation { bound, edited } =
+            self.build_expected_affected(&case, workspace, last);
         assert!(edited.is_subset(&planned), "{planned:?}");
         assert!(planned.is_subset(&bound), "{planned:?}");
         Ok(())
@@ -100,9 +104,9 @@ fn an_affected_plan_holds_only_the_tasks_of_what_changed_since_the_base() {
         if !AFFECTED.spend_case() {
             return Ok(());
         }
-        for base in [Base::Config, Base::Event] {
-            base.holds(workspace)?;
-        }
+        [AffectedBase::Config, AffectedBase::Event]
+            .into_iter()
+            .try_for_each(|base| base.assert_affected_holds(workspace))?;
         Ok::<(), Failure>(())
     });
 }

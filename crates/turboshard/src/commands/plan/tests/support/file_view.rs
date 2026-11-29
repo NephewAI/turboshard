@@ -10,18 +10,18 @@ use super::Outcome;
 impl Outcome {
     /// The ids of the tasks plan.json says were planned.
     pub(in crate::commands::plan::tests) fn planned(&self) -> BTreeSet<String> {
-        self.ids("tasks", true)
+        self.collect_ids("tasks", true)
     }
 
     /// The ids plan.json says `defer-to` left out.
     pub(in crate::commands::plan::tests) fn deferred(
         &self,
     ) -> BTreeSet<String> {
-        self.ids("deferred", false)
+        self.collect_ids("deferred", false)
     }
 
     /// Ids in a list of plan.json: its strings, or its objects' `id`.
-    fn ids(&self, list: &str, objects: bool) -> BTreeSet<String> {
+    fn collect_ids(&self, list: &str, objects: bool) -> BTreeSet<String> {
         let items = self.file.get(list).and_then(Value::as_array);
         let items = items.into_iter().flatten();
         let id = |item: &Value| {

@@ -3,14 +3,14 @@
 use std::io::{self, Write};
 
 use super::{Attempt, Case, Setup};
-use crate::commands::tests::support::mock::Block;
+use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::commands::{PlanCommand, PlanInputs};
 use turboshard_setups::protocol::RunnerProtocol;
 
 /// A writer that refuses everything.
-struct Unwritable;
+struct UnwritableWriter;
 
-impl Write for Unwritable {
+impl Write for UnwritableWriter {
     fn write(&mut self, _: &[u8]) -> io::Result<usize> {
         Err(io::Error::other("refused"))
     }
@@ -26,17 +26,21 @@ impl Case {
         &self,
         setup: &Setup,
     ) -> Attempt<()> {
-        let environment = self.environment(setup)?;
+        let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
-        let mut protocol =
-            RunnerProtocol::new(Unwritable, Unwritable, Unwritable, Unwritable);
-        let mut log = Unwritable;
+        let mut protocol = RunnerProtocol::new(
+            UnwritableWriter,
+            UnwritableWriter,
+            UnwritableWriter,
+            UnwritableWriter,
+        );
+        let mut log = UnwritableWriter;
         let planned = PlanCommand::run_plan(
             &inputs,
             &environment,
             &mut protocol,
             &mut log,
         );
-        Ok(Block::on(planned)?)
+        Ok(RuntimeBlock::run_case(planned)?)
     }
 }

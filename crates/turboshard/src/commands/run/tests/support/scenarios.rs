@@ -4,7 +4,7 @@ use super::hosted::Hosting;
 use super::{
     CaseError, Checkout, Edit, GeneratedRepo, Need, Place, ShardEnded, Written,
 };
-use crate::commands::tests::support::mock::Case;
+use crate::commands::tests::support::mock::MockCase;
 use turboshard_plan::CapFlag;
 
 /// The cases of `run`'s properties.
@@ -14,7 +14,7 @@ impl Scenarios<'_> {
     /// Edits the checkout after planning; an input fails the shard.
     pub(crate) fn drift(&self, edit: Edit) -> Result<(), CaseError> {
         let repo = self.0.passing().needing(|_| Need::Nothing);
-        let written = repo.write(Case::open())?;
+        let written = repo.write(MockCase::open_mock_case())?;
         let entry = written.entry(&[])?;
         let checkout = Checkout::of(&written)?;
         checkout.edit(edit, repo.packages.len())?;
@@ -30,7 +30,7 @@ impl Scenarios<'_> {
     /// Runs with a failing setup on; only the tasks that need it fail.
     pub(crate) fn setups(&self) -> Result<(), CaseError> {
         let repo = self.0.passing();
-        let case = Case::open();
+        let case = MockCase::open_mock_case();
         let written: Written = repo.write(case)?;
         let entry =
             written.entry(&[("boom", CapFlag::On), ("fine", CapFlag::On)])?;

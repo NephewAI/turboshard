@@ -7,7 +7,7 @@ use crate::commands::plan::github::Hub;
 
 /// The pieces of a workflow ref.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Pieces {
+struct WorkflowRefPieces {
     /// The owner.
     #[generator(produce::<String>().with().chars('a'..='c').len(1usize..=3))]
     owner: String,
@@ -23,20 +23,25 @@ struct Pieces {
 
 #[test]
 fn a_workflow_ref_is_stripped_to_its_path_in_this_repository() {
-    check!().with_type::<Pieces>().for_each(|pieces| {
-        let Pieces {
-            owner,
-            repo,
-            file,
-            foreign,
-        } = pieces;
-        let repository = format!("{owner}/{repo}");
-        let who = if *foreign { "zzz" } else { owner.as_str() };
-        let given = format!(
-            "{who}/{repo}/.github/workflows/{file}.yml@refs/heads/main"
-        );
-        let found = Hub::workflow_path(&given, &repository);
-        let expected = format!(".github/workflows/{file}.yml");
-        assert_eq!(found.map(|path| path.0), (!foreign).then_some(expected));
-    });
+    check!()
+        .with_type::<WorkflowRefPieces>()
+        .for_each(|pieces| {
+            let WorkflowRefPieces {
+                owner,
+                repo,
+                file,
+                foreign,
+            } = pieces;
+            let repository = format!("{owner}/{repo}");
+            let who = if *foreign { "zzz" } else { owner.as_str() };
+            let given = format!(
+                "{who}/{repo}/.github/workflows/{file}.yml@refs/heads/main"
+            );
+            let found = Hub::workflow_path(&given, &repository);
+            let expected = format!(".github/workflows/{file}.yml");
+            assert_eq!(
+                found.map(|path| path.0),
+                (!foreign).then_some(expected)
+            );
+        });
 }

@@ -10,7 +10,7 @@ use turboshard_turbo::mock::CacheMock;
 
 impl Case {
     /// The turbo values for this case's team on the shared cache mock.
-    pub(super) fn settings(&self) -> Vec<(&'static str, String)> {
+    pub(super) fn env_settings(&self) -> Vec<(&'static str, String)> {
         vec![
             ("TURBO_API", CacheMock::api_url()),
             ("TURBO_TEAMID", format!("team_plan_{}", self.id)),
@@ -30,7 +30,10 @@ impl Case {
             ("INPUT_COMMAND".into(), "plan".into()),
             ("GITHUB_RUN_ID".into(), setup.run.to_string()),
             ("GITHUB_RUN_ATTEMPT".into(), "1".into()),
-            ("GITHUB_REPOSITORY".into(), format!("{}/repo", self.owner())),
+            (
+                "GITHUB_REPOSITORY".into(),
+                format!("{}/repo", self.owner_name()),
+            ),
             ("GITHUB_SHA".into(), "d4f8ba57".into()),
             ("GITHUB_EVENT_NAME".into(), "push".into()),
             ("RUNNER_TEMP".into(), temp),
@@ -38,7 +41,9 @@ impl Case {
             ("GITHUB_STEP_SUMMARY".into(), self.runner_file("summary")),
             ("GITHUB_PATH".into(), self.runner_file("path")),
         ];
-        pairs.extend(self.settings().into_iter().map(|(n, v)| (n.into(), v)));
+        pairs.extend(
+            self.env_settings().into_iter().map(|(n, v)| (n.into(), v)),
+        );
         let root = self.root().display().to_string();
         pairs.push(("GITHUB_WORKSPACE".into(), root));
         pairs
@@ -48,7 +53,7 @@ impl Case {
     fn github_pairs(&self) -> Vec<(String, String)> {
         let workflow = format!(
             "{}/repo/.github/workflows/ci.yml@refs/heads/main",
-            self.owner()
+            self.owner_name()
         );
         vec![
             ("GITHUB_API_URL".into(), GITHUB.base_url()),
@@ -58,7 +63,7 @@ impl Case {
     }
 
     /// The environment a plan of `setup` runs in, as a GitHub step.
-    pub(super) fn environment(
+    pub(super) fn build_environment(
         &self,
         setup: &Setup,
     ) -> Result<ProcessEnvironment, Failure> {

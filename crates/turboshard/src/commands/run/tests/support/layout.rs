@@ -43,6 +43,6 @@ impl Layout {
             config: CONFIG,
             packages: self.0,
         };
-        shared.write(root)
+        shared.write_shared_files(root)
     }
 }

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::Failure;
 use super::Workspace;
-use crate::commands::tests::support::git::Git;
+use crate::commands::tests::support::git::GitRunner;
 
 /// How many cases this process opened.
 static CASES: AtomicUsize = AtomicUsize::new(0);
@@ -48,7 +48,7 @@ impl Case {
             fs::create_dir_all(parent)?;
         }
         fs::write(path, text)?;
-        Git::commit(&self.root())
+        GitRunner::commit_all(&self.root())
     }
 
     /// Writes a file in the runner's temp, where values are staged; its path.
@@ -65,7 +65,7 @@ impl Case {
     }
 
     /// The owner this case's GitHub mock answers for.
-    pub(super) fn owner(&self) -> String {
+    pub(super) fn owner_name(&self) -> String {
         format!("case{}", self.id)
     }
 }
