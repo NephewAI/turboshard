@@ -9,6 +9,7 @@ use super::checkout::Ran;
 use super::hosted::Hosting;
 use super::{Answer, CaseError, Checkout, Event, Need, Scenarios, ShardEnded};
 use crate::commands::tests::support::mock::{Block, Case};
+use crate::tests::support::Capture;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::cache::{FailedList, RemoteCache, RunKey};
@@ -72,6 +73,40 @@ impl Hosting {
 }
 
 impl Scenarios<'_> {
+    /// Runs on GitHub where the staging for the failed list can't be written.
+    pub(crate) fn hosted_unstorable(
+        &self,
+        event: Event,
+    ) -> Result<(), CaseError> {
+        let repo = self.0.needing(|_| Need::Nothing);
+        let hosting = Hosting(Case::open());
+        let written = repo.write(hosting.0)?;
+        let entry = written.entry(&[])?;
+        let checkout = Checkout::of(&written)?;
+        let temp = checkout.root().with_file_name("runner-temp");
+        std::fs::create_dir_all(temp.join(".turbo"))?;
+        std::fs::write(temp.join(".turbo/turboshard"), "a file")?;
+        let vars = hosting.variables(&checkout, event);
+        let cancel = hosting.cancel(Answer::Accepted);
+        let capture = Capture::default();
+        let subscriber = tracing_subscriber::fmt()
+            .with_writer(capture.clone())
+            .with_ansi(false)
+            .finish();
+        let ran = tracing::subscriber::with_default(subscriber, || {
+            checkout.run_with(&written, &entry, vars)
+        })?;
+        let passed = ShardEnded::passed(ran)?;
+        assert!(!passed);
+        assert!(
+            capture
+                .contents()
+                .contains("couldn't store the failed list")
+        );
+        assert_eq!(cancel.calls(), usize::from(event == Event::Listed));
+        Ok(())
+    }
+
     /// Runs on GitHub with the failing scripts; a listed event cancels the run.
     pub(crate) fn hosted(
         &self,

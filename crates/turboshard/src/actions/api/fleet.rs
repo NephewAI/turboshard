@@ -2,7 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use futures::future::join_all;
+use futures::TryFutureExt;
+use futures::future::{join_all, ready};
 
 use super::{Deadline, GitHub, GitHubError, Runner, Token};
 
@@ -55,17 +56,22 @@ impl GitHub {
         deadline: Deadline,
     ) -> FleetAnswer {
         let asked = async {
-            let token = fleet.token.clone();
-            let github = token.map_or_else(
+            let github = fleet.token.clone().map_or_else(
                 || Ok(self.clone()),
                 |token| self.with_token(token),
-            )?;
-            match &fleet.probe {
-                Probe::RunnerGroup(group) => {
-                    github.runner_group_runners(&self.repo.owner, group).await
-                }
-                Probe::RepoRunners => github.repo_runners().await,
-            }
+            );
+            ready(github)
+                .and_then(|github| async move {
+                    match &fleet.probe {
+                        Probe::RunnerGroup(group) => {
+                            github
+                                .runner_group_runners(&self.repo.owner, group)
+                                .await
+                        }
+                        Probe::RepoRunners => github.repo_runners().await,
+                    }
+                })
+                .await
         };
         deadline.run(asked).await.map_or_else(
             |error| {

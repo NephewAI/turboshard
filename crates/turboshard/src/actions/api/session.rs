@@ -44,10 +44,4 @@ impl GitHub {
             ..self.clone()
         })
     }
-
-    /// The repository this run belongs to.
-    #[must_use]
-    pub fn repo(&self) -> &RepoSlug {
-        &self.repo
-    }
 }

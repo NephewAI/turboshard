@@ -48,6 +48,27 @@ impl RepoConfig {
         }
     }
 
+    /// The file's path from the crate's directory.
+    pub(crate) const fn file_path(self) -> &'static str {
+        match self {
+            Self::AcmeUi => "../../examples/acme-ui/.github/turboshard.yml",
+            Self::Nephew => "../../examples/nephew/.github/turboshard.yml",
+            Self::Orbit => "../../examples/orbit/.github/turboshard.yml",
+            Self::Reference => {
+                "../../examples/reference/.github/turboshard.yml"
+            }
+            Self::Contract => {
+                "../../tests/fixtures/contract/.github/turboshard.yml"
+            }
+            Self::KitchenSink => {
+                "../../tests/fixtures/kitchen-sink/.github/turboshard.yml"
+            }
+            Self::Sandbox => {
+                "../../tests/e2e/github/sandbox/.github/turboshard.yml"
+            }
+        }
+    }
+
     /// The file, loaded.
     pub fn load_file(self) -> Result<LoadedConfig, ConfigError> {
         let text = SourceText::from(self.file_text().to_owned());

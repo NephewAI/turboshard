@@ -1,12 +1,14 @@
 //! Choosing a profile, rendering overlays and reading a missing file.
 
+use std::path::Path;
+
 use bolero::check;
 use turboshard_plan::{
     ProfileName, RunContext, TemplateError, TemplateVars, VarValue,
 };
 
-use super::support::CaseError;
-use crate::{LoadedConfig, RawConfig, SourceText};
+use super::support::{CaseError, RepoConfig};
+use crate::{ConfigError, LoadedConfig, RawConfig, SourceText};
 
 #[test]
 fn a_profile_selects_when_the_config_has_it_and_else_lists_the_known_ones() {
@@ -53,6 +55,17 @@ fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
             }
         }
         Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn a_file_that_is_there_loads_with_its_text() {
+    check!().with_type::<RepoConfig>().for_each(|config| {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+        let loaded =
+            LoadedConfig::read_in(root, &config.file_path().to_owned())?;
+        assert_eq!(loaded.source.as_ref(), config.file_text());
+        Ok::<(), ConfigError>(())
     });
 }
 

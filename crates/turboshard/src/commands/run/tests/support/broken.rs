@@ -17,6 +17,8 @@ pub(crate) enum Broken {
     TurboJson,
     /// The runner's output file is in a directory that isn't there.
     Output,
+    /// The event file isn't JSON.
+    Event,
 }
 
 impl Broken {
@@ -37,6 +39,12 @@ impl Broken {
                 let nowhere = root.join("nowhere/output");
                 let nowhere = nowhere.display().to_string();
                 vars.push((String::from("GITHUB_OUTPUT"), nowhere));
+            }
+            Self::Event => {
+                let path = root.join("event.json");
+                fs::write(&path, "{")?;
+                let path = path.display().to_string();
+                vars.push((String::from("GITHUB_EVENT_PATH"), path));
             }
         }
         Ok(vars)

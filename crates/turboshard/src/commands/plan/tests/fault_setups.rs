@@ -90,6 +90,14 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
             case.write(".github/turboshard.yml", &config)?;
             let failure = case.attempt(&Setup::run(1))?.err();
             let at = failure.as_ref().and_then(placed);
+            let shown = failure.as_ref().map(ToString::to_string);
+            let said_at =
+                at.as_ref()
+                    .zip(shown.as_ref())
+                    .is_some_and(|(place, text)| {
+                        text.contains(&format!("at {place}"))
+                    });
+            assert!(said_at);
             let line = config
                 .lines()
                 .position(|text| text.contains(refused.marker()))

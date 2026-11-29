@@ -45,7 +45,8 @@ impl FromStr for ApiUrl {
     ///
     /// assert!("https://api.github.com".parse::<ApiUrl>().is_ok());
     /// assert!("http://127.0.0.1:8080".parse::<ApiUrl>().is_ok());
-    /// assert!("http://api.github.com".parse::<ApiUrl>().is_err());
+    /// let insecure = "http://api.github.com".parse::<ApiUrl>();
+    /// assert!(insecure.is_err_and(|e| e.to_string().contains("isn't https")));
     /// ```
     fn from_str(text: &str) -> Result<Self, ApiUrlError> {
         let url: Url = text.parse()?;

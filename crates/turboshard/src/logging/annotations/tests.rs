@@ -9,7 +9,8 @@ use self::raised::Raised;
 use crate::environment::LogLevel;
 use crate::logging::Annotations;
 use crate::logging::Logging;
-use crate::logging::tests::support::{Capture, Captured};
+use crate::logging::tests::support::Captured;
+use crate::tests::support::Capture;
 use turboshard_setups::protocol::RunAnnotation;
 
 #[test]

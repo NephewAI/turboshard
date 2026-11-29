@@ -2,8 +2,8 @@
 
 use bolero::check;
 use httpmock::Method;
+use turboshard_setups::ZipballSource;
 
-use super::PATIENT;
 use super::support::{self, Block, Case, Failure};
 use crate::actions::api::{RepoZipball, Token};
 use crate::tests::support::{Budget, Cases};
@@ -48,8 +48,9 @@ impl Redirect {
             .await;
         let github = case.github(support::TOKEN)?;
         let at = "abc".to_owned();
-        let got = github.zipball(&case.slug(), &at, PATIENT).await?;
-        assert_eq!(got, RepoZipball(archive.to_vec().into()));
+        let slug = case.slug();
+        let got = ZipballSource::fetch_zipball(&github, &slug, &at);
+        assert_eq!(got.await.ok(), Some(RepoZipball(archive.to_vec().into())));
         assert_eq!(redirect.calls_async().await, 1);
         assert_eq!(served.calls_async().await, 1);
         Ok(())
