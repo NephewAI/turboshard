@@ -39,9 +39,10 @@ impl StepFiles {
         let files = Self { dir };
         for name in ["output", "env", "path", "state", "summary", "log"] {
             let path = files.file_in_dir(name);
-            tokio::fs::write(&path, b"").await.map_err(
-                RunError::from_io_context(format!("create {}", path.display())),
-            )?;
+            let context = format!("create {}", path.display());
+            tokio::fs::write(&path, b"")
+                .await
+                .map_err(RunError::from_io_context(context))?;
         }
         Ok(files)
     }

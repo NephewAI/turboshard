@@ -57,9 +57,10 @@ impl ScriptStep<'_> {
         let files =
             StepFiles::create_in_temp(&run.shared.contexts.temp).await?;
         let path = files.script_path(shell.script_extension());
-        tokio::fs::write(&path, &text).await.map_err(
-            RunError::from_io_context(format!("write {}", path.display())),
-        )?;
+        let context = format!("write {}", path.display());
+        tokio::fs::write(&path, &text)
+            .await
+            .map_err(RunError::from_io_context(context))?;
         let env =
             run.build_process_env(self.step.frame, &self.step.env, &files);
         let process = ProcessSpec {
