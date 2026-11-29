@@ -14,7 +14,7 @@ pub(crate) use target::Target;
 
 /// A setup capability's recipe, as the config holds it.
 #[derive(Debug)]
-pub struct Setup {
+pub struct SetupRecipe {
     /// The capability this sets up.
     pub capability: CapName,
     /// What runs.
@@ -67,12 +67,6 @@ impl From<&str> for StepId {
 impl From<String> for StepId {
     fn from(text: String) -> Self {
         Self(text)
-    }
-}
-
-impl std::borrow::Borrow<str> for StepId {
-    fn borrow(&self) -> &str {
-        &self.0
     }
 }
 

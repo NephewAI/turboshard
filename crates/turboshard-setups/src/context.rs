@@ -20,19 +20,19 @@ use std::sync::Arc;
 pub use env::BaseEnv;
 pub use error::ContextError;
 pub use helper::ExpressionHelper;
-pub use matrix::Matrix;
+pub use matrix::MatrixContext;
 pub use run::{RunContext, RunNumber};
 pub use runner::{
     RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
 };
-pub use secret::Secret;
-pub use sink::Sink;
+pub use secret::SecretValue;
+pub use sink::LogSink;
 
 pub(super) use env::ProcessEnv;
 
-/// Everything `Setups` reads from the run.
+/// Everything `SetupContexts` reads from the run.
 #[derive(Clone)]
-pub struct Contexts {
+pub struct SetupContexts {
     /// The run's `GITHUB_*` values.
     pub(super) run: RunContext,
     /// The runner's `RUNNER_*` values.
@@ -48,9 +48,9 @@ pub struct Contexts {
     /// For downloading remote actions.
     pub(super) zipballs: Option<Arc<dyn ZipballSource>>,
     /// Where logs go.
-    pub(super) sink: Sink,
+    pub(super) sink: LogSink,
     /// The run step's `github-token`, which `github.token` reads.
-    pub(super) token: Option<Secret>,
+    pub(super) token: Option<SecretValue>,
     /// Where steps run.
     pub(super) workspace: PathBuf,
     /// Where steps keep their files.
@@ -59,21 +59,21 @@ pub struct Contexts {
     pub(super) expressions: Option<ExpressionHelper>,
 }
 
-impl fmt::Debug for Contexts {
+impl fmt::Debug for SetupContexts {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.debug_struct("Contexts")
+        out.debug_struct("SetupContexts")
             .field("workspace", &self.workspace)
             .finish_non_exhaustive()
     }
 }
 
-impl Contexts {
+impl SetupContexts {
     /// The contexts for a shard from the run step's env; reads the event file.
     pub fn new(
         run: RunContext,
         runner: RunnerContext,
         env: BaseEnv,
-        matrix: &Matrix,
+        matrix: &MatrixContext,
         (workspace, temp): (PathBuf, PathBuf),
     ) -> Result<Self, ContextError> {
         let event = Self::read_event(run.event_path.as_deref())?;
@@ -86,7 +86,7 @@ impl Contexts {
             summary: None,
             zipballs: None,
             token: None,
-            sink: Sink::stdout(),
+            sink: LogSink::to_stdout(),
             workspace,
             temp,
             expressions: None,
@@ -108,7 +108,7 @@ impl Contexts {
 
     /// Makes `github.token` this token, which the log never shows.
     #[must_use]
-    pub fn with_token(mut self, token: Secret) -> Self {
+    pub fn with_token(mut self, token: SecretValue) -> Self {
         self.token = Some(token);
         self
     }
@@ -129,7 +129,7 @@ impl Contexts {
 
     /// Prints logs to this sink.
     #[must_use]
-    pub fn with_sink(mut self, sink: Sink) -> Self {
+    pub fn with_sink(mut self, sink: LogSink) -> Self {
         self.sink = sink;
         self
     }

@@ -2,7 +2,7 @@
 
 use turboshard_plan::{CapName, DurationMillis};
 
-use super::expr::Status;
+use super::expr::ConditionStatus;
 
 /// How the shard went, which decides each post step's `post-if`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -17,7 +17,7 @@ pub enum ShardStatus {
 
 /// When a setup started running and when it was ready, from the shard's start.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Timing {
+pub struct SetupTiming {
     /// The capability.
     pub capability: CapName,
     /// When its steps began, after the setups it waited for.
@@ -26,7 +26,7 @@ pub struct Timing {
     pub ready: DurationMillis,
 }
 
-impl From<ShardStatus> for Status {
+impl From<ShardStatus> for ConditionStatus {
     fn from(status: ShardStatus) -> Self {
         match status {
             ShardStatus::Success => Self::Success,

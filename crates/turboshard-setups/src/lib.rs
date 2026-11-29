@@ -32,22 +32,22 @@ use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
 pub use action::ActionError;
-pub use check::{CheckError, CheckErrors, Problem, SetupPlan};
+pub use check::{CheckError, CheckErrors, SetupPlan, SetupProblem};
 pub use context::{
-    BaseEnv, ContextError, Contexts, ExpressionHelper, Matrix, RunContext,
-    RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
-    RunnerValueError, Secret, Sink,
+    BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,
+    RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
+    RunnerValueError, SecretValue, SetupContexts,
 };
-pub use exports::{Exports, SetupFailed};
-pub use expr::{ContextName, ExprError, Status};
+pub use exports::{SetupExports, SetupFailed};
+pub use expr::{ConditionStatus, ContextName, ExprError};
 pub use fetch::{
-    DownloadError, FetchError, NameError, Owner, RepoName, RepoSlug, SlugError,
-    Zipball, ZipballSource,
+    DownloadError, FetchError, NameError, RepoName, RepoOwner, RepoSlug,
+    RepoZipball, SlugError, ZipballSource,
 };
 pub use names::{InputName, VarName};
 pub use node::{PostOutcome, PostResult};
-pub use spec::{ActionUse, Setup, SetupBody};
-pub use status::{ShardStatus, Timing};
+pub use spec::{ActionUse, SetupBody, SetupRecipe};
+pub use status::{SetupTiming, ShardStatus};
 
 use launch::Launch;
 use ready::Capability;
@@ -55,12 +55,12 @@ use runner::Shared;
 
 /// A shard's setups, running; cheap to clone.
 #[derive(Debug, Clone)]
-pub struct Setups {
+pub struct RunningSetups {
     /// The shared state.
     inner: Arc<Inner>,
 }
 
-/// What every clone of `Setups` shares.
+/// What every clone of `RunningSetups` shares.
 struct Inner {
     /// What the setups share while they run.
     shared: Arc<Shared>,
@@ -74,19 +74,19 @@ struct Inner {
 
 impl std::fmt::Debug for Inner {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        out.debug_struct("Setups")
+        out.debug_struct("RunningSetups")
             .field("order", &self.order)
             .finish_non_exhaustive()
     }
 }
 
-impl Setups {
+impl RunningSetups {
     /// Starts every needed setup and what they wait for; needs a tokio runtime.
     #[must_use]
-    pub fn start(
+    pub fn start_needed(
         plan: &SetupPlan,
         needs: &BTreeSet<CapName>,
-        contexts: Contexts,
+        contexts: SetupContexts,
     ) -> Self {
         let shared = Arc::new(Shared::new(contexts));
         let wanted = plan.closure(needs);
@@ -95,20 +95,20 @@ impl Setups {
             inner: Arc::new(Inner {
                 shared,
                 ready,
-                order: plan.order().to_vec(),
+                order: plan.merge_order().to_vec(),
                 handles,
             }),
         }
     }
 
     /// When each setup started and finished; waits for the setups to settle.
-    pub async fn timings(&self) -> Vec<Timing> {
+    pub async fn setup_timings(&self) -> Vec<SetupTiming> {
         let settled = join_all(self.inner.ready.values().cloned()).await;
         settled.into_iter().filter_map(|one| one.timing).collect()
     }
 
     /// Runs the post steps, last first, by `post-if`; a cancel stops setups.
-    pub async fn finish(&self, status: ShardStatus) -> Vec<PostOutcome> {
+    pub async fn finish_posts(&self, status: ShardStatus) -> Vec<PostOutcome> {
         if status == ShardStatus::Cancelled {
             self.inner.handles.iter().for_each(AbortHandle::abort);
         }

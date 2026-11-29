@@ -12,4 +12,4 @@ mod steps;
 
 pub use error::{CheckError, CheckErrors};
 pub use plan::SetupPlan;
-pub use problem::Problem;
+pub use problem::SetupProblem;

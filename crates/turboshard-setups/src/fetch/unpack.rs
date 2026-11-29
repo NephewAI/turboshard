@@ -5,7 +5,7 @@ use std::path::Path;
 
 use zip::read::root_dir_common_filter;
 
-use super::zipball::Zipball;
+use super::zipball::RepoZipball;
 
 /// A directory an archive is unpacked into before it takes its place.
 pub(super) struct Staging(tempfile::TempDir);
@@ -22,7 +22,7 @@ impl Staging {
     }
 
     /// Unpacks the archive here, dropping its one top directory.
-    pub(super) fn extract(&self, zip: &Zipball) -> io::Result<()> {
+    pub(super) fn extract(&self, zip: &RepoZipball) -> io::Result<()> {
         zip::ZipArchive::new(io::Cursor::new(zip.0.clone()))
             .and_then(|mut archive| {
                 archive.extract_unwrapped_root_dir(

@@ -3,15 +3,18 @@
 use std::io;
 
 use super::Defect;
-use crate::Setup;
+use crate::SetupRecipe;
 use crate::tests::support::repo::Repo;
+
+/// A step that passes.
+const GOOD_STEP: &str = "- id: good1\n  shell: bash\n  run: true\n";
 
 impl Defect {
     /// The repository's local actions and the setups `good` and `bad`.
     pub(in super::super::super) fn setups(
         self,
         repo: &Repo,
-    ) -> io::Result<Vec<Setup>> {
+    ) -> io::Result<Vec<SetupRecipe>> {
         repo.write(
             ".github/actions/good/action.yml",
             concat!(
@@ -30,14 +33,13 @@ impl Defect {
             let path = format!(".github/actions/{dir}/action.yml");
             repo.write(&path, &format!("name: x\nruns:\n  using: {using}\n"))?;
         }
-        let good =
-            Setup::steps("good", "- id: good1\n  shell: bash\n  run: true\n");
-        let bad = Setup::steps("bad", &self.step());
+        let good = SetupRecipe::steps("good", GOOD_STEP);
+        let bad = SetupRecipe::steps("bad", &self.step());
         Ok(match self {
             Self::UnknownAfter => vec![good, bad.after(&["ghost"])],
             Self::Cycle => vec![good.after(&["bad"]), bad.after(&["good"])],
             Self::DuplicateCapability => {
-                vec![good, Setup::steps("good", &self.step())]
+                vec![good, SetupRecipe::steps("good", &self.step())]
             }
             _ => vec![good, bad],
         })

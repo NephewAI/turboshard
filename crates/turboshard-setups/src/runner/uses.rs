@@ -10,7 +10,7 @@ use github_actions_models::action::Runs;
 use super::composite::CompositeAction;
 use super::{ActionInfo, Inputs, Outputs, Run, Step};
 use crate::action::ActionDir;
-use crate::check::Problem;
+use crate::check::SetupProblem;
 use crate::failure::RunError;
 use crate::fetch::Remote;
 use crate::fetch::RepoSlug;
@@ -113,10 +113,12 @@ impl Uses<'_> {
             Runs::JavaScript(js) => match js.using.parse::<NodeRuntime>() {
                 Ok(_) => run.node(self.step, js, info, inputs).await,
                 Err(error) => {
-                    Err(Problem::Runtime { using: error.using }.into())
+                    Err(SetupProblem::Runtime { using: error.using }.into())
                 }
             },
-            Runs::Docker(_) => Err(Problem::Docker { action: named }.into()),
+            Runs::Docker(_) => {
+                Err(SetupProblem::Docker { action: named }.into())
+            }
         }
     }
 }

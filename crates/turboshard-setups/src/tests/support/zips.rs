@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
-use crate::Zipball;
+use crate::RepoZipball;
 
 /// Numbered files' contents.
 pub(in super::super) type Numbered = (u8, Vec<u8>);
@@ -40,13 +40,13 @@ impl Zips {
     }
 
     /// The archive: one top directory holding `f<n>`, the last write winning.
-    pub(in super::super) fn of(files: &[Numbered]) -> Zipball {
+    pub(in super::super) fn of(files: &[Numbered]) -> RepoZipball {
         let named = Self::expected(files);
         let moded: Vec<Moded> = named
             .into_iter()
             .map(|(name, bytes)| (name, bytes, 0o644))
             .collect();
-        Zipball(bytes::Bytes::from(Self::archive("o-r-abc", &moded)))
+        RepoZipball(bytes::Bytes::from(Self::archive("o-r-abc", &moded)))
     }
 
     /// The archive of a repository holding these text files, directories too.

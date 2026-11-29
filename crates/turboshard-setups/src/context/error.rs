@@ -11,7 +11,7 @@ pub enum ContextError {
     },
     /// The matrix entry didn't serialize.
     #[error("the shard entry isn't JSON: {reason}")]
-    Matrix {
+    MatrixContext {
         /// What went wrong.
         reason: String,
     },

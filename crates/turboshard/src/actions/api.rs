@@ -28,7 +28,7 @@ pub use model::{
     WorkflowRun,
 };
 pub use turboshard_setups::{
-    NameError, Owner, RepoName, RepoSlug, SlugError, Zipball,
+    NameError, RepoName, RepoOwner, RepoSlug, RepoZipball, SlugError,
 };
 
 /// A repository's view of GitHub's REST API, signed in with one token.

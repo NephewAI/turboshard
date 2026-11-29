@@ -5,23 +5,23 @@ use std::time::{Duration, Instant};
 
 use turboshard_plan::{CapName, DurationMillis};
 
-use super::check::Problem;
+use super::check::SetupProblem;
 use super::failure::RunError;
 use super::log::Log;
 use super::ready::{Capability, Settled};
 use super::runner::{Frame, Run, Shared};
 use super::scope::{Effects, Scope};
-use super::spec::{Setup, SetupBody};
-use super::status::Timing;
+use super::spec::{SetupBody, SetupRecipe};
+use super::status::SetupTiming;
 use super::stepspec::StepSpec;
-use crate::exports::{Exports, SetupFailed};
+use crate::exports::{SetupExports, SetupFailed};
 
 /// One setup's task.
 pub(super) struct SetupTask {
     /// The capability.
     pub(super) capability: CapName,
     /// Its recipe.
-    pub(super) setup: Arc<Setup>,
+    pub(super) setup: Arc<SetupRecipe>,
     /// The setups it inherits from, in merge order.
     pub(super) waits: Vec<(CapName, Capability)>,
     /// What the shard shares.
@@ -81,7 +81,7 @@ impl SetupTask {
         let own = Shared::lock(&scope).own.clone();
         Settled {
             timing: Some(self.time(started)),
-            result: result.map(|()| Exports::from(own)).map_err(|error| {
+            result: result.map(|()| SetupExports::from(own)).map_err(|error| {
                 SetupFailed {
                     capability: self.capability.clone(),
                     reason: error.to_string(),
@@ -100,18 +100,18 @@ impl SetupTask {
                 .iter()
                 .map(StepSpec::from_job)
                 .collect::<Result<_, _>>()
-                .map_err(|reason| Problem::Unsupported { reason })?,
+                .map_err(|reason| SetupProblem::Unsupported { reason })?,
         };
         let frame = Frame::top(Arc::clone(&self.shared.steps));
         run.steps(&specs, &frame).await
     }
 
     /// When the setup started and, now, finished.
-    fn time(&self, started: Duration) -> Timing {
+    fn time(&self, started: Duration) -> SetupTiming {
         let millis = |d: Duration| {
             DurationMillis(u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
         };
-        Timing {
+        SetupTiming {
             capability: self.capability.clone(),
             started: millis(started),
             ready: millis(self.shared.began.elapsed()),

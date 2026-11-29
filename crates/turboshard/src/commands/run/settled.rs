@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use turboshard_plan::CapName;
 
 use turboshard_setups::SetupFailed;
-use turboshard_setups::{Setups, ShardStatus};
+use turboshard_setups::{RunningSetups, ShardStatus};
 use turboshard_turbo::shard::{ShardError, ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
@@ -20,7 +20,7 @@ impl Settled {
     /// Waits for every setup unless interrupted, and picks the status.
     pub(super) async fn of(
         ran: &Result<ShardOutcome, ShardError>,
-        setups: &Setups,
+        setups: &RunningSetups,
         on: &BTreeSet<CapName>,
     ) -> Self {
         let exit = ran.as_ref().ok().map(|outcome| outcome.exit);

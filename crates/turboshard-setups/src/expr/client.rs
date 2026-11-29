@@ -11,7 +11,7 @@ mod session;
 
 use session::Session;
 
-use super::{ExprError, Status};
+use super::{ConditionStatus, ExprError};
 use crate::context::ExpressionHelper;
 
 /// How the helper reads a request's text.
@@ -34,7 +34,7 @@ pub(crate) struct Request<'a> {
     /// How to read it.
     pub(super) mode: Mode,
     /// What `success()` and friends judge.
-    pub(super) status: Status,
+    pub(super) status: ConditionStatus,
     /// Where `hashFiles` looks.
     pub(super) workspace: &'a Path,
     /// The contexts, by name.

@@ -5,9 +5,9 @@ use std::io;
 use std::path::PathBuf;
 
 use super::repo::Repo;
-use crate::{BaseEnv, Contexts, Matrix, Sink};
+use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
 use crate::{
-    RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, Secret,
+    RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, SecretValue,
 };
 
 /// A repository seen as a runner and a run.
@@ -23,7 +23,7 @@ pub(in super::super) struct Scene<'r> {
     /// The run, whose workspace is the checkout.
     run: RunContext,
     /// The run step's `github-token`, if any.
-    token: Option<Secret>,
+    token: Option<SecretValue>,
     /// Variables the run step started with, besides `PATH`.
     env: BaseEnv,
 }
@@ -85,7 +85,7 @@ impl<'r> Scene<'r> {
     }
 
     /// The same run with a `github-token`.
-    pub(in super::super) fn with_token(self, token: Secret) -> Self {
+    pub(in super::super) fn with_token(self, token: SecretValue) -> Self {
         Self {
             token: Some(token),
             ..self
@@ -93,7 +93,7 @@ impl<'r> Scene<'r> {
     }
 
     /// The contexts: a runner whose env is this build's `PATH`.
-    pub(in super::super) fn contexts(&self) -> io::Result<Contexts> {
+    pub(in super::super) fn contexts(&self) -> io::Result<SetupContexts> {
         let dir = self.repo.dir.path();
         let runner = RunnerContext {
             os: Some(self.os),
@@ -105,9 +105,10 @@ impl<'r> Scene<'r> {
         };
         let mut env = self.repo.runner_env();
         env.0.extend(self.env.0.clone());
-        let matrix = Matrix::of(&serde_json::json!({"name": "test 1/1"}))
-            .map_err(io::Error::other)?;
-        let contexts = Contexts::new(
+        let matrix =
+            MatrixContext::from_entry(&serde_json::json!({"name": "test 1/1"}))
+                .map_err(io::Error::other)?;
+        let contexts = SetupContexts::new(
             self.run.clone(),
             runner,
             env,
@@ -116,7 +117,7 @@ impl<'r> Scene<'r> {
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())
-        .with_sink(Sink::to(self.repo.log.clone()));
+        .with_sink(LogSink::to_writer(self.repo.log.clone()));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),
             None => contexts,

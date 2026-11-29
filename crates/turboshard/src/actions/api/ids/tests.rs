@@ -45,8 +45,8 @@ fn a_repository_that_parses_names_no_path_segment_that_climbs() {
             let text =
                 format!("{}/{}", Piece::spelled(owner), Piece::spelled(name));
             if let Ok(slug) = text.parse::<RepoSlug>() {
-                let owner = Segment(slug.owner.as_ref()).to_string();
-                let name = Segment(slug.name.as_ref()).to_string();
+                let owner = Segment(&slug.owner.to_string()).to_string();
+                let name = Segment(&slug.name.to_string()).to_string();
                 let path = format!("/repos/{owner}/{name}/zipball");
                 assert!(
                     path.split('/').all(|part| part != "." && part != "..")

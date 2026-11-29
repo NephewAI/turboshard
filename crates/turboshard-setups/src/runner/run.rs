@@ -8,7 +8,7 @@ use turboshard_plan::{CapName, EnvVar};
 
 use super::{ActionInfo, Frame, Shared};
 use crate::context::ProcessEnv;
-use crate::expr::{ExprContext, Status, build_object};
+use crate::expr::{ConditionStatus, ExprContext, build_object};
 use crate::failure::RunError;
 use crate::files::{Finish, Process, StepEffects, StepFiles};
 use crate::log::Log;
@@ -28,7 +28,11 @@ pub(crate) struct Run {
 
 impl Run {
     /// What expressions at `frame` read, judging `success()` by `status`.
-    pub(crate) fn expr(&self, frame: &Frame, status: Status) -> ExprContext {
+    pub(crate) fn expr(
+        &self,
+        frame: &Frame,
+        status: ConditionStatus,
+    ) -> ExprContext {
         let effects = Shared::lock(&self.scope).view();
         let contexts = &self.shared.contexts;
         let github = match &frame.action {

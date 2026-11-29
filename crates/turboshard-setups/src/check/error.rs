@@ -4,7 +4,7 @@ use std::fmt;
 
 use turboshard_plan::CapName;
 
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use turboshard_config::ActionRefError;
 
 /// A problem in one setup, at one step when it has one.
@@ -16,7 +16,7 @@ pub struct CheckError {
     /// The step, or the action and step.
     pub step: Option<String>,
     /// What is wrong.
-    pub problem: Problem,
+    pub problem: SetupProblem,
 }
 
 /// Every problem the checks found.
@@ -45,18 +45,18 @@ impl CheckError {
     #[must_use]
     pub fn suggestion(&self) -> Option<String> {
         let text = match &self.problem {
-            Problem::Unavailable { context } => format!(
+            SetupProblem::Unavailable { context } => format!(
                 "{context} reach an action only through env: set NAME \
                  in the run step's env, then read ${{{{ env.NAME }}}}"
             ),
-            Problem::Reference(
+            SetupProblem::Reference(
                 ActionRefError::NotASha { .. }
                 | ActionRefError::Unpinned { .. },
             ) => "pin the action to a full 40-digit commit SHA".to_owned(),
-            Problem::Docker { .. } => {
+            SetupProblem::Docker { .. } => {
                 "use a composite or node action instead".to_owned()
             }
-            Problem::Cycle { .. } => {
+            SetupProblem::Cycle { .. } => {
                 "remove an `after` or a read of another setup's step output"
                     .to_owned()
             }

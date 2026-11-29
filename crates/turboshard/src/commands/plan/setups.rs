@@ -11,12 +11,12 @@ use turboshard_plan::CapName;
 
 pub use self::located::{Located, SetupProblems};
 use turboshard_config::{Capability, Loaded};
-use turboshard_setups::{CheckErrors, Setup, SetupPlan};
+use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
 /// A setup for each capability that isn't a host trait.
 pub(super) fn to_setups(
     capabilities: &BTreeMap<CapName, Capability>,
-) -> Result<Vec<Setup>, CheckErrors> {
+) -> Result<Vec<SetupRecipe>, CheckErrors> {
     let converted: Vec<_> = capabilities
         .iter()
         .map(|(name, capability)| convert::to_setup(name, capability))
@@ -37,6 +37,6 @@ impl SetupProblems {
     pub fn check(loaded: &Loaded, root: &Path) -> Result<SetupPlan, Self> {
         let placed = |errors: CheckErrors| Self::placed(loaded, errors);
         let setups = to_setups(&loaded.config.capabilities).map_err(placed)?;
-        SetupPlan::check(setups, root).map_err(placed)
+        SetupPlan::check_setups(setups, root).map_err(placed)
     }
 }

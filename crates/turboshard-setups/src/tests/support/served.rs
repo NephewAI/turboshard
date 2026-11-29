@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bytes::Bytes;
 use futures::future::BoxFuture;
 
-use crate::{DownloadError, RepoSlug, Zipball, ZipballSource};
+use crate::{DownloadError, RepoSlug, RepoZipball, ZipballSource};
 
 /// An archive, counting how often it was fetched.
 #[derive(Debug)]
@@ -55,11 +55,11 @@ impl ZipballSource for Served {
         &'a self,
         repo: &'a RepoSlug,
         at: &'a str,
-    ) -> BoxFuture<'a, Result<Zipball, DownloadError>> {
+    ) -> BoxFuture<'a, Result<RepoZipball, DownloadError>> {
         let held = self.find(&format!("{repo}/{at}"));
         let body = held.map(|held| {
             held.fetched.fetch_add(1, Ordering::Relaxed);
-            Zipball(Bytes::from(held.body.clone()))
+            RepoZipball(Bytes::from(held.body.clone()))
         });
         let missing = || DownloadError(String::from("404"));
         Box::pin(async move { body.ok_or_else(missing) })

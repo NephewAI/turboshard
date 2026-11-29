@@ -11,7 +11,7 @@ use github_actions_models::action::JavaScript;
 use github_actions_models::common::If;
 use turboshard_plan::EnvVar;
 
-use super::expr::Status;
+use super::expr::ConditionStatus;
 use super::failure::RunError;
 use super::files::{Process, StepEffects, StepFiles};
 use super::runner::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
@@ -72,7 +72,7 @@ impl Run {
         let mut state = State::new();
         if let Some(pre) = &js.pre {
             let run = self
-                .holds(&action, js.pre_if.as_ref(), Status::Success)
+                .holds(&action, js.pre_if.as_ref(), ConditionStatus::Success)
                 .await?;
             if run {
                 self.phase(&action, pre, &mut state).await?;
@@ -90,7 +90,7 @@ impl Run {
         &self,
         action: &NodeAction,
         condition: Option<&If>,
-        status: Status,
+        status: ConditionStatus,
     ) -> Result<bool, RunError> {
         let text = match condition {
             Some(If::Bool(flag)) => flag.to_string(),

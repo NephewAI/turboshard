@@ -3,12 +3,12 @@
 use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
-use turboshard_setups::Setups;
+use turboshard_setups::RunningSetups;
 use turboshard_turbo::readiness::{Exports, Readiness, SetupFailed, Waiting};
 
 /// A shard's setups, as the capabilities turbo's tasks wait for.
 #[derive(Debug, Clone)]
-pub(super) struct SetupGate(pub(super) Setups);
+pub(super) struct SetupGate(pub(super) RunningSetups);
 
 impl Readiness for SetupGate {
     fn wait(&self, needs: &BTreeSet<CapName>) -> Waiting {

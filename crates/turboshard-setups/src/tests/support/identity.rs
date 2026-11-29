@@ -5,8 +5,8 @@ use std::io;
 use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
-use crate::Setup;
-use crate::{RunContext, RunNumber, Secret};
+use crate::SetupRecipe;
+use crate::{RunContext, RunNumber, SecretValue};
 
 /// A step that prints the members it reads from the `github` context.
 const STEP: &str = concat!(
@@ -72,10 +72,10 @@ impl Identity {
         let mut scene = Scene::of(&repo).with_run(|run| self.set(run));
         let [.., token] = &self.words;
         if self.token {
-            scene = scene.with_token(Secret::from(token.clone()));
+            scene = scene.with_token(SecretValue::from(token.clone()));
         }
         let running = repo.start_with(
-            vec![Setup::steps("i", STEP)],
+            vec![SetupRecipe::steps("i", STEP)],
             &["i"],
             scene.contexts()?,
         )?;

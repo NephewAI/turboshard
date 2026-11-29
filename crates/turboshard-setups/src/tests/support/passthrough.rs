@@ -5,7 +5,7 @@ use std::io;
 use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
-use crate::{BaseEnv, Setup};
+use crate::{BaseEnv, SetupRecipe};
 
 /// An environment given to the setups, and the two processes that dump it.
 pub(in super::super) struct Passthrough {
@@ -61,8 +61,8 @@ impl Passthrough {
         Self::install(&repo)?;
         let run = "- shell: bash\n  run: env -0 > run.dump\n";
         let setups = vec![
-            Setup::steps("run", run),
-            Setup::action("node", ".github/actions/dump", &[])?,
+            SetupRecipe::steps("run", run),
+            SetupRecipe::action("node", ".github/actions/dump", &[])?,
         ];
         let scene = Scene::of(&repo).with_env(self.env.clone());
         let running =

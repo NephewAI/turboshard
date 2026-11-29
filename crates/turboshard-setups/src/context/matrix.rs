@@ -6,13 +6,13 @@ use super::ContextError;
 
 /// The shard's matrix entry, as the `matrix` context reads it.
 #[derive(Debug, Clone, PartialEq)]
-pub struct Matrix(pub serde_json::Value);
+pub struct MatrixContext(pub serde_json::Value);
 
-impl Matrix {
-    /// The matrix entry of anything serializable, such as a `MatrixEntry`.
-    pub fn of<T: Serialize>(entry: &T) -> Result<Self, ContextError> {
+impl MatrixContext {
+    /// The matrix entry of anything serializable, such as a `MatrixContext`.
+    pub fn from_entry<T: Serialize>(entry: &T) -> Result<Self, ContextError> {
         serde_json::to_value(entry).map(Self).map_err(|error| {
-            ContextError::Matrix {
+            ContextError::MatrixContext {
                 reason: error.to_string(),
             }
         })

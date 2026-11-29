@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::Setup;
+use crate::SetupRecipe;
 
 /// A file command round trip of three values.
 pub(in super::super) struct FileCommands {
@@ -69,8 +69,8 @@ impl FileCommands {
         for (n, value) in self.values.iter().enumerate() {
             repo.write(&format!("value{n}.txt"), value)?;
         }
-        let running =
-            repo.start(vec![Setup::steps("gen", &Self::yaml())], &["gen"])?;
+        let running = repo
+            .start(vec![SetupRecipe::steps("gen", &Self::yaml())], &["gen"])?;
         let exports = running
             .wait_for(&Pick::caps(&["gen"]))
             .await

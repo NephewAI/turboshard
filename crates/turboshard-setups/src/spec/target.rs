@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use crate::fetch::{Owner, RepoName};
+use crate::fetch::{RepoName, RepoOwner};
 use turboshard_config::{ActionRef, ActionRefError};
 
 /// Where a `uses` points, whatever its ref.
@@ -13,7 +13,7 @@ pub(crate) enum Target {
     /// A repository's directory at a ref.
     Remote {
         /// Who owns it.
-        owner: Owner,
+        owner: RepoOwner,
         /// Its name.
         repo: RepoName,
         /// The action's directory.
@@ -26,7 +26,7 @@ pub(crate) enum Target {
 /// The `owner/repo[/dir]` of a remote action.
 struct Slug {
     /// Who owns it.
-    owner: Owner,
+    owner: RepoOwner,
     /// Its name.
     repo: RepoName,
     /// The action's directory.
@@ -98,3 +98,6 @@ impl Target {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

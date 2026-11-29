@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use turboshard_plan::EnvVar;
 
 use super::expr::{build_object, show_text};
-use crate::exports::Exports;
+use crate::exports::SetupExports;
 use crate::protocol::EntryName;
 use crate::spec::StepId;
 use serde_json::Value;
@@ -21,8 +21,8 @@ pub(crate) struct Effects {
     pub(crate) path: Vec<PathBuf>,
 }
 
-impl From<Exports> for Effects {
-    fn from(exports: Exports) -> Self {
+impl From<SetupExports> for Effects {
+    fn from(exports: SetupExports) -> Self {
         Self {
             env: exports.env,
             path: exports.path,
@@ -30,7 +30,7 @@ impl From<Exports> for Effects {
     }
 }
 
-impl From<Effects> for Exports {
+impl From<Effects> for SetupExports {
     fn from(effects: Effects) -> Self {
         Self {
             env: effects.env,

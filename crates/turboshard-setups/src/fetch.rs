@@ -12,8 +12,8 @@ use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use unpack::Staging;
 
 pub use error::FetchError;
-pub use slug::{NameError, Owner, RepoName, RepoSlug, SlugError};
-pub use zipball::{DownloadError, Zipball, ZipballSource};
+pub use slug::{NameError, RepoName, RepoOwner, RepoSlug, SlugError};
+pub use zipball::{DownloadError, RepoZipball, ZipballSource};
 
 #[cfg(test)]
 mod tests;
@@ -35,7 +35,7 @@ impl Remote<'_> {
     /// The directory for `owner/repo` at a ref under the tool cache.
     pub(crate) fn cache_dir(
         cache: &Path,
-        owner: &Owner,
+        owner: &RepoOwner,
         repo: &RepoName,
         at: &str,
     ) -> PathBuf {
@@ -73,7 +73,7 @@ impl Remote<'_> {
     }
 
     /// The repository's archive at the ref.
-    async fn download(&self) -> Result<Zipball, FetchError> {
+    async fn download(&self) -> Result<RepoZipball, FetchError> {
         let source = self.zipballs.ok_or_else(|| FetchError::NoClient {
             slug: self.slug.clone(),
             at: self.at.clone(),
@@ -87,7 +87,7 @@ impl Remote<'_> {
     }
 
     /// Unpacks a zipball into `dir`, dropping its one top directory.
-    pub(crate) fn unpack(zip: &Zipball, dir: &Path) -> io::Result<()> {
+    pub(crate) fn unpack(zip: &RepoZipball, dir: &Path) -> io::Result<()> {
         let staging = Staging::beside(dir)?;
         staging.extract(zip)?;
         staging.publish(dir)

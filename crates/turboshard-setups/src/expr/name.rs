@@ -13,7 +13,7 @@ pub enum ContextName {
     /// The environment variables.
     Env,
     /// The shard's matrix entry.
-    Matrix,
+    MatrixContext,
     /// The steps that ran, by id.
     Steps,
     /// The job's status.
@@ -38,7 +38,7 @@ impl ContextName {
         (Self::Github, "github"),
         (Self::Runner, "runner"),
         (Self::Env, "env"),
-        (Self::Matrix, "matrix"),
+        (Self::MatrixContext, "matrix"),
         (Self::Steps, "steps"),
         (Self::Job, "job"),
         (Self::Inputs, "inputs"),

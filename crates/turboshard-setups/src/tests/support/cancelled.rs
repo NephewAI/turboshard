@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::{Setup, ShardStatus};
+use crate::{SetupRecipe, ShardStatus};
 
 /// A slow setup, and two that wait for it in turn.
 pub(in super::super) struct Cancelled(&'static str);
@@ -23,12 +23,12 @@ impl Cancelled {
         let slow = "- shell: bash\n  run: sleep 1\n";
         let quick = "- shell: bash\n  run: true\n";
         let setups = vec![
-            Setup::steps("slow", slow),
-            Setup::steps("next", quick).after(&["slow"]),
-            Setup::steps("last", quick).after(&["next"]),
+            SetupRecipe::steps("slow", slow),
+            SetupRecipe::steps("next", quick).after(&["slow"]),
+            SetupRecipe::steps("last", quick).after(&["next"]),
         ];
         let running = repo.start(setups, &[self.0])?;
-        let outcomes = running.finish(ShardStatus::Cancelled).await;
+        let outcomes = running.finish_posts(ShardStatus::Cancelled).await;
         assert!(outcomes.is_empty());
         let failed = running.wait_for(&Pick::caps(&[self.0])).await.err();
         let reason = failed.map(|f| (f.capability.to_string(), f.reason));

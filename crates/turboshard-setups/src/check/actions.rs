@@ -5,7 +5,7 @@ use github_actions_models::common::If;
 
 use super::checker::Checker;
 use super::place::Place;
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use super::scan::{Scan, Scope};
 use crate::action::ActionDir;
 use crate::node::NodeRuntime;
@@ -20,7 +20,7 @@ impl Checker<'_> {
         }
         let dir = match ActionDir::read(&dir) {
             Ok(dir) => dir,
-            Err(error) => return self.report(at, Problem::Action(error)),
+            Err(error) => return self.report(at, SetupProblem::Action(error)),
         };
         let at = at.at(format!("$/{path}"));
         let mut scan = Scan::default();
@@ -38,11 +38,14 @@ impl Checker<'_> {
             Runs::Docker(_) => {
                 let step = at.step.as_ref().map(ToString::to_string);
                 let action = step.unwrap_or_default();
-                self.report(at, Problem::Docker { action });
+                self.report(at, SetupProblem::Docker { action });
             }
             Runs::JavaScript(js) => {
                 if let Err(error) = js.using.parse::<NodeRuntime>() {
-                    self.report(at, Problem::Runtime { using: error.using });
+                    self.report(
+                        at,
+                        SetupProblem::Runtime { using: error.using },
+                    );
                 }
                 let hooks = [&js.pre_if, &js.post_if].into_iter().flatten();
                 for hook in hooks {

@@ -3,7 +3,7 @@
 use std::io;
 
 use super::action::ActionError;
-use super::check::Problem;
+use super::check::SetupProblem;
 use super::expr::ExprError;
 use super::fetch::FetchError;
 use crate::protocol::ProtocolError;
@@ -20,7 +20,7 @@ pub(crate) enum RunError {
     Action(#[from] ActionError),
     /// An action `run` can't run: Docker or another runtime.
     #[error(transparent)]
-    Unsupported(#[from] Problem),
+    Unsupported(#[from] SetupProblem),
     /// A `uses` isn't one `run` can use.
     #[error(transparent)]
     Reference(#[from] ActionRefError),

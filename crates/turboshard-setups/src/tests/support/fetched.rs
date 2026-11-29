@@ -11,7 +11,7 @@ use super::scene::Scene;
 use super::served::Served;
 use super::zips::Zips;
 use crate::{RunnerArch, RunnerOs};
-use crate::{Setup, ShardStatus};
+use crate::{SetupRecipe, ShardStatus};
 
 /// A remote action scenario, under an owner name of its own.
 pub(in super::super) struct Fetched {
@@ -39,15 +39,15 @@ impl Fetched {
     }
 
     /// The setups: the remote action, and one that reads its output.
-    fn setups(&self) -> io::Result<Vec<Setup>> {
+    fn setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let uses = format!("{}/outer/act@{}", self.owner, "a".repeat(40));
         let report = concat!(
             "- shell: bash\n",
             "  run: echo \"REMOTE report ${{ steps.tool.outputs.said }}\"\n"
         );
         Ok(vec![
-            Setup::remote("tool", &uses, &[("who", "w")])?,
-            Setup::steps("report", report),
+            SetupRecipe::remote("tool", &uses, &[("who", "w")])?,
+            SetupRecipe::steps("report", report),
         ])
     }
 
@@ -80,7 +80,7 @@ impl Fetched {
         }
         let running = repo.start_with(self.setups()?, &["report"], contexts)?;
         let waited = running.wait_for(&Pick::caps(&["report"])).await;
-        running.finish(ShardStatus::Success).await;
+        running.finish_posts(ShardStatus::Success).await;
         let reason = waited.err().map(|failed| failed.reason.clone());
         assert_eq!(self.failure.is_some(), reason.is_some());
         if let (Some(want), Some(got)) = (self.failure, reason) {

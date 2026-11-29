@@ -7,8 +7,8 @@ use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
 use super::tree::Tree;
-use crate::Secret;
-use crate::{PostResult, Setup, ShardStatus};
+use crate::SecretValue;
+use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// The job token the run step was given.
 const TOKEN: &str = "contract-token";
@@ -28,7 +28,7 @@ impl Contract {
     }
 
     /// The setups: both actions, and a report that reads what they left.
-    fn setups(&self) -> io::Result<Vec<Setup>> {
+    fn setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let who = [("who", self.who.as_str())];
         let report = concat!(
             "- shell: bash\n  run: |\n",
@@ -42,13 +42,13 @@ impl Contract {
             "    echo \"CONTRACT token=${{ github.token }}\"\n"
         );
         Ok(vec![
-            Setup::action(
+            SetupRecipe::action(
                 "composite",
                 ".github/actions/contract/composite",
                 &who,
             )?,
-            Setup::action("js", ".github/actions/contract/js", &who)?,
-            Setup::steps("report", report),
+            SetupRecipe::action("js", ".github/actions/contract/js", &who)?,
+            SetupRecipe::steps("report", report),
         ])
     }
 
@@ -90,7 +90,8 @@ impl Contract {
     pub(in super::super) async fn run(&self) -> io::Result<()> {
         let repo = Repo::new()?;
         Tree::copy_actions(&repo, "contract")?;
-        let scene = Scene::of(&repo).with_token(Secret::from(TOKEN.to_owned()));
+        let scene =
+            Scene::of(&repo).with_token(SecretValue::from(TOKEN.to_owned()));
         let running =
             repo.start_with(self.setups()?, &["report"], scene.contexts()?)?;
         let needs = Pick::caps(&["composite", "js", "report"]);
@@ -107,7 +108,7 @@ impl Contract {
             Some(self.who.clone())
         );
         assert_eq!(exports.path.len(), 2);
-        let outcomes = running.finish(ShardStatus::Success).await;
+        let outcomes = running.finish_posts(ShardStatus::Success).await;
         assert!(outcomes.iter().all(|o| o.result == PostResult::Succeeded));
         let all = Self::lines(&repo.printed());
         assert_eq!(

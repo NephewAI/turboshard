@@ -25,3 +25,17 @@ fn a_percent_without_a_known_code_stays_as_written() {
             assert_eq!(Codes::decode(&text), text);
         });
 }
+
+#[test]
+fn each_known_code_decodes_to_its_character() {
+    let codes = one_value_of([
+        ("%25", "%"),
+        ("%0D", "\r"),
+        ("%0A", "\n"),
+        ("%3A", ":"),
+        ("%2C", ","),
+    ]);
+    check!().with_generator(codes).exhaustive().for_each(
+        |(escape, character)| assert_eq!(Codes::decode(escape), *character),
+    );
+}

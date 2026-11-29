@@ -6,14 +6,14 @@ use turboshard_plan::CapName;
 
 use super::checker::Checker;
 use super::place::Place;
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use crate::spec::StepId;
-use crate::spec::{Setup, SetupBody};
+use crate::spec::{SetupBody, SetupRecipe};
 use crate::stepspec::StepSpec;
 
 impl Checker<'_> {
     /// The ids a setup's steps own: the capability's name for an action.
-    fn ids(setup: &Setup) -> Vec<StepId> {
+    fn ids(setup: &SetupRecipe) -> Vec<StepId> {
         match &setup.body {
             SetupBody::Action(_) => {
                 vec![StepId::from(setup.capability.to_string())]
@@ -26,16 +26,16 @@ impl Checker<'_> {
     }
 
     /// Fills the owners, reporting a capability or an id two setups share.
-    pub(super) fn own(&mut self, setups: &[Setup]) {
+    pub(super) fn own(&mut self, setups: &[SetupRecipe]) {
         for setup in setups {
             let at = Place::setup(setup.capability.clone());
             if !self.capabilities.insert(setup.capability.clone()) {
-                self.report(&at, Problem::DuplicateCapability);
+                self.report(&at, SetupProblem::DuplicateCapability);
             }
             for id in Self::ids(setup) {
                 match self.owners.get(&id).cloned() {
                     Some(first) => {
-                        let problem = Problem::DuplicateId {
+                        let problem = SetupProblem::DuplicateId {
                             id: id.clone(),
                             first,
                         };
@@ -52,7 +52,7 @@ impl Checker<'_> {
     /// What a setup waits for: its `after`, and who owns the steps it reads.
     pub(super) fn waits_of(
         &mut self,
-        setup: &Setup,
+        setup: &SetupRecipe,
         reads: &BTreeSet<StepId>,
     ) -> BTreeSet<CapName> {
         let at = Place::setup(setup.capability.clone());
@@ -61,7 +61,10 @@ impl Checker<'_> {
             if self.capabilities.contains(name) {
                 waits.insert(name.clone());
             } else {
-                self.report(&at, Problem::UnknownAfter { name: name.clone() });
+                self.report(
+                    &at,
+                    SetupProblem::UnknownAfter { name: name.clone() },
+                );
             }
         }
         for id in reads {
@@ -71,7 +74,10 @@ impl Checker<'_> {
                 }
                 Some(_) => {}
                 None => {
-                    self.report(&at, Problem::UnknownStep { id: id.clone() });
+                    self.report(
+                        &at,
+                        SetupProblem::UnknownStep { id: id.clone() },
+                    );
                 }
             }
         }

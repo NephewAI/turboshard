@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
-use crate::Setup;
+use crate::SetupRecipe;
 
 /// A text a step adds to its summary, and a step that adds nothing.
 pub(in super::super) struct Summaries(String);
@@ -24,7 +24,7 @@ impl Summaries {
             "- shell: bash\n  run: true\n"
         );
         let contexts = Scene::of(repo).contexts()?.with_summary(real);
-        let setups = vec![Setup::steps("s", steps)];
+        let setups = vec![SetupRecipe::steps("s", steps)];
         let running = repo.start_with(setups, &["s"], contexts)?;
         let waited = running.wait_for(&Pick::caps(&["s"])).await;
         waited.map(drop).map_err(io::Error::other)

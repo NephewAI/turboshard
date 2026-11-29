@@ -11,7 +11,7 @@ use super::settled::Settled;
 use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
-use turboshard_setups::Setups;
+use turboshard_setups::RunningSetups;
 use turboshard_turbo::order::BasePath;
 use turboshard_turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
 
@@ -27,12 +27,12 @@ impl ShardRun<'_> {
         let contexts = self
             .make_contexts()
             .wrap_err("couldn't make the setups' contexts")?;
-        let setups = Setups::start(&self.plan, &on, contexts);
+        let setups = RunningSetups::start_needed(&self.plan, &on, contexts);
         SetupLines(&mut log).started(&on);
         let ran = self.run_tasks(&setups).await;
         let settled = Settled::of(&ran, &setups, &on).await;
-        let posts = setups.finish(settled.status).await;
-        let timings = setups.timings().await;
+        let posts = setups.finish_posts(settled.status).await;
+        let timings = setups.setup_timings().await;
         let mut lines = SetupLines(&mut log);
         lines.ready(&timings);
         lines.posts(&posts);
@@ -44,7 +44,7 @@ impl ShardRun<'_> {
     /// Runs the entry's tasks in process, the shard's name in every task's env.
     async fn run_tasks(
         &self,
-        setups: &Setups,
+        setups: &RunningSetups,
     ) -> Result<ShardOutcome, ShardError> {
         let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());

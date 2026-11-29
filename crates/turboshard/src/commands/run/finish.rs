@@ -8,7 +8,7 @@ use super::cancel::Cancel;
 use super::settled::Settled;
 use super::shard_run::ShardRun;
 use super::{FailedStore, RunError, RunLog, ShardReport};
-use turboshard_setups::Timing;
+use turboshard_setups::SetupTiming;
 use turboshard_setups::protocol::Protocol;
 use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
@@ -18,7 +18,7 @@ impl ShardRun<'_> {
         &self,
         outcome: &ShardOutcome,
         settled: &Settled,
-        timings: &[Timing],
+        timings: &[SetupTiming],
         log: &mut RunLog<W>,
     ) -> eyre::Result<()> {
         log.failed(&outcome.failed);
@@ -43,7 +43,7 @@ impl ShardRun<'_> {
         &self,
         outcome: &ShardOutcome,
         settled: &Settled,
-        timings: &[Timing],
+        timings: &[SetupTiming],
     ) -> Result<(), RunError> {
         let report = ShardReport {
             shard: &self.shard_entry().name,

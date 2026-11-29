@@ -10,7 +10,7 @@ use super::failed_tasks::FailedTasks;
 use super::log::stamp_of;
 use super::table::{Cell, Table};
 use turboshard_setups::SetupFailed;
-use turboshard_setups::Timing;
+use turboshard_setups::SetupTiming;
 use turboshard_setups::protocol::{Annotation, Level, Protocol, ProtocolError};
 use turboshard_turbo::summary::SummaryTask;
 
@@ -24,7 +24,7 @@ pub struct ShardReport<'a> {
     /// The setup that failed, if one did.
     pub setup: Option<&'a SetupFailed>,
     /// When each setup started and was ready.
-    pub timings: &'a [Timing],
+    pub timings: &'a [SetupTiming],
 }
 
 impl ShardReport<'_> {
@@ -38,7 +38,7 @@ impl ShardReport<'_> {
         if let Some(setup) = self.setup {
             let message = setup.to_string();
             let title = String::from("Failed setup");
-            let annotation = Annotation::new(message).titled(title);
+            let annotation = Annotation::new(message).with_title(title);
             protocol.annotate(Level::Error, &annotation)?;
         }
         if let Some(summary) = self.summary() {

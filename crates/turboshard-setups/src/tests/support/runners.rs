@@ -5,7 +5,7 @@ use std::io;
 use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
-use crate::Setup;
+use crate::SetupRecipe;
 use crate::{RunnerArch, RunnerOs};
 
 /// A runner of one system and architecture.
@@ -47,7 +47,7 @@ impl Runners {
             "${{ runner.arch }}\"\n"
         );
         let scene = Scene::of(&repo).on(self.os.0, self.arch.0, true);
-        let setup = Setup::steps("r", yaml);
+        let setup = SetupRecipe::steps("r", yaml);
         let running =
             repo.start_with(vec![setup], &["r"], scene.contexts()?)?;
         running

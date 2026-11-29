@@ -7,9 +7,9 @@ use std::io;
 use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, EnvVar};
 
-use crate::{ActionUse, Setup, SetupBody};
+use crate::{ActionUse, SetupBody, SetupRecipe};
 
-impl Setup {
+impl SetupRecipe {
     /// A setup running a local action with inputs.
     pub(in super::super) fn action(
         name: &str,

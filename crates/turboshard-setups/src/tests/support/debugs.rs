@@ -4,7 +4,7 @@ use std::io;
 
 use super::repo::Repo;
 use super::scene::Scene;
-use crate::{BaseEnv, Sink};
+use crate::{BaseEnv, LogSink};
 
 /// A base env of generated variables and the run built on it.
 pub(in super::super) struct Debugs(Vec<(String, String)>);
@@ -24,10 +24,10 @@ impl Debugs {
             .collect();
         let shown = format!("{env:?}");
         assert_eq!(shown, format!("BaseEnv({} variables)", env.0.len()));
-        assert_eq!(format!("{:?}", Sink::stdout()), "Sink");
+        assert_eq!(format!("{:?}", LogSink::to_stdout()), "LogSink");
         let repo = Repo::new()?;
         let contexts = Scene::of(&repo).contexts()?;
-        assert!(format!("{contexts:?}").contains("Contexts"));
+        assert!(format!("{contexts:?}").contains("SetupContexts"));
         let running = repo.start_with(Vec::new(), &[], contexts)?;
         assert!(format!("{running:?}").contains("order"));
         Ok(())

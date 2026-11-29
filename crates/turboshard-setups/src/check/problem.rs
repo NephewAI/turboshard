@@ -10,7 +10,7 @@ use turboshard_config::ActionRefError;
 
 /// What is wrong with a setup.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum Problem {
+pub enum SetupProblem {
     /// A `${{ }}` that doesn't parse, or isn't closed.
     #[error(transparent)]
     Expression(ExprError),

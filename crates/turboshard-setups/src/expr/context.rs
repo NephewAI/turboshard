@@ -6,7 +6,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::client::{Mode, Request};
-use super::{ExprClient, ExprError, Status};
+use super::{ConditionStatus, ExprClient, ExprError};
 
 /// What expressions read: the contexts as JSON, and the job's status.
 #[derive(Clone)]
@@ -14,7 +14,7 @@ pub(crate) struct ExprContext {
     /// The contexts, by name: `github`, `runner`, `env`, `matrix`, `steps`.
     pub(crate) contexts: Value,
     /// What `success()` and `failure()` judge.
-    pub(crate) status: Status,
+    pub(crate) status: ConditionStatus,
     /// Where `hashFiles` looks.
     pub(crate) workspace: PathBuf,
     /// The shard's helper.

@@ -9,7 +9,7 @@ use super::slug::RepoSlug;
 
 /// A repository's archive at a commit, as a zip file.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Zipball(pub Bytes);
+pub struct RepoZipball(pub Bytes);
 
 /// Why a download failed, as the source tells it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -23,5 +23,5 @@ pub trait ZipballSource: Debug + Send + Sync {
         &'a self,
         repo: &'a RepoSlug,
         at: &'a str,
-    ) -> BoxFuture<'a, Result<Zipball, DownloadError>>;
+    ) -> BoxFuture<'a, Result<RepoZipball, DownloadError>>;
 }

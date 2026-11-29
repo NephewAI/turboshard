@@ -7,16 +7,16 @@ use futures::future::{BoxFuture, Shared};
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
-use super::status::Timing;
-use crate::exports::{Exports, SetupFailed};
+use super::status::SetupTiming;
+use crate::exports::{SetupExports, SetupFailed};
 
 /// How a setup ended: when it ran, and its exports or failure.
 #[derive(Clone)]
 pub(super) struct Settled {
     /// When it ran; none when it never started.
-    pub(super) timing: Option<Timing>,
+    pub(super) timing: Option<SetupTiming>,
     /// What it exported, or why it failed.
-    pub(super) result: Result<Exports, SetupFailed>,
+    pub(super) result: Result<SetupExports, SetupFailed>,
 }
 
 /// A setup running, which every clone waits on.

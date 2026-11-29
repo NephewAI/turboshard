@@ -23,7 +23,7 @@ impl FailedTasks {
                 format!("{task}: {said}")
             };
             let title = String::from("Failed task");
-            let annotation = Annotation::new(text).titled(title);
+            let annotation = Annotation::new(text).with_title(title);
             protocol.annotate(Level::Error, &annotation)
         })
     }

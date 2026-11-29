@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use crate::context::Contexts;
+use crate::context::SetupContexts;
 use crate::expr::ExprClient;
 use crate::node::PostStep;
 use crate::scope::StepMap;
@@ -12,7 +12,7 @@ use serde_json::Value;
 /// What every setup of a shard shares.
 pub(crate) struct Shared {
     /// What the run supplies.
-    pub(crate) contexts: Contexts,
+    pub(crate) contexts: SetupContexts,
     /// The shard's expression helper.
     pub(crate) expressions: Arc<ExprClient>,
     /// The `github` context, made once.
@@ -29,7 +29,7 @@ pub(crate) struct Shared {
 
 impl Shared {
     /// The state for a shard's setups, from what the run supplies.
-    pub(crate) fn new(contexts: Contexts) -> Self {
+    pub(crate) fn new(contexts: SetupContexts) -> Self {
         if let Some(token) = &contexts.token {
             contexts.sink.mask(token);
         }

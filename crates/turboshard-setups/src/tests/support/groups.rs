@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::Setup;
+use crate::SetupRecipe;
 
 /// The title of a group a step prints itself.
 pub(in super::super) struct Groups(String);
@@ -22,7 +22,8 @@ impl Groups {
         let text = format!("::group::{0}\nbody {0}\n::endgroup::", self.0);
         repo.write("out.txt", &text)?;
         let steps = "- shell: bash\n  run: cat out.txt\n";
-        let running = repo.start(vec![Setup::steps("g", steps)], &["g"])?;
+        let running =
+            repo.start(vec![SetupRecipe::steps("g", steps)], &["g"])?;
         running
             .wait_for(&Pick::caps(&["g"]))
             .await

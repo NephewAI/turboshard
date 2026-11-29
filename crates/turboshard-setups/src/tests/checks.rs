@@ -27,7 +27,8 @@ fn a_secret_read_suggests_passing_it_through_env() {
                 Defect::ALL.get(*index).copied().unwrap_or(Defect::Secrets);
             let repo = Repo::new()?;
             let errors =
-                SetupPlan::check(defect.setups(&repo)?, &repo.work()).err();
+                SetupPlan::check_setups(defect.setups(&repo)?, &repo.work())
+                    .err();
             let first = errors
                 .and_then(|e| e.0.first().and_then(CheckError::suggestion));
             assert!(first.is_some_and(|s| s.clone().contains("env")));

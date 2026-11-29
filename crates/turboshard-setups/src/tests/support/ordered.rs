@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::{Setup, ShardStatus};
+use crate::{SetupRecipe, ShardStatus};
 
 /// Two setups, one after the other.
 pub(in super::super) struct Ordered {
@@ -19,8 +19,8 @@ impl Ordered {
     }
 
     /// The slow first setup writing an output; the second reads or follows it.
-    fn setups(&self) -> Vec<Setup> {
-        let first = Setup::steps(
+    fn setups(&self) -> Vec<SetupRecipe> {
+        let first = SetupRecipe::steps(
             "first",
             concat!(
                 "- id: gen\n  shell: bash\n  run: |\n    sleep 0.3\n",
@@ -35,9 +35,9 @@ impl Ordered {
         let plain =
             "- shell: bash\n  run: echo \"got=ready\" >> \"$GITHUB_ENV\"\n";
         let second = if self.reads {
-            Setup::steps("second", reading)
+            SetupRecipe::steps("second", reading)
         } else {
-            Setup::steps("second", plain).after(&["first"])
+            SetupRecipe::steps("second", plain).after(&["first"])
         };
         vec![first, second]
     }
@@ -50,8 +50,8 @@ impl Ordered {
             .wait_for(&Pick::caps(&["second"]))
             .await
             .map_err(io::Error::other)?;
-        running.finish(ShardStatus::Success).await;
-        let timings = running.timings().await;
+        running.finish_posts(ShardStatus::Success).await;
+        let timings = running.setup_timings().await;
         let at = |name: &str| timings.iter().find(|t| t.capability.0 == name);
         let (Some(first), Some(second)) = (at("first"), at("second")) else {
             return Err(io::Error::other("a setup never started"));

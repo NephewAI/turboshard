@@ -4,36 +4,36 @@ use std::fmt;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use super::secret::Secret;
+use super::secret::SecretValue;
 use actions_rs::WorkflowCommand;
 
 /// Where a setup's group of log lines goes, whole, so groups never interleave.
 #[derive(Clone)]
-pub struct Sink(Arc<Mutex<Writer>>);
+pub struct LogSink(Arc<Mutex<Writer>>);
 
 /// Anything logs can be written to.
 type Writer = Box<dyn Write + Send>;
 
-impl fmt::Debug for Sink {
+impl fmt::Debug for LogSink {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.write_str("Sink")
+        out.write_str("LogSink")
     }
 }
 
-impl Sink {
+impl LogSink {
     /// Writes to stdout, where the runner reads workflow commands.
     #[must_use]
-    pub fn stdout() -> Self {
-        Self::to(io::stdout())
+    pub fn to_stdout() -> Self {
+        Self::to_writer(io::stdout())
     }
 
     /// Writes to any writer, such as `protocol::Capture`.
-    pub fn to(writer: impl Write + Send + 'static) -> Self {
+    pub fn to_writer(writer: impl Write + Send + 'static) -> Self {
         Self(Arc::new(Mutex::new(Box::new(writer))))
     }
 
     /// Asks the runner to mask each line of the secret from here on.
-    pub(in super::super) fn mask(&self, secret: &Secret) {
+    pub(in super::super) fn mask(&self, secret: &SecretValue) {
         let lines = secret.as_ref().lines().filter(|line| !line.is_empty());
         lines.for_each(|line| {
             let mask = WorkflowCommand::new("add-mask").message(line);

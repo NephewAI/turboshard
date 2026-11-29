@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::expr::client::Mode;
-use crate::expr::{ExprContext, ExprError, Status};
+use crate::expr::{ConditionStatus, ExprContext, ExprError};
 
 /// One documented example.
 #[derive(Debug, Deserialize)]
@@ -15,7 +15,7 @@ pub(super) struct Case {
     pub(super) result: Value,
     /// What `success()` and friends judge.
     #[serde(default = "Case::succeeding")]
-    pub(super) status: Status,
+    pub(super) status: ConditionStatus,
     /// How the expression is read.
     #[serde(default)]
     pub(super) mode: CaseMode,
@@ -49,8 +49,8 @@ pub(super) struct DocsFile {
 
 impl Case {
     /// The status of a case that doesn't name one.
-    const fn succeeding() -> Status {
-        Status::Success
+    const fn succeeding() -> ConditionStatus {
+        ConditionStatus::Success
     }
 }
 

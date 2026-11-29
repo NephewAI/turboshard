@@ -1,36 +1,42 @@
 //! Which problem a defect should cause.
 
 use super::Defect;
-use crate::{ContextName, Problem};
+use crate::{ContextName, SetupProblem};
 use turboshard_config::ActionRefError;
 
 impl Defect {
     /// Whether a problem is the one this defect should cause.
-    pub(in super::super::super) fn explains(self, problem: &Problem) -> bool {
+    pub(in super::super::super) fn explains(
+        self,
+        problem: &SetupProblem,
+    ) -> bool {
         match (self, problem) {
-            (Self::BadSyntax | Self::Unclosed, Problem::Expression(_))
-            | (Self::Inputs, Problem::InputsOutsideAction)
-            | (Self::DuplicateId, Problem::DuplicateId { .. })
-            | (Self::MissingAction, Problem::Action(_))
-            | (Self::DockerAction, Problem::Docker { .. })
-            | (Self::BadRuntime | Self::OldNode, Problem::Runtime { .. })
+            (Self::BadSyntax | Self::Unclosed, SetupProblem::Expression(_))
+            | (Self::Inputs, SetupProblem::InputsOutsideAction)
+            | (Self::DuplicateId, SetupProblem::DuplicateId { .. })
+            | (Self::MissingAction, SetupProblem::Action(_))
+            | (Self::DockerAction, SetupProblem::Docker { .. })
+            | (
+                Self::BadRuntime | Self::OldNode,
+                SetupProblem::Runtime { .. },
+            )
             | (
                 Self::UnpinnedRemote,
-                Problem::Reference(ActionRefError::NotASha { .. }),
+                SetupProblem::Reference(ActionRefError::NotASha { .. }),
             )
             | (
                 Self::DockerImage,
-                Problem::Reference(ActionRefError::Docker { .. }),
+                SetupProblem::Reference(ActionRefError::Docker { .. }),
             )
-            | (Self::UnknownAfter, Problem::UnknownAfter { .. })
-            | (Self::Cycle, Problem::Cycle { .. })
-            | (Self::UnknownRead, Problem::UnknownStep { .. })
-            | (Self::DuplicateCapability, Problem::DuplicateCapability)
+            | (Self::UnknownAfter, SetupProblem::UnknownAfter { .. })
+            | (Self::Cycle, SetupProblem::Cycle { .. })
+            | (Self::UnknownRead, SetupProblem::UnknownStep { .. })
+            | (Self::DuplicateCapability, SetupProblem::DuplicateCapability)
             | (
                 Self::Foreign | Self::EnvExpression,
-                Problem::Unsupported { .. },
+                SetupProblem::Unsupported { .. },
             ) => true,
-            (_, Problem::Unavailable { context }) => self.reads(*context),
+            (_, SetupProblem::Unavailable { context }) => self.reads(*context),
             _ => false,
         }
     }

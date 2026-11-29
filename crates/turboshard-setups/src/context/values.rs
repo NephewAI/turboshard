@@ -1,7 +1,7 @@
 //! The `github` and `env` contexts and a process's env.
 
 use super::run::RunContext;
-use super::{Contexts, ProcessEnv};
+use super::{ProcessEnv, SetupContexts};
 use crate::expr::{build_object, show_or_null, show_text};
 use crate::names::VarName;
 use crate::scope::Effects;
@@ -67,7 +67,7 @@ impl Trigger<'_> {
     }
 }
 
-impl Contexts {
+impl SetupContexts {
     /// The `github` context.
     pub(in super::super) fn github_value(&self) -> Value {
         let run = &self.run;

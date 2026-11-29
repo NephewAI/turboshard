@@ -7,7 +7,7 @@ use std::sync::Arc;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::expr::{ExprClient, ExprContext, Status};
+use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 
 /// A file name with its bytes.
@@ -24,7 +24,7 @@ impl Served {
     pub(super) fn context(contexts: Value) -> ExprContext {
         ExprContext {
             contexts,
-            status: Status::Success,
+            status: ConditionStatus::Success,
             workspace: ".".into(),
             client: Arc::new(ExprClient::new(Some(find_expression_helper()))),
         }

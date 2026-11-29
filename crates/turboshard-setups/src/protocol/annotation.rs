@@ -44,8 +44,18 @@ impl Annotation {
     }
 
     /// The same annotation under a heading.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard_setups::protocol::Annotation;
+    ///
+    /// let annotation = Annotation::new(String::from("bad"))
+    ///     .with_title(String::from("lint"));
+    /// assert_eq!(annotation.title.as_deref(), Some("lint"));
+    /// ```
     #[must_use]
-    pub fn titled(mut self, title: String) -> Self {
+    pub fn with_title(mut self, title: String) -> Self {
         self.title = Some(title);
         self
     }

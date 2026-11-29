@@ -7,7 +7,7 @@ use turboshard_plan::{CapName, EnvVar};
 
 /// What a shard's setups exported to the tasks that need them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Exports {
+pub struct SetupExports {
     /// Variables the setups wrote to `GITHUB_ENV`.
     pub env: BTreeMap<EnvVar, String>,
     /// Directories the setups wrote to `GITHUB_PATH`, first written first.

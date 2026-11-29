@@ -6,7 +6,7 @@ use super::script::Script;
 use super::settled::Settled;
 use super::uses::Uses;
 use super::{Frame, Outputs, Run, Step};
-use crate::expr::{ExprContext, Status};
+use crate::expr::{ConditionStatus, ExprContext};
 use crate::failure::RunError;
 use crate::stepspec::{StepSpec, StepWork};
 
@@ -18,12 +18,12 @@ impl Run {
         frame: &'a Frame,
     ) -> BoxFuture<'a, Result<(), RunError>> {
         Box::pin(async move {
-            let mut status = Status::Success;
+            let mut status = ConditionStatus::Success;
             let mut first = None;
             for (index, spec) in specs.iter().enumerate() {
                 if let Err(error) = self.step(spec, frame, status, index).await
                 {
-                    status = Status::Failure;
+                    status = ConditionStatus::Failure;
                     first.get_or_insert(error);
                 }
             }
@@ -36,7 +36,7 @@ impl Run {
         &mut self,
         spec: &StepSpec,
         frame: &Frame,
-        status: Status,
+        status: ConditionStatus,
         index: usize,
     ) -> Result<(), RunError> {
         let label = spec.label(index);

@@ -1,35 +1,10 @@
 //! The `runner` context.
 
-use super::Contexts;
-use super::runner::{RunnerArch, RunnerOs};
+use super::SetupContexts;
 use crate::expr::{build_object, show_text};
 use serde_json::Value;
 
-/// How the runner's operating system and architecture are spelled.
-struct Spelling;
-
-impl Spelling {
-    /// The operating system as GitHub spells it.
-    fn os(os: RunnerOs) -> &'static str {
-        match os {
-            RunnerOs::Linux => "Linux",
-            RunnerOs::Windows => "Windows",
-            RunnerOs::MacOs => "macOS",
-        }
-    }
-
-    /// The architecture as GitHub spells it.
-    fn arch(arch: RunnerArch) -> &'static str {
-        match arch {
-            RunnerArch::X86 => "X86",
-            RunnerArch::X64 => "X64",
-            RunnerArch::Arm => "ARM",
-            RunnerArch::Arm64 => "ARM64",
-        }
-    }
-}
-
-impl Contexts {
+impl SetupContexts {
     /// The `runner` context.
     pub(in super::super) fn runner_value(&self) -> Value {
         let runner = &self.runner;
@@ -39,9 +14,11 @@ impl Contexts {
         };
         let temp = shown(&runner.temp);
         let tool_cache = shown(&runner.tool_cache);
+        let os = runner.os.map(|os| os.to_string());
+        let arch = runner.arch.map(|arch| arch.to_string());
         build_object([
-            ("os", text(runner.os.map(Spelling::os))),
-            ("arch", text(runner.arch.map(Spelling::arch))),
+            ("os", text(os.as_deref())),
+            ("arch", text(arch.as_deref())),
             ("name", text(runner.name.as_ref().map(AsRef::as_ref))),
             ("temp", text(temp.as_deref())),
             ("tool_cache", text(tool_cache.as_deref())),

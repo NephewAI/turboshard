@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::Setup;
+use crate::SetupRecipe;
 
 /// A failing step written with one of several `if`s and tolerances.
 pub(in super::super) struct Tolerance {
@@ -49,7 +49,7 @@ impl Tolerance {
                 "- id: a\n  shell: ${{{{ 'bash' }}}}\n",
                 "  working-directory: sub\n",
                 "{}{}  run: echo \"DIR $(cat mark.txt)\"; exit 1\n",
-                "- if: always()\n  shell: bash\n",
+                "- if: always()\n",
                 "  run: echo \"TOL ${{{{ steps.a.outcome }}}}/",
                 "${{{{ steps.a.conclusion }}}}\"\n"
             ),
@@ -62,7 +62,7 @@ impl Tolerance {
     pub(in super::super) async fn run(&self) -> io::Result<()> {
         let repo = Repo::new()?;
         repo.write("sub/mark.txt", "m")?;
-        let setup = Setup::steps("tol", &self.yaml());
+        let setup = SetupRecipe::steps("tol", &self.yaml());
         let running = repo.start(vec![setup], &["tol"])?;
         let waited = running.wait_for(&Pick::caps(&["tol"])).await;
         assert_eq!(waited.is_err(), self.runs() && !self.tolerated());

@@ -6,7 +6,7 @@ use std::time::Instant;
 use github_actions_models::common::If;
 use turboshard_plan::CapName;
 
-use super::super::expr::Status;
+use super::super::expr::ConditionStatus;
 use super::super::log::Log;
 use super::super::runner::{Run, Shared};
 use super::super::scope::ScopeCell;
@@ -79,7 +79,7 @@ impl PostStep {
     pub(crate) async fn run(
         mut self,
         shared: Arc<Shared>,
-        status: Status,
+        status: ConditionStatus,
     ) -> PostOutcome {
         let began = Instant::now();
         let mut run = Run {
@@ -102,7 +102,11 @@ impl PostStep {
     }
 
     /// Judges the `post-if`, then runs the `post` file.
-    async fn execute(&mut self, run: &mut Run, status: Status) -> PostResult {
+    async fn execute(
+        &mut self,
+        run: &mut Run,
+        status: ConditionStatus,
+    ) -> PostResult {
         let condition = self.condition.take().map(|c| If::Expr(c.clone()));
         match run.holds(&self.action, condition.as_ref(), status).await {
             Ok(true) => {}

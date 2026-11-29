@@ -7,8 +7,8 @@ use github_actions_models::action::Composite;
 
 use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
 use crate::action::ActionDir;
-use crate::check::Problem;
-use crate::expr::{Status, build_object, show_text};
+use crate::check::SetupProblem;
+use crate::expr::{ConditionStatus, build_object, show_text};
 use crate::failure::RunError;
 use crate::protocol::{EntryName, ProtocolError};
 use crate::scope::StepMap;
@@ -56,9 +56,9 @@ impl CompositeAction<'_> {
         let specs = (self.composite.steps.iter())
             .map(StepSpec::from_action)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|reason| Problem::Unsupported { reason })?;
+            .map_err(|reason| SetupProblem::Unsupported { reason })?;
         run.steps(&specs, &local).await?;
-        let cx = run.expr(&local, Status::Success);
+        let cx = run.expr(&local, ConditionStatus::Success);
         let cx = &cx;
         let wanted = (self.action.action.outputs.iter())
             .filter_map(|(name, out)| out.value.as_ref().map(|v| (name, v)));

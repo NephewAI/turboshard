@@ -26,12 +26,6 @@ macro_rules! checked_names {
             }
         }
 
-        impl AsRef<str> for $name {
-            fn as_ref(&self) -> &str {
-                &self.0
-            }
-        }
-
         impl fmt::Display for $name {
             fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
                 out.write_str(&self.0)
@@ -42,7 +36,7 @@ macro_rules! checked_names {
 
 checked_names! {
     /// A user or organization that owns repositories and runner groups.
-    Owner;
+    RepoOwner;
     /// A repository's name, without its owner.
     RepoName;
 }
@@ -67,7 +61,7 @@ pub struct NameError(String);
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct RepoSlug {
     /// Who owns the repository.
-    pub owner: Owner,
+    pub owner: RepoOwner,
     /// The repository's own name.
     pub name: RepoName,
 }

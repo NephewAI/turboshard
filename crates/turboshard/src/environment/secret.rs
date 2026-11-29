@@ -1,21 +1,23 @@
 //! The values of the environment that must not print.
 
-use turboshard_setups::{InputName, Secret};
+use turboshard_setups::{InputName, SecretValue};
 
 use super::Environment;
 
 impl Environment {
     /// The variable named, for a pool's `token-env`; the rest stays private.
     #[must_use]
-    pub fn secret(&self, name: &String) -> Option<Secret> {
-        self.vars.get(name).map(|value| Secret::from(value.clone()))
+    pub fn secret(&self, name: &String) -> Option<SecretValue> {
+        self.vars
+            .get(name)
+            .map(|value| SecretValue::from(value.clone()))
     }
 
     /// The `github-token` input, which the action defaults to the job's token.
     #[must_use]
-    pub fn github_token(&self) -> Option<Secret> {
+    pub fn github_token(&self) -> Option<SecretValue> {
         let token = self.inputs.get(&InputName::from("github-token"))?;
-        Some(Secret::from(token.clone()))
+        Some(SecretValue::from(token.clone()))
     }
 }
 

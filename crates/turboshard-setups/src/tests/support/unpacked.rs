@@ -5,7 +5,7 @@ use std::os::unix::fs::PermissionsExt;
 
 use super::zips::{Numbered, Zips};
 use crate::fetch::Remote;
-use crate::{RepoSlug, Zipball};
+use crate::{RepoSlug, RepoZipball};
 
 /// Files in a zipball, unpacked and reused.
 pub(in super::super) struct Unpacked;
@@ -73,7 +73,8 @@ impl Unpacked {
         let dir = tempfile::tempdir()?;
         let target = dir.path().join("action");
         let file = ("f".to_owned(), vec![1], u32::from(mode) & 0o7777);
-        let zip = Zipball(bytes::Bytes::from(Zips::archive("top", &[file])));
+        let zip =
+            RepoZipball(bytes::Bytes::from(Zips::archive("top", &[file])));
         Remote::unpack(&zip, &target)?;
         let found = std::fs::metadata(target.join("f"))?.permissions().mode();
         assert_eq!(found & 0o7777, u32::from(mode) & 0o777);

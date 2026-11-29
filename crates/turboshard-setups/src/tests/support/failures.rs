@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::Setup;
+use crate::SetupRecipe;
 
 /// Which setups fail and which a task needs.
 pub(in super::super) struct Failures {
@@ -31,13 +31,13 @@ impl Failures {
     }
 
     /// The setups, `d` after `a`.
-    fn setups(&self) -> Vec<Setup> {
+    fn setups(&self) -> Vec<SetupRecipe> {
         ["a", "b", "c", "d"]
             .iter()
             .enumerate()
             .map(|(n, name)| {
                 let run = if self.fails(n) { "exit 1" } else { "true" };
-                let setup = Setup::steps(
+                let setup = SetupRecipe::steps(
                     name,
                     &format!("- shell: bash\n  run: {run}\n"),
                 );

@@ -8,13 +8,15 @@ use turboshard_plan::CapName;
 
 use turboshard_config::{Capability, Setup as ConfigSetup, Step as ConfigStep};
 use turboshard_setups::InputName;
-use turboshard_setups::{ActionUse, CheckError, Problem, Setup, SetupBody};
+use turboshard_setups::{
+    ActionUse, CheckError, SetupBody, SetupProblem, SetupRecipe,
+};
 
 /// One capability's setup; none for a host trait.
 pub(super) fn to_setup(
     name: &CapName,
     capability: &Capability,
-) -> Result<Option<Setup>, CheckError> {
+) -> Result<Option<SetupRecipe>, CheckError> {
     let (body, after) = match capability {
         Capability::Host => return Ok(None),
         Capability::Action { setup, after, .. } => {
@@ -23,7 +25,7 @@ pub(super) fn to_setup(
         Capability::Steps { steps, after, .. } => (job_steps(steps), after),
     };
     let body = body.map_err(|reason| refused(name, &reason))?;
-    Ok(Some(Setup {
+    Ok(Some(SetupRecipe {
         capability: name.clone(),
         body,
         after: after.iter().cloned().collect::<BTreeSet<_>>(),
@@ -100,7 +102,7 @@ fn refused(name: &CapName, reason: &str) -> CheckError {
     CheckError {
         capability: name.clone(),
         step: None,
-        problem: Problem::Unsupported {
+        problem: SetupProblem::Unsupported {
             reason: reason.to_owned(),
         },
     }

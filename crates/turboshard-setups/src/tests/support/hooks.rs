@@ -4,7 +4,7 @@ use std::io;
 
 use super::pick::Pick;
 use super::repo::Repo;
-use crate::{PostResult, Setup, ShardStatus};
+use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// The `pre-if` lines: none, `true`, `false`, `success()`.
 const PRE: [&str; 4] = [
@@ -102,12 +102,15 @@ impl Hooks {
             .get(self.fail)
             .copied()
             .unwrap_or("none");
-        let setup =
-            Setup::action("hooks", ".github/actions/hooks", &[("fail", fail)])?;
+        let setup = SetupRecipe::action(
+            "hooks",
+            ".github/actions/hooks",
+            &[("fail", fail)],
+        )?;
         let running = repo.start(vec![setup], &["hooks"])?;
         let waited = running.wait_for(&Pick::caps(&["hooks"])).await;
         assert_eq!(waited.is_err(), self.broken());
-        let outcomes = running.finish(ShardStatus::Success).await;
+        let outcomes = running.finish_posts(ShardStatus::Success).await;
         let results: Vec<PostResult> =
             outcomes.into_iter().map(|o| o.result).collect();
         let want: Vec<PostResult> = self.post_result().into_iter().collect();

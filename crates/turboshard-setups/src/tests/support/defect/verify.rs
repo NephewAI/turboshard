@@ -10,7 +10,8 @@ impl Defect {
     /// Accepts a valid setup; else every problem is the defect's.
     pub(in super::super::super) fn verify(self) -> io::Result<()> {
         let repo = Repo::new()?;
-        let checked = SetupPlan::check(self.setups(&repo)?, &repo.work());
+        let checked =
+            SetupPlan::check_setups(self.setups(&repo)?, &repo.work());
         match (self, checked) {
             (Self::Valid, Ok(_)) => Ok(()),
             (Self::Valid, Err(errors)) => Err(io::Error::other(format!(

@@ -36,7 +36,7 @@ impl Failing {
             format!("{}: {}", self.task, self.error)
         };
         let annotation =
-            Annotation::new(message).titled(String::from("Failed task"));
+            Annotation::new(message).with_title(String::from("Failed task"));
         format!("{}\n", annotation.to_command(Level::Error))
     }
 }

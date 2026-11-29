@@ -1,5 +1,6 @@
 //! The runner, as the `runner` context reads it.
 
+use std::fmt;
 use std::path::PathBuf;
 use std::str::FromStr;
 
@@ -58,6 +59,27 @@ pub struct RunnerContext {
     pub name: Option<String>,
     /// `RUNNER_DEBUG`.
     pub debug: RunnerDebug,
+}
+
+impl fmt::Display for RunnerOs {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(match self {
+            Self::Linux => "Linux",
+            Self::Windows => "Windows",
+            Self::MacOs => "macOS",
+        })
+    }
+}
+
+impl fmt::Display for RunnerArch {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        out.write_str(match self {
+            Self::X86 => "X86",
+            Self::X64 => "X64",
+            Self::Arm => "ARM",
+            Self::Arm64 => "ARM64",
+        })
+    }
 }
 
 impl FromStr for RunnerOs {

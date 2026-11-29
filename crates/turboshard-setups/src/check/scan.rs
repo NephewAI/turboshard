@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 
 use github_actions_expressions::Expr;
 
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use crate::expr::{ContextName, ExprError, Piece};
 use crate::stepspec::StepSpec;
 
@@ -22,7 +22,7 @@ pub(super) enum Scope {
 #[derive(Default)]
 pub(super) struct Scan {
     /// What is wrong.
-    pub(super) problems: Vec<Problem>,
+    pub(super) problems: Vec<SetupProblem>,
     /// The ids `steps.<id>` reads.
     pub(super) reads: BTreeSet<StepId>,
 }
@@ -50,7 +50,7 @@ impl Scan {
         scope: Scope,
     ) {
         match pieces {
-            Err(error) => self.problems.push(Problem::Expression(error)),
+            Err(error) => self.problems.push(SetupProblem::Expression(error)),
             Ok(pieces) => pieces.into_iter().for_each(|piece| {
                 if let Piece::Expression(body) = piece {
                     self.body(body, scope);
@@ -64,10 +64,12 @@ impl Scan {
         let parsed = match Expr::parse(body) {
             Ok(parsed) => parsed,
             Err(error) => {
-                self.problems.push(Problem::Expression(ExprError::Parse {
-                    text: String::from(body),
-                    reason: error.to_string(),
-                }));
+                self.problems.push(SetupProblem::Expression(
+                    ExprError::Parse {
+                        text: String::from(body),
+                        reason: error.to_string(),
+                    },
+                ));
                 return;
             }
         };
@@ -90,13 +92,14 @@ impl Scan {
                 }
             }
             ContextName::Inputs if scope == Scope::Config => {
-                self.problems.push(Problem::InputsOutsideAction);
+                self.problems.push(SetupProblem::InputsOutsideAction);
             }
             ContextName::Secrets
             | ContextName::Vars
             | ContextName::Needs
             | ContextName::Strategy => {
-                self.problems.push(Problem::Unavailable { context: name });
+                self.problems
+                    .push(SetupProblem::Unavailable { context: name });
             }
             _ => {}
         }

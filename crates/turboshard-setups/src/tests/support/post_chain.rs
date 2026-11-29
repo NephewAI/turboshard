@@ -5,7 +5,7 @@ use std::io;
 use super::pick::Pick;
 use super::post::PostIf;
 use super::repo::Repo;
-use crate::{PostResult, Setup, ShardStatus};
+use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// Post steps of every `post-if`, registered in a chain.
 pub(in super::super) struct PostChain {
@@ -28,13 +28,13 @@ impl PostChain {
     }
 
     /// One post setup per kind, each after the one before.
-    fn setups(repo: &Repo) -> io::Result<Vec<Setup>> {
-        let mut setups: Vec<Setup> = Vec::new();
+    fn setups(repo: &Repo) -> io::Result<Vec<SetupRecipe>> {
+        let mut setups: Vec<SetupRecipe> = Vec::new();
         for (n, kind) in PostIf::ALL.iter().enumerate() {
             kind.install(repo)?;
             let tag = format!("s{n}");
             let path = format!(".github/actions/post-{}", kind.name());
-            let setup = Setup::action(&tag, &path, &[("tag", &tag)])?;
+            let setup = SetupRecipe::action(&tag, &path, &[("tag", &tag)])?;
             let before = n.checked_sub(1).map(|m| format!("s{m}"));
             setups.push(match before {
                 Some(before) => setup.after(&[&before]),
@@ -60,7 +60,7 @@ impl PostChain {
             .wait_for(&Pick::caps(&[&last]))
             .await
             .map_err(io::Error::other)?;
-        let outcomes = running.finish(self.status).await;
+        let outcomes = running.finish_posts(self.status).await;
         let printed = repo.printed();
         let ran: Vec<String> = printed
             .lines()

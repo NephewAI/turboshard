@@ -10,7 +10,7 @@ mod status;
 
 pub use error::ExprError;
 pub use name::ContextName;
-pub use status::Status;
+pub use status::ConditionStatus;
 
 pub(crate) use client::ExprClient;
 pub(crate) use context::ExprContext;

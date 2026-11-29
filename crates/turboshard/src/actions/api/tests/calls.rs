@@ -82,7 +82,7 @@ enum Call {
     /// Cancelling a run.
     Cancel,
     /// Downloading a zipball.
-    Zipball,
+    RepoZipball,
 }
 
 impl Call {
@@ -94,7 +94,7 @@ impl Call {
         let (method, path) = match self {
             Self::Read => (Method::GET, case.repo("/actions/runs/1")),
             Self::Cancel => (Method::POST, case.repo("/actions/runs/1/cancel")),
-            Self::Zipball => (Method::GET, case.repo("/zipball/abc")),
+            Self::RepoZipball => (Method::GET, case.repo("/zipball/abc")),
         };
         case.serve_slowly(method, &path, stall, support::WORKFLOW_RUN)
             .await;
@@ -103,7 +103,7 @@ impl Call {
         let failed = match self {
             Self::Read => github.workflow_run(RunId(1), deadline).await.err(),
             Self::Cancel => github.cancel_run(RunId(1), deadline).await.err(),
-            Self::Zipball => {
+            Self::RepoZipball => {
                 github.zipball(&case.slug(), &at, deadline).await.err()
             }
         };

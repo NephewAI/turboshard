@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use crate::Exports;
+use crate::SetupExports;
 
 /// Lookups over capability names and exports.
 pub(in super::super) struct Pick;
@@ -17,7 +17,7 @@ impl Pick {
 
     /// The value an export set has for a variable.
     pub(in super::super) fn env_of(
-        exports: &Exports,
+        exports: &SetupExports,
         name: &str,
     ) -> Option<String> {
         let found = exports.env.iter().find(|(k, _)| k.0 == name);

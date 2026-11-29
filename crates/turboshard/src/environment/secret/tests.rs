@@ -25,7 +25,7 @@ fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
                     read.as_ref().map(AsRef::as_ref),
                     last.map(AsRef::as_ref)
                 );
-                assert_eq!(format!("{read:?}"), "Some(Secret(..))");
+                assert_eq!(format!("{read:?}"), "Some(SecretValue(..))");
             }
             assert_eq!(
                 environment.secret(other).is_some(),

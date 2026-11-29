@@ -8,7 +8,7 @@ use turboshard_plan::{CapName, DurationMillis};
 
 use super::super::{RunLog, SetupLines};
 use crate::tests::support::Stopped;
-use turboshard_setups::{PostOutcome, PostResult, Timing};
+use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
 /// When one setup started and was ready.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -43,8 +43,8 @@ struct Cancel {
 
 impl Setups {
     /// The timings, as the setups report them.
-    fn timings(&self) -> Vec<Timing> {
-        let timing = |each: &Ready| Timing {
+    fn timings(&self) -> Vec<SetupTiming> {
+        let timing = |each: &Ready| SetupTiming {
             capability: each.setup.clone(),
             started: each.began,
             ready: each.done,

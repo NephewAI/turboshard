@@ -10,9 +10,12 @@ use crate::protocol::{
 fn an_annotation_is_one_line_that_reads_back_whole() {
     check!().with_type::<(Level, Annotation)>().for_each(
         |(level, annotation)| {
+            let one_line = annotation
+                .end_line
+                .is_none_or(|end| annotation.line == Some(end));
             let placed = Annotation {
-                col: annotation.line.and(annotation.col),
-                end_line: None,
+                end_line: annotation.line.and(annotation.end_line),
+                col: annotation.line.and(annotation.col).filter(|_| one_line),
                 end_column: None,
                 ..annotation.clone()
             };

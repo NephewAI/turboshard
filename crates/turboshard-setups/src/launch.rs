@@ -9,6 +9,7 @@ use turboshard_plan::CapName;
 use super::check::SetupPlan;
 use super::ready::{Capability, Settled};
 use super::runner::Shared;
+use super::spec::SetupRecipe;
 use super::task::SetupTask;
 
 /// The setups started for a shard.
@@ -30,17 +31,22 @@ impl Launch {
             ready: BTreeMap::new(),
             handles: Vec::new(),
         };
-        for cap in plan.order().iter().filter(|cap| wanted.contains(*cap)) {
-            launch.spawn(plan, cap, shared);
-        }
+        plan.merge_order()
+            .iter()
+            .filter(|cap| wanted.contains(*cap))
+            .filter_map(|cap| plan.setup_for(cap).map(|setup| (cap, setup)))
+            .for_each(|(cap, setup)| launch.spawn(plan, cap, setup, shared));
         launch
     }
 
     /// Starts the task for `cap`, waiting on what it inherits from.
-    fn spawn(&mut self, plan: &SetupPlan, cap: &CapName, shared: &Arc<Shared>) {
-        let Some(setup) = plan.setup(cap) else {
-            return;
-        };
+    fn spawn(
+        &mut self,
+        plan: &SetupPlan,
+        cap: &CapName,
+        setup: &Arc<SetupRecipe>,
+        shared: &Arc<Shared>,
+    ) {
         let waits = plan
             .inherits(cap)
             .into_iter()

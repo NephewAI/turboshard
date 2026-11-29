@@ -7,9 +7,9 @@ use turboshard_plan::CapName;
 
 use super::error::{CheckError, CheckErrors};
 use super::place::Place;
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use crate::order::{Cycle, Waits};
-use crate::spec::{Setup, StepId};
+use crate::spec::{SetupRecipe, StepId};
 
 /// What the checks learned about setups with no errors.
 pub(super) struct Checked {
@@ -46,7 +46,7 @@ impl<'r> Checker<'r> {
     }
 
     /// Records a problem at a place.
-    pub(super) fn report(&mut self, at: &Place, problem: Problem) {
+    pub(super) fn report(&mut self, at: &Place, problem: SetupProblem) {
         self.errors.push(CheckError {
             capability: at.capability.clone(),
             step: at.step.clone(),
@@ -57,7 +57,7 @@ impl<'r> Checker<'r> {
     /// Checks every setup: its waits and the order, or every error found.
     pub(super) fn run(
         mut self,
-        setups: &[Setup],
+        setups: &[SetupRecipe],
     ) -> Result<Checked, CheckErrors> {
         self.own(setups);
         let waits: Waits = setups
@@ -72,7 +72,10 @@ impl<'r> Checker<'r> {
             && let Some(first) = cycle.0.first()
         {
             let path = cycle.0.clone();
-            self.report(&Place::setup(first.clone()), Problem::Cycle { path });
+            self.report(
+                &Place::setup(first.clone()),
+                SetupProblem::Cycle { path },
+            );
         }
         match order {
             Ok(order) if self.errors.is_empty() => Ok(Checked { waits, order }),

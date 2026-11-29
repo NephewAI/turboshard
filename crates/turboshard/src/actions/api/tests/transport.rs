@@ -5,7 +5,7 @@ use httpmock::Method;
 
 use super::PATIENT;
 use super::support::{self, Block, Case, Failure};
-use crate::actions::api::{Token, Zipball};
+use crate::actions::api::{RepoZipball, Token};
 use crate::tests::support::{Budget, Cases};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -49,7 +49,7 @@ impl Redirect {
         let github = case.github(support::TOKEN)?;
         let at = "abc".to_owned();
         let got = github.zipball(&case.slug(), &at, PATIENT).await?;
-        assert_eq!(got, Zipball(archive.to_vec().into()));
+        assert_eq!(got, RepoZipball(archive.to_vec().into()));
         assert_eq!(redirect.calls_async().await, 1);
         assert_eq!(served.calls_async().await, 1);
         Ok(())

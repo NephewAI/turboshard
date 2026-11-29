@@ -41,7 +41,8 @@ impl Findings {
     ) -> String {
         let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
         let mut raise = |text: String, title: &str| {
-            let annotation = Annotation::new(text).titled(String::from(title));
+            let annotation =
+                Annotation::new(text).with_title(String::from(title));
             protocol.annotate(Level::Error, &annotation).ok();
         };
         for task in failed {

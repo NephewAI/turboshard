@@ -5,15 +5,15 @@ use std::collections::BTreeSet;
 
 use super::checker::Checker;
 use super::place::Place;
-use super::problem::Problem;
+use super::problem::SetupProblem;
 use super::scan::{Scan, Scope};
-use crate::spec::{Setup, SetupBody, Target};
+use crate::spec::{SetupBody, SetupRecipe, Target};
 use crate::stepspec::{StepSpec, StepWork};
 use turboshard_config::{ActionRef, ActionRefError, CommitSha};
 
 impl Checker<'_> {
     /// Checks one setup, returning the ids its expressions read.
-    pub(super) fn setup(&mut self, setup: &Setup) -> BTreeSet<StepId> {
+    pub(super) fn setup(&mut self, setup: &SetupRecipe) -> BTreeSet<StepId> {
         let at = Place::setup(setup.capability.clone());
         match &setup.body {
             SetupBody::Action(used) => {
@@ -55,7 +55,7 @@ impl Checker<'_> {
             match spec {
                 Ok(spec) => reads.extend(self.step(&place, &spec, scope)),
                 Err(reason) => {
-                    self.report(&place, Problem::Unsupported { reason });
+                    self.report(&place, SetupProblem::Unsupported { reason });
                 }
             }
         }
@@ -81,7 +81,7 @@ impl Checker<'_> {
     /// Checks the action a `uses` names: it parses, and is pinned in config.
     fn uses(&mut self, at: &Place, uses: &str, scope: Scope) {
         match uses.parse::<Target>() {
-            Err(error) => self.report(at, Problem::Reference(error)),
+            Err(error) => self.report(at, SetupProblem::Reference(error)),
             Ok(Target::Local(path)) => self.local(at, &path),
             Ok(Target::Remote { at: git_ref, .. }) => {
                 let pinned = git_ref.parse::<CommitSha>().is_ok();
@@ -89,7 +89,7 @@ impl Checker<'_> {
                     let given = uses.to_owned();
                     let pin = git_ref;
                     let error = ActionRefError::NotASha { given, pin };
-                    self.report(at, Problem::Reference(error));
+                    self.report(at, SetupProblem::Reference(error));
                 }
             }
         }

@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use super::Contexts;
+use super::SetupContexts;
 
 /// Where the expression helper and the Node that runs it are.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,7 +13,7 @@ pub struct ExpressionHelper {
     pub script: PathBuf,
 }
 
-impl Contexts {
+impl SetupContexts {
     /// Evaluates expressions with this helper.
     #[must_use]
     pub fn with_expressions(mut self, helper: ExpressionHelper) -> Self {

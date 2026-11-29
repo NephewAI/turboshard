@@ -9,13 +9,13 @@ use turboshard_plan::CapName;
 use super::checker::{Checked, Checker};
 use super::error::CheckErrors;
 use crate::order::Waits;
-use crate::spec::Setup;
+use crate::spec::SetupRecipe;
 
 /// The setups, checked, with the order they wait in.
 #[derive(Debug)]
 pub struct SetupPlan {
     /// The setups by capability.
-    setups: BTreeMap<CapName, Arc<Setup>>,
+    setups: BTreeMap<CapName, Arc<SetupRecipe>>,
     /// Each setup's waits.
     waits: Waits,
     /// The order to merge exports in.
@@ -30,10 +30,14 @@ impl SetupPlan {
     /// ```
     /// use turboshard_setups::SetupPlan;
     ///
-    /// let plan = SetupPlan::check(Vec::new(), std::path::Path::new("."));
+    /// let root = std::path::Path::new(".");
+    /// let plan = SetupPlan::check_setups(Vec::new(), root);
     /// assert!(plan.is_ok());
     /// ```
-    pub fn check(setups: Vec<Setup>, root: &Path) -> Result<Self, CheckErrors> {
+    pub fn check_setups(
+        setups: Vec<SetupRecipe>,
+        root: &Path,
+    ) -> Result<Self, CheckErrors> {
         let Checked { waits, order } = Checker::new(root).run(&setups)?;
         let setups = setups
             .into_iter()
@@ -48,13 +52,13 @@ impl SetupPlan {
 
     /// The setup for a capability, if it has one.
     #[must_use]
-    pub fn setup(&self, capability: &CapName) -> Option<&Arc<Setup>> {
+    pub fn setup_for(&self, capability: &CapName) -> Option<&Arc<SetupRecipe>> {
         self.setups.get(capability)
     }
 
     /// The capabilities that have setups, in the order exports merge.
     #[must_use]
-    pub fn order(&self) -> &[CapName] {
+    pub fn merge_order(&self) -> &[CapName] {
         &self.order
     }
 

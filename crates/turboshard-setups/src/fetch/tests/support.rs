@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use bolero::TypeGenerator;
 
 use super::super::Remote;
-use crate::{Owner, RepoName};
+use crate::{RepoName, RepoOwner};
 
 /// A character of a name, most of them a path's trouble.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -54,7 +54,7 @@ pub(super) fn cache_dir(
     cache: &Path,
     key: &(Chars, Chars, Chars),
 ) -> Option<PathBuf> {
-    let owner: Owner = key.0.text().parse().ok()?;
+    let owner: RepoOwner = key.0.text().parse().ok()?;
     let repo: RepoName = key.1.text().parse().ok()?;
     Some(Remote::cache_dir(cache, &owner, &repo, &key.2.text()))
 }
