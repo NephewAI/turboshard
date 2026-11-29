@@ -1,0 +1,132 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Sat, 28 Nov 2026 11:58:40 +0000
+Subject: [PATCH] Answer symlink checks from the tree snapshot
+
+---
+ crates/turborepo-globwalk/src/snapshot.rs | 54 +++++++++++++++++++++--
+ crates/turborepo-scm/src/package_deps.rs  | 20 ++++++---
+ 2 files changed, 64 insertions(+), 10 deletions(-)
+
+diff --git a/crates/turborepo-globwalk/src/snapshot.rs b/crates/turborepo-globwalk/src/snapshot.rs
+index 72f77fe..8ceabc8 100644
+--- a/crates/turborepo-globwalk/src/snapshot.rs
++++ b/crates/turborepo-globwalk/src/snapshot.rs
+@@ -18,8 +18,9 @@ use walkdir::WalkDir;
+ use wax::{Glob, Program, walk::EntryResidue};
+ 
+ use crate::{
+-    CompiledGlobs, LinkMode, Settings, ValidatedGlob, WalkError, WalkType, compile_globs,
+-    decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile, walk_compiled_globs,
++    CompiledGlobs, LinkMode, Settings, ValidatedGlob, WalkError, WalkType,
++    compile_globs, decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile,
++    walk_compiled_globs,
+ };
+ 
+ /// Every file and symlink under a root, as sorted repo-relative unix paths.
+@@ -72,6 +73,20 @@ impl TreeSnapshot {
+         &self.root
+     }
+ 
++    /// Whether `path` or a directory between it and the root is a symlink, or
++    /// `None` when the snapshot cannot say (`path` is outside the root).
++    pub fn crosses_symlink(&self, path: &AbsoluteSystemPath) -> Option<bool> {
++        if cfg!(any(windows, target_os = "macos")) {
++            return None;
++        }
++        let relative = path.as_str().strip_prefix(self.root.as_str())?;
++        if relative.is_empty() {
++            return Some(false);
++        }
++        let relative = relative.strip_prefix('/')?;
++        Some(self.symlink_at_or_above(relative))
++    }
++
+     fn under<'a>(sorted: &'a [String], dir: &str) -> &'a [String] {
+         if dir.is_empty() {
+             return sorted;
+@@ -517,5 +532,38 @@ mod test {
+         assert_eq!(disk, memory);
+         assert_eq!(disk.len(), 4);
+     }
+-}
+ 
++    #[cfg(unix)]
++    #[test]
++    fn crossing_a_symlink_is_answered_like_the_disk() {
++        let dir = tempfile::tempdir().unwrap();
++        let root = AbsoluteSystemPathBuf::try_from(dir.path()).unwrap();
++        write(dir.path(), "real/x.ts");
++        write(dir.path(), "plain/y.ts");
++        std::os::unix::fs::symlink(dir.path().join("real"), dir.path().join("link")).unwrap();
++        std::os::unix::fs::symlink(dir.path().join("plain/y.ts"), dir.path().join("plain/z.ts"))
++            .unwrap();
++        let snapshot = TreeSnapshot::capture(&root).unwrap();
++        for relative in [
++            "real/x.ts",
++            "plain/y.ts",
++            "plain/z.ts",
++            "link/x.ts",
++            "link",
++            "plain/missing.ts",
++            "link/missing.ts",
++        ] {
++            let path = AbsoluteSystemPathBuf::try_from(dir.path().join(relative)).unwrap();
++            let disk = path
++                .as_std_path()
++                .ancestors()
++                .take_while(|ancestor| *ancestor != dir.path())
++                .any(|ancestor| {
++                    std::fs::symlink_metadata(ancestor).is_ok_and(|meta| meta.is_symlink())
++                });
++            assert_eq!(snapshot.crosses_symlink(&path), Some(disk), "{relative}");
++        }
++        let outside = AbsoluteSystemPathBuf::try_from(std::env::temp_dir().as_path()).unwrap();
++        assert_eq!(snapshot.crosses_symlink(&outside), None);
++    }
++}
+diff --git a/crates/turborepo-scm/src/package_deps.rs b/crates/turborepo-scm/src/package_deps.rs
+index 2278891..4bf88f5 100644
+--- a/crates/turborepo-scm/src/package_deps.rs
++++ b/crates/turborepo-scm/src/package_deps.rs
+@@ -350,6 +350,17 @@ impl SCM {
+ }
+ 
+ impl GitRepo {
++    /// [`crate::hash_object::has_symlink`], answered from the shared snapshot
++    /// when it covers `path`.
++    fn crosses_symlink(&self, turbo_root: &AbsoluteSystemPath, path: &AbsoluteSystemPath) -> bool {
++        self.tree_snapshot
++            .as_deref()
++            .and_then(globwalk::LazyTreeSnapshot::get)
++            .filter(|snapshot| snapshot.root() == turbo_root)
++            .and_then(|snapshot| snapshot.crosses_symlink(path))
++            .unwrap_or_else(|| crate::hash_object::has_symlink(turbo_root, path))
++    }
++
+     /// Walks input globs from the run's shared snapshot of the tree when it
+     /// has one, and from the disk otherwise.
+     fn walk_input_globs(
+@@ -448,9 +459,7 @@ impl GitRepo {
+ 
+         let linked = hashes
+             .keys()
+-            .filter(|path| {
+-                crate::hash_object::has_symlink(turbo_root, &full_pkg_path.join_unix_path(path))
+-            })
++            .filter(|path| self.crosses_symlink(turbo_root, &full_pkg_path.join_unix_path(path)))
+             .cloned()
+             .collect::<Vec<_>>();
+         for path in linked {
+@@ -618,10 +627,7 @@ impl GitRepo {
+         hashes.reserve(known_hashes.len() + to_hash.len());
+         for (git_relative, oid) in known_hashes {
+             if crate::crlf::is_env_local(git_relative.as_str())
+-                || crate::hash_object::has_symlink(
+-                    turbo_root,
+-                    &self.root.join_unix_path(&git_relative),
+-                )
++                || self.crosses_symlink(turbo_root, &self.root.join_unix_path(&git_relative))
+             {
+                 to_hash.push(git_relative);
+                 continue;
