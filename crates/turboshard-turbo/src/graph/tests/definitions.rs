@@ -12,7 +12,7 @@ use turboshard_plan::{
 
 use self::kinds::{Caching, Command, Defined};
 use self::layout::Layout;
-use crate::graph::{Graph, Walk};
+use crate::graph::{Graph, GraphWalk};
 use crate::tests::support::{Block, Budget, Failure, Written};
 
 /// How many workspaces the property writes.
@@ -43,7 +43,7 @@ impl Definition {
         let written = Written::mock_only()?;
         let package = format!("d{}", written.case);
         Layout(&written.root()).write(self, &package)?;
-        let mut options = written.options(Walk::Shared);
+        let mut options = written.options(GraphWalk::Shared);
         options.tasks = vec![String::from("build")];
         let loaded = Graph::load(written.turbo_root()?, options).await?;
         let tasks = &loaded.graph.tasks;
@@ -52,6 +52,10 @@ impl Definition {
         let (Some(build), Some(generated)) = (build, generated) else {
             return Err(Failure::Command("a task is missing".to_owned()));
         };
+        let directory = loaded
+            .packages
+            .package_dir(&Self::key(&package, "build").package);
+        assert_eq!(directory.map(String::as_str), Some("packages/p"));
         assert_eq!(build.listing, ListingStatus::Listed);
         assert_eq!(generated.listing, ListingStatus::Unlisted);
         let cached = generated.cacheable == CachePolicy::Cached;

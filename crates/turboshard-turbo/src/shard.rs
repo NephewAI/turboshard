@@ -6,13 +6,15 @@ mod options;
 mod outcome;
 mod parity;
 mod run;
+mod signals;
 
 pub use error::ShardError;
 pub use exit::ShardExit;
 pub use options::ShardOptions;
 pub use outcome::ShardOutcome;
-pub use parity::Parity;
-pub use run::Shard;
+pub use parity::HashParity;
+pub use run::ShardRunner;
+pub use signals::ShardSignals;
 
 #[cfg(test)]
 mod tests;

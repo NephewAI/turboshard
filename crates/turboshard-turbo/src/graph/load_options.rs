@@ -3,7 +3,7 @@
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run_opts::ExecutionSelector;
 
-use super::{PackageManagerCheck, Walk};
+use super::{GraphWalk, PackageManagerCheck};
 use crate::settings::{RunSetup, TurboSettings};
 
 /// What to build.
@@ -12,7 +12,7 @@ pub struct LoadOptions {
     /// The tasks the config lists, as `turbo run` takes them.
     pub tasks: Vec<String>,
     /// Which walk answers the input globs.
-    pub walk: Walk,
+    pub walk: GraphWalk,
     /// The base of the affected scope; every task is affected without one.
     pub affected_base: Option<String>,
     /// The `TURBO_*` values turbo's config resolves its remote cache from.
@@ -23,7 +23,7 @@ pub struct LoadOptions {
 
 impl LoadOptions {
     /// The run setup for `root`: the tasks, and the affected base as scm base.
-    pub(super) fn setup(&self, root: AbsoluteSystemPathBuf) -> RunSetup {
+    pub(super) fn to_run_setup(&self, root: AbsoluteSystemPathBuf) -> RunSetup {
         let tasks = self.tasks.iter().map(|task| task.as_str().to_owned());
         let selector = ExecutionSelector {
             tasks: tasks.collect(),

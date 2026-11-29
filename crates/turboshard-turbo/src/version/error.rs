@@ -41,7 +41,7 @@ pub enum VersionError {
 impl VersionError {
     /// What to do about it, for color-eyre's suggestion.
     #[must_use]
-    pub fn suggestion(&self) -> Option<String> {
+    pub fn suggested_fix(&self) -> Option<String> {
         let Self::Mismatch { repo, .. } = self else {
             return None;
         };

@@ -3,7 +3,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
-use super::artifact::Artifact;
+use super::artifact::ArtifactFile;
 use super::{CacheError, FailedList, RemoteCache, RunKey};
 
 /// The value file inside each plan artifact.
@@ -14,8 +14,12 @@ const FAILED_FILE: &str = "failed.ndjson";
 
 impl RemoteCache {
     /// The plan or failed-list file stored under `hash`.
-    fn artifact(&self, hash: String, file: &'static str) -> Artifact<'_> {
-        Artifact {
+    fn artifact_file(
+        &self,
+        hash: String,
+        file: &'static str,
+    ) -> ArtifactFile<'_> {
+        ArtifactFile {
             cache: self,
             hash,
             file,
@@ -29,8 +33,10 @@ impl RemoteCache {
         plan: &Plan,
     ) -> Result<(), CacheError> {
         let text = serde_json::to_string(plan)
-            .map_err(|error| CacheError::value(&error))?;
-        self.artifact(at.plan_hash(), PLAN_FILE).store(&text).await
+            .map_err(|error| CacheError::from_value(&error))?;
+        self.artifact_file(at.plan_hash(), PLAN_FILE)
+            .store(&text)
+            .await
     }
 
     /// The plan a run attempt stored, if any.
@@ -38,13 +44,15 @@ impl RemoteCache {
         &self,
         at: &RunKey,
     ) -> Result<Option<Plan>, CacheError> {
-        let artifact = self.artifact(at.plan_hash(), PLAN_FILE);
-        let Some(text) = artifact.load().await? else {
-            return Ok(None);
-        };
-        let plan = serde_json::from_str(&text)
-            .map_err(|error| CacheError::value(&error))?;
-        Ok(Some(plan))
+        let artifact = self.artifact_file(at.plan_hash(), PLAN_FILE);
+        artifact
+            .load()
+            .await?
+            .map(|text| {
+                serde_json::from_str(&text)
+                    .map_err(|error| CacheError::from_value(&error))
+            })
+            .transpose()
     }
 
     /// Stores one shard's failed tasks, for gate and for a deferring run.
@@ -55,7 +63,7 @@ impl RemoteCache {
         failed: &FailedList,
     ) -> Result<(), CacheError> {
         let hash = at.failed_hash(shard);
-        let artifact = self.artifact(hash, FAILED_FILE);
+        let artifact = self.artifact_file(hash, FAILED_FILE);
         artifact.store(&failed.to_ndjson()?).await
     }
 
@@ -65,10 +73,11 @@ impl RemoteCache {
         at: &RunKey,
         shard: &ShardName,
     ) -> Result<Option<FailedList>, CacheError> {
-        let artifact = self.artifact(at.failed_hash(shard), FAILED_FILE);
-        let Some(text) = artifact.load().await? else {
-            return Ok(None);
-        };
-        FailedList::from_ndjson(&text).map(Some)
+        let artifact = self.artifact_file(at.failed_hash(shard), FAILED_FILE);
+        artifact
+            .load()
+            .await?
+            .map(|text| FailedList::from_ndjson(&text))
+            .transpose()
     }
 }

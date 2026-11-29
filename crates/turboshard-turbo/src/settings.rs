@@ -32,7 +32,7 @@ impl TurboSettings {
     }
 
     /// The variables with lowercased names, as turbo's config reads them.
-    fn lowercased(&self) -> HashMap<OsString, OsString> {
+    fn lowercase_keys(&self) -> HashMap<OsString, OsString> {
         let lower = |(name, value): &(String, String)| {
             let name = name.as_str().to_ascii_lowercase();
             (OsString::from(name), OsString::from(value.as_str()))
@@ -74,12 +74,12 @@ impl RunSetup {
     }
 
     /// The builder input for a plain run.
-    pub(crate) fn input(&self) -> Result<RunBuilderInput, GraphError> {
-        self.input_for(&RunSelector::default())
+    pub(crate) fn builder_input(&self) -> Result<RunBuilderInput, GraphError> {
+        self.builder_input_for(&RunSelector::default())
     }
 
     /// Turbo's run builder input, resolved the way `turbo run` resolves it.
-    pub(crate) fn input_for(
+    pub(crate) fn builder_input_for(
         &self,
         run_selector: &RunSelector,
     ) -> Result<RunBuilderInput, GraphError> {
@@ -90,7 +90,7 @@ impl RunSetup {
         };
         let config = TurborepoConfigBuilder::new(&self.root)
             .with_override_config(self.layer.clone())
-            .build_with_inputs(self.settings.lowercased(), files)?;
+            .build_with_inputs(self.settings.lowercase_keys(), files)?;
         let opts = Opts::new(&self.root, run_selector, &self.selector, config)?;
         let api_auth = opts.api_client_opts.token.clone().map(|token| {
             turborepo_api_client::APIAuth {

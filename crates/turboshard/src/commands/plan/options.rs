@@ -8,7 +8,7 @@ use super::setups::SetupProblems;
 use crate::commands::{PlanInputs, Workspace};
 use crate::environment::Environment;
 use turboshard_config::Loaded;
-use turboshard_turbo::graph::{LoadOptions, PackageManagerCheck, Walk};
+use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
 use turboshard_turbo::version::Version;
 
 /// Reads the config, and fails on what needs no hashing to see.
@@ -44,7 +44,7 @@ pub(super) fn load_options(
     let tasks = loaded.config.turbo.tasks.iter();
     LoadOptions {
         tasks: tasks.cloned().collect(),
-        walk: Walk::Shared,
+        walk: GraphWalk::Shared,
         affected_base: base,
         settings: environment.turbo_settings(),
         package_manager: PackageManagerCheck::Required,

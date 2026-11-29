@@ -18,7 +18,9 @@ use crate::commands::{PlanCommand, PlanInputs};
 use turboshard_setups::protocol::{EntryFile, Keys, Protocol};
 
 use turboshard_turbo::TurboSettings;
-use turboshard_turbo::shard::{Shard, ShardExit, ShardOptions};
+use turboshard_turbo::shard::{
+    ShardExit, ShardOptions, ShardRunner, ShardSignals,
+};
 
 impl Case {
     /// Plans with `setup`, and reads what it wrote.
@@ -108,7 +110,14 @@ impl Case {
                 settings: settings.clone(),
                 ..ShardOptions::default()
             };
-            let ran = Shard::run(root, entry, Arc::new(NoSetups), options);
+            let signals = runtime.block_on(async { ShardSignals::listen() })?;
+            let ran = ShardRunner::run(
+                root,
+                entry,
+                Arc::new(NoSetups),
+                options,
+                &signals,
+            );
             let ran = runtime.block_on(Box::pin(ran))?;
             assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
         }

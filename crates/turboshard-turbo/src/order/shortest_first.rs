@@ -8,15 +8,15 @@ use turboshard_plan::{
 };
 
 use super::base_path::BasePath;
-use super::exported::Exported;
-use super::planned::Planned;
+use super::exported::ExportStore;
+use super::planned::PlannedTask;
 use super::task_needs::TaskNeeds;
 use crate::readiness::Readiness;
 
 /// Orders ready tasks by planned seconds, gates them on setups, adds env.
 pub struct ShortestFirst {
     /// The entry's tasks.
-    pub(super) planned: BTreeMap<TaskKey, Planned>,
+    pub(super) planned: BTreeMap<TaskKey, PlannedTask>,
     /// The shard-level environment.
     pub(super) shard_env: BTreeMap<EnvVar, Rendered>,
     /// The setup capabilities the entry turns on.
@@ -26,7 +26,7 @@ pub struct ShortestFirst {
     /// Says when capabilities are ready.
     pub(super) readiness: Arc<dyn Readiness>,
     /// What each task's setups exported.
-    pub(super) exports: Arc<Exported>,
+    pub(super) exports: Arc<ExportStore>,
     /// The `PATH` the exports' directories go in front of.
     pub(super) base_path: BasePath,
 }
@@ -55,7 +55,7 @@ impl ShortestFirst {
         let planned = entry
             .tasks
             .iter()
-            .map(|(key, task)| (key.clone(), Planned::of(task)))
+            .map(|(key, task)| (key.clone(), PlannedTask::from_task(task)))
             .collect();
         Self {
             planned,
@@ -70,11 +70,11 @@ impl ShortestFirst {
 
     /// Sets what each task waits for, once the run is built.
     pub fn set_needs(&self, needs: &TaskNeeds) {
-        self.needs.set(needs.within(&self.on)).ok();
+        self.needs.set(needs.restrict_to(&self.on)).ok();
     }
 
     /// The planned seconds of a task: zero when the entry doesn't list it.
-    pub(super) fn seconds(&self, key: &TaskKey) -> f64 {
+    pub(super) fn task_seconds(&self, key: &TaskKey) -> f64 {
         self.planned.get(key).map_or(0.0, |planned| planned.seconds)
     }
 }

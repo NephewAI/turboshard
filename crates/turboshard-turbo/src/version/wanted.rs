@@ -6,16 +6,18 @@ use super::VersionError;
 use super::pin_source::PinSource;
 
 /// The turbo dependency a package.json asks for.
-pub(super) struct Wanted {
+pub(super) struct WantedVersion {
     /// The range or exact version.
     pub(super) spec: String,
     /// Which dependency list holds it.
     pub(super) source: PinSource,
 }
 
-impl Wanted {
+impl WantedVersion {
     /// The root package.json's turbo dependency, dev before prod.
-    pub(super) fn of(package_json: &PackageJson) -> Result<Self, VersionError> {
+    pub(super) fn from_package_json(
+        package_json: &PackageJson,
+    ) -> Result<Self, VersionError> {
         let dev = package_json.dev_dependencies.as_ref();
         let prod = package_json.dependencies.as_ref();
         let found = [

@@ -12,11 +12,13 @@ use crate::tests::support::{Block, Budget, Written};
 
 /// Fault cases run.
 static FAULTS: Budget = Budget::of(Cases::SOME);
+/// Staging cases run, each covering every way a cache can fail to stage.
+static STAGING: Budget = Budget::of(Cases::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
     check!().with_type::<Faults>().for_each(|faults| {
-        if FAULTS.spend() {
+        if STAGING.spend() {
             let outcome = Block::on(faults.check());
             assert!(outcome.is_ok(), "{outcome:?}");
         }

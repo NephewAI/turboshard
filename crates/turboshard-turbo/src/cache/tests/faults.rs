@@ -4,24 +4,24 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
 use crate::cache::{FailedList, RemoteCache, RunKey};
-use crate::graph::Walk;
+use crate::graph::GraphWalk;
 use crate::tests::support::{Failure, FixtureWorkspace, Written};
 use turboshard_plan::{RunAttempt, RunId};
 
 /// Where a cache cannot stage a value.
-#[derive(Debug, Clone, Copy, TypeGenerator)]
+#[derive(Debug, Clone, Copy)]
 pub(super) enum Unstageable {
     /// The cache a graph load built, which has no staging directory.
     NoDirectory,
     /// A staging directory that is a regular file.
     FileInPlace,
+    /// A staging path that is not absolute.
+    Relative,
 }
 
 /// A run key, shard and workspace to store under.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct Faults {
-    /// Where the staging fails.
-    unstageable: Unstageable,
     /// The workspace behind the graph load.
     workspace: FixtureWorkspace,
     /// The shard.
@@ -39,11 +39,15 @@ impl Faults {
     }
 
     /// The cache that cannot stage.
-    async fn cache(&self, written: &Written) -> Result<RemoteCache, Failure> {
-        match self.unstageable {
+    async fn cache(
+        &self,
+        written: &Written,
+        unstageable: Unstageable,
+    ) -> Result<RemoteCache, Failure> {
+        match unstageable {
             Unstageable::NoDirectory => {
                 let root = written.root();
-                let loaded = written.load(&root, Walk::Shared).await?;
+                let loaded = written.load(&root, GraphWalk::Shared).await?;
                 Ok(loaded.cache)
             }
             Unstageable::FileInPlace => {
@@ -55,19 +59,30 @@ impl Faults {
                 tokio::fs::write(&path, "").await?;
                 Ok(cache)
             }
+            Unstageable::Relative => {
+                let root = written.root();
+                let loaded = written.load(&root, GraphWalk::Shared).await?;
+                Ok(loaded.cache.staged_in("relative".into()))
+            }
         }
     }
 
-    /// Every store warns and nothing is stored.
+    /// Every store warns and nothing is stored, for each way to fail.
     pub(super) async fn check(&self) -> Result<(), Failure> {
         let written = self.workspace.write()?;
-        let cache = self.cache(&written).await?;
         let key = Self::key(written.case);
-        assert!(cache.put_plan(&key, &1u8).await.is_err());
-        let failed = FailedList::default();
-        let put = cache.put_failed(&key, &self.shard, &failed).await;
-        assert!(put.is_err());
-        assert!(format!("{cache:?}").starts_with("RemoteCache"));
+        for unstageable in [
+            Unstageable::NoDirectory,
+            Unstageable::FileInPlace,
+            Unstageable::Relative,
+        ] {
+            let cache = self.cache(&written, unstageable).await?;
+            assert!(cache.put_plan(&key, &1u8).await.is_err());
+            let failed = FailedList::default();
+            let put = cache.put_failed(&key, &self.shard, &failed).await;
+            assert!(put.is_err());
+            assert!(format!("{cache:?}").starts_with("RemoteCache"));
+        }
         Ok(())
     }
 }

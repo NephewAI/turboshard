@@ -7,7 +7,7 @@ use turborepo_cache::{AsyncCache, LazyScmState};
 use turborepo_run_opts::ExecutionSelector;
 
 use super::CacheError;
-use super::endpoint::Endpoint;
+use super::endpoint::ApiEndpoint;
 use crate::graph::GraphError;
 use crate::settings::{RunSetup, TurboSettings};
 
@@ -56,13 +56,13 @@ impl RemoteCache {
         staging: PathBuf,
     ) -> Result<Self, CacheError> {
         let root = AbsoluteSystemPathBuf::try_from(staging.as_path())
-            .map_err(|error| CacheError::setup(&error))?;
+            .map_err(|error| CacheError::from_setup(&error))?;
         let selector = ExecutionSelector::default();
         let setup = RunSetup::new(root.clone(), settings.clone(), selector);
         let input = setup
-            .input()
-            .map_err(|error: GraphError| CacheError::setup(&error))?;
-        let client = Endpoint(&input.opts.api_client_opts).client()?;
+            .builder_input()
+            .map_err(|error: GraphError| CacheError::from_setup(&error))?;
+        let client = ApiEndpoint(&input.opts.api_client_opts).build_client()?;
         let cache = AsyncCache::new(
             &input.opts.cache_opts,
             &root,
@@ -71,7 +71,7 @@ impl RemoteCache {
             None,
             LazyScmState::resolved(None),
         )
-        .map_err(|error| CacheError::setup(&error))?;
+        .map_err(|error| CacheError::from_setup(&error))?;
         Ok(Self::from_run(cache, root).staged_in(staging))
     }
 
@@ -80,6 +80,6 @@ impl RemoteCache {
         self.cache
             .shutdown()
             .await
-            .map_err(|error| CacheError::cache(&error))
+            .map_err(|error| CacheError::from_cache(&error))
     }
 }

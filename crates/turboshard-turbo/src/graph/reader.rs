@@ -37,12 +37,12 @@ impl<'a> RunReader<'a> {
         Ok(Self {
             run,
             hashes: run.task_hashes().await?,
-            scope: RunScope::of(run, options)?,
+            scope: RunScope::from_selection(run, options)?,
         })
     }
 
     /// The graph of every task in the run.
-    pub(super) fn graph(&self) -> Result<Graph, GraphError> {
+    pub(super) fn read_graph(&self) -> Result<Graph, GraphError> {
         let mut ids: Vec<(TaskKey, QueryTaskId)> = self
             .run
             .task_ids()
@@ -80,19 +80,19 @@ impl<'a> RunReader<'a> {
             hash_reason: hash
                 .and_then(|hash| hash.hash_reason.clone())
                 .map(HashReason::from),
-            deps: self.dependency_positions(id, keys),
+            deps: self.find_dependency_positions(id, keys),
             tags: definition.own_tags(),
             package_tags: package_tags.into_iter().map(TaskTag::from).collect(),
             cacheable: definition.cache_policy(),
-            script: self.script_presence(id),
-            listing: self.scope.listing(id),
-            scope: self.scope.affected(&id.package),
+            script: self.find_script_presence(id),
+            listing: self.scope.listing_status(id),
+            scope: self.scope.affected_scope(&id.package),
             pass_through_env: definition.pass_through_names(),
         })
     }
 
     /// The positions of the tasks it waits for.
-    fn dependency_positions(
+    fn find_dependency_positions(
         &self,
         id: &QueryTaskId,
         keys: &[&TaskKey],
@@ -106,7 +106,7 @@ impl<'a> RunReader<'a> {
     }
 
     /// Whether turbo would run a command for the task.
-    fn script_presence(&self, id: &QueryTaskId) -> ScriptPresence {
+    fn find_script_presence(&self, id: &QueryTaskId) -> ScriptPresence {
         let task = TaskId::from_static(id.package.clone(), id.task.clone());
         let graph = self.run.pkg_dep_graph();
         if task_has_command(self.run.engine(), graph, &task) {

@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
 use super::reader::RunReader;
-use super::{GraphError, LoadOptions, Loaded, PackageDirs, Walk};
+use super::{GraphError, GraphWalk, LoadOptions, Loaded, PackageDirs};
 use crate::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -46,8 +46,8 @@ impl Graph {
         options: LoadOptions,
     ) -> Result<(), GraphError> {
         let walk = match options.walk {
-            Walk::Shared => Walk::Stock,
-            Walk::Stock => Walk::Shared,
+            GraphWalk::Shared => GraphWalk::Stock,
+            GraphWalk::Stock => GraphWalk::Shared,
         };
         let other = Self::load(root, LoadOptions { walk, ..options }).await?;
         self.agree_with(&other.graph)
@@ -55,7 +55,7 @@ impl Graph {
 
     /// Fails unless both graphs hold the same tasks with the same hashes.
     pub(super) fn agree_with(&self, other: &Self) -> Result<(), GraphError> {
-        let differing = self.differing(other);
+        let differing = self.differing_keys(other);
         if differing.is_empty() {
             return Ok(());
         }
@@ -67,7 +67,7 @@ impl Graph {
     }
 
     /// The tasks the two graphs hash differently, or hold in one only.
-    fn differing(&self, other: &Self) -> Vec<TaskKey> {
+    fn differing_keys(&self, other: &Self) -> Vec<TaskKey> {
         let keys: BTreeSet<&TaskKey> = self
             .tasks
             .iter()
@@ -82,7 +82,7 @@ impl Graph {
     }
 
     /// Every task's hash, where turbo has one.
-    pub fn hashes(&self) -> impl Iterator<Item = &TaskHash> {
+    pub fn task_hashes(&self) -> impl Iterator<Item = &TaskHash> {
         self.tasks.iter().filter_map(|(_, task)| task.hash.as_ref())
     }
 
@@ -92,19 +92,20 @@ impl Graph {
         options: LoadOptions,
     ) -> Result<Loaded, GraphError> {
         let cache_root = root.clone();
-        let setup = options.setup(root);
+        let setup = options.to_run_setup(root);
         let selector = RunSelector {
             dry_run: Some(DryRunMode::Json),
             ..RunSelector::default()
         };
-        let mut builder = RunBuilder::new(setup.input_for(&selector)?, None)?;
-        if options.walk == Walk::Shared {
+        let mut builder =
+            RunBuilder::new(setup.builder_input_for(&selector)?, None)?;
+        if options.walk == GraphWalk::Shared {
             builder = builder.with_tree_snapshot();
         }
         let signals = SignalHandler::new(futures::stream::pending());
         let building = builder.build(&signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;
-        let graph = RunReader::new(&run, &options).await?.graph()?;
+        let graph = RunReader::new(&run, &options).await?.read_graph()?;
         let cache = RemoteCache::from_run(
             run.run_cache().async_cache().clone(),
             cache_root,

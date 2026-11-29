@@ -3,7 +3,7 @@
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_turbo::{
     Graph, LoadOptions, Loaded, TurboSettings,
-    graph::{PackageManagerCheck, Walk},
+    graph::{GraphWalk, PackageManagerCheck},
 };
 
 use crate::error::ParityError;
@@ -51,8 +51,8 @@ impl HashProbe {
             .build()
             .map_err(|error| ParityError::Setup(error.to_string()))?;
         let loads = async {
-            let stock = self.load_walk(Walk::Stock).await;
-            (stock, self.load_walk(Walk::Shared).await)
+            let stock = self.load_walk(GraphWalk::Stock).await;
+            (stock, self.load_walk(GraphWalk::Shared).await)
         };
         match runtime.block_on(loads) {
             (Err(a), Err(b)) if a.to_string() == b.to_string() => {
@@ -67,7 +67,7 @@ impl HashProbe {
     }
 
     /// Builds turbo's run through `walk`.
-    async fn load_walk(&self, walk: Walk) -> Result<Loaded, ParityError> {
+    async fn load_walk(&self, walk: GraphWalk) -> Result<Loaded, ParityError> {
         let options = LoadOptions {
             tasks: self.tasks.clone(),
             walk,

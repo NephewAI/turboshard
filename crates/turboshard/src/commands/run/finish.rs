@@ -71,7 +71,7 @@ impl ShardRun<'_> {
             workspace: &self.workspace,
             entry,
         };
-        store.save(&outcome.records(entry)).await
+        store.save(&outcome.failed_records(entry)).await
     }
 
     /// A hash mismatch or any failure is an error.
@@ -79,7 +79,7 @@ impl ShardRun<'_> {
         outcome: &ShardOutcome,
         failures: usize,
     ) -> eyre::Result<()> {
-        if let Some(mismatch) = outcome.mismatch() {
+        if let Some(mismatch) = outcome.mismatch_error() {
             return Err(mismatch.into());
         }
         let passed = failures == 0 && outcome.exit == ShardExit::Passed;

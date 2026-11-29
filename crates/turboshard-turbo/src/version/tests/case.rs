@@ -11,7 +11,7 @@ use turbopath::AbsoluteSystemPathBuf;
 
 use self::kinds::{Lock, Section, Spec, Which};
 use crate::tests::support::Failure;
-use crate::version::{PinSource, Pinned, Version, VersionError};
+use crate::version::{PinSource, PinnedVersion, Version, VersionError};
 
 /// A repository root with a package.json and maybe a lockfile.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -26,7 +26,7 @@ pub(super) struct Case {
 #[derive(Debug)]
 pub(super) struct Said {
     /// What `Version::pinned` returned.
-    pub(super) pinned: Result<Pinned, VersionError>,
+    pub(super) pinned: Result<PinnedVersion, VersionError>,
     /// What `Version::check` returned.
     pub(super) checked: Result<(), VersionError>,
 }
@@ -40,7 +40,7 @@ impl Case {
             fs::write(dir.path().join("pnpm-lock.yaml"), lock)?;
         }
         let root = AbsoluteSystemPathBuf::try_from(dir.path())?;
-        let pinned = Version::pinned(&root);
+        let pinned = Version::pinned_version(&root);
         Ok(Said {
             pinned,
             checked: Version::check(&root),
@@ -59,7 +59,10 @@ impl Case {
     }
 
     /// Whether `pinned` is what the case's files say.
-    pub(super) fn agrees(self, pinned: &Result<Pinned, VersionError>) -> bool {
+    pub(super) fn agrees(
+        self,
+        pinned: &Result<PinnedVersion, VersionError>,
+    ) -> bool {
         use Lock::{Absent, Lacks, Resolves};
         let (_, direct) = self.section.key();
         match (self.section, self.spec, pinned) {

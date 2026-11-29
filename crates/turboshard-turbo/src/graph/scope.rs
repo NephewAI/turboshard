@@ -18,7 +18,7 @@ pub(super) struct RunScope {
 
 impl RunScope {
     /// The listed names, and the packages affected since the base.
-    pub(super) fn of(
+    pub(super) fn from_selection(
         run: &Run,
         options: &LoadOptions,
     ) -> Result<Self, GraphError> {
@@ -41,7 +41,7 @@ impl RunScope {
     }
 
     /// Whether the config names the task.
-    pub(super) fn listing(&self, id: &QueryTaskId) -> ListingStatus {
+    pub(super) fn listing_status(&self, id: &QueryTaskId) -> ListingStatus {
         let qualified = format!("{}#{}", id.package, id.task);
         if self.listed.contains(&id.task) || self.listed.contains(&qualified) {
             ListingStatus::Listed
@@ -51,7 +51,7 @@ impl RunScope {
     }
 
     /// Whether the package is in the affected scope, when there is one.
-    pub(super) fn affected(&self, package: &str) -> AffectedScope {
+    pub(super) fn affected_scope(&self, package: &str) -> AffectedScope {
         match &self.affected {
             Some(packages) if !packages.contains(package) => {
                 AffectedScope::Unaffected

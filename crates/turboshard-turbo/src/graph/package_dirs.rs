@@ -15,7 +15,7 @@ pub struct PackageDirs(BTreeMap<PackageName, String>);
 impl PackageDirs {
     /// The directory of `package`, `""` for the root.
     #[must_use]
-    pub fn of(&self, package: &PackageName) -> Option<&String> {
+    pub fn package_dir(&self, package: &PackageName) -> Option<&String> {
         self.0.get(package)
     }
 

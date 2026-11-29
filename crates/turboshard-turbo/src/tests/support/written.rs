@@ -5,7 +5,9 @@ use turbopath::AbsoluteSystemPathBuf;
 
 use super::failure::Failure;
 use super::mock::Mock;
-use crate::graph::{Graph, LoadOptions, Loaded, PackageManagerCheck, Walk};
+use crate::graph::{
+    Graph, GraphWalk, LoadOptions, Loaded, PackageManagerCheck,
+};
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
 
@@ -53,7 +55,7 @@ impl Written {
     }
 
     /// Options that list `build` and `test` of every package.
-    pub(crate) fn options(&self, walk: Walk) -> LoadOptions {
+    pub(crate) fn options(&self, walk: GraphWalk) -> LoadOptions {
         LoadOptions {
             tasks: vec![String::from("build"), String::from("test")],
             walk,
@@ -67,7 +69,7 @@ impl Written {
     pub(crate) async fn load(
         &self,
         root: &Path,
-        walk: Walk,
+        walk: GraphWalk,
     ) -> Result<Loaded, Failure> {
         let root = AbsoluteSystemPathBuf::try_from(root)?;
         Ok(Graph::load(root, self.options(walk)).await?)

@@ -5,10 +5,10 @@ use std::sync::Arc;
 
 use turboshard_plan::{CapFlag, CapName, ScriptPresence, TaskKey, TaskTag};
 
-use crate::graph::{Graph, Walk};
-use crate::shard::Shard;
+use crate::graph::{Graph, GraphWalk};
+
 use crate::tests::support::{
-    Entries, Failure, FixtureWorkspace, Git, Recording,
+    Entries, Failure, FixtureWorkspace, Git, Recording, quiet_run,
 };
 
 /// The capabilities every case's tags can ask for.
@@ -68,7 +68,7 @@ impl Asked {
         let fixture = fixture.passing();
         let written = fixture.write()?;
         let listed = fixture.tasks(written.case);
-        let loaded = written.load(&written.root(), Walk::Shared).await?;
+        let loaded = written.load(&written.root(), GraphWalk::Shared).await?;
         let tasks: Vec<_> = listed.iter().cloned().collect();
         let mut entry = Entries::entry(&loaded.graph, &tasks, 1);
         entry.needs = CAPS
@@ -85,8 +85,7 @@ impl Asked {
         let clone = Git::clone_of(&written.root())?;
         let root = Git::clone_root(&clone)?;
         let options = written.shard_options();
-        let ran = Shard::run(root, &entry, recording.clone(), options);
-        Box::pin(ran).await?;
+        quiet_run(root, &entry, recording.clone(), options).await?;
         assert_eq!(recording.asked(), expected);
         Ok(())
     }

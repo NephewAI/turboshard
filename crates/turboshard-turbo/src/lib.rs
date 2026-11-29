@@ -17,6 +17,6 @@ pub mod version;
 mod tests;
 
 pub use cache::RemoteCache;
-pub use graph::{Graph, LoadOptions, Loaded, Walk};
+pub use graph::{Graph, GraphWalk, LoadOptions, Loaded};
 pub use settings::TurboSettings;
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};

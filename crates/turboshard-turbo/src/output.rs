@@ -16,3 +16,6 @@ impl TaskOutput {
         turborepo_log::init(Logger::new(vec![Box::new(sink)])).ok();
     }
 }
+
+#[cfg(test)]
+mod tests;

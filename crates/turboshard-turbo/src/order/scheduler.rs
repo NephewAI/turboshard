@@ -8,7 +8,7 @@ use super::shortest_first::ShortestFirst;
 
 impl Scheduler for ShortestFirst {
     fn priority(&self, task: &TaskId<'_>) -> f64 {
-        self.seconds(&TaskKey::from(task))
+        self.task_seconds(&TaskKey::from(task))
     }
 
     fn env(&self, task: &TaskId<'_>) -> Vec<(String, String)> {
@@ -35,7 +35,7 @@ impl Scheduler for ShortestFirst {
 
     fn gate(&self, task: &TaskId<'_>) -> Gate {
         let key = TaskKey::from(task);
-        let wanted = self.needs.get().map(|needs| needs.of(&key));
+        let wanted = self.needs.get().map(|needs| needs.needs_of(&key));
         let Some(wanted) = wanted.filter(|wanted| !wanted.is_empty()) else {
             return Gate::Open;
         };

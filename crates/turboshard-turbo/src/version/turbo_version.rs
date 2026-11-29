@@ -29,12 +29,6 @@ impl From<String> for TurboVersion {
     }
 }
 
-impl std::borrow::Borrow<str> for TurboVersion {
-    fn borrow(&self) -> &str {
-        &self.0
-    }
-}
-
 impl Display for TurboVersion {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(&self.0)

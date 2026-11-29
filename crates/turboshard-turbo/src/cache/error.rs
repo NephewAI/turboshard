@@ -19,34 +19,34 @@ pub enum CacheError {
 
 impl CacheError {
     /// A setup failure from `error`.
-    pub(super) fn setup(error: &impl std::fmt::Display) -> Self {
+    pub(super) fn from_setup(error: &impl std::fmt::Display) -> Self {
         Self::Setup(error.to_string())
     }
 
     /// A cache failure from `error`.
-    pub(super) fn cache(error: &impl std::fmt::Display) -> Self {
+    pub(super) fn from_cache(error: &impl std::fmt::Display) -> Self {
         Self::Cache(error.to_string())
     }
 
     /// A staging failure from `error`.
-    pub(super) fn stage(error: &impl std::fmt::Display) -> Self {
+    pub(super) fn from_stage(error: &impl std::fmt::Display) -> Self {
         Self::Stage(error.to_string())
     }
 
     /// A value failure from `error`.
-    pub(super) fn value(error: &impl std::fmt::Display) -> Self {
+    pub(super) fn from_value(error: &impl std::fmt::Display) -> Self {
         Self::Value(error.to_string())
     }
 }
 
 impl From<std::io::Error> for CacheError {
     fn from(error: std::io::Error) -> Self {
-        Self::stage(&error)
+        Self::from_stage(&error)
     }
 }
 
 impl From<turbopath::PathError> for CacheError {
     fn from(error: turbopath::PathError) -> Self {
-        Self::stage(&error)
+        Self::from_stage(&error)
     }
 }

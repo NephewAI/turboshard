@@ -19,7 +19,7 @@ pub use self::loaded::Loaded;
 pub use self::package_dirs::PackageDirs;
 pub use self::package_manager_check::PackageManagerCheck;
 pub use self::tasks::Graph;
-pub use self::walk::Walk;
+pub use self::walk::GraphWalk;
 
 #[cfg(test)]
 mod tests;

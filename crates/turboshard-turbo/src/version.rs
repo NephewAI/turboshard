@@ -10,7 +10,7 @@ mod wanted;
 pub use error::VersionError;
 pub use guard::Version;
 pub use pin_source::PinSource;
-pub use pinned::Pinned;
+pub use pinned::PinnedVersion;
 pub use turbo_version::TurboVersion;
 
 /// The turbo version this build links, stamped by build.rs.

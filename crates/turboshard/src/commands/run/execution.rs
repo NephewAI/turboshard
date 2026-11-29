@@ -13,7 +13,9 @@ use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::order::BasePath;
-use turboshard_turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
+use turboshard_turbo::shard::{
+    ShardError, ShardOptions, ShardOutcome, ShardRunner, ShardSignals,
+};
 
 /// The variable every task gets: the shard's name.
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
@@ -29,7 +31,8 @@ impl ShardRun<'_> {
             .wrap_err("couldn't make the setups' contexts")?;
         let setups = RunningSetups::start_needed(&self.plan, &on, contexts);
         SetupLines(&mut log).started(&on);
-        let ran = self.run_tasks(&setups).await;
+        let signals = ShardSignals::listen()?;
+        let ran = self.run_tasks(&setups, &signals).await;
         let settled = Settled::of(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
@@ -45,6 +48,7 @@ impl ShardRun<'_> {
     async fn run_tasks(
         &self,
         setups: &RunningSetups,
+        signals: &ShardSignals,
     ) -> Result<ShardOutcome, ShardError> {
         let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());
@@ -58,7 +62,13 @@ impl ShardRun<'_> {
             path: BasePath(path),
         };
         let root = self.workspace.turbo_root.clone();
-        Shard::run(root, &entry, Arc::new(SetupGate(setups.clone())), options)
-            .await
+        ShardRunner::run(
+            root,
+            &entry,
+            Arc::new(SetupGate(setups.clone())),
+            options,
+            signals,
+        )
+        .await
     }
 }

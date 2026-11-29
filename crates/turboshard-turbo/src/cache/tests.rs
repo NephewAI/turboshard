@@ -15,9 +15,9 @@ use turboshard_plan::ShardName;
 
 use self::lookups::Lookups;
 use self::stores::Stores;
-use super::RunKey;
+use super::{Lookup, RunKey};
 use crate::tests::support::{Block, Budget};
-use turboshard_plan::{RunAttempt, RunId};
+use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 /// Lookup cases run.
 static LOOKUPS: Budget = Budget::of(Cases::MANY);
@@ -31,6 +31,18 @@ async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
             let outcome = Block::on(lookups.check());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
+    });
+}
+
+#[test]
+fn a_lookup_reads_as_hit_or_miss_for_the_plan() {
+    check!().with_type::<Lookup>().for_each(|lookup| {
+        let state = CacheState::from(lookup);
+        assert!(matches!(
+            (lookup, state),
+            (Lookup::Hit(_), CacheState::Hit)
+                | (Lookup::Miss, CacheState::Miss)
+        ));
     });
 }
 

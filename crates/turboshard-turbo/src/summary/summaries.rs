@@ -17,12 +17,11 @@ impl Summaries {
         let Ok(entries) = std::fs::read_dir(&directory) else {
             return Ok(Self(BTreeSet::new()));
         };
-        let mut found = BTreeSet::new();
-        for entry in entries {
-            let entry = entry.map_err(SummaryError::io)?;
-            found.insert(entry.path());
-        }
-        Ok(Self(found))
+        entries
+            .map(|entry| entry.map(|entry| entry.path()))
+            .collect::<Result<_, _>>()
+            .map(Self)
+            .map_err(SummaryError::from_io)
     }
 
     /// The newest summary that is not in `before`.
@@ -32,7 +31,8 @@ impl Summaries {
             .difference(&before.0)
             .last()
             .ok_or(SummaryError::Missing)?;
-        let text = std::fs::read_to_string(path).map_err(SummaryError::io)?;
-        serde_json::from_str(&text).map_err(SummaryError::parse)
+        let text =
+            std::fs::read_to_string(path).map_err(SummaryError::from_io)?;
+        serde_json::from_str(&text).map_err(SummaryError::from_parse)
     }
 }

@@ -12,7 +12,7 @@ pub(crate) enum Failure {
     Graph(#[from] crate::graph::GraphError),
     /// A shard failed to run.
     #[error(transparent)]
-    Shard(#[from] crate::shard::ShardError),
+    ShardRunner(#[from] crate::shard::ShardError),
     /// The cache failed.
     #[error(transparent)]
     Cache(#[from] crate::cache::CacheError),

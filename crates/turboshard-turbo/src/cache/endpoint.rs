@@ -8,11 +8,13 @@ use super::CacheError;
 use crate::version::LINKED;
 
 /// Where turbo's API lives, and how long it waits.
-pub(super) struct Endpoint<'a>(pub(super) &'a turborepo_types::APIClientOpts);
+pub(super) struct ApiEndpoint<'a>(
+    pub(super) &'a turborepo_types::APIClientOpts,
+);
 
-impl Endpoint<'_> {
+impl ApiEndpoint<'_> {
     /// The API client those options describe.
-    pub(super) fn client(&self) -> Result<APIClient, CacheError> {
+    pub(super) fn build_client(&self) -> Result<APIClient, CacheError> {
         let opts = self.0;
         let seconds =
             |seconds: u64| (seconds > 0).then(|| Duration::from_secs(seconds));
@@ -23,6 +25,6 @@ impl Endpoint<'_> {
             LINKED,
             opts.preflight,
         )
-        .map_err(|error| CacheError::setup(&error))
+        .map_err(|error| CacheError::from_setup(&error))
     }
 }

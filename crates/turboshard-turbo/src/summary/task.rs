@@ -61,13 +61,15 @@ impl SummaryTask {
     /// Its exit code, when it ran to one.
     #[must_use]
     pub fn exit_status(&self) -> Option<ExitStatus> {
-        self.execution.as_ref()?.exit_code
+        self.execution.as_ref().and_then(|run| run.exit_code)
     }
 
     /// Why it failed, or nothing when turbo gave no reason.
     #[must_use]
     pub fn error_line(&self) -> String {
-        let error = self.execution.as_ref().and_then(|run| run.error.clone());
-        error.unwrap_or_default()
+        self.execution
+            .as_ref()
+            .and_then(|run| run.error.clone())
+            .unwrap_or_default()
     }
 }

@@ -20,9 +20,9 @@ const NO_HIT: &str = "no hash hit the remote cache: turbo's lookup turns \
     and every task runs";
 
 /// Lookups against one remote cache.
-struct Batches<'a>(&'a RemoteCache);
+struct LookupBatches<'a>(&'a RemoteCache);
 
-impl Batches<'_> {
+impl LookupBatches<'_> {
     /// Hit or miss for every hash once.
     async fn query(&self, hashes: &[TaskHash]) -> Answers {
         let unique: BTreeSet<&TaskHash> = hashes.iter().collect();
@@ -62,6 +62,6 @@ impl Batches<'_> {
 impl RemoteCache {
     /// Hit or miss for every hash once, in batches of 100, 16 at a time.
     pub async fn query(&self, hashes: &[TaskHash]) -> Answers {
-        Batches(self).query(hashes).await
+        LookupBatches(self).query(hashes).await
     }
 }

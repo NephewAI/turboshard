@@ -40,7 +40,8 @@ impl Evidence {
     /// The graph's hashes, and the recent plan's for tasks the graph has.
     fn hashes(gathered: &Gathered) -> Vec<TaskHash> {
         let graph = &gathered.graph.graph;
-        let mut hashes: BTreeSet<TaskHash> = graph.hashes().cloned().collect();
+        let mut hashes: BTreeSet<TaskHash> =
+            graph.task_hashes().cloned().collect();
         let recent = gathered.recent.iter().flat_map(|r| &r.plan.hashes);
         let known =
             recent.filter(|(task, _)| graph.tasks.find_task(task).is_some());

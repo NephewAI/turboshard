@@ -10,7 +10,7 @@ pub struct TaskNeeds(pub BTreeMap<TaskKey, BTreeSet<CapName>>);
 
 impl TaskNeeds {
     /// The same needs, cut to the capabilities in `on`.
-    pub(super) fn within(&self, on: &BTreeSet<CapName>) -> Self {
+    pub(super) fn restrict_to(&self, on: &BTreeSet<CapName>) -> Self {
         let cut = self.0.iter().map(|(task, wanted)| {
             let wanted = wanted.iter().filter(|cap| on.contains(cap));
             (task.clone(), wanted.cloned().collect())
@@ -19,7 +19,7 @@ impl TaskNeeds {
     }
 
     /// What `task` waits for.
-    pub(super) fn of(&self, task: &TaskKey) -> BTreeSet<CapName> {
+    pub(super) fn needs_of(&self, task: &TaskKey) -> BTreeSet<CapName> {
         self.0.get(task).cloned().unwrap_or_default()
     }
 }

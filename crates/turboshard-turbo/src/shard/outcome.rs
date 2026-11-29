@@ -4,7 +4,7 @@ use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::error::ShardError;
 use super::exit::ShardExit;
-use super::parity::Parity;
+use super::parity::HashParity;
 use crate::cache::{FailedList, FailedRecord, RecordVersion};
 use crate::summary::{Summary, SummaryTask};
 
@@ -16,7 +16,7 @@ pub struct ShardOutcome {
     /// The failed tasks, by id.
     pub failed: Vec<SummaryTask>,
     /// The hash check.
-    pub parity: Parity,
+    pub parity: HashParity,
 }
 
 impl ShardOutcome {
@@ -26,8 +26,8 @@ impl ShardOutcome {
         exit: ShardExit,
         summary: &Summary,
     ) -> Self {
-        let parity = Parity::check(entry, summary);
-        let exit = if matches!(parity, Parity::Mismatch { .. }) {
+        let parity = HashParity::check(entry, summary);
+        let exit = if matches!(parity, HashParity::Mismatch { .. }) {
             ShardExit::HashMismatch
         } else {
             exit
@@ -41,8 +41,8 @@ impl ShardOutcome {
 
     /// The error a mismatch makes, returned after reporting failed tasks.
     #[must_use]
-    pub fn mismatch(&self) -> Option<ShardError> {
-        let Parity::Mismatch { task, plan, turbo } = &self.parity else {
+    pub fn mismatch_error(&self) -> Option<ShardError> {
+        let HashParity::Mismatch { task, plan, turbo } = &self.parity else {
             return None;
         };
         let short = |hash: &TaskHash| {
@@ -58,7 +58,7 @@ impl ShardOutcome {
 
     /// The failed list `put_failed` stores, one record per failed task.
     #[must_use]
-    pub fn records(&self, entry: &MatrixEntry) -> FailedList {
+    pub fn failed_records(&self, entry: &MatrixEntry) -> FailedList {
         FailedList(
             self.failed
                 .iter()

@@ -4,7 +4,7 @@ use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::graph::{Graph, GraphError, Walk};
+use crate::graph::{Graph, GraphError, GraphWalk};
 use crate::tests::support::{Block, Budget, Failure, FixtureWorkspace};
 
 /// How many workspaces the property writes.
@@ -61,7 +61,7 @@ impl Broken {
     async fn error(&self) -> Result<Option<GraphError>, Failure> {
         let Self(fixture, fault) = self;
         let written = fixture.write()?;
-        let mut options = written.options(Walk::Shared);
+        let mut options = written.options(GraphWalk::Shared);
         if let Some(turbo) = fault.turbo_json() {
             tokio::fs::write(written.root().join("turbo.json"), turbo).await?;
         }

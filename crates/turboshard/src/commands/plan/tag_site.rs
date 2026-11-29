@@ -59,7 +59,7 @@ impl<'a> TagSites<'a> {
 
     /// The best place for the tag: the package's file, then the root's.
     fn locate(&self, refused: &Refused) -> Option<SourcePlace> {
-        let package = self.dirs.of(&refused.task.package)?;
+        let package = self.dirs.package_dir(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
             vec![""]

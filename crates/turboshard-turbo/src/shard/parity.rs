@@ -8,7 +8,7 @@ use crate::summary::Summary;
 
 /// Whether the shard's hashes are the plan's.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Parity {
+pub enum HashParity {
     /// Every hash the entry holds matched.
     Matched,
     /// The entry holds no hashes, so there was nothing to check.
@@ -24,7 +24,7 @@ pub enum Parity {
     },
 }
 
-impl Parity {
+impl HashParity {
     /// Checks each hash against the entry's; no hashes skips the check.
     pub(super) fn check(entry: &MatrixEntry, summary: &Summary) -> Self {
         let planned: BTreeMap<&TaskKey, &TaskHash> = entry

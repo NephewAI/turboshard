@@ -5,7 +5,7 @@ mod case;
 use bolero::check;
 
 use self::case::Case;
-use super::VersionError;
+use super::{TurboVersion, VersionError};
 
 #[test]
 fn the_pinned_version_is_what_the_files_say_it_is() {
@@ -28,7 +28,14 @@ fn the_guard_refuses_exactly_a_pin_that_is_not_the_linked_turbo() {
         let error = checked.err();
         let text = error.as_ref().map(ToString::to_string);
         assert_eq!(text.is_some(), error.is_some());
-        let advice = error.and_then(|error| error.suggestion());
+        let advice = error.and_then(|error| error.suggested_fix());
         assert_eq!(advice.is_some(), case.mismatches());
+    });
+}
+
+#[test]
+fn a_turbo_version_prints_its_text() {
+    check!().with_type::<TurboVersion>().for_each(|version| {
+        assert_eq!(version.to_string(), version.0);
     });
 }

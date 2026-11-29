@@ -16,12 +16,12 @@ pub enum SummaryError {
 
 impl SummaryError {
     /// A read failure from `error`.
-    pub(super) fn io(error: impl std::fmt::Display) -> Self {
+    pub(super) fn from_io(error: impl std::fmt::Display) -> Self {
         Self::Io(error.to_string())
     }
 
     /// A parse failure from `error`.
-    pub(super) fn parse(error: impl std::fmt::Display) -> Self {
+    pub(super) fn from_parse(error: impl std::fmt::Display) -> Self {
         Self::Parse(error.to_string())
     }
 }

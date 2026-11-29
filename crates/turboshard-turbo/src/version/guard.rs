@@ -6,8 +6,8 @@ use turborepo_repository::package_json::PackageJson;
 use turborepo_repository::package_manager::PackageManager;
 
 use super::pin_source::PinSource;
-use super::pinned::Pinned;
-use super::wanted::Wanted;
+use super::pinned::PinnedVersion;
+use super::wanted::WantedVersion;
 use super::{LINKED, VersionError};
 
 /// The repository's pinned turbo.
@@ -30,7 +30,7 @@ impl Version {
     /// # Ok::<(), turbopath::PathError>(())
     /// ```
     pub fn check(root: &AbsoluteSystemPath) -> Result<(), VersionError> {
-        let pinned = Self::pinned(root)?;
+        let pinned = Self::pinned_version(root)?;
         let linked = TurboVersion::from(LINKED);
         if pinned.version == linked {
             return Ok(());
@@ -43,26 +43,28 @@ impl Version {
     }
 
     /// The repository's turbo: the exact pin, else what the lockfile gave.
-    pub fn pinned(root: &AbsoluteSystemPath) -> Result<Pinned, VersionError> {
+    pub fn pinned_version(
+        root: &AbsoluteSystemPath,
+    ) -> Result<PinnedVersion, VersionError> {
         let path = root.join_component("package.json");
         let package_json = PackageJson::load(&path)
             .map_err(|error| VersionError::PackageJson(error.to_string()))?;
-        let wanted = Wanted::of(&package_json)?;
+        let wanted = WantedVersion::from_package_json(&package_json)?;
         if wanted.is_exact() {
-            return Ok(Pinned {
+            return Ok(PinnedVersion {
                 version: TurboVersion::from(wanted.spec),
                 source: wanted.source,
             });
         }
-        Self::resolved(root, &package_json, wanted)
+        Self::resolved_version(root, &package_json, wanted)
     }
 
     /// What the lockfile resolved the wanted range to.
-    fn resolved(
+    fn resolved_version(
         root: &AbsoluteSystemPath,
         package_json: &PackageJson,
-        wanted: Wanted,
-    ) -> Result<Pinned, VersionError> {
+        wanted: WantedVersion,
+    ) -> Result<PinnedVersion, VersionError> {
         let lockfile_error =
             |error: turborepo_repository::package_manager::Error| {
                 VersionError::Lockfile(error.to_string())
@@ -78,7 +80,7 @@ impl Version {
             .map_err(|error| VersionError::Lockfile(error.to_string()))?;
         let range = wanted.spec;
         let resolved = resolved.ok_or(VersionError::Unresolved { range })?;
-        Ok(Pinned {
+        Ok(PinnedVersion {
             version: TurboVersion::from(resolved.version),
             source: PinSource::Lockfile(String::from(manager.lockfile_name())),
         })

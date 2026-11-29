@@ -19,7 +19,7 @@ pub(crate) struct FixtureWorkspace {
 
 impl FixtureWorkspace {
     /// The package names, from the case.
-    fn names(&self, case: usize) -> Vec<String> {
+    pub(crate) fn names(&self, case: usize) -> Vec<String> {
         (0..self.packages.len())
             .map(|n| format!("c{case}-p{n}"))
             .collect()

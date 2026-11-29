@@ -6,6 +6,7 @@ use crate::tests::support::Cases;
 use bolero::check;
 
 use self::needing::Asked;
+use crate::shard::ShardSignals;
 use crate::tests::support::{Block, Budget, FixtureWorkspace};
 
 /// Runs of the needs property.
@@ -21,4 +22,16 @@ async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
+}
+
+/// Runs of the listen property.
+static LISTENS: Budget = Budget::of(Cases::SOME);
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_process_signals_can_be_listened_for() {
+    check!().with_type::<u8>().for_each(|_| {
+        if LISTENS.spend() {
+            assert!(ShardSignals::listen().is_ok());
+        }
+    });
 }

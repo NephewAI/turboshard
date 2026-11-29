@@ -61,7 +61,7 @@ impl Draft<'_> {
     /// Hit or miss for each hash the graph has.
     fn states(&self) -> BTreeMap<TaskHash, CacheState> {
         let graph = &self.gathered.graph.graph;
-        let wanted: BTreeSet<&TaskHash> = graph.hashes().collect();
+        let wanted: BTreeSet<&TaskHash> = graph.task_hashes().collect();
         let answers = self.evidence.answers.0.iter();
         let wanted = answers.filter(|(hash, _)| wanted.contains(hash));
         wanted

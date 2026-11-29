@@ -5,7 +5,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::AffectedScope;
 
-use crate::graph::{Graph, Walk};
+use crate::graph::{Graph, GraphWalk};
 use crate::tests::support::{Block, Budget, Edit, Failure, FixtureWorkspace};
 
 /// How many workspaces the property writes.
@@ -21,7 +21,7 @@ impl Edited {
         let Self(fixture, edit) = self;
         let written = fixture.write()?;
         edit.apply(&written.root(), fixture.count())?;
-        let mut options = written.options(Walk::Shared);
+        let mut options = written.options(GraphWalk::Shared);
         options.affected_base = Some(String::from("HEAD"));
         let loaded = Graph::load(written.turbo_root()?, options).await?;
         let edited = edit.package(fixture.count());

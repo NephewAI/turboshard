@@ -14,16 +14,19 @@ mod place;
 mod recording;
 mod root_files;
 mod script;
+mod shard_runs;
 mod tags;
 mod workspace;
 mod written;
 
 pub(crate) use block::Block;
 pub(crate) use budget::{Budget, Cases};
+pub(crate) use cases::quiet_run;
 pub(crate) use edit::Edit;
 pub(crate) use entries::Entries;
 pub(crate) use failure::Failure;
 pub(crate) use git::Git;
+
 pub(crate) use recording::Recording;
 pub(crate) use workspace::FixtureWorkspace;
 pub(crate) use written::Written;

@@ -63,3 +63,32 @@ async fn an_edit_to_a_planned_input_fails_the_shard_with_a_hash_mismatch() {
         },
     );
 }
+
+/// Runs of the signal property.
+static SIGNALS: Budget = Budget::of(Cases::SOME);
+/// Runs of the undefined-task property.
+static UNDEFINED: Budget = Budget::of(Cases::SOME);
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shard_signalled_before_its_end_exits_interrupted() {
+    check!()
+        .with_type::<FixtureWorkspace>()
+        .for_each(|fixture| {
+            if SIGNALS.spend() {
+                let outcome = Block::on(fixture.interrupted());
+                assert!(outcome.is_ok(), "{outcome:?}");
+            }
+        });
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shard_that_names_an_undefined_task_fails_to_run() {
+    check!()
+        .with_type::<FixtureWorkspace>()
+        .for_each(|fixture| {
+            if UNDEFINED.spend() {
+                let outcome = Block::on(fixture.names_an_undefined_task());
+                assert!(outcome.is_ok(), "{outcome:?}");
+            }
+        });
+}

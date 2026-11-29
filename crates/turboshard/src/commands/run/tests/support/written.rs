@@ -7,7 +7,9 @@ use turboshard_turbo::AbsoluteSystemPathBuf;
 use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::mock::{Block, Case};
-use turboshard_turbo::graph::{Graph, LoadOptions, PackageManagerCheck, Walk};
+use turboshard_turbo::graph::{
+    Graph, GraphWalk, LoadOptions, PackageManagerCheck,
+};
 use turboshard_turbo::settings::TurboSettings;
 
 /// A workspace written to disk and committed.
@@ -65,7 +67,7 @@ impl Written {
         let root = AbsoluteSystemPathBuf::try_from(self.dir.path())?;
         let options = LoadOptions {
             tasks: vec![String::from("check")],
-            walk: Walk::Shared,
+            walk: GraphWalk::Shared,
             affected_base: None,
             settings: TurboSettings::from_pairs(self.case.turbo()),
             package_manager: PackageManagerCheck::Required,

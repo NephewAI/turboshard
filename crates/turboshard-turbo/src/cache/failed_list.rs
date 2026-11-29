@@ -16,7 +16,7 @@ impl FailedList {
     pub(super) fn to_ndjson(&self) -> Result<String, CacheError> {
         let lines = self.0.iter().map(serde_json::to_string);
         let lines: Result<Vec<_>, _> = lines.collect();
-        let lines = lines.map_err(|error| CacheError::value(&error))?;
+        let lines = lines.map_err(|error| CacheError::from_value(&error))?;
         Ok(lines.join("\n"))
     }
 
@@ -25,7 +25,8 @@ impl FailedList {
         let lines = text.lines().filter(|line| !line.trim().is_empty());
         let records: Result<Vec<FailedRecord>, _> =
             lines.map(serde_json::from_str).collect();
-        let records = records.map_err(|error| CacheError::value(&error))?;
+        let records =
+            records.map_err(|error| CacheError::from_value(&error))?;
         Ok(Self(records))
     }
 }

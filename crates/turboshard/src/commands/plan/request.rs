@@ -29,7 +29,7 @@ pub(super) async fn ask_cache(
 
 /// The graph's hashes, and the recent plan's for tasks the graph has.
 fn query_hashes(graph: &Graph, recent: Option<&Recent>) -> Vec<TaskHash> {
-    let mut hashes: BTreeSet<TaskHash> = graph.hashes().cloned().collect();
+    let mut hashes: BTreeSet<TaskHash> = graph.task_hashes().cloned().collect();
     let known = recent.iter().flat_map(|recent| &recent.plan.hashes);
     let known = known.filter(|(task, _)| graph.tasks.find_task(task).is_some());
     hashes.extend(known.map(|(_, hash)| hash.clone()));
@@ -93,7 +93,7 @@ fn cache_states(
     graph: &Graph,
     answers: &Answers,
 ) -> BTreeMap<TaskHash, CacheState> {
-    let wanted: BTreeSet<&TaskHash> = graph.hashes().collect();
+    let wanted: BTreeSet<&TaskHash> = graph.task_hashes().collect();
     let asked = answers.0.iter();
     let wanted = asked.filter(|(hash, _)| wanted.contains(hash));
     wanted
