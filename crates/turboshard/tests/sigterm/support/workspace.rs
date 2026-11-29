@@ -41,7 +41,7 @@ impl SleepyWorkspace {
         fs::write(root.join("package.json"), ROOT)?;
         fs::write(
             root.join("pnpm-workspace.yaml"),
-            "packages:\n  - packages/*\n",
+            "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
         )?;
         fs::write(root.join("pnpm-lock.yaml"), LOCK)?;
         fs::write(root.join("turbo.json"), TURBO)?;

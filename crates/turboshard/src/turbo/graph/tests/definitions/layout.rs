@@ -53,7 +53,8 @@ impl Layout<'_> {
             (".gitignore", ".turbo\nnode_modules\n".to_owned()),
             (
                 "pnpm-workspace.yaml",
-                "packages:\n  - packages/*\n".to_owned(),
+                "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n"
+                    .to_owned(),
             ),
             ("package.json", ROOT.to_owned()),
             ("pnpm-lock.yaml", LOCK.to_owned()),

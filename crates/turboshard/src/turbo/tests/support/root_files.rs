@@ -39,7 +39,7 @@ impl RootFiles {
         fs::write(root.join("package.json"), ROOT_PACKAGE)?;
         fs::write(
             root.join("pnpm-workspace.yaml"),
-            "packages:\n  - packages/*\n",
+            "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
         )?;
         fs::write(root.join("pnpm-lock.yaml"), Self::lockfile(names))?;
         fs::write(root.join("turbo.json"), TURBO_JSON)?;

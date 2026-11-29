@@ -42,7 +42,10 @@ impl Workspace {
             ("package.json", ROOT),
             ("turbo.json", TURBO_JSON),
             (".github/turboshard.yml", CONFIG),
-            ("pnpm-workspace.yaml", "packages:\n  - packages/*\n"),
+            (
+                "pnpm-workspace.yaml",
+                "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
+            ),
         ];
         for (name, text) in files {
             fs::write(root.join(name), text)?;

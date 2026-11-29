@@ -52,7 +52,7 @@ impl Layout {
         fs::write(root.join("package.json"), ROOT)?;
         fs::write(
             root.join("pnpm-workspace.yaml"),
-            "packages:\n  - packages/*\n",
+            "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
         )?;
         fs::write(root.join("pnpm-lock.yaml"), self.lockfile())?;
         fs::write(root.join("turbo.json"), TURBO_JSON)?;
