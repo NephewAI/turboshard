@@ -84,11 +84,12 @@ Other commands that exist:
   client-regeneration check. Only `actions/` names it.
 - The composite action's binary step can lack `ACTIONS_RUNTIME_TOKEN`, and
   setups find `node` on `PATH`. These are platform checks, not workarounds.
-- **GitHub runs the setups.** `prepare` writes a shard's setups from
-  turboshard.yml into a local composite action under `.git/turboshard/`.
-  `run` runs the tasks as a background step, and a `ready` step after each
-  setup tells it which tasks can start. turboshard evaluates no expressions
-  and runs no actions.
+- **Setups are scripts.** A setup capability is a bash `run` script with an
+  optional `post` teardown and `after:` order. `run` starts a shard's setups
+  and its tasks together, and holds back only the tasks that need a setup
+  until its script exits. Scripts export through their own `GITHUB_ENV` and
+  `GITHUB_PATH` files. turboshard evaluates no expressions and runs no
+  actions; quick actions such as toolchain setup stay steps before `run`.
 - **Plain errors.** Errors are thiserror types that color-eyre prints, and
   every failure exits with 1. There is no exit-code table.
 - **Crates over hand-written code.** actions-rs writes the workflow commands
