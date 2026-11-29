@@ -7,8 +7,8 @@ use std::path::PathBuf;
 use bolero::check;
 
 use super::*;
-use crate::actions::protocol::{EntryFile, Keys, PathFile};
 use crate::commands::tests::support::{CaseError, Run};
+use turboshard_setups::protocol::{EntryFile, Keys, PathFile};
 
 #[test]
 fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {

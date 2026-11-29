@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+capabilities.x.steps.0: a step has both `uses` and `run`; a step is one or the other, at .github/turboshard.yml:6:9

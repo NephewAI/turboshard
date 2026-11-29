@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()?
----
-capabilities.db.setup: `$/` isn't `$/path` or `owner/repo[/path]@<sha>`, at .github/turboshard.yml:5:5

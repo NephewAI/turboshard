@@ -7,7 +7,7 @@ use std::time::Duration;
 use turboshard_plan::CapName;
 
 use super::{RunLog, stamp_of};
-use crate::actions::setups::{PostOutcome, Timing};
+use turboshard_setups::{PostOutcome, Timing};
 
 /// The setup lines of a run's log.
 pub struct SetupLines<'a, W: Write>(pub &'a mut RunLog<W>);

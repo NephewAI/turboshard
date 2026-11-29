@@ -8,7 +8,7 @@ use std::io::Write;
 use turboshard_plan::{RunId, ShardPlan};
 
 use super::error::PlanFailure;
-use crate::actions::protocol::Protocol;
+use turboshard_setups::protocol::Protocol;
 
 /// A plan, to report.
 pub(super) struct Report<'a> {

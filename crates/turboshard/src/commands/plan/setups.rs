@@ -10,8 +10,8 @@ use std::path::Path;
 use turboshard_plan::CapName;
 
 pub use self::located::{Located, SetupProblems};
-use crate::actions::setups::{CheckErrors, Setup, SetupPlan};
-use crate::config::{Capability, Loaded};
+use turboshard_config::{Capability, Loaded};
+use turboshard_setups::{CheckErrors, Setup, SetupPlan};
 
 /// A setup for each capability that isn't a host trait.
 pub(super) fn to_setups(

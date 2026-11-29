@@ -3,14 +3,15 @@
 use super::Case;
 use super::Failure;
 use super::Setup;
-use super::mocks::{GITHUB, TURBO_PORT};
+use super::mocks::GITHUB;
 use crate::environment::Environment;
+use turboshard_turbo::mock::CacheMock;
 
 impl Case {
     /// The turbo values for this case's team on the shared cache mock.
     pub(super) fn settings(&self) -> Vec<(&'static str, String)> {
         vec![
-            ("TURBO_API", format!("http://127.0.0.1:{}", *TURBO_PORT)),
+            ("TURBO_API", CacheMock::api_url()),
             ("TURBO_TEAMID", format!("team_plan_{}", self.id)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ]

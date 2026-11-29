@@ -1,0 +1,48 @@
+[dependencies]
+bolero-generator = { workspace = true }
+futures = { workspace = true }
+indexmap = { workspace = true }
+semver = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+turbopath = { workspace = true }
+turborepo-api-client = { workspace = true }
+turborepo-cache = { workspace = true }
+turborepo-config = { workspace = true }
+turborepo-engine = { workspace = true }
+turborepo-lockfiles = { workspace = true }
+turborepo-log = { workspace = true }
+turborepo-query-api = { workspace = true }
+turborepo-repository = { workspace = true }
+turborepo-run = { workspace = true }
+turborepo-run-opts = { workspace = true }
+turborepo-signals = { workspace = true }
+turborepo-task-id = { workspace = true }
+turborepo-telemetry = { workspace = true }
+turborepo-types = { workspace = true }
+turborepo-ui = { workspace = true }
+turborepo-vercel-api-mock = { workspace = true, optional = true }
+turboshard-plan = { workspace = true }
+
+[dev-dependencies]
+bolero = { workspace = true }
+httpmock = { workspace = true }
+turborepo-vercel-api-mock = { workspace = true }
+
+[features]
+mock = ["dep:turborepo-vercel-api-mock"]
+
+[lints]
+workspace = true
+
+[package]
+name = "turboshard-turbo"
+description = "Turborepo's graph, cache and shard run behind turboshard"
+version.workspace = true
+edition.workspace = true
+license.workspace = true

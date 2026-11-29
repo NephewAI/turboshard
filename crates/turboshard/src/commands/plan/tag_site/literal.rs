@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::str::FromStr;
 
 use super::cursor::{Cursor, Taken};
-use crate::config::Offset;
+use turboshard_config::Offset;
 
 /// An object key, as the tag lookup tells them apart.
 #[derive(Debug, Clone, PartialEq, Eq)]

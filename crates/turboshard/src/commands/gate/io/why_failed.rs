@@ -4,9 +4,9 @@ use std::io::Write;
 
 use super::runner::Runner;
 use super::{PlannedShard, Why};
-use crate::actions::protocol::{Protocol, ProtocolError};
 use crate::commands::run::{Cell, FailedTasks, Table};
-use crate::turbo::cache::FailedList;
+use turboshard_setups::protocol::{Protocol, ProtocolError};
+use turboshard_turbo::cache::FailedList;
 
 /// Every stored failure of the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -10,12 +10,12 @@ use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use crate::actions::protocol::ProtocolError;
 use crate::commands::{GateError, InstallError, PlanFailure, RunError};
 use crate::environment::{Environment, EnvironmentError, InputError};
-use crate::turbo::cache::CacheError;
-use crate::turbo::graph::GraphError;
-use crate::turbo::shard::ShardError;
+use turboshard_setups::protocol::ProtocolError;
+use turboshard_turbo::cache::CacheError;
+use turboshard_turbo::graph::GraphError;
+use turboshard_turbo::shard::ShardError;
 
 /// Why a property's setup went wrong.
 #[derive(Debug, thiserror::Error)]
@@ -46,7 +46,7 @@ pub enum CaseError {
     Io(#[from] io::Error),
     /// A path was not absolute.
     #[error(transparent)]
-    Path(#[from] turbopath::PathError),
+    Path(#[from] turboshard_turbo::PathError),
     /// Turbo's graph failed.
     #[error(transparent)]
     Graph(#[from] GraphError),

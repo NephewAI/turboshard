@@ -6,8 +6,8 @@ use indexmap::IndexMap;
 use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
 
 use super::Report;
-use crate::actions::protocol::{ActionOutput, Protocol};
 use crate::commands::plan::error::PlanFailure;
+use turboshard_setups::protocol::{ActionOutput, Protocol};
 
 impl Report<'_> {
     /// Sets `matrices`, `counts`, `empty`, `tasks`, `seconds` and `left`.

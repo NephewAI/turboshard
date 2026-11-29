@@ -9,9 +9,9 @@ use super::checkout::Ran;
 use super::hosted::Hosting;
 use super::{Answer, CaseError, Checkout, Event, Need, Scenarios, ShardEnded};
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::environment::{RunAttempt, RunId};
-use crate::turbo::TurboSettings;
-use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
+use turboshard_plan::{RunAttempt, RunId};
+use turboshard_turbo::TurboSettings;
+use turboshard_turbo::cache::{FailedList, RemoteCache, RunKey};
 
 /// The tasks a shard stored as failed, when it stored any.
 pub(super) type Stored = Option<BTreeSet<TaskKey>>;

@@ -1,0 +1,87 @@
+//! A file command round trip of three values.
+
+use std::io;
+
+use super::pick::Pick;
+use super::repo::Repo;
+use crate::Setup;
+
+/// A file command round trip of three values.
+pub(in super::super) struct FileCommands {
+    /// The values, without NULs.
+    values: Vec<String>,
+}
+
+impl FileCommands {
+    /// Three values; NULs can't be in an environment.
+    pub(in super::super) fn new(values: &[String; 3]) -> Self {
+        Self {
+            values: values.iter().map(|v| v.replace('\0', "")).collect(),
+        }
+    }
+
+    /// Text indented four spaces, for a YAML block.
+    fn indent(text: &str) -> String {
+        let lines = text.lines();
+        lines.fold(String::new(), |mut out, line| {
+            out.push_str("    ");
+            out.push_str(line);
+            out.push('\n');
+            out
+        })
+    }
+
+    /// The step that writes each value to output and env, then reads them back.
+    fn yaml() -> String {
+        let write = concat!(
+            "for i in 0 1 2; do\n",
+            "  d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
+            "  { echo \"v$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
+            " >> \"$GITHUB_OUTPUT\"\n",
+            "  { echo \"V$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
+            " >> \"$GITHUB_ENV\"\n",
+            "done\n"
+        );
+        let read = concat!(
+            "for i in 0 1 2; do eval \"printf '%s' \\\"\\$X$i\\\" ",
+            "> got$i.txt\"; done\n"
+        );
+        let env = (0..3).fold(String::new(), |mut out, n| {
+            let line =
+                format!("    X{n}: \"${{{{ steps.gen.outputs.v{n} }}}}\"\n");
+            out.push_str(&line);
+            out
+        });
+        format!(
+            concat!(
+                "- id: gen\n  shell: bash\n  run: |\n{}",
+                "- shell: bash\n  env:\n{}  run: |\n{}"
+            ),
+            Self::indent(write),
+            env,
+            Self::indent(read)
+        )
+    }
+
+    /// Writes the values, runs the steps, and compares what came back.
+    pub(in super::super) async fn run(&self) -> io::Result<()> {
+        let repo = Repo::new()?;
+        for (n, value) in self.values.iter().enumerate() {
+            repo.write(&format!("value{n}.txt"), value)?;
+        }
+        let running =
+            repo.start(vec![Setup::steps("gen", &Self::yaml())], &["gen"])?;
+        let exports = running
+            .wait_for(&Pick::caps(&["gen"]))
+            .await
+            .map_err(io::Error::other)?;
+        for (n, value) in self.values.iter().enumerate() {
+            assert_eq!(&repo.read(&format!("got{n}.txt")), value);
+            assert_eq!(
+                Pick::env_of(&exports, &format!("V{n}")).as_ref(),
+                Some(value)
+            );
+        }
+        Ok(())
+    }
+}

@@ -1,19 +1,19 @@
 //! The shard's setups and tasks, started, run and finished.
 
-use crate::environment::VarName;
 use std::io;
 use std::sync::Arc;
+use turboshard_setups::VarName;
 
 use eyre::WrapErr as _;
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
 
 use super::settled::Settled;
+use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
-use crate::actions::setups::Setups;
-use crate::turbo::order::BasePath;
-use crate::turbo::settings::TurboSettings;
-use crate::turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
+use turboshard_setups::Setups;
+use turboshard_turbo::order::BasePath;
+use turboshard_turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
 
 /// The variable every task gets: the shard's name.
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
@@ -54,10 +54,11 @@ impl ShardRun<'_> {
         let force = self.inputs.force.unwrap_or_default();
         let options = ShardOptions {
             force: CacheForce::from(force),
-            settings: TurboSettings::from_environment(environment),
+            settings: environment.turbo_settings(),
             path: BasePath(path),
         };
         let root = self.workspace.turbo_root.clone();
-        Shard::run(root, &entry, Arc::new(setups.clone()), options).await
+        Shard::run(root, &entry, Arc::new(SetupGate(setups.clone())), options)
+            .await
     }
 }

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()
+---
+capabilities.cache.steps.0.uses: `actions/cache@v4` is pinned to `v4`, not a full 40-digit commit SHA; a tag or branch can move, at .github/turboshard.yml:6:9

@@ -24,7 +24,6 @@ pub use self::annotations::Annotations;
 use self::ansi::{Ansi, Terminal};
 pub use self::error::LoggingError;
 pub use self::stopping::Stopping;
-pub use self::versions::TurboVersion;
 pub use self::versions::Versions;
 use crate::environment::{Environment, Host, LogLevel};
 
@@ -35,7 +34,8 @@ pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
 pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
 
 /// The crates whose own warnings and errors become annotations.
-const OWN_TARGETS: [&str; 2] = ["turboshard", "turboshard_plan"];
+const OWN_TARGETS: [&str; 3] =
+    ["turboshard", "turboshard_plan", "turboshard_turbo"];
 
 /// Something run once logging is installed.
 type Hook = fn();
@@ -72,8 +72,8 @@ impl Logging {
     #[must_use]
     pub fn new(environment: &Environment) -> Self {
         Self {
-            ansi: Ansi::of(environment.no_color, environment.run.host),
-            ..Self::with(environment.log, environment.run.host)
+            ansi: Ansi::of(environment.no_color, environment.host),
+            ..Self::with(environment.log, environment.host)
         }
     }
 

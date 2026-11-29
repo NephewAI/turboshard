@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use turboshard_setups::protocol::{Live, Protocol, ProtocolError};
+
 use super::var::Var;
 use super::vars::Vars;
 
@@ -21,6 +23,15 @@ pub struct RunnerFiles {
 }
 
 impl RunnerFiles {
+    /// The protocol on stdout and the files the runner named.
+    pub fn open_protocol(&self) -> Result<Live, ProtocolError> {
+        Protocol::live(
+            self.output.as_deref(),
+            self.summary.as_deref(),
+            self.path.as_deref(),
+        )
+    }
+
     /// The file commands' paths from `GITHUB_OUTPUT` and its siblings.
     pub(super) fn from_vars(vars: &Vars) -> Self {
         Self {

@@ -1,10 +1,10 @@
 //! Where in the config a setup problem is.
 
-use crate::actions::protocol::SourcePlace;
-use crate::actions::setups::CheckError;
-use crate::config::{
+use turboshard_config::{
     Capability, ItemIndex, KeyPath, Loaded, Offset, Span, Step as ConfigStep,
 };
+use turboshard_setups::CheckError;
+use turboshard_setups::protocol::SourcePlace;
 
 /// Where the error's setup sits: its step, steps, action or capability.
 pub(super) fn place_of(loaded: &Loaded, error: &CheckError) -> SourcePlace {

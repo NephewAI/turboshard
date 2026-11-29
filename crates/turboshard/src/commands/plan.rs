@@ -31,10 +31,10 @@ use self::tag_site::TagSites;
 use self::timing::{Timed, Timings};
 use super::inputs::PlanInputs;
 use super::{Switch, Workspace};
-use crate::actions::protocol::Protocol;
-use crate::config::Selected;
 use crate::environment::Environment;
 use crate::logging::Versions;
+use turboshard_config::Selected;
+use turboshard_setups::protocol::Protocol;
 
 /// The plan command.
 #[derive(Debug, Clone, Copy)]
@@ -46,7 +46,9 @@ impl PlanCommand {
         inputs: &PlanInputs,
         environment: &Environment,
     ) -> eyre::Result<()> {
-        let mut protocol = Protocol::live(&environment.files)
+        let mut protocol = environment
+            .files
+            .open_protocol()
             .wrap_err("couldn't open the runner's files")?;
         let mut log = io::stdout();
         Self::run_plan(inputs, environment, &mut protocol, &mut log)

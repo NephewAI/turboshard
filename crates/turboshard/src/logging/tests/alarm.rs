@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 use super::foreign::{ForeignError, ForeignWarn};
 use super::raise::Raise;
-use crate::actions::protocol::Level;
+use turboshard_setups::protocol::Level;
 
 /// Whether an annotation event is an error or a warning.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

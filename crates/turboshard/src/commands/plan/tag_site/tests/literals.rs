@@ -5,7 +5,7 @@ use bolero_generator::{TypeGenerator, one_value_of};
 
 use super::support::char_at;
 use crate::commands::plan::tag_site::literal::Literals;
-use crate::config::SourceText;
+use turboshard_config::SourceText;
 
 /// A character that matters to a JSONC scan.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

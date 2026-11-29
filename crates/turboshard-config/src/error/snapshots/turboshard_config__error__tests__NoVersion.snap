@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+missing field `version`, at .github/turboshard.yml:1:1

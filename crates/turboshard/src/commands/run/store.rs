@@ -5,9 +5,10 @@ use std::path::PathBuf;
 use turboshard_plan::MatrixEntry;
 
 use super::RunError;
+use crate::commands::RunKeys;
 use crate::commands::Workspace;
 use crate::environment::Environment;
-use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
+use turboshard_turbo::cache::FailedList;
 
 /// Where the shard keeps its files in the checkout.
 const DIRECTORY: &str = ".turboshard";
@@ -32,7 +33,7 @@ impl FailedStore<'_> {
 
     /// Stores the list; with no failures, a file outside Actions still says so.
     pub async fn save(&self, list: &FailedList) -> Result<(), RunError> {
-        if self.environment.run.on_github() {
+        if self.environment.on_github() {
             self.upload(list).await
         } else {
             self.write(list).await
@@ -44,9 +45,9 @@ impl FailedStore<'_> {
         if list.0.is_empty() {
             return Ok(());
         }
-        let key = RunKey::of_context(&self.environment.run)?;
+        let key = RunKeys::of_context(&self.environment.run)?;
         let staging = self.workspace.temp.clone();
-        let cache = RemoteCache::from_environment(self.environment, staging)?;
+        let cache = self.environment.connect_cache(staging)?;
         let stored = cache.put_failed(&key, &self.entry.name, list).await;
         stored
             .inspect_err(|error| {

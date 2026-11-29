@@ -5,7 +5,7 @@ use std::fmt::Debug;
 use tracing::field::{Field, Visit};
 
 use super::field_name::FieldName;
-use crate::actions::protocol::{Annotation, Column, Line};
+use turboshard_setups::protocol::{Annotation, Column, Line};
 
 /// An event's fields that annotations use.
 #[derive(Debug, Default)]

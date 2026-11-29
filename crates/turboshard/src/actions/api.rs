@@ -20,12 +20,15 @@ mod tests;
 
 pub use error::GitHubError;
 pub use ids::{
-    ApiUrl, ApiUrlError, Deadline, NameError, NewestRuns, Owner, RepoName,
-    RepoSlug, RunAttempt, RunId, SlugError, Token, WorkflowPath,
+    ApiUrl, ApiUrlError, Deadline, NewestRuns, RunAttempt, RunId, Token,
+    WorkflowPath,
 };
 pub use model::{
     Activity, Presence, RunQuery, RunStatus, Runner, RunnerState, UpdatedAt,
-    WorkflowRun, Zipball,
+    WorkflowRun,
+};
+pub use turboshard_setups::{
+    NameError, Owner, RepoName, RepoSlug, SlugError, Zipball,
 };
 
 /// A repository's view of GitHub's REST API, signed in with one token.

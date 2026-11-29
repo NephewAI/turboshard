@@ -2,8 +2,8 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::actions::protocol::Annotation;
 use crate::logging::tests::alarm::Alarm;
+use turboshard_setups::protocol::Annotation;
 
 /// An annotation raised as an event, at error or warning level.
 #[derive(Debug, Clone, TypeGenerator)]

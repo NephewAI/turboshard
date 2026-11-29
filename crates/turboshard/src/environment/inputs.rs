@@ -2,7 +2,6 @@
 
 mod error;
 mod json;
-mod name;
 
 use std::collections::BTreeMap;
 
@@ -10,7 +9,7 @@ use serde::de::DeserializeOwned;
 
 pub use self::error::InputError;
 pub use self::json::JsonInput;
-pub use self::name::InputName;
+use turboshard_setups::InputName;
 
 /// The action's inputs, by name.
 #[derive(Clone, Default, PartialEq, Eq)]

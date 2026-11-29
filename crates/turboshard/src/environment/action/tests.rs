@@ -2,17 +2,17 @@
 
 mod support;
 
-use crate::environment::InputName;
 use std::path::Path;
+use turboshard_setups::InputName;
 
 use bolero::check;
 use serde_yaml_ng::Value;
 
 use self::support::{ACTION_DIR, CaseError, Published};
 use super::Action;
-use crate::actions::protocol::ActionOutput;
 use crate::environment::Environment;
 use crate::environment::vars::Vars;
+use turboshard_setups::protocol::ActionOutput;
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {

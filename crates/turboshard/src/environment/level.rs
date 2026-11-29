@@ -6,7 +6,9 @@ use bolero_generator::TypeGenerator;
 
 use super::var::Var;
 use super::vars::Vars;
-use super::{EnvironmentError, Expected, RunnerDebug};
+use turboshard_setups::RunnerDebug;
+
+use super::{EnvironmentError, Expected};
 
 /// How chatty turboshard is on stderr.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]

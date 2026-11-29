@@ -8,8 +8,12 @@ runners by cache misses, task tags and live runner capacity. Run
 ## Layout
 
 - `crates/turboshard-plan` is the pure planner.
+- `crates/turboshard-config` is the config file: its shape, spans and names.
+- `crates/turboshard-turbo` wraps turbo's graph, cache and shard run.
+- `crates/turboshard-setups` runs a shard's setup actions and speaks the
+  runner's protocol.
 - `crates/turboshard` is the library and the binary: commands, the GitHub
-  layer, and the turbo wrapper.
+  API and the environment.
 - `tests/parity` compares the shared input walk with turbo's own.
 - `tests/fixtures`, `tests/e2e` and `examples` hold the fixtures, the end-to-end
   scripts and the worked workflows.

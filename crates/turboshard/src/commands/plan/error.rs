@@ -5,11 +5,11 @@ mod tagged;
 use turboshard_plan::{CommaList, PlanError, TemplateVariable};
 
 use super::setups::SetupProblems;
-use crate::actions::protocol::ProtocolError;
 use crate::commands::WorkspaceError;
-use crate::config::ConfigError;
-use crate::turbo::graph::GraphError;
-use crate::turbo::version::VersionError;
+use turboshard_config::ConfigError;
+use turboshard_setups::protocol::ProtocolError;
+use turboshard_turbo::graph::GraphError;
+use turboshard_turbo::version::VersionError;
 
 pub use self::tagged::TagProblem;
 

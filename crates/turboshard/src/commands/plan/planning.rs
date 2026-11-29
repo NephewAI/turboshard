@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::path::PathBuf;
 
-use turbopath::AbsoluteSystemPathBuf;
+use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use super::config_file::ConfigFile;
 use super::draft::Draft;
@@ -15,11 +15,11 @@ use super::publish::Planned;
 use super::setups::Recipes;
 use super::tag_site::TagSites;
 use super::timing::Timed;
-use crate::actions::protocol::Protocol;
 use crate::commands::{PlanInputs, Switch};
-use crate::config::{Loaded, Selected};
 use crate::environment::Environment;
-use crate::turbo::version::Version;
+use turboshard_config::{Loaded, Selected};
+use turboshard_setups::protocol::Protocol;
+use turboshard_turbo::version::Version;
 
 /// A plan's checkout and its config, read before anything hashes.
 pub(super) struct Planning<'a> {

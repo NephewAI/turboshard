@@ -2,7 +2,7 @@
 
 use globwalk::TreeSnapshot;
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard::turbo::graph::PackageManagerCheck;
+use turboshard_turbo::graph::PackageManagerCheck;
 
 use crate::{
     EntryKind, FixtureTree, FixtureWorkspace, HashOutcome, HashProbe, InputKey,

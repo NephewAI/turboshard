@@ -2,19 +2,20 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::identity::RunIdentity;
 use turboshard_plan::{
     CacheState, DurationMillis, OtherPlan, PlanError, PlanRequest,
-    RecordedDuration, RunContext, RunId, TaskHash, TaskKey,
+    RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
 use super::gather::Found;
 use super::github::{Recent, RunsPlan};
 use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
-use crate::config::Selected;
-use crate::environment::RunContext as Workflow;
-use crate::turbo::cache::{Answers, Lookup};
-use crate::turbo::graph::Graph;
+use turboshard_config::Selected;
+use turboshard_setups::RunContext as Workflow;
+use turboshard_turbo::cache::{Answers, Lookup};
+use turboshard_turbo::graph::Graph;
 
 /// One cache query for the graph and recent plan, then the run to defer to.
 pub(super) async fn ask_cache(
@@ -62,7 +63,7 @@ pub(super) fn build_request(
     asked: (Answers, Option<OtherPlan>),
 ) -> Result<PlanRequest, PlanError> {
     let (answers, other) = asked;
-    let run = RunContext::from(workflow);
+    let run = RunIdentity::of(workflow);
     let vars = inputs.vars.0.clone();
     let graph = &found.graph.graph;
     Ok(PlanRequest {
@@ -114,12 +115,11 @@ fn recorded_durations(
         hashes.filter(|(task, _)| graph.tasks.find_task(task).is_some());
     let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
         let duration = hit(answers, hash)?;
-        let hash = hash.clone();
         Some((
             task.clone(),
             RecordedDuration {
                 duration,
-                hash,
+                hash: hash.clone(),
                 run: RunId(recent.run.run.0),
             },
         ))

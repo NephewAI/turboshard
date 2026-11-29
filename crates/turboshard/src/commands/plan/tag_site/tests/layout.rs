@@ -2,8 +2,8 @@
 
 use super::kinds::{Decoy, Ending, Extension, Home, Lead, Placed};
 use super::support::Site;
-use crate::actions::protocol::SourcePlace;
-use crate::actions::protocol::{Column, Line};
+use turboshard_setups::protocol::SourcePlace;
+use turboshard_setups::protocol::{Column, Line};
 
 /// A file to write.
 #[derive(Debug, Clone, PartialEq, Eq)]

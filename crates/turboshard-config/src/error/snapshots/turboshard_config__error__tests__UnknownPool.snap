@@ -1,0 +1,7 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+unknown pool `ubunto` in profile `default`, at .github/turboshard.yml:6:13
+
+Suggestion: did you mean `ubuntu`? Pools: ubuntu

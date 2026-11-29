@@ -25,7 +25,7 @@ use std::path::PathBuf;
 
 use schemars::schema_for;
 use turboshard::Environment;
-use turboshard::config::RawConfig;
+use turboshard_config::RawConfig;
 
 use self::pkl::Pkl;
 

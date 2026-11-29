@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()?
----
-capabilities.db.setup: `./db` is a path, but local actions are written from the repository root; write `$/db`, at .github/turboshard.yml:5:5

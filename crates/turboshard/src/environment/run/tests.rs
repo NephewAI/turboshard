@@ -2,7 +2,8 @@
 
 use bolero::check;
 
-use crate::environment::{Environment, EnvironmentError, RunNumber};
+use crate::environment::{Environment, EnvironmentError};
+use turboshard_setups::RunNumber;
 
 #[test]
 fn the_runs_identity_variables_are_read_into_the_run() {

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+capabilities.db.setup.bogus: unknown field `bogus`, expected one of `uses`, `with`, `env`, at .github/turboshard.yml:7:7

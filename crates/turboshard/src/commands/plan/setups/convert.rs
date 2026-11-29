@@ -6,11 +6,9 @@ use github_actions_models::workflow::job::Step as JobStep;
 use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
-use crate::actions::setups::{
-    ActionUse, CheckError, Problem, Setup, SetupBody,
-};
-use crate::config::{Capability, Setup as ConfigSetup, Step as ConfigStep};
-use crate::environment::InputName;
+use turboshard_config::{Capability, Setup as ConfigSetup, Step as ConfigStep};
+use turboshard_setups::InputName;
+use turboshard_setups::{ActionUse, CheckError, Problem, Setup, SetupBody};
 
 /// One capability's setup; none for a host trait.
 pub(super) fn to_setup(

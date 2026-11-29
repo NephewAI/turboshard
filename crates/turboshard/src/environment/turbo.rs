@@ -1,0 +1,29 @@
+//! What turbo's cache reads from the environment.
+
+use std::path::PathBuf;
+
+use turboshard_turbo::cache::{CacheError, RemoteCache};
+use turboshard_turbo::settings::TurboSettings;
+
+use super::Environment;
+
+impl Environment {
+    /// The `TURBO_*` variables turbo's config reads that are set.
+    #[must_use]
+    pub fn turbo_settings(&self) -> TurboSettings {
+        let given = TurboSettings::NAMES.iter().filter_map(|name| {
+            let name = String::from(*name);
+            let value = self.secret(&name)?;
+            Some((name, String::from(value.as_ref())))
+        });
+        TurboSettings::from_pairs(given)
+    }
+
+    /// The cache the `TURBO_*` variables name, staged in `staging`.
+    pub fn connect_cache(
+        &self,
+        staging: PathBuf,
+    ) -> Result<RemoteCache, CacheError> {
+        RemoteCache::connect(&self.turbo_settings(), staging)
+    }
+}

@@ -5,7 +5,7 @@ use std::fmt;
 use thiserror::Error;
 use turboshard_plan::PlanError;
 
-use crate::actions::protocol::SourcePlace;
+use turboshard_setups::protocol::SourcePlace;
 
 /// A tag that names nothing the config has, and where its turbo.json has it.
 #[derive(Debug, Error)]

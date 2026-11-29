@@ -4,10 +4,12 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 
 use super::super::ShardReport;
-use crate::actions::protocol::{Annotation, EntryFile, Keys, Level, Protocol};
-use crate::readiness::SetupFailed;
-use crate::turbo::cache::ExitStatus;
-use crate::turbo::summary::{Execution, SummaryTask};
+use turboshard_setups::SetupFailed;
+use turboshard_setups::protocol::{
+    Annotation, EntryFile, Keys, Level, Protocol,
+};
+use turboshard_turbo::cache::ExitStatus;
+use turboshard_turbo::summary::{Execution, SummaryTask};
 
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]

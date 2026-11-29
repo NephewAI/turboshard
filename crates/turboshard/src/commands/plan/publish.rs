@@ -10,8 +10,8 @@ use super::file::{Header, PlanFile};
 use super::gather::Gathered;
 use super::output::{Deferred, Report};
 use super::planning::Planning;
-use crate::actions::protocol::Protocol;
 use crate::logging::Versions;
+use turboshard_setups::protocol::Protocol;
 
 /// A finished plan with what it was made from.
 pub(super) struct Planned {

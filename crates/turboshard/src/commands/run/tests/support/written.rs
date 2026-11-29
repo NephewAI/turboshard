@@ -1,14 +1,14 @@
 //! A workspace written to disk and committed.
 
 use tempfile::TempDir;
-use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
+use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::turbo::graph::{Graph, LoadOptions, PackageManagerCheck, Walk};
-use crate::turbo::settings::TurboSettings;
+use turboshard_turbo::graph::{Graph, LoadOptions, PackageManagerCheck, Walk};
+use turboshard_turbo::settings::TurboSettings;
 
 /// A workspace written to disk and committed.
 pub(crate) struct Written {

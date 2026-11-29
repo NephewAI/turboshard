@@ -1,0 +1,64 @@
+//! A `run:` step: its script, shell and working directory.
+
+use std::path::PathBuf;
+
+use super::{Outputs, Run, Step};
+use crate::failure::RunError;
+use crate::files::{Process, StepFiles};
+use crate::shell::Shell;
+
+/// A `run:` step.
+pub(super) struct Script<'a> {
+    /// The step being run.
+    pub(super) step: &'a Step<'a>,
+    /// What to run.
+    pub(super) source: &'a String,
+    /// The shell it names, if any.
+    pub(super) shell: Option<&'a String>,
+    /// Its `working-directory`, if any.
+    pub(super) directory: Option<&'a String>,
+}
+
+impl Script<'_> {
+    /// The shell the step names, or the default.
+    async fn shell(&self) -> Result<Shell, RunError> {
+        Ok(match self.shell {
+            Some(shell) => {
+                let text = self.step.cx.interpolate(shell.as_ref()).await?;
+                let Ok(shell) = text.parse::<Shell>();
+                shell
+            }
+            None => Shell::Default,
+        })
+    }
+
+    /// Where the step runs: its `working-directory` in the workspace.
+    async fn directory(&self, run: &Run) -> Result<PathBuf, RunError> {
+        let workspace = &run.shared.contexts.workspace;
+        Ok(match self.directory {
+            Some(dir) => {
+                workspace.join(self.step.cx.interpolate(dir.as_ref()).await?)
+            }
+            None => workspace.clone(),
+        })
+    }
+
+    /// Runs the script in its shell.
+    pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
+        let text = self.step.cx.interpolate(self.source.as_ref()).await?;
+        let shell = self.shell().await?;
+        let directory = self.directory(run).await?;
+        let files = StepFiles::create(&run.shared.contexts.temp).await?;
+        let path = files.script(shell.extension());
+        tokio::fs::write(&path, &text)
+            .await
+            .map_err(RunError::io(format!("write {}", path.display())))?;
+        let env = run.process_env(self.step.frame, &self.step.env, &files);
+        let process = Process {
+            argv: shell.argv(&path),
+            directory,
+            env,
+        };
+        Ok(run.exec(files, process, self.step.label).await?.outputs)
+    }
+}

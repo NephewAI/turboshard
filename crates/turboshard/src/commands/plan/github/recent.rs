@@ -8,7 +8,7 @@ use super::hub::Hub;
 use super::plans::{Recent, RecentPlan, RunsPlan};
 use crate::actions::api::Deadline;
 use crate::actions::api::recent::RunRef;
-use crate::turbo::RemoteCache;
+use turboshard_turbo::RemoteCache;
 
 /// The most time the recent-plan lookup gets, runs and plan together.
 const RECENT: Duration = Duration::from_secs(2);

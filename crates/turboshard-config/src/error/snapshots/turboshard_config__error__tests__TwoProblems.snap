@@ -1,0 +1,10 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+2 problems in the config
+  - unknown pool `ubunto` in profile `default`, at .github/turboshard.yml:6:13
+  - unknown pool `mac` in profile `quick`, at .github/turboshard.yml:7:19
+
+Suggestion: did you mean `ubuntu`? Pools: ubuntu
+Pools: ubuntu

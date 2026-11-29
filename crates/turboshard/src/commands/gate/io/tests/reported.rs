@@ -5,9 +5,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bolero::check;
 
 use super::support::{CaseError, Failing, Given, Run};
-use crate::actions::protocol::{Protocol, ProtocolError};
 use crate::commands::gate::WhyFailed;
 use crate::environment::Environment;
+use turboshard_setups::protocol::{Protocol, ProtocolError};
 
 /// How many runs the quiet-step property reads.
 static QUIET: AtomicUsize = AtomicUsize::new(4);

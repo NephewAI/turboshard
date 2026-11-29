@@ -6,7 +6,7 @@ use turboshard_plan::CommaList;
 
 use super::error::PlanFailure;
 use crate::commands::PlanInputs;
-use crate::config::{ConfigError, Loaded, SourceText};
+use turboshard_config::{ConfigError, Loaded, SourceText};
 
 /// The config file of a plan.
 pub(super) struct ConfigFile;

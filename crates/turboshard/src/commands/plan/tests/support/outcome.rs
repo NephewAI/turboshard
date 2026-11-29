@@ -6,7 +6,7 @@ use serde_json::Value;
 use turboshard_plan::{GroupMatrices, MatrixEntry};
 
 use super::Failure;
-use crate::actions::protocol::EntryName;
+use turboshard_setups::protocol::EntryName;
 
 /// What a plan wrote.
 #[derive(Debug)]

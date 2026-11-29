@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()
----
-max: max must be a whole number from 1 to 256, got 0, at .github/turboshard.yml:3:1

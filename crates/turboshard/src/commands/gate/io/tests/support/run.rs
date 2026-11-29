@@ -5,13 +5,13 @@ use std::path::PathBuf;
 use bolero_generator::{TypeGenerator, produce};
 
 use super::{CaseError, Step, Stored, Summary};
-use crate::actions::protocol::{EntryFile, Keys};
 use crate::commands::RunError;
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::Cell;
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::turbo::cache::{RemoteCache, RunKey};
-use crate::turbo::settings::TurboSettings;
+use turboshard_setups::protocol::{EntryFile, Keys};
+use turboshard_turbo::cache::{RemoteCache, RunKey};
+use turboshard_turbo::settings::TurboSettings;
 
 /// A run's stored state: the plan, if it got that far, and each shard's list.
 #[derive(Debug, Clone, TypeGenerator)]

@@ -2,13 +2,13 @@
 
 use std::collections::BTreeMap;
 
-use crate::turbo::graph::Graph;
 use indexmap::IndexMap;
 use turboshard_plan::{
     CapFlag, CapName, CpuCount, DurationSeconds, JobGroup, MatrixEntry,
     MatrixTask, PoolName, Rendered, RenderedRunsOn, RunnerRam, ShardIndex,
     ShardName, TaskConcurrency, TaskKey, TaskWorkers,
 };
+use turboshard_turbo::graph::Graph;
 
 /// A one-shard matrix entry.
 pub(in crate::commands::run) struct OneShard;

@@ -6,10 +6,9 @@ use bolero::check;
 
 use crate::environment::tests::support::{CaseError, GITHUB};
 use crate::environment::var::Var;
-use crate::environment::{
-    Environment, EnvironmentError, Host, RunAttempt, RunId, RunnerArch,
-    RunnerOs,
-};
+use crate::environment::{Environment, EnvironmentError, Host};
+use turboshard_plan::{RunAttempt, RunId};
+use turboshard_setups::{RunnerArch, RunnerOs};
 
 #[test]
 fn off_github_nothing_is_required() {
@@ -27,8 +26,8 @@ fn off_github_nothing_is_required() {
         });
         let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
         let environment = Environment::from_pairs(pairs)?;
-        assert!(!environment.run.on_github());
-        assert_eq!(environment.run.host, Host::Local);
+        assert!(!environment.on_github());
+        assert_eq!(environment.host, Host::Local);
         Ok::<(), EnvironmentError>(())
     });
 }

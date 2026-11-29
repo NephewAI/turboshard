@@ -2,14 +2,20 @@
 
 use std::path::Path;
 
-use super::Environment;
-use crate::actions::setups::BaseEnv;
+use super::{Environment, Host};
+use turboshard_setups::BaseEnv;
 
 impl Environment {
     /// The whole environment, for setups to inherit; it never prints.
     #[must_use]
     pub fn base_env(&self) -> BaseEnv {
         BaseEnv(self.vars.0.clone())
+    }
+
+    /// Whether this is a GitHub runner.
+    #[must_use]
+    pub fn on_github(&self) -> bool {
+        self.host == Host::Github
     }
 
     /// The checkout: `GITHUB_WORKSPACE`, else where the process started.

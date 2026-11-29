@@ -4,8 +4,8 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Case, Failure, Setup, Workspace};
-use crate::actions::protocol::{Column, Line, SourcePlace};
 use crate::commands::PlanFailure;
+use turboshard_setups::protocol::{Column, Line, SourcePlace};
 
 /// Which turbo.json writes the misspelt tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

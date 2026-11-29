@@ -6,7 +6,8 @@ use turboshard_plan::Event;
 
 use super::RunError;
 use crate::actions::api::{Deadline, GitHub, RunId};
-use crate::environment::{Environment, RunId as RunNumber};
+use crate::environment::Environment;
+use turboshard_plan::RunId as RunNumber;
 
 /// How long cancelling the run may take.
 const LIMIT: Duration = Duration::from_secs(30);
@@ -30,7 +31,7 @@ impl<'a> Cancel<'a> {
         let run = &environment.run;
         let (event, id) = (run.event_name.clone()?, run.run_id?);
         let wanted = listed.iter().any(|each| each.to_string() == *event);
-        (wanted && run.on_github()).then_some(Self {
+        (wanted && environment.on_github()).then_some(Self {
             environment,
             run: id,
             event,

@@ -8,10 +8,11 @@ use serde::Serialize;
 use super::Case;
 use super::Failure;
 use crate::commands::plan::archive::Archive;
-use crate::environment::{Host, LogLevel, RunAttempt, RunId};
+use crate::environment::{Host, LogLevel};
 use crate::logging::Logging;
-use crate::turbo::cache::RunKey;
-use crate::turbo::{RemoteCache, TurboSettings};
+use turboshard_plan::{RunAttempt, RunId};
+use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::{RemoteCache, TurboSettings};
 
 /// Whether the cache has already shut down when the plan is stored.
 #[derive(Debug, Clone, Copy, bolero_generator::TypeGenerator)]

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()
+---
+pools.box.capacity: a capacity needs a probe, and has none; set `runner-group: <name>` or `repo-runners: true`, or leave `capacity` out for no limit, at .github/turboshard.yml:6:5

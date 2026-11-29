@@ -3,9 +3,9 @@
 use std::fmt;
 
 use super::place::place_of;
-use crate::actions::protocol::SourcePlace;
-use crate::actions::setups::{CheckError, CheckErrors};
-use crate::config::Loaded;
+use turboshard_config::Loaded;
+use turboshard_setups::protocol::SourcePlace;
+use turboshard_setups::{CheckError, CheckErrors};
 
 /// One setup problem and where the config has the setup.
 #[derive(Debug, Clone, PartialEq, Eq)]

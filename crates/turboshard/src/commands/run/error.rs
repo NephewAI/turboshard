@@ -1,11 +1,13 @@
 //! Why a shard run or a gate's reading couldn't finish.
 
 use crate::actions::api::GitHubError;
-use crate::actions::protocol::ProtocolError;
-use crate::actions::setups::ContextError;
-use crate::commands::{SetupProblems, Unavailable, WorkspaceError};
-use crate::config::ConfigError;
-use crate::turbo::cache::{CacheError, MissingRunVariable};
+use crate::commands::{
+    MissingRunVariable, SetupProblems, Unavailable, WorkspaceError,
+};
+use turboshard_config::ConfigError;
+use turboshard_setups::ContextError;
+use turboshard_setups::protocol::ProtocolError;
+use turboshard_turbo::cache::CacheError;
 
 /// Why a shard run or a gate's reading couldn't finish.
 #[derive(Debug, thiserror::Error)]

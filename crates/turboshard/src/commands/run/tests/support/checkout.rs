@@ -12,7 +12,7 @@ use crate::commands::run::Run;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{Environment, JsonInput};
-use crate::turbo::cache::FailedRecord;
+use turboshard_turbo::cache::FailedRecord;
 
 /// What the command returns.
 pub(super) type Ran = eyre::Result<()>;

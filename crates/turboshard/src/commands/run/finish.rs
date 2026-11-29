@@ -8,9 +8,9 @@ use super::cancel::Cancel;
 use super::settled::Settled;
 use super::shard_run::ShardRun;
 use super::{FailedStore, RunError, RunLog, ShardReport};
-use crate::actions::protocol::Protocol;
-use crate::actions::setups::Timing;
-use crate::turbo::shard::{ShardExit, ShardOutcome};
+use turboshard_setups::Timing;
+use turboshard_setups::protocol::Protocol;
+use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
     /// Reports, stores the failed list, cancels if asked, and judges it.
@@ -51,8 +51,8 @@ impl ShardRun<'_> {
             setup: settled.setup.as_ref(),
             timings,
         };
-        if self.environment.run.on_github() {
-            let mut live = Protocol::live(&self.environment.files)?;
+        if self.environment.on_github() {
+            let mut live = self.environment.files.open_protocol()?;
             return Ok(report.publish(&mut live)?);
         }
         let mut quiet =

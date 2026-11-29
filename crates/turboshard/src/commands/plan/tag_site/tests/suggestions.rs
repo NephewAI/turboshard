@@ -8,7 +8,7 @@ use turboshard_plan::{CapName, CommaList, PlanError, PoolName};
 
 use super::support::{Site, problem};
 use crate::commands::plan::tag_site::TagSites;
-use crate::turbo::graph::PackageDirs;
+use turboshard_turbo::graph::PackageDirs;
 
 /// A misspelling of a name the config knows.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

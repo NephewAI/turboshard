@@ -5,7 +5,7 @@ use turboshard_plan::{Label, PoolName, Rendered, RenderedRunsOn, ShardName};
 
 use super::Runs;
 use crate::commands::gate::PlannedShard;
-use crate::turbo::cache::FailedList;
+use turboshard_turbo::cache::FailedList;
 
 /// One shard of a stored plan, and what it stored.
 #[derive(Debug, Clone, TypeGenerator)]

@@ -6,7 +6,7 @@ use super::kinds::Home;
 use super::support::{Site, problem, write_site};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::tag_site::TagSites;
-use crate::turbo::graph::PackageDirs;
+use turboshard_turbo::graph::PackageDirs;
 
 #[test]
 fn a_refused_tag_is_reported_at_its_literal() {

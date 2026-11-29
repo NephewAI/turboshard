@@ -2,14 +2,16 @@
 
 use std::collections::BTreeSet;
 
+use std::sync::Arc;
+
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
 use super::RunError;
 use crate::actions::api::GitHub;
-use crate::actions::setups::{Contexts, Matrix, SetupPlan};
 use crate::commands::{PlanInputs, RunInputs, SetupProblems, Workspace};
-use crate::config::Loaded;
 use crate::environment::Environment;
+use turboshard_config::Loaded;
+use turboshard_setups::{Contexts, Matrix, SetupPlan};
 
 /// A shard ready to start: its config read and its setups checked.
 pub(super) struct ShardRun<'a> {
@@ -82,7 +84,7 @@ impl<'a> ShardRun<'a> {
         });
         Ok(match github.transpose()? {
             Some((token, github)) => {
-                contexts.with_token(token).with_github(github)
+                contexts.with_token(token).with_zipballs(Arc::new(github))
             }
             None => contexts,
         })

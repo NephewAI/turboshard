@@ -11,8 +11,6 @@ impl Cases {
     pub(crate) const FEW: Self = Self(3);
     /// Shards or loads, each spawning git or turbo in a generated workspace.
     pub(crate) const SOME: Self = Self(12);
-    /// Graph loads and cache calls in a generated workspace.
-    pub(crate) const MANY: Self = Self(24);
     /// Cases that only spawn a shell or talk to the mock server.
     pub(crate) const PLENTY: Self = Self(100);
 }

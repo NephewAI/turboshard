@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use turboshard::Environment;
-use turboshard::config::Loaded;
+use turboshard_config::Loaded;
 
 fn main() -> eyre::Result<()> {
     let mut out = std::io::stdout().lock();

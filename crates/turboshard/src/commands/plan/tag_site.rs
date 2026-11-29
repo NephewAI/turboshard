@@ -12,9 +12,9 @@ use turboshard_plan::PlanError;
 use self::literal::{Key, Literal, Literals};
 use self::refused::Refused;
 use super::error::{PlanFailure, TagProblem};
-use crate::actions::protocol::SourcePlace;
-use crate::config::SourceText;
-use crate::turbo::graph::PackageDirs;
+use turboshard_config::SourceText;
+use turboshard_setups::protocol::SourcePlace;
+use turboshard_turbo::graph::PackageDirs;
 
 /// The turbo.json names turbo reads, in the order it prefers.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];

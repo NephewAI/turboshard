@@ -1,0 +1,88 @@
+//! The runner, as the `runner` context reads it.
+
+use std::path::PathBuf;
+use std::str::FromStr;
+
+use bolero_generator::TypeGenerator;
+
+/// A runner value that is none of the ones GitHub sets.
+#[derive(Debug, thiserror::Error)]
+#[error("expected {0}")]
+pub struct RunnerValueError(&'static str);
+
+/// Whether the job was re-run with debug logging.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum RunnerDebug {
+    /// `RUNNER_DEBUG` is `1`.
+    On,
+    /// Anything else.
+    Off,
+}
+
+/// The runner's operating system, from `RUNNER_OS`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum RunnerOs {
+    /// `Linux`.
+    Linux,
+    /// `Windows`.
+    Windows,
+    /// `macOS`.
+    MacOs,
+}
+
+/// The runner's architecture, from `RUNNER_ARCH`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum RunnerArch {
+    /// `X86`.
+    X86,
+    /// `X64`.
+    X64,
+    /// `ARM`.
+    Arm,
+    /// `ARM64`.
+    Arm64,
+}
+
+/// The runner, from the `RUNNER_*` variables.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RunnerContext {
+    /// `RUNNER_OS`.
+    pub os: Option<RunnerOs>,
+    /// `RUNNER_ARCH`.
+    pub arch: Option<RunnerArch>,
+    /// `RUNNER_TEMP`.
+    pub temp: Option<PathBuf>,
+    /// `RUNNER_TOOL_CACHE`.
+    pub tool_cache: Option<PathBuf>,
+    /// `RUNNER_NAME`.
+    pub name: Option<String>,
+    /// `RUNNER_DEBUG`.
+    pub debug: RunnerDebug,
+}
+
+impl FromStr for RunnerOs {
+    type Err = RunnerValueError;
+
+    fn from_str(text: &str) -> Result<Self, RunnerValueError> {
+        match text {
+            "Linux" => Ok(Self::Linux),
+            "Windows" => Ok(Self::Windows),
+            "macOS" => Ok(Self::MacOs),
+            _ => Err(RunnerValueError("Linux, Windows or macOS")),
+        }
+    }
+}
+
+impl FromStr for RunnerArch {
+    type Err = RunnerValueError;
+
+    fn from_str(text: &str) -> Result<Self, RunnerValueError> {
+        match text {
+            "X86" => Ok(Self::X86),
+            "X64" => Ok(Self::X64),
+            "ARM" => Ok(Self::Arm),
+            "ARM64" => Ok(Self::Arm64),
+            _ => Err(RunnerValueError("X86, X64, ARM or ARM64")),
+        }
+    }
+}

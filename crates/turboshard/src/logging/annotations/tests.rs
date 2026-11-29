@@ -6,11 +6,11 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::Raised;
-use crate::actions::protocol::Annotation;
 use crate::environment::{Host, LogLevel};
 use crate::logging::Annotations;
 use crate::logging::Logging;
 use crate::logging::tests::support::{Capture, Captured};
+use turboshard_setups::protocol::Annotation;
 
 #[test]
 fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {

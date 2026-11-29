@@ -7,8 +7,9 @@ use tempfile::TempDir;
 
 use super::CaseError;
 use crate::commands::tests::support::mock::Case;
-use crate::environment::{Environment, RunAttempt, RunId};
-use crate::turbo::cache::RunKey;
+use crate::environment::Environment;
+use turboshard_plan::{RunAttempt, RunId};
+use turboshard_turbo::cache::RunKey;
 
 /// How many runs this process stored.
 static RUNS: AtomicU64 = AtomicU64::new(1);

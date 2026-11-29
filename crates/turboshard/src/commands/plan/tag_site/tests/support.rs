@@ -9,7 +9,7 @@ use turboshard_plan::{
 use super::kinds::{Decoy, Ending, Extension, Home, Kind, Lead, Placed};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::error::TagProblem;
-use crate::turbo::graph::PackageDirs;
+use turboshard_turbo::graph::PackageDirs;
 mod files;
 pub(super) use files::{char_at, write_site};
 

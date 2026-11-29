@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()
----
-capabilities.db: a capability is exactly one of `host: true`, `setup` and `steps`, and has more than one; keep one, at .github/turboshard.yml:4:3

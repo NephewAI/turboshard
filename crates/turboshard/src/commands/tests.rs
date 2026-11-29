@@ -9,8 +9,8 @@ use bolero::check;
 
 use self::support::{CaseError, Run};
 use super::*;
-use crate::actions::protocol::{EntryFile, Keys, PathFile};
 use crate::commands::tests::support::mock::Block;
+use turboshard_setups::protocol::{EntryFile, Keys, PathFile};
 
 #[test]
 fn the_command_input_names_one_of_four_commands() {

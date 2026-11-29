@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()?
----
-pools: must have at least one entry, at .github/turboshard.yml:3:1

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+capabilities.db.setup: invalid type: integer `5`, expected an action as `$/path` or `owner/repo@<sha>`, or a map with `uses`, at .github/turboshard.yml:5:5

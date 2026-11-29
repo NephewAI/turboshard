@@ -2,8 +2,9 @@
 
 use bolero::{TypeGenerator, check};
 
-use super::{ApiUrl, RepoSlug};
+use super::ApiUrl;
 use crate::actions::api::segment::Segment;
+use turboshard_setups::RepoSlug;
 
 /// A piece of a name, most of them a path's or URL's trouble.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

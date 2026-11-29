@@ -9,10 +9,8 @@ use tokio::time::timeout;
 use super::GitHubError;
 
 mod address;
-mod names;
 
 pub use address::{ApiUrl, ApiUrlError};
-pub use names::{NameError, Owner, RepoName, RepoSlug, SlugError};
 
 /// A workflow file's path in its repository, like `.github/workflows/ci.yml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]

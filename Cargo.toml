@@ -34,6 +34,9 @@ resolver = "3"
 
 [workspace.dependencies]
 turboshard-plan = { path = "crates/turboshard-plan" }
+turboshard-config = { path = "crates/turboshard-config" }
+turboshard-setups = { path = "crates/turboshard-setups" }
+turboshard-turbo = { path = "crates/turboshard-turbo" }
 # turborepo's crates, from the patched checkout of v2.11.13 under vendor/.
 turbopath = { path = "vendor/turborepo/crates/turborepo-paths" }
 turborepo-api-client = { path = "vendor/turborepo/crates/turborepo-api-client", default-features = false, features = ["rustls-tls"] }

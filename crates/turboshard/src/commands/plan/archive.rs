@@ -5,10 +5,11 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::error::PlanFailure;
+use crate::commands::RunKeys;
 use crate::commands::Workspace;
-use crate::environment::RunContext;
-use crate::turbo::RemoteCache;
-use crate::turbo::cache::RunKey;
+use turboshard_setups::RunContext;
+use turboshard_turbo::RemoteCache;
+use turboshard_turbo::cache::RunKey;
 
 /// Where plan.json is written in the workspace, for the e2e workflow to upload.
 const LOCAL: &str = ".turboshard/plan.json";
@@ -33,7 +34,7 @@ impl Archive {
         Self {
             workspace: workspace.root.clone(),
             cache,
-            key: RunKey::of_context(run).ok(),
+            key: RunKeys::of_context(run).ok(),
         }
     }
 

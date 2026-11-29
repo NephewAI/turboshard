@@ -12,55 +12,32 @@ bolero-generator = { workspace = true }
 color-eyre = { workspace = true }
 eyre = { workspace = true }
 futures = { workspace = true }
-github-actions-expressions = { workspace = true }
 github-actions-models = { workspace = true }
 serde_yaml_ng = { workspace = true }
-sha2 = { workspace = true }
-zip = { workspace = true }
 ghactions = { workspace = true, features = ["generate", "macros", "octocrab"] }
 mimalloc = { workspace = true }
-saphyr-parser = { workspace = true }
 schemars = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
-serde_path_to_error = { workspace = true }
 envy = { workspace = true }
-strsim = { workspace = true }
 tempfile = { workspace = true }
-semver = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
-tokio-util = { workspace = true }
 tracing = { workspace = true }
 tracing-error = { workspace = true }
 tracing-subscriber = { workspace = true }
+turboshard-config = { workspace = true }
 turboshard-plan = { workspace = true }
-turbopath = { workspace = true }
-turborepo-api-client = { workspace = true }
-turborepo-cache = { workspace = true }
-turborepo-config = { workspace = true }
-turborepo-engine = { workspace = true }
-turborepo-lockfiles = { workspace = true }
-turborepo-log = { workspace = true }
-turborepo-query-api = { workspace = true }
-turborepo-repository = { workspace = true }
-turborepo-run = { workspace = true }
-turborepo-run-opts = { workspace = true }
-turborepo-signals = { workspace = true }
-turborepo-task-id = { workspace = true }
-turborepo-telemetry = { workspace = true }
-turborepo-types = { workspace = true }
-turborepo-ui = { workspace = true }
+turboshard-setups = { workspace = true }
+turboshard-turbo = { workspace = true }
 
 [dev-dependencies]
+turboshard-turbo = { workspace = true, features = ["mock"] }
 nix = { workspace = true }
 indexmap = { workspace = true }
-turborepo-vercel-api-mock = { workspace = true }
 httpmock = { workspace = true }
 assert_cmd = { workspace = true }
 bolero = { workspace = true }
-insta = { workspace = true }
-jsonschema = { workspace = true }
 
 [lints]
 workspace = true

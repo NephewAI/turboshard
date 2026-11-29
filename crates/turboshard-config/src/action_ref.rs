@@ -1,0 +1,139 @@
+//! An action a setup or step uses: in the repository, or pinned to a commit.
+
+use std::fmt;
+use std::str::FromStr;
+
+use std::path::{Component, Path};
+
+use bolero_generator::TypeGenerator;
+
+mod error;
+mod sha;
+mod wire;
+
+pub use error::ActionRefError;
+pub use sha::CommitSha;
+
+/// A local action, or a remote one pinned to a full commit SHA.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_config::ActionRef;
+///
+/// let local: ActionRef = "$/.github/actions/postgres".parse().unwrap();
+/// assert_eq!(local.to_string(), "$/.github/actions/postgres");
+/// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
+/// assert!("$/../outside".parse::<ActionRef>().is_err());
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+pub enum ActionRef {
+    /// A directory of the repository, written `$/path`.
+    Local(#[generator(crate::generate_text())] String),
+    /// `owner/repo[/path]@sha`.
+    Remote {
+        /// The repository owner.
+        #[generator(crate::generate_text())]
+        owner: String,
+        /// The repository.
+        #[generator(crate::generate_text())]
+        repo: String,
+        /// A directory inside it.
+        #[generator(crate::generate_optional_text())]
+        path: Option<String>,
+        /// The commit.
+        sha: CommitSha,
+    },
+}
+
+impl FromStr for ActionRef {
+    type Err = ActionRefError;
+
+    fn from_str(text: &str) -> Result<Self, ActionRefError> {
+        let given = || text.to_owned();
+        if let Some(path) = text.strip_prefix("$/") {
+            return Self::local(path).ok_or_else(|| {
+                if path.is_empty() {
+                    ActionRefError::Shape { given: given() }
+                } else {
+                    ActionRefError::Escapes { given: given() }
+                }
+            });
+        }
+        if text.starts_with("docker://") {
+            return Err(ActionRefError::Docker { given: given() });
+        }
+        if let Some(rest) = text.strip_prefix("./") {
+            return Err(ActionRefError::Relative {
+                given: given(),
+                rest: rest.to_owned(),
+            });
+        }
+        Self::remote(text)
+    }
+}
+
+impl ActionRef {
+    /// Whether a path starts at a root or climbs out of the directory it is in.
+    #[must_use]
+    pub fn leaves_repo(path: &str) -> bool {
+        let path = Path::new(path);
+        path.has_root()
+            || path.components().any(|part| part == Component::ParentDir)
+    }
+
+    /// A path inside the repository: not empty, and with no way out.
+    fn local(path: &str) -> Option<Self> {
+        (!path.is_empty() && !Self::leaves_repo(path))
+            .then(|| Self::Local(path.to_owned()))
+    }
+
+    /// `owner/repo[/path]@sha`.
+    fn remote(text: &str) -> Result<Self, ActionRefError> {
+        let given = || text.to_owned();
+        let (name, pin) = text
+            .split_once('@')
+            .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
+        let sha =
+            pin.parse::<CommitSha>()
+                .map_err(|()| ActionRefError::NotASha {
+                    given: given(),
+                    pin: pin.to_owned(),
+                })?;
+        let mut parts = name.splitn(3, '/');
+        let (owner, repo, path) = (parts.next(), parts.next(), parts.next());
+        match (owner, repo) {
+            (Some(owner), Some(repo))
+                if !owner.is_empty() && !repo.is_empty() =>
+            {
+                Ok(Self::Remote {
+                    owner: owner.to_owned(),
+                    repo: repo.to_owned(),
+                    path: path.map(str::to_owned),
+                    sha,
+                })
+            }
+            _ => Err(ActionRefError::Shape { given: given() }),
+        }
+    }
+}
+
+impl fmt::Display for ActionRef {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Local(path) => write!(f, "$/{path}"),
+            Self::Remote {
+                owner,
+                repo,
+                path,
+                sha,
+            } => {
+                write!(f, "{owner}/{repo}")?;
+                if let Some(path) = path {
+                    write!(f, "/{path}")?;
+                }
+                write!(f, "@{}", sha.0)
+            }
+        }
+    }
+}

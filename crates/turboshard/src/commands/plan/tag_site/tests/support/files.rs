@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::super::layout::Layout;
 use super::Site;
-use crate::actions::protocol::SourcePlace;
+use turboshard_setups::protocol::SourcePlace;
 
 /// The 1-based line and column's character.
 pub(in super::super) fn char_at(

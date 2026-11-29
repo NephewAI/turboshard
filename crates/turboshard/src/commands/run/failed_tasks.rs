@@ -2,7 +2,7 @@
 
 use std::io::Write;
 
-use crate::actions::protocol::{
+use turboshard_setups::protocol::{
     ActionOutput, Annotation, Level, Protocol, ProtocolError,
 };
 

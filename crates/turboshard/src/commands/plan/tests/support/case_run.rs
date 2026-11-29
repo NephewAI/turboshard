@@ -4,21 +4,21 @@ use std::fs;
 use std::sync::Arc;
 
 use serde_json::Value;
-use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::MatrixEntry;
+use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use super::Case;
 use super::Outcome;
 use super::Setup;
 use super::no_setups::NoSetups;
 use super::{Attempt, Failure};
-use crate::actions::protocol::{EntryFile, Keys, Protocol};
 use crate::commands::tests::support::git::Git;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanCommand, PlanInputs};
+use turboshard_setups::protocol::{EntryFile, Keys, Protocol};
 
-use crate::turbo::TurboSettings;
-use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
+use turboshard_turbo::TurboSettings;
+use turboshard_turbo::shard::{Shard, ShardExit, ShardOptions};
 
 impl Case {
     /// Plans with `setup`, and reads what it wrote.

@@ -8,8 +8,8 @@ use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 use super::hub::Hub;
 use crate::actions::api::fleet::{Fleet, Probe};
 use crate::actions::api::{Deadline, Token};
-use crate::config::{FleetProbe, Probe as ConfigProbe};
 use crate::environment::Environment;
+use turboshard_config::{FleetProbe, Probe as ConfigProbe};
 
 /// The most time one fleet probe gets.
 const PROBE: Duration = Duration::from_millis(800);

@@ -6,8 +6,8 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 use super::EnvironmentError;
-use super::names::VarName;
 use super::var::Var;
+use turboshard_setups::VarName;
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]

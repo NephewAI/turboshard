@@ -12,7 +12,7 @@ use turboshard_plan::MatrixEntry;
 
 pub use self::setup_lines::SetupLines;
 pub(super) use self::stamp::stamp_of;
-use crate::turbo::summary::SummaryTask;
+use turboshard_turbo::summary::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
 pub struct RunLog<W: Write> {

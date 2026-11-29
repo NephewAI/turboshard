@@ -1,0 +1,32 @@
+[dependencies]
+actions-rs = { workspace = true }
+bolero-generator = { workspace = true }
+bytes = { workspace = true }
+futures = { workspace = true }
+github-actions-expressions = { workspace = true }
+github-actions-models = { workspace = true }
+percent-encoding = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+serde_yaml_ng = { workspace = true }
+tempfile = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true }
+tokio-util = { workspace = true }
+turboshard-config = { workspace = true }
+turboshard-plan = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+bolero = { workspace = true }
+sha2 = { workspace = true }
+
+[lints]
+workspace = true
+
+[package]
+name = "turboshard-setups"
+description = "Runs a shard's setup actions as GitHub would"
+version.workspace = true
+edition.workspace = true
+license.workspace = true

@@ -5,38 +5,13 @@ use std::sync::LazyLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use httpmock::MockServer;
-
-/// The port of the process's one cache mock.
-static CACHE_PORT: LazyLock<u16> = LazyLock::new(start_cache);
+use turboshard_turbo::mock::CacheMock;
 
 /// The process's one GitHub mock.
 static GITHUB: LazyLock<MockServer> = LazyLock::new(MockServer::start);
 
 /// How many cases have opened.
 static OPENED: AtomicUsize = AtomicUsize::new(0);
-
-/// Starts the cache mock on its own thread, and waits until it listens.
-fn start_cache() -> u16 {
-    let port = turborepo_vercel_api_mock::request_open_port().unwrap_or(0);
-    let (ready, listening) = std::sync::mpsc::channel();
-    std::thread::spawn(move || {
-        let Ok(runtime) = tokio::runtime::Runtime::new() else {
-            return;
-        };
-        let (up, up_rx) = tokio::sync::oneshot::channel();
-        runtime.spawn(turborepo_vercel_api_mock::start_test_server(
-            port,
-            Some(up),
-        ));
-        runtime.block_on(async {
-            up_rx.await.ok();
-            ready.send(()).ok();
-            std::future::pending::<()>().await;
-        });
-    });
-    listening.recv().ok();
-    port
-}
 
 /// A case that shares the mocks with the others, under a number of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,7 +26,7 @@ impl Case {
     /// The `TURBO_*` values that reach the cache mock as this case's team.
     pub(crate) fn turbo(self) -> Vec<(String, String)> {
         let vars = [
-            ("TURBO_API", format!("http://127.0.0.1:{}", *CACHE_PORT)),
+            ("TURBO_API", CacheMock::api_url()),
             ("TURBO_TEAMID", format!("team_case_{}", self.0)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()?
+---
+turbo.tasks: must have at least one entry, at .github/turboshard.yml:2:10

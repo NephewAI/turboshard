@@ -16,11 +16,10 @@ pub use self::why::Why;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHub;
-use crate::actions::protocol::Protocol;
+use crate::commands::RunKeys;
 use crate::commands::Workspace;
 use crate::commands::run::RunError;
 use crate::environment::Environment;
-use crate::turbo::cache::{RemoteCache, RunKey};
 
 /// The gate's I/O: the remote cache and GitHub.
 #[derive(Debug, Clone, Copy)]
@@ -38,15 +37,15 @@ impl<'a> GateIo<'a> {
 
     /// Reads this attempt's plan and failed lists, and writes what they say.
     pub async fn explain(&self) -> Result<WhyFailed, RunError> {
-        let key = RunKey::of_context(&self.environment.run)?;
+        let key = RunKeys::of_context(&self.environment.run)?;
         let staging = Workspace::of(self.environment)?.temp;
-        let cache = RemoteCache::from_environment(self.environment, staging)?;
+        let cache = self.environment.connect_cache(staging)?;
         let plan: StoredPlan = cache.plan(&key).await?.unwrap_or_default();
         let reading = plan.shards.iter().map(|s| cache.failed(&key, &s.name));
         let lists: Result<Vec<_>, _> =
             join_all(reading).await.into_iter().collect();
         let why = WhyFailed::gather(&plan.shards, &lists?);
-        why.publish(&mut Protocol::live(&self.environment.files)?)?;
+        why.publish(&mut self.environment.files.open_protocol()?)?;
         Ok(why)
     }
 

@@ -1,0 +1,62 @@
+//! A name in the config that points at nothing.
+
+use std::fmt;
+
+use turboshard_plan::CommaList;
+
+use super::guess::Guess;
+use crate::place::SourcePlace;
+
+/// What a name in the config should have named.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum NameKind {
+    /// A capability.
+    Capability,
+    /// A pool.
+    Pool,
+}
+
+impl fmt::Display for NameKind {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Capability => "capability",
+            Self::Pool => "pool",
+        })
+    }
+}
+
+/// A name in the config that points at nothing.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("unknown {kind} `{name}` {within}, at {at}")]
+pub struct UnknownName {
+    /// What it should have named.
+    pub kind: NameKind,
+    /// The name.
+    pub name: String,
+    /// Where in the config it was used, such as "in profile `ci`".
+    pub within: String,
+    /// The closest known name.
+    pub near: Option<String>,
+    /// Every name there is.
+    pub known: CommaList<String>,
+    /// Where it is written.
+    pub at: SourcePlace,
+}
+
+impl UnknownName {
+    /// What to change.
+    #[must_use]
+    pub fn suggestion(&self) -> String {
+        let Self {
+            kind, name, known, ..
+        } = self;
+        let guess = Guess(&self.near);
+        match kind {
+            NameKind::Capability => format!(
+                "{guess}Known capabilities: {known}; \
+                 to add `{name}`, define it under `capabilities`"
+            ),
+            NameKind::Pool => format!("{guess}Pools: {known}"),
+        }
+    }
+}

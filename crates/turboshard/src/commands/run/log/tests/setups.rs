@@ -7,8 +7,8 @@ use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::super::{RunLog, SetupLines};
-use crate::actions::setups::{PostOutcome, PostResult, Timing};
 use crate::tests::support::Stopped;
+use turboshard_setups::{PostOutcome, PostResult, Timing};
 
 /// When one setup started and was ready.
 #[derive(Debug, Clone, TypeGenerator)]

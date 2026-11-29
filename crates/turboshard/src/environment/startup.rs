@@ -1,16 +1,13 @@
 //! What turboshard itself reads from the environment, once, at startup.
 
-use crate::environment::InputName;
 use std::path::PathBuf;
 
+use turboshard_setups::{ExpressionHelper, RunContext, RunnerContext};
+
 use super::action::Action;
-use super::helper::ExpressionHelper;
 use super::var::Var;
 use super::vars::Vars;
-use super::{
-    EnvironmentError, Inputs, LogLevel, NoColor, RunContext, RunnerContext,
-    RunnerFiles, Secret,
-};
+use super::{EnvironmentError, Host, Inputs, LogLevel, NoColor, RunnerFiles};
 
 /// What turboshard itself reads from the environment, once, at startup.
 #[derive(Debug, Clone)]
@@ -19,6 +16,8 @@ pub struct Environment {
     pub inputs: Inputs,
     /// The runner's file commands.
     pub files: RunnerFiles,
+    /// Whether this is a GitHub runner.
+    pub host: Host,
     /// The workflow run.
     pub run: RunContext,
     /// The runner.
@@ -73,35 +72,23 @@ impl Environment {
 
     /// The environment from its variables, for tests and production alike.
     pub(super) fn build(vars: Vars) -> Result<Self, EnvironmentError> {
-        let run = RunContext::from_vars(&vars)?;
-        Var::require_on_github(&vars, run.host)?;
-        let runner = RunnerContext::from_vars(&vars)?;
+        let host = vars.host();
+        Var::require_on_github(&vars, host)?;
+        let runner = vars.runner_context()?;
         Ok(Self {
             inputs: Action::read(&vars),
             files: RunnerFiles::from_vars(&vars),
             log: LogLevel::read(&vars, runner.debug)?,
             no_color: NoColor::read(&vars),
-            expressions: ExpressionHelper::from_vars(&vars),
+            expressions: vars.expression_helper(),
             executable: None,
             working_directory: None,
             arguments: Vec::new(),
-            run,
+            host,
+            run: vars.run_context()?,
             runner,
             vars,
         })
-    }
-
-    /// The variable named, for a pool's `token-env`; the rest stays private.
-    #[must_use]
-    pub fn secret(&self, name: &String) -> Option<Secret> {
-        self.vars.get(name).map(|value| Secret::from(value.clone()))
-    }
-
-    /// The `github-token` input, which the action defaults to the job's token.
-    #[must_use]
-    pub fn github_token(&self) -> Option<Secret> {
-        let token = self.inputs.get(&InputName::from("github-token"))?;
-        Some(Secret::from(token.clone()))
     }
 }
 

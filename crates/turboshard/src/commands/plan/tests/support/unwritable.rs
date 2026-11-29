@@ -3,9 +3,9 @@
 use std::io::{self, Write};
 
 use super::{Attempt, Case, Setup};
-use crate::actions::protocol::Protocol;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanCommand, PlanInputs};
+use turboshard_setups::protocol::Protocol;
 
 /// A writer that refuses everything.
 struct Unwritable;

@@ -88,7 +88,7 @@ Other commands that exist:
   action is a few lines of JavaScript that start the binary with the whole
   environment.
 - **octocrab** is the GitHub client. There is no generated client and no
-  client-regeneration check. Only `actions/` names it.
+  client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's
   `uses:` lines are static, so `run` runs each shard's setup actions itself,
   alongside its tasks, and holds back only the tasks that need a setup. Main
@@ -149,8 +149,11 @@ Other commands that exist:
 - **The planner stays pure.** `turboshard-plan` has no I/O, clock or
   randomness, and names only the crates `nix/project.nix` lists for it. Every
   crate under `crates/` needs an entry there.
-- **Modules.** Only `turbo/` names turbo's crates, except `turboshard-plan`'s
-  `turborepo-task-id`. Only `actions/` names octocrab.
+- **Crates.** Only `turboshard-turbo` names turbo's crates, except
+  `turboshard-plan`'s `turborepo-task-id`, and only the binary names octocrab.
+  Turbo names no sibling crate but the planner, and setups only config and
+  the planner; the binary joins turbo and setups through the traits they
+  define.
 
 ## Tests
 

@@ -2,7 +2,7 @@
 
 use turboshard_plan::{PlanError, TaskKey};
 
-use crate::config::{Nearest, Word};
+use turboshard_config::{Nearest, Word};
 
 /// A tag the planner refused.
 pub(super) struct Refused {

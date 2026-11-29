@@ -9,10 +9,10 @@ use turboshard_plan::ShardName;
 use super::failed_tasks::FailedTasks;
 use super::log::stamp_of;
 use super::table::{Cell, Table};
-use crate::actions::protocol::{Annotation, Level, Protocol, ProtocolError};
-use crate::actions::setups::Timing;
-use crate::readiness::SetupFailed;
-use crate::turbo::summary::SummaryTask;
+use turboshard_setups::SetupFailed;
+use turboshard_setups::Timing;
+use turboshard_setups::protocol::{Annotation, Level, Protocol, ProtocolError};
+use turboshard_turbo::summary::SummaryTask;
 
 /// What the shard found, for the runner.
 #[derive(Debug, Clone, Copy)]

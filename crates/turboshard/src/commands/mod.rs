@@ -6,6 +6,7 @@ mod inputs;
 mod install;
 mod plan;
 mod run;
+mod run_key;
 mod workspace;
 
 use bolero_generator::TypeGenerator;
@@ -26,8 +27,11 @@ pub use self::plan::{Located, PlanCommand, PlanFailure, SetupProblems};
 pub use self::run::{
     Cell, FailedStore, FailedTasks, Run, RunError, RunLog, ShardReport, Table,
 };
+pub use self::run_key::MissingRunVariable;
+pub(crate) use self::run_key::RunKeys;
 pub use self::workspace::{Workspace, WorkspaceError};
-use crate::environment::{Environment, InputError, InputName, Inputs};
+use crate::environment::{Environment, InputError, Inputs};
+use turboshard_setups::InputName;
 
 /// The commands the `command` input names.
 #[derive(

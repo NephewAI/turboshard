@@ -1,0 +1,82 @@
+//! Which setups fail and which a task needs.
+
+use std::io;
+
+use super::pick::Pick;
+use super::repo::Repo;
+use crate::Setup;
+
+/// Which setups fail and which a task needs.
+pub(in super::super) struct Failures {
+    /// Bits of `a`, `b` and `c` that fail.
+    failing: u8,
+    /// Bits of `a`, `b`, `c` and `d` that are needed.
+    needed: u8,
+}
+
+impl Failures {
+    /// Which of `a`, `b`, `c` fail, and which of `a`, `b`, `c`, `d` are needed.
+    pub(in super::super) fn new(failing: u8, needed: u8) -> Self {
+        Self { failing, needed }
+    }
+
+    /// Whether setup `n` fails by itself; `d` never does.
+    fn fails(&self, n: usize) -> bool {
+        n < 3 && self.failing & (1_u8 << n) != 0
+    }
+
+    /// Whether setup `n` ends failed: by itself, or `d` after a failed `a`.
+    fn broken(&self, n: usize) -> bool {
+        self.fails(n) || (n == 3 && self.fails(0))
+    }
+
+    /// The setups, `d` after `a`.
+    fn setups(&self) -> Vec<Setup> {
+        ["a", "b", "c", "d"]
+            .iter()
+            .enumerate()
+            .map(|(n, name)| {
+                let run = if self.fails(n) { "exit 1" } else { "true" };
+                let setup = Setup::steps(
+                    name,
+                    &format!("- shell: bash\n  run: {run}\n"),
+                );
+                if n == 3 { setup.after(&["a"]) } else { setup }
+            })
+            .collect()
+    }
+
+    /// The needed setups' names.
+    fn wanted(&self) -> Vec<&'static str> {
+        let names = ["a", "b", "c", "d"];
+        let picked = names.iter().enumerate();
+        picked
+            .filter(|(n, _)| self.needed & (1_u8 << n) != 0)
+            .map(|(_, name)| *name)
+            .collect()
+    }
+
+    /// Waits for the needed setups; the wait fails when one needed is broken.
+    pub(in super::super) async fn run(&self) -> io::Result<()> {
+        let repo = Repo::new()?;
+        let wanted = self.wanted();
+        let running = repo.start(self.setups(), &wanted)?;
+        let result = running.wait_for(&Pick::caps(&wanted)).await;
+        let position =
+            |name: &str| ["a", "b", "c", "d"].iter().position(|x| *x == name);
+        let should_fail = wanted
+            .iter()
+            .filter_map(|name| position(name))
+            .any(|n| self.broken(n));
+        assert_eq!(result.is_err(), should_fail);
+        if let Err(failed) = result {
+            assert!(
+                position(&failed.capability.0).is_some_and(|n| self.broken(n))
+            );
+            let inherited = failed.capability.0 == "d";
+            let said = failed.reason.clone().contains("`a` failed first");
+            assert_eq!(said, inherited);
+        }
+        Ok(())
+    }
+}

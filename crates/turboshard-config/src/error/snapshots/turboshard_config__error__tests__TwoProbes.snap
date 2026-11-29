@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.report()
+---
+pools.box.capacity: a capacity has two probes, `runner-group` and `repo-runners`; keep one, at .github/turboshard.yml:6:5

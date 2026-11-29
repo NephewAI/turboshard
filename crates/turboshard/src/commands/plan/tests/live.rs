@@ -4,7 +4,7 @@ use crate::tests::support::Cases;
 use bolero::check;
 
 use super::support::{Budget, Case, Failure, Setup, Workspace};
-use crate::actions::protocol::{EntryFile, Keys};
+use turboshard_setups::protocol::{EntryFile, Keys};
 
 /// How many workspaces the property runs.
 static LIVE: Budget = Budget::of(Cases::FEW);

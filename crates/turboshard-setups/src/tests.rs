@@ -1,0 +1,18 @@
+//! Properties of setups: real actions, ordering, failure and the checks.
+
+mod cancel;
+mod checks;
+mod contexts;
+mod contract;
+mod debug;
+mod failures;
+mod fetch;
+mod hooks;
+mod logs;
+mod metadata;
+mod order;
+mod posts;
+mod protocol;
+mod remote;
+mod steps;
+pub(crate) mod support;

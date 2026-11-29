@@ -2,7 +2,7 @@
 
 use std::{path::Path, process::Command};
 
-use turboshard::turbo::graph::PackageManagerCheck;
+use turboshard_turbo::graph::PackageManagerCheck;
 
 use crate::{
     catalog::HANDMADE, handmade::HandmadeRepo, repo::pin_package_manager,

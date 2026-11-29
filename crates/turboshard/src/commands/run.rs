@@ -8,6 +8,7 @@ mod finish;
 mod log;
 mod report;
 mod settled;
+mod setup_gate;
 mod shard_run;
 mod store;
 mod table;

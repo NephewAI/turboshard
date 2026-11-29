@@ -1,5 +1,0 @@
----
-source: crates/turboshard/src/config/error/tests.rs
-expression: sample.report()
----
-capabilities.kvm: `host: true` takes no `after` or `setup-seconds`; remove them, or use `setup` or `steps`, at .github/turboshard.yml:4:3

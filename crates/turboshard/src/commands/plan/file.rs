@@ -8,7 +8,8 @@ use turboshard_plan::{
 
 use super::timing::Timings;
 use crate::commands::PlanInputs;
-use crate::logging::{TurboVersion, Versions};
+use crate::logging::Versions;
+use turboshard_turbo::version::TurboVersion;
 
 /// The turbo this build links, and how it hashed.
 #[derive(Debug, Serialize)]

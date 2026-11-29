@@ -1,0 +1,69 @@
+//! Workflow steps as a capability's `steps` holds them.
+
+use std::collections::BTreeMap;
+
+use bolero_generator::{TypeGenerator, produce};
+use serde::{Deserialize, Serialize};
+use turboshard_plan::EnvVar;
+
+use super::action_ref::ActionRef;
+use super::text::{StepId, StepInput};
+
+mod error;
+mod raw;
+mod scalar;
+mod schema;
+
+pub use error::StepError;
+use raw::RawStep;
+pub use scalar::ScalarText;
+
+/// What a step does.
+#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+pub enum StepAction {
+    /// Runs an action.
+    Uses {
+        /// The action.
+        uses: ActionRef,
+        /// Its inputs.
+        #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
+        with: BTreeMap<StepInput, ScalarText>,
+    },
+    /// Runs a script.
+    Run {
+        /// The script.
+        #[generator(crate::generate_text())]
+        run: String,
+        /// The shell it runs in.
+        #[generator(crate::generate_optional_text())]
+        shell: Option<String>,
+    },
+}
+
+/// A workflow step, as a job holds it.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+#[serde(try_from = "RawStep", into = "RawStep")]
+pub struct Step {
+    /// The id later steps read outputs by.
+    pub id: Option<StepId>,
+    /// The name shown in the log.
+    #[generator(crate::generate_optional_text())]
+    pub name: Option<String>,
+    /// The step's `if`.
+    #[generator(crate::generate_optional_text())]
+    pub condition: Option<String>,
+    /// The action or the script.
+    pub action: StepAction,
+    /// Environment for the step.
+    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
+    pub env: BTreeMap<EnvVar, ScalarText>,
+    /// The directory it runs in.
+    #[generator(crate::generate_optional_text())]
+    pub working_directory: Option<String>,
+    /// Whether a failure is ignored.
+    pub continue_on_error: Option<ScalarText>,
+    /// Minutes before it is cancelled.
+    pub timeout_minutes: Option<ScalarText>,
+}

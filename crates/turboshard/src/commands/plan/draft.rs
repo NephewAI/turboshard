@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::identity::RunIdentity;
 use turboshard_plan::{
     CacheState, PlanError, PlanRequest, RecordedDuration, RunContext, RunId,
     TaskHash, TaskKey,
@@ -10,9 +11,9 @@ use turboshard_plan::{
 use super::evidence::Evidence;
 use super::gather::Gathered;
 use crate::commands::PlanInputs;
-use crate::config::Selected;
-use crate::environment::RunContext as Workflow;
-use crate::turbo::cache::{Answers, Lookup};
+use turboshard_config::Selected;
+use turboshard_setups::RunContext as Workflow;
+use turboshard_turbo::cache::{Answers, Lookup};
 
 /// Everything a request is made from.
 pub(super) struct Draft<'a> {
@@ -31,7 +32,7 @@ pub(super) struct Draft<'a> {
 impl Draft<'_> {
     /// The request, with each input where the planner reads it.
     pub(super) fn request(self) -> Result<PlanRequest, PlanError> {
-        let run = RunContext::from(self.workflow);
+        let run = RunIdentity::of(self.workflow);
         let vars = self.inputs.vars.0.clone();
         let overlays = self.selected.overlays(&vars, &run)?;
         let selected = self.selected;

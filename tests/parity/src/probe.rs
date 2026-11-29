@@ -1,7 +1,7 @@
 //! Task hashes through the stock walk and through the shared one.
 
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard::turbo::{
+use turboshard_turbo::{
     Graph, LoadOptions, Loaded, TurboSettings,
     graph::{PackageManagerCheck, Walk},
 };

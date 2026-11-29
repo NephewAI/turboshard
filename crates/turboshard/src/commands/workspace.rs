@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use turbopath::{AbsoluteSystemPathBuf, PathError};
+use turboshard_turbo::{AbsoluteSystemPathBuf, PathError};
 
 use crate::environment::Environment;
 

@@ -1,26 +1,21 @@
-//! A value that must not print.
+//! The values of the environment that must not print.
 
-use bolero_generator::TypeGenerator;
+use turboshard_setups::{InputName, Secret};
 
-/// A token or other value that must not print.
-#[derive(Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Secret(String);
+use super::Environment;
 
-impl std::fmt::Debug for Secret {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Secret(..)")
+impl Environment {
+    /// The variable named, for a pool's `token-env`; the rest stays private.
+    #[must_use]
+    pub fn secret(&self, name: &String) -> Option<Secret> {
+        self.vars.get(name).map(|value| Secret::from(value.clone()))
     }
-}
 
-impl AsRef<str> for Secret {
-    fn as_ref(&self) -> &str {
-        &self.0
-    }
-}
-
-impl From<String> for Secret {
-    fn from(value: String) -> Self {
-        Self(value)
+    /// The `github-token` input, which the action defaults to the job's token.
+    #[must_use]
+    pub fn github_token(&self) -> Option<Secret> {
+        let token = self.inputs.get(&InputName::from("github-token"))?;
+        Some(Secret::from(token.clone()))
     }
 }
 

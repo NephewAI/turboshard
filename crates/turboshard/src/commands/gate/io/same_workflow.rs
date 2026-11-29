@@ -2,7 +2,8 @@
 
 use super::RunError;
 use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
-use crate::environment::{RunContext, RunId};
+use turboshard_plan::RunId;
+use turboshard_setups::RunContext;
 
 /// How many of the newest runs the newer-run lookup reads.
 const NEWEST: NewestRuns = NewestRuns(10);

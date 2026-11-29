@@ -7,10 +7,10 @@ use turboshard_plan::{FreeRunners, PoolName};
 use super::github::{EventFile, Fleets, Hub, Recent};
 use super::timing::{Timed, Timings};
 use crate::commands::Workspace;
-use crate::config::FleetProbe;
 use crate::environment::Environment;
-use crate::turbo::RemoteCache;
-use crate::turbo::graph::{Graph, GraphError, LoadOptions, Loaded};
+use turboshard_config::FleetProbe;
+use turboshard_turbo::RemoteCache;
+use turboshard_turbo::graph::{Graph, GraphError, LoadOptions, Loaded};
 
 /// What the concurrent steps came back with.
 pub(super) struct Found {
@@ -82,8 +82,7 @@ fn open_lookup(
     environment: &Environment,
     workspace: &Workspace,
 ) -> Option<RemoteCache> {
-    let cache =
-        RemoteCache::from_environment(environment, workspace.temp.clone());
+    let cache = environment.connect_cache(workspace.temp.clone());
     cache
         .inspect_err(|error| {
             tracing::warn!(%error, "no cache to read a recent plan from");

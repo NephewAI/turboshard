@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use crate::actions::setups::{Setups, ShardStatus};
-use crate::readiness::{Readiness, SetupFailed};
-use crate::turbo::shard::{ShardError, ShardExit, ShardOutcome};
+use turboshard_setups::SetupFailed;
+use turboshard_setups::{Setups, ShardStatus};
+use turboshard_turbo::shard::{ShardError, ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
 pub(super) struct Settled {
@@ -26,7 +26,7 @@ impl Settled {
         let exit = ran.as_ref().ok().map(|outcome| outcome.exit);
         let setup = match exit {
             Some(ShardExit::Interrupted) | None => None,
-            Some(_) => setups.wait(on).await.err(),
+            Some(_) => setups.wait_for(on).await.err(),
         };
         Self::new(exit, setup)
     }

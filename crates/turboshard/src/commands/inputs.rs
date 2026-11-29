@@ -32,7 +32,11 @@ use crate::environment::JsonInput;
 pub struct PlanInputs {
     /// Path of the YAML config file; the Pkl package renders one
     #[serde(default = "PlanInputs::default_config")]
-    #[generator(crate::config::generate_text())]
+    #[generator(
+        <String as ::bolero_generator::TypeGeneratorWithParams>::gen_with()
+            .chars('a'..='c')
+            .len(1usize..=3)
+    )]
     pub config: String,
     /// Key of `profiles` naming the pools this run may use
     #[serde(default = "PlanInputs::default_profile")]

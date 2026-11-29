@@ -6,11 +6,10 @@ use super::error::PlanFailure;
 use super::github::EventFile;
 use super::setups::SetupProblems;
 use crate::commands::{PlanInputs, Workspace};
-use crate::config::Loaded;
 use crate::environment::Environment;
-use crate::turbo::TurboSettings;
-use crate::turbo::graph::{LoadOptions, PackageManagerCheck, Walk};
-use crate::turbo::version::Version;
+use turboshard_config::Loaded;
+use turboshard_turbo::graph::{LoadOptions, PackageManagerCheck, Walk};
+use turboshard_turbo::version::Version;
 
 /// Reads the config, and fails on what needs no hashing to see.
 pub(super) fn read_config(
@@ -47,7 +46,7 @@ pub(super) fn load_options(
         tasks: tasks.cloned().collect(),
         walk: Walk::Shared,
         affected_base: base,
-        settings: TurboSettings::from_environment(environment),
+        settings: environment.turbo_settings(),
         package_manager: PackageManagerCheck::Required,
     }
 }

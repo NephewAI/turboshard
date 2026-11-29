@@ -3,8 +3,8 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{ShardName, TaskKey};
 
-use crate::actions::protocol::{Annotation, Level};
 use crate::commands::gate::Why;
+use turboshard_setups::protocol::{Annotation, Level};
 
 /// A failed task, its shard and its first error line.
 #[derive(Debug, Clone, TypeGenerator)]

@@ -1,25 +1,16 @@
 //! Where the expression helper and the Node that runs it are.
 
-use std::path::PathBuf;
+use turboshard_setups::ExpressionHelper;
 
 use super::var::Var;
 use super::vars::Vars;
 
-/// The Node to run and the helper script it runs.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExpressionHelper {
-    /// The `node` executable.
-    pub node: PathBuf,
-    /// `expressions.mjs`, beside its `node_modules`.
-    pub script: PathBuf,
-}
-
-impl ExpressionHelper {
+impl Vars {
     /// The helper the launcher names, or none when it names neither.
-    pub(super) fn from_vars(vars: &Vars) -> Option<Self> {
-        let node = vars.path(Var::NODE)?;
-        let directory = vars.path(Var::ACTION_DIR)?;
-        Some(Self {
+    pub(super) fn expression_helper(&self) -> Option<ExpressionHelper> {
+        let node = self.path(Var::NODE)?;
+        let directory = self.path(Var::ACTION_DIR)?;
+        Some(ExpressionHelper {
             node,
             script: directory.join("expressions.mjs"),
         })
