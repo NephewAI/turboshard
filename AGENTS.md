@@ -139,9 +139,8 @@ Other commands that exist:
   words, such as `pool_name`, and a bare `new` is fine. Trait methods,
   `main` and test names stay as they are.
 
-- **Environment.** Only the binary's `Environment` reads the process
-  environment, arguments and working directory. Everything else takes values
-  as parameters.
+- **Environment.** Only the binary's `ProcessEnvironment` reads the process
+  environment and arguments. Everything else takes values as parameters.
 - **Errors.** Library crates define `thiserror` types, and commands and main
   carry them up as eyre::Report, which color-eyre prints. Never use anyhow.
 - **Docs.** Every item, field and module has a one-line doc comment. A doc
