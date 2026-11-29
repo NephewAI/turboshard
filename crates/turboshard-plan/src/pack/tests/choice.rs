@@ -52,7 +52,7 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
                 defined: defined.into(),
             };
             let needing = |cap: &CapName| {
-                ShardUnit::with_time_and_setup(
+                ShardUnit::from_duration_and_setups(
                     *duration,
                     std::slice::from_ref(cap),
                 )

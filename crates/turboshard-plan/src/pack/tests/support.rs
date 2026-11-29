@@ -18,7 +18,7 @@ pub(super) const PLAIN: RunnerLane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
 
 impl ShardUnit {
     /// A unit that takes this long and needs these setups.
-    pub(super) fn with_time_and_setup(
+    pub(super) fn from_duration_and_setups(
         duration: DurationMillis,
         setup: &[CapName],
     ) -> Self {
@@ -70,7 +70,7 @@ pub(super) fn fill_plain<'p>(
 pub(super) fn timed_units(times: &[DurationMillis]) -> Vec<ShardUnit> {
     times
         .iter()
-        .map(|time| ShardUnit::with_time_and_setup(*time, &[]))
+        .map(|time| ShardUnit::from_duration_and_setups(*time, &[]))
         .collect()
 }
 
@@ -84,7 +84,7 @@ pub(super) fn build_demanding_units(
         defined: [(setup.clone(), kind)].into(),
     };
     let unit = |(time, needs): &(DurationMillis, bool)| {
-        ShardUnit::with_time_and_setup(
+        ShardUnit::from_duration_and_setups(
             *time,
             needs.then(|| setup.clone()).as_slice(),
         )

@@ -6,7 +6,7 @@ use super::locator::{PlaceSide, SourceLocator};
 use crate::capability::ResolvedCapability;
 use crate::error::{NameKind, UnknownName};
 use crate::model::RawConfig;
-use crate::nearest::{BorrowedName, NearestName};
+use crate::nearest::NearestName;
 use crate::span::{ItemIndex, KeyPath};
 
 /// Collects every problem while checking names.
@@ -89,9 +89,9 @@ impl<'a> NameResolver<'a> {
             .enumerate()
             .filter(|(_, name)| !listed.known.iter().any(|each| each == *name));
         unknown.for_each(|(index, name)| {
-            let options = listed.known.iter().map(|each| BorrowedName(each));
-            let near = NearestName::find_nearest(BorrowedName(name), options)
-                .map(|near| near.0.to_owned());
+            let options = listed.known.iter().map(String::as_str);
+            let near =
+                NearestName::find_nearest(name, options).map(str::to_owned);
             let at = self.at.place_path(
                 &listed.path.with_item(ItemIndex(index)),
                 PlaceSide::Value,

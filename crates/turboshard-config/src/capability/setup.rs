@@ -20,7 +20,7 @@ pub enum CapabilitySetup {
     /// An action with no inputs.
     Action(ActionRef),
     /// An action with inputs or environment.
-    Uses(SetupMap),
+    Uses(ActionWithInputs),
 }
 
 /// The map form of a setup: `{ uses, with, env }`.
@@ -35,7 +35,7 @@ pub enum CapabilitySetup {
     TypeGenerator,
 )]
 #[serde(deny_unknown_fields)]
-pub struct SetupMap {
+pub struct ActionWithInputs {
     /// The action.
     pub uses: ActionRef,
     /// Its inputs.
@@ -68,8 +68,9 @@ impl<'de> Visitor<'de> for SetupVisitor {
         self,
         map: A,
     ) -> Result<CapabilitySetup, A::Error> {
-        let uses =
-            SetupMap::deserialize(de::value::MapAccessDeserializer::new(map))?;
+        let uses = ActionWithInputs::deserialize(
+            de::value::MapAccessDeserializer::new(map),
+        )?;
         Ok(CapabilitySetup::Uses(uses))
     }
 }

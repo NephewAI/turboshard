@@ -16,7 +16,7 @@ pub struct FleetProbe<'a> {
 
 impl PoolConfig {
     /// The pool as the planner sees it.
-    pub(super) fn planned_pool(
+    pub(super) fn to_runner_pool(
         &self,
         name: &PoolName,
     ) -> turboshard_plan::RunnerPool {

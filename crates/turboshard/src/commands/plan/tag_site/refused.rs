@@ -2,7 +2,7 @@
 
 use turboshard_plan::{PlanError, TaskKey};
 
-use turboshard_config::{BorrowedName, NearestName};
+use turboshard_config::NearestName;
 
 /// A tag the planner refused.
 pub(super) struct Refused {
@@ -19,11 +19,11 @@ impl Refused {
     pub(super) fn of(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {
             PlanError::UnknownCapability { name, task, known } => {
-                let known = known.0.iter().map(|known| BorrowedName(&known.0));
+                let known = known.0.iter().map(|known| known.0.as_str());
                 (task, format!("needs:{name}"), Self::near(&name.0, known))
             }
             PlanError::UnknownPool { name, task, pools } => {
-                let pools = pools.0.iter().map(|pool| BorrowedName(&pool.0));
+                let pools = pools.0.iter().map(|pool| pool.0.as_str());
                 (task, format!("pool:{name}"), Self::near(&name.0, pools))
             }
             PlanError::UnknownOverlay { name, task } => {
@@ -41,9 +41,8 @@ impl Refused {
     /// The known name closest to `given`.
     fn near<'a>(
         given: &str,
-        known: impl Iterator<Item = BorrowedName<'a>>,
+        known: impl Iterator<Item = &'a str>,
     ) -> Option<String> {
-        NearestName::find_nearest(BorrowedName(given), known)
-            .map(|word| String::from(word.0))
+        NearestName::find_nearest(given, known).map(String::from)
     }
 }

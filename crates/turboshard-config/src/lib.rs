@@ -19,7 +19,7 @@ mod step;
 
 pub use action_ref::{ActionRef, ActionRefError, CommitSha};
 pub use capability::{
-    CapabilityError, CapabilitySetup, ResolvedCapability, SetupMap,
+    ActionWithInputs, CapabilityError, CapabilitySetup, ResolvedCapability,
 };
 pub use capacity::{CapacityError, CapacityProbe, RunnerCapacity};
 pub use error::{ConfigError, ConfigProblems, NameKind, UnknownName};
@@ -29,7 +29,7 @@ pub use model::{
     RawConfig, RunSettings, SchemaVersion, SelectConfig, TaskOverlay,
     TurboSettings,
 };
-pub use nearest::{BorrowedName, NearestName};
+pub use nearest::NearestName;
 pub use place::{SourceColumn, SourceLine, SourcePlace};
 pub use resolve::{ResolvedConfig, SourceLocator};
 pub use selected::{FleetProbe, SelectedProfile};

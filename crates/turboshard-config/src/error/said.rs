@@ -1,6 +1,6 @@
 //! What serde said about a value of the wrong shape, without its position.
 
-use crate::nearest::{BorrowedName, NearestName};
+use crate::nearest::NearestName;
 
 /// A misspelt key or variant, and the ones serde expected.
 struct UnknownSpelling {
@@ -54,9 +54,9 @@ impl SerdeMessage {
     pub(super) fn suggestion_text(&self) -> Option<String> {
         let UnknownSpelling { given, expected } = self.unknown.as_ref()?;
         let near = NearestName::find_nearest(
-            BorrowedName(given),
-            expected.iter().map(|w| BorrowedName(w)),
+            given,
+            expected.iter().map(String::as_str),
         )?;
-        Some(format!("did you mean `{}`?", near.0))
+        Some(format!("did you mean `{near}`?"))
     }
 }

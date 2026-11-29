@@ -6,7 +6,7 @@ use turboshard_plan::{CommaList, MaxRunners, ProfileName};
 
 use super::{FleetProbe, SelectedProfile};
 use crate::error::ConfigError;
-use crate::nearest::{BorrowedName, NearestName};
+use crate::nearest::NearestName;
 use crate::resolve::ResolvedConfig;
 
 impl ResolvedConfig {
@@ -44,7 +44,7 @@ impl ResolvedConfig {
             .filter(|name| seen.insert(*name))
             .filter_map(|name| self.pools.get_key_value(name));
         let chosen: Vec<_> = chosen.collect();
-        let pools = chosen.iter().map(|(name, pool)| pool.planned_pool(name));
+        let pools = chosen.iter().map(|(name, pool)| pool.to_runner_pool(name));
         let probes = chosen.iter().filter_map(|(pool, config)| {
             let capacity = config.capacity.as_ref()?;
             Some(FleetProbe { pool, capacity })
@@ -65,9 +65,9 @@ impl ResolvedConfig {
     /// The error for a profile the config doesn't have.
     fn build_unknown_profile_error(&self, name: &ProfileName) -> ConfigError {
         let known: Vec<ProfileName> = self.profiles.keys().cloned().collect();
-        let options = known.iter().map(|each| BorrowedName(&each.0));
-        let near = NearestName::find_nearest(BorrowedName(&name.0), options)
-            .map(|near| ProfileName::from(near.0));
+        let options = known.iter().map(|each| each.0.as_str());
+        let near =
+            NearestName::find_nearest(&name.0, options).map(ProfileName::from);
         ConfigError::UnknownProfile {
             name: name.clone(),
             near,

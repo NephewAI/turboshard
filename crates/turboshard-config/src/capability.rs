@@ -13,7 +13,7 @@ mod schema;
 mod setup;
 
 pub use error::CapabilityError;
-pub use setup::{CapabilitySetup, SetupMap};
+pub use setup::{ActionWithInputs, CapabilitySetup};
 
 /// A capability: exactly one of a host trait, one action, or steps.
 ///
