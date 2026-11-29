@@ -6,7 +6,7 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::Raised;
-use crate::actions::protocol::WorkflowCommand;
+use crate::actions::protocol::Annotation;
 use crate::environment::{Host, LogLevel};
 use crate::logging::Annotations;
 use crate::logging::Logging;
@@ -17,11 +17,12 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
     check!().with_type::<Raised>().for_each(|raised| {
         let logging = Logging::with(LogLevel::Warn, Host::Github);
         let Captured { out, .. } = Captured::run(&logging, || raised.emit());
-        let expected = WorkflowCommand::Annotation(
-            raised.alarm.level(),
-            raised.annotation.clone(),
-        );
-        assert_eq!(out, format!("{expected}\n"));
+        let expected = Annotation {
+            end_column: None,
+            ..raised.annotation.clone()
+        };
+        let command = expected.to_command(raised.alarm.level());
+        assert_eq!(out, format!("{command}\n"));
     });
 }
 
@@ -50,7 +51,8 @@ fn negative_and_oversized_numbers_clamp_instead_of_failing() {
                 u32::MAX
             });
             let col = u32::try_from(*unsigned).unwrap_or(u32::MAX);
-            let expected = format!("::warning line={line},col={col}::m\n");
+            let expected =
+                format!("::warning line={line},col={col},endColumn={col}::m\n");
             assert_eq!(out, expected);
         });
 }

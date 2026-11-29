@@ -3,6 +3,12 @@
 version = 4
 
 [[package]]
+name = "actions-rs"
+version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "606ff67c977a79f3ed0c9e739cb0b1f1da264a70d08b703196483c6d5c71cfd8"
+
+[[package]]
 name = "addr2line"
 version = "0.24.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7352,6 +7358,7 @@ dependencies = [
 name = "turboshard"
 version = "1.0.0"
 dependencies = [
+ "actions-rs",
  "assert_cmd",
  "backon",
  "bolero",

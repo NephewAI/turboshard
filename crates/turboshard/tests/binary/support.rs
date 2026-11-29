@@ -57,12 +57,31 @@ pub fn run(vars: &[(String, String)]) -> Output {
     })
 }
 
-/// Lines the runner would read as a command: blanks trimmed, then `::`.
+/// Lines the runner would read as a command, outside any stopped block.
 pub fn commands(text: &str) -> Vec<&str> {
     let lines = text.split(['\r', '\n']);
-    lines
-        .filter(|line| line.trim_start().starts_with("::"))
-        .collect()
+    let (found, _) =
+        lines.fold((Vec::new(), None), |(mut found, open), line| {
+            let trimmed = line.trim_start();
+            let named = trimmed.strip_prefix("::");
+            match (open, named) {
+                (Some(token), Some(name))
+                    if name.strip_suffix("::") == Some(token) =>
+                {
+                    (found, None)
+                }
+                (Some(token), _) => (found, Some(token)),
+                (None, Some(name)) if name.starts_with("stop-commands::") => {
+                    (found, name.strip_prefix("stop-commands::"))
+                }
+                (None, Some(_)) => {
+                    found.push(line);
+                    (found, None)
+                }
+                (None, None) => (found, None),
+            }
+        });
+    found
 }
 
 /// An input or other variable as a pair.

@@ -6,7 +6,7 @@ use std::process::ExitCode;
 use crate::commands::Command;
 use crate::environment::Environment;
 use crate::exit::{Context, Exit, Failure, Logs};
-use crate::logging::{Defused, Logging, Versions};
+use crate::logging::{Logging, Versions};
 
 /// The process: what `main` runs.
 #[derive(Debug, Clone, Copy)]
@@ -29,9 +29,7 @@ impl Entry {
             .with_hook(crate::turbo::output::TaskOutput::install)
             .install()
             .context("couldn't set up logging")?;
-        let mut stderr = Defused::new(io::stderr().lock());
-        writeln!(stderr, "{}", Versions::current()).ok();
-        drop(stderr);
+        writeln!(io::stderr().lock(), "{}", Versions::current()).ok();
         Self::execute(&environment)
     }
 

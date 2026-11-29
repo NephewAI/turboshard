@@ -1,4 +1,5 @@
 [dependencies]
+actions-rs = { workspace = true }
 backon = { workspace = true }
 bytes = { workspace = true }
 chrono = { workspace = true }

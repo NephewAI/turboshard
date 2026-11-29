@@ -1,15 +1,15 @@
 //! Properties of exit codes and failures.
 
 mod cases;
+mod report;
 mod support;
 
 use std::process::ExitCode;
 
 use bolero::check;
 
-use self::cases::{Case, Located, Loud};
+use self::cases::{Case, Located};
 use self::support::Annotated;
-use super::emission::Emission;
 use super::{Context, Exit, Failure, Logs};
 use crate::actions::protocol::{
     Annotation, Level, Message, ProtocolError, WorkflowCommand,
@@ -82,22 +82,8 @@ fn an_error_without_a_location_is_annotated_without_one() {
         let (failure, _) = case.failure();
         let report = failure.report();
         let expected = Annotation::new(Message::from(format!("{report:#}")));
-        let line = WorkflowCommand::Annotation(Level::Error, expected);
+        let line = expected.to_command(Level::Error);
         assert_eq!(Annotated::text(&failure), format!("{line}\n"));
-    });
-}
-
-#[test]
-fn a_report_prints_as_debug_and_no_line_of_it_starts_a_workflow_command() {
-    check!().with_type::<Loud>().for_each(|loud| {
-        let failure = Failure::from(loud.clone());
-        let mut out = vec![];
-        Emission::new(&failure, Logs::Installed).print(&mut out);
-        let printed = String::from_utf8_lossy(&out).into_owned();
-        let plain = format!("{:?}\n", failure.report());
-        assert_eq!(printed.replace('\u{200b}', ""), plain);
-        let mut lines = printed.split(['\r', '\n']);
-        assert!(lines.all(|line| !line.trim_start().starts_with("::")));
     });
 }
 

@@ -2,38 +2,29 @@
 
 use bolero::check;
 
-use super::{Annotation, Level, ProtocolError, WorkflowCommand};
+use super::{Message, ProtocolError, Title, WorkflowCommand};
 
 #[test]
-fn escaped_command_text_holds_no_syntax_and_reads_back_whole() {
-    check!().with_type::<WorkflowCommand>().for_each(|command| {
-        let line = command.to_string();
-        assert!(!line.contains(['\n', '\r']));
+fn group_and_mask_lines_read_back_whole() {
+    check!().with_type::<String>().for_each(|text| {
+        let line = |name| {
+            actions_rs::WorkflowCommand::new(name)
+                .message(text.as_str())
+                .to_string()
+        };
         assert_eq!(
-            line.parse::<WorkflowCommand>().ok().as_ref(),
-            Some(command)
+            line("group").parse::<WorkflowCommand>().ok(),
+            Some(WorkflowCommand::Group(Title::from(text.as_str())))
+        );
+        assert_eq!(
+            line("add-mask").parse::<WorkflowCommand>().ok(),
+            Some(WorkflowCommand::AddMask(Message::from(text.as_str())))
+        );
+        assert_eq!(
+            line("endgroup").parse::<WorkflowCommand>().ok(),
+            Some(WorkflowCommand::EndGroup)
         );
     });
-}
-
-#[test]
-fn property_values_hold_no_colon_and_no_comma() {
-    check!().with_type::<(Level, Annotation)>().for_each(
-        |(level, annotation)| {
-            let line = WorkflowCommand::Annotation(*level, annotation.clone())
-                .to_string();
-            let head = line.split("::").nth(1).unwrap_or_default();
-            let present = [
-                annotation.title.is_some(),
-                annotation.file.is_some(),
-                annotation.line.is_some(),
-                annotation.col.is_some(),
-                annotation.end_line.is_some(),
-            ];
-            let count = present.iter().filter(|set| **set).count();
-            assert_eq!(head.matches(',').count(), count.saturating_sub(1));
-        },
-    );
 }
 
 #[test]

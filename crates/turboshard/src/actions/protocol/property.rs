@@ -3,7 +3,7 @@
 use std::str::FromStr;
 
 use super::error::ProtocolError;
-use super::escape::Escaped;
+use super::escape::Codes;
 use super::position::{Column, Line};
 use super::text::{Message, SourcePath, Title};
 
@@ -20,6 +20,8 @@ enum Property {
     Col,
     /// `endLine`.
     EndLine,
+    /// `endColumn`.
+    EndColumn,
 }
 
 /// A property with its value, as `name=value` writes it.
@@ -35,6 +37,8 @@ pub(super) enum Setting {
     Col(Column),
     /// `endLine`.
     EndLine(Line),
+    /// `endColumn`.
+    EndColumn(Column),
 }
 
 impl FromStr for Property {
@@ -47,6 +51,7 @@ impl FromStr for Property {
             "line" => Ok(Self::Line),
             "col" => Ok(Self::Col),
             "endLine" => Ok(Self::EndLine),
+            "endColumn" => Ok(Self::EndColumn),
             _ => Err(()),
         }
     }
@@ -61,6 +66,9 @@ impl Property {
             Self::Line => value.parse().ok().map(Line).map(Setting::Line),
             Self::Col => value.parse().ok().map(Column).map(Setting::Col),
             Self::EndLine => value.parse().ok().map(Line).map(Setting::EndLine),
+            Self::EndColumn => {
+                value.parse().ok().map(Column).map(Setting::EndColumn)
+            }
         }
     }
 }
@@ -74,6 +82,6 @@ impl FromStr for Setting {
         };
         let (name, value) = pair.split_once('=').ok_or_else(bad)?;
         let property = name.parse::<Property>().map_err(|()| bad())?;
-        property.setting(Escaped::unescape(value)).ok_or_else(bad)
+        property.setting(Codes::decode(value)).ok_or_else(bad)
     }
 }

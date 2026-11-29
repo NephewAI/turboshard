@@ -1,12 +1,14 @@
 //! A message the runner shows on the run page.
 
+use actions_rs::WorkflowCommand;
+use actions_rs::annotation::Annotation as Placed;
+use bolero_generator::TypeGenerator;
+
 use super::error::ProtocolError;
-use super::escape::Escaped;
+use super::level::Level;
 use super::position::{Column, Line};
 use super::property::Setting;
 use super::text::{Message, SourcePath, Title};
-
-use bolero_generator::TypeGenerator;
 
 /// A message the runner shows on the run page, on a file's line if it has one.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -23,6 +25,8 @@ pub struct Annotation {
     pub col: Option<Column>,
     /// The last line it is about.
     pub end_line: Option<Line>,
+    /// The last column it is about, which `actions-rs` writes with a column.
+    pub end_column: Option<Column>,
 }
 
 impl Annotation {
@@ -36,6 +40,7 @@ impl Annotation {
             line: None,
             col: None,
             end_line: None,
+            end_column: None,
         }
     }
 
@@ -65,29 +70,36 @@ impl Annotation {
             Setting::Line(line) => self.line = Some(line),
             Setting::Col(col) => self.col = Some(col),
             Setting::EndLine(line) => self.end_line = Some(line),
+            Setting::EndColumn(col) => self.end_column = Some(col),
         }
         self
     }
 
-    /// The properties as ` title=..,file=..`, or nothing when there are none.
-    pub(super) fn properties(&self) -> String {
-        let pairs = [
-            ("title", self.title.as_ref().map(ToString::to_string)),
-            ("file", self.file.as_ref().map(ToString::to_string)),
-            ("line", self.line.map(|line| line.to_string())),
-            ("col", self.col.map(|col| col.to_string())),
-            ("endLine", self.end_line.map(|line| line.to_string())),
-        ];
-        let present = pairs
+    /// The command `actions-rs` writes for this annotation at a level.
+    pub(crate) fn to_command(&self, level: Level) -> WorkflowCommand {
+        let placed = self.title.iter().fold(Placed::new(), |placed, title| {
+            placed.title(title.to_string())
+        });
+        let placed = self
+            .file
             .iter()
-            .filter_map(|(key, value)| Some((key, value.as_ref()?)));
-        let written: Vec<String> = present
-            .map(|(key, value)| format!("{key}={}", Escaped::property(value)))
-            .collect();
-        if written.is_empty() {
-            String::new()
-        } else {
-            format!(" {}", written.join(","))
-        }
+            .fold(placed, |placed, file| placed.file(file.to_string()));
+        let placed = self
+            .line
+            .iter()
+            .fold(placed, |placed, line| placed.line(line.0));
+        let placed = self
+            .end_line
+            .iter()
+            .fold(placed, |placed, line| placed.end_line(line.0));
+        let placed = self
+            .col
+            .iter()
+            .fold(placed, |placed, col| placed.col(col.0));
+        let placed = self
+            .end_column
+            .iter()
+            .fold(placed, |placed, col| placed.end_column(col.0));
+        placed.command(level.to_kind(), self.message.to_string())
     }
 }

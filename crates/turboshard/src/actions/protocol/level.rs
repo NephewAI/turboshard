@@ -1,7 +1,6 @@
 //! How serious an annotation is.
 
-use std::fmt::{self, Display};
-
+use actions_rs::AnnotationKind;
 use bolero_generator::TypeGenerator;
 
 /// How serious an annotation is.
@@ -15,12 +14,13 @@ pub enum Level {
     Error,
 }
 
-impl Display for Level {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(match self {
-            Self::Notice => "notice",
-            Self::Warning => "warning",
-            Self::Error => "error",
-        })
+impl Level {
+    /// The kind `actions-rs` writes for this level.
+    pub(crate) const fn to_kind(self) -> AnnotationKind {
+        match self {
+            Self::Notice => AnnotationKind::Notice,
+            Self::Warning => AnnotationKind::Warning,
+            Self::Error => AnnotationKind::Error,
+        }
     }
 }

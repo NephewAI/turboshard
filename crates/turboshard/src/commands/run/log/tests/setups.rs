@@ -9,6 +9,7 @@ use turboshard_plan::{CapName, DurationMillis};
 use super::super::{Cancelling, Failures, RunLog, SetupLines};
 use crate::actions::setups::{PostOutcome, PostResult, StepId, Timing};
 use crate::environment::{EventName, RunId};
+use crate::tests::support::Stopped;
 
 /// When one setup started and was ready.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -88,10 +89,10 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             let failures = Failures(usize::from(cancel.failed));
             log.finished(failures, Some(&cancelling));
             assert!(format!("{log:?}").starts_with("RunLog"));
-            drop(log);
             let text = String::from_utf8_lossy(&out);
-            assert_eq!(text.lines().count(), setups.lines().saturating_add(1));
-            let last = text.lines().last().unwrap_or_default();
+            let inside = Stopped::of(&text).inside;
+            assert_eq!(inside.len(), setups.lines().saturating_add(1));
+            let last = inside.last().copied().unwrap_or_default();
             let named = format!("cancelling run {} ", cancel.run);
             assert_eq!(last.contains(&named), cancel.failed > 0);
         });

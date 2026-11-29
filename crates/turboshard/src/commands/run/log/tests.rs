@@ -7,10 +7,11 @@ use bolero::check;
 use turboshard_plan::TaskKey;
 
 use super::*;
+use crate::tests::support::Stopped;
 use crate::turbo::cache::{ErrorLine, ExitStatus};
 
 #[test]
-fn a_log_names_each_failed_task_once_and_never_starts_a_command() {
+fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
     let cases = (
         bolero::produce::<Vec<(TaskKey, Option<ExitStatus>)>>(),
         bolero::produce::<usize>(),
@@ -36,7 +37,8 @@ fn a_log_names_each_failed_task_once_and_never_starts_a_command() {
                 SetupLines(&mut log).posts(&[]);
             }
             let text = String::from_utf8_lossy(&out);
-            assert_eq!(text.lines().count(), tasks.len().saturating_add(1));
-            assert!(text.lines().all(|line| !line.starts_with("::")));
+            let stopped = Stopped::of(&text);
+            assert!(stopped.outside.is_empty() && stopped.open.is_none());
+            assert_eq!(stopped.inside.len(), tasks.len().saturating_add(1));
         });
 }

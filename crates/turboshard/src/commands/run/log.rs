@@ -6,23 +6,23 @@ mod failures;
 mod names;
 mod setup_lines;
 
-use std::fmt::{self, Display};
+use std::fmt;
 use std::io::Write;
 use std::time::Instant;
 
+use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
 pub use self::cancelling::Cancelling;
 pub use self::elapsed::Elapsed;
 pub use self::failures::Failures;
 pub use self::setup_lines::SetupLines;
-use crate::logging::Defused;
 use crate::turbo::summary::FailedTask;
 
-/// The run's log, whose lines can't start a workflow command.
+/// The run's log, whose lines are written with commands stopped.
 pub struct RunLog<W: Write> {
     /// Where lines go.
-    out: Defused<W>,
+    out: W,
     /// When the shard began.
     began: Instant,
 }
@@ -37,7 +37,7 @@ impl<W: Write> RunLog<W> {
     /// A log on `out`, whose clock starts now.
     pub fn new(out: W) -> Self {
         Self {
-            out: Defused::new(out),
+            out,
             began: Instant::now(),
         }
     }
@@ -47,9 +47,16 @@ impl<W: Write> RunLog<W> {
         Elapsed(self.began.elapsed())
     }
 
-    /// Writes one line; a log that can't be written to loses it.
-    fn line(&mut self, line: &dyn Display) {
-        writeln!(self.out, "{line}").ok();
+    /// Writes lines as one block with commands stopped; failures are lost.
+    fn lines(&mut self, lines: impl IntoIterator<Item = String>) {
+        stop_commands_to(&mut self.out)
+            .and_then(|mut stopped| {
+                lines
+                    .into_iter()
+                    .try_for_each(|line| writeln!(stopped, "{line}"))?;
+                stopped.finish().map(|_| ())
+            })
+            .ok();
     }
 
     /// The header: shard, task count and concurrency.
@@ -57,20 +64,19 @@ impl<W: Write> RunLog<W> {
         let (name, tasks) = (&entry.name, entry.tasks.len());
         let concurrency = entry.concurrency.as_number();
         let rest = format!("shortest first · concurrency {concurrency}");
-        self.line(&format_args!(
+        self.lines([format!(
             "turboshard run · {name} · {tasks} tasks, {rest}"
-        ));
+        )]);
     }
 
     /// One `FAIL` line per failed task.
     pub fn failed(&mut self, failed: &[FailedTask]) {
-        for task in failed {
+        self.lines(failed.iter().map(|task| {
             let exit = task
                 .exit
                 .map_or_else(String::new, |code| format!("exit {}", code.0));
-            let id = &task.task;
-            self.line(&format_args!("{:>8}  FAIL   {id}  {exit}", ""));
-        }
+            format!("{:>8}  FAIL   {}  {exit}", "", task.task)
+        }));
     }
 
     /// The last line: how many failed, and the cancel when there is one.
@@ -84,12 +90,12 @@ impl<W: Write> RunLog<W> {
             format!(" · cancelling run {} ({})", run.run.0, run.event)
         });
         if failures.0 == 0 {
-            self.line(&format_args!("turboshard run · done at {at:.1} s"));
+            self.lines([format!("turboshard run · done at {at:.1} s")]);
         } else {
             let failed = failures.0;
-            self.line(&format_args!(
+            self.lines([format!(
                 "turboshard run · {failed} failed at {at:.1} s{cancel}"
-            ));
+            )]);
         }
     }
 }

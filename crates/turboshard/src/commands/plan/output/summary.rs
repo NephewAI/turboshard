@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::io::Write;
 
+use actions_rs::log::stop_commands_to;
 use turboshard_plan::{JobGroup, PoolName};
 
 use super::Report;
@@ -53,12 +54,21 @@ impl Report<'_> {
 
     /// The reasons for each task the `explain` input named, as log lines.
     pub(in crate::commands::plan) fn explain(&self, log: &mut impl Write) {
-        for explanation in &self.plan.explanations {
-            writeln!(log, "explain {}", explanation.task).ok();
-            for reason in &explanation.reasons {
+        let mut lines = self.plan.explanations.iter().flat_map(|explanation| {
+            let reasons = explanation.reasons.iter().map(|reason| {
                 let step = format!("{:?}", reason.step).to_lowercase();
-                writeln!(log, "  {step:<9} {}", reason.text).ok();
-            }
+                format!("  {step:<9} {}", reason.text)
+            });
+            std::iter::once(format!("explain {}", explanation.task))
+                .chain(reasons)
+        });
+        if !self.plan.explanations.is_empty() {
+            stop_commands_to(log)
+                .and_then(|mut stopped| {
+                    lines.try_for_each(|line| writeln!(stopped, "{line}"))?;
+                    stopped.finish().map(|_| ())
+                })
+                .ok();
         }
     }
 }

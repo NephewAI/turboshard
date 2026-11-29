@@ -29,7 +29,6 @@ use super::inputs::PlanInputs;
 use crate::actions::protocol::Protocol;
 use crate::environment::Environment;
 use crate::exit::{Context, Exit, Failure};
-use crate::logging::Defused;
 
 /// The plan command.
 #[derive(Debug, Clone, Copy)]
@@ -43,7 +42,7 @@ impl PlanCommand {
     ) -> Result<ExitCode, Failure> {
         let mut protocol = Protocol::live(&environment.files)
             .context("couldn't open the runner's files")?;
-        let mut log = Defused::new(io::stdout());
+        let mut log = io::stdout();
         Self::run_with(inputs, environment, &mut protocol, &mut log)
             .context("couldn't plan")?;
         Ok(Exit::Success.code())

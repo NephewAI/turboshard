@@ -8,7 +8,7 @@ use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
 use super::fields::Fields;
-use crate::actions::protocol::{Level, WorkflowCommand};
+use crate::actions::protocol::Level;
 
 /// Writes each warning and error event as a workflow command on GitHub.
 #[derive(Debug)]
@@ -39,10 +39,8 @@ impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for Annotations<W> {
         let Some(annotation) = fields.into_annotation() else {
             return;
         };
-        let line =
-            format!("{}\n", WorkflowCommand::Annotation(level, annotation));
         if let Ok(mut out) = self.out.lock() {
-            out.write_all(line.as_bytes()).ok();
+            annotation.to_command(level).issue_to(&mut *out).ok();
         }
     }
 }

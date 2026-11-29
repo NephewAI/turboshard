@@ -59,6 +59,7 @@ impl Fields {
             line: self.line,
             col: self.col,
             end_line: self.end_line,
+            end_column: None,
         })
     }
 }

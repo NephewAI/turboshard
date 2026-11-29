@@ -3,9 +3,7 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{ShardName, TaskKey};
 
-use crate::actions::protocol::{
-    Annotation, Level, Message, Title, WorkflowCommand,
-};
+use crate::actions::protocol::{Annotation, Level, Message, Title};
 use crate::commands::gate::Why;
 use crate::turbo::cache::ErrorLine;
 
@@ -40,9 +38,6 @@ impl Failing {
         };
         let annotation = Annotation::new(Message::from(message))
             .titled(Title::from("Failed task"));
-        format!(
-            "{}\n",
-            WorkflowCommand::Annotation(Level::Error, annotation)
-        )
+        format!("{}\n", annotation.to_command(Level::Error))
     }
 }

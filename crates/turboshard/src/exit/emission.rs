@@ -2,8 +2,10 @@
 
 use std::io::{self, Write as _};
 
+use actions_rs::log::stop_commands_to;
+
 use super::{Failure, Logs};
-use crate::logging::{ANNOTATION_TARGET, Defused, Logging};
+use crate::logging::{ANNOTATION_TARGET, Logging};
 
 /// A failure on its way out, and how its annotation is raised.
 pub(super) struct Emission<'a> {
@@ -25,10 +27,15 @@ impl<'a> Emission<'a> {
         self.annotate();
     }
 
-    /// Writes the report as color-eyre prints it, defused.
+    /// Writes the report as color-eyre prints it, with commands stopped.
     pub(super) fn print(&self, out: impl io::Write) {
-        let mut out = Defused::new(out);
-        writeln!(out, "{:?}", self.failure.report()).ok();
+        let report = format!("{:?}\n", self.failure.report());
+        stop_commands_to(out)
+            .and_then(|mut stopped| {
+                stopped.write_all(report.as_bytes())?;
+                stopped.finish()
+            })
+            .ok();
     }
 
     /// Raises the annotation on the installed subscriber, or a throwaway one.

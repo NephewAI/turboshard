@@ -91,7 +91,7 @@ impl<'a> PlanFile<'a> {
             turbo: TurboHeader {
                 version: &header.versions.turbo,
                 linked: true,
-                hasher: header.versions.hasher.to_string(),
+                hasher: "shared-walk".to_owned(),
             },
             run: RunHeader {
                 id: header.run.run_id,

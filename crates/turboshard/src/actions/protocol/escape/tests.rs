@@ -1,20 +1,16 @@
 //! Properties of command text escapes.
 
+use actions_rs::WorkflowCommand;
 use bolero::{check, one_value_of};
 
-use super::Escaped;
+use super::Codes;
 
 #[test]
-fn escaped_text_reads_back_whole_in_both_places() {
+fn text_actions_rs_escapes_decodes_whole() {
     check!().with_type::<String>().for_each(|text| {
-        for escaped in [Escaped::data(text), Escaped::property(text)] {
-            assert_eq!(Escaped::unescape(&escaped.to_string()), *text);
-        }
-        assert!(
-            !Escaped::property(text)
-                .to_string()
-                .contains([':', ',', '\n', '\r'])
-        );
+        let line = WorkflowCommand::new("x").message(text.as_str()).to_string();
+        let data = line.strip_prefix("::x::").unwrap_or_default();
+        assert_eq!(Codes::decode(data), *text);
     });
 }
 
@@ -26,6 +22,6 @@ fn a_percent_without_a_known_code_stays_as_written() {
         .exhaustive()
         .for_each(|(first, second)| {
             let text = format!("%{first}{second}");
-            assert_eq!(Escaped::unescape(&text), text);
+            assert_eq!(Codes::decode(&text), text);
         });
 }

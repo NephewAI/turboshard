@@ -1,8 +1,7 @@
-//! The commands the runner reads from stdout.
+//! The commands a step writes to stdout, read.
 
 mod head;
 
-use std::fmt::{self, Display};
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
@@ -10,11 +9,10 @@ use bolero_generator::TypeGenerator;
 use self::head::{CommandName, Head};
 use super::annotation::Annotation;
 use super::error::ProtocolError;
-use super::escape::Escaped;
 use super::level::Level;
 use super::text::{Message, Title};
 
-/// A command written to stdout for the runner to read.
+/// A command a step wrote to stdout, as the runner reads it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum WorkflowCommand {
     /// `::error`, `::warning` or `::notice`.
@@ -25,57 +23,6 @@ pub enum WorkflowCommand {
     EndGroup,
     /// `::add-mask::`, which hides a value in the log from here on.
     AddMask(Message),
-}
-
-/// A workflow command that borrows its text, so writing one copies nothing.
-#[derive(Debug, Clone, Copy)]
-pub(super) enum Shown<'a> {
-    /// `::error`, `::warning` or `::notice`.
-    Annotation(Level, &'a Annotation),
-    /// `::group::`.
-    Group(&'a Title),
-    /// `::endgroup::`.
-    EndGroup,
-    /// `::add-mask::`.
-    AddMask(&'a str),
-}
-
-impl WorkflowCommand {
-    /// The command as a borrowed view.
-    pub(super) fn shown(&self) -> Shown<'_> {
-        match self {
-            Self::Annotation(level, annotation) => {
-                Shown::Annotation(*level, annotation)
-            }
-            Self::Group(title) => Shown::Group(title),
-            Self::EndGroup => Shown::EndGroup,
-            Self::AddMask(value) => Shown::AddMask(value.as_ref()),
-        }
-    }
-}
-
-impl Display for Shown<'_> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Annotation(level, annotation) => {
-                let message = Escaped::data(annotation.message.as_ref());
-                write!(f, "::{level}{}::{message}", annotation.properties())
-            }
-            Self::Group(title) => {
-                write!(f, "::group::{}", Escaped::data(title.as_ref()))
-            }
-            Self::EndGroup => f.write_str("::endgroup::"),
-            Self::AddMask(value) => {
-                write!(f, "::add-mask::{}", Escaped::data(value))
-            }
-        }
-    }
-}
-
-impl Display for WorkflowCommand {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.shown().fmt(f)
-    }
 }
 
 impl FromStr for WorkflowCommand {

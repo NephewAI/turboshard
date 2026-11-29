@@ -56,6 +56,7 @@ turborepo-telemetry = { path = "vendor/turborepo/crates/turborepo-telemetry" }
 turborepo-types = { path = "vendor/turborepo/crates/turborepo-types" }
 turborepo-ui = { path = "vendor/turborepo/crates/turborepo-ui", default-features = false }
 turborepo-vercel-api-mock = { path = "vendor/turborepo/crates/turborepo-vercel-api-mock" }
+actions-rs = "0.1.2"
 backon = "1"
 bytes = "1"
 ascent = { version = "0.8.1", default-features = false }

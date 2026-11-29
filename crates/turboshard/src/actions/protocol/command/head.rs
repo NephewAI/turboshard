@@ -3,7 +3,7 @@
 use std::str::FromStr;
 
 use super::{Level, Message, ProtocolError};
-use crate::actions::protocol::escape::Escaped;
+use crate::actions::protocol::escape::Codes;
 
 /// The name after the leading `::`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +57,7 @@ impl<'a> Head<'a> {
         Ok(Self {
             name,
             properties,
-            data: Escaped::unescape(data),
+            data: Codes::decode(data),
         })
     }
 }

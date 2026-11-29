@@ -4,8 +4,8 @@ use std::fmt;
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::actions::protocol::{Message, WorkflowCommand};
 use crate::environment::Secret;
+use actions_rs::WorkflowCommand;
 
 /// Where a setup's group of log lines goes, whole, so groups never interleave.
 #[derive(Clone)]
@@ -35,10 +35,10 @@ impl Sink {
     /// Asks the runner to mask each line of the secret from here on.
     pub(in super::super) fn mask(&self, secret: &Secret) {
         let lines = secret.as_ref().lines().filter(|line| !line.is_empty());
-        for line in lines {
-            let mask = WorkflowCommand::AddMask(Message::from(line));
+        lines.for_each(|line| {
+            let mask = WorkflowCommand::new("add-mask").message(line);
             self.put(&format!("{mask}\n"));
-        }
+        });
     }
 
     /// Writes the text as one piece.

@@ -15,6 +15,7 @@ use self::support::Captured;
 use super::{ANNOTATION_TARGET, Logging, NOTICE_TARGET};
 use crate::actions::protocol::Message;
 use crate::environment::{Host, LogLevel};
+use crate::tests::support::Stopped;
 
 #[test]
 fn stderr_shows_events_at_the_level_and_annotations_only_warnings_on_github() {
@@ -93,7 +94,7 @@ fn events_on_the_annotation_target_are_annotated_and_never_printed() {
 }
 
 #[test]
-fn no_line_of_a_log_starts_a_workflow_command_unless_turboshard_wrote_it() {
+fn every_event_on_stderr_is_written_inside_a_stopped_block() {
     check!()
         .with_type::<(Message, Severity)>()
         .for_each(|(text, severity)| {
@@ -101,9 +102,14 @@ fn no_line_of_a_log_starts_a_workflow_command_unless_turboshard_wrote_it() {
             let hostile = format!("{text}\n  ::error::injected");
             let Captured { stderr, out } =
                 Captured::run(&logging, || severity.emit(&hostile));
-            let lines = stderr.split(['\r', '\n']);
-            let starts = lines.filter(|l| l.trim_start().starts_with("::"));
-            assert_eq!(starts.count(), 0);
+            let split = Stopped::of(&stderr);
+            assert!(split.outside.is_empty() && split.open.is_none());
+            assert!(
+                split
+                    .inside
+                    .iter()
+                    .any(|line| line.contains("::error::injected"))
+            );
             let written = out.split('\n').filter(|line| !line.is_empty());
             let annotations =
                 matches!(severity, Severity::Error | Severity::Warn);

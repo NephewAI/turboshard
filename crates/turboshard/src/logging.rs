@@ -2,11 +2,10 @@
 
 mod annotations;
 mod ansi;
-mod defused;
-mod defusing;
 mod error;
 mod field_name;
 mod fields;
+mod stopping;
 mod versions;
 
 use std::io::{self, Write};
@@ -23,10 +22,9 @@ use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotations::Annotations;
 use self::ansi::{Ansi, Terminal};
-pub use self::defused::Defused;
-pub use self::defusing::Defusing;
 pub use self::error::LoggingError;
-pub use self::versions::{Hasher, TurboVersion, TurboshardVersion, Versions};
+pub use self::stopping::Stopping;
+pub use self::versions::{TurboVersion, TurboshardVersion, Versions};
 use crate::environment::{Environment, Host, LogLevel};
 
 /// The target of events that annotate without printing: the exit report.
@@ -114,7 +112,7 @@ impl Logging {
                 self.level.filter().max(LevelFilter::INFO),
             );
         let formatter = format_layer::layer()
-            .with_writer(Defusing(stderr))
+            .with_writer(Stopping(stderr))
             .with_ansi(self.ansi == Ansi::Always)
             .without_time()
             .with_target(false)

@@ -21,18 +21,17 @@ impl<W: Write> SetupLines<'_, W> {
         }
         let names = Names(on.iter().collect());
         let at = self.0.elapsed();
-        self.0.line(&format_args!("{at}  setup  {names}"));
+        self.0.lines([format!("{at}  setup  {names}")]);
     }
 
     /// When each setup was ready, in order.
     pub fn ready(&mut self, timings: &[Timing]) {
         let mut sorted: Vec<&Timing> = timings.iter().collect();
         sorted.sort_by_key(|timing| (timing.ready, &timing.capability));
-        for timing in sorted {
+        self.0.lines(sorted.into_iter().map(|timing| {
             let at = Elapsed(Duration::from_millis(timing.ready.0));
-            let name = &timing.capability;
-            self.0.line(&format_args!("{at}  ready  {name}"));
-        }
+            format!("{at}  ready  {}", timing.capability)
+        }));
     }
 
     /// The post steps that ran, by capability.
@@ -42,6 +41,6 @@ impl<W: Write> SetupLines<'_, W> {
         }
         let names = Names(posts.iter().map(|post| &post.capability).collect());
         let at = self.0.elapsed();
-        self.0.line(&format_args!("{at}  post   {names}"));
+        self.0.lines([format!("{at}  post   {names}")]);
     }
 }
