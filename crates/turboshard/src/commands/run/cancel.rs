@@ -31,7 +31,7 @@ impl<'a> Cancel<'a> {
         let run = &environment.run;
         let (event, id) = (run.event_name.clone()?, run.run_id?);
         let wanted = listed.iter().any(|each| each.to_string() == *event);
-        (wanted && environment.on_github()).then_some(Self {
+        wanted.then_some(Self {
             environment,
             run: id,
             event,

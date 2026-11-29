@@ -58,10 +58,9 @@ struct Output(PathBuf);
 impl Output {
     /// The directory the first argument names, created.
     fn open() -> eyre::Result<Self> {
-        let arguments = Environment::read()?.arguments;
-        let out = arguments
-            .first()
-            .cloned()
+        let out = Environment::arguments()
+            .into_iter()
+            .next()
             .ok_or_else(|| eyre::eyre!("usage: generate <out-dir>"))?;
         std::fs::create_dir_all(&out)?;
         Ok(Self(out))

@@ -38,7 +38,7 @@ fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
         let case = Case::open(&Workspace::single())?;
         case.write(".github/turboshard.yml", &full.config())?;
         case.serve_fleet(Where::Repository, RUN_TOKEN, &Served::Refused);
-        let attempt = case.attempt(&Setup::run(6001).with_github())?;
+        let attempt = case.attempt(&Setup::run(6001))?;
         match (full, attempt) {
             (Full::Queue, Ok(outcome)) => {
                 let notes = Json::at(&outcome.file, &["notes"]);

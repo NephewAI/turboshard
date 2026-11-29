@@ -8,6 +8,7 @@ use tempfile::TempDir;
 use super::CaseError;
 use crate::commands::tests::support::mock::Case;
 use crate::environment::Environment;
+use crate::tests::support::hosted;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 
@@ -61,40 +62,7 @@ impl Step {
             (String::from(*name), String::from(value.as_str()))
         });
         let pairs = self.case.turbo().into_iter().chain(pairs);
-        Ok(Environment::from_pairs(pairs)?)
-    }
-
-    /// The environment of the step, without the runner's files.
-    pub(crate) fn environment_without_files(
-        &self,
-    ) -> Result<Environment, CaseError> {
-        self.bare(true)
-    }
-
-    /// The environment of the step, without a workspace either.
-    pub(crate) fn environment_without_workspace(
-        &self,
-    ) -> Result<Environment, CaseError> {
-        self.bare(false)
-    }
-
-    /// The run and the cache, with the checkout if `workspace`.
-    fn bare(&self, workspace: bool) -> Result<Environment, CaseError> {
-        let own = [
-            ("GITHUB_REPOSITORY", self.case.repository()),
-            ("GITHUB_RUN_ID", self.key.run.0.to_string()),
-            ("GITHUB_RUN_ATTEMPT", "1".to_owned()),
-            ("GITHUB_WORKSPACE", self.dir.path().display().to_string()),
-            ("RUNNER_TEMP", self.dir.path().display().to_string()),
-        ];
-        let kept = own
-            .iter()
-            .filter(|(name, _)| workspace || *name != "GITHUB_WORKSPACE");
-        let pairs = kept.map(|(name, value)| {
-            (String::from(*name), String::from(value.as_str()))
-        });
-        let pairs = self.case.turbo().into_iter().chain(pairs);
-        Ok(Environment::from_pairs(pairs)?)
+        Ok(Environment::from_pairs(hosted(pairs))?)
     }
 
     /// What the step wrote to one of the runner's files.

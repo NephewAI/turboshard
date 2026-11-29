@@ -1,7 +1,6 @@
-//! Logging: a stderr formatter, annotations on GitHub, and span traces.
+//! Logging: a stderr formatter, annotations, and span traces.
 
 mod annotations;
-mod ansi;
 mod error;
 mod field_name;
 mod fields;
@@ -10,7 +9,7 @@ mod versions;
 
 use std::io::{self, Write};
 
-use color_eyre::config::HookBuilder;
+use color_eyre::config::{HookBuilder, Theme};
 use tracing::Subscriber;
 use tracing_error::ErrorLayer;
 use tracing_subscriber::Layer;
@@ -21,16 +20,15 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotations::Annotations;
-use self::ansi::{Ansi, Terminal};
 pub use self::error::LoggingError;
 pub use self::stopping::Stopping;
 pub use self::versions::Versions;
-use crate::environment::{Environment, Host, LogLevel};
+use crate::environment::{Environment, LogLevel, NoColor};
 
 /// The target of events that annotate without printing: the exit report.
 pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
 
-/// The target of events that show at info or above, and are notices on GitHub.
+/// The target of events that show at info or above, and are notices.
 pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
 
 /// The crates whose own warnings and errors become annotations.
@@ -45,10 +43,8 @@ type Hook = fn();
 pub struct Logging {
     /// The level of the stderr formatter.
     level: LogLevel,
-    /// Whether warnings and errors also become annotations.
-    host: Host,
-    /// Whether the formatter writes colour.
-    ansi: Ansi,
+    /// Whether `NO_COLOR` asks for plain text.
+    no_color: NoColor,
     /// Run once the subscriber is set: turbo's task-output sinks go here.
     hooks: Vec<Hook>,
 }
@@ -68,22 +64,21 @@ impl LogLevel {
 }
 
 impl Logging {
-    /// The level, host and colour the environment names.
+    /// The level and colour the environment names.
     #[must_use]
     pub fn new(environment: &Environment) -> Self {
         Self {
-            ansi: Ansi::of(environment.no_color, environment.host),
-            ..Self::with(environment.log, environment.host)
+            no_color: environment.no_color,
+            ..Self::with(environment.log)
         }
     }
 
-    /// A logging setup at a level on a host, without colour.
+    /// A logging setup at a level, as plain text.
     #[must_use]
-    pub const fn with(level: LogLevel, host: Host) -> Self {
+    pub const fn with(level: LogLevel) -> Self {
         Self {
             level,
-            host,
-            ansi: Ansi::Never,
+            no_color: NoColor::Requested,
             hooks: Vec::new(),
         }
     }
@@ -95,7 +90,7 @@ impl Logging {
         self
     }
 
-    /// The subscriber: the formatter on `stderr`, annotations on GitHub.
+    /// The subscriber: the formatter on `stderr`, and annotations.
     pub fn subscriber<E, A>(
         &self,
         stderr: E,
@@ -114,7 +109,7 @@ impl Logging {
             );
         let formatter = format_layer::layer()
             .with_writer(Stopping(stderr))
-            .with_ansi(self.ansi == Ansi::Always)
+            .with_ansi(self.no_color == NoColor::Unset)
             .without_time()
             .with_target(false)
             .with_filter(shown);
@@ -122,9 +117,7 @@ impl Logging {
             targets.with_target(*name, LevelFilter::WARN)
         });
         let own = own.with_target(NOTICE_TARGET, LevelFilter::INFO);
-        let on_github =
-            (self.host == Host::Github).then(|| Annotations::new(annotations));
-        let annotated = on_github.map(|layer| layer.with_filter(own));
+        let annotated = Annotations::new(annotations).with_filter(own);
         tracing_subscriber::registry()
             .with(formatter)
             .with(annotated)
@@ -133,16 +126,20 @@ impl Logging {
 
     /// Installs reports and the subscriber, then runs the hooks, once, in main.
     pub fn install(self) -> Result<(), LoggingError> {
-        let logging = Self {
-            ansi: self.ansi.settled(Terminal::of_stderr()),
-            ..self
-        };
-        let theme = logging.ansi.theme();
+        let theme = self.report_theme();
         let (_, reports) = HookBuilder::default().theme(theme).into_hooks();
         reports.install()?;
-        logging.subscriber(io::stderr, io::stdout()).try_init()?;
-        logging.hooks.iter().for_each(|hook| hook());
+        self.subscriber(io::stderr, io::stdout()).try_init()?;
+        self.hooks.iter().for_each(|hook| hook());
         Ok(())
+    }
+
+    /// The color-eyre theme: dark, unless `NO_COLOR` asks for plain text.
+    fn report_theme(&self) -> Theme {
+        match self.no_color {
+            NoColor::Unset => Theme::dark(),
+            NoColor::Requested => Theme::new(),
+        }
     }
 }
 

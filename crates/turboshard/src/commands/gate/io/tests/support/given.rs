@@ -1,17 +1,11 @@
-//! Which of the variables the newer-run query reads a step has set.
+//! Which of the facts the newer-run query reads a run has.
 
-/// Which of six facts hold, as bits: five variables, and a blank head ref.
+use turboshard_plan::RunId;
+use turboshard_setups::RunContext;
+
+/// Which of six facts hold, as bits: five fields, and a blank head ref.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Given(pub(crate) u8);
-
-/// The variables a bit stands for, and their values.
-const VARIABLES: [(&str, &str); 5] = [
-    ("GITHUB_RUN_ID", "7"),
-    ("GITHUB_WORKFLOW_REF", "o/r/.github/workflows/c.yml@r"),
-    ("GITHUB_EVENT_NAME", "push"),
-    ("GITHUB_HEAD_REF", "feat"),
-    ("GITHUB_REF_NAME", "main"),
-];
 
 impl Given {
     /// Whether bit `bit` is set.
@@ -19,16 +13,16 @@ impl Given {
         self.0 & (1 << bit) != 0
     }
 
-    /// The variables set; the head ref is blank when the sixth bit says so.
-    pub(crate) fn pairs(self) -> Vec<(String, String)> {
-        let set = VARIABLES.iter().zip(0..);
-        let set = set.filter(|(_, bit)| self.has(*bit));
-        set.map(|((name, value), bit)| {
-            let blank = bit == 3 && self.has(5);
-            let value = if blank { "" } else { value };
-            (String::from(*name), String::from(value))
-        })
-        .collect()
+    /// Sets the run's fields to the facts that hold, and unsets the rest.
+    pub(crate) fn apply(self, run: &mut RunContext) {
+        let head = if self.has(5) { "" } else { "feat" };
+        run.run_id = self.has(0).then_some(RunId(7));
+        run.workflow_ref = self
+            .has(1)
+            .then(|| "o/r/.github/workflows/c.yml@r".to_owned());
+        run.event_name = self.has(2).then(|| "push".to_owned());
+        run.head_ref = self.has(3).then(|| head.to_owned());
+        run.ref_name = self.has(4).then(|| "main".to_owned());
     }
 
     /// Whether a run, a workflow, an event and a branch can all be found.

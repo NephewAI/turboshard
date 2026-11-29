@@ -40,7 +40,7 @@ fn a_task_weighs_what_the_cache_recorded_for_its_hash_in_a_recent_plan() {
         case.run_shards(&first.entries()?)?;
         case.serve_recent(&[3001]);
         case.write("packages/p0/src/index.txt", "edited\n")?;
-        let second = case.plan(&Setup::run(3002).with_github())?;
+        let second = case.plan(&Setup::run(3002))?;
         assert!(second.weighed_from(&first, 3001), "{}", second.file);
         Ok::<(), Failure>(())
     });

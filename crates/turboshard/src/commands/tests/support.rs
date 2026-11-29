@@ -12,6 +12,7 @@ use bolero_generator::TypeGenerator;
 
 use crate::commands::{GateError, InstallError, PlanFailure, RunError};
 use crate::environment::{Environment, EnvironmentError, InputError};
+use crate::tests::support::hosted;
 use turboshard_setups::protocol::ProtocolError;
 use turboshard_turbo::cache::CacheError;
 use turboshard_turbo::graph::GraphError;
@@ -98,6 +99,6 @@ impl Run {
         let set = pairs
             .into_iter()
             .filter_map(|(n, v)| Some((String::from(n), v?)));
-        Environment::from_pairs(set)
+        Environment::from_pairs(hosted(set))
     }
 }

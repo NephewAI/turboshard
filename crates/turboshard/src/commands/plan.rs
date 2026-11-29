@@ -84,7 +84,7 @@ impl PlanCommand {
         Report::new(&plan, inputs.defer_to).emit(protocol, log)?;
         let versions = Versions::current();
         let header = Header::new(&versions, inputs, &request, timings);
-        let archive = Archive::new(&workspace, found.cache, &environment.run);
+        let archive = Archive::new(&workspace, found.cache, &environment.run)?;
         archive.store(&PlanFile::new(header, &plan)).await
     }
 }

@@ -12,6 +12,7 @@ use self::support::{ACTION_DIR, CaseError, Published};
 use super::Action;
 use crate::environment::Environment;
 use crate::environment::vars::Vars;
+use crate::tests::support::hosted;
 use turboshard_setups::protocol::ActionOutput;
 
 #[test]
@@ -85,7 +86,8 @@ fn from_pairs_and_the_production_read_agree_on_every_input() {
                 .filter_map(|(name, value)| Some((name, value.clone()?)))
                 .collect();
             let vars: Vars = given.iter().cloned().collect();
-            let from_pairs = Environment::from_pairs(given.clone())?.inputs;
+            let from_pairs =
+                Environment::from_pairs(hosted(given.clone()))?.inputs;
             assert_eq!(from_pairs, Action::read(&vars));
             for (name, value) in &given {
                 let input = name.as_str().trim_start_matches("INPUT_");

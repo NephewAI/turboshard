@@ -1,6 +1,6 @@
 //! What follows the shard: report, failed list, cancel and exit.
 
-use std::io::{self, Write};
+use std::io::Write;
 
 use eyre::WrapErr as _;
 
@@ -9,7 +9,6 @@ use super::settled::Settled;
 use super::shard_run::ShardRun;
 use super::{FailedStore, RunError, RunLog, ShardReport};
 use turboshard_setups::SetupTiming;
-use turboshard_setups::protocol::Protocol;
 use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
@@ -38,7 +37,7 @@ impl ShardRun<'_> {
         Self::judge_outcome(outcome, failures)
     }
 
-    /// Writes the report to the runner's files, or nowhere outside Actions.
+    /// Writes the report to the runner's files.
     fn publish_report(
         &self,
         outcome: &ShardOutcome,
@@ -51,16 +50,11 @@ impl ShardRun<'_> {
             setup: settled.setup.as_ref(),
             timings,
         };
-        if self.environment.on_github() {
-            let mut live = self.environment.files.open_protocol()?;
-            return Ok(report.publish(&mut live)?);
-        }
-        let mut quiet =
-            Protocol::new(io::sink(), io::sink(), io::sink(), io::sink());
-        Ok(report.publish(&mut quiet)?)
+        let mut live = self.environment.files.open_protocol()?;
+        Ok(report.publish(&mut live)?)
     }
 
-    /// Stores the failed list where the gate or a developer reads it.
+    /// Stores the failed list in the remote cache, where the gate reads it.
     async fn store_failed(
         &self,
         outcome: &ShardOutcome,

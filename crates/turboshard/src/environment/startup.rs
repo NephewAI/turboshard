@@ -7,7 +7,7 @@ use turboshard_setups::{ExpressionHelper, RunContext, RunnerContext};
 use super::action::Action;
 use super::var::Var;
 use super::vars::Vars;
-use super::{EnvironmentError, Host, Inputs, LogLevel, NoColor, RunnerFiles};
+use super::{EnvironmentError, Inputs, LogLevel, NoColor, RunnerFiles};
 
 /// What turboshard itself reads from the environment, once, at startup.
 #[derive(Debug, Clone)]
@@ -16,8 +16,6 @@ pub struct Environment {
     pub inputs: Inputs,
     /// The runner's file commands.
     pub files: RunnerFiles,
-    /// Whether this is a GitHub runner.
-    pub host: Host,
     /// The workflow run.
     pub run: RunContext,
     /// The runner.
@@ -30,10 +28,6 @@ pub struct Environment {
     pub expressions: Option<ExpressionHelper>,
     /// The running binary, which install puts on `PATH`.
     pub executable: Option<PathBuf>,
-    /// Where the process started, the shard's fallback workspace.
-    pub working_directory: Option<PathBuf>,
-    /// The command-line arguments after the program name.
-    pub arguments: Vec<PathBuf>,
     /// Every variable, kept private so only named secrets leave.
     pub(super) vars: Vars,
 }
@@ -49,20 +43,6 @@ impl Environment {
     }
 
     /// Builds the environment from given variables, as tests do.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard::environment::{Environment, LogLevel};
-    ///
-    /// let pairs = [("RUNNER_DEBUG", "1"), ("TURBO_TOKEN", "s3cret")];
-    /// let environment = Environment::from_pairs(
-    ///     pairs.map(|(n, v)| (String::from(n), String::from(v))),
-    /// )
-    /// .unwrap();
-    /// assert_eq!(environment.log, LogLevel::Debug);
-    /// assert!(environment.secret(&String::from("TURBO_TOKEN")).is_some());
-    /// ```
     pub fn from_pairs(
         pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, EnvironmentError> {
@@ -72,8 +52,8 @@ impl Environment {
 
     /// The environment from its variables, for tests and production alike.
     pub(super) fn build(vars: Vars) -> Result<Self, EnvironmentError> {
-        let host = vars.host();
-        Var::require_on_github(&vars, host)?;
+        Var::require_action(&vars)?;
+        Var::require_runner(&vars)?;
         let runner = vars.runner_context()?;
         Ok(Self {
             inputs: Action::read(&vars),
@@ -82,9 +62,6 @@ impl Environment {
             no_color: NoColor::read(&vars),
             expressions: vars.expression_helper(),
             executable: None,
-            working_directory: None,
-            arguments: Vec::new(),
-            host,
             run: vars.run_context()?,
             runner,
             vars,

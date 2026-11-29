@@ -5,7 +5,7 @@ mod tagged;
 use turboshard_plan::{CommaList, PlanError, TemplateVariable};
 
 use super::setups::SetupProblems;
-use crate::commands::WorkspaceError;
+use crate::commands::{MissingRunVariable, WorkspaceError};
 use turboshard_config::ConfigError;
 use turboshard_setups::protocol::ProtocolError;
 use turboshard_turbo::graph::GraphError;
@@ -49,6 +49,9 @@ pub enum PlanFailure {
     /// An output or the summary couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
+    /// The run's identity isn't set, so plan.json has no key.
+    #[error(transparent)]
+    RunKey(#[from] MissingRunVariable),
     /// A value couldn't be written as JSON.
     #[error("couldn't write JSON: {0}")]
     Json(#[from] serde_json::Error),

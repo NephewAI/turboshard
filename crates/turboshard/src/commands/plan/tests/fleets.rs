@@ -47,7 +47,7 @@ impl Scenario {
 
     /// The plan that probes the fleets.
     fn setup(&self) -> Setup {
-        let setup = Setup::run(5001).with_github();
+        let setup = Setup::run(5001);
         self.owning().fold(setup, |setup, (at, _)| {
             setup.var(&format!("POOL_TOKEN_{at}"), &format!("tok-{at}"))
         })

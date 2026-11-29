@@ -3,6 +3,7 @@
 use bolero::check;
 
 use crate::environment::{Environment, EnvironmentError};
+use crate::tests::support::hosted;
 
 #[test]
 fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
@@ -14,7 +15,7 @@ fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
                 .iter()
                 .map(|(name, n)| (name.clone(), value(n)))
                 .collect();
-            let environment = Environment::from_pairs(pairs.clone())?;
+            let environment = Environment::from_pairs(hosted(pairs.clone()))?;
             let printed = format!("{environment:?}");
             for (name, secret) in &pairs {
                 assert!(!printed.contains(secret.as_str()));
@@ -41,7 +42,7 @@ fn the_github_token_is_the_input_of_that_name() {
         let pairs = token.iter().map(|t| {
             (String::from("INPUT_GITHUB-TOKEN"), String::from(t.as_str()))
         });
-        let environment = Environment::from_pairs(pairs)?;
+        let environment = Environment::from_pairs(hosted(pairs))?;
         let read = environment.github_token();
         assert_eq!(read.as_ref().map(AsRef::as_ref), token.as_deref());
         Ok::<(), EnvironmentError>(())

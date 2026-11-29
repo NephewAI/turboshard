@@ -3,9 +3,9 @@
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RunContext, RunNumber};
 
+use super::EnvironmentError;
 use super::var::Var;
 use super::vars::Vars;
-use super::{EnvironmentError, Host};
 
 impl Vars {
     /// The run the `GITHUB_*` variables describe.
@@ -32,11 +32,6 @@ impl Vars {
             head_ref: self.text(Var::HEAD_REF),
             workspace: self.path(Var::WORKSPACE),
         })
-    }
-
-    /// Whether this is a GitHub runner.
-    pub(super) fn host(&self) -> Host {
-        Host::read(self)
     }
 }
 

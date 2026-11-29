@@ -53,11 +53,11 @@ impl SleepyWorkspace {
         Git::commit(root)
     }
 
-    /// The script of a package: asleep for the slow one.
+    /// The script of a package: asleep for the slow one, which writes its pid.
     fn script(&self, package: u8, name: &str, pidfile: &Path) -> String {
         if self.0.at() == (package, name) {
             let pid = pidfile.display();
-            format!("echo $$ > {pid}; echo SLOW'STARTED'; exec sleep 600")
+            format!("echo $$ > {pid}; exec sleep 600")
         } else {
             "true".to_owned()
         }

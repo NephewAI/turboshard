@@ -1,16 +1,12 @@
 //! What the gate reports of a failed run, and what it needs to.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
-
 use bolero::check;
 
-use super::support::{CaseError, Failing, Given, Run};
+use super::support::{CaseError, Failing, Given};
 use crate::commands::gate::WhyFailed;
 use crate::environment::Environment;
+use crate::tests::support::hosted;
 use turboshard_setups::protocol::{Protocol, ProtocolError};
-
-/// How many runs the quiet-step property reads.
-static QUIET: AtomicUsize = AtomicUsize::new(4);
 
 #[test]
 fn every_failed_task_is_one_annotation_naming_it_and_its_first_error() {
@@ -33,24 +29,11 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
         .exhaustive()
         .for_each(|mask| {
             let given = Given(*mask);
-            let environment = Environment::from_pairs(given.pairs())?;
+            let mut environment = Environment::from_pairs(hosted([]))?;
+            given.apply(&mut environment.run);
             let found =
                 super::super::same_workflow::SameWorkflow::of(&environment.run);
             assert_eq!(found.is_ok(), given.is_enough());
             Ok::<(), CaseError>(())
         });
-}
-
-#[test]
-fn explaining_needs_the_runners_files_and_a_workspace() {
-    check!().with_type::<Run>().for_each(|run| {
-        let spent =
-            QUIET.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {
-                n.checked_sub(1)
-            });
-        if spent.is_err() {
-            return Ok(());
-        }
-        run.explained_without_files()
-    });
 }

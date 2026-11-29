@@ -86,7 +86,7 @@ fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
             if listing.ran() {
                 case.run_shards(&first.entries()?)?;
             }
-            let setup = Setup::run(3002).with_github();
+            let setup = Setup::run(3002);
             let setup = listing.serve(&case, 3001, setup)?;
             case.write("packages/p0/src/index.txt", "edited\n")?;
             let second = case.plan(&setup)?;

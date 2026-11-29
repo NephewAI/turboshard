@@ -31,7 +31,7 @@ impl Hosting {
     }
 
     /// The tasks the shard stored as failed, if it stored any, read back.
-    fn stored(
+    pub(super) fn stored(
         self,
         checkout: &Checkout,
         entry: &MatrixEntry,

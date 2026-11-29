@@ -90,6 +90,3 @@ impl<'a> ShardRun<'a> {
         })
     }
 }
-
-#[cfg(test)]
-mod tests;

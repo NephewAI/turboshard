@@ -1,4 +1,4 @@
-//! The action's binary, which takes no arguments.
+//! The action's binary: it runs only as the GitHub action, with no arguments.
 
 use turboshard::Entry;
 

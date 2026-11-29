@@ -7,7 +7,9 @@ pub(super) mod support;
 use crate::tests::support::Cases;
 use bolero::check;
 
-use self::support::{Budget, CaseError, Edit, GeneratedRepo, Scenarios};
+use self::support::{
+    Answer, Budget, CaseError, Edit, Event, GeneratedRepo, Scenarios,
+};
 
 /// Failure runs.
 static FAILURES: Budget = Budget::of(Cases::SOME);
@@ -22,7 +24,7 @@ fn whatever_subset_of_tasks_fails_run_exits_1_and_lists_them() {
         if !FAILURES.spend() {
             return Ok(());
         }
-        Scenarios(repo).failures()
+        Scenarios(repo).hosted(Event::Unlisted, Answer::Accepted)
     });
 }
 

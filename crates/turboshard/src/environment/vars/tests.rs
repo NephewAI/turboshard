@@ -3,8 +3,8 @@
 use bolero::check;
 
 use super::super::var::Var;
-use crate::environment::tests::support::GITHUB;
 use crate::environment::{Environment, EnvironmentError};
+use crate::tests::support::{GITHUB, hosted};
 
 /// Whether a variable's parser accepts some text.
 type Accepts = fn(&str) -> bool;
@@ -50,7 +50,7 @@ fn a_value_that_does_not_parse_names_its_variable() {
         ];
         for (name, valid) in accepts {
             let pairs = [(String::from(name), String::from(text.as_str()))];
-            match Environment::from_pairs(pairs) {
+            match Environment::from_pairs(hosted(pairs)) {
                 Err(EnvironmentError::Invalid {
                     name: found, value, ..
                 }) => {

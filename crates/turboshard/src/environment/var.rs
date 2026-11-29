@@ -1,7 +1,7 @@
 //! The variables turboshard reads.
 
 use super::vars::Vars;
-use super::{EnvironmentError, Host, VarNames};
+use super::{EnvironmentError, VarNames};
 
 /// An environment variable's name.
 #[derive(Debug, Clone, Copy)]
@@ -95,22 +95,26 @@ impl AsRef<str> for Var {
 }
 
 impl Var {
+    /// Refuses to start unless `GITHUB_ACTIONS` is `true`.
+    pub(super) fn require_action(vars: &Vars) -> Result<(), EnvironmentError> {
+        let set = vars
+            .get(Self::ACTIONS)
+            .is_some_and(|text| text.parse() == Ok(true));
+        set.then_some(()).ok_or(EnvironmentError::NotAction)
+    }
+
     /// An error naming each variable a GitHub runner always sets that is unset.
-    pub(super) fn require_on_github(
-        vars: &Vars,
-        host: Host,
-    ) -> Result<(), EnvironmentError> {
+    pub(super) fn require_runner(vars: &Vars) -> Result<(), EnvironmentError> {
         let unset = Self::REQUIRED_ON_GITHUB
             .iter()
             .filter(|var| vars.get(**var).is_none());
         let names: Vec<String> = unset.map(|var| String::from(var.0)).collect();
-        match host {
-            Host::Github if !names.is_empty() => {
-                Err(EnvironmentError::Missing {
-                    names: VarNames(names),
-                })
-            }
-            Host::Github | Host::Local => Ok(()),
+        if names.is_empty() {
+            Ok(())
+        } else {
+            Err(EnvironmentError::Missing {
+                names: VarNames(names),
+            })
         }
     }
 }

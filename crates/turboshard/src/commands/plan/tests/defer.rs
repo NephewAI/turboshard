@@ -53,7 +53,7 @@ fn defer_to_leaves_out_exactly_the_shared_tasks_and_puts_them_in_left() {
             case.serve_run(4001);
             let staying = change.make(&case, &workspace)?;
             let setup = Setup::run(4002).input("defer-to", "4001");
-            let second = case.plan(&setup.with_github())?;
+            let second = case.plan(&setup)?;
             let scripted = workspace.scripted(case.id);
             let left: BTreeSet<_> =
                 scripted.difference(&staying).cloned().collect();

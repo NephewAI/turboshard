@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::error::PlanFailure;
+use crate::commands::MissingRunVariable;
 use crate::commands::RunKeys;
 use crate::commands::Workspace;
 use turboshard_setups::RunContext;
@@ -20,8 +21,8 @@ pub(super) struct Archive {
     pub(super) workspace: PathBuf,
     /// The cache, staged for stores.
     pub(super) cache: RemoteCache,
-    /// This attempt's key, when the run is known.
-    pub(super) key: Option<RunKey>,
+    /// This attempt's key.
+    pub(super) key: RunKey,
 }
 
 impl Archive {
@@ -30,12 +31,12 @@ impl Archive {
         workspace: &Workspace,
         cache: RemoteCache,
         run: &RunContext,
-    ) -> Self {
-        Self {
+    ) -> Result<Self, MissingRunVariable> {
+        Ok(Self {
             workspace: workspace.root.clone(),
             cache,
-            key: RunKeys::of_context(run).ok(),
-        }
+            key: RunKeys::of_context(run)?,
+        })
     }
 
     /// Writes it locally and to the cache; a failed store or finish warns.
@@ -54,11 +55,7 @@ impl Archive {
 
     /// Hands the file to the cache, which warns when it can't store it.
     async fn upload<Plan: Serialize + Sync>(&self, file: &Plan) {
-        let Some(key) = &self.key else {
-            tracing::warn!("the run is unknown, so plan.json isn't stored");
-            return;
-        };
-        let stored = self.cache.put_plan(key, file).await;
+        let stored = self.cache.put_plan(&self.key, file).await;
         stored
             .inspect_err(
                 |error| tracing::warn!(%error, "couldn't store plan.json"),

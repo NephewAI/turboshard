@@ -5,14 +5,14 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use tempfile::TempDir;
-use turboshard_plan::{MatrixEntry, TaskKey};
+use turboshard_plan::MatrixEntry;
 
-use super::{CaseError, Edit, Place, Written};
+use super::hosted::Hosting;
+use super::{CaseError, Edit, Event, Place, Written};
 use crate::commands::run::Run;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{Environment, JsonInput};
-use turboshard_turbo::cache::FailedRecord;
 
 /// What the command returns.
 pub(super) type Ran = eyre::Result<()>;
@@ -45,15 +45,6 @@ impl Checkout {
         self.dir.path().join("clone")
     }
 
-    /// The tasks `failed.ndjson` lists, one per record.
-    pub(crate) fn failed(&self) -> Result<Vec<TaskKey>, CaseError> {
-        let path = self.root().join(".turboshard/failed.ndjson");
-        let text = fs::read_to_string(path)?;
-        let records: Result<Vec<FailedRecord>, _> =
-            text.lines().map(serde_json::from_str).collect();
-        Ok(records?.into_iter().map(|record| record.task).collect())
-    }
-
     /// Applies an edit under the checkout, without committing it.
     pub(crate) fn edit(
         &self,
@@ -71,13 +62,14 @@ impl Checkout {
         Ok(fs::write(file, text)?)
     }
 
-    /// Runs `entry` here through the command, with the workspace's cache.
+    /// Runs `entry` here as a GitHub step of the case's run, unlisted.
     pub(crate) fn run(
         &self,
         written: &Written,
         entry: &MatrixEntry,
     ) -> Result<Ran, CaseError> {
-        self.run_with(written, entry, Vec::new())
+        let more = Hosting(written.case).variables(self, Event::Unlisted);
+        self.run_with(written, entry, more)
     }
 
     /// Runs `entry` here, with `more` variables over the cache's.

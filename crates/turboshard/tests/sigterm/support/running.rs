@@ -1,9 +1,9 @@
-//! A shard run by the real binary, whose output is read line by line.
+//! A shard run by the real binary, stopped by the test.
 
-use std::io::BufRead;
+use std::fs;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::channel;
 use std::time::Duration;
 
 use assert_cmd::cargo::cargo_bin_cmd;
@@ -13,8 +13,25 @@ use super::CaseError;
 /// How long a shard may outlive SIGTERM.
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// How long the slow task may take to start.
-const STARTING: Duration = Duration::from_secs(60);
+/// What a GitHub step sets, so the binary starts as the action.
+const STEP: [(&str, &str); 13] = [
+    ("GITHUB_ACTIONS", "true"),
+    ("GITHUB_REPOSITORY", "nephewai/turboshard"),
+    ("GITHUB_API_URL", "https://api.github.com"),
+    ("GITHUB_SERVER_URL", "https://github.com"),
+    ("GITHUB_RUN_ID", "45812345678"),
+    ("GITHUB_RUN_ATTEMPT", "1"),
+    (
+        "GITHUB_WORKFLOW_REF",
+        "o/r/.github/workflows/ci.yml@refs/heads/main",
+    ),
+    ("GITHUB_EVENT_NAME", "push"),
+    ("GITHUB_SHA", "d4f8ba57"),
+    ("GITHUB_REF", "refs/heads/main"),
+    ("GITHUB_REF_NAME", "main"),
+    ("RUNNER_OS", "Linux"),
+    ("RUNNER_ARCH", "X64"),
+];
 
 /// The matrix entry of the workspace's four tasks.
 fn entry() -> serde_json::Value {
@@ -35,62 +52,35 @@ fn entry() -> serde_json::Value {
 pub struct Running {
     /// The child.
     child: Child,
-    /// Its output lines.
-    lines: Receiver<String>,
 }
 
 impl Running {
-    /// Starts `turboshard run` on the workspace's tasks, inputs in its env.
+    /// Starts `turboshard run` on the workspace's tasks, as a GitHub step.
     pub fn start(root: &Path) -> Result<Self, CaseError> {
+        let runner = root.with_file_name("runner");
+        fs::create_dir_all(runner.join("temp"))?;
+        fs::write(runner.join("event.json"), "{}")?;
+        ["output", "summary", "env", "path", "state"]
+            .into_iter()
+            .try_for_each(|name| fs::write(runner.join(name), ""))?;
         let program = cargo_bin_cmd!("turboshard").get_program().to_owned();
-        let mut child = Command::new(program)
-            .env_remove("GITHUB_ACTIONS")
+        let child = Command::new(program)
+            .envs(STEP)
+            .env("GITHUB_EVENT_PATH", runner.join("event.json"))
+            .env("GITHUB_OUTPUT", runner.join("output"))
+            .env("GITHUB_STEP_SUMMARY", runner.join("summary"))
+            .env("GITHUB_ENV", runner.join("env"))
+            .env("GITHUB_PATH", runner.join("path"))
+            .env("GITHUB_STATE", runner.join("state"))
+            .env("RUNNER_TEMP", runner.join("temp"))
+            .env("RUNNER_TOOL_CACHE", runner.join("tools"))
             .env("INPUT_COMMAND", "run")
             .env("INPUT_SHARD", serde_json::to_string(&entry())?)
             .env("GITHUB_WORKSPACE", root)
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
             .spawn()?;
-        let (sender, lines) = channel();
-        let out = child
-            .stdout
-            .take()
-            .map(|out| Self::forward(out, sender.clone()));
-        let err = child.stderr.take().map(|err| Self::forward(err, sender));
-        out.zip(err)
-            .ok_or_else(|| CaseError::Wrong("pipes".into()))?;
-        Ok(Self { child, lines })
-    }
-
-    /// Sends each line of a pipe to the channel.
-    fn forward(
-        pipe: impl std::io::Read + Send + 'static,
-        sender: Sender<String>,
-    ) {
-        std::thread::spawn(move || {
-            let read =
-                std::io::BufReader::new(pipe).lines().map_while(Result::ok);
-            for line in read {
-                if sender.send(line).is_err() {
-                    break;
-                }
-            }
-        });
-    }
-
-    /// Waits for an output line holding the marker, keeping what came before.
-    pub fn wait_for(&self, marker: &str) -> Result<(), CaseError> {
-        let mut seen = Vec::new();
-        loop {
-            let Ok(line) = self.lines.recv_timeout(STARTING) else {
-                let said = format!("no slow task started: {seen:?}");
-                return Err(CaseError::Wrong(said));
-            };
-            if line.contains(marker) {
-                return Ok(());
-            }
-            seen.push(line);
-        }
+        Ok(Self { child })
     }
 
     /// Sends SIGTERM, then waits for the child to exit within the limit.

@@ -8,11 +8,12 @@ use super::lines::LineNumber;
 use super::switch::SampleEvery;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{Environment, Inputs};
+use crate::tests::support::hosted;
 
 #[test]
 fn plan_inputs_parse_back_from_the_runners_variables() {
     check!().with_type::<PlanInputs>().for_each(|plan| {
-        let parsed = Environment::from_pairs(plan.variables())
+        let parsed = Environment::from_pairs(hosted(plan.variables()))
             .map_err(|error| error.to_string())
             .and_then(|environment| {
                 let inputs = environment.inputs.parse_into::<PlanInputs>();

@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use bolero_generator::{TypeGenerator, produce};
 
 use super::{CaseError, Step, Stored, Summary};
-use crate::commands::RunError;
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::Cell;
 use crate::commands::tests::support::mock::{Block, Case};
@@ -87,21 +86,6 @@ impl Run {
         let count =
             |ids: String| ids.split(' ').filter(|id| !id.is_empty()).count();
         assert_eq!(ids.map(count), Some(stored.len()));
-        Ok(())
-    }
-}
-
-impl Run {
-    /// Explaining without the runner's files, or without a workspace, fails.
-    pub(crate) fn explained_without_files(&self) -> Result<(), CaseError> {
-        let step = Step::open(Case::open())?;
-        self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
-        let environment = step.environment_without_files()?;
-        let refused = Block::on(GateIo::new(&environment).explain())?;
-        assert!(matches!(refused, Err(RunError::Protocol(_))));
-        let bare = step.environment_without_workspace()?;
-        let refused = Block::on(GateIo::new(&bare).explain())?;
-        assert!(matches!(refused, Err(RunError::Workspace(_))));
         Ok(())
     }
 }

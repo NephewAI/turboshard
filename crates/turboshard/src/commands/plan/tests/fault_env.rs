@@ -18,8 +18,6 @@ enum Broken {
 /// A way the environment degrades the plan, which still succeeds.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum Degraded {
-    /// The run's id and attempt are unset, so plan.json isn't stored.
-    Anonymous,
     /// `.turboshard` is a file, so plan.json isn't written.
     NoDirectory,
     /// The runner's temp holds a turbo.json that isn't JSON.
@@ -45,7 +43,6 @@ impl Degraded {
     fn plan(self, case: &Case) -> Result<Outcome, Failure> {
         let setup = Setup::run(1);
         match self {
-            Self::Anonymous => case.plan(&setup.anonymous()),
             Self::NoDirectory => {
                 case.write(".turboshard", "not a directory")?;
                 case.attempt_unfiled(&setup)

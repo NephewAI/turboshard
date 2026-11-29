@@ -17,10 +17,6 @@ pub(crate) enum Broken {
     TurboJson,
     /// The runner's output file is in a directory that isn't there.
     Output,
-    /// `.turboshard` is a file, so the scratch directory can't be made.
-    Scratch,
-    /// `.turboshard/failed.ndjson` is a directory, so no list can be written.
-    FailedList,
 }
 
 impl Broken {
@@ -31,25 +27,19 @@ impl Broken {
         case: Case,
     ) -> Result<Variables, CaseError> {
         let root = checkout.root();
-        let hosting = Hosting(case);
+        let mut vars = Hosting(case).variables(checkout, Event::Unlisted);
         match self {
             Self::Config => {
                 fs::write(root.join(".github/turboshard.yml"), "version: [")?;
             }
             Self::TurboJson => fs::write(root.join("turbo.json"), "{")?,
             Self::Output => {
-                let mut vars = hosting.variables(checkout, Event::Unlisted);
                 let nowhere = root.join("nowhere/output");
                 let nowhere = nowhere.display().to_string();
                 vars.push((String::from("GITHUB_OUTPUT"), nowhere));
-                return Ok(vars);
-            }
-            Self::Scratch => fs::write(root.join(".turboshard"), "a file")?,
-            Self::FailedList => {
-                fs::create_dir_all(root.join(".turboshard/failed.ndjson"))?;
             }
         }
-        Ok(Vec::new())
+        Ok(vars)
     }
 }
 

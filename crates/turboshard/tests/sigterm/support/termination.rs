@@ -1,19 +1,29 @@
 //! A shard stopped by SIGTERM.
 
 use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::mpsc::channel;
+use std::time::Duration;
 
 use super::{Alive, CaseError, Running, SleepyWorkspace, Slow};
 
-/// The line the slow script prints once it runs.
-const STARTED: &str = "SLOWSTARTED";
+/// How long the slow task may take to start.
+const STARTING: Duration = Duration::from_secs(60);
 
 /// A case: one task asleep, then SIGTERM.
 pub struct Termination(pub Slow);
 
 impl Termination {
-    /// The slow task's pid, from its file.
-    fn pid(text: &str) -> Result<Alive, CaseError> {
-        let pid = text.trim().parse();
+    /// The slow task's pid, read from its pipe once it writes it.
+    fn started(pidfile: &Path) -> Result<Alive, CaseError> {
+        let (sent, text) = channel();
+        let path: PathBuf = pidfile.to_path_buf();
+        std::thread::spawn(move || sent.send(fs::read_to_string(path)).ok());
+        let read = text
+            .recv_timeout(STARTING)
+            .map_err(|_| CaseError::Wrong("no slow task started".into()))?;
+        let pid = read?.trim().parse();
         pid.map(Alive).map_err(|_| CaseError::Wrong("pid".into()))
     }
 
@@ -23,10 +33,13 @@ impl Termination {
         let root = dir.path().join("work");
         fs::create_dir_all(&root)?;
         let pidfile = dir.path().join("slow.pid");
+        let made = Command::new("mkfifo").arg(&pidfile).status()?;
+        if !made.success() {
+            return Err(CaseError::Wrong("mkfifo failed".into()));
+        }
         SleepyWorkspace(self.0).write(&root, &pidfile)?;
         let shard = Running::start(&root)?;
-        shard.wait_for(STARTED)?;
-        let slow = Self::pid(&fs::read_to_string(&pidfile)?)?;
+        let slow = Self::started(&pidfile)?;
         shard.terminate()?;
         if slow.is() {
             return Err(CaseError::Wrong("the slow task survived".into()));

@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::Case;
 use super::Failure;
 use crate::commands::plan::archive::Archive;
-use crate::environment::{Host, LogLevel};
+use crate::environment::LogLevel;
 use crate::logging::Logging;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
@@ -84,10 +84,10 @@ impl Case {
         let archive = Archive {
             workspace: self.root(),
             cache,
-            key: Some(self.stored_key(1)),
+            key: self.stored_key(1),
         };
         let seen = Arc::new(Mutex::new(Vec::new()));
-        let subscriber = Logging::with(LogLevel::Warn, Host::Github)
+        let subscriber = Logging::with(LogLevel::Warn)
             .subscriber(std::io::sink, Shared(seen.clone()));
         let result = tracing::subscriber::with_default(subscriber, || {
             runtime.block_on(archive.store(value))

@@ -14,8 +14,6 @@ const BROKEN_SETUP: &str = concat!(
 /// A way for the plan to fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum Fault {
-    /// `GITHUB_WORKSPACE` is unset.
-    NoWorkspace,
     /// The config file isn't there.
     NoConfig,
     /// The config isn't YAML.
@@ -80,7 +78,6 @@ impl Fault {
     fn setup(self) -> Setup {
         let setup = Setup::run(1);
         match self {
-            Self::NoWorkspace => setup.without_workspace(),
             Self::NoConfig => setup.input("config", "absent.yml"),
             Self::UnknownProfile => setup.input("profile", "ghost"),
             _ => setup,

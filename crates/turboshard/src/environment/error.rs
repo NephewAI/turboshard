@@ -14,15 +14,18 @@ pub struct VarNames(pub Vec<String>);
 /// A variable that is missing or that doesn't parse.
 #[derive(Debug, thiserror::Error)]
 pub enum EnvironmentError {
-    /// The runner always sets these, so this isn't a GitHub Actions step.
-    #[error(
-        "{names} must be set on a GitHub runner; run turboshard as a step of \\
-         an action, or unset GITHUB_ACTIONS"
-    )]
+    /// The runner always sets these on a step, so they are missing.
+    #[error("{names} must be set by the GitHub runner, on every step")]
     Missing {
         /// Each variable that is unset.
         names: VarNames,
     },
+    /// Not started by its GitHub action, so `GITHUB_ACTIONS` isn't `true`.
+    #[error(
+        "turboshard runs only as its GitHub action, where GITHUB_ACTIONS is \
+         true"
+    )]
+    NotAction,
     /// ghactions couldn't read the action's inputs.
     #[error("couldn't read the action's inputs")]
     Action(#[from] ghactions::ActionsError),

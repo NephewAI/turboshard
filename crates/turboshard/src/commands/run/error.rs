@@ -36,14 +36,6 @@ pub enum RunError {
     /// GitHub didn't answer.
     #[error(transparent)]
     GitHub(#[from] GitHubError),
-    /// A file of the run couldn't be written.
-    #[error("couldn't write {what}: {source}")]
-    Write {
-        /// The file.
-        what: String,
-        /// What the disk said.
-        source: std::io::Error,
-    },
     /// A record couldn't be written as JSON.
     #[error(transparent)]
     Json(#[from] serde_json::Error),

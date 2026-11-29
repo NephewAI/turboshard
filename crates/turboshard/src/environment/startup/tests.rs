@@ -4,32 +4,39 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use crate::environment::tests::support::{CaseError, GITHUB};
-use crate::environment::var::Var;
-use crate::environment::{Environment, EnvironmentError, Host};
+use crate::environment::tests::support::CaseError;
+use crate::environment::{Environment, EnvironmentError};
+use crate::tests::support::{GITHUB, hosted};
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 
 #[test]
-fn off_github_nothing_is_required() {
-    check!().with_type::<[bool; 21]>().for_each(|removed| {
-        let required: Vec<&str> =
-            Var::REQUIRED_ON_GITHUB.iter().map(|var| var.0).collect();
-        let gone: Vec<&str> = required
-            .iter()
-            .zip(removed)
-            .filter(|(_, r)| **r)
-            .map(|(n, _)| *n)
-            .collect();
-        let kept = GITHUB.iter().filter(|(name, _)| {
-            !gone.contains(name) && *name != "GITHUB_ACTIONS"
-        });
-        let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
-        let environment = Environment::from_pairs(pairs)?;
-        assert!(!environment.on_github());
-        assert_eq!(environment.host, Host::Local);
-        Ok::<(), EnvironmentError>(())
-    });
+fn only_github_actions_set_to_true_starts_turboshard() {
+    check!().with_type::<(Option<String>, bool)>().for_each(
+        |(given, literal)| {
+            let value = if *literal {
+                Some(String::from("true"))
+            } else {
+                given.clone()
+            };
+            let pairs = GITHUB
+                .iter()
+                .filter(|(name, _)| *name != "GITHUB_ACTIONS")
+                .map(|(n, v)| (String::from(*n), String::from(*v)));
+            let action = value
+                .iter()
+                .map(|text| (String::from("GITHUB_ACTIONS"), text.clone()));
+            let started = value.as_deref() == Some("true");
+            match Environment::from_pairs(pairs.chain(action)) {
+                Ok(_) => assert!(started),
+                Err(error) => {
+                    assert!(!started);
+                    assert!(matches!(error, EnvironmentError::NotAction));
+                }
+            }
+            Ok::<(), CaseError>(())
+        },
+    );
 }
 
 #[test]
@@ -83,7 +90,7 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
 #[test]
 fn the_executable_is_unknown_until_given_and_is_never_a_variable() {
     check!().with_type::<String>().for_each(|path| {
-        let environment = Environment::from_pairs([])?;
+        let environment = Environment::from_pairs(hosted(Vec::new()))?;
         assert_eq!(environment.executable, None);
         let given = environment.with_executable(PathBuf::from(path));
         assert_eq!(given.executable, Some(PathBuf::from(path)));

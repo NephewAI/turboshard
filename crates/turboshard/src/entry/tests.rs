@@ -6,6 +6,7 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
+use crate::tests::support::hosted;
 
 /// A gate's `fail` and `pass` inputs.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -33,7 +34,8 @@ impl GateInputs {
             ("INPUT_PASS", &self.pass),
         ];
         let set = |(n, v): (&str, &str)| (String::from(n), String::from(v));
-        let environment = Environment::from_pairs(inputs.into_iter().map(set))?;
+        let pairs = inputs.into_iter().map(set);
+        let environment = Environment::from_pairs(hosted(pairs))?;
         Ok(Entry::execute(&environment))
     }
 }
@@ -62,7 +64,8 @@ fn an_unknown_or_missing_command_is_an_error() {
         let set = |c: &String| {
             (String::from("INPUT_COMMAND"), String::from(c.as_str()))
         };
-        let environment = Environment::from_pairs(command.iter().map(set))?;
+        let environment =
+            Environment::from_pairs(hosted(command.iter().map(set)))?;
         let report = Entry::execute(&environment).err();
         assert!(report.is_some());
         Ok::<(), CaseError>(())

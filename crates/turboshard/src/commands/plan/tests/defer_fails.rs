@@ -28,16 +28,16 @@ fn a_run_that_cant_be_deferred_to_leaves_nothing_out() {
             let case = Case::open(&workspace)?;
             let setup = Setup::run(4002).input("defer-to", "4001");
             let setup = match why {
-                Unusable::NoGithub => setup,
-                Unusable::NoRun => setup.with_github(),
+                Unusable::NoGithub => setup.var("GITHUB_API_URL", ""),
+                Unusable::NoRun => setup,
                 Unusable::NoPlan => {
                     case.serve_run(4001);
-                    setup.with_github()
+                    setup
                 }
                 Unusable::BadPlan => {
                     case.serve_run(4001);
                     case.store_plan(4001, &"not a plan")?;
-                    setup.with_github()
+                    setup
                 }
             };
             let outcome = case.plan(&setup)?;

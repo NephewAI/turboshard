@@ -7,9 +7,9 @@ mod base;
 mod error;
 mod files;
 mod helper;
-mod host;
 mod inputs;
 mod level;
+mod no_color;
 mod reading;
 mod run;
 mod runner;
@@ -25,9 +25,9 @@ use std::path::PathBuf;
 pub use self::action::Action;
 pub use self::error::{EnvironmentError, Expected, VarNames};
 pub use self::files::RunnerFiles;
-pub use self::host::{Host, NoColor};
 pub use self::inputs::{InputError, Inputs, JsonInput};
 pub use self::level::LogLevel;
+pub use self::no_color::NoColor;
 pub use self::startup::Environment;
 use self::var::Var;
 use self::vars::Vars;
@@ -41,10 +41,22 @@ impl Environment {
         let vars: Vars = std::env::vars_os().filter_map(text).collect();
         let mut environment = Self::build(vars)?;
         environment.executable = std::env::current_exe().ok();
-        environment.working_directory = std::env::current_dir().ok();
-        environment.arguments =
-            std::env::args_os().skip(1).map(PathBuf::from).collect();
         Ok(environment)
+    }
+
+    /// The command-line arguments after the program name, for the examples.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard::Environment;
+    ///
+    /// let given = Environment::arguments().len();
+    /// assert_eq!(given, std::env::args_os().len().saturating_sub(1));
+    /// ```
+    #[must_use]
+    pub fn arguments() -> Vec<PathBuf> {
+        std::env::args_os().skip(1).map(PathBuf::from).collect()
     }
 }
 

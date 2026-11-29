@@ -5,6 +5,7 @@ use super::Failure;
 use super::Setup;
 use super::mocks::GITHUB;
 use crate::environment::Environment;
+use crate::tests::support::hosted;
 use turboshard_turbo::mock::CacheMock;
 
 impl Case {
@@ -22,7 +23,7 @@ impl Case {
         self.dir.path().join(name).display().to_string()
     }
 
-    /// The run's identity, the cache and the runner's temp.
+    /// The run's identity, the cache and the runner's files.
     fn run_pairs(&self, setup: &Setup) -> Vec<(String, String)> {
         let temp = self.dir.path().join("temp").display().to_string();
         let mut pairs: Vec<(String, String)> = vec![
@@ -40,11 +41,10 @@ impl Case {
         pairs.extend(self.settings().into_iter().map(|(n, v)| (n.into(), v)));
         let root = self.root().display().to_string();
         pairs.push(("GITHUB_WORKSPACE".into(), root));
-        pairs.retain(|(name, _)| !setup.unset.contains(&name.as_str()));
         pairs
     }
 
-    /// The variables that point at the GitHub mock.
+    /// The variables that point at the case's GitHub mock.
     fn github_pairs(&self) -> Vec<(String, String)> {
         let workflow = format!(
             "{}/repo/.github/workflows/ci.yml@refs/heads/main",
@@ -57,22 +57,19 @@ impl Case {
         ]
     }
 
-    /// The environment a plan of `setup` runs in.
+    /// The environment a plan of `setup` runs in, as a GitHub step.
     pub(super) fn environment(
         &self,
         setup: &Setup,
     ) -> Result<Environment, Failure> {
         let mut pairs = self.run_pairs(setup);
-        if setup.github {
-            pairs.extend(self.github_pairs());
-        }
+        pairs.extend(self.github_pairs());
         let input = |(name, value): &(String, String)| {
             let upper = name.as_str().to_uppercase();
             (format!("INPUT_{upper}"), value.clone())
         };
         pairs.extend(setup.inputs.iter().map(input));
         pairs.extend(setup.vars.iter().cloned());
-        let pairs = pairs.into_iter();
-        Ok(Environment::from_pairs(pairs)?)
+        Ok(Environment::from_pairs(hosted(pairs))?)
     }
 }

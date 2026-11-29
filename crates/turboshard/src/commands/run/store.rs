@@ -1,6 +1,4 @@
-//! Where failed tasks go: the remote cache on GitHub, a file elsewhere.
-
-use std::path::PathBuf;
+//! Where failed tasks go: the remote cache.
 
 use turboshard_plan::MatrixEntry;
 
@@ -9,9 +7,6 @@ use crate::commands::RunKeys;
 use crate::commands::Workspace;
 use crate::environment::Environment;
 use turboshard_turbo::cache::FailedList;
-
-/// Where the shard keeps its files in the checkout.
-const DIRECTORY: &str = ".turboshard";
 
 /// Stores a shard's failed list.
 #[derive(Debug, Clone, Copy)]
@@ -25,23 +20,8 @@ pub struct FailedStore<'a> {
 }
 
 impl FailedStore<'_> {
-    /// Where the failed list goes outside Actions.
-    #[must_use]
-    pub fn file(&self) -> PathBuf {
-        self.workspace.root.join(DIRECTORY).join("failed.ndjson")
-    }
-
-    /// Stores the list; with no failures, a file outside Actions still says so.
-    pub async fn save(&self, list: &FailedList) -> Result<(), RunError> {
-        if self.environment.on_github() {
-            self.upload(list).await
-        } else {
-            self.write(list).await
-        }
-    }
-
     /// Stores a non-empty list under this run, attempt and shard.
-    async fn upload(&self, list: &FailedList) -> Result<(), RunError> {
+    pub async fn save(&self, list: &FailedList) -> Result<(), RunError> {
         if list.0.is_empty() {
             return Ok(());
         }
@@ -55,22 +35,5 @@ impl FailedStore<'_> {
             })
             .ok();
         Ok(cache.finish().await?)
-    }
-
-    /// Writes one JSON line per failed task, under `.turboshard`.
-    async fn write(&self, list: &FailedList) -> Result<(), RunError> {
-        let path = self.file();
-        let mut text = String::new();
-        for record in &list.0 {
-            text.push_str(&serde_json::to_string(record)?);
-            text.push('\n');
-        }
-        let wrong = |source| RunError::Write {
-            what: path.display().to_string(),
-            source,
-        };
-        let directory = self.workspace.root.join(DIRECTORY);
-        tokio::fs::create_dir_all(&directory).await.map_err(wrong)?;
-        tokio::fs::write(&path, text).await.map_err(wrong)
     }
 }

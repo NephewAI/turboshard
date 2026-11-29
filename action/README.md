@@ -7,7 +7,7 @@ Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags 
 | `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                        |
 | `run`     | Each shard   | Runs the shard's setups and tasks in one in-process turbo run, shortest first, and stores failures for the gate |
 | `gate`    | The gate job | Gives the required check its verdict from every job's result                                                    |
-| `install` | Anywhere     | Puts the binary on `PATH` and outputs its path as `bin`                                                         |
+| `install` | Any job      | Puts the binary on `PATH` and outputs its path as `bin`                                                         |
 
 ## The smallest workflow
 
@@ -66,7 +66,7 @@ A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `ru
 
 ## Failures
 
-A failed command prints its error and exits 1, and on GitHub raises an error annotation. Otherwise it exits 0.
+A failed command prints its error, raises an error annotation and exits 1. Otherwise it exits 0.
 
 ## How it installs
 

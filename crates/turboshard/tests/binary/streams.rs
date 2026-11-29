@@ -32,15 +32,11 @@ fn install_puts_the_binary_on_the_path_and_outputs_where_it_is() {
 #[test]
 fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
     check!()
-        .with_type::<(String, bool)>()
+        .with_type::<String>()
         .with_iterations(48)
-        .for_each(|(text, on_github)| {
+        .for_each(|text| {
             let directory = tempfile::tempdir()?;
-            let mut vars = if *on_github {
-                github(directory.path())
-            } else {
-                vec![]
-            };
+            let mut vars = github(directory.path());
             let text = text.clone().replace('\0', "");
             let hostile = format!("{text}\n::error::injected from stderr");
             vars.extend([
@@ -53,7 +49,7 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
             assert_eq!(output.status.code(), Some(1));
             assert!(commands(&stderr).is_empty(), "{stderr}");
             let ours = commands(&stdout);
-            assert_eq!(ours.len(), usize::from(*on_github), "{stdout}");
+            assert_eq!(ours.len(), 1, "{stdout}");
             assert!(ours.iter().all(|line| line.starts_with("::error::")));
             Ok::<(), std::io::Error>(())
         });
@@ -81,17 +77,13 @@ fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
 }
 
 #[test]
-fn colour_is_on_for_github_unless_no_color_and_off_when_stderr_is_a_pipe() {
+fn colour_is_on_unless_no_color_asks_for_plain_text() {
     check!()
-        .with_generator((produce::<bool>(), produce::<bool>()))
+        .with_generator(produce::<bool>())
         .exhaustive()
-        .for_each(|(on_github, no_color)| {
+        .for_each(|no_color| {
             let directory = tempfile::tempdir()?;
-            let mut vars = if *on_github {
-                github(directory.path())
-            } else {
-                vec![]
-            };
+            let mut vars = github(directory.path());
             vars.extend(no_color.then(|| var("NO_COLOR", "1")));
             let gate =
                 [var("INPUT_COMMAND", "gate"), var("INPUT_FAIL", "held")];
@@ -101,11 +93,7 @@ fn colour_is_on_for_github_unless_no_color_and_off_when_stderr_is_a_pipe() {
                 vars.extend(inputs);
                 let output = run(&vars);
                 let stderr = String::from_utf8_lossy(&output.stderr);
-                assert_eq!(
-                    stderr.contains('\u{1b}'),
-                    *on_github && !*no_color,
-                    "{stderr:?}"
-                );
+                assert_eq!(stderr.contains('\u{1b}'), !*no_color, "{stderr:?}");
             }
             Ok::<(), std::io::Error>(())
         });
