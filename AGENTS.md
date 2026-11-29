@@ -82,6 +82,9 @@ Other commands that exist:
   The struct's fields are the one list of inputs: `environment/reading.rs`
   reads each as `INPUT_<NAME>` from the captured variables, for the binary and
   the tests alike.
+- **The action is the only entry point.** There is no CLI and no local mode:
+  the binary takes no arguments and refuses to start unless `GITHUB_ACTIONS`
+  is `true`. Benchmarks and tests fake the runner's environment instead.
 - **A node24 launcher starts the binary.** Only a JavaScript action's process
   gets the runtime variables, such as `ACTIONS_RUNTIME_TOKEN`, that
   `actions/cache` needs. A composite step gets only the OIDC pair. So the
