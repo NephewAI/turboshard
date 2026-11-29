@@ -75,21 +75,23 @@ Other commands that exist:
 ## Decisions that override the design document
 
 - **ghactions** provides the action. A `#[derive(Actions)]` struct holds every
-  input and output, and its `generate` feature writes `action/action.yml` as a
-  composite installer around `action/install.sh`. There is no JavaScript shim.
+  input and output, and its `generate` feature writes `action/action.yml`.
   The struct's fields are the one list of inputs: `environment/reading.rs`
   reads each as `INPUT_<NAME>` from the captured variables, for the binary and
   the tests alike.
+- **A node24 launcher starts the binary.** Only a JavaScript action's process
+  gets the runtime variables, such as `ACTIONS_RUNTIME_TOKEN`, that
+  `actions/cache` needs. A composite step gets only the OIDC pair. So the
+  action is a few lines of JavaScript that start the binary with the whole
+  environment.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only `actions/` names it.
-- The composite action's binary step can lack `ACTIONS_RUNTIME_TOKEN`, and
-  setups find `node` on `PATH`. These are platform checks, not workarounds.
-- **Setups are scripts.** A setup capability is a bash `run` script with an
-  optional `post` teardown and `after:` order. `run` starts a shard's setups
-  and its tasks together, and holds back only the tasks that need a setup
-  until its script exits. Scripts export through their own `GITHUB_ENV` and
-  `GITHUB_PATH` files. turboshard evaluates no expressions and runs no
-  actions; quick actions such as toolchain setup stay steps before `run`.
+- **turboshard runs setups as regular actions, unchanged.** A workflow's
+  `uses:` lines are static, so `run` runs each shard's setup actions itself,
+  alongside its tasks, and holds back only the tasks that need a setup. Main
+  steps set up and post steps tear down. Every action and script inherits
+  turboshard's whole environment; only each step's own `INPUT_*`, `STATE_*`
+  and file-command paths are added.
 - **Plain errors.** Errors are thiserror types that color-eyre prints, and
   every failure exits with 1. There is no exit-code table.
 - **Crates over hand-written code.** actions-rs writes the workflow commands
