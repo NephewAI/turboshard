@@ -6,7 +6,7 @@ use indexmap::IndexMap;
 use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
 
 use super::{Deferred, Report};
-use crate::actions::protocol::{ActionOutput, OutputValue, Protocol};
+use crate::actions::protocol::{ActionOutput, Protocol};
 use crate::commands::plan::error::PlanFailure;
 
 impl Report<'_> {
@@ -32,9 +32,7 @@ impl Report<'_> {
     ) -> Result<(), PlanFailure> {
         let tasks = self.plan.tasks.len();
         let empty = if tasks == 0 { "true" } else { "false" };
-        let mut set = |output, text: String| {
-            protocol.set_output(output, &OutputValue::from(text))
-        };
+        let mut set = |output, text: String| protocol.set_output(output, &text);
         set(ActionOutput::Empty, empty.to_owned())?;
         set(ActionOutput::Tasks, tasks.to_string())?;
         set(ActionOutput::Seconds, self.seconds().to_string())?;

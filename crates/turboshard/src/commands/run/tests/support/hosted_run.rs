@@ -9,7 +9,7 @@ use super::checkout::Ran;
 use super::hosted::Hosting;
 use super::{Answer, CaseError, Checkout, Event, Need, Scenarios, ShardEnded};
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::environment::{Repository, RunAttempt, RunId};
+use crate::environment::{RunAttempt, RunId};
 use crate::turbo::TurboSettings;
 use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 
@@ -37,7 +37,7 @@ impl Hosting {
         entry: &MatrixEntry,
     ) -> Result<Stored, CaseError> {
         let key = RunKey {
-            repository: Repository::from(self.0.repository()),
+            repository: self.0.repository(),
             run: RunId(self.id()),
             attempt: RunAttempt(1),
         };

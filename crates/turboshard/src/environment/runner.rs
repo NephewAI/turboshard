@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 
 use super::var::Var;
 use super::vars::Vars;
-use super::{EnvironmentError, Expected, RunnerName};
+use super::{EnvironmentError, Expected};
 
 /// Whether the job was re-run with debug logging.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -54,7 +54,7 @@ pub struct RunnerContext {
     /// `RUNNER_TOOL_CACHE`.
     pub tool_cache: Option<PathBuf>,
     /// `RUNNER_NAME`.
-    pub name: Option<RunnerName>,
+    pub name: Option<String>,
     /// `RUNNER_DEBUG`.
     pub debug: RunnerDebug,
 }
@@ -91,7 +91,7 @@ impl RunnerContext {
     pub(super) fn from_vars(vars: &Vars) -> Result<Self, EnvironmentError> {
         let debug = vars
             .get(Var::RUNNER_DEBUG)
-            .is_some_and(|v| v.as_ref().trim().parse::<u8>() == Ok(1));
+            .is_some_and(|v| v.as_str().trim().parse::<u8>() == Ok(1));
         Ok(Self {
             os: vars.parsed(Var::RUNNER_OS)?,
             arch: vars.parsed(Var::RUNNER_ARCH)?,

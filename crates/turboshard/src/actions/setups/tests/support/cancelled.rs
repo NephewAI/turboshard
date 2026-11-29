@@ -35,7 +35,7 @@ impl Cancelled {
         let reason = failed.map(|f| (f.capability.to_string(), f.reason));
         let (cap, reason) = reason.ok_or_else(|| io::Error::other("ready"))?;
         assert_eq!(cap, self.0);
-        assert!(reason.to_string().contains("stopped without finishing"));
+        assert!(reason.clone().contains("stopped without finishing"));
         Ok(())
     }
 }

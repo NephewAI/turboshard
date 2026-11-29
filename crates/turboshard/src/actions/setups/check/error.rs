@@ -4,8 +4,7 @@ use std::fmt;
 
 use turboshard_plan::CapName;
 
-use super::problem::{Problem, Suggestion};
-use crate::actions::setups::spec::StepId;
+use super::problem::Problem;
 use crate::config::ActionRefError;
 
 /// A problem in one setup, at one step when it has one.
@@ -15,7 +14,7 @@ pub struct CheckError {
     /// The capability whose setup it is.
     pub capability: CapName,
     /// The step, or the action and step.
-    pub step: Option<StepId>,
+    pub step: Option<String>,
     /// What is wrong.
     pub problem: Problem,
 }
@@ -38,13 +37,13 @@ impl fmt::Display for CheckErrors {
 
 impl CheckError {
     /// The step as a message names it, with its leading comma.
-    fn at(step: Option<&StepId>) -> String {
+    fn at(step: Option<&String>) -> String {
         step.map_or_else(String::new, |step| format!(", step `{step}`"))
     }
 
     /// What to change, when there is one thing to say.
     #[must_use]
-    pub fn suggestion(&self) -> Option<Suggestion> {
+    pub fn suggestion(&self) -> Option<String> {
         let text = match &self.problem {
             Problem::Unavailable { context } => format!(
                 "{context} reach an action only through env: set NAME \
@@ -63,6 +62,6 @@ impl CheckError {
             }
             _ => return None,
         };
-        Some(Suggestion::from(text))
+        Some(text)
     }
 }

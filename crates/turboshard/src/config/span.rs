@@ -6,7 +6,6 @@ use saphyr_parser::{Parser, ScanError};
 
 use super::error::ConfigError;
 use super::source::{Offset, SourceText};
-use crate::actions::protocol::SourcePath;
 
 mod builder;
 mod frame;
@@ -34,7 +33,7 @@ pub struct SpanIndex {
 impl SpanIndex {
     /// Indexes the file's keys and values.
     pub fn from_yaml(
-        path: &SourcePath,
+        path: &str,
         text: &SourceText,
     ) -> Result<Self, ConfigError> {
         let mut builder = Builder::new(text);
@@ -61,7 +60,7 @@ impl SpanIndex {
 
 impl ConfigError {
     /// A YAML scan error, as the file's error.
-    pub(super) fn scan(path: &SourcePath, error: &ScanError) -> Self {
+    pub(super) fn scan(path: &str, error: &ScanError) -> Self {
         Self::at_marker(
             path,
             error.marker().line(),

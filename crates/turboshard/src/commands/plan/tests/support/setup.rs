@@ -1,14 +1,12 @@
 //! One plan's inputs.
 
-use crate::environment::{InputName, InputValue};
-
 /// One plan's inputs, run id and whether GitHub is reachable.
 #[derive(Debug, Clone)]
 pub(in crate::commands::plan::tests) struct Setup {
     /// The run id.
     pub(super) run: u64,
     /// The action's inputs besides `command`.
-    pub(super) inputs: Vec<(InputName, InputValue)>,
+    pub(super) inputs: Vec<(String, String)>,
     /// Whether `GITHUB_*` points at the mock.
     pub(super) github: bool,
     /// Variables the runner leaves unset.
@@ -36,7 +34,7 @@ impl Setup {
         name: &str,
         value: &str,
     ) -> Self {
-        let pair = (InputName::from(name), InputValue::from(value));
+        let pair = (String::from(name), String::from(value));
         self.inputs.push(pair);
         self
     }

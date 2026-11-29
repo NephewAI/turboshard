@@ -2,17 +2,16 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::actions::protocol::Message;
 use crate::commands::gate::{GateInputs, JobResult, JobResults};
-use crate::environment::{InputName, InputValue, Inputs, JsonInput};
+use crate::environment::{Inputs, JsonInput};
 
 /// A gate's inputs, before they are built.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct Case {
     /// The `fail` input.
-    pub fail: Option<Message>,
+    pub fail: Option<String>,
     /// The `pass` input.
-    pub pass: Option<Message>,
+    pub pass: Option<String>,
     /// How each non-plan job ended.
     pub others: Vec<JobResult>,
     /// How the plan job ended.
@@ -37,12 +36,12 @@ impl Case {
 
     /// The inputs as the runner sets them, every one a string.
     pub fn variables(&self) -> Result<Inputs, serde_json::Error> {
-        let set = |name: &str, value: Option<&Message>| {
+        let set = |name: &str, value: Option<&String>| {
             let text = value.map(ToString::to_string).unwrap_or_default();
-            (InputName::from(name), InputValue::from(text))
+            (String::from(name), text)
         };
-        let results = Message::from(serde_json::to_string(&self.all())?);
-        let plan = Message::from(self.plan.to_string());
+        let results = serde_json::to_string(&self.all())?;
+        let plan = self.plan.to_string();
         Ok([
             set("results", Some(&results)),
             set("plan-result", Some(&plan)),

@@ -27,13 +27,10 @@ pub use self::error::{EnvironmentError, Expected, VarNames};
 pub use self::files::RunnerFiles;
 pub use self::helper::ExpressionHelper;
 pub use self::host::{Host, NoColor};
-pub use self::inputs::{InputError, InputName, InputValue, Inputs, JsonInput};
+pub use self::inputs::InputName;
+pub use self::inputs::{InputError, Inputs, JsonInput};
 pub use self::level::LogLevel;
-pub use self::names::{
-    Actor, ApiUrl, BaseRef, EventName, GitRef, HeadRef, JobId, Reason, RefName,
-    RepoOwner, Repository, RunAttempt, RunId, RunNumber, RunnerName, ServerUrl,
-    Sha, VarName, VarValue, WorkflowName, WorkflowRef,
-};
+pub use self::names::{RunAttempt, RunId, RunNumber, VarName};
 pub use self::run::RunContext;
 pub use self::runner::{RunnerArch, RunnerContext, RunnerDebug, RunnerOs};
 pub use self::secret::Secret;
@@ -45,10 +42,7 @@ impl Environment {
     /// Reads the process environment and the action's inputs, once.
     pub fn read() -> Result<Self, EnvironmentError> {
         let text = |(name, value): (OsString, OsString)| {
-            Some((
-                VarName::from(name.into_string().ok()?),
-                VarValue::from(value.into_string().ok()?),
-            ))
+            Some((name.into_string().ok()?, value.into_string().ok()?))
         };
         let vars: Vars = std::env::vars_os().filter_map(text).collect();
         let mut environment = Self::build(vars)?;
@@ -66,15 +60,15 @@ impl Environment {
     /// # Examples
     ///
     /// ```
-    /// use turboshard::environment::{Environment, VarName};
+    /// use turboshard::environment::Environment;
     ///
     /// let names = Environment::variable_names();
-    /// assert!(names.contains(&VarName::from("GITHUB_REPOSITORY")));
-    /// assert!(names.contains(&VarName::from("INPUT_DEFER-TO")));
+    /// assert!(names.contains(&String::from("GITHUB_REPOSITORY")));
+    /// assert!(names.contains(&String::from("INPUT_DEFER-TO")));
     /// ```
     #[must_use]
-    pub fn variable_names() -> Vec<VarName> {
-        let named = Var::ALL.iter().map(|var| VarName::from(var.0));
+    pub fn variable_names() -> Vec<String> {
+        let named = Var::ALL.iter().map(|var| String::from(var.0));
         let inputs = Action::variable_names();
         named.chain(inputs).collect()
     }

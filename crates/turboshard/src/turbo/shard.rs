@@ -7,7 +7,7 @@ mod outcome;
 mod parity;
 mod run;
 
-pub use error::{Abbreviated, ShardError};
+pub use error::ShardError;
 pub use exit::ShardExit;
 pub use options::ShardOptions;
 pub use outcome::ShardOutcome;

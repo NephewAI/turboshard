@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Case, Failure, Setup, Workspace};
-use crate::actions::protocol::{Column, Line, SourcePath, SourcePlace};
+use crate::actions::protocol::{Column, Line, SourcePlace};
 use crate::commands::PlanFailure;
 
 /// Which turbo.json writes the misspelt tag.
@@ -52,7 +52,7 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
         case.write(path, text)?;
         let failure = case.attempt(&Setup::run(1)).err();
         let expected = SourcePlace {
-            file: SourcePath::from(path),
+            file: String::from(path),
             line: Line(line),
             column: Column(16),
         };

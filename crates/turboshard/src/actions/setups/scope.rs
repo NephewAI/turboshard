@@ -7,16 +7,16 @@ use std::sync::{Arc, Mutex};
 use turboshard_plan::EnvVar;
 
 use super::expr::{build_object, show_text};
-use super::spec::StepId;
-use crate::actions::protocol::{EntryName, EntryValue};
-use crate::readiness::{EnvValue, Exports};
+use crate::actions::protocol::EntryName;
+use crate::actions::setups::spec::StepId;
+use crate::readiness::Exports;
 use serde_json::Value;
 
 /// Env and path directories, in the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct Effects {
     /// Variables from `GITHUB_ENV`.
-    pub(crate) env: BTreeMap<EnvVar, EnvValue>,
+    pub(crate) env: BTreeMap<EnvVar, String>,
     /// Directories from `GITHUB_PATH`.
     pub(crate) path: Vec<PathBuf>,
 }
@@ -66,7 +66,7 @@ pub(crate) enum Outcome {
 #[derive(Debug, Clone)]
 pub(crate) struct StepRecord {
     /// What it wrote to `GITHUB_OUTPUT`, or the composite's outputs.
-    pub(crate) outputs: BTreeMap<EntryName, EntryValue>,
+    pub(crate) outputs: BTreeMap<EntryName, String>,
     /// How it ended before `continue-on-error`.
     pub(crate) outcome: Outcome,
     /// How it ended after.
@@ -121,9 +121,7 @@ impl StepRecord {
     /// The `steps` context for these records.
     pub(crate) fn context(steps: &StepMap) -> Value {
         build_object(
-            steps
-                .iter()
-                .map(|(id, step)| (id.to_string(), step.value())),
+            steps.iter().map(|(id, step)| (id.0.clone(), step.value())),
         )
     }
 }

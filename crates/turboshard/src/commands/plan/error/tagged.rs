@@ -5,7 +5,6 @@ use std::fmt;
 use thiserror::Error;
 use turboshard_plan::PlanError;
 
-use crate::actions::protocol::Message;
 use crate::actions::protocol::SourcePlace;
 
 /// A tag that names nothing the config has, and where its turbo.json has it.
@@ -16,7 +15,7 @@ pub struct TagProblem {
     /// The tag's literal in turbo.json, when it was found.
     pub at: Option<SourcePlace>,
     /// The closest known name.
-    pub near: Option<Message>,
+    pub near: Option<String>,
 }
 
 impl fmt::Display for TagProblem {

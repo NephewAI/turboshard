@@ -8,19 +8,14 @@ use turboshard_plan::PackageName;
 
 use super::task_key::to_task_key;
 
-text_type!(
-    /// A package's directory, relative to the repository root.
-    PackageDir
-);
-
 /// The directories of the packages that have tasks.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct PackageDirs(BTreeMap<PackageName, PackageDir>);
+pub struct PackageDirs(BTreeMap<PackageName, String>);
 
 impl PackageDirs {
     /// The directory of `package`, `""` for the root.
     #[must_use]
-    pub fn of(&self, package: &PackageName) -> Option<&PackageDir> {
+    pub fn of(&self, package: &PackageName) -> Option<&String> {
         self.0.get(package)
     }
 
@@ -32,14 +27,14 @@ impl PackageDirs {
             .filter_map(|id| {
                 let key = to_task_key(&id);
                 let dir = graph.package_dir(&id.package.as_str().into())?;
-                Some((key.package, PackageDir::from(dir.as_str())))
+                Some((key.package, String::from(dir.as_str())))
             })
             .collect()
     }
 }
 
-impl FromIterator<(PackageName, PackageDir)> for PackageDirs {
-    fn from_iter<I: IntoIterator<Item = (PackageName, PackageDir)>>(
+impl FromIterator<(PackageName, String)> for PackageDirs {
+    fn from_iter<I: IntoIterator<Item = (PackageName, String)>>(
         entries: I,
     ) -> Self {
         Self(entries.into_iter().collect())

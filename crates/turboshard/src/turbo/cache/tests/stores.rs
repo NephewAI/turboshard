@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
-use crate::environment::{Repository, RunAttempt};
+use crate::environment::RunAttempt;
 use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 use crate::turbo::tests::support::{Failure, Git, Written};
 
@@ -25,7 +25,7 @@ impl Stores {
     fn keyed(&self, case: usize) -> RunKey {
         let repository = format!("{}/{case}", self.key.repository);
         RunKey {
-            repository: Repository::from(repository),
+            repository,
             ..self.key.clone()
         }
     }

@@ -7,7 +7,6 @@ use super::error::GateError;
 use super::reason::Reason;
 use super::results::{JobResult, JobResults};
 use super::verdict::{Outcome, Verdict};
-use crate::actions::protocol::Message;
 use crate::environment::JsonInput;
 
 /// Inputs of `command: gate`.
@@ -22,10 +21,10 @@ pub struct GateInputs {
     pub plan_result: Option<JobResult>,
     /// Pass with this message, without judging the jobs
     #[serde(default)]
-    pub pass: Option<Message>,
+    pub pass: Option<String>,
     /// Fail with this message; wins over pass
     #[serde(default)]
-    pub fail: Option<Message>,
+    pub fail: Option<String>,
 }
 
 impl GateInputs {
@@ -42,7 +41,7 @@ impl GateInputs {
     /// assert_eq!(verdict.outcome, Outcome::Fail);
     /// ```
     pub fn decide(&self) -> Result<Decision, GateError> {
-        let requested = |outcome, message: &Message| {
+        let requested = |outcome, message: &String| {
             Ok(Decision::Settled(Verdict::new(
                 outcome,
                 Reason::Requested(message.clone()),

@@ -143,7 +143,7 @@ impl Runner {
     pub fn pairs(file: &EntryFile) -> Entries {
         let entries = file.entries().iter();
         entries
-            .map(|e| (e.name.to_string(), e.value.to_string()))
+            .map(|e| (e.name.to_string(), e.value.clone()))
             .collect()
     }
 }

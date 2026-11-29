@@ -1,6 +1,6 @@
 //! Splitting text at its `${{ }}` expressions.
 
-use super::{ExprError, ExprText};
+use super::ExprError;
 
 /// A piece of text: plain, or an expression's body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -22,7 +22,7 @@ impl Piece<'_> {
             }
             let end =
                 Self::close(after).ok_or_else(|| ExprError::Unclosed {
-                    text: ExprText::from(text),
+                    text: String::from(text),
                 })?;
             let (body, tail) = after.split_at(end);
             pieces.push(Piece::Expression(body));

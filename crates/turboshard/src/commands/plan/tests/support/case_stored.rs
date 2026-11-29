@@ -8,9 +8,7 @@ use serde::Serialize;
 use super::Case;
 use super::Failure;
 use crate::commands::plan::archive::Archive;
-use crate::environment::{
-    Host, LogLevel, Repository, RunAttempt, RunId, VarName, VarValue,
-};
+use crate::environment::{Host, LogLevel, RunAttempt, RunId};
 use crate::logging::Logging;
 use crate::turbo::cache::RunKey;
 use crate::turbo::{RemoteCache, TurboSettings};
@@ -106,7 +104,7 @@ impl Case {
     /// The key of run `id`'s first attempt.
     fn stored_key(&self, id: u64) -> RunKey {
         RunKey {
-            repository: Repository::from(format!("{}/repo", self.owner())),
+            repository: format!("{}/repo", self.owner()),
             run: RunId(id),
             attempt: RunAttempt(1),
         }
@@ -117,7 +115,7 @@ impl Case {
         let pairs = self
             .settings()
             .into_iter()
-            .map(|(name, text)| (VarName::from(name), VarValue::from(text)));
+            .map(|(name, text)| (String::from(name), text));
         let staging = self.dir.path().join("stored");
         std::fs::create_dir_all(&staging)?;
         Ok(RemoteCache::connect(

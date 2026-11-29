@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 
 use super::RunError;
-use crate::actions::protocol::Message;
 use crate::environment::Environment;
 
 /// The checkout, and where the run keeps its files.
@@ -26,7 +25,7 @@ impl Workspace {
             .clone()
             .unwrap_or_else(|| root.join(".turboshard").join("tmp"));
         std::fs::create_dir_all(&temp).map_err(|source| RunError::Write {
-            what: Message::from(temp.display().to_string()),
+            what: temp.display().to_string(),
             source,
         })?;
         Ok(Self { root, temp })

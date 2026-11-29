@@ -5,35 +5,39 @@ use std::fmt;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+use super::EnvironmentError;
+use super::names::VarName;
 use super::var::Var;
-use super::{EnvironmentError, Reason, VarName, VarValue};
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]
-pub(super) struct Vars(pub(super) BTreeMap<VarName, VarValue>);
+pub(super) struct Vars(pub(super) BTreeMap<VarName, String>);
 
-impl FromIterator<(VarName, VarValue)> for Vars {
-    fn from_iter<I: IntoIterator<Item = (VarName, VarValue)>>(
-        pairs: I,
-    ) -> Self {
-        Self(pairs.into_iter().collect())
+impl FromIterator<(String, String)> for Vars {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
+        Self(
+            pairs
+                .into_iter()
+                .map(|(name, value)| (VarName::from(name), value))
+                .collect(),
+        )
     }
 }
 
 impl Vars {
     /// The value of the variable with this name.
-    pub(super) fn get(&self, name: impl AsRef<str>) -> Option<&VarValue> {
+    pub(super) fn get(&self, name: impl AsRef<str>) -> Option<&String> {
         self.0.get(name.as_ref())
     }
 
     /// A variable's text as a string-like type.
     pub(super) fn text<T: From<String>>(&self, var: Var) -> Option<T> {
-        self.get(var).map(|value| T::from(value.to_string()))
+        self.get(var).map(|value| T::from(value.clone()))
     }
 
     /// A variable as a path.
     pub(super) fn path(&self, var: Var) -> Option<PathBuf> {
-        self.get(var).map(|value| PathBuf::from(value.as_ref()))
+        self.get(var).map(|value| PathBuf::from(value.as_str()))
     }
 
     /// A variable parsed into a number or an enum.
@@ -45,12 +49,12 @@ impl Vars {
         T: FromStr,
         T::Err: fmt::Display,
     {
-        let parse = |value: &VarValue| {
-            value.as_ref().parse::<T>().map_err(|error| {
+        let parse = |value: &String| {
+            value.as_str().parse::<T>().map_err(|error| {
                 EnvironmentError::Invalid {
-                    name: VarName::from(var.0),
+                    name: String::from(var.0),
                     value: value.clone(),
-                    reason: Reason::from(error.to_string()),
+                    reason: error.to_string(),
                 }
             })
         };

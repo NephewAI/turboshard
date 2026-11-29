@@ -4,11 +4,7 @@ use std::path::PathBuf;
 
 use super::var::Var;
 use super::vars::Vars;
-use super::{
-    Actor, ApiUrl, BaseRef, EnvironmentError, EventName, GitRef, HeadRef, Host,
-    JobId, RefName, RepoOwner, Repository, RunAttempt, RunId, RunNumber,
-    ServerUrl, Sha, WorkflowName, WorkflowRef,
-};
+use super::{EnvironmentError, Host, RunAttempt, RunId, RunNumber};
 
 /// The workflow run, from the `GITHUB_*` variables.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -16,43 +12,43 @@ pub struct RunContext {
     /// Whether this is a GitHub runner.
     pub host: Host,
     /// `GITHUB_REPOSITORY`.
-    pub repository: Option<Repository>,
+    pub repository: Option<String>,
     /// `GITHUB_REPOSITORY_OWNER`.
-    pub repository_owner: Option<RepoOwner>,
+    pub repository_owner: Option<String>,
     /// `GITHUB_ACTOR`.
-    pub actor: Option<Actor>,
+    pub actor: Option<String>,
     /// `GITHUB_TRIGGERING_ACTOR`.
-    pub triggering_actor: Option<Actor>,
+    pub triggering_actor: Option<String>,
     /// `GITHUB_JOB`.
-    pub job: Option<JobId>,
+    pub job: Option<String>,
     /// `GITHUB_WORKFLOW`.
-    pub workflow: Option<WorkflowName>,
+    pub workflow: Option<String>,
     /// `GITHUB_RUN_NUMBER`.
     pub run_number: Option<RunNumber>,
     /// `GITHUB_BASE_REF`, set on pull requests only.
-    pub base_ref: Option<BaseRef>,
+    pub base_ref: Option<String>,
     /// `GITHUB_API_URL`.
-    pub api_url: Option<ApiUrl>,
+    pub api_url: Option<String>,
     /// `GITHUB_SERVER_URL`.
-    pub server_url: Option<ServerUrl>,
+    pub server_url: Option<String>,
     /// `GITHUB_RUN_ID`.
     pub run_id: Option<RunId>,
     /// `GITHUB_RUN_ATTEMPT`.
     pub run_attempt: Option<RunAttempt>,
     /// `GITHUB_WORKFLOW_REF`.
-    pub workflow_ref: Option<WorkflowRef>,
+    pub workflow_ref: Option<String>,
     /// `GITHUB_EVENT_NAME`.
-    pub event_name: Option<EventName>,
+    pub event_name: Option<String>,
     /// `GITHUB_EVENT_PATH`, the file holding the event's payload.
     pub event_path: Option<PathBuf>,
     /// `GITHUB_SHA`.
-    pub sha: Option<Sha>,
+    pub sha: Option<String>,
     /// `GITHUB_REF`.
-    pub git_ref: Option<GitRef>,
+    pub git_ref: Option<String>,
     /// `GITHUB_REF_NAME`.
-    pub ref_name: Option<RefName>,
+    pub ref_name: Option<String>,
     /// `GITHUB_HEAD_REF`, set on pull requests only.
-    pub head_ref: Option<HeadRef>,
+    pub head_ref: Option<String>,
     /// `GITHUB_WORKSPACE`, where the repository is checked out.
     pub workspace: Option<PathBuf>,
 }

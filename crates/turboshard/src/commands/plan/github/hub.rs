@@ -6,7 +6,7 @@ use crate::actions::api::recent::RunRef;
 use crate::actions::api::{
     ApiUrl, Branch, GitHub, RepoSlug, Token, WorkflowPath,
 };
-use crate::environment::{Environment, Repository, WorkflowRef};
+use crate::environment::Environment;
 use crate::turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
@@ -19,7 +19,7 @@ pub(in crate::commands::plan) struct Hub {
     /// The default branch, where recent plans come from.
     pub(in crate::commands::plan) default_branch: Branch,
     /// The repository, for plan keys.
-    pub(in crate::commands::plan) repository: Repository,
+    pub(in crate::commands::plan) repository: String,
 }
 
 impl Hub {
@@ -31,9 +31,9 @@ impl Hub {
         let run = &environment.run;
         let repository =
             run.repository.clone().ok_or(Unavailable::NoRepository)?;
-        let slug: RepoSlug = repository.as_ref().parse()?;
+        let slug: RepoSlug = repository.as_str().parse()?;
         let url = run.api_url.as_ref().ok_or(Unavailable::NoApiUrl)?;
-        let url: ApiUrl = url.as_ref().parse()?;
+        let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());
         let client = GitHub::new(&url, slug, Token(token.unwrap_or_default()))?;
@@ -52,10 +52,10 @@ impl Hub {
 
     /// The workflow file of `owner/repo/path@ref`.
     pub(in crate::commands::plan) fn workflow_path(
-        given: &WorkflowRef,
-        repository: &Repository,
+        given: &str,
+        repository: &String,
     ) -> Option<WorkflowPath> {
-        let text = given.as_ref();
+        let text = given;
         let (path, _) = text.split_once('@').unwrap_or((text, ""));
         let path = path.strip_prefix(&format!("{repository}/"))?;
         Some(WorkflowPath(path.to_owned()))

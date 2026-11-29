@@ -1,10 +1,10 @@
 //! The action a level of steps runs, as the runner names it.
 
+use crate::actions::setups::spec::StepId;
 use std::path::{Path, PathBuf};
 
 use crate::actions::setups::expr::{build_object, show_text};
-use crate::actions::setups::spec::{StepId, Target};
-use crate::environment::{VarName, VarValue};
+use crate::actions::setups::spec::Target;
 use serde_json::Value;
 
 /// The action a level runs, as `github.action*` and `GITHUB_ACTION*` say.
@@ -75,10 +75,9 @@ impl ActionInfo {
     }
 
     /// The `GITHUB_ACTION*` variables a step of this action starts with.
-    pub(crate) fn variables(&self) -> Vec<(VarName, VarValue)> {
-        let set = |name: &str, value: &str| {
-            (VarName::from(name), VarValue::from(value))
-        };
+    pub(crate) fn variables(&self) -> Vec<(String, String)> {
+        let set =
+            |name: &str, value: &str| (String::from(name), String::from(value));
         let mut env = vec![
             set("GITHUB_ACTION", &self.name),
             set("GITHUB_ACTION_PATH", &self.path.display().to_string()),

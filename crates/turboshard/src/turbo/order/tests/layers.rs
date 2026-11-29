@@ -13,7 +13,6 @@ use turboshard_plan::{
 };
 
 use super::recorder::Recorder;
-use crate::environment::VarValue;
 use crate::turbo::order::{BasePath, ShortestFirst, TaskNeeds};
 use crate::turbo::tests::support::Entries;
 
@@ -108,8 +107,7 @@ impl Layers {
 
     /// The base `PATH` the layers start with.
     fn base_path(self) -> BasePath {
-        let base =
-            (self.base == Layer::Present).then(|| VarValue::from("/base"));
+        let base = (self.base == Layer::Present).then(|| String::from("/base"));
         BasePath(base)
     }
 }

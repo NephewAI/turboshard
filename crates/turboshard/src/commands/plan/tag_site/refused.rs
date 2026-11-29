@@ -2,7 +2,6 @@
 
 use turboshard_plan::{PlanError, TaskKey};
 
-use crate::actions::protocol::Message;
 use crate::config::{Nearest, Word};
 
 /// A tag the planner refused.
@@ -12,7 +11,7 @@ pub(super) struct Refused {
     /// The tag as turbo.json writes it, with its quotes.
     pub(super) literal: String,
     /// The closest known name.
-    pub(super) near: Option<Message>,
+    pub(super) near: Option<String>,
 }
 
 impl Refused {
@@ -43,7 +42,7 @@ impl Refused {
     fn near<'a>(
         given: &str,
         known: impl Iterator<Item = Word<'a>>,
-    ) -> Option<Message> {
-        Nearest::of(Word(given), known).map(|word| Message::from(word.0))
+    ) -> Option<String> {
+        Nearest::of(Word(given), known).map(|word| String::from(word.0))
     }
 }

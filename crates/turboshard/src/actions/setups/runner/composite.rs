@@ -6,7 +6,7 @@ use futures::future::try_join_all;
 use github_actions_models::action::Composite;
 
 use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
-use crate::actions::protocol::{EntryName, EntryValue, ProtocolError};
+use crate::actions::protocol::{EntryName, ProtocolError};
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::check::Problem;
 use crate::actions::setups::expr::{Status, build_object, show_text};
@@ -32,7 +32,7 @@ impl CompositeAction<'_> {
         Frame {
             steps: Arc::new(Mutex::new(StepMap::new())),
             inputs: Some(build_object(
-                inputs.iter().map(|(k, v)| (k.as_ref(), show_text(v))),
+                inputs.iter().map(|(k, v)| (k.0.as_str(), show_text(v))),
             )),
             action: Some(self.info.clone()),
             env: self
@@ -65,10 +65,7 @@ impl CompositeAction<'_> {
         let pairs = try_join_all(wanted.map(|(name, value)| async move {
             let name =
                 name.parse::<EntryName>().map_err(ProtocolError::from)?;
-            Ok::<_, RunError>((
-                name,
-                EntryValue::from(cx.interpolate(value).await?),
-            ))
+            Ok::<_, RunError>((name, cx.interpolate(value).await?))
         }))
         .await?;
         Ok(pairs.into_iter().collect())

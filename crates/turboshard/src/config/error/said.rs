@@ -1,6 +1,5 @@
 //! What serde said about a value of the wrong shape, without its position.
 
-use crate::actions::protocol::Message;
 use crate::config::nearest::{Nearest, Word};
 
 /// A misspelt key or variant, and the ones serde expected.
@@ -14,7 +13,7 @@ struct Unknown {
 /// What serde said, without its position.
 pub(super) struct Said {
     /// The message without its position and path.
-    pub(super) message: Message,
+    pub(super) message: String,
     /// The misspelling the message complains about, if it does.
     unknown: Option<Unknown>,
 }
@@ -38,7 +37,7 @@ impl Said {
             })
         });
         Self {
-            message: Message::from(bare),
+            message: String::from(bare),
             unknown,
         }
     }
@@ -52,9 +51,9 @@ impl Said {
     }
 
     /// For an unknown key, did you mean the nearest of the expected ones.
-    pub(super) fn suggestion(&self) -> Option<Message> {
+    pub(super) fn suggestion(&self) -> Option<String> {
         let Unknown { given, expected } = self.unknown.as_ref()?;
         let near = Nearest::of(Word(given), expected.iter().map(|w| Word(w)))?;
-        Some(Message::from(format!("did you mean `{}`?", near.0)))
+        Some(format!("did you mean `{}`?", near.0))
     }
 }

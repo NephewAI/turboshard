@@ -2,7 +2,7 @@
 
 use globwalk::TreeSnapshot;
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard::turbo::graph::{PackageManagerCheck, RequestedTask};
+use turboshard::turbo::graph::PackageManagerCheck;
 
 use crate::{
     EntryKind, FixtureTree, FixtureWorkspace, HashOutcome, HashProbe, InputKey,
@@ -47,7 +47,7 @@ impl FixtureWorkspace {
         self.write_to(&scratch)?;
         let probe = HashProbe::new(
             AbsoluteSystemPathBuf::try_from(scratch.repo().as_path())?,
-            vec![RequestedTask::from("check".to_owned())],
+            vec!["check".to_owned()],
             PackageManagerCheck::Skipped,
         );
         let case = format!("{self:?}");

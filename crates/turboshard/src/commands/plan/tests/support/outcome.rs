@@ -6,14 +6,13 @@ use serde_json::Value;
 use turboshard_plan::{GroupMatrices, MatrixEntry};
 
 use super::Failure;
-use crate::actions::protocol::{EntryName, EntryValue};
+use crate::actions::protocol::EntryName;
 
 /// What a plan wrote.
 #[derive(Debug)]
 pub(in crate::commands::plan::tests) struct Outcome {
     /// The outputs, last write of each.
-    pub(in crate::commands::plan::tests) outputs:
-        BTreeMap<EntryName, EntryValue>,
+    pub(in crate::commands::plan::tests) outputs: BTreeMap<EntryName, String>,
     /// The step summary.
     pub(in crate::commands::plan::tests) summary: String,
     /// The log lines the command wrote itself.

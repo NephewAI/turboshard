@@ -12,7 +12,7 @@ use turborepo_run_opts::{ExecutionSelector, Opts, RunSelector};
 use turborepo_types::UIMode;
 use turborepo_ui::ColorConfig;
 
-use crate::environment::{Environment, VarName, VarValue};
+use crate::environment::Environment;
 use crate::turbo::graph::GraphError;
 use crate::turbo::version::LINKED;
 
@@ -22,32 +22,32 @@ const NAMES: [&str; 4] =
 
 /// The `TURBO_*` values turbo's config resolves its remote cache from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct TurboSettings(Vec<(VarName, VarValue)>);
+pub struct TurboSettings(Vec<(String, String)>);
 
 impl TurboSettings {
     /// The `TURBO_*` variables of `NAMES` the environment holds.
     #[must_use]
     pub fn from_environment(environment: &Environment) -> Self {
         let given = NAMES.into_iter().filter_map(|name| {
-            let name = VarName::from(name);
+            let name = String::from(name);
             let value = environment.secret(&name)?;
-            Some((name, VarValue::from(value.as_ref())))
+            Some((name, String::from(value.as_ref())))
         });
         Self(given.collect())
     }
 
     /// Settings from given variables, as tests build them.
     pub fn from_pairs(
-        pairs: impl IntoIterator<Item = (VarName, VarValue)>,
+        pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Self {
         Self(pairs.into_iter().collect())
     }
 
     /// The variables with lowercased names, as turbo's config reads them.
     fn lowercased(&self) -> HashMap<OsString, OsString> {
-        let lower = |(name, value): &(VarName, VarValue)| {
-            let name = name.as_ref().to_ascii_lowercase();
-            (OsString::from(name), OsString::from(value.as_ref()))
+        let lower = |(name, value): &(String, String)| {
+            let name = name.as_str().to_ascii_lowercase();
+            (OsString::from(name), OsString::from(value.as_str()))
         };
         self.0.iter().map(lower).collect()
     }

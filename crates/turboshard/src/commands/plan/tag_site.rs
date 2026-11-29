@@ -12,7 +12,6 @@ use turboshard_plan::PlanError;
 use self::literal::{Key, Literal, Literals};
 use self::refused::Refused;
 use super::error::{PlanFailure, TagProblem};
-use crate::actions::protocol::SourcePath;
 use crate::actions::protocol::SourcePlace;
 use crate::turbo::graph::PackageDirs;
 
@@ -89,7 +88,7 @@ impl<'a> TagSites<'a> {
                 format!("{dir}/{name}")
             };
             let text = fs::read_to_string(self.workspace.join(&relative));
-            Some((SourcePath::from(relative), text.ok()?))
+            Some((relative, text.ok()?))
         });
         let Some((file, text)) = read else {
             return Vec::new();

@@ -5,13 +5,12 @@ use super::model::RawConfig;
 use super::resolve::{Config, Locator};
 use super::source::SourceText;
 use super::span::SpanIndex;
-use crate::actions::protocol::SourcePath;
 
 /// A config file, loaded.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Loaded {
     /// The file's name, as errors show it.
-    pub path: SourcePath,
+    pub path: String,
     /// Its text.
     pub source: SourceText,
     /// Where each key and value sits.
@@ -22,14 +21,13 @@ pub struct Loaded {
 
 impl Loaded {
     /// Loads a file from disk.
-    pub fn read(path: &SourcePath) -> Result<Self, ConfigError> {
-        let text =
-            std::fs::read_to_string(path.as_ref()).map_err(|source| {
-                ConfigError::Read {
-                    path: path.clone(),
-                    source,
-                }
-            })?;
+    pub fn read(path: &String) -> Result<Self, ConfigError> {
+        let text = std::fs::read_to_string(path).map_err(|source| {
+            ConfigError::Read {
+                path: path.clone(),
+                source,
+            }
+        })?;
         Self::parse(path, SourceText::from(text))
     }
 
@@ -47,7 +45,7 @@ impl Loaded {
     /// assert_eq!(loaded.config.pools.len(), 1);
     /// ```
     pub fn parse(
-        path: &SourcePath,
+        path: &String,
         source: SourceText,
     ) -> Result<Self, ConfigError> {
         let spans = SpanIndex::from_yaml(path, &source)?;

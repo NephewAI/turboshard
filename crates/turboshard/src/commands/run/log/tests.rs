@@ -8,7 +8,7 @@ use turboshard_plan::TaskKey;
 
 use super::*;
 use crate::tests::support::Stopped;
-use crate::turbo::cache::{ErrorLine, ExitStatus};
+use crate::turbo::cache::ExitStatus;
 use crate::turbo::summary::Execution;
 
 #[test]
@@ -27,7 +27,7 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
                     hash: None,
                     execution: Some(Execution {
                         exit_code: *exit,
-                        error: Some(ErrorLine::from("e")),
+                        error: Some(String::from("e")),
                     }),
                 })
                 .collect();

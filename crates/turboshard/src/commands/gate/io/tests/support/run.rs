@@ -106,7 +106,7 @@ impl Run {
         let refused = Block::on(GateIo::new(&bare).explain())?;
         assert!(matches!(
             refused,
-            Err(RunError::Missing { name }) if name.as_ref() == "RUNNER_TEMP"
+            Err(RunError::Missing { name }) if name.as_str() == "RUNNER_TEMP"
         ));
         Ok(())
     }

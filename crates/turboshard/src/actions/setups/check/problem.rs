@@ -1,18 +1,12 @@
 //! What is wrong with a setup, and what to change.
 
+use crate::actions::setups::spec::StepId;
 use turboshard_plan::CapName;
 
-use crate::actions::setups::action::{ActionError, ShownPath};
+use crate::actions::setups::action::ActionError;
 use crate::actions::setups::expr::{ContextName, ExprError};
 use crate::actions::setups::order::Cycle;
-use crate::actions::setups::spec::StepId;
 use crate::config::ActionRefError;
-use crate::environment::Reason;
-
-text_type!(
-    /// What to change to fix a problem, in a sentence.
-    Suggestion
-);
 
 /// What is wrong with a setup.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -47,7 +41,7 @@ pub enum Problem {
     #[error("`{action}` is a Docker action, which `run` can't run")]
     Docker {
         /// Where the action is, or its image.
-        action: ShownPath,
+        action: String,
     },
     /// An action that is neither composite nor JavaScript.
     #[error(
@@ -55,7 +49,7 @@ pub enum Problem {
     )]
     Runtime {
         /// What its `using` says.
-        using: Reason,
+        using: String,
     },
     /// A `uses` that isn't one `run` can run from here.
     #[error(transparent)]
@@ -64,7 +58,7 @@ pub enum Problem {
     #[error("{reason}")]
     Unsupported {
         /// Why.
-        reason: Reason,
+        reason: String,
     },
     /// A read of `steps.<id>` that no setup's step has.
     #[error("reads `steps.{id}`, but no setup has a step `{id}`")]

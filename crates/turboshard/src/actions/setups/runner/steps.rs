@@ -6,9 +6,8 @@ use super::script::Script;
 use super::settled::Settled;
 use super::uses::Uses;
 use super::{Frame, Outputs, Run, Step};
-use crate::actions::setups::expr::{ExprContext, ExprText, Status};
+use crate::actions::setups::expr::{ExprContext, Status};
 use crate::actions::setups::failure::RunError;
-use crate::actions::setups::spec::StepId;
 use crate::actions::setups::stepspec::{StepSpec, StepWork};
 
 impl Run {
@@ -42,7 +41,7 @@ impl Run {
     ) -> Result<(), RunError> {
         let label = spec.label(index);
         let cx = self.expr(frame, status);
-        let default = ExprText::from("success()");
+        let default = String::from("success()");
         let wanted = cx
             .condition(spec.condition.as_ref().unwrap_or(&default).as_ref())
             .await?;
@@ -64,7 +63,7 @@ impl Run {
         spec: &StepSpec,
         frame: &Frame,
         cx: &ExprContext,
-        label: &StepId,
+        label: &String,
     ) -> Result<Outputs, RunError> {
         let step = Step::of(spec, label, frame, cx).await?;
         match &spec.work {

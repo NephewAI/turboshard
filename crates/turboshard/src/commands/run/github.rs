@@ -1,7 +1,6 @@
 //! The GitHub client and the run's keys, built from the environment.
 
 use crate::actions::api::{ApiUrl, GitHub, RepoSlug, Token};
-use crate::actions::protocol::Message;
 use crate::environment::{Environment, RunContext};
 use crate::turbo::cache::RunKey;
 
@@ -22,8 +21,8 @@ impl Connection<'_> {
         ) else {
             return Ok(None);
         };
-        let url: ApiUrl = url.as_ref().parse().map_err(RunError::ApiUrl)?;
-        let slug: RepoSlug = repository.as_ref().parse()?;
+        let url: ApiUrl = url.as_str().parse().map_err(RunError::ApiUrl)?;
+        let slug: RepoSlug = repository.as_str().parse()?;
         let token = Token(token.as_ref().to_owned());
         Ok(Some(GitHub::new(&url, slug, token)?))
     }
@@ -36,7 +35,7 @@ impl Connection<'_> {
     /// The key of a run, when the runner set its parts.
     fn key_of(run: &RunContext) -> Result<RunKey, RunError> {
         let missing = |name: &str| RunError::Missing {
-            name: Message::from(name),
+            name: String::from(name),
         };
         Ok(RunKey {
             repository: run

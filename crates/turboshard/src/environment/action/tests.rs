@@ -2,6 +2,7 @@
 
 mod support;
 
+use crate::environment::InputName;
 use std::path::Path;
 
 use bolero::check;
@@ -10,8 +11,8 @@ use serde_yaml_ng::Value;
 use self::support::{ACTION_DIR, CaseError, Published};
 use super::Action;
 use crate::actions::protocol::ActionOutput;
+use crate::environment::Environment;
 use crate::environment::vars::Vars;
-use crate::environment::{Environment, InputName, VarName, VarValue};
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
@@ -19,7 +20,7 @@ fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
         let published = Published::read()?;
         let names = published.names("inputs");
         let vars: Vars = Action::variable_names()
-            .map(|name| (name, VarValue::from("")))
+            .map(|name| (name, String::new()))
             .collect();
         let read = Action::read(&vars);
         for name in &names {
@@ -79,21 +80,19 @@ fn from_pairs_and_the_production_read_agree_on_every_input() {
         .with_type::<Vec<Option<String>>>()
         .for_each(|values| {
             let names = Action::variable_names();
-            let given: Vec<(VarName, VarValue)> = names
+            let given: Vec<(String, String)> = names
                 .zip(values)
-                .filter_map(|(name, value)| {
-                    Some((name, VarValue::from(value.clone()?)))
-                })
+                .filter_map(|(name, value)| Some((name, value.clone()?)))
                 .collect();
             let vars: Vars = given.iter().cloned().collect();
             let from_pairs = Environment::from_pairs(given.clone())?.inputs;
             assert_eq!(from_pairs, Action::read(&vars));
             for (name, value) in &given {
-                let input = name.as_ref().trim_start_matches("INPUT_");
+                let input = name.as_str().trim_start_matches("INPUT_");
                 let read = from_pairs
                     .get(&InputName::from(input.to_lowercase()))
                     .map(ToString::to_string);
-                assert_eq!(read, Some(value.to_string()));
+                assert_eq!(read, Some(value.clone()));
             }
             Ok::<(), crate::environment::EnvironmentError>(())
         });

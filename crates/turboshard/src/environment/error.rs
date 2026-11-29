@@ -2,8 +2,6 @@
 
 use std::fmt;
 
-use super::{Reason, VarName, VarValue};
-
 /// What a value should have been, from a parse that refused it.
 #[derive(Debug, thiserror::Error)]
 #[error("expected {0}")]
@@ -11,7 +9,7 @@ pub struct Expected(pub(super) &'static str);
 
 /// The variables that are missing from a GitHub runner, in the order checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VarNames(pub Vec<VarName>);
+pub struct VarNames(pub Vec<String>);
 
 /// A variable that is missing or that doesn't parse.
 #[derive(Debug, thiserror::Error)]
@@ -32,11 +30,11 @@ pub enum EnvironmentError {
     #[error("{name} is `{value}`, which doesn't parse: {reason}")]
     Invalid {
         /// The variable.
-        name: VarName,
+        name: String,
         /// What it holds.
-        value: VarValue,
+        value: String,
         /// Why it was refused.
-        reason: Reason,
+        reason: String,
     },
 }
 

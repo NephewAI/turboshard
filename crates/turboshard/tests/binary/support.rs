@@ -47,7 +47,7 @@ pub fn github(directory: &Path) -> Vec<(String, String)> {
 pub fn run(vars: &[(String, String)]) -> Output {
     let mut command = cargo_bin_cmd!("turboshard");
     for name in Environment::variable_names() {
-        command.env_remove(name.as_ref());
+        command.env_remove(name);
     }
     command.envs(vars.iter().map(|(n, v)| (n, v)));
     command.output().unwrap_or_else(|error| Output {

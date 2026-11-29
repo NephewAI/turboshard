@@ -6,8 +6,6 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use httpmock::MockServer;
 
-use crate::environment::{VarName, VarValue};
-
 /// The port of the process's one cache mock.
 static CACHE_PORT: LazyLock<u16> = LazyLock::new(start_cache);
 
@@ -51,14 +49,14 @@ impl Case {
     }
 
     /// The `TURBO_*` values that reach the cache mock as this case's team.
-    pub(crate) fn turbo(self) -> Vec<(VarName, VarValue)> {
+    pub(crate) fn turbo(self) -> Vec<(String, String)> {
         let vars = [
             ("TURBO_API", format!("http://127.0.0.1:{}", *CACHE_PORT)),
             ("TURBO_TEAMID", format!("team_case_{}", self.0)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];
         vars.into_iter()
-            .map(|(name, value)| (VarName::from(name), VarValue::from(value)))
+            .map(|(name, value)| (String::from(name), value))
             .collect()
     }
 

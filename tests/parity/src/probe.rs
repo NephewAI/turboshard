@@ -3,7 +3,7 @@
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard::turbo::{
     Graph, LoadOptions, Loaded, TurboSettings,
-    graph::{PackageManagerCheck, RequestedTask, Walk},
+    graph::{PackageManagerCheck, Walk},
 };
 
 use crate::error::ParityError;
@@ -23,7 +23,7 @@ pub struct HashProbe {
     /// The repository.
     root: AbsoluteSystemPathBuf,
     /// The tasks to request.
-    tasks: Vec<RequestedTask>,
+    tasks: Vec<String>,
     /// Whether the package manager must be one turbo knows.
     package_manager: PackageManagerCheck,
 }
@@ -33,7 +33,7 @@ impl HashProbe {
     #[must_use]
     pub fn new(
         root: AbsoluteSystemPathBuf,
-        tasks: Vec<RequestedTask>,
+        tasks: Vec<String>,
         package_manager: PackageManagerCheck,
     ) -> Self {
         Self {

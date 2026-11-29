@@ -2,8 +2,6 @@
 
 use std::fmt;
 
-use super::LockfileName;
-
 /// Where the repository's turbo version came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PinSource {
@@ -12,7 +10,7 @@ pub enum PinSource {
     /// `dependencies.turbo` in the root package.json.
     Dependencies,
     /// The version a lockfile resolved a range to.
-    Lockfile(LockfileName),
+    Lockfile(String),
 }
 
 impl fmt::Display for PinSource {

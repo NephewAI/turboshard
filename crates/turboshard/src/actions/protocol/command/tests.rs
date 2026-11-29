@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::{Message, ProtocolError, Title, WorkflowCommand};
+use super::{ProtocolError, WorkflowCommand};
 
 #[test]
 fn group_and_mask_lines_read_back_whole() {
@@ -14,11 +14,11 @@ fn group_and_mask_lines_read_back_whole() {
         };
         assert_eq!(
             line("group").parse::<WorkflowCommand>().ok(),
-            Some(WorkflowCommand::Group(Title::from(text.as_str())))
+            Some(WorkflowCommand::Group(String::from(text.as_str())))
         );
         assert_eq!(
             line("add-mask").parse::<WorkflowCommand>().ok(),
-            Some(WorkflowCommand::AddMask(Message::from(text.as_str())))
+            Some(WorkflowCommand::AddMask(String::from(text.as_str())))
         );
         assert_eq!(
             line("endgroup").parse::<WorkflowCommand>().ok(),

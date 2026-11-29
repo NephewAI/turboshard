@@ -8,7 +8,6 @@ use std::path::{Path, PathBuf};
 use std::process::Stdio;
 
 use super::failure::RunError;
-use crate::environment::Reason;
 use effects::Texts;
 
 pub(crate) use effects::StepEffects;
@@ -93,7 +92,7 @@ impl StepFiles {
         Ok(if status.success() {
             Finish::Passed
         } else {
-            Finish::Failed(Reason::from(status.to_string()))
+            Finish::Failed(status.to_string())
         })
     }
 

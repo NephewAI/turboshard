@@ -6,7 +6,7 @@ use std::str::FromStr;
 use super::reader::EntryReader;
 use super::{Entry, Keys};
 use crate::actions::protocol::error::ProtocolError;
-use crate::actions::protocol::text::{EntryName, EntryValue};
+use crate::actions::protocol::text::EntryName;
 
 /// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -42,7 +42,7 @@ impl EntryFile {
 
     /// Each name's value, the last write winning, under its first spelling.
     #[must_use]
-    pub fn latest(&self, keys: Keys) -> BTreeMap<EntryName, EntryValue> {
+    pub fn latest(&self, keys: Keys) -> BTreeMap<EntryName, String> {
         let mut spellings: BTreeMap<EntryName, EntryName> = BTreeMap::new();
         let mut latest = BTreeMap::new();
         for entry in &self.0 {

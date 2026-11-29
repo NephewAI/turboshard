@@ -5,8 +5,7 @@ use std::io::Write;
 use super::runner::Runner;
 use super::{PlannedShard, Why};
 use crate::actions::protocol::{
-    ActionOutput, Annotation, Level, Markdown, Message, OutputValue, Protocol,
-    ProtocolError, Title,
+    ActionOutput, Annotation, Level, Protocol, ProtocolError,
 };
 use crate::commands::run::{Cell, Table};
 use crate::turbo::cache::{FailedList, FailedRecord};
@@ -30,7 +29,7 @@ impl WhyFailed {
             found.extend(records.map(|record: &FailedRecord| Why {
                 task: record.task.clone(),
                 shard: record.shard.clone(),
-                runner: Message::from(runner.clone()),
+                runner: runner.clone(),
                 error: record.error.clone(),
             }));
         }
@@ -40,14 +39,14 @@ impl WhyFailed {
 
     /// The summary table, or why there is none.
     #[must_use]
-    pub fn markdown(&self) -> Markdown {
+    pub fn markdown(&self) -> String {
         let mut text = String::from("### Why this run failed\n\n");
         if self.0.is_empty() {
             text.push_str(concat!(
                 "No failed tasks were stored: ",
                 "a job timed out or broke before its tasks ran.\n",
             ));
-            return Markdown::from(text);
+            return text;
         }
         let mut table = Table::new(&["Task", "Shard", "Runner", "First error"]);
         for why in &self.0 {
@@ -59,7 +58,7 @@ impl WhyFailed {
             ]);
         }
         text.push_str(&table.to_string());
-        Markdown::from(text)
+        text
     }
 
     /// An error annotation per task, the summary, and the `failed` output.
@@ -68,19 +67,19 @@ impl WhyFailed {
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), ProtocolError> {
         for why in &self.0 {
-            let message = if why.error.as_ref().is_empty() {
+            let message = if why.error.is_empty() {
                 why.task.to_string()
             } else {
                 format!("{}: {}", why.task, why.error)
             };
-            let annotation = Annotation::new(Message::from(message))
-                .titled(Title::from("Failed task"));
+            let annotation =
+                Annotation::new(message).titled(String::from("Failed task"));
             protocol.annotate(Level::Error, &annotation)?;
         }
         protocol.append_summary(&self.markdown())?;
         let ids: Vec<String> =
             self.0.iter().map(|why| why.task.to_string()).collect();
-        let value = OutputValue::from(ids.join(" "));
+        let value = ids.join(" ");
         protocol.set_output(ActionOutput::Failed, &value)
     }
 }

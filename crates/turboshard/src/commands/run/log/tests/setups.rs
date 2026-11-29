@@ -7,8 +7,8 @@ use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::super::{Cancelling, Failures, RunLog, SetupLines};
-use crate::actions::setups::{PostOutcome, PostResult, StepId, Timing};
-use crate::environment::{EventName, RunId};
+use crate::actions::setups::{PostOutcome, PostResult, Timing};
+use crate::environment::RunId;
 use crate::tests::support::Stopped;
 
 /// When one setup started and was ready.
@@ -59,7 +59,7 @@ impl Setups {
     fn posts(&self) -> Vec<PostOutcome> {
         let post = |capability: &CapName| PostOutcome {
             capability: capability.clone(),
-            action: StepId::from("post"),
+            action: String::from("post"),
             result: PostResult::Succeeded,
         };
         self.on.iter().map(post).collect()
@@ -79,7 +79,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
         .for_each(|(setups, cancel)| {
             let cancelling = Cancelling {
                 run: RunId(cancel.run),
-                event: EventName::from(cancel.event.as_str()),
+                event: String::from(cancel.event.as_str()),
             };
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out);

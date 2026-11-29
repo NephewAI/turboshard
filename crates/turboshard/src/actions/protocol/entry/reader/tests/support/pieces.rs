@@ -4,17 +4,15 @@ use std::fmt::Write as _;
 
 use bolero_generator::TypeGenerator;
 
-use crate::actions::protocol::Message;
-
 /// One piece of a generated file, rendered with a chosen line ending.
 #[derive(Debug, Clone, TypeGenerator)]
 pub enum Piece {
     /// `name=value`.
-    Pair(Message, Message),
+    Pair(String, String),
     /// `name<<delimiter`, a body and the delimiter.
-    Heredoc(Message, Message, Vec<Message>),
+    Heredoc(String, String, Vec<String>),
     /// Whatever text.
-    Raw(Message),
+    Raw(String),
 }
 
 /// A line ending a generated file's piece uses.

@@ -8,8 +8,6 @@ use serde::de;
 use serde::{Deserialize, Deserializer};
 use turboshard_plan::{TaskKey, TemplateVariable, TemplateVars, VarValue};
 
-use crate::environment::InputValue;
-
 /// `key=value` lines, one variable each.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct VarLines(
@@ -53,17 +51,16 @@ impl VarLines {
     ///
     /// ```
     /// use turboshard::commands::VarLines;
-    /// use turboshard::environment::InputValue;
     ///
-    /// let spot = InputValue::from("spot=on\n\nsha=\n");
+    /// let spot = String::from("spot=on\n\nsha=\n");
     /// let vars = VarLines::parse(&spot).unwrap();
     /// assert_eq!(vars.0.len(), 2);
-    /// let bad = VarLines::parse(&InputValue::from("a=b\nspot")).unwrap_err();
+    /// let bad = VarLines::parse(&String::from("a=b\nspot")).unwrap_err();
     /// assert_eq!(bad.line.to_string(), "2");
     /// ```
-    pub fn parse(text: &InputValue) -> Result<Self, VarsError> {
+    pub fn parse(text: &str) -> Result<Self, VarsError> {
         let mut vars = TemplateVars::new();
-        for (index, line) in text.as_ref().lines().enumerate() {
+        for (index, line) in text.lines().enumerate() {
             if line.trim().is_empty() {
                 continue;
             }
@@ -84,7 +81,7 @@ impl VarLines {
 impl<'de> Deserialize<'de> for VarLines {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let text = String::deserialize(de)?;
-        Self::parse(&InputValue::from(text)).map_err(de::Error::custom)
+        Self::parse(&text).map_err(de::Error::custom)
     }
 }
 

@@ -5,11 +5,8 @@ use std::path::PathBuf;
 use turboshard_plan::SelectRun;
 
 use super::planning::Planning;
-use crate::environment::GitRef;
 use crate::turbo::TurboSettings;
-use crate::turbo::graph::{
-    LoadOptions, PackageManagerCheck, RequestedTask, Walk,
-};
+use crate::turbo::graph::{LoadOptions, PackageManagerCheck, Walk};
 
 impl Planning<'_> {
     /// Where values are staged before the cache stores them.
@@ -27,15 +24,13 @@ impl Planning<'_> {
             SelectRun::Affected => select
                 .base
                 .as_ref()
-                .map(|base| GitRef::from(base.as_ref()))
+                .map(|base| String::from(base.as_ref()))
                 .or_else(|| self.event.base()),
             SelectRun::Misses | SelectRun::All => None,
         };
         let tasks = self.loaded.config.turbo.tasks.iter();
         LoadOptions {
-            tasks: tasks
-                .map(|task| RequestedTask::from(task.as_ref()))
-                .collect(),
+            tasks: tasks.map(|task| String::from(task.as_ref())).collect(),
             walk: Walk::Shared,
             affected_base: base,
             settings: TurboSettings::from_environment(self.environment),

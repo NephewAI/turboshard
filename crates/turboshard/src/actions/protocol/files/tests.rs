@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use bolero::check;
 
 use crate::actions::protocol::{
-    ActionOutput, EntryFile, Markdown, OutputValue, PathFile, Protocol,
-    ProtocolError,
+    ActionOutput, EntryFile, PathFile, Protocol, ProtocolError,
 };
 
 #[test]
@@ -16,8 +15,7 @@ fn outputs_read_back_unchanged_and_in_order() {
         .for_each(|writes| {
             let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
             for (output, value) in writes {
-                protocol
-                    .set_output(*output, &OutputValue::from(value.as_str()))?;
+                protocol.set_output(*output, &String::from(value.as_str()))?;
             }
             let written =
                 String::from_utf8_lossy(&protocol.into_parts().outputs)
@@ -32,7 +30,7 @@ fn outputs_read_back_unchanged_and_in_order() {
             let actual: Vec<(String, String)> = read
                 .entries()
                 .iter()
-                .map(|e| (e.name.to_string(), e.value.to_string()))
+                .map(|e| (e.name.to_string(), e.value.clone()))
                 .collect();
             assert_eq!(actual, expected);
             Ok::<(), ProtocolError>(())
@@ -47,7 +45,7 @@ fn json_outputs_are_one_line_and_read_back_whole() {
         let written = String::from_utf8_lossy(&protocol.into_parts().outputs)
             .into_owned();
         let read = written.parse::<EntryFile>()?;
-        let value = read.entries().first().map(|entry| entry.value.to_string());
+        let value = read.entries().first().map(|entry| entry.value.clone());
         let value = value.unwrap_or_default();
         assert!(!value.contains('\n'));
         let back: Vec<String> = serde_json::from_str(&value)?;
@@ -61,7 +59,7 @@ fn summaries_append_each_ending_in_a_line_break() {
     check!().with_type::<Vec<String>>().for_each(|chunks| {
         let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
         for chunk in chunks {
-            protocol.append_summary(&Markdown::from(chunk.as_str()))?;
+            protocol.append_summary(&String::from(chunk.as_str()))?;
         }
         let written = String::from_utf8_lossy(&protocol.into_parts().summary)
             .into_owned();

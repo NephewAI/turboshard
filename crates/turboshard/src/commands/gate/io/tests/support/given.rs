@@ -1,7 +1,5 @@
 //! Which of the variables the newer-run query reads a step has set.
 
-use crate::environment::{VarName, VarValue};
-
 /// Which of six facts hold, as bits: five variables, and a blank head ref.
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Given(pub(crate) u8);
@@ -22,13 +20,13 @@ impl Given {
     }
 
     /// The variables set; the head ref is blank when the sixth bit says so.
-    pub(crate) fn pairs(self) -> Vec<(VarName, VarValue)> {
+    pub(crate) fn pairs(self) -> Vec<(String, String)> {
         let set = VARIABLES.iter().zip(0..);
         let set = set.filter(|(_, bit)| self.has(*bit));
         set.map(|((name, value), bit)| {
             let blank = bit == 3 && self.has(5);
             let value = if blank { "" } else { value };
-            (VarName::from(*name), VarValue::from(value))
+            (String::from(*name), String::from(value))
         })
         .collect()
     }

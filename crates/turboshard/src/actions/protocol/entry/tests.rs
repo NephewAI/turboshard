@@ -5,7 +5,7 @@ use bolero::check;
 use super::{Entry, EntryFile};
 use crate::actions::protocol::delimiter::{Delimiter, Seed};
 use crate::actions::protocol::error::ProtocolError;
-use crate::actions::protocol::text::{EntryName, EntryValue};
+use crate::actions::protocol::text::EntryName;
 
 #[test]
 fn no_output_value_can_end_its_entry_early() {
@@ -17,7 +17,7 @@ fn no_output_value_can_end_its_entry_early() {
                     format!("{before}{separator}{candidate}{separator}{after}");
                 let entry = Entry {
                     name: "name".parse::<EntryName>()?,
-                    value: EntryValue::from(value),
+                    value,
                 };
                 let text = Entry::heredoc(
                     entry.name.as_ref(),

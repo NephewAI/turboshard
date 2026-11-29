@@ -3,9 +3,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use crate::actions::protocol::{
-    ActionOutput, OutputValue, Protocol, ProtocolError,
-};
+use crate::actions::protocol::{ActionOutput, Protocol, ProtocolError};
 use crate::environment::Environment;
 
 /// The install command.
@@ -45,7 +43,7 @@ impl Install {
         let text = binary.to_str().ok_or(InstallError::BadBinaryPath)?;
         let directory = binary.parent().ok_or(InstallError::BadBinaryPath)?;
         protocol.add_path(directory)?;
-        Ok(protocol.set_output(ActionOutput::Bin, &OutputValue::from(text))?)
+        Ok(protocol.set_output(ActionOutput::Bin, &String::from(text))?)
     }
 }
 

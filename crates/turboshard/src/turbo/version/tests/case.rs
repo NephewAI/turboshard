@@ -3,17 +3,15 @@
 mod files;
 mod kinds;
 
+use crate::logging::TurboVersion;
 use std::fs;
 
 use bolero_generator::TypeGenerator;
 use turbopath::AbsoluteSystemPathBuf;
 
 use self::kinds::{Lock, Section, Spec, Which};
-use crate::logging::TurboVersion;
 use crate::turbo::tests::support::Failure;
-use crate::turbo::version::{
-    LockfileName, PinSource, Pinned, Version, VersionError,
-};
+use crate::turbo::version::{PinSource, Pinned, Version, VersionError};
 
 /// A repository root with a package.json and maybe a lockfile.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -70,7 +68,7 @@ impl Case {
                     && found.version == TurboVersion::from(which.text())
             }
             (_, Spec::Range(Resolves(which)), Ok(found)) => {
-                let name = LockfileName::from("pnpm-lock.yaml");
+                let name = String::from("pnpm-lock.yaml");
                 found.source == PinSource::Lockfile(name)
                     && found.version == TurboVersion::from(which.text())
             }

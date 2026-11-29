@@ -3,7 +3,7 @@
 use super::Entry;
 use crate::actions::protocol::error::ProtocolError;
 use crate::actions::protocol::position::Line;
-use crate::actions::protocol::text::{EntryName, EntryValue, Message};
+use crate::actions::protocol::text::EntryName;
 
 /// Reads a file command's file entry by entry, the way the runner does.
 pub(super) struct EntryReader<'a> {
@@ -28,12 +28,12 @@ impl<'a> EntryReader<'a> {
     fn pair(index: usize, line: &str) -> Result<Entry, ProtocolError> {
         let bad = || ProtocolError::BadEntry {
             line: Self::number(index),
-            text: Message::from(line),
+            text: String::from(line),
         };
         let (name, value) = line.split_once('=').ok_or_else(bad)?;
         Ok(Entry {
             name: name.parse().map_err(|_| bad())?,
-            value: EntryValue::from(value),
+            value: String::from(value),
         })
     }
 
@@ -45,7 +45,7 @@ impl<'a> EntryReader<'a> {
     ) -> Result<Entry, ProtocolError> {
         let bad = || ProtocolError::BadEntry {
             line: Self::number(index),
-            text: Message::from(line),
+            text: String::from(line),
         };
         let (name, delimiter) = line.split_once("<<").ok_or_else(bad)?;
         let name: EntryName = name.parse().map_err(|_| bad())?;
@@ -55,7 +55,7 @@ impl<'a> EntryReader<'a> {
         let mut body = Vec::new();
         for (_, next) in self.lines.by_ref() {
             if next == delimiter {
-                let value = EntryValue::from(body.join("\n"));
+                let value = body.join("\n");
                 return Ok(Entry { name, value });
             }
             body.push(next);

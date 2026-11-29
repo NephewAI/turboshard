@@ -2,9 +2,7 @@
 
 use bolero::check;
 
-use crate::environment::{
-    Environment, EnvironmentError, RunNumber, VarName, VarValue,
-};
+use crate::environment::{Environment, EnvironmentError, RunNumber};
 
 #[test]
 fn the_runs_identity_variables_are_read_into_the_run() {
@@ -19,7 +17,7 @@ fn the_runs_identity_variables_are_read_into_the_run() {
                 "GITHUB_WORKFLOW",
                 "GITHUB_BASE_REF",
             ];
-            let set = |n: &str, v: &str| (VarName::from(n), VarValue::from(v));
+            let set = |n: &str, v: &str| (String::from(n), String::from(v));
             let pairs = names.iter().zip(text).map(|(n, v)| set(n, v));
             let number_var = set("GITHUB_RUN_NUMBER", &number.to_string());
             let run = Environment::from_pairs(pairs.chain([number_var]))?.run;

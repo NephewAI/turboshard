@@ -4,9 +4,7 @@ use super::Case;
 use super::Failure;
 use super::Setup;
 use super::mocks::{GITHUB, TURBO_PORT};
-use crate::environment::{
-    Environment, InputName, InputValue, VarName, VarValue,
-};
+use crate::environment::Environment;
 
 impl Case {
     /// The turbo values for this case's team on the shared cache mock.
@@ -67,15 +65,13 @@ impl Case {
         if setup.github {
             pairs.extend(self.github_pairs());
         }
-        let input = |(name, value): &(InputName, InputValue)| {
-            let upper = name.as_ref().to_uppercase();
-            (format!("INPUT_{upper}"), value.to_string())
+        let input = |(name, value): &(String, String)| {
+            let upper = name.as_str().to_uppercase();
+            (format!("INPUT_{upper}"), value.clone())
         };
         pairs.extend(setup.inputs.iter().map(input));
         pairs.extend(setup.vars.iter().cloned());
-        let pairs = pairs
-            .into_iter()
-            .map(|(n, v)| (VarName::from(n), VarValue::from(v)));
+        let pairs = pairs.into_iter();
         Ok(Environment::from_pairs(pairs)?)
     }
 }

@@ -6,12 +6,11 @@ use bolero::check;
 
 use self::support::{Dictionary, Ending, Entries, Piece, Runner};
 use crate::actions::protocol::entry::{EntryFile, Keys};
-use crate::actions::protocol::text::Message;
 
 #[test]
 fn the_entry_reader_agrees_with_a_port_of_the_runners_on_any_text() {
-    check!().with_type::<Message>().for_each(|text| {
-        let ours = text.as_ref().parse::<EntryFile>().ok();
+    check!().with_type::<String>().for_each(|text| {
+        let ours = text.as_str().parse::<EntryFile>().ok();
         let read = ours.map(|file| Runner::pairs(&file));
         assert_eq!(read, Runner::entries(text.as_ref()));
     });
@@ -36,7 +35,7 @@ fn the_entry_reader_agrees_with_the_port_on_files_of_entries_in_any_endings() {
                 let latest: Entries = file
                     .latest(keys)
                     .into_iter()
-                    .map(|(name, value)| (name.to_string(), value.to_string()))
+                    .map(|(name, value)| (name.to_string(), value.clone()))
                     .collect();
                 assert_eq!(latest, expected);
             }

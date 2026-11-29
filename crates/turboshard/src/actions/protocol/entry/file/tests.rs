@@ -7,7 +7,7 @@ use bolero::check;
 use super::{EntryFile, Keys};
 use crate::actions::protocol::error::ProtocolError;
 use crate::actions::protocol::position::Line;
-use crate::actions::protocol::text::{EntryName, EntryValue, Message};
+use crate::actions::protocol::text::EntryName;
 
 #[test]
 fn name_value_lines_read_with_the_last_write_winning() {
@@ -23,7 +23,7 @@ fn name_value_lines_read_with_the_last_write_winning() {
             .iter()
             .map(|(name, value)| {
                 let name: EntryName = format!("k{name}").parse()?;
-                Ok((name, EntryValue::from(flat(value))))
+                Ok((name, flat(value)))
             })
             .collect::<Result<BTreeMap<_, _>, ProtocolError>>()?;
         assert_eq!(read.latest(Keys::Exact), latest);
@@ -73,9 +73,9 @@ fn a_heredoc_that_never_closes_is_refused_and_so_is_an_empty_name() {
 #[test]
 fn an_empty_name_or_one_with_a_nul_is_refused_at_its_line() {
     check!()
-        .with_type::<(u8, Message)>()
+        .with_type::<(u8, String)>()
         .for_each(|(before, value)| {
-            let value = value.to_string().replace(['\n', '\r'], " ");
+            let value = value.clone().replace(['\n', '\r'], " ");
             let good = "k=v\n".repeat(usize::from(*before));
             let line = Line(u32::from(*before).saturating_add(1));
             for name in ["", "a\0b"] {

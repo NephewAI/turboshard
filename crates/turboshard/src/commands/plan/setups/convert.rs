@@ -1,5 +1,6 @@
 //! Each capability's setup, as the runner takes it.
 
+use crate::environment::InputName;
 use std::collections::{BTreeMap, BTreeSet};
 
 use github_actions_models::workflow::job::Step as JobStep;
@@ -11,8 +12,6 @@ use crate::actions::setups::{
     ActionUse, CheckError, Problem, Setup, SetupBody,
 };
 use crate::config::{Capability, Setup as ConfigSetup, Step as ConfigStep};
-use crate::environment::{InputName, InputValue, Reason};
-use crate::readiness::EnvValue;
 
 impl Recipes<'_> {
     /// One capability's setup; none for a host trait.
@@ -48,14 +47,9 @@ impl Recipes<'_> {
         };
         let with = with
             .into_iter()
-            .map(|(name, text)| {
-                (InputName::from(name.as_ref()), InputValue::from(text.0))
-            })
+            .map(|(name, text)| (InputName::from(name.as_ref()), text.0))
             .collect();
-        let env = env
-            .into_iter()
-            .map(|(name, text)| (name, EnvValue::from(text.0)))
-            .collect();
+        let env = env.into_iter().map(|(name, text)| (name, text.0)).collect();
         SetupBody::Action(ActionUse {
             uses: uses.clone(),
             with,
@@ -64,10 +58,9 @@ impl Recipes<'_> {
     }
 
     /// The workflow steps a setup runs.
-    fn steps(steps: &[ConfigStep]) -> Result<SetupBody, Reason> {
+    fn steps(steps: &[ConfigStep]) -> Result<SetupBody, String> {
         let read = |step: &ConfigStep| {
-            Self::job_step(step)
-                .map_err(|error| Reason::from(format!("{error}")))
+            Self::job_step(step).map_err(|error| format!("{error}"))
         };
         steps
             .iter()
@@ -110,12 +103,12 @@ impl Recipes<'_> {
     }
 
     /// A setup the runner can't take as written.
-    fn refused(name: &CapName, reason: &Reason) -> CheckError {
+    fn refused(name: &CapName, reason: &str) -> CheckError {
         CheckError {
             capability: name.clone(),
             step: None,
             problem: Problem::Unsupported {
-                reason: reason.clone(),
+                reason: reason.to_owned(),
             },
         }
     }

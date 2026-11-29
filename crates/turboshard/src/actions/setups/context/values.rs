@@ -3,7 +3,8 @@
 use super::{Contexts, ProcessEnv};
 use crate::actions::setups::expr::{build_object, show_or_null, show_text};
 use crate::actions::setups::scope::Effects;
-use crate::environment::{RunContext, VarName, VarValue};
+use crate::environment::RunContext;
+use crate::environment::VarName;
 use serde_json::Value;
 
 /// Who the run is and which run it is.
@@ -95,15 +96,9 @@ impl Contexts {
 
     /// The `env` context: the run's variables, then what setups exported.
     pub(in super::super) fn env_value(&self, effects: &Effects) -> Value {
-        let base = self
-            .env
-            .0
-            .iter()
-            .map(|(k, v)| (k.to_string(), show_text(v)));
-        let added = effects
-            .env
-            .iter()
-            .map(|(k, v)| (k.to_string(), show_text(v)));
+        let base = self.env.0.iter().map(|(k, v)| (k.0.clone(), show_text(v)));
+        let added =
+            effects.env.iter().map(|(k, v)| (k.0.clone(), show_text(v)));
         build_object(base.chain(added))
     }
 
@@ -113,16 +108,19 @@ impl Contexts {
         effects: &Effects,
     ) -> ProcessEnv {
         let mut env = self.env.0.clone();
-        env.extend(effects.env.iter().map(|(k, v)| {
-            (VarName::from(k.to_string()), VarValue::from(v.to_string()))
-        }));
+        env.extend(
+            effects
+                .env
+                .iter()
+                .map(|(k, v)| (VarName::from(k.to_string()), v.clone())),
+        );
         if !effects.path.is_empty() {
-            let path = VarName::from("PATH");
+            let path = String::from("PATH");
             let dirs =
                 effects.path.iter().rev().map(|d| d.display().to_string());
-            let old = env.get(&path).map(ToString::to_string);
+            let old = env.get(path.as_str()).map(ToString::to_string);
             let joined = dirs.chain(old).collect::<Vec<_>>().join(":");
-            env.insert(path, VarValue::from(joined));
+            env.insert(VarName::from(path), joined);
         }
         env
     }

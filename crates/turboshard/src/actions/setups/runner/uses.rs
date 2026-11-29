@@ -1,5 +1,7 @@
 //! A `uses:` step: find the action, then run it by its kind.
 
+use crate::actions::setups::spec::StepId;
+use crate::environment::InputName;
 use std::path::PathBuf;
 
 use futures::future::try_join_all;
@@ -8,14 +10,12 @@ use github_actions_models::action::Runs;
 use super::composite::CompositeAction;
 use super::{ActionInfo, Inputs, Outputs, Run, Step};
 use crate::actions::api::RepoSlug;
-use crate::actions::setups::action::{ActionDir, ShownPath};
+use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::check::Problem;
-use crate::actions::setups::expr::ExprText;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::fetch::Remote;
 use crate::actions::setups::node::NodeRuntime;
-use crate::actions::setups::spec::{StepId, Target};
-use crate::environment::{InputName, InputValue};
+use crate::actions::setups::spec::Target;
 
 /// A `uses:` step.
 pub(super) struct Uses<'a> {
@@ -24,15 +24,15 @@ pub(super) struct Uses<'a> {
     /// Its id, when it has one.
     pub(super) id: Option<&'a StepId>,
     /// What its `uses` says.
-    pub(super) text: &'a StepId,
+    pub(super) text: &'a String,
     /// The inputs it gives.
-    pub(super) with: &'a [(InputName, ExprText)],
+    pub(super) with: &'a [(String, String)],
 }
 
 impl Uses<'_> {
     /// Finds the action, then runs it by kind.
     pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
-        let target: Target = self.text.as_ref().parse()?;
+        let target: Target = self.text.as_str().parse()?;
         let dir = Self::locate(run, &target).await?;
         let action = ActionDir::read(&dir)?;
         let inputs = self.inputs(&action).await?;
@@ -46,7 +46,7 @@ impl Uses<'_> {
         let defaults =
             action.action.inputs.iter().filter_map(|(name, input)| {
                 let text = input.default.as_deref()?;
-                Some((InputName::from(name.as_str()), text))
+                Some((String::from(name.as_str()), text))
             });
         let given = self
             .with
@@ -55,11 +55,14 @@ impl Uses<'_> {
         let pairs = try_join_all(defaults.chain(given).map(
             |(name, text)| async move {
                 let value = cx.interpolate(text).await?;
-                Ok::<_, RunError>((name, InputValue::from(value)))
+                Ok::<_, RunError>((name, value))
             },
         ))
         .await?;
-        Ok(pairs.into_iter().collect())
+        Ok(pairs
+            .into_iter()
+            .map(|(name, value)| (InputName::from(name), value))
+            .collect())
     }
 
     /// Where an action's files are, downloading it if need be.
@@ -96,7 +99,7 @@ impl Uses<'_> {
         info: &ActionInfo,
         inputs: Inputs,
     ) -> Result<Outputs, RunError> {
-        let named = ShownPath::from(self.text.to_string());
+        let named = self.text.clone();
         match &action.action.runs {
             Runs::Composite(composite) => {
                 let composite = CompositeAction {

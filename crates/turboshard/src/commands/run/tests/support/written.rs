@@ -7,9 +7,7 @@ use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
 use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::mock::{Block, Case};
-use crate::turbo::graph::{
-    Graph, LoadOptions, PackageManagerCheck, RequestedTask, Walk,
-};
+use crate::turbo::graph::{Graph, LoadOptions, PackageManagerCheck, Walk};
 use crate::turbo::settings::TurboSettings;
 
 /// A workspace written to disk and committed.
@@ -66,7 +64,7 @@ impl Written {
     ) -> Result<MatrixEntry, CaseError> {
         let root = AbsoluteSystemPathBuf::try_from(self.dir.path())?;
         let options = LoadOptions {
-            tasks: vec![RequestedTask::from("check")],
+            tasks: vec![String::from("check")],
             walk: Walk::Shared,
             affected_base: None,
             settings: TurboSettings::from_pairs(self.case.turbo()),

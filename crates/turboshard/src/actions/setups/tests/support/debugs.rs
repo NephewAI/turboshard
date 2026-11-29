@@ -5,7 +5,6 @@ use std::io;
 use super::repo::Repo;
 use super::scene::Scene;
 use crate::actions::setups::{BaseEnv, Sink};
-use crate::environment::{VarName, VarValue};
 
 /// A base env of generated variables and the run built on it.
 pub(in super::super) struct Debugs(Vec<(String, String)>);
@@ -21,9 +20,7 @@ impl Debugs {
         let env: BaseEnv = self
             .0
             .iter()
-            .map(|(k, v)| {
-                (VarName::from(k.as_str()), VarValue::from(v.as_str()))
-            })
+            .map(|(k, v)| (String::from(k.as_str()), String::from(v.as_str())))
             .collect();
         let shown = format!("{env:?}");
         assert_eq!(shown, format!("BaseEnv({} variables)", env.0.len()));

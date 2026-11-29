@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
-use crate::turbo::cache::{ErrorLine, ExitStatus};
+use crate::turbo::cache::ExitStatus;
 
 /// A summary file.
 #[derive(Debug, Clone, Deserialize)]
@@ -31,7 +31,7 @@ pub struct Execution {
     /// Its exit code, when it ran to one.
     pub exit_code: Option<ExitStatus>,
     /// Why it never ran, or was killed.
-    pub error: Option<ErrorLine>,
+    pub error: Option<String>,
 }
 
 impl Summary {
@@ -66,8 +66,8 @@ impl SummaryTask {
 
     /// Why it failed, or nothing when turbo gave no reason.
     #[must_use]
-    pub fn error_line(&self) -> ErrorLine {
+    pub fn error_line(&self) -> String {
         let error = self.execution.as_ref().and_then(|run| run.error.clone());
-        error.unwrap_or_else(|| ErrorLine::from(""))
+        error.unwrap_or_default()
     }
 }

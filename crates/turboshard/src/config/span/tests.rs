@@ -8,7 +8,7 @@ use crate::config::{RawConfig, SourceText};
 fn every_key_path_starts_at_its_own_key() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
-        let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
+        let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
         for (path, span) in spans.paths() {
             let key =
                 source.text_from(span.key).trim_start_matches(['\'', '"']);
@@ -29,7 +29,7 @@ fn every_key_path_starts_at_its_own_key() {
 fn a_path_starts_inside_its_parent() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
-        let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
+        let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
         for (path, span) in spans.paths() {
             let Some(parent) = path.parent().and_then(|p| spans.get(&p)) else {
                 continue;
@@ -53,7 +53,7 @@ fn a_value_starts_at_its_own_text_in_flow_or_block_style() {
     check!().with_generator(snippets).exhaustive().for_each(
         |(text, at, starts)| {
             let source = SourceText::from((*text).to_owned());
-            let spans = SpanIndex::from_yaml(&"c.yml".into(), &source)?;
+            let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
             let span = spans
                 .paths()
                 .find(|(path, _)| path.to_string() == *at)
@@ -74,7 +74,7 @@ fn a_scan_error_is_reported_at_its_one_based_line_and_column() {
             let text =
                 format!("{}k:{}@\n", "a: 1\n".repeat(*lines), " ".repeat(*pad));
             let source = SourceText::from(text);
-            let error = SpanIndex::from_yaml(&"c.yml".into(), &source)
+            let error = SpanIndex::from_yaml(&String::from("c.yml"), &source)
                 .err()
                 .ok_or(CaseError::Missing)?;
             let at = error.location().ok_or(CaseError::Missing)?;

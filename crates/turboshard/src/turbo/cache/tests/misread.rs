@@ -2,7 +2,7 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::environment::{Repository, RunAttempt, RunId};
+use crate::environment::{RunAttempt, RunId};
 use crate::turbo::cache::{CacheError, RemoteCache, RunKey};
 use crate::turbo::tests::support::{Failure, Written};
 
@@ -18,7 +18,7 @@ impl Misread {
     pub(super) async fn check(&self) -> Result<(), Failure> {
         let written = Written::mock_only()?;
         let key = RunKey {
-            repository: Repository::from(format!("o/misread-{}", written.case)),
+            repository: format!("o/misread-{}", written.case),
             run: RunId(1),
             attempt: RunAttempt(1),
         };

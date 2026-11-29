@@ -5,7 +5,6 @@ use bolero_generator::produce;
 use turboshard_plan::CapName;
 
 use super::*;
-use crate::readiness::SetupReason;
 
 /// How a shard may have ended: not at all, or by one of its four exits.
 const EXITS: [Option<ShardExit>; 5] = [
@@ -18,7 +17,7 @@ const EXITS: [Option<ShardExit>; 5] = [
 
 #[test]
 fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels() {
-    let failed = produce::<Option<(CapName, SetupReason)>>();
+    let failed = produce::<Option<(CapName, String)>>();
     check!().with_generator((0..EXITS.len(), failed)).for_each(
         |(at, failed)| {
             let exit = EXITS.get(*at).copied().flatten();

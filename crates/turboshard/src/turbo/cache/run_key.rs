@@ -3,14 +3,14 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
-use super::ArtifactHash;
-use crate::environment::{Repository, RunAttempt, RunId};
+use super::artifact_hash::hash_parts;
+use crate::environment::{RunAttempt, RunId};
 
 /// One run attempt of a repository.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct RunKey {
     /// The repository, `owner/name`.
-    pub repository: Repository,
+    pub repository: String,
     /// The workflow run.
     pub run: RunId,
     /// The attempt.
@@ -20,8 +20,8 @@ pub struct RunKey {
 impl RunKey {
     /// The hash a plan is stored under.
     #[must_use]
-    pub fn plan_hash(&self) -> ArtifactHash {
-        ArtifactHash::of(&[
+    pub fn plan_hash(&self) -> String {
+        hash_parts(&[
             "plan",
             self.repository.as_ref(),
             &self.run.0.to_string(),
@@ -31,8 +31,8 @@ impl RunKey {
 
     /// The hash one shard's failed list is stored under.
     #[must_use]
-    pub fn failed_hash(&self, shard: &ShardName) -> ArtifactHash {
-        ArtifactHash::of(&[
+    pub fn failed_hash(&self, shard: &ShardName) -> String {
+        hash_parts(&[
             "failed",
             self.repository.as_ref(),
             &self.run.0.to_string(),

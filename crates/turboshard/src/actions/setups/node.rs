@@ -3,6 +3,7 @@
 mod post;
 mod runtime;
 
+use crate::environment::VarName;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -14,9 +15,7 @@ use super::expr::Status;
 use super::failure::RunError;
 use super::files::{Process, StepEffects, StepFiles};
 use super::runner::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
-use super::spec::StepId;
-use crate::actions::protocol::{EntryName, EntryValue};
-use crate::environment::{VarName, VarValue};
+use crate::actions::protocol::EntryName;
 
 pub use post::{PostOutcome, PostResult};
 
@@ -24,7 +23,7 @@ pub(crate) use post::PostStep;
 pub(crate) use runtime::NodeRuntime;
 
 /// The values `STATE_*` carry from one phase of an action to the next.
-type State = BTreeMap<EntryName, EntryValue>;
+type State = BTreeMap<EntryName, String>;
 
 /// A JavaScript action's pieces that every phase shares.
 #[derive(Clone)]
@@ -38,18 +37,15 @@ pub(crate) struct NodeAction {
     /// The env of the step that used it.
     env: Vec<(EnvVar, String)>,
     /// What to call it.
-    label: StepId,
+    label: String,
 }
 
 impl NodeAction {
     /// The `INPUT_*` variable for each input.
-    fn input_env(&self) -> impl Iterator<Item = (VarName, VarValue)> + '_ {
+    fn input_env(&self) -> impl Iterator<Item = (String, String)> + '_ {
         self.inputs.iter().map(|(name, value)| {
-            let upper = name.as_ref().replace(' ', "_").to_uppercase();
-            (
-                VarName::from(format!("INPUT_{upper}")),
-                VarValue::from(value.to_string()),
-            )
+            let upper = name.0.replace(' ', "_").to_uppercase();
+            (format!("INPUT_{upper}"), value.clone())
         })
     }
 }
@@ -113,13 +109,16 @@ impl Run {
     ) -> Result<StepEffects, RunError> {
         let files = StepFiles::create(&self.shared.contexts.temp).await?;
         let mut env = self.process_env(&action.frame, &action.env, &files);
-        env.extend(action.input_env());
-        env.extend(state.iter().map(|(k, v)| {
-            (
-                VarName::from(format!("STATE_{k}")),
-                VarValue::from(v.to_string()),
-            )
-        }));
+        env.extend(
+            action
+                .input_env()
+                .map(|(name, value)| (VarName::from(name), value)),
+        );
+        env.extend(
+            state
+                .iter()
+                .map(|(k, v)| (VarName::from(format!("STATE_{k}")), v.clone())),
+        );
         let process = Process {
             argv: vec![
                 "node".to_owned(),

@@ -12,9 +12,7 @@ use std::fmt;
 use std::path::{Path, PathBuf};
 
 use crate::actions::api::GitHub;
-use crate::environment::{
-    ExpressionHelper, Reason, RunContext, RunnerContext, Secret,
-};
+use crate::environment::{ExpressionHelper, RunContext, RunnerContext, Secret};
 use serde_json::Value;
 
 pub use env::BaseEnv;
@@ -92,9 +90,7 @@ impl Contexts {
         let Some(path) = path.filter(|path| path.is_file()) else {
             return Ok(Value::Null);
         };
-        let wrong = |reason: String| ContextError::Event {
-            reason: Reason::from(reason),
-        };
+        let wrong = |reason: String| ContextError::Event { reason };
         let text =
             std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
         let json =

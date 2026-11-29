@@ -5,9 +5,8 @@ use turbopath::AbsoluteSystemPathBuf;
 
 use super::failure::Failure;
 use super::mock::Mock;
-use crate::environment::{VarName, VarValue};
 use crate::turbo::graph::{
-    Graph, LoadOptions, Loaded, PackageManagerCheck, RequestedTask, Walk,
+    Graph, LoadOptions, Loaded, PackageManagerCheck, Walk,
 };
 use crate::turbo::settings::TurboSettings;
 use crate::turbo::shard::ShardOptions;
@@ -52,19 +51,15 @@ impl Written {
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];
         TurboSettings::from_pairs(
-            vars.into_iter().map(|(name, value)| {
-                (VarName::from(name), VarValue::from(value))
-            }),
+            vars.into_iter()
+                .map(|(name, value)| (String::from(name), value)),
         )
     }
 
     /// Options that list `build` and `test` of every package.
     pub(in crate::turbo) fn options(&self, walk: Walk) -> LoadOptions {
         LoadOptions {
-            tasks: vec![
-                RequestedTask::from("build"),
-                RequestedTask::from("test"),
-            ],
+            tasks: vec![String::from("build"), String::from("test")],
             walk,
             affected_base: None,
             settings: self.settings(),

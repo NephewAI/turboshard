@@ -6,13 +6,12 @@ use bolero_generator::TypeGenerator;
 
 use super::results::JobCount;
 use super::results::JobResult;
-use crate::actions::protocol::Message;
 
 /// Why the gate decided as it did.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum Reason {
     /// The `pass` or `fail` input said so.
-    Requested(Message),
+    Requested(String),
     /// The plan job succeeded and every other job succeeded or was skipped.
     AllSucceeded,
     /// This many jobs failed.

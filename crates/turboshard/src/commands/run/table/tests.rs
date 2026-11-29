@@ -30,7 +30,7 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
                 let lines: Vec<&str> = shown.lines().collect();
                 assert_eq!(lines.len(), 3, "{shown:?}");
                 assert!(lines.iter().all(|line| delimiters(line) == 4));
-                assert_eq!(table.markdown().as_ref(), shown);
+                assert_eq!(table.markdown().as_str(), shown);
             }
         });
 }

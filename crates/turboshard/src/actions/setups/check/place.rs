@@ -2,15 +2,13 @@
 
 use turboshard_plan::CapName;
 
-use crate::actions::setups::spec::StepId;
-
 /// Where in a setup a check is looking.
 #[derive(Clone)]
 pub(super) struct Place {
     /// The capability.
     pub(super) capability: CapName,
     /// The step, when inside one.
-    pub(super) step: Option<StepId>,
+    pub(super) step: Option<String>,
 }
 
 impl Place {
@@ -23,7 +21,7 @@ impl Place {
     }
 
     /// The same setup, at `step`.
-    pub(super) fn at(&self, step: StepId) -> Self {
+    pub(super) fn at(&self, step: String) -> Self {
         Self {
             step: Some(step),
             ..self.clone()

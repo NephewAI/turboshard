@@ -7,7 +7,6 @@ use turboshard_plan::MatrixEntry;
 use super::RunError;
 use super::github::Connection;
 use super::workspace::Workspace;
-use crate::actions::protocol::Message;
 use crate::environment::Environment;
 use crate::turbo::cache::{FailedList, RemoteCache};
 use crate::turbo::settings::TurboSettings;
@@ -69,7 +68,7 @@ impl FailedStore<'_> {
             text.push('\n');
         }
         let wrong = |source| RunError::Write {
-            what: Message::from(path.display().to_string()),
+            what: path.display().to_string(),
             source,
         };
         let directory = self.workspace.root.join(DIRECTORY);

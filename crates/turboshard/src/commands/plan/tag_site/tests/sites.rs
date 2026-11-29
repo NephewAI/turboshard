@@ -58,7 +58,7 @@ fn a_package_at_the_root_reads_the_root_file_alone() {
         let dir = tempfile::tempdir()?;
         let at = write_site(site, dir.path())?;
         let rooted: PackageDirs =
-            [(Site::package(), "".into())].into_iter().collect();
+            [(Site::package(), String::new())].into_iter().collect();
         let failure = TagSites::new(dir.path(), &rooted).blame(site.error());
         let expected = (site.home == Home::Root).then_some(at);
         let placed = problem(failure).and_then(|found| found.at);

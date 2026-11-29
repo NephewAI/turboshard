@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use tokio::process::Command;
 
 use super::super::context::ProcessEnv;
-use crate::environment::Reason;
 
 /// How a process ended.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,7 +12,7 @@ pub(crate) enum Finish {
     /// Exit status zero.
     Passed,
     /// Anything else, as text.
-    Failed(Reason),
+    Failed(String),
 }
 
 /// A process to run for a step.
@@ -36,7 +35,7 @@ impl Process {
             .args(self.argv.iter().skip(1))
             .current_dir(&self.directory)
             .env_clear()
-            .envs(self.env.iter().map(|(k, v)| (k.as_ref(), v.as_ref())));
+            .envs(self.env.iter().map(|(k, v)| (k.0.as_str(), v.as_str())));
         command
     }
 }

@@ -7,20 +7,17 @@ use turboshard_plan::EnvVar;
 
 use super::super::failure::RunError;
 use super::super::scope::Effects;
-use crate::actions::protocol::{
-    EntryFile, EntryName, EntryValue, Keys, PathFile,
-};
-use crate::readiness::EnvValue;
+use crate::actions::protocol::{EntryFile, EntryName, Keys, PathFile};
 
 /// What a step wrote to its file commands.
 #[derive(Debug, Default)]
 pub(crate) struct StepEffects {
     /// `GITHUB_OUTPUT`, the last write of each name.
-    pub(crate) outputs: BTreeMap<EntryName, EntryValue>,
+    pub(crate) outputs: BTreeMap<EntryName, String>,
     /// `GITHUB_ENV` and `GITHUB_PATH`.
     pub(crate) effects: Effects,
     /// `GITHUB_STATE`, the last write of each name.
-    pub(crate) state: BTreeMap<EntryName, EntryValue>,
+    pub(crate) state: BTreeMap<EntryName, String>,
     /// `GITHUB_STEP_SUMMARY`.
     pub(crate) summary: String,
     /// What the process printed.
@@ -55,12 +52,7 @@ impl StepEffects {
                 env: env
                     .latest(Keys::Exact)
                     .into_iter()
-                    .map(|(k, v)| {
-                        (
-                            EnvVar::from(k.to_string()),
-                            EnvValue::from(v.to_string()),
-                        )
-                    })
+                    .map(|(k, v)| (EnvVar::from(k.to_string()), v.clone()))
                     .collect(),
                 path: path.directories().to_vec(),
             },

@@ -4,11 +4,9 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 
 use super::super::ShardReport;
-use crate::actions::protocol::{
-    Annotation, EntryFile, Keys, Level, Message, Protocol, Title,
-};
-use crate::readiness::{SetupFailed, SetupReason};
-use crate::turbo::cache::{ErrorLine, ExitStatus};
+use crate::actions::protocol::{Annotation, EntryFile, Keys, Level, Protocol};
+use crate::readiness::SetupFailed;
+use crate::turbo::cache::ExitStatus;
 use crate::turbo::summary::{Execution, SummaryTask};
 
 /// A failed task before it is built.
@@ -19,7 +17,7 @@ pub(super) struct Failing {
     /// Its exit code.
     exit: Option<ExitStatus>,
     /// Its first error line.
-    error: ErrorLine,
+    error: String,
 }
 
 /// A shard's findings, before they are built.
@@ -28,7 +26,7 @@ pub(super) struct Findings {
     /// The failed tasks.
     tasks: Vec<Failing>,
     /// The setup that failed.
-    setup: Option<(CapName, SetupReason)>,
+    setup: Option<(CapName, String)>,
     /// The shard.
     shard: ShardName,
 }
@@ -41,17 +39,15 @@ impl Findings {
     ) -> String {
         let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
         let mut raise = |text: String, title: &str| {
-            let annotation =
-                Annotation::new(Message::from(text)).titled(Title::from(title));
+            let annotation = Annotation::new(text).titled(String::from(title));
             protocol.annotate(Level::Error, &annotation).ok();
         };
         for task in failed {
-            let reason =
-                match (task.error_line().to_string(), task.exit_status()) {
-                    (error, _) if !error.is_empty() => error,
-                    (_, Some(code)) => format!("exit {}", code.0),
-                    (_, None) => "failed".to_owned(),
-                };
+            let reason = match (task.error_line().clone(), task.exit_status()) {
+                (error, _) if !error.is_empty() => error,
+                (_, Some(code)) => format!("exit {}", code.0),
+                (_, None) => "failed".to_owned(),
+            };
             raise(format!("{}: {reason}", task.task_id), "Failed task");
         }
         if let Some(setup) = setup {

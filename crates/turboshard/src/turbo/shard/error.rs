@@ -2,7 +2,6 @@
 
 use turboshard_plan::TaskKey;
 
-use crate::turbo::cache::Cause;
 use crate::turbo::graph::GraphError;
 use crate::turbo::summary::SummaryError;
 
@@ -14,7 +13,7 @@ pub enum ShardError {
     Graph(#[from] GraphError),
     /// The signal handlers could not be registered.
     #[error("couldn't listen for signals: {0}")]
-    Signals(Cause),
+    Signals(String),
     /// Turbo's run failed outright.
     #[error("turbo run: {0}")]
     Run(Box<turborepo_run::Error>),
@@ -30,16 +29,11 @@ pub enum ShardError {
         /// The task.
         task: TaskKey,
         /// The plan's hash, shortened.
-        plan: Abbreviated,
+        plan: String,
         /// Turbo's hash, shortened.
-        turbo: Abbreviated,
+        turbo: String,
     },
 }
-
-text_type!(
-    /// A hash cut to its first characters, for messages.
-    Abbreviated
-);
 
 impl From<turborepo_run::Error> for ShardError {
     fn from(error: turborepo_run::Error) -> Self {
@@ -50,6 +44,6 @@ impl From<turborepo_run::Error> for ShardError {
 impl ShardError {
     /// A signal registration failure from `error`.
     pub(super) fn signals(error: impl std::fmt::Display) -> Self {
-        Self::Signals(Cause::from(error.to_string()))
+        Self::Signals(error.to_string())
     }
 }

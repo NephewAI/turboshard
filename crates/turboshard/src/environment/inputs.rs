@@ -2,6 +2,7 @@
 
 mod error;
 mod json;
+mod name;
 
 use std::collections::BTreeMap;
 
@@ -9,33 +10,27 @@ use serde::de::DeserializeOwned;
 
 pub use self::error::InputError;
 pub use self::json::JsonInput;
-
-text_type!(
-    /// An input's name, lower-case with its hyphens, as in `defer-to`.
-    InputName
-);
-
-text_type!(
-    /// An input's value, as the runner set it.
-    InputValue
-);
+pub use self::name::InputName;
 
 /// The action's inputs, by name.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct Inputs(BTreeMap<InputName, InputValue>);
+pub struct Inputs(BTreeMap<InputName, String>);
 
-impl FromIterator<(InputName, InputValue)> for Inputs {
-    fn from_iter<I: IntoIterator<Item = (InputName, InputValue)>>(
-        pairs: I,
-    ) -> Self {
-        Self(pairs.into_iter().collect())
+impl FromIterator<(String, String)> for Inputs {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
+        Self(
+            pairs
+                .into_iter()
+                .map(|(name, value)| (InputName::from(name), value))
+                .collect(),
+        )
     }
 }
 
 impl Inputs {
     /// The value of the input named, if the runner set one.
     #[must_use]
-    pub fn get(&self, name: &InputName) -> Option<&InputValue> {
+    pub fn get(&self, name: &InputName) -> Option<&String> {
         self.0.get(name)
     }
 
@@ -45,7 +40,7 @@ impl Inputs {
     ///
     /// ```
     /// use serde::Deserialize;
-    /// use turboshard::environment::{InputName, InputValue, Inputs};
+    /// use turboshard::environment::Inputs;
     ///
     /// #[derive(Deserialize)]
     /// #[serde(rename_all = "kebab-case")]
@@ -56,7 +51,7 @@ impl Inputs {
     ///
     /// let inputs: Inputs = [("defer-to", "45"), ("force", "true")]
     ///     .into_iter()
-    ///     .map(|(n, v)| (InputName::from(n), InputValue::from(v)))
+    ///     .map(|(n, v)| (String::from(n), String::from(v)))
     ///     .collect();
     /// let example: Example = inputs.parse_into().unwrap();
     /// assert_eq!(example.defer_to, Some(45));
@@ -66,11 +61,10 @@ impl Inputs {
         let given = self
             .0
             .iter()
-            .filter(|(_, value)| !value.as_ref().trim().is_empty())
+            .filter(|(_, value)| !value.as_str().trim().is_empty())
             .map(|(name, value)| {
-                let variable =
-                    format!("INPUT_{}", name.as_ref().to_uppercase());
-                (variable, value.to_string())
+                let variable = format!("INPUT_{}", name.0.to_uppercase());
+                (variable, value.clone())
             });
         Ok(envy::prefixed("INPUT_").from_iter(given)?)
     }

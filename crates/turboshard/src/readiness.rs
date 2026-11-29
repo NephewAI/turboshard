@@ -9,21 +9,11 @@ use std::{
 
 use turboshard_plan::{CapName, EnvVar};
 
-text_type!(
-    /// An environment variable's value, as a setup exported it.
-    EnvValue
-);
-
-text_type!(
-    /// Why a setup failed, in a line.
-    SetupReason
-);
-
 /// What a shard's setups exported to the tasks that need them.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Exports {
     /// Variables the setups wrote to `GITHUB_ENV`.
-    pub env: BTreeMap<EnvVar, EnvValue>,
+    pub env: BTreeMap<EnvVar, String>,
     /// Directories the setups wrote to `GITHUB_PATH`, first written first.
     pub path: Vec<PathBuf>,
 }
@@ -35,7 +25,7 @@ pub struct SetupFailed {
     /// The capability whose setup failed.
     pub capability: CapName,
     /// What went wrong.
-    pub reason: SetupReason,
+    pub reason: String,
 }
 
 /// Resolves once a task's capabilities are set up.

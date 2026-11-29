@@ -1,7 +1,6 @@
 //! Shared test code for the inputs' properties.
 
 use crate::commands::{PlanInputs, Switch};
-use crate::environment::{VarName, VarValue};
 
 impl Switch {
     /// The flag as the runner writes it.
@@ -15,7 +14,7 @@ impl Switch {
 
 impl PlanInputs {
     /// The variables the runner sets for these inputs.
-    pub(crate) fn variables(&self) -> Vec<(VarName, VarValue)> {
+    pub(crate) fn variables(&self) -> Vec<(String, String)> {
         let vars: Vec<String> = self
             .vars
             .0
@@ -38,7 +37,7 @@ impl PlanInputs {
             ("INPUT_EXPLAIN", explain.join(" ")),
         ]
         .into_iter()
-        .map(|(name, value)| (VarName::from(name), VarValue::from(value)))
+        .map(|(name, value)| (String::from(name), value))
         .collect()
     }
 }

@@ -85,7 +85,7 @@ impl Fetched {
         let running = repo.start_with(self.setups()?, &["report"], contexts)?;
         let waited = running.wait(&Pick::caps(&["report"])).await;
         running.finish(ShardStatus::Success).await;
-        let reason = waited.err().map(|failed| failed.reason.to_string());
+        let reason = waited.err().map(|failed| failed.reason.clone());
         assert_eq!(self.failure.is_some(), reason.is_some());
         if let (Some(want), Some(got)) = (self.failure, reason) {
             assert!(got.contains(want), "{got}");

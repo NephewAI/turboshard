@@ -4,13 +4,6 @@ use std::path::{Path, PathBuf};
 
 use github_actions_models::action::Action;
 
-use crate::environment::Reason;
-
-text_type!(
-    /// A path as a message shows it.
-    ShownPath
-);
-
 /// Why an action's metadata couldn't be read.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ActionError {
@@ -18,23 +11,23 @@ pub enum ActionError {
     #[error("`{dir}` has no action.yml or action.yaml")]
     Missing {
         /// The directory.
-        dir: ShownPath,
+        dir: String,
     },
     /// The file couldn't be read.
     #[error("couldn't read `{path}`: {reason}")]
     Unreadable {
         /// The file.
-        path: ShownPath,
+        path: String,
         /// Why.
-        reason: Reason,
+        reason: String,
     },
     /// The file isn't an action's metadata.
     #[error("`{path}` isn't a valid action: {reason}")]
     Invalid {
         /// The file.
-        path: ShownPath,
+        path: String,
         /// What the parser said.
-        reason: Reason,
+        reason: String,
     },
 }
 
@@ -47,13 +40,6 @@ pub(crate) struct ActionDir {
     pub(crate) action: Action,
 }
 
-impl ShownPath {
-    /// A path as text.
-    pub(crate) fn of(path: &Path) -> Self {
-        Self::from(path.display().to_string())
-    }
-}
-
 impl ActionDir {
     /// Reads the metadata file of the action in `dir`.
     pub(crate) fn read(dir: &Path) -> Result<Self, ActionError> {
@@ -64,14 +50,14 @@ impl ActionDir {
             }
             let text = std::fs::read_to_string(&file).map_err(|error| {
                 ActionError::Unreadable {
-                    path: ShownPath::of(&file),
-                    reason: Reason::from(error.to_string()),
+                    path: file.display().to_string(),
+                    reason: error.to_string(),
                 }
             })?;
             let action = serde_yaml_ng::from_str(&text).map_err(|error| {
                 ActionError::Invalid {
-                    path: ShownPath::of(&file),
-                    reason: Reason::from(error.to_string()),
+                    path: file.display().to_string(),
+                    reason: error.to_string(),
                 }
             })?;
             return Ok(Self {
@@ -80,7 +66,7 @@ impl ActionDir {
             });
         }
         Err(ActionError::Missing {
-            dir: ShownPath::of(dir),
+            dir: dir.display().to_string(),
         })
     }
 }

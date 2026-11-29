@@ -8,7 +8,7 @@ use super::guess::Guess;
 use super::problems::Problems;
 use super::said::Said;
 use crate::actions::protocol::SourcePlace;
-use crate::actions::protocol::{Column, Line, Message, SourcePath};
+use crate::actions::protocol::{Column, Line};
 use crate::config::resolve::{Locator, Side};
 use crate::config::span::KeyPath;
 
@@ -19,7 +19,7 @@ pub enum ConfigError {
     #[error("couldn't read {path}: {source}")]
     Read {
         /// The file.
-        path: SourcePath,
+        path: String,
         /// What the system said.
         source: io::Error,
     },
@@ -27,11 +27,11 @@ pub enum ConfigError {
     #[error("{message}, at {at}")]
     Syntax {
         /// What is wrong.
-        message: Message,
+        message: String,
         /// Where.
         at: SourcePlace,
         /// What to change, when we can tell.
-        fix: Option<Message>,
+        fix: Option<String>,
     },
     /// Names that point at nothing.
     #[error("{0}")]
@@ -51,20 +51,20 @@ pub enum ConfigError {
 impl ConfigError {
     /// What to change, as advice for the report.
     #[must_use]
-    pub fn suggestion(&self) -> Option<Message> {
+    pub fn suggestion(&self) -> Option<String> {
         match self {
             Self::Read { .. } => None,
             Self::Syntax { fix, .. } => fix.clone(),
             Self::Unresolved(Problems(problems)) => {
                 let lines: Vec<String> = problems
                     .iter()
-                    .map(|each| each.suggestion().as_ref().to_owned())
+                    .map(|each| each.suggestion().as_str().to_owned())
                     .collect();
-                (!problems.is_empty()).then(|| Message::from(lines.join("\n")))
+                (!problems.is_empty()).then(|| lines.join("\n"))
             }
             Self::UnknownProfile { near, known, .. } => {
                 let guess = Guess(near);
-                Some(Message::from(format!("{guess}Profiles: {known}")))
+                Some(format!("{guess}Profiles: {known}"))
             }
         }
     }
@@ -83,16 +83,16 @@ impl ConfigError {
 
     /// A problem at a 1-based line and a 0-based column, as the file's error.
     pub(in crate::config) fn at_marker(
-        path: &SourcePath,
+        path: &str,
         line: usize,
         column: usize,
         message: &str,
     ) -> Self {
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         Self::Syntax {
-            message: Message::from(message),
+            message: String::from(message),
             at: SourcePlace {
-                file: path.clone(),
+                file: path.to_owned(),
                 line: Line(count(line)),
                 column: Column(count(column).saturating_add(1)),
             },
@@ -111,11 +111,11 @@ impl ConfigError {
         let message = if path.last().is_some() {
             format!("{path}: {}", said.message)
         } else {
-            said.message.as_ref().to_owned()
+            said.message.as_str().to_owned()
         };
         Self::Syntax {
             fix: said.suggestion(),
-            message: Message::from(message),
+            message,
             at: place,
         }
     }

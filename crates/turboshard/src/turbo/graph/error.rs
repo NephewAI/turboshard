@@ -2,8 +2,6 @@
 
 use turboshard_plan::{CommaList, TaskCount, TaskKey, TaskListError};
 
-use super::Said;
-
 /// Why the run could not be built or read.
 #[derive(Debug, thiserror::Error)]
 pub enum GraphError {
@@ -27,7 +25,7 @@ pub enum GraphError {
     Tasks(#[from] TaskListError),
     /// The blocking thread died.
     #[error("the graph thread failed: {0}")]
-    Join(Said),
+    Join(String),
     /// The stock and shared walks hash differently.
     #[error(
         "the stock and shared walks disagree on {total} task(s), first {first}"

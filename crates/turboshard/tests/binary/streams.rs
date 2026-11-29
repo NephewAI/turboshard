@@ -1,7 +1,6 @@
 //! What the binary writes: the path it installs, hostile text, and colour.
 
 use bolero::{check, produce};
-use turboshard::actions::protocol::Message;
 
 use super::support::{commands, github, run, var};
 
@@ -33,7 +32,7 @@ fn install_puts_the_binary_on_the_path_and_outputs_where_it_is() {
 #[test]
 fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
     check!()
-        .with_type::<(Message, bool)>()
+        .with_type::<(String, bool)>()
         .with_iterations(48)
         .for_each(|(text, on_github)| {
             let directory = tempfile::tempdir()?;
@@ -42,7 +41,7 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
             } else {
                 vec![]
             };
-            let text = text.to_string().replace('\0', "");
+            let text = text.clone().replace('\0', "");
             let hostile = format!("{text}\n::error::injected from stderr");
             vars.extend([
                 var("INPUT_COMMAND", "gate"),
@@ -63,12 +62,12 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
 #[test]
 fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
     check!()
-        .with_type::<Message>()
+        .with_type::<String>()
         .with_iterations(48)
         .for_each(|text| {
             let directory = tempfile::tempdir()?;
             let mut vars = github(directory.path());
-            let name = text.to_string().replace('\0', "");
+            let name = text.clone().replace('\0', "");
             let hostile = format!("{name}\n::error::injected from the report");
             vars.push(var("INPUT_COMMAND", hostile));
             let output = run(&vars);

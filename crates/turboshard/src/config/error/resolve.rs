@@ -7,7 +7,6 @@ use turboshard_plan::CommaList;
 use crate::config::text::config_text;
 
 use super::guess::Guess;
-use crate::actions::protocol::Message;
 use crate::actions::protocol::SourcePlace;
 
 /// What a name in the config should have named.
@@ -59,17 +58,17 @@ pub struct UnknownName {
 impl UnknownName {
     /// What to change.
     #[must_use]
-    pub fn suggestion(&self) -> Message {
+    pub fn suggestion(&self) -> String {
         let Self {
             kind, name, known, ..
         } = self;
         let guess = Guess(&self.near);
-        Message::from(match kind {
+        match kind {
             NameKind::Capability => format!(
                 "{guess}Known capabilities: {known}; \
                  to add `{name}`, define it under `capabilities`"
             ),
             NameKind::Pool => format!("{guess}Pools: {known}"),
-        })
+        }
     }
 }

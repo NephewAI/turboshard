@@ -75,7 +75,7 @@ impl Failures {
                 position(&failed.capability.0).is_some_and(|n| self.broken(n))
             );
             let inherited = failed.capability.0 == "d";
-            let said = failed.reason.to_string().contains("`a` failed first");
+            let said = failed.reason.clone().contains("`a` failed first");
             assert_eq!(said, inherited);
         }
         Ok(())

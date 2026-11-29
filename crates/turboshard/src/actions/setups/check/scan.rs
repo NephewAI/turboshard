@@ -1,14 +1,13 @@
 //! What a setup's texts hold: expression problems and step reads.
 
+use crate::actions::setups::spec::StepId;
 use std::collections::BTreeSet;
 
 use github_actions_expressions::Expr;
 
 use super::problem::Problem;
-use crate::actions::setups::expr::{ContextName, ExprError, ExprText, Piece};
-use crate::actions::setups::spec::StepId;
+use crate::actions::setups::expr::{ContextName, ExprError, Piece};
 use crate::actions::setups::stepspec::StepSpec;
-use crate::environment::Reason;
 
 /// Which `${{ }}` contexts are in scope.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,8 +65,8 @@ impl Scan {
             Ok(parsed) => parsed,
             Err(error) => {
                 self.problems.push(Problem::Expression(ExprError::Parse {
-                    text: ExprText::from(body),
-                    reason: Reason::from(error.to_string()),
+                    text: String::from(body),
+                    reason: error.to_string(),
                 }));
                 return;
             }

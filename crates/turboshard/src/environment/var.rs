@@ -1,7 +1,7 @@
 //! The variables turboshard reads.
 
 use super::vars::Vars;
-use super::{EnvironmentError, Host, VarName, VarNames};
+use super::{EnvironmentError, Host, VarNames};
 
 /// An environment variable's name.
 #[derive(Debug, Clone, Copy)]
@@ -103,8 +103,7 @@ impl Var {
         let unset = Self::REQUIRED_ON_GITHUB
             .iter()
             .filter(|var| vars.get(**var).is_none());
-        let names: Vec<VarName> =
-            unset.map(|var| VarName::from(var.0)).collect();
+        let names: Vec<String> = unset.map(|var| String::from(var.0)).collect();
         match host {
             Host::Github if !names.is_empty() => {
                 Err(EnvironmentError::Missing {

@@ -5,7 +5,6 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::AffectedScope;
 
-use crate::environment::GitRef;
 use crate::turbo::graph::{Graph, Walk};
 use crate::turbo::tests::support::{
     Block, Budget, Edit, Failure, FixtureWorkspace,
@@ -25,7 +24,7 @@ impl Edited {
         let written = fixture.write()?;
         edit.apply(&written.root(), fixture.count())?;
         let mut options = written.options(Walk::Shared);
-        options.affected_base = Some(GitRef::from("HEAD"));
+        options.affected_base = Some(String::from("HEAD"));
         let loaded = Graph::load(written.turbo_root()?, options).await?;
         let edited = edit.package(fixture.count());
         let package = format!("c{}-p{edited}", written.case);

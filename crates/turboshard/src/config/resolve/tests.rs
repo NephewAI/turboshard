@@ -69,7 +69,7 @@ struct Placing {
 impl Placing {
     /// A path the file lacks is placed where its nearest path is.
     fn agrees(&self) -> Result<(), CaseError> {
-        let file = "c.yml".into();
+        let file = String::from("c.yml");
         let text = SourceText::from(serde_yaml_ng::to_string(&self.raw)?);
         let spans = SpanIndex::from_yaml(&file, &text)?;
         let at = Locator {

@@ -7,7 +7,7 @@ use turboshard_plan::{
 };
 
 use super::timing::Timings;
-use crate::logging::{TurboVersion, TurboshardVersion, Versions};
+use crate::logging::{TurboVersion, Versions};
 
 /// The turbo this build links, and how it hashed.
 #[derive(Debug, Serialize)]
@@ -50,7 +50,7 @@ struct InputsHeader<'a> {
 #[derive(Debug, Serialize)]
 pub(super) struct PlanFile<'a> {
     /// turboshard's version.
-    turboshard: &'a TurboshardVersion,
+    turboshard: &'a String,
     /// The turbo that hashed.
     turbo: TurboHeader<'a>,
     /// The run.

@@ -6,13 +6,11 @@ use std::time::Instant;
 use github_actions_models::common::If;
 use turboshard_plan::CapName;
 
-use super::super::expr::{ExprText, Status};
+use super::super::expr::Status;
 use super::super::log::Log;
 use super::super::runner::{Run, Shared};
 use super::super::scope::ScopeCell;
-use super::super::spec::StepId;
 use super::{NodeAction, State};
-use crate::environment::Reason;
 
 /// A post step waiting for the end of the shard.
 pub(crate) struct PostStep {
@@ -23,7 +21,7 @@ pub(crate) struct PostStep {
     /// Its `post` file.
     file: String,
     /// Its `post-if`.
-    condition: Option<ExprText>,
+    condition: Option<String>,
     /// What the earlier phases saved.
     state: State,
     /// The capability's env and path.
@@ -38,7 +36,7 @@ pub enum PostResult {
     /// Its `post-if` was false.
     Skipped,
     /// It ran and failed.
-    Failed(Reason),
+    Failed(String),
 }
 
 /// A post step and what became of it.
@@ -47,7 +45,7 @@ pub struct PostOutcome {
     /// The capability it belongs to.
     pub capability: CapName,
     /// The action, as `uses` named it.
-    pub action: StepId,
+    pub action: String,
     /// What became of it.
     pub result: PostResult,
 }
@@ -62,8 +60,8 @@ impl Run {
         state: State,
     ) {
         let condition = condition.map(|c| match c {
-            If::Bool(flag) => ExprText::from(flag.to_string()),
-            If::Expr(text) => ExprText::from(text.as_str()),
+            If::Bool(flag) => flag.to_string(),
+            If::Expr(text) => String::from(text.as_str()),
         });
         Shared::lock(&self.shared.posts).push(PostStep {
             capability: self.capability.clone(),
@@ -105,17 +103,17 @@ impl PostStep {
 
     /// Judges the `post-if`, then runs the `post` file.
     async fn execute(&mut self, run: &mut Run, status: Status) -> PostResult {
-        let condition = self.condition.take().map(|c| If::Expr(c.to_string()));
+        let condition = self.condition.take().map(|c| If::Expr(c.clone()));
         match run.holds(&self.action, condition.as_ref(), status).await {
             Ok(true) => {}
             Ok(false) => return PostResult::Skipped,
             Err(error) => {
-                return PostResult::Failed(Reason::from(error.to_string()));
+                return PostResult::Failed(error.to_string());
             }
         }
         match run.phase(&self.action, &self.file, &mut self.state).await {
             Ok(_) => PostResult::Succeeded,
-            Err(error) => PostResult::Failed(Reason::from(error.to_string())),
+            Err(error) => PostResult::Failed(error.to_string()),
         }
     }
 }

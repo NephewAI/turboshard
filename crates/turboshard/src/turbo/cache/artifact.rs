@@ -2,14 +2,14 @@
 
 use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
-use super::{ArtifactHash, CacheError, RemoteCache};
+use super::{CacheError, RemoteCache};
 
 /// A value file inside the artifact stored under a hash.
 pub(super) struct Artifact<'a> {
     /// The cache it lives in.
     pub(super) cache: &'a RemoteCache,
     /// The artifact's hash.
-    pub(super) hash: ArtifactHash,
+    pub(super) hash: String,
     /// The file inside it.
     pub(super) file: &'static str,
 }
@@ -35,7 +35,7 @@ impl Artifact<'_> {
         tokio::fs::write(&path, text).await?;
         self.cache
             .cache
-            .put(anchor, self.hash.to_string(), vec![name], 0)
+            .put(anchor, self.hash.clone(), vec![name], 0)
             .await
             .map_err(|error| CacheError::cache(&error))
     }

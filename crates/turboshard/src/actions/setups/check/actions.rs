@@ -7,9 +7,8 @@ use super::checker::Checker;
 use super::place::Place;
 use super::problem::Problem;
 use super::scan::{Scan, Scope};
-use crate::actions::setups::action::{ActionDir, ShownPath};
+use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::node::NodeRuntime;
-use crate::actions::setups::spec::StepId;
 use crate::actions::setups::stepspec::StepSpec;
 use crate::config::RepoPath;
 
@@ -24,7 +23,7 @@ impl Checker<'_> {
             Ok(dir) => dir,
             Err(error) => return self.report(at, Problem::Action(error)),
         };
-        let at = at.at(StepId::from(format!("$/{path}")));
+        let at = at.at(format!("$/{path}"));
         let mut scan = Scan::default();
         self.runs(&at, &dir.action.runs, &mut scan);
         let outputs = dir.action.outputs.values();
@@ -39,7 +38,7 @@ impl Checker<'_> {
         match runs {
             Runs::Docker(_) => {
                 let step = at.step.as_ref().map(ToString::to_string);
-                let action = ShownPath::from(step.unwrap_or_default());
+                let action = step.unwrap_or_default();
                 self.report(at, Problem::Docker { action });
             }
             Runs::JavaScript(js) => {

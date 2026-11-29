@@ -1,5 +1,6 @@
 //! What turboshard itself reads from the environment, once, at startup.
 
+use crate::environment::InputName;
 use std::path::PathBuf;
 
 use super::action::Action;
@@ -7,8 +8,8 @@ use super::helper::ExpressionHelper;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
-    EnvironmentError, InputName, Inputs, LogLevel, NoColor, RunContext,
-    RunnerContext, RunnerFiles, Secret, VarName, VarValue,
+    EnvironmentError, Inputs, LogLevel, NoColor, RunContext, RunnerContext,
+    RunnerFiles, Secret,
 };
 
 /// What turboshard itself reads from the environment, once, at startup.
@@ -53,18 +54,18 @@ impl Environment {
     /// # Examples
     ///
     /// ```
-    /// use turboshard::environment::{Environment, LogLevel, VarName, VarValue};
+    /// use turboshard::environment::{Environment, LogLevel};
     ///
     /// let pairs = [("RUNNER_DEBUG", "1"), ("TURBO_TOKEN", "s3cret")];
     /// let environment = Environment::from_pairs(
-    ///     pairs.map(|(n, v)| (VarName::from(n), VarValue::from(v))),
+    ///     pairs.map(|(n, v)| (String::from(n), String::from(v))),
     /// )
     /// .unwrap();
     /// assert_eq!(environment.log, LogLevel::Debug);
-    /// assert!(environment.secret(&VarName::from("TURBO_TOKEN")).is_some());
+    /// assert!(environment.secret(&String::from("TURBO_TOKEN")).is_some());
     /// ```
     pub fn from_pairs(
-        pairs: impl IntoIterator<Item = (VarName, VarValue)>,
+        pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, EnvironmentError> {
         let vars: Vars = pairs.into_iter().collect();
         Self::build(vars)
@@ -92,17 +93,15 @@ impl Environment {
 
     /// The variable named, for a pool's `token-env`; the rest stays private.
     #[must_use]
-    pub fn secret(&self, name: &VarName) -> Option<Secret> {
-        self.vars
-            .get(name)
-            .map(|value| Secret::from(value.to_string()))
+    pub fn secret(&self, name: &String) -> Option<Secret> {
+        self.vars.get(name).map(|value| Secret::from(value.clone()))
     }
 
     /// The `github-token` input, which the action defaults to the job's token.
     #[must_use]
     pub fn github_token(&self) -> Option<Secret> {
         let token = self.inputs.get(&InputName::from("github-token"))?;
-        Some(Secret::from(token.to_string()))
+        Some(Secret::from(token.clone()))
     }
 }
 

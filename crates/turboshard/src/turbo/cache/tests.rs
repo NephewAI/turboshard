@@ -15,7 +15,7 @@ use turboshard_plan::ShardName;
 
 use self::lookups::Lookups;
 use self::stores::Stores;
-use super::{ArtifactHash, RunKey};
+use super::RunKey;
 use crate::environment::{RunAttempt, RunId};
 use crate::turbo::tests::support::{Block, Budget};
 
@@ -40,8 +40,8 @@ fn artifact_hashes_are_sixteen_hex_characters_and_plan_differs_from_failed() {
         .with_type::<(RunKey, ShardName)>()
         .for_each(|(key, shard)| {
             let hashes = [key.plan_hash(), key.failed_hash(shard)];
-            let hex = |hash: &ArtifactHash| {
-                let text = hash.as_ref();
+            let hex = |hash: &String| {
+                let text = hash.as_str();
                 text.len() == 16 && text.chars().all(|c| c.is_ascii_hexdigit())
             };
             assert!(hashes.iter().all(hex));

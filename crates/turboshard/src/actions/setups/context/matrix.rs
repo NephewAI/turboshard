@@ -3,7 +3,6 @@
 use serde::Serialize;
 
 use super::ContextError;
-use crate::environment::Reason;
 
 /// The shard's matrix entry, as the `matrix` context reads it.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,7 +13,7 @@ impl Matrix {
     pub fn of<T: Serialize>(entry: &T) -> Result<Self, ContextError> {
         serde_json::to_value(entry).map(Self).map_err(|error| {
             ContextError::Matrix {
-                reason: Reason::from(error.to_string()),
+                reason: error.to_string(),
             }
         })
     }

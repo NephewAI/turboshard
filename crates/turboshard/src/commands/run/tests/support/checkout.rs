@@ -10,7 +10,7 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 use super::{CaseError, Edit, Place, Written};
 use crate::commands::run::Run;
 use crate::commands::{ConfigPath, RunInputs, Switch};
-use crate::environment::{Environment, JsonInput, VarName, VarValue};
+use crate::environment::{Environment, JsonInput};
 use crate::turbo::cache::FailedRecord;
 
 /// What the command returns.
@@ -84,17 +84,17 @@ impl Checkout {
         &self,
         written: &Written,
         entry: &MatrixEntry,
-        more: Vec<(VarName, VarValue)>,
+        more: Vec<(String, String)>,
     ) -> Result<Ran, CaseError> {
         let workspace = (
-            VarName::from("GITHUB_WORKSPACE"),
-            VarValue::from(self.root().display().to_string()),
+            String::from("GITHUB_WORKSPACE"),
+            self.root().display().to_string(),
         );
-        let path = (VarName::from("PATH"), VarValue::from(env!("PATH")));
-        let node = (VarName::from("TURBOSHARD_NODE"), VarValue::from("node"));
+        let path = (String::from("PATH"), String::from(env!("PATH")));
+        let node = (String::from("TURBOSHARD_NODE"), String::from("node"));
         let action = (
-            VarName::from("TURBOSHARD_ACTION_DIR"),
-            VarValue::from(env!("TURBOSHARD_ACTION_DIR")),
+            String::from("TURBOSHARD_ACTION_DIR"),
+            String::from(env!("TURBOSHARD_ACTION_DIR")),
         );
         let pairs = written
             .case

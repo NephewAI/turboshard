@@ -23,11 +23,11 @@ config_text!(
 ///
 /// ```
 /// use turboshard::commands::PlanInputs;
-/// use turboshard::environment::{InputName, InputValue, Inputs};
+/// use turboshard::environment::Inputs;
 ///
 /// let inputs: Inputs = [("max", "48"), ("vars", "spot=on\nsha=abc")]
 ///     .into_iter()
-///     .map(|(name, value)| (InputName::from(name), InputValue::from(value)))
+///     .map(|(name, value)| (String::from(name), String::from(value)))
 ///     .collect();
 /// let plan: PlanInputs = inputs.parse_into().unwrap();
 /// assert_eq!(plan.max, "48".parse().ok());

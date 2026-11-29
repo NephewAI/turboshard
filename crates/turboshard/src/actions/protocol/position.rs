@@ -5,8 +5,6 @@ use std::fmt::{self, Display};
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
-use super::text::SourcePath;
-
 /// A line number, from 1.
 #[derive(
     Debug,
@@ -53,7 +51,7 @@ impl Display for Column {
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct SourcePlace {
     /// The file.
-    pub file: SourcePath,
+    pub file: String,
     /// The line.
     pub line: Line,
     /// The column.

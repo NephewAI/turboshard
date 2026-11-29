@@ -5,7 +5,6 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::actions::api::Branch;
-use crate::environment::GitRef;
 
 /// The parts of the event's payload the plan reads.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -64,9 +63,9 @@ impl EventFile {
     }
 
     /// The commit a pull request or queue entry is based on.
-    pub(in crate::commands::plan) fn base(&self) -> Option<GitRef> {
+    pub(in crate::commands::plan) fn base(&self) -> Option<String> {
         let pull = self.pull_request.as_ref().map(|pull| &pull.base.sha);
         let queued = self.merge_group.as_ref().map(|group| &group.base_sha);
-        pull.or(queued).map(|sha| GitRef::from(sha.as_str()))
+        pull.or(queued).map(|sha| String::from(sha.as_str()))
     }
 }

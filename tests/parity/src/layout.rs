@@ -6,8 +6,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use turboshard::turbo::graph::RequestedTask;
-
 /// The most packages a case walks.
 const MOST_PACKAGES: usize = 8;
 
@@ -20,7 +18,7 @@ pub(crate) struct RepoLayout {
     /// The repo relative paths of the packages, the root's first and empty.
     pub(crate) packages: Vec<String>,
     /// The tasks to request.
-    pub(crate) tasks: Vec<RequestedTask>,
+    pub(crate) tasks: Vec<String>,
     /// The repository.
     repo: PathBuf,
 }
@@ -73,7 +71,7 @@ impl RepoLayout {
     }
 
     /// Up to four of the tasks `turbo.json` names, else `build`.
-    fn read_tasks(repo: &Path) -> Vec<RequestedTask> {
+    fn read_tasks(repo: &Path) -> Vec<String> {
         let names = fs::read_to_string(repo.join("turbo.json"))
             .ok()
             .and_then(|text| {
@@ -88,7 +86,6 @@ impl RepoLayout {
         names
             .unwrap_or_else(|| vec!["build".to_owned()])
             .into_iter()
-            .map(RequestedTask::from)
             .collect()
     }
 }

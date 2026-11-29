@@ -6,10 +6,7 @@ use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
 use crate::actions::setups::Setup;
-use crate::environment::{
-    Actor, BaseRef, JobId, RepoOwner, RunContext, RunNumber, Secret,
-    WorkflowName,
-};
+use crate::environment::{RunContext, RunNumber, Secret};
 use crate::readiness::Readiness;
 
 /// A step that prints the members it reads from the `github` context.
@@ -61,12 +58,12 @@ impl Identity {
     /// Sets the identity these words and number describe.
     fn set(&self, run: &mut RunContext) {
         let [owner, actor, trigger, job, workflow, base, _] = &self.words;
-        run.repository_owner = Some(RepoOwner::from(owner.as_str()));
-        run.actor = Some(Actor::from(actor.as_str()));
-        run.triggering_actor = Some(Actor::from(trigger.as_str()));
-        run.job = Some(JobId::from(job.as_str()));
-        run.workflow = Some(WorkflowName::from(workflow.as_str()));
-        run.base_ref = Some(BaseRef::from(base.as_str()));
+        run.repository_owner = Some(String::from(owner.as_str()));
+        run.actor = Some(String::from(actor.as_str()));
+        run.triggering_actor = Some(String::from(trigger.as_str()));
+        run.job = Some(String::from(job.as_str()));
+        run.workflow = Some(String::from(workflow.as_str()));
+        run.base_ref = Some(String::from(base.as_str()));
         run.run_number = Some(RunNumber(self.number));
     }
 

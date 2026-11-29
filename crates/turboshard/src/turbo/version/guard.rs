@@ -1,5 +1,6 @@
 //! The check itself.
 
+use crate::logging::TurboVersion;
 use turbopath::AbsoluteSystemPath;
 use turborepo_repository::package_json::PackageJson;
 use turborepo_repository::package_manager::PackageManager;
@@ -7,8 +8,7 @@ use turborepo_repository::package_manager::PackageManager;
 use super::pin_source::PinSource;
 use super::pinned::Pinned;
 use super::wanted::Wanted;
-use super::{Detail, LockfileName, VersionError};
-use crate::logging::TurboVersion;
+use super::{LINKED, VersionError};
 
 /// The repository's pinned turbo.
 #[derive(Debug, Clone, Copy)]
@@ -31,14 +31,14 @@ impl Version {
     /// ```
     pub fn check(root: &AbsoluteSystemPath) -> Result<(), VersionError> {
         let pinned = Self::pinned(root)?;
-        let linked = TurboVersion::linked();
+        let linked = TurboVersion::from(LINKED);
         if pinned.version == linked {
             return Ok(());
         }
         Err(VersionError::Mismatch {
-            repo: pinned.version,
+            repo: pinned.version.0,
             pin: pinned.source,
-            linked,
+            linked: linked.0,
         })
     }
 
@@ -46,12 +46,11 @@ impl Version {
     pub fn pinned(root: &AbsoluteSystemPath) -> Result<Pinned, VersionError> {
         let path = root.join_component("package.json");
         let package_json = PackageJson::load(&path)
-            .map_err(|error| VersionError::PackageJson(Detail::of(&error)))?;
+            .map_err(|error| VersionError::PackageJson(error.to_string()))?;
         let wanted = Wanted::of(&package_json)?;
         if wanted.is_exact() {
-            let version = TurboVersion::from(wanted.spec);
             return Ok(Pinned {
-                version,
+                version: TurboVersion::from(wanted.spec),
                 source: wanted.source,
             });
         }
@@ -66,7 +65,7 @@ impl Version {
     ) -> Result<Pinned, VersionError> {
         let lockfile_error =
             |error: turborepo_repository::package_manager::Error| {
-                VersionError::Lockfile(Detail::of(&error))
+                VersionError::Lockfile(error.to_string())
             };
         let manager =
             PackageManager::read_or_detect_package_manager(package_json, root)
@@ -76,14 +75,12 @@ impl Version {
             .map_err(lockfile_error)?;
         let resolved = lockfile
             .resolve_package("", "turbo", &wanted.spec)
-            .map_err(|error| VersionError::Lockfile(Detail::of(&error)))?;
-        let range = TurboVersion::from(wanted.spec);
+            .map_err(|error| VersionError::Lockfile(error.to_string()))?;
+        let range = wanted.spec;
         let resolved = resolved.ok_or(VersionError::Unresolved { range })?;
         Ok(Pinned {
             version: TurboVersion::from(resolved.version),
-            source: PinSource::Lockfile(LockfileName::from(
-                manager.lockfile_name(),
-            )),
+            source: PinSource::Lockfile(String::from(manager.lockfile_name())),
         })
     }
 }

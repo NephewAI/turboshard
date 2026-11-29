@@ -3,7 +3,7 @@
 use super::kinds::{Decoy, Ending, Extension, Home, Lead, Placed};
 use super::support::Site;
 use crate::actions::protocol::SourcePlace;
-use crate::actions::protocol::{Column, Line, SourcePath};
+use crate::actions::protocol::{Column, Line};
 
 /// A file to write.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,7 +42,6 @@ impl Layout<'_> {
             path,
             text: lines.join(eol),
         });
-        let file = SourcePath::from(file);
         let at = SourcePlace {
             file,
             line: Line(line),

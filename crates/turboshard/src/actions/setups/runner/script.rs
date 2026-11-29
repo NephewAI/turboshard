@@ -3,7 +3,6 @@
 use std::path::PathBuf;
 
 use super::{Outputs, Run, Step};
-use crate::actions::setups::expr::ExprText;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::files::{Process, StepFiles};
 use crate::actions::setups::shell::Shell;
@@ -13,11 +12,11 @@ pub(super) struct Script<'a> {
     /// The step being run.
     pub(super) step: &'a Step<'a>,
     /// What to run.
-    pub(super) source: &'a ExprText,
+    pub(super) source: &'a String,
     /// The shell it names, if any.
-    pub(super) shell: Option<&'a ExprText>,
+    pub(super) shell: Option<&'a String>,
     /// Its `working-directory`, if any.
-    pub(super) directory: Option<&'a ExprText>,
+    pub(super) directory: Option<&'a String>,
 }
 
 impl Script<'_> {

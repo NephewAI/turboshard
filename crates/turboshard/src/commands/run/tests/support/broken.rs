@@ -7,7 +7,6 @@ use bolero_generator::TypeGenerator;
 use super::hosted::{Hosting, Variables};
 use super::{CaseError, Checkout, Event, Need, Scenarios};
 use crate::commands::tests::support::mock::Case;
-use crate::environment::{VarName, VarValue};
 
 /// A way the run can't finish.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -41,8 +40,8 @@ impl Broken {
             Self::Output => {
                 let mut vars = hosting.variables(checkout, Event::Unlisted);
                 let nowhere = root.join("nowhere/output");
-                let nowhere = VarValue::from(nowhere.display().to_string());
-                vars.push((VarName::from("GITHUB_OUTPUT"), nowhere));
+                let nowhere = nowhere.display().to_string();
+                vars.push((String::from("GITHUB_OUTPUT"), nowhere));
                 return Ok(vars);
             }
             Self::Scratch => fs::write(root.join(".turboshard"), "a file")?,

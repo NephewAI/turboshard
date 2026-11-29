@@ -30,8 +30,3 @@ pub struct RecordVersion(pub u8);
 )]
 #[serde(transparent)]
 pub struct ExitStatus(pub i32);
-
-text_type!(
-    /// What turbo said went wrong with a failed task.
-    ErrorLine
-);

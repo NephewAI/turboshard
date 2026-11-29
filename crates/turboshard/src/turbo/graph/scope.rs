@@ -26,12 +26,12 @@ impl RunScope {
             .affected_base
             .as_ref()
             .map(|base| {
-                let base = Some(base.as_ref().to_owned());
+                let base = Some(base.as_str().to_owned());
                 run.calculate_affected_packages(base, None)
                     .map_err(turborepo_query_api::Error::from)
             })
             .transpose()?;
-        let names = options.tasks.iter().map(|task| task.as_ref().to_owned());
+        let names = options.tasks.iter().map(ToOwned::to_owned);
         Ok(Self {
             listed: names.collect(),
             affected: affected.map(|packages| {

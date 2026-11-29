@@ -6,7 +6,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
-use super::{InputError, InputName, InputValue, Inputs, JsonInput};
+use super::{InputError, Inputs, JsonInput};
 use crate::environment::tests::support::CaseError;
 
 /// A command's inputs, as a command would declare them.
@@ -44,9 +44,7 @@ fn inputs_parse_back_from_their_variables_hyphens_and_all() {
             ("force", sample.force.to_string()),
             ("offset", sample.offset.to_string()),
         ];
-        let pairs = pairs
-            .into_iter()
-            .map(|(n, v)| (InputName::from(n), InputValue::from(v)));
+        let pairs = pairs.into_iter().map(|(n, v)| (String::from(n), v));
         let inputs: Inputs = pairs.collect();
         assert_eq!(&inputs.parse_into::<Sample>()?, sample);
         Ok::<(), CaseError>(())
@@ -64,7 +62,7 @@ fn an_input_that_does_not_parse_names_itself() {
                 text.clone()
             };
             let pairs = [("max-runners", value), ("name", String::new())];
-            let set = |(n, v): (&str, String)| (n.into(), v.into());
+            let set = |(n, v): (&str, String)| (n.into(), v);
             let pairs = pairs.into_iter().map(set);
             let inputs: Inputs = pairs.collect();
             let parsed = inputs.parse_into::<Sample>();
@@ -85,7 +83,7 @@ fn json_inputs_parse_whole_documents_and_refuse_others() {
         .for_each(|(numbers, break_it)| {
             let json = serde_json::to_string(numbers)?;
             let text = if *break_it { format!("{json}]") } else { json };
-            let pairs = [(InputName::from("list"), InputValue::from(text))];
+            let pairs = [(String::from("list"), text)];
             let inputs: Inputs = pairs.into_iter().collect();
             match inputs.parse_into::<Holder>() {
                 Ok(holder) => assert!(

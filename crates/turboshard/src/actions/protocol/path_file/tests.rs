@@ -6,11 +6,10 @@ use bolero::check;
 
 use self::support::PathRunner;
 use super::PathFile;
-use crate::actions::protocol::text::Message;
 
 #[test]
 fn the_path_reader_agrees_with_a_port_of_read_all_lines_and_prepend() {
-    check!().with_type::<Message>().for_each(|text| {
+    check!().with_type::<String>().for_each(|text| {
         let ours = PathFile::from(text.as_ref());
         let directories: Vec<String> = ours
             .directories()

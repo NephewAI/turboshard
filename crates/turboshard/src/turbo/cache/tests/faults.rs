@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
-use crate::environment::{Repository, RunAttempt, RunId};
+use crate::environment::{RunAttempt, RunId};
 use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 use crate::turbo::graph::Walk;
 use crate::turbo::tests::support::{Failure, FixtureWorkspace, Written};
@@ -32,7 +32,7 @@ impl Faults {
     /// A key no other case shares.
     fn key(case: usize) -> RunKey {
         RunKey {
-            repository: Repository::from(format!("o/fault-{case}")),
+            repository: format!("o/fault-{case}"),
             run: RunId(1),
             attempt: RunAttempt(1),
         }

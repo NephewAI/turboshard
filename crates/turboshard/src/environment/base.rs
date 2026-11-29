@@ -9,7 +9,7 @@ impl Environment {
     /// The whole environment, for setups to inherit; it never prints.
     #[must_use]
     pub fn base_env(&self) -> BaseEnv {
-        self.vars.0.clone().into_iter().collect()
+        BaseEnv(self.vars.0.clone())
     }
 
     /// The checkout: `GITHUB_WORKSPACE`, else where the process started.

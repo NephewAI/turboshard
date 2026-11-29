@@ -16,11 +16,11 @@ impl From<&Workflow> for RunContext {
             sha: run
                 .sha
                 .as_ref()
-                .map_or(default.sha, |sha| Sha::from(sha.to_string())),
+                .map_or(default.sha, |sha| Sha::from(sha.clone())),
             event: run
                 .event_name
                 .as_ref()
-                .map_or(default.event, |event| Event::from(event.to_string())),
+                .map_or(default.event, |event| Event::from(event.clone())),
         }
     }
 }

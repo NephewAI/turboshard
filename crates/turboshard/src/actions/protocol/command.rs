@@ -10,7 +10,6 @@ use self::head::{CommandName, Head};
 use super::annotation::Annotation;
 use super::error::ProtocolError;
 use super::level::Level;
-use super::text::{Message, Title};
 
 /// A command a step wrote to stdout, as the runner reads it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -18,11 +17,11 @@ pub enum WorkflowCommand {
     /// `::error`, `::warning` or `::notice`.
     Annotation(Level, Annotation),
     /// `::group::`, which folds the lines up to the matching end.
-    Group(Title),
+    Group(String),
     /// `::endgroup::`.
     EndGroup,
     /// `::add-mask::`, which hides a value in the log from here on.
-    AddMask(Message),
+    AddMask(String),
 }
 
 impl FromStr for WorkflowCommand {
@@ -33,12 +32,12 @@ impl FromStr for WorkflowCommand {
         let data = head.data;
         match head.name {
             CommandName::Annotation(level) => {
-                Annotation::read(Message::from(data), head.properties)
+                Annotation::read(data, head.properties)
                     .map(|annotation| Self::Annotation(level, annotation))
             }
-            CommandName::Group => Ok(Self::Group(Title::from(data))),
+            CommandName::Group => Ok(Self::Group(data)),
             CommandName::EndGroup => Ok(Self::EndGroup),
-            CommandName::AddMask => Ok(Self::AddMask(Message::from(data))),
+            CommandName::AddMask => Ok(Self::AddMask(data)),
         }
     }
 }

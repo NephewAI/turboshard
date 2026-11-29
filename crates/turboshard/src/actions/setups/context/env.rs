@@ -1,16 +1,15 @@
 //! The environment setups inherit.
 
+use crate::environment::VarName;
 use std::collections::BTreeMap;
 use std::fmt;
 
-use crate::environment::{VarName, VarValue};
-
 /// The environment setups inherit: the run step's own, every variable.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct BaseEnv(pub BTreeMap<VarName, VarValue>);
+pub struct BaseEnv(pub BTreeMap<VarName, String>);
 
 /// The environment a process starts with.
-pub(in super::super) type ProcessEnv = BTreeMap<VarName, VarValue>;
+pub(in super::super) type ProcessEnv = BTreeMap<VarName, String>;
 
 impl fmt::Debug for BaseEnv {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -18,10 +17,13 @@ impl fmt::Debug for BaseEnv {
     }
 }
 
-impl FromIterator<(VarName, VarValue)> for BaseEnv {
-    fn from_iter<I: IntoIterator<Item = (VarName, VarValue)>>(
-        pairs: I,
-    ) -> Self {
-        Self(pairs.into_iter().collect())
+impl FromIterator<(String, String)> for BaseEnv {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
+        Self(
+            pairs
+                .into_iter()
+                .map(|(name, text)| (VarName::from(name), text))
+                .collect(),
+        )
     }
 }

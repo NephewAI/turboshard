@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use turboshard_plan::{CapName, EnvVar};
 
-use crate::readiness::{EnvValue, Exports, Readiness, Waiting};
+use crate::readiness::{Exports, Readiness, Waiting};
 
 /// Records what each gate asked for, and exports one variable and a directory.
 #[derive(Default)]
@@ -24,7 +24,7 @@ impl Readiness for Recorder {
         exports.path.push("/exported".into());
         exports
             .env
-            .insert(EnvVar::from("A"), EnvValue::from("export"));
+            .insert(EnvVar::from("A"), String::from("export"));
         Box::pin(async move { Ok(exports) })
     }
 }

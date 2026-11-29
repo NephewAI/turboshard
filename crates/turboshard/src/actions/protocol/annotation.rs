@@ -8,17 +8,16 @@ use super::error::ProtocolError;
 use super::level::Level;
 use super::position::{Column, Line};
 use super::property::Setting;
-use super::text::{Message, SourcePath, Title};
 
 /// A message the runner shows on the run page, on a file's line if it has one.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct Annotation {
     /// A heading above the message.
-    pub title: Option<Title>,
+    pub title: Option<String>,
     /// The text.
-    pub message: Message,
+    pub message: String,
     /// The file it is about.
-    pub file: Option<SourcePath>,
+    pub file: Option<String>,
     /// The first line it is about.
     pub line: Option<Line>,
     /// The first column it is about.
@@ -32,7 +31,7 @@ pub struct Annotation {
 impl Annotation {
     /// An annotation with a message and nothing else.
     #[must_use]
-    pub const fn new(message: Message) -> Self {
+    pub const fn new(message: String) -> Self {
         Self {
             title: None,
             message,
@@ -46,14 +45,14 @@ impl Annotation {
 
     /// The same annotation under a heading.
     #[must_use]
-    pub fn titled(mut self, title: Title) -> Self {
+    pub fn titled(mut self, title: String) -> Self {
         self.title = Some(title);
         self
     }
 
     /// An annotation of a message and the `name=value,..` properties.
     pub(super) fn read(
-        message: Message,
+        message: String,
         properties: &str,
     ) -> Result<Self, ProtocolError> {
         let mut pairs = properties.split(',').filter(|pair| !pair.is_empty());
@@ -77,13 +76,14 @@ impl Annotation {
 
     /// The command `actions-rs` writes for this annotation at a level.
     pub(crate) fn to_command(&self, level: Level) -> WorkflowCommand {
-        let placed = self.title.iter().fold(Placed::new(), |placed, title| {
-            placed.title(title.to_string())
-        });
+        let placed = self
+            .title
+            .iter()
+            .fold(Placed::new(), |placed, title| placed.title(title.clone()));
         let placed = self
             .file
             .iter()
-            .fold(placed, |placed, file| placed.file(file.to_string()));
+            .fold(placed, |placed, file| placed.file(file.clone()));
         let placed = self
             .line
             .iter()
@@ -100,6 +100,6 @@ impl Annotation {
             .end_column
             .iter()
             .fold(placed, |placed, col| placed.end_column(col.0));
-        placed.command(level.to_kind(), self.message.to_string())
+        placed.command(level.to_kind(), self.message.clone())
     }
 }

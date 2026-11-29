@@ -9,7 +9,7 @@ use bolero_generator::TypeGenerator;
 pub use self::file::EntryFile;
 pub use self::keys::Keys;
 use super::delimiter::{Delimiter, Seed};
-use super::text::{EntryName, EntryValue};
+use super::text::EntryName;
 
 /// One name and value of a file command's file.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -17,7 +17,7 @@ pub struct Entry {
     /// The key.
     pub name: EntryName,
     /// The value, which may span lines.
-    pub value: EntryValue,
+    pub value: String,
 }
 
 impl Entry {

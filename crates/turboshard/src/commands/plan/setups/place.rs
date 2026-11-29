@@ -29,7 +29,7 @@ impl Recipes<'_> {
 
     /// The path of the capability's step that the error names by id.
     fn step_path(loaded: &Loaded, error: &CheckError) -> Option<KeyPath> {
-        let wanted = error.step.as_ref()?.to_string();
+        let wanted = error.step.as_ref()?.clone();
         let Capability::Steps { steps, .. } =
             loaded.config.capabilities.get(&error.capability)?
         else {

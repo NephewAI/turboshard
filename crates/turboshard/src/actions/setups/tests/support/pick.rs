@@ -21,6 +21,6 @@ impl Pick {
         name: &str,
     ) -> Option<String> {
         let found = exports.env.iter().find(|(k, _)| k.0 == name);
-        found.map(|(_, v)| v.to_string())
+        found.map(|(_, v)| v.clone())
     }
 }

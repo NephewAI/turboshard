@@ -15,7 +15,6 @@ use super::git::Git;
 use super::no_setups::NoSetups;
 use crate::actions::protocol::{EntryFile, Keys, Protocol};
 use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
-use crate::environment::{VarName, VarValue};
 use crate::turbo::TurboSettings;
 use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
 
@@ -92,7 +91,7 @@ impl Case {
         let settings = self
             .settings()
             .into_iter()
-            .map(|(name, value)| (VarName::from(name), VarValue::from(value)));
+            .map(|(name, value)| (String::from(name), value));
         let settings = TurboSettings::from_pairs(settings);
         for entry in entries {
             let clone = tempfile::tempdir()?;

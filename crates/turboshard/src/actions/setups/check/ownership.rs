@@ -7,7 +7,8 @@ use turboshard_plan::CapName;
 use super::checker::Checker;
 use super::place::Place;
 use super::problem::Problem;
-use crate::actions::setups::spec::{Setup, SetupBody, StepId};
+use crate::actions::setups::spec::StepId;
+use crate::actions::setups::spec::{Setup, SetupBody};
 use crate::actions::setups::stepspec::StepSpec;
 
 impl Checker<'_> {
@@ -38,7 +39,7 @@ impl Checker<'_> {
                             id: id.clone(),
                             first,
                         };
-                        self.report(&at.at(id), problem);
+                        self.report(&at.at(id.0), problem);
                     }
                     None => {
                         self.owners.insert(id, setup.capability.clone());

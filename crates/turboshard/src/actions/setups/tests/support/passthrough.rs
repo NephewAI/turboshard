@@ -6,7 +6,6 @@ use super::pick::Pick;
 use super::repo::Repo;
 use super::scene::Scene;
 use crate::actions::setups::{BaseEnv, Setup};
-use crate::environment::{VarName, VarValue};
 use crate::readiness::Readiness;
 
 /// An environment given to the setups, and the two processes that dump it.
@@ -29,10 +28,7 @@ impl Passthrough {
             ("ACTIONS_RUNTIME_TOKEN".to_owned(), clean(token)),
             ("GITHUB_REPOSITORY".to_owned(), clean(repository)),
         ];
-        let env = named
-            .chain(given)
-            .map(|(k, v)| (VarName::from(k), VarValue::from(v)))
-            .collect();
+        let env = named.chain(given).collect();
         Self { env }
     }
 
@@ -40,7 +36,7 @@ impl Passthrough {
     fn entries(dump: &str) -> BaseEnv {
         dump.split('\0')
             .filter_map(|entry| entry.split_once('='))
-            .map(|(k, v)| (VarName::from(k), VarValue::from(v)))
+            .map(|(k, v)| (String::from(k), String::from(v)))
             .collect()
     }
 

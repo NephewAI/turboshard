@@ -9,7 +9,7 @@ fn a_reason_reads_as_a_sentence_naming_its_jobs() {
     check!().with_type::<Reason>().for_each(|reason| {
         let text = reason.to_string();
         match reason {
-            Reason::Requested(message) => assert_eq!(text, message.to_string()),
+            Reason::Requested(message) => assert_eq!(text, message.clone()),
             Reason::AllSucceeded => assert!(text.contains("succeeded")),
             Reason::JobsFailed(jobs)
             | Reason::Replaced(jobs)

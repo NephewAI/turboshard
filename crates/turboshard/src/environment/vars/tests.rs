@@ -4,7 +4,7 @@ use bolero::check;
 
 use super::super::var::Var;
 use crate::environment::tests::support::GITHUB;
-use crate::environment::{Environment, EnvironmentError, VarName, VarValue};
+use crate::environment::{Environment, EnvironmentError};
 
 /// Whether a variable's parser accepts some text.
 type Accepts = fn(&str) -> bool;
@@ -21,7 +21,7 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
             .map(|(n, _)| *n)
             .collect();
         let kept = GITHUB.iter().filter(|(name, _)| !gone.contains(name));
-        let pairs = kept.map(|(n, v)| (VarName::from(*n), VarValue::from(*v)));
+        let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
         match Environment::from_pairs(pairs) {
             Err(EnvironmentError::Missing { names }) => {
                 let named: Vec<&str> =
@@ -49,7 +49,7 @@ fn a_value_that_does_not_parse_names_its_variable() {
             }),
         ];
         for (name, valid) in accepts {
-            let pairs = [(VarName::from(name), VarValue::from(text.as_str()))];
+            let pairs = [(String::from(name), String::from(text.as_str()))];
             match Environment::from_pairs(pairs) {
                 Err(EnvironmentError::Invalid {
                     name: found, value, ..

@@ -8,7 +8,6 @@ use actions_rs::log::stop_commands_to;
 use turboshard_plan::{JobGroup, PoolName};
 
 use super::Report;
-use crate::actions::protocol::Markdown;
 
 impl Report<'_> {
     /// The pools each group's shards went to, with how many each.
@@ -24,7 +23,7 @@ impl Report<'_> {
     }
 
     /// The step summary: a table of groups, then the counts and the notes.
-    pub(super) fn summary(&self) -> Markdown {
+    pub(super) fn summary(&self) -> String {
         let plan = self.plan;
         let mut text = String::from(
             "## turboshard plan\n\n\
@@ -49,7 +48,7 @@ impl Report<'_> {
         for note in &plan.notes {
             writeln!(text, "\n> {note}").ok();
         }
-        Markdown::from(text)
+        text
     }
 
     /// The reasons for each task the `explain` input named, as log lines.

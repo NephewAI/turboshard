@@ -17,10 +17,5 @@ pub(crate) use context::ExprContext;
 pub(crate) use json::{build_object, show_or_null, show_text};
 pub(crate) use piece::Piece;
 
-text_type!(
-    /// Text that may hold `${{ }}` expressions, or a bare expression.
-    ExprText
-);
-
 #[cfg(test)]
 mod tests;

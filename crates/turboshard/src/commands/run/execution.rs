@@ -1,5 +1,6 @@
 //! The shard's tasks and setups, started, run and finished.
 
+use crate::environment::VarName;
 use std::io;
 
 use eyre::WrapErr as _;
@@ -12,7 +13,6 @@ use super::prepared::Prepared;
 use super::settled::Settled;
 use super::{RunLog, SetupLines};
 use crate::actions::setups::Setups;
-use crate::environment::VarName;
 use crate::turbo::order::BasePath;
 use crate::turbo::settings::TurboSettings;
 use crate::turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};

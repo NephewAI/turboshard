@@ -10,7 +10,7 @@ use tokio_util::codec::{FramedRead, FramedWrite, LinesCodec};
 
 use super::Request;
 use crate::actions::setups::expr::ExprError;
-use crate::environment::{ExpressionHelper, Reason};
+use crate::environment::ExpressionHelper;
 
 /// One reply line from the helper.
 #[derive(Debug, Deserialize)]
@@ -57,7 +57,7 @@ impl Session {
     /// A helper failure with this reason.
     pub(super) fn failure(reason: &(impl ToString + ?Sized)) -> ExprError {
         ExprError::Helper {
-            reason: Reason::from(reason.to_string()),
+            reason: reason.to_string(),
         }
     }
 
@@ -99,9 +99,7 @@ impl<T> Reply<T> {
     fn into_result(self) -> Result<T, ExprError> {
         match self {
             Self::Ok(value) => Ok(value),
-            Self::Error(reason) => Err(ExprError::Rejected {
-                reason: Reason::from(reason),
-            }),
+            Self::Error(reason) => Err(ExprError::Rejected { reason }),
         }
     }
 }

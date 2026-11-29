@@ -1,5 +1,6 @@
 //! Building setups for the scenarios.
 
+use crate::environment::InputName;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 
@@ -7,8 +8,6 @@ use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, EnvVar};
 
 use crate::actions::setups::{ActionUse, Setup, SetupBody};
-use crate::environment::{InputName, InputValue};
-use crate::readiness::EnvValue;
 
 impl Setup {
     /// A setup running a local action with inputs.
@@ -30,9 +29,9 @@ impl Setup {
             uses: text.parse().map_err(io::Error::other)?,
             with: with
                 .iter()
-                .map(|(k, v)| (InputName::from(*k), InputValue::from(*v)))
+                .map(|(k, v)| (InputName::from(*k), String::from(*v)))
                 .collect(),
-            env: BTreeMap::<EnvVar, EnvValue>::new(),
+            env: BTreeMap::<EnvVar, String>::new(),
         };
         Ok(Self {
             capability: CapName::from(name),

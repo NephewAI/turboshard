@@ -6,7 +6,6 @@ use turboshard_plan::{
 };
 
 use super::support::CaseError;
-use crate::actions::protocol::SourcePath;
 use crate::config::text::BaseRef;
 use crate::config::{Loaded, RawConfig, SourceText};
 
@@ -24,7 +23,7 @@ fn a_profile_selects_when_the_config_has_it_and_else_lists_the_known_ones() {
                     assert!(!raw.profiles.contains_key(name));
                     let advice =
                         error.suggestion().ok_or(CaseError::Missing)?;
-                    assert!(advice.as_ref().contains("Profiles: "));
+                    assert!(advice.as_str().contains("Profiles: "));
                     assert!(error.location().is_none());
                 }
             }
@@ -61,7 +60,7 @@ fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
 #[test]
 fn reading_a_file_that_is_not_there_fails_without_advice_or_a_place() {
     check!().with_type::<String>().for_each(|name| {
-        let path = SourcePath::from(format!("/no/such/directory/{name}"));
+        let path = format!("/no/such/directory/{name}");
         let error = Loaded::read(&path).err();
         assert!(error.as_ref().is_some_and(|e| e.suggestion().is_none()));
         assert!(error.is_some_and(|e| e.location().is_none()));

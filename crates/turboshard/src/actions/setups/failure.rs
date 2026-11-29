@@ -6,10 +6,8 @@ use super::action::ActionError;
 use super::check::Problem;
 use super::expr::ExprError;
 use super::fetch::FetchError;
-use super::spec::StepId;
 use crate::actions::protocol::ProtocolError;
 use crate::config::ActionRefError;
-use crate::environment::Reason;
 
 /// What went wrong running a step.
 #[derive(Debug, thiserror::Error)]
@@ -36,7 +34,7 @@ pub(crate) enum RunError {
     #[error("{what}: {source}")]
     Io {
         /// What was being done.
-        what: Reason,
+        what: String,
         /// The error.
         source: io::Error,
     },
@@ -44,9 +42,9 @@ pub(crate) enum RunError {
     #[error("`{step}` exited with {status}")]
     Exit {
         /// The step.
-        step: StepId,
+        step: String,
         /// How it ended.
-        status: Reason,
+        status: String,
     },
 }
 
@@ -55,7 +53,7 @@ impl RunError {
     pub(crate) fn io(
         what: impl Into<String>,
     ) -> impl FnOnce(io::Error) -> Self {
-        let what = Reason::from(what.into());
+        let what = what.into();
         move |source| Self::Io { what, source }
     }
 }

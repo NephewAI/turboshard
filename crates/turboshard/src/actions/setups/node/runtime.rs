@@ -2,8 +2,6 @@
 
 use std::str::FromStr;
 
-use crate::environment::Reason;
-
 /// A Node version `runs.using` names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NodeRuntime {
@@ -18,7 +16,7 @@ pub(crate) enum NodeRuntime {
 #[error("`{using}` isn't `node20` or `node24`")]
 pub(crate) struct RuntimeError {
     /// What `using` said.
-    pub(crate) using: Reason,
+    pub(crate) using: String,
 }
 
 impl FromStr for NodeRuntime {
@@ -29,7 +27,7 @@ impl FromStr for NodeRuntime {
             "node20" => Ok(Self::Node20),
             "node24" => Ok(Self::Node24),
             other => Err(RuntimeError {
-                using: Reason::from(other),
+                using: String::from(other),
             }),
         }
     }

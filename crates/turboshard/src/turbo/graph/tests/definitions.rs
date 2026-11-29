@@ -12,7 +12,7 @@ use turboshard_plan::{
 
 use self::kinds::{Caching, Command, Defined};
 use self::layout::Layout;
-use crate::turbo::graph::{Graph, RequestedTask, Walk};
+use crate::turbo::graph::{Graph, Walk};
 use crate::turbo::tests::support::{Block, Budget, Failure, Written};
 
 /// How many workspaces the property writes.
@@ -44,7 +44,7 @@ impl Definition {
         let package = format!("d{}", written.case);
         Layout(&written.root()).write(self, &package)?;
         let mut options = written.options(Walk::Shared);
-        options.tasks = vec![RequestedTask::from("build")];
+        options.tasks = vec![String::from("build")];
         let loaded = Graph::load(written.turbo_root()?, options).await?;
         let tasks = &loaded.graph.tasks;
         let build = tasks.find_task(&Self::key(&package, "build"));

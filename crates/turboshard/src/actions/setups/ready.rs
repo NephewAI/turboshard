@@ -8,7 +8,7 @@ use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
 use super::status::Timing;
-use crate::readiness::{Exports, SetupFailed, SetupReason};
+use crate::readiness::{Exports, SetupFailed};
 
 /// How a setup ended: when it ran, and its exports or failure.
 #[derive(Clone)]
@@ -29,9 +29,7 @@ impl Settled {
             timing: None,
             result: Err(SetupFailed {
                 capability,
-                reason: SetupReason::from(
-                    "the setup stopped without finishing",
-                ),
+                reason: String::from("the setup stopped without finishing"),
             }),
         }
     }

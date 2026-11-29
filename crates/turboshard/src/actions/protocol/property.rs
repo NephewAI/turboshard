@@ -5,7 +5,6 @@ use std::str::FromStr;
 use super::error::ProtocolError;
 use super::escape::Codes;
 use super::position::{Column, Line};
-use super::text::{Message, SourcePath, Title};
 
 /// A property of an annotation, as the runner names it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -28,9 +27,9 @@ enum Property {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) enum Setting {
     /// `title`.
-    Title(Title),
+    Title(String),
     /// `file`.
-    File(SourcePath),
+    File(String),
     /// `line`.
     Line(Line),
     /// `col`.
@@ -61,8 +60,8 @@ impl Property {
     /// The setting of a value, unless a number's value is not one.
     fn setting(self, value: String) -> Option<Setting> {
         match self {
-            Self::Title => Some(Setting::Title(Title::from(value))),
-            Self::File => Some(Setting::File(SourcePath::from(value))),
+            Self::Title => Some(Setting::Title(value)),
+            Self::File => Some(Setting::File(value)),
             Self::Line => value.parse().ok().map(Line).map(Setting::Line),
             Self::Col => value.parse().ok().map(Column).map(Setting::Col),
             Self::EndLine => value.parse().ok().map(Line).map(Setting::EndLine),
@@ -78,7 +77,7 @@ impl FromStr for Setting {
 
     fn from_str(pair: &str) -> Result<Self, ProtocolError> {
         let bad = || ProtocolError::BadProperty {
-            property: Message::from(pair),
+            property: String::from(pair),
         };
         let (name, value) = pair.split_once('=').ok_or_else(bad)?;
         let property = name.parse::<Property>().map_err(|()| bad())?;

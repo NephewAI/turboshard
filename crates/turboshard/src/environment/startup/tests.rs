@@ -8,7 +8,7 @@ use crate::environment::tests::support::{CaseError, GITHUB};
 use crate::environment::var::Var;
 use crate::environment::{
     Environment, EnvironmentError, Host, RunAttempt, RunId, RunnerArch,
-    RunnerOs, VarName, VarValue,
+    RunnerOs,
 };
 
 #[test]
@@ -25,7 +25,7 @@ fn off_github_nothing_is_required() {
         let kept = GITHUB.iter().filter(|(name, _)| {
             !gone.contains(name) && *name != "GITHUB_ACTIONS"
         });
-        let pairs = kept.map(|(n, v)| (VarName::from(*n), VarValue::from(*v)));
+        let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
         let environment = Environment::from_pairs(pairs)?;
         assert!(!environment.run.on_github());
         assert_eq!(environment.run.host, Host::Local);
@@ -38,10 +38,8 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
     check!().with_type::<(u64, u32, String, String)>().for_each(
         |(run_id, attempt, head, runner)| {
             let kept = GITHUB.iter().filter(|(name, _)| !name.contains("RUN_"));
-            let pairs =
-                kept.map(|(n, v)| (VarName::from(*n), VarValue::from(*v)));
-            let set =
-                |n: &str, v: String| (VarName::from(n), VarValue::from(v));
+            let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
+            let set = |n: &str, v: String| (String::from(n), v);
             let environment = Environment::from_pairs(pairs.chain([
                 set("GITHUB_RUN_ID", run_id.to_string()),
                 set("GITHUB_RUN_ATTEMPT", attempt.to_string()),
@@ -50,9 +48,9 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
             ]))?;
             assert_eq!(environment.run.run_id, Some(RunId(*run_id)));
             assert_eq!(environment.run.run_attempt, Some(RunAttempt(*attempt)));
-            let head_ref = environment.run.head_ref.map(|r| r.to_string());
+            let head_ref = environment.run.head_ref;
             assert_eq!(head_ref.as_ref(), Some(head));
-            let name = environment.runner.name.map(|n| n.to_string());
+            let name = environment.runner.name;
             assert_eq!(name.as_ref(), Some(runner));
             Ok::<(), EnvironmentError>(())
         },
@@ -64,7 +62,7 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
     check!().with_type::<bool>().exhaustive().for_each(|_| {
         let pairs = GITHUB
             .iter()
-            .map(|(n, v)| (VarName::from(*n), VarValue::from(*v)));
+            .map(|(n, v)| (String::from(*n), String::from(*v)));
         let environment = Environment::from_pairs(pairs)?;
         assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
         assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
@@ -77,7 +75,7 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
             Some(PathBuf::from("/runner/state"))
         );
         assert_eq!(environment.run.workspace, Some(PathBuf::from("/work")));
-        let repository = environment.run.repository.map(|r| r.to_string());
+        let repository = environment.run.repository;
         assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
         Ok::<(), EnvironmentError>(())
     });

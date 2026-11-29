@@ -1,7 +1,7 @@
 //! The file's text and positions in it.
 
 use crate::actions::protocol::SourcePlace;
-use crate::actions::protocol::{Column, Line, SourcePath};
+use crate::actions::protocol::{Column, Line};
 
 /// The config file's text.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -30,7 +30,7 @@ impl AsRef<str> for SourceText {
 impl SourceText {
     /// The file, line and column of a position, counted in chars from 1.
     #[must_use]
-    pub fn location(&self, file: &SourcePath, at: Offset) -> SourcePlace {
+    pub fn location(&self, file: &str, at: Offset) -> SourcePlace {
         let before = self.0.get(..at.0).unwrap_or_default();
         let lines = before.matches('\n').count();
         let column = before
@@ -38,7 +38,7 @@ impl SourceText {
             .next()
             .map_or(0, |last| last.chars().count());
         SourcePlace {
-            file: file.clone(),
+            file: file.to_owned(),
             line: Line(Self::from_one(lines)),
             column: Column(Self::from_one(column)),
         }

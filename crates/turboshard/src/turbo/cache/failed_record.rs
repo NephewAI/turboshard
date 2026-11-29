@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use serde::Serialize;
 use turboshard_plan::{ShardName, TaskHash, TaskKey};
 
-use super::{ErrorLine, ExitStatus, RecordVersion};
+use super::{ExitStatus, RecordVersion};
 
 /// One failed task, as the shard's run summary and log tell it.
 #[derive(
@@ -20,7 +20,7 @@ pub struct FailedRecord {
     /// The shard.
     pub shard: ShardName,
     /// The first error line of its log.
-    pub error: ErrorLine,
+    pub error: String,
     /// Its exit code, when it ran.
     pub exit: Option<ExitStatus>,
 }

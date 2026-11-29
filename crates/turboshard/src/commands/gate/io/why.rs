@@ -2,9 +2,6 @@
 
 use turboshard_plan::{ShardName, TaskKey};
 
-use crate::actions::protocol::Message;
-use crate::turbo::cache::ErrorLine;
-
 /// A failed task, with where it ran.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Why {
@@ -13,7 +10,7 @@ pub struct Why {
     /// The shard.
     pub shard: ShardName,
     /// The pool and `runs-on` of the shard.
-    pub runner: Message,
+    pub runner: String,
     /// The first error line.
-    pub error: ErrorLine,
+    pub error: String,
 }

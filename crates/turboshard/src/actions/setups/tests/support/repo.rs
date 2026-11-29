@@ -5,7 +5,6 @@ use std::path::PathBuf;
 
 use super::capture::Capture;
 use crate::actions::setups::BaseEnv;
-use crate::environment::{VarName, VarValue};
 
 /// A temporary repository with a runner's temp and tool cache beside it.
 pub(in super::super) struct Repo {
@@ -69,7 +68,7 @@ impl Repo {
             ("GITHUB_WORKSPACE", shown("work")),
         ]
         .into_iter()
-        .map(|(k, v)| (VarName::from(k), VarValue::from(v)))
+        .map(|(k, v)| (String::from(k), v))
         .collect()
     }
 }

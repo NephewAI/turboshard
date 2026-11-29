@@ -4,10 +4,9 @@ use bolero_generator::TypeGenerator;
 
 use super::Checkout;
 use crate::commands::tests::support::mock::Case;
-use crate::environment::{VarName, VarValue};
 
 /// Variables of the runner's step.
-pub(super) type Variables = Vec<(VarName, VarValue)>;
+pub(super) type Variables = Vec<(String, String)>;
 
 /// The event the run is for; the config lists some in `cancel-on-failure`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -111,9 +110,7 @@ impl Hosting {
     ) -> Variables {
         let pairs = self.identity(event).into_iter();
         let pairs = pairs.chain(Self::files(checkout));
-        let pair = |(name, value): (&str, String)| {
-            (VarName::from(name), VarValue::from(value))
-        };
+        let pair = |(name, value): (&str, String)| (String::from(name), value);
         pairs.map(pair).collect()
     }
 }

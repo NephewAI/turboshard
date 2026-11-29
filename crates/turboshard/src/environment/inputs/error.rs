@@ -1,7 +1,5 @@
 //! Why an input didn't read.
 
-use super::InputValue;
-
 /// An input that doesn't read, or a command that doesn't exist.
 #[derive(Debug, thiserror::Error)]
 pub enum InputError {
@@ -18,6 +16,6 @@ pub enum InputError {
     )]
     UnknownCommand {
         /// What the input held.
-        given: InputValue,
+        given: String,
     },
 }

@@ -4,7 +4,6 @@ use super::RunError;
 use crate::actions::api::{
     Branch, EventName, NewestRuns, RunQuery, WorkflowPath,
 };
-use crate::actions::protocol::Message;
 use crate::environment::{RunContext, RunId};
 
 /// How many of the newest runs the newer-run lookup reads.
@@ -21,7 +20,7 @@ pub(super) struct SameWorkflow {
 /// What the runner set, or the error naming what it didn't.
 fn needed<T: Clone>(value: Option<&T>, name: &str) -> Result<T, RunError> {
     value.cloned().ok_or_else(|| RunError::Missing {
-        name: Message::from(name),
+        name: String::from(name),
     })
 }
 
@@ -35,19 +34,17 @@ impl SameWorkflow {
         let head = run
             .head_ref
             .as_ref()
-            .filter(|head| !head.as_ref().is_empty());
+            .filter(|head| !head.as_str().is_empty());
         let branch = match head {
-            Some(head) => head.to_string(),
-            None => {
-                needed(run.ref_name.as_ref(), "GITHUB_REF_NAME")?.to_string()
-            }
+            Some(head) => head.clone(),
+            None => needed(run.ref_name.as_ref(), "GITHUB_REF_NAME")?.clone(),
         };
-        let file = workflow.as_ref().split('@').next().unwrap_or_default();
+        let file = workflow.as_str().split('@').next().unwrap_or_default();
         let file = file.rsplit('/').next().unwrap_or_default();
         let query = RunQuery {
             workflow: WorkflowPath(file.to_owned()),
             branch: Some(Branch(branch)),
-            event: Some(EventName(event.to_string())),
+            event: Some(EventName(event.clone())),
             newest: Some(NEWEST),
             ..RunQuery::default()
         };

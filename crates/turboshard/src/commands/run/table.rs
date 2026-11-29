@@ -7,7 +7,6 @@ use std::fmt::{self, Display};
 
 pub use self::cell::Cell;
 use self::line::Line;
-use crate::actions::protocol::Markdown;
 
 /// A Markdown table: a header, then a row per entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,8 +40,8 @@ impl Table {
 
     /// The table as the step summary's Markdown.
     #[must_use]
-    pub fn markdown(&self) -> Markdown {
-        Markdown::from(self.to_string())
+    pub fn markdown(&self) -> String {
+        self.to_string()
     }
 }
 

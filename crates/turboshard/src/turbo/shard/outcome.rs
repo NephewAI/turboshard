@@ -2,7 +2,7 @@
 
 use turboshard_plan::{MatrixEntry, TaskHash};
 
-use super::error::{Abbreviated, ShardError};
+use super::error::ShardError;
 use super::exit::ShardExit;
 use super::parity::Parity;
 use crate::turbo::cache::{FailedList, FailedRecord, RecordVersion};
@@ -46,10 +46,8 @@ impl ShardOutcome {
             return None;
         };
         let short = |hash: &TaskHash| {
-            Abbreviated::from(format!(
-                "{}…",
-                hash.to_string().chars().take(6).collect::<String>()
-            ))
+            let head: String = hash.to_string().chars().take(6).collect();
+            format!("{head}…")
         };
         Some(ShardError::HashMismatch {
             task: task.clone(),

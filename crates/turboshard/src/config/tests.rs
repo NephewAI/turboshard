@@ -33,7 +33,7 @@ fn every_config_serializes_back_to_itself() {
 fn every_file_loads_or_fails_at_the_rule_it_breaks() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
-        let file = "turboshard.yml".into();
+        let file = String::from("turboshard.yml");
         let spans = SpanIndex::from_yaml(&file, &source)?;
         let mut found: Vec<_> = match Loaded::parse(&file, source.clone()) {
             Ok(_) => Vec::new(),

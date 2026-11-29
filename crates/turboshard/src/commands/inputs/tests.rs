@@ -7,7 +7,7 @@ use self::support::CaseError;
 use super::lines::LineNumber;
 use super::switch::SampleEvery;
 use super::{PlanInputs, RunInputs};
-use crate::environment::{Environment, InputName, InputValue, Inputs};
+use crate::environment::{Environment, Inputs};
 
 #[test]
 fn plan_inputs_parse_back_from_the_runners_variables() {
@@ -34,9 +34,7 @@ fn run_inputs_parse_back_every_planned_shard() {
         for entry in matrices.values().flatten() {
             let shard = serde_json::to_string(entry)?;
             let inputs: Inputs =
-                [(InputName::from("shard"), InputValue::from(shard))]
-                    .into_iter()
-                    .collect();
+                [(String::from("shard"), shard)].into_iter().collect();
             let parsed: RunInputs = inputs.parse_into()?;
             assert_eq!(&parsed.shard.0, entry);
         }
@@ -47,10 +45,9 @@ fn run_inputs_parse_back_every_planned_shard() {
 #[test]
 fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
     check!().with_type::<u32>().for_each(|number| {
-        let inputs: Inputs =
-            [(InputName::from("max"), InputValue::from(number.to_string()))]
-                .into_iter()
-                .collect();
+        let inputs: Inputs = [(String::from("max"), number.to_string())]
+            .into_iter()
+            .collect();
         let parsed = inputs.parse_into::<PlanInputs>();
         let direct = number.to_string().parse::<MaxRunners>();
         match (parsed, direct) {

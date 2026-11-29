@@ -9,7 +9,6 @@ use super::ActionInfo;
 use crate::actions::setups::expr::ExprContext;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::scope::StepMap;
-use crate::actions::setups::spec::StepId;
 use crate::actions::setups::stepspec::StepSpec;
 use serde_json::Value;
 
@@ -29,7 +28,7 @@ pub(crate) struct Frame {
 /// A step being run, with what its expressions read.
 pub(crate) struct Step<'a> {
     /// What to call it.
-    pub(crate) label: &'a StepId,
+    pub(crate) label: &'a String,
     /// Its level.
     pub(crate) frame: &'a Frame,
     /// What its expressions read.
@@ -54,7 +53,7 @@ impl<'a> Step<'a> {
     /// A step of `spec` at `frame`, with its env evaluated.
     pub(crate) async fn of(
         spec: &StepSpec,
-        label: &'a StepId,
+        label: &'a String,
         frame: &'a Frame,
         cx: &'a ExprContext,
     ) -> Result<Self, RunError> {

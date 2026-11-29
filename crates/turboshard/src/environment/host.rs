@@ -45,7 +45,7 @@ impl NoColor {
     pub(super) fn read(vars: &Vars) -> Self {
         let set = vars
             .get(Var::NO_COLOR)
-            .is_some_and(|v| !v.as_ref().is_empty());
+            .is_some_and(|v| !v.as_str().is_empty());
         if set { Self::Requested } else { Self::Unset }
     }
 }

@@ -10,7 +10,6 @@ use std::time::Duration;
 use crate::actions::api::{
     Deadline, GitHub, GitRef, Owner, RepoName, RepoSlug, Zipball,
 };
-use crate::environment::Reason;
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use unpack::Staging;
 
@@ -71,7 +70,7 @@ impl Remote<'_> {
             .map_err(|error| FetchError::Unpack {
                 slug: self.slug.clone(),
                 at: self.at.clone(),
-                reason: Reason::from(error.to_string()),
+                reason: error.to_string(),
             })?;
         Ok(dir)
     }

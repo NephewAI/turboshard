@@ -9,7 +9,7 @@ use super::hub::Hub;
 use crate::actions::api::fleet::{Fleet, Probe};
 use crate::actions::api::{Deadline, RunnerGroupName, Token};
 use crate::config::{FleetProbe, Probe as ConfigProbe};
-use crate::environment::{Environment, VarName};
+use crate::environment::Environment;
 
 /// The most time one fleet probe gets.
 const PROBE: Duration = Duration::from_millis(800);
@@ -64,7 +64,7 @@ impl Fleets<'_> {
             ConfigProbe::RepoRunners => Probe::RepoRunners,
         };
         let secret = each.capacity.token_env.as_ref().and_then(|name| {
-            let name = VarName::from(name.to_string());
+            let name = name.to_string();
             let secret = self.environment.secret(&name);
             if secret.is_none() {
                 tracing::warn!(

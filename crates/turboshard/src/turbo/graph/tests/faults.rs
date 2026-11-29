@@ -4,8 +4,7 @@ use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::environment::GitRef;
-use crate::turbo::graph::{Graph, GraphError, RequestedTask, Walk};
+use crate::turbo::graph::{Graph, GraphError, Walk};
 use crate::turbo::tests::support::{Block, Budget, Failure, FixtureWorkspace};
 
 /// How many workspaces the property writes.
@@ -68,10 +67,10 @@ impl Broken {
         }
         match fault {
             Fault::UnknownTask => {
-                options.tasks.push(RequestedTask::from("nosuch"));
+                options.tasks.push(String::from("nosuch"));
             }
             Fault::BadBase => {
-                options.affected_base = Some(GitRef::from("no-such-ref"));
+                options.affected_base = Some(String::from("no-such-ref"));
             }
             _ => {}
         }

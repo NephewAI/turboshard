@@ -5,34 +5,34 @@ use bolero::{check, one_value_of, produce};
 use super::Keys;
 use crate::actions::protocol::entry::EntryFile;
 use crate::actions::protocol::error::ProtocolError;
-use crate::actions::protocol::text::{EntryName, EntryNameError, Message};
+use crate::actions::protocol::text::{EntryName, EntryNameError};
 
 #[test]
 fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
-    check!()
-        .with_type::<(Message, Message, Message)>()
-        .for_each(|(name, first, second)| {
-            let letters = name.to_string();
+    check!().with_type::<(String, String, String)>().for_each(
+        |(name, first, second)| {
+            let letters = name.clone();
             let letters = letters.chars().filter(char::is_ascii_alphanumeric);
             let name: String = ::std::iter::once('k').chain(letters).collect();
             let (upper, lower) = (name.to_uppercase(), name.to_lowercase());
             let text = format!(
                 "{name}=1\n{upper}={}\n{lower}={}\n",
-                first.to_string().replace(['\n', '\r'], " "),
-                second.to_string().replace(['\n', '\r'], " ")
+                first.clone().replace(['\n', '\r'], " "),
+                second.clone().replace(['\n', '\r'], " ")
             );
             let read = text.parse::<EntryFile>()?;
             let folded = read.latest(Keys::IgnoreCase);
             assert_eq!(folded.len(), 1);
             let kept = folded.keys().next().map(ToString::to_string);
             assert_eq!(kept, Some(name));
-            let wins = second.to_string().replace(['\n', '\r'], " ");
+            let wins = second.clone().replace(['\n', '\r'], " ");
             assert_eq!(
                 folded.values().next().map(ToString::to_string),
                 Some(wins)
             );
             Ok::<(), ProtocolError>(())
-        });
+        },
+    );
 }
 
 #[test]

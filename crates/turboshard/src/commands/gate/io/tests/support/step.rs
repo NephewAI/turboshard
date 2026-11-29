@@ -7,7 +7,7 @@ use tempfile::TempDir;
 
 use super::CaseError;
 use crate::commands::tests::support::mock::Case;
-use crate::environment::{Environment, RunAttempt, RunId, VarName, VarValue};
+use crate::environment::{Environment, RunAttempt, RunId};
 use crate::turbo::cache::RunKey;
 
 /// How many runs this process stored.
@@ -56,7 +56,7 @@ impl Step {
             ("GITHUB_PATH", file("path")),
         ];
         let pairs = own.iter().chain(more).map(|(name, value)| {
-            (VarName::from(*name), VarValue::from(value.as_str()))
+            (String::from(*name), String::from(value.as_str()))
         });
         let pairs = self.case.turbo().into_iter().chain(pairs);
         Ok(Environment::from_pairs(pairs)?)
@@ -88,7 +88,7 @@ impl Step {
             .iter()
             .filter(|(name, _)| temp || *name != "RUNNER_TEMP");
         let pairs = kept.map(|(name, value)| {
-            (VarName::from(*name), VarValue::from(value.as_str()))
+            (String::from(*name), String::from(value.as_str()))
         });
         let pairs = self.case.turbo().into_iter().chain(pairs);
         Ok(Environment::from_pairs(pairs)?)

@@ -23,7 +23,7 @@ impl Scheduler for ShortestFirst {
         let given = exports
             .env
             .iter()
-            .map(|(name, value)| (name, value.to_string()));
+            .map(|(name, value)| (name, value.clone()));
         shard
             .map(|(name, value)| (name, value.to_string()))
             .chain(given)

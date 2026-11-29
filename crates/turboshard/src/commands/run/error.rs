@@ -1,10 +1,9 @@
 //! Why a shard run or a gate's reading couldn't finish.
 
 use crate::actions::api::{ApiUrlError, GitHubError, SlugError};
-use crate::actions::protocol::{Message, ProtocolError};
+use crate::actions::protocol::ProtocolError;
 use crate::actions::setups::{CheckErrors, ContextError};
 use crate::config::ConfigError;
-use crate::environment::Reason;
 use crate::turbo::cache::CacheError;
 
 /// Why a shard run or a gate's reading couldn't finish.
@@ -18,7 +17,7 @@ pub enum RunError {
     Runtime(std::io::Error),
     /// The checkout's path isn't absolute.
     #[error("the checkout isn't an absolute path: {0}")]
-    Root(Reason),
+    Root(String),
     /// The config didn't load.
     #[error(transparent)]
     Config(#[from] ConfigError),
@@ -47,7 +46,7 @@ pub enum RunError {
     #[error("couldn't write {what}: {source}")]
     Write {
         /// The file.
-        what: Message,
+        what: String,
         /// What the disk said.
         source: std::io::Error,
     },
@@ -61,6 +60,6 @@ pub enum RunError {
     #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
     Missing {
         /// The variable.
-        name: Message,
+        name: String,
     },
 }

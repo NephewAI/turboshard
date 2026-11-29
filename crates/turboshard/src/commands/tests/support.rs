@@ -10,9 +10,7 @@ use bolero_generator::TypeGenerator;
 
 use crate::actions::protocol::ProtocolError;
 use crate::commands::{GateError, InstallError};
-use crate::environment::{
-    Environment, EnvironmentError, InputError, VarName, VarValue,
-};
+use crate::environment::{Environment, EnvironmentError, InputError};
 
 /// Why a property's setup went wrong.
 #[derive(Debug, thiserror::Error)]
@@ -70,7 +68,7 @@ impl Run {
         ];
         let set = pairs
             .into_iter()
-            .filter_map(|(n, v)| Some((VarName::from(n), VarValue::from(v?))));
+            .filter_map(|(n, v)| Some((String::from(n), v?)));
         Environment::from_pairs(set)
     }
 }

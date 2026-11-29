@@ -1,5 +1,6 @@
 //! One setup's run: what its expressions read and how processes run.
 
+use crate::environment::VarName;
 use std::sync::Arc;
 
 use tokio::io::AsyncWriteExt;
@@ -12,8 +13,6 @@ use crate::actions::setups::failure::RunError;
 use crate::actions::setups::files::{Finish, Process, StepEffects, StepFiles};
 use crate::actions::setups::log::Log;
 use crate::actions::setups::scope::{ScopeCell, StepRecord};
-use crate::actions::setups::spec::StepId;
-use crate::environment::{VarName, VarValue};
 
 /// One setup's run.
 pub(crate) struct Run {
@@ -64,14 +63,16 @@ impl Run {
         let mut env = self.shared.contexts.process_env(&effects);
         let given = frame.env.iter().chain(step_env);
         env.extend(given.map(|(k, v)| {
-            (VarName::from(k.to_string()), VarValue::from(v.as_str()))
+            (VarName::from(k.to_string()), String::from(v.as_str()))
         }));
+        env.extend(files.variables().map(|(k, v)| (VarName::from(k), v)));
         env.extend(
-            files
-                .variables()
-                .map(|(k, v)| (VarName::from(k), VarValue::from(v))),
+            frame
+                .action
+                .iter()
+                .flat_map(ActionInfo::variables)
+                .map(|(name, value)| (VarName::from(name), value)),
         );
-        env.extend(frame.action.iter().flat_map(ActionInfo::variables));
         env
     }
 
@@ -80,7 +81,7 @@ impl Run {
         &mut self,
         files: StepFiles,
         process: Process,
-        label: &StepId,
+        label: &str,
     ) -> Result<StepEffects, RunError> {
         let finish = files.run(process).await;
         let read = files.read().await?;
@@ -89,7 +90,7 @@ impl Run {
         match finish? {
             Finish::Passed => Ok(read),
             Finish::Failed(status) => Err(RunError::Exit {
-                step: label.clone(),
+                step: label.to_owned(),
                 status,
             }),
         }

@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
-use crate::environment::inputs::{InputError, InputName, InputValue, Inputs};
+use crate::environment::inputs::{InputError, Inputs};
 
 /// A choice of two.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, TypeGenerator)]
@@ -33,7 +33,7 @@ fn an_enum_input_reads_its_variants_and_else_lists_them() {
                 Mode::Slow => "slow",
             };
             let parse = |text: &str| {
-                let pairs = [(InputName::from("mode"), InputValue::from(text))];
+                let pairs = [(String::from("mode"), String::from(text))];
                 let inputs: Inputs = pairs.into_iter().collect();
                 inputs.parse_into::<Chosen>()
             };

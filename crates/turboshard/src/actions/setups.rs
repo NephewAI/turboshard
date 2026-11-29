@@ -29,12 +29,12 @@ use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
 pub use action::ActionError;
-pub use check::{CheckError, CheckErrors, Problem, SetupPlan, Suggestion};
+pub use check::{CheckError, CheckErrors, Problem, SetupPlan};
 pub use context::{BaseEnv, ContextError, Contexts, Matrix, Sink};
-pub use expr::{ContextName, ExprError, ExprText, Status};
+pub use expr::{ContextName, ExprError, Status};
 pub use fetch::FetchError;
 pub use node::{PostOutcome, PostResult};
-pub use spec::{ActionUse, Setup, SetupBody, StepId};
+pub use spec::{ActionUse, Setup, SetupBody};
 pub use status::{ShardStatus, Timing};
 
 use launch::Launch;

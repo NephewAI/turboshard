@@ -1,6 +1,5 @@
 //! Where things are in the file, for errors.
 
-use crate::actions::protocol::SourcePath;
 use crate::actions::protocol::SourcePlace;
 use crate::config::source::{Offset, SourceText};
 use crate::config::span::{KeyPath, SpanIndex};
@@ -9,7 +8,7 @@ use crate::config::span::{KeyPath, SpanIndex};
 #[derive(Debug, Clone, Copy)]
 pub struct Locator<'a> {
     /// The file's name.
-    pub file: &'a SourcePath,
+    pub file: &'a String,
     /// Its text.
     pub text: &'a SourceText,
     /// Its keys and values.

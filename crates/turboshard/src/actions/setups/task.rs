@@ -14,7 +14,7 @@ use super::scope::{Effects, Scope};
 use super::spec::{Setup, SetupBody};
 use super::status::Timing;
 use super::stepspec::StepSpec;
-use crate::readiness::{Exports, SetupFailed, SetupReason};
+use crate::readiness::{Exports, SetupFailed};
 
 /// One setup's task.
 pub(super) struct SetupTask {
@@ -49,10 +49,10 @@ impl SetupTask {
                 Err(failed) => {
                     return Err(SetupFailed {
                         capability: self.capability.clone(),
-                        reason: SetupReason::from(format!(
+                        reason: format!(
                             "`{cap}` failed first: {}",
                             failed.reason
-                        )),
+                        ),
                     });
                 }
             }
@@ -84,7 +84,7 @@ impl SetupTask {
             result: result.map(|()| Exports::from(own)).map_err(|error| {
                 SetupFailed {
                     capability: self.capability.clone(),
-                    reason: SetupReason::from(error.to_string()),
+                    reason: error.to_string(),
                 }
             }),
         }

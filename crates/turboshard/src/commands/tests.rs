@@ -41,7 +41,7 @@ fn any_other_command_text_is_an_input_error_naming_it() {
                 assert!(text.is_empty());
             }
             (Err(InputError::UnknownCommand { given }), Some(text)) => {
-                assert!(!valid && given.as_ref() == text);
+                assert!(!valid && given.as_str() == text);
             }
             (Ok(_), _) => assert!(valid),
             (Err(other), _) => return Err(CaseError::Input(other)),
@@ -108,7 +108,7 @@ fn the_gate_command_reads_its_inputs_and_install_needs_the_runners_files() {
                 return Err(CaseError::Unexpected);
             };
             let blank = |text: &str| text.trim().is_empty();
-            let fail = inputs.fail.map(|message| message.to_string());
+            let fail = inputs.fail;
             assert_eq!(
                 fail,
                 Some(run.fail.clone()).filter(|text| !blank(text))

@@ -15,7 +15,7 @@ pub use self::stored_plan::StoredPlan;
 pub use self::why::Why;
 pub use self::why_failed::WhyFailed;
 use super::{Decision, NewerRun, Verdict};
-use crate::actions::protocol::{Message, Protocol};
+use crate::actions::protocol::Protocol;
 use crate::commands::run::{Connection, RunError};
 use crate::environment::Environment;
 use crate::turbo::cache::RemoteCache;
@@ -66,7 +66,7 @@ impl<'a> GateIo<'a> {
         let settings = TurboSettings::from_environment(self.environment);
         let temp = self.environment.runner.temp.clone();
         let staging = temp.ok_or_else(|| RunError::Missing {
-            name: Message::from("RUNNER_TEMP"),
+            name: String::from("RUNNER_TEMP"),
         })?;
         let cache = RemoteCache::connect(&settings, staging)?;
         let plan: StoredPlan = cache.plan(&key).await?.unwrap_or_default();
@@ -92,7 +92,7 @@ impl<'a> GateIo<'a> {
     pub async fn newer_run(&self) -> Result<NewerRun, RunError> {
         let github = Connection(self.environment).client()?;
         let github = github.ok_or_else(|| RunError::Missing {
-            name: Message::from("github-token"),
+            name: String::from("github-token"),
         })?;
         let same = SameWorkflow::of(&self.environment.run)?;
         let runs = github.workflow_runs(&same.query).await?;

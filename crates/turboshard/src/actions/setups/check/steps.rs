@@ -1,15 +1,15 @@
 //! A setup's steps, and the actions they use.
 
+use crate::actions::setups::spec::StepId;
 use std::collections::BTreeSet;
 
 use super::checker::Checker;
 use super::place::Place;
 use super::problem::Problem;
 use super::scan::{Scan, Scope};
-use crate::actions::setups::spec::{Setup, SetupBody, StepId, Target};
+use crate::actions::setups::spec::{Setup, SetupBody, Target};
 use crate::actions::setups::stepspec::{StepSpec, StepWork};
 use crate::config::{ActionPath, ActionRef, ActionRefError, CommitSha};
-use crate::environment::Reason;
 
 impl Checker<'_> {
     /// Checks one setup, returning the ids its expressions read.
@@ -39,17 +39,17 @@ impl Checker<'_> {
     pub(super) fn steps(
         &mut self,
         at: &Place,
-        specs: impl Iterator<Item = Result<StepSpec, Reason>>,
+        specs: impl Iterator<Item = Result<StepSpec, String>>,
         scope: Scope,
     ) -> BTreeSet<StepId> {
         let mut reads = BTreeSet::new();
         for (index, spec) in specs.enumerate() {
             let label = match &spec {
                 Ok(spec) => spec.label(index),
-                Err(_) => StepId::from(format!("#{}", index.saturating_add(1))),
+                Err(_) => format!("#{}", index.saturating_add(1)),
             };
             let place = at.at(match &at.step {
-                Some(parent) => StepId::from(format!("{parent} / {label}")),
+                Some(parent) => format!("{parent} / {label}"),
                 None => label,
             });
             match spec {
@@ -79,8 +79,8 @@ impl Checker<'_> {
     }
 
     /// Checks the action a `uses` names: it parses, and is pinned in config.
-    fn uses(&mut self, at: &Place, uses: &StepId, scope: Scope) {
-        match uses.as_ref().parse::<Target>() {
+    fn uses(&mut self, at: &Place, uses: &String, scope: Scope) {
+        match uses.as_str().parse::<Target>() {
             Err(error) => self.report(at, Problem::Reference(error)),
             Ok(Target::Local(path)) => self.local(at, &path),
             Ok(Target::Remote { at: git_ref, .. }) => {

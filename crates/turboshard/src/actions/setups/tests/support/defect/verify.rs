@@ -31,7 +31,7 @@ impl Defect {
             errors.0.iter().map(ToString::to_string).collect();
         assert_eq!(errors.to_string(), lines.join("\n"));
         for error in &errors.0 {
-            let said = error.suggestion().map(|s| s.to_string());
+            let said = error.suggestion();
             match self.advice() {
                 Some(advice) => assert!(
                     said.is_some_and(|text| text.contains(advice)),

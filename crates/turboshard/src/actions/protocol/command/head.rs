@@ -2,7 +2,7 @@
 
 use std::str::FromStr;
 
-use super::{Level, Message, ProtocolError};
+use super::{Level, ProtocolError};
 use crate::actions::protocol::escape::Codes;
 
 /// The name after the leading `::`.
@@ -48,7 +48,7 @@ impl<'a> Head<'a> {
     /// The parts of a line that starts `::name`.
     pub(super) fn of(line: &'a str) -> Result<Self, ProtocolError> {
         let not_a_command = || ProtocolError::NotACommand {
-            line: Message::from(line),
+            line: String::from(line),
         };
         let rest = line.strip_prefix("::").ok_or_else(not_a_command)?;
         let (head, data) = rest.split_once("::").ok_or_else(not_a_command)?;

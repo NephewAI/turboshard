@@ -24,7 +24,8 @@ pub use self::annotations::Annotations;
 use self::ansi::{Ansi, Terminal};
 pub use self::error::LoggingError;
 pub use self::stopping::Stopping;
-pub use self::versions::{TurboVersion, TurboshardVersion, Versions};
+pub use self::versions::TurboVersion;
+pub use self::versions::Versions;
 use crate::environment::{Environment, Host, LogLevel};
 
 /// The target of events that annotate without printing: the exit report.

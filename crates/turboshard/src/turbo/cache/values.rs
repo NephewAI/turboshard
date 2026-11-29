@@ -4,7 +4,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
 use super::artifact::Artifact;
-use super::{ArtifactHash, CacheError, FailedList, RemoteCache, RunKey};
+use super::{CacheError, FailedList, RemoteCache, RunKey};
 
 /// The value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
@@ -14,7 +14,7 @@ const FAILED_FILE: &str = "failed.ndjson";
 
 impl RemoteCache {
     /// The plan or failed-list file stored under `hash`.
-    fn artifact(&self, hash: ArtifactHash, file: &'static str) -> Artifact<'_> {
+    fn artifact(&self, hash: String, file: &'static str) -> Artifact<'_> {
         Artifact {
             cache: self,
             hash,

@@ -2,7 +2,6 @@
 
 use bolero::check;
 
-use crate::actions::protocol::Message;
 use crate::commands::gate::tests::support::Case;
 use crate::commands::gate::{
     Decision, GateError, GateInputs, Outcome, Reason, Verdict,
@@ -13,10 +12,10 @@ use crate::commands::tests::support::CaseError;
 fn fail_wins_over_everything() {
     check!().with_type::<Case>().for_each(|case| {
         let mut case = case.clone();
-        case.fail = Some(Message::from("held"));
+        case.fail = Some(String::from("held"));
         let verdict = Verdict::new(
             Outcome::Fail,
-            Reason::Requested(Message::from("held")),
+            Reason::Requested(String::from("held")),
         );
         assert_eq!(case.inputs().decide()?, Decision::Settled(verdict));
         Ok::<(), GateError>(())
@@ -28,10 +27,10 @@ fn pass_wins_over_the_jobs_when_fail_is_unset() {
     check!().with_type::<Case>().for_each(|case| {
         let mut case = case.clone();
         case.fail = None;
-        case.pass = Some(Message::from("covered"));
+        case.pass = Some(String::from("covered"));
         let verdict = Verdict::new(
             Outcome::Pass,
-            Reason::Requested(Message::from("covered")),
+            Reason::Requested(String::from("covered")),
         );
         assert_eq!(case.inputs().decide()?, Decision::Settled(verdict));
         Ok::<(), GateError>(())
@@ -53,8 +52,8 @@ fn results_without_a_plan_result_and_no_results_at_all_are_input_errors() {
 fn the_gate_reads_its_inputs_from_the_runners_variables_and_decides_the_same() {
     check!().with_type::<Case>().for_each(|case| {
         let parsed: GateInputs = case.variables()?.parse_into()?;
-        let blank = |message: &Option<Message>| {
-            message.clone().filter(|m| !m.as_ref().trim().is_empty())
+        let blank = |message: &Option<String>| {
+            message.clone().filter(|m| !m.as_str().trim().is_empty())
         };
         let direct = GateInputs {
             pass: blank(&case.pass),

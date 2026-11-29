@@ -13,7 +13,6 @@ use self::alarm::Alarm;
 use self::severity::Severity;
 use self::support::Captured;
 use super::{ANNOTATION_TARGET, Logging, NOTICE_TARGET};
-use crate::actions::protocol::Message;
 use crate::environment::{Host, LogLevel};
 use crate::tests::support::Stopped;
 
@@ -96,7 +95,7 @@ fn events_on_the_annotation_target_are_annotated_and_never_printed() {
 #[test]
 fn every_event_on_stderr_is_written_inside_a_stopped_block() {
     check!()
-        .with_type::<(Message, Severity)>()
+        .with_type::<(String, Severity)>()
         .for_each(|(text, severity)| {
             let logging = Logging::with(LogLevel::Trace, Host::Github);
             let hostile = format!("{text}\n  ::error::injected");

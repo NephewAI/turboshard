@@ -4,7 +4,6 @@ use std::sync::LazyLock;
 
 use httpmock::MockServer;
 
-use crate::environment::{VarName, VarValue};
 use crate::turbo::cache::RemoteCache;
 use crate::turbo::settings::TurboSettings;
 use crate::turbo::tests::support::Failure;
@@ -31,8 +30,7 @@ impl Connected {
             ("TURBO_TOKEN", "run-token".to_owned()),
         ];
         let settings = TurboSettings::from_pairs(
-            vars.into_iter()
-                .map(|(n, v)| (VarName::from(n), VarValue::from(v))),
+            vars.into_iter().map(|(n, v)| (String::from(n), v)),
         );
         let staging = dir.path().to_path_buf();
         let cache = RemoteCache::connect(&settings, staging)?;

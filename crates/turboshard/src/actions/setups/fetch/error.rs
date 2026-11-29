@@ -1,7 +1,6 @@
 //! Why a remote action couldn't be had.
 
 use crate::actions::api::{GitHubError, GitRef, RepoSlug};
-use crate::environment::Reason;
 
 /// Why a remote action couldn't be had.
 #[derive(Debug, thiserror::Error)]
@@ -43,6 +42,6 @@ pub enum FetchError {
         /// The ref.
         at: GitRef,
         /// Why.
-        reason: Reason,
+        reason: String,
     },
 }

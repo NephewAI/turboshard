@@ -5,19 +5,17 @@ use std::fmt::Debug;
 use tracing::field::{Field, Visit};
 
 use super::field_name::FieldName;
-use crate::actions::protocol::{
-    Annotation, Column, Line, Message, SourcePath, Title,
-};
+use crate::actions::protocol::{Annotation, Column, Line};
 
 /// An event's fields that annotations use.
 #[derive(Debug, Default)]
 pub(super) struct Fields {
     /// The event's message.
-    message: Option<Message>,
+    message: Option<String>,
     /// A heading.
-    title: Option<Title>,
+    title: Option<String>,
     /// The file the event is about.
-    file: Option<SourcePath>,
+    file: Option<String>,
     /// Its line.
     line: Option<Line>,
     /// Its column.
@@ -31,10 +29,10 @@ impl Fields {
     fn text(&mut self, field: &Field, text: String) {
         match field.name().parse().ok() {
             Some(FieldName::Message) => {
-                self.message = Some(Message::from(text));
+                self.message = Some(text);
             }
-            Some(FieldName::Title) => self.title = Some(Title::from(text)),
-            Some(FieldName::File) => self.file = Some(SourcePath::from(text)),
+            Some(FieldName::Title) => self.title = Some(text),
+            Some(FieldName::File) => self.file = Some(text),
             _ => {}
         }
     }

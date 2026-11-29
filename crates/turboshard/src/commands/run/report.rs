@@ -9,8 +9,7 @@ use turboshard_plan::ShardName;
 use super::log::Elapsed;
 use super::table::{Cell, Table};
 use crate::actions::protocol::{
-    ActionOutput, Annotation, Level, Markdown, Message, OutputValue, Protocol,
-    ProtocolError, Title,
+    ActionOutput, Annotation, Level, Protocol, ProtocolError,
 };
 use crate::actions::setups::Timing;
 use crate::readiness::SetupFailed;
@@ -36,18 +35,14 @@ impl ShardReport<'_> {
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), ProtocolError> {
         for task in self.failed {
-            let message = Message::from(format!(
-                "{}: {}",
-                task.task_id,
-                Self::reason(task)
-            ));
-            let title = Title::from("Failed task");
+            let message = format!("{}: {}", task.task_id, Self::reason(task));
+            let title = String::from("Failed task");
             let annotation = Annotation::new(message).titled(title);
             protocol.annotate(Level::Error, &annotation)?;
         }
         if let Some(setup) = self.setup {
-            let message = Message::from(setup.to_string());
-            let title = Title::from("Failed setup");
+            let message = setup.to_string();
+            let title = String::from("Failed setup");
             let annotation = Annotation::new(message).titled(title);
             protocol.annotate(Level::Error, &annotation)?;
         }
@@ -59,13 +54,12 @@ impl ShardReport<'_> {
             .iter()
             .map(|task| task.task_id.to_string())
             .collect();
-        protocol
-            .set_output(ActionOutput::Failed, &OutputValue::from(ids.join(" ")))
+        protocol.set_output(ActionOutput::Failed, &ids.join(" "))
     }
 
     /// The task's error, else its exit code.
     fn reason(task: &SummaryTask) -> String {
-        Some(task.error_line().to_string())
+        Some(task.error_line().clone())
             .filter(|line| !line.is_empty())
             .or_else(|| {
                 task.exit_status().map(|code| format!("exit {}", code.0))
@@ -75,7 +69,7 @@ impl ShardReport<'_> {
 
     /// The failure table and the setup times, when there is anything to show.
     #[must_use]
-    pub fn summary(&self) -> Option<Markdown> {
+    pub fn summary(&self) -> Option<String> {
         let mut text = String::new();
         if !self.failed.is_empty() {
             write!(text, "### Failed tasks in {}\n\n", self.shard).ok();
@@ -88,7 +82,7 @@ impl ShardReport<'_> {
             text.push_str("\n### Setups\n\n");
             text.push_str(&self.times().to_string());
         }
-        (!text.is_empty()).then(|| Markdown::from(text))
+        (!text.is_empty()).then_some(text)
     }
 
     /// One row per failed task.

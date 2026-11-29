@@ -1,7 +1,5 @@
 //! Why the summary could not be read.
 
-use crate::turbo::cache::Cause;
-
 /// Why the summary could not be read.
 #[derive(Debug, thiserror::Error)]
 pub enum SummaryError {
@@ -10,20 +8,20 @@ pub enum SummaryError {
     Missing,
     /// The directory or file could not be read.
     #[error("couldn't read the run summary: {0}")]
-    Io(Cause),
+    Io(String),
     /// The file is not a summary.
     #[error("the run summary doesn't parse: {0}")]
-    Parse(Cause),
+    Parse(String),
 }
 
 impl SummaryError {
     /// A read failure from `error`.
     pub(super) fn io(error: impl std::fmt::Display) -> Self {
-        Self::Io(Cause::from(error.to_string()))
+        Self::Io(error.to_string())
     }
 
     /// A parse failure from `error`.
     pub(super) fn parse(error: impl std::fmt::Display) -> Self {
-        Self::Parse(Cause::from(error.to_string()))
+        Self::Parse(error.to_string())
     }
 }

@@ -5,7 +5,6 @@ use std::path::Path;
 use turboshard_plan::CommaList;
 
 use super::error::PlanFailure;
-use crate::actions::protocol::SourcePath;
 use crate::commands::PlanInputs;
 use crate::config::{ConfigError, Loaded, SourceText};
 
@@ -18,7 +17,7 @@ impl ConfigFile {
         inputs: &PlanInputs,
         workspace: &Path,
     ) -> Result<Loaded, ConfigError> {
-        let name = SourcePath::from(inputs.config.to_string());
+        let name = inputs.config.to_string();
         let path = workspace.join(inputs.config.as_ref());
         let text = std::fs::read_to_string(path).map_err(|source| {
             ConfigError::Read {

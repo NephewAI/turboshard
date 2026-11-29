@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
 use super::reader::RunReader;
-use super::{GraphError, LoadOptions, Loaded, PackageDirs, Said, Walk};
+use super::{GraphError, LoadOptions, Loaded, PackageDirs, Walk};
 use crate::turbo::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -36,7 +36,7 @@ impl Graph {
             handle.block_on(Self::build(root, options))
         })
         .await
-        .map_err(|error| GraphError::Join(Said::from(error.to_string())))?
+        .map_err(|error| GraphError::Join(error.to_string()))?
     }
 
     /// Hashes with the other walk too, and fails on any difference.

@@ -6,7 +6,7 @@ use std::io;
 use bolero_generator::TypeGenerator;
 
 use super::position::Line;
-use super::text::{EntryName, EntryNameError, Message};
+use super::text::{EntryName, EntryNameError};
 
 /// One of the runner's files that file commands go to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -32,7 +32,7 @@ pub enum ProtocolError {
     #[error("`{line}` is not a workflow command")]
     NotACommand {
         /// The line.
-        line: Message,
+        line: String,
     },
     /// A command's property isn't one the runner reads.
     #[error(
@@ -41,7 +41,7 @@ pub enum ProtocolError {
     )]
     BadProperty {
         /// The property as written.
-        property: Message,
+        property: String,
     },
     /// A line of a file command's file is neither entry form.
     #[error(
@@ -51,7 +51,7 @@ pub enum ProtocolError {
         /// Its line number.
         line: Line,
         /// The line.
-        text: Message,
+        text: String,
     },
     /// A heredoc's closing delimiter never comes.
     #[error(
