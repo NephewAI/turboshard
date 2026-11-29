@@ -2,17 +2,9 @@
 
 use std::time::Duration;
 
-use http::header::USER_AGENT;
 use octocrab::Octocrab;
-use octocrab::service::middleware::retry::RetryConfig;
 
 use super::{ApiUrl, GitHub, GitHubError, RepoSlug, Token};
-
-/// The user agent every request carries.
-const AGENT: &str = concat!("turboshard/", env!("CARGO_PKG_VERSION"));
-
-/// The most retries a request gets.
-const RETRIES: usize = 2;
 
 /// The longest a connection may take to open.
 const CONNECT: Duration = Duration::from_secs(10);
@@ -29,10 +21,8 @@ impl GitHub {
     ) -> Result<Self, GitHubError> {
         let octo = Octocrab::builder()
             .base_uri(url)?
-            .add_retry_config(RetryConfig::Simple(RETRIES))
             .set_connect_timeout(Some(CONNECT))
             .set_read_timeout(Some(READ))
-            .add_header(USER_AGENT, AGENT.to_owned())
             .build()?
             .user_access_token(token.0)?;
         Ok(Self { octo, repo })

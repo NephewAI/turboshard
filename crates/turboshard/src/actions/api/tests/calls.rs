@@ -31,7 +31,7 @@ impl Single {
             Self::CancelFinished => (409, r#"{"message":"finished"}"#),
             Self::Read | Self::Cancel => (202, "{}"),
         };
-        let agent = concat!("turboshard/", env!("CARGO_PKG_VERSION"));
+        let agent = "octocrab";
         let base = case.repo("/actions/runs/30433642");
         let cancel = format!("{base}/cancel");
         case.route(Method::GET, &base, |when, then| {

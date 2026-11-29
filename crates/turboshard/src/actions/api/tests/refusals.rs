@@ -29,7 +29,7 @@ impl Refusal {
         let refused = case.refuse(Method::GET, &path, self.status).await;
         let github = case.github(support::TOKEN)?;
         let answer = github.workflow_run(RunId(7), PATIENT).await;
-        let tries = if self.retried() { 3 } else { 1 };
+        let tries = if self.retried() { 4 } else { 1 };
         assert_eq!(refused.calls_async().await, tries);
         let status = answer.err().and_then(|error| error.status_code());
         assert_eq!(status.map(|status| status.as_u16()), Some(self.status));
@@ -38,7 +38,7 @@ impl Refusal {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_5xx_or_429_is_retried_twice_and_every_other_4xx_never() {
+async fn a_5xx_or_429_is_retried_three_times_and_every_other_4xx_never() {
     check!()
         .with_type::<Refusal>()
         .for_each(|refusal| Block::on(refusal.check()));
