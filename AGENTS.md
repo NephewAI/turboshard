@@ -100,8 +100,9 @@ Other commands that exist:
 - **Crates over hand-written code.** actions-rs writes the workflow commands
   and ghactions reads the inputs. Before you write a parser, protocol or
   runner, check what an in-tree crate or GitHub itself already does.
-- **Four crates.** `turboshard-plan`, `turboshard-config`, `turboshard-turbo`
-  and `turboshard`, the binary.
+- **Five crates.** `turboshard-plan`, `turboshard-config`, `turboshard-turbo`,
+  `turboshard-setups` and `turboshard`, the binary. Only `turboshard-turbo`
+  names turbo's crates and only the binary names octocrab.
 - **Plain strings.** Strings and paths need no newtype. A text newtype exists
   only where building it checks something, such as a commit SHA's 40 hex
   digits.
