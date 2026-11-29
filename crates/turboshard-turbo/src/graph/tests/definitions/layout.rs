@@ -3,9 +3,9 @@
 use std::fs;
 use std::path::Path;
 
-use super::Definition;
-use super::kinds::{Caching, Defined};
-use crate::tests::support::{Failure, Git};
+use super::TaskDefinitionCase;
+use super::kinds::{CachingChoice, DefinedChoice};
+use crate::tests::support::{GitFixture, TestFailure};
 
 /// The lockfile every case shares.
 const LOCK: &str = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n  \
@@ -16,13 +16,13 @@ const ROOT: &str =
     r#"{"name":"root","private":true,"packageManager":"pnpm@9.0.0"}"#;
 
 /// A one-package workspace on disk for one definition.
-pub(super) struct Layout<'a>(pub(super) &'a Path);
+pub(super) struct DefinitionLayout<'a>(pub(super) &'a Path);
 
-impl Layout<'_> {
+impl DefinitionLayout<'_> {
     /// The turbo.json: `build` depends on the scoped `gen`.
-    fn turbo_json(definition: Definition, package: &str) -> String {
+    fn turbo_json(definition: TaskDefinitionCase, package: &str) -> String {
         let flags = r#""futureFlags":{"experimentalTaskCommand":true}"#;
-        let cache = definition.caching == Caching::On;
+        let cache = definition.caching == CachingChoice::On;
         let command = definition.command.json();
         let build = format!(r#""build":{{"dependsOn":["{package}#gen"]}}"#);
         let generated =
@@ -31,8 +31,8 @@ impl Layout<'_> {
     }
 
     /// The package.json of the package named `package`.
-    fn package_json(definition: Definition, package: &str) -> String {
-        let gen_script = if definition.defined == Defined::Yes {
+    fn package_json(definition: TaskDefinitionCase, package: &str) -> String {
+        let gen_script = if definition.defined == DefinedChoice::Yes {
             r#","gen":"echo gen""#
         } else {
             ""
@@ -46,9 +46,9 @@ impl Layout<'_> {
     /// Writes the workspace for `package` and commits it.
     pub(super) fn write(
         &self,
-        definition: Definition,
+        definition: TaskDefinitionCase,
         package: &str,
-    ) -> Result<(), Failure> {
+    ) -> Result<(), TestFailure> {
         let files = [
             (".gitignore", ".turbo\nnode_modules\n".to_owned()),
             (
@@ -64,12 +64,12 @@ impl Layout<'_> {
                 Self::package_json(definition, package),
             ),
         ];
-        for (name, text) in files {
+        files.into_iter().try_for_each(|(name, text)| {
             let path = self.0.join(name);
             fs::create_dir_all(path.parent().unwrap_or(self.0))?;
-            fs::write(path, text)?;
-        }
-        Git::run(self.0, &["init", "-q", "-b", "main"])?;
-        Git::commit(self.0)
+            fs::write(path, text)
+        })?;
+        GitFixture::run_git(self.0, &["init", "-q", "-b", "main"])?;
+        GitFixture::commit(self.0)
     }
 }

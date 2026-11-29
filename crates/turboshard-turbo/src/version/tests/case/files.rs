@@ -1,18 +1,18 @@
 //! The files a case writes.
 
-use super::Case;
-use super::kinds::{Lock, Section, Spec, Which};
+use super::VersionCase;
+use super::kinds::{LockfileKind, SectionKind, SpecKind, WhichFile};
 
-impl Case {
+impl VersionCase {
     /// The root package.json.
     pub(super) fn package_json(self) -> String {
         let (key, _) = self.section.key();
         let turbo = match self.spec {
-            Spec::Exact(which) => which.text(),
-            Spec::Range(_) => "^1.0.0",
+            SpecKind::Exact(which) => which.text(),
+            SpecKind::Range(_) => "^1.0.0",
         };
         let list = format!(r#","{key}":{{"turbo":"{turbo}"}}"#);
-        let listed = if self.section == Section::Neither {
+        let listed = if self.section == SectionKind::Neither {
             ""
         } else {
             &list
@@ -25,18 +25,18 @@ impl Case {
     pub(super) fn lockfile(self) -> Option<String> {
         let (key, _) = self.section.key();
         match self.spec {
-            Spec::Range(Lock::Resolves(which)) => {
+            SpecKind::Range(LockfileKind::Resolves(which)) => {
                 Some(Self::resolving(key, which))
             }
-            Spec::Range(Lock::Absent) => None,
-            Spec::Range(Lock::Lacks) | Spec::Exact(_) => {
+            SpecKind::Range(LockfileKind::Absent) => None,
+            SpecKind::Range(LockfileKind::Lacks) | SpecKind::Exact(_) => {
                 Some("lockfileVersion: '9.0'\nimporters:\n  .: {}\n".to_owned())
             }
         }
     }
 
     /// A lockfile that resolves the range to `which`.
-    fn resolving(key: &str, which: Which) -> String {
+    fn resolving(key: &str, which: WhichFile) -> String {
         let v = which.text();
         format!(
             "lockfileVersion: '9.0'\nimporters:\n  .:\n    {key}:\n      \

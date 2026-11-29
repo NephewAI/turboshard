@@ -11,7 +11,7 @@ use super::base_path::BasePath;
 use super::exported::ExportStore;
 use super::planned::PlannedTask;
 use super::task_needs::TaskNeeds;
-use crate::readiness::Readiness;
+use crate::readiness::CapabilityReadiness;
 
 /// Orders ready tasks by planned seconds, gates them on setups, adds env.
 pub struct ShortestFirst {
@@ -24,7 +24,7 @@ pub struct ShortestFirst {
     /// What each task needs, within the shard's own, once the run is built.
     pub(super) needs: OnceLock<TaskNeeds>,
     /// Says when capabilities are ready.
-    pub(super) readiness: Arc<dyn Readiness>,
+    pub(super) readiness: Arc<dyn CapabilityReadiness>,
     /// What each task's setups exported.
     pub(super) exports: Arc<ExportStore>,
     /// The `PATH` the exports' directories go in front of.
@@ -43,7 +43,7 @@ impl ShortestFirst {
     /// The scheduler for `entry`, each task waiting on `readiness`.
     pub fn new(
         entry: &MatrixEntry,
-        readiness: Arc<dyn Readiness>,
+        readiness: Arc<dyn CapabilityReadiness>,
         base_path: BasePath,
     ) -> Self {
         let on = entry

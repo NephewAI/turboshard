@@ -4,9 +4,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// A number of cases.
 #[derive(Debug, Clone, Copy)]
-pub(crate) struct Cases(usize);
+pub(crate) struct CaseCount(usize);
 
-impl Cases {
+impl CaseCount {
     /// Shards or loads, each spawning git or turbo in a generated workspace.
     pub(crate) const SOME: Self = Self(12);
     /// Graph loads and cache calls in a generated workspace.
@@ -15,11 +15,11 @@ impl Cases {
 
 /// How many cases a property runs; the rest return at once.
 #[derive(Debug)]
-pub(crate) struct Budget(AtomicUsize);
+pub(crate) struct CaseBudget(AtomicUsize);
 
-impl Budget {
+impl CaseBudget {
     /// A budget of `cases`.
-    pub(crate) const fn of(cases: Cases) -> Self {
+    pub(crate) const fn of(cases: CaseCount) -> Self {
         Self(AtomicUsize::new(cases.0))
     }
 

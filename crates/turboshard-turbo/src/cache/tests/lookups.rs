@@ -8,40 +8,41 @@ use httpmock::{Method, Mock};
 use serde_json::{Value, json};
 use turboshard_plan::{DurationMillis, TaskHash};
 
-use super::connected::{Connected, SERVER};
-use super::probe::{Held, Probe};
-use crate::cache::Lookup;
-use crate::tests::support::Failure;
+use super::connected::{ConnectedCache, SERVER};
+use super::probe::{HashProbe, HeldHashes};
+use crate::cache::CacheLookup;
+use crate::tests::support::TestFailure;
 
 /// How many cases have opened.
 static OPENED: AtomicUsize = AtomicUsize::new(0);
 
 /// A lookup of generated hashes against a server expecting each batch.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Lookups {
+pub(super) struct LookupCases {
     /// The hashes asked, in order, with repeats.
     #[generator(produce::<Vec<_>>().with().len(0usize..=450))]
-    probes: Vec<Probe>,
+    probes: Vec<HashProbe>,
 }
 
-impl Lookups {
+impl LookupCases {
     /// The hash turbo sends.
-    fn text(hash: u32) -> TaskHash {
+    fn hash_text(hash: u32) -> TaskHash {
         TaskHash::from(format!("{hash:016x}"))
     }
 
     /// What the cache holds for each distinct hash.
-    fn held(&self) -> Held {
-        let mut held = Held::new();
-        for probe in &self.probes {
-            let hit = probe.hit.then_some(probe.millis);
-            held.entry(Self::text(probe.hash)).or_insert(hit);
-        }
-        held
+    fn held_hashes(&self) -> HeldHashes {
+        self.probes
+            .iter()
+            .fold(HeldHashes::new(), |mut held, probe| {
+                let hit = probe.hit.then_some(probe.millis);
+                held.entry(Self::hash_text(probe.hash)).or_insert(hit);
+                held
+            })
     }
 
     /// The answer the cache gives one batch, as turbo's tests record it.
-    fn body(held: &Held, batch: &[String]) -> Value {
+    fn batch_body(held: &HeldHashes, batch: &[String]) -> Value {
         let answer = |hash: &String| {
             let ms =
                 held.get(&TaskHash::from(hash.as_str())).copied().flatten();
@@ -55,13 +56,18 @@ impl Lookups {
     }
 
     /// Serves each batch of 100 under `prefix`, expecting it once.
-    async fn serve(prefix: &str, held: &Held) -> Vec<Mock<'static>> {
+    async fn serve_batches(
+        prefix: &str,
+        held: &HeldHashes,
+    ) -> Vec<Mock<'static>> {
         let hashes: Vec<String> =
             held.keys().map(ToString::to_string).collect();
         let mut mocks = Vec::new();
         for batch in hashes.chunks(100) {
-            let (path, body) =
-                (format!("{prefix}/v8/artifacts"), Self::body(held, batch));
+            let (path, body) = (
+                format!("{prefix}/v8/artifacts"),
+                Self::batch_body(held, batch),
+            );
             let mock = SERVER
                 .mock_async(|when, then| {
                     when.method(Method::POST)
@@ -76,10 +82,10 @@ impl Lookups {
     }
 
     /// What the answers should be.
-    fn expected(held: &Held) -> BTreeMap<TaskHash, Lookup> {
+    fn expected_answers(held: &HeldHashes) -> BTreeMap<TaskHash, CacheLookup> {
         let lookup = |ms: &Option<u32>| {
-            ms.map_or(Lookup::Miss, |ms| {
-                Lookup::Hit(DurationMillis(u64::from(ms)))
+            ms.map_or(CacheLookup::Miss, |ms| {
+                CacheLookup::Hit(DurationMillis(u64::from(ms)))
             })
         };
         held.iter()
@@ -88,8 +94,8 @@ impl Lookups {
     }
 
     /// The same lookups with every hash missing.
-    pub(super) fn missing(&self) -> Self {
-        let miss = |probe: &Probe| Probe {
+    pub(super) fn with_missing_hashes(&self) -> Self {
+        let miss = |probe: &HashProbe| HashProbe {
             hit: false,
             ..probe.clone()
         };
@@ -99,19 +105,22 @@ impl Lookups {
     }
 
     /// Asks for every probe; each batch goes once, every hash answered once.
-    pub(super) async fn check(&self) -> Result<(), Failure> {
+    pub(super) async fn check_lookup_batches(&self) -> Result<(), TestFailure> {
         let case = OPENED.fetch_add(1, Ordering::Relaxed);
         let prefix = format!("/lookup-{case}");
-        let held = self.held();
-        let mocks = Self::serve(&prefix, &held).await;
-        let connected = Connected::to(&prefix)?;
-        let asked: Vec<TaskHash> =
-            self.probes.iter().map(|p| Self::text(p.hash)).collect();
-        let answers = connected.cache.query(&asked).await;
+        let held = self.held_hashes();
+        let mocks = Self::serve_batches(&prefix, &held).await;
+        let connected = ConnectedCache::connect_to(&prefix)?;
+        let asked: Vec<TaskHash> = self
+            .probes
+            .iter()
+            .map(|p| Self::hash_text(p.hash))
+            .collect();
+        let answers = connected.cache.lookup_hashes(&asked).await;
         for mock in &mocks {
             mock.assert_calls_async(1).await;
         }
-        assert_eq!(answers.0, Self::expected(&held));
+        assert_eq!(answers.0, Self::expected_answers(&held));
         Ok(())
     }
 }

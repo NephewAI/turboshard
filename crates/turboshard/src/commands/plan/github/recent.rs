@@ -44,7 +44,7 @@ impl Hub {
             })
             .ok()?;
         for run in runs {
-            match cache.plan::<RecentPlan>(&self.key(run)).await {
+            match cache.read_plan::<RecentPlan>(&self.key(run)).await {
                 Ok(Some(plan)) => return Some(Recent { run, plan }),
                 Ok(None) => {}
                 Err(error) => {
@@ -68,7 +68,7 @@ impl Hub {
             })
             .ok()?;
         let key = self.key(RunRef::from(&run));
-        let plan = cache.plan::<RunsPlan>(&key).await;
+        let plan = cache.read_plan::<RunsPlan>(&key).await;
         plan.map_err(|error| {
             tracing::warn!(%error, "couldn't read the deferred run's plan");
         })

@@ -1,11 +1,11 @@
 use bolero_generator::{TypeGenerator, produce};
 
-use super::failure::Failure;
-use super::git::Git;
+use super::failure::TestFailure;
+use super::git::GitFixture;
 use super::package::FixturePackage;
 use super::root_files::RootFiles;
-use super::script::Script;
-use super::written::Written;
+use super::script::ScriptKind;
+use super::written::WrittenWorkspace;
 
 mod expect;
 
@@ -26,24 +26,25 @@ impl FixtureWorkspace {
     }
 
     /// Writes the workspace under a new temp dir and commits it.
-    pub(crate) fn write(&self) -> Result<Written, Failure> {
-        let written = Written::mock_only()?;
+    pub(crate) fn write(&self) -> Result<WrittenWorkspace, TestFailure> {
+        let written = WrittenWorkspace::mock_only()?;
         let root = written.dir.path();
         let names = self.names(written.case);
         RootFiles::write(root, &names)?;
-        for (n, package) in self.packages.iter().enumerate() {
-            package.write(root, n, &names)?;
-        }
-        Git::run(root, &["init", "-q", "-b", "main"])?;
-        Git::commit(root)?;
+        self.packages
+            .iter()
+            .enumerate()
+            .try_for_each(|(n, package)| package.write(root, n, &names))?;
+        GitFixture::run_git(root, &["init", "-q", "-b", "main"])?;
+        GitFixture::commit(root)?;
         Ok(written)
     }
 
     /// The same workspace with every failing script passing.
     pub(crate) fn passing(&self) -> Self {
-        let pass = |script: Script| {
-            if script == Script::Fail {
-                Script::Pass
+        let pass = |script: ScriptKind| {
+            if script == ScriptKind::Fail {
+                ScriptKind::Pass
             } else {
                 script
             }

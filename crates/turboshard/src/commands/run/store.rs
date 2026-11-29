@@ -34,6 +34,6 @@ impl FailedStore<'_> {
                 tracing::warn!(%error, "couldn't store the failed list");
             })
             .ok();
-        Ok(cache.finish().await?)
+        Ok(cache.finish_uploads().await?)
     }
 }

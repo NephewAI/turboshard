@@ -12,7 +12,7 @@ use turboshard_plan::{
 use crate::order::TaskNeeds;
 
 /// The capabilities each task asks, per task of the run.
-type CapsByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
+type CapabilitiesByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
 
 /// Reads a built run's tags against the entry's tasks.
 pub(crate) struct NeedDerivation<'a> {
@@ -32,7 +32,7 @@ impl<'a> NeedDerivation<'a> {
     }
 
     /// Each task's `needs:` tags and its listed prerequisites', transitively.
-    pub(crate) fn derive(&self) -> TaskNeeds {
+    pub(crate) fn derive_needs(&self) -> TaskNeeds {
         let own = self.collect_own();
         let mut needs = own.clone();
         while self.spread_needs(&own, &mut needs) {}
@@ -53,7 +53,7 @@ impl<'a> NeedDerivation<'a> {
     }
 
     /// What each task's own tags and its package's ask.
-    fn collect_own(&self) -> CapsByTask {
+    fn collect_own(&self) -> CapabilitiesByTask {
         self.run
             .task_ids()
             .into_iter()
@@ -81,7 +81,11 @@ impl<'a> NeedDerivation<'a> {
     }
 
     /// Adds listed prerequisites' needs to dependents; whether any grew.
-    fn spread_needs(&self, own: &CapsByTask, needs: &mut CapsByTask) -> bool {
+    fn spread_needs(
+        &self,
+        own: &CapabilitiesByTask,
+        needs: &mut CapabilitiesByTask,
+    ) -> bool {
         own.keys().fold(false, |grew, id| {
             let deps = self.run.task_dependencies(id);
             let listed = deps

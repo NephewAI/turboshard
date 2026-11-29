@@ -1,25 +1,25 @@
 //! Properties of stores and reads that fail.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 
-use super::faults::Faults;
-use super::finished::Finished;
-use super::lookups::Lookups;
-use super::misread::Misread;
+use super::faults::FaultyCache;
+use super::finished::FinishedCache;
+use super::lookups::LookupCases;
+use super::misread::MisreadPlan;
 use crate::cache::{CacheError, RemoteCache};
-use crate::tests::support::{Block, Budget, Written};
+use crate::tests::support::{BlockOn, CaseBudget, WrittenWorkspace};
 
 /// Fault cases run.
-static FAULTS: Budget = Budget::of(Cases::SOME);
+static FAULTS: CaseBudget = CaseBudget::of(CaseCount::SOME);
 /// Staging cases run, each covering every way a cache can fail to stage.
-static STAGING: Budget = Budget::of(Cases::SOME);
+static STAGING: CaseBudget = CaseBudget::of(CaseCount::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
-    check!().with_type::<Faults>().for_each(|faults| {
+    check!().with_type::<FaultyCache>().for_each(|faults| {
         if STAGING.spend() {
-            let outcome = Block::on(faults.check());
+            let outcome = BlockOn::on(faults.check_faulty_cache());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -28,11 +28,11 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
 #[test]
 fn a_relative_staging_path_fails_the_setup() {
     check!().with_type::<u8>().for_each(|name| {
-        let written = Written::mock_only();
+        let written = WrittenWorkspace::mock_only();
         let settings = written.map(|written| written.settings());
         let staging = format!("relative{name}").into();
         let made = settings.map(|settings| {
-            RemoteCache::connect(&settings, staging).map(|_| ())
+            RemoteCache::connect_remote_cache(&settings, staging).map(|_| ())
         });
         assert!(matches!(made, Ok(Err(CacheError::Setup(_)))));
     });
@@ -40,9 +40,9 @@ fn a_relative_staging_path_fails_the_setup() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plan_of_the_wrong_type_fails_to_parse() {
-    check!().with_type::<Misread>().for_each(|misread| {
+    check!().with_type::<MisreadPlan>().for_each(|misread| {
         if FAULTS.spend() {
-            let outcome = Block::on(misread.check());
+            let outcome = BlockOn::on(misread.check_misread_plan());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -50,9 +50,9 @@ async fn a_plan_of_the_wrong_type_fails_to_parse() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
-    check!().with_type::<Finished>().for_each(|finished| {
+    check!().with_type::<FinishedCache>().for_each(|finished| {
         if FAULTS.spend() {
-            let outcome = Block::on(finished.check());
+            let outcome = BlockOn::on(finished.check_after_finish());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -60,9 +60,11 @@ async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_query_where_nothing_hits_still_answers_every_hash_as_a_miss() {
-    check!().with_type::<Lookups>().for_each(|lookups| {
+    check!().with_type::<LookupCases>().for_each(|lookups| {
         if FAULTS.spend() {
-            let outcome = Block::on(lookups.missing().check());
+            let outcome = BlockOn::on(
+                lookups.with_missing_hashes().check_lookup_batches(),
+            );
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });

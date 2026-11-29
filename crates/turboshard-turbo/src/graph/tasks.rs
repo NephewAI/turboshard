@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
 use super::reader::RunReader;
-use super::{GraphError, GraphWalk, LoadOptions, Loaded, PackageDirs};
+use super::{GraphError, GraphWalk, LoadOptions, LoadedGraph, PackageDirs};
 use crate::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -20,27 +20,27 @@ const FIRST_DIFFERING: usize = 5;
 
 /// Every task of the run, as the planner takes them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
-pub struct Graph {
+pub struct TaskGraph {
     /// The tasks, ordered by id.
     pub tasks: TaskList,
 }
 
-impl Graph {
+impl TaskGraph {
     /// Builds turbo's run for `root` on a blocking thread and reads its tasks.
-    pub async fn load(
+    pub async fn load_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
-    ) -> Result<Loaded, GraphError> {
+    ) -> Result<LoadedGraph, GraphError> {
         let handle = tokio::runtime::Handle::current();
         tokio::task::spawn_blocking(move || {
-            handle.block_on(Self::build(root, options))
+            handle.block_on(Self::build_run_graph(root, options))
         })
         .await
         .map_err(|error| GraphError::Join(error.to_string()))?
     }
 
     /// Hashes with the other walk too, and fails on any difference.
-    pub async fn verify(
+    pub async fn verify_walks(
         &self,
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
@@ -49,7 +49,8 @@ impl Graph {
             GraphWalk::Shared => GraphWalk::Stock,
             GraphWalk::Stock => GraphWalk::Shared,
         };
-        let other = Self::load(root, LoadOptions { walk, ..options }).await?;
+        let other =
+            Self::load_graph(root, LoadOptions { walk, ..options }).await?;
         self.agree_with(&other.graph)
     }
 
@@ -87,10 +88,10 @@ impl Graph {
     }
 
     /// The run and what it holds, built the way `turbo run` builds it.
-    async fn build(
+    async fn build_run_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
-    ) -> Result<Loaded, GraphError> {
+    ) -> Result<LoadedGraph, GraphError> {
         let cache_root = root.clone();
         let setup = options.to_run_setup(root);
         let selector = RunSelector {
@@ -110,8 +111,8 @@ impl Graph {
             run.run_cache().async_cache().clone(),
             cache_root,
         );
-        let packages = PackageDirs::read(&run);
-        Ok(Loaded {
+        let packages = PackageDirs::read_package_dirs(&run);
+        Ok(LoadedGraph {
             graph,
             cache,
             packages,

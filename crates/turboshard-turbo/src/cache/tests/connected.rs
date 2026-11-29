@@ -6,23 +6,23 @@ use httpmock::MockServer;
 
 use crate::cache::RemoteCache;
 use crate::settings::TurboSettings;
-use crate::tests::support::Failure;
+use crate::tests::support::TestFailure;
 
 /// The server every case shares, each under its own path prefix.
 pub(super) static SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
 /// A cache connected to a case's prefix of the shared server.
-pub(super) struct Connected {
+pub(super) struct ConnectedCache {
     /// The cache.
     pub(super) cache: RemoteCache,
     /// Its staging directory, which lives as long as the cache.
     _dir: tempfile::TempDir,
 }
 
-impl Connected {
+impl ConnectedCache {
     /// Connects to `prefix` on the shared server as a linked team.
-    pub(super) fn to(prefix: &str) -> Result<Self, Failure> {
+    pub(super) fn connect_to(prefix: &str) -> Result<Self, TestFailure> {
         let dir = tempfile::tempdir()?;
         let vars = [
             ("TURBO_API", format!("{}{prefix}", SERVER.base_url())),
@@ -33,7 +33,7 @@ impl Connected {
             vars.into_iter().map(|(n, v)| (String::from(n), v)),
         );
         let staging = dir.path().to_path_buf();
-        let cache = RemoteCache::connect(&settings, staging)?;
+        let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
         Ok(Self { cache, _dir: dir })
     }
 }

@@ -3,16 +3,16 @@
 use std::sync::Arc;
 
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard_plan::{MatrixEntry, TaskHash};
+use turboshard_plan::MatrixEntry;
 
-use super::entries::Entries;
-use super::failure::Failure;
-use super::git::Git;
+use super::entries::MatrixEntries;
+use super::failure::TestFailure;
+use super::git::GitFixture;
 use super::no_setups::NoSetups;
 use super::workspace::FixtureWorkspace;
-use crate::cache::Lookup;
+use crate::cache::CacheLookup;
 use crate::graph::GraphWalk;
-use crate::readiness::Readiness;
+use crate::readiness::CapabilityReadiness;
 use crate::shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardRunner, ShardSignals,
 };
@@ -21,57 +21,70 @@ use crate::shard::{
 pub(crate) async fn quiet_run(
     root: AbsoluteSystemPathBuf,
     entry: &MatrixEntry,
-    readiness: Arc<dyn Readiness>,
+    readiness: Arc<dyn CapabilityReadiness>,
     options: ShardOptions,
-) -> Result<ShardOutcome, Failure> {
-    let signals = ShardSignals::with_no_signals();
-    let run = ShardRunner::run(root, entry, readiness, options, &signals);
+) -> Result<ShardOutcome, TestFailure> {
+    let signals = ShardSignals::with_in_process_signals();
+    let run =
+        ShardRunner::run_shard_tasks(root, entry, readiness, options, &signals);
     Ok(Box::pin(run).await?)
 }
 
 impl FixtureWorkspace {
     /// Loads with both walks, and checks they agree and `verify` says so.
-    pub(crate) async fn walks_agree(&self) -> Result<(), Failure> {
+    pub(crate) async fn walks_agree(&self) -> Result<(), TestFailure> {
         let written = self.write()?;
-        let shared = written.load(&written.root(), GraphWalk::Shared).await?;
-        let stock = written.load(&written.root(), GraphWalk::Stock).await?;
+        let shared = written
+            .load_graph(&written.root(), GraphWalk::Shared)
+            .await?;
+        let stock = written
+            .load_graph(&written.root(), GraphWalk::Stock)
+            .await?;
         assert_eq!(shared.graph, stock.graph);
         let options = written.options(GraphWalk::Shared);
-        shared.graph.verify(written.turbo_root()?, options).await?;
+        shared
+            .graph
+            .verify_walks(written.turbo_root()?, options)
+            .await?;
         let options = written.options(GraphWalk::Stock);
-        stock.graph.verify(written.turbo_root()?, options).await?;
+        stock
+            .graph
+            .verify_walks(written.turbo_root()?, options)
+            .await?;
         Ok(())
     }
 
     /// Runs one shard per package in clones, then loads in a fresh clone.
-    pub(crate) async fn clones_fill_the_cache(&self) -> Result<(), Failure> {
+    pub(crate) async fn clones_fill_the_cache(
+        &self,
+    ) -> Result<(), TestFailure> {
         let fixture = self.passing();
         let written = fixture.write()?;
-        let loaded = written.load(&written.root(), GraphWalk::Shared).await?;
-        let hashes: Vec<TaskHash> =
-            loaded.graph.task_hashes().cloned().collect();
-        let before = loaded.cache.query(&hashes).await;
-        assert!(before.0.values().all(|lookup| *lookup == Lookup::Miss));
+        let origin = written.root();
+        let loaded = written.load_graph(&origin, GraphWalk::Shared).await?;
+        let hashes = loaded.graph.task_hashes().cloned().collect::<Vec<_>>();
+        let before = loaded.cache.lookup_hashes(&hashes).await;
+        assert!(before.0.values().all(|lookup| *lookup == CacheLookup::Miss));
         let tasks = fixture.tasks(written.case);
-        for entry in Entries::per_package(&loaded.graph, &tasks) {
-            let clone = Git::clone_of(&written.root())?;
-            let root = Git::clone_root(&clone)?;
-            let ran = Box::pin(ShardRunner::run(
+        for entry in MatrixEntries::per_package(&loaded.graph, &tasks) {
+            let clone = GitFixture::clone_of(&written.root())?;
+            let root = GitFixture::clone_root(&clone)?;
+            let ran = Box::pin(ShardRunner::run_shard_tasks(
                 root,
                 &entry,
                 Arc::new(NoSetups),
                 written.shard_options(),
-                &ShardSignals::with_no_signals(),
+                &ShardSignals::with_in_process_signals(),
             ))
             .await?;
             assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
         }
-        let fresh = Git::clone_of(&written.root())?;
+        let fresh = GitFixture::clone_of(&written.root())?;
         let fresh_root = fresh.path().join("clone");
-        let again = written.load(&fresh_root, GraphWalk::Shared).await?;
-        let scripted = Entries::scripted(&loaded.graph);
-        let after = again.cache.query(&scripted).await;
-        assert!(after.0.values().all(|l| matches!(l, Lookup::Hit(_))));
+        let again = written.load_graph(&fresh_root, GraphWalk::Shared).await?;
+        let scripted = MatrixEntries::scripted(&loaded.graph);
+        let after = again.cache.lookup_hashes(&scripted).await;
+        assert!(after.0.values().all(|l| matches!(l, CacheLookup::Hit(_))));
         Ok(())
     }
 }

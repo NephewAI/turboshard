@@ -40,8 +40,9 @@ impl<'a> GateIo<'a> {
         let key = RunKeys::of_context(&self.environment.run)?;
         let staging = Workspace::of(self.environment)?.temp;
         let cache = self.environment.connect_cache(staging)?;
-        let plan: StoredPlan = cache.plan(&key).await?.unwrap_or_default();
-        let reading = plan.shards.iter().map(|s| cache.failed(&key, &s.name));
+        let plan: StoredPlan = cache.read_plan(&key).await?.unwrap_or_default();
+        let reading =
+            plan.shards.iter().map(|s| cache.read_failed(&key, &s.name));
         let lists: Result<Vec<_>, _> =
             join_all(reading).await.into_iter().collect();
         let why = WhyFailed::gather(&plan.shards, &lists?);

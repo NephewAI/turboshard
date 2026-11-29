@@ -3,33 +3,35 @@
 use bolero_generator::TypeGenerator;
 
 use crate::cache::{CacheError, RemoteCache, RunKey};
-use crate::tests::support::{Failure, Written};
+use crate::tests::support::{TestFailure, WrittenWorkspace};
 use turboshard_plan::{RunAttempt, RunId};
 
 /// How a stored plan is read back wrongly.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Misread {
+pub(super) struct MisreadPlan {
     /// The plan stored.
     plan: Vec<u16>,
 }
 
-impl Misread {
+impl MisreadPlan {
     /// A plan of numbers read as text fails to parse.
-    pub(super) async fn check(&self) -> Result<(), Failure> {
-        let written = Written::mock_only()?;
+    pub(super) async fn check_misread_plan(&self) -> Result<(), TestFailure> {
+        let written = WrittenWorkspace::mock_only()?;
         let key = RunKey {
             repository: format!("o/misread-{}", written.case),
             run: RunId(1),
             attempt: RunAttempt(1),
         };
         let staging = written.root();
-        let cache = RemoteCache::connect(&written.settings(), staging)?;
+        let cache =
+            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
         cache.put_plan(&key, &self.plan).await?;
-        cache.finish().await?;
-        let other = Written::mock_only()?;
+        cache.finish_uploads().await?;
+        let other = WrittenWorkspace::mock_only()?;
         let staging = other.root();
-        let reader = RemoteCache::connect(&written.settings(), staging)?;
-        let read = reader.plan::<String>(&key).await;
+        let reader =
+            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let read = reader.read_plan::<String>(&key).await;
         assert!(matches!(read, Err(CacheError::Value(_))), "{read:?}");
         Ok(())
     }

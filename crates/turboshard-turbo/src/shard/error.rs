@@ -10,7 +10,7 @@ use crate::summary::SummaryError;
 pub enum ShardError {
     /// Turbo's run could not be built.
     #[error(transparent)]
-    Graph(#[from] GraphError),
+    TaskGraph(#[from] GraphError),
     /// Turbo's run failed outright.
     #[error("turbo run: {0}")]
     Run(Box<turborepo_run::Error>),

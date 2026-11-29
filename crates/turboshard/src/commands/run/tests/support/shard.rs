@@ -8,7 +8,7 @@ use turboshard_plan::{
     MatrixTask, PoolName, Rendered, RenderedRunsOn, RunnerRam, ShardIndex,
     ShardName, TaskConcurrency, TaskKey, TaskWorkers,
 };
-use turboshard_turbo::graph::Graph;
+use turboshard_turbo::graph::TaskGraph;
 
 /// A one-shard matrix entry.
 pub(in crate::commands::run) struct OneShard;
@@ -36,7 +36,7 @@ impl OneShard {
     /// One task per key, with the hash the graph gives it and a second planned.
     pub(super) fn tasks(
         keys: Vec<TaskKey>,
-        graph: &Graph,
+        graph: &TaskGraph,
     ) -> IndexMap<TaskKey, MatrixTask> {
         keys.into_iter()
             .map(|key| {

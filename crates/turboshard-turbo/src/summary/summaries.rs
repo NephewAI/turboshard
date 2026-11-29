@@ -4,15 +4,15 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use super::error::SummaryError;
-use super::task::Summary;
+use super::task::RunSummary;
 
 /// The run summaries under `.turbo/runs`.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Summaries(BTreeSet<PathBuf>);
+pub struct SummaryPaths(BTreeSet<PathBuf>);
 
-impl Summaries {
+impl SummaryPaths {
     /// The summaries now under `root`.
-    pub fn list(root: &Path) -> Result<Self, SummaryError> {
+    pub fn list_summary_paths(root: &Path) -> Result<Self, SummaryError> {
         let directory = root.join(".turbo").join("runs");
         let Ok(entries) = std::fs::read_dir(&directory) else {
             return Ok(Self(BTreeSet::new()));
@@ -25,7 +25,10 @@ impl Summaries {
     }
 
     /// The newest summary that is not in `before`.
-    pub fn newest_since(&self, before: &Self) -> Result<Summary, SummaryError> {
+    pub fn read_newest_since(
+        &self,
+        before: &Self,
+    ) -> Result<RunSummary, SummaryError> {
         let path = self
             .0
             .difference(&before.0)

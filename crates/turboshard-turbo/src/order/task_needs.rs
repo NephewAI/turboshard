@@ -19,7 +19,7 @@ impl TaskNeeds {
     }
 
     /// What `task` waits for.
-    pub(super) fn needs_of(&self, task: &TaskKey) -> BTreeSet<CapName> {
+    pub(super) fn get_needs(&self, task: &TaskKey) -> BTreeSet<CapName> {
         self.0.get(task).cloned().unwrap_or_default()
     }
 }

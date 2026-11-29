@@ -1,18 +1,20 @@
 //! Loads that fail, and the error they fail with.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::graph::{Graph, GraphError, GraphWalk};
-use crate::tests::support::{Block, Budget, Failure, FixtureWorkspace};
+use crate::graph::{GraphError, GraphWalk, TaskGraph};
+use crate::tests::support::{
+    BlockOn, CaseBudget, FixtureWorkspace, TestFailure,
+};
 
 /// How many workspaces the property writes.
-static CASES: Budget = Budget::of(Cases::MANY);
+static CASES: CaseBudget = CaseBudget::of(CaseCount::MANY);
 
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-enum Fault {
+enum GraphFault {
     /// turbo.json has a `command` of the wrong type.
     BadConfig,
     /// The config lists a task turbo.json lacks.
@@ -27,9 +29,9 @@ enum Fault {
 
 /// A workspace and what breaks its load.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Broken(FixtureWorkspace, Fault);
+struct BrokenWorkspace(FixtureWorkspace, GraphFault);
 
-impl Fault {
+impl GraphFault {
     /// The turbo.json this fault writes, if it writes one.
     const fn turbo_json(self) -> Option<&'static str> {
         match self {
@@ -56,9 +58,9 @@ impl Fault {
     }
 }
 
-impl Broken {
+impl BrokenWorkspace {
     /// Loads the broken workspace and names the error.
-    async fn error(&self) -> Result<Option<GraphError>, Failure> {
+    async fn error(&self) -> Result<Option<GraphError>, TestFailure> {
         let Self(fixture, fault) = self;
         let written = fixture.write()?;
         let mut options = written.options(GraphWalk::Shared);
@@ -66,24 +68,25 @@ impl Broken {
             tokio::fs::write(written.root().join("turbo.json"), turbo).await?;
         }
         match fault {
-            Fault::UnknownTask => {
+            GraphFault::UnknownTask => {
                 options.tasks.push(String::from("nosuch"));
             }
-            Fault::BadBase => {
+            GraphFault::BadBase => {
                 options.affected_base = Some(String::from("no-such-ref"));
             }
             _ => {}
         }
-        let loaded = Graph::load(written.turbo_root()?, options).await;
+        let loaded =
+            TaskGraph::load_graph(written.turbo_root()?, options).await;
         Ok(loaded.err())
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_load_fails_with_the_error_of_what_broke() {
-    check!().with_type::<Broken>().for_each(|broken| {
+    check!().with_type::<BrokenWorkspace>().for_each(|broken| {
         if CASES.spend() {
-            let error = Block::on(broken.error());
+            let error = BlockOn::on(broken.error());
             let causes = error.as_ref().is_ok_and(|error| {
                 error.as_ref().is_some_and(|error| broken.1.causes(error))
             });

@@ -1,29 +1,32 @@
 //! The affected scope against an uncommitted edit.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::AffectedScope;
 
-use crate::graph::{Graph, GraphWalk};
-use crate::tests::support::{Block, Budget, Edit, Failure, FixtureWorkspace};
+use crate::graph::{GraphWalk, TaskGraph};
+use crate::tests::support::{
+    BlockOn, CaseBudget, FixtureWorkspace, TestFailure, WorkspaceEdit,
+};
 
 /// How many workspaces the property writes.
-static CASES: Budget = Budget::of(Cases::MANY);
+static CASES: CaseBudget = CaseBudget::of(CaseCount::MANY);
 
 /// A workspace and an uncommitted edit to it.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Edited(FixtureWorkspace, Edit);
+struct EditedWorkspace(FixtureWorkspace, WorkspaceEdit);
 
-impl Edited {
+impl EditedWorkspace {
     /// Loads against `HEAD` and checks every task's scope.
-    async fn check(&self) -> Result<(), Failure> {
+    async fn check_affected_scope(&self) -> Result<(), TestFailure> {
         let Self(fixture, edit) = self;
         let written = fixture.write()?;
         edit.apply(&written.root(), fixture.count())?;
         let mut options = written.options(GraphWalk::Shared);
         options.affected_base = Some(String::from("HEAD"));
-        let loaded = Graph::load(written.turbo_root()?, options).await?;
+        let loaded =
+            TaskGraph::load_graph(written.turbo_root()?, options).await?;
         let edited = edit.package(fixture.count());
         let package = format!("c{}-p{edited}", written.case);
         let tasks = &loaded.graph.tasks;
@@ -46,9 +49,9 @@ impl Edited {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn an_edit_affects_its_package_and_never_the_prerequisites_of_the_rest() {
-    check!().with_type::<Edited>().for_each(|edited| {
+    check!().with_type::<EditedWorkspace>().for_each(|edited| {
         if CASES.spend() {
-            let outcome = Block::on(edited.check());
+            let outcome = BlockOn::on(edited.check_affected_scope());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });

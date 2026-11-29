@@ -62,7 +62,7 @@ impl Case {
         runtime.block_on(async {
             let cache = self.stored_cache()?;
             cache.put_plan(&self.stored_key(id), value).await?;
-            Ok::<(), Failure>(cache.finish().await?)
+            Ok::<(), Failure>(cache.finish_uploads().await?)
         })?;
         Ok(())
     }
@@ -79,7 +79,7 @@ impl Case {
         let _entered = runtime.enter();
         let cache = self.stored_cache()?;
         if matches!(state, Cache::Closed) {
-            runtime.block_on(cache.finish())?;
+            runtime.block_on(cache.finish_uploads())?;
         }
         let archive = Archive {
             workspace: self.root(),
@@ -119,7 +119,7 @@ impl Case {
             .map(|(name, text)| (String::from(name), text));
         let staging = self.dir.path().join("stored");
         std::fs::create_dir_all(&staging)?;
-        Ok(RemoteCache::connect(
+        Ok(RemoteCache::connect_remote_cache(
             &TurboSettings::from_pairs(pairs),
             staging,
         )?)

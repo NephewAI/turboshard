@@ -4,12 +4,12 @@ mod case;
 
 use bolero::check;
 
-use self::case::Case;
+use self::case::VersionCase;
 use super::{TurboVersion, VersionError};
 
 #[test]
 fn the_pinned_version_is_what_the_files_say_it_is() {
-    check!().with_type::<Case>().for_each(|case| {
+    check!().with_type::<VersionCase>().for_each(|case| {
         let said = case.ask();
         let agrees = said.as_ref().is_ok_and(|said| case.agrees(&said.pinned));
         assert!(agrees, "{case:?} {said:?}");
@@ -18,7 +18,7 @@ fn the_pinned_version_is_what_the_files_say_it_is() {
 
 #[test]
 fn the_guard_refuses_exactly_a_pin_that_is_not_the_linked_turbo() {
-    check!().with_type::<Case>().for_each(|case| {
+    check!().with_type::<VersionCase>().for_each(|case| {
         let checked = case.ask().map(|said| said.checked);
         let Ok(checked) = checked else {
             return;

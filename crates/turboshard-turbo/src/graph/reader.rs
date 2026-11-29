@@ -16,7 +16,7 @@ use turboshard_plan::{
 use super::definition::DefinitionView;
 use super::scope::RunScope;
 use super::task_key::to_task_key;
-use super::{Graph, GraphError, LoadOptions};
+use super::{GraphError, LoadOptions, TaskGraph};
 
 /// Reads a built run's tasks.
 pub(super) struct RunReader<'a> {
@@ -42,7 +42,7 @@ impl<'a> RunReader<'a> {
     }
 
     /// The graph of every task in the run.
-    pub(super) fn read_graph(&self) -> Result<Graph, GraphError> {
+    pub(super) fn read_graph(&self) -> Result<TaskGraph, GraphError> {
         let mut ids: Vec<(TaskKey, QueryTaskId)> = self
             .run
             .task_ids()
@@ -55,7 +55,7 @@ impl<'a> RunReader<'a> {
             .iter()
             .map(|(key, id)| Ok((key.clone(), self.read_task(key, id, &keys)?)))
             .collect::<Result<_, GraphError>>()?;
-        Ok(Graph {
+        Ok(TaskGraph {
             tasks: TaskList::new(tasks)?,
         })
     }

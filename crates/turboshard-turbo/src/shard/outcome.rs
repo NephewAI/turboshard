@@ -6,7 +6,7 @@ use super::error::ShardError;
 use super::exit::ShardExit;
 use super::parity::HashParity;
 use crate::cache::{FailedList, FailedRecord, RecordVersion};
-use crate::summary::{Summary, SummaryTask};
+use crate::summary::{RunSummary, SummaryTask};
 
 /// What a shard run found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,9 +24,9 @@ impl ShardOutcome {
     pub(super) fn new(
         entry: &MatrixEntry,
         exit: ShardExit,
-        summary: &Summary,
+        summary: &RunSummary,
     ) -> Self {
-        let parity = HashParity::check(entry, summary);
+        let parity = HashParity::check_summary_hashes(entry, summary);
         let exit = if matches!(parity, HashParity::Mismatch { .. }) {
             ShardExit::HashMismatch
         } else {

@@ -8,7 +8,7 @@ use super::shard::OneShard;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::mock::{Block, Case};
 use turboshard_turbo::graph::{
-    Graph, GraphWalk, LoadOptions, PackageManagerCheck,
+    GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
 };
 use turboshard_turbo::settings::TurboSettings;
 
@@ -72,7 +72,7 @@ impl Written {
             settings: TurboSettings::from_pairs(self.case.turbo()),
             package_manager: PackageManagerCheck::Required,
         };
-        let loaded = Block::on(Graph::load(root, options))??;
+        let loaded = Block::on(TaskGraph::load_graph(root, options))??;
         let tasks = OneShard::tasks(self.tasks(), &loaded.graph);
         let needs = needs
             .iter()

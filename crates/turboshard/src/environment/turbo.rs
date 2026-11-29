@@ -24,6 +24,6 @@ impl Environment {
         &self,
         staging: PathBuf,
     ) -> Result<RemoteCache, CacheError> {
-        RemoteCache::connect(&self.turbo_settings(), staging)
+        RemoteCache::connect_remote_cache(&self.turbo_settings(), staging)
     }
 }

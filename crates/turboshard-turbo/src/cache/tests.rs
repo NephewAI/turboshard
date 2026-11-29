@@ -9,26 +9,26 @@ mod misread;
 mod probe;
 mod stores;
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 use turboshard_plan::ShardName;
 
-use self::lookups::Lookups;
-use self::stores::Stores;
-use super::{Lookup, RunKey};
-use crate::tests::support::{Block, Budget};
+use self::lookups::LookupCases;
+use self::stores::StoreRoundTrip;
+use super::{CacheLookup, RunKey};
+use crate::tests::support::{BlockOn, CaseBudget};
 use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 /// Lookup cases run.
-static LOOKUPS: Budget = Budget::of(Cases::MANY);
+static LOOKUPS: CaseBudget = CaseBudget::of(CaseCount::MANY);
 /// Store cases run.
-static STORES: Budget = Budget::of(Cases::SOME);
+static STORES: CaseBudget = CaseBudget::of(CaseCount::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
-    check!().with_type::<Lookups>().for_each(|lookups| {
+    check!().with_type::<LookupCases>().for_each(|lookups| {
         if LOOKUPS.spend() {
-            let outcome = Block::on(lookups.check());
+            let outcome = BlockOn::on(lookups.check_lookup_batches());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -36,12 +36,12 @@ async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
 
 #[test]
 fn a_lookup_reads_as_hit_or_miss_for_the_plan() {
-    check!().with_type::<Lookup>().for_each(|lookup| {
+    check!().with_type::<CacheLookup>().for_each(|lookup| {
         let state = CacheState::from(lookup);
         assert!(matches!(
             (lookup, state),
-            (Lookup::Hit(_), CacheState::Hit)
-                | (Lookup::Miss, CacheState::Miss)
+            (CacheLookup::Hit(_), CacheState::Hit)
+                | (CacheLookup::Miss, CacheState::Miss)
         ));
     });
 }
@@ -84,9 +84,9 @@ fn the_hash_changes_with_the_run_attempt_and_shard_only() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_plan_and_failed_list_read_back_from_another_cache() {
-    check!().with_type::<Stores>().for_each(|stores| {
+    check!().with_type::<StoreRoundTrip>().for_each(|stores| {
         if STORES.spend() {
-            let outcome = Block::on(stores.check());
+            let outcome = BlockOn::on(stores.check_round_trip());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });

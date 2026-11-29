@@ -8,7 +8,7 @@ mod turbo_version;
 mod wanted;
 
 pub use error::VersionError;
-pub use guard::Version;
+pub use guard::VersionGuard;
 pub use pin_source::PinSource;
 pub use pinned::PinnedVersion;
 pub use turbo_version::TurboVersion;

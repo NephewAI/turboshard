@@ -1,6 +1,6 @@
 /// What fails a case before its assertions run.
 #[derive(Debug, thiserror::Error)]
-pub(crate) enum Failure {
+pub(crate) enum TestFailure {
     /// The disk refused.
     #[error(transparent)]
     Io(#[from] std::io::Error),
@@ -9,7 +9,7 @@ pub(crate) enum Failure {
     Path(#[from] turbopath::PathError),
     /// Turbo's graph failed.
     #[error(transparent)]
-    Graph(#[from] crate::graph::GraphError),
+    TaskGraph(#[from] crate::graph::GraphError),
     /// A shard failed to run.
     #[error(transparent)]
     ShardRunner(#[from] crate::shard::ShardError),

@@ -7,13 +7,13 @@ use tokio::sync::mpsc;
 use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
-use super::recorder::Recorder;
+use super::recorder::ScheduleRecorder;
 use crate::order::{BasePath, ShortestFirst};
-use crate::tests::support::Entries;
+use crate::tests::support::MatrixEntries;
 
 /// One task of a generated graph.
 #[derive(Debug, Clone, TypeGenerator)]
-struct Node {
+struct DagNode {
     /// Its planned seconds.
     #[generator(0..20u32)]
     seconds: u32,
@@ -23,13 +23,13 @@ struct Node {
 
 /// A generated task graph.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Dag {
+pub(super) struct TaskDag {
     /// The tasks; each depends on earlier ones only.
     #[generator(produce::<Vec<_>>().with().len(1usize..=8))]
-    nodes: Vec<Node>,
+    nodes: Vec<DagNode>,
 }
 
-impl Dag {
+impl TaskDag {
     /// The id of task `at`.
     fn id(at: usize) -> TaskKey {
         TaskKey {
@@ -77,10 +77,10 @@ impl Dag {
             .enumerate()
             .map(|(at, node)| (Self::id(at), node.seconds))
             .collect();
-        let entry = Entries::timed(&timed);
+        let entry = MatrixEntries::timed(&timed);
         let scheduler = ShortestFirst::new(
             &entry,
-            Arc::new(Recorder::default()),
+            Arc::new(ScheduleRecorder::default()),
             BasePath::default(),
         );
         let options = ExecutionOptions::new(false, concurrency)

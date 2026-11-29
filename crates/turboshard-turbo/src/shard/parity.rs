@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use turboshard_plan::{MatrixEntry, TaskHash, TaskKey};
 
-use crate::summary::Summary;
+use crate::summary::RunSummary;
 
 /// Whether the shard's hashes are the plan's.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -26,7 +26,10 @@ pub enum HashParity {
 
 impl HashParity {
     /// Checks each hash against the entry's; no hashes skips the check.
-    pub(super) fn check(entry: &MatrixEntry, summary: &Summary) -> Self {
+    pub(super) fn check_summary_hashes(
+        entry: &MatrixEntry,
+        summary: &RunSummary,
+    ) -> Self {
         let planned: BTreeMap<&TaskKey, &TaskHash> = entry
             .tasks
             .iter()

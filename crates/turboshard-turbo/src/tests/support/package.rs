@@ -3,9 +3,9 @@ use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use super::failure::Failure;
-use super::script::Script;
-use super::tags::Tags;
+use super::failure::TestFailure;
+use super::script::ScriptKind;
+use super::tags::TagKind;
 
 /// One package of a workspace.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -14,11 +14,11 @@ pub(super) struct FixturePackage {
     #[generator(0..8u8)]
     pub(super) links: u8,
     /// The `build` script.
-    pub(super) build: Script,
+    pub(super) build: ScriptKind,
     /// The `test` script.
-    pub(super) test: Script,
+    pub(super) test: ScriptKind,
     /// The tags its turbo.json gives.
-    pub(super) tags: Tags,
+    pub(super) tags: TagKind,
 }
 
 impl FixturePackage {
@@ -36,7 +36,7 @@ impl FixturePackage {
     /// The `"name": "command"` entries of the scripts it has.
     fn scripts(&self) -> Vec<String> {
         let scripts = [("build", self.build), ("test", self.test)];
-        let text = |(name, script): (&str, Script)| {
+        let text = |(name, script): (&str, ScriptKind)| {
             script
                 .text(name)
                 .map(|text| format!("\"{name}\": \"{text}\""))
@@ -50,7 +50,7 @@ impl FixturePackage {
         root: &Path,
         at: usize,
         names: &[String],
-    ) -> Result<(), Failure> {
+    ) -> Result<(), TestFailure> {
         let directory = root.join("packages").join(format!("p{at}"));
         fs::create_dir_all(directory.join("src"))?;
         fs::write(

@@ -31,7 +31,7 @@ impl ShardRun<'_> {
             .wrap_err("couldn't make the setups' contexts")?;
         let setups = RunningSetups::start_needed(&self.plan, &on, contexts);
         SetupLines(&mut log).started(&on);
-        let signals = ShardSignals::listen()?;
+        let signals = ShardSignals::listen_for_signals()?;
         let ran = self.run_tasks(&setups, &signals).await;
         let settled = Settled::of(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
@@ -62,7 +62,7 @@ impl ShardRun<'_> {
             path: BasePath(path),
         };
         let root = self.workspace.turbo_root.clone();
-        ShardRunner::run(
+        ShardRunner::run_shard_tasks(
             root,
             &entry,
             Arc::new(SetupGate(setups.clone())),

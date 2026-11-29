@@ -12,24 +12,26 @@ use super::{LINKED, VersionError};
 
 /// The repository's pinned turbo.
 #[derive(Debug, Clone, Copy)]
-pub struct Version;
+pub struct VersionGuard;
 
-impl Version {
+impl VersionGuard {
     /// Fails unless the repository's turbo is the linked one; reads two files.
     ///
     /// # Examples
     ///
     /// ```
     /// use turbopath::AbsoluteSystemPathBuf;
-    /// use turboshard_turbo::version::{Version, VersionError};
+    /// use turboshard_turbo::version::{VersionGuard, VersionError};
     ///
     /// let path = std::path::Path::new("/no/such/repo");
     /// let root = AbsoluteSystemPathBuf::try_from(path)?;
-    /// let checked = Version::check(&root);
+    /// let checked = VersionGuard::check_linked_version(&root);
     /// assert!(matches!(checked, Err(VersionError::PackageJson(_))));
     /// # Ok::<(), turbopath::PathError>(())
     /// ```
-    pub fn check(root: &AbsoluteSystemPath) -> Result<(), VersionError> {
+    pub fn check_linked_version(
+        root: &AbsoluteSystemPath,
+    ) -> Result<(), VersionError> {
         let pinned = Self::pinned_version(root)?;
         let linked = TurboVersion::from(LINKED);
         if pinned.version == linked {

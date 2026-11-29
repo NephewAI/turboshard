@@ -21,7 +21,10 @@ impl ArtifactFile<'_> {
     }
 
     /// Stages `text` below the staging directory and hands it to turbo's cache.
-    pub(super) async fn store(&self, text: &str) -> Result<(), CacheError> {
+    pub(super) async fn store_text(
+        &self,
+        text: &str,
+    ) -> Result<(), CacheError> {
         let staging = self.cache.staging.as_ref().ok_or_else(|| {
             CacheError::Stage("no staging directory was given".into())
         })?;
@@ -39,7 +42,7 @@ impl ArtifactFile<'_> {
     }
 
     /// The text of the file, read from below the root.
-    pub(super) async fn load(&self) -> Result<Option<String>, CacheError> {
+    pub(super) async fn load_text(&self) -> Result<Option<String>, CacheError> {
         let root = &self.cache.root;
         let fetched = self
             .cache

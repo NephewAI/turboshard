@@ -3,27 +3,30 @@ use std::process::Command;
 
 use turbopath::AbsoluteSystemPathBuf;
 
-use super::failure::Failure;
+use super::failure::TestFailure;
 
 /// Runs git in a directory.
-pub(crate) struct Git;
+pub(crate) struct GitFixture;
 
-impl Git {
+impl GitFixture {
     /// Runs `git` with `args` in `dir`.
-    pub(crate) fn run(dir: &Path, args: &[&str]) -> Result<(), Failure> {
+    pub(crate) fn run_git(
+        dir: &Path,
+        args: &[&str],
+    ) -> Result<(), TestFailure> {
         let status =
             Command::new("git").arg("-C").arg(dir).args(args).status()?;
         if status.success() {
             Ok(())
         } else {
-            Err(Failure::Command(format!("git {}", args.join(" "))))
+            Err(TestFailure::Command(format!("git {}", args.join(" "))))
         }
     }
 
     /// Stages and commits everything.
-    pub(crate) fn commit(dir: &Path) -> Result<(), Failure> {
-        Self::run(dir, &["add", "-A"])?;
-        Self::run(
+    pub(crate) fn commit(dir: &Path) -> Result<(), TestFailure> {
+        Self::run_git(dir, &["add", "-A"])?;
+        Self::run_git(
             dir,
             &[
                 "-c",
@@ -41,7 +44,9 @@ impl Git {
     }
 
     /// Clones `from` into a new temp dir.
-    pub(crate) fn clone_of(from: &Path) -> Result<tempfile::TempDir, Failure> {
+    pub(crate) fn clone_of(
+        from: &Path,
+    ) -> Result<tempfile::TempDir, TestFailure> {
         let dir = tempfile::tempdir()?;
         let target = dir.path().join("clone");
         let status = Command::new("git")
@@ -51,7 +56,7 @@ impl Git {
             .arg(&target)
             .status()?;
         if !status.success() {
-            return Err(Failure::Command("git clone".to_owned()));
+            return Err(TestFailure::Command("git clone".to_owned()));
         }
         Ok(dir)
     }
@@ -59,14 +64,14 @@ impl Git {
     /// A clone's root as turbo takes it.
     pub(crate) fn clone_root(
         clone: &tempfile::TempDir,
-    ) -> Result<AbsoluteSystemPathBuf, Failure> {
+    ) -> Result<AbsoluteSystemPathBuf, TestFailure> {
         Ok(AbsoluteSystemPathBuf::try_from(
             clone.path().join("clone").as_path(),
         )?)
     }
 
     /// An empty temp dir.
-    pub(crate) fn scratch() -> Result<tempfile::TempDir, Failure> {
+    pub(crate) fn scratch() -> Result<tempfile::TempDir, TestFailure> {
         Ok(tempfile::tempdir()?)
     }
 }

@@ -6,7 +6,7 @@ use futures::{StreamExt, stream};
 use turborepo_cache::CacheHitMetadata;
 use turboshard_plan::{DurationMillis, TaskHash};
 
-use super::{Answers, Lookup, RemoteCache};
+use super::{CacheLookup, HashAnswers, RemoteCache};
 
 /// Hashes per `POST /v8/artifacts`.
 const BATCH: usize = 100;
@@ -24,30 +24,33 @@ struct LookupBatches<'a>(&'a RemoteCache);
 
 impl LookupBatches<'_> {
     /// Hit or miss for every hash once.
-    async fn query(&self, hashes: &[TaskHash]) -> Answers {
+    async fn lookup_hashes(&self, hashes: &[TaskHash]) -> HashAnswers {
         let unique: BTreeSet<&TaskHash> = hashes.iter().collect();
         let unique: Vec<String> =
             unique.into_iter().map(ToString::to_string).collect();
-        let answers: BTreeMap<TaskHash, Lookup> =
+        let answers: BTreeMap<TaskHash, CacheLookup> =
             stream::iter(unique.chunks(BATCH))
-                .map(|batch| self.ask(batch))
+                .map(|batch| self.ask_batch(batch))
                 .buffer_unordered(IN_FLIGHT)
                 .flat_map(stream::iter)
                 .collect()
                 .await;
-        let hit = |lookup: &Lookup| matches!(lookup, Lookup::Hit(_));
+        let hit = |lookup: &CacheLookup| matches!(lookup, CacheLookup::Hit(_));
         if !answers.is_empty() && !answers.values().any(hit) {
             tracing::warn!("{NO_HIT}");
         }
-        Answers(answers)
+        HashAnswers(answers)
     }
 
     /// One batch of hashes, answered from turbo's cache.
-    async fn ask(&self, batch: &[String]) -> Vec<(TaskHash, Lookup)> {
+    async fn ask_batch(
+        &self,
+        batch: &[String],
+    ) -> Vec<(TaskHash, CacheLookup)> {
         let hits = self.0.cache.batch_exists(batch).await;
         let lookup = |hit: Option<CacheHitMetadata>| {
-            hit.map_or(Lookup::Miss, |hit| {
-                Lookup::Hit(DurationMillis(hit.time_saved))
+            hit.map_or(CacheLookup::Miss, |hit| {
+                CacheLookup::Hit(DurationMillis(hit.time_saved))
             })
         };
         let answers = hits.into_iter().map(lookup);
@@ -61,7 +64,7 @@ impl LookupBatches<'_> {
 
 impl RemoteCache {
     /// Hit or miss for every hash once, in batches of 100, 16 at a time.
-    pub async fn query(&self, hashes: &[TaskHash]) -> Answers {
-        LookupBatches(self).query(hashes).await
+    pub async fn lookup_hashes(&self, hashes: &[TaskHash]) -> HashAnswers {
+        LookupBatches(self).lookup_hashes(hashes).await
     }
 }

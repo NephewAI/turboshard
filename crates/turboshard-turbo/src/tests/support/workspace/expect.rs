@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::TaskKey;
 
-use super::{FixtureWorkspace, Script};
+use super::{FixtureWorkspace, ScriptKind};
 
 /// A task id from its parts.
 fn key(package: &str, task: &str) -> TaskKey {
@@ -24,11 +24,11 @@ impl FixtureWorkspace {
                 .deps(n)
                 .iter()
                 .all(|dep| built.get(*dep).copied().unwrap_or(true));
-            let build_ok = deps_ok && package.build != Script::Fail;
-            if deps_ok && package.build == Script::Fail {
+            let build_ok = deps_ok && package.build != ScriptKind::Fail;
+            if deps_ok && package.build == ScriptKind::Fail {
                 failed.insert(key(&name, "build"));
             }
-            if build_ok && package.test == Script::Fail {
+            if build_ok && package.test == ScriptKind::Fail {
                 failed.insert(key(&name, "test"));
             }
             built.push(build_ok);
@@ -41,10 +41,10 @@ impl FixtureWorkspace {
         let names = self.names(case);
         let mut tasks = BTreeSet::new();
         for (package, name) in self.packages.iter().zip(&names) {
-            if package.build != Script::Missing {
+            if package.build != ScriptKind::Missing {
                 tasks.insert(key(name, "build"));
             }
-            if package.test != Script::Missing {
+            if package.test != ScriptKind::Missing {
                 tasks.insert(key(name, "test"));
             }
         }
@@ -54,7 +54,8 @@ impl FixtureWorkspace {
     /// Whether package `at` defines a task.
     fn defines_tasks(&self, at: usize) -> bool {
         self.packages.get(at).is_some_and(|package| {
-            package.build != Script::Missing || package.test != Script::Missing
+            package.build != ScriptKind::Missing
+                || package.test != ScriptKind::Missing
         })
     }
 

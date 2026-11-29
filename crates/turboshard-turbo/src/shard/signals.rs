@@ -7,14 +7,14 @@ pub struct ShardSignals(pub(crate) SignalHandler);
 
 impl ShardSignals {
     /// Listens for the process's Ctrl-C and termination signals.
-    pub fn listen() -> std::io::Result<Self> {
+    pub fn listen_for_signals() -> std::io::Result<Self> {
         let source = get_signal().map_err(std::io::Error::other)?;
         Ok(Self(SignalHandler::new(source)))
     }
 
     /// A handler that fires only when notified in process.
     #[must_use]
-    pub fn with_no_signals() -> Self {
+    pub fn with_in_process_signals() -> Self {
         Self(SignalHandler::new(futures::stream::pending()))
     }
 }

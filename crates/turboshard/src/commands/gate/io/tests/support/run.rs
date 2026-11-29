@@ -40,7 +40,7 @@ impl Run {
     ) -> Result<(), CaseError> {
         let settings = TurboSettings::from_pairs(case.turbo());
         Block::on(async {
-            let cache = RemoteCache::connect(&settings, staging)?;
+            let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             if self.planned {
                 cache.put_plan(key, &self.plan()).await?;
             }
@@ -50,7 +50,7 @@ impl Run {
                     cache.put_failed(key, name, list).await?;
                 }
             }
-            cache.finish().await
+            cache.finish_uploads().await
         })??;
         Ok(())
     }

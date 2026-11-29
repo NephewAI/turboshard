@@ -7,7 +7,7 @@ use crate::cache::ExitStatus;
 
 /// A summary file.
 #[derive(Debug, Clone, Deserialize)]
-pub struct Summary {
+pub struct RunSummary {
     /// Every task of the run.
     pub tasks: Vec<SummaryTask>,
 }
@@ -21,20 +21,20 @@ pub struct SummaryTask {
     /// Turbo's hash for it.
     pub hash: Option<TaskHash>,
     /// How it ran.
-    pub execution: Option<Execution>,
+    pub execution: Option<TaskExecution>,
 }
 
 /// How a task ran.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct Execution {
+pub struct TaskExecution {
     /// Its exit code, when it ran to one.
     pub exit_code: Option<ExitStatus>,
     /// Why it never ran, or was killed.
     pub error: Option<String>,
 }
 
-impl Summary {
+impl RunSummary {
     /// The failed tasks, by id.
     #[must_use]
     pub fn failed_tasks(&self) -> Vec<SummaryTask> {

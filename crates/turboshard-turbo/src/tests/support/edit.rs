@@ -3,26 +3,26 @@ use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use super::failure::Failure;
-use super::place::Place;
+use super::failure::TestFailure;
+use super::place::PlaceKind;
 
 /// An edit to one package's files.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(crate) struct Edit {
+pub(crate) struct WorkspaceEdit {
     /// Which package, modulo the package count.
     package: u8,
     /// Where in it.
-    place: Place,
+    place: PlaceKind,
 }
 
-impl Edit {
+impl WorkspaceEdit {
     /// The package the edit lands in, among `count`.
     pub(crate) fn package(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
     }
 
     /// Where the edit lands.
-    pub(crate) const fn place(self) -> Place {
+    pub(crate) const fn place(self) -> PlaceKind {
         self.place
     }
 
@@ -31,12 +31,12 @@ impl Edit {
         self,
         root: &Path,
         packages: usize,
-    ) -> Result<(), Failure> {
+    ) -> Result<(), TestFailure> {
         let at = self.package(packages);
         let package = root.join("packages").join(format!("p{at}"));
         let file = match self.place {
-            Place::Input => package.join("src").join("index.txt"),
-            Place::Outside => package.join("NOTES.md"),
+            PlaceKind::Input => package.join("src").join("index.txt"),
+            PlaceKind::Outside => package.join("NOTES.md"),
         };
         let mut text = fs::read_to_string(&file)?;
         text.push_str("edited\n");

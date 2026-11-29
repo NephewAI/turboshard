@@ -45,13 +45,13 @@ impl RemoteCache {
 
     /// Stages stored values under `staging`, such as `RUNNER_TEMP`.
     #[must_use]
-    pub fn staged_in(mut self, staging: PathBuf) -> Self {
+    pub fn with_staging(mut self, staging: PathBuf) -> Self {
         self.staging = Some(staging);
         self
     }
 
     /// Builds the cache from the `TURBO_*` values alone, in a tokio runtime.
-    pub fn connect(
+    pub fn connect_remote_cache(
         settings: &TurboSettings,
         staging: PathBuf,
     ) -> Result<Self, CacheError> {
@@ -72,11 +72,11 @@ impl RemoteCache {
             LazyScmState::resolved(None),
         )
         .map_err(|error| CacheError::from_setup(&error))?;
-        Ok(Self::from_run(cache, root).staged_in(staging))
+        Ok(Self::from_run(cache, root).with_staging(staging))
     }
 
     /// Waits for every upload turbo started, before the process exits.
-    pub async fn finish(&self) -> Result<(), CacheError> {
+    pub async fn finish_uploads(&self) -> Result<(), CacheError> {
         self.cache
             .shutdown()
             .await

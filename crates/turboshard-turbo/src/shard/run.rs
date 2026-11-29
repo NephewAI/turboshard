@@ -17,9 +17,9 @@ use super::outcome::ShardOutcome;
 use super::signals::ShardSignals;
 use crate::needs::NeedDerivation;
 use crate::order::ShortestFirst;
-use crate::readiness::Readiness;
+use crate::readiness::CapabilityReadiness;
 use crate::settings::RunSetup;
-use crate::summary::Summaries;
+use crate::summary::SummaryPaths;
 
 /// Runs matrix entries.
 #[derive(Debug, Clone, Copy)]
@@ -27,32 +27,33 @@ pub struct ShardRunner;
 
 impl ShardRunner {
     /// Runs the entry's tasks in one turbo run and checks the hashes.
-    pub async fn run(
+    pub async fn run_shard_tasks(
         root: AbsoluteSystemPathBuf,
         entry: &MatrixEntry,
-        readiness: Arc<dyn Readiness>,
+        readiness: Arc<dyn CapabilityReadiness>,
         options: ShardOptions,
         signals: &ShardSignals,
     ) -> Result<ShardOutcome, ShardError> {
-        let before = Summaries::list(root.as_std_path())?;
+        let before = SummaryPaths::list_summary_paths(root.as_std_path())?;
         let scheduler = Arc::new(ShortestFirst::new(
             entry,
             readiness,
             options.path.clone(),
         ));
-        let building =
-            Self::build(&root, entry, &options, &scheduler, &signals.0);
+        let building = Self::build_shard_run(
+            &root, entry, &options, &scheduler, &signals.0,
+        );
         let run = Box::pin(building).await?;
-        scheduler.set_needs(&NeedDerivation::new(&run, entry).derive());
-        let exit = Box::pin(Self::execute(&run, &signals.0)).await?;
-        let summary =
-            Summaries::list(root.as_std_path())?.newest_since(&before)?;
+        scheduler.set_needs(&NeedDerivation::new(&run, entry).derive_needs());
+        let exit = Box::pin(Self::execute_shard_run(&run, &signals.0)).await?;
+        let summary = SummaryPaths::list_summary_paths(root.as_std_path())?
+            .read_newest_since(&before)?;
         turborepo_log::flush();
         Ok(ShardOutcome::new(entry, exit, &summary))
     }
 
     /// Turbo's run for exactly the entry's tasks.
-    async fn build(
+    async fn build_shard_run(
         root: &AbsoluteSystemPathBuf,
         entry: &MatrixEntry,
         options: &ShardOptions,
@@ -79,7 +80,7 @@ impl ShardRunner {
     }
 
     /// Runs turbo, then reads whether a signal stopped it.
-    async fn execute(
+    async fn execute_shard_run(
         run: &Run,
         signals: &SignalHandler,
     ) -> Result<ShardExit, ShardError> {

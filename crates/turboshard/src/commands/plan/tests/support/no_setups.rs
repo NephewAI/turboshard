@@ -4,13 +4,15 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use turboshard_turbo::readiness::{Exports, Readiness, Waiting};
+use turboshard_turbo::readiness::{
+    CapabilityReadiness, ExportsFuture, SetupExports,
+};
 
 /// Every capability is ready at once.
 pub(super) struct NoSetups;
 
-impl Readiness for NoSetups {
-    fn wait(&self, _: &BTreeSet<CapName>) -> Waiting {
-        Box::pin(async { Ok(Exports::default()) })
+impl CapabilityReadiness for NoSetups {
+    fn wait_for_capabilities(&self, _: &BTreeSet<CapName>) -> ExportsFuture {
+        Box::pin(async { Ok(SetupExports::default()) })
     }
 }

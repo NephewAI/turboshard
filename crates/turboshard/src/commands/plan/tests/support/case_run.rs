@@ -110,8 +110,9 @@ impl Case {
                 settings: settings.clone(),
                 ..ShardOptions::default()
             };
-            let signals = runtime.block_on(async { ShardSignals::listen() })?;
-            let ran = ShardRunner::run(
+            let signals = runtime
+                .block_on(async { ShardSignals::listen_for_signals() })?;
+            let ran = ShardRunner::run_shard_tasks(
                 root,
                 entry,
                 Arc::new(NoSetups),

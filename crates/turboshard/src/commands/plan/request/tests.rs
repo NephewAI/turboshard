@@ -11,11 +11,11 @@ fn a_hit_records_a_duration_only_when_it_is_above_zero() {
     check!().with_generator(cases).for_each(|(millis, kind)| {
         let hash = TaskHash::from("held");
         let lookup = match kind {
-            0 => Some(Lookup::Hit(DurationMillis(*millis))),
-            1 => Some(Lookup::Miss),
+            0 => Some(CacheLookup::Hit(DurationMillis(*millis))),
+            1 => Some(CacheLookup::Miss),
             _ => None,
         };
-        let answers = Answers(
+        let answers = HashAnswers(
             lookup
                 .map(|each| (hash.clone(), each))
                 .into_iter()

@@ -10,12 +10,14 @@ use crate::commands::Workspace;
 use crate::environment::Environment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::graph::{Graph, GraphError, LoadOptions, Loaded};
+use turboshard_turbo::graph::{
+    GraphError, LoadOptions, LoadedGraph, TaskGraph,
+};
 
 /// What the concurrent steps came back with.
 pub(super) struct Found {
     /// The graph, hashed.
-    pub(super) graph: Loaded,
+    pub(super) graph: LoadedGraph,
     /// The graph's cache, staged for stores.
     pub(super) cache: RemoteCache,
     /// A recent plan, if one was found.
@@ -42,7 +44,8 @@ pub(super) async fn find_inputs(
         environment,
         probes,
     };
-    let hashing = Graph::load(workspace.turbo_root.clone(), options.clone());
+    let hashing =
+        TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let (graph, recent, free) = tokio::join!(
         Timed::of(hashing),
         Timed::of(find_recent(hub.as_ref(), lookup.as_ref())),
@@ -56,7 +59,7 @@ pub(super) async fn find_inputs(
     };
     let graph = graph.value?;
     Ok(Found {
-        cache: graph.cache.clone().staged_in(workspace.temp.clone()),
+        cache: graph.cache.clone().with_staging(workspace.temp.clone()),
         graph,
         recent: recent.value,
         free: free.value,

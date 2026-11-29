@@ -9,7 +9,7 @@ use crate::commands::{PlanInputs, Workspace};
 use crate::environment::Environment;
 use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
-use turboshard_turbo::version::Version;
+use turboshard_turbo::version::VersionGuard;
 
 /// Reads the config, and fails on what needs no hashing to see.
 pub(super) fn read_config(
@@ -25,7 +25,7 @@ pub(super) fn read_config(
     let names = CommaList(missing);
     let unset = (!names.0.is_empty()).then_some(names);
     unset.map_or(Ok(()), |names| Err(PlanFailure::MissingVars { names }))?;
-    Version::check(&workspace.turbo_root)?;
+    VersionGuard::check_linked_version(&workspace.turbo_root)?;
     SetupProblems::check(&loaded, &workspace.root)?;
     Ok(loaded)
 }

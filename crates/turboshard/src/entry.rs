@@ -27,7 +27,7 @@ impl Entry {
         let environment =
             Environment::read().wrap_err("couldn't read the environment")?;
         Logging::new(&environment)
-            .with_hook(turboshard_turbo::output::TaskOutput::install)
+            .with_hook(turboshard_turbo::output::TaskOutput::install_sinks)
             .install()
             .wrap_err("couldn't set up logging")?;
         writeln!(io::stderr().lock(), "{}", Versions::current()).ok();

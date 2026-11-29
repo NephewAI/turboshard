@@ -13,7 +13,7 @@ impl Scheduler for ShortestFirst {
 
     fn env(&self, task: &TaskId<'_>) -> Vec<(String, String)> {
         let key = TaskKey::from(task);
-        let exports = self.exports.get(&key);
+        let exports = self.exports.get_exports(&key);
         let shard = self.shard_env.iter();
         let overlay = self
             .planned
@@ -29,23 +29,23 @@ impl Scheduler for ShortestFirst {
             .chain(given)
             .chain(overlay.map(|(name, value)| (name, value.to_string())))
             .map(|(name, value)| (name.to_string(), value))
-            .chain(self.base_path.with(&exports))
+            .chain(self.base_path.with_exports(&exports))
             .collect()
     }
 
     fn gate(&self, task: &TaskId<'_>) -> Gate {
         let key = TaskKey::from(task);
-        let wanted = self.needs.get().map(|needs| needs.needs_of(&key));
+        let wanted = self.needs.get().map(|needs| needs.get_needs(&key));
         let Some(wanted) = wanted.filter(|wanted| !wanted.is_empty()) else {
             return Gate::Open;
         };
-        let waiting = self.readiness.wait(&wanted);
+        let waiting = self.readiness.wait_for_capabilities(&wanted);
         let exports = self.exports.clone();
         Gate::Wait(Box::pin(async move {
             let ready = waiting
                 .await
                 .map_err(|failed| GateFailure(failed.to_string()))?;
-            exports.insert(key, ready);
+            exports.insert_exports(key, ready);
             Ok(())
         }))
     }

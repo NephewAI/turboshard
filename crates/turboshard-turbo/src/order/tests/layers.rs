@@ -12,13 +12,13 @@ use turboshard_plan::{
     Rendered, TaskKey,
 };
 
-use super::recorder::Recorder;
+use super::recorder::ScheduleRecorder;
 use crate::order::{BasePath, ShortestFirst, TaskNeeds};
-use crate::tests::support::Entries;
+use crate::tests::support::MatrixEntries;
 
 /// Whether a layer of the environment sets the variable `A`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-enum Layer {
+enum LayerSpec {
     /// It does not.
     Absent,
     /// It does.
@@ -27,18 +27,18 @@ enum Layer {
 
 /// Which layers of the environment set the variable `A`.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) struct Layers {
+pub(super) struct LayerCases {
     /// The shard-level environment.
-    shard: Layer,
+    shard: LayerSpec,
     /// The setups' exports.
-    export: Layer,
+    export: LayerSpec,
     /// The task's overlay.
-    overlay: Layer,
+    overlay: LayerSpec,
     /// The `PATH` the shard started with.
-    base: Layer,
+    base: LayerSpec,
 }
 
-impl Layers {
+impl LayerCases {
     /// The task the layers are set up for.
     fn task() -> TaskKey {
         TaskKey {
@@ -51,11 +51,11 @@ impl Layers {
     fn entry(self) -> MatrixEntry {
         let task = Self::task();
         let name = EnvVar::from("A");
-        let mut entry = Entries::timed(&[(task.clone(), 1)]);
-        if self.shard == Layer::Present {
+        let mut entry = MatrixEntries::timed(&[(task.clone(), 1)]);
+        if self.shard == LayerSpec::Present {
             entry.env.insert(name.clone(), Rendered::from("shard"));
         }
-        if self.overlay == Layer::Present {
+        if self.overlay == LayerSpec::Present {
             let env = BTreeMap::from([(name, Rendered::from("overlay"))]);
             let overlay = MatrixTask {
                 seconds: DurationSeconds(1),
@@ -64,7 +64,7 @@ impl Layers {
             };
             entry.tasks.insert(task, overlay);
         }
-        let on = if self.export == Layer::Present {
+        let on = if self.export == LayerSpec::Present {
             CapFlag::On
         } else {
             CapFlag::Off
@@ -75,7 +75,7 @@ impl Layers {
 
     /// The variables the scheduler hands the task, after its gate opened.
     fn env(self) -> Vec<(String, String)> {
-        let recorder = Arc::new(Recorder::default());
+        let recorder = Arc::new(ScheduleRecorder::default());
         let scheduler =
             ShortestFirst::new(&self.entry(), recorder, self.base_path());
         let needs = BTreeSet::from([CapName::from("db")]);
@@ -107,7 +107,8 @@ impl Layers {
 
     /// The base `PATH` the layers start with.
     fn base_path(self) -> BasePath {
-        let base = (self.base == Layer::Present).then(|| String::from("/base"));
+        let base =
+            (self.base == LayerSpec::Present).then(|| String::from("/base"));
         BasePath(base)
     }
 }

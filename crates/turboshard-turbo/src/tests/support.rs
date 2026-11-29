@@ -15,18 +15,19 @@ mod recording;
 mod root_files;
 mod script;
 mod shard_runs;
+mod shared_graph;
 mod tags;
 mod workspace;
 mod written;
 
-pub(crate) use block::Block;
-pub(crate) use budget::{Budget, Cases};
+pub(crate) use block::BlockOn;
+pub(crate) use budget::{CaseBudget, CaseCount};
 pub(crate) use cases::quiet_run;
-pub(crate) use edit::Edit;
-pub(crate) use entries::Entries;
-pub(crate) use failure::Failure;
-pub(crate) use git::Git;
+pub(crate) use edit::WorkspaceEdit;
+pub(crate) use entries::MatrixEntries;
+pub(crate) use failure::TestFailure;
+pub(crate) use git::GitFixture;
 
-pub(crate) use recording::Recording;
+pub(crate) use recording::RecordingSetups;
 pub(crate) use workspace::FixtureWorkspace;
-pub(crate) use written::Written;
+pub(crate) use written::WrittenWorkspace;

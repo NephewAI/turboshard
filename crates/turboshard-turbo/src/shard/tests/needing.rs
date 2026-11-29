@@ -5,21 +5,22 @@ use std::sync::Arc;
 
 use turboshard_plan::{CapFlag, CapName, ScriptPresence, TaskKey, TaskTag};
 
-use crate::graph::{Graph, GraphWalk};
+use crate::graph::{GraphWalk, TaskGraph};
 
 use crate::tests::support::{
-    Entries, Failure, FixtureWorkspace, Git, Recording, quiet_run,
+    FixtureWorkspace, GitFixture, MatrixEntries, RecordingSetups, TestFailure,
+    quiet_run,
 };
 
 /// The capabilities every case's tags can ask for.
 const CAPS: [&str; 2] = ["first", "second"];
 
 /// The needs one case's shard asked for.
-pub(super) struct Asked;
+pub(super) struct NeedAssertions;
 
-impl Asked {
+impl NeedAssertions {
     /// The `needs:` tags of a task and its package.
-    fn own(graph: &Graph, key: &TaskKey) -> BTreeSet<CapName> {
+    fn own_needs(graph: &TaskGraph, key: &TaskKey) -> BTreeSet<CapName> {
         let task = graph.tasks.find_task(key);
         let tags = task
             .into_iter()
@@ -32,14 +33,14 @@ impl Asked {
     }
 
     /// Whether the task has a script, so it runs and passes a gate.
-    fn scripted(graph: &Graph, key: &TaskKey) -> bool {
+    fn is_scripted(graph: &TaskGraph, key: &TaskKey) -> bool {
         let task = graph.tasks.find_task(key);
         task.is_some_and(|task| task.script == ScriptPresence::Present)
     }
 
     /// A task's own needs and its listed prerequisites', transitively.
-    fn needs(
-        graph: &Graph,
+    fn expected_needs(
+        graph: &TaskGraph,
         listed: &BTreeSet<TaskKey>,
         key: &TaskKey,
     ) -> BTreeSet<CapName> {
@@ -47,7 +48,7 @@ impl Asked {
         let mut todo = vec![key.clone()];
         let mut caps = BTreeSet::new();
         while let Some(next) = todo.pop() {
-            caps.extend(Self::own(graph, &next));
+            caps.extend(Self::own_needs(graph, &next));
             let task = graph.tasks.find_task(&next);
             let deps = task.map(|task| {
                 task.deps.iter().filter_map(|dep| graph.tasks.get(dep.0))
@@ -62,28 +63,30 @@ impl Asked {
     }
 
     /// Runs every task as one shard; the gates ask what the tags say.
-    pub(super) async fn check(
+    pub(super) async fn check_task_needs(
         fixture: &FixtureWorkspace,
-    ) -> Result<(), Failure> {
+    ) -> Result<(), TestFailure> {
         let fixture = fixture.passing();
         let written = fixture.write()?;
         let listed = fixture.tasks(written.case);
-        let loaded = written.load(&written.root(), GraphWalk::Shared).await?;
+        let loaded = written
+            .load_graph(&written.root(), GraphWalk::Shared)
+            .await?;
         let tasks: Vec<_> = listed.iter().cloned().collect();
-        let mut entry = Entries::entry(&loaded.graph, &tasks, 1);
+        let mut entry = MatrixEntries::entry(&loaded.graph, &tasks, 1);
         entry.needs = CAPS
             .iter()
             .map(|cap| (CapName::from(*cap), CapFlag::On))
             .collect();
         let expected: BTreeSet<_> = listed
             .iter()
-            .filter(|key| Self::scripted(&loaded.graph, key))
-            .map(|key| Self::needs(&loaded.graph, &listed, key))
+            .filter(|key| Self::is_scripted(&loaded.graph, key))
+            .map(|key| Self::expected_needs(&loaded.graph, &listed, key))
             .filter(|caps| !caps.is_empty())
             .collect();
-        let recording = Arc::new(Recording::default());
-        let clone = Git::clone_of(&written.root())?;
-        let root = Git::clone_root(&clone)?;
+        let recording = Arc::new(RecordingSetups::default());
+        let clone = GitFixture::clone_of(&written.root())?;
+        let root = GitFixture::clone_root(&clone)?;
         let options = written.shard_options();
         quiet_run(root, &entry, recording.clone(), options).await?;
         assert_eq!(recording.asked(), expected);

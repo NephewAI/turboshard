@@ -1,9 +1,9 @@
 use std::future::Future;
 
 /// Runs async cases from a bolero property on a multi-thread test.
-pub(crate) struct Block;
+pub(crate) struct BlockOn;
 
-impl Block {
+impl BlockOn {
     /// Drives `case` to completion from the property's sync closure.
     pub(crate) fn on<Case: Future>(case: Case) -> Case::Output {
         tokio::task::block_in_place(|| {

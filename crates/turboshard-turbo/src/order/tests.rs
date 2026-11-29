@@ -10,16 +10,16 @@ use std::sync::Arc;
 
 use turboshard_plan::TaskKey;
 
-use self::dag::Dag;
-use self::layers::Layers;
-use self::recorder::Recorder;
+use self::dag::TaskDag;
+use self::layers::LayerCases;
+use self::recorder::ScheduleRecorder;
 use super::{BasePath, ShortestFirst};
-use crate::tests::support::{Block, Entries};
+use crate::tests::support::{BlockOn, MatrixEntries};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
-    check!().with_type::<Dag>().for_each(|dag| {
-        let order = Block::on(dag.order(1));
+    check!().with_type::<TaskDag>().for_each(|dag| {
+        let order = BlockOn::on(dag.order(1));
         assert!(dag.well_ordered(&order), "{order:?}");
     });
 }
@@ -28,7 +28,7 @@ async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
 fn an_overlay_beats_an_export_which_beats_the_shard_environment() {
     check!()
         .exhaustive()
-        .with_type::<Layers>()
+        .with_type::<LayerCases>()
         .for_each(|layers| {
             assert_eq!(layers.given().as_deref(), layers.expected());
         });
@@ -38,7 +38,7 @@ fn an_overlay_beats_an_export_which_beats_the_shard_environment() {
 fn the_path_starts_with_the_exported_directories_then_the_base() {
     check!()
         .exhaustive()
-        .with_type::<Layers>()
+        .with_type::<LayerCases>()
         .for_each(|layers| {
             assert_eq!(layers.path().as_deref(), layers.expected_path());
         });
@@ -51,8 +51,8 @@ fn a_scheduler_debug_names_its_tasks() {
             package: "p".into(),
             task: "build".into(),
         };
-        let entry = Entries::timed(&[(key, u32::from(*seconds))]);
-        let readiness = Arc::new(Recorder::default());
+        let entry = MatrixEntries::timed(&[(key, u32::from(*seconds))]);
+        let readiness = Arc::new(ScheduleRecorder::default());
         let scheduler =
             ShortestFirst::new(&entry, readiness, BasePath::default());
         let text = format!("{scheduler:?}");

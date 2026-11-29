@@ -3,11 +3,11 @@ use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use super::failure::Failure;
+use super::failure::TestFailure;
 
 /// The tags a package's turbo.json gives its tasks.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Tags {
+pub(super) enum TagKind {
     /// No turbo.json in the package.
     Absent,
     /// A tag that asks for nothing.
@@ -18,7 +18,7 @@ pub(super) enum Tags {
     Second,
 }
 
-impl Tags {
+impl TagKind {
     /// The package's turbo.json, when it has one.
     const fn json(self) -> Option<&'static str> {
         match self {
@@ -32,9 +32,9 @@ impl Tags {
     }
 }
 
-impl Tags {
+impl TagKind {
     /// Writes the package's turbo.json in `directory`, when it has one.
-    pub(super) fn write(self, directory: &Path) -> Result<(), Failure> {
+    pub(super) fn write(self, directory: &Path) -> Result<(), TestFailure> {
         if let Some(json) = self.json() {
             fs::write(directory.join("turbo.json"), json)?;
         }

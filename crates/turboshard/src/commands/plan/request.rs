@@ -14,21 +14,21 @@ use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
-use turboshard_turbo::cache::{Answers, Lookup};
-use turboshard_turbo::graph::Graph;
+use turboshard_turbo::cache::{CacheLookup, HashAnswers};
+use turboshard_turbo::graph::TaskGraph;
 
 /// One cache query for the graph and recent plan, then the run to defer to.
 pub(super) async fn ask_cache(
     found: &Found,
     inputs: &PlanInputs,
-) -> (Answers, Option<OtherPlan>) {
+) -> (HashAnswers, Option<OtherPlan>) {
     let hashes = query_hashes(&found.graph.graph, found.recent.as_ref());
-    let answers = found.cache.query(&hashes).await;
+    let answers = found.cache.lookup_hashes(&hashes).await;
     (answers, find_other(found, inputs.defer_to).await)
 }
 
 /// The graph's hashes, and the recent plan's for tasks the graph has.
-fn query_hashes(graph: &Graph, recent: Option<&Recent>) -> Vec<TaskHash> {
+fn query_hashes(graph: &TaskGraph, recent: Option<&Recent>) -> Vec<TaskHash> {
     let mut hashes: BTreeSet<TaskHash> = graph.task_hashes().cloned().collect();
     let known = recent.iter().flat_map(|recent| &recent.plan.hashes);
     let known = known.filter(|(task, _)| graph.tasks.find_task(task).is_some());
@@ -60,7 +60,7 @@ pub(super) fn build_request(
     selected: &SelectedProfile<'_>,
     workflow: &Workflow,
     found: &Found,
-    asked: (Answers, Option<OtherPlan>),
+    asked: (HashAnswers, Option<OtherPlan>),
 ) -> Result<PlanRequest, PlanError> {
     let (answers, other) = asked;
     let run = RunIdentity::of(workflow);
@@ -90,8 +90,8 @@ pub(super) fn build_request(
 
 /// Hit or miss for each hash the graph has.
 fn cache_states(
-    graph: &Graph,
-    answers: &Answers,
+    graph: &TaskGraph,
+    answers: &HashAnswers,
 ) -> BTreeMap<TaskHash, CacheState> {
     let wanted: BTreeSet<&TaskHash> = graph.task_hashes().collect();
     let asked = answers.0.iter();
@@ -103,9 +103,9 @@ fn cache_states(
 
 /// The cache's recorded duration for each task's hash in the recent plan.
 fn recorded_durations(
-    graph: &Graph,
+    graph: &TaskGraph,
     recent: Option<&Recent>,
-    answers: &Answers,
+    answers: &HashAnswers,
 ) -> BTreeMap<TaskKey, RecordedDuration> {
     let Some(recent) = recent else {
         return BTreeMap::new();
@@ -128,10 +128,10 @@ fn recorded_durations(
 }
 
 /// The duration a hit recorded, when it recorded one.
-fn hit(answers: &Answers, hash: &TaskHash) -> Option<DurationMillis> {
+fn hit(answers: &HashAnswers, hash: &TaskHash) -> Option<DurationMillis> {
     match answers.0.get(hash)? {
-        Lookup::Hit(duration) if duration.0 > 0 => Some(*duration),
-        Lookup::Hit(_) | Lookup::Miss => None,
+        CacheLookup::Hit(duration) if duration.0 > 0 => Some(*duration),
+        CacheLookup::Hit(_) | CacheLookup::Miss => None,
     }
 }
 

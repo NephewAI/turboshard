@@ -1,6 +1,6 @@
 //! Where the tasks' `PATH` starts.
 
-use crate::readiness::Exports;
+use crate::readiness::SetupExports;
 
 /// What separates directories in `PATH`.
 #[cfg(windows)]
@@ -16,7 +16,10 @@ pub struct BasePath(pub Option<String>);
 
 impl BasePath {
     /// The `PATH` with the exported directories first, when any were.
-    pub(super) fn with(&self, exports: &Exports) -> Option<(String, String)> {
+    pub(super) fn with_exports(
+        &self,
+        exports: &SetupExports,
+    ) -> Option<(String, String)> {
         if exports.path.is_empty() {
             return None;
         }

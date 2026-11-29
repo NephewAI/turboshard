@@ -20,7 +20,7 @@ impl PackageDirs {
     }
 
     /// The directories turbo's package graph holds for the run's packages.
-    pub(super) fn read(run: &Run) -> Self {
+    pub(super) fn read_package_dirs(run: &Run) -> Self {
         let graph = run.pkg_dep_graph();
         run.task_ids()
             .into_iter()

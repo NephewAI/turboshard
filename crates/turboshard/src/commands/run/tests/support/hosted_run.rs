@@ -45,8 +45,8 @@ impl Hosting {
         let staging = checkout.root().join("read-back");
         std::fs::create_dir_all(&staging)?;
         let list = Block::on(async {
-            let cache = RemoteCache::connect(&settings, staging)?;
-            cache.failed(&key, &entry.name).await
+            let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
+            cache.read_failed(&key, &entry.name).await
         })??;
         let tasks = |FailedList(records): FailedList| {
             records.into_iter().map(|record| record.task).collect()

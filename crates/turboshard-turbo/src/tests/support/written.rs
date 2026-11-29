@@ -3,10 +3,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use turbopath::AbsoluteSystemPathBuf;
 
-use super::failure::Failure;
+use super::failure::TestFailure;
 use super::mock::Mock;
 use crate::graph::{
-    Graph, GraphWalk, LoadOptions, Loaded, PackageManagerCheck,
+    GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
 };
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
@@ -15,16 +15,16 @@ use crate::shard::ShardOptions;
 static CASES: AtomicUsize = AtomicUsize::new(0);
 
 /// A workspace written to disk and committed.
-pub(crate) struct Written {
+pub(crate) struct WrittenWorkspace {
     /// The temp directory.
     pub(crate) dir: tempfile::TempDir,
     /// This case's number, in every package name.
     pub(crate) case: usize,
 }
 
-impl Written {
+impl WrittenWorkspace {
     /// An empty directory and a case number, to write a workspace into.
-    pub(crate) fn mock_only() -> Result<Self, Failure> {
+    pub(crate) fn mock_only() -> Result<Self, TestFailure> {
         Ok(Self {
             dir: tempfile::tempdir()?,
             case: CASES.fetch_add(1, Ordering::Relaxed),
@@ -37,7 +37,9 @@ impl Written {
     }
 
     /// The root as turbo takes it.
-    pub(crate) fn turbo_root(&self) -> Result<AbsoluteSystemPathBuf, Failure> {
+    pub(crate) fn turbo_root(
+        &self,
+    ) -> Result<AbsoluteSystemPathBuf, TestFailure> {
         Ok(AbsoluteSystemPathBuf::try_from(self.dir.path())?)
     }
 
@@ -66,13 +68,13 @@ impl Written {
     }
 
     /// Loads turbo's graph at `root` with `walk`.
-    pub(crate) async fn load(
+    pub(crate) async fn load_graph(
         &self,
         root: &Path,
         walk: GraphWalk,
-    ) -> Result<Loaded, Failure> {
+    ) -> Result<LoadedGraph, TestFailure> {
         let root = AbsoluteSystemPathBuf::try_from(root)?;
-        Ok(Graph::load(root, self.options(walk)).await?)
+        Ok(TaskGraph::load_graph(root, self.options(walk)).await?)
     }
 
     /// The options every shard of the case runs with.

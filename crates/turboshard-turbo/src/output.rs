@@ -11,7 +11,7 @@ pub struct TaskOutput;
 
 impl TaskOutput {
     /// Registers the terminal sink with turbo's logger, for `with_hook`.
-    pub fn install() {
+    pub fn install_sinks() {
         let sink = Arc::new(TerminalSink::new(ColorConfig::infer(true)));
         turborepo_log::init(Logger::new(vec![Box::new(sink)])).ok();
     }

@@ -6,7 +6,7 @@ use crate::version::{LINKED, PinSource};
 
 /// Which turbo version a spec or a lockfile names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Which {
+pub(super) enum WhichFile {
     /// The version this build links.
     Linked,
     /// Some other version.
@@ -15,9 +15,9 @@ pub(super) enum Which {
 
 /// What the lockfile holds for a range.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) enum Lock {
+pub(super) enum LockfileKind {
     /// It resolves the range.
-    Resolves(Which),
+    Resolves(WhichFile),
     /// It has no entry for turbo.
     Lacks,
     /// There is no lockfile.
@@ -26,16 +26,16 @@ pub(super) enum Lock {
 
 /// What package.json asks of turbo.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) enum Spec {
+pub(super) enum SpecKind {
     /// One exact version.
-    Exact(Which),
+    Exact(WhichFile),
     /// A range.
-    Range(Lock),
+    Range(LockfileKind),
 }
 
 /// Which dependency list holds turbo, if any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Section {
+pub(super) enum SectionKind {
     /// `devDependencies`.
     Dev,
     /// `dependencies`.
@@ -44,7 +44,7 @@ pub(super) enum Section {
     Neither,
 }
 
-impl Which {
+impl WhichFile {
     /// The version text.
     pub(super) const fn text(self) -> &'static str {
         match self {
@@ -54,7 +54,7 @@ impl Which {
     }
 }
 
-impl Section {
+impl SectionKind {
     /// The package.json key, and the pin source it gives.
     pub(super) const fn key(self) -> (&'static str, PinSource) {
         match self {

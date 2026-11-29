@@ -3,16 +3,16 @@ use std::sync::Mutex;
 
 use turboshard_plan::CapName;
 
-use crate::readiness::{Exports, Readiness, Waiting};
+use crate::readiness::{CapabilityReadiness, ExportsFuture, SetupExports};
 
 /// A readiness that records every wait.
 #[derive(Default)]
-pub(crate) struct Recording {
+pub(crate) struct RecordingSetups {
     /// The needs of each wait.
     asked: Mutex<BTreeSet<BTreeSet<CapName>>>,
 }
 
-impl Recording {
+impl RecordingSetups {
     /// The distinct needs asked so far.
     pub(crate) fn asked(&self) -> BTreeSet<BTreeSet<CapName>> {
         self.asked
@@ -22,12 +22,15 @@ impl Recording {
     }
 }
 
-impl Readiness for Recording {
-    fn wait(&self, needs: &BTreeSet<CapName>) -> Waiting {
+impl CapabilityReadiness for RecordingSetups {
+    fn wait_for_capabilities(
+        &self,
+        needs: &BTreeSet<CapName>,
+    ) -> ExportsFuture {
         self.asked
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .insert(needs.clone());
-        Box::pin(async { Ok(Exports::default()) })
+        Box::pin(async { Ok(SetupExports::default()) })
     }
 }

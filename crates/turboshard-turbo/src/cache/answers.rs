@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::TaskHash;
 
-use super::Lookup;
+use super::CacheLookup;
 
 /// The answer for every hash asked.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
-pub struct Answers(pub BTreeMap<TaskHash, Lookup>);
+pub struct HashAnswers(pub BTreeMap<TaskHash, CacheLookup>);

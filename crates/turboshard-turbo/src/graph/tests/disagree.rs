@@ -3,12 +3,12 @@
 use bolero::check;
 use turboshard_plan::{TaskHash, TaskList};
 
-use crate::graph::{Graph, GraphError};
+use crate::graph::{GraphError, TaskGraph};
 
 #[test]
 fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
     check!()
-        .with_type::<(Graph, u8)>()
+        .with_type::<(TaskGraph, u8)>()
         .for_each(|(graph, flips)| {
             let mut flipped = graph.tasks.to_vec();
             let count = flipped
@@ -23,7 +23,7 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                 })
                 .count();
             let tasks = TaskList::new(flipped).unwrap_or_default();
-            let outcome = graph.agree_with(&Graph { tasks });
+            let outcome = graph.agree_with(&TaskGraph { tasks });
             match (count, outcome) {
                 (0, Ok(())) => {}
                 (

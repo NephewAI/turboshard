@@ -15,10 +15,10 @@ mod walk;
 
 pub use self::error::GraphError;
 pub use self::load_options::LoadOptions;
-pub use self::loaded::Loaded;
+pub use self::loaded::LoadedGraph;
 pub use self::package_dirs::PackageDirs;
 pub use self::package_manager_check::PackageManagerCheck;
-pub use self::tasks::Graph;
+pub use self::tasks::TaskGraph;
 pub use self::walk::GraphWalk;
 
 #[cfg(test)]

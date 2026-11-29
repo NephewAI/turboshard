@@ -75,7 +75,7 @@ impl PlanCommand {
         let found = Box::pin(hashing).await?;
         if inputs.verify == Switch::On {
             let root = workspace.turbo_root.clone();
-            found.graph.graph.verify(root, options).await?;
+            found.graph.graph.verify_walks(root, options).await?;
         }
         let planned =
             plan_found(inputs, environment, &selected, &found, &workspace)

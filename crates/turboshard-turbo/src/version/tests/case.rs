@@ -9,53 +9,52 @@ use std::fs;
 use bolero_generator::TypeGenerator;
 use turbopath::AbsoluteSystemPathBuf;
 
-use self::kinds::{Lock, Section, Spec, Which};
-use crate::tests::support::Failure;
-use crate::version::{PinSource, PinnedVersion, Version, VersionError};
+use self::kinds::{LockfileKind, SectionKind, SpecKind, WhichFile};
+use crate::tests::support::TestFailure;
+use crate::version::{PinSource, PinnedVersion, VersionError, VersionGuard};
 
 /// A repository root with a package.json and maybe a lockfile.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) struct Case {
+pub(super) struct VersionCase {
     /// The list holding turbo.
-    section: Section,
+    section: SectionKind,
     /// What it asks for.
-    spec: Spec,
+    spec: SpecKind,
 }
 
 /// What the guard said about a case.
 #[derive(Debug)]
-pub(super) struct Said {
-    /// What `Version::pinned` returned.
+pub(super) struct VersionAnswer {
+    /// What `VersionGuard::pinned` returned.
     pub(super) pinned: Result<PinnedVersion, VersionError>,
-    /// What `Version::check` returned.
+    /// What `VersionGuard::check` returned.
     pub(super) checked: Result<(), VersionError>,
 }
 
-impl Case {
+impl VersionCase {
     /// Writes the root and asks the guard twice.
-    pub(super) fn ask(self) -> Result<Said, Failure> {
+    pub(super) fn ask(self) -> Result<VersionAnswer, TestFailure> {
         let dir = tempfile::tempdir()?;
         fs::write(dir.path().join("package.json"), self.package_json())?;
         if let Some(lock) = self.lockfile() {
             fs::write(dir.path().join("pnpm-lock.yaml"), lock)?;
         }
         let root = AbsoluteSystemPathBuf::try_from(dir.path())?;
-        let pinned = Version::pinned_version(&root);
-        Ok(Said {
+        let pinned = VersionGuard::pinned_version(&root);
+        Ok(VersionAnswer {
             pinned,
-            checked: Version::check(&root),
+            checked: VersionGuard::check_linked_version(&root),
         })
     }
 
     /// Whether the guard should refuse the pin.
     pub(super) fn mismatches(self) -> bool {
         let named = match self.spec {
-            Spec::Exact(which) | Spec::Range(Lock::Resolves(which)) => {
-                Some(which)
-            }
-            Spec::Range(_) => None,
+            SpecKind::Exact(which)
+            | SpecKind::Range(LockfileKind::Resolves(which)) => Some(which),
+            SpecKind::Range(_) => None,
         };
-        self.section != Section::Neither && named == Some(Which::Other)
+        self.section != SectionKind::Neither && named == Some(WhichFile::Other)
     }
 
     /// Whether `pinned` is what the case's files say.
@@ -63,21 +62,23 @@ impl Case {
         self,
         pinned: &Result<PinnedVersion, VersionError>,
     ) -> bool {
-        use Lock::{Absent, Lacks, Resolves};
+        use LockfileKind::{Absent, Lacks, Resolves};
         let (_, direct) = self.section.key();
         match (self.section, self.spec, pinned) {
-            (_, Spec::Exact(which), Ok(found)) => {
+            (_, SpecKind::Exact(which), Ok(found)) => {
                 found.source == direct
                     && found.version == TurboVersion::from(which.text())
             }
-            (_, Spec::Range(Resolves(which)), Ok(found)) => {
+            (_, SpecKind::Range(Resolves(which)), Ok(found)) => {
                 let name = String::from("pnpm-lock.yaml");
                 found.source == PinSource::Lockfile(name)
                     && found.version == TurboVersion::from(which.text())
             }
-            (Section::Neither, _, Err(VersionError::NoTurbo))
-            | (_, Spec::Range(Lacks), Err(_))
-            | (_, Spec::Range(Absent), Err(VersionError::Lockfile(_))) => true,
+            (SectionKind::Neither, _, Err(VersionError::NoTurbo))
+            | (_, SpecKind::Range(Lacks), Err(_))
+            | (_, SpecKind::Range(Absent), Err(VersionError::Lockfile(_))) => {
+                true
+            }
             _ => false,
         }
     }

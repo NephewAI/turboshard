@@ -14,11 +14,11 @@ mod remote;
 mod run_key;
 mod values;
 
-pub use answers::Answers;
+pub use answers::HashAnswers;
 pub use error::CacheError;
 pub use failed_list::FailedList;
 pub use failed_record::FailedRecord;
-pub use lookup::Lookup;
+pub use lookup::CacheLookup;
 pub use record_fields::{ExitStatus, RecordVersion};
 pub use remote::RemoteCache;
 pub use run_key::RunKey;

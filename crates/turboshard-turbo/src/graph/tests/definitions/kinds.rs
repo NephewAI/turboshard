@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 /// Whether the dependency task's outputs are cached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Caching {
+pub(super) enum CachingChoice {
     /// Cached.
     On,
     /// `"cache": false`.
@@ -13,7 +13,7 @@ pub(super) enum Caching {
 
 /// The `command` override of the dependency task in turbo.json.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Command {
+pub(super) enum CommandChoice {
     /// None: the package's own script decides.
     Native,
     /// An argument vector.
@@ -24,14 +24,14 @@ pub(super) enum Command {
 
 /// Whether the package defines the dependency task's script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(super) enum Defined {
+pub(super) enum DefinedChoice {
     /// It does.
     Yes,
     /// It does not.
     No,
 }
 
-impl Command {
+impl CommandChoice {
     /// The turbo.json fields the override adds.
     pub(super) const fn json(self) -> &'static str {
         match self {
@@ -42,11 +42,11 @@ impl Command {
     }
 
     /// Whether the task runs a script, given what the package defines.
-    pub(super) fn scripted(self, defined: Defined) -> bool {
+    pub(super) fn scripted(self, defined: DefinedChoice) -> bool {
         match self {
             Self::Argv => true,
             Self::OptOut => false,
-            Self::Native => defined == Defined::Yes,
+            Self::Native => defined == DefinedChoice::Yes,
         }
     }
 }

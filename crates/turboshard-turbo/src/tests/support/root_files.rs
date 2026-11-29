@@ -2,7 +2,7 @@ use std::fmt::Write as _;
 use std::fs;
 use std::path::Path;
 
-use super::failure::Failure;
+use super::failure::TestFailure;
 
 /// The package.json every workspace root shares.
 const ROOT_PACKAGE: &str = concat!(
@@ -34,7 +34,10 @@ pub(super) struct RootFiles;
 
 impl RootFiles {
     /// Writes every root file, for packages named `names`.
-    pub(super) fn write(root: &Path, names: &[String]) -> Result<(), Failure> {
+    pub(super) fn write(
+        root: &Path,
+        names: &[String],
+    ) -> Result<(), TestFailure> {
         fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
         fs::write(root.join("package.json"), ROOT_PACKAGE)?;
         fs::write(
@@ -50,9 +53,9 @@ impl RootFiles {
     fn lockfile(names: &[String]) -> String {
         let mut text =
             String::from("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n");
-        for (n, _) in names.iter().enumerate() {
+        names.iter().enumerate().for_each(|(n, _)| {
             write!(text, "\n  packages/p{n}: {{}}\n").ok();
-        }
+        });
         text
     }
 }

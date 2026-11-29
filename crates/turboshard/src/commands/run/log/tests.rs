@@ -9,7 +9,7 @@ use turboshard_plan::TaskKey;
 use super::*;
 use crate::tests::support::Stopped;
 use turboshard_turbo::cache::ExitStatus;
-use turboshard_turbo::summary::Execution;
+use turboshard_turbo::summary::TaskExecution;
 
 #[test]
 fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
@@ -25,7 +25,7 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
                 .map(|(task, exit)| SummaryTask {
                     task_id: task.clone(),
                     hash: None,
-                    execution: Some(Execution {
+                    execution: Some(TaskExecution {
                         exit_code: *exit,
                         error: Some(String::from("e")),
                     }),

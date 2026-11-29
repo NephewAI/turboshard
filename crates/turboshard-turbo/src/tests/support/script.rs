@@ -2,7 +2,7 @@ use bolero_generator::TypeGenerator;
 
 /// How a package's script ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(crate) enum Script {
+pub(crate) enum ScriptKind {
     /// Succeeds.
     Pass,
     /// Prints a failure line and exits 1.
@@ -11,7 +11,7 @@ pub(crate) enum Script {
     Missing,
 }
 
-impl Script {
+impl ScriptKind {
     /// The package.json script text, when the package has one.
     pub(super) fn text(self, name: &str) -> Option<String> {
         match self {

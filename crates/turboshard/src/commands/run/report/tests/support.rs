@@ -9,7 +9,7 @@ use turboshard_setups::protocol::{
     Annotation, EntryFile, Keys, Level, Protocol,
 };
 use turboshard_turbo::cache::ExitStatus;
-use turboshard_turbo::summary::{Execution, SummaryTask};
+use turboshard_turbo::summary::{SummaryTask, TaskExecution};
 
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -64,7 +64,7 @@ impl Findings {
         let build = |each: &Failing| SummaryTask {
             task_id: each.task.clone(),
             hash: None,
-            execution: Some(Execution {
+            execution: Some(TaskExecution {
                 exit_code: each.exit,
                 error: Some(each.error.clone()),
             }),

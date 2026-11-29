@@ -4,20 +4,25 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 use turboshard_setups::RunningSetups;
-use turboshard_turbo::readiness::{Exports, Readiness, SetupFailed, Waiting};
+use turboshard_turbo::readiness::{
+    CapabilityReadiness, ExportsFuture, SetupExports, SetupFailed,
+};
 
 /// A shard's setups, as the capabilities turbo's tasks wait for.
 #[derive(Debug, Clone)]
 pub(super) struct SetupGate(pub(super) RunningSetups);
 
-impl Readiness for SetupGate {
-    fn wait(&self, needs: &BTreeSet<CapName>) -> Waiting {
+impl CapabilityReadiness for SetupGate {
+    fn wait_for_capabilities(
+        &self,
+        needs: &BTreeSet<CapName>,
+    ) -> ExportsFuture {
         let setups = self.0.clone();
         let needs = needs.clone();
         Box::pin(async move {
             let waited = setups.wait_for(&needs).await;
             waited
-                .map(|ready| Exports {
+                .map(|ready| SetupExports {
                     env: ready.env,
                     path: ready.path,
                 })

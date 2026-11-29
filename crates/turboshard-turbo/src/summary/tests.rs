@@ -3,11 +3,11 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::{Summaries, SummaryError};
+use super::{SummaryError, SummaryPaths};
 
 /// What turbo left under `.turbo/runs` during the run.
 #[derive(Debug, Clone, TypeGenerator)]
-enum Left {
+enum SummarySource {
     /// No new file.
     Nothing,
     /// A directory where a summary should be.
@@ -16,10 +16,13 @@ enum Left {
     Junk(String),
 }
 
-impl Left {
+impl SummarySource {
     /// Writes it under `root` and reads the summary back.
-    fn read(&self, root: &std::path::Path) -> Result<(), SummaryError> {
-        let before = Summaries::list(root)?;
+    fn read_summary_back(
+        &self,
+        root: &std::path::Path,
+    ) -> Result<(), SummaryError> {
+        let before = SummaryPaths::list_summary_paths(root)?;
         let runs = root.join(".turbo").join("runs");
         std::fs::create_dir_all(&runs).ok();
         let path = runs.join("run.json");
@@ -33,21 +36,23 @@ impl Left {
                 std::fs::write(&path, text).ok();
             }
         }
-        Summaries::list(root)?.newest_since(&before).map(|_| ())
+        SummaryPaths::list_summary_paths(root)?
+            .read_newest_since(&before)
+            .map(|_| ())
     }
 }
 
 #[test]
 fn a_summary_that_is_missing_unreadable_or_not_json_says_which() {
-    check!().with_type::<Left>().for_each(|left| {
+    check!().with_type::<SummarySource>().for_each(|left| {
         let dir = tempfile::tempdir().ok();
         let root = dir.as_ref().map(tempfile::TempDir::path);
-        let outcome = root.map(|root| left.read(root));
+        let outcome = root.map(|root| left.read_summary_back(root));
         let matched = matches!(
             (left, outcome),
-            (Left::Nothing, Some(Err(SummaryError::Missing)))
-                | (Left::Directory, Some(Err(SummaryError::Io(_))))
-                | (Left::Junk(_), Some(Err(SummaryError::Parse(_)))),
+            (SummarySource::Nothing, Some(Err(SummaryError::Missing)))
+                | (SummarySource::Directory, Some(Err(SummaryError::Io(_))))
+                | (SummarySource::Junk(_), Some(Err(SummaryError::Parse(_)))),
         );
         assert!(matched, "{left:?}");
     });

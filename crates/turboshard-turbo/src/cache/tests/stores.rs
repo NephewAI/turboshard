@@ -4,12 +4,12 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
 use crate::cache::{FailedList, RemoteCache, RunKey};
-use crate::tests::support::{Failure, Git, Written};
+use crate::tests::support::{GitFixture, TestFailure, WrittenWorkspace};
 use turboshard_plan::RunAttempt;
 
 /// A plan and a failed list to store under a run key and shard.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Stores {
+pub(super) struct StoreRoundTrip {
     /// The run attempt.
     key: RunKey,
     /// The shard.
@@ -20,9 +20,9 @@ pub(super) struct Stores {
     plan: Vec<u16>,
 }
 
-impl Stores {
+impl StoreRoundTrip {
     /// The run key made unique to a case, so cases share no artifacts.
-    fn keyed(&self, case: usize) -> RunKey {
+    fn key_for_case(&self, case: usize) -> RunKey {
         let repository = format!("{}/{case}", self.key.repository);
         RunKey {
             repository,
@@ -31,34 +31,36 @@ impl Stores {
     }
 
     /// Stores the plan and failed list, and waits for the uploads.
-    async fn store(
+    async fn store_plan_and_failed(
         &self,
         key: &RunKey,
-        written: &Written,
-    ) -> Result<(), Failure> {
+        written: &WrittenWorkspace,
+    ) -> Result<(), TestFailure> {
         let staging = written.root();
-        let first = RemoteCache::connect(&written.settings(), staging)?;
+        let first =
+            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
         first.put_plan(key, &self.plan).await?;
         first.put_failed(key, &self.shard, &self.failed).await?;
-        Ok(first.finish().await?)
+        Ok(first.finish_uploads().await?)
     }
 
     /// Stores through one cache and reads back through another.
-    pub(super) async fn check(&self) -> Result<(), Failure> {
-        let written = Written::mock_only()?;
-        let key = self.keyed(written.case);
-        self.store(&key, &written).await?;
-        let other = Git::scratch()?;
+    pub(super) async fn check_round_trip(&self) -> Result<(), TestFailure> {
+        let written = WrittenWorkspace::mock_only()?;
+        let key = self.key_for_case(written.case);
+        self.store_plan_and_failed(&key, &written).await?;
+        let other = GitFixture::scratch()?;
         let staging = other.path().to_path_buf();
-        let second = RemoteCache::connect(&written.settings(), staging)?;
-        let plan = second.plan::<Vec<u16>>(&key).await?;
+        let second =
+            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let plan = second.read_plan::<Vec<u16>>(&key).await?;
         assert_eq!(plan, Some(self.plan.clone()));
-        let failed = second.failed(&key, &self.shard).await?;
+        let failed = second.read_failed(&key, &self.shard).await?;
         assert_eq!(failed, Some(self.failed.clone()));
         let attempt = RunAttempt(key.attempt.0.wrapping_add(1));
         let missing = RunKey { attempt, ..key };
-        assert_eq!(second.plan::<Vec<u16>>(&missing).await?, None);
-        assert_eq!(second.failed(&missing, &self.shard).await?, None);
-        Ok(second.finish().await?)
+        assert_eq!(second.read_plan::<Vec<u16>>(&missing).await?, None);
+        assert_eq!(second.read_failed(&missing, &self.shard).await?, None);
+        Ok(second.finish_uploads().await?)
     }
 }

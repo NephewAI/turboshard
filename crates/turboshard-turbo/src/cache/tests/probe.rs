@@ -7,7 +7,7 @@ use turboshard_plan::TaskHash;
 
 /// One hash the cache is asked for, and whether it holds it.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(super) struct Probe {
+pub(super) struct HashProbe {
     /// The hash as a number, written as 16 hex characters.
     #[generator(0..400u32)]
     pub(super) hash: u32,
@@ -19,4 +19,4 @@ pub(super) struct Probe {
 }
 
 /// What the cache holds for each distinct hash, the first probe winning.
-pub(super) type Held = BTreeMap<TaskHash, Option<u32>>;
+pub(super) type HeldHashes = BTreeMap<TaskHash, Option<u32>>;

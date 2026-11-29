@@ -7,15 +7,15 @@ use turboshard_plan::{
     ShardName, TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
 };
 
-use crate::graph::Graph;
+use crate::graph::TaskGraph;
 
 /// Entries for a graph, each listing a package's tasks with their hashes.
-pub(crate) struct Entries;
+pub(crate) struct MatrixEntries;
 
-impl Entries {
+impl MatrixEntries {
     /// A shard entry for `tasks`, hashed as `graph` hashes them.
     pub(crate) fn entry(
-        graph: &Graph,
+        graph: &TaskGraph,
         tasks: &[TaskKey],
         index: u16,
     ) -> MatrixEntry {
@@ -52,17 +52,19 @@ impl Entries {
 
     /// One entry per package: that package's tasks, among `all`.
     pub(crate) fn per_package(
-        graph: &Graph,
+        graph: &TaskGraph,
         all: &BTreeSet<TaskKey>,
     ) -> Vec<MatrixEntry> {
-        let mut by_package: BTreeMap<PackageName, Vec<TaskKey>> =
-            BTreeMap::new();
-        for task in all {
-            by_package
-                .entry(task.package.clone())
-                .or_default()
-                .push(task.clone());
-        }
+        let by_package = all.iter().fold(
+            BTreeMap::<PackageName, Vec<TaskKey>>::new(),
+            |mut by_package, task| {
+                by_package
+                    .entry(task.package.clone())
+                    .or_default()
+                    .push(task.clone());
+                by_package
+            },
+        );
         by_package
             .values()
             .zip(1u16..)
@@ -72,7 +74,7 @@ impl Entries {
 
     /// An entry that lists each task with its planned seconds and no hash.
     pub(crate) fn timed(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
-        let mut entry = Self::entry(&Graph::default(), &[], 1);
+        let mut entry = Self::entry(&TaskGraph::default(), &[], 1);
         entry.tasks = tasks
             .iter()
             .map(|(key, seconds)| {
@@ -88,7 +90,7 @@ impl Entries {
     }
 
     /// The hashes of the tasks that have a script, which are the ones run.
-    pub(crate) fn scripted(graph: &Graph) -> Vec<TaskHash> {
+    pub(crate) fn scripted(graph: &TaskGraph) -> Vec<TaskHash> {
         let scripted = graph
             .tasks
             .iter()

@@ -5,8 +5,8 @@ mod summaries;
 mod task;
 
 pub use error::SummaryError;
-pub use summaries::Summaries;
-pub use task::{Execution, Summary, SummaryTask};
+pub use summaries::SummaryPaths;
+pub use task::{RunSummary, SummaryTask, TaskExecution};
 
 #[cfg(test)]
 mod tests;

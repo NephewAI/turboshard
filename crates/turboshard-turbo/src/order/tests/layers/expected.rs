@@ -1,14 +1,14 @@
 //! What the scheduler should hand the task, layer by layer.
 
-use super::{Layer, Layers};
+use super::{LayerCases, LayerSpec};
 
-impl Layers {
+impl LayerCases {
     /// What `PATH` should be: the exported directory first, then the base.
     pub(in crate::order::tests) fn expected_path(self) -> Option<&'static str> {
         match (self.export, self.base) {
-            (Layer::Absent, _) => None,
-            (Layer::Present, Layer::Absent) => Some("/exported"),
-            (Layer::Present, Layer::Present) => Some("/exported:/base"),
+            (LayerSpec::Absent, _) => None,
+            (LayerSpec::Present, LayerSpec::Absent) => Some("/exported"),
+            (LayerSpec::Present, LayerSpec::Present) => Some("/exported:/base"),
         }
     }
 
@@ -21,7 +21,7 @@ impl Layers {
         ];
         let set = layers
             .into_iter()
-            .find(|(layer, _)| *layer == Layer::Present);
+            .find(|(layer, _)| *layer == LayerSpec::Present);
         set.map(|(_, value)| value)
     }
 }

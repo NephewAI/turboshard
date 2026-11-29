@@ -35,18 +35,18 @@ impl RemoteCache {
         let text = serde_json::to_string(plan)
             .map_err(|error| CacheError::from_value(&error))?;
         self.artifact_file(at.plan_hash(), PLAN_FILE)
-            .store(&text)
+            .store_text(&text)
             .await
     }
 
     /// The plan a run attempt stored, if any.
-    pub async fn plan<Plan: DeserializeOwned>(
+    pub async fn read_plan<Plan: DeserializeOwned>(
         &self,
         at: &RunKey,
     ) -> Result<Option<Plan>, CacheError> {
         let artifact = self.artifact_file(at.plan_hash(), PLAN_FILE);
         artifact
-            .load()
+            .load_text()
             .await?
             .map(|text| {
                 serde_json::from_str(&text)
@@ -64,18 +64,18 @@ impl RemoteCache {
     ) -> Result<(), CacheError> {
         let hash = at.failed_hash(shard);
         let artifact = self.artifact_file(hash, FAILED_FILE);
-        artifact.store(&failed.to_ndjson()?).await
+        artifact.store_text(&failed.to_ndjson()?).await
     }
 
     /// One shard's failed tasks, if it stored any.
-    pub async fn failed(
+    pub async fn read_failed(
         &self,
         at: &RunKey,
         shard: &ShardName,
     ) -> Result<Option<FailedList>, CacheError> {
         let artifact = self.artifact_file(at.failed_hash(shard), FAILED_FILE);
         artifact
-            .load()
+            .load_text()
             .await?
             .map(|text| FailedList::from_ndjson(&text))
             .transpose()
