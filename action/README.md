@@ -2,12 +2,12 @@
 
 Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags and live runner capacity. One action, four commands, chosen by the `command` input.
 
-| Command   | Runs in      | Does                                                                                                 |
-| --------- | ------------ | ---------------------------------------------------------------------------------------------------- |
-| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices             |
-| `run`     | Each shard   | Runs the shard's tasks in one in-process turbo run, shortest first, and stores failures for the gate |
-| `gate`    | The gate job | Gives the required check its verdict from every job's result                                         |
-| `install` | Anywhere     | Puts the binary on `PATH` and outputs its path as `bin`                                              |
+| Command   | Runs in      | Does                                                                                                            |
+| --------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
+| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                        |
+| `run`     | Each shard   | Runs the shard's setups and tasks in one in-process turbo run, shortest first, and stores failures for the gate |
+| `gate`    | The gate job | Gives the required check its verdict from every job's result                                                    |
+| `install` | Anywhere     | Puts the binary on `PATH` and outputs its path as `bin`                                                         |
 
 ## The smallest workflow
 
@@ -59,6 +59,10 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 ## Limits
 
 Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
+
+## Setups
+
+A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
 
 ## Failures
 
