@@ -7,7 +7,7 @@ use turboshard_plan::{CapName, EnvVar};
 
 use super::{ActionInfo, Frame, Shared};
 use crate::actions::setups::context::ProcessEnv;
-use crate::actions::setups::expr::{ExprContext, Status};
+use crate::actions::setups::expr::{ExprContext, Status, build_object};
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::files::{Finish, Process, StepEffects, StepFiles};
 use crate::actions::setups::log::Log;
@@ -36,15 +36,20 @@ impl Run {
             Some(action) => action.github(&self.shared.github),
             None => self.shared.github.clone(),
         };
+        let named = [
+            ("github", github),
+            ("runner", self.shared.runner.clone()),
+            ("env", contexts.env_value(&effects)),
+            ("matrix", contexts.matrix.clone()),
+            ("steps", StepRecord::context(&Shared::lock(&frame.steps))),
+        ];
+        let inputs =
+            frame.inputs.iter().map(|inputs| ("inputs", inputs.clone()));
         ExprContext {
-            github,
-            runner: self.shared.runner.clone(),
-            env: contexts.env_value(&effects),
-            matrix: contexts.matrix.clone(),
-            steps: StepRecord::context(&Shared::lock(&frame.steps)),
-            inputs: frame.inputs.clone(),
+            contexts: build_object(named.into_iter().chain(inputs)),
             status,
             workspace: contexts.workspace.clone(),
+            client: Arc::clone(&self.shared.expressions),
         }
     }
 

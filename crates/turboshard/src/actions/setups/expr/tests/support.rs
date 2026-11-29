@@ -1,65 +1,78 @@
-//! The fixture and an evaluation context built from it.
+//! A context served by a real helper, and the files `hashFiles` reads.
 
-use std::path::PathBuf;
+use std::collections::{BTreeMap, BTreeSet};
+use std::io;
+use std::sync::Arc;
 
-use super::fixture::{Case, DocsFile};
-use crate::actions::setups::expr::{ExprContext, ExprError, Value};
+use serde_json::Value;
+use sha2::{Digest, Sha256};
 
-/// The fixture and an evaluation context built from it.
-pub(in crate::actions::setups::expr) struct Docs {
-    /// The examples.
-    fixture: DocsFile,
-    /// The contexts.
-    context: ExprContext,
+use crate::actions::setups::expr::{ExprClient, ExprContext, Status};
+use crate::tests::support::find_expression_helper;
+
+/// A file name with its bytes.
+type Named = (String, Vec<u8>);
+
+/// A file number with its bytes.
+pub(super) type Written = (u8, Vec<u8>);
+
+/// Contexts served by a fresh Node helper.
+pub(super) struct Served;
+
+impl Served {
+    /// A context over `contexts`.
+    pub(super) fn context(contexts: Value) -> ExprContext {
+        ExprContext {
+            contexts,
+            status: Status::Success,
+            workspace: ".".into(),
+            client: Arc::new(ExprClient::new(Some(find_expression_helper()))),
+        }
+    }
 }
 
-impl Docs {
-    /// The docs' examples and contexts.
-    pub(in crate::actions::setups::expr) fn load() -> Self {
-        let fixture = DocsFile::load();
-        let context = fixture.context(PathBuf::from("."));
-        Self { fixture, context }
+/// A workspace with an outside file beside it, and what its hash should be.
+pub(super) struct Workspace {
+    /// Holds the workspace and the outside file.
+    pub(super) root: tempfile::TempDir,
+    /// The files written, by name.
+    names: BTreeSet<Named>,
+}
+
+impl Workspace {
+    /// Writes `written` as `<n>.txt` files, the last of a repeated `n` winning.
+    pub(super) fn write(written: &[Written]) -> io::Result<Self> {
+        let root = tempfile::tempdir()?;
+        std::fs::create_dir(root.path().join("work"))?;
+        std::fs::write(root.path().join("outside.txt"), b"outside")?;
+        let last: BTreeMap<u8, &Vec<u8>> =
+            written.iter().map(|(n, bytes)| (*n, bytes)).collect();
+        let names: BTreeSet<_> = last
+            .iter()
+            .map(|(n, bytes)| (format!("{n}.txt"), (*bytes).clone()))
+            .collect();
+        names.iter().try_for_each(|(name, bytes)| {
+            std::fs::write(root.path().join("work").join(name), bytes)
+        })?;
+        Ok(Self { root, names })
     }
 
-    /// No contexts at all.
-    pub(in crate::actions::setups::expr) fn empty() -> Self {
-        let fixture = DocsFile::empty();
-        let context = fixture.context(PathBuf::from("."));
-        Self { fixture, context }
+    /// A SHA-256 of each file in name order, then of those digests.
+    pub(super) fn expected_hash(&self) -> String {
+        let digests = self.names.iter().map(|(_, bytes)| Sha256::digest(bytes));
+        let all = digests.fold(Sha256::new(), Digest::chain_update);
+        if self.names.is_empty() {
+            String::new()
+        } else {
+            format!("{:x}", all.finalize())
+        }
     }
 
-    /// How many examples there are.
-    pub(in crate::actions::setups::expr) fn len(&self) -> usize {
-        self.fixture.cases.len()
-    }
-
-    /// Example `index`, wrapping.
-    pub(in crate::actions::setups::expr) fn case(
-        &self,
-        index: usize,
-    ) -> Option<&Case> {
-        let at = index.checked_rem(self.len())?;
-        self.fixture.cases.get(at)
-    }
-
-    /// The evaluation context.
-    pub(in crate::actions::setups::expr) fn context(&self) -> &ExprContext {
-        &self.context
-    }
-
-    /// Interpolates text.
-    pub(in crate::actions::setups::expr) fn interpolate(
-        &self,
-        text: &str,
-    ) -> Result<String, ExprError> {
-        self.context.interpolate(text)
-    }
-
-    /// Evaluates one expression.
-    pub(in crate::actions::setups::expr) fn evaluate(
-        &self,
-        body: &str,
-    ) -> Result<Value, ExprError> {
-        self.context.evaluate(body)
+    /// A context whose `hashFiles` looks in the workspace.
+    pub(super) fn context(&self) -> ExprContext {
+        ExprContext {
+            workspace: self.root.path().join("work"),
+            ..Served::context(Value::Null)
+        }
     }
 }

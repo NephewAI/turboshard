@@ -43,13 +43,14 @@ impl Run {
         let label = spec.label(index);
         let cx = self.expr(frame, status);
         let default = ExprText::from("success()");
-        let wanted =
-            cx.condition(spec.condition.as_ref().unwrap_or(&default).as_ref())?;
+        let wanted = cx
+            .condition(spec.condition.as_ref().unwrap_or(&default).as_ref())
+            .await?;
         if !wanted {
             return Settled::skipped().conclude(frame, spec, &mut self.log);
         }
         let tolerate = match &spec.tolerate {
-            Some(text) => cx.condition(text.as_ref())?,
+            Some(text) => cx.condition(text.as_ref()).await?,
             None => false,
         };
         self.log.note(&format!("step: {label}"));
@@ -65,7 +66,7 @@ impl Run {
         cx: &ExprContext,
         label: &StepId,
     ) -> Result<Outputs, RunError> {
-        let step = Step::of(spec, label, frame, cx)?;
+        let step = Step::of(spec, label, frame, cx).await?;
         match &spec.work {
             StepWork::Run {
                 script,

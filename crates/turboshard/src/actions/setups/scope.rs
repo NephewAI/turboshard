@@ -6,10 +6,11 @@ use std::sync::{Arc, Mutex};
 
 use turboshard_plan::EnvVar;
 
-use super::expr::Value;
+use super::expr::{build_object, show_text};
 use super::spec::StepId;
 use crate::actions::protocol::{EntryName, EntryValue};
 use crate::readiness::{EnvValue, Exports};
+use serde_json::Value;
 
 /// Env and path directories, in the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -105,21 +106,21 @@ impl std::fmt::Display for Outcome {
 impl StepRecord {
     /// The record as the `steps.<id>` value.
     fn value(&self) -> Value {
-        let outputs = Value::object(
+        let outputs = build_object(
             self.outputs
                 .iter()
-                .map(|(k, v)| (k.to_string(), Value::text(v))),
+                .map(|(k, v)| (k.to_string(), show_text(v))),
         );
-        Value::object([
+        build_object([
             ("outputs", outputs),
-            ("outcome", Value::text(&self.outcome)),
-            ("conclusion", Value::text(&self.conclusion)),
+            ("outcome", show_text(&self.outcome)),
+            ("conclusion", show_text(&self.conclusion)),
         ])
     }
 
     /// The `steps` context for these records.
     pub(crate) fn context(steps: &StepMap) -> Value {
-        Value::object(
+        build_object(
             steps
                 .iter()
                 .map(|(id, step)| (id.to_string(), step.value())),

@@ -25,6 +25,7 @@ in
           pkgs.git
         ];
         runtimeEnv.PATCHED_CRATES = "${config.packages.patched-crates}";
+        runtimeEnv.EXPRESSION_HELPER = "${config.packages.expressions-helper}";
       };
       # Dev shell builds link with wild, as nextphew's do.
       wildHook = pkgs.makeSetupHook {

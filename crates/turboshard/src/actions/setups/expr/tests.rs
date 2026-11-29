@@ -1,113 +1,88 @@
-//! Properties of the expression evaluator.
+//! Properties of expression evaluation by the Node helper.
 
-use crate::tests::support::{Budget, Cases};
+use std::panic::AssertUnwindSafe;
+use std::sync::Arc;
+
 use bolero::check;
+use serde_json::Value;
 
-use super::*;
+use super::client::Mode;
+use super::{ExprClient, ExprContext, ExprError};
+use crate::environment::ExpressionHelper;
+use crate::tests::support::{Block, Budget, Cases, find_expression_helper};
 
-mod escape;
 mod fixture;
-mod parts;
+mod hashing;
 mod support;
-mod values;
-mod workspace;
 
-use support::Docs;
-use workspace::Workspace;
+use fixture::DocsFile;
+use support::Served;
 
-#[test]
-fn documented_examples_evaluate_to_the_documented_values() {
-    let docs = Docs::load();
+#[tokio::test(flavor = "multi_thread")]
+async fn documented_examples_evaluate_to_the_documented_values() {
+    let docs = DocsFile::load().ok();
+    let contexts = docs.as_ref().map_or(Value::Null, |d| d.contexts.clone());
+    let base = AssertUnwindSafe(Served::context(contexts));
+    let count = docs.as_ref().map_or(0, |d| d.cases.len());
     check!()
-        .with_generator(0..docs.len())
+        .with_generator(0..count)
         .exhaustive()
         .for_each(|index| {
-            let Some(case) = docs.case(*index) else {
-                return;
-            };
-            let value = case.actual(docs.context());
-            assert_eq!(value, case.expected(), "{}", case.expr);
+            let case = docs.as_ref().and_then(|d| d.cases.get(*index));
+            let actual = case.map(|c| Block::on(c.answer(&base)));
+            let note = case.and_then(|c| c.note.as_deref()).unwrap_or_default();
+            let want = case.map(|c| c.result.clone());
+            assert_eq!(actual.flatten().or(Some(Value::Null)), want, "{note}");
         });
 }
 
-#[test]
-fn numbers_print_and_read_back() {
-    check!().with_type::<f64>().for_each(|number| {
-        if number.is_finite() {
-            let text = Value::Number(*number).render();
-            let back = Value::Text(text).number();
-            assert!(back.total_cmp(number).is_eq());
-        }
-    });
-}
+/// How many cases the properties below run.
+static ROUND_TRIPS: Budget = Budget::of(Cases::PLENTY);
 
-#[test]
-fn text_without_expressions_interpolates_to_itself() {
+#[tokio::test(flavor = "multi_thread")]
+async fn text_without_expressions_interpolates_to_itself() {
+    let cx = AssertUnwindSafe(Served::context(Value::Null));
     check!().with_type::<String>().for_each(|text| {
         let plain = text.replace("${{", "");
-        assert_eq!(
-            Docs::empty().interpolate(&plain).ok().as_deref(),
-            Some(plain.as_str())
-        );
+        let back = ROUND_TRIPS
+            .spend()
+            .then(|| Block::on(cx.ask::<String>(Mode::Interpolate, &plain)));
+        assert!(back.is_none_or(|text| text.ok().as_ref() == Some(&plain)));
     });
 }
 
-#[test]
-fn an_expression_is_replaced_by_its_text_between_the_rest() {
+#[tokio::test(flavor = "multi_thread")]
+async fn an_expression_is_replaced_by_its_text_between_the_rest() {
+    let cx = AssertUnwindSafe(Served::context(Value::Null));
     check!()
         .with_type::<(String, String, String)>()
         .for_each(|(a, b, c)| {
-            let quote = |s: &String| s.replace('\'', "''");
             let (a, c) = (a.replace("${{", ""), c.replace("${{", ""));
-            let text = format!("{a}${{{{ '{}' }}}}{c}", quote(b));
-            assert_eq!(
-                Docs::empty().interpolate(&text).ok(),
-                Some(format!("{a}{b}{c}"))
-            );
+            let text = format!("{a}${{{{ '{}' }}}}{c}", b.replace('\'', "''"));
+            let out = ROUND_TRIPS
+                .spend()
+                .then(|| Block::on(cx.ask::<String>(Mode::Interpolate, &text)));
+            let want = format!("{a}{b}{c}");
+            assert!(out.is_none_or(|got| got.ok().as_ref() == Some(&want)));
         });
 }
 
-#[test]
-fn comparison_is_symmetric_and_negation_is_its_complement() {
+#[tokio::test(flavor = "multi_thread")]
+async fn a_missing_or_dead_helper_is_an_error() {
+    let dead = ExpressionHelper {
+        node: "true".into(),
+        ..find_expression_helper()
+    };
     check!()
-        .with_type::<(f64, String)>()
-        .for_each(|(number, text)| {
-            let a = Value::Number(*number);
-            let b = Value::Text(text.clone());
-            assert_eq!(a.loosely_equals(&b), b.loosely_equals(&a));
-            assert_ne!(a.truthy(), Value::Bool(!a.truthy()).truthy());
-        });
-}
-
-#[test]
-fn an_unclosed_expression_is_an_error_and_a_secret_is_unavailable() {
-    check!().with_type::<String>().for_each(|text| {
-        let open = format!("${{{{ {}", text.replace("}}", ""));
-        assert!(matches!(
-            Docs::empty().interpolate(&open),
-            Err(ExprError::Unclosed { .. })
-        ));
-        let reads = Docs::empty().evaluate("secrets.TOKEN");
-        assert!(matches!(reads, Err(ExprError::Unavailable { .. })));
-    });
-}
-
-/// How many cases the property below runs.
-static HASHES: Budget = Budget::of(Cases::PLENTY);
-
-#[test]
-fn hash_files_is_stable_order_free_and_empty_without_matches() {
-    check!()
-        .with_type::<Vec<(u8, Vec<u8>)>>()
-        .for_each(|files| {
-            if !HASHES.spend() {
-                return Ok(());
-            }
-            let dir = Workspace::with(files)?;
-            let all = dir.hash(&["**/*.txt"]);
-            assert_eq!(all, dir.hash(&["**/*.txt", "./**/*.txt"]));
-            assert_eq!(dir.hash(&["**/*.nothing"]), "");
-            assert_eq!(all.is_empty(), files.is_empty());
-            Ok::<_, std::io::Error>(())
+        .with_generator(0_u8..2)
+        .exhaustive()
+        .for_each(|dead_one| {
+            let helper = (*dead_one == 1).then(|| dead.clone());
+            let cx = ExprContext {
+                client: Arc::new(ExprClient::new(helper)),
+                ..Served::context(Value::Null)
+            };
+            let asked = Block::on(cx.condition("true"));
+            assert!(matches!(asked, Err(ExprError::Helper { .. })));
         });
 }

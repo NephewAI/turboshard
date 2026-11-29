@@ -14,10 +14,8 @@ eyre = { workspace = true }
 futures = { workspace = true }
 github-actions-expressions = { workspace = true }
 github-actions-models = { workspace = true }
-globset = { workspace = true }
 serde_yaml_ng = { workspace = true }
 sha2 = { workspace = true }
-walkdir = { workspace = true }
 zip = { workspace = true }
 ghactions = { workspace = true, features = ["generate", "macros", "octocrab"] }
 mimalloc = { workspace = true }
@@ -31,6 +29,7 @@ tempfile = { workspace = true }
 semver = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
+tokio-util = { workspace = true }
 tracing = { workspace = true }
 tracing-error = { workspace = true }
 tracing-subscriber = { workspace = true }

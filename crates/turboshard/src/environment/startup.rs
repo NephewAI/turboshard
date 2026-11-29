@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use super::action::Action;
+use super::helper::ExpressionHelper;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
@@ -27,6 +28,8 @@ pub struct Environment {
     pub no_color: NoColor,
     /// The fault the tests inject, if any.
     pub fault: Fault,
+    /// The Node and script that evaluate expressions, from the launcher.
+    pub expressions: Option<ExpressionHelper>,
     /// The running binary, which install puts on `PATH`.
     pub executable: Option<PathBuf>,
     /// Where the process started, the shard's fallback workspace.
@@ -80,6 +83,7 @@ impl Environment {
             log: LogLevel::read(&vars, runner.debug)?,
             no_color: NoColor::read(&vars),
             fault: Fault::read(&vars)?,
+            expressions: ExpressionHelper::from_vars(&vars),
             executable: None,
             working_directory: None,
             arguments: Vec::new(),

@@ -1,9 +1,12 @@
 //! How the job is doing, for `success()` and friends.
 
-use std::fmt;
+use serde::{Deserialize, Serialize};
 
 /// How the shard or the steps so far are doing, for `success()` and friends.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum Status {
     /// Nothing has failed.
     Success,
@@ -11,14 +14,4 @@ pub enum Status {
     Failure,
     /// The run was cancelled.
     Cancelled,
-}
-
-impl fmt::Display for Status {
-    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.write_str(match self {
-            Self::Success => "success",
-            Self::Failure => "failure",
-            Self::Cancelled => "cancelled",
-        })
-    }
 }

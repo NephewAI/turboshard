@@ -1,6 +1,5 @@
 //! A scratch repository to run setups in, with real `bash` and `node`.
 
-mod block;
 mod cancelled;
 mod capture;
 mod contract;
@@ -31,7 +30,7 @@ mod tree;
 mod unpacked;
 mod zips;
 
-pub(super) use block::Block;
+pub(super) use crate::tests::support::Block;
 pub(super) use cancelled::Cancelled;
 pub(super) use contract::Contract;
 pub(super) use debugs::Debugs;

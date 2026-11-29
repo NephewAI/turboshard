@@ -2,14 +2,16 @@
 
 use std::sync::{Arc, Mutex};
 
+use futures::future::try_join_all;
 use turboshard_plan::EnvVar;
 
 use super::ActionInfo;
-use crate::actions::setups::expr::{ExprContext, Value};
+use crate::actions::setups::expr::ExprContext;
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::scope::StepMap;
 use crate::actions::setups::spec::StepId;
 use crate::actions::setups::stepspec::StepSpec;
+use serde_json::Value;
 
 /// One level of steps: the top of a setup, or a composite action's body.
 #[derive(Clone)]
@@ -50,17 +52,16 @@ impl Frame {
 
 impl<'a> Step<'a> {
     /// A step of `spec` at `frame`, with its env evaluated.
-    pub(crate) fn of(
+    pub(crate) async fn of(
         spec: &StepSpec,
         label: &'a StepId,
         frame: &'a Frame,
         cx: &'a ExprContext,
     ) -> Result<Self, RunError> {
-        let env = spec
-            .env
-            .iter()
-            .map(|(k, v)| Ok((k.clone(), cx.interpolate(v.as_ref())?)))
-            .collect::<Result<_, RunError>>()?;
+        let env = try_join_all(spec.env.iter().map(|(k, v)| async move {
+            Ok::<_, RunError>((k.clone(), cx.interpolate(v.as_ref()).await?))
+        }))
+        .await?;
         Ok(Self {
             label,
             frame,

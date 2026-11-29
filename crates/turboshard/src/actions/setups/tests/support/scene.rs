@@ -1,5 +1,6 @@
 //! The run a repository's setups see: a runner and its workspace.
 
+use crate::tests::support::find_expression_helper;
 use std::io;
 use std::path::PathBuf;
 
@@ -115,6 +116,7 @@ impl<'r> Scene<'r> {
             (self.repo.work(), dir.join("temp")),
         )
         .map_err(io::Error::other)?
+        .with_expressions(find_expression_helper())
         .with_sink(Sink::to(self.repo.log.clone()));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),

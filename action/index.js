@@ -13,4 +13,10 @@ if (install.status !== 0) {
 const lines = install.stdout.trimEnd().split("\n");
 const bin = lines.pop();
 if (lines.length) console.log(lines.join("\n"));
-process.exit(spawnSync(bin, { stdio: "inherit" }).status ?? 1);
+// The binary runs expressions through this Node and the helper beside us.
+const env = {
+  ...process.env,
+  TURBOSHARD_NODE: process.execPath,
+  TURBOSHARD_ACTION_DIR: __dirname,
+};
+process.exit(spawnSync(bin, { env, stdio: "inherit" }).status ?? 1);

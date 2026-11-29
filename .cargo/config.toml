@@ -1,4 +1,5 @@
 [env]
+TURBOSHARD_ACTION_DIR = { value = "action", relative = true }
 BOLERO_RANDOM_ITERATIONS = "500"
 BOLERO_RANDOM_SEED = "1"
 TOKIO_WORKER_THREADS = "2"

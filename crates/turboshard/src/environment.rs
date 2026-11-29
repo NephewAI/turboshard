@@ -7,6 +7,7 @@ mod base;
 mod error;
 mod fault;
 mod files;
+mod helper;
 mod host;
 mod inputs;
 mod level;
@@ -26,6 +27,7 @@ pub use self::action::Action;
 pub use self::error::{EnvironmentError, Expected, VarNames};
 pub use self::fault::Fault;
 pub use self::files::RunnerFiles;
+pub use self::helper::ExpressionHelper;
 pub use self::host::{Host, NoColor};
 pub use self::inputs::{
     FieldError, InputError, InputName, InputValue, Inputs, JsonInput,

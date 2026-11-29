@@ -20,18 +20,16 @@ pub enum ExprError {
         /// The text it opened in.
         text: ExprText,
     },
-    /// A context the run doesn't supply.
-    #[error("the `{name}` context isn't available to a setup")]
-    Unavailable {
-        /// The context as written.
-        name: Reason,
+    /// The helper refused an expression.
+    #[error("{reason}")]
+    Rejected {
+        /// What the helper said.
+        reason: Reason,
     },
-    /// A function was given something it can't use.
-    #[error("{function}: {reason}")]
-    Function {
-        /// The function.
-        function: Reason,
-        /// What was wrong.
+    /// The helper couldn't be started or has stopped answering.
+    #[error("the expression helper failed: {reason}")]
+    Helper {
+        /// What went wrong.
         reason: Reason,
     },
 }

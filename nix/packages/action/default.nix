@@ -37,6 +37,7 @@ in
           "${root + "/action/index.js"}"
           "${root + "/action/install.sh"}"
           "${root + "/action/README.md"}"
+          "${config.packages.expressions-helper}"
         ]
         ++ lib.optional hasGenerator "${generated}";
       };

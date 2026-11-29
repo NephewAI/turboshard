@@ -8,5 +8,7 @@
 *.profraw
 # Written by the ghactions derive on every build.
 /action/action.yml
+# The expression library, linked by the dev shell.
+/action/node_modules
 # cargo-mutants writes its report here.
 /mutants.out*

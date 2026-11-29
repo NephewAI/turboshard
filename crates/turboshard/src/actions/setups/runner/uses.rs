@@ -2,6 +2,7 @@
 
 use std::path::PathBuf;
 
+use futures::future::try_join_all;
 use github_actions_models::action::Runs;
 
 use super::composite::CompositeAction;
@@ -34,28 +35,31 @@ impl Uses<'_> {
         let target: Target = self.text.as_ref().parse()?;
         let dir = Self::locate(run, &target).await?;
         let action = ActionDir::read(&dir)?;
-        let inputs = self.inputs(&action)?;
+        let inputs = self.inputs(&action).await?;
         let info = ActionInfo::of(self.id, &target, action.dir.clone());
         self.dispatch(run, &action, &info, inputs).await
     }
 
     /// The inputs an action sees: its defaults, then what `with` gave.
-    fn inputs(&self, action: &ActionDir) -> Result<Inputs, RunError> {
+    async fn inputs(&self, action: &ActionDir) -> Result<Inputs, RunError> {
         let cx = self.step.cx;
-        let mut inputs = Inputs::new();
-        for (name, input) in &action.action.inputs {
-            if let Some(default) = &input.default {
-                inputs.insert(
-                    InputName::from(name.as_str()),
-                    InputValue::from(cx.interpolate(default)?),
-                );
-            }
-        }
-        for (name, text) in self.with {
-            let value = cx.interpolate(text.as_ref())?;
-            inputs.insert(name.clone(), InputValue::from(value));
-        }
-        Ok(inputs)
+        let defaults =
+            action.action.inputs.iter().filter_map(|(name, input)| {
+                let text = input.default.as_deref()?;
+                Some((InputName::from(name.as_str()), text))
+            });
+        let given = self
+            .with
+            .iter()
+            .map(|(name, text)| (name.clone(), text.as_ref()));
+        let pairs = try_join_all(defaults.chain(given).map(
+            |(name, text)| async move {
+                let value = cx.interpolate(text).await?;
+                Ok::<_, RunError>((name, InputValue::from(value)))
+            },
+        ))
+        .await?;
+        Ok(pairs.into_iter().collect())
     }
 
     /// Where an action's files are, downloading it if need be.

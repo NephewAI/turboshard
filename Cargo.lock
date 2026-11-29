@@ -7347,7 +7347,6 @@ dependencies = [
  "ghactions",
  "github-actions-expressions",
  "github-actions-models",
- "globset",
  "http",
  "http-body-util",
  "httpmock",
@@ -7370,6 +7369,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.18",
  "tokio",
+ "tokio-util",
  "tracing",
  "tracing-error",
  "tracing-subscriber",
@@ -7392,7 +7392,6 @@ dependencies = [
  "turborepo-vercel-api-mock",
  "turboshard-plan",
  "url",
- "walkdir",
  "zip",
 ]
 

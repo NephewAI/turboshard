@@ -234,7 +234,8 @@
     },
     {
       "expr": "case(false, 'x')",
-      "result": null
+      "mode": "fails",
+      "result": true
     },
     {
       "expr": "case(true, 'x', 'y')",
@@ -447,11 +448,13 @@
     },
     {
       "expr": "format('{0}', 100000000000000000000)",
-      "result": "1E+20"
+      "note": "the C# runner prints 1E+20",
+      "result": "100000000000000000000"
     },
     {
       "expr": "format('{0}', 0.000001)",
-      "result": "1E-06"
+      "note": "the C# runner prints 1E-06",
+      "result": "0.000001"
     },
     {
       "expr": "format('{0}', NaN)",
@@ -548,7 +551,8 @@
     },
     {
       "expr": "matrix.fruits.0.name",
-      "result": null
+      "mode": "fails",
+      "result": true
     },
     {
       "expr": "matrix.fruits[0].name",

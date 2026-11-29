@@ -1,9 +1,10 @@
 //! The `github` and `env` contexts and a process's env.
 
 use super::{Contexts, ProcessEnv};
-use crate::actions::setups::expr::Value;
+use crate::actions::setups::expr::{build_object, show_or_null, show_text};
 use crate::actions::setups::scope::Effects;
 use crate::environment::{RunContext, VarName, VarValue};
+use serde_json::Value;
 
 /// Who the run is and which run it is.
 struct Identity<'a>(&'a RunContext);
@@ -21,27 +22,27 @@ impl Identity<'_> {
     fn members(&self) -> [(&'static str, Value); 9] {
         let run = self.0;
         [
-            ("actor", Value::shown(run.actor.as_ref())),
-            ("job", Value::shown(run.job.as_ref())),
-            ("repository", Value::shown(run.repository.as_ref())),
+            ("actor", show_or_null(run.actor.as_ref())),
+            ("job", show_or_null(run.job.as_ref())),
+            ("repository", show_or_null(run.repository.as_ref())),
             (
                 "repository_owner",
-                Value::shown(run.repository_owner.as_ref()),
+                show_or_null(run.repository_owner.as_ref()),
             ),
             (
                 "run_attempt",
-                Value::shown(run.run_attempt.map(|n| n.0).as_ref()),
+                show_or_null(run.run_attempt.map(|n| n.0).as_ref()),
             ),
-            ("run_id", Value::shown(run.run_id.map(|n| n.0).as_ref())),
+            ("run_id", show_or_null(run.run_id.map(|n| n.0).as_ref())),
             (
                 "run_number",
-                Value::shown(run.run_number.map(|n| n.0).as_ref()),
+                show_or_null(run.run_number.map(|n| n.0).as_ref()),
             ),
             (
                 "triggering_actor",
-                Value::shown(run.triggering_actor.as_ref()),
+                show_or_null(run.triggering_actor.as_ref()),
             ),
-            ("workflow", Value::shown(run.workflow.as_ref())),
+            ("workflow", show_or_null(run.workflow.as_ref())),
         ]
     }
 }
@@ -52,15 +53,15 @@ impl Trigger<'_> {
         let run = self.run;
         let path = run.event_path.as_ref().map(|p| p.display().to_string());
         [
-            ("base_ref", Value::shown(run.base_ref.as_ref())),
+            ("base_ref", show_or_null(run.base_ref.as_ref())),
             ("event", self.event.clone()),
-            ("event_name", Value::shown(run.event_name.as_ref())),
-            ("event_path", Value::shown(path.as_ref())),
-            ("head_ref", Value::shown(run.head_ref.as_ref())),
-            ("ref", Value::shown(run.git_ref.as_ref())),
-            ("ref_name", Value::shown(run.ref_name.as_ref())),
-            ("sha", Value::shown(run.sha.as_ref())),
-            ("workflow_ref", Value::shown(run.workflow_ref.as_ref())),
+            ("event_name", show_or_null(run.event_name.as_ref())),
+            ("event_path", show_or_null(path.as_ref())),
+            ("head_ref", show_or_null(run.head_ref.as_ref())),
+            ("ref", show_or_null(run.git_ref.as_ref())),
+            ("ref_name", show_or_null(run.ref_name.as_ref())),
+            ("sha", show_or_null(run.sha.as_ref())),
+            ("workflow_ref", show_or_null(run.workflow_ref.as_ref())),
         ]
     }
 }
@@ -76,16 +77,16 @@ impl Contexts {
             ("action_path", Value::Null),
             ("action_ref", Value::Null),
             ("action_repository", Value::Null),
-            ("api_url", Value::shown(run.api_url.as_ref())),
-            ("server_url", Value::shown(run.server_url.as_ref())),
-            ("token", Value::shown(token.as_ref())),
-            ("workspace", Value::shown(workspace.as_ref())),
+            ("api_url", show_or_null(run.api_url.as_ref())),
+            ("server_url", show_or_null(run.server_url.as_ref())),
+            ("token", show_or_null(token.as_ref())),
+            ("workspace", show_or_null(workspace.as_ref())),
         ];
         let trigger = Trigger {
             run,
             event: &self.event,
         };
-        Value::object(
+        build_object(
             own.into_iter()
                 .chain(Identity(run).members())
                 .chain(trigger.members()),
@@ -98,12 +99,12 @@ impl Contexts {
             .env
             .0
             .iter()
-            .map(|(k, v)| (k.to_string(), Value::text(v)));
+            .map(|(k, v)| (k.to_string(), show_text(v)));
         let added = effects
             .env
             .iter()
-            .map(|(k, v)| (k.to_string(), Value::text(v)));
-        Value::object(base.chain(added))
+            .map(|(k, v)| (k.to_string(), show_text(v)));
+        build_object(base.chain(added))
     }
 
     /// A process's env before a step adds its own: the run's, then the setups'.

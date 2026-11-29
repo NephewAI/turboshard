@@ -2,6 +2,7 @@
 
 mod env;
 mod error;
+mod helper;
 mod matrix;
 mod runner_value;
 mod sink;
@@ -10,9 +11,11 @@ mod values;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
-use super::expr::Value;
 use crate::actions::api::GitHub;
-use crate::environment::{Reason, RunContext, RunnerContext, Secret};
+use crate::environment::{
+    ExpressionHelper, Reason, RunContext, RunnerContext, Secret,
+};
+use serde_json::Value;
 
 pub use env::BaseEnv;
 pub use error::ContextError;
@@ -46,6 +49,8 @@ pub struct Contexts {
     pub(super) workspace: PathBuf,
     /// Where steps keep their files.
     pub(super) temp: PathBuf,
+    /// The Node helper that evaluates expressions.
+    pub(super) expressions: Option<ExpressionHelper>,
 }
 
 impl fmt::Debug for Contexts {
@@ -70,7 +75,7 @@ impl Contexts {
             run,
             runner,
             env,
-            matrix: Value::from_json(&matrix.0),
+            matrix: matrix.0.clone(),
             event,
             summary: None,
             github: None,
@@ -78,6 +83,7 @@ impl Contexts {
             sink: Sink::stdout(),
             workspace,
             temp,
+            expressions: None,
         })
     }
 
@@ -93,7 +99,7 @@ impl Contexts {
             std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
         let json =
             serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
-        Ok(Value::from_json(&json))
+        Ok(json)
     }
 
     /// Makes `github.token` this token, which the log never shows.

@@ -9,3 +9,4 @@ if [[ ! -d $root/vendor/turborepo/.git ]]; then
       "cargo needs vendor/turborepo; fix the error, then run" \
       run "nix run .#vendor-turbo"
 fi
+ln -sfn "$EXPRESSION_HELPER/node_modules" "$root/action/node_modules"

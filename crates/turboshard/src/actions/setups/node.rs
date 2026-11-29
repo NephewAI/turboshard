@@ -75,8 +75,9 @@ impl Run {
         };
         let mut state = State::new();
         if let Some(pre) = &js.pre {
-            let run =
-                self.holds(&action, js.pre_if.as_ref(), Status::Success)?;
+            let run = self
+                .holds(&action, js.pre_if.as_ref(), Status::Success)
+                .await?;
             if run {
                 self.phase(&action, pre, &mut state).await?;
             }
@@ -89,7 +90,7 @@ impl Run {
     }
 
     /// Whether a `pre-if` or `post-if` holds; absent means `always()`.
-    fn holds(
+    async fn holds(
         &self,
         action: &NodeAction,
         condition: Option<&If>,
@@ -100,7 +101,7 @@ impl Run {
             Some(If::Expr(text)) => text.clone(),
             None => "always()".to_owned(),
         };
-        Ok(self.expr(&action.frame, status).condition(&text)?)
+        Ok(self.expr(&action.frame, status).condition(&text).await?)
     }
 
     /// Runs one `node` file of the action, keeping the state it saves.

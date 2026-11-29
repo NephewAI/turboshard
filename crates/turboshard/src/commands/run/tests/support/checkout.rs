@@ -92,7 +92,16 @@ impl Checkout {
             VarValue::from(self.root().display().to_string()),
         );
         let path = (VarName::from("PATH"), VarValue::from(env!("PATH")));
-        let pairs = written.case.turbo().into_iter().chain([workspace, path]);
+        let node = (VarName::from("TURBOSHARD_NODE"), VarValue::from("node"));
+        let action = (
+            VarName::from("TURBOSHARD_ACTION_DIR"),
+            VarValue::from(env!("TURBOSHARD_ACTION_DIR")),
+        );
+        let pairs = written
+            .case
+            .turbo()
+            .into_iter()
+            .chain([workspace, path, node, action]);
         let environment = Environment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(ConfigPath::standard()),

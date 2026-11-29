@@ -22,10 +22,10 @@ pub(super) struct Script<'a> {
 
 impl Script<'_> {
     /// The shell the step names, or the default.
-    fn shell(&self) -> Result<Shell, RunError> {
+    async fn shell(&self) -> Result<Shell, RunError> {
         Ok(match self.shell {
             Some(shell) => {
-                let text = self.step.cx.interpolate(shell.as_ref())?;
+                let text = self.step.cx.interpolate(shell.as_ref()).await?;
                 let Ok(shell) = text.parse::<Shell>();
                 shell
             }
@@ -34,11 +34,11 @@ impl Script<'_> {
     }
 
     /// Where the step runs: its `working-directory` in the workspace.
-    fn directory(&self, run: &Run) -> Result<PathBuf, RunError> {
+    async fn directory(&self, run: &Run) -> Result<PathBuf, RunError> {
         let workspace = &run.shared.contexts.workspace;
         Ok(match self.directory {
             Some(dir) => {
-                workspace.join(self.step.cx.interpolate(dir.as_ref())?)
+                workspace.join(self.step.cx.interpolate(dir.as_ref()).await?)
             }
             None => workspace.clone(),
         })
@@ -46,9 +46,9 @@ impl Script<'_> {
 
     /// Runs the script in its shell.
     pub(super) async fn run(&self, run: &mut Run) -> Result<Outputs, RunError> {
-        let text = self.step.cx.interpolate(self.source.as_ref())?;
-        let shell = self.shell()?;
-        let directory = self.directory(run)?;
+        let text = self.step.cx.interpolate(self.source.as_ref()).await?;
+        let shell = self.shell().await?;
+        let directory = self.directory(run).await?;
         let files = StepFiles::create(&run.shared.contexts.temp).await?;
         let path = files.script(shell.extension());
         tokio::fs::write(&path, &text)

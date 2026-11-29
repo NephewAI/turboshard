@@ -106,7 +106,7 @@ impl PostStep {
     /// Judges the `post-if`, then runs the `post` file.
     async fn execute(&mut self, run: &mut Run, status: Status) -> PostResult {
         let condition = self.condition.take().map(|c| If::Expr(c.to_string()));
-        match run.holds(&self.action, condition.as_ref(), status) {
+        match run.holds(&self.action, condition.as_ref(), status).await {
             Ok(true) => {}
             Ok(false) => return PostResult::Skipped,
             Err(error) => {

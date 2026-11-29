@@ -82,6 +82,9 @@ impl<'a> Prepared<'a> {
             &matrix,
             (self.workspace.root.clone(), self.workspace.temp.clone()),
         )?;
+        if let Some(helper) = environment.expressions.clone() {
+            contexts = contexts.with_expressions(helper);
+        }
         if let Some(token) = environment.github_token() {
             contexts = contexts.with_token(token);
         }

@@ -2,9 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::actions::setups::expr::Value;
+use crate::actions::setups::expr::{build_object, show_text};
 use crate::actions::setups::spec::{StepId, Target};
 use crate::environment::{VarName, VarValue};
+use serde_json::Value;
 
 /// The action a level runs, as `github.action*` and `GITHUB_ACTION*` say.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -56,14 +57,21 @@ impl ActionInfo {
     pub(crate) fn github(&self, base: &Value) -> Value {
         let (repository, git_ref) = match &self.origin {
             Some((repository, git_ref)) => {
-                (Value::text(repository), Value::text(git_ref))
+                (show_text(repository), show_text(git_ref))
             }
             None => (Value::Null, Value::Null),
         };
-        base.with("action", Value::text(&self.name))
-            .with("action_path", Value::text(&self.path.display()))
-            .with("action_repository", repository)
-            .with("action_ref", git_ref)
+        let own = [
+            ("action", show_text(&self.name)),
+            ("action_path", show_text(&self.path.display())),
+            ("action_repository", repository),
+            ("action_ref", git_ref),
+        ];
+        let kept = base.as_object().into_iter().flatten();
+        build_object(
+            kept.map(|(key, value)| (key.clone(), value.clone()))
+                .chain(own.map(|(key, value)| (key.to_owned(), value))),
+        )
     }
 
     /// The `GITHUB_ACTION*` variables a step of this action starts with.

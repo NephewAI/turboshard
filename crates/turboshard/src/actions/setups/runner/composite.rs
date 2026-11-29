@@ -2,13 +2,14 @@
 
 use std::sync::{Arc, Mutex};
 
+use futures::future::try_join_all;
 use github_actions_models::action::Composite;
 
 use super::{ActionInfo, Frame, Inputs, Outputs, Run, Step};
 use crate::actions::protocol::{EntryName, EntryValue, ProtocolError};
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::check::Problem;
-use crate::actions::setups::expr::{Status, Value};
+use crate::actions::setups::expr::{Status, build_object, show_text};
 use crate::actions::setups::failure::RunError;
 use crate::actions::setups::scope::StepMap;
 use crate::actions::setups::stepspec::StepSpec;
@@ -30,8 +31,8 @@ impl CompositeAction<'_> {
     fn frame(&self, inputs: &Inputs) -> Frame {
         Frame {
             steps: Arc::new(Mutex::new(StepMap::new())),
-            inputs: Some(Value::object(
-                inputs.iter().map(|(k, v)| (k.as_ref(), Value::text(v))),
+            inputs: Some(build_object(
+                inputs.iter().map(|(k, v)| (k.as_ref(), show_text(v))),
             )),
             action: Some(self.info.clone()),
             env: self
@@ -58,15 +59,18 @@ impl CompositeAction<'_> {
             .map_err(|reason| Problem::Unsupported { reason })?;
         run.steps(&specs, &local).await?;
         let cx = run.expr(&local, Status::Success);
-        let mut outputs = Outputs::new();
-        for (name, output) in &self.action.action.outputs {
-            if let Some(value) = &output.value {
-                outputs.insert(
-                    name.parse::<EntryName>().map_err(ProtocolError::from)?,
-                    EntryValue::from(cx.interpolate(value)?),
-                );
-            }
-        }
-        Ok(outputs)
+        let cx = &cx;
+        let wanted = (self.action.action.outputs.iter())
+            .filter_map(|(name, out)| out.value.as_ref().map(|v| (name, v)));
+        let pairs = try_join_all(wanted.map(|(name, value)| async move {
+            let name =
+                name.parse::<EntryName>().map_err(ProtocolError::from)?;
+            Ok::<_, RunError>((
+                name,
+                EntryValue::from(cx.interpolate(value).await?),
+            ))
+        }))
+        .await?;
+        Ok(pairs.into_iter().collect())
     }
 }

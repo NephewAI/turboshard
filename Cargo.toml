@@ -81,13 +81,12 @@ serde_json = { version = "1.0.147", features = ["preserve_order"] }
 serde_path_to_error = "0.1"
 serde_yaml_ng = "0.10"
 sha2 = "0.10"
-globset = "0.4"
-walkdir = "2"
 semver = "1"
 nix = { version = "0.28", default-features = false, features = ["signal"] }
 strsim = "0.11"
 thiserror = "2.0.18"
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs", "process", "signal", "sync", "io-util"] }
+tokio-util = { version = "0.7", features = ["codec"] }
 tracing = "0.1.37"
 tracing-error = "0.2.1"
 tracing-subscriber = { version = "0.3.20", features = ["env-filter"] }

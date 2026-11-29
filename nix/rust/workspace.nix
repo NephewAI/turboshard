@@ -137,6 +137,8 @@ in
           ;
         # httpmock servers load native roots, and the sandbox has none.
         testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+        # The helper beside its node_modules, for the tests that evaluate.
+        testEnv.TURBOSHARD_ACTION_DIR = "${config.packages.expressions-helper}";
         # The build inputs plus the tools the tests spawn.
         testInputs = args.nativeBuildInputs ++ [
           pkgs.curl
