@@ -4,7 +4,7 @@ use std::io;
 
 use bolero::{check, produce};
 
-use super::support::{Pin, TARGETS, TURBOS, Tamper, case, key, pick};
+use super::support::{Pin, Seen, TARGETS, TURBOS, Tamper, case, key, pick};
 
 #[test]
 fn a_build_is_downloaded_verified_installed_and_run_with_its_exit_code() {
@@ -28,8 +28,7 @@ fn a_build_is_downloaded_verified_installed_and_run_with_its_exit_code() {
             .into_owned();
             assert!(installed.ends_with(&format!("# {key}\n")));
             assert_eq!(case.cache().strays(&key), 0);
-            let seen = resolved.mismatch.unwrap_or("unset");
-            assert_eq!(case.seen().as_deref(), Some(seen));
+            assert_eq!(case.seen().as_deref(), Some("ran"));
             Ok(())
         },
     );
@@ -92,6 +91,28 @@ fn a_binary_in_the_tool_cache_that_is_not_the_recorded_one_is_never_run() {
                 "{stdout}"
             );
             assert_ne!(case.seen().as_deref(), Some("planted"));
+            Ok(())
+        });
+}
+
+#[test]
+fn the_launcher_hands_the_binary_the_whole_environment_and_its_exit_code() {
+    let names = [
+        "ACTIONS_RUNTIME_TOKEN",
+        "ACTIONS_CACHE_URL",
+        "INPUT_DEFER-TO",
+    ];
+    let values = ["", "a b", "x=y", "€"];
+    check!()
+        .with_generator((0..names.len(), 0..values.len(), 0..3u8))
+        .exhaustive()
+        .for_each(|(name, value, code)| -> io::Result<()> {
+            let case = case(*code, Tamper::Nothing, Some(TURBOS[1]))?;
+            let (name, value) = (pick(&names, *name)?, pick(&values, *value)?);
+            let output = case.run("Linux", "X64", &[(name, value)]);
+            assert_eq!(output.status.code(), Some(i32::from(*code)));
+            let seen = Seen(&case).env().unwrap_or_default();
+            assert!(seen.lines().any(|line| line == format!("{name}={value}")));
             Ok(())
         });
 }

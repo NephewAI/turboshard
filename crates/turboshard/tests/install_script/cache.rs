@@ -39,7 +39,7 @@ fn a_prebuilt_binary_runs_with_no_lookup_and_no_download() {
             let output =
                 case.run("macOS", "ARM64", &[("TURBOSHARD_BIN", bin.as_str())]);
             assert_eq!(output.status.code(), Some(i32::from(*code)));
-            assert_eq!(case.seen().as_deref(), Some("unset"));
+            assert_eq!(case.seen().as_deref(), Some("ran"));
             Ok(())
         },
     );

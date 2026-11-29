@@ -34,8 +34,8 @@ pub fn sha256(bytes: &[u8]) -> Option<String> {
 
 /// The fake binary for a build: it records what it saw, then exits with `code`.
 pub fn binary(key: &str, code: u8) -> Vec<u8> {
-    let script = "#!/bin/sh\nprintf '%s' \
-        \"${TURBOSHARD_NO_MATCHING_BUILD-unset}\" > \"$FAKE_OUT\"\n";
+    let script = "#!/bin/sh\nprintf ran > \"$FAKE_OUT\"\n\
+        env > \"$FAKE_OUT.env\"\n";
     format!("{script}exit {code}\n# {key}\n").into_bytes()
 }
 

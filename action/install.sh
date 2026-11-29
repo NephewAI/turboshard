@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Installs the turboshard build for this runner and turbo pin, then runs it.
+# Installs the turboshard build for this runner and turbo pin, then prints
+# its path.
 set -euo pipefail
 
 VERSION=1.0.0
@@ -113,7 +114,8 @@ else
     # A range, or no build for this pin: take the newest, which will refuse.
     key=$(newest_build "$target")
     [[ -n $key ]] || fail "checksums.json has no build for $target"
-    export TURBOSHARD_NO_MATCHING_BUILD=${turbo:-range}
+    printf '::warning title=turboshard::no build for turbo %s; using the newest\n' \
+      "${turbo:-range}"
   fi
   cache=${RUNNER_TOOL_CACHE:?RUNNER_TOOL_CACHE is not set}
   bin=$cache/turboshard/$key/turboshard
@@ -122,5 +124,4 @@ else
   verify "$key" bin "$bin"
 fi
 
-# No arguments: the binary reads its inputs from INPUT_* in its step env.
-"$bin"
+printf '%s\n' "$bin"

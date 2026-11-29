@@ -19,7 +19,7 @@ pub struct Resolved {
     pub written: Option<&'static str>,
     /// The turbo version of the build that should run.
     pub runs: &'static str,
-    /// `TURBOSHARD_NO_MATCHING_BUILD`, if it should be set.
+    /// The warning it should print, if any.
     pub mismatch: Option<&'static str>,
 }
 

@@ -11,7 +11,7 @@ action_struct! {
         icon = "layers",
         color = "blue",
         path = "./action/action.yml",
-        installer = "./action/install.sh"
+        entrypoint = "./action/index.js"
     )]
     ;
     /// plan, run, gate or install

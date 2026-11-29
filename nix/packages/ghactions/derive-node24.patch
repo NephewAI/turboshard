@@ -1,0 +1,17 @@
+diff --git a/src/derives/mod.rs b/src/derives/mod.rs
+index f3a7cc3..3b1b225 100644
+--- a/src/derives/mod.rs
++++ b/src/derives/mod.rs
+@@ -325,6 +325,12 @@ fn load_actionyaml(attributes: &[ActionsAttribute]) -> Result<ActionYML, syn::Er
+                         action.runs.args = Some(vec![value.clone()]);
+                     }
+                 } else if let Some(ActionsAttributeValue::Path(ref value)) = attr.value {
++                    if value.extension().unwrap_or_default() == "js" {
++                        action.runs.using = ActionRunUsing::Node24;
++                        action.runs.main = value.file_name().map(|n| n.display().to_string());
++                        action.runs.steps = None;
++                        continue;
++                    }
+                     action.runs.using = ActionRunUsing::Composite;
+ 
+                     let shell = if value.extension().unwrap_or_default() == "ps1" {

@@ -28,7 +28,7 @@ jobs:
       - run: |
           nix build .#default .#turboshard-linux-arm64 \
             --rebuild --no-link --accept-flake-config
-      # action.yml (wired), install.sh, README.md, the schema, the Pkl package
+      # action.yml (wired), index.js, install.sh, README.md, the schema, the Pkl package
       - run: nix build .#action --accept-flake-config --out-link action
       - name: Stage this build for the contract test
         run: |
@@ -94,14 +94,12 @@ jobs:
         env: { TAG: "${{ github.ref_name }}" }
         run: |
           # packages.action from the build job, and the release's checksums
-          cp ../action/action.yml ../action/install.sh ../action/README.md .
+          cp ../action/action.yml ../action/index.js ../action/install.sh ../action/README.md .
           cp ../checksums.json .
-          # install.sh reads its version from VERSION=; the composite action
-          # inlines the script, so action.yml carries the same line.
+          # install.sh reads its version from VERSION=.
           version=${TAG#v}
-          sed -i -E "s/^( *)VERSION=.*/\1VERSION=$version/" install.sh action.yml
+          sed -i -E "s/^( *)VERSION=.*/\1VERSION=$version/" install.sh
           grep -q "^VERSION=$version\$" install.sh
-          grep -q "^ *VERSION=$version\$" action.yml
           git add -A
           git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
             commit -m "turboshard $TAG"

@@ -61,15 +61,11 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
 
 #[test]
 fn a_complete_github_step_reads_its_files_paths_and_names() {
-    check!().with_type::<String>().for_each(|build| {
+    check!().with_type::<bool>().exhaustive().for_each(|_| {
         let pairs = GITHUB
             .iter()
             .map(|(n, v)| (VarName::from(*n), VarValue::from(*v)));
-        let build_var = (
-            VarName::from("TURBOSHARD_NO_MATCHING_BUILD"),
-            VarValue::from(build.as_str()),
-        );
-        let environment = Environment::from_pairs(pairs.chain([build_var]))?;
+        let environment = Environment::from_pairs(pairs)?;
         assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
         assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
         assert_eq!(
@@ -81,8 +77,6 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
             Some(PathBuf::from("/runner/state"))
         );
         assert_eq!(environment.run.workspace, Some(PathBuf::from("/work")));
-        let seen = environment.no_matching_build.map(|b| b.to_string());
-        assert_eq!(seen.as_ref(), Some(build));
         let repository = environment.run.repository.map(|r| r.to_string());
         assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
         Ok::<(), EnvironmentError>(())

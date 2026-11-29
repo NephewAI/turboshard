@@ -4,7 +4,7 @@ use std::io;
 
 use bolero::check;
 
-use super::support::{TARGETS, TURBOS, Tamper, case, key, pick};
+use super::support::{Pin, TARGETS, TURBOS, Tamper, case, key, pick};
 
 #[test]
 fn the_pin_is_the_dev_dependency_then_the_dependency_whatever_else_names_turbo()
@@ -34,7 +34,7 @@ fn the_pin_is_the_dev_dependency_then_the_dependency_whatever_else_names_turbo()
             case.manifest(&text)?;
             let output = case.run("Linux", "X64", &[]);
             assert_eq!(output.status.code(), Some(0));
-            assert_eq!(case.seen().as_deref(), Some("unset"));
+            assert_eq!(case.seen().as_deref(), Some("ran"));
             assert_eq!(case.server.hits(case.id, &key(real, TARGETS[0])), 1);
             Ok(())
         });
@@ -57,6 +57,28 @@ fn a_package_json_that_is_not_json_is_one_clean_error_line() {
                 "::error title=turboshard::package.json isn't valid JSON"
             );
             assert!(case.seen().is_none());
+            Ok(())
+        });
+}
+
+#[test]
+fn a_build_that_is_not_the_pinned_one_is_warned_about_on_stdout() {
+    let pins = [Pin::Built, Pin::Unbuilt, Pin::Range, Pin::Absent];
+    check!()
+        .with_generator(0..pins.len())
+        .exhaustive()
+        .for_each(|pin| -> io::Result<()> {
+            let resolved = pick(&pins, *pin)?.resolve(TURBOS[1]);
+            let case = case(0, Tamper::Nothing, resolved.written)?;
+            let output = case.run("Linux", "X64", &[]);
+            let printed = String::from_utf8_lossy(&output.stdout);
+            let warning = resolved.mismatch.map(|turbo| {
+                format!(
+                    "::warning title=turboshard::no build for turbo {turbo}"
+                )
+            });
+            assert_eq!(warning.is_some(), printed.contains("::warning"));
+            assert!(warning.is_none_or(|w| printed.contains(&w)), "{printed}");
             Ok(())
         });
 }

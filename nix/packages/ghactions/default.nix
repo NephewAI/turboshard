@@ -19,16 +19,16 @@
         };
     in
     {
-      # A composite action's run step gets INPUT_* env and its outputs.
+      # A node24 action: runs.using and runs.main, from an entrypoint .js file.
       packages.patched-ghactions-core = patched {
         pname = "ghactions-core";
         hash = "sha256-G7vLvZB5YADiQiV2oOOvGSpguqDLsdXBwGZW88+YUTA=";
-        patch = ./core-input-env.patch;
+        patch = ./core-node24.patch;
       };
       packages.patched-ghactions-derive = patched {
         pname = "ghactions-derive";
         hash = "sha256-WV/ILgoRmBw1D1MHA0BqCl7df3EFWQvGsLyb6bEN+p0=";
-        patch = ./derive-input-env.patch;
+        patch = ./derive-node24.patch;
       };
     };
 }

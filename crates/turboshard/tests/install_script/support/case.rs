@@ -11,6 +11,9 @@ use super::server::{Server, Tamper};
 /// The script as it is committed, with the runner's expression still in it.
 pub const SCRIPT: &str = include_str!("../../../../../action/install.sh");
 
+/// The launcher the action runs, which starts the installed binary.
+pub const LAUNCHER: &str = include_str!("../../../../../action/index.js");
+
 /// One case's directories, script and checksums.
 pub struct Case {
     /// The directory everything lives in.
@@ -31,6 +34,7 @@ impl Case {
         std::fs::create_dir_all(root.path().join("action")).ok()?;
         std::fs::create_dir_all(root.path().join("workspace")).ok()?;
         std::fs::write(root.path().join("action/install.sh"), SCRIPT).ok()?;
+        std::fs::write(root.path().join("action/index.js"), LAUNCHER).ok()?;
         let checksums = server.publish(id, code, tamper)?;
         std::fs::write(root.path().join("action/checksums.json"), checksums)
             .ok()?;
@@ -60,16 +64,15 @@ impl Case {
         Cache(self)
     }
 
-    /// Runs the script as a runner would, with `extra` variables on top.
+    /// Runs the launcher as a runner would, with `extra` variables on top.
     pub fn run(&self, os: &str, arch: &str, extra: &[(&str, &str)]) -> Output {
         let action = self.path("action");
         let releases =
             format!("http://127.0.0.1:{}/{}", self.server.port, self.id);
-        let mut command = Command::new("bash");
+        let mut command = Command::new("node");
         command
-            .arg(action.join("install.sh"))
-            .env_remove("TURBOSHARD_BIN")
-            .env_remove("TURBOSHARD_NO_MATCHING_BUILD");
+            .arg(action.join("index.js"))
+            .env_remove("TURBOSHARD_BIN");
         command
             .env("RUNNER_OS", os)
             .env("RUNNER_ARCH", arch)

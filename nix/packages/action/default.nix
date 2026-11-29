@@ -34,6 +34,7 @@ in
         file = ./assemble.sh;
         args = [
           "${config.turboshardFor newest}/share/action/action.yml"
+          "${root + "/action/index.js"}"
           "${root + "/action/install.sh"}"
           "${root + "/action/README.md"}"
         ]

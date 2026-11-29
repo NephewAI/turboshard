@@ -94,11 +94,6 @@ text_type!(
     RunnerName
 );
 
-text_type!(
-    /// What `TURBOSHARD_NO_MATCHING_BUILD` holds: the pinned turbo, or `range`.
-    NoMatchingBuild
-);
-
 /// The workflow run's id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub struct RunId(pub u64);

@@ -1,0 +1,48 @@
+diff --git a/src/actions/models.rs b/src/actions/models.rs
+index 1164991..01282c0 100644
+--- a/src/actions/models.rs
++++ b/src/actions/models.rs
+@@ -325,6 +325,10 @@ pub struct ActionRuns {
+     /// Steps (composite actions only)
+     #[serde(skip_serializing_if = "Option::is_none")]
+     pub steps: Option<Vec<ActionRunStep>>,
++
++    /// Script to run (JavaScript actions only)
++    #[serde(skip_serializing_if = "Option::is_none")]
++    pub main: Option<String>,
+ }
+ 
+ impl Default for ActionRuns {
+@@ -334,6 +338,7 @@ impl Default for ActionRuns {
+             image: None,
+             args: None,
+             steps: None,
++            main: None,
+         }
+     }
+ }
+@@ -374,6 +379,8 @@ pub enum ActionRunUsing {
+     Docker,
+     /// Composite Action
+     Composite,
++    /// Node 24 JavaScript action
++    Node24,
+ }
+ 
+ impl From<&str> for ActionRunUsing {
+@@ -381,6 +388,7 @@ impl From<&str> for ActionRunUsing {
+         match value {
+             "docker" => ActionRunUsing::Docker,
+             "composite" => ActionRunUsing::Composite,
++            "node24" => ActionRunUsing::Node24,
+             _ => ActionRunUsing::Composite,
+         }
+     }
+@@ -400,6 +408,7 @@ impl Serialize for ActionRunUsing {
+         match self {
+             ActionRunUsing::Docker => serializer.serialize_str("docker"),
+             ActionRunUsing::Composite => serializer.serialize_str("composite"),
++            ActionRunUsing::Node24 => serializer.serialize_str("node24"),
+         }
+     }
+ }

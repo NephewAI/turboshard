@@ -6,9 +6,8 @@ use super::action::Action;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
-    EnvironmentError, Fault, InputName, Inputs, LogLevel, NoColor,
-    NoMatchingBuild, RunContext, RunnerContext, RunnerFiles, Secret, VarName,
-    VarValue,
+    EnvironmentError, Fault, InputName, Inputs, LogLevel, NoColor, RunContext,
+    RunnerContext, RunnerFiles, Secret, VarName, VarValue,
 };
 
 /// What turboshard itself reads from the environment, once, at startup.
@@ -24,8 +23,6 @@ pub struct Environment {
     pub runner: RunnerContext,
     /// `TURBOSHARD_LOG`, else debug under `RUNNER_DEBUG`, else warn.
     pub log: LogLevel,
-    /// `TURBOSHARD_NO_MATCHING_BUILD`, set when no build fits the repo's turbo.
-    pub no_matching_build: Option<NoMatchingBuild>,
     /// Whether `NO_COLOR` is set.
     pub no_color: NoColor,
     /// The fault the tests inject, if any.
@@ -81,7 +78,6 @@ impl Environment {
             inputs: Action::read(&vars),
             files: RunnerFiles::from_vars(&vars),
             log: LogLevel::read(&vars, runner.debug)?,
-            no_matching_build: vars.text(Var::NO_MATCHING_BUILD),
             no_color: NoColor::read(&vars),
             fault: Fault::read(&vars)?,
             executable: None,

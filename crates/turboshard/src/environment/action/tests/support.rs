@@ -47,12 +47,4 @@ impl Published {
         let keys = mapping.into_iter().flat_map(|m| m.keys());
         keys.filter_map(Value::as_str).map(str::to_owned).collect()
     }
-
-    /// The step with this id.
-    pub fn step(&self, id: &str) -> Option<&Value> {
-        let steps = self.0.get("runs")?.get("steps")?.as_sequence()?;
-        steps
-            .iter()
-            .find(|step| step.get("id").and_then(Value::as_str) == Some(id))
-    }
 }
