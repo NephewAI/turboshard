@@ -1,40 +1,84 @@
-//! Packing helpers: plain runners and the load of a runner.
+//! Packing helpers: plain runners, units that ask for time, and a fill.
 
-use std::collections::BTreeMap;
+use crate::capability::{CapabilityKind, CapabilitySet};
+use crate::names::{CapName, JobGroup};
+use crate::pack::fill_drafts;
+use crate::pool::RunnerPool;
+use crate::profile::{RunnerSpeed, ShardProfile, TaskConcurrency};
+use crate::routing::RoutingClass;
+use crate::shard::ShardDraft;
+use crate::time::{DurationMillis, DurationSeconds};
+use crate::units::ShardUnit;
 
-use crate::pack::{RunnerLane, UnitDemand, UnitPacking};
-use crate::profile::{RunnerSpeed, TaskConcurrency};
-use crate::routing::UnitIndex;
-use crate::time::DurationMillis;
+/// A runner's speed and how many tasks it runs at once.
+pub(super) type Lane = (RunnerSpeed, TaskConcurrency);
 
-/// The lanes of a plain pool: one task at a time, at normal speed.
-pub(super) const PLAIN: RunnerLane = RunnerLane {
-    speed: RunnerSpeed::ONE,
-    concurrency: TaskConcurrency::ONE,
-};
+/// One task at a time, at normal speed.
+pub(super) const PLAIN: Lane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
 
-impl UnitPacking {
-    /// Units with no setup, on `lanes` plain runners.
-    pub(super) fn plain_packing(
-        weights: &[DurationMillis],
-        lanes: usize,
-    ) -> Self {
-        let demand = |duration: &DurationMillis| UnitDemand {
-            duration: *duration,
-            setup: BTreeMap::new(),
-        };
+impl ShardUnit {
+    /// A unit that takes this long and needs these setups.
+    pub(super) fn asking(duration: DurationMillis, setup: &[CapName]) -> Self {
+        let setup = setup.iter().cloned().collect();
         Self {
-            demands: weights.iter().map(demand).collect(),
-            lanes: vec![PLAIN; lanes],
+            duration,
+            setup,
+            ..Self::default()
         }
     }
+}
 
-    /// The total time of the units on a runner.
-    pub(super) fn lane_load(&self, units: &[UnitIndex]) -> u64 {
-        units
-            .iter()
-            .filter_map(|at| self.demands.get(at.0))
-            .map(|demand| demand.duration.0)
-            .sum()
-    }
+/// Copies of a pool, one per lane, each with that lane's speed.
+pub(super) fn pools_of(pool: &RunnerPool, lanes: &[Lane]) -> Vec<RunnerPool> {
+    let with = |(speed, concurrency): &Lane| RunnerPool {
+        shard: ShardProfile {
+            speed: *speed,
+            concurrency: *concurrency,
+            ..ShardProfile::default()
+        },
+        ..pool.clone()
+    };
+    lanes.iter().map(with).collect()
+}
+
+/// Empty runners on these pools, then every unit dealt onto them.
+pub(super) fn fill_plain<'p>(
+    units: &[ShardUnit],
+    pools: &'p [RunnerPool],
+    caps: &CapabilitySet,
+) -> Vec<ShardDraft<'p>> {
+    let pools = pools.iter().enumerate();
+    let mut drafts: Vec<_> =
+        pools.map(|(at, p)| ShardDraft::new(at, p)).collect();
+    let class = RoutingClass {
+        units: (0..units.len()).collect(),
+        pools: vec![0],
+        duration: DurationMillis::default(),
+        group: JobGroup::default(),
+    };
+    fill_drafts(&class, units, &mut drafts, caps);
+    drafts
+}
+
+/// Units that take these times and need nothing set up.
+pub(super) fn timed_units(times: &[DurationMillis]) -> Vec<ShardUnit> {
+    times
+        .iter()
+        .map(|time| ShardUnit::asking(*time, &[]))
+        .collect()
+}
+
+/// A one-setup config and units that take these times, some needing it.
+pub(super) fn demanding(
+    demands: &[(DurationMillis, bool)],
+) -> (CapabilitySet, Vec<ShardUnit>) {
+    let setup = CapName::from("s");
+    let kind = CapabilityKind::Setup(DurationSeconds(2));
+    let caps = CapabilitySet {
+        defined: [(setup.clone(), kind)].into(),
+    };
+    let unit = |(time, needs): &(DurationMillis, bool)| {
+        ShardUnit::asking(*time, needs.then(|| setup.clone()).as_slice())
+    };
+    (caps, demands.iter().map(unit).collect())
 }

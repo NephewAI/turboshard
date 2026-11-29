@@ -3,7 +3,7 @@
 use crate::tests::support::Cases;
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{AffectedScope, TaskKey};
+use turboshard_plan::AffectedScope;
 
 use crate::environment::GitRef;
 use crate::turbo::graph::{Graph, Walk};
@@ -33,9 +33,8 @@ impl Edited {
         for (key, task) in tasks {
             let unaffected = task.scope == AffectedScope::Unaffected;
             assert!(!unaffected || key.package.to_string() != package);
-            let keys: Vec<&TaskKey> = tasks.keys().collect();
-            let deps = task.deps.iter().filter_map(|dep| keys.get(dep.0));
-            let deps = deps.filter_map(|key| tasks.get(*key));
+            let deps = task.deps.iter().filter_map(|dep| tasks.get(dep.0));
+            let deps = deps.map(|(_, dep)| dep);
             let held = deps
                 .clone()
                 .all(|dep| dep.scope == AffectedScope::Unaffected);

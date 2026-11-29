@@ -33,7 +33,7 @@ impl TaskExplainer<'_, '_> {
     /// Reasons for one task.
     fn explain_task(&self, id: &TaskKey) -> TaskExplanation {
         let tasks = self.prepared.tasks.iter().enumerate();
-        let found = tasks.into_iter().find(|(_, (own, _))| *own == id);
+        let found = tasks.into_iter().find(|(_, (own, _))| own == id);
         let text = "not in the task graph".to_owned();
         let absent = StepReason::new(PlanStep::Select, text);
         let reasons = found.map_or_else(
@@ -134,9 +134,9 @@ impl TaskExplainer<'_, '_> {
 
     /// How many runners the group's classes took.
     fn runners_text(&self, group: &JobGroup) -> String {
-        let took = self.layout.placed.runners_per_group();
-        let took = took.get(group).map_or(0, |count| count.0);
-        let wanted = self.layout.placed.wanted_runners();
+        let layout = self.layout;
+        let took = layout.placed.took_runners(&layout.classes, group);
+        let wanted = &layout.placed.wanted;
         let wanted = wanted.get(group).map_or(0, |count| count.0);
         format!("group {group} took {took} runners, of {wanted} wanted")
     }

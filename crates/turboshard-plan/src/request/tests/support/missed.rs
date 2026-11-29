@@ -9,7 +9,7 @@ use crate::task::{CachePolicy, ScriptPresence, TaskKey, TurboTask};
 impl PlanRequest {
     /// Whether a task has to run: it misses, or all do.
     pub(in super::super) fn is_missed(&self, id: &TaskKey) -> bool {
-        let Some(task) = self.tasks.get(id) else {
+        let Some(task) = self.tasks.find_task(id) else {
             return false;
         };
         let answer = task.hash.as_ref().and_then(|hash| self.cache.get(hash));
@@ -20,7 +20,7 @@ impl PlanRequest {
 
     /// Whether a task has a script.
     pub(in super::super) fn is_scripted(&self, id: &TaskKey) -> bool {
-        let script = self.tasks.get(id).map(|task| task.script);
+        let script = self.tasks.find_task(id).map(|task| task.script);
         script == Some(ScriptPresence::Present)
     }
 
@@ -34,7 +34,7 @@ impl PlanRequest {
         &self,
         id: &TaskKey,
     ) -> BTreeSet<&TaskKey> {
-        let own = self.tasks.get(id).into_iter();
+        let own = self.tasks.find_task(id).into_iter();
         let deps = own.flat_map(|task| self.dependency_ids(task));
         deps.filter(|dep| self.is_missed_script(dep)).collect()
     }
@@ -47,7 +47,7 @@ impl PlanRequest {
         let mut stack = vec![id];
         let mut seen = BTreeSet::new();
         while let Some(at) = stack.pop() {
-            let deps = self.tasks.get(at).into_iter();
+            let deps = self.tasks.find_task(at).into_iter();
             let deps = deps.flat_map(|task| self.dependency_ids(task));
             let fresh = seen.insert(at);
             stack.extend(deps.filter(|dep| fresh && self.is_missed(dep)));
@@ -60,7 +60,7 @@ impl PlanRequest {
         &self,
         task: &TurboTask,
     ) -> Vec<&TaskKey> {
-        let keys = task.deps.iter().map(|dep| self.tasks.keys().nth(dep.0));
-        keys.flatten().collect()
+        let keys = task.deps.iter().map(|dep| self.tasks.get(dep.0));
+        keys.flatten().map(|(id, _)| id).collect()
     }
 }

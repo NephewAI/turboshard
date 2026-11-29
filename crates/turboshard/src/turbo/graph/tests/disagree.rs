@@ -1,7 +1,7 @@
 //! Two walks that hash differently.
 
 use bolero::check;
-use turboshard_plan::TaskHash;
+use turboshard_plan::{TaskHash, TaskList};
 
 use crate::turbo::graph::{Graph, GraphError};
 
@@ -10,10 +10,11 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
     check!()
         .with_type::<(Graph, u8)>()
         .for_each(|(graph, flips)| {
-            let mut other = graph.clone();
-            let flipped = other.tasks.values_mut().take(usize::from(*flips));
+            let mut flipped = graph.tasks.to_vec();
             let count = flipped
-                .map(|task| {
+                .iter_mut()
+                .take(usize::from(*flips))
+                .map(|(_, task)| {
                     let hash = task
                         .hash
                         .as_ref()
@@ -21,7 +22,8 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                     task.hash = Some(TaskHash::from(format!("{hash}!")));
                 })
                 .count();
-            let outcome = graph.agree_with(&other);
+            let tasks = TaskList::new(flipped).unwrap_or_default();
+            let outcome = graph.agree_with(&Graph { tasks });
             match (count, outcome) {
                 (0, Ok(())) => {}
                 (

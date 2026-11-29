@@ -50,7 +50,7 @@ fn a_shard_runs_on_a_pool_that_has_every_host_need_and_refuses_none() {
 #[test]
 fn a_units_eligible_pools_are_the_pools_that_fit_every_member() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let asked = request.tasks.keys().cloned().collect();
+        let asked = request.tasks.iter().map(|(id, _)| id.clone()).collect();
         let asked = PlanRequest {
             explain: asked,
             ..request.clone()
@@ -94,8 +94,7 @@ fn units_partition_the_tasks_and_hold_one_set_of_host_needs() {
             plan.units.iter().map(|unit| unit.tasks.first()).collect();
         assert!(firsts.is_sorted());
         plan.shards.iter().for_each(|shard| {
-            let units =
-                shard.units.iter().filter_map(|at| plan.units.get(at.0));
+            let units = shard.units.iter().filter_map(|at| plan.units.get(*at));
             let tasks: BTreeSet<&TaskKey> =
                 units.flat_map(|unit| &unit.tasks).collect();
             assert_eq!(tasks, shard.planned.iter().collect::<BTreeSet<_>>());

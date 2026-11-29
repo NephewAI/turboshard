@@ -40,7 +40,8 @@ impl OneShard {
     ) -> IndexMap<TaskKey, MatrixTask> {
         keys.into_iter()
             .map(|key| {
-                let hash = graph.tasks.get(&key).and_then(|t| t.hash.clone());
+                let hash =
+                    graph.tasks.find_task(&key).and_then(|t| t.hash.clone());
                 let seconds = DurationSeconds(1);
                 let env = BTreeMap::new();
                 (key, MatrixTask { seconds, hash, env })

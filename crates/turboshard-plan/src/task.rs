@@ -1,6 +1,7 @@
 //! The planner's task input, which `turbo/` fills from turbo's graph.
 
 mod key;
+mod list;
 
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
@@ -10,6 +11,7 @@ use crate::names::{EnvVar, HashReason, TaskHash};
 use crate::tag::TaskTag;
 
 pub use key::{TaskKey, TaskKeyError};
+pub use list::{TaskList, TaskListError};
 
 /// A task's position in the request's task map, which is sorted by id.
 #[derive(
@@ -104,7 +106,7 @@ pub struct TurboTask {
     pub hash: Option<TaskHash>,
     /// Why turbo has no hash.
     pub hash_reason: Option<HashReason>,
-    /// The dependencies, by position in the tasks; an absent one is ignored.
+    /// The dependencies, by position in the task list.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub deps: Vec<TaskIndex>,
     /// The task's own tags.

@@ -26,7 +26,7 @@ impl PlanRequest {
         &self,
         shard: &RunnerShard,
     ) -> Option<&RunnerPool> {
-        self.pools.get(shard.pool.0)
+        self.pools.get(shard.pool)
     }
 
     /// The templates' context for a shard.
@@ -51,7 +51,11 @@ impl PlanRequest {
         id: &TaskKey,
         ctx: &TemplateContext<'_>,
     ) -> BTreeMap<EnvVar, Rendered> {
-        let tags = self.tasks.get(id).into_iter().flat_map(TurboTask::all_tags);
+        let tags = self
+            .tasks
+            .find_task(id)
+            .into_iter()
+            .flat_map(TurboTask::all_tags);
         let overlays = tags.filter_map(|tag| match tag {
             TaskTag::Env(name) => self.overlays.get(name),
             _ => None,

@@ -16,8 +16,8 @@ use check::PreparedCheck;
 pub(crate) struct PreparedRequest<'a> {
     /// The request.
     pub(crate) request: &'a PlanRequest,
-    /// The tasks, by position in the request's map.
-    pub(crate) tasks: Vec<(&'a TaskKey, &'a TurboTask)>,
+    /// The tasks, by position.
+    pub(crate) tasks: &'a [(TaskKey, TurboTask)],
 }
 
 impl<'a> PreparedRequest<'a> {
@@ -25,7 +25,7 @@ impl<'a> PreparedRequest<'a> {
     pub(crate) fn new(request: &'a PlanRequest) -> Result<Self, PlanError> {
         let prepared = Self {
             request,
-            tasks: request.tasks.iter().collect(),
+            tasks: &request.tasks,
         };
         let check = PreparedCheck {
             prepared: &prepared,
@@ -49,7 +49,7 @@ impl<'a> PreparedRequest<'a> {
         &self,
         at: usize,
     ) -> Option<(&'a TaskKey, &'a TurboTask)> {
-        self.tasks.get(at).copied()
+        self.tasks.get(at).map(|(id, task)| (id, task))
     }
 
     /// The positions of the tasks a test picks, as one-column facts.

@@ -29,13 +29,19 @@ impl TaskPlaces {
             .iter()
             .flat_map(|shard| shard.units.iter().map(move |at| (shard, at)));
         let refs = seats.flat_map(|(shard, at)| {
-            let tasks = units.get(at.0).into_iter().flat_map(|u| &u.tasks);
+            let tasks = units.get(*at).into_iter().flat_map(|u| &u.tasks);
             tasks.map(move |task| {
                 let shard = ShardRef {
                     group: shard.entry.group.clone(),
                     index: shard.entry.index,
                 };
-                (task.clone(), TaskPlace { unit: *at, shard })
+                (
+                    task.clone(),
+                    TaskPlace {
+                        unit: UnitIndex(*at),
+                        shard,
+                    },
+                )
             })
         });
         Self(refs.collect())

@@ -22,7 +22,7 @@ use crate::prepared::PreparedRequest;
 use crate::rules::Layer;
 use crate::select::SelectedTasks;
 use crate::selection::SelectSettings;
-use crate::task::{TaskKey, TurboTask};
+use crate::task::{TaskKey, TaskList};
 use crate::weights::WeightRules;
 
 /// Everything the planner decides with, owned.
@@ -37,9 +37,8 @@ use crate::weights::WeightRules;
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, TypeGenerator)]
 pub struct PlanRequest {
-    /// The task graph, by id.
-    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
-    pub tasks: BTreeMap<TaskKey, TurboTask>,
+    /// The task graph, ordered by id.
+    pub tasks: TaskList,
     /// The profile's pools, in config order.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     pub pools: Vec<RunnerPool>,

@@ -7,25 +7,29 @@ use super::*;
 #[test]
 fn a_bad_name_fails_with_a_config_error() {
     check!()
-        .with_type::<(PlanRequest, TaskKey, TurboTask, CapName, PoolName)>()
-        .for_each(|(request, id, task, cap, pool)| {
-            let mut request = request.clone().into_repaired();
+        .with_type::<(PlanRequest, CapName, PoolName)>()
+        .for_each(|(request, cap, pool)| {
+            let request = request.clone().into_repaired();
             let known = request.capabilities.capability_kind(cap).is_some();
             let pooled = request.pools.iter().any(|each| each.name == *pool);
             let tags =
                 vec![TaskTag::Needs(cap.clone()), TaskTag::Pool(pool.clone())];
-            request.tasks.insert(
-                id.clone(),
-                TurboTask {
-                    tags,
-                    package_tags: Vec::new(),
-                    deps: Vec::new(),
-                    ..task.clone()
-                },
-            );
+            let tagged = |_: &TaskKey, task| TurboTask {
+                tags: tags.clone(),
+                package_tags: Vec::new(),
+                ..task
+            };
+            let request = PlanRequest {
+                tasks: request.tasks.mapped(tagged),
+                ..request
+            };
             let error =
                 request.plan_shards().err().map(|error| error.error_kind());
-            assert!(known && pooled || error == Some(ErrorKind::Config));
+            assert!(
+                request.tasks.is_empty()
+                    || known && pooled
+                    || error == Some(ErrorKind::Config)
+            );
         });
 }
 
@@ -50,13 +54,12 @@ fn a_cap_below_a_groups_classes_fails_as_a_routing_error() {
 
 #[test]
 fn an_overlay_naming_nothing_or_setting_what_the_task_keeps_out_fails() {
-    check!()
-        .with_type::<(PlanRequest, TaskKey, TurboTask, OverlayName)>()
-        .for_each(|(request, id, task, overlay)| {
-            let request = request
-                .clone()
-                .into_repaired()
-                .tagged_env(id, task, overlay);
+    check!().with_type::<(PlanRequest, OverlayName)>().for_each(
+        |(request, overlay)| {
+            let request = request.clone().into_repaired().tagged_env(overlay);
+            let Some((id, _)) = request.tasks.first() else {
+                return;
+            };
             let missing = request.plan_shards().err();
             assert!(matches!(missing, Some(PlanError::UnknownOverlay { .. })));
             let setting = request
@@ -76,5 +79,6 @@ fn an_overlay_naming_nothing_or_setting_what_the_task_keeps_out_fails() {
                 _ => None,
             };
             assert!(blamed.is_none_or(|blamed| blamed != *id));
-        });
+        },
+    );
 }

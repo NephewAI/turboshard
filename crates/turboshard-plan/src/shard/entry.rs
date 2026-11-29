@@ -4,14 +4,13 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use indexmap::IndexMap;
 
-use super::draft::{ShardDraft, ShardPosition};
+use super::draft::ShardDraft;
 use super::env::EnvRenderer;
-use super::members::DraftMembers;
 use super::render::ShardRenderer;
 use crate::context::{ShardIndex, TemplateContext};
 use crate::error::PlanError;
 use crate::matrix::{CapFlag, MatrixEntry, MatrixTask};
-use crate::names::{CapName, JobGroup};
+use crate::names::{CapName, JobGroup, ShardName};
 use crate::pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::task::TaskKey;
 use crate::time::{DurationMillis, DurationSeconds};
@@ -24,21 +23,20 @@ impl ShardRenderer<'_, '_> {
     pub(super) fn matrix_entry(
         &self,
         group: &JobGroup,
-        position: ShardPosition,
+        (index, total): (u16, usize),
         draft: &ShardDraft<'_>,
-        members: &DraftMembers<'_>,
     ) -> Result<MatrixEntry, PlanError> {
         let request = self.prepared.request;
         let pool = draft.pool;
-        let ctx = self.template_context(group, position, pool);
+        let ctx = self.template_context(group, index, pool);
         let env = EnvRenderer {
             overlays: &request.overlays,
             ctx: &ctx,
         };
-        let (tasks, seconds) =
-            self.list_tasks(&members.run_positions(), &env)?;
+        let (tasks, seconds) = self.list_tasks(&draft.runs, &env)?;
+        let place = format!("{group} {index}/{total}");
         Ok(MatrixEntry {
-            name: position.shard_name(group, pool),
+            name: ShardName(format!("{place} · {}", pool.name)),
             group: group.clone(),
             index: ctx.index,
             pool: pool.name.clone(),
@@ -48,7 +46,7 @@ impl ShardRenderer<'_, '_> {
             concurrency: pool.shard.concurrency,
             workers: pool.shard.task_workers(),
             seconds,
-            needs: self.setup_flags(&members.setup_caps()),
+            needs: self.setup_flags(&draft.setup),
             has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
             env: env.render_all(request.env.iter())?,
             tasks,
@@ -59,7 +57,7 @@ impl ShardRenderer<'_, '_> {
     fn template_context<'c>(
         &'c self,
         group: &'c JobGroup,
-        position: ShardPosition,
+        index: u16,
         pool: &'c RunnerPool,
     ) -> TemplateContext<'c> {
         let request = self.prepared.request;
@@ -68,7 +66,7 @@ impl ShardRenderer<'_, '_> {
             vars: &request.vars,
             group,
             pool: &pool.name,
-            index: ShardIndex(position.index),
+            index: ShardIndex(index),
             profile: &pool.shard,
         }
     }

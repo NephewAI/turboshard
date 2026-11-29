@@ -19,7 +19,7 @@ impl PlanRequest {
         let mut seen = BTreeSet::new();
         let mut planned = BTreeSet::new();
         while let Some(id) = stack.pop() {
-            let Some(task) = self.tasks.get(id) else {
+            let Some(task) = self.tasks.find_task(id) else {
                 continue;
             };
             if !seen.insert(id) {
@@ -56,7 +56,7 @@ impl PlanRequest {
         id: &'a TaskKey,
     ) -> impl Iterator<Item = &'a TaskTag> {
         let waited = self.waited_ids(id).into_iter();
-        let tasks = waited.filter_map(|id| self.tasks.get(id));
+        let tasks = waited.filter_map(|id| self.tasks.find_task(id));
         tasks.flat_map(TurboTask::all_tags)
     }
 
@@ -65,7 +65,7 @@ impl PlanRequest {
         &self,
         id: &TaskKey,
     ) -> Option<&TurboTask> {
-        self.tasks.get(id)
+        self.tasks.find_task(id)
     }
 
     /// The pins the tags of a task and its missed prerequisites name.

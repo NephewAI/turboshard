@@ -32,7 +32,11 @@ fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
             return;
         };
         let times = |name: &TaskName| -> Vec<u64> {
-            let same = request.tasks.keys().filter(|id| id.task == *name);
+            let same = request
+                .tasks
+                .iter()
+                .map(|(id, _)| id)
+                .filter(|id| id.task == *name);
             let same = same.filter_map(|id| request.durations.get(id));
             same.map(|recorded| recorded.duration.0).collect()
         };

@@ -6,74 +6,64 @@ mod support;
 use bolero::check;
 
 use super::*;
+use crate::capability::CapabilitySet;
+use crate::pool::RunnerPool;
+use support::{PLAIN, fill_plain, pools_of, timed_units};
 
 #[test]
-fn packing_places_every_unit_once() {
-    check!().with_type::<UnitPacking>().for_each(|packing| {
-        let packed = packing.pack_units();
-        assert_eq!(packed.len(), packing.lanes.len());
-        let mut placed: Vec<UnitIndex> = packed.concat();
-        placed.sort_unstable();
-        let every: Vec<UnitIndex> =
-            (0..packing.demands.len()).map(UnitIndex).collect();
-        assert_eq!(placed, every);
-    });
-}
-
-#[test]
-fn equal_runners_leave_none_empty_while_there_are_units_to_go_round() {
-    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
-        |(weights, lanes)| {
+fn every_unit_is_placed_once_and_no_runner_idles_while_units_go_round() {
+    check!()
+        .with_type::<(Vec<DurationMillis>, RunnerPool, u8)>()
+        .for_each(|(times, pool, lanes)| {
             let lanes = usize::from(*lanes % 8) + 1;
-            if weights.iter().any(|weight| weight.0 == 0) {
-                return;
-            }
-            let packed =
-                UnitPacking::plain_packing(weights, lanes).pack_units();
-            let busy = packed.iter().filter(|units| !units.is_empty()).count();
-            assert_eq!(busy, lanes.min(weights.len()));
-        },
-    );
+            let pools = pools_of(pool, &vec![PLAIN; lanes]);
+            let units = timed_units(times);
+            let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
+            let mut placed: Vec<usize> =
+                drafts.iter().flat_map(|d| d.units.clone()).collect();
+            placed.sort_unstable();
+            assert_eq!(placed, (0..units.len()).collect::<Vec<_>>());
+            let busy = drafts.iter().filter(|d| !d.units.is_empty()).count();
+            let filled = times.iter().all(|time| time.0 > 0);
+            assert!(!filled || busy == lanes.min(times.len()));
+        });
 }
 
 #[test]
 fn every_shard_fits_under_the_average_once_its_smallest_unit_is_set_aside() {
-    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
-        |(weights, lanes)| {
+    check!()
+        .with_type::<(Vec<DurationMillis>, RunnerPool, u8)>()
+        .for_each(|(times, pool, lanes)| {
             let lanes = usize::from(*lanes % 8) + 1;
-            let packing = UnitPacking::plain_packing(weights, lanes);
             let count = u64::try_from(lanes).unwrap_or(u64::MAX);
-            let total: u64 = weights.iter().map(|weight| weight.0).sum();
-            packing.pack_units().into_iter().for_each(|units| {
-                let smallest = units
-                    .iter()
-                    .filter_map(|at| weights.get(at.0))
-                    .map(|weight| weight.0)
-                    .min();
-                let spread = smallest
-                    .unwrap_or(0)
-                    .saturating_mul(count.saturating_sub(1));
-                let load = packing.lane_load(&units).saturating_mul(count);
-                assert!(load <= total.saturating_add(spread));
+            let pools = pools_of(pool, &vec![PLAIN; lanes]);
+            let units = timed_units(times);
+            let total: u64 = times.iter().map(|time| time.0).sum();
+            let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
+            let fits = drafts.iter().all(|draft| {
+                let held = draft.units.iter().filter_map(|at| times.get(*at));
+                let smallest = held.map(|time| time.0).min().unwrap_or(0);
+                let spread = smallest.saturating_mul(count.saturating_sub(1));
+                let load = draft.load.0.saturating_mul(count);
+                load <= total.saturating_add(spread)
             });
-        },
-    );
+            assert!(fits);
+        });
 }
 
 #[test]
 fn the_heaviest_unit_is_placed_first_and_ties_go_to_the_first_unit() {
-    check!().with_type::<(Vec<DurationMillis>, u8)>().for_each(
-        |(weights, lanes)| {
-            let lanes = usize::from(*lanes % 8) + 1;
-            let packed =
-                UnitPacking::plain_packing(weights, lanes).pack_units();
-            let heaviest = weights
+    check!()
+        .with_type::<(Vec<DurationMillis>, RunnerPool)>()
+        .for_each(|(times, pool)| {
+            let pools = pools_of(pool, &[PLAIN, PLAIN]);
+            let units = timed_units(times);
+            let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
+            let heaviest = times
                 .iter()
                 .enumerate()
-                .max_by_key(|(at, weight)| (weight.0, std::cmp::Reverse(*at)))
-                .map(|(at, _)| UnitIndex(at));
-            let first = packed.first().and_then(|units| units.first()).copied();
-            assert_eq!(first, heaviest);
-        },
-    );
+                .max_by_key(|(at, time)| (time.0, Reverse(*at)));
+            let first = drafts.first().and_then(|d| d.units.first());
+            assert_eq!(first, heaviest.map(|(at, _)| at).as_ref());
+        });
 }

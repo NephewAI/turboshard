@@ -84,7 +84,7 @@ fn a_task_the_other_run_runs_and_nothing_needs_is_left_out() {
             let Ok(after) = deferring.plan_shards() else {
                 return;
             };
-            let tasks = deferring.tasks.values();
+            let tasks = deferring.tasks.iter().map(|(_, task)| task);
             let needed: BTreeSet<&TaskKey> = tasks
                 .flat_map(|task| deferring.dependency_ids(task))
                 .collect();

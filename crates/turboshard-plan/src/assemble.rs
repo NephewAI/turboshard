@@ -27,11 +27,8 @@ impl ShardPlan {
             .iter()
             .flat_map(|left| left.tasks.iter().map(|task| task.id.clone()))
             .collect();
-        let notes = layout
-            .placement_notes()
-            .into_iter()
-            .chain(left.iter().flat_map(PlanLayout::placement_notes))
-            .collect();
+        let held = left.iter().chain([&layout]);
+        let notes = held.flat_map(|held| held.placed.notes.clone()).collect();
         Self {
             version: PlanVersion(1),
             pools: Self::summarize_pool_use(prepared, &layout),

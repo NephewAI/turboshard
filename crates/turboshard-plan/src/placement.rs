@@ -1,191 +1,137 @@
 //! Placement: which pool each runner of each class comes from.
 
-mod filler;
-mod outcome;
-mod placed;
-mod room;
-mod tally;
+mod rounds;
 mod wants;
 
 use std::collections::BTreeMap;
 
-use bolero_generator::{TypeGenerator, produce};
-
-use crate::error::{ClassCount, PlanError};
+use crate::error::{CommaList, PlanError};
 use crate::free::FreeRunners;
-use crate::max::{MATRIX_LIMIT, MaxRunners};
-use crate::names::JobGroup;
-use crate::pool::RunnerPool;
-use crate::routing::{PoolIndex, RoutingClass};
+use crate::max::MaxRunners;
+use crate::names::{JobGroup, PoolName};
+use crate::note::PlanNote;
+use crate::pool::{FleetKind, OnFull, RunnerPool};
+use crate::routing::RoutingClass;
+use crate::runner_count::RunnerCount;
 
-use filler::RunnerFiller;
-
-pub use placed::PlacedRunners;
-
-/// A pool and, for a fixed fleet, its free runners.
-#[derive(Debug, Clone, PartialEq, TypeGenerator)]
-pub struct PoolSlot {
-    /// The pool.
-    pub pool: RunnerPool,
-    /// Free runners of a fixed fleet; none for a pool with no limit.
-    pub free: Option<FreeRunners>,
+/// The pool of each class's runners, what each group wanted, and warnings.
+pub(crate) struct PlacedRunners {
+    /// Each class's runners, by pool.
+    pub(crate) runners: Vec<Vec<usize>>,
+    /// What each group's formula wanted, within its cap.
+    pub(crate) wanted: BTreeMap<JobGroup, RunnerCount>,
+    /// Warnings.
+    pub(crate) notes: Vec<PlanNote>,
 }
 
-/// The classes of a plan and the pools their runners come from.
-#[derive(Debug, Clone, PartialEq, TypeGenerator)]
-pub struct RunnerPlacement {
-    /// The pools of the profile, in config order.
-    #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub slots: Vec<PoolSlot>,
+/// Runners given so far, and the free runners each pool has left.
+struct Placer<'a> {
     /// The classes, fewest eligible pools first.
-    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub classes: Vec<RoutingClass>,
+    classes: &'a [RoutingClass],
+    /// The profile's pools, in config order.
+    pools: &'a [RunnerPool],
+    /// Free runners left per pool; none for a pool with no limit.
+    room: Vec<Option<u16>>,
+    /// Each class's runners so far.
+    given: Vec<Vec<usize>>,
+    /// Warnings so far.
+    notes: Vec<PlanNote>,
 }
 
-impl RunnerPlacement {
-    /// Places runners: free fleet runners first, then pools with no capacity.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationSeconds, RunnerCount};
-    /// use turboshard_plan::examples::OverflowOnly;
-    ///
-    /// // The runner count follows ADR 0228's table at concurrency 2.
-    /// let table = [(1_500, 9), (3_000, 15), (5_000, 23), (9_000, 40)];
-    /// for (seconds, runners) in table {
-    ///     let run = OverflowOnly::from_seconds(DurationSeconds(seconds));
-    ///     let placed = run.place_runners(None).unwrap();
-    ///     assert_eq!(placed.total_runners(), RunnerCount(runners));
-    /// }
-    /// ```
-    ///
-    /// A max is a ceiling, not a target:
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationSeconds, RunnerCount};
-    /// use turboshard_plan::examples::OverflowOnly;
-    ///
-    /// let wide = OverflowOnly::from_seconds(DurationSeconds(20_000));
-    /// let capped = wide.place_runners(Some("48".parse().unwrap())).unwrap();
-    /// let uncapped = wide.place_runners(None).unwrap();
-    /// assert_eq!(capped.total_runners(), RunnerCount(48));
-    /// assert_eq!(uncapped.total_runners(), RunnerCount(89));
-    /// ```
-    ///
-    /// nephew's sample run, 2,031 seconds with trx full, gets 11 runners:
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationSeconds, FreeRunners, RunnerCount};
-    /// use turboshard_plan::examples::NephewRun;
-    ///
-    /// let seconds = DurationSeconds(2_031);
-    /// let run = NephewRun::from_seconds(seconds);
-    /// let run = run.with_trx_free(FreeRunners(0));
-    /// let placed = run.place_runners(Some("48".parse().unwrap())).unwrap();
-    /// let starsling = NephewRun::starsling_pool();
-    /// assert_eq!(placed.runners_on(&starsling), RunnerCount(11));
-    /// ```
-    ///
-    /// trx's free runners go first, and `StarSling` takes the rest:
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationSeconds, FreeRunners, RunnerCount};
-    /// use turboshard_plan::examples::NephewRun;
-    ///
-    /// let seconds = DurationSeconds(9_000);
-    /// let run = NephewRun::from_seconds(seconds);
-    /// let run = run.with_trx_free(FreeRunners(2));
-    /// let placed = run.place_runners(Some("48".parse().unwrap())).unwrap();
-    /// let trx = NephewRun::trx_pool();
-    /// let starsling = NephewRun::starsling_pool();
-    /// assert_eq!(placed.runners_on(&trx), RunnerCount(2));
-    /// assert_eq!(placed.runners_on(&starsling), RunnerCount(38));
-    /// ```
-    ///
-    /// A big class can't starve a small one: each gets one runner first.
-    ///
-    /// ```
-    /// use turboshard_plan::{RunnerCount, examples::TwoClasses};
-    ///
-    /// // 300 units fit only a box with 3 free; 2 units prefer a full trx.
-    /// let run = TwoClasses::build_big_and_small();
-    /// let placed = run.place_runners(None).unwrap();
-    /// let per_class = placed.runners_per_class();
-    /// assert_eq!(per_class, [RunnerCount(2), RunnerCount(1)]);
-    /// ```
-    ///
-    /// With no max, GitHub's matrix limit holds and the plan warns:
-    ///
-    /// ```
-    /// use turboshard_plan::{DurationSeconds, RunnerCount};
-    /// use turboshard_plan::examples::OverflowOnly;
-    ///
-    /// let run = OverflowOnly::from_seconds(DurationSeconds(70_000));
-    /// let placed = run.place_runners(None).unwrap();
-    /// assert_eq!(placed.total_runners(), RunnerCount(256));
-    /// assert!(placed.warns_that_the_matrix_is_full());
-    /// ```
-    pub fn place_runners(
-        &self,
+impl PlacedRunners {
+    /// Gives each class a runner, then the rest where the groups want them.
+    pub(crate) fn place_runners(
+        classes: &[RoutingClass],
+        pools: &[RunnerPool],
+        free: &BTreeMap<PoolName, FreeRunners>,
         cap: Option<MaxRunners>,
-    ) -> Result<PlacedRunners, PlanError> {
-        let limit = cap.unwrap_or(MATRIX_LIMIT);
-        self.check_classes_fit(limit)?;
-        let mut filler = RunnerFiller::new(self, cap);
-        filler.give_first_runners()?;
-        filler.give_more_runners();
-        Ok(filler.finish_runners())
+    ) -> Result<Self, PlanError> {
+        let room = pools.iter().map(|pool| {
+            let free = free.get(&pool.name).map_or(0, |free| free.0);
+            (pool.fleet == FleetKind::Fixed).then_some(free)
+        });
+        let mut placer = Placer {
+            classes,
+            pools,
+            room: room.collect(),
+            given: classes.iter().map(|_| Vec::new()).collect(),
+            notes: Vec::new(),
+        };
+        let want = placer.group_wants(cap)?;
+        placer.give_first_runners()?;
+        placer.give_more_runners(&want);
+        let counted = want
+            .into_iter()
+            .map(|(group, n)| (group, RunnerCount::from_shards(n)));
+        Ok(Self {
+            runners: placer.given,
+            wanted: counted.collect(),
+            notes: placer.notes,
+        })
     }
 
-    /// Fails when a group has more classes than the cap has runners.
-    fn check_classes_fit(&self, limit: MaxRunners) -> Result<(), PlanError> {
-        let counts = self.classes.iter().fold(
-            BTreeMap::<&JobGroup, usize>::new(),
-            |mut counts, class| {
-                let n = counts.entry(&class.group).or_default();
-                *n = n.saturating_add(1);
-                counts
-            },
-        );
-        counts
-            .iter()
-            .find(|(_, classes)| **classes > usize::from(limit.as_count()))
-            .map_or(Ok(()), |(group, classes)| {
-                Err(PlanError::CapBelowClasses {
-                    group: (*group).clone(),
-                    classes: ClassCount(
-                        u16::try_from(*classes).unwrap_or(u16::MAX),
-                    ),
-                    max: limit,
-                })
+    /// The runners a group's classes took.
+    pub(crate) fn took_runners(
+        &self,
+        classes: &[RoutingClass],
+        group: &JobGroup,
+    ) -> usize {
+        let own = classes.iter().zip(&self.runners);
+        own.filter(|(class, _)| class.group == *group)
+            .map(|(_, runners)| runners.len())
+            .sum()
+    }
+}
+
+impl Placer<'_> {
+    /// Whether a pool's fleet has a runner left to give.
+    fn has_room(&self, pool: usize) -> bool {
+        self.room
+            .get(pool)
+            .is_some_and(|room| room.is_none_or(|n| n > 0))
+    }
+
+    /// One runner from the class's best pool with room.
+    fn take_runner(&mut self, class: &RoutingClass) -> Option<usize> {
+        let pool = class.pools.iter().copied().find(|at| self.has_room(*at))?;
+        let left = self.room.get_mut(pool).and_then(Option::as_mut);
+        if let Some(left) = left {
+            *left = left.saturating_sub(1);
+        }
+        Some(pool)
+    }
+
+    /// All pools full: the best pool's `on-full` queues one runner or fails.
+    fn queue_runner(
+        &mut self,
+        class: &RoutingClass,
+    ) -> Result<usize, PlanError> {
+        let takes_queue = |pool: &&RunnerPool| pool.on_full == OnFull::Queue;
+        let best = class.pools.first().copied();
+        let waiting = best.and_then(|at| {
+            let pool = self.pools.get(at).filter(takes_queue)?;
+            let group = class.group.clone();
+            Some((
+                at,
+                PlanNote::Queued {
+                    pool: pool.name.clone(),
+                    group,
+                },
+            ))
+        });
+        waiting
+            .map(|(at, note)| {
+                self.notes.push(note);
+                at
+            })
+            .ok_or_else(|| {
+                let at = class.pools.iter();
+                let pools = at.filter_map(|at| self.pools.get(*at));
+                let named = pools.map(|pool| pool.name.clone()).collect();
+                PlanError::AllFleetsFull {
+                    group: class.group.clone(),
+                    pools: CommaList(named),
+                }
             })
     }
-
-    /// The slot of a pool.
-    fn find_slot(&self, pool: PoolIndex) -> Option<&PoolSlot> {
-        self.slots.get(pool.0)
-    }
-
-    /// The group's first-choice pool: the best pool any of its classes may use.
-    fn first_choice(&self, group: &JobGroup) -> Option<&PoolSlot> {
-        self.classes
-            .iter()
-            .filter(|class| class.group == *group)
-            .flat_map(RoutingClass::best_pools)
-            .min_by(|a, b| self.compare_pools(*a, *b))
-            .and_then(|pool| self.find_slot(pool))
-    }
-
-    /// Orders pools by precedence, then config position.
-    fn compare_pools(&self, a: PoolIndex, b: PoolIndex) -> std::cmp::Ordering {
-        let by_precedence = match (self.find_slot(a), self.find_slot(b)) {
-            (Some(x), Some(y)) => x.pool.compare_precedence(&y.pool),
-            _ => std::cmp::Ordering::Equal,
-        };
-        by_precedence.then(a.cmp(&b))
-    }
 }
-
-#[cfg(test)]
-mod tests;

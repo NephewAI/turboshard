@@ -28,8 +28,7 @@ impl PlanRules {
                 .positions_where(|task| task.script == ScriptPresence::Present),
             dep: tasks()
                 .flat_map(|(at, (_, task))| {
-                    let deps = task.deps.iter().map(|dep| dep.0);
-                    deps.filter(move |dep| *dep != at).map(move |dep| (at, dep))
+                    task.deps.iter().map(move |dep| (at, dep.0))
                 })
                 .collect(),
             package: tasks()
@@ -79,7 +78,7 @@ impl PlanRules {
         Self {
             recorded: tasks()
                 .filter_map(|(at, (id, _))| {
-                    Some((at, request.durations.get(*id)?.clone()))
+                    Some((at, request.durations.get(id)?.clone()))
                 })
                 .collect(),
             matches: tasks()

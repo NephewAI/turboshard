@@ -37,18 +37,12 @@ impl PlanRequest {
 
     /// The request with every task listed and every planned task kept.
     pub(in super::super) fn keeping_every_task(&self) -> Self {
-        let tasks = self.tasks.iter().map(|(id, task)| {
-            let listing = ListingStatus::Listed;
-            (
-                id.clone(),
-                TurboTask {
-                    listing,
-                    ..task.clone()
-                },
-            )
-        });
+        let listed = |_: &TaskKey, task| TurboTask {
+            listing: ListingStatus::Listed,
+            ..task
+        };
         Self {
-            tasks: tasks.collect(),
+            tasks: self.tasks.mapped(listed),
             ..self.with_selection(SelectRun::All, UncacheableRule::Always)
         }
     }
@@ -100,22 +94,18 @@ impl PlanRequest {
     }
 
     /// The request with a task of one `env:` tag, and no overlay by that name.
-    pub(in super::super) fn tagged_env(
-        &self,
-        id: &TaskKey,
-        task: &TurboTask,
-        overlay: &OverlayName,
-    ) -> Self {
+    pub(in super::super) fn tagged_env(&self, overlay: &OverlayName) -> Self {
         let tags = vec![TaskTag::Env(overlay.clone())];
-        let task = TurboTask {
-            tags,
+        let tagged = |_: &TaskKey, task| TurboTask {
+            tags: tags.clone(),
             package_tags: Vec::new(),
             pass_through_env: Vec::new(),
-            deps: Vec::new(),
-            ..task.clone()
+            ..task
         };
-        let mut request = self.clone();
-        request.tasks.insert(id.clone(), task);
+        let mut request = Self {
+            tasks: self.tasks.mapped(tagged),
+            ..self.clone()
+        };
         request.overlays.remove(overlay);
         request
     }

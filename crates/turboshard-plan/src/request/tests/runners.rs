@@ -43,7 +43,7 @@ fn free_runners_decide_how_many_a_fixed_fleet_takes() {
                 return;
             };
             let placed =
-                plan.shards.iter().filter(|shard| shard.pool.0 == 0).count();
+                plan.shards.iter().filter(|shard| shard.pool == 0).count();
             assert!(placed <= usize::from(free.0) || plan.queues_on(&name));
         },
     );

@@ -26,7 +26,7 @@ fn a_fixed_fleet_never_gets_more_than_it_has_free() {
             return;
         };
         request.pools.iter().enumerate().for_each(|(at, pool)| {
-            let placed = plan.shards.iter().filter(|s| s.pool.0 == at).count();
+            let placed = plan.shards.iter().filter(|s| s.pool == at).count();
             let free = request.free.get(&pool.name).map_or(0, |free| free.0);
             let queued = plan.queues_on(&pool.name);
             assert!(

@@ -1,24 +1,20 @@
 //! A layout: kept tasks turned into units, classes, runners and shards.
 
-mod deal;
 mod places;
 
 use std::collections::BTreeSet;
 
 use crate::error::PlanError;
-use crate::free::FreeRunners;
 use crate::names::CapName;
-use crate::note::PlanNote;
-use crate::placement::{PlacedRunners, PoolSlot, RunnerPlacement};
+use crate::pack::fill_drafts;
+use crate::placement::PlacedRunners;
 use crate::plan::PlannedTask;
-use crate::pool::{FleetKind, RunnerPool};
 use crate::prepared::PreparedRequest;
 use crate::routing::RoutingClass;
 use crate::rules::{PlanRules, group_pairs};
-use crate::shard::{RunnerShard, ShardRenderer};
+use crate::shard::{RunnerShard, ShardDraft, ShardRenderer};
 use crate::units::ShardUnit;
 use crate::weigh::TaskWeight;
-use deal::UnitDealer;
 use places::TaskPlaces;
 
 /// The planner's steps from kept tasks to shards, and what explain needs.
@@ -45,14 +41,15 @@ impl PlanLayout {
     ) -> Result<Self, PlanError> {
         let units = ShardUnit::form_units(prepared, rules, kept);
         let classes = RoutingClass::form_classes(prepared, &units)?;
-        let placement = RunnerPlacement {
-            slots: Self::pool_slots(prepared),
-            classes,
-        };
-        let runners = placement.place_runners(prepared.request.max)?;
-        let dealer = UnitDealer::new(prepared, &units);
-        let drafts = dealer.deal_classes(&placement, &runners);
-        let renderer = ShardRenderer::new(prepared, &units, weights);
+        let request = prepared.request;
+        let runners = PlacedRunners::place_runners(
+            &classes,
+            &request.pools,
+            &request.free,
+            request.max,
+        )?;
+        let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
+        let renderer = ShardRenderer { prepared, weights };
         let shards = renderer.render_shards(drafts)?;
         let spots = TaskPlaces::from_shards(&shards, &units);
         let needs = group_pairs(rules.needs.iter().cloned());
@@ -66,31 +63,33 @@ impl PlanLayout {
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
         Ok(Self {
             units,
-            classes: placement.classes,
+            classes,
             placed: runners,
             shards,
             tasks,
         })
     }
 
-    /// The warnings of the placement.
-    pub(crate) fn placement_notes(&self) -> Vec<PlanNote> {
-        self.placed.placement_notes().to_vec()
-    }
-
-    /// The profile's pools with each fixed fleet's free runners.
-    fn pool_slots(prepared: &PreparedRequest<'_>) -> Vec<PoolSlot> {
+    /// Deals each class's units onto its runners, dropping the empty ones.
+    fn deal_drafts<'p>(
+        prepared: &'p PreparedRequest<'_>,
+        units: &[ShardUnit],
+        classes: &[RoutingClass],
+        placed: &PlacedRunners,
+    ) -> Vec<ShardDraft<'p>> {
         let request = prepared.request;
-        let slot = |pool: &RunnerPool| {
-            let free = request.free.get(&pool.name);
-            let free = free.copied().unwrap_or(FreeRunners(0));
-            let free = (pool.fleet == FleetKind::Fixed).then_some(free);
-            PoolSlot {
-                pool: pool.clone(),
-                free,
-            }
-        };
-        request.pools.iter().map(slot).collect()
+        let classes = classes.iter().zip(&placed.runners);
+        classes
+            .flat_map(|(class, runners)| {
+                let pools = runners.iter().filter_map(|at| {
+                    Some(ShardDraft::new(*at, request.pools.get(*at)?))
+                });
+                let mut drafts: Vec<ShardDraft<'p>> = pools.collect();
+                fill_drafts(class, units, &mut drafts, &request.capabilities);
+                drafts.retain(|draft| !draft.units.is_empty());
+                drafts
+            })
+            .collect()
     }
 
     /// One kept task with its unit and shard.

@@ -1,15 +1,15 @@
 //! Every task of the run, as the planner takes them.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::TypeGenerator;
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run::builder::RunBuilder;
 use turborepo_run_opts::RunSelector;
 use turborepo_signals::SignalHandler;
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::DryRunMode;
-use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TurboTask};
+use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
 use super::reader::Reader;
 use super::{GraphError, LoadOptions, Loaded, PackageDirs, Said, Walk};
@@ -21,9 +21,8 @@ const FIRST_DIFFERING: usize = 5;
 /// Every task of the run, as the planner takes them.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct Graph {
-    /// The tasks by id.
-    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
-    pub tasks: BTreeMap<TaskKey, TurboTask>,
+    /// The tasks, ordered by id.
+    pub tasks: TaskList,
 }
 
 impl Graph {
@@ -69,10 +68,14 @@ impl Graph {
 
     /// The tasks the two graphs hash differently, or hold in one only.
     fn differing(&self, other: &Self) -> Vec<TaskKey> {
-        let keys: BTreeSet<&TaskKey> =
-            self.tasks.keys().chain(other.tasks.keys()).collect();
+        let keys: BTreeSet<&TaskKey> = self
+            .tasks
+            .iter()
+            .chain(other.tasks.iter())
+            .map(|(key, _)| key)
+            .collect();
         let hash = |graph: &Self, key: &TaskKey| {
-            graph.tasks.get(key).map(|task| task.hash.clone())
+            graph.tasks.find_task(key).map(|task| task.hash.clone())
         };
         let differs = |key: &&TaskKey| hash(self, key) != hash(other, key);
         keys.into_iter().filter(differs).cloned().collect()
@@ -80,7 +83,7 @@ impl Graph {
 
     /// Every task's hash, where turbo has one.
     pub fn hashes(&self) -> impl Iterator<Item = &TaskHash> {
-        self.tasks.values().filter_map(|task| task.hash.as_ref())
+        self.tasks.iter().filter_map(|(_, task)| task.hash.as_ref())
     }
 
     /// The run and what it holds, built the way `turbo run` builds it.

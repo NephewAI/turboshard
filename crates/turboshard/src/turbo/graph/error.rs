@@ -1,6 +1,6 @@
 //! Why the run could not be built or read.
 
-use turboshard_plan::{CommaList, TaskCount, TaskKey};
+use turboshard_plan::{CommaList, TaskCount, TaskKey, TaskListError};
 
 use super::Said;
 use crate::exit::{Classified, Exit};
@@ -23,6 +23,9 @@ pub enum GraphError {
     /// A task of the run has no definition.
     #[error("turbo has no definition for {0}")]
     MissingDefinition(TaskKey),
+    /// The tasks do not form a list of positions.
+    #[error("the run's tasks: {0}")]
+    Tasks(#[from] TaskListError),
     /// The blocking thread died.
     #[error("the graph thread failed: {0}")]
     Join(Said),

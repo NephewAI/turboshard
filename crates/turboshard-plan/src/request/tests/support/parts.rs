@@ -13,7 +13,7 @@ use crate::profile::ShardProfile;
 use crate::request::PlanRequest;
 use crate::task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
-    TaskKey, TurboTask,
+    TaskKey, TaskList, TurboTask,
 };
 use crate::template::ShardTemplate;
 use crate::time::DurationSeconds;
@@ -105,7 +105,7 @@ impl PlanRequest {
             ),
         ];
         Self {
-            tasks: tasks.into_iter().collect(),
+            tasks: TaskList::new(tasks.into()).unwrap_or_default(),
             pools: vec![RunnerPool::plain_pool()],
             weights: WeightRules {
                 fallback: Vec::new(),

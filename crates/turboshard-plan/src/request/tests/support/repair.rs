@@ -16,8 +16,8 @@ impl PlanRequest {
     pub(in super::super) fn into_repaired(self) -> Self {
         let tags: Vec<TaskTag> = self
             .tasks
-            .values()
-            .flat_map(|task| task.all_tags().cloned())
+            .iter()
+            .flat_map(|(_, task)| task.all_tags().cloned())
             .collect();
         tags.iter()
             .fold(self, Self::with_tag_defined)
@@ -61,9 +61,9 @@ impl PlanRequest {
     }
 
     /// Lets every task pass through what its overlays set.
-    fn with_overlay_variables_passed_through(mut self) -> Self {
+    fn with_overlay_variables_passed_through(self) -> Self {
         let overlays = self.overlays.clone();
-        self.tasks.iter_mut().for_each(|(id, task)| {
+        let tasks = self.tasks.mapped(|id, mut task| {
             let names: Vec<OverlayName> = task
                 .all_tags()
                 .filter_map(|tag| match tag {
@@ -77,8 +77,9 @@ impl PlanRequest {
             task.pass_through_env.extend(
                 applying.flat_map(|overlay| overlay.set.keys().cloned()),
             );
+            task
         });
-        self
+        Self { tasks, ..self }
     }
 
     /// Gives every user variable a template names a value.

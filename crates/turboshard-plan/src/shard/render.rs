@@ -3,39 +3,21 @@
 use std::collections::BTreeMap;
 
 use super::RunnerShard;
-use super::draft::{ShardDraft, ShardPosition};
-use super::members::DraftMembers;
+use super::draft::ShardDraft;
 use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::prepared::PreparedRequest;
-use crate::routing::{PoolIndex, UnitIndex};
-use crate::units::ShardUnit;
 use crate::weigh::TaskWeight;
 
 /// Renders drafts as shards.
 pub(crate) struct ShardRenderer<'p, 'a> {
     /// The prepared request.
-    pub(super) prepared: &'p PreparedRequest<'a>,
-    /// The plan's units.
-    pub(super) units: &'p [ShardUnit],
+    pub(crate) prepared: &'p PreparedRequest<'a>,
     /// Every task's weight, by position.
-    pub(super) weights: &'p [TaskWeight],
+    pub(crate) weights: &'p [TaskWeight],
 }
 
-impl<'p, 'a> ShardRenderer<'p, 'a> {
-    /// A renderer over the plan's units and weights.
-    pub(crate) fn new(
-        prepared: &'p PreparedRequest<'a>,
-        units: &'p [ShardUnit],
-        weights: &'p [TaskWeight],
-    ) -> Self {
-        Self {
-            prepared,
-            units,
-            weights,
-        }
-    }
-
+impl ShardRenderer<'_, '_> {
     /// Orders drafts within their groups, numbers them and renders them.
     pub(crate) fn render_shards(
         &self,
@@ -53,38 +35,37 @@ impl<'p, 'a> ShardRenderer<'p, 'a> {
             .into_iter()
             .flat_map(|group| {
                 let mut drafts = by_group.remove(&group).unwrap_or_default();
-                drafts.sort_by(|a, b| a.compare_precedence(b, self.units));
+                drafts.sort_by(ShardDraft::compare_precedence);
                 let total = drafts.len();
                 let numbered = drafts.into_iter().enumerate();
                 numbered.map(move |(nth, draft)| {
                     let index = u16::try_from(nth.saturating_add(1));
-                    let index = index.unwrap_or(u16::MAX);
                     self.render_draft(
                         &group,
-                        ShardPosition { index, total },
-                        &draft,
+                        index.unwrap_or(u16::MAX),
+                        total,
+                        draft,
                     )
                 })
             })
             .collect()
     }
 
-    /// Renders one draft at its position in its group.
+    /// Renders one draft as shard `index` of `total` in its group.
     fn render_draft(
         &self,
         group: &JobGroup,
-        position: ShardPosition,
-        draft: &ShardDraft<'_>,
+        index: u16,
+        total: usize,
+        draft: ShardDraft<'_>,
     ) -> Result<RunnerShard, PlanError> {
-        let members = DraftMembers::from_draft(draft, self.units);
-        let entry = self.matrix_entry(group, position, draft, &members)?;
-        let units = draft.units.iter().copied().map(UnitIndex).collect();
+        let entry = self.matrix_entry(group, (index, total), &draft)?;
         Ok(RunnerShard {
             entry,
-            pool: PoolIndex(draft.at),
-            units,
-            planned: members.planned_keys(),
-            setup: members.setup_caps(),
+            pool: draft.at,
+            units: draft.units,
+            planned: draft.planned.into_iter().collect(),
+            setup: draft.setup,
         })
     }
 }

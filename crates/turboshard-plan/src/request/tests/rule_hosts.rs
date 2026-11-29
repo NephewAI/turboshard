@@ -40,13 +40,14 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
                 ..RunnerPool::plain_pool()
             };
             let hosts = [*first, *second].into_iter();
-            let tasks = base.tasks.clone().into_iter().zip(hosts.chain([None]));
-            let tasks = tasks.map(|((id, task), host)| {
+            let mut hosts = hosts.chain([None]);
+            let tasks = base.tasks.mapped(|_, task| {
+                let host = hosts.next().flatten();
                 let tags = host.map(Host::needing_tag).into_iter().collect();
-                (id, TurboTask { tags, ..task })
+                TurboTask { tags, ..task }
             });
             let request = PlanRequest {
-                tasks: tasks.collect(),
+                tasks,
                 pools: vec![pool],
                 ..base
             };

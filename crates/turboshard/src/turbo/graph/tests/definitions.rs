@@ -47,8 +47,8 @@ impl Definition {
         options.tasks = vec![RequestedTask::from("build")];
         let loaded = Graph::load(written.turbo_root()?, options).await?;
         let tasks = &loaded.graph.tasks;
-        let build = tasks.get(&Self::key(&package, "build"));
-        let generated = tasks.get(&Self::key(&package, "gen"));
+        let build = tasks.find_task(&Self::key(&package, "build"));
+        let generated = tasks.find_task(&Self::key(&package, "gen"));
         let (Some(build), Some(generated)) = (build, generated) else {
             return Err(Failure::Command("a task is missing".to_owned()));
         };

@@ -58,8 +58,7 @@ pub use max::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
 pub use note::PlanNote;
 pub use overlay::{EnvOverlay, EnvTemplates, OverlayMap};
-pub use pack::{RunnerLane, UnitDemand, UnitPacking};
-pub use placement::{PlacedRunners, PoolSlot, RunnerPlacement};
+
 pub use plan::{
     GroupSummary, PlanJson, PlanVersion, PlannedTask, PoolUse, ReportCount,
     ShardPlan, ShardRef, SkippedTasks,
@@ -73,7 +72,7 @@ pub use profile::{
     ShardProfile, TaskConcurrency, TaskWorkers,
 };
 pub use request::PlanRequest;
-pub use routing::{PoolIndex, RoutingClass, UnitIndex};
+pub use routing::UnitIndex;
 pub use runner_count::RunnerCount;
 pub use select::TaskVerdict;
 pub use selection::{SelectRun, SelectSettings, UncacheableRule};
@@ -81,7 +80,7 @@ pub use shard::RunnerShard;
 pub use tag::TaskTag;
 pub use task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
-    TaskKey, TaskKeyError, TurboTask,
+    TaskKey, TaskKeyError, TaskList, TaskListError, TurboTask,
 };
 pub use template::{
     OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,

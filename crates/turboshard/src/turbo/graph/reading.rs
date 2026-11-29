@@ -1,6 +1,5 @@
 //! One task of the run, with what turbo holds for it.
 
-use std::collections::BTreeMap;
 use turborepo_query_api::{QueryRun, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_types::TaskDefinition;
@@ -23,8 +22,8 @@ pub(super) struct Reading<'a, 'r> {
     pub(super) definition: &'r TaskDefinition,
     /// Its package.
     pub(super) package: TurboPackage,
-    /// Each task's position among the run's tasks, sorted by id.
-    pub(super) ranks: &'r BTreeMap<TaskKey, TaskIndex>,
+    /// The run's task keys, sorted: a task's position is its key's place.
+    pub(super) keys: &'r [&'r TaskKey],
 }
 
 impl Reading<'_, '_> {
@@ -51,8 +50,8 @@ impl Reading<'_, '_> {
     fn deps(&self) -> Vec<TaskIndex> {
         let deps = self.reader.run.task_dependencies(self.id);
         let keys = deps.iter().map(Reader::key);
-        keys.filter_map(|key| self.ranks.get(&key).copied())
-            .collect()
+        let placed = keys.filter_map(|key| self.keys.binary_search(&&key).ok());
+        placed.map(TaskIndex).collect()
     }
 
     /// Its own tags, after `$TURBO_EXTENDS$`.

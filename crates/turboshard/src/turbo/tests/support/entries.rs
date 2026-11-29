@@ -23,7 +23,7 @@ impl Entries {
             .iter()
             .map(|key| {
                 let hash =
-                    graph.tasks.get(key).and_then(|task| task.hash.clone());
+                    graph.tasks.find_task(key).and_then(|t| t.hash.clone());
                 let task = MatrixTask {
                     seconds: DurationSeconds(1),
                     hash,
@@ -91,7 +91,8 @@ impl Entries {
     pub(in crate::turbo) fn scripted(graph: &Graph) -> Vec<TaskHash> {
         let scripted = graph
             .tasks
-            .values()
+            .iter()
+            .map(|(_, task)| task)
             .filter(|task| task.script == ScriptPresence::Present);
         scripted.filter_map(|task| task.hash.clone()).collect()
     }

@@ -19,9 +19,10 @@ impl PlanRequest {
             TaskTag::Pool(_) => false,
             TaskTag::Env(_) | TaskTag::Other(_) => true,
         };
-        request.tasks.values_mut().for_each(|task| {
+        request.tasks = request.tasks.mapped(|_, mut task| {
             task.tags.retain(keep);
             task.package_tags.retain(keep);
+            task
         });
         request.pools.iter_mut().for_each(|pool| {
             pool.refuses.clear();
@@ -36,7 +37,8 @@ impl PlanRequest {
         &self,
         answers: &[CacheState],
     ) -> Self {
-        let hashes = self.tasks.values().filter_map(|task| task.hash.clone());
+        let hashes =
+            self.tasks.iter().filter_map(|(_, task)| task.hash.clone());
         Self {
             cache: hashes.zip(answers.iter().cycle().copied()).collect(),
             ..self.clone()
@@ -49,7 +51,7 @@ impl PlanRequest {
     ) -> Option<(Self, ShardPlan)> {
         let plannable = self.clone().into_plannable();
         let request = Self {
-            explain: plannable.tasks.keys().cloned().collect(),
+            explain: plannable.tasks.iter().map(|(id, _)| id.clone()).collect(),
             ..plannable
         };
         let plan = request.plan_shards().ok()?;

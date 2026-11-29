@@ -41,7 +41,8 @@ impl Evidence {
         let graph = &gathered.graph.graph;
         let mut hashes: BTreeSet<TaskHash> = graph.hashes().cloned().collect();
         let recent = gathered.recent.iter().flat_map(|r| &r.plan.hashes);
-        let known = recent.filter(|(task, _)| graph.tasks.contains_key(*task));
+        let known =
+            recent.filter(|(task, _)| graph.tasks.find_task(task).is_some());
         hashes.extend(known.map(|(_, hash)| hash.clone()));
         hashes.into_iter().collect()
     }

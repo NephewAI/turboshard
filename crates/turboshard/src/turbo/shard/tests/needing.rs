@@ -20,7 +20,7 @@ pub(super) struct Asked;
 impl Asked {
     /// The `needs:` tags of a task and its package.
     fn own(graph: &Graph, key: &TaskKey) -> BTreeSet<CapName> {
-        let task = graph.tasks.get(key);
+        let task = graph.tasks.find_task(key);
         let tags = task
             .into_iter()
             .flat_map(|task| task.tags.iter().chain(task.package_tags.iter()));
@@ -33,7 +33,7 @@ impl Asked {
 
     /// Whether the task has a script, so it runs and passes a gate.
     fn scripted(graph: &Graph, key: &TaskKey) -> bool {
-        let task = graph.tasks.get(key);
+        let task = graph.tasks.find_task(key);
         task.is_some_and(|task| task.script == ScriptPresence::Present)
     }
 
@@ -48,11 +48,11 @@ impl Asked {
         let mut caps = BTreeSet::new();
         while let Some(next) = todo.pop() {
             caps.extend(Self::own(graph, &next));
-            let keys: Vec<&TaskKey> = graph.tasks.keys().collect();
-            let task = graph.tasks.get(&next);
-            let deps = task
-                .map(|task| task.deps.iter().filter_map(|dep| keys.get(dep.0)));
-            for dep in deps.into_iter().flatten().map(|key| (*key).clone()) {
+            let task = graph.tasks.find_task(&next);
+            let deps = task.map(|task| {
+                task.deps.iter().filter_map(|dep| graph.tasks.get(dep.0))
+            });
+            for dep in deps.into_iter().flatten().map(|(key, _)| key.clone()) {
                 if listed.contains(&dep) && seen.insert(dep.clone()) {
                     todo.push(dep);
                 }

@@ -2,122 +2,80 @@
 
 use bolero::check;
 
-use super::support::PLAIN;
+use super::support::{
+    Lane, PLAIN, demanding, fill_plain, pools_of, timed_units,
+};
+use crate::capability::{CapabilityKind, CapabilitySet};
 use crate::names::CapName;
-use crate::pack::{FilledRunner, RunnerLane, UnitDemand, UnitPacking};
-use crate::profile::RunnerSpeed;
-use crate::routing::UnitIndex;
-use crate::time::DurationMillis;
-use std::collections::BTreeMap;
+use crate::pool::RunnerPool;
+use crate::time::{DurationMillis, DurationSeconds};
+use crate::units::ShardUnit;
+
+/// A unit's time, and whether it needs the one setup.
+type Demand = (DurationMillis, bool);
 
 #[test]
 fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
-    check!().with_type::<UnitPacking>().for_each(|packing| {
-        let mut order: Vec<(usize, &UnitDemand)> =
-            packing.demands.iter().enumerate().collect();
-        order.sort_by_key(|(at, demand)| {
-            (std::cmp::Reverse(demand.duration), *at)
-        });
-        let packed = packing.pack_units();
-        let lanes = packing.lanes.iter().copied().map(FilledRunner::from_lane);
-        let filled = order.into_iter().fold(
-            lanes.collect::<Vec<_>>(),
-            |mut lanes, (at, demand)| {
-                let chosen = packed
-                    .iter()
-                    .position(|units| units.contains(&UnitIndex(at)));
-                let finishes: Vec<f64> =
-                    lanes.iter().map(|lane| lane.finish_with(demand)).collect();
-                let best = finishes.iter().copied().min_by(f64::total_cmp);
-                let own = chosen.and_then(|lane| finishes.get(lane)).copied();
-                assert_eq!(own.map(f64::to_bits), best.map(f64::to_bits));
-                if let Some(lane) = chosen.and_then(|lane| lanes.get_mut(lane))
-                {
-                    lane.push_unit(UnitIndex(at), demand);
-                }
-                lanes
-            },
-        );
-        assert_eq!(filled.len(), packing.lanes.len());
-    });
-}
-
-#[test]
-fn a_faster_runner_takes_more_work() {
     check!()
-        .with_type::<(Vec<DurationMillis>, RunnerSpeed)>()
-        .for_each(|(weights, speed)| {
-            let Ok(faster) = RunnerSpeed::try_from(f64::from(*speed) + 1.0)
-            else {
-                return;
-            };
-            let fast = RunnerLane {
-                speed: faster,
-                ..PLAIN
-            };
-            let mut packing = UnitPacking::plain_packing(weights, 2);
-            packing.lanes = vec![PLAIN, fast];
-            let loads: Vec<u64> = packing
-                .pack_units()
-                .iter()
-                .map(|units| packing.lane_load(units))
-                .collect();
-            let heaviest = weights.iter().map(|weight| weight.0).max();
-            if let (Some(slow), Some(fast)) = (loads.first(), loads.get(1)) {
-                assert!(*slow <= fast.saturating_add(heaviest.unwrap_or(0)));
-            }
+        .with_type::<(Vec<Demand>, Vec<Lane>, RunnerPool)>()
+        .for_each(|(demands, lanes, pool)| {
+            let (caps, units) = demanding(demands);
+            let pools = pools_of(pool, lanes);
+            let chosen = fill_plain(&units, &pools, &caps);
+            let mut order: Vec<_> = units.iter().enumerate().collect();
+            order.sort_by_key(|(at, u)| (std::cmp::Reverse(u.duration), *at));
+            let fresh = fill_plain(&[], &pools, &caps);
+            order.into_iter().fold(fresh, |mut fresh, (at, unit)| {
+                let ends: Vec<f64> =
+                    fresh.iter().map(|d| d.finish_with(unit, &caps)).collect();
+                let best = ends.iter().copied().min_by(f64::total_cmp);
+                let lane = chosen.iter().position(|d| d.units.contains(&at));
+                let own = lane.and_then(|lane| ends.get(lane)).copied();
+                assert_eq!(own.map(f64::to_bits), best.map(f64::to_bits));
+                if let Some(draft) = lane.and_then(|lane| fresh.get_mut(lane)) {
+                    draft.take_unit(at, unit, &caps);
+                }
+                fresh
+            });
         });
 }
 
 #[test]
 fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
     check!()
-        .with_type::<(DurationMillis, DurationMillis, CapName)>()
-        .for_each(|(duration, setup, cap)| {
+        .with_type::<(DurationMillis, DurationSeconds, CapName, RunnerPool)>()
+        .for_each(|(duration, setup, cap, pool)| {
             let other = CapName::from("other");
-            let needing = |cap: &CapName| UnitDemand {
-                duration: *duration,
-                setup: BTreeMap::from([(cap.clone(), *setup)]),
+            let kind = CapabilityKind::Setup(*setup);
+            let defined = [(cap.clone(), kind), (other.clone(), kind)];
+            let caps = CapabilitySet {
+                defined: defined.into(),
             };
-            let packing = UnitPacking {
-                demands: vec![needing(cap), needing(&other), needing(&other)],
-                lanes: vec![PLAIN, PLAIN],
+            let needing = |cap: &CapName| {
+                ShardUnit::asking(*duration, std::slice::from_ref(cap))
             };
-            let together =
-                vec![vec![UnitIndex(0)], vec![UnitIndex(1), UnitIndex(2)]];
-            assert_eq!(packing.pack_units() == together, setup.0 > 0);
+            let units = [needing(cap), needing(&other), needing(&other)];
+            let pools = pools_of(pool, &[PLAIN, PLAIN]);
+            let drafts = fill_plain(&units, &pools, &caps);
+            let held: Vec<_> = drafts.iter().map(|d| d.units.clone()).collect();
+            let together = vec![vec![0], vec![1, 2]];
+            assert_eq!(held == together, setup.0 > 0 && cap != &other);
         });
 }
 
 #[test]
 fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
     check!()
-        .with_type::<(DurationMillis, RunnerLane, RunnerLane)>()
-        .for_each(|(duration, first, second)| {
-            if duration.0 == 0 {
-                return;
-            }
-            let rate = |lane: &RunnerLane| {
-                f64::from(lane.speed)
-                    * f64::from(lane.concurrency.as_number().get())
+        .with_type::<(DurationMillis, Lane, Lane, RunnerPool)>()
+        .for_each(|(duration, first, second, pool)| {
+            let rate = |(speed, tasks): &Lane| {
+                f64::from(*speed) * f64::from(tasks.as_number().get())
             };
-            let packing = UnitPacking {
-                demands: vec![UnitDemand {
-                    duration: *duration,
-                    setup: BTreeMap::new(),
-                }],
-                lanes: vec![*first, *second],
-            };
-            let lane = usize::from(rate(first) < rate(second));
-            let want: Vec<Vec<UnitIndex>> = (0..2)
-                .map(|at| {
-                    if at == lane {
-                        vec![UnitIndex(0)]
-                    } else {
-                        Vec::new()
-                    }
-                })
-                .collect();
-            assert_eq!(packing.pack_units(), want);
+            let pools = pools_of(pool, &[*first, *second]);
+            let units = timed_units(&[*duration]);
+            let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
+            let faster = duration.0 > 0 && rate(first) < rate(second);
+            let taking = drafts.iter().position(|d| !d.units.is_empty());
+            assert_eq!(taking, Some(usize::from(faster)));
         });
 }

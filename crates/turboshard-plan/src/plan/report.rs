@@ -108,7 +108,7 @@ impl GroupSummary {
         );
         let shards = layout.shards.iter();
         let shards = shards.filter(|shard| shard.entry.group == *group);
-        let wanted = layout.placed.wanted_runners().get(group);
+        let wanted = layout.placed.wanted.get(group);
         Self {
             units: ReportCount::from_total(units),
             planned_seconds: DurationSeconds::from(time),

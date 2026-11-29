@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use crate::error::{CommaList, PlanError, TaskCount, UnservedTask};
 use crate::names::{CapName, JobGroup, ReasonText};
 use crate::prepared::PreparedRequest;
-use crate::routing::{PoolIndex, RoutingClass, UnitIndex};
+use crate::routing::RoutingClass;
 use crate::time::DurationMillis;
 use crate::units::ShardUnit;
 
@@ -65,19 +65,13 @@ impl RoutingClass {
         key: ClassKey,
         members: &[usize],
     ) -> Self {
-        let (_, group, ranked) = key;
-        let duration = members
-            .iter()
-            .filter_map(|at| units.get(*at))
-            .map(|unit| unit.duration);
-        let mut pools = ranked.into_iter().map(PoolIndex);
-        let first_choice = pools.next().unwrap_or(PoolIndex(0));
+        let (_, group, pools) = key;
+        let held = members.iter().filter_map(|at| units.get(*at));
         Self {
             group,
-            units: members.iter().copied().map(UnitIndex).collect(),
-            duration: duration.sum::<DurationMillis>(),
-            first_choice,
-            then: pools.collect(),
+            units: members.to_vec(),
+            pools,
+            duration: held.map(|unit| unit.duration).sum::<DurationMillis>(),
         }
     }
 

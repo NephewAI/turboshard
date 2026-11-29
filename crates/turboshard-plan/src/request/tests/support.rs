@@ -3,6 +3,7 @@
 mod builders;
 mod fits;
 mod graph;
+mod mapped;
 mod matrices;
 mod missed;
 mod parts;

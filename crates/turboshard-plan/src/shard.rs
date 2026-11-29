@@ -3,7 +3,6 @@
 mod draft;
 mod entry;
 mod env;
-mod members;
 mod render;
 
 use std::collections::BTreeSet;
@@ -12,7 +11,6 @@ use serde::Serialize;
 
 use crate::matrix::MatrixEntry;
 use crate::names::CapName;
-use crate::routing::{PoolIndex, UnitIndex};
 use crate::task::TaskKey;
 
 pub(crate) use draft::ShardDraft;
@@ -26,10 +24,10 @@ pub struct RunnerShard {
     pub entry: MatrixEntry,
     /// The pool it runs on.
     #[serde(skip)]
-    pub pool: PoolIndex,
+    pub(crate) pool: usize,
     /// The units on it.
     #[serde(skip)]
-    pub units: Vec<UnitIndex>,
+    pub(crate) units: Vec<usize>,
     /// The planned tasks on it, sorted by id; prerequisites aren't listed.
     #[serde(skip)]
     pub planned: Vec<TaskKey>,

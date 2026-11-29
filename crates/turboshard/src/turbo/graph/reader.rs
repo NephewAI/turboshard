@@ -1,12 +1,12 @@
 //! Reads a built run's tasks.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use turborepo_query_api::{QueryRun, QueryTaskHash, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
-use turboshard_plan::{PackageName, TaskIndex, TaskKey, TaskName};
+use turboshard_plan::{PackageName, TaskKey, TaskList, TaskName};
 
 use super::affectedness::Affectedness;
 use super::listed::Listed;
@@ -44,30 +44,29 @@ impl<'a> Reader<'a> {
 
     /// The graph of every task in the run.
     pub(super) fn graph(&self) -> Result<Graph, GraphError> {
-        let keys: BTreeSet<TaskKey> =
-            self.run.task_ids().iter().map(Self::key).collect();
-        let ranks: BTreeMap<TaskKey, TaskIndex> = keys
+        let mut ids: Vec<(TaskKey, QueryTaskId)> = self
+            .run
+            .task_ids()
             .into_iter()
-            .enumerate()
-            .map(|(at, key)| (key, TaskIndex(at)))
+            .map(|id| (Self::key(&id), id))
             .collect();
-        let mut tasks = BTreeMap::new();
-        for id in self.run.task_ids() {
-            let key = Self::key(&id);
+        ids.sort_by(|(first, _), (second, _)| first.cmp(second));
+        let keys: Vec<&TaskKey> = ids.iter().map(|(key, _)| key).collect();
+        let tasks = ids.iter().map(|(key, id)| {
             let definition = self
                 .run
-                .task_definition(&id)
+                .task_definition(id)
                 .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?;
-            let package = TurboPackage::from(id.package.as_str());
             let reading = Reading {
                 reader: self,
-                id: &id,
+                id,
                 definition,
-                package,
-                ranks: &ranks,
+                package: TurboPackage::from(id.package.as_str()),
+                keys: &keys,
             };
-            tasks.insert(key, reading.task());
-        }
+            Ok((key.clone(), reading.task()))
+        });
+        let tasks = TaskList::new(tasks.collect::<Result<_, GraphError>>()?)?;
         Ok(Graph { tasks })
     }
 

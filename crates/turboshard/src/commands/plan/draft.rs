@@ -74,7 +74,7 @@ impl Draft<'_> {
         let tasks = &self.gathered.graph.graph.tasks;
         let answers = &self.evidence.answers;
         let hashes = recent.plan.hashes.iter();
-        let known = hashes.filter(|(task, _)| tasks.contains_key(*task));
+        let known = hashes.filter(|(task, _)| tasks.find_task(task).is_some());
         let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
             let duration = Self::hit(answers, hash)?;
             let recorded = RecordedDuration {

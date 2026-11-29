@@ -1,10 +1,12 @@
 //! A runner's units before they are numbered and rendered.
 
 use std::cmp::Ordering;
+use std::collections::BTreeSet;
 
-use crate::names::{JobGroup, ShardName};
+use crate::names::CapName;
 use crate::pool::RunnerPool;
-use crate::units::ShardUnit;
+use crate::task::TaskKey;
+use crate::time::DurationMillis;
 
 /// A runner's units, before it is numbered and rendered.
 pub(crate) struct ShardDraft<'p> {
@@ -14,44 +16,41 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) pool: &'p RunnerPool,
     /// The units' positions.
     pub(crate) units: Vec<usize>,
+    /// Their task time.
+    pub(crate) load: DurationMillis,
+    /// The setups already paid for.
+    pub(crate) setup: BTreeSet<CapName>,
+    /// The time spent on those setups.
+    pub(crate) setup_time: DurationMillis,
+    /// Positions of every task that runs, prerequisites included.
+    pub(crate) runs: BTreeSet<usize>,
+    /// The planned tasks.
+    pub(crate) planned: BTreeSet<TaskKey>,
 }
 
-/// Where a shard stands in its group.
-#[derive(Clone, Copy)]
-pub(crate) struct ShardPosition {
-    /// Its number, from 1.
-    pub(crate) index: u16,
-    /// The group's shard count.
-    pub(crate) total: usize,
+impl<'p> ShardDraft<'p> {
+    /// A runner of this pool with nothing on it.
+    pub(crate) fn new(at: usize, pool: &'p RunnerPool) -> Self {
+        Self {
+            at,
+            pool,
+            units: Vec::new(),
+            load: DurationMillis::default(),
+            setup: BTreeSet::new(),
+            setup_time: DurationMillis::default(),
+            runs: BTreeSet::new(),
+            planned: BTreeSet::new(),
+        }
+    }
 }
 
 impl ShardDraft<'_> {
     /// Orders drafts by pool precedence, config position, then first task.
-    pub(crate) fn compare_precedence(
-        &self,
-        other: &Self,
-        units: &[ShardUnit],
-    ) -> Ordering {
-        let first = |draft: &Self| {
-            let units = draft.units.iter().filter_map(|at| units.get(*at));
-            units.filter_map(|unit| unit.tasks.first()).min()
-        };
+    pub(crate) fn compare_precedence(&self, other: &Self) -> Ordering {
         let pools = self
             .pool
             .compare_precedence(other.pool)
             .then(self.at.cmp(&other.at));
-        pools.then_with(|| first(self).cmp(&first(other)))
-    }
-}
-
-impl ShardPosition {
-    /// The shard's name: `linux 3/33 · trx`.
-    pub(super) fn shard_name(
-        self,
-        group: &JobGroup,
-        pool: &RunnerPool,
-    ) -> ShardName {
-        let Self { index, total } = self;
-        ShardName(format!("{group} {index}/{total} · {}", pool.name))
+        pools.then_with(|| self.planned.first().cmp(&other.planned.first()))
     }
 }

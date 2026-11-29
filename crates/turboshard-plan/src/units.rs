@@ -11,7 +11,7 @@ use crate::task::TaskKey;
 use crate::time::DurationMillis;
 
 /// Tasks that share a shard, with what they ask of it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ShardUnit {
     /// The tasks, sorted by id.
     pub tasks: Vec<TaskKey>,

@@ -21,7 +21,7 @@ fn a_groups_totals_are_those_of_its_shards() {
             let units: Vec<&ShardUnit> = own
                 .iter()
                 .flat_map(|shard| &shard.units)
-                .filter_map(|at| plan.units.get(at.0))
+                .filter_map(|at| plan.units.get(*at))
                 .collect();
             let time: DurationMillis = units.iter().map(|u| u.duration).sum();
             assert_eq!(summary.shards, RunnerCount::from_shards(own.len()));

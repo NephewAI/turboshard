@@ -19,7 +19,9 @@ impl PreparedCheck<'_, '_> {
     pub(super) fn check_tags(&self) -> Result<(), PlanError> {
         let tasks = self.prepared.tasks.iter();
         tasks
-            .flat_map(|task| task.1.all_tags().map(move |tag| (*task, tag)))
+            .flat_map(|(id, task)| {
+                task.all_tags().map(move |tag| ((id, task), tag))
+            })
             .try_for_each(|(task, tag)| self.check_tag(task, tag))
     }
 
