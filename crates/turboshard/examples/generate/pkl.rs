@@ -2,56 +2,56 @@
 
 use serde_json::{Map, Value};
 
-use super::doc::Doc;
-use super::exclusive::Exclusive;
-use super::model::{Alias, Class, Property};
-use super::shape::Shape;
+use super::doc::DocComment;
+use super::exclusive::VariantExclusion;
+use super::model::{PklAlias, PklClass, PklProperty};
+use super::shape::SchemaShape;
 
 /// Renders the schema's definitions as Pkl.
-pub(super) struct Pkl<'a> {
+pub(super) struct PklRenderer<'a> {
     /// The schema's `$defs`.
     pub(super) defs: &'a Map<String, Value>,
     /// Classes written so far.
-    pub(super) classes: Vec<Class>,
+    pub(super) classes: Vec<PklClass>,
     /// Aliases written so far.
-    pub(super) aliases: Vec<Alias>,
+    pub(super) aliases: Vec<PklAlias>,
 }
 
-impl<'a> Pkl<'a> {
+impl<'a> PklRenderer<'a> {
     /// Writes every definition.
-    pub(super) fn definitions(defs: &'a Map<String, Value>) -> Self {
+    pub(super) fn from_definitions(defs: &'a Map<String, Value>) -> Self {
         let mut pkl = Self {
             defs,
             classes: Vec::new(),
             aliases: Vec::new(),
         };
         for (name, schema) in defs {
-            pkl.definition(name, schema);
+            pkl.write_definition(name, schema);
         }
         pkl
     }
 
     /// One definition: a class, or an alias.
-    pub(super) fn definition(&mut self, name: &str, schema: &Value) {
-        if Shape::is_object(schema) {
-            self.object(name, schema);
+    pub(super) fn write_definition(&mut self, name: &str, schema: &Value) {
+        if SchemaShape::is_object(schema) {
+            self.write_object(name, schema);
         } else {
-            let ty = self.ty(name, schema);
-            self.aliases.push(Alias {
+            let ty = self.render_type(name, schema);
+            self.aliases.push(PklAlias {
                 name: name.to_owned(),
-                doc: Doc::of(schema),
+                doc: DocComment::from_description(schema),
                 ty,
             });
         }
     }
 
     /// Writes an object as a class, and an alias too if it has variants.
-    pub(super) fn object(&mut self, name: &str, schema: &Value) {
-        let shape = Shape::of(schema);
+    pub(super) fn write_object(&mut self, name: &str, schema: &Value) {
+        let shape = SchemaShape::from_schema(schema);
         let props = self.class_props(name, &shape);
-        let doc = Doc::of(schema);
+        let doc = DocComment::from_description(schema);
         if shape.variants.is_empty() {
-            self.classes.push(Class {
+            self.classes.push(PklClass {
                 name: name.to_owned(),
                 doc,
                 props,
@@ -59,13 +59,13 @@ impl<'a> Pkl<'a> {
             return;
         }
         let shape_name = format!("{name}Shape");
-        let rule = Exclusive::new(&shape, &props).rule();
-        self.classes.push(Class {
+        let rule = VariantExclusion::new(&shape, &props).build_rule();
+        self.classes.push(PklClass {
             name: shape_name.clone(),
-            doc: Doc(String::new()),
+            doc: DocComment(String::new()),
             props,
         });
-        self.aliases.push(Alias {
+        self.aliases.push(PklAlias {
             name: name.to_owned(),
             doc,
             ty: format!("{shape_name}({rule})"),
@@ -73,10 +73,14 @@ impl<'a> Pkl<'a> {
     }
 
     /// A class's properties: base keys, then each variant's keys not yet seen.
-    fn class_props(&mut self, owner: &str, shape: &Shape) -> Vec<Property> {
-        let mut props: Vec<Property> = Vec::new();
+    fn class_props(
+        &mut self,
+        owner: &str,
+        shape: &SchemaShape,
+    ) -> Vec<PklProperty> {
+        let mut props: Vec<PklProperty> = Vec::new();
         for base in &shape.base {
-            props.push(self.property(
+            props.push(self.build_property(
                 owner,
                 &base.key,
                 &base.value,
@@ -85,9 +89,9 @@ impl<'a> Pkl<'a> {
         }
         for variant in &shape.variants {
             for (key, value) in &variant.keys {
-                let prop = self.property(owner, key, value, false);
+                let prop = self.build_property(owner, key, value, false);
                 match props.iter_mut().find(|have| have.key == *key) {
-                    Some(have) => have.also(&prop),
+                    Some(have) => have.widen_type_with(&prop),
                     None => props.push(prop),
                 }
             }
@@ -96,14 +100,17 @@ impl<'a> Pkl<'a> {
     }
 
     /// One property of a class: optional unless required.
-    pub(super) fn property(
+    pub(super) fn build_property(
         &mut self,
         owner: &str,
         key: &str,
         schema: &Value,
         needed: bool,
-    ) -> Property {
-        let ty = self.ty(&format!("{owner}{}", Self::pascal(key)), schema);
+    ) -> PklProperty {
+        let ty = self.render_type(
+            &format!("{owner}{}", Self::to_pascal_case(key)),
+            schema,
+        );
         let nullable = ty.ends_with('?');
         let ty = if needed || nullable {
             ty
@@ -112,10 +119,10 @@ impl<'a> Pkl<'a> {
         } else {
             format!("{ty}?")
         };
-        let default = self.fixed(schema);
-        Property {
+        let default = self.find_fixed_value(schema);
+        PklProperty {
             key: key.to_owned(),
-            doc: Doc::of(schema),
+            doc: DocComment::from_description(schema),
             ty,
             default,
         }

@@ -11,7 +11,7 @@ use turboshard_plan::{CacheForce, TaskSample};
     Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator,
 )]
 #[serde(from = "bool")]
-pub enum Switch {
+pub enum FlagInput {
     /// `false`.
     #[default]
     Off,
@@ -25,17 +25,17 @@ pub enum Switch {
 )]
 pub struct SampleEvery(#[generator(0..1000u32)] pub u32);
 
-impl From<bool> for Switch {
+impl From<bool> for FlagInput {
     fn from(on: bool) -> Self {
         if on { Self::On } else { Self::Off }
     }
 }
 
-impl From<Switch> for CacheForce {
-    fn from(switch: Switch) -> Self {
+impl From<FlagInput> for CacheForce {
+    fn from(switch: FlagInput) -> Self {
         match switch {
-            Switch::Off => Self::Off,
-            Switch::On => Self::On,
+            FlagInput::Off => Self::Off,
+            FlagInput::On => Self::On,
         }
     }
 }

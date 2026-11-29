@@ -71,7 +71,7 @@ impl Display for JobCount {
 
 impl JobResults {
     /// How many jobs ended with this result.
-    pub(super) fn count_result(&self, result: JobResult) -> JobCount {
+    pub(super) fn count_jobs_ended_with(&self, result: JobResult) -> JobCount {
         JobCount(self.0.iter().filter(|found| **found == result).count())
     }
 }

@@ -4,8 +4,8 @@ use bolero::check;
 use turboshard_plan::{MaxRunners, PlanRequest, TaskSample};
 
 use self::support::CaseError;
+use super::flag::SampleEvery;
 use super::lines::LineNumber;
-use super::switch::SampleEvery;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
 use crate::tests::support::hosted_step_variables;
@@ -14,7 +14,7 @@ use crate::tests::support::hosted_step_variables;
 fn plan_inputs_parse_back_from_the_runners_variables() {
     check!().with_type::<PlanInputs>().for_each(|plan| {
         let parsed = ProcessEnvironment::from_pairs(hosted_step_variables(
-            plan.variables(),
+            plan.to_runner_variables(),
         ))
         .map_err(|error| error.to_string())
         .and_then(|environment| {

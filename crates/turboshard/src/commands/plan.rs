@@ -30,7 +30,7 @@ pub use self::setups::{LocatedSetupProblems, SetupProblems};
 use self::tag_site::TagSites;
 use self::timing::{PlanTimings, TimedStep};
 use super::inputs::PlanInputs;
-use super::{CheckoutWorkspace, Switch};
+use super::{CheckoutWorkspace, FlagInput};
 use crate::environment::ProcessEnvironment;
 use crate::logging::ProgramVersions;
 use turboshard_config::SelectedProfile;
@@ -73,7 +73,7 @@ impl PlanCommand {
         let hashing =
             find_inputs(environment, &workspace, &options, &event, probes);
         let found = Box::pin(hashing).await?;
-        if inputs.verify == Switch::On {
+        if inputs.verify == FlagInput::On {
             let root = workspace.turbo_root.clone();
             found.graph.graph.verify_walks(root, options).await?;
         }
@@ -83,7 +83,7 @@ impl PlanCommand {
         let (request, plan, timings) = planned;
         PlanReport::new(&plan, inputs.defer_to)
             .log_and_write_outputs(protocol, log)?;
-        let versions = ProgramVersions::current_versions();
+        let versions = ProgramVersions::from_binary();
         let header = PlanHeader::new(&versions, inputs, &request, timings);
         let archive =
             PlanArchive::new(&workspace, found.cache, &environment.run)?;

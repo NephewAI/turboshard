@@ -47,7 +47,7 @@ impl<'a> SnapshotComparison<'a> {
         key: InputKey,
     ) -> Result<WalkAgreement, ParityError> {
         let label = (self.case.as_str(), package);
-        KeyWalker::new(&self.root, self.snapshot, label, key)?.agree()
+        KeyWalker::new(&self.root, self.snapshot, label, key)?.compare_walks()
     }
 
     /// Walks every key in every package, a thread each, counting memory.

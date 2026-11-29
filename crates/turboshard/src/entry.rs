@@ -30,12 +30,8 @@ impl ProcessEntry {
             .with_hook(turboshard_turbo::output::TaskOutput::install_sinks)
             .install_logging()
             .wrap_err("couldn't set up logging")?;
-        writeln!(
-            io::stderr().lock(),
-            "{}",
-            ProgramVersions::current_versions()
-        )
-        .ok();
+        writeln!(io::stderr().lock(), "{}", ProgramVersions::from_binary())
+            .ok();
         Self::run_command_on_runtime(&environment)
     }
 

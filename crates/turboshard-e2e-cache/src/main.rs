@@ -3,11 +3,11 @@
 use std::process::ExitCode;
 
 use bpaf::{Parser, positional};
-use turboshard_e2e_cache::{Port, Server};
+use turboshard_e2e_cache::{CacheServer, ListenPort};
 
 #[tokio::main]
 async fn main() -> ExitCode {
-    Server::on(positional::<Port>("PORT").to_options().run())
+    CacheServer::listen_on(positional::<ListenPort>("PORT").to_options().run())
         .main()
         .await
 }

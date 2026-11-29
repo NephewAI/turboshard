@@ -2,8 +2,8 @@
 
 use serde_json::Value;
 
-use super::pkl::Pkl;
-use super::schema::Kind;
+use super::pkl::PklRenderer;
+use super::schema::SchemaKind;
 
 /// A key every variant of an object has.
 pub(super) struct BaseKey {
@@ -16,26 +16,26 @@ pub(super) struct BaseKey {
 }
 
 /// An object schema's keys, split by who needs them.
-pub(super) struct Shape {
+pub(super) struct SchemaShape {
     /// Keys every variant has, with whether they are required.
     pub(super) base: Vec<BaseKey>,
     /// Each variant's keys, and the ones it requires.
-    pub(super) variants: Vec<Variant>,
+    pub(super) variants: Vec<ShapeVariant>,
 }
 
 /// One of the ways an object may be written.
-pub(super) struct Variant {
+pub(super) struct ShapeVariant {
     /// Its keys, with their schemas.
     pub(super) keys: Vec<(String, Value)>,
     /// The keys it must have.
     pub(super) required: Vec<String>,
 }
 
-impl Shape {
+impl SchemaShape {
     /// The keys of an object, and of each way it can be written.
-    pub(super) fn of(schema: &Value) -> Self {
-        let required = Self::required(schema);
-        let base = Self::keys(schema)
+    pub(super) fn from_schema(schema: &Value) -> Self {
+        let required = Self::read_required_keys(schema);
+        let base = Self::read_property_keys(schema)
             .into_iter()
             .map(|(key, value)| {
                 let needed = required.contains(&key);
@@ -45,9 +45,9 @@ impl Shape {
         let variants = Self::variants_of(schema)
             .map(|all| {
                 all.iter()
-                    .map(|one| Variant {
-                        keys: Self::keys(one),
-                        required: Self::required(one),
+                    .map(|one| ShapeVariant {
+                        keys: Self::read_property_keys(one),
+                        required: Self::read_required_keys(one),
                     })
                     .collect()
             })
@@ -66,12 +66,14 @@ impl Shape {
     /// The `oneOf` variants of a schema that are objects.
     fn variants_of(schema: &Value) -> Option<&Vec<Value>> {
         schema.get("oneOf")?.as_array().filter(|all| {
-            all.iter().all(|one| Kind::of(one) == Some(Kind::Object))
+            all.iter().all(|one| {
+                SchemaKind::from_schema(one) == Some(SchemaKind::Object)
+            })
         })
     }
 
     /// The `required` keys of an object schema.
-    pub(super) fn required(schema: &Value) -> Vec<String> {
+    pub(super) fn read_required_keys(schema: &Value) -> Vec<String> {
         let list = schema.get("required").and_then(Value::as_array);
         list.into_iter()
             .flatten()
@@ -80,7 +82,7 @@ impl Shape {
     }
 
     /// The `properties` of an object schema, in order.
-    pub(super) fn keys(schema: &Value) -> Vec<(String, Value)> {
+    pub(super) fn read_property_keys(schema: &Value) -> Vec<(String, Value)> {
         let props = schema.get("properties").and_then(Value::as_object);
         props
             .into_iter()
@@ -90,12 +92,12 @@ impl Shape {
     }
 }
 
-impl Variant {
+impl ShapeVariant {
     /// The keys a variant needs: required ones set, constant ones pinned.
-    pub(super) fn constraints(&self) -> Vec<String> {
+    pub(super) fn build_constraints(&self) -> Vec<String> {
         let keys = self.keys.iter();
         keys.filter_map(|(key, value)| {
-            let member = format!("this.{}", Pkl::member(key));
+            let member = format!("this.{}", PklRenderer::quote_member(key));
             let required = self.required.contains(key);
             match (required, value.get("const")) {
                 (true, None) => Some(format!("{member} != null")),

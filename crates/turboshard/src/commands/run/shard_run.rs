@@ -7,7 +7,7 @@ use std::sync::Arc;
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
 use super::RunError;
-use crate::actions::api::GitHub;
+use crate::actions::api::GitHubClient;
 use crate::commands::{
     CheckoutWorkspace, PlanInputs, RunInputs, SetupProblems,
 };
@@ -83,7 +83,8 @@ impl<'a> ShardRun<'a> {
             contexts = contexts.with_summary(summary.clone());
         }
         let github = environment.github_token().map(|token| {
-            GitHub::from_environment(environment).map(|github| (token, github))
+            GitHubClient::from_environment(environment)
+                .map(|github| (token, github))
         });
         Ok(match github.transpose()? {
             Some((token, github)) => {

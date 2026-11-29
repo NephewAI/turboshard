@@ -2,7 +2,7 @@
 
 use super::event::EventFile;
 use crate::actions::api::recent::RunRef;
-use crate::actions::api::{GitHub, WorkflowPath};
+use crate::actions::api::{GitHubClient, WorkflowPath};
 use crate::commands::GitHubUnavailable;
 use crate::commands::RunKeys;
 use crate::environment::ProcessEnvironment;
@@ -12,7 +12,7 @@ use turboshard_turbo::cache::RunKey;
 #[derive(Debug, Clone)]
 pub(in crate::commands::plan) struct Hub {
     /// The REST client, signed in with the run's token.
-    pub(in crate::commands::plan) client: GitHub,
+    pub(in crate::commands::plan) client: GitHubClient,
     /// The workflow file that is running.
     pub(in crate::commands::plan) workflow: WorkflowPath,
     /// The default branch, where recent plans come from.
@@ -28,7 +28,7 @@ impl Hub {
         event: &EventFile,
     ) -> Result<Self, GitHubUnavailable> {
         let run = &environment.run;
-        let client = GitHub::from_environment(environment)?;
+        let client = GitHubClient::from_environment(environment)?;
         let repository = run.repository.clone();
         let repository = repository.ok_or(GitHubUnavailable::NoRepository)?;
         let workflow = run

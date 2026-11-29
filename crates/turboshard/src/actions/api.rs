@@ -33,14 +33,14 @@ pub use turboshard_setups::{
 
 /// A repository's view of GitHub's REST API, signed in with one token.
 #[derive(Clone)]
-pub struct GitHub {
+pub struct GitHubClient {
     /// octocrab's client, which holds the connection pool.
     octo: Octocrab,
     /// The repository this run belongs to.
     repo: RepoSlug,
 }
 
-impl std::fmt::Debug for GitHub {
+impl std::fmt::Debug for GitHubClient {
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         out.debug_struct("GitHub")
             .field("repo", &self.repo)

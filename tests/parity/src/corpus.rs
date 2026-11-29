@@ -6,7 +6,7 @@ use turbopath::AbsoluteSystemPathBuf;
 use crate::{
     compare::SnapshotComparison, error::ParityError, key::InputKey,
     layout::RepoLayout, origin::CaseOrigin, probe::HashProbe, repo::commit_all,
-    scratch::Scratch,
+    scratch::ScratchDirectory,
 };
 
 /// One repository of the corpus, with the snapshot taken of it.
@@ -15,7 +15,7 @@ pub struct ParityCase {
     /// The case's name.
     name: String,
     /// Holds the repository on disk until the case drops.
-    _scratch: Scratch,
+    _scratch: ScratchDirectory,
     /// The repository.
     root: AbsoluteSystemPathBuf,
     /// The snapshot taken of it.
@@ -43,8 +43,8 @@ impl ParityCase {
 
     /// Writes `origin`'s repository, commits it and snapshots it.
     fn new(origin: CaseOrigin) -> Result<Self, ParityError> {
-        let scratch = Scratch::new()?;
-        let repo = scratch.repo();
+        let scratch = ScratchDirectory::new()?;
+        let repo = scratch.repo_path();
         origin.write_to(&repo)?;
         commit_all(&repo)?;
         let root = AbsoluteSystemPathBuf::try_from(repo.as_path())?;

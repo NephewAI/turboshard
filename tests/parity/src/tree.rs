@@ -8,7 +8,7 @@ use crate::{
     entry::GeneratedEntry,
     key::InputKey,
     repo::{InputDefaults, commit_all, write_manifests},
-    scratch::Scratch,
+    scratch::ScratchDirectory,
 };
 
 /// What `.gitignore` ignores.
@@ -48,8 +48,8 @@ pub struct FixtureTree {
 
 impl FixtureTree {
     /// Writes the tree as `packages/a` of the scratch repo.
-    pub fn write_to(&self, scratch: &Scratch) -> std::io::Result<()> {
-        let (repo, outside) = (scratch.repo(), scratch.outside());
+    pub fn write_to(&self, scratch: &ScratchDirectory) -> std::io::Result<()> {
+        let (repo, outside) = (scratch.repo_path(), scratch.outside_path());
         let package = repo.join("packages").join("a");
         fs::create_dir_all(package.join("src"))?;
         fs::write(package.join("src").join("index.ts"), "export {}")?;
@@ -74,9 +74,9 @@ pub struct FixtureWorkspace {
 
 impl FixtureWorkspace {
     /// Writes and commits the workspace as the scratch repo.
-    pub fn write_to(&self, scratch: &Scratch) -> std::io::Result<()> {
+    pub fn write_to(&self, scratch: &ScratchDirectory) -> std::io::Result<()> {
         self.tree.write_to(scratch)?;
-        write_manifests(&scratch.repo(), self.key, self.defaults)?;
-        commit_all(&scratch.repo())
+        write_manifests(&scratch.repo_path(), self.key, self.defaults)?;
+        commit_all(&scratch.repo_path())
     }
 }

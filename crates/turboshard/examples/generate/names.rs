@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use super::pkl::Pkl;
+use super::pkl::PklRenderer;
 
 /// Pkl words that can't name a property unquoted.
 const KEYWORDS: [&str; 14] = [
@@ -22,9 +22,9 @@ const KEYWORDS: [&str; 14] = [
     "typealias",
 ];
 
-impl Pkl<'_> {
+impl PklRenderer<'_> {
     /// A property name, quoted when Pkl needs it.
-    pub(super) fn member(key: &str) -> String {
+    pub(super) fn quote_member(key: &str) -> String {
         let plain = key.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
             && !KEYWORDS.contains(&key)
             && !key.starts_with(|c: char| c.is_ascii_digit());
@@ -36,7 +36,7 @@ impl Pkl<'_> {
     }
 
     /// A name in `PascalCase`.
-    pub(super) fn pascal(text: &str) -> String {
+    pub(super) fn to_pascal_case(text: &str) -> String {
         text.split(['-', '_'])
             .map(|word| {
                 let mut chars = word.chars();
@@ -48,7 +48,7 @@ impl Pkl<'_> {
     }
 
     /// The name a `$ref` points at.
-    pub(super) fn reference(schema: &Value) -> Option<&str> {
+    pub(super) fn find_reference_name(schema: &Value) -> Option<&str> {
         schema.get("$ref")?.as_str()?.rsplit('/').next()
     }
 }

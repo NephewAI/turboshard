@@ -26,7 +26,7 @@ pub use names::{DirSegment, FileLeaf};
 pub use pattern::GlobPattern;
 pub use probe::{HashOutcome, HashProbe};
 pub use repo::InputDefaults;
-pub use scratch::Scratch;
+pub use scratch::ScratchDirectory;
 pub use tree::{FixtureTree, FixtureWorkspace, IgnoreRule};
 
 #[cfg(test)]

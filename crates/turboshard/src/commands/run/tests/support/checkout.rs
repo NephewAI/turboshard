@@ -11,7 +11,7 @@ use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
 use crate::commands::run::RunCommand;
 use crate::commands::tests::support::mock::RuntimeBlock;
-use crate::commands::{PlanInputs, RunInputs, Switch};
+use crate::commands::{FlagInput, PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
@@ -101,7 +101,7 @@ impl WorkspaceClone {
         let environment = ProcessEnvironment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(PlanInputs::default_config()),
-            force: Some(Switch::Off),
+            force: Some(FlagInput::Off),
             shard: JsonInput(entry.clone()),
         };
         Ok(RuntimeBlock::run_case(RunCommand::run_shard(

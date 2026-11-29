@@ -8,7 +8,8 @@ use super::paging::{PageCollector, PageGoal};
 use super::segment::PathSegment;
 use super::wire::WireListing;
 use super::{
-    CallDeadline, GitHub, GitHubError, RunId, RunQuery, RunStatus, WorkflowRun,
+    CallDeadline, GitHubClient, GitHubError, RunId, RunQuery, RunStatus,
+    WorkflowRun,
 };
 
 /// The query string of one page of a run listing.
@@ -26,7 +27,7 @@ struct RunFilters<'a> {
     page: u32,
 }
 
-impl GitHub {
+impl GitHubClient {
     /// The runs of one workflow file that match `query`, of this repository.
     pub async fn workflow_runs(
         &self,

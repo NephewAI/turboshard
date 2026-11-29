@@ -7,26 +7,29 @@ use std::sync::OnceLock;
 
 use bolero::check;
 
-use crate::{Port, Server};
+use crate::{CacheServer, ListenPort};
 
 /// The port of the one server this test process starts.
-static LISTENING: OnceLock<Port> = OnceLock::new();
+static LISTENING: OnceLock<ListenPort> = OnceLock::new();
 
-impl Port {
+impl ListenPort {
     /// A free port, from the mock crate.
-    fn free() -> Self {
+    fn find_free() -> Self {
         Self(turborepo_vercel_api_mock::request_open_port().unwrap_or(0))
     }
 
     /// Starts the server on a thread and waits until it listens.
-    fn listening() -> Self {
+    fn start_mock_server() -> Self {
         *LISTENING.get_or_init(|| {
-            let port = Self::free();
+            let port = Self::find_free();
             let (ready, listening) = tokio::sync::oneshot::channel();
             std::thread::spawn(move || {
                 let runtime = tokio::runtime::Runtime::new();
                 runtime.map(|runtime| {
-                    runtime.block_on(Server::on(port).serve(Some(ready)))
+                    runtime.block_on(
+                        CacheServer::listen_on(port)
+                            .serve_until_stopped(Some(ready)),
+                    )
                 })
             });
             listening.blocking_recv().ok();
@@ -35,7 +38,7 @@ impl Port {
     }
 
     /// The first line of the answer to a request for `path`.
-    fn answer(self, path: &str, token: u8) -> String {
+    fn request_first_line(self, path: &str, token: u8) -> String {
         let mut stream = TcpStream::connect(("127.0.0.1", self.0));
         let request = format!(
             "GET {path} HTTP/1.1\r\nHost: x\r\n\
@@ -53,16 +56,16 @@ impl Port {
 #[test]
 fn a_port_parses_from_its_own_text() {
     check!().with_type::<u16>().for_each(|number| {
-        let parsed = Port::from_str(&number.to_string());
-        assert_eq!(parsed, Ok(Port(*number)));
+        let parsed = ListenPort::from_str(&number.to_string());
+        assert_eq!(parsed, Ok(ListenPort(*number)));
     });
 }
 
 #[test]
 fn the_mock_answers_any_token_with_the_user() {
-    let port = Port::listening();
+    let port = ListenPort::start_mock_server();
     check!().with_type::<u8>().for_each(|token| {
-        let line = port.answer("/v2/user", *token);
+        let line = port.request_first_line("/v2/user", *token);
         assert_eq!(line, "HTTP/1.1 200 OK");
     });
 }

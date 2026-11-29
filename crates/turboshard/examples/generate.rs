@@ -27,13 +27,13 @@ use schemars::schema_for;
 use turboshard::ProcessEnvironment;
 use turboshard_config::RawConfig;
 
-use self::pkl::Pkl;
+use self::pkl::PklRenderer;
 
 /// The package's version, from the crate's.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// The package's `PklProject`.
-fn project() -> String {
+fn render_project_file() -> String {
     format!(
         concat!(
             "amends \"pkl:Project\"\n\n",
@@ -53,11 +53,11 @@ fn project() -> String {
 }
 
 /// The directory the files are written into.
-struct Output(PathBuf);
+struct OutputDir(PathBuf);
 
-impl Output {
+impl OutputDir {
     /// The directory the first argument names, created.
-    fn open() -> eyre::Result<Self> {
+    fn open_from_arguments() -> eyre::Result<Self> {
         let out = ProcessEnvironment::read_arguments()
             .into_iter()
             .next()
@@ -67,17 +67,18 @@ impl Output {
     }
 
     /// Writes a file of the directory.
-    fn write(&self, name: &str, text: String) -> eyre::Result<()> {
+    fn write_file(&self, name: &str, text: String) -> eyre::Result<()> {
         Ok(std::fs::write(self.0.join(name), text)?)
     }
 }
 
 fn main() -> eyre::Result<()> {
-    let out = Output::open()?;
+    let out = OutputDir::open_from_arguments()?;
     let schema = serde_json::to_value(schema_for!(RawConfig))?;
     let json = serde_json::to_string_pretty(&schema)?;
-    out.write("turboshard.schema.json", format!("{json}\n"))?;
-    let pkl = Pkl::definitions(Pkl::defs_of(&schema)?).module(&schema);
-    out.write("TurboShard.pkl", pkl)?;
-    out.write("PklProject", project())
+    out.write_file("turboshard.schema.json", format!("{json}\n"))?;
+    let pkl = PklRenderer::from_definitions(PklRenderer::defs_of(&schema)?)
+        .render_module(&schema);
+    out.write_file("TurboShard.pkl", pkl)?;
+    out.write_file("PklProject", render_project_file())
 }

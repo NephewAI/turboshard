@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
 
-use super::{ApiToken, CallDeadline, GitHub, GitHubError, RunnerRecord};
+use super::{ApiToken, CallDeadline, GitHubClient, GitHubError, RunnerRecord};
 
 /// Which runners a fleet is made of, as GitHub lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,7 +36,7 @@ pub enum FleetAnswer {
     TimedOut,
 }
 
-impl GitHub {
+impl GitHubClient {
     /// Asks about each fleet concurrently, each under `deadline`.
     pub async fn probe_fleets<K: Ord + Send>(
         &self,

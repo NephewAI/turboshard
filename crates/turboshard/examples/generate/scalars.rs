@@ -2,12 +2,12 @@
 
 use serde_json::Value;
 
-use super::pkl::Pkl;
-use super::schema::Format;
+use super::pkl::PklRenderer;
+use super::schema::IntegerFormat;
 
-impl Pkl<'_> {
+impl PklRenderer<'_> {
     /// A constant as a Pkl type.
-    pub(super) fn literal(value: &Value) -> String {
+    pub(super) fn render_literal(value: &Value) -> String {
         match value {
             Value::String(text) => format!("{text:?}"),
             Value::Bool(flag) => format!("Boolean(this == {flag})"),
@@ -16,7 +16,7 @@ impl Pkl<'_> {
     }
 
     /// A string, with its pattern.
-    pub(super) fn string(schema: &Value) -> String {
+    pub(super) fn render_string(schema: &Value) -> String {
         match schema.get("pattern").and_then(Value::as_str) {
             Some(pattern) => format!("String(matches(Regex(#\"{pattern}\"#)))"),
             None => String::from("String"),
@@ -24,8 +24,9 @@ impl Pkl<'_> {
     }
 
     /// A whole number, with its bounds.
-    pub(super) fn integer(schema: &Value) -> String {
-        let (full_low, full_high, alias) = Format::of(schema).range();
+    pub(super) fn render_integer(schema: &Value) -> String {
+        let (full_low, full_high, alias) =
+            IntegerFormat::from_schema(schema).to_range();
         let low = schema
             .get("minimum")
             .and_then(Value::as_i64)
@@ -47,7 +48,7 @@ impl Pkl<'_> {
     }
 
     /// A number, above zero when the schema says so.
-    pub(super) fn number(schema: &Value) -> String {
+    pub(super) fn render_number(schema: &Value) -> String {
         match schema.get("exclusiveMinimum").and_then(Value::as_f64) {
             Some(low) => format!("Number(this > {low})"),
             None => String::from("Number"),
@@ -55,10 +56,15 @@ impl Pkl<'_> {
     }
 
     /// A list, not empty when the schema says so.
-    pub(super) fn array(&mut self, owner: &str, schema: &Value) -> String {
-        let item = schema
-            .get("items")
-            .map_or_else(|| String::from("Any"), |one| self.ty(owner, one));
+    pub(super) fn render_array(
+        &mut self,
+        owner: &str,
+        schema: &Value,
+    ) -> String {
+        let item = schema.get("items").map_or_else(
+            || String::from("Any"),
+            |one| self.render_type(owner, one),
+        );
         let item = if item.contains('|') {
             format!("({item})")
         } else {
@@ -71,11 +77,18 @@ impl Pkl<'_> {
     }
 
     /// A map from names to values, not empty when the schema says so.
-    pub(super) fn mapping(&mut self, owner: &str, schema: &Value) -> String {
+    pub(super) fn render_mapping(
+        &mut self,
+        owner: &str,
+        schema: &Value,
+    ) -> String {
         let value = schema
             .get("additionalProperties")
             .filter(|one| one.is_object())
-            .map_or_else(|| String::from("Any"), |one| self.ty(owner, one));
+            .map_or_else(
+                || String::from("Any"),
+                |one| self.render_type(owner, one),
+            );
         match schema.get("minProperties").and_then(Value::as_u64) {
             Some(least) if least > 0 => {
                 format!("Mapping<String, {value}>(!isEmpty)")

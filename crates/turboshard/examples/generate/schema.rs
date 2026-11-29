@@ -6,7 +6,7 @@ use serde_json::Value;
 /// A JSON Schema `type`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Kind {
+pub(super) enum SchemaKind {
     /// Text.
     String,
     /// A whole number.
@@ -26,7 +26,7 @@ pub(super) enum Kind {
 /// A JSON Schema integer `format`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Format {
+pub(super) enum IntegerFormat {
     /// 0 to 255.
     Uint8,
     /// 0 to 65535.
@@ -43,7 +43,7 @@ pub(super) enum Format {
 /// A module property whose names Pkl checks against other keys.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub(super) enum Checked {
+pub(super) enum CheckedKey {
     /// Pools check their capabilities.
     Pools,
     /// Profiles check their pools.
@@ -53,29 +53,29 @@ pub(super) enum Checked {
     Neither,
 }
 
-impl Checked {
+impl CheckedKey {
     /// How a key is checked.
-    pub(super) fn of(key: &str) -> Self {
+    pub(super) fn from_key(key: &str) -> Self {
         serde_json::from_value(Value::from(key)).unwrap_or(Self::Neither)
     }
 }
 
-impl Kind {
+impl SchemaKind {
     /// The schema's type, if it names one.
-    pub(super) fn of(schema: &Value) -> Option<Self> {
+    pub(super) fn from_schema(schema: &Value) -> Option<Self> {
         serde_json::from_value(schema.get("type")?.clone()).ok()
     }
 }
 
-impl Format {
+impl IntegerFormat {
     /// The schema's format.
-    pub(super) fn of(schema: &Value) -> Self {
+    pub(super) fn from_schema(schema: &Value) -> Self {
         let format = schema.get("format").cloned().unwrap_or_default();
         serde_json::from_value(format).unwrap_or(Self::Other)
     }
 
     /// The format's lowest, highest and Pkl name.
-    pub(super) fn range(self) -> (i64, i64, &'static str) {
+    pub(super) fn to_range(self) -> (i64, i64, &'static str) {
         match self {
             Self::Uint8 => (0, 255, "UInt8"),
             Self::Uint16 => (0, 65_535, "UInt16"),

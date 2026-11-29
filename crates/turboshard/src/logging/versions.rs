@@ -16,7 +16,7 @@ pub struct ProgramVersions {
 impl ProgramVersions {
     /// The versions compiled into this binary.
     #[must_use]
-    pub fn current_versions() -> Self {
+    pub fn from_binary() -> Self {
         Self {
             turboshard: String::from(env!("CARGO_PKG_VERSION")),
             turbo: TurboVersion::from(LINKED),

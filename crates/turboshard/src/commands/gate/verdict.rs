@@ -52,8 +52,8 @@ impl GateVerdict {
         newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
     ) -> Result<Self, RunError> {
         let (failed, cancelled) = (
-            results.count_result(JobResult::Failure),
-            results.count_result(JobResult::Cancelled),
+            results.count_jobs_ended_with(JobResult::Failure),
+            results.count_jobs_ended_with(JobResult::Cancelled),
         );
         let green = results.0.iter().all(|each| each.keeps_green());
         Ok(if plan == JobResult::Success && green {

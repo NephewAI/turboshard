@@ -6,9 +6,9 @@ use tempfile::TempDir;
 
 /// A temporary directory with a `repo` to write and an `outside` for links.
 #[derive(Debug)]
-pub struct Scratch(TempDir);
+pub struct ScratchDirectory(TempDir);
 
-impl Scratch {
+impl ScratchDirectory {
     /// A new directory whose `outside` holds one file.
     pub fn new() -> std::io::Result<Self> {
         let directory = tempfile::tempdir()?;
@@ -20,13 +20,13 @@ impl Scratch {
 
     /// Where the repository is written.
     #[must_use]
-    pub fn repo(&self) -> PathBuf {
+    pub fn repo_path(&self) -> PathBuf {
         self.0.path().join("repo")
     }
 
     /// A directory beside the repository that links may reach.
     #[must_use]
-    pub fn outside(&self) -> PathBuf {
+    pub fn outside_path(&self) -> PathBuf {
         self.0.path().join("outside")
     }
 }

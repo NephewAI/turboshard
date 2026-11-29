@@ -8,12 +8,12 @@ use octocrab::map_github_error;
 use turboshard_setups::{DownloadError, ZipballSource};
 
 use super::segment::PathSegment;
-use super::{CallDeadline, GitHub, GitHubError, RepoSlug, RepoZipball};
+use super::{CallDeadline, GitHubClient, GitHubError, RepoSlug, RepoZipball};
 
 /// How long a remote action's archive may take to download.
 const DOWNLOAD: CallDeadline = CallDeadline(Duration::from_secs(120));
 
-impl GitHub {
+impl GitHubClient {
     /// A repository's archive at a commit or other ref.
     pub async fn download_zipball(
         &self,
@@ -31,7 +31,7 @@ impl GitHub {
     }
 }
 
-impl ZipballSource for GitHub {
+impl ZipballSource for GitHubClient {
     fn fetch_zipball<'a>(
         &'a self,
         repo: &'a RepoSlug,

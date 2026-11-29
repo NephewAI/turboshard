@@ -7,7 +7,7 @@ use octocrab::Page;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 
-use super::{GitHub, GitHubError};
+use super::{GitHubClient, GitHubError};
 
 /// One page of a list.
 pub(super) struct PageChunk<T> {
@@ -115,7 +115,7 @@ impl PageCollector {
     }
 }
 
-impl GitHub {
+impl GitHubClient {
     /// One page of the list at `path`, asked with `query`.
     pub(super) async fn get_chunk<T: DeserializeOwned>(
         &self,

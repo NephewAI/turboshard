@@ -3,8 +3,8 @@
 use std::cmp::Reverse;
 
 use super::{
-    CallDeadline, GitHub, GitHubError, NewestRuns, RunAttempt, RunId, RunQuery,
-    RunStatus, WorkflowPath, WorkflowRun,
+    CallDeadline, GitHubClient, GitHubError, NewestRuns, RunAttempt, RunId,
+    RunQuery, RunStatus, WorkflowPath, WorkflowRun,
 };
 
 /// A run and attempt whose `plan.json` the remote cache may hold.
@@ -28,7 +28,7 @@ impl From<&WorkflowRun> for RunRef {
 /// How many recent runs are offered, since the newest may have failed early.
 const OFFERED: NewestRuns = NewestRuns(3);
 
-impl GitHub {
+impl GitHubClient {
     /// The three newest completed default-branch pushes and merge-queue runs.
     pub async fn recent_runs(
         &self,

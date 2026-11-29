@@ -1,14 +1,14 @@
 //! The inputs of `plan` and `run`, as the runner sets them.
 
+mod flag;
 mod lines;
-mod switch;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{MatrixEntry, MaxRunners, ProfileName, RunId};
 
+pub use self::flag::{FlagInput, SampleEvery};
 pub use self::lines::{TaskIds, VarLines, VarsError};
-pub use self::switch::{SampleEvery, Switch};
 use crate::environment::JsonInput;
 
 /// Inputs of `command: plan`; each doc comment is the input's description.
@@ -49,7 +49,7 @@ pub struct PlanInputs {
     pub vars: VarLines,
     /// Plan and run every task, past the remote cache
     #[serde(default)]
-    pub force: Switch,
+    pub force: FlagInput,
     /// Keep every nth planned task, for measurements. 0 keeps all
     #[serde(default)]
     pub sample: SampleEvery,
@@ -58,7 +58,7 @@ pub struct PlanInputs {
     pub defer_to: Option<RunId>,
     /// Also hash with turbo's stock walk, and fail on any difference
     #[serde(default)]
-    pub verify: Switch,
+    pub verify: FlagInput,
     /// Task ids whose placement to explain in the log, space-separated
     #[serde(default)]
     pub explain: TaskIds,
@@ -73,7 +73,7 @@ pub struct RunInputs {
     pub config: Option<String>,
     /// Run every task past the remote cache, as the plan did; empty is false
     #[serde(default)]
-    pub force: Option<Switch>,
+    pub force: Option<FlagInput>,
     /// The shard's matrix entry, as toJSON(matrix)
     pub shard: JsonInput<MatrixEntry>,
 }

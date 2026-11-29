@@ -5,9 +5,9 @@ use octocrab::models::actions::SelfHostedRunner;
 
 use super::paging::{PageChunk, PageCollector, PageGoal, PageQuery};
 use super::wire::WireGroups;
-use super::{GitHub, GitHubError, RepoOwner, RunnerRecord};
+use super::{GitHubClient, GitHubError, RepoOwner, RunnerRecord};
 
-impl GitHub {
+impl GitHubClient {
     /// The runners of an organization's runner group, found by its name.
     pub async fn runner_group_runners(
         &self,

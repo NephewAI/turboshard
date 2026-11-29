@@ -2,26 +2,29 @@
 
 use std::collections::BTreeSet;
 
-use super::model::Property;
-use super::pkl::Pkl;
-use super::shape::{Shape, Variant};
+use super::model::PklProperty;
+use super::pkl::PklRenderer;
+use super::shape::{SchemaShape, ShapeVariant};
 
 /// An object's variants, and the properties of the class written for it.
-pub(super) struct Exclusive<'a> {
+pub(super) struct VariantExclusion<'a> {
     /// The object's keys.
-    shape: &'a Shape,
+    shape: &'a SchemaShape,
     /// The class's properties.
-    props: &'a [Property],
+    props: &'a [PklProperty],
 }
 
-impl<'a> Exclusive<'a> {
+impl<'a> VariantExclusion<'a> {
     /// The constraint over a shape and the properties written for it.
-    pub(super) const fn new(shape: &'a Shape, props: &'a [Property]) -> Self {
+    pub(super) const fn new(
+        shape: &'a SchemaShape,
+        props: &'a [PklProperty],
+    ) -> Self {
         Self { shape, props }
     }
 
     /// The constraint that exactly one variant's keys are set.
-    pub(super) fn rule(&self) -> String {
+    pub(super) fn build_rule(&self) -> String {
         let base: BTreeSet<&str> = self
             .shape
             .base
@@ -33,27 +36,29 @@ impl<'a> Exclusive<'a> {
             .base
             .iter()
             .filter(|base| base.needed)
-            .map(|base| format!("this.{} != null", Pkl::member(&base.key)))
+            .map(|base| {
+                format!("this.{} != null", PklRenderer::quote_member(&base.key))
+            })
             .collect();
         let ways: Vec<String> = self
             .shape
             .variants
             .iter()
-            .map(|variant| self.way(variant, &base, &needed))
+            .map(|variant| self.build_way(variant, &base, &needed))
             .collect();
         ways.join(" || ")
     }
 
     /// The constraint that one variant's keys are the only ones set.
-    fn way(
+    fn build_way(
         &self,
-        variant: &Variant,
+        variant: &ShapeVariant,
         base: &BTreeSet<&str>,
         needed: &[String],
     ) -> String {
         let own: BTreeSet<&str> =
             variant.keys.iter().map(|(key, _)| key.as_str()).collect();
-        let set = variant.constraints();
+        let set = variant.build_constraints();
         let unset = self
             .props
             .iter()
@@ -61,7 +66,9 @@ impl<'a> Exclusive<'a> {
                 !own.contains(prop.key.as_str())
                     && !base.contains(prop.key.as_str())
             })
-            .map(|prop| format!("this.{} == null", Pkl::member(&prop.key)));
+            .map(|prop| {
+                format!("this.{} == null", PklRenderer::quote_member(&prop.key))
+            });
         let all: Vec<String> =
             needed.iter().cloned().chain(set).chain(unset).collect();
         format!("({})", all.join(" && "))

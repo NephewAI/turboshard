@@ -6,7 +6,9 @@ use httpmock::MockServer;
 use tokio::runtime::{Handle, Id};
 
 use super::TOKEN;
-use crate::actions::api::{ApiToken, ApiUrl, GitHub, RepoSlug, SlugError};
+use crate::actions::api::{
+    ApiToken, ApiUrl, GitHubClient, RepoSlug, SlugError,
+};
 
 /// The server every case of the process shares.
 pub(super) static SERVER: LazyLock<MockServer> =
@@ -20,7 +22,7 @@ struct BuiltClient {
     /// The runtime.
     runtime: Id,
     /// The client.
-    client: GitHub,
+    client: GitHubClient,
 }
 
 /// Builds the client, once per runtime, since a client lives on its runtime.
@@ -28,7 +30,7 @@ pub(super) struct TestClient;
 
 impl TestClient {
     /// A client for `address`.
-    pub(super) fn client_at(address: &str) -> Result<GitHub, String> {
+    pub(super) fn client_at(address: &str) -> Result<GitHubClient, String> {
         let runtime = Handle::current().id();
         let mut slot = CLIENT.lock().map_err(|error| error.to_string())?;
         if let Some(built) = slot.as_ref()
@@ -45,7 +47,7 @@ impl TestClient {
     }
 
     /// A new client for `address`.
-    fn build_client(address: &str) -> Result<GitHub, String> {
+    fn build_client(address: &str) -> Result<GitHubClient, String> {
         let url = address
             .parse::<ApiUrl>()
             .map_err(|error| error.to_string())?;
@@ -53,6 +55,6 @@ impl TestClient {
             .parse()
             .map_err(|error: SlugError| error.to_string())?;
         let token = ApiToken(TOKEN.to_owned());
-        GitHub::new(&url, repo, token).map_err(|error| error.to_string())
+        GitHubClient::new(&url, repo, token).map_err(|error| error.to_string())
     }
 }

@@ -15,7 +15,7 @@ pub use self::stored_plan::StoredPlan;
 pub use self::why::TaskFailure;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
-use crate::actions::api::GitHub;
+use crate::actions::api::GitHubClient;
 use crate::commands::CheckoutWorkspace;
 use crate::commands::RunKeys;
 use crate::commands::run::RunError;
@@ -52,7 +52,7 @@ impl<'a> GateIo<'a> {
 
     /// Whether a run of the same workflow, event and branch is newer.
     pub async fn find_newer_run(&self) -> Result<NewerRun, RunError> {
-        let github = GitHub::from_environment(self.environment)?;
+        let github = GitHubClient::from_environment(self.environment)?;
         let same = SameWorkflow::from_run_context(&self.environment.run)?;
         let runs = github.workflow_runs(&same.query).await?;
         let newer = runs.iter().any(|found| found.id.0 > same.this.0);

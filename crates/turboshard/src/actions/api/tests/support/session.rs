@@ -5,7 +5,7 @@ use httpmock::Mock;
 use super::Failure;
 use super::case::Case;
 use super::client::{SERVER, TestClient};
-use crate::actions::api::{ApiToken, GitHub};
+use crate::actions::api::{ApiToken, GitHubClient};
 
 impl Case {
     /// Takes the case's routes off the server, so later cases skip them.
@@ -20,7 +20,7 @@ impl Case {
     pub(in crate::actions::api) fn github(
         &self,
         token: &str,
-    ) -> Result<GitHub, Failure> {
+    ) -> Result<GitHubClient, Failure> {
         let shared = TestClient::client_at(&SERVER.base_url())
             .map_err(Failure::Setup)?;
         let github = shared.for_repo(self.slug());

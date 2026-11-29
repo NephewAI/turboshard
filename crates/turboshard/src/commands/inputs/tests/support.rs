@@ -1,10 +1,10 @@
 //! Shared test code for the inputs' properties.
 
-use crate::commands::{PlanInputs, Switch};
+use crate::commands::{FlagInput, PlanInputs};
 
-impl Switch {
+impl FlagInput {
     /// The flag as the runner writes it.
-    fn written(self) -> &'static str {
+    fn as_runner_text(self) -> &'static str {
         match self {
             Self::Off => "false",
             Self::On => "true",
@@ -14,7 +14,7 @@ impl Switch {
 
 impl PlanInputs {
     /// The variables the runner sets for these inputs.
-    pub(crate) fn variables(&self) -> Vec<(String, String)> {
+    pub(crate) fn to_runner_variables(&self) -> Vec<(String, String)> {
         let vars: Vec<String> = self
             .vars
             .0
@@ -30,10 +30,10 @@ impl PlanInputs {
             ("INPUT_PROFILE", self.profile.to_string()),
             ("INPUT_MAX", max.unwrap_or_default()),
             ("INPUT_VARS", vars.join("\n")),
-            ("INPUT_FORCE", self.force.written().to_owned()),
+            ("INPUT_FORCE", self.force.as_runner_text().to_owned()),
             ("INPUT_SAMPLE", self.sample.0.to_string()),
             ("INPUT_DEFER-TO", defer.unwrap_or_default()),
-            ("INPUT_VERIFY", self.verify.written().to_owned()),
+            ("INPUT_VERIFY", self.verify.as_runner_text().to_owned()),
             ("INPUT_EXPLAIN", explain.join(" ")),
         ]
         .into_iter()

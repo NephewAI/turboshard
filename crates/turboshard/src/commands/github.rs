@@ -1,7 +1,8 @@
 //! The GitHub client of the run's repository.
 
 use crate::actions::api::{
-    ApiToken, ApiUrl, ApiUrlError, GitHub, GitHubError, RepoSlug, SlugError,
+    ApiToken, ApiUrl, ApiUrlError, GitHubClient, GitHubError, RepoSlug,
+    SlugError,
 };
 use crate::environment::ProcessEnvironment;
 
@@ -28,7 +29,7 @@ pub enum GitHubUnavailable {
     TestClient(#[from] GitHubError),
 }
 
-impl GitHub {
+impl GitHubClient {
     /// A client of the run's repository, signed in with `github-token`.
     pub fn from_environment(
         environment: &ProcessEnvironment,

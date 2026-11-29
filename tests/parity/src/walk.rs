@@ -106,7 +106,7 @@ impl<'a> KeyWalker<'a> {
     }
 
     /// Checks the full walk, then the snapshot's answer, against the disk.
-    pub(crate) fn agree(&self) -> Result<WalkAgreement, ParityError> {
+    pub(crate) fn compare_walks(&self) -> Result<WalkAgreement, ParityError> {
         match (self.walk_disk(), self.walk_snapshot(), self.walk_full()) {
             (Ok(disk), Ok(answer), Ok(full)) => {
                 self.check_same_files(&disk, &full)?;

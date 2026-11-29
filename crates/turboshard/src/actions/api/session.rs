@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use octocrab::Octocrab;
 
-use super::{ApiToken, ApiUrl, GitHub, GitHubError, RepoSlug};
+use super::{ApiToken, ApiUrl, GitHubClient, GitHubError, RepoSlug};
 
 /// The longest a connection may take to open.
 const CONNECT: Duration = Duration::from_secs(10);
@@ -12,7 +12,7 @@ const CONNECT: Duration = Duration::from_secs(10);
 /// The longest a connection may stay silent while an answer is coming.
 const READ: Duration = Duration::from_secs(30);
 
-impl GitHub {
+impl GitHubClient {
     /// A client for `repo` at `url`.
     pub fn new(
         url: &ApiUrl,

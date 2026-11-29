@@ -6,7 +6,8 @@ use turboshard_turbo::graph::PackageManagerCheck;
 
 use crate::{
     EntryKind, FixtureTree, FixtureWorkspace, HashOutcome, HashProbe, InputKey,
-    ParityCase, ParityError, Scratch, SnapshotComparison, WalkAgreement,
+    ParityCase, ParityError, ScratchDirectory, SnapshotComparison,
+    WalkAgreement,
 };
 
 /// The corpus, which must build.
@@ -22,9 +23,10 @@ impl FixtureTree {
         &self,
         key: InputKey,
     ) -> Result<WalkAgreement, ParityError> {
-        let scratch = Scratch::new()?;
+        let scratch = ScratchDirectory::new()?;
         self.write_to(&scratch)?;
-        let root = AbsoluteSystemPathBuf::try_from(scratch.repo().as_path())?;
+        let root =
+            AbsoluteSystemPathBuf::try_from(scratch.repo_path().as_path())?;
         let snapshot = TreeSnapshot::capture(&root)?;
         SnapshotComparison::new(root, &snapshot, "generated".to_owned())
             .walk_key("packages/a", key)
@@ -43,10 +45,10 @@ impl FixtureTree {
 impl FixtureWorkspace {
     /// Fails unless both walks hash `check` alike on the written workspace.
     pub(super) fn check_hashes(&self) -> Result<(), ParityError> {
-        let scratch = Scratch::new()?;
+        let scratch = ScratchDirectory::new()?;
         self.write_to(&scratch)?;
         let probe = HashProbe::new(
-            AbsoluteSystemPathBuf::try_from(scratch.repo().as_path())?,
+            AbsoluteSystemPathBuf::try_from(scratch.repo_path().as_path())?,
             vec!["check".to_owned()],
             PackageManagerCheck::Skipped,
         );
