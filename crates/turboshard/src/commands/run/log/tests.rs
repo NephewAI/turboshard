@@ -7,7 +7,7 @@ use bolero::check;
 use turboshard_plan::TaskKey;
 
 use super::*;
-use crate::tests::support::Stopped;
+use crate::tests::support::StoppedBlocks;
 use turboshard_turbo::cache::ExitStatus;
 use turboshard_turbo::summary::TaskExecution;
 
@@ -38,7 +38,7 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
             SetupLines(&mut log).ready(&[]);
             SetupLines(&mut log).posts(&[]);
             let text = String::from_utf8_lossy(&out);
-            let stopped = Stopped::of(&text);
+            let stopped = StoppedBlocks::split_stop_blocks(&text);
             assert!(stopped.outside.is_empty() && stopped.open.is_none());
             assert_eq!(stopped.inside.len(), tasks.len().saturating_add(1));
         });

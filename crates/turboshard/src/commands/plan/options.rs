@@ -6,7 +6,7 @@ use super::error::PlanFailure;
 use super::github::EventFile;
 use super::setups::SetupProblems;
 use crate::commands::{PlanInputs, Workspace};
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
 use turboshard_turbo::version::VersionGuard;
@@ -34,7 +34,7 @@ pub(super) fn read_config(
 pub(super) fn load_options(
     loaded: &LoadedConfig,
     event: &EventFile,
-    environment: &Environment,
+    environment: &ProcessEnvironment,
 ) -> LoadOptions {
     let select = &loaded.config.select;
     let base = match select.run {

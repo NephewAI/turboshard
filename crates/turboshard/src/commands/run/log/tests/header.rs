@@ -7,7 +7,7 @@ use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
 use super::super::{RunLog, stamp_of};
 use crate::commands::run::tests::support::shard::OneShard;
-use crate::tests::support::Stopped;
+use crate::tests::support::StoppedBlocks;
 
 #[test]
 fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
@@ -24,7 +24,10 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
                  shortest first · concurrency {concurrency}"
             );
             let text = String::from_utf8_lossy(&out);
-            assert_eq!(Stopped::of(&text).inside, [wanted.as_str()]);
+            assert_eq!(
+                StoppedBlocks::split_stop_blocks(&text).inside,
+                [wanted.as_str()]
+            );
         });
 }
 

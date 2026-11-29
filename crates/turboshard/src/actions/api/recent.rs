@@ -3,7 +3,7 @@
 use std::cmp::Reverse;
 
 use super::{
-    Deadline, GitHub, GitHubError, NewestRuns, RunAttempt, RunId, RunQuery,
+    CallDeadline, GitHub, GitHubError, NewestRuns, RunAttempt, RunId, RunQuery,
     RunStatus, WorkflowPath, WorkflowRun,
 };
 
@@ -34,7 +34,7 @@ impl GitHub {
         &self,
         workflow: &WorkflowPath,
         default_branch: &str,
-        budget: Deadline,
+        budget: CallDeadline,
     ) -> Result<Vec<RunRef>, GitHubError> {
         let branch = Some(default_branch.to_owned());
         let (pushed, queued) = tokio::join!(
@@ -61,7 +61,7 @@ impl GitHub {
         workflow: &WorkflowPath,
         branch: Option<String>,
         event: &str,
-        budget: Deadline,
+        budget: CallDeadline,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
         let query = RunQuery {
             workflow: workflow.clone(),
@@ -70,7 +70,7 @@ impl GitHub {
             status: Some(RunStatus::Completed),
             newest: Some(OFFERED),
         };
-        let runs = budget.run(self.workflow_runs(&query)).await;
+        let runs = budget.run_with_deadline(self.workflow_runs(&query)).await;
         runs.inspect_err(|error| {
             tracing::warn!(%error, "a recent-run listing failed");
         })

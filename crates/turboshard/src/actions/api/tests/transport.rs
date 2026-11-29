@@ -5,14 +5,17 @@ use httpmock::Method;
 use turboshard_setups::ZipballSource;
 
 use super::support::{self, Block, Case, Failure};
-use crate::actions::api::{RepoZipball, Token};
-use crate::tests::support::{Budget, Cases};
+use crate::actions::api::{ApiToken, RepoZipball};
+use crate::tests::support::{CaseBudget, CaseCount};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_and_the_client_holding_one_print_without_it() {
     check!().with_type::<String>().for_each(|secret| {
         Block::on(async {
-            assert_eq!(format!("{:?}", Token(secret.clone())), "Token(..)");
+            assert_eq!(
+                format!("{:?}", ApiToken(secret.clone())),
+                "ApiToken(..)"
+            );
             let case = Case::open()?;
             let shown = format!("{:?}", case.github(support::TOKEN)?);
             assert!(shown.starts_with("GitHub { repo: "));
@@ -24,11 +27,11 @@ async fn a_token_and_the_client_holding_one_print_without_it() {
 }
 
 /// A zipball whose redirect names another host.
-struct Redirect;
+struct RedirectedZipball;
 
-impl Redirect {
+impl RedirectedZipball {
     /// Downloads `archive` through the redirect, checking the token stays.
-    async fn download(archive: &[u8]) -> Result<(), Failure> {
+    async fn download_through_redirect(archive: &[u8]) -> Result<(), Failure> {
         let case = Case::open()?;
         let bearer = format!("Bearer {}", support::TOKEN);
         let port = Case::port();
@@ -58,14 +61,14 @@ impl Redirect {
 }
 
 /// How many cases the property below runs.
-static REDIRECTS: Budget = Budget::of(Cases::PLENTY);
+static REDIRECTS: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_token_never_follows_a_redirect_to_another_host() {
     check!().with_type::<Vec<u8>>().for_each(|archive| {
-        if !REDIRECTS.spend() {
+        if !REDIRECTS.spend_case() {
             return Ok(());
         }
-        Block::on(Redirect::download(archive))
+        Block::on(RedirectedZipball::download_through_redirect(archive))
     });
 }

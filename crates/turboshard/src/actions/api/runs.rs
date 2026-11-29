@@ -4,11 +4,11 @@ use http::StatusCode;
 use octocrab::models::RunId as RunNumber;
 use serde::Serialize;
 
-use super::paging::{Pages, Want};
-use super::segment::Segment;
-use super::wire::Listed;
+use super::paging::{PageCollector, PageGoal};
+use super::segment::PathSegment;
+use super::wire::WireListing;
 use super::{
-    Deadline, GitHub, GitHubError, RunId, RunQuery, RunStatus, WorkflowRun,
+    CallDeadline, GitHub, GitHubError, RunId, RunQuery, RunStatus, WorkflowRun,
 };
 
 /// The query string of one page of a run listing.
@@ -32,27 +32,27 @@ impl GitHub {
         &self,
         query: &RunQuery,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
-        let want = query
-            .newest
-            .map_or(Want::All, |newest| Want::AtLeast(usize::from(newest.0)));
-        let workflow = Segment(&query.workflow.0);
+        let want = query.newest.map_or(PageGoal::All, |newest| {
+            PageGoal::AtLeast(usize::from(newest.0))
+        });
+        let workflow = PathSegment(&query.workflow.0);
         let path =
             format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
         let path = &path;
         // A fork's PR has the fork's `main` as `head_branch`; check the repo.
-        let runs = Pages::collect(
+        let runs = PageCollector::collect_pages(
             want,
             |page| {
                 let filters = RunFilters {
                     branch: query.branch.as_deref(),
                     event: query.event.as_deref(),
                     status: query.status.map(RunStatus::filter),
-                    per_page: Pages::PER_PAGE,
+                    per_page: PageCollector::PER_PAGE,
                     page,
                 };
                 self.get_chunk(path, filters)
             },
-            |run: &Listed| run.id,
+            |run: &WireListing| run.id,
             |run| run.is_from(&self.repo),
         )
         .await?;
@@ -63,21 +63,21 @@ impl GitHub {
     pub async fn workflow_run(
         &self,
         run: RunId,
-        deadline: Deadline,
+        deadline: CallDeadline,
     ) -> Result<WorkflowRun, GitHubError> {
         let path = format!("/repos/{}/actions/runs/{}", self.repo, run.0);
         let fetch = async {
-            let listed: Listed = self.octo.get(path, None::<&()>).await?;
+            let listed: WireListing = self.octo.get(path, None::<&()>).await?;
             Ok(WorkflowRun::from(listed))
         };
-        deadline.run(fetch).await
+        deadline.run_with_deadline(fetch).await
     }
 
     /// Asks GitHub to cancel a workflow run, which a 409 says is already done.
     pub async fn cancel_run(
         &self,
         run: RunId,
-        deadline: Deadline,
+        deadline: CallDeadline,
     ) -> Result<(), GitHubError> {
         let repo = &self.repo;
         let actions = self.octo.actions();
@@ -88,7 +88,7 @@ impl GitHub {
         );
         // After a retried POST, a 409 means the first one got through.
         deadline
-            .run(async { Ok(cancel.await?) })
+            .run_with_deadline(async { Ok(cancel.await?) })
             .await
             .or_else(|error| match error.status_code() {
                 Some(StatusCode::CONFLICT) => Ok(()),

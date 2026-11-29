@@ -1,16 +1,16 @@
 //! GitHub's list examples, read through the client.
 
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 use bolero::check;
 
-use super::examples::Listing;
+use super::examples::ExampleListing;
 use super::support::{self, Block, Case, Example, Failure};
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, WorkflowPath};
 
-impl Listing {
+impl ExampleListing {
     /// Serves every example under the case's own paths.
-    async fn serve(case: &Case) {
+    async fn serve_examples(case: &Case) {
         let runs = Example::headed_by(
             Example::first(support::WORKFLOW_RUNS, "workflow_runs"),
             &case.slug().to_string(),
@@ -32,9 +32,9 @@ impl Listing {
     }
 
     /// Serves the example and reads it through the client.
-    async fn read(self) -> Result<usize, Failure> {
+    async fn read_example(self) -> Result<usize, Failure> {
         let case = Case::open()?;
-        Self::serve(&case).await;
+        Self::serve_examples(&case).await;
         let github = case.github(support::TOKEN)?;
         let group = "Default".to_owned();
         let query = RunQuery {
@@ -55,16 +55,16 @@ impl Listing {
 }
 
 /// How many cases the property below runs.
-static EXAMPLES: Budget = Budget::of(Cases::PLENTY);
+static EXAMPLES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_example_is_read_through_the_client() {
-    check!().with_type::<Listing>().for_each(|listing| {
-        if !EXAMPLES.spend() {
+    check!().with_type::<ExampleListing>().for_each(|listing| {
+        if !EXAMPLES.spend_case() {
             return Ok(());
         }
-        let found = Block::on(listing.read())?;
-        assert!(found > 0 && found <= listing.items());
+        let found = Block::on(listing.read_example())?;
+        assert!(found > 0 && found <= listing.item_count());
         Ok::<_, Failure>(())
     });
 }

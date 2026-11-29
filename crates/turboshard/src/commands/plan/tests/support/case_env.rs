@@ -4,8 +4,8 @@ use super::Case;
 use super::Failure;
 use super::Setup;
 use super::mocks::GITHUB;
-use crate::environment::Environment;
-use crate::tests::support::hosted;
+use crate::environment::ProcessEnvironment;
+use crate::tests::support::hosted_step_variables;
 use turboshard_turbo::mock::CacheMock;
 
 impl Case {
@@ -61,7 +61,7 @@ impl Case {
     pub(super) fn environment(
         &self,
         setup: &Setup,
-    ) -> Result<Environment, Failure> {
+    ) -> Result<ProcessEnvironment, Failure> {
         let mut pairs = self.run_pairs(setup);
         pairs.extend(self.github_pairs());
         let input = |(name, value): &(String, String)| {
@@ -70,6 +70,8 @@ impl Case {
         };
         pairs.extend(setup.inputs.iter().map(input));
         pairs.extend(setup.vars.iter().cloned());
-        Ok(Environment::from_pairs(hosted(pairs))?)
+        Ok(ProcessEnvironment::from_pairs(hosted_step_variables(
+            pairs,
+        ))?)
     }
 }

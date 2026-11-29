@@ -2,7 +2,7 @@
 
 /// Output split into what is inside stopped blocks and what is outside.
 #[derive(Debug, Default)]
-pub(crate) struct Stopped<'a> {
+pub(crate) struct StoppedBlocks<'a> {
     /// Lines outside any `stop-commands` block, markers excluded.
     pub(crate) outside: Vec<&'a str>,
     /// Lines inside a block, markers excluded.
@@ -11,9 +11,9 @@ pub(crate) struct Stopped<'a> {
     pub(crate) open: Option<&'a str>,
 }
 
-impl<'a> Stopped<'a> {
+impl<'a> StoppedBlocks<'a> {
     /// Splits text at its `::stop-commands::TOKEN` and `::TOKEN::` lines.
-    pub(crate) fn of(text: &'a str) -> Self {
+    pub(crate) fn split_stop_blocks(text: &'a str) -> Self {
         text.lines().fold(Self::default(), |mut split, line| {
             let named = line.strip_prefix("::");
             let closes = split.open.is_some_and(|token| {

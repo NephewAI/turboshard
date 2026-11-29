@@ -1,15 +1,15 @@
 //! `defer-to`: what the second run leaves out.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use std::collections::BTreeSet;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{Budget, Case, Failure, Setup, Workspace};
+use super::support::{Case, CaseBudget, Failure, Setup, Workspace};
 
 /// How many workspaces the property runs.
-static DEFERRALS: Budget = Budget::of(Cases::FEW);
+static DEFERRALS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 /// How the second run's workspace differs from the first's.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -44,7 +44,7 @@ impl Change {
 fn defer_to_leaves_out_exactly_the_shared_tasks_and_puts_them_in_left() {
     check!().with_type::<(Workspace, Change)>().for_each(
         |(workspace, change)| {
-            if !DEFERRALS.spend() {
+            if !DEFERRALS.spend_case() {
                 return Ok(());
             }
             let workspace = workspace.passing();

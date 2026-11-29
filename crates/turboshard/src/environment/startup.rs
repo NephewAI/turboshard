@@ -4,16 +4,16 @@ use std::path::PathBuf;
 
 use turboshard_setups::{ExpressionHelper, RunContext, RunnerContext};
 
-use super::action::Action;
-use super::var::Var;
-use super::vars::Vars;
-use super::{EnvironmentError, Inputs, LogLevel, NoColor, RunnerFiles};
+use super::action::DeclaredAction;
+use super::var::KnownVar;
+use super::vars::CapturedVars;
+use super::{ActionInputs, EnvironmentError, LogLevel, NoColor, RunnerFiles};
 
 /// What turboshard itself reads from the environment, once, at startup.
 #[derive(Debug, Clone)]
-pub struct Environment {
+pub struct ProcessEnvironment {
     /// The action's inputs, from `INPUT_*`, hyphens kept.
-    pub inputs: Inputs,
+    pub inputs: ActionInputs,
     /// The runner's file commands.
     pub files: RunnerFiles,
     /// The workflow run.
@@ -29,10 +29,10 @@ pub struct Environment {
     /// The running binary, which install puts on `PATH`.
     pub executable: Option<PathBuf>,
     /// Every variable, kept private so only named secrets leave.
-    pub(super) vars: Vars,
+    pub(super) vars: CapturedVars,
 }
 
-impl Environment {
+impl ProcessEnvironment {
     /// The same environment with the running binary at `path`.
     #[must_use]
     pub fn with_executable(self, path: PathBuf) -> Self {
@@ -46,20 +46,22 @@ impl Environment {
     pub fn from_pairs(
         pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, EnvironmentError> {
-        let vars: Vars = pairs.into_iter().collect();
-        Self::build(vars)
+        let vars: CapturedVars = pairs.into_iter().collect();
+        Self::build_from_vars(vars)
     }
 
     /// The environment from its variables, for tests and production alike.
-    pub(super) fn build(vars: Vars) -> Result<Self, EnvironmentError> {
-        Var::require_action(&vars)?;
-        Var::require_runner(&vars)?;
+    pub(super) fn build_from_vars(
+        vars: CapturedVars,
+    ) -> Result<Self, EnvironmentError> {
+        KnownVar::require_action(&vars)?;
+        KnownVar::require_runner(&vars)?;
         let runner = vars.runner_context()?;
         Ok(Self {
-            inputs: Action::read(&vars),
+            inputs: DeclaredAction::read_from_vars(&vars),
             files: RunnerFiles::from_vars(&vars),
-            log: LogLevel::read(&vars, runner.debug)?,
-            no_color: NoColor::read(&vars),
+            log: LogLevel::read_from_vars(&vars, runner.debug)?,
+            no_color: NoColor::read_from_vars(&vars),
             expressions: vars.expression_helper(),
             executable: None,
             run: vars.run_context()?,

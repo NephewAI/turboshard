@@ -75,8 +75,8 @@ pub struct WorkflowRun {
     pub updated_at: UpdatedAt,
 }
 
-impl From<wire::Listed> for WorkflowRun {
-    fn from(run: wire::Listed) -> Self {
+impl From<wire::WireListing> for WorkflowRun {
+    fn from(run: wire::WireListing) -> Self {
         Self {
             id: RunId(run.id.into_inner()),
             attempt: RunAttempt(run.run_attempt.unwrap_or(1)),

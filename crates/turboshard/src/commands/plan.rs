@@ -31,7 +31,7 @@ use self::tag_site::TagSites;
 use self::timing::{Timed, Timings};
 use super::inputs::PlanInputs;
 use super::{Switch, Workspace};
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use crate::logging::Versions;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::protocol::RunnerProtocol;
@@ -44,7 +44,7 @@ impl PlanCommand {
     /// Plans into the runner's files and the process's log.
     pub async fn run_live(
         inputs: &PlanInputs,
-        environment: &Environment,
+        environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
         let mut protocol = environment
             .files
@@ -59,7 +59,7 @@ impl PlanCommand {
     /// Hashes, asks the cache, plans, then writes the outputs and plan.json.
     pub async fn run_plan<L: Write, F: Write>(
         inputs: &PlanInputs,
-        environment: &Environment,
+        environment: &ProcessEnvironment,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
@@ -92,7 +92,7 @@ impl PlanCommand {
 /// Asks the cache and plans, naming the tag a refusal blames.
 async fn plan_found(
     inputs: &PlanInputs,
-    environment: &Environment,
+    environment: &ProcessEnvironment,
     selected: &SelectedProfile<'_>,
     found: &Found,
     workspace: &Workspace,

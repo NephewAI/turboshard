@@ -1,9 +1,9 @@
 //! The GitHub client of the run's repository.
 
 use crate::actions::api::{
-    ApiUrl, ApiUrlError, GitHub, GitHubError, RepoSlug, SlugError, Token,
+    ApiToken, ApiUrl, ApiUrlError, GitHub, GitHubError, RepoSlug, SlugError,
 };
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 
 /// Why GitHub can't be asked at all.
 #[derive(Debug, thiserror::Error)]
@@ -25,13 +25,13 @@ pub enum Unavailable {
     NoWorkflow,
     /// The client didn't build.
     #[error(transparent)]
-    Client(#[from] GitHubError),
+    TestClient(#[from] GitHubError),
 }
 
 impl GitHub {
     /// A client of the run's repository, signed in with `github-token`.
     pub fn from_environment(
-        environment: &Environment,
+        environment: &ProcessEnvironment,
     ) -> Result<Self, Unavailable> {
         let run = &environment.run;
         let repository = run.repository.as_ref();
@@ -43,6 +43,6 @@ impl GitHub {
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());
-        Ok(Self::new(&url, slug, Token(token.unwrap_or_default()))?)
+        Ok(Self::new(&url, slug, ApiToken(token.unwrap_or_default()))?)
     }
 }

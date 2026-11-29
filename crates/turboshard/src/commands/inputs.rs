@@ -17,9 +17,9 @@ use crate::environment::JsonInput;
 ///
 /// ```
 /// use turboshard::commands::PlanInputs;
-/// use turboshard::environment::Inputs;
+/// use turboshard::environment::ActionInputs;
 ///
-/// let inputs: Inputs = [("max", "48"), ("vars", "spot=on\nsha=abc")]
+/// let inputs: ActionInputs = [("max", "48"), ("vars", "spot=on\nsha=abc")]
 ///     .into_iter()
 ///     .map(|(name, value)| (String::from(name), String::from(value)))
 ///     .collect();

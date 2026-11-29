@@ -3,9 +3,9 @@
 use octocrab::models::RunnerGroupId;
 use octocrab::models::actions::SelfHostedRunner;
 
-use super::paging::{Chunk, PageQuery, Pages, Want};
-use super::wire::Groups;
-use super::{GitHub, GitHubError, RepoOwner, Runner};
+use super::paging::{PageChunk, PageCollector, PageGoal, PageQuery};
+use super::wire::WireGroups;
+use super::{GitHub, GitHubError, RepoOwner, RunnerRecord};
 
 impl GitHub {
     /// The runners of an organization's runner group, found by its name.
@@ -13,16 +13,17 @@ impl GitHub {
         &self,
         org: &RepoOwner,
         group: &str,
-    ) -> Result<Vec<Runner>, GitHubError> {
+    ) -> Result<Vec<RunnerRecord>, GitHubError> {
         let id = self.runner_group_id(org, group).await?;
         let path = format!("/orgs/{org}/actions/runner-groups/{id}/runners");
         let path = &path;
-        let fetch = |page| self.get_chunk(path, PageQuery::at(page));
+        let fetch =
+            |page| self.get_chunk(path, PageQuery::query_for_page(page));
         Self::collect_runners(fetch).await
     }
 
     /// The runners registered to this repository.
-    pub async fn repo_runners(&self) -> Result<Vec<Runner>, GitHubError> {
+    pub async fn repo_runners(&self) -> Result<Vec<RunnerRecord>, GitHubError> {
         let fetch = |page| async move {
             let owner = self.repo.owner.to_string();
             let runners = self
@@ -32,11 +33,11 @@ impl GitHub {
                     owner,
                     self.repo.name.to_string(),
                 )
-                .per_page(Pages::PER_PAGE)
+                .per_page(PageCollector::PER_PAGE)
                 .page(page)
                 .send()
                 .await;
-            runners.map(Chunk::from).map_err(GitHubError::from)
+            runners.map(PageChunk::from).map_err(GitHubError::from)
         };
         Self::collect_runners(fetch).await
     }
@@ -44,14 +45,18 @@ impl GitHub {
     /// Every runner the pages `fetch` reads hold, each once.
     async fn collect_runners<Page>(
         fetch: impl FnMut(u32) -> Page,
-    ) -> Result<Vec<Runner>, GitHubError>
+    ) -> Result<Vec<RunnerRecord>, GitHubError>
     where
-        Page: Future<Output = Result<Chunk<SelfHostedRunner>, GitHubError>>,
+        Page: Future<Output = Result<PageChunk<SelfHostedRunner>, GitHubError>>,
     {
-        let runners =
-            Pages::collect(Want::All, fetch, |runner| runner.id, |_| true)
-                .await?;
-        Ok(runners.into_iter().map(Runner::from).collect())
+        let runners = PageCollector::collect_pages(
+            PageGoal::All,
+            fetch,
+            |runner| runner.id,
+            |_| true,
+        )
+        .await?;
+        Ok(runners.into_iter().map(RunnerRecord::from).collect())
     }
 
     /// The id of runner group `group`, the organization's own over inherited.
@@ -62,12 +67,14 @@ impl GitHub {
     ) -> Result<RunnerGroupId, GitHubError> {
         let path = format!("/orgs/{org}/actions/runner-groups");
         let path = &path;
-        let groups = Pages::collect(
-            Want::All,
+        let groups = PageCollector::collect_pages(
+            PageGoal::All,
             |page| async move {
-                let list: Groups =
-                    self.octo.get(path, Some(&PageQuery::at(page))).await?;
-                Ok(Chunk::new(list.runner_groups, Some(list.total_count)))
+                let list: WireGroups = self
+                    .octo
+                    .get(path, Some(&PageQuery::query_for_page(page)))
+                    .await?;
+                Ok(PageChunk::new(list.runner_groups, Some(list.total_count)))
             },
             |found| found.id,
             |found| found.name == group,

@@ -5,7 +5,7 @@ mod capture;
 mod github;
 mod stopped;
 
-pub(crate) use budget::{Budget, Cases};
-pub(crate) use capture::Capture;
-pub(crate) use github::{GITHUB, hosted};
-pub(crate) use stopped::Stopped;
+pub(crate) use budget::{CaseBudget, CaseCount};
+pub(crate) use capture::CaptureBuffer;
+pub(crate) use github::{GITHUB, hosted_step_variables};
+pub(crate) use stopped::StoppedBlocks;

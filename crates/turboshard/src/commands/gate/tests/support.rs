@@ -7,7 +7,7 @@ use crate::commands::gate::{
 };
 use crate::commands::tests::support::CaseError;
 use crate::commands::tests::support::mock::Block;
-use crate::environment::{Inputs, JsonInput};
+use crate::environment::{ActionInputs, JsonInput};
 
 /// A gate's inputs, before they are built.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -39,7 +39,7 @@ impl Case {
     }
 
     /// The inputs as the runner sets them, every one a string.
-    pub fn variables(&self) -> Result<Inputs, serde_json::Error> {
+    pub fn variables(&self) -> Result<ActionInputs, serde_json::Error> {
         let set = |name: &str, value: Option<&String>| {
             let text = value.map(ToString::to_string).unwrap_or_default();
             (String::from(name), text)

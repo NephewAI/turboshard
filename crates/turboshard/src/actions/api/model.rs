@@ -6,4 +6,4 @@ mod runner;
 
 pub use query::RunQuery;
 pub use run::{RunStatus, UpdatedAt, WorkflowRun};
-pub use runner::{Activity, Presence, Runner, RunnerState};
+pub use runner::{RunnerActivity, RunnerPresence, RunnerRecord, RunnerState};

@@ -6,13 +6,13 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
-use super::{InputError, Inputs, JsonInput};
+use super::{ActionInputs, InputError, JsonInput};
 use crate::environment::tests::support::CaseError;
 
 /// A command's inputs, as a command would declare them.
 #[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
-struct Sample {
+struct DeclaredInputs {
     /// A plain string, kept as it is.
     #[serde(default)]
     name: String,
@@ -28,14 +28,14 @@ struct Sample {
 
 /// An input holding a JSON list.
 #[derive(Deserialize)]
-struct Holder {
+struct JsonListInput {
     /// The list.
     list: JsonInput<Vec<u8>>,
 }
 
 #[test]
 fn inputs_parse_back_from_their_variables_hyphens_and_all() {
-    check!().with_type::<Sample>().for_each(|sample| {
+    check!().with_type::<DeclaredInputs>().for_each(|sample| {
         let defer = sample.defer_to.map(|n| n.to_string()).unwrap_or_default();
         let pairs = [
             ("name", sample.name.clone()),
@@ -45,8 +45,8 @@ fn inputs_parse_back_from_their_variables_hyphens_and_all() {
             ("offset", sample.offset.to_string()),
         ];
         let pairs = pairs.into_iter().map(|(n, v)| (String::from(n), v));
-        let inputs: Inputs = pairs.collect();
-        assert_eq!(&inputs.parse_into::<Sample>()?, sample);
+        let inputs: ActionInputs = pairs.collect();
+        assert_eq!(&inputs.parse_into::<DeclaredInputs>()?, sample);
         Ok::<(), CaseError>(())
     });
 }
@@ -64,8 +64,8 @@ fn an_input_that_does_not_parse_names_itself() {
             let pairs = [("max-runners", value), ("name", String::new())];
             let set = |(n, v): (&str, String)| (n.into(), v);
             let pairs = pairs.into_iter().map(set);
-            let inputs: Inputs = pairs.collect();
-            let parsed = inputs.parse_into::<Sample>();
+            let inputs: ActionInputs = pairs.collect();
+            let parsed = inputs.parse_into::<DeclaredInputs>();
             let Err(InputError::Invalid(error)) = parsed else {
                 return Err(CaseError::Input(InputError::NoCommand));
             };
@@ -84,8 +84,8 @@ fn json_inputs_parse_whole_documents_and_refuse_others() {
             let json = serde_json::to_string(numbers)?;
             let text = if *break_it { format!("{json}]") } else { json };
             let pairs = [(String::from("list"), text)];
-            let inputs: Inputs = pairs.into_iter().collect();
-            match inputs.parse_into::<Holder>() {
+            let inputs: ActionInputs = pairs.into_iter().collect();
+            match inputs.parse_into::<JsonListInput>() {
                 Ok(holder) => assert!(
                     !break_it && holder.list == JsonInput(numbers.clone())
                 ),

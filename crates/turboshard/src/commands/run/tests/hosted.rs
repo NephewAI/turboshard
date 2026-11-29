@@ -11,7 +11,7 @@ fn a_failing_shard_cancels_a_listed_event_and_stores_its_failures() {
     let cases = check!().exhaustive().with_type::<(Check, Event, Answer)>();
     cases.for_each(|(check, event, answer)| {
         let repo = GeneratedRepo::one(*check);
-        Scenarios(&repo).hosted(*event, *answer)?;
+        Scenarios(&repo).hosted_step_variables(*event, *answer)?;
         Ok::<(), CaseError>(())
     });
 }

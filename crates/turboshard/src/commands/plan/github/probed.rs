@@ -5,7 +5,7 @@ use turboshard_plan::{
 };
 
 use crate::actions::api::fleet::FleetAnswer;
-use crate::actions::api::{Activity as RunnerActivity, Presence, Runner};
+use crate::actions::api::{RunnerActivity, RunnerPresence, RunnerRecord};
 
 impl From<FleetAnswer> for ProbeResult {
     fn from(answer: FleetAnswer) -> Self {
@@ -19,13 +19,13 @@ impl From<FleetAnswer> for ProbeResult {
     }
 }
 
-impl From<Runner> for RunnerState {
-    fn from(runner: Runner) -> Self {
+impl From<RunnerRecord> for RunnerState {
+    fn from(runner: RunnerRecord) -> Self {
         let state = runner.state;
         Self {
             presence: match state.presence {
-                Presence::Online => RunnerConnection::Online,
-                Presence::Offline => RunnerConnection::Offline,
+                RunnerPresence::Online => RunnerConnection::Online,
+                RunnerPresence::Offline => RunnerConnection::Offline,
             },
             activity: match state.activity {
                 RunnerActivity::Idle => RunnerJobState::Idle,

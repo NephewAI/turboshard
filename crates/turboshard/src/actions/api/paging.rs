@@ -10,14 +10,14 @@ use serde::de::DeserializeOwned;
 use super::{GitHub, GitHubError};
 
 /// One page of a list.
-pub(super) struct Chunk<T> {
+pub(super) struct PageChunk<T> {
     /// The page's items.
     pub(super) items: Vec<T>,
     /// How many items the whole list holds; unbounded when GitHub omits it.
     pub(super) total: usize,
 }
 
-impl<T> Chunk<T> {
+impl<T> PageChunk<T> {
     /// A page of `items` out of `total`.
     pub(super) fn new(items: Vec<T>, total: Option<u64>) -> Self {
         let total = total.map(usize::try_from).and_then(Result::ok);
@@ -28,7 +28,7 @@ impl<T> Chunk<T> {
     }
 }
 
-impl<T> From<Page<T>> for Chunk<T> {
+impl<T> From<Page<T>> for PageChunk<T> {
     fn from(mut page: Page<T>) -> Self {
         Self::new(page.take_items(), page.total_count)
     }
@@ -36,16 +36,16 @@ impl<T> From<Page<T>> for Chunk<T> {
 
 /// How much of a list a caller needs.
 #[derive(Clone, Copy)]
-pub(super) enum Want {
+pub(super) enum PageGoal {
     /// Every item, up to the page limit.
     All,
     /// Stop once this many items are in hand.
     AtLeast(usize),
 }
 
-impl Want {
+impl PageGoal {
     /// Whether `held` items are enough.
-    fn met(self, held: usize) -> bool {
+    fn is_met(self, held: usize) -> bool {
         match self {
             Self::All => false,
             Self::AtLeast(count) => held >= count,
@@ -64,18 +64,18 @@ pub(super) struct PageQuery {
 
 impl PageQuery {
     /// The query for `page`, at the full page size.
-    pub(super) fn at(page: u32) -> Self {
+    pub(super) fn query_for_page(page: u32) -> Self {
         Self {
-            per_page: Pages::PER_PAGE,
+            per_page: PageCollector::PER_PAGE,
             page,
         }
     }
 }
 
 /// Collects a list page by page.
-pub(super) struct Pages;
+pub(super) struct PageCollector;
 
-impl Pages {
+impl PageCollector {
     /// The page size every list asks for.
     pub(super) const PER_PAGE: u8 = 100;
 
@@ -83,14 +83,14 @@ impl Pages {
     const MOST: u32 = 10;
 
     /// Fetches pages from 1 until the total, an empty page or `want`.
-    pub(super) async fn collect<T, K: Ord, Page>(
-        want: Want,
+    pub(super) async fn collect_pages<T, K: Ord, Page>(
+        want: PageGoal,
         mut fetch: impl FnMut(u32) -> Page,
         key: impl Fn(&T) -> K,
         keep: impl Fn(&T) -> bool,
     ) -> Result<Vec<T>, GitHubError>
     where
-        Page: Future<Output = Result<Chunk<T>, GitHubError>>,
+        Page: Future<Output = Result<PageChunk<T>, GitHubError>>,
     {
         // An item listed twice counts once, and the total is the latest page's.
         let mut kept = Vec::new();
@@ -103,7 +103,7 @@ impl Pages {
                     kept.push(item);
                 }
             }
-            if empty || listed.len() >= chunk.total || want.met(kept.len()) {
+            if empty || listed.len() >= chunk.total || want.is_met(kept.len()) {
                 return Ok(kept);
             }
         }
@@ -121,8 +121,8 @@ impl GitHub {
         &self,
         path: &str,
         query: impl Serialize + Send,
-    ) -> Result<Chunk<T>, GitHubError> {
+    ) -> Result<PageChunk<T>, GitHubError> {
         let list: Page<T> = self.octo.get(path, Some(&query)).await?;
-        Ok(Chunk::from(list))
+        Ok(PageChunk::from(list))
     }
 }

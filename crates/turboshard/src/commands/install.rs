@@ -3,7 +3,7 @@
 use std::io::Write;
 use std::path::Path;
 
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use turboshard_setups::protocol::{
     ActionOutput, ProtocolError, RunnerProtocol,
 };
@@ -28,7 +28,7 @@ pub enum InstallError {
 
 impl Install {
     /// Adds this binary's directory to `PATH` and outputs its path as `bin`.
-    pub fn run(environment: &Environment) -> Result<(), InstallError> {
+    pub fn run(environment: &ProcessEnvironment) -> Result<(), InstallError> {
         let mut protocol = environment.files.open_protocol()?;
         let binary = environment
             .executable

@@ -7,9 +7,9 @@ use tracing_subscriber::fmt::MakeWriter;
 
 /// An in-memory writer whose clones share one buffer.
 #[derive(Debug, Clone, Default)]
-pub(crate) struct Capture(Arc<Mutex<Vec<u8>>>);
+pub(crate) struct CaptureBuffer(Arc<Mutex<Vec<u8>>>);
 
-impl Write for Capture {
+impl Write for CaptureBuffer {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         let mut buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         buffer.extend_from_slice(bytes);
@@ -21,7 +21,7 @@ impl Write for Capture {
     }
 }
 
-impl<'a> MakeWriter<'a> for Capture {
+impl<'a> MakeWriter<'a> for CaptureBuffer {
     type Writer = Self;
 
     fn make_writer(&'a self) -> Self {
@@ -29,9 +29,9 @@ impl<'a> MakeWriter<'a> for Capture {
     }
 }
 
-impl Capture {
+impl CaptureBuffer {
     /// Everything written so far, as text.
-    pub(crate) fn contents(&self) -> String {
+    pub(crate) fn written_text(&self) -> String {
         let buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         String::from_utf8_lossy(&buffer).into_owned()
     }

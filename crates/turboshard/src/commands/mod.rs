@@ -30,7 +30,7 @@ pub use self::run::{
 pub use self::run_key::MissingRunVariable;
 pub(crate) use self::run_key::RunKeys;
 pub use self::workspace::{Workspace, WorkspaceError};
-use crate::environment::{Environment, InputError, Inputs};
+use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_setups::InputName;
 
 /// The commands the `command` input names.
@@ -64,9 +64,9 @@ pub enum Command {
 
 impl CommandName {
     /// The command the inputs name.
-    pub fn of(inputs: &Inputs) -> Result<Self, InputError> {
+    pub fn of(inputs: &ActionInputs) -> Result<Self, InputError> {
         let given = inputs
-            .get(&InputName::from("command"))
+            .get_input(&InputName::from("command"))
             .filter(|given| !given.is_empty());
         let given = given.ok_or(InputError::NoCommand)?;
         let name = given.trim().into_deserializer();
@@ -80,7 +80,9 @@ impl CommandName {
 
 impl Command {
     /// The command and its inputs, from the runner's `INPUT_*` variables.
-    pub fn from_inputs(environment: &Environment) -> Result<Self, InputError> {
+    pub fn from_inputs(
+        environment: &ProcessEnvironment,
+    ) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
         match CommandName::of(inputs)? {
             CommandName::Plan => inputs.parse_into().map(Self::Plan),
@@ -93,7 +95,10 @@ impl Command {
     }
 
     /// Runs the command.
-    pub async fn dispatch(self, environment: &Environment) -> eyre::Result<()> {
+    pub async fn dispatch(
+        self,
+        environment: &ProcessEnvironment,
+    ) -> eyre::Result<()> {
         match self {
             Self::Plan(inputs) => {
                 PlanCommand::run_live(&inputs, environment).await

@@ -6,14 +6,14 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 use super::EnvironmentError;
-use super::var::Var;
+use super::var::KnownVar;
 use turboshard_setups::VarName;
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]
-pub(super) struct Vars(pub(super) BTreeMap<VarName, String>);
+pub(super) struct CapturedVars(pub(super) BTreeMap<VarName, String>);
 
-impl FromIterator<(String, String)> for Vars {
+impl FromIterator<(String, String)> for CapturedVars {
     fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
         Self(
             pairs
@@ -24,26 +24,30 @@ impl FromIterator<(String, String)> for Vars {
     }
 }
 
-impl Vars {
+impl CapturedVars {
     /// The value of the variable with this name.
-    pub(super) fn get(&self, name: impl AsRef<str>) -> Option<&String> {
+    pub(super) fn get_value(&self, name: impl AsRef<str>) -> Option<&String> {
         self.0.get(name.as_ref())
     }
 
     /// A variable's text as a string-like type.
-    pub(super) fn text<T: From<String>>(&self, var: Var) -> Option<T> {
-        self.get(var).map(|value| T::from(value.clone()))
+    pub(super) fn read_text<T: From<String>>(
+        &self,
+        var: KnownVar,
+    ) -> Option<T> {
+        self.get_value(var).map(|value| T::from(value.clone()))
     }
 
     /// A variable as a path.
-    pub(super) fn path(&self, var: Var) -> Option<PathBuf> {
-        self.get(var).map(|value| PathBuf::from(value.as_str()))
+    pub(super) fn read_path(&self, var: KnownVar) -> Option<PathBuf> {
+        self.get_value(var)
+            .map(|value| PathBuf::from(value.as_str()))
     }
 
     /// A variable parsed into a number or an enum.
-    pub(super) fn parsed<T>(
+    pub(super) fn read_parsed<T>(
         &self,
-        var: Var,
+        var: KnownVar,
     ) -> Result<Option<T>, EnvironmentError>
     where
         T: FromStr,
@@ -58,13 +62,13 @@ impl Vars {
                 }
             })
         };
-        self.get(var).map(parse).transpose()
+        self.get_value(var).map(parse).transpose()
     }
 }
 
-impl fmt::Debug for Vars {
+impl fmt::Debug for CapturedVars {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Vars")
+        f.debug_struct("CapturedVars")
             .field("count", &self.0.len())
             .finish_non_exhaustive()
     }

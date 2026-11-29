@@ -13,9 +13,9 @@ use turboshard_setups::InputName;
 
 /// The action's inputs, by name.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct Inputs(BTreeMap<InputName, String>);
+pub struct ActionInputs(BTreeMap<InputName, String>);
 
-impl FromIterator<(String, String)> for Inputs {
+impl FromIterator<(String, String)> for ActionInputs {
     fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
         Self(
             pairs
@@ -26,10 +26,10 @@ impl FromIterator<(String, String)> for Inputs {
     }
 }
 
-impl Inputs {
+impl ActionInputs {
     /// The value of the input named, if the runner set one.
     #[must_use]
-    pub fn get(&self, name: &InputName) -> Option<&String> {
+    pub fn get_input(&self, name: &InputName) -> Option<&String> {
         self.0.get(name)
     }
 
@@ -39,7 +39,7 @@ impl Inputs {
     ///
     /// ```
     /// use serde::Deserialize;
-    /// use turboshard::environment::Inputs;
+    /// use turboshard::environment::ActionInputs;
     ///
     /// #[derive(Deserialize)]
     /// #[serde(rename_all = "kebab-case")]
@@ -48,7 +48,7 @@ impl Inputs {
     ///     force: bool,
     /// }
     ///
-    /// let inputs: Inputs = [("defer-to", "45"), ("force", "true")]
+    /// let inputs: ActionInputs = [("defer-to", "45"), ("force", "true")]
     ///     .into_iter()
     ///     .map(|(n, v)| (String::from(n), String::from(v)))
     ///     .collect();
@@ -69,7 +69,7 @@ impl Inputs {
     }
 }
 
-impl std::fmt::Debug for Inputs {
+impl std::fmt::Debug for ActionInputs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_set().entries(self.0.keys()).finish()
     }

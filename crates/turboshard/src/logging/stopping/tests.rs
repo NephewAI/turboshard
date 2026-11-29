@@ -6,7 +6,7 @@ use bolero::check;
 use tracing_subscriber::fmt::MakeWriter;
 
 use super::Stopping;
-use crate::tests::support::Capture;
+use crate::tests::support::CaptureBuffer;
 
 /// A writer that refuses everything.
 #[derive(Debug, Clone, Copy)]
@@ -33,13 +33,13 @@ impl MakeWriter<'_> for Refusing {
 #[test]
 fn an_event_is_written_between_a_stop_and_its_resume() {
     check!().with_type::<String>().for_each(|text| {
-        let capture = Capture::default();
+        let capture = CaptureBuffer::default();
         let mut writer = Stopping(capture.clone()).make_writer();
         assert_eq!(format!("{writer:?}"), "StoppedEvent { .. }");
         assert!(writer.write_all(text.as_bytes()).is_ok());
         assert!(writer.flush().is_ok());
         drop(writer);
-        let written = capture.contents();
+        let written = capture.written_text();
         let (opening, rest) = written.split_once('\n').unwrap_or_default();
         let token = opening.strip_prefix("::stop-commands::");
         let token = token.unwrap_or_default();

@@ -8,16 +8,16 @@ use super::support::{self, Block, Case, Example, Failure};
 
 /// Which of two groups of one name comes first in the listing.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Order {
+enum GroupOrder {
     /// The organization's own group, then the inherited one.
     OwnFirst,
     /// The inherited enterprise group, then the organization's own.
     InheritedFirst,
 }
 
-impl Order {
+impl GroupOrder {
     /// An organization's group listing entry.
-    fn group(id: u8, inherited: bool) -> Value {
+    fn example_group(id: u8, inherited: bool) -> Value {
         let groups = Example::first(support::RUNNER_GROUPS, "runner_groups");
         let fields = [
             ("id", Value::from(id)),
@@ -28,9 +28,12 @@ impl Order {
     }
 
     /// Reads the runners of group `shared`, which two groups are named.
-    async fn check(self) -> Result<(), Failure> {
+    async fn check_group_runners(self) -> Result<(), Failure> {
         let case = Case::open()?;
-        let (own, inherited) = (Self::group(10, false), Self::group(20, true));
+        let (own, inherited) = (
+            Self::example_group(10, false),
+            Self::example_group(20, true),
+        );
         let groups = match self {
             Self::OwnFirst => [own, inherited],
             Self::InheritedFirst => [inherited, own],
@@ -60,7 +63,7 @@ impl Order {
 async fn a_group_name_shared_with_an_enterprise_group_means_the_organizations()
 {
     check!()
-        .with_type::<Order>()
+        .with_type::<GroupOrder>()
         .exhaustive()
-        .for_each(|order| Block::on(order.check()));
+        .for_each(|order| Block::on(order.check_group_runners()));
 }

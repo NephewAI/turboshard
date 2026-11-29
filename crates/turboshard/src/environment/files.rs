@@ -6,8 +6,8 @@ use turboshard_setups::protocol::{
     LiveProtocol, ProtocolError, RunnerProtocol,
 };
 
-use super::var::Var;
-use super::vars::Vars;
+use super::var::KnownVar;
+use super::vars::CapturedVars;
 
 /// Where the runner collects a step's file commands.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -35,13 +35,13 @@ impl RunnerFiles {
     }
 
     /// The file commands' paths from `GITHUB_OUTPUT` and its siblings.
-    pub(super) fn from_vars(vars: &Vars) -> Self {
+    pub(super) fn from_vars(vars: &CapturedVars) -> Self {
         Self {
-            output: vars.path(Var::OUTPUT),
-            summary: vars.path(Var::STEP_SUMMARY),
-            env: vars.path(Var::ENV),
-            path: vars.path(Var::PATH),
-            state: vars.path(Var::STATE),
+            output: vars.read_path(KnownVar::OUTPUT),
+            summary: vars.read_path(KnownVar::STEP_SUMMARY),
+            env: vars.read_path(KnownVar::ENV),
+            path: vars.read_path(KnownVar::PATH),
+            state: vars.read_path(KnownVar::STATE),
         }
     }
 }

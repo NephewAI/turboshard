@@ -23,7 +23,7 @@ use self::shard_run::ShardRun;
 pub use self::store::FailedStore;
 pub use self::table::{Cell, Table};
 use super::RunInputs;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 
 /// The run command.
 #[derive(Debug, Clone, Copy)]
@@ -33,7 +33,7 @@ impl Run {
     /// Prepares the shard and runs it.
     pub async fn run_shard(
         inputs: &RunInputs,
-        environment: &Environment,
+        environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
         let shard = ShardRun::new(inputs, environment)
             .wrap_err("couldn't prepare the shard")?;

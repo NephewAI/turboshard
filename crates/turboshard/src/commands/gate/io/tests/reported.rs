@@ -4,8 +4,8 @@ use bolero::check;
 
 use super::support::{CaseError, Failing, Given};
 use crate::commands::gate::WhyFailed;
-use crate::environment::Environment;
-use crate::tests::support::hosted;
+use crate::environment::ProcessEnvironment;
+use crate::tests::support::hosted_step_variables;
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
 
 #[test]
@@ -29,7 +29,8 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
         .exhaustive()
         .for_each(|mask| {
             let given = Given(*mask);
-            let mut environment = Environment::from_pairs(hosted([]))?;
+            let mut environment =
+                ProcessEnvironment::from_pairs(hosted_step_variables([]))?;
             given.apply(&mut environment.run);
             let found =
                 super::super::same_workflow::SameWorkflow::of(&environment.run);

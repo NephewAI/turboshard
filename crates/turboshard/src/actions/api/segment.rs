@@ -7,9 +7,9 @@ const KEPT: &AsciiSet =
     &NON_ALPHANUMERIC.remove(b'-').remove(b'_').remove(b'.');
 
 /// Text that shows as one percent-encoded path segment.
-pub(super) struct Segment<'a>(pub(super) &'a str);
+pub(super) struct PathSegment<'a>(pub(super) &'a str);
 
-impl std::fmt::Display for Segment<'_> {
+impl std::fmt::Display for PathSegment<'_> {
     /// Encodes dots-only text too, which a server would read as navigation.
     fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let text = self.0;

@@ -7,8 +7,8 @@ use tempfile::TempDir;
 
 use super::CaseError;
 use crate::commands::tests::support::mock::Case;
-use crate::environment::Environment;
-use crate::tests::support::hosted;
+use crate::environment::ProcessEnvironment;
+use crate::tests::support::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 
@@ -45,7 +45,7 @@ impl Step {
     pub(crate) fn environment(
         &self,
         more: &[(&str, String)],
-    ) -> Result<Environment, CaseError> {
+    ) -> Result<ProcessEnvironment, CaseError> {
         let file =
             |name: &str| self.dir.path().join(name).display().to_string();
         let own = [
@@ -62,7 +62,9 @@ impl Step {
             (String::from(*name), String::from(value.as_str()))
         });
         let pairs = self.case.turbo().into_iter().chain(pairs);
-        Ok(Environment::from_pairs(hosted(pairs))?)
+        Ok(ProcessEnvironment::from_pairs(hosted_step_variables(
+            pairs,
+        ))?)
     }
 
     /// What the step wrote to one of the runner's files.

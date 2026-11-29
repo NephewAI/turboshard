@@ -24,7 +24,7 @@ mod types;
 use std::path::PathBuf;
 
 use schemars::schema_for;
-use turboshard::Environment;
+use turboshard::ProcessEnvironment;
 use turboshard_config::RawConfig;
 
 use self::pkl::Pkl;
@@ -58,7 +58,7 @@ struct Output(PathBuf);
 impl Output {
     /// The directory the first argument names, created.
     fn open() -> eyre::Result<Self> {
-        let out = Environment::arguments()
+        let out = ProcessEnvironment::read_arguments()
             .into_iter()
             .next()
             .ok_or_else(|| eyre::eyre!("usage: generate <out-dir>"))?;

@@ -5,14 +5,14 @@ use turboshard_plan::MatrixEntry;
 use super::RunError;
 use crate::commands::RunKeys;
 use crate::commands::Workspace;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use turboshard_turbo::cache::FailedList;
 
 /// Stores a shard's failed list.
 #[derive(Debug, Clone, Copy)]
 pub struct FailedStore<'a> {
     /// The run's environment.
-    pub environment: &'a Environment,
+    pub environment: &'a ProcessEnvironment,
     /// Where the shard ran.
     pub workspace: &'a Workspace,
     /// The shard.

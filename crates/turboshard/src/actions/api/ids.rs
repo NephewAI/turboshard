@@ -18,11 +18,11 @@ pub struct WorkflowPath(pub String);
 
 /// A token GitHub accepts as a bearer; it never prints.
 #[derive(Clone, PartialEq, Eq)]
-pub struct Token(pub String);
+pub struct ApiToken(pub String);
 
-impl fmt::Debug for Token {
+impl fmt::Debug for ApiToken {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-        out.write_str("Token(..)")
+        out.write_str("ApiToken(..)")
     }
 }
 
@@ -40,11 +40,11 @@ pub struct NewestRuns(pub u8);
 
 /// How long a call may take before the caller gives up on it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Deadline(pub Duration);
+pub struct CallDeadline(pub Duration);
 
-impl Deadline {
+impl CallDeadline {
     /// Runs `call`, or fails with `TimedOut` once the deadline passes.
-    pub(super) async fn run<T>(
+    pub(super) async fn run_with_deadline<T>(
         self,
         call: impl Future<Output = Result<T, GitHubError>>,
     ) -> Result<T, GitHubError> {

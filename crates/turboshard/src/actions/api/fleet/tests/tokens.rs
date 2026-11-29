@@ -6,15 +6,15 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
-use crate::actions::api::fleet::{Fleet, FleetAnswer, Probe};
+use crate::actions::api::fleet::{FleetAnswer, FleetSource, RunnerFleet};
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Deadline, Token};
+use crate::actions::api::{ApiToken, CallDeadline};
 
 /// Which token a fleet signs in with.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) enum Who {
+pub(super) enum TokenHolder {
     /// The run's own token, because the pool names none.
     Run,
     /// A pool's token.
@@ -23,12 +23,12 @@ pub(super) enum Who {
     B,
 }
 
-impl Who {
+impl TokenHolder {
     /// Each token the server knows.
     const ALL: [Self; 3] = [Self::Run, Self::A, Self::B];
 
     /// The token's text.
-    fn text(self) -> &'static str {
+    fn token_text(self) -> &'static str {
         match self {
             Self::Run => support::TOKEN,
             Self::A => "token-a",
@@ -39,53 +39,59 @@ impl Who {
 
 /// What kind of runners a fleet lists.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) enum Kind {
+pub(super) enum TokenKind {
     /// An organization's runner group.
-    Group,
+    WireGroup,
     /// The repository's runners.
     Repo,
 }
 
 /// A fleet to probe.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(super) struct Plan {
+pub(super) struct TokenPlan {
     /// Its probe.
-    pub(super) kind: Kind,
+    pub(super) kind: TokenKind,
     /// Its pool's token, if it names one.
-    pub(super) token: Option<Who>,
+    pub(super) token: Option<TokenHolder>,
 }
 
-impl Plan {
+impl TokenPlan {
     /// The fleet this plan stands for.
-    pub(super) fn fleet(self) -> Fleet {
+    pub(super) fn fleet_for_plan(self) -> RunnerFleet {
         let probe = match self.kind {
-            Kind::Group => Probe::RunnerGroup("Default".to_owned()),
-            Kind::Repo => Probe::RepoRunners,
+            TokenKind::WireGroup => {
+                FleetSource::RunnerGroup("Default".to_owned())
+            }
+            TokenKind::Repo => FleetSource::RepoRunners,
         };
-        Fleet {
+        RunnerFleet {
             probe,
-            token: self.token.map(|who| Token(who.text().to_owned())),
+            token: self.token.map(|who| ApiToken(who.token_text().to_owned())),
         }
     }
 
     /// The runner a server answers this plan's token with.
-    fn expected(self) -> String {
-        self.token.unwrap_or(Who::Run).text().to_owned()
+    fn expected_runner(self) -> String {
+        self.token
+            .unwrap_or(TokenHolder::Run)
+            .token_text()
+            .to_owned()
     }
 }
 
-impl Plan {
+impl TokenPlan {
     /// Serves every token its own runner, named after the token.
     async fn serve_each_token(case: &Case) {
-        for who in Who::ALL {
-            let runner = Example::runner(1, who.text());
+        for who in TokenHolder::ALL {
+            let runner = Example::runner(1, who.token_text());
             let runners = Example::list("runners", &[runner], 1);
             let repo = case.repo(REPO_RUNNERS);
-            case.serve_to(&repo, who.text(), runners.clone()).await;
+            case.serve_to(&repo, who.token_text(), runners.clone())
+                .await;
             let group = case.org(GROUP_RUNNERS);
-            case.serve_to(&group, who.text(), runners).await;
+            case.serve_to(&group, who.token_text(), runners).await;
             let groups = case.org(GROUPS);
-            case.serve_to(&groups, who.text(), support::RUNNER_GROUPS)
+            case.serve_to(&groups, who.token_text(), support::RUNNER_GROUPS)
                 .await;
         }
     }
@@ -94,13 +100,17 @@ impl Plan {
     async fn probe_all(plans: &[Self; 3]) -> Result<(), Failure> {
         let case = Case::open()?;
         Self::serve_each_token(&case).await;
-        let fleets = plans.iter().copied().map(Plan::fleet).enumerate();
-        let deadline = Deadline(Duration::from_secs(10));
+        let fleets = plans
+            .iter()
+            .copied()
+            .map(TokenPlan::fleet_for_plan)
+            .enumerate();
+        let deadline = CallDeadline(Duration::from_secs(10));
         let github = case.github(support::TOKEN)?;
         let answers = github.probe_fleets(fleets, deadline).await;
         case.close().await;
         for (index, plan) in plans.iter().enumerate() {
-            let named = plan.expected();
+            let named = plan.expected_runner();
             assert!(matches!(
                 answers.get(&index),
                 Some(FleetAnswer::Runners(found))
@@ -114,6 +124,6 @@ impl Plan {
 #[tokio::test(flavor = "multi_thread")]
 async fn each_fleet_is_probed_with_its_own_token() {
     check!()
-        .with_type::<[Plan; 3]>()
-        .for_each(|plans| Block::on(Plan::probe_all(plans)));
+        .with_type::<[TokenPlan; 3]>()
+        .for_each(|plans| Block::on(TokenPlan::probe_all(plans)));
 }

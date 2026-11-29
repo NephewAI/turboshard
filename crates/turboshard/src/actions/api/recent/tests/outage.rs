@@ -16,7 +16,7 @@ use crate::actions::api::{GitHubError, WorkflowPath};
 
 /// What one of the two listings does.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Fate {
+enum ListingFate {
     /// Answers with two runs.
     Serves,
     /// Answers 500 every time.
@@ -27,16 +27,22 @@ enum Fate {
 
 /// What both listings do.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-struct Outage {
+struct OutageCase {
     /// The default branch's pushes.
-    pushed: Fate,
+    pushed: ListingFate,
     /// The merge queue's runs.
-    queued: Fate,
+    queued: ListingFate,
 }
 
-impl Outage {
+impl OutageCase {
     /// Serves one listing its fate; its runs are numbered from `first`.
-    async fn serve(self, fate: Fate, first: u64, case: &Case, queued: bool) {
+    async fn serve_listing(
+        self,
+        fate: ListingFate,
+        first: u64,
+        case: &Case,
+        queued: bool,
+    ) {
         let runs: Vec<_> = (0..2)
             .map(|offset| {
                 let id = first.saturating_add(offset);
@@ -53,9 +59,9 @@ impl Outage {
         let refusal = r#"{"message":"boom"}"#.to_owned();
         let event = if queued { "merge_group" } else { "push" };
         let (status, delay) = match fate {
-            Fate::Serves => (200, Duration::ZERO),
-            Fate::Fails => (500, Duration::ZERO),
-            Fate::Stalls => (200, Duration::from_secs(2)),
+            ListingFate::Serves => (200, Duration::ZERO),
+            ListingFate::Fails => (500, Duration::ZERO),
+            ListingFate::Stalls => (200, Duration::from_secs(2)),
         };
         case.route(Method::GET, &case.repo(RUNS), |when, then| {
             when.query_param("event", event);
@@ -67,17 +73,19 @@ impl Outage {
     }
 
     /// The numbers of the runs a listing offers when it serves, newest first.
-    fn offered(fate: Fate, first: u64) -> Vec<u64> {
+    fn offered_runs(fate: ListingFate, first: u64) -> Vec<u64> {
         match fate {
-            Fate::Serves => vec![first.saturating_add(1), first],
-            Fate::Fails | Fate::Stalls => Vec::new(),
+            ListingFate::Serves => vec![first.saturating_add(1), first],
+            ListingFate::Fails | ListingFate::Stalls => Vec::new(),
         }
     }
 
     /// The numbers the lookup offers, newest first.
-    fn expected(self) -> Vec<u64> {
-        let both =
-            [Self::offered(self.pushed, 1), Self::offered(self.queued, 3)];
+    fn expected_lookup(self) -> Vec<u64> {
+        let both = [
+            Self::offered_runs(self.pushed, 1),
+            Self::offered_runs(self.queued, 3),
+        ];
         let mut numbers = both.concat();
         numbers.sort_by_key(|id| Reverse(*id));
         numbers.truncate(3);
@@ -85,10 +93,10 @@ impl Outage {
     }
 
     /// Looks up and checks the working listing's runs survive the other.
-    async fn check(self) -> Result<(), Failure> {
+    async fn check_lookup_survives(self) -> Result<(), Failure> {
         let case = Case::open()?;
-        self.serve(self.pushed, 1, &case, false).await;
-        self.serve(self.queued, 3, &case, true).await;
+        self.serve_listing(self.pushed, 1, &case, false).await;
+        self.serve_listing(self.queued, 3, &case, true).await;
         let github = case.github(support::TOKEN)?;
         let workflow = WorkflowPath(WORKFLOW.to_owned());
         let main = "main".to_owned();
@@ -97,14 +105,14 @@ impl Outage {
             Ok(runs) => {
                 let numbers: Vec<_> =
                     runs.iter().map(|run| run.run.0).collect();
-                assert_eq!(numbers, self.expected());
+                assert_eq!(numbers, self.expected_lookup());
             }
             Err(error) => {
-                assert!(self.expected().is_empty());
+                assert!(self.expected_lookup().is_empty());
                 assert!(matches!(
                     (self.pushed, error),
-                    (Fate::Stalls, GitHubError::TimedOut(_))
-                        | (Fate::Fails, GitHubError::Client(_))
+                    (ListingFate::Stalls, GitHubError::TimedOut(_))
+                        | (ListingFate::Fails, GitHubError::TestClient(_))
                 ));
             }
         }
@@ -115,7 +123,7 @@ impl Outage {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_listing_that_fails_or_stalls_leaves_the_other_ones_runs() {
     check!()
-        .with_type::<Outage>()
+        .with_type::<OutageCase>()
         .exhaustive()
-        .for_each(|outage| Block::on(outage.check()));
+        .for_each(|outage| Block::on(outage.check_lookup_survives()));
 }

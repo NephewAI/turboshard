@@ -6,17 +6,17 @@ use httpmock::MockServer;
 use tokio::runtime::{Handle, Id};
 
 use super::TOKEN;
-use crate::actions::api::{ApiUrl, GitHub, RepoSlug, SlugError, Token};
+use crate::actions::api::{ApiToken, ApiUrl, GitHub, RepoSlug, SlugError};
 
 /// The server every case of the process shares.
 pub(super) static SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
 /// The shared client, and the runtime it was built on.
-static CLIENT: Mutex<Option<Built>> = Mutex::new(None);
+static CLIENT: Mutex<Option<BuiltClient>> = Mutex::new(None);
 
 /// A client and the runtime it was built on.
-struct Built {
+struct BuiltClient {
     /// The runtime.
     runtime: Id,
     /// The client.
@@ -24,11 +24,11 @@ struct Built {
 }
 
 /// Builds the client, once per runtime, since a client lives on its runtime.
-pub(super) struct Client;
+pub(super) struct TestClient;
 
-impl Client {
+impl TestClient {
     /// A client for `address`.
-    pub(super) fn at(address: &str) -> Result<GitHub, String> {
+    pub(super) fn client_at(address: &str) -> Result<GitHub, String> {
         let runtime = Handle::current().id();
         let mut slot = CLIENT.lock().map_err(|error| error.to_string())?;
         if let Some(built) = slot.as_ref()
@@ -36,8 +36,8 @@ impl Client {
         {
             return Ok(built.client.clone());
         }
-        let client = Self::build(address)?;
-        *slot = Some(Built {
+        let client = Self::build_client(address)?;
+        *slot = Some(BuiltClient {
             runtime,
             client: client.clone(),
         });
@@ -45,14 +45,14 @@ impl Client {
     }
 
     /// A new client for `address`.
-    fn build(address: &str) -> Result<GitHub, String> {
+    fn build_client(address: &str) -> Result<GitHub, String> {
         let url = address
             .parse::<ApiUrl>()
             .map_err(|error| error.to_string())?;
         let repo: RepoSlug = "shared/shared"
             .parse()
             .map_err(|error: SlugError| error.to_string())?;
-        let token = Token(TOKEN.to_owned());
+        let token = ApiToken(TOKEN.to_owned());
         GitHub::new(&url, repo, token).map_err(|error| error.to_string())
     }
 }

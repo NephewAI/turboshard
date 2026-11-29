@@ -9,11 +9,11 @@ use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
 
 /// The newest runs a read asks for, out of three pages of a hundred.
-struct Newest(u8);
+struct NewestCase(u8);
 
-impl Newest {
+impl NewestCase {
     /// Serves each of the three pages under its own mock.
-    async fn serve(case: &Case) -> Vec<Mock<'static>> {
+    async fn serve_three_pages(case: &Case) -> Vec<Mock<'static>> {
         let mut served = Vec::new();
         for page in 1..=3_u64 {
             let own = case.slug().to_string();
@@ -35,9 +35,9 @@ impl Newest {
     }
 
     /// Reads the listing, checking only the pages needed were fetched.
-    async fn read(&self) -> Result<(), Failure> {
+    async fn read_listing(&self) -> Result<(), Failure> {
         let case = Case::open()?;
-        let served = Self::serve(&case).await;
+        let served = Self::serve_three_pages(&case).await;
         let query = RunQuery {
             workflow: WorkflowPath(BUILD_FILE.to_owned()),
             newest: Some(NewestRuns(self.0)),
@@ -60,5 +60,5 @@ async fn paging_stops_once_the_newest_runs_asked_for_are_in_hand() {
     check!()
         .with_generator(wanted)
         .exhaustive()
-        .for_each(|wanted| Block::on(Newest(*wanted).read()));
+        .for_each(|wanted| Block::on(NewestCase(*wanted).read_listing()));
 }

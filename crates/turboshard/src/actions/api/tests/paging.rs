@@ -1,6 +1,6 @@
-//! Paging: every runner once at any page size.
+//! `PagingCase`: every runner once at any page size.
 
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
@@ -10,7 +10,7 @@ use super::support::{self, Block, Case, Example, Failure};
 
 /// A list of runners, and how many the server shows a page.
 #[derive(Debug, TypeGenerator)]
-pub(super) struct Paging {
+pub(super) struct PagingCase {
     /// How many runners one page holds.
     #[generator(1..=100)]
     size: u8,
@@ -23,9 +23,9 @@ pub(super) struct Paging {
     unread: bool,
 }
 
-impl Paging {
+impl PagingCase {
     /// How many runners the list holds.
-    fn total(&self) -> usize {
+    fn total_runners(&self) -> usize {
         let size = usize::from(self.size);
         let spill = usize::from(self.spill.min(self.size.saturating_sub(1)));
         match self.full {
@@ -37,14 +37,15 @@ impl Paging {
     }
 
     /// The pages the server serves, each under its page number.
-    async fn serve(&self, case: &Case) {
-        let (size, total) = (usize::from(self.size), self.total());
+    async fn serve_pages(&self, case: &Case) {
+        let (size, total) = (usize::from(self.size), self.total_runners());
         let claimed =
             total.saturating_add(usize::from(self.unread && self.full == 10));
         for page in 1..=total.div_ceil(size).max(1) {
             let first = page.saturating_sub(1).saturating_mul(size);
             let last = first.saturating_add(size).min(total);
-            let runners: Vec<_> = (first..last).map(Self::runner).collect();
+            let runners: Vec<_> =
+                (first..last).map(Self::example_runner).collect();
             let body = Example::list("runners", &runners, claimed);
             let path = case.repo("/actions/runners");
             case.route(Method::GET, &path, |when, then| {
@@ -57,19 +58,19 @@ impl Paging {
     }
 
     /// The example runner numbered `number`.
-    pub(super) fn runner(number: usize) -> Value {
+    pub(super) fn example_runner(number: usize) -> Value {
         Example::runner(number, &format!("runner-{number}"))
     }
 
     /// Reads the list and checks every runner came once, in order.
-    async fn check(&self) -> Result<(), Failure> {
+    async fn check_every_runner(&self) -> Result<(), Failure> {
         let case = Case::open()?;
-        self.serve(&case).await;
+        self.serve_pages(&case).await;
         let runners = case.github(support::TOKEN)?.repo_runners().await?;
         case.close().await;
         let names: Vec<_> =
             runners.into_iter().map(|runner| runner.name).collect();
-        let expected: Vec<_> = (0..self.total())
+        let expected: Vec<_> = (0..self.total_runners())
             .map(|number| format!("runner-{number}"))
             .collect();
         assert_eq!(names, expected);
@@ -78,14 +79,14 @@ impl Paging {
 }
 
 /// How many cases the property below runs.
-static PAGING: Budget = Budget::of(Cases::PLENTY);
+static PAGING: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn paging_returns_every_runner_once_at_any_page_size() {
-    check!().with_type::<Paging>().for_each(|paging| {
-        if !PAGING.spend() {
+    check!().with_type::<PagingCase>().for_each(|paging| {
+        if !PAGING.spend_case() {
             return Ok(());
         }
-        Block::on(paging.check())
+        Block::on(paging.check_every_runner())
     });
 }

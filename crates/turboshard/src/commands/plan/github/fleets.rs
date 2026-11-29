@@ -6,9 +6,9 @@ use std::time::Duration;
 use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::Hub;
-use crate::actions::api::fleet::{Fleet, Probe};
-use crate::actions::api::{Deadline, Token};
-use crate::environment::Environment;
+use crate::actions::api::fleet::{FleetSource, RunnerFleet};
+use crate::actions::api::{ApiToken, CallDeadline};
+use crate::environment::ProcessEnvironment;
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 
 /// The most time one fleet probe gets.
@@ -17,7 +17,7 @@ const PROBE: Duration = Duration::from_millis(800);
 /// The fixed fleets of the profile, to count free runners in.
 pub(in crate::commands::plan) struct Fleets<'a> {
     /// Where the pools' tokens are.
-    pub(in crate::commands::plan) environment: &'a Environment,
+    pub(in crate::commands::plan) environment: &'a ProcessEnvironment,
     /// The profile's fixed fleets.
     pub(in crate::commands::plan) probes: &'a [FleetProbe<'a>],
 }
@@ -34,7 +34,7 @@ impl Fleets<'_> {
                     .probes
                     .iter()
                     .map(|each| (each.pool.clone(), self.fleet(each)));
-                hub.client.probe_fleets(asked, Deadline(PROBE)).await
+                hub.client.probe_fleets(asked, CallDeadline(PROBE)).await
             }
             None => BTreeMap::new(),
         };
@@ -56,16 +56,16 @@ impl Fleets<'_> {
     }
 
     /// What to ask for one fleet, and with which token.
-    fn fleet(&self, each: &FleetProbe<'_>) -> Fleet {
+    fn fleet(&self, each: &FleetProbe<'_>) -> RunnerFleet {
         let probe = match &each.capacity.probe {
             ConfigProbe::RunnerGroup(group) => {
-                Probe::RunnerGroup(group.clone())
+                FleetSource::RunnerGroup(group.clone())
             }
-            ConfigProbe::RepoRunners => Probe::RepoRunners,
+            ConfigProbe::RepoRunners => FleetSource::RepoRunners,
         };
         let secret = each.capacity.token_env.as_ref().and_then(|name| {
             let name = name.to_string();
-            let secret = self.environment.secret(&name);
+            let secret = self.environment.read_secret(&name);
             if secret.is_none() {
                 tracing::warn!(
                     pool = %each.pool,
@@ -75,7 +75,7 @@ impl Fleets<'_> {
             }
             secret
         });
-        let token = secret.map(|secret| Token(secret.as_ref().to_owned()));
-        Fleet { probe, token }
+        let token = secret.map(|secret| ApiToken(secret.as_ref().to_owned()));
+        RunnerFleet { probe, token }
     }
 }

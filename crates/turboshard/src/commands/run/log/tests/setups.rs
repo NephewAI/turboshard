@@ -7,7 +7,7 @@ use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::super::{RunLog, SetupLines};
-use crate::tests::support::Stopped;
+use crate::tests::support::StoppedBlocks;
 use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
 /// When one setup started and was ready.
@@ -84,7 +84,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             log.finished(failures, Some(&cancelling));
             assert!(format!("{log:?}").starts_with("RunLog"));
             let text = String::from_utf8_lossy(&out);
-            let inside = Stopped::of(&text).inside;
+            let inside = StoppedBlocks::split_stop_blocks(&text).inside;
             assert_eq!(inside.len(), setups.lines().saturating_add(1));
             let last = inside.last().copied().unwrap_or_default();
             let named = format!("cancelling run {} ", cancel.run);

@@ -3,12 +3,12 @@
 use bolero::{TypeGenerator, check};
 
 use super::ApiUrl;
-use crate::actions::api::segment::Segment;
+use crate::actions::api::segment::PathSegment;
 use turboshard_setups::RepoSlug;
 
 /// A piece of a name, most of them a path's or URL's trouble.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Piece {
+enum IdPiece {
     /// A letter.
     Letter,
     /// A dot.
@@ -23,9 +23,9 @@ enum Piece {
     Backslash,
 }
 
-impl Piece {
+impl IdPiece {
     /// The text of pieces.
-    fn spelled(pieces: &[Self]) -> String {
+    fn spell_pieces(pieces: &[Self]) -> String {
         let spell = |piece: &Self| match piece {
             Self::Letter => 'a',
             Self::Dot => '.',
@@ -40,33 +40,36 @@ impl Piece {
 
 #[test]
 fn a_repository_that_parses_names_no_path_segment_that_climbs() {
-    check!().with_type::<(Vec<Piece>, Vec<Piece>)>().for_each(
-        |(owner, name)| {
-            let text =
-                format!("{}/{}", Piece::spelled(owner), Piece::spelled(name));
+    check!()
+        .with_type::<(Vec<IdPiece>, Vec<IdPiece>)>()
+        .for_each(|(owner, name)| {
+            let text = format!(
+                "{}/{}",
+                IdPiece::spell_pieces(owner),
+                IdPiece::spell_pieces(name)
+            );
             if let Ok(slug) = text.parse::<RepoSlug>() {
-                let owner = Segment(&slug.owner.to_string()).to_string();
-                let name = Segment(&slug.name.to_string()).to_string();
+                let owner = PathSegment(&slug.owner.to_string()).to_string();
+                let name = PathSegment(&slug.name.to_string()).to_string();
                 let path = format!("/repos/{owner}/{name}/zipball");
                 assert!(
                     path.split('/').all(|part| part != "." && part != "..")
                 );
             }
-        },
-    );
+        });
 }
 
 #[test]
 fn a_segment_is_never_a_dot_or_two_whatever_it_holds() {
-    check!().with_type::<Vec<Piece>>().for_each(|pieces| {
-        let shown = Segment(&Piece::spelled(pieces)).to_string();
+    check!().with_type::<Vec<IdPiece>>().for_each(|pieces| {
+        let shown = PathSegment(&IdPiece::spell_pieces(pieces)).to_string();
         assert!(!shown.contains('/') && shown != "." && shown != "..");
     });
 }
 
 /// How an address starts.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Scheme {
+enum UrlScheme {
     /// `https`.
     Https,
     /// `http`.
@@ -77,7 +80,7 @@ enum Scheme {
 
 /// Where an address points.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Host {
+enum UrlHost {
     /// A public name.
     Public,
     /// `localhost`.
@@ -93,21 +96,21 @@ enum Host {
 #[test]
 fn an_api_address_is_https_or_http_to_this_machine_only() {
     check!()
-        .with_type::<(Scheme, Host)>()
+        .with_type::<(UrlScheme, UrlHost)>()
         .exhaustive()
         .for_each(|(scheme, host)| {
             assert!("mailto:a@b".parse::<ApiUrl>().is_err());
             let scheme = match scheme {
-                Scheme::Https => "https",
-                Scheme::Http => "http",
-                Scheme::Ftp => "ftp",
+                UrlScheme::Https => "https",
+                UrlScheme::Http => "http",
+                UrlScheme::Ftp => "ftp",
             };
             let (host, loopback) = match host {
-                Host::Public => ("api.github.com", false),
-                Host::Localhost => ("localhost", true),
-                Host::LoopbackV4 => ("127.0.0.1", true),
-                Host::LoopbackV6 => ("[::1]", true),
-                Host::Private => ("10.0.0.1", false),
+                UrlHost::Public => ("api.github.com", false),
+                UrlHost::Localhost => ("localhost", true),
+                UrlHost::LoopbackV4 => ("127.0.0.1", true),
+                UrlHost::LoopbackV6 => ("[::1]", true),
+                UrlHost::Private => ("10.0.0.1", false),
             };
             let read = format!("{scheme}://{host}:8080/api").parse::<ApiUrl>();
             assert_eq!(

@@ -8,7 +8,7 @@ use super::RepoSlug;
 
 /// A runner group, as far as a lookup by name needs.
 #[derive(Debug, Deserialize)]
-pub(super) struct Group {
+pub(super) struct WireGroup {
     /// The group's number.
     pub(super) id: RunnerGroupId,
     /// The group's name.
@@ -20,11 +20,11 @@ pub(super) struct Group {
 
 /// A page of runner groups.
 #[derive(Debug, Deserialize)]
-pub(super) struct Groups {
+pub(super) struct WireGroups {
     /// How many groups the organization has.
     pub(super) total_count: u64,
     /// This page's groups.
-    pub(super) runner_groups: Vec<Group>,
+    pub(super) runner_groups: Vec<WireGroup>,
 }
 
 /// The repository a run's code came from.
@@ -36,7 +36,7 @@ pub(super) struct HeadRepository {
 
 /// A workflow run, with the attempt and head repository octocrab's model lacks.
 #[derive(Debug, Deserialize)]
-pub(super) struct Listed {
+pub(super) struct WireListing {
     /// The run's number.
     pub(super) id: RunId,
     /// Which attempt, absent on old runs.
@@ -53,7 +53,7 @@ pub(super) struct Listed {
     pub(super) updated_at: DateTime<Utc>,
 }
 
-impl Listed {
+impl WireListing {
     /// Whether the run's code came from `repo` itself, not a fork.
     pub(super) fn is_from(&self, repo: &RepoSlug) -> bool {
         self.head_repository.as_ref().is_some_and(|head| {

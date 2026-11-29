@@ -2,8 +2,8 @@
 
 use bolero::check;
 
-use crate::environment::{Environment, EnvironmentError};
-use crate::tests::support::hosted;
+use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::tests::support::hosted_step_variables;
 
 #[test]
 fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
@@ -15,13 +15,15 @@ fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
                 .iter()
                 .map(|(name, n)| (name.clone(), value(n)))
                 .collect();
-            let environment = Environment::from_pairs(hosted(pairs.clone()))?;
+            let environment = ProcessEnvironment::from_pairs(
+                hosted_step_variables(pairs.clone()),
+            )?;
             let printed = format!("{environment:?}");
             for (name, secret) in &pairs {
                 assert!(!printed.contains(secret.as_str()));
                 let last =
                     pairs.iter().rev().find(|(n, _)| n == name).map(|(_, v)| v);
-                let read = environment.secret(name);
+                let read = environment.read_secret(name);
                 assert_eq!(
                     read.as_ref().map(AsRef::as_ref),
                     last.map(AsRef::as_ref)
@@ -29,7 +31,7 @@ fn a_named_secret_reads_back_and_the_environment_never_prints_it() {
                 assert_eq!(format!("{read:?}"), "Some(SecretValue(..))");
             }
             assert_eq!(
-                environment.secret(other).is_some(),
+                environment.read_secret(other).is_some(),
                 pairs.iter().any(|(n, _)| n == other)
             );
             Ok::<(), EnvironmentError>(())
@@ -42,7 +44,8 @@ fn the_github_token_is_the_input_of_that_name() {
         let pairs = token.iter().map(|t| {
             (String::from("INPUT_GITHUB-TOKEN"), String::from(t.as_str()))
         });
-        let environment = Environment::from_pairs(hosted(pairs))?;
+        let environment =
+            ProcessEnvironment::from_pairs(hosted_step_variables(pairs))?;
         let read = environment.github_token();
         assert_eq!(read.as_ref().map(AsRef::as_ref), token.as_deref());
         Ok::<(), EnvironmentError>(())

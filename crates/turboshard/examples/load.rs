@@ -2,12 +2,12 @@
 
 use std::io::Write;
 
-use turboshard::Environment;
+use turboshard::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 
 fn main() -> eyre::Result<()> {
     let mut out = std::io::stdout().lock();
-    for path in Environment::arguments() {
+    for path in ProcessEnvironment::read_arguments() {
         let path = path.to_string_lossy().into_owned();
         let loaded = LoadedConfig::read_config_file(&path.as_str().into())?;
         writeln!(out, "{}", serde_json::to_string_pretty(&loaded.config)?)?;

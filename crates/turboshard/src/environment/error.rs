@@ -5,7 +5,7 @@ use std::fmt;
 /// What a value should have been, from a parse that refused it.
 #[derive(Debug, thiserror::Error)]
 #[error("expected {0}")]
-pub struct Expected(pub(super) &'static str);
+pub struct ExpectedDescription(pub(super) &'static str);
 
 /// The variables that are missing from a GitHub runner, in the order checked.
 #[derive(Debug, Clone, PartialEq, Eq)]

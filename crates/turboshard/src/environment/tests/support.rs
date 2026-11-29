@@ -7,7 +7,7 @@ use crate::environment::{EnvironmentError, InputError};
 pub enum CaseError {
     /// The environment didn't build.
     #[error(transparent)]
-    Environment(#[from] EnvironmentError),
+    ProcessEnvironment(#[from] EnvironmentError),
     /// The inputs didn't parse.
     #[error(transparent)]
     Input(#[from] InputError),

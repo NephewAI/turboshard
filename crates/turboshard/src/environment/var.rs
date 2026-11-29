@@ -1,16 +1,16 @@
 //! The variables turboshard reads.
 
-use super::vars::Vars;
+use super::vars::CapturedVars;
 use super::{EnvironmentError, VarNames};
 
 /// An environment variable's name.
 #[derive(Debug, Clone, Copy)]
-pub(super) struct Var(pub(super) &'static str);
+pub(super) struct KnownVar(pub(super) &'static str);
 
 /// Declares the variables turboshard reads, each documented with its name.
 macro_rules! vars {
     ($($constant:ident = $name:literal;)*) => {
-        impl Var {
+        impl KnownVar {
             /// Every variable turboshard reads.
             pub(super) const ALL: &[Self] = &[$(Self::$constant),*];
 
@@ -61,7 +61,7 @@ vars! {
     WORKSPACE = "GITHUB_WORKSPACE";
 }
 
-impl Var {
+impl KnownVar {
     /// What the runner sets on every step; a GitHub run without them is broken.
     pub(super) const REQUIRED_ON_GITHUB: [Self; 21] = [
         Self::REPOSITORY,
@@ -88,26 +88,30 @@ impl Var {
     ];
 }
 
-impl AsRef<str> for Var {
+impl AsRef<str> for KnownVar {
     fn as_ref(&self) -> &str {
         self.0
     }
 }
 
-impl Var {
+impl KnownVar {
     /// Refuses to start unless `GITHUB_ACTIONS` is `true`.
-    pub(super) fn require_action(vars: &Vars) -> Result<(), EnvironmentError> {
+    pub(super) fn require_action(
+        vars: &CapturedVars,
+    ) -> Result<(), EnvironmentError> {
         let set = vars
-            .get(Self::ACTIONS)
+            .get_value(Self::ACTIONS)
             .is_some_and(|text| text.parse() == Ok(true));
         set.then_some(()).ok_or(EnvironmentError::NotAction)
     }
 
     /// An error naming each variable a GitHub runner always sets that is unset.
-    pub(super) fn require_runner(vars: &Vars) -> Result<(), EnvironmentError> {
+    pub(super) fn require_runner(
+        vars: &CapturedVars,
+    ) -> Result<(), EnvironmentError> {
         let unset = Self::REQUIRED_ON_GITHUB
             .iter()
-            .filter(|var| vars.get(**var).is_none());
+            .filter(|var| vars.get_value(**var).is_none());
         let names: Vec<String> = unset.map(|var| String::from(var.0)).collect();
         if names.is_empty() {
             Ok(())

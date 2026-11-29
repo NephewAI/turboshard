@@ -7,18 +7,20 @@ use self::support::CaseError;
 use super::lines::LineNumber;
 use super::switch::SampleEvery;
 use super::{PlanInputs, RunInputs};
-use crate::environment::{Environment, Inputs};
-use crate::tests::support::hosted;
+use crate::environment::{ActionInputs, ProcessEnvironment};
+use crate::tests::support::hosted_step_variables;
 
 #[test]
 fn plan_inputs_parse_back_from_the_runners_variables() {
     check!().with_type::<PlanInputs>().for_each(|plan| {
-        let parsed = Environment::from_pairs(hosted(plan.variables()))
-            .map_err(|error| error.to_string())
-            .and_then(|environment| {
-                let inputs = environment.inputs.parse_into::<PlanInputs>();
-                inputs.map_err(|error| error.to_string())
-            });
+        let parsed = ProcessEnvironment::from_pairs(hosted_step_variables(
+            plan.variables(),
+        ))
+        .map_err(|error| error.to_string())
+        .and_then(|environment| {
+            let inputs = environment.inputs.parse_into::<PlanInputs>();
+            inputs.map_err(|error| error.to_string())
+        });
         assert_eq!(parsed, Ok(plan.clone()));
     });
 }
@@ -34,7 +36,7 @@ fn run_inputs_parse_back_every_planned_shard() {
         };
         for entry in matrices.values().flatten() {
             let shard = serde_json::to_string(entry)?;
-            let inputs: Inputs =
+            let inputs: ActionInputs =
                 [(String::from("shard"), shard)].into_iter().collect();
             let parsed: RunInputs = inputs.parse_into()?;
             assert_eq!(&parsed.shard.0, entry);
@@ -46,7 +48,7 @@ fn run_inputs_parse_back_every_planned_shard() {
 #[test]
 fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
     check!().with_type::<u32>().for_each(|number| {
-        let inputs: Inputs = [(String::from("max"), number.to_string())]
+        let inputs: ActionInputs = [(String::from("max"), number.to_string())]
             .into_iter()
             .collect();
         let parsed = inputs.parse_into::<PlanInputs>();

@@ -10,7 +10,7 @@ use crate::environment::LogLevel;
 use crate::logging::Annotations;
 use crate::logging::Logging;
 use crate::logging::tests::support::Captured;
-use crate::tests::support::Capture;
+use crate::tests::support::CaptureBuffer;
 use turboshard_setups::protocol::RunAnnotation;
 
 #[test]
@@ -71,14 +71,14 @@ fn trace_event() {
 #[test]
 fn an_event_below_info_is_not_annotated_even_without_the_filter() {
     check!().with_type::<bool>().exhaustive().for_each(|_| {
-        let out = Capture::default();
+        let out = CaptureBuffer::default();
         let layer = Annotations::new(out.clone());
         let subscriber = tracing_subscriber::registry().with(layer);
         tracing::subscriber::with_default(subscriber, || {
             debug_event();
             trace_event();
         });
-        assert_eq!(out.contents(), "");
+        assert_eq!(out.written_text(), "");
     });
 }
 

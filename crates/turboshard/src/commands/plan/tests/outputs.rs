@@ -1,25 +1,25 @@
 //! The outputs and plan.json of a plan.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use std::collections::BTreeMap;
 
 use bolero::check;
 use serde_json::Value;
 use turboshard_plan::JobGroup;
 
-use super::support::{Budget, Case, Failure, Json, Setup, Workspace};
+use super::support::{Case, CaseBudget, Failure, Json, Setup, Workspace};
 
 /// How many workspaces each property runs.
-static MATRICES: Budget = Budget::of(Cases::FEW);
-static COUNTS: Budget = Budget::of(Cases::FEW);
-static SUMMARIES: Budget = Budget::of(Cases::FEW);
-static REPLANS: Budget = Budget::of(Cases::FEW);
-static FILES: Budget = Budget::of(Cases::FEW);
+static MATRICES: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static COUNTS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static SUMMARIES: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static REPLANS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static FILES: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 #[test]
 fn the_matrices_hold_exactly_the_planned_tasks() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !MATRICES.spend() {
+        if !MATRICES.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;
@@ -35,7 +35,7 @@ fn the_matrices_hold_exactly_the_planned_tasks() {
 #[test]
 fn counts_match_the_matrices_and_empty_means_nothing_is_planned() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !COUNTS.spend() {
+        if !COUNTS.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;
@@ -57,7 +57,7 @@ fn counts_match_the_matrices_and_empty_means_nothing_is_planned() {
 #[test]
 fn the_summary_and_seconds_follow_each_groups_shards_pools_and_seconds() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !SUMMARIES.spend() {
+        if !SUMMARIES.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;
@@ -85,7 +85,7 @@ fn the_summary_and_seconds_follow_each_groups_shards_pools_and_seconds() {
 #[test]
 fn the_same_inputs_give_the_same_plan_but_for_its_timings() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !REPLANS.spend() {
+        if !REPLANS.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;
@@ -101,7 +101,7 @@ fn the_same_inputs_give_the_same_plan_but_for_its_timings() {
 #[test]
 fn plan_json_names_the_versions_the_run_and_the_inputs() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !FILES.spend() {
+        if !FILES.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;

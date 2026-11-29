@@ -30,7 +30,7 @@ pub(crate) const GITHUB: [(&str, &str); 22] = [
 ];
 
 /// A GitHub step's variables, with `more` in place of any of them.
-pub(crate) fn hosted(
+pub(crate) fn hosted_step_variables(
     more: impl IntoIterator<Item = (String, String)>,
 ) -> Vec<(String, String)> {
     let base = GITHUB

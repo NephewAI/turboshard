@@ -20,12 +20,12 @@ mod tests;
 
 pub use error::GitHubError;
 pub use ids::{
-    ApiUrl, ApiUrlError, Deadline, NewestRuns, RunAttempt, RunId, Token,
+    ApiToken, ApiUrl, ApiUrlError, CallDeadline, NewestRuns, RunAttempt, RunId,
     WorkflowPath,
 };
 pub use model::{
-    Activity, Presence, RunQuery, RunStatus, Runner, RunnerState, UpdatedAt,
-    WorkflowRun,
+    RunQuery, RunStatus, RunnerActivity, RunnerPresence, RunnerRecord,
+    RunnerState, UpdatedAt, WorkflowRun,
 };
 pub use turboshard_setups::{
     NameError, RepoName, RepoOwner, RepoSlug, RepoZipball, SlugError,

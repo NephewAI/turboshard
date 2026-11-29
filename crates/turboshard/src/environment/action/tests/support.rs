@@ -20,18 +20,18 @@ pub enum CaseError {
 }
 
 /// The generated action.yml.
-pub struct Published(pub Value);
+pub struct PublishedAction(pub Value);
 
-impl Published {
+impl PublishedAction {
     /// Parses the generated file.
-    pub fn read() -> Result<Self, CaseError> {
+    pub fn read_action_yml() -> Result<Self, CaseError> {
         let text =
             std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
         Ok(Self(serde_yaml_ng::from_str(&text)?))
     }
 
     /// The text at `section.name.field`.
-    pub fn text(
+    pub fn read_text_at(
         &self,
         section: &str,
         name: &str,
@@ -42,7 +42,7 @@ impl Published {
     }
 
     /// The names under `section`.
-    pub fn names(&self, section: &str) -> Vec<String> {
+    pub fn read_names_under(&self, section: &str) -> Vec<String> {
         let mapping = self.0.get(section).and_then(Value::as_mapping);
         let keys = mapping.into_iter().flat_map(|m| m.keys());
         keys.filter_map(Value::as_str).map(str::to_owned).collect()

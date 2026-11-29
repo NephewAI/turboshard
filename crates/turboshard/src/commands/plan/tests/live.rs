@@ -1,18 +1,18 @@
 //! The command plans into the runner's files, as a step does.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 
-use super::support::{Budget, Case, Failure, Setup, Workspace};
+use super::support::{Case, CaseBudget, Failure, Setup, Workspace};
 use turboshard_setups::protocol::{EntryFile, EntryKeys};
 
 /// How many workspaces the property runs.
-static LIVE: Budget = Budget::of(Cases::FEW);
+static LIVE: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 #[test]
 fn the_command_writes_its_outputs_to_the_runners_files_and_exits_zero() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !LIVE.spend() {
+        if !LIVE.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;

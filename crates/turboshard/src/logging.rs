@@ -23,7 +23,7 @@ pub use self::annotations::Annotations;
 pub use self::error::LoggingError;
 pub use self::stopping::Stopping;
 pub use self::versions::Versions;
-use crate::environment::{Environment, LogLevel, NoColor};
+use crate::environment::{LogLevel, NoColor, ProcessEnvironment};
 
 /// The target of events that annotate without printing: the exit report.
 pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
@@ -66,7 +66,7 @@ impl LogLevel {
 impl Logging {
     /// The level and colour the environment names.
     #[must_use]
-    pub fn new(environment: &Environment) -> Self {
+    pub fn new(environment: &ProcessEnvironment) -> Self {
         Self {
             no_color: environment.no_color,
             ..Self::with(environment.log)

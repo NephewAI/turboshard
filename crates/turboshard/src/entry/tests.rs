@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
-use crate::tests::support::hosted;
+use crate::tests::support::hosted_step_variables;
 
 /// A gate's `fail` and `pass` inputs.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -22,12 +22,12 @@ struct GateInputs {
 enum CaseError {
     /// The environment didn't build.
     #[error(transparent)]
-    Environment(#[from] EnvironmentError),
+    ProcessEnvironment(#[from] EnvironmentError),
 }
 
 impl GateInputs {
     /// Runs the entry on these inputs.
-    fn execute(&self) -> Result<eyre::Result<()>, EnvironmentError> {
+    fn run_gate_entry(&self) -> Result<eyre::Result<()>, EnvironmentError> {
         let inputs = [
             ("INPUT_COMMAND", "gate"),
             ("INPUT_FAIL", &self.fail),
@@ -35,8 +35,9 @@ impl GateInputs {
         ];
         let set = |(n, v): (&str, &str)| (String::from(n), String::from(v));
         let pairs = inputs.into_iter().map(set);
-        let environment = Environment::from_pairs(hosted(pairs))?;
-        Ok(Entry::execute(&environment))
+        let environment =
+            ProcessEnvironment::from_pairs(hosted_step_variables(pairs))?;
+        Ok(ProcessEntry::run_command_on_runtime(&environment))
     }
 }
 
@@ -44,7 +45,7 @@ impl GateInputs {
 fn a_gate_fails_by_fail_then_passes_by_pass_and_with_neither_is_an_error() {
     check!().with_type::<GateInputs>().for_each(|gate| {
         let blank = |text: &String| text.trim().is_empty();
-        let ran = gate.execute()?;
+        let ran = gate.run_gate_entry()?;
         let said = ran.as_ref().err().map(ToString::to_string);
         let nothing = GateError::NothingToJudge.to_string();
         match (blank(&gate.fail), blank(&gate.pass)) {
@@ -64,9 +65,10 @@ fn an_unknown_or_missing_command_is_an_error() {
         let set = |c: &String| {
             (String::from("INPUT_COMMAND"), String::from(c.as_str()))
         };
-        let environment =
-            Environment::from_pairs(hosted(command.iter().map(set)))?;
-        let report = Entry::execute(&environment).err();
+        let environment = ProcessEnvironment::from_pairs(
+            hosted_step_variables(command.iter().map(set)),
+        )?;
+        let report = ProcessEntry::run_command_on_runtime(&environment).err();
         assert!(report.is_some());
         Ok::<(), CaseError>(())
     });

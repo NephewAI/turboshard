@@ -5,15 +5,15 @@ use std::path::PathBuf;
 use turboshard_turbo::cache::{CacheError, RemoteCache};
 use turboshard_turbo::settings::TurboSettings;
 
-use super::Environment;
+use super::ProcessEnvironment;
 
-impl Environment {
+impl ProcessEnvironment {
     /// The `TURBO_*` variables turbo's config reads that are set.
     #[must_use]
     pub fn turbo_settings(&self) -> TurboSettings {
         let given = TurboSettings::NAMES.iter().filter_map(|name| {
             let name = String::from(*name);
-            let value = self.secret(&name)?;
+            let value = self.read_secret(&name)?;
             Some((name, String::from(value.as_ref())))
         });
         TurboSettings::from_pairs(given)

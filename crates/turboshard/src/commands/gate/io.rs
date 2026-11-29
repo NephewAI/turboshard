@@ -19,19 +19,19 @@ use crate::actions::api::GitHub;
 use crate::commands::RunKeys;
 use crate::commands::Workspace;
 use crate::commands::run::RunError;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 
 /// The gate's I/O: the remote cache and GitHub.
 #[derive(Debug, Clone, Copy)]
 pub struct GateIo<'a> {
     /// The run's environment.
-    environment: &'a Environment,
+    environment: &'a ProcessEnvironment,
 }
 
 impl<'a> GateIo<'a> {
     /// The gate's I/O for this run.
     #[must_use]
-    pub const fn new(environment: &'a Environment) -> Self {
+    pub const fn new(environment: &'a ProcessEnvironment) -> Self {
         Self { environment }
     }
 

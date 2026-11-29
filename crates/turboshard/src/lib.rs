@@ -8,8 +8,8 @@ pub mod logging;
 #[cfg(test)]
 mod tests;
 
-pub use entry::Entry;
-pub use environment::Environment;
+pub use entry::ProcessEntry;
+pub use environment::ProcessEnvironment;
 pub use logging::Logging;
 
 /// The global allocator, as in turbo; main.rs may hold no statics.

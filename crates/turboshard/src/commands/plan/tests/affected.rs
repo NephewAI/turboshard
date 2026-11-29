@@ -1,15 +1,15 @@
 //! `select: affected`: the tasks of what changed since the base.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use std::collections::BTreeSet;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{Budget, CONFIG, Case, Failure, Setup, Workspace};
+use super::support::{CONFIG, Case, CaseBudget, Failure, Setup, Workspace};
 
 /// How many workspaces the property runs.
-static AFFECTED: Budget = Budget::of(Cases::FEW);
+static AFFECTED: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 /// The tasks a plan may hold, and the ones it must.
 #[derive(Debug, Default)]
@@ -97,7 +97,7 @@ impl Base {
 #[test]
 fn an_affected_plan_holds_only_the_tasks_of_what_changed_since_the_base() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !AFFECTED.spend() {
+        if !AFFECTED.spend_case() {
             return Ok(());
         }
         for base in [Base::Config, Base::Event] {

@@ -11,8 +11,8 @@ use std::path::Path;
 use bolero_generator::TypeGenerator;
 
 use crate::commands::{GateError, InstallError, PlanFailure, RunError};
-use crate::environment::{Environment, EnvironmentError, InputError};
-use crate::tests::support::hosted;
+use crate::environment::{EnvironmentError, InputError, ProcessEnvironment};
+use crate::tests::support::hosted_step_variables;
 use turboshard_setups::protocol::ProtocolError;
 use turboshard_turbo::cache::CacheError;
 use turboshard_turbo::graph::GraphError;
@@ -23,7 +23,7 @@ use turboshard_turbo::shard::ShardError;
 pub enum CaseError {
     /// The environment didn't build.
     #[error(transparent)]
-    Environment(#[from] EnvironmentError),
+    ProcessEnvironment(#[from] EnvironmentError),
     /// The inputs didn't parse.
     #[error(transparent)]
     Input(#[from] InputError),
@@ -85,7 +85,7 @@ impl Run {
     pub fn environment(
         &self,
         directory: Option<&Path>,
-    ) -> Result<Environment, EnvironmentError> {
+    ) -> Result<ProcessEnvironment, EnvironmentError> {
         let file = |name: &str| {
             directory.map(|d| d.join(name).to_string_lossy().into_owned())
         };
@@ -99,6 +99,6 @@ impl Run {
         let set = pairs
             .into_iter()
             .filter_map(|(n, v)| Some((String::from(n), v?)));
-        Environment::from_pairs(hosted(set))
+        ProcessEnvironment::from_pairs(hosted_step_variables(set))
     }
 }

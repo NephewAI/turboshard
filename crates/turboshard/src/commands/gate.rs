@@ -11,7 +11,7 @@ pub use self::inputs::GateInputs;
 pub use self::io::{GateIo, PlannedShard, StoredPlan, Why, WhyFailed};
 pub use self::results::{JobCount, JobResult, JobResults};
 pub use self::verdict::{NewerRun, Outcome, Verdict};
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 
 /// The gate command.
 #[derive(Debug, Clone, Copy)]
@@ -21,7 +21,7 @@ impl Gate {
     /// Judges the run, asking the cache or GitHub when the verdict needs it.
     pub async fn run_gate(
         inputs: &GateInputs,
-        environment: &Environment,
+        environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
         let io = GateIo::new(environment);
         let verdict = inputs.decide(|| io.find_newer_run()).await?;

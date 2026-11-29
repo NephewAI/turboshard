@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use bolero::check;
 
 use crate::environment::tests::support::CaseError;
-use crate::environment::{Environment, EnvironmentError};
-use crate::tests::support::{GITHUB, hosted};
+use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::tests::support::{GITHUB, hosted_step_variables};
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 
@@ -27,7 +27,7 @@ fn only_github_actions_set_to_true_starts_turboshard() {
                 .iter()
                 .map(|text| (String::from("GITHUB_ACTIONS"), text.clone()));
             let started = value.as_deref() == Some("true");
-            match Environment::from_pairs(pairs.chain(action)) {
+            match ProcessEnvironment::from_pairs(pairs.chain(action)) {
                 Ok(_) => assert!(started),
                 Err(error) => {
                     assert!(!started);
@@ -46,7 +46,7 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
             let kept = GITHUB.iter().filter(|(name, _)| !name.contains("RUN_"));
             let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
             let set = |n: &str, v: String| (String::from(n), v);
-            let environment = Environment::from_pairs(pairs.chain([
+            let environment = ProcessEnvironment::from_pairs(pairs.chain([
                 set("GITHUB_RUN_ID", run_id.to_string()),
                 set("GITHUB_RUN_ATTEMPT", attempt.to_string()),
                 set("GITHUB_HEAD_REF", head.clone()),
@@ -69,7 +69,7 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
         let pairs = GITHUB
             .iter()
             .map(|(n, v)| (String::from(*n), String::from(*v)));
-        let environment = Environment::from_pairs(pairs)?;
+        let environment = ProcessEnvironment::from_pairs(pairs)?;
         assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
         assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
         assert_eq!(
@@ -90,7 +90,8 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
 #[test]
 fn the_executable_is_unknown_until_given_and_is_never_a_variable() {
     check!().with_type::<String>().for_each(|path| {
-        let environment = Environment::from_pairs(hosted(Vec::new()))?;
+        let environment =
+            ProcessEnvironment::from_pairs(hosted_step_variables(Vec::new()))?;
         assert_eq!(environment.executable, None);
         let given = environment.with_executable(PathBuf::from(path));
         assert_eq!(given.executable, Some(PathBuf::from(path)));

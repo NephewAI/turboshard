@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use super::Environment;
+use super::ProcessEnvironment;
 use turboshard_setups::BaseEnv;
 
-impl Environment {
+impl ProcessEnvironment {
     /// The whole environment, for setups to inherit; it never prints.
     #[must_use]
     pub fn base_env(&self) -> BaseEnv {
@@ -14,7 +14,7 @@ impl Environment {
 
     /// The checkout: `GITHUB_WORKSPACE`.
     #[must_use]
-    pub fn workspace(&self) -> Option<&Path> {
+    pub fn workspace_path(&self) -> Option<&Path> {
         self.run.workspace.as_deref()
     }
 }

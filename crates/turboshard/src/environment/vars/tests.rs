@@ -2,18 +2,20 @@
 
 use bolero::check;
 
-use super::super::var::Var;
-use crate::environment::{Environment, EnvironmentError};
-use crate::tests::support::{GITHUB, hosted};
+use super::super::var::KnownVar;
+use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::tests::support::{GITHUB, hosted_step_variables};
 
 /// Whether a variable's parser accepts some text.
-type Accepts = fn(&str) -> bool;
+type TextAcceptor = fn(&str) -> bool;
 
 #[test]
 fn a_github_step_missing_variables_fails_naming_exactly_those() {
     check!().with_type::<[bool; 21]>().for_each(|removed| {
-        let required: Vec<&str> =
-            Var::REQUIRED_ON_GITHUB.iter().map(|var| var.0).collect();
+        let required: Vec<&str> = KnownVar::REQUIRED_ON_GITHUB
+            .iter()
+            .map(|var| var.0)
+            .collect();
         let gone: Vec<&str> = required
             .iter()
             .zip(removed)
@@ -22,7 +24,7 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
             .collect();
         let kept = GITHUB.iter().filter(|(name, _)| !gone.contains(name));
         let pairs = kept.map(|(n, v)| (String::from(*n), String::from(*v)));
-        match Environment::from_pairs(pairs) {
+        match ProcessEnvironment::from_pairs(pairs) {
             Err(EnvironmentError::Missing { names }) => {
                 let named: Vec<&str> =
                     names.0.iter().map(AsRef::as_ref).collect();
@@ -36,7 +38,7 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
 #[test]
 fn a_value_that_does_not_parse_names_its_variable() {
     check!().with_type::<String>().for_each(|text| {
-        let accepts: [(&str, Accepts); 5] = [
+        let accepts: [(&str, TextAcceptor); 5] = [
             ("GITHUB_RUN_ID", |t| t.parse::<u64>().is_ok()),
             ("GITHUB_RUN_ATTEMPT", |t| t.parse::<u32>().is_ok()),
             ("RUNNER_OS", |t| ["Linux", "Windows", "macOS"].contains(&t)),
@@ -50,7 +52,7 @@ fn a_value_that_does_not_parse_names_its_variable() {
         ];
         for (name, valid) in accepts {
             let pairs = [(String::from(name), String::from(text.as_str()))];
-            match Environment::from_pairs(hosted(pairs)) {
+            match ProcessEnvironment::from_pairs(hosted_step_variables(pairs)) {
                 Err(EnvironmentError::Invalid {
                     name: found, value, ..
                 }) => {

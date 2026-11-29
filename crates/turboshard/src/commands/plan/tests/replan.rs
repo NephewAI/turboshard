@@ -1,19 +1,19 @@
 //! Plans after earlier runs: the cache's hits and its recorded durations.
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 use serde_json::Value;
 
-use super::support::{Budget, Case, Failure, Json, Setup, Workspace};
+use super::support::{Case, CaseBudget, Failure, Json, Setup, Workspace};
 
 /// How many workspaces each property runs.
-static HITS: Budget = Budget::of(Cases::FEW);
-static WEIGHTS: Budget = Budget::of(Cases::FEW);
+static HITS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static WEIGHTS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
 
 #[test]
 fn after_running_every_task_a_second_plan_plans_nothing() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !HITS.spend() {
+        if !HITS.spend_case() {
             return Ok(());
         }
         let case = Case::open(workspace)?;
@@ -32,7 +32,7 @@ fn after_running_every_task_a_second_plan_plans_nothing() {
 #[test]
 fn a_task_weighs_what_the_cache_recorded_for_its_hash_in_a_recent_plan() {
     check!().with_type::<Workspace>().for_each(|workspace| {
-        if !WEIGHTS.spend() {
+        if !WEIGHTS.spend_case() {
             return Ok(());
         }
         let case = Case::open(&workspace.passing())?;

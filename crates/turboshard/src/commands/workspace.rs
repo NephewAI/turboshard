@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use turboshard_turbo::{AbsoluteSystemPathBuf, PathError};
 
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 
 /// The checkout, and where the command keeps its files.
 #[derive(Debug, Clone)]
@@ -41,8 +41,12 @@ pub enum WorkspaceError {
 
 impl Workspace {
     /// The checkout and scratch directory the environment names.
-    pub fn of(environment: &Environment) -> Result<Self, WorkspaceError> {
-        let root = environment.workspace().ok_or(WorkspaceError::Unknown)?;
+    pub fn of(
+        environment: &ProcessEnvironment,
+    ) -> Result<Self, WorkspaceError> {
+        let root = environment
+            .workspace_path()
+            .ok_or(WorkspaceError::Unknown)?;
         let root = root.to_path_buf();
         let turbo_root = AbsoluteSystemPathBuf::try_from(root.as_path())?;
         let temp = environment

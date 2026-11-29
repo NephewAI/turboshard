@@ -7,27 +7,27 @@ use http_body_util::BodyExt;
 use octocrab::map_github_error;
 use turboshard_setups::{DownloadError, ZipballSource};
 
-use super::segment::Segment;
-use super::{Deadline, GitHub, GitHubError, RepoSlug, RepoZipball};
+use super::segment::PathSegment;
+use super::{CallDeadline, GitHub, GitHubError, RepoSlug, RepoZipball};
 
 /// How long a remote action's archive may take to download.
-const DOWNLOAD: Deadline = Deadline(Duration::from_secs(120));
+const DOWNLOAD: CallDeadline = CallDeadline(Duration::from_secs(120));
 
 impl GitHub {
     /// A repository's archive at a commit or other ref.
-    pub async fn zipball(
+    pub async fn download_zipball(
         &self,
         repo: &RepoSlug,
         at: &str,
-        deadline: Deadline,
+        deadline: CallDeadline,
     ) -> Result<RepoZipball, GitHubError> {
-        let path = format!("/repos/{repo}/zipball/{}", Segment(at));
+        let path = format!("/repos/{repo}/zipball/{}", PathSegment(at));
         let fetch = async {
             let response =
                 map_github_error(self.octo._get(path).await?).await?;
             Ok(response.into_body().collect().await?.to_bytes())
         };
-        deadline.run(fetch).await.map(RepoZipball)
+        deadline.run_with_deadline(fetch).await.map(RepoZipball)
     }
 }
 
@@ -38,7 +38,7 @@ impl ZipballSource for GitHub {
         at: &'a str,
     ) -> BoxFuture<'a, Result<RepoZipball, DownloadError>> {
         Box::pin(async move {
-            let zipball = self.zipball(repo, at, DOWNLOAD).await;
+            let zipball = self.download_zipball(repo, at, DOWNLOAD).await;
             zipball.map_err(|error| DownloadError(error.to_string()))
         })
     }

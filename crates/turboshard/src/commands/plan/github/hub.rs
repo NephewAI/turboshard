@@ -5,7 +5,7 @@ use crate::actions::api::recent::RunRef;
 use crate::actions::api::{GitHub, WorkflowPath};
 use crate::commands::RunKeys;
 use crate::commands::Unavailable;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use turboshard_turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
@@ -24,7 +24,7 @@ pub(in crate::commands::plan) struct Hub {
 impl Hub {
     /// A client for the run's repository, from the environment and the event.
     pub(in crate::commands::plan) fn connect(
-        environment: &Environment,
+        environment: &ProcessEnvironment,
         event: &EventFile,
     ) -> Result<Self, Unavailable> {
         let run = &environment.run;

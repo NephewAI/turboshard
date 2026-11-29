@@ -12,15 +12,15 @@ use self::support::{CaseError, Listing, Run, Step, cancelled_verdict};
 use super::*;
 use crate::commands::gate::{JobCount, Verdict};
 use crate::commands::tests::support::mock::Case;
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 
 /// How many runs the stored-state property reads.
-static STORED: Budget = Budget::of(Cases::SOME);
+static STORED: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 
 #[test]
 fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
     check!().with_type::<Run>().for_each(|run| {
-        if !STORED.spend() {
+        if !STORED.spend_case() {
             return Ok(());
         }
         run.explained()
@@ -28,7 +28,7 @@ fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
 }
 
 /// How many cases the property below runs.
-static CANCELS: Budget = Budget::of(Cases::PLENTY);
+static CANCELS: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[test]
 fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
@@ -40,7 +40,7 @@ fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
         0..8u16,
     );
     check!().with_generator(cases).for_each(|(ids, this)| {
-        if !CANCELS.spend() {
+        if !CANCELS.spend_case() {
             return Ok(());
         }
         let step = Step::open(Case::open())?;

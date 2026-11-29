@@ -12,7 +12,7 @@ use super::{CaseError, Edit, Event, Place, Written};
 use crate::commands::run::Run;
 use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanInputs, RunInputs, Switch};
-use crate::environment::{Environment, JsonInput};
+use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
 pub(super) type Ran = eyre::Result<()>;
@@ -94,7 +94,7 @@ impl Checkout {
             .turbo()
             .into_iter()
             .chain([workspace, path, node, action]);
-        let environment = Environment::from_pairs(pairs.chain(more))?;
+        let environment = ProcessEnvironment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(PlanInputs::default_config()),
             force: Some(Switch::Off),

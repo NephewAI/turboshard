@@ -1,8 +1,8 @@
-//! Paging, retries, redirects and GitHub's own examples, against a mock.
+//! `PagingCase`, retries, redirects and GitHub's own examples, against a mock.
 
 use std::time::Duration;
 
-use super::Deadline;
+use super::CallDeadline;
 
 mod calls;
 mod examples;
@@ -24,4 +24,4 @@ const BUILD_RUNS: &str =
 const BUILD_FILE: &str = ".github/workflows/build.yml";
 
 /// A deadline no case comes near.
-const PATIENT: Deadline = Deadline(Duration::from_secs(30));
+const PATIENT: CallDeadline = CallDeadline(Duration::from_secs(30));

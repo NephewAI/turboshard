@@ -1,27 +1,27 @@
 //! A fleet that fails, or outruns its deadline, counts none free.
 
-use crate::tests::support::{Budget, Cases};
+use crate::tests::support::{CaseBudget, CaseCount};
 use std::time::Duration;
 
 use bolero::check;
 
-use super::tokens::{Kind, Plan};
+use super::tokens::{TokenKind, TokenPlan};
 use super::{GROUPS, REPO_RUNNERS};
-use crate::actions::api::Deadline;
+use crate::actions::api::CallDeadline;
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
 
 /// A deadline a failing probe never nears, even in a slow build.
-const PATIENT: Deadline = Deadline(Duration::from_secs(30));
+const PATIENT: CallDeadline = CallDeadline(Duration::from_secs(30));
 
 /// A deadline a stalled probe outruns.
-const SHORT: Deadline = Deadline(Duration::from_millis(100));
+const SHORT: CallDeadline = CallDeadline(Duration::from_millis(100));
 
-impl Kind {
+impl TokenKind {
     /// Probes a fleet of this kind against servers that all fail or stall.
-    async fn probe(
+    async fn probe_failing_fleet(
         self,
         stall: Option<Duration>,
     ) -> Result<FleetAnswer, Failure> {
@@ -38,28 +38,29 @@ impl Kind {
                 }
             }
         }
-        let plan = Plan {
+        let plan = TokenPlan {
             kind: self,
             token: None,
         };
         let deadline = stall.map_or(PATIENT, |_| SHORT);
         let github = case.github(support::TOKEN)?;
-        let mut answers =
-            github.probe_fleets([(0, plan.fleet())], deadline).await;
+        let mut answers = github
+            .probe_fleets([(0, plan.fleet_for_plan())], deadline)
+            .await;
         Ok(answers.remove(&0).unwrap_or(FleetAnswer::Failed))
     }
 }
 
 /// How many cases the property below runs.
-static FAILURES: Budget = Budget::of(Cases::PLENTY);
+static FAILURES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_is_none_free_not_an_error() {
-    check!().with_type::<Kind>().for_each(|kind| {
-        if !FAILURES.spend() {
+    check!().with_type::<TokenKind>().for_each(|kind| {
+        if !FAILURES.spend_case() {
             return Ok(());
         }
-        let answer = Block::on(kind.probe(None))?;
+        let answer = Block::on(kind.probe_failing_fleet(None))?;
         assert_eq!(answer, FleetAnswer::Failed);
         Ok::<_, Failure>(())
     });
@@ -67,10 +68,13 @@ async fn a_fleet_that_fails_is_none_free_not_an_error() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_outruns_its_deadline_is_timed_out() {
-    check!().with_type::<Kind>().exhaustive().for_each(|kind| {
-        let stall = Some(Duration::from_secs(2));
-        let answer = Block::on(kind.probe(stall))?;
-        assert_eq!(answer, FleetAnswer::TimedOut);
-        Ok::<_, Failure>(())
-    });
+    check!()
+        .with_type::<TokenKind>()
+        .exhaustive()
+        .for_each(|kind| {
+            let stall = Some(Duration::from_secs(2));
+            let answer = Block::on(kind.probe_failing_fleet(stall))?;
+            assert_eq!(answer, FleetAnswer::TimedOut);
+            Ok::<_, Failure>(())
+        });
 }

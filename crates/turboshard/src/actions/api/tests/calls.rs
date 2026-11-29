@@ -8,11 +8,11 @@ use httpmock::Method;
 
 use super::PATIENT;
 use super::support::{self, Block, Case, Failure};
-use crate::actions::api::{Deadline, GitHubError, RunAttempt, RunId};
+use crate::actions::api::{CallDeadline, GitHubError, RunAttempt, RunId};
 
 /// A call about one workflow run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Single {
+enum SingleCall {
     /// Reading the run.
     Read,
     /// Cancelling a run that is going.
@@ -21,12 +21,12 @@ enum Single {
     CancelFinished,
 }
 
-impl Single {
+impl SingleCall {
     /// The run the server knows.
     const RUN: RunId = RunId(30_433_642);
 
     /// Serves the run and its cancellation to requests with our headers.
-    async fn serve(self, case: &Case) {
+    async fn serve_run_and_cancel(self, case: &Case) {
         let (status, body) = match self {
             Self::CancelFinished => (409, r#"{"message":"finished"}"#),
             Self::Read | Self::Cancel => (202, "{}"),
@@ -49,11 +49,11 @@ impl Single {
     }
 
     /// Makes the call against a server answering as GitHub's examples do.
-    async fn check(self) -> Result<(), Failure> {
+    async fn check_single_call(self) -> Result<(), Failure> {
         let case = Case::open()?;
         let github = case.github(support::TOKEN)?;
         let run = Self::RUN;
-        self.serve(&case).await;
+        self.serve_run_and_cancel(&case).await;
         match self {
             Self::Read => {
                 let found = github.workflow_run(run, PATIENT).await?;
@@ -70,13 +70,13 @@ impl Single {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_is_read_and_cancelled_with_our_headers_even_when_cancelled() {
     check!()
-        .with_type::<Single>()
-        .for_each(|call| Block::on(call.check()));
+        .with_type::<SingleCall>()
+        .for_each(|call| Block::on(call.check_single_call()));
 }
 
 /// A call that takes a deadline.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum Call {
+enum ApiCall {
     /// Reading a run.
     Read,
     /// Cancelling a run.
@@ -85,12 +85,12 @@ enum Call {
     RepoZipball,
 }
 
-impl Call {
+impl ApiCall {
     /// Calls a server that stalls, with a deadline it outruns.
-    async fn check(self) -> Result<(), Failure> {
+    async fn check_timed_out_call(self) -> Result<(), Failure> {
         let case = Case::open()?;
         let stall = Duration::from_secs(2);
-        let deadline = Deadline(Duration::from_millis(100));
+        let deadline = CallDeadline(Duration::from_millis(100));
         let (method, path) = match self {
             Self::Read => (Method::GET, case.repo("/actions/runs/1")),
             Self::Cancel => (Method::POST, case.repo("/actions/runs/1/cancel")),
@@ -103,9 +103,10 @@ impl Call {
         let failed = match self {
             Self::Read => github.workflow_run(RunId(1), deadline).await.err(),
             Self::Cancel => github.cancel_run(RunId(1), deadline).await.err(),
-            Self::RepoZipball => {
-                github.zipball(&case.slug(), &at, deadline).await.err()
-            }
+            Self::RepoZipball => github
+                .download_zipball(&case.slug(), &at, deadline)
+                .await
+                .err(),
         };
         let late = GitHubError::TimedOut(deadline);
         let failed = failed.map(|error| error.to_string());
@@ -117,7 +118,7 @@ impl Call {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_call_that_outruns_its_deadline_is_timed_out() {
     check!()
-        .with_type::<Call>()
+        .with_type::<ApiCall>()
         .exhaustive()
-        .for_each(|call| Block::on(call.check()));
+        .for_each(|call| Block::on(call.check_timed_out_call()));
 }

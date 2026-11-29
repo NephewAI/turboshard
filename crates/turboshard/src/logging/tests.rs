@@ -14,7 +14,7 @@ use self::severity::Severity;
 use self::support::Captured;
 use super::{ANNOTATION_TARGET, Logging, NOTICE_TARGET};
 use crate::environment::LogLevel;
-use crate::tests::support::Stopped;
+use crate::tests::support::StoppedBlocks;
 
 #[test]
 fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
@@ -85,7 +85,7 @@ fn every_event_on_stderr_is_written_inside_a_stopped_block() {
             let hostile = format!("{text}\n  ::error::injected");
             let Captured { stderr, out } =
                 Captured::run(&logging, || severity.emit(&hostile));
-            let split = Stopped::of(&stderr);
+            let split = StoppedBlocks::split_stop_blocks(&stderr);
             assert!(split.outside.is_empty() && split.open.is_none());
             assert!(
                 split

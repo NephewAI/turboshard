@@ -4,11 +4,11 @@ use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 
-use super::var::Var;
-use super::vars::Vars;
+use super::var::KnownVar;
+use super::vars::CapturedVars;
 use turboshard_setups::RunnerDebug;
 
-use super::{EnvironmentError, Expected};
+use super::{EnvironmentError, ExpectedDescription};
 
 /// How chatty turboshard is on stderr.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -27,29 +27,29 @@ pub enum LogLevel {
 
 impl LogLevel {
     /// `TURBOSHARD_LOG`, else debug under `RUNNER_DEBUG`, else warn.
-    pub(super) fn read(
-        vars: &Vars,
+    pub(super) fn read_from_vars(
+        vars: &CapturedVars,
         debug: RunnerDebug,
     ) -> Result<Self, EnvironmentError> {
         let fallback = match debug {
             RunnerDebug::On => Self::Debug,
             RunnerDebug::Off => Self::Warn,
         };
-        Ok(vars.parsed(Var::LOG)?.unwrap_or(fallback))
+        Ok(vars.read_parsed(KnownVar::LOG)?.unwrap_or(fallback))
     }
 }
 
 impl FromStr for LogLevel {
-    type Err = Expected;
+    type Err = ExpectedDescription;
 
-    fn from_str(text: &str) -> Result<Self, Expected> {
+    fn from_str(text: &str) -> Result<Self, ExpectedDescription> {
         match text.to_ascii_lowercase().as_str() {
             "error" => Ok(Self::Error),
             "warn" => Ok(Self::Warn),
             "info" => Ok(Self::Info),
             "debug" => Ok(Self::Debug),
             "trace" => Ok(Self::Trace),
-            _ => Err(Expected("error, warn, info, debug or trace")),
+            _ => Err(ExpectedDescription("error, warn, info, debug or trace")),
         }
     }
 }

@@ -7,7 +7,7 @@ use turboshard_plan::{FreeRunners, PoolName};
 use super::github::{EventFile, Fleets, Hub, Recent};
 use super::timing::{Timed, Timings};
 use crate::commands::Workspace;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::graph::{
@@ -32,7 +32,7 @@ pub(super) struct Found {
 
 /// Hashes the graph while the recent plan and the fleets are looked up.
 pub(super) async fn find_inputs(
-    environment: &Environment,
+    environment: &ProcessEnvironment,
     workspace: &Workspace,
     options: &LoadOptions,
     event: &EventFile,
@@ -69,7 +69,10 @@ pub(super) async fn find_inputs(
 }
 
 /// GitHub, or a warning that it can't be asked.
-fn connect_hub(environment: &Environment, event: &EventFile) -> Option<Hub> {
+fn connect_hub(
+    environment: &ProcessEnvironment,
+    event: &EventFile,
+) -> Option<Hub> {
     let hub = Hub::connect(environment, event);
     hub.inspect_err(|error| {
         tracing::warn!(
@@ -82,7 +85,7 @@ fn connect_hub(environment: &Environment, event: &EventFile) -> Option<Hub> {
 
 /// A cache to read a recent plan through, or a warning that there is none.
 fn open_lookup(
-    environment: &Environment,
+    environment: &ProcessEnvironment,
     workspace: &Workspace,
 ) -> Option<RemoteCache> {
     let cache = environment.connect_cache(workspace.temp.clone());

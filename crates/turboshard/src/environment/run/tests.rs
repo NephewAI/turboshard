@@ -2,8 +2,8 @@
 
 use bolero::check;
 
-use crate::environment::{Environment, EnvironmentError};
-use crate::tests::support::hosted;
+use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::tests::support::hosted_step_variables;
 use turboshard_setups::RunNumber;
 
 #[test]
@@ -22,8 +22,10 @@ fn the_runs_identity_variables_are_read_into_the_run() {
             let set = |n: &str, v: &str| (String::from(n), String::from(v));
             let pairs = names.iter().zip(text).map(|(n, v)| set(n, v));
             let number_var = set("GITHUB_RUN_NUMBER", &number.to_string());
-            let run =
-                Environment::from_pairs(hosted(pairs.chain([number_var])))?.run;
+            let run = ProcessEnvironment::from_pairs(hosted_step_variables(
+                pairs.chain([number_var]),
+            ))?
+            .run;
             let read = [
                 run.repository_owner.as_ref().map(ToString::to_string),
                 run.actor.as_ref().map(ToString::to_string),

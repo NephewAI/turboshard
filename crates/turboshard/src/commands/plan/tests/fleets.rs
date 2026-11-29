@@ -2,18 +2,18 @@
 
 mod kinds;
 
-use crate::tests::support::Cases;
+use crate::tests::support::CaseCount;
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
 
 use self::kinds::{Credential, Fleet, Reply};
 use super::support::{
-    Budget, Case, Failure, Json, RUN_TOKEN, Setup, Where, Workspace,
+    Case, CaseBudget, Failure, Json, RUN_TOKEN, Setup, Where, Workspace,
 };
 
 /// How many workspaces the property runs.
-static FLEETS: Budget = Budget::of(Cases::SOME);
+static FLEETS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 
 /// The config before the fleets: an unlimited pool.
 const HEAD: &str = concat!(
@@ -97,7 +97,7 @@ impl Scenario {
 #[test]
 fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them() {
     check!().with_type::<Scenario>().for_each(|scenario| {
-        if !FLEETS.spend() {
+        if !FLEETS.spend_case() {
             return Ok(());
         }
         let case = Case::open(&Workspace::single())?;

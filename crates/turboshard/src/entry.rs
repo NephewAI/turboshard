@@ -6,36 +6,38 @@ use actions_rs::log::stop_commands_to;
 use eyre::WrapErr as _;
 
 use crate::commands::Command;
-use crate::environment::Environment;
+use crate::environment::ProcessEnvironment;
 use crate::logging::{ANNOTATION_TARGET, Logging, Versions};
 
 /// The process: what `main` runs.
 #[derive(Debug, Clone, Copy)]
-pub struct Entry;
+pub struct ProcessEntry;
 
-impl Entry {
+impl ProcessEntry {
     /// Runs the command; a failure is annotated and printed, commands off.
     pub fn main() -> eyre::Result<()> {
-        Self::start().inspect_err(|report| {
+        Self::setup_logging_and_run().inspect_err(|report| {
             tracing::error!(target: ANNOTATION_TARGET, "{report:#}");
             Self::stop_commands();
         })
     }
 
     /// Reads the environment once, sets up logging, runs a command.
-    fn start() -> eyre::Result<()> {
-        let environment =
-            Environment::read().wrap_err("couldn't read the environment")?;
+    fn setup_logging_and_run() -> eyre::Result<()> {
+        let environment = ProcessEnvironment::read_once()
+            .wrap_err("couldn't read the environment")?;
         Logging::new(&environment)
             .with_hook(turboshard_turbo::output::TaskOutput::install_sinks)
             .install()
             .wrap_err("couldn't set up logging")?;
         writeln!(io::stderr().lock(), "{}", Versions::current()).ok();
-        Self::execute(&environment)
+        Self::run_command_on_runtime(&environment)
     }
 
     /// Reads the command and runs it on one async runtime.
-    fn execute(environment: &Environment) -> eyre::Result<()> {
+    fn run_command_on_runtime(
+        environment: &ProcessEnvironment,
+    ) -> eyre::Result<()> {
         let command = Command::from_inputs(environment)
             .wrap_err("couldn't read the action's inputs")?;
         let runtime = tokio::runtime::Runtime::new()

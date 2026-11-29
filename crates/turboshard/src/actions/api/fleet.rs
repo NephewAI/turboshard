@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
 
-use super::{Deadline, GitHub, GitHubError, Runner, Token};
+use super::{ApiToken, CallDeadline, GitHub, GitHubError, RunnerRecord};
 
 /// Which runners a fleet is made of, as GitHub lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Probe {
+pub enum FleetSource {
     /// An organization runner group, by name.
     RunnerGroup(String),
     /// The runners registered to the repository.
@@ -18,18 +18,18 @@ pub enum Probe {
 
 /// A fixed fleet to ask about.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fleet {
+pub struct RunnerFleet {
     /// Which runners to list.
-    pub probe: Probe,
+    pub probe: FleetSource,
     /// The pool's own token, when it names one; else the run's.
-    pub token: Option<Token>,
+    pub token: Option<ApiToken>,
 }
 
 /// What a probe found. `Failed` and `TimedOut` both count as none free.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FleetAnswer {
     /// Every runner of the fleet, each with its state and labels.
-    Runners(Vec<Runner>),
+    Runners(Vec<RunnerRecord>),
     /// GitHub refused or could not be reached; the failure was warned about.
     Failed,
     /// No answer arrived within the deadline.
@@ -40,8 +40,8 @@ impl GitHub {
     /// Asks about each fleet concurrently, each under `deadline`.
     pub async fn probe_fleets<K: Ord + Send>(
         &self,
-        fleets: impl IntoIterator<Item = (K, Fleet)>,
-        deadline: Deadline,
+        fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
+        deadline: CallDeadline,
     ) -> BTreeMap<K, FleetAnswer> {
         let probes = fleets.into_iter().map(|(key, fleet)| async move {
             (key, self.probe_fleet(&fleet, deadline).await)
@@ -52,8 +52,8 @@ impl GitHub {
     /// One fleet's answer, under the deadline.
     async fn probe_fleet(
         &self,
-        fleet: &Fleet,
-        deadline: Deadline,
+        fleet: &RunnerFleet,
+        deadline: CallDeadline,
     ) -> FleetAnswer {
         let asked = async {
             let github = fleet.token.clone().map_or_else(
@@ -63,17 +63,17 @@ impl GitHub {
             ready(github)
                 .and_then(|github| async move {
                     match &fleet.probe {
-                        Probe::RunnerGroup(group) => {
+                        FleetSource::RunnerGroup(group) => {
                             github
                                 .runner_group_runners(&self.repo.owner, group)
                                 .await
                         }
-                        Probe::RepoRunners => github.repo_runners().await,
+                        FleetSource::RepoRunners => github.repo_runners().await,
                     }
                 })
                 .await
         };
-        deadline.run(asked).await.map_or_else(
+        deadline.run_with_deadline(asked).await.map_or_else(
             |error| {
                 tracing::warn!(%error, "a fleet probe failed, none free");
                 match error {

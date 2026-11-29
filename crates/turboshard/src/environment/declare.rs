@@ -1,6 +1,6 @@
 //! The macro that declares the action struct with its input names.
 
-/// Declares `Action` from its attributes, inputs and outputs, split by `;`.
+/// Declares `DeclaredAction` from attributes, inputs and outputs, split by `;`.
 macro_rules! action_struct {
     (
         $(#[$meta:meta])*
@@ -10,12 +10,12 @@ macro_rules! action_struct {
         $($(#[$ometa:meta])* $output:ident,)*
     ) => {
         $(#[$meta])*
-        pub struct Action {
+        pub struct DeclaredAction {
             $($(#[$imeta])* pub(super) $input: String,)*
             $($(#[$ometa])* pub(super) $output: String,)*
         }
 
-        impl Action {
+        impl DeclaredAction {
             /// The input fields' names, as written in the struct.
             pub(super) const INPUT_FIELDS: &'static [&'static str] =
                 &[$(stringify!($input)),*];

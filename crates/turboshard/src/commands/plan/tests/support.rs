@@ -26,4 +26,4 @@ pub(super) use self::json::Json;
 pub(super) use self::outcome::Outcome;
 pub(super) use self::setup::Setup;
 pub(super) use self::workspace::{CONFIG, Workspace};
-pub(super) use crate::tests::support::Budget;
+pub(super) use crate::tests::support::CaseBudget;

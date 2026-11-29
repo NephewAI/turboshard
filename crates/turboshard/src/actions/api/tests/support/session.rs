@@ -4,8 +4,8 @@ use httpmock::Mock;
 
 use super::Failure;
 use super::case::Case;
-use super::client::{Client, SERVER};
-use crate::actions::api::{GitHub, Token};
+use super::client::{SERVER, TestClient};
+use crate::actions::api::{ApiToken, GitHub};
 
 impl Case {
     /// Takes the case's routes off the server, so later cases skip them.
@@ -21,9 +21,10 @@ impl Case {
         &self,
         token: &str,
     ) -> Result<GitHub, Failure> {
-        let shared = Client::at(&SERVER.base_url()).map_err(Failure::Setup)?;
+        let shared = TestClient::client_at(&SERVER.base_url())
+            .map_err(Failure::Setup)?;
         let github = shared.for_repo(self.slug());
-        Ok(github.with_token(Token(token.to_owned()))?)
+        Ok(github.with_token(ApiToken(token.to_owned()))?)
     }
 
     /// The host and port of the server, for redirects to another name.
