@@ -50,6 +50,9 @@ its whole derivation. Run these in order and fix each one before the next:
    scoping test, cargo-deny, rustdoc, and the workspace-dependency and pin
    checks
 
+`.github/workflows/mutants.yml` runs cargo-mutants on each pull request's diff
+and weekly on the full crates, so a missed mutant fails CI.
+
 Cargo's `dev` and `test` builds compile turboshard's own crates with Cranelift
 and every dependency with LLVM, as `codegen-backend` in the root `Cargo.toml`
 sets. An edit then rebuilds fast while dependencies stay cached. Cranelift cannot
