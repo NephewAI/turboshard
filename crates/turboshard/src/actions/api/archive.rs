@@ -4,17 +4,17 @@ use http_body_util::BodyExt;
 use octocrab::map_github_error;
 
 use super::segment::Segment;
-use super::{Deadline, GitHub, GitHubError, GitRef, RepoSlug, Zipball};
+use super::{Deadline, GitHub, GitHubError, RepoSlug, Zipball};
 
 impl GitHub {
     /// A repository's archive at a commit or other ref.
     pub async fn zipball(
         &self,
         repo: &RepoSlug,
-        at: &GitRef,
+        at: &str,
         deadline: Deadline,
     ) -> Result<Zipball, GitHubError> {
-        let path = format!("/repos/{repo}/zipball/{}", Segment(&at.0));
+        let path = format!("/repos/{repo}/zipball/{}", Segment(at));
         let fetch = async {
             let response =
                 map_github_error(self.octo._get(path).await?).await?;

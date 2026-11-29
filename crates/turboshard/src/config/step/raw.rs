@@ -8,10 +8,7 @@ use turboshard_plan::EnvVar;
 
 use super::{ScalarText, Step, StepAction, StepError};
 use crate::config::action_ref::ActionRef;
-use crate::config::text::{
-    Script, ShellName, StepCondition, StepId, StepInput, StepName,
-    WorkingDirectory,
-};
+use crate::config::text::{StepId, StepInput};
 
 /// A step as written: every key optional.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
@@ -22,10 +19,10 @@ pub(super) struct RawStep {
     id: Option<StepId>,
     /// The name shown in the log.
     #[serde(skip_serializing_if = "Option::is_none")]
-    name: Option<StepName>,
+    name: Option<String>,
     /// The step's `if`.
     #[serde(rename = "if", skip_serializing_if = "Option::is_none")]
-    condition: Option<StepCondition>,
+    condition: Option<String>,
     /// An action: `$/path`, or `owner/repo[/path]@<sha>`.
     #[serde(skip_serializing_if = "Option::is_none")]
     uses: Option<ActionRef>,
@@ -34,16 +31,16 @@ pub(super) struct RawStep {
     with: BTreeMap<StepInput, ScalarText>,
     /// A script.
     #[serde(skip_serializing_if = "Option::is_none")]
-    run: Option<Script>,
+    run: Option<String>,
     /// The shell for the script.
     #[serde(skip_serializing_if = "Option::is_none")]
-    shell: Option<ShellName>,
+    shell: Option<String>,
     /// Environment for the step.
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     env: BTreeMap<EnvVar, ScalarText>,
     /// The directory it runs in.
     #[serde(skip_serializing_if = "Option::is_none")]
-    working_directory: Option<WorkingDirectory>,
+    working_directory: Option<String>,
     /// Whether a failure is ignored.
     #[serde(skip_serializing_if = "Option::is_none")]
     continue_on_error: Option<ScalarText>,

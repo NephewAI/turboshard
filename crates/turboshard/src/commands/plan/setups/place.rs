@@ -36,7 +36,7 @@ impl Recipes<'_> {
             return None;
         };
         let named = |step: &ConfigStep| {
-            step.id.as_ref().is_some_and(|id| id.to_string() == wanted)
+            step.id.as_ref().is_some_and(|id| id.0 == wanted)
         };
         let at = steps.iter().position(named)?;
         let path = KeyPath::root().key("capabilities");

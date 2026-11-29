@@ -9,7 +9,7 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 
 use super::{CaseError, Edit, Place, Written};
 use crate::commands::run::Run;
-use crate::commands::{ConfigPath, RunInputs, Switch};
+use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{Environment, JsonInput};
 use crate::turbo::cache::FailedRecord;
 
@@ -103,7 +103,7 @@ impl Checkout {
             .chain([workspace, path, node, action]);
         let environment = Environment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
-            config: Some(ConfigPath::standard()),
+            config: Some(PlanInputs::default_config()),
             force: Some(Switch::Off),
             shard: JsonInput(entry.clone()),
         };

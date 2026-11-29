@@ -4,7 +4,6 @@ use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::{Capacity, CapacityError, Probe};
-use crate::config::text::RunnerGroup;
 
 /// A capacity as written: every key optional.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
@@ -12,7 +11,7 @@ use crate::config::text::RunnerGroup;
 pub(super) struct RawCapacity {
     /// An org runner group.
     #[serde(skip_serializing_if = "Option::is_none")]
-    runner_group: Option<RunnerGroup>,
+    runner_group: Option<String>,
     /// The repository's runners.
     #[serde(skip_serializing_if = "Option::is_none")]
     repo_runners: Option<bool>,

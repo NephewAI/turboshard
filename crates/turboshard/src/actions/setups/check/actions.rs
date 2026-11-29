@@ -10,12 +10,11 @@ use super::scan::{Scan, Scope};
 use crate::actions::setups::action::ActionDir;
 use crate::actions::setups::node::NodeRuntime;
 use crate::actions::setups::stepspec::StepSpec;
-use crate::config::RepoPath;
 
 impl Checker<'_> {
     /// Checks a local action once: it exists, runs and has sound expressions.
-    pub(super) fn local(&mut self, at: &Place, path: &RepoPath) {
-        let dir = self.root.join(&path.0);
+    pub(super) fn local(&mut self, at: &Place, path: &str) {
+        let dir = self.root.join(path);
         if !self.seen.insert(dir.clone()) {
             return;
         }

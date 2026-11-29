@@ -9,7 +9,7 @@ use super::problem::Problem;
 use super::scan::{Scan, Scope};
 use crate::actions::setups::spec::{Setup, SetupBody, Target};
 use crate::actions::setups::stepspec::{StepSpec, StepWork};
-use crate::config::{ActionPath, ActionRef, ActionRefError, CommitSha};
+use crate::config::{ActionRef, ActionRefError, CommitSha};
 
 impl Checker<'_> {
     /// Checks one setup, returning the ids its expressions read.
@@ -79,15 +79,15 @@ impl Checker<'_> {
     }
 
     /// Checks the action a `uses` names: it parses, and is pinned in config.
-    fn uses(&mut self, at: &Place, uses: &String, scope: Scope) {
-        match uses.as_str().parse::<Target>() {
+    fn uses(&mut self, at: &Place, uses: &str, scope: Scope) {
+        match uses.parse::<Target>() {
             Err(error) => self.report(at, Problem::Reference(error)),
             Ok(Target::Local(path)) => self.local(at, &path),
             Ok(Target::Remote { at: git_ref, .. }) => {
-                let pinned = git_ref.0.parse::<CommitSha>().is_ok();
+                let pinned = git_ref.parse::<CommitSha>().is_ok();
                 if !pinned && scope == Scope::Config {
-                    let given = ActionPath::from(uses.as_ref());
-                    let pin = ActionPath::from(git_ref.0);
+                    let given = uses.to_owned();
+                    let pin = git_ref;
                     let error = ActionRefError::NotASha { given, pin };
                     self.report(at, Problem::Reference(error));
                 }

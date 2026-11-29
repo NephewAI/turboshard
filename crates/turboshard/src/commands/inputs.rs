@@ -9,13 +9,7 @@ use turboshard_plan::{MatrixEntry, MaxRunners, ProfileName, RunId};
 
 pub use self::lines::{TaskIds, VarLines, VarsError};
 pub use self::switch::{SampleEvery, Switch};
-use crate::config::config_text;
 use crate::environment::JsonInput;
-
-config_text!(
-    /// Where the config file is, relative to the workspace.
-    ConfigPath
-);
 
 /// Inputs of `command: plan`; each doc comment is the input's description.
 ///
@@ -37,8 +31,9 @@ config_text!(
 #[serde(rename_all = "kebab-case")]
 pub struct PlanInputs {
     /// Path of the YAML config file; the Pkl package renders one
-    #[serde(default = "ConfigPath::standard")]
-    pub config: ConfigPath,
+    #[serde(default = "PlanInputs::default_config")]
+    #[generator(crate::config::generate_text())]
+    pub config: String,
     /// Key of `profiles` naming the pools this run may use
     #[serde(default = "PlanInputs::default_profile")]
     pub profile: ProfileName,
@@ -71,7 +66,7 @@ pub struct PlanInputs {
 pub struct RunInputs {
     /// Path of the YAML config file, for its setups; empty keeps the default
     #[serde(default)]
-    pub config: Option<ConfigPath>,
+    pub config: Option<String>,
     /// Run every task past the remote cache, as the plan did; empty is false
     #[serde(default)]
     pub force: Option<Switch>,
@@ -79,15 +74,13 @@ pub struct RunInputs {
     pub shard: JsonInput<MatrixEntry>,
 }
 
-impl ConfigPath {
+impl PlanInputs {
     /// Where the config is when the input says nothing.
     #[must_use]
-    pub fn standard() -> Self {
-        Self::from(".github/turboshard.yml")
+    pub fn default_config() -> String {
+        String::from(".github/turboshard.yml")
     }
-}
 
-impl PlanInputs {
     /// The profile when the input says nothing.
     #[must_use]
     pub fn default_profile() -> ProfileName {

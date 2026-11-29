@@ -5,14 +5,14 @@ use octocrab::models::actions::SelfHostedRunner;
 
 use super::paging::{Chunk, PageQuery, Pages, Want};
 use super::wire::Groups;
-use super::{GitHub, GitHubError, Owner, Runner, RunnerGroupName};
+use super::{GitHub, GitHubError, Owner, Runner};
 
 impl GitHub {
     /// The runners of an organization's runner group, found by its name.
     pub async fn runner_group_runners(
         &self,
         org: &Owner,
-        group: &RunnerGroupName,
+        group: &str,
     ) -> Result<Vec<Runner>, GitHubError> {
         let id = self.runner_group_id(org, group).await?;
         let path = format!("/orgs/{org}/actions/runner-groups/{id}/runners");
@@ -58,7 +58,7 @@ impl GitHub {
     async fn runner_group_id(
         &self,
         org: &Owner,
-        group: &RunnerGroupName,
+        group: &str,
     ) -> Result<RunnerGroupId, GitHubError> {
         let path = format!("/orgs/{org}/actions/runner-groups");
         let path = &path;
@@ -70,13 +70,13 @@ impl GitHub {
                 Ok(Chunk::new(list.runner_groups, Some(list.total_count)))
             },
             |found| found.id,
-            |found| found.name == group.0,
+            |found| found.name == group,
         )
         .await?;
         groups
             .into_iter()
             .min_by_key(|found| found.inherited)
             .map(|found| found.id)
-            .ok_or_else(|| GitHubError::NoSuchRunnerGroup(group.clone()))
+            .ok_or_else(|| GitHubError::NoSuchRunnerGroup(group.to_owned()))
     }
 }

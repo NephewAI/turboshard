@@ -4,13 +4,13 @@ use std::collections::BTreeMap;
 
 use futures::future::join_all;
 
-use super::{Deadline, GitHub, GitHubError, Runner, RunnerGroupName, Token};
+use super::{Deadline, GitHub, GitHubError, Runner, Token};
 
 /// Which runners a fleet is made of, as GitHub lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Probe {
     /// An organization runner group, by name.
-    RunnerGroup(RunnerGroupName),
+    RunnerGroup(String),
     /// The runners registered to the repository.
     RepoRunners,
 }

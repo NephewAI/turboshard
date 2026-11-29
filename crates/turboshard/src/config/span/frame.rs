@@ -1,6 +1,6 @@
 //! A mapping or list the builder is inside, and where its next node goes.
 
-use super::path::{ItemIndex, KeyPath, Segment};
+use super::path::{ItemIndex, KeyPath};
 use crate::config::source::Offset;
 
 /// A mapping or list the builder is inside.
@@ -11,7 +11,7 @@ pub(super) enum Frame {
         /// The mapping's path.
         path: KeyPath,
         /// The key waiting for a value.
-        key: Option<(Segment, Offset)>,
+        key: Option<(String, Offset)>,
     },
     /// A list; `next` is the next item's index.
     Sequence {
@@ -60,7 +60,7 @@ impl Frame {
             }
             Self::Mapping { path, key } => {
                 let Some((name, start)) = key.take() else {
-                    *key = Some((Segment::from(scalar.unwrap_or("")), node));
+                    *key = Some((scalar.unwrap_or("").to_owned(), node));
                     return None;
                 };
                 Some(Place {

@@ -4,8 +4,6 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use crate::actions::api::Branch;
-
 /// The parts of the event's payload the plan reads.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub(in crate::commands::plan) struct EventFile {
@@ -54,12 +52,12 @@ impl EventFile {
     }
 
     /// The default branch, `main` when the event doesn't say.
-    pub(in crate::commands::plan) fn default_branch(&self) -> Branch {
+    pub(in crate::commands::plan) fn default_branch(&self) -> String {
         let named = self
             .repository
             .as_ref()
             .and_then(|repository| repository.default_branch.clone());
-        Branch(named.unwrap_or_else(|| "main".to_owned()))
+        named.unwrap_or_else(|| "main".to_owned())
     }
 
     /// The commit a pull request or queue entry is based on.

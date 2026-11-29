@@ -2,13 +2,6 @@
 
 use std::fmt;
 
-use crate::config::text::config_text;
-
-config_text!(
-    /// One step of a key path: a key, or an item's index.
-    Segment
-);
-
 /// An item's position in a list, from 0.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ItemIndex(pub usize);
@@ -25,7 +18,7 @@ pub struct ItemIndex(pub usize);
 /// assert_eq!(path.to_string(), "pools.trx.has.1");
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
-pub struct KeyPath(Vec<Segment>);
+pub struct KeyPath(Vec<String>);
 
 impl KeyPath {
     /// The file's root.
@@ -36,7 +29,7 @@ impl KeyPath {
 
     /// This path and one more key.
     #[must_use]
-    pub fn key(&self, key: impl Into<Segment>) -> Self {
+    pub fn key(&self, key: impl Into<String>) -> Self {
         let mut segments = self.0.clone();
         segments.push(key.into());
         Self(segments)
@@ -45,7 +38,7 @@ impl KeyPath {
     /// This path and one list item.
     #[must_use]
     pub fn item(&self, index: ItemIndex) -> Self {
-        self.key(Segment::from(index.0.to_string()))
+        self.key(index.0.to_string())
     }
 
     /// The path without its last key, or none at the root.
@@ -58,7 +51,7 @@ impl KeyPath {
 
     /// The last key, or none at the root.
     #[must_use]
-    pub fn last(&self) -> Option<&Segment> {
+    pub fn last(&self) -> Option<&String> {
         self.0.last()
     }
 }

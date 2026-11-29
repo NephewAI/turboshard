@@ -44,8 +44,8 @@ impl GitHub {
             want,
             |page| {
                 let filters = RunFilters {
-                    branch: query.branch.as_ref().map(|branch| &*branch.0),
-                    event: query.event.as_ref().map(|event| &*event.0),
+                    branch: query.branch.as_deref(),
+                    event: query.event.as_deref(),
                     status: query.status.map(RunStatus::filter),
                     per_page: Pages::PER_PAGE,
                     page,

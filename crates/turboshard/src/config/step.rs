@@ -7,10 +7,7 @@ use serde::{Deserialize, Serialize};
 use turboshard_plan::EnvVar;
 
 use super::action_ref::ActionRef;
-use super::text::{
-    Script, ShellName, StepCondition, StepId, StepInput, StepName,
-    WorkingDirectory,
-};
+use super::text::{StepId, StepInput};
 
 mod error;
 mod raw;
@@ -35,9 +32,11 @@ pub enum StepAction {
     /// Runs a script.
     Run {
         /// The script.
-        run: Script,
+        #[generator(crate::config::generate_text())]
+        run: String,
         /// The shell it runs in.
-        shell: Option<ShellName>,
+        #[generator(crate::config::generate_optional_text())]
+        shell: Option<String>,
     },
 }
 
@@ -50,16 +49,19 @@ pub struct Step {
     /// The id later steps read outputs by.
     pub id: Option<StepId>,
     /// The name shown in the log.
-    pub name: Option<StepName>,
+    #[generator(crate::config::generate_optional_text())]
+    pub name: Option<String>,
     /// The step's `if`.
-    pub condition: Option<StepCondition>,
+    #[generator(crate::config::generate_optional_text())]
+    pub condition: Option<String>,
     /// The action or the script.
     pub action: StepAction,
     /// Environment for the step.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub env: BTreeMap<EnvVar, ScalarText>,
     /// The directory it runs in.
-    pub working_directory: Option<WorkingDirectory>,
+    #[generator(crate::config::generate_optional_text())]
+    pub working_directory: Option<String>,
     /// Whether a failure is ignored.
     pub continue_on_error: Option<ScalarText>,
     /// Minutes before it is cancelled.

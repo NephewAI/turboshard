@@ -1,9 +1,7 @@
 //! This run, and the query for the runs of its workflow, event and branch.
 
 use super::RunError;
-use crate::actions::api::{
-    Branch, EventName, NewestRuns, RunQuery, WorkflowPath,
-};
+use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
 use crate::environment::{RunContext, RunId};
 
 /// How many of the newest runs the newer-run lookup reads.
@@ -43,8 +41,8 @@ impl SameWorkflow {
         let file = file.rsplit('/').next().unwrap_or_default();
         let query = RunQuery {
             workflow: WorkflowPath(file.to_owned()),
-            branch: Some(Branch(branch)),
-            event: Some(EventName(event.clone())),
+            branch: Some(branch),
+            event: Some(event.clone()),
             newest: Some(NEWEST),
             ..RunQuery::default()
         };

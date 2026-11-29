@@ -6,7 +6,6 @@ use turboshard_plan::{
 };
 
 use super::support::CaseError;
-use crate::config::text::BaseRef;
 use crate::config::{Loaded, RawConfig, SourceText};
 
 #[test]
@@ -71,7 +70,7 @@ fn reading_a_file_that_is_not_there_fails_without_advice_or_a_place() {
 fn an_empty_base_is_no_base() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let mut raw = raw.clone();
-        raw.select.base = Some(BaseRef::from(""));
+        raw.select.base = Some(String::new());
         let text = SourceText::from(serde_yaml_ng::to_string(&raw)?);
         let Ok(loaded) = Loaded::parse(&"c.yml".into(), text) else {
             return Ok(());

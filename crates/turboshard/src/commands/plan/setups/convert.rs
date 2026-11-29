@@ -47,7 +47,7 @@ impl Recipes<'_> {
         };
         let with = with
             .into_iter()
-            .map(|(name, text)| (InputName::from(name.as_ref()), text.0))
+            .map(|(name, text)| (InputName::from(name.0), text.0))
             .collect();
         let env = env.into_iter().map(|(name, text)| (name, text.0)).collect();
         SetupBody::Action(ActionUse {

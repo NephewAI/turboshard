@@ -3,9 +3,7 @@
 use super::event::EventFile;
 use super::unavailable::Unavailable;
 use crate::actions::api::recent::RunRef;
-use crate::actions::api::{
-    ApiUrl, Branch, GitHub, RepoSlug, Token, WorkflowPath,
-};
+use crate::actions::api::{ApiUrl, GitHub, RepoSlug, Token, WorkflowPath};
 use crate::environment::Environment;
 use crate::turbo::cache::RunKey;
 
@@ -17,7 +15,7 @@ pub(in crate::commands::plan) struct Hub {
     /// The workflow file that is running.
     pub(in crate::commands::plan) workflow: WorkflowPath,
     /// The default branch, where recent plans come from.
-    pub(in crate::commands::plan) default_branch: Branch,
+    pub(in crate::commands::plan) default_branch: String,
     /// The repository, for plan keys.
     pub(in crate::commands::plan) repository: String,
 }

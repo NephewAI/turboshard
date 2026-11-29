@@ -4,8 +4,7 @@ use bolero::check;
 use turboshard_plan::{Label, RunnerConnection, RunnerJobState, RunnerState};
 
 use crate::actions::api::{
-    Activity as Busy, Presence, Runner, RunnerLabel, RunnerName,
-    RunnerState as Seen,
+    Activity as Busy, Presence, Runner, RunnerState as Seen,
 };
 
 #[test]
@@ -23,11 +22,11 @@ fn a_runner_keeps_its_presence_its_activity_and_its_labels() {
                 RunnerJobState::Busy => Busy::Busy,
             };
             let runner = Runner {
-                name: RunnerName("r".to_owned()),
+                name: "r".to_owned(),
                 state: Seen {
                     presence,
                     activity: busy,
-                    labels: vec![RunnerLabel("x".to_owned())],
+                    labels: vec!["x".to_owned()],
                 },
             };
             let state = RunnerState::from(runner);

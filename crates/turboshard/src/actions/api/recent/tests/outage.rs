@@ -12,7 +12,7 @@ use super::{BUDGET, RUNS, WORKFLOW};
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Branch, GitHubError, WorkflowPath};
+use crate::actions::api::{GitHubError, WorkflowPath};
 
 /// What one of the two listings does.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -91,7 +91,7 @@ impl Outage {
         self.serve(self.queued, 3, &case, true).await;
         let github = case.github(support::TOKEN)?;
         let workflow = WorkflowPath(WORKFLOW.to_owned());
-        let main = Branch("main".to_owned());
+        let main = "main".to_owned();
         let found = github.recent_runs(&workflow, &main, BUDGET).await;
         match found {
             Ok(runs) => {

@@ -33,12 +33,12 @@ impl ActionInfo {
                 path,
                 at,
             } => {
-                let inside = path.as_ref().map(|dir| {
-                    format!("_{}", dir.to_string().replace('/', "_"))
-                });
+                let inside = path
+                    .as_ref()
+                    .map(|dir| format!("_{}", dir.replace('/', "_")));
                 let made =
                     format!("__{owner}_{repo}{}", inside.unwrap_or_default());
-                (made, Some((format!("{owner}/{repo}"), at.to_string())))
+                (made, Some((format!("{owner}/{repo}"), at.clone())))
             }
         };
         Self {

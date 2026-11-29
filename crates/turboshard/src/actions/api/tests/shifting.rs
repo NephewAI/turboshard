@@ -75,7 +75,7 @@ impl Shifting {
         let runners = case.github(support::TOKEN)?.repo_runners().await?;
         case.close().await;
         let names: Vec<_> =
-            runners.into_iter().map(|runner| runner.name.0).collect();
+            runners.into_iter().map(|runner| runner.name).collect();
         let expected: Vec<_> = self
             .expected()
             .into_iter()

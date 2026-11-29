@@ -69,7 +69,7 @@ impl Uses<'_> {
     async fn locate(run: &Run, target: &Target) -> Result<PathBuf, RunError> {
         let contexts = &run.shared.contexts;
         Ok(match target {
-            Target::Local(path) => contexts.workspace.join(&path.0),
+            Target::Local(path) => contexts.workspace.join(path),
             Target::Remote {
                 owner,
                 repo,
@@ -86,7 +86,7 @@ impl Uses<'_> {
                     tool_cache: contexts.runner.tool_cache.as_deref(),
                 };
                 let root = remote.ensure().await?;
-                path.as_ref().map_or(root.clone(), |p| root.join(&p.0))
+                path.as_ref().map_or(root.clone(), |p| root.join(p))
             }
         })
     }

@@ -5,8 +5,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 
-use crate::config::text::BaseRef;
-
 /// Which tasks a run keeps.
 #[derive(
     Debug,
@@ -24,18 +22,19 @@ pub struct Select {
     pub run: SelectRun,
     /// With `affected`, the ref to diff against; empty is the PR's base.
     #[serde(deserialize_with = "non_empty")]
-    pub base: Option<BaseRef>,
+    #[generator(crate::config::generate_optional_text())]
+    pub base: Option<String>,
     /// What happens to tasks with `cache: false`.
     pub uncacheable: UncacheableRule,
 }
 
 /// What reading `base` gives.
-type Parsed<'de, D> = Result<Option<BaseRef>, <D as Deserializer<'de>>::Error>;
+type Parsed<'de, D> = Result<Option<String>, <D as Deserializer<'de>>::Error>;
 
 /// A base ref, or nothing when it is empty.
 fn non_empty<'de, D: Deserializer<'de>>(de: D) -> Parsed<'de, D> {
-    let base = Option::<BaseRef>::deserialize(de)?;
-    Ok(base.filter(|base| !base.0.is_empty()))
+    let base = Option::<String>::deserialize(de)?;
+    Ok(base.filter(|base| !base.is_empty()))
 }
 
 impl Default for Select {

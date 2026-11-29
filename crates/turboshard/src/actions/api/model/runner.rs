@@ -2,8 +2,6 @@
 
 use octocrab::models::actions::SelfHostedRunner;
 
-use crate::actions::api::{RunnerLabel, RunnerName};
-
 /// Whether a runner is connected to GitHub.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Presence {
@@ -58,14 +56,14 @@ pub struct RunnerState {
     /// Running a job or not.
     pub activity: Activity,
     /// Every label the runner carries, the built-in ones included.
-    pub labels: Vec<RunnerLabel>,
+    pub labels: Vec<String>,
 }
 
 /// A self-hosted runner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Runner {
     /// The name it registered under.
-    pub name: RunnerName,
+    pub name: String,
     /// Whether it is free, and its labels.
     pub state: RunnerState,
 }
@@ -74,14 +72,14 @@ impl From<SelfHostedRunner> for Runner {
     fn from(runner: SelfHostedRunner) -> Self {
         let presence = Presence::from(runner.status.as_str());
         Self {
-            name: RunnerName(runner.name),
+            name: runner.name,
             state: RunnerState {
                 presence,
                 activity: Activity::from(runner.busy),
                 labels: runner
                     .labels
                     .into_iter()
-                    .map(|label| RunnerLabel(label.name))
+                    .map(|label| label.name)
                     .collect(),
             },
         }

@@ -17,8 +17,8 @@ impl ConfigFile {
         inputs: &PlanInputs,
         workspace: &Path,
     ) -> Result<Loaded, ConfigError> {
-        let name = inputs.config.to_string();
-        let path = workspace.join(inputs.config.as_ref());
+        let name = inputs.config.clone();
+        let path = workspace.join(&inputs.config);
         let text = std::fs::read_to_string(path).map_err(|source| {
             ConfigError::Read {
                 path: name.clone(),

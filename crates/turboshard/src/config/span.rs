@@ -12,7 +12,7 @@ mod frame;
 mod path;
 
 use builder::Builder;
-pub use path::{ItemIndex, KeyPath, Segment};
+pub use path::{ItemIndex, KeyPath};
 
 /// Where a key and its value start in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

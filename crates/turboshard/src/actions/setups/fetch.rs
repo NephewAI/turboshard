@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use crate::actions::api::{
-    Deadline, GitHub, GitRef, Owner, RepoName, RepoSlug, Zipball,
+    Deadline, GitHub, Owner, RepoName, RepoSlug, Zipball,
 };
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use unpack::Staging;
@@ -27,7 +27,7 @@ pub(crate) struct Remote<'a> {
     /// The repository.
     pub(crate) slug: RepoSlug,
     /// The commit, tag or branch.
-    pub(crate) at: GitRef,
+    pub(crate) at: String,
     /// The client, if the run has one.
     pub(crate) github: Option<&'a GitHub>,
     /// The tool cache, if the runner has one.
@@ -40,9 +40,9 @@ impl Remote<'_> {
         cache: &Path,
         owner: &Owner,
         repo: &RepoName,
-        at: &GitRef,
+        at: &str,
     ) -> PathBuf {
-        let at = utf8_percent_encode(&at.0, NON_ALPHANUMERIC).to_string();
+        let at = utf8_percent_encode(at, NON_ALPHANUMERIC).to_string();
         cache
             .join("turboshard-actions")
             .join(owner.to_string())

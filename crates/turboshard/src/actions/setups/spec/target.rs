@@ -2,14 +2,14 @@
 
 use std::str::FromStr;
 
-use crate::actions::api::{GitRef, Owner, RepoName};
-use crate::config::{ActionPath, ActionRefError, RepoPath};
+use crate::actions::api::{Owner, RepoName};
+use crate::config::{ActionRefError, leaves_repo};
 
 /// Where a `uses` points, whatever its ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Target {
     /// A directory of the repository.
-    Local(RepoPath),
+    Local(String),
     /// A repository's directory at a ref.
     Remote {
         /// Who owns it.
@@ -17,9 +17,9 @@ pub(crate) enum Target {
         /// Its name.
         repo: RepoName,
         /// The action's directory.
-        path: Option<ActionPath>,
+        path: Option<String>,
         /// The commit, tag or branch.
-        at: GitRef,
+        at: String,
     },
 }
 
@@ -30,27 +30,27 @@ struct Slug {
     /// Its name.
     repo: RepoName,
     /// The action's directory.
-    path: Option<ActionPath>,
+    path: Option<String>,
 }
 
 impl FromStr for Slug {
     type Err = ActionRefError;
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let given = || ActionPath::from(text);
+        let given = || text.to_owned();
         let shape = || ActionRefError::Shape { given: given() };
         let mut parts = text.splitn(3, '/');
         let (Some(owner), Some(repo)) = (parts.next(), parts.next()) else {
             return Err(shape());
         };
         let path = parts.next();
-        if path.is_some_and(RepoPath::escapes) {
+        if path.is_some_and(leaves_repo) {
             return Err(ActionRefError::Escapes { given: given() });
         }
         Ok(Self {
             owner: owner.parse().map_err(|_| shape())?,
             repo: repo.parse().map_err(|_| shape())?,
-            path: path.map(ActionPath::from),
+            path: path.map(str::to_owned),
         })
     }
 }
@@ -60,7 +60,7 @@ impl FromStr for Target {
 
     fn from_str(text: &str) -> Result<Self, Self::Err> {
         let text = text.trim();
-        let given = ActionPath::from(text);
+        let given = text.to_owned();
         if text.starts_with("docker://") {
             return Err(ActionRefError::Docker { given });
         }
@@ -71,10 +71,10 @@ impl FromStr for Target {
         let path = local.trim_end_matches('/');
         if path.is_empty() {
             Err(ActionRefError::Shape { given })
-        } else if RepoPath::escapes(path) {
+        } else if leaves_repo(path) {
             Err(ActionRefError::Escapes { given })
         } else {
-            Ok(Self::Local(RepoPath::from(path)))
+            Ok(Self::Local(path.to_owned()))
         }
     }
 }
@@ -82,7 +82,7 @@ impl FromStr for Target {
 impl Target {
     /// Reads `owner/repo[/dir]@ref`.
     fn remote(text: &str) -> Result<Self, ActionRefError> {
-        let given = || ActionPath::from(text);
+        let given = || text.to_owned();
         let (slug, at) = text
             .rsplit_once('@')
             .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
@@ -94,7 +94,7 @@ impl Target {
             owner,
             repo,
             path,
-            at: GitRef(at.to_owned()),
+            at: at.to_owned(),
         })
     }
 }

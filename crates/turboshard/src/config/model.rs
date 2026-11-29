@@ -12,7 +12,6 @@ use turboshard_plan::{
 };
 
 use super::capability::Capability;
-use super::text::TurboTarget;
 
 mod non_empty;
 mod overlay;
@@ -86,7 +85,7 @@ pub struct RawConfig {
 #[serde(deny_unknown_fields)]
 pub struct Turbo {
     /// The tasks; one with no script is a group whose dependencies are planned.
-    pub tasks: NonEmpty<Vec<TurboTarget>>,
+    pub tasks: NonEmpty<Vec<String>>,
 }
 
 /// How a run behaves.

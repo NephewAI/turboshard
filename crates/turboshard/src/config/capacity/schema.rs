@@ -8,7 +8,6 @@ use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::Capacity;
 use crate::config::one_of::{one_of, way};
-use crate::config::text::RunnerGroup;
 
 impl JsonSchema for Capacity {
     fn schema_name() -> Cow<'static, str> {
@@ -19,7 +18,7 @@ impl JsonSchema for Capacity {
         let labels = generator.subschema_for::<Vec<Label>>();
         let token = generator.subschema_for::<EnvVar>();
         let reserve = generator.subschema_for::<RunnerReserve>();
-        let group = generator.subschema_for::<RunnerGroup>();
+        let group = generator.subschema_for::<String>();
         let probe_way = |key: &str, value: serde_json::Value, off: &str| {
             let properties = json!({
                 key: value,

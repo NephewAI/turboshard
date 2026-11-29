@@ -3,7 +3,7 @@
 use http::StatusCode;
 use thiserror::Error;
 
-use super::ids::{Deadline, RunnerGroupName};
+use super::ids::Deadline;
 
 /// What can go wrong calling GitHub, after its retries.
 #[derive(Debug, Error)]
@@ -13,7 +13,7 @@ pub enum GitHubError {
     Client(#[from] octocrab::Error),
     /// The organization has no runner group by this name.
     #[error("no runner group named {0}")]
-    NoSuchRunnerGroup(RunnerGroupName),
+    NoSuchRunnerGroup(String),
     /// The call outran its deadline.
     #[error("GitHub took longer than {:?}", .0.0)]
     TimedOut(Deadline),

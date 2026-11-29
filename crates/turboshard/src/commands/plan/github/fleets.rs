@@ -7,7 +7,7 @@ use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::Hub;
 use crate::actions::api::fleet::{Fleet, Probe};
-use crate::actions::api::{Deadline, RunnerGroupName, Token};
+use crate::actions::api::{Deadline, Token};
 use crate::config::{FleetProbe, Probe as ConfigProbe};
 use crate::environment::Environment;
 
@@ -59,7 +59,7 @@ impl Fleets<'_> {
     fn fleet(&self, each: &FleetProbe<'_>) -> Fleet {
         let probe = match &each.capacity.probe {
             ConfigProbe::RunnerGroup(group) => {
-                Probe::RunnerGroup(RunnerGroupName(group.to_string()))
+                Probe::RunnerGroup(group.clone())
             }
             ConfigProbe::RepoRunners => Probe::RepoRunners,
         };

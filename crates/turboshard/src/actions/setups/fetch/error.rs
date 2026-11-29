@@ -1,6 +1,6 @@
 //! Why a remote action couldn't be had.
 
-use crate::actions::api::{GitHubError, GitRef, RepoSlug};
+use crate::actions::api::{GitHubError, RepoSlug};
 
 /// Why a remote action couldn't be had.
 #[derive(Debug, thiserror::Error)]
@@ -11,7 +11,7 @@ pub enum FetchError {
         /// The repository.
         slug: RepoSlug,
         /// The ref.
-        at: GitRef,
+        at: String,
     },
     /// `RUNNER_TOOL_CACHE` is unset.
     #[error(
@@ -21,7 +21,7 @@ pub enum FetchError {
         /// The repository.
         slug: RepoSlug,
         /// The ref.
-        at: GitRef,
+        at: String,
     },
     /// The download failed.
     #[error("couldn't download `{slug}@{at}`")]
@@ -29,7 +29,7 @@ pub enum FetchError {
         /// The repository.
         slug: RepoSlug,
         /// The ref.
-        at: GitRef,
+        at: String,
         /// What the API said.
         #[source]
         error: Box<GitHubError>,
@@ -40,7 +40,7 @@ pub enum FetchError {
         /// The repository.
         slug: RepoSlug,
         /// The ref.
-        at: GitRef,
+        at: String,
         /// Why.
         reason: String,
     },

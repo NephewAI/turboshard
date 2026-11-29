@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use chrono::{DateTime, Utc};
 
 use crate::actions::api::wire;
-use crate::actions::api::{Branch, EventName, RepoSlug, RunAttempt, RunId};
+use crate::actions::api::{RepoSlug, RunAttempt, RunId};
 
 /// Where a workflow run is in its life.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -66,9 +66,9 @@ pub struct WorkflowRun {
     /// Where it is in its life, when this version knows the status.
     pub status: Option<RunStatus>,
     /// The event that started it.
-    pub event: EventName,
+    pub event: String,
     /// The branch it ran on, when it has one.
-    pub branch: Option<Branch>,
+    pub branch: Option<String>,
     /// The repository its code came from, which differs for a fork.
     pub head_repository: Option<RepoSlug>,
     /// When it last changed.
@@ -81,8 +81,8 @@ impl From<wire::Listed> for WorkflowRun {
             id: RunId(run.id.into_inner()),
             attempt: RunAttempt(run.run_attempt.unwrap_or(1)),
             status: run.status.as_deref().and_then(RunStatus::named),
-            event: EventName(run.event),
-            branch: run.head_branch.map(Branch),
+            event: run.event,
+            branch: run.head_branch,
             head_repository: run
                 .head_repository
                 .and_then(|head| head.full_name.parse().ok()),

@@ -14,36 +14,6 @@ mod names;
 pub use address::{ApiUrl, ApiUrlError};
 pub use names::{NameError, Owner, RepoName, RepoSlug, SlugError};
 
-/// Declares string newtypes that print as the string they hold.
-macro_rules! string_newtypes {
-    ($($(#[$meta:meta])* $name:ident;)*) => {$(
-        $(#[$meta])*
-        #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-        pub struct $name(pub String);
-
-        impl fmt::Display for $name {
-            fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
-                out.write_str(&self.0)
-            }
-        }
-    )*};
-}
-
-string_newtypes! {
-    /// The name of an organization's runner group.
-    RunnerGroupName;
-    /// A label a runner carries, such as `self-hosted`.
-    RunnerLabel;
-    /// The name a runner registered under.
-    RunnerName;
-    /// A branch name.
-    Branch;
-    /// A commit's full SHA or any other ref GitHub resolves.
-    GitRef;
-    /// The event that started a workflow run, such as `push`.
-    EventName;
-}
-
 /// A workflow file's path in its repository, like `.github/workflows/ci.yml`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct WorkflowPath(pub String);

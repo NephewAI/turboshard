@@ -4,8 +4,6 @@ use std::fmt;
 
 use turboshard_plan::CommaList;
 
-use crate::config::text::config_text;
-
 use super::guess::Guess;
 use crate::actions::protocol::SourcePlace;
 
@@ -27,16 +25,6 @@ impl fmt::Display for NameKind {
     }
 }
 
-config_text!(
-    /// A name written in the config.
-    WrittenName
-);
-
-config_text!(
-    /// Where in the config a name was used, such as "in profile `ci`".
-    Usage
-);
-
 /// A name in the config that points at nothing.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("unknown {kind} `{name}` {within}, at {at}")]
@@ -44,13 +32,13 @@ pub struct UnknownName {
     /// What it should have named.
     pub kind: NameKind,
     /// The name.
-    pub name: WrittenName,
+    pub name: String,
     /// Where in the config it was used, such as "in profile `ci`".
-    pub within: Usage,
+    pub within: String,
     /// The closest known name.
-    pub near: Option<WrittenName>,
+    pub near: Option<String>,
     /// Every name there is.
-    pub known: CommaList<WrittenName>,
+    pub known: CommaList<String>,
     /// Where it is written.
     pub at: SourcePlace,
 }

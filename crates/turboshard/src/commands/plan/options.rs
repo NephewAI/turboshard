@@ -21,16 +21,14 @@ impl Planning<'_> {
     pub(super) fn options(&self) -> LoadOptions {
         let select = &self.loaded.config.select;
         let base = match select.run {
-            SelectRun::Affected => select
-                .base
-                .as_ref()
-                .map(|base| String::from(base.as_ref()))
-                .or_else(|| self.event.base()),
+            SelectRun::Affected => {
+                select.base.clone().or_else(|| self.event.base())
+            }
             SelectRun::Misses | SelectRun::All => None,
         };
         let tasks = self.loaded.config.turbo.tasks.iter();
         LoadOptions {
-            tasks: tasks.map(|task| String::from(task.as_ref())).collect(),
+            tasks: tasks.cloned().collect(),
             walk: Walk::Shared,
             affected_base: base,
             settings: TurboSettings::from_environment(self.environment),

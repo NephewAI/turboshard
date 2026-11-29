@@ -63,7 +63,7 @@ fn the_event_gives_the_default_branch_and_the_base() {
         let read = EventFile::read(Some(&path));
         let named = payload.0.contains(&Part::Repository);
         let branch = if named { "trunk" } else { "main" };
-        assert_eq!(read.default_branch().0, branch);
+        assert_eq!(read.default_branch(), branch);
         let base = read.base();
         assert_eq!(base.as_deref(), payload.base());
         assert_eq!(EventFile::read(None).base(), None);

@@ -3,8 +3,8 @@
 use std::cmp::Reverse;
 
 use super::{
-    Branch, Deadline, EventName, GitHub, GitHubError, NewestRuns, RunAttempt,
-    RunId, RunQuery, RunStatus, WorkflowPath, WorkflowRun,
+    Deadline, GitHub, GitHubError, NewestRuns, RunAttempt, RunId, RunQuery,
+    RunStatus, WorkflowPath, WorkflowRun,
 };
 
 /// A run and attempt whose `plan.json` the remote cache may hold.
@@ -33,10 +33,10 @@ impl GitHub {
     pub async fn recent_runs(
         &self,
         workflow: &WorkflowPath,
-        default_branch: &Branch,
+        default_branch: &str,
         budget: Deadline,
     ) -> Result<Vec<RunRef>, GitHubError> {
-        let branch = Some(default_branch.clone());
+        let branch = Some(default_branch.to_owned());
         let (pushed, queued) = tokio::join!(
             self.list_finished(workflow, branch, "push", budget),
             self.list_finished(workflow, None, "merge_group", budget)
@@ -59,14 +59,14 @@ impl GitHub {
     async fn list_finished(
         &self,
         workflow: &WorkflowPath,
-        branch: Option<Branch>,
+        branch: Option<String>,
         event: &str,
         budget: Deadline,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
         let query = RunQuery {
             workflow: workflow.clone(),
             branch,
-            event: Some(EventName(event.to_owned())),
+            event: Some(event.to_owned()),
             status: Some(RunStatus::Completed),
             newest: Some(OFFERED),
         };

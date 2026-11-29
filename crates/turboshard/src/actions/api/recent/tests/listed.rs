@@ -15,7 +15,7 @@ use crate::actions::api::recent::RunRef;
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Branch, Deadline, RunAttempt, RunId, WorkflowPath};
+use crate::actions::api::{Deadline, RunAttempt, RunId, WorkflowPath};
 
 /// Where a listed run's code came from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -113,7 +113,7 @@ impl Listed {
         let found = github
             .recent_runs(
                 &WorkflowPath(WORKFLOW.to_owned()),
-                &Branch("main".to_owned()),
+                "main",
                 Deadline(Duration::from_secs(10)),
             )
             .await?;

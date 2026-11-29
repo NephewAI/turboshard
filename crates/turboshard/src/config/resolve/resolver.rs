@@ -4,7 +4,7 @@ use turboshard_plan::{CapabilitySet, CommaList};
 
 use super::locator::{Locator, Side};
 use crate::config::capability::Capability;
-use crate::config::error::{NameKind, UnknownName, Usage, WrittenName};
+use crate::config::error::{NameKind, UnknownName};
 use crate::config::model::RawConfig;
 use crate::config::nearest::{Nearest, Word};
 use crate::config::span::{ItemIndex, KeyPath};
@@ -42,13 +42,12 @@ impl<'a> Resolver<'a> {
     /// Every `has` and `refuses` names a capability.
     fn check_pools(&mut self, base: &KeyPath) {
         let known = self.capabilities.capability_names();
-        let known: Vec<WrittenName> =
-            known.into_iter().map(|name| WrittenName(name.0)).collect();
+        let known: Vec<String> = known.into_iter().map(|name| name.0).collect();
         for (pool, config) in self.raw.pools.iter() {
             let path = base.key(pool.0.clone());
             let lists = [("has", &config.has), ("refuses", &config.refuses)];
             for (list, names) in lists {
-                let within = Usage(format!("in `{list}` of pool `{pool}`"));
+                let within = format!("in `{list}` of pool `{pool}`");
                 let names = names.iter().map(|name| name.0.as_str());
                 let listed = Listed {
                     kind: NameKind::Capability,
@@ -63,14 +62,10 @@ impl<'a> Resolver<'a> {
 
     /// Every profile lists only pools that exist.
     fn check_profiles(&mut self, base: &KeyPath) {
-        let known: Vec<WrittenName> = self
-            .raw
-            .pools
-            .keys()
-            .map(|pool| WrittenName(pool.0.clone()))
-            .collect();
+        let known: Vec<String> =
+            self.raw.pools.keys().map(|pool| pool.0.clone()).collect();
         for (profile, pools) in &self.raw.profiles {
-            let within = Usage(format!("in profile `{profile}`"));
+            let within = format!("in profile `{profile}`");
             let names = pools.iter().map(|pool| pool.0.as_str());
             let listed = Listed {
                 kind: NameKind::Pool,
@@ -88,20 +83,20 @@ impl<'a> Resolver<'a> {
         listed: &Listed<'_>,
         names: impl Iterator<Item = &'n str>,
     ) {
-        let unknown = names.enumerate().filter(|(_, name)| {
-            !listed.known.iter().any(|each| each.0 == *name)
-        });
+        let unknown = names
+            .enumerate()
+            .filter(|(_, name)| !listed.known.iter().any(|each| each == *name));
         for (index, name) in unknown {
-            let options = listed.known.iter().map(|each| Word(&each.0));
-            let near = Nearest::of(Word(name), options)
-                .map(|near| WrittenName::from(near.0));
+            let options = listed.known.iter().map(|each| Word(each));
+            let near =
+                Nearest::of(Word(name), options).map(|near| near.0.to_owned());
             let at = self
                 .at
                 .place(&listed.path.item(ItemIndex(index)), Side::Value);
             self.problems.push(UnknownName {
                 kind: listed.kind,
-                name: WrittenName::from(name),
-                within: listed.within.clone(),
+                name: name.to_owned(),
+                within: listed.within.to_owned(),
                 near,
                 known: CommaList(listed.known.to_vec()),
                 at,
@@ -115,9 +110,9 @@ struct Listed<'a> {
     /// What the names should name.
     kind: NameKind,
     /// The names that exist.
-    known: &'a [WrittenName],
+    known: &'a [String],
     /// Where the list is, as words.
-    within: &'a Usage,
+    within: &'a str,
     /// Where the list is, as a path.
     path: KeyPath,
 }

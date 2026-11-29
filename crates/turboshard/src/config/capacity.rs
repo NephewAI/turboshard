@@ -5,8 +5,6 @@ use raw::RawCapacity;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
-use super::text::RunnerGroup;
-
 mod raw;
 mod schema;
 
@@ -14,7 +12,7 @@ mod schema;
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum Probe {
     /// The runners of an org runner group.
-    RunnerGroup(RunnerGroup),
+    RunnerGroup(#[generator(crate::config::generate_text())] String),
     /// The repository's own runners.
     RepoRunners,
 }

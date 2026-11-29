@@ -31,11 +31,7 @@ impl From<Runner> for RunnerState {
                 RunnerActivity::Idle => RunnerJobState::Idle,
                 RunnerActivity::Busy => RunnerJobState::Busy,
             },
-            labels: state
-                .labels
-                .into_iter()
-                .map(|l| Label::from(l.0))
-                .collect(),
+            labels: state.labels.into_iter().map(Label::from).collect(),
         }
     }
 }

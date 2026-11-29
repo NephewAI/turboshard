@@ -1,7 +1,5 @@
 //! Why a `uses` is neither a local action nor a pinned remote one.
 
-use crate::config::text::ActionPath;
-
 /// A `uses` that isn't a local action or a pinned remote one.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ActionRefError {
@@ -12,7 +10,7 @@ pub enum ActionRefError {
     )]
     Docker {
         /// What was written.
-        given: ActionPath,
+        given: String,
     },
     /// A path relative to the workspace.
     #[error(
@@ -21,9 +19,9 @@ pub enum ActionRefError {
     )]
     Relative {
         /// What was written.
-        given: ActionPath,
+        given: String,
         /// The path without its dot.
-        rest: ActionPath,
+        rest: String,
     },
     /// A local path that climbs out of the repository.
     #[error(
@@ -32,7 +30,7 @@ pub enum ActionRefError {
     )]
     Escapes {
         /// What was written.
-        given: ActionPath,
+        given: String,
     },
     /// No `@`.
     #[error(
@@ -41,7 +39,7 @@ pub enum ActionRefError {
     )]
     Unpinned {
         /// What was written.
-        given: ActionPath,
+        given: String,
     },
     /// A ref that isn't a SHA.
     #[error(
@@ -50,14 +48,14 @@ pub enum ActionRefError {
     )]
     NotASha {
         /// What was written.
-        given: ActionPath,
+        given: String,
         /// What follows the `@`.
-        pin: ActionPath,
+        pin: String,
     },
     /// Not `owner/repo`.
     #[error("`{given}` isn't `$/path` or `owner/repo[/path]@<sha>`")]
     Shape {
         /// What was written.
-        given: ActionPath,
+        given: String,
     },
 }

@@ -7,8 +7,6 @@ use std::path::{Component, Path};
 
 use bolero_generator::TypeGenerator;
 
-use super::text::{ActionPath, RemoteOwner, RemoteRepo, RepoPath};
-
 mod error;
 mod sha;
 mod wire;
@@ -31,15 +29,18 @@ pub use sha::CommitSha;
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum ActionRef {
     /// A directory of the repository, written `$/path`.
-    Local(RepoPath),
+    Local(#[generator(crate::config::generate_text())] String),
     /// `owner/repo[/path]@sha`.
     Remote {
         /// The repository owner.
-        owner: RemoteOwner,
+        #[generator(crate::config::generate_text())]
+        owner: String,
         /// The repository.
-        repo: RemoteRepo,
+        #[generator(crate::config::generate_text())]
+        repo: String,
         /// A directory inside it.
-        path: Option<ActionPath>,
+        #[generator(crate::config::generate_optional_text())]
+        path: Option<String>,
         /// The commit.
         sha: CommitSha,
     },
@@ -49,7 +50,7 @@ impl FromStr for ActionRef {
     type Err = ActionRefError;
 
     fn from_str(text: &str) -> Result<Self, ActionRefError> {
-        let given = || ActionPath::from(text);
+        let given = || text.to_owned();
         if let Some(path) = text.strip_prefix("$/") {
             return Self::local(path).ok_or_else(|| {
                 if path.is_empty() {
@@ -65,7 +66,7 @@ impl FromStr for ActionRef {
         if let Some(rest) = text.strip_prefix("./") {
             return Err(ActionRefError::Relative {
                 given: given(),
-                rest: ActionPath::from(rest),
+                rest: rest.to_owned(),
             });
         }
         Self::remote(text)
@@ -75,13 +76,13 @@ impl FromStr for ActionRef {
 impl ActionRef {
     /// A path inside the repository: not empty, and with no way out.
     fn local(path: &str) -> Option<Self> {
-        (!path.is_empty() && !RepoPath::escapes(path))
-            .then(|| Self::Local(RepoPath::from(path)))
+        (!path.is_empty() && !leaves_repo(path))
+            .then(|| Self::Local(path.to_owned()))
     }
 
     /// `owner/repo[/path]@sha`.
     fn remote(text: &str) -> Result<Self, ActionRefError> {
-        let given = || ActionPath::from(text);
+        let given = || text.to_owned();
         let (name, pin) = text
             .split_once('@')
             .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
@@ -89,7 +90,7 @@ impl ActionRef {
             pin.parse::<CommitSha>()
                 .map_err(|()| ActionRefError::NotASha {
                     given: given(),
-                    pin: ActionPath::from(pin),
+                    pin: pin.to_owned(),
                 })?;
         let mut parts = name.splitn(3, '/');
         let (owner, repo, path) = (parts.next(), parts.next(), parts.next());
@@ -98,9 +99,9 @@ impl ActionRef {
                 if !owner.is_empty() && !repo.is_empty() =>
             {
                 Ok(Self::Remote {
-                    owner: RemoteOwner::from(owner),
-                    repo: RemoteRepo::from(repo),
-                    path: path.map(ActionPath::from),
+                    owner: owner.to_owned(),
+                    repo: repo.to_owned(),
+                    path: path.map(str::to_owned),
                     sha,
                 })
             }
@@ -129,11 +130,9 @@ impl fmt::Display for ActionRef {
     }
 }
 
-impl RepoPath {
-    /// Whether a path starts at a root or climbs out of the directory it is in.
-    pub(crate) fn escapes(path: &str) -> bool {
-        let path = Path::new(path);
-        path.has_root()
-            || path.components().any(|part| part == Component::ParentDir)
-    }
+/// Whether a path starts at a root or climbs out of the directory it is in.
+pub(crate) fn leaves_repo(path: &str) -> bool {
+    let path = Path::new(path);
+    path.has_root()
+        || path.components().any(|part| part == Component::ParentDir)
 }

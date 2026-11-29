@@ -18,8 +18,7 @@ pub use self::gate::{
     Verdict, Why, WhyFailed,
 };
 pub use self::inputs::{
-    ConfigPath, PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines,
-    VarsError,
+    PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines, VarsError,
 };
 pub use self::install::{Install, InstallError};
 pub use self::plan::{

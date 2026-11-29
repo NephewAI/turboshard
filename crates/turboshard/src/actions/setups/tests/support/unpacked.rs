@@ -4,7 +4,7 @@ use std::io;
 use std::os::unix::fs::PermissionsExt;
 
 use super::zips::{Numbered, Zips};
-use crate::actions::api::{GitRef, RepoSlug, Zipball};
+use crate::actions::api::{RepoSlug, Zipball};
 use crate::actions::setups::fetch::Remote;
 
 /// Files in a zipball, unpacked and reused.
@@ -17,7 +17,7 @@ impl Unpacked {
         let files = files.as_slice();
         let dir = tempfile::tempdir()?;
         let slug: RepoSlug = "o/r".parse().map_err(io::Error::other)?;
-        let at = GitRef("a".repeat(40));
+        let at = "a".repeat(40);
         let target =
             Remote::cache_dir(dir.path(), &slug.owner, &slug.name, &at);
         Remote::unpack(&Zips::of(files), &target)?;

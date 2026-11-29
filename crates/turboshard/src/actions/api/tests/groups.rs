@@ -5,7 +5,6 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{self, Block, Case, Example, Failure};
-use crate::actions::api::RunnerGroupName;
 
 /// Which of two groups of one name comes first in the listing.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -48,10 +47,10 @@ impl Order {
         }
         let github = case.github(support::TOKEN)?;
         let org = case.slug().owner;
-        let group = RunnerGroupName("shared".to_owned());
+        let group = "shared".to_owned();
         let found = github.runner_group_runners(&org, &group).await?;
         let names: Vec<_> =
-            found.into_iter().map(|runner| runner.name.0).collect();
+            found.into_iter().map(|runner| runner.name).collect();
         assert_eq!(names, ["own"]);
         Ok(())
     }

@@ -9,7 +9,7 @@ use super::{Connection, RunError, Workspace};
 use crate::actions::setups::Setup;
 use crate::actions::setups::{Contexts, Matrix, SetupPlan};
 use crate::commands::Recipes;
-use crate::commands::{ConfigPath, RunInputs};
+use crate::commands::{PlanInputs, RunInputs};
 use crate::config::Loaded;
 use crate::environment::Environment;
 
@@ -37,8 +37,8 @@ impl<'a> Prepared<'a> {
     ) -> Result<Self, RunError> {
         let workspace = Workspace::of(environment)?;
         let named = inputs.config.clone();
-        let named = named.unwrap_or_else(ConfigPath::standard);
-        let config = workspace.root.join(named.as_ref());
+        let named = named.unwrap_or_else(PlanInputs::default_config);
+        let config = workspace.root.join(&named);
         let path = config.display().to_string();
         let loaded = Loaded::read(&path)?;
         let setups =

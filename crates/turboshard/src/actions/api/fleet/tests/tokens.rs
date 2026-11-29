@@ -10,7 +10,7 @@ use crate::actions::api::fleet::{Fleet, FleetAnswer, Probe};
 use crate::actions::api::tests::support::{
     self, Block, Case, Example, Failure,
 };
-use crate::actions::api::{Deadline, RunnerGroupName, RunnerName, Token};
+use crate::actions::api::{Deadline, Token};
 
 /// Which token a fleet signs in with.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -59,9 +59,7 @@ impl Plan {
     /// The fleet this plan stands for.
     pub(super) fn fleet(self) -> Fleet {
         let probe = match self.kind {
-            Kind::Group => {
-                Probe::RunnerGroup(RunnerGroupName("Default".to_owned()))
-            }
+            Kind::Group => Probe::RunnerGroup("Default".to_owned()),
             Kind::Repo => Probe::RepoRunners,
         };
         Fleet {
@@ -71,8 +69,8 @@ impl Plan {
     }
 
     /// The runner a server answers this plan's token with.
-    fn expected(self) -> RunnerName {
-        RunnerName(self.token.unwrap_or(Who::Run).text().to_owned())
+    fn expected(self) -> String {
+        self.token.unwrap_or(Who::Run).text().to_owned()
     }
 }
 

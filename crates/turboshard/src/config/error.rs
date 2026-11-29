@@ -8,7 +8,7 @@ mod said;
 
 pub use config::ConfigError;
 pub use problems::Problems;
-pub use resolve::{NameKind, UnknownName, Usage, WrittenName};
+pub use resolve::{NameKind, UnknownName};
 
 #[cfg(test)]
 mod tests;

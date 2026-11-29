@@ -26,7 +26,7 @@ impl PlanInputs {
         let max = self.max.map(|max| max.to_string());
         let defer = self.defer_to.map(|run| run.0.to_string());
         [
-            ("INPUT_CONFIG", self.config.to_string()),
+            ("INPUT_CONFIG", self.config.clone()),
             ("INPUT_PROFILE", self.profile.to_string()),
             ("INPUT_MAX", max.unwrap_or_default()),
             ("INPUT_VARS", vars.join("\n")),

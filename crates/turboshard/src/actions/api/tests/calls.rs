@@ -8,7 +8,7 @@ use httpmock::Method;
 
 use super::PATIENT;
 use super::support::{self, Block, Case, Failure};
-use crate::actions::api::{Deadline, GitHubError, GitRef, RunAttempt, RunId};
+use crate::actions::api::{Deadline, GitHubError, RunAttempt, RunId};
 
 /// A call about one workflow run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -99,7 +99,7 @@ impl Call {
         case.serve_slowly(method, &path, stall, support::WORKFLOW_RUN)
             .await;
         let github = case.github(support::TOKEN)?;
-        let at = GitRef("abc".to_owned());
+        let at = "abc".to_owned();
         let failed = match self {
             Self::Read => github.workflow_run(RunId(1), deadline).await.err(),
             Self::Cancel => github.cancel_run(RunId(1), deadline).await.err(),
