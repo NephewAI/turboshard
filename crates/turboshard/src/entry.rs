@@ -34,11 +34,13 @@ impl Entry {
         Self::execute(&environment)
     }
 
-    /// Reads the command and runs it.
+    /// Reads the command and runs it on one async runtime.
     fn execute(environment: &Environment) -> eyre::Result<()> {
-        Command::from_inputs(environment)
-            .wrap_err("couldn't read the action's inputs")?
-            .run(environment)
+        let command = Command::from_inputs(environment)
+            .wrap_err("couldn't read the action's inputs")?;
+        let runtime = tokio::runtime::Runtime::new()
+            .wrap_err("couldn't start the async runtime")?;
+        runtime.block_on(command.dispatch(environment))
     }
 
     /// Stops workflow commands for the step, so the report starts none.

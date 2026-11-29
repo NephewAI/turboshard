@@ -1,16 +1,14 @@
-//! The shard's tasks and setups, started, run and finished.
+//! The shard's setups and tasks, started, run and finished.
 
 use crate::environment::VarName;
 use std::io;
-
-use eyre::WrapErr as _;
 use std::sync::Arc;
 
+use eyre::WrapErr as _;
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
 
-use super::finish::Finish;
-use super::prepared::Prepared;
 use super::settled::Settled;
+use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
 use crate::actions::setups::Setups;
 use crate::turbo::order::BasePath;
@@ -20,22 +18,18 @@ use crate::turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
 /// The variable every task gets: the shard's name.
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
 
-/// A prepared shard, being run.
-pub(super) struct Execution<'a>(pub(super) &'a Prepared<'a>);
-
-impl Execution<'_> {
+impl ShardRun<'_> {
     /// Starts the setups, runs the shard, finishes the setups, then reports.
-    pub(super) async fn go(&self) -> eyre::Result<()> {
-        let prepared = self.0;
+    pub(super) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
-        log.header(prepared.entry());
-        let on = prepared.on();
-        let contexts = prepared
-            .contexts()
+        log.header(self.shard_entry());
+        let on = self.needed_setups();
+        let contexts = self
+            .make_contexts()
             .wrap_err("couldn't make the setups' contexts")?;
-        let setups = Setups::start(&prepared.plan, &on, contexts);
+        let setups = Setups::start(&self.plan, &on, contexts);
         SetupLines(&mut log).started(&on);
-        let ran = self.shard(&setups).await;
+        let ran = self.run_tasks(&setups).await;
         let settled = Settled::of(&ran, &setups, &on).await;
         let posts = setups.finish(settled.status).await;
         let timings = setups.timings().await;
@@ -43,30 +37,27 @@ impl Execution<'_> {
         lines.ready(&timings);
         lines.posts(&posts);
         let outcome = ran.wrap_err("couldn't run the shard")?;
-        let finish = Finish {
-            prepared,
-            outcome: &outcome,
-            settled: &settled,
-            timings: &timings,
-        };
-        finish.run(&mut log).await
+        self.finish_shard(&outcome, &settled, &timings, &mut log)
+            .await
     }
 
     /// Runs the entry's tasks in process, the shard's name in every task's env.
-    async fn shard(&self, setups: &Setups) -> Result<ShardOutcome, ShardError> {
-        let prepared = self.0;
-        let mut entry = prepared.entry().clone();
+    async fn run_tasks(
+        &self,
+        setups: &Setups,
+    ) -> Result<ShardOutcome, ShardError> {
+        let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());
         entry.env.insert(EnvVar::from(SHARD_VARIABLE), name);
-        let environment = prepared.environment;
+        let environment = self.environment;
         let path = environment.base_env().0.remove(&VarName::from("PATH"));
-        let force = prepared.inputs.force.unwrap_or_default();
+        let force = self.inputs.force.unwrap_or_default();
         let options = ShardOptions {
             force: CacheForce::from(force),
             settings: TurboSettings::from_environment(environment),
             path: BasePath(path),
         };
-        let root = prepared.root.clone();
+        let root = self.workspace.turbo_root.clone();
         Shard::run(root, &entry, Arc::new(setups.clone()), options).await
     }
 }

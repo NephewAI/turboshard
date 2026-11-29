@@ -1,5 +1,7 @@
 //! Bytes to a config: parse the YAML, index its spans, resolve its names.
 
+use std::path::Path;
+
 use super::error::ConfigError;
 use super::model::RawConfig;
 use super::resolve::{Config, Locator};
@@ -22,13 +24,19 @@ pub struct Loaded {
 impl Loaded {
     /// Loads a file from disk.
     pub fn read(path: &String) -> Result<Self, ConfigError> {
-        let text = std::fs::read_to_string(path).map_err(|source| {
-            ConfigError::Read {
-                path: path.clone(),
-                source,
-            }
-        })?;
-        Self::parse(path, SourceText::from(text))
+        Self::read_in(Path::new(""), path)
+    }
+
+    /// Loads `name` from under `root`, and names it so in errors.
+    pub fn read_in(root: &Path, name: &String) -> Result<Self, ConfigError> {
+        let text =
+            std::fs::read_to_string(root.join(name)).map_err(|source| {
+                ConfigError::Read {
+                    path: name.clone(),
+                    source,
+                }
+            })?;
+        Self::parse(name, SourceText::from(text))
     }
 
     /// Loads text: parse and shape errors stop at the first; names report all.

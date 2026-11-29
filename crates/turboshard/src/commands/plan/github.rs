@@ -6,7 +6,6 @@ mod hub;
 mod plans;
 mod probed;
 mod recent;
-mod unavailable;
 
 pub(in crate::commands::plan) use self::event::EventFile;
 pub(in crate::commands::plan) use self::fleets::Fleets;

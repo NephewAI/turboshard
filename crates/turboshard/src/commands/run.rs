@@ -3,25 +3,24 @@
 mod cancel;
 mod error;
 mod execution;
+mod failed_tasks;
 mod finish;
-mod github;
 mod log;
-mod prepared;
 mod report;
 mod settled;
+mod shard_run;
 mod store;
 mod table;
-mod workspace;
 
 use eyre::WrapErr as _;
 
 pub use self::error::RunError;
-pub use self::github::Connection;
-pub use self::log::{Cancelling, Elapsed, Failures, RunLog, SetupLines};
+pub use self::failed_tasks::FailedTasks;
+pub use self::log::{RunLog, SetupLines};
 pub use self::report::ShardReport;
+use self::shard_run::ShardRun;
 pub use self::store::FailedStore;
 pub use self::table::{Cell, Table};
-pub use self::workspace::Workspace;
 use super::RunInputs;
 use crate::environment::Environment;
 
@@ -30,26 +29,14 @@ use crate::environment::Environment;
 pub struct Run;
 
 impl Run {
-    /// Runs the shard under its own multi-thread runtime.
-    pub fn run(
-        inputs: &RunInputs,
-        environment: &Environment,
-    ) -> eyre::Result<()> {
-        let runtime = tokio::runtime::Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .map_err(RunError::Runtime)?;
-        runtime.block_on(Self::execute(inputs, environment))
-    }
-
     /// Prepares the shard and runs it.
-    async fn execute(
+    pub async fn run_shard(
         inputs: &RunInputs,
         environment: &Environment,
     ) -> eyre::Result<()> {
-        let prepared = prepared::Prepared::new(inputs, environment)
+        let shard = ShardRun::new(inputs, environment)
             .wrap_err("couldn't prepare the shard")?;
-        execution::Execution(&prepared).go().await
+        shard.execute_shard().await
     }
 }
 

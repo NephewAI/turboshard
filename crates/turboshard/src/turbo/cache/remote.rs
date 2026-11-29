@@ -8,6 +8,7 @@ use turborepo_run_opts::ExecutionSelector;
 
 use super::CacheError;
 use super::endpoint::Endpoint;
+use crate::environment::Environment;
 use crate::turbo::graph::GraphError;
 use crate::turbo::settings::{RunSetup, TurboSettings};
 
@@ -73,6 +74,15 @@ impl RemoteCache {
         )
         .map_err(|error| CacheError::setup(&error))?;
         Ok(Self::from_run(cache, root).staged_in(staging))
+    }
+
+    /// The cache the environment's `TURBO_*` values name, staged in `staging`.
+    pub fn from_environment(
+        environment: &Environment,
+        staging: PathBuf,
+    ) -> Result<Self, CacheError> {
+        let settings = TurboSettings::from_environment(environment);
+        Self::connect(&settings, staging)
     }
 
     /// Waits for every upload turbo started, before the process exits.

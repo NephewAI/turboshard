@@ -1,7 +1,9 @@
 //! Shared by the commands' properties.
 
 pub(crate) mod annotated;
+pub(crate) mod git;
 pub(crate) mod mock;
+pub(crate) mod pnpm;
 
 use std::io;
 use std::path::Path;
@@ -9,8 +11,11 @@ use std::path::Path;
 use bolero_generator::TypeGenerator;
 
 use crate::actions::protocol::ProtocolError;
-use crate::commands::{GateError, InstallError};
+use crate::commands::{GateError, InstallError, PlanFailure, RunError};
 use crate::environment::{Environment, EnvironmentError, InputError};
+use crate::turbo::cache::CacheError;
+use crate::turbo::graph::GraphError;
+use crate::turbo::shard::ShardError;
 
 /// Why a property's setup went wrong.
 #[derive(Debug, thiserror::Error)]
@@ -24,6 +29,12 @@ pub enum CaseError {
     /// The gate couldn't decide.
     #[error(transparent)]
     Gate(#[from] GateError),
+    /// The run or the gate's reading failed.
+    #[error(transparent)]
+    Run(#[from] RunError),
+    /// The plan failed.
+    #[error(transparent)]
+    Plan(#[from] PlanFailure),
     /// The protocol failed.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
@@ -33,9 +44,27 @@ pub enum CaseError {
     /// A file or directory failed.
     #[error(transparent)]
     Io(#[from] io::Error),
+    /// A path was not absolute.
+    #[error(transparent)]
+    Path(#[from] turbopath::PathError),
+    /// Turbo's graph failed.
+    #[error(transparent)]
+    Graph(#[from] GraphError),
+    /// The cache failed.
+    #[error(transparent)]
+    Cache(#[from] CacheError),
+    /// A shard failed to run.
+    #[error(transparent)]
+    Shard(#[from] ShardError),
     /// JSON failed.
     #[error(transparent)]
     Json(#[from] serde_json::Error),
+    /// A command exited unsuccessfully.
+    #[error("`{0}` failed")]
+    Command(String),
+    /// An expected value wasn't there.
+    #[error("missing {0}")]
+    Missing(&'static str),
     /// A command that should have produced something didn't.
     #[error("the command produced the wrong kind of result")]
     Unexpected,

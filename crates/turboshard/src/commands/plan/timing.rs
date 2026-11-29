@@ -30,6 +30,21 @@ pub(super) struct Timings {
     pub(super) plan: DurationMillis,
 }
 
+impl Timings {
+    /// These timings with the cache query's and the planner's added.
+    pub(super) const fn after(
+        self,
+        cache: DurationMillis,
+        plan: DurationMillis,
+    ) -> Self {
+        Self {
+            cache,
+            plan,
+            ..self
+        }
+    }
+}
+
 impl<T> Timed<T> {
     /// Runs the step and times it.
     pub(super) async fn of(work: impl Future<Output = T>) -> Self {

@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::Failure;
 use super::Workspace;
-use super::git::Git;
+use crate::commands::tests::support::git::Git;
 
 /// How many cases this process opened.
 static CASES: AtomicUsize = AtomicUsize::new(0);

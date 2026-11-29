@@ -6,9 +6,8 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{CapName, DurationMillis};
 
-use super::super::{Cancelling, Failures, RunLog, SetupLines};
+use super::super::{RunLog, SetupLines};
 use crate::actions::setups::{PostOutcome, PostResult, Timing};
-use crate::environment::RunId;
 use crate::tests::support::Stopped;
 
 /// When one setup started and was ready.
@@ -38,8 +37,6 @@ struct Setups {
 struct Cancel {
     /// The run.
     run: u64,
-    /// Its event.
-    event: String,
     /// How many tasks failed.
     failed: u8,
 }
@@ -77,16 +74,13 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
     check!()
         .with_type::<(Setups, Cancel)>()
         .for_each(|(setups, cancel)| {
-            let cancelling = Cancelling {
-                run: RunId(cancel.run),
-                event: String::from(cancel.event.as_str()),
-            };
+            let cancelling = format!(" · cancelling run {} (e)", cancel.run);
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out);
             SetupLines(&mut log).started(&setups.on);
             SetupLines(&mut log).ready(&setups.timings());
             SetupLines(&mut log).posts(&setups.posts());
-            let failures = Failures(usize::from(cancel.failed));
+            let failures = usize::from(cancel.failed);
             log.finished(failures, Some(&cancelling));
             assert!(format!("{log:?}").starts_with("RunLog"));
             let text = String::from_utf8_lossy(&out);

@@ -2,9 +2,10 @@
 
 use std::io::{self, Write};
 
-use super::{Case, Setup};
+use super::{Attempt, Case, Setup};
 use crate::actions::protocol::Protocol;
-use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
+use crate::commands::tests::support::mock::Block;
+use crate::commands::{PlanCommand, PlanInputs};
 
 /// A writer that refuses everything.
 struct Unwritable;
@@ -24,20 +25,18 @@ impl Case {
     pub(in crate::commands::plan::tests) fn plan_unwritable(
         &self,
         setup: &Setup,
-    ) -> Result<(), PlanFailure> {
-        let harness = |failure: &dyn ToString| {
-            PlanFailure::Runtime(io::Error::other(failure.to_string()))
-        };
-        let environment = self
-            .environment(setup)
-            .map_err(|failure| harness(&failure))?;
-        let inputs: PlanInputs = environment
-            .inputs
-            .parse_into()
-            .map_err(|failure| harness(&failure))?;
+    ) -> Attempt<()> {
+        let environment = self.environment(setup)?;
+        let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
             Protocol::new(Unwritable, Unwritable, Unwritable, Unwritable);
         let mut log = Unwritable;
-        PlanCommand::run_with(&inputs, &environment, &mut protocol, &mut log)
+        let planned = PlanCommand::run_plan(
+            &inputs,
+            &environment,
+            &mut protocol,
+            &mut log,
+        );
+        Ok(Block::on(planned)?)
     }
 }

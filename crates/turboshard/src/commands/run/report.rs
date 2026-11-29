@@ -6,11 +6,10 @@ use std::time::Duration;
 
 use turboshard_plan::ShardName;
 
-use super::log::Elapsed;
+use super::failed_tasks::FailedTasks;
+use super::log::stamp_of;
 use super::table::{Cell, Table};
-use crate::actions::protocol::{
-    ActionOutput, Annotation, Level, Protocol, ProtocolError,
-};
+use crate::actions::protocol::{Annotation, Level, Protocol, ProtocolError};
 use crate::actions::setups::Timing;
 use crate::readiness::SetupFailed;
 use crate::turbo::summary::SummaryTask;
@@ -34,12 +33,8 @@ impl ShardReport<'_> {
         &self,
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), ProtocolError> {
-        for task in self.failed {
-            let message = format!("{}: {}", task.task_id, Self::reason(task));
-            let title = String::from("Failed task");
-            let annotation = Annotation::new(message).titled(title);
-            protocol.annotate(Level::Error, &annotation)?;
-        }
+        let failed = self.failed_tasks();
+        failed.annotate(protocol)?;
         if let Some(setup) = self.setup {
             let message = setup.to_string();
             let title = String::from("Failed setup");
@@ -49,12 +44,15 @@ impl ShardReport<'_> {
         if let Some(summary) = self.summary() {
             protocol.append_summary(&summary)?;
         }
-        let ids: Vec<String> = self
-            .failed
-            .iter()
-            .map(|task| task.task_id.to_string())
-            .collect();
-        protocol.set_output(ActionOutput::Failed, &ids.join(" "))
+        failed.set_output(protocol)
+    }
+
+    /// The failed tasks, each with its error or exit code.
+    fn failed_tasks(&self) -> FailedTasks {
+        let tasks = self.failed.iter();
+        let said =
+            |task: &SummaryTask| (task.task_id.to_string(), Self::reason(task));
+        FailedTasks(tasks.map(said).collect())
     }
 
     /// The task's error, else its exit code.
@@ -105,7 +103,7 @@ impl ShardReport<'_> {
     fn times(&self) -> Table {
         let mut table = Table::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {
-            let at = |ms: u64| Elapsed(Duration::from_millis(ms)).to_string();
+            let at = |ms: u64| stamp_of(Duration::from_millis(ms));
             table.push(vec![
                 Cell::code(&timing.capability.to_string()),
                 Cell::text(at(timing.started.0).trim()),

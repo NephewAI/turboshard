@@ -5,7 +5,7 @@ use std::io::Write;
 use indexmap::IndexMap;
 use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
 
-use super::{Deferred, Report};
+use super::Report;
 use crate::actions::protocol::{ActionOutput, Protocol};
 use crate::commands::plan::error::PlanFailure;
 
@@ -19,7 +19,7 @@ impl Report<'_> {
         protocol.set_json(ActionOutput::Matrices, &plan.bounded_matrices()?)?;
         protocol.set_json(ActionOutput::Counts, &self.counts())?;
         self.totals(protocol)?;
-        if self.deferred == Deferred::To {
+        if self.defer_to.is_some() {
             protocol.set_json(ActionOutput::Left, &plan.left_matrices()?)?;
         }
         Ok(())

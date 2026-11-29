@@ -2,11 +2,12 @@
 
 use serde::Serialize;
 use turboshard_plan::{
-    CacheForce, Event, MaxRunners, ProfileName, RunAttempt, RunContext, RunId,
-    Sha, ShardPlan, TemplateVars,
+    CacheForce, Event, MaxRunners, PlanRequest, ProfileName, RunAttempt,
+    RunContext, RunId, Sha, ShardPlan, TemplateVars,
 };
 
 use super::timing::Timings;
+use crate::commands::PlanInputs;
 use crate::logging::{TurboVersion, Versions};
 
 /// The turbo this build links, and how it hashed.
@@ -81,6 +82,26 @@ pub(super) struct Header<'a> {
     pub(super) vars: &'a TemplateVars,
     /// The timings so far.
     pub(super) timings: Timings,
+}
+
+impl<'a> Header<'a> {
+    /// The header of the plan `request` made for `inputs`.
+    pub(super) fn new(
+        versions: &'a Versions,
+        inputs: &'a PlanInputs,
+        request: &'a PlanRequest,
+        timings: Timings,
+    ) -> Self {
+        Self {
+            versions,
+            run: &request.run,
+            profile: &inputs.profile,
+            max: inputs.max,
+            force: request.force,
+            vars: &request.vars,
+            timings,
+        }
+    }
 }
 
 impl<'a> PlanFile<'a> {

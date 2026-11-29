@@ -5,7 +5,8 @@ use std::path::PathBuf;
 use serde::Serialize;
 
 use super::error::PlanFailure;
-use crate::environment::RunContext as Workflow;
+use crate::commands::Workspace;
+use crate::environment::RunContext;
 use crate::turbo::RemoteCache;
 use crate::turbo::cache::RunKey;
 
@@ -23,13 +24,17 @@ pub(super) struct Archive {
 }
 
 impl Archive {
-    /// The attempt's key, when the repository, id and attempt are known.
-    pub(super) fn key_of(run: &Workflow) -> Option<RunKey> {
-        Some(RunKey {
-            repository: run.repository.clone()?,
-            run: run.run_id?,
-            attempt: run.run_attempt?,
-        })
+    /// The archive of this attempt's plan, in `cache` and under `workspace`.
+    pub(super) fn new(
+        workspace: &Workspace,
+        cache: RemoteCache,
+        run: &RunContext,
+    ) -> Self {
+        Self {
+            workspace: workspace.root.clone(),
+            cache,
+            key: RunKey::of_context(run).ok(),
+        }
     }
 
     /// Writes it locally and to the cache; a failed store or finish warns.

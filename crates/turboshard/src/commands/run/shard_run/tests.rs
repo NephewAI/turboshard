@@ -34,9 +34,9 @@ fn the_setups_see_the_directory_the_process_started_in_as_the_workspace() {
             force: None,
             shard: JsonInput(entry),
         };
-        let seen = |error: RunError| CaseError::Run(error.to_string());
-        let prepared = Prepared::new(&inputs, &environment).map_err(seen)?;
-        let contexts = prepared.contexts().map_err(seen)?;
+        let seen = |error: RunError| CaseError::Run(error);
+        let prepared = ShardRun::new(&inputs, &environment).map_err(seen)?;
+        let contexts = prepared.make_contexts().map_err(seen)?;
         let shown = format!("{contexts:?}");
         assert!(shown.contains(&dir.path().display().to_string()), "{shown}");
         Ok::<(), CaseError>(())

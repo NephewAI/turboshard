@@ -2,7 +2,11 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::commands::gate::{GateInputs, JobResult, JobResults};
+use crate::commands::gate::{
+    GateInputs, JobCount, JobResult, JobResults, NewerRun, Verdict,
+};
+use crate::commands::tests::support::CaseError;
+use crate::commands::tests::support::mock::Block;
 use crate::environment::{Inputs, JsonInput};
 
 /// A gate's inputs, before they are built.
@@ -60,4 +64,37 @@ impl Case {
             ..self.clone()
         }
     }
+}
+
+/// The plan's result and three other jobs'.
+pub(crate) type Jobs = (JobResult, JobResult, JobResult, JobResult);
+
+/// The verdict the rules give, and whether it asks about a newer run.
+pub(crate) fn expected_verdict(jobs: Jobs, newer: NewerRun) -> (Verdict, bool) {
+    let (plan, first, second, third) = jobs;
+    let all = [first, second, third, plan];
+    let count =
+        |kind| JobCount(all.iter().filter(|each| **each == kind).count());
+    let (failed, cancelled) =
+        (count(JobResult::Failure), count(JobResult::Cancelled));
+    let green = all.iter().all(|each| each.keeps_green());
+    if plan == JobResult::Success && green {
+        (Verdict::AllSucceeded, false)
+    } else if failed.0 > 0 {
+        (Verdict::JobsFailed(failed), false)
+    } else if cancelled.0 > 0 && newer == NewerRun::Exists {
+        (Verdict::Replaced(cancelled), true)
+    } else if cancelled.0 > 0 {
+        (Verdict::CancelledWithNoNewerRun(cancelled), true)
+    } else {
+        (Verdict::PlanDidNotRun(plan), false)
+    }
+}
+
+/// What the inputs decide, with no newer run to find.
+pub(crate) fn decided_verdict(
+    inputs: &GateInputs,
+) -> Result<Verdict, CaseError> {
+    let decided = inputs.decide(async || Ok(NewerRun::Absent));
+    Ok(Block::on(decided)??)
 }

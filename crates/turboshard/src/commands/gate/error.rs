@@ -1,6 +1,7 @@
 //! Something the gate can't judge.
 
-use super::reason::Reason;
+use super::verdict::Verdict;
+use crate::commands::run::RunError;
 
 /// Something the gate can't judge.
 #[derive(Debug, thiserror::Error)]
@@ -20,5 +21,8 @@ pub enum GateError {
     NoPlanResult,
     /// The gate judged the run a failure.
     #[error("the gate failed: {0}")]
-    Failed(Reason),
+    Failed(Verdict),
+    /// A newer run couldn't be looked up.
+    #[error(transparent)]
+    Lookup(#[from] RunError),
 }

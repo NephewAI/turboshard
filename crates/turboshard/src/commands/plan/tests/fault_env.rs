@@ -28,14 +28,14 @@ enum Degraded {
 
 impl Broken {
     /// How the plan fails in `case`.
-    fn failure(self, case: &Case) -> Option<PlanFailure> {
+    fn failure(self, case: &Case) -> Result<Option<PlanFailure>, Failure> {
         let setup = Setup::run(1);
         match self {
             Self::RelativeWorkspace => {
                 let setup = setup.var("GITHUB_WORKSPACE", "relative/checkout");
-                case.attempt(&setup).err()
+                Ok(case.attempt(&setup)?.err())
             }
-            Self::Outputs => case.plan_unwritable(&setup).err(),
+            Self::Outputs => Ok(case.plan_unwritable(&setup)?.err()),
         }
     }
 }
@@ -65,7 +65,7 @@ fn a_broken_environment_fails_the_plan() {
         .with_type::<Broken>()
         .for_each(|broken| {
             let case = Case::open(&Workspace::single())?;
-            let failure = broken.failure(&case);
+            let failure = broken.failure(&case)?;
             assert!(failure.is_some());
             Ok::<(), Failure>(())
         });

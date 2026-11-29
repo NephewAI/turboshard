@@ -42,7 +42,7 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
 }
 
 #[test]
-fn explaining_needs_the_runners_temp_and_writes_nowhere_without_its_files() {
+fn explaining_needs_the_runners_files_and_a_workspace() {
     check!().with_type::<Run>().for_each(|run| {
         let spent =
             QUIET.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |n| {

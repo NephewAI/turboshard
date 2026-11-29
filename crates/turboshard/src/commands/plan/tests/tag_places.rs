@@ -50,7 +50,7 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
         case.write(".github/turboshard.yml", &format!("{CONFIG}{caps}"))?;
         let (path, text, line) = home.file();
         case.write(path, text)?;
-        let failure = case.attempt(&Setup::run(1)).err();
+        let failure = case.attempt(&Setup::run(1))?.err();
         let expected = SourcePlace {
             file: String::from(path),
             line: Line(line),

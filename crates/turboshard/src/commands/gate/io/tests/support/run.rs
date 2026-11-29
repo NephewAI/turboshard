@@ -7,9 +7,7 @@ use bolero_generator::{TypeGenerator, produce};
 use super::{CaseError, Step, Stored, Summary};
 use crate::actions::protocol::{EntryFile, Keys};
 use crate::commands::RunError;
-use crate::commands::gate::{
-    Decision, Failed, GateIo, JobCount, Outcome, StoredPlan,
-};
+use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::Cell;
 use crate::commands::tests::support::mock::{Block, Case};
 use crate::turbo::cache::{RemoteCache, RunKey};
@@ -75,9 +73,8 @@ impl Run {
         let step = Step::open(Case::open())?;
         self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
         let environment = step.environment(&[])?;
-        let failed = Decision::Failure(Failed(JobCount(1)));
-        let verdict = GateIo::new(&environment).verdict(failed)?;
-        assert_eq!(verdict.outcome, Outcome::Fail);
+        let why = Block::on(GateIo::new(&environment).explain())??;
+        assert_eq!(why.0.len(), self.expected().len());
         let text = step.written("summary");
         let mut named = Summary(&text).first_cells();
         named.sort();
@@ -95,19 +92,16 @@ impl Run {
 }
 
 impl Run {
-    /// Explains the stored run in a step with no runner files, or no temp.
+    /// Explaining without the runner's files, or without a workspace, fails.
     pub(crate) fn explained_without_files(&self) -> Result<(), CaseError> {
         let step = Step::open(Case::open())?;
         self.store(step.case, &step.key, step.dir.path().to_path_buf())?;
         let environment = step.environment_without_files()?;
-        let why = Block::on(GateIo::new(&environment).explain())??;
-        assert_eq!(why.0.len(), self.expected().len());
-        let bare = step.environment_without_temp()?;
+        let refused = Block::on(GateIo::new(&environment).explain())?;
+        assert!(matches!(refused, Err(RunError::Protocol(_))));
+        let bare = step.environment_without_workspace()?;
         let refused = Block::on(GateIo::new(&bare).explain())?;
-        assert!(matches!(
-            refused,
-            Err(RunError::Missing { name }) if name.as_str() == "RUNNER_TEMP"
-        ));
+        assert!(matches!(refused, Err(RunError::Workspace(_))));
         Ok(())
     }
 }

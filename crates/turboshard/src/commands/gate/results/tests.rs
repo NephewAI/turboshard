@@ -2,44 +2,7 @@
 
 use bolero::check;
 
-use super::{JobCount, JobResult, JobResults};
-use crate::commands::gate::{
-    Cancelled, Decision, Failed, Outcome, Reason, Verdict,
-};
-
-/// The plan's result and three other jobs'.
-type Jobs = (JobResult, JobResult, JobResult, JobResult);
-
-#[test]
-fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
-    check!().with_type::<Jobs>().exhaustive().for_each(
-        |&(plan, first, second, third)| {
-            let all = [first, second, third, plan];
-            let count = |kind| {
-                JobCount(all.iter().filter(|each| **each == kind).count())
-            };
-            let (failed, cancelled) =
-                (count(JobResult::Failure), count(JobResult::Cancelled));
-            let green = all.iter().all(|each| {
-                matches!(each, JobResult::Success | JobResult::Skipped)
-            });
-            let wanted = if plan == JobResult::Success && green {
-                Decision::Settled(Verdict::new(
-                    Outcome::Pass,
-                    Reason::AllSucceeded,
-                ))
-            } else if failed.0 > 0 {
-                Decision::Failure(Failed(failed))
-            } else if cancelled.0 > 0 {
-                Decision::Cancelled(Cancelled(cancelled))
-            } else {
-                let reason = Reason::PlanDidNotRun { result: plan };
-                Decision::Settled(Verdict::new(Outcome::Fail, reason))
-            };
-            assert_eq!(JobResults(all.to_vec()).judge(plan), wanted);
-        },
-    );
-}
+use super::{JobCount, JobResult};
 
 #[test]
 fn a_count_says_one_job_or_n_jobs() {

@@ -13,6 +13,7 @@ use self::literal::{Key, Literal, Literals};
 use self::refused::Refused;
 use super::error::{PlanFailure, TagProblem};
 use crate::actions::protocol::SourcePlace;
+use crate::config::SourceText;
 use crate::turbo::graph::PackageDirs;
 
 /// The turbo.json names turbo reads, in the order it prefers.
@@ -88,22 +89,17 @@ impl<'a> TagSites<'a> {
                 format!("{dir}/{name}")
             };
             let text = fs::read_to_string(self.workspace.join(&relative));
-            Some((relative, text.ok()?))
+            Some((relative, SourceText::from(text.ok()?)))
         });
-        let Some((file, text)) = read else {
+        let Some((file, source)) = read else {
             return Vec::new();
         };
-        Literals::of(&text)
+        Literals::of(source.as_ref())
             .iter()
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
                 let fit = Self::fit(literal, refused)?;
-                let location = SourcePlace {
-                    file: file.clone(),
-                    line: literal.spot.line,
-                    column: literal.spot.column,
-                };
-                Some((fit, location))
+                Some((fit, source.location(&file, literal.at)))
             })
             .collect()
     }

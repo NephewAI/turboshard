@@ -88,7 +88,7 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
             }
             let config = format!("{CONFIG}{}", refused.capabilities());
             case.write(".github/turboshard.yml", &config)?;
-            let failure = case.attempt(&Setup::run(1)).err();
+            let failure = case.attempt(&Setup::run(1))?.err();
             let at = failure.as_ref().and_then(placed);
             let line = config
                 .lines()

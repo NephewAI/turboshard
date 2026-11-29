@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use turboshard_plan::Event;
 
-use super::{Cancelling, Connection, RunError};
-use crate::actions::api::{Deadline, RunId};
+use super::RunError;
+use crate::actions::api::{Deadline, GitHub, RunId};
 use crate::environment::{Environment, RunId as RunNumber};
 
 /// How long cancelling the run may take.
@@ -29,8 +29,7 @@ impl<'a> Cancel<'a> {
     ) -> Option<Self> {
         let run = &environment.run;
         let (event, id) = (run.event_name.clone()?, run.run_id?);
-        let wanted =
-            listed.iter().any(|each| each.to_string() == event.as_str());
+        let wanted = listed.iter().any(|each| each.to_string() == *event);
         (wanted && run.on_github()).then_some(Self {
             environment,
             run: id,
@@ -38,13 +37,13 @@ impl<'a> Cancel<'a> {
         })
     }
 
-    /// Cancels the run; a failure only warns, since the tasks' failure stands.
-    pub(super) async fn send(self) -> Option<Cancelling> {
+    /// Cancels the run and says so; a failure only warns.
+    pub(super) async fn send(self) -> Option<String> {
         match self.ask().await {
-            Ok(()) => Some(Cancelling {
-                run: self.run,
-                event: self.event,
-            }),
+            Ok(()) => Some(format!(
+                " · cancelling run {} ({})",
+                self.run.0, self.event
+            )),
             Err(error) => {
                 tracing::warn!(%error, "couldn't cancel the run");
                 None
@@ -54,11 +53,9 @@ impl<'a> Cancel<'a> {
 
     /// Asks GitHub to cancel.
     async fn ask(&self) -> Result<(), RunError> {
-        let github = Connection(self.environment).client()?;
-        let github = github.ok_or(RunError::Missing {
-            name: "github-token".into(),
-        })?;
-        let sent = github.cancel_run(RunId(self.run.0), Deadline(LIMIT));
-        Ok(sent.await?)
+        let github = GitHub::from_environment(self.environment)?;
+        Ok(github
+            .cancel_run(RunId(self.run.0), Deadline(LIMIT))
+            .await?)
     }
 }

@@ -2,13 +2,11 @@
 
 mod tagged;
 
-use std::io;
-
-use turbopath::PathError;
 use turboshard_plan::{CommaList, PlanError, TemplateVariable};
 
 use super::setups::SetupProblems;
 use crate::actions::protocol::ProtocolError;
+use crate::commands::WorkspaceError;
 use crate::config::ConfigError;
 use crate::turbo::graph::GraphError;
 use crate::turbo::version::VersionError;
@@ -18,15 +16,9 @@ pub use self::tagged::TagProblem;
 /// Why the plan failed.
 #[derive(Debug, thiserror::Error)]
 pub enum PlanFailure {
-    /// The run has no checkout to plan.
-    #[error(
-        "the workspace isn't known: GITHUB_WORKSPACE is unset; run turboshard \
-         in a step after the checkout"
-    )]
-    NoWorkspace,
-    /// The workspace path isn't absolute.
-    #[error("the workspace path can't be used: {0}")]
-    Workspace(#[from] PathError),
+    /// There is no checkout to plan.
+    #[error(transparent)]
+    Workspace(#[from] WorkspaceError),
     /// The config didn't load, or the profile isn't in it.
     #[error(transparent)]
     Config(#[from] ConfigError),
@@ -57,9 +49,6 @@ pub enum PlanFailure {
     /// An output or the summary couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),
-    /// The async runtime didn't start.
-    #[error("couldn't start the async runtime: {0}")]
-    Runtime(#[source] io::Error),
     /// A value couldn't be written as JSON.
     #[error("couldn't write JSON: {0}")]
     Json(#[from] serde_json::Error),

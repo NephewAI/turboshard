@@ -9,6 +9,7 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 
 use super::{CaseError, Edit, Place, Written};
 use crate::commands::run::Run;
+use crate::commands::tests::support::mock::Block;
 use crate::commands::{PlanInputs, RunInputs, Switch};
 use crate::environment::{Environment, JsonInput};
 use crate::turbo::cache::FailedRecord;
@@ -107,6 +108,6 @@ impl Checkout {
             force: Some(Switch::Off),
             shard: JsonInput(entry.clone()),
         };
-        Ok(Run::run(&inputs, &environment))
+        Ok(Block::on(Run::run_shard(&inputs, &environment))?)
     }
 }

@@ -34,7 +34,7 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out);
             log.failed(&failed);
-            log.finished(Failures(*failures), None);
+            log.finished(*failures, None);
             SetupLines(&mut log).ready(&[]);
             SetupLines(&mut log).posts(&[]);
             let text = String::from_utf8_lossy(&out);

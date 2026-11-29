@@ -1,9 +1,9 @@
 //! GitHub for one repository and workflow.
 
 use super::event::EventFile;
-use super::unavailable::Unavailable;
 use crate::actions::api::recent::RunRef;
-use crate::actions::api::{ApiUrl, GitHub, RepoSlug, Token, WorkflowPath};
+use crate::actions::api::{GitHub, WorkflowPath};
+use crate::commands::Unavailable;
 use crate::environment::Environment;
 use crate::turbo::cache::RunKey;
 
@@ -27,14 +27,9 @@ impl Hub {
         event: &EventFile,
     ) -> Result<Self, Unavailable> {
         let run = &environment.run;
-        let repository =
-            run.repository.clone().ok_or(Unavailable::NoRepository)?;
-        let slug: RepoSlug = repository.as_str().parse()?;
-        let url = run.api_url.as_ref().ok_or(Unavailable::NoApiUrl)?;
-        let url: ApiUrl = url.as_str().parse()?;
-        let token = environment.github_token();
-        let token = token.map(|token| token.as_ref().to_owned());
-        let client = GitHub::new(&url, slug, Token(token.unwrap_or_default()))?;
+        let client = GitHub::from_environment(environment)?;
+        let repository = run.repository.clone();
+        let repository = repository.ok_or(Unavailable::NoRepository)?;
         let workflow = run
             .workflow_ref
             .as_ref()
@@ -51,7 +46,7 @@ impl Hub {
     /// The workflow file of `owner/repo/path@ref`.
     pub(in crate::commands::plan) fn workflow_path(
         given: &str,
-        repository: &String,
+        repository: &str,
     ) -> Option<WorkflowPath> {
         let text = given;
         let (path, _) = text.split_once('@').unwrap_or((text, ""));
@@ -61,10 +56,6 @@ impl Hub {
 
     /// The key a run attempt's plan is stored under.
     pub(in crate::commands::plan) fn key(&self, run: RunRef) -> RunKey {
-        RunKey {
-            repository: self.repository.clone(),
-            run: crate::environment::RunId(run.run.0),
-            attempt: crate::environment::RunAttempt(run.attempt.0),
-        }
+        RunKey::of_attempt(self.repository.clone(), run)
     }
 }

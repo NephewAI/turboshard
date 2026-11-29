@@ -1,10 +1,7 @@
 //! The run's log: the header, setups, failures and the end.
 
-mod cancelling;
-mod elapsed;
-mod failures;
-mod names;
 mod setup_lines;
+mod stamp;
 
 use std::fmt;
 use std::io::Write;
@@ -13,10 +10,8 @@ use std::time::Instant;
 use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
-pub use self::cancelling::Cancelling;
-pub use self::elapsed::Elapsed;
-pub use self::failures::Failures;
 pub use self::setup_lines::SetupLines;
+pub(super) use self::stamp::stamp_of;
 use crate::turbo::summary::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
@@ -42,9 +37,9 @@ impl<W: Write> RunLog<W> {
         }
     }
 
-    /// Time since the log began.
-    pub fn elapsed(&self) -> Elapsed {
-        Elapsed(self.began.elapsed())
+    /// The time since the log began, as `12.8 s`.
+    fn stamp(&self) -> String {
+        stamp_of(self.began.elapsed())
     }
 
     /// Writes lines as one block with commands stopped; failures are lost.
@@ -80,23 +75,19 @@ impl<W: Write> RunLog<W> {
     }
 
     /// The last line: how many failed, and the cancel when there is one.
-    pub fn finished(
+    pub(super) fn finished(
         &mut self,
-        failures: Failures,
-        cancelling: Option<&Cancelling>,
+        failures: usize,
+        cancelling: Option<&str>,
     ) {
-        let at = self.elapsed().0.as_secs_f64();
-        let cancel = cancelling.map_or_else(String::new, |run| {
-            format!(" · cancelling run {} ({})", run.run.0, run.event)
-        });
-        if failures.0 == 0 {
-            self.lines([format!("turboshard run · done at {at:.1} s")]);
-        } else {
-            let failed = failures.0;
-            self.lines([format!(
-                "turboshard run · {failed} failed at {at:.1} s{cancel}"
-            )]);
-        }
+        let at = self.began.elapsed().as_secs_f64();
+        let cancel = cancelling.unwrap_or_default();
+        self.lines([match failures {
+            0 => format!("turboshard run · done at {at:.1} s"),
+            _ => format!(
+                "turboshard run · {failures} failed at {at:.1} s{cancel}"
+            ),
+        }]);
     }
 }
 

@@ -23,6 +23,6 @@ fn a_hit_records_a_duration_only_when_it_is_above_zero() {
         );
         let wanted =
             (*kind == 0 && *millis > 0).then_some(DurationMillis(*millis));
-        assert_eq!(Draft::hit(&answers, &hash), wanted);
+        assert_eq!(hit(&answers, &hash), wanted);
     });
 }

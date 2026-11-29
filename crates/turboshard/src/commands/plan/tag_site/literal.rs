@@ -3,7 +3,8 @@
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use super::cursor::{Cursor, Spot, Taken};
+use super::cursor::{Cursor, Taken};
+use crate::config::Offset;
 
 /// An object key, as the tag lookup tells them apart.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,7 +35,7 @@ pub(super) struct Literal<'t> {
     /// The text with its quotes.
     pub(super) quoted: &'t str,
     /// Where the opening quote is.
-    pub(super) spot: Spot,
+    pub(super) at: Offset,
     /// The object keys the literal is under, outermost first.
     pub(super) keys: Vec<Key>,
 }
@@ -102,12 +103,12 @@ impl<'t> Literals<'t> {
             escaped = next.c == '\\' && !escaped;
         }
         if let Some(quoted) = self.cursor.since(quote.at) {
-            self.record(quoted, quote.spot);
+            self.record(quoted, Offset(quote.at));
         }
     }
 
     /// Files a string as the current object's key or as a value.
-    fn record(&mut self, quoted: &'t str, spot: Spot) {
+    fn record(&mut self, quoted: &'t str, at: Offset) {
         match self.frames.last_mut() {
             Some(frame) if frame.object && frame.key.is_none() => {
                 let inner = quoted.strip_prefix('"');
@@ -118,7 +119,7 @@ impl<'t> Literals<'t> {
             _ => {
                 let keys =
                     self.frames.iter().filter_map(|f| f.key.clone()).collect();
-                self.found.push(Literal { quoted, spot, keys });
+                self.found.push(Literal { quoted, at, keys });
             }
         }
     }

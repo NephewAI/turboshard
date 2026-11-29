@@ -1,22 +1,16 @@
 //! The gate: the run's verdict from every job's result, as pure rules.
 
-mod decision;
 mod error;
 mod inputs;
 mod io;
-mod reason;
 mod results;
 mod verdict;
 
-use eyre::WrapErr as _;
-
-pub use self::decision::{Cancelled, Decision, Failed, NewerRun};
 pub use self::error::GateError;
 pub use self::inputs::GateInputs;
 pub use self::io::{GateIo, PlannedShard, StoredPlan, Why, WhyFailed};
-pub use self::reason::Reason;
 pub use self::results::{JobCount, JobResult, JobResults};
-pub use self::verdict::{Outcome, Verdict};
+pub use self::verdict::{NewerRun, Outcome, Verdict};
 use crate::environment::Environment;
 
 /// The gate command.
@@ -24,15 +18,21 @@ use crate::environment::Environment;
 pub struct Gate;
 
 impl Gate {
-    /// Judges the run, asking the cache or GitHub when the decision needs it.
-    pub fn run(
+    /// Judges the run, asking the cache or GitHub when the verdict needs it.
+    pub async fn run_gate(
         inputs: &GateInputs,
         environment: &Environment,
     ) -> eyre::Result<()> {
-        let decision = inputs.decide()?;
-        let verdict = GateIo::new(environment)
-            .verdict(decision)
-            .wrap_err("couldn't gather what the gate needs")?;
+        let io = GateIo::new(environment);
+        let verdict = inputs.decide(|| io.find_newer_run()).await?;
+        if matches!(verdict, Verdict::JobsFailed(_)) {
+            let explained = io.explain().await;
+            explained
+                .inspect_err(|error| {
+                    tracing::warn!(%error, "couldn't tell why the run failed");
+                })
+                .ok();
+        }
         Ok(verdict.conclude()?)
     }
 }

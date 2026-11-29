@@ -6,12 +6,19 @@ use std::time::Duration;
 
 use turboshard_plan::CapName;
 
-use super::names::Names;
-use super::{Elapsed, RunLog};
+use super::{RunLog, stamp_of};
 use crate::actions::setups::{PostOutcome, Timing};
 
 /// The setup lines of a run's log.
 pub struct SetupLines<'a, W: Write>(pub &'a mut RunLog<W>);
+
+/// Capabilities, comma-separated.
+fn joined<'a>(names: impl Iterator<Item = &'a CapName>) -> String {
+    names
+        .map(ToString::to_string)
+        .collect::<Vec<_>>()
+        .join(", ")
+}
 
 impl<W: Write> SetupLines<'_, W> {
     /// The setups the shard starts, when it starts any.
@@ -19,8 +26,7 @@ impl<W: Write> SetupLines<'_, W> {
         if on.is_empty() {
             return;
         }
-        let names = Names(on.iter().collect());
-        let at = self.0.elapsed();
+        let (at, names) = (self.0.stamp(), joined(on.iter()));
         self.0.lines([format!("{at}  setup  {names}")]);
     }
 
@@ -29,7 +35,7 @@ impl<W: Write> SetupLines<'_, W> {
         let mut sorted: Vec<&Timing> = timings.iter().collect();
         sorted.sort_by_key(|timing| (timing.ready, &timing.capability));
         self.0.lines(sorted.into_iter().map(|timing| {
-            let at = Elapsed(Duration::from_millis(timing.ready.0));
+            let at = stamp_of(Duration::from_millis(timing.ready.0));
             format!("{at}  ready  {}", timing.capability)
         }));
     }
@@ -39,8 +45,8 @@ impl<W: Write> SetupLines<'_, W> {
         if posts.is_empty() {
             return;
         }
-        let names = Names(posts.iter().map(|post| &post.capability).collect());
-        let at = self.0.elapsed();
+        let names = joined(posts.iter().map(|post| &post.capability));
+        let at = self.0.stamp();
         self.0.lines([format!("{at}  post   {names}")]);
     }
 }

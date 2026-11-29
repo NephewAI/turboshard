@@ -1,9 +1,12 @@
-//! The gate's final word.
+//! The gate's rules and its final word.
+
+use std::fmt::{self, Display};
 
 use bolero_generator::TypeGenerator;
 
 use super::error::GateError;
-use super::reason::Reason;
+use super::results::{JobCount, JobResult, JobResults};
+use crate::commands::run::RunError;
 use crate::logging::NOTICE_TARGET;
 
 /// Whether the run passes.
@@ -15,41 +18,103 @@ pub enum Outcome {
     Fail,
 }
 
-/// The gate's final word.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct Verdict {
-    /// Pass or fail.
-    pub outcome: Outcome,
-    /// Why.
-    pub reason: Reason,
+/// Whether a newer run of the same workflow, event and branch exists.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub enum NewerRun {
+    /// A concurrency group replaced this run.
+    Exists,
+    /// Nothing replaced it.
+    Absent,
 }
 
-/// The line logged for a gate that passed, a notice.
-struct Passed<'a>(&'a Reason);
-
-impl Passed<'_> {
-    /// Logs it where it shows by default.
-    fn log(&self) {
-        let reason = self.0;
-        let title = "Gate passed";
-        tracing::info!(target: NOTICE_TARGET, title, "{reason}");
-    }
+/// The gate's final word, and why.
+#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+pub enum Verdict {
+    /// The `pass` or `fail` input said so.
+    Requested(Outcome, String),
+    /// The plan job succeeded and every other job succeeded or was skipped.
+    AllSucceeded,
+    /// This many jobs failed.
+    JobsFailed(JobCount),
+    /// This many jobs were cancelled, and a newer run replaced this one.
+    Replaced(JobCount),
+    /// This many jobs were cancelled, and no newer run exists.
+    CancelledWithNoNewerRun(JobCount),
+    /// Nothing failed or was cancelled, yet the plan job didn't succeed.
+    PlanDidNotRun(JobResult),
 }
 
 impl Verdict {
-    /// A verdict of this outcome and reason.
-    pub(super) const fn new(outcome: Outcome, reason: Reason) -> Self {
-        Self { outcome, reason }
+    /// The rules after fail and pass; only a cancellation asks `newer`.
+    pub async fn judge_jobs(
+        results: &JobResults,
+        plan: JobResult,
+        newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
+    ) -> Result<Self, RunError> {
+        let (failed, cancelled) = (
+            results.count(JobResult::Failure),
+            results.count(JobResult::Cancelled),
+        );
+        let green = results.0.iter().all(|each| each.keeps_green());
+        Ok(if plan == JobResult::Success && green {
+            Self::AllSucceeded
+        } else if failed.0 > 0 {
+            Self::JobsFailed(failed)
+        } else if cancelled.0 > 0 {
+            match newer().await? {
+                NewerRun::Exists => Self::Replaced(cancelled),
+                NewerRun::Absent => Self::CancelledWithNoNewerRun(cancelled),
+            }
+        } else {
+            Self::PlanDidNotRun(plan)
+        })
+    }
+
+    /// Whether the run passes.
+    #[must_use]
+    pub const fn outcome(&self) -> Outcome {
+        match self {
+            Self::Requested(outcome, _) => *outcome,
+            Self::AllSucceeded | Self::Replaced(_) => Outcome::Pass,
+            Self::JobsFailed(_)
+            | Self::CancelledWithNoNewerRun(_)
+            | Self::PlanDidNotRun(_) => Outcome::Fail,
+        }
     }
 
     /// Logs a pass as a notice; a fail is an error carrying its reason.
     pub(super) fn conclude(self) -> Result<(), GateError> {
-        match self.outcome {
+        match self.outcome() {
             Outcome::Pass => {
-                Passed(&self.reason).log();
+                let title = "Gate passed";
+                tracing::info!(target: NOTICE_TARGET, title, "{self}");
                 Ok(())
             }
-            Outcome::Fail => Err(GateError::Failed(self.reason)),
+            Outcome::Fail => Err(GateError::Failed(self)),
+        }
+    }
+}
+
+impl Display for Verdict {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Requested(_, message) => message.fmt(f),
+            Self::AllSucceeded => {
+                f.write_str("every job succeeded or was skipped")
+            }
+            Self::JobsFailed(jobs) => write!(f, "failed: {jobs}"),
+            Self::Replaced(jobs) => {
+                write!(f, "cancelled ({jobs}), replaced by a newer run")
+            }
+            Self::CancelledWithNoNewerRun(jobs) => {
+                write!(
+                    f,
+                    "cancelled ({jobs}), and no newer run replaced this one"
+                )
+            }
+            Self::PlanDidNotRun(result) => {
+                write!(f, "the plan job didn't succeed: it was {result}")
+            }
         }
     }
 }

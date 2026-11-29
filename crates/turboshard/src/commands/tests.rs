@@ -10,6 +10,7 @@ use bolero::check;
 use self::support::{CaseError, Run};
 use super::*;
 use crate::actions::protocol::{EntryFile, Keys, PathFile};
+use crate::commands::tests::support::mock::Block;
 
 #[test]
 fn the_command_input_names_one_of_four_commands() {
@@ -60,7 +61,8 @@ fn a_gate_with_nothing_to_judge_fails() {
             pass: None,
             fail: None,
         };
-        let failure = Command::Gate(nothing).run(&environment).err();
+        let failure =
+            Block::on(Command::Gate(nothing).dispatch(&environment))?.err();
         assert!(failure.is_some());
         Ok::<(), CaseError>(())
     });
@@ -77,9 +79,8 @@ fn install_appends_the_running_binary_to_the_runners_files() {
             let environment = run
                 .environment(Some(directory.path()))?
                 .with_executable(binary.clone());
-            Command::Install
-                .run(&environment)
-                .map_err(|_| CaseError::Unexpected)?;
+            let installed = Block::on(Command::Install.dispatch(&environment))?;
+            assert!(installed.is_ok());
             let read = |name: &str| {
                 std::fs::read_to_string(directory.path().join(name))
             };
@@ -115,7 +116,9 @@ fn the_gate_command_reads_its_inputs_and_install_needs_the_runners_files() {
             );
             run.command = Some("install".to_owned());
             let environment = run.environment(None)?;
-            assert!(Command::Install.run(&environment).is_err());
+            assert!(
+                Block::on(Command::Install.dispatch(&environment))?.is_err()
+            );
             Ok::<(), CaseError>(())
         });
 }

@@ -1,18 +1,7 @@
-//! A walk over text that knows its line and column.
+//! A walk over text, character by character, that knows its byte offsets.
 
 use std::iter::Peekable;
 use std::str::CharIndices;
-
-use crate::actions::protocol::{Column, Line};
-
-/// A line and column, counted from 1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(super) struct Spot {
-    /// The line.
-    pub(super) line: Line,
-    /// The column, in characters.
-    pub(super) column: Column,
-}
 
 /// A character taken from the text.
 #[derive(Debug, Clone, Copy)]
@@ -21,8 +10,6 @@ pub(super) struct Taken {
     pub(super) c: char,
     /// Its byte offset.
     pub(super) at: usize,
-    /// Its line and column.
-    pub(super) spot: Spot,
 }
 
 /// A walk over text, character by character.
@@ -31,8 +18,6 @@ pub(super) struct Cursor<'t> {
     text: &'t str,
     /// The characters not yet taken.
     chars: Peekable<CharIndices<'t>>,
-    /// Where the next character is.
-    spot: Spot,
 }
 
 impl<'t> Cursor<'t> {
@@ -41,10 +26,6 @@ impl<'t> Cursor<'t> {
         Self {
             text,
             chars: text.char_indices().peekable(),
-            spot: Spot {
-                line: Line(1),
-                column: Column(1),
-            },
         }
     }
 
@@ -55,20 +36,7 @@ impl<'t> Cursor<'t> {
 
     /// Takes the next character.
     pub(super) fn take(&mut self) -> Option<Taken> {
-        let (at, c) = self.chars.next()?;
-        let spot = self.spot;
-        self.spot = if c == '\n' {
-            Spot {
-                line: Line(spot.line.0.saturating_add(1)),
-                column: Column(1),
-            }
-        } else {
-            Spot {
-                column: Column(spot.column.0.saturating_add(1)),
-                ..spot
-            }
-        };
-        Some(Taken { c, at, spot })
+        self.chars.next().map(|(at, c)| Taken { c, at })
     }
 
     /// The text from byte offset `from` up to the next character.

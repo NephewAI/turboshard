@@ -8,13 +8,15 @@ use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::MatrixEntry;
 
 use super::Case;
-use super::Failure;
 use super::Outcome;
 use super::Setup;
-use super::git::Git;
 use super::no_setups::NoSetups;
+use super::{Attempt, Failure};
 use crate::actions::protocol::{EntryFile, Keys, Protocol};
-use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
+use crate::commands::tests::support::git::Git;
+use crate::commands::tests::support::mock::Block;
+use crate::commands::{PlanCommand, PlanInputs};
+
 use crate::turbo::TurboSettings;
 use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
 
@@ -24,20 +26,18 @@ impl Case {
         &self,
         setup: &Setup,
     ) -> Result<Outcome, Failure> {
-        Ok(self.attempt(setup)?)
+        self.attempt_io(setup)
     }
 
-    /// Plans with `setup`, giving the command's own failure.
+    /// Plans with `setup`: the plan's own failure inside, the harness's out.
     pub(in crate::commands::plan::tests) fn attempt(
         &self,
         setup: &Setup,
-    ) -> Result<Outcome, PlanFailure> {
-        self.attempt_io(setup).map_err(|failure| match failure {
-            Failure::Plan(plan) => plan,
-            other => {
-                PlanFailure::Runtime(std::io::Error::other(other.to_string()))
-            }
-        })
+    ) -> Attempt<Outcome> {
+        match self.attempt_io(setup) {
+            Err(Failure::Plan(plan)) => Ok(Err(plan)),
+            other => other.map(Ok),
+        }
     }
 
     /// The plan, with this harness's failures too.
@@ -58,7 +58,13 @@ impl Case {
         let mut protocol =
             Protocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut log = Vec::new();
-        PlanCommand::run_with(&inputs, &environment, &mut protocol, &mut log)?;
+        let planned = PlanCommand::run_plan(
+            &inputs,
+            &environment,
+            &mut protocol,
+            &mut log,
+        );
+        Block::on(planned)??;
         let parts = protocol.into_parts();
         let written = String::from_utf8_lossy(&parts.outputs).into_owned();
         let outputs = written.parse::<EntryFile>()?.latest(Keys::IgnoreCase);
@@ -77,7 +83,7 @@ impl Case {
     ) -> Result<String, Failure> {
         let environment = self.environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
-        PlanCommand::run(&inputs, &environment)
+        Block::on(PlanCommand::run_live(&inputs, &environment))?
             .map_err(|failure| Failure::Command(format!("{failure:?}")))?;
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }

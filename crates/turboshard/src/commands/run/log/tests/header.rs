@@ -3,10 +3,9 @@
 use std::time::Duration;
 
 use bolero::check;
-use turboshard_plan::{CapName, ShardName, TaskConcurrency, TaskKey};
+use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
-use super::super::names::Names;
-use super::super::{Elapsed, RunLog};
+use super::super::{RunLog, stamp_of};
 use crate::commands::run::tests::support::shard::OneShard;
 use crate::tests::support::Stopped;
 
@@ -36,17 +35,8 @@ fn a_time_reads_as_seconds_to_a_tenth_in_six_columns() {
         .exhaustive()
         .for_each(|tenths| {
             let time =
-                Elapsed(Duration::from_millis(100).saturating_mul(*tenths));
+                stamp_of(Duration::from_millis(100).saturating_mul(*tenths));
             let seconds = format!("{}.{}", tenths / 10, tenths % 10);
-            assert_eq!(time.to_string(), format!("{seconds:>6} s"));
+            assert_eq!(time, format!("{seconds:>6} s"));
         });
-}
-
-#[test]
-fn capabilities_are_listed_with_commas() {
-    check!().with_type::<Vec<CapName>>().for_each(|names| {
-        let each: Vec<String> = names.iter().map(ToString::to_string).collect();
-        let shown = Names(names.iter().collect()).to_string();
-        assert_eq!(shown, each.join(", "));
-    });
 }

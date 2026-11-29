@@ -5,11 +5,9 @@ use std::path::PathBuf;
 use turboshard_plan::MatrixEntry;
 
 use super::RunError;
-use super::github::Connection;
-use super::workspace::Workspace;
+use crate::commands::Workspace;
 use crate::environment::Environment;
-use crate::turbo::cache::{FailedList, RemoteCache};
-use crate::turbo::settings::TurboSettings;
+use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 
 /// Where the shard keeps its files in the checkout.
 const DIRECTORY: &str = ".turboshard";
@@ -46,10 +44,9 @@ impl FailedStore<'_> {
         if list.0.is_empty() {
             return Ok(());
         }
-        let key = Connection(self.environment).key()?;
-        let settings = TurboSettings::from_environment(self.environment);
+        let key = RunKey::of_context(&self.environment.run)?;
         let staging = self.workspace.temp.clone();
-        let cache = RemoteCache::connect(&settings, staging)?;
+        let cache = RemoteCache::from_environment(self.environment, staging)?;
         let stored = cache.put_failed(&key, &self.entry.name, list).await;
         stored
             .inspect_err(|error| {

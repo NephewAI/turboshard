@@ -21,7 +21,7 @@ pub use failed_record::FailedRecord;
 pub use lookup::Lookup;
 pub use record_fields::{ExitStatus, RecordVersion};
 pub use remote::RemoteCache;
-pub use run_key::RunKey;
+pub use run_key::{MissingRunVariable, RunKey};
 
 #[cfg(test)]
 mod tests;

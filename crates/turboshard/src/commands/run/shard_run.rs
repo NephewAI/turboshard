@@ -2,34 +2,30 @@
 
 use std::collections::BTreeSet;
 
-use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
-use super::{Connection, RunError, Workspace};
-use crate::actions::setups::Setup;
+use super::RunError;
+use crate::actions::api::GitHub;
 use crate::actions::setups::{Contexts, Matrix, SetupPlan};
-use crate::commands::Recipes;
-use crate::commands::{PlanInputs, RunInputs};
+use crate::commands::{PlanInputs, RunInputs, SetupProblems, Workspace};
 use crate::config::Loaded;
 use crate::environment::Environment;
 
 /// A shard ready to start: its config read and its setups checked.
-pub(super) struct Prepared<'a> {
+pub(super) struct ShardRun<'a> {
     /// The inputs.
     pub(super) inputs: &'a RunInputs,
     /// The run's environment.
     pub(super) environment: &'a Environment,
     /// The checkout and scratch directory.
     pub(super) workspace: Workspace,
-    /// The checkout, as turbo wants it.
-    pub(super) root: AbsoluteSystemPathBuf,
     /// The events where a failed shard cancels the run.
     pub(super) cancel_on: Vec<Event>,
     /// The checked setups.
     pub(super) plan: SetupPlan,
 }
 
-impl<'a> Prepared<'a> {
+impl<'a> ShardRun<'a> {
     /// Reads the config and checks every setup.
     pub(super) fn new(
         inputs: &'a RunInputs,
@@ -38,32 +34,26 @@ impl<'a> Prepared<'a> {
         let workspace = Workspace::of(environment)?;
         let named = inputs.config.clone();
         let named = named.unwrap_or_else(PlanInputs::default_config);
-        let config = workspace.root.join(&named);
-        let path = config.display().to_string();
-        let loaded = Loaded::read(&path)?;
-        let setups =
-            Vec::<Setup>::try_from(Recipes(&loaded.config.capabilities))?;
-        let plan = SetupPlan::check(setups, &workspace.root)?;
-        let root = AbsoluteSystemPathBuf::try_from(workspace.root.as_path())
-            .map_err(|error| RunError::Root(error.to_string()))?;
+        let name = named;
+        let loaded = Loaded::read_in(&workspace.root, &name)?;
+        let plan = SetupProblems::check(&loaded, &workspace.root)?;
         Ok(Self {
             inputs,
             environment,
             workspace,
-            root,
             cancel_on: loaded.config.run.cancel_on_failure.clone(),
             plan,
         })
     }
 
     /// The matrix entry.
-    pub(super) const fn entry(&self) -> &MatrixEntry {
+    pub(super) const fn shard_entry(&self) -> &MatrixEntry {
         &self.inputs.shard.0
     }
 
     /// The setup capabilities the entry turns on.
-    pub(super) fn on(&self) -> BTreeSet<CapName> {
-        let flags = self.entry().needs.iter();
+    pub(super) fn needed_setups(&self) -> BTreeSet<CapName> {
+        let flags = self.shard_entry().needs.iter();
         flags
             .filter(|(_, flag)| **flag == CapFlag::On)
             .map(|(name, _)| name.clone())
@@ -71,9 +61,9 @@ impl<'a> Prepared<'a> {
     }
 
     /// What the setups read from the run.
-    pub(super) fn contexts(&self) -> Result<Contexts, RunError> {
+    pub(super) fn make_contexts(&self) -> Result<Contexts, RunError> {
         let environment = self.environment;
-        let matrix = Matrix::of(self.entry())?;
+        let matrix = Matrix::of(self.shard_entry())?;
         let mut contexts = Contexts::new(
             environment.run.clone(),
             environment.runner.clone(),
@@ -84,16 +74,18 @@ impl<'a> Prepared<'a> {
         if let Some(helper) = environment.expressions.clone() {
             contexts = contexts.with_expressions(helper);
         }
-        if let Some(token) = environment.github_token() {
-            contexts = contexts.with_token(token);
-        }
         if let Some(summary) = &environment.files.summary {
             contexts = contexts.with_summary(summary.clone());
         }
-        if let Some(github) = Connection(environment).client()? {
-            contexts = contexts.with_github(github);
-        }
-        Ok(contexts)
+        let github = environment.github_token().map(|token| {
+            GitHub::from_environment(environment).map(|github| (token, github))
+        });
+        Ok(match github.transpose()? {
+            Some((token, github)) => {
+                contexts.with_token(token).with_github(github)
+            }
+            None => contexts,
+        })
     }
 }
 

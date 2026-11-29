@@ -13,7 +13,7 @@ impl ShardEnded {
         ran.map(|()| true)
             .or_else(|report| match report.to_string() {
                 said if said == failed => Ok(false),
-                _ => Err(CaseError::Run(format!("{report:?}"))),
+                _ => Err(CaseError::Command(format!("{report:?}"))),
             })
     }
 }

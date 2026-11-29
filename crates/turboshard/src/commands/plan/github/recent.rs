@@ -69,10 +69,13 @@ impl Hub {
             .ok()?;
         let key = self.key(RunRef::from(&run));
         let plan = cache.plan::<RunsPlan>(&key).await;
-        plan.inspect_err(|error| {
+        plan.map_err(|error| {
             tracing::warn!(%error, "couldn't read the deferred run's plan");
         })
-        .ok()
-        .flatten()
+        .ok()?
+        .or_else(|| {
+            tracing::warn!("no plan stored for the run to defer to");
+            None
+        })
     }
 }

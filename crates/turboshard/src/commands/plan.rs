@@ -1,65 +1,107 @@
 //! `command: plan`: hash, ask the cache, plan the shards and report them.
 
 mod archive;
-mod config_file;
-mod draft;
 mod error;
-mod evidence;
 mod file;
 mod gather;
 mod github;
 mod identity;
 mod options;
 mod output;
-mod planning;
-mod publish;
-mod setups;
+mod request;
+pub(super) mod setups;
 mod tag_site;
 mod timing;
 
 use std::io::{self, Write};
 
 use eyre::WrapErr as _;
-use tokio::runtime::Builder;
+use turboshard_plan::{PlanRequest, ShardPlan};
 
+use self::archive::Archive;
 pub use self::error::PlanFailure;
-use self::planning::Planning;
-pub use self::setups::{Located, Recipes, SetupProblems};
+use self::file::{Header, PlanFile};
+use self::gather::{Found, find_inputs};
+use self::github::EventFile;
+use self::options::{load_options, read_config};
+use self::output::Report;
+use self::request::{ask_cache, build_request};
+pub use self::setups::{Located, SetupProblems};
+use self::tag_site::TagSites;
+use self::timing::{Timed, Timings};
 use super::inputs::PlanInputs;
+use super::{Switch, Workspace};
 use crate::actions::protocol::Protocol;
+use crate::config::Selected;
 use crate::environment::Environment;
+use crate::logging::Versions;
 
 /// The plan command.
 #[derive(Debug, Clone, Copy)]
 pub struct PlanCommand;
 
 impl PlanCommand {
-    /// Plans the run: writes the outputs and the summary, and stores plan.json.
-    pub fn run(
+    /// Plans into the runner's files and the process's log.
+    pub async fn run_live(
         inputs: &PlanInputs,
         environment: &Environment,
     ) -> eyre::Result<()> {
         let mut protocol = Protocol::live(&environment.files)
             .wrap_err("couldn't open the runner's files")?;
         let mut log = io::stdout();
-        Self::run_with(inputs, environment, &mut protocol, &mut log)
+        Self::run_plan(inputs, environment, &mut protocol, &mut log)
+            .await
             .wrap_err("couldn't plan")
     }
 
-    /// Plans the run, writing to the given protocol and log.
-    pub fn run_with<L: Write, F: Write>(
+    /// Hashes, asks the cache, plans, then writes the outputs and plan.json.
+    pub async fn run_plan<L: Write, F: Write>(
         inputs: &PlanInputs,
         environment: &Environment,
         protocol: &mut Protocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanFailure> {
-        let runtime = Builder::new_multi_thread()
-            .enable_all()
-            .build()
-            .map_err(PlanFailure::Runtime)?;
-        let planning = Planning::start(inputs, environment)?;
-        runtime.block_on(planning.execute(protocol, log))
+        let workspace = Workspace::of(environment)?;
+        let loaded = read_config(inputs, &workspace)?;
+        let event = EventFile::read(environment.run.event_path.as_deref());
+        let options = load_options(&loaded, &event, environment);
+        let selected = loaded.config.select(&inputs.profile, inputs.max)?;
+        let probes = &selected.probes;
+        let hashing =
+            find_inputs(environment, &workspace, &options, &event, probes);
+        let found = Box::pin(hashing).await?;
+        if inputs.verify == Switch::On {
+            let root = workspace.turbo_root.clone();
+            found.graph.graph.verify(root, options).await?;
+        }
+        let planned =
+            plan_found(inputs, environment, &selected, &found, &workspace)
+                .await?;
+        let (request, plan, timings) = planned;
+        Report::new(&plan, inputs.defer_to).emit(protocol, log)?;
+        let versions = Versions::current();
+        let header = Header::new(&versions, inputs, &request, timings);
+        let archive = Archive::new(&workspace, found.cache, &environment.run);
+        archive.store(&PlanFile::new(header, &plan)).await
     }
+}
+
+/// Asks the cache and plans, naming the tag a refusal blames.
+async fn plan_found(
+    inputs: &PlanInputs,
+    environment: &Environment,
+    selected: &Selected<'_>,
+    found: &Found,
+    workspace: &Workspace,
+) -> Result<(PlanRequest, ShardPlan, Timings), PlanFailure> {
+    let asked = Timed::of(ask_cache(found, inputs)).await;
+    let workflow = &environment.run;
+    let request =
+        build_request(inputs, selected, workflow, found, asked.value)?;
+    let planned = Timed::now(|| request.plan_shards());
+    let sites = TagSites::new(&workspace.root, &found.graph.packages);
+    let plan = planned.value.map_err(|error| sites.blame(error))?;
+    Ok((request, plan, found.timings.after(asked.took, planned.took)))
 }
 
 #[cfg(test)]

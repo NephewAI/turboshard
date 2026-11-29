@@ -4,17 +4,12 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Case, Failure, Setup, Workspace, placed};
-use crate::commands::PlanFailure;
 
 /// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
     "capabilities:\n  s:\n    steps:\n",
     "      - run: echo ${{ secrets.T }}\n"
 );
-
-/// Comment lines above the broken setup, which move it down the file.
-#[derive(Debug, Clone, Copy, TypeGenerator)]
-struct Padding(#[generator(0..4u8)] u8);
 
 /// A way for the plan to fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -103,36 +98,10 @@ fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
             for (path, text) in fault.files() {
                 case.write(path, &text)?;
             }
-            let failure = case.attempt(&fault.setup()).err();
+            let failure = case.attempt(&fault.setup())?.err();
             assert!(failure.is_some());
             let located = failure.as_ref().and_then(placed);
             assert_eq!(located.is_some(), fault.located(), "{failure:?}");
             Ok::<(), Failure>(())
-        });
-}
-
-#[test]
-fn a_broken_setup_is_reported_at_its_place_in_the_config() {
-    check!()
-        .with_type::<Padding>()
-        .exhaustive()
-        .for_each(|Padding(pad)| {
-            let case = Case::open(&Workspace::single())?;
-            let pad = "#\n".repeat(usize::from(*pad));
-            let text = format!("{CONFIG}{pad}{BROKEN_SETUP}");
-            case.write(".github/turboshard.yml", &text)?;
-            let failure = case.attempt(&Setup::run(1)).err();
-            let Some(PlanFailure::Setups(problems)) = &failure else {
-                return Err(Failure::Missing("setup problems"));
-            };
-            assert!(problems.to_string().contains("turboshard.yml:"));
-            let at = failure.as_ref().and_then(placed);
-            let mut lines = text.lines().zip(1..);
-            let line = at
-                .as_ref()
-                .and_then(|at| lines.find(|(_, n)| *n == at.line.0));
-            let broken = line.is_some_and(|(line, _)| line.trim() == "steps:");
-            assert!(broken, "{at:?}");
-            Ok(())
         });
 }

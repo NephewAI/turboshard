@@ -5,6 +5,7 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{CaseError, Run};
 use crate::commands::Command;
+use crate::commands::tests::support::mock::Block;
 
 /// A command whose inputs have defaults.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -41,7 +42,7 @@ fn a_named_command_is_read_and_fails_without_the_runners_files() {
                     | (Command::Install, Named::Install)
             );
             assert!(read);
-            assert!(command.run(&environment).is_err());
+            assert!(Block::on(command.dispatch(&environment))?.is_err());
             Ok::<(), CaseError>(())
         });
 }

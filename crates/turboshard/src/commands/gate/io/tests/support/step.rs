@@ -50,6 +50,7 @@ impl Step {
             ("GITHUB_REPOSITORY", self.case.repository()),
             ("GITHUB_RUN_ID", self.key.run.0.to_string()),
             ("GITHUB_RUN_ATTEMPT", "1".to_owned()),
+            ("GITHUB_WORKSPACE", self.dir.path().display().to_string()),
             ("RUNNER_TEMP", self.dir.path().display().to_string()),
             ("GITHUB_OUTPUT", file("output")),
             ("GITHUB_STEP_SUMMARY", file("summary")),
@@ -69,24 +70,25 @@ impl Step {
         self.bare(true)
     }
 
-    /// The environment of the step, without the runner's temp either.
-    pub(crate) fn environment_without_temp(
+    /// The environment of the step, without a workspace either.
+    pub(crate) fn environment_without_workspace(
         &self,
     ) -> Result<Environment, CaseError> {
         self.bare(false)
     }
 
-    /// The run and the cache, with the runner's temp if `temp`.
-    fn bare(&self, temp: bool) -> Result<Environment, CaseError> {
+    /// The run and the cache, with the checkout if `workspace`.
+    fn bare(&self, workspace: bool) -> Result<Environment, CaseError> {
         let own = [
             ("GITHUB_REPOSITORY", self.case.repository()),
             ("GITHUB_RUN_ID", self.key.run.0.to_string()),
             ("GITHUB_RUN_ATTEMPT", "1".to_owned()),
+            ("GITHUB_WORKSPACE", self.dir.path().display().to_string()),
             ("RUNNER_TEMP", self.dir.path().display().to_string()),
         ];
         let kept = own
             .iter()
-            .filter(|(name, _)| temp || *name != "RUNNER_TEMP");
+            .filter(|(name, _)| workspace || *name != "GITHUB_WORKSPACE");
         let pairs = kept.map(|(name, value)| {
             (String::from(*name), String::from(value.as_str()))
         });

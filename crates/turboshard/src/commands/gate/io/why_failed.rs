@@ -4,11 +4,9 @@ use std::io::Write;
 
 use super::runner::Runner;
 use super::{PlannedShard, Why};
-use crate::actions::protocol::{
-    ActionOutput, Annotation, Level, Protocol, ProtocolError,
-};
-use crate::commands::run::{Cell, Table};
-use crate::turbo::cache::{FailedList, FailedRecord};
+use crate::actions::protocol::{Protocol, ProtocolError};
+use crate::commands::run::{Cell, FailedTasks, Table};
+use crate::turbo::cache::FailedList;
 
 /// Every stored failure of the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -21,18 +19,21 @@ impl WhyFailed {
         shards: &[PlannedShard],
         lists: &[Option<FailedList>],
     ) -> Self {
-        let mut found = Vec::new();
-        for (shard, list) in shards.iter().zip(lists) {
-            let on = Runner(&shard.runs_on);
-            let runner = format!("{} · {on}", shard.pool);
-            let records = list.iter().flat_map(|list| &list.0);
-            found.extend(records.map(|record: &FailedRecord| Why {
-                task: record.task.clone(),
-                shard: record.shard.clone(),
-                runner: runner.clone(),
-                error: record.error.clone(),
-            }));
-        }
+        let mut found: Vec<Why> = shards
+            .iter()
+            .zip(lists)
+            .flat_map(|(shard, list)| {
+                let on = Runner(&shard.runs_on);
+                let runner = format!("{} · {on}", shard.pool);
+                let records = list.iter().flat_map(|list| &list.0);
+                records.map(move |record| Why {
+                    task: record.task.clone(),
+                    shard: record.shard.clone(),
+                    runner: runner.clone(),
+                    error: record.error.clone(),
+                })
+            })
+            .collect();
         found.sort_by(|a, b| (&a.task, &a.shard).cmp(&(&b.task, &b.shard)));
         Self(found)
     }
@@ -53,8 +54,8 @@ impl WhyFailed {
             table.push(vec![
                 Cell::code(&why.task.to_string()),
                 Cell::text(&why.shard.to_string()),
-                Cell::text(why.runner.as_ref()),
-                Cell::text(why.error.as_ref()),
+                Cell::text(&why.runner),
+                Cell::text(&why.error),
             ]);
         }
         text.push_str(&table.to_string());
@@ -66,20 +67,11 @@ impl WhyFailed {
         &self,
         protocol: &mut Protocol<L, F>,
     ) -> Result<(), ProtocolError> {
-        for why in &self.0 {
-            let message = if why.error.is_empty() {
-                why.task.to_string()
-            } else {
-                format!("{}: {}", why.task, why.error)
-            };
-            let annotation =
-                Annotation::new(message).titled(String::from("Failed task"));
-            protocol.annotate(Level::Error, &annotation)?;
-        }
+        let tasks = self.0.iter();
+        let tasks = tasks.map(|why| (why.task.to_string(), why.error.clone()));
+        let failed = FailedTasks(tasks.collect());
+        failed.annotate(protocol)?;
         protocol.append_summary(&self.markdown())?;
-        let ids: Vec<String> =
-            self.0.iter().map(|why| why.task.to_string()).collect();
-        let value = ids.join(" ");
-        protocol.set_output(ActionOutput::Failed, &value)
+        failed.set_output(protocol)
     }
 }

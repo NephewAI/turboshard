@@ -6,9 +6,9 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::TaskKey;
 
-use super::git::Git;
 use super::layout::Layout;
 use super::{CaseError, Check, Need, Package, Written};
+use crate::commands::tests::support::git::Git;
 use crate::commands::tests::support::mock::Case;
 
 /// How many workspaces this process wrote, which names their packages.
@@ -43,7 +43,7 @@ impl GeneratedRepo {
             let name = Written::package_name(number, at);
             package.write(dir.path(), at, &name)?;
         }
-        Git::commit(dir.path())?;
+        Git::init_and_commit(dir.path())?;
         Ok(Written::new(dir, case, self.clone(), number))
     }
 

@@ -1,29 +1,24 @@
 //! Why a shard run or a gate's reading couldn't finish.
 
-use crate::actions::api::{ApiUrlError, GitHubError, SlugError};
+use crate::actions::api::GitHubError;
 use crate::actions::protocol::ProtocolError;
-use crate::actions::setups::{CheckErrors, ContextError};
+use crate::actions::setups::ContextError;
+use crate::commands::{SetupProblems, Unavailable, WorkspaceError};
 use crate::config::ConfigError;
-use crate::turbo::cache::CacheError;
+use crate::turbo::cache::{CacheError, MissingRunVariable};
 
 /// Why a shard run or a gate's reading couldn't finish.
 #[derive(Debug, thiserror::Error)]
 pub enum RunError {
-    /// Neither `GITHUB_WORKSPACE` nor the working directory is known.
-    #[error("there is no checkout to run in: set `GITHUB_WORKSPACE`")]
-    NoWorkspace,
-    /// The tokio runtime didn't start.
-    #[error("couldn't start the async runtime: {0}")]
-    Runtime(std::io::Error),
-    /// The checkout's path isn't absolute.
-    #[error("the checkout isn't an absolute path: {0}")]
-    Root(String),
+    /// There is no checkout to run in.
+    #[error(transparent)]
+    Workspace(#[from] WorkspaceError),
     /// The config didn't load.
     #[error(transparent)]
     Config(#[from] ConfigError),
-    /// A setup failed its static checks.
+    /// A setup is broken.
     #[error(transparent)]
-    Checks(#[from] CheckErrors),
+    Setups(#[from] SetupProblems),
     /// The setups' contexts couldn't be made.
     #[error(transparent)]
     Contexts(#[from] ContextError),
@@ -33,15 +28,12 @@ pub enum RunError {
     /// The remote cache couldn't be set up or read.
     #[error(transparent)]
     Cache(#[from] CacheError),
+    /// GitHub can't be asked.
+    #[error(transparent)]
+    Unavailable(#[from] Unavailable),
     /// GitHub didn't answer.
     #[error(transparent)]
     GitHub(#[from] GitHubError),
-    /// `GITHUB_REPOSITORY` isn't `owner/name`.
-    #[error(transparent)]
-    Repository(#[from] SlugError),
-    /// `GITHUB_API_URL` isn't a URL.
-    #[error("`GITHUB_API_URL` isn't an https URL: {0}")]
-    ApiUrl(ApiUrlError),
     /// A file of the run couldn't be written.
     #[error("couldn't write {what}: {source}")]
     Write {
@@ -56,6 +48,9 @@ pub enum RunError {
     /// A task or setup of the shard failed.
     #[error("the shard failed")]
     ShardFailed,
+    /// The run's key needs a variable the runner didn't set.
+    #[error(transparent)]
+    RunKey(#[from] MissingRunVariable),
     /// A value the run needs on GitHub is missing.
     #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
     Missing {

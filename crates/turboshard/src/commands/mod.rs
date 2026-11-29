@@ -1,37 +1,39 @@
 //! The action's commands, chosen by its `command` input.
 
 mod gate;
+mod github;
 mod inputs;
 mod install;
 mod plan;
 mod run;
-
-use crate::environment::InputName;
-use std::str::FromStr;
+mod workspace;
 
 use bolero_generator::TypeGenerator;
 use eyre::WrapErr as _;
+use serde::Deserialize as _;
+use serde::de::IntoDeserializer;
 
 pub use self::gate::{
-    Cancelled, Decision, Failed, Gate, GateError, GateInputs, GateIo, JobCount,
-    JobResult, JobResults, NewerRun, Outcome, PlannedShard, Reason, StoredPlan,
-    Verdict, Why, WhyFailed,
+    Gate, GateError, GateInputs, GateIo, JobCount, JobResult, JobResults,
+    NewerRun, Outcome, PlannedShard, StoredPlan, Verdict, Why, WhyFailed,
 };
+pub use self::github::Unavailable;
 pub use self::inputs::{
     PlanInputs, RunInputs, SampleEvery, Switch, TaskIds, VarLines, VarsError,
 };
 pub use self::install::{Install, InstallError};
-pub use self::plan::{
-    Located, PlanCommand, PlanFailure, Recipes, SetupProblems,
-};
+pub use self::plan::{Located, PlanCommand, PlanFailure, SetupProblems};
 pub use self::run::{
-    Cancelling, Cell, Connection, Elapsed, FailedStore, Run, RunError, RunLog,
-    ShardReport, Table, Workspace,
+    Cell, FailedStore, FailedTasks, Run, RunError, RunLog, ShardReport, Table,
 };
-use crate::environment::{Environment, InputError, Inputs};
+pub use self::workspace::{Workspace, WorkspaceError};
+use crate::environment::{Environment, InputError, InputName, Inputs};
 
 /// The commands the `command` input names.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, TypeGenerator, serde::Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
 pub enum CommandName {
     /// Hash the graph, plan the shards and write the matrices.
     Plan,
@@ -61,28 +63,14 @@ impl CommandName {
     pub fn of(inputs: &Inputs) -> Result<Self, InputError> {
         let given = inputs
             .get(&InputName::from("command"))
-            .filter(|given| !given.as_str().is_empty());
+            .filter(|given| !given.is_empty());
         let given = given.ok_or(InputError::NoCommand)?;
-        given
-            .as_str()
-            .parse()
-            .map_err(|()| InputError::UnknownCommand {
-                given: String::clone(given),
-            })
-    }
-}
-
-impl FromStr for CommandName {
-    type Err = ();
-
-    fn from_str(name: &str) -> Result<Self, ()> {
-        match name.trim() {
-            "plan" => Ok(Self::Plan),
-            "run" => Ok(Self::Run),
-            "gate" => Ok(Self::Gate),
-            "install" => Ok(Self::Install),
-            _ => Err(()),
-        }
+        let name = given.trim().into_deserializer();
+        Self::deserialize(name).map_err(|_: serde::de::value::Error| {
+            InputError::UnknownCommand {
+                given: given.clone(),
+            }
+        })
     }
 }
 
@@ -101,11 +89,13 @@ impl Command {
     }
 
     /// Runs the command.
-    pub fn run(self, environment: &Environment) -> eyre::Result<()> {
+    pub async fn dispatch(self, environment: &Environment) -> eyre::Result<()> {
         match self {
-            Self::Plan(inputs) => PlanCommand::run(&inputs, environment),
-            Self::Run(inputs) => Run::run(&inputs, environment),
-            Self::Gate(inputs) => Gate::run(&inputs, environment),
+            Self::Plan(inputs) => {
+                PlanCommand::run_live(&inputs, environment).await
+            }
+            Self::Run(inputs) => Run::run_shard(&inputs, environment).await,
+            Self::Gate(inputs) => Gate::run_gate(&inputs, environment).await,
             Self::Install => Install::run(environment)
                 .wrap_err("couldn't install turboshard"),
         }

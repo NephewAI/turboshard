@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::Recipes;
+use super::place::place_of;
 use crate::actions::protocol::SourcePlace;
 use crate::actions::setups::{CheckError, CheckErrors};
 use crate::config::Loaded;
@@ -38,7 +38,7 @@ impl SetupProblems {
     /// The problems, each placed at its capability in the config's file.
     pub(super) fn placed(loaded: &Loaded, errors: CheckErrors) -> Self {
         let place = |error: CheckError| Located {
-            at: Recipes::place(loaded, &error),
+            at: place_of(loaded, &error),
             error,
         };
         Self(errors.0.into_iter().map(place).collect())

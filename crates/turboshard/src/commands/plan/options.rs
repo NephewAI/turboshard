@@ -1,38 +1,53 @@
-//! What a plan hands to turbo and where it stages values.
+//! What a plan reads from the config, and what it hands to turbo.
 
-use std::path::PathBuf;
+use turboshard_plan::{CommaList, SelectRun};
 
-use turboshard_plan::SelectRun;
-
-use super::planning::Planning;
+use super::error::PlanFailure;
+use super::github::EventFile;
+use super::setups::SetupProblems;
+use crate::commands::{PlanInputs, Workspace};
+use crate::config::Loaded;
+use crate::environment::Environment;
 use crate::turbo::TurboSettings;
 use crate::turbo::graph::{LoadOptions, PackageManagerCheck, Walk};
+use crate::turbo::version::Version;
 
-impl Planning<'_> {
-    /// Where values are staged before the cache stores them.
-    pub(super) fn staging(&self) -> PathBuf {
-        let temp = self.environment.runner.temp.clone();
-        let temp = temp.unwrap_or_else(|| self.workspace.join(".turboshard"));
-        std::fs::create_dir_all(&temp).ok();
-        temp
-    }
+/// Reads the config, and fails on what needs no hashing to see.
+pub(super) fn read_config(
+    inputs: &PlanInputs,
+    workspace: &Workspace,
+) -> Result<Loaded, PlanFailure> {
+    let name = inputs.config.clone();
+    let loaded = Loaded::read_in(&workspace.root, &name)?;
+    let wanted = loaded.config.user_variables().into_iter();
+    let missing: Vec<_> = wanted
+        .filter(|name| !inputs.vars.0.contains_key(name))
+        .collect();
+    let names = CommaList(missing);
+    let unset = (!names.0.is_empty()).then_some(names);
+    unset.map_or(Ok(()), |names| Err(PlanFailure::MissingVars { names }))?;
+    Version::check(&workspace.turbo_root)?;
+    SetupProblems::check(&loaded, &workspace.root)?;
+    Ok(loaded)
+}
 
-    /// What turbo builds for the config's tasks.
-    pub(super) fn options(&self) -> LoadOptions {
-        let select = &self.loaded.config.select;
-        let base = match select.run {
-            SelectRun::Affected => {
-                select.base.clone().or_else(|| self.event.base())
-            }
-            SelectRun::Misses | SelectRun::All => None,
-        };
-        let tasks = self.loaded.config.turbo.tasks.iter();
-        LoadOptions {
-            tasks: tasks.cloned().collect(),
-            walk: Walk::Shared,
-            affected_base: base,
-            settings: TurboSettings::from_environment(self.environment),
-            package_manager: PackageManagerCheck::Required,
-        }
+/// What turbo builds for the config's tasks.
+pub(super) fn load_options(
+    loaded: &Loaded,
+    event: &EventFile,
+    environment: &Environment,
+) -> LoadOptions {
+    let select = &loaded.config.select;
+    let base = match select.run {
+        SelectRun::Affected => select.base.clone().or_else(|| event.base()),
+        SelectRun::Misses | SelectRun::All => None,
+    };
+    let tasks = loaded.config.turbo.tasks.iter();
+    LoadOptions {
+        tasks: tasks.cloned().collect(),
+        walk: Walk::Shared,
+        affected_base: base,
+        settings: TurboSettings::from_environment(environment),
+        package_manager: PackageManagerCheck::Required,
     }
 }

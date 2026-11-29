@@ -5,59 +5,54 @@ use std::io::{self, Write};
 use eyre::WrapErr as _;
 
 use super::cancel::Cancel;
-use super::prepared::Prepared;
 use super::settled::Settled;
-use super::{FailedStore, Failures, RunError, RunLog, ShardReport};
+use super::shard_run::ShardRun;
+use super::{FailedStore, RunError, RunLog, ShardReport};
 use crate::actions::protocol::Protocol;
 use crate::actions::setups::Timing;
 use crate::turbo::shard::{ShardExit, ShardOutcome};
 
-/// A shard that has run, and what it found.
-pub(super) struct Finish<'a> {
-    /// The shard.
-    pub(super) prepared: &'a Prepared<'a>,
-    /// What its tasks did.
-    pub(super) outcome: &'a ShardOutcome,
-    /// How its setups ended.
-    pub(super) settled: &'a Settled,
-    /// When each setup started and was ready.
-    pub(super) timings: &'a [Timing],
-}
-
-impl Finish<'_> {
+impl ShardRun<'_> {
     /// Reports, stores the failed list, cancels if asked, and judges it.
-    pub(super) async fn run<W: Write>(
+    pub(super) async fn finish_shard<W: Write>(
         &self,
+        outcome: &ShardOutcome,
+        settled: &Settled,
+        timings: &[Timing],
         log: &mut RunLog<W>,
     ) -> eyre::Result<()> {
-        let (prepared, outcome) = (self.prepared, self.outcome);
         log.failed(&outcome.failed);
-        self.publish().wrap_err("couldn't report to the runner")?;
-        self.keep()
+        self.publish_report(outcome, settled, timings)
+            .wrap_err("couldn't report to the runner")?;
+        self.store_failed(outcome)
             .await
             .wrap_err("couldn't store the failed tasks")?;
-        let setup = self.settled.setup.as_ref();
-        let failures = Failures::of(outcome, setup);
-        let cancel = Cancel::of(prepared.environment, &prepared.cancel_on);
+        let setup = usize::from(settled.setup.is_some());
+        let failures = outcome.failed.len().saturating_add(setup);
+        let cancel = Cancel::of(self.environment, &self.cancel_on);
         let cancelling = match cancel {
-            Some(cancel) if failures.0 > 0 => cancel.send().await,
+            Some(cancel) if failures > 0 => cancel.send().await,
             _ => None,
         };
-        log.finished(failures, cancelling.as_ref());
-        self.verdict(failures)
+        log.finished(failures, cancelling.as_deref());
+        Self::judge_outcome(outcome, failures)
     }
 
     /// Writes the report to the runner's files, or nowhere outside Actions.
-    fn publish(&self) -> Result<(), RunError> {
-        let prepared = self.prepared;
+    fn publish_report(
+        &self,
+        outcome: &ShardOutcome,
+        settled: &Settled,
+        timings: &[Timing],
+    ) -> Result<(), RunError> {
         let report = ShardReport {
-            shard: &prepared.entry().name,
-            failed: &self.outcome.failed,
-            setup: self.settled.setup.as_ref(),
-            timings: self.timings,
+            shard: &self.shard_entry().name,
+            failed: &outcome.failed,
+            setup: settled.setup.as_ref(),
+            timings,
         };
-        if prepared.environment.run.on_github() {
-            let mut live = Protocol::live(&prepared.environment.files)?;
+        if self.environment.run.on_github() {
+            let mut live = Protocol::live(&self.environment.files)?;
             return Ok(report.publish(&mut live)?);
         }
         let mut quiet =
@@ -66,22 +61,28 @@ impl Finish<'_> {
     }
 
     /// Stores the failed list where the gate or a developer reads it.
-    async fn keep(&self) -> Result<(), RunError> {
-        let prepared = self.prepared;
+    async fn store_failed(
+        &self,
+        outcome: &ShardOutcome,
+    ) -> Result<(), RunError> {
+        let entry = self.shard_entry();
         let store = FailedStore {
-            environment: prepared.environment,
-            workspace: &prepared.workspace,
-            entry: prepared.entry(),
+            environment: self.environment,
+            workspace: &self.workspace,
+            entry,
         };
-        store.save(&self.outcome.records(prepared.entry())).await
+        store.save(&outcome.records(entry)).await
     }
 
     /// A hash mismatch or any failure is an error.
-    fn verdict(&self, failures: Failures) -> eyre::Result<()> {
-        if let Some(mismatch) = self.outcome.mismatch() {
+    fn judge_outcome(
+        outcome: &ShardOutcome,
+        failures: usize,
+    ) -> eyre::Result<()> {
+        if let Some(mismatch) = outcome.mismatch() {
             return Err(mismatch.into());
         }
-        let passed = failures.0 == 0 && self.outcome.exit == ShardExit::Passed;
+        let passed = failures == 0 && outcome.exit == ShardExit::Passed;
         passed.then_some(()).ok_or(RunError::ShardFailed.into())
     }
 }
