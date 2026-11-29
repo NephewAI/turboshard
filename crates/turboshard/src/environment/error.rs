@@ -3,7 +3,6 @@
 use std::fmt;
 
 use super::{Reason, VarName, VarValue};
-use crate::exit::{Classified, Exit};
 
 /// What a value should have been, from a parse that refused it.
 #[derive(Debug, thiserror::Error)]
@@ -45,11 +44,5 @@ impl fmt::Display for VarNames {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let names: Vec<&str> = self.0.iter().map(AsRef::as_ref).collect();
         f.write_str(&names.join(", "))
-    }
-}
-
-impl Classified for EnvironmentError {
-    fn exit(&self) -> Exit {
-        Exit::Config
     }
 }

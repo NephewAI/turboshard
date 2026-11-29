@@ -1,7 +1,7 @@
 //! What fails a case before its assertions run.
 
-use crate::actions::protocol::ProtocolError;
-use crate::commands::PlanFailure;
+use crate::actions::protocol::{ProtocolError, SourcePlace};
+use crate::commands::{PlanFailure, SetupProblems};
 use crate::environment::{EnvironmentError, InputError};
 use crate::turbo::shard::ShardError;
 
@@ -41,4 +41,18 @@ pub(in crate::commands::plan::tests) enum Failure {
     /// An expected value wasn't there.
     #[error("missing {0}")]
     Missing(&'static str),
+}
+
+/// Where the failure points into a file, if it does.
+pub(in crate::commands::plan::tests) fn placed(
+    failure: &PlanFailure,
+) -> Option<SourcePlace> {
+    match failure {
+        PlanFailure::Config(error) => error.location(),
+        PlanFailure::Setups(SetupProblems(problems)) => {
+            problems.first().map(|first| first.at.clone())
+        }
+        PlanFailure::Tagged(problem) => problem.at.clone(),
+        _ => None,
+    }
 }

@@ -5,10 +5,9 @@ use std::collections::BTreeSet;
 use turboshard_plan::CapFlag;
 
 use super::{
-    CaseError, Checkout, Edit, Exits, GeneratedRepo, Need, Place, Written,
+    CaseError, Checkout, Edit, GeneratedRepo, Need, Place, ShardEnded, Written,
 };
 use crate::commands::tests::support::mock::Case;
-use crate::exit::Exit;
 
 /// The cases of `run`'s properties.
 pub(crate) struct Scenarios<'a>(pub(crate) &'a GeneratedRepo);
@@ -25,17 +24,11 @@ impl Scenarios<'_> {
         let listed = checkout.failed()?;
         assert_eq!(listed.iter().cloned().collect::<BTreeSet<_>>(), expected);
         assert_eq!(listed.len(), expected.len());
-        let wanted = if expected.is_empty() {
-            Exit::Success
-        } else {
-            Exit::TaskFailed
-        };
-        let code = ran.map_err(|error| CaseError::Run(format!("{error:?}")))?;
-        assert!(Exits::is(code, wanted), "{code:?}");
+        assert_eq!(ShardEnded::passed(ran)?, expected.is_empty());
         Ok(())
     }
 
-    /// Edits the checkout after planning; an input fails the shard with exit 4.
+    /// Edits the checkout after planning; an input fails the shard.
     pub(crate) fn drift(&self, edit: Edit) -> Result<(), CaseError> {
         let repo = self.0.passing().needing(|_| Need::Nothing);
         let written = repo.write(Case::open())?;
@@ -45,12 +38,8 @@ impl Scenarios<'_> {
         match checkout.run(&written, &entry)? {
             Err(failure) => {
                 assert_eq!(edit.place, Place::Input, "{failure:?}");
-                assert_eq!(failure.exit(), Exit::Turbo);
             }
-            Ok(code) => {
-                assert_eq!(edit.place, Place::Outside);
-                assert!(Exits::is(code, Exit::Success), "{code:?}");
-            }
+            Ok(()) => assert_eq!(edit.place, Place::Outside),
         }
         Ok(())
     }
@@ -66,8 +55,7 @@ impl Scenarios<'_> {
         let expected = repo.expected_failures(&written);
         let listed: BTreeSet<_> = checkout.failed()?.into_iter().collect();
         assert_eq!(listed, expected);
-        let code = ran.map_err(|error| CaseError::Run(format!("{error:?}")))?;
-        assert!(Exits::is(code, Exit::TaskFailed), "{code:?}");
+        assert!(!ShardEnded::passed(ran)?);
         Ok(())
     }
 }

@@ -24,7 +24,7 @@ pub use self::level::Level;
 pub use self::live::Live;
 pub use self::output::{ActionOutput, OutputDescription, OutputName};
 pub use self::path_file::PathFile;
-pub use self::position::{Column, Line};
+pub use self::position::{Column, Line, SourcePlace};
 pub use self::text::{
     EntryName, EntryValue, Markdown, Message, OutputValue, SourcePath, Title,
 };

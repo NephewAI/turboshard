@@ -1,4 +1,4 @@
-//! The binary's exit codes for gates, commands, variables and panics.
+//! A failing command exits 1 and prints its error.
 
 use bolero::{check, produce};
 
@@ -28,8 +28,7 @@ fn a_failing_gate_exits_1_and_annotates_on_github_and_stays_quiet_elsewhere() {
             assert!(stderr.starts_with("turboshard 1.0.0 (turbo "), "{stderr}");
             assert!(stderr.contains(&format!("held-{n}")));
             assert_eq!(
-                stdout
-                    .contains(&format!("::error title=Gate failed::held-{n}")),
+                stdout.contains(&format!("::error::the gate failed: held-{n}")),
                 *on_github
             );
             Ok::<(), std::io::Error>(())
@@ -37,15 +36,14 @@ fn a_failing_gate_exits_1_and_annotates_on_github_and_stays_quiet_elsewhere() {
 }
 
 #[test]
-fn an_unknown_command_or_a_run_without_its_shard_exits_2() {
+fn an_unknown_command_or_a_run_without_its_shard_exits_1() {
     check!().with_generator(0..3u32).exhaustive().for_each(|n| {
         let directory = tempfile::tempdir()?;
-        for (command, code) in [(format!("nope{n}"), 2), ("run".to_owned(), 2)]
-        {
+        for command in [format!("nope{n}"), "run".to_owned()] {
             let mut vars = github(directory.path());
             vars.push(var("INPUT_COMMAND", command));
             let output = run(&vars);
-            assert_eq!(output.status.code(), Some(code));
+            assert_eq!(output.status.code(), Some(1));
             let stdout = String::from_utf8_lossy(&output.stdout);
             assert!(stdout.starts_with("::error::"), "{stdout}");
         }
@@ -54,7 +52,7 @@ fn an_unknown_command_or_a_run_without_its_shard_exits_2() {
 }
 
 #[test]
-fn a_github_step_without_what_the_runner_sets_exits_2_naming_it() {
+fn a_github_step_without_what_the_runner_sets_exits_1_naming_it() {
     check!()
         .with_generator(1..22usize)
         .exhaustive()
@@ -64,37 +62,8 @@ fn a_github_step_without_what_the_runner_sets_exits_2_naming_it() {
             let gone = vars.remove(*index);
             let output = run(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            assert_eq!(output.status.code(), Some(2));
+            assert_eq!(output.status.code(), Some(1));
             assert!(stderr.contains(&gone.0), "{stderr}");
-            let annotated = stdout.starts_with("::error::");
-            assert_eq!(annotated, gone.0 != "GITHUB_ACTIONS", "{stdout}");
-            Ok::<(), std::io::Error>(())
-        });
-}
-
-#[test]
-fn a_panic_is_reported_annotated_and_exits_70() {
-    check!()
-        .with_generator(produce::<bool>())
-        .exhaustive()
-        .for_each(|on_github| {
-            let directory = tempfile::tempdir()?;
-            let mut vars = if *on_github {
-                github(directory.path())
-            } else {
-                vec![]
-            };
-            vars.extend([
-                var("INPUT_COMMAND", "gate"),
-                var("TURBOSHARD_TEST_FAULT", "panic"),
-            ]);
-            let output = run(&vars);
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            assert_eq!(output.status.code(), Some(70), "{stderr}");
-            assert!(stderr.contains("radix is too high"));
-            assert_eq!(stdout.starts_with("::error::"), *on_github, "{stdout}");
             Ok::<(), std::io::Error>(())
         });
 }

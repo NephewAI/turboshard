@@ -1,4 +1,4 @@
-//! Runs that can't finish, and the exit each takes.
+//! Runs that can't finish.
 
 use std::fs;
 
@@ -8,7 +8,6 @@ use super::hosted::{Hosting, Variables};
 use super::{CaseError, Checkout, Event, Need, Scenarios};
 use crate::commands::tests::support::mock::Case;
 use crate::environment::{VarName, VarValue};
-use crate::exit::{Exit, Failure};
 
 /// A way the run can't finish.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -26,15 +25,6 @@ pub(crate) enum Broken {
 }
 
 impl Broken {
-    /// The exit the run takes.
-    const fn exit(self) -> Exit {
-        match self {
-            Self::Config => Exit::Config,
-            Self::TurboJson => Exit::Turbo,
-            Self::Output | Self::Scratch | Self::FailedList => Exit::Other,
-        }
-    }
-
     /// Breaks the checkout, and gives the variables the run needs for it.
     fn spoil(
         self,
@@ -65,7 +55,7 @@ impl Broken {
 }
 
 impl Scenarios<'_> {
-    /// Runs with `broken` in the way; the run fails with its documented exit.
+    /// Runs with `broken` in the way; the run fails.
     pub(crate) fn broken(&self, broken: Broken) -> Result<(), CaseError> {
         let repo = self.0.passing().needing(|_| Need::Nothing);
         let case = Case::open();
@@ -74,8 +64,7 @@ impl Scenarios<'_> {
         let checkout = Checkout::of(&written)?;
         let more = broken.spoil(&checkout, case)?;
         let failure = checkout.run_with(&written, &entry, more)?.err();
-        let exit = failure.as_ref().map(Failure::exit);
-        assert_eq!(exit, Some(broken.exit()), "{failure:?}");
+        assert!(failure.is_some());
         Ok(())
     }
 }

@@ -1,16 +1,13 @@
 //! The action's `INPUT_*` variables, parsed into each command's inputs.
 
 mod error;
-mod field;
 mod json;
 
 use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
-use serde::de::value::MapDeserializer;
 
-pub use self::error::{FieldError, InputError};
-use self::field::Field;
+pub use self::error::InputError;
 pub use self::json::JsonInput;
 
 text_type!(
@@ -42,7 +39,7 @@ impl Inputs {
         self.0.get(name)
     }
 
-    /// Reads every input into a command's inputs struct, fields in kebab-case.
+    /// Reads the non-blank inputs, in kebab-case, into a command's inputs.
     ///
     /// # Examples
     ///
@@ -61,18 +58,21 @@ impl Inputs {
     ///     .into_iter()
     ///     .map(|(n, v)| (InputName::from(n), InputValue::from(v)))
     ///     .collect();
-    /// let example: Example = inputs.parse().unwrap();
+    /// let example: Example = inputs.parse_into().unwrap();
     /// assert_eq!(example.defer_to, Some(45));
     /// assert!(example.force);
     /// ```
-    pub fn parse<T: DeserializeOwned>(&self) -> Result<T, InputError> {
-        let fields = self
+    pub fn parse_into<T: DeserializeOwned>(&self) -> Result<T, InputError> {
+        let given = self
             .0
             .iter()
-            .map(|(name, value)| (name.as_ref(), Field { name, value }));
-        Ok(T::deserialize(MapDeserializer::<_, FieldError>::new(
-            fields,
-        ))?)
+            .filter(|(_, value)| !value.as_ref().trim().is_empty())
+            .map(|(name, value)| {
+                let variable =
+                    format!("INPUT_{}", name.as_ref().to_uppercase());
+                (variable, value.to_string())
+            });
+        Ok(envy::prefixed("INPUT_").from_iter(given)?)
     }
 }
 

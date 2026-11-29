@@ -1,12 +1,10 @@
 //! Properties of running a shard: needs, errors and options.
 
-mod faults;
 mod needing;
 
 use crate::tests::support::Cases;
 use bolero::check;
 
-use self::faults::Faults;
 use self::needing::Asked;
 use crate::turbo::tests::support::{Block, Budget, FixtureWorkspace};
 
@@ -23,12 +21,4 @@ async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_shard_that_cannot_run_fails_as_turbo_or_other() {
-    check!().with_type::<Faults>().for_each(|faults| {
-        let outcome = Block::on(faults.check());
-        assert!(outcome.is_ok(), "{outcome:?}");
-    });
 }

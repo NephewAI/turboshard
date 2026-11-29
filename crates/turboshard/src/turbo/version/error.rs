@@ -2,7 +2,6 @@
 
 use super::pin_source::PinSource;
 use super::{Advice, Detail};
-use crate::exit::{Classified, Exit};
 use crate::logging::TurboVersion;
 
 /// Why the guard refused.
@@ -39,12 +38,6 @@ pub enum VersionError {
         /// The linked version.
         linked: TurboVersion,
     },
-}
-
-impl Classified for VersionError {
-    fn exit(&self) -> Exit {
-        Exit::Turbo
-    }
 }
 
 impl VersionError {

@@ -13,17 +13,6 @@ use crate::template::TemplateError;
 pub use count::{ClassCount, TaskCount, UnservedTask};
 pub use list::CommaList;
 
-/// What kind of failure an error is, so the binary can pick an exit code.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ErrorKind {
-    /// A config, tag, template or input mistake: exit 2.
-    Config,
-    /// No pool can take the work, or the cap or the fleets stop it: exit 3.
-    Routing,
-    /// Anything else: exit 70.
-    Internal,
-}
-
 /// Why a request can't be planned.
 #[derive(Debug, thiserror::Error)]
 pub enum PlanError {
@@ -122,24 +111,6 @@ pub enum PlanError {
     /// The plan couldn't be written as JSON.
     #[error("couldn't write the plan as JSON: {0}")]
     Json(#[from] serde_json::Error),
-}
-
-impl PlanError {
-    /// The class of failure, for the exit code.
-    #[must_use]
-    pub fn error_kind(&self) -> ErrorKind {
-        match self {
-            Self::UnknownCapability { .. }
-            | Self::UnknownPool { .. }
-            | Self::UnknownOverlay { .. }
-            | Self::OverlayOutsidePassThrough { .. }
-            | Self::Template(_) => ErrorKind::Config,
-            Self::NoEligiblePool { .. }
-            | Self::CapBelowClasses { .. }
-            | Self::AllFleetsFull { .. } => ErrorKind::Routing,
-            Self::Json(_) => ErrorKind::Internal,
-        }
-    }
 }
 
 #[cfg(test)]

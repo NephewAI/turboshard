@@ -15,7 +15,7 @@ fn plan_inputs_parse_back_from_the_runners_variables() {
         let parsed = Environment::from_pairs(plan.variables())
             .map_err(|error| error.to_string())
             .and_then(|environment| {
-                let inputs = environment.inputs.parse::<PlanInputs>();
+                let inputs = environment.inputs.parse_into::<PlanInputs>();
                 inputs.map_err(|error| error.to_string())
             });
         assert_eq!(parsed, Ok(plan.clone()));
@@ -37,7 +37,7 @@ fn run_inputs_parse_back_every_planned_shard() {
                 [(InputName::from("shard"), InputValue::from(shard))]
                     .into_iter()
                     .collect();
-            let parsed: RunInputs = inputs.parse()?;
+            let parsed: RunInputs = inputs.parse_into()?;
             assert_eq!(&parsed.shard.0, entry);
         }
         Ok::<(), CaseError>(())
@@ -51,7 +51,7 @@ fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
             [(InputName::from("max"), InputValue::from(number.to_string()))]
                 .into_iter()
                 .collect();
-        let parsed = inputs.parse::<PlanInputs>();
+        let parsed = inputs.parse_into::<PlanInputs>();
         let direct = number.to_string().parse::<MaxRunners>();
         match (parsed, direct) {
             (Ok(plan), Ok(max)) => assert_eq!(plan.max, Some(max)),

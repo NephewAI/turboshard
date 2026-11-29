@@ -7,10 +7,10 @@ use turboshard_plan::{CommaList, ProfileName};
 use super::guess::Guess;
 use super::problems::Problems;
 use super::said::Said;
+use crate::actions::protocol::SourcePlace;
 use crate::actions::protocol::{Column, Line, Message, SourcePath};
 use crate::config::resolve::{Locator, Side};
 use crate::config::span::KeyPath;
-use crate::exit::{Classified, Exit, Location};
 
 /// The config file couldn't be used.
 #[derive(Debug, thiserror::Error)]
@@ -29,7 +29,7 @@ pub enum ConfigError {
         /// What is wrong.
         message: Message,
         /// Where.
-        at: Location,
+        at: SourcePlace,
         /// What to change, when we can tell.
         fix: Option<Message>,
     },
@@ -69,6 +69,18 @@ impl ConfigError {
         }
     }
 
+    /// Where in the file the error is, if it is at a place.
+    #[must_use]
+    pub fn location(&self) -> Option<SourcePlace> {
+        match self {
+            Self::Syntax { at, .. } => Some(at.clone()),
+            Self::Unresolved(Problems(problems)) => {
+                problems.first().map(|first| first.at.clone())
+            }
+            Self::Read { .. } | Self::UnknownProfile { .. } => None,
+        }
+    }
+
     /// A problem at a 1-based line and a 0-based column, as the file's error.
     pub(in crate::config) fn at_marker(
         path: &SourcePath,
@@ -79,7 +91,7 @@ impl ConfigError {
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
         Self::Syntax {
             message: Message::from(message),
-            at: Location {
+            at: SourcePlace {
                 file: path.clone(),
                 line: Line(count(line)),
                 column: Column(count(column).saturating_add(1)),
@@ -105,22 +117,6 @@ impl ConfigError {
             fix: said.suggestion(),
             message: Message::from(message),
             at: place,
-        }
-    }
-}
-
-impl Classified for ConfigError {
-    fn exit(&self) -> Exit {
-        Exit::Config
-    }
-
-    fn location(&self) -> Option<Location> {
-        match self {
-            Self::Syntax { at, .. } => Some(at.clone()),
-            Self::Unresolved(Problems(problems)) => {
-                problems.first().map(|first| first.at.clone())
-            }
-            Self::Read { .. } | Self::UnknownProfile { .. } => None,
         }
     }
 }

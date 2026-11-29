@@ -4,6 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::*;
+use crate::commands::GateError;
 use crate::environment::{EnvironmentError, VarName, VarValue};
 
 /// A gate's `fail` and `pass` inputs.
@@ -21,17 +22,11 @@ enum CaseError {
     /// The environment didn't build.
     #[error(transparent)]
     Environment(#[from] EnvironmentError),
-    /// The command failed in a way the property didn't expect.
-    #[error("the command failed: {0}")]
-    Command(String),
 }
-
-/// What running the entry gave.
-type Ran = Result<ExitCode, Failure>;
 
 impl GateInputs {
     /// Runs the entry on these inputs.
-    fn execute(&self) -> Result<Ran, EnvironmentError> {
+    fn execute(&self) -> Result<eyre::Result<()>, EnvironmentError> {
         let inputs = [
             ("INPUT_COMMAND", "gate"),
             ("INPUT_FAIL", &self.fail),
@@ -44,40 +39,32 @@ impl GateInputs {
 }
 
 #[test]
-fn a_gate_exits_by_fail_then_pass_and_with_neither_is_a_config_error() {
+fn a_gate_fails_by_fail_then_passes_by_pass_and_with_neither_is_an_error() {
     check!().with_type::<GateInputs>().for_each(|gate| {
         let blank = |text: &String| text.trim().is_empty();
-        let expected = match (blank(&gate.fail), blank(&gate.pass)) {
-            (false, _) => Ok(Exit::TaskFailed),
-            (true, false) => Ok(Exit::Success),
-            (true, true) => Err(Exit::Config),
-        };
-        match (gate.execute()?, expected) {
-            (Ok(code), Ok(exit)) => {
-                assert_eq!(format!("{code:?}"), format!("{:?}", exit.code()));
+        let ran = gate.execute()?;
+        let said = ran.as_ref().err().map(ToString::to_string);
+        let nothing = GateError::NothingToJudge.to_string();
+        match (blank(&gate.fail), blank(&gate.pass)) {
+            (false, _) => {
+                assert!(said.is_some_and(|s| s.starts_with("the gate failed")));
             }
-            (Err(failure), Err(exit)) => assert_eq!(failure.exit(), exit),
-            (other, _) => return Err(CaseError::Command(format!("{other:?}"))),
+            (true, false) => assert!(ran.is_ok()),
+            (true, true) => assert_eq!(said, Some(nothing)),
         }
         Ok::<(), CaseError>(())
     });
 }
 
 #[test]
-fn an_unknown_or_missing_command_is_a_config_error_and_unbuilt_ones_are_not() {
+fn an_unknown_or_missing_command_is_an_error() {
     check!().with_type::<Option<String>>().for_each(|command| {
         let set = |c: &String| {
             (VarName::from("INPUT_COMMAND"), VarValue::from(c.as_str()))
         };
         let environment = Environment::from_pairs(command.iter().map(set))?;
         let report = Entry::execute(&environment).err();
-        let expected = match command.as_deref().map(str::trim) {
-            Some(text) if ["plan", "run", "install"].contains(&text) => {
-                Exit::Other
-            }
-            _ => Exit::Config,
-        };
-        assert_eq!(report.map(|failure| failure.exit()), Some(expected));
+        assert!(report.is_some());
         Ok::<(), CaseError>(())
     });
 }

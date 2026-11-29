@@ -2,13 +2,11 @@
 
 use std::io::Write;
 use std::path::Path;
-use std::process::ExitCode;
 
 use crate::actions::protocol::{
     ActionOutput, OutputValue, Protocol, ProtocolError,
 };
 use crate::environment::Environment;
-use crate::exit::{Classified, Exit};
 
 /// The install command.
 #[derive(Debug, Clone, Copy)]
@@ -28,18 +26,9 @@ pub enum InstallError {
     Protocol(#[from] ProtocolError),
 }
 
-impl Classified for InstallError {
-    fn exit(&self) -> Exit {
-        match self {
-            Self::Protocol(protocol) => protocol.exit(),
-            Self::NoExecutable | Self::BadBinaryPath => Exit::Other,
-        }
-    }
-}
-
 impl Install {
     /// Adds this binary's directory to `PATH` and outputs its path as `bin`.
-    pub fn run(environment: &Environment) -> Result<ExitCode, InstallError> {
+    pub fn run(environment: &Environment) -> Result<(), InstallError> {
         let mut protocol = Protocol::live(&environment.files)?;
         let binary = environment
             .executable
@@ -52,12 +41,11 @@ impl Install {
     fn publish<L: Write, F: Write>(
         protocol: &mut Protocol<L, F>,
         binary: &Path,
-    ) -> Result<ExitCode, InstallError> {
+    ) -> Result<(), InstallError> {
         let text = binary.to_str().ok_or(InstallError::BadBinaryPath)?;
         let directory = binary.parent().ok_or(InstallError::BadBinaryPath)?;
         protocol.add_path(directory)?;
-        protocol.set_output(ActionOutput::Bin, &OutputValue::from(text))?;
-        Ok(Exit::Success.code())
+        Ok(protocol.set_output(ActionOutput::Bin, &OutputValue::from(text))?)
     }
 }
 

@@ -22,7 +22,7 @@ mod workspace;
 pub(super) use self::case::Case;
 pub(super) use self::case_fleets::{Listed, RUN_TOKEN, Served, Tag, Where};
 pub(super) use self::case_stored::Cache;
-pub(super) use self::failure::Failure;
+pub(super) use self::failure::{Failure, placed};
 pub(super) use self::json::Json;
 pub(super) use self::outcome::Outcome;
 pub(super) use self::setup::Setup;

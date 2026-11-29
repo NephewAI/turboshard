@@ -45,9 +45,7 @@ pub use capability::{CapabilityKind, CapabilitySet};
 pub use context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,
 };
-pub use error::{
-    ClassCount, CommaList, ErrorKind, PlanError, TaskCount, UnservedTask,
-};
+pub use error::{ClassCount, CommaList, PlanError, TaskCount, UnservedTask};
 pub use explain::{PlanStep, StepReason, TaskExplanation};
 pub use free::{
     FreeFleet, FreeRunners, ProbeResult, RunnerConnection, RunnerJobState,

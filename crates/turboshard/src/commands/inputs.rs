@@ -29,7 +29,7 @@ config_text!(
 ///     .into_iter()
 ///     .map(|(name, value)| (InputName::from(name), InputValue::from(value)))
 ///     .collect();
-/// let plan: PlanInputs = inputs.parse().unwrap();
+/// let plan: PlanInputs = inputs.parse_into().unwrap();
 /// assert_eq!(plan.max, "48".parse().ok());
 /// assert_eq!(plan.vars.0.len(), 2);
 /// ```

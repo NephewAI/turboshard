@@ -9,7 +9,6 @@ use super::support::CaseError;
 use crate::actions::protocol::SourcePath;
 use crate::config::text::BaseRef;
 use crate::config::{Loaded, RawConfig, SourceText};
-use crate::exit::Classified;
 
 #[test]
 fn a_profile_selects_when_the_config_has_it_and_else_lists_the_known_ones() {

@@ -5,7 +5,6 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use crate::environment::GitRef;
-use crate::exit::{Classified, Exit};
 use crate::turbo::graph::{Graph, GraphError, RequestedTask, Walk};
 use crate::turbo::tests::support::{Block, Budget, Failure, FixtureWorkspace};
 
@@ -58,16 +57,6 @@ impl Fault {
     }
 }
 
-impl Fault {
-    /// The exit code of the error this fault causes.
-    const fn exit(self) -> Exit {
-        match self {
-            Self::UnknownTask => Exit::Config,
-            _ => Exit::Turbo,
-        }
-    }
-}
-
 impl Broken {
     /// Loads the broken workspace and names the error.
     async fn error(&self) -> Result<Option<GraphError>, Failure> {
@@ -100,8 +89,6 @@ async fn a_broken_load_fails_with_the_error_of_what_broke() {
                 error.as_ref().is_some_and(|error| broken.1.causes(error))
             });
             assert!(causes, "{:?} {error:?}", broken.1);
-            let turbo = error.ok().flatten().map(|error| error.exit());
-            assert_eq!(turbo, Some(broken.1.exit()));
         }
     });
 }

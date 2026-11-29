@@ -1,9 +1,7 @@
 //! The action's binary, which takes no arguments.
 
-use std::process::ExitCode;
-
 use turboshard::Entry;
 
-fn main() -> ExitCode {
+fn main() -> color_eyre::Result<()> {
     Entry::main()
 }

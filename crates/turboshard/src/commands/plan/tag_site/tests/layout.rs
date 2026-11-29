@@ -2,8 +2,8 @@
 
 use super::kinds::{Decoy, Ending, Extension, Home, Lead, Placed};
 use super::support::Site;
+use crate::actions::protocol::SourcePlace;
 use crate::actions::protocol::{Column, Line, SourcePath};
-use crate::exit::Location;
 
 /// A file to write.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,7 +19,7 @@ pub(super) struct Layout<'a>(pub(super) &'a Site);
 
 impl Layout<'_> {
     /// The files to write, and where the tag is.
-    pub(super) fn files(&self) -> (Vec<Written>, Location) {
+    pub(super) fn files(&self) -> (Vec<Written>, SourcePlace) {
         let site = self.0;
         let (tagged, line, column) = self.tagged();
         let name = match site.extension {
@@ -43,7 +43,7 @@ impl Layout<'_> {
             text: lines.join(eol),
         });
         let file = SourcePath::from(file);
-        let at = Location {
+        let at = SourcePlace {
             file,
             line: Line(line),
             column: Column(column),

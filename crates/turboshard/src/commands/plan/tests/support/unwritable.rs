@@ -33,7 +33,7 @@ impl Case {
             .map_err(|failure| harness(&failure))?;
         let inputs: PlanInputs = environment
             .inputs
-            .parse()
+            .parse_into()
             .map_err(|failure| harness(&failure))?;
         let mut protocol =
             Protocol::new(Unwritable, Unwritable, Unwritable, Unwritable);

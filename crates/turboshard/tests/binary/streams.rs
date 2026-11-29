@@ -55,7 +55,7 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
             assert!(commands(&stderr).is_empty(), "{stderr}");
             let ours = commands(&stdout);
             assert_eq!(ours.len(), usize::from(*on_github), "{stdout}");
-            assert!(ours.iter().all(|line| line.starts_with("::error ")));
+            assert!(ours.iter().all(|line| line.starts_with("::error::")));
             Ok::<(), std::io::Error>(())
         });
 }
@@ -74,7 +74,7 @@ fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
             let output = run(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
             let stdout = String::from_utf8_lossy(&output.stdout);
-            assert_eq!(output.status.code(), Some(2));
+            assert_eq!(output.status.code(), Some(1));
             assert!(commands(&stderr).is_empty(), "{stderr}");
             assert_eq!(commands(&stdout).len(), 1, "{stdout}");
             Ok::<(), std::io::Error>(())

@@ -1,44 +1,51 @@
-//! The binary's entry: environment, logging, one command, one exit code.
+//! The binary's entry: environment, logging, one command.
 
 use std::io::{self, Write};
-use std::process::ExitCode;
+
+use actions_rs::log::stop_commands_to;
+use eyre::WrapErr as _;
 
 use crate::commands::Command;
 use crate::environment::Environment;
-use crate::exit::{Context, Exit, Failure, Logs};
-use crate::logging::{Logging, Versions};
+use crate::logging::{ANNOTATION_TARGET, Logging, Versions};
 
 /// The process: what `main` runs.
 #[derive(Debug, Clone, Copy)]
 pub struct Entry;
 
 impl Entry {
-    /// Runs the process and maps its result to an exit code.
-    #[must_use]
-    pub fn main() -> ExitCode {
-        Exit::install_panic_hook();
-        Self::start()
-            .unwrap_or_else(|failure| Exit::report(&failure, Logs::now()))
+    /// Runs the command; a failure is annotated and printed, commands off.
+    pub fn main() -> eyre::Result<()> {
+        Self::start().inspect_err(|report| {
+            tracing::error!(target: ANNOTATION_TARGET, "{report:#}");
+            Self::stop_commands();
+        })
     }
 
-    /// Reads the environment once, sets up logging and reports, runs a command.
-    fn start() -> Result<ExitCode, Failure> {
+    /// Reads the environment once, sets up logging, runs a command.
+    fn start() -> eyre::Result<()> {
         let environment =
-            Environment::read().context("couldn't read the environment")?;
+            Environment::read().wrap_err("couldn't read the environment")?;
         Logging::new(&environment)
             .with_hook(crate::turbo::output::TaskOutput::install)
             .install()
-            .context("couldn't set up logging")?;
+            .wrap_err("couldn't set up logging")?;
         writeln!(io::stderr().lock(), "{}", Versions::current()).ok();
         Self::execute(&environment)
     }
 
-    /// Reads the command and runs it, after any fault the tests injected.
-    fn execute(environment: &Environment) -> Result<ExitCode, Failure> {
-        environment.fault.inject();
-        let command = Command::from_inputs(environment)
-            .context("couldn't read the action's inputs")?;
-        command.run(environment)
+    /// Reads the command and runs it.
+    fn execute(environment: &Environment) -> eyre::Result<()> {
+        Command::from_inputs(environment)
+            .wrap_err("couldn't read the action's inputs")?
+            .run(environment)
+    }
+
+    /// Stops workflow commands for the step, so the report starts none.
+    fn stop_commands() {
+        if let Ok(stopped) = stop_commands_to(io::stderr()) {
+            std::mem::forget(stopped);
+        }
     }
 }
 

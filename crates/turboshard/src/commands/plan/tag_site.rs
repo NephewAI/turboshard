@@ -13,7 +13,7 @@ use self::literal::{Key, Literal, Literals};
 use self::refused::Refused;
 use super::error::{PlanFailure, TagProblem};
 use crate::actions::protocol::SourcePath;
-use crate::exit::Location;
+use crate::actions::protocol::SourcePlace;
 use crate::turbo::graph::PackageDirs;
 
 /// The turbo.json names turbo reads, in the order it prefers.
@@ -58,7 +58,7 @@ impl<'a> TagSites<'a> {
     }
 
     /// The best place for the tag: the package's file, then the root's.
-    fn locate(&self, refused: &Refused) -> Option<Location> {
+    fn locate(&self, refused: &Refused) -> Option<SourcePlace> {
         let package = self.dirs.of(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
@@ -81,7 +81,7 @@ impl<'a> TagSites<'a> {
         &self,
         dir: &str,
         refused: &Refused,
-    ) -> Vec<(Fit, Location)> {
+    ) -> Vec<(Fit, SourcePlace)> {
         let read = FILES.iter().find_map(|name| {
             let relative = if dir.is_empty() {
                 (*name).to_owned()
@@ -99,7 +99,7 @@ impl<'a> TagSites<'a> {
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
                 let fit = Self::fit(literal, refused)?;
-                let location = Location {
+                let location = SourcePlace {
                     file: file.clone(),
                     line: literal.spot.line,
                     column: literal.spot.column,

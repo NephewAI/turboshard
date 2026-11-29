@@ -6,7 +6,6 @@ use super::kinds::Home;
 use super::support::{Site, problem, write_site};
 use crate::commands::plan::PlanFailure;
 use crate::commands::plan::tag_site::TagSites;
-use crate::exit::{Classified, Exit, Location};
 use crate::turbo::graph::PackageDirs;
 
 #[test]
@@ -16,11 +15,11 @@ fn a_refused_tag_is_reported_at_its_literal() {
         let at = write_site(site, dir.path())?;
         let dirs = Site::dirs();
         let failure = TagSites::new(dir.path(), &dirs).blame(site.error());
-        assert_eq!(failure.exit(), Exit::Config);
-        assert_eq!(failure.location(), Some(at.clone()), "{site:?}");
-        let Location { file, line, column } = at;
-        let tail = format!(", at {file}:{line}:{column}");
-        let shown = problem(failure).map(|problem| problem.to_string());
+        let found = problem(failure);
+        let placed = found.as_ref().and_then(|found| found.at.clone());
+        assert_eq!(placed, Some(at.clone()), "{site:?}");
+        let tail = format!(", at {at}");
+        let shown = found.map(|found| found.to_string());
         assert!(shown.is_some_and(|shown| shown.ends_with(&tail)));
         Ok::<(), std::io::Error>(())
     });
@@ -32,9 +31,10 @@ fn a_tag_no_file_writes_has_no_place() {
         let dir = tempfile::tempdir()?;
         let dirs = Site::dirs();
         let failure = TagSites::new(dir.path(), &dirs).blame(site.error());
-        assert_eq!(failure.location(), None);
-        let shown = problem(failure)
-            .map(|problem| (problem.to_string(), problem.error.to_string()));
+        let found = problem(failure);
+        assert_eq!(found.as_ref().and_then(|found| found.at.clone()), None);
+        let shown =
+            found.map(|found| (found.to_string(), found.error.to_string()));
         assert!(shown.is_some_and(|(shown, said)| shown == said));
         Ok::<(), std::io::Error>(())
     });
@@ -47,7 +47,7 @@ fn a_package_the_graph_lacks_has_no_place() {
         write_site(site, dir.path())?;
         let dirs = PackageDirs::default();
         let failure = TagSites::new(dir.path(), &dirs).blame(site.error());
-        assert_eq!(failure.location(), None);
+        assert_eq!(problem(failure).and_then(|found| found.at), None);
         Ok::<(), std::io::Error>(())
     });
 }
@@ -61,7 +61,8 @@ fn a_package_at_the_root_reads_the_root_file_alone() {
             [(Site::package(), "".into())].into_iter().collect();
         let failure = TagSites::new(dir.path(), &rooted).blame(site.error());
         let expected = (site.home == Home::Root).then_some(at);
-        assert_eq!(failure.location(), expected, "{site:?}");
+        let placed = problem(failure).and_then(|found| found.at);
+        assert_eq!(placed, expected, "{site:?}");
         Ok::<(), std::io::Error>(())
     });
 }

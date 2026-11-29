@@ -5,7 +5,6 @@ mod declare;
 mod action;
 mod base;
 mod error;
-mod fault;
 mod files;
 mod helper;
 mod host;
@@ -25,13 +24,10 @@ use std::path::PathBuf;
 
 pub use self::action::Action;
 pub use self::error::{EnvironmentError, Expected, VarNames};
-pub use self::fault::Fault;
 pub use self::files::RunnerFiles;
 pub use self::helper::ExpressionHelper;
 pub use self::host::{Host, NoColor};
-pub use self::inputs::{
-    FieldError, InputError, InputName, InputValue, Inputs, JsonInput,
-};
+pub use self::inputs::{InputError, InputName, InputValue, Inputs, JsonInput};
 pub use self::level::LogLevel;
 pub use self::names::{
     Actor, ApiUrl, BaseRef, EventName, GitRef, HeadRef, JobId, Reason, RefName,
@@ -81,15 +77,6 @@ impl Environment {
         let named = Var::ALL.iter().map(|var| VarName::from(var.0));
         let inputs = Action::variable_names();
         named.chain(inputs).collect()
-    }
-}
-
-impl Host {
-    /// The host of this process, read before the environment is built.
-    #[must_use]
-    pub fn of_process() -> Self {
-        let value = std::env::var(Var::ACTIONS.0).ok();
-        Self::of(value.as_deref())
     }
 }
 

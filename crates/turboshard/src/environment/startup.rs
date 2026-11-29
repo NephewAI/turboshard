@@ -7,7 +7,7 @@ use super::helper::ExpressionHelper;
 use super::var::Var;
 use super::vars::Vars;
 use super::{
-    EnvironmentError, Fault, InputName, Inputs, LogLevel, NoColor, RunContext,
+    EnvironmentError, InputName, Inputs, LogLevel, NoColor, RunContext,
     RunnerContext, RunnerFiles, Secret, VarName, VarValue,
 };
 
@@ -26,8 +26,6 @@ pub struct Environment {
     pub log: LogLevel,
     /// Whether `NO_COLOR` is set.
     pub no_color: NoColor,
-    /// The fault the tests inject, if any.
-    pub fault: Fault,
     /// The Node and script that evaluate expressions, from the launcher.
     pub expressions: Option<ExpressionHelper>,
     /// The running binary, which install puts on `PATH`.
@@ -82,7 +80,6 @@ impl Environment {
             files: RunnerFiles::from_vars(&vars),
             log: LogLevel::read(&vars, runner.debug)?,
             no_color: NoColor::read(&vars),
-            fault: Fault::read(&vars)?,
             expressions: ExpressionHelper::from_vars(&vars),
             executable: None,
             working_directory: None,

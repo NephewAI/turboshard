@@ -1,9 +1,9 @@
 //! Where things are in the file, for errors.
 
 use crate::actions::protocol::SourcePath;
+use crate::actions::protocol::SourcePlace;
 use crate::config::source::{Offset, SourceText};
 use crate::config::span::{KeyPath, SpanIndex};
-use crate::exit::Location;
 
 /// Where things are in the file, for errors.
 #[derive(Debug, Clone, Copy)]
@@ -31,7 +31,7 @@ impl Locator<'_> {
         &self,
         path: &KeyPath,
         side: Side,
-    ) -> Location {
+    ) -> SourcePlace {
         let mut path = path.clone();
         loop {
             if let Some(span) = self.spans.get(&path) {

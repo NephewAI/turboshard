@@ -6,7 +6,6 @@ use super::{JobCount, JobResult, JobResults};
 use crate::commands::gate::{
     Cancelled, Decision, Failed, Outcome, Reason, Verdict,
 };
-use crate::exit::Exit;
 
 /// The plan's result and three other jobs'.
 type Jobs = (JobResult, JobResult, JobResult, JobResult);
@@ -57,19 +56,12 @@ fn a_count_says_one_job_or_n_jobs() {
 }
 
 #[test]
-fn every_outcome_and_job_result_reads_and_exits_as_documented() {
-    check!().with_type::<(Outcome, JobResult)>().for_each(
-        |(outcome, result)| {
-            let code = match outcome {
-                Outcome::Pass => Exit::Success,
-                Outcome::Fail => Exit::TaskFailed,
-            };
-            assert_eq!(outcome.exit(), code);
-            let json = serde_json::to_string(result);
-            assert_eq!(
-                json.map(|text| text.trim_matches('"').to_owned()).ok(),
-                Some(result.to_string())
-            );
-        },
-    );
+fn a_job_result_reads_as_it_prints() {
+    check!().with_type::<JobResult>().for_each(|result| {
+        let json = serde_json::to_string(result);
+        assert_eq!(
+            json.map(|text| text.trim_matches('"').to_owned()).ok(),
+            Some(result.to_string())
+        );
+    });
 }

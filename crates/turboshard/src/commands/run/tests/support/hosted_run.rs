@@ -7,10 +7,9 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 
 use super::checkout::Ran;
 use super::hosted::Hosting;
-use super::{Answer, CaseError, Checkout, Event, Exits, Need, Scenarios};
+use super::{Answer, CaseError, Checkout, Event, Need, Scenarios, ShardEnded};
 use crate::commands::tests::support::mock::{Block, Case};
 use crate::environment::{Repository, RunAttempt, RunId};
-use crate::exit::Exit;
 use crate::turbo::TurboSettings;
 use crate::turbo::cache::{FailedList, RemoteCache, RunKey};
 
@@ -57,7 +56,7 @@ impl Hosting {
 }
 
 impl Hosting {
-    /// Checks the run exited, cancelled and stored as the failures say.
+    /// Checks the run ended, cancelled and stored as the failures say.
     fn verify(
         ran: Ran,
         event: Event,
@@ -65,13 +64,7 @@ impl Hosting {
         cancel: &Mock<'_>,
     ) -> Result<(), CaseError> {
         let failed = !failures.is_empty();
-        let code = ran.map_err(|error| CaseError::Run(format!("{error:?}")))?;
-        let wanted = if failed {
-            Exit::TaskFailed
-        } else {
-            Exit::Success
-        };
-        assert!(Exits::is(code, wanted), "{code:?}");
+        assert_eq!(ShardEnded::passed(ran)?, !failed);
         let cancelled = event == Event::Listed && failed;
         assert_eq!(cancel.calls(), usize::from(cancelled));
         Ok(())

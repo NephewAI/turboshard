@@ -60,16 +60,9 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 
 Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
 
-## Exit codes
+## Failures
 
-| Exit | Meaning                                                                             |
-| ---- | ----------------------------------------------------------------------------------- |
-| 0    | A plan, including an empty one; a shard whose tasks all passed; a gate that passed  |
-| 1    | A task or a setup failed in `run`, or the gate failed                               |
-| 2    | A config, tag, template or input error                                              |
-| 3    | A task has no eligible pool, or a group cannot fit under `max`                      |
-| 4    | turbo failed or disagreed: a version mismatch, a graph error, or a hash mismatch    |
-| 70   | Anything else: a bug, a panic, or a service such as GitHub failing past its retries |
+A failed command prints its error and exits 1, and on GitHub raises an error annotation. Otherwise it exits 0.
 
 ## How it installs
 

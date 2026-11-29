@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::super::layout::Layout;
 use super::Site;
-use crate::exit::Location;
+use crate::actions::protocol::SourcePlace;
 
 /// The 1-based line and column's character.
 pub(in super::super) fn char_at(
@@ -22,7 +22,7 @@ pub(in super::super) fn char_at(
 pub(in super::super) fn write_site(
     site: &Site,
     root: &Path,
-) -> std::io::Result<Location> {
+) -> std::io::Result<SourcePlace> {
     let (files, at) = Layout(site).files();
     for file in files {
         let path = root.join(&file.path);

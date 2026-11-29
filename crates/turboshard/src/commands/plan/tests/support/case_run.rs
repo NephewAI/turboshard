@@ -16,7 +16,6 @@ use super::no_setups::NoSetups;
 use crate::actions::protocol::{EntryFile, Keys, Protocol};
 use crate::commands::{PlanCommand, PlanFailure, PlanInputs};
 use crate::environment::{VarName, VarValue};
-use crate::exit::Exit;
 use crate::turbo::TurboSettings;
 use crate::turbo::shard::{Shard, ShardExit, ShardOptions};
 
@@ -56,7 +55,7 @@ impl Case {
         setup: &Setup,
     ) -> Result<Outcome, Failure> {
         let environment = self.environment(setup)?;
-        let inputs: PlanInputs = environment.inputs.parse()?;
+        let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
             Protocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut log = Vec::new();
@@ -78,12 +77,9 @@ impl Case {
         setup: &Setup,
     ) -> Result<String, Failure> {
         let environment = self.environment(setup)?;
-        let inputs: PlanInputs = environment.inputs.parse()?;
-        let code =
-            PlanCommand::run(&inputs, &environment).map_err(|failure| {
-                Failure::Command(format!("{:?}", failure.report()))
-            })?;
-        assert_eq!(format!("{code:?}"), format!("{:?}", Exit::Success.code()));
+        let inputs: PlanInputs = environment.inputs.parse_into()?;
+        PlanCommand::run(&inputs, &environment)
+            .map_err(|failure| Failure::Command(format!("{failure:?}")))?;
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
 

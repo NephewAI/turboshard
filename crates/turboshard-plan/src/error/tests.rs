@@ -12,7 +12,6 @@ use support::ErrorNames;
 fn a_config_error_names_what_is_wrong_and_exits_as_config() {
     check!().with_type::<ErrorNames>().for_each(|names| {
         names.config_cases().into_iter().for_each(|(error, named)| {
-            assert_eq!(error.error_kind(), ErrorKind::Config);
             assert!(error.to_string().contains(&named), "{error}");
         });
     });
@@ -25,14 +24,13 @@ fn a_routing_error_names_what_is_wrong_and_exits_as_routing() {
             .routing_cases()
             .into_iter()
             .for_each(|(error, named)| {
-                assert_eq!(error.error_kind(), ErrorKind::Routing);
                 assert!(error.to_string().contains(&named), "{error}");
             });
     });
 }
 
 #[test]
-fn a_template_error_is_a_config_error_and_keeps_its_message() {
+fn a_template_error_keeps_its_message() {
     check!()
         .with_type::<(InputText, TemplateVariable)>()
         .for_each(|(template, name)| {
@@ -41,19 +39,17 @@ fn a_template_error_is_a_config_error_and_keeps_its_message() {
                 name: name.clone(),
             };
             let error = PlanError::from(inner.clone());
-            assert_eq!(error.error_kind(), ErrorKind::Config);
             assert_eq!(error.to_string(), inner.to_string());
         });
 }
 
 #[test]
-fn a_json_failure_is_an_internal_error() {
+fn a_json_failure_says_the_plan_did_not_write() {
     check!().with_type::<String>().for_each(|text| {
         let Err(failure) = serde_json::from_str::<u8>(text) else {
             return;
         };
         let error = PlanError::from(failure);
-        assert_eq!(error.error_kind(), ErrorKind::Internal);
         let start = "couldn't write the plan as JSON";
         assert!(error.to_string().starts_with(start));
     });

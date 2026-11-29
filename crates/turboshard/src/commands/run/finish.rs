@@ -1,7 +1,8 @@
 //! What follows the shard: report, failed list, cancel and exit.
 
 use std::io::{self, Write};
-use std::process::ExitCode;
+
+use eyre::WrapErr as _;
 
 use super::cancel::Cancel;
 use super::prepared::Prepared;
@@ -9,7 +10,6 @@ use super::settled::Settled;
 use super::{FailedStore, Failures, RunError, RunLog, ShardReport};
 use crate::actions::protocol::Protocol;
 use crate::actions::setups::Timing;
-use crate::exit::{Context, Exit, Failure};
 use crate::turbo::shard::{ShardExit, ShardOutcome};
 
 /// A shard that has run, and what it found.
@@ -25,17 +25,17 @@ pub(super) struct Finish<'a> {
 }
 
 impl Finish<'_> {
-    /// Reports, stores the failed list, cancels if asked, picks the exit.
+    /// Reports, stores the failed list, cancels if asked, and judges it.
     pub(super) async fn run<W: Write>(
         &self,
         log: &mut RunLog<W>,
-    ) -> Result<ExitCode, Failure> {
+    ) -> eyre::Result<()> {
         let (prepared, outcome) = (self.prepared, self.outcome);
         log.failed(&outcome.failed);
-        self.publish().context("couldn't report to the runner")?;
+        self.publish().wrap_err("couldn't report to the runner")?;
         self.keep()
             .await
-            .context("couldn't store the failed tasks")?;
+            .wrap_err("couldn't store the failed tasks")?;
         let setup = self.settled.setup.as_ref();
         let failures = Failures::of(outcome, setup);
         let cancel = Cancel::of(prepared.environment, &prepared.cancel_on);
@@ -44,7 +44,7 @@ impl Finish<'_> {
             _ => None,
         };
         log.finished(failures, cancelling.as_ref());
-        self.exit(failures)
+        self.verdict(failures)
     }
 
     /// Writes the report to the runner's files, or nowhere outside Actions.
@@ -76,17 +76,12 @@ impl Finish<'_> {
         store.save(&self.outcome.records(prepared.entry())).await
     }
 
-    /// 4 for a hash mismatch, 1 for any failure, else 0.
-    fn exit(&self, failures: Failures) -> Result<ExitCode, Failure> {
+    /// A hash mismatch or any failure is an error.
+    fn verdict(&self, failures: Failures) -> eyre::Result<()> {
         if let Some(mismatch) = self.outcome.mismatch() {
             return Err(mismatch.into());
         }
         let passed = failures.0 == 0 && self.outcome.exit == ShardExit::Passed;
-        let exit = if passed {
-            Exit::Success
-        } else {
-            Exit::TaskFailed
-        };
-        Ok(exit.code())
+        passed.then_some(()).ok_or(RunError::ShardFailed.into())
     }
 }

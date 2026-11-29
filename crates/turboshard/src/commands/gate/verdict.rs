@@ -2,8 +2,8 @@
 
 use bolero_generator::TypeGenerator;
 
+use super::error::GateError;
 use super::reason::Reason;
-use crate::exit::Exit;
 use crate::logging::NOTICE_TARGET;
 
 /// Whether the run passes.
@@ -27,9 +27,6 @@ pub struct Verdict {
 /// The line logged for a gate that passed, a notice.
 struct Passed<'a>(&'a Reason);
 
-/// The line logged for a gate that failed, an error.
-struct Refused<'a>(&'a Reason);
-
 impl Passed<'_> {
     /// Logs it where it shows by default.
     fn log(&self) {
@@ -39,36 +36,20 @@ impl Passed<'_> {
     }
 }
 
-impl Refused<'_> {
-    /// Logs it as an error.
-    fn log(&self) {
-        let reason = self.0;
-        tracing::error!(title = "Gate failed", "{reason}");
-    }
-}
-
-impl Outcome {
-    /// The exit code of a gate with this outcome.
-    #[must_use]
-    pub const fn exit(self) -> Exit {
-        match self {
-            Self::Pass => Exit::Success,
-            Self::Fail => Exit::TaskFailed,
-        }
-    }
-}
-
 impl Verdict {
     /// A verdict of this outcome and reason.
     pub(super) const fn new(outcome: Outcome, reason: Reason) -> Self {
         Self { outcome, reason }
     }
 
-    /// Logs the verdict: a pass as a notice, a fail as an error.
-    pub(super) fn announce(&self) {
+    /// Logs a pass as a notice; a fail is an error carrying its reason.
+    pub(super) fn conclude(self) -> Result<(), GateError> {
         match self.outcome {
-            Outcome::Pass => Passed(&self.reason).log(),
-            Outcome::Fail => Refused(&self.reason).log(),
+            Outcome::Pass => {
+                Passed(&self.reason).log();
+                Ok(())
+            }
+            Outcome::Fail => Err(GateError::Failed(self.reason)),
         }
     }
 }

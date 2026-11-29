@@ -1,11 +1,10 @@
-//! Every way the plan fails, and the exit code each takes.
+//! Every way the plan fails, and which of them name a file.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, Failure, Setup, Workspace};
+use super::support::{CONFIG, Case, Failure, Setup, Workspace, placed};
 use crate::commands::PlanFailure;
-use crate::exit::{Classified, Exit};
 
 /// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
@@ -17,7 +16,7 @@ const BROKEN_SETUP: &str = concat!(
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct Padding(#[generator(0..4u8)] u8);
 
-/// A way for the plan to fail, and the exit code it is documented to take.
+/// A way for the plan to fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum Fault {
     /// `GITHUB_WORKSPACE` is unset.
@@ -43,15 +42,6 @@ enum Fault {
 }
 
 impl Fault {
-    /// The exit code the fault is documented to take.
-    const fn exit(self) -> Exit {
-        match self {
-            Self::OldTurbo | Self::BadTurboJson => Exit::Turbo,
-            Self::NoEligiblePool => Exit::NoPool,
-            _ => Exit::Config,
-        }
-    }
-
     /// Whether the failure points into a file.
     const fn located(self) -> bool {
         matches!(self, Self::BadYaml | Self::BrokenSetup | Self::UnknownNeeds)
@@ -104,7 +94,7 @@ impl Fault {
 }
 
 #[test]
-fn every_error_exits_with_its_documented_code() {
+fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
     check!()
         .exhaustive()
         .with_type::<Fault>()
@@ -114,9 +104,8 @@ fn every_error_exits_with_its_documented_code() {
                 case.write(path, &text)?;
             }
             let failure = case.attempt(&fault.setup()).err();
-            let exit = failure.as_ref().map(Classified::exit);
-            assert_eq!(exit, Some(fault.exit()), "{failure:?}");
-            let located = failure.as_ref().and_then(Classified::location);
+            assert!(failure.is_some());
+            let located = failure.as_ref().and_then(placed);
             assert_eq!(located.is_some(), fault.located(), "{failure:?}");
             Ok::<(), Failure>(())
         });
@@ -137,7 +126,7 @@ fn a_broken_setup_is_reported_at_its_place_in_the_config() {
                 return Err(Failure::Missing("setup problems"));
             };
             assert!(problems.to_string().contains("turboshard.yml:"));
-            let at = failure.as_ref().and_then(Classified::location);
+            let at = failure.as_ref().and_then(placed);
             let mut lines = text.lines().zip(1..);
             let line = at
                 .as_ref()

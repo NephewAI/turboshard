@@ -5,7 +5,6 @@ use crate::actions::protocol::{Message, ProtocolError};
 use crate::actions::setups::{CheckErrors, ContextError};
 use crate::config::ConfigError;
 use crate::environment::Reason;
-use crate::exit::{Classified, Exit};
 use crate::turbo::cache::CacheError;
 
 /// Why a shard run or a gate's reading couldn't finish.
@@ -55,31 +54,13 @@ pub enum RunError {
     /// A record couldn't be written as JSON.
     #[error(transparent)]
     Json(#[from] serde_json::Error),
+    /// A task or setup of the shard failed.
+    #[error("the shard failed")]
+    ShardFailed,
     /// A value the run needs on GitHub is missing.
     #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
     Missing {
         /// The variable.
         name: Message,
     },
-}
-
-impl Classified for RunError {
-    fn exit(&self) -> Exit {
-        match self {
-            Self::Config(error) => error.exit(),
-            Self::Protocol(error) => error.exit(),
-            Self::Checks(_)
-            | Self::Contexts(_)
-            | Self::Repository(_)
-            | Self::ApiUrl(_)
-            | Self::Missing { .. }
-            | Self::Root(_)
-            | Self::NoWorkspace => Exit::Config,
-            Self::Runtime(_)
-            | Self::Cache(_)
-            | Self::GitHub(_)
-            | Self::Json(_)
-            | Self::Write { .. } => Exit::Other,
-        }
-    }
 }

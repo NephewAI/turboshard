@@ -6,7 +6,6 @@ use bolero::check;
 
 use self::case::Case;
 use super::VersionError;
-use crate::exit::{Classified, Exit};
 
 #[test]
 fn the_pinned_version_is_what_the_files_say_it_is() {
@@ -29,8 +28,6 @@ fn the_guard_refuses_exactly_a_pin_that_is_not_the_linked_turbo() {
         let error = checked.err();
         let text = error.as_ref().map(ToString::to_string);
         assert_eq!(text.is_some(), error.is_some());
-        let exits = error.as_ref().map(Classified::exit);
-        assert!(exits.is_none_or(|exit| exit == Exit::Turbo));
         let advice = error.and_then(|error| error.suggestion());
         assert_eq!(advice.is_some(), case.mismatches());
     });

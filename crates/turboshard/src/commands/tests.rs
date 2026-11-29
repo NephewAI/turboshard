@@ -51,7 +51,7 @@ fn any_other_command_text_is_an_input_error_naming_it() {
 }
 
 #[test]
-fn a_gate_with_nothing_to_judge_exits_as_config() {
+fn a_gate_with_nothing_to_judge_fails() {
     check!().with_type::<Run>().for_each(|run| {
         let environment = run.environment(None)?;
         let nothing = GateInputs {
@@ -61,7 +61,7 @@ fn a_gate_with_nothing_to_judge_exits_as_config() {
             fail: None,
         };
         let failure = Command::Gate(nothing).run(&environment).err();
-        assert_eq!(failure.map(|f| f.exit()), Some(Exit::Config));
+        assert!(failure.is_some());
         Ok::<(), CaseError>(())
     });
 }
@@ -77,11 +77,9 @@ fn install_appends_the_running_binary_to_the_runners_files() {
             let environment = run
                 .environment(Some(directory.path()))?
                 .with_executable(binary.clone());
-            let code = Command::Install.run(&environment).ok();
-            assert_eq!(
-                code.map(|code| format!("{code:?}")),
-                Some(format!("{:?}", Exit::Success.code()))
-            );
+            Command::Install
+                .run(&environment)
+                .map_err(|_| CaseError::Unexpected)?;
             let read = |name: &str| {
                 std::fs::read_to_string(directory.path().join(name))
             };

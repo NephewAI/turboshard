@@ -1,15 +1,15 @@
 //! Where in the config a setup problem is.
 
 use super::Recipes;
+use crate::actions::protocol::SourcePlace;
 use crate::actions::setups::CheckError;
 use crate::config::{
     Capability, ItemIndex, KeyPath, Loaded, Offset, Span, Step as ConfigStep,
 };
-use crate::exit::Location;
 
 impl Recipes<'_> {
     /// Where the error's setup sits: its step, steps, action or capability.
-    pub(super) fn place(loaded: &Loaded, error: &CheckError) -> Location {
+    pub(super) fn place(loaded: &Loaded, error: &CheckError) -> SourcePlace {
         let capability = KeyPath::root()
             .key("capabilities")
             .key(error.capability.to_string());

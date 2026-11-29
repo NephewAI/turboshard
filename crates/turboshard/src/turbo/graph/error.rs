@@ -3,7 +3,6 @@
 use turboshard_plan::{CommaList, TaskCount, TaskKey, TaskListError};
 
 use super::Said;
-use crate::exit::{Classified, Exit};
 
 /// Why the run could not be built or read.
 #[derive(Debug, thiserror::Error)]
@@ -58,21 +57,3 @@ from_turbo!(
     turborepo_run::Error => Run,
     turborepo_query_api::Error => Query
 );
-
-impl Classified for GraphError {
-    fn exit(&self) -> Exit {
-        match self {
-            Self::Run(run)
-                if matches!(
-                    **run,
-                    turborepo_run::Error::Builder(
-                        turborepo_engine::BuilderError::MissingTasks(_)
-                    )
-                ) =>
-            {
-                Exit::Config
-            }
-            _ => Exit::Turbo,
-        }
-    }
-}

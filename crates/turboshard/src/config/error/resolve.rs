@@ -8,7 +8,7 @@ use crate::config::text::config_text;
 
 use super::guess::Guess;
 use crate::actions::protocol::Message;
-use crate::exit::Location;
+use crate::actions::protocol::SourcePlace;
 
 /// What a name in the config should have named.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -53,7 +53,7 @@ pub struct UnknownName {
     /// Every name there is.
     pub known: CommaList<WrittenName>,
     /// Where it is written.
-    pub at: Location,
+    pub at: SourcePlace,
 }
 
 impl UnknownName {

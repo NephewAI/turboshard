@@ -2,7 +2,6 @@
 
 use turboshard_plan::TaskKey;
 
-use crate::exit::{Classified, Exit};
 use crate::turbo::cache::Cause;
 use crate::turbo::graph::GraphError;
 use crate::turbo::summary::SummaryError;
@@ -41,17 +40,6 @@ text_type!(
     /// A hash cut to its first characters, for messages.
     Abbreviated
 );
-
-impl Classified for ShardError {
-    fn exit(&self) -> Exit {
-        match self {
-            Self::Run(_) | Self::Graph(_) | Self::HashMismatch { .. } => {
-                Exit::Turbo
-            }
-            Self::Signals(_) | Self::Summary(_) => Exit::Other,
-        }
-    }
-}
 
 impl From<turborepo_run::Error> for ShardError {
     fn from(error: turborepo_run::Error) -> Self {

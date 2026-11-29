@@ -3,8 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, Failure, Setup, Workspace};
-use crate::exit::{Classified, Exit};
+use super::support::{CONFIG, Case, Failure, Setup, Workspace, placed};
 
 /// A composite action whose step reads `secrets`.
 const BAD_ACTION: &str = concat!(
@@ -78,7 +77,7 @@ impl Taken {
 }
 
 #[test]
-fn a_refused_setup_exits_as_config_at_its_place_in_the_config() {
+fn a_refused_setup_fails_at_its_place_in_the_config() {
     check!()
         .exhaustive()
         .with_type::<Refused>()
@@ -90,9 +89,7 @@ fn a_refused_setup_exits_as_config_at_its_place_in_the_config() {
             let config = format!("{CONFIG}{}", refused.capabilities());
             case.write(".github/turboshard.yml", &config)?;
             let failure = case.attempt(&Setup::run(1)).err();
-            let exit = failure.as_ref().map(Classified::exit);
-            assert_eq!(exit, Some(Exit::Config), "{failure:?}");
-            let at = failure.as_ref().and_then(Classified::location);
+            let at = failure.as_ref().and_then(placed);
             let line = config
                 .lines()
                 .position(|text| text.contains(refused.marker()))

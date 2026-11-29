@@ -79,6 +79,7 @@ schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.147", features = ["preserve_order"] }
 serde_path_to_error = "0.1"
+envy = "0.4"
 serde_yaml_ng = "0.10"
 sha2 = "0.10"
 semver = "1"

@@ -2,7 +2,7 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::process::{Command, ExitCode};
+use std::process::Command;
 
 use tempfile::TempDir;
 use turboshard_plan::{MatrixEntry, TaskKey};
@@ -11,11 +11,10 @@ use super::{CaseError, Edit, Place, Written};
 use crate::commands::run::Run;
 use crate::commands::{ConfigPath, RunInputs, Switch};
 use crate::environment::{Environment, JsonInput, VarName, VarValue};
-use crate::exit::Failure;
 use crate::turbo::cache::FailedRecord;
 
 /// What the command returns.
-pub(super) type Ran = Result<ExitCode, Failure>;
+pub(super) type Ran = eyre::Result<()>;
 
 /// A clone of a workspace in a temp dir.
 pub(crate) struct Checkout {

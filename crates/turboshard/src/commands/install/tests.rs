@@ -49,7 +49,7 @@ fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
             let binary = format!("{before}\n{after}/bin");
             let mut protocol = Protocol::new(vec![], vec![], vec![], vec![]);
             let published = Install::publish(&mut protocol, Path::new(&binary));
-            let bad_path: Result<ExitCode, InstallError> =
+            let bad_path: Result<(), InstallError> =
                 Err(InstallError::Protocol(ProtocolError::BadPath));
             assert_eq!(format!("{published:?}"), format!("{bad_path:?}"));
             assert!(protocol.into_parts().outputs.is_empty());

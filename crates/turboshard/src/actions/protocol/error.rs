@@ -7,7 +7,6 @@ use bolero_generator::TypeGenerator;
 
 use super::position::Line;
 use super::text::{EntryName, EntryNameError, Message};
-use crate::exit::{Classified, Exit};
 
 /// One of the runner's files that file commands go to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -83,21 +82,5 @@ impl Display for RunnerFile {
             Self::Summary => "GITHUB_STEP_SUMMARY",
             Self::Path => "GITHUB_PATH",
         })
-    }
-}
-
-impl Classified for ProtocolError {
-    fn exit(&self) -> Exit {
-        match self {
-            Self::NoFile { .. } => Exit::Config,
-            Self::Io(_)
-            | Self::Name(_)
-            | Self::Json(_)
-            | Self::NotACommand { .. }
-            | Self::BadProperty { .. }
-            | Self::BadEntry { .. }
-            | Self::Unterminated { .. }
-            | Self::BadPath => Exit::Other,
-        }
     }
 }

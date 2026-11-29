@@ -1,7 +1,5 @@
 //! Why logging couldn't be set up.
 
-use crate::exit::{Classified, Exit};
-
 /// Reports or logging couldn't be set up.
 #[derive(Debug, thiserror::Error)]
 pub enum LoggingError {
@@ -11,10 +9,4 @@ pub enum LoggingError {
     /// The error report hook was already set.
     #[error("an error report hook is already installed")]
     Reports(#[from] eyre::InstallError),
-}
-
-impl Classified for LoggingError {
-    fn exit(&self) -> Exit {
-        Exit::Other
-    }
 }

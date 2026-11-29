@@ -7,7 +7,6 @@ use serde_json::Value;
 use super::support::{
     Case, Failure, Json, RUN_TOKEN, Served, Setup, Where, Workspace,
 };
-use crate::exit::{Classified, Exit};
 
 /// What the full fleet's pool does when it has no free runner.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -49,9 +48,7 @@ fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
                 );
                 assert!(outcome.summary.contains("queue on `f0`"));
             }
-            (Full::Fail, Err(failure)) => {
-                assert_eq!(failure.exit(), Exit::NoPool);
-            }
+            (Full::Fail, Err(_)) => {}
             (_, other) => return Err(Failure::Command(format!("{other:?}"))),
         }
         Ok::<(), Failure>(())

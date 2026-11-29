@@ -6,10 +6,10 @@ mod install;
 mod plan;
 mod run;
 
-use std::process::ExitCode;
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
+use eyre::WrapErr as _;
 
 pub use self::gate::{
     Cancelled, Decision, Failed, Gate, GateError, GateInputs, GateIo, JobCount,
@@ -28,11 +28,9 @@ pub use self::run::{
     Cancelling, Cell, Connection, Elapsed, FailedStore, Run, RunError, RunLog,
     ShardReport, Table, Workspace,
 };
-use crate::actions::protocol::Message;
 use crate::environment::{
     Environment, InputError, InputName, InputValue, Inputs,
 };
-use crate::exit::{Classified, Context, Exit, Failure};
 
 /// The commands the `command` input names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -58,17 +56,6 @@ pub enum Command {
     Gate(GateInputs),
     /// `install`.
     Install,
-}
-
-/// A command that can't run yet.
-#[derive(Debug, thiserror::Error)]
-pub enum CommandError {
-    /// Part of a command isn't built.
-    #[error("{what} isn't built yet in this version of turboshard")]
-    NotBuilt {
-        /// What is missing.
-        what: Message,
-    },
 }
 
 impl CommandName {
@@ -101,34 +88,28 @@ impl FromStr for CommandName {
     }
 }
 
-impl Classified for CommandError {
-    fn exit(&self) -> Exit {
-        Exit::Other
-    }
-}
-
 impl Command {
     /// The command and its inputs, from the runner's `INPUT_*` variables.
     pub fn from_inputs(environment: &Environment) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
         match CommandName::of(inputs)? {
-            CommandName::Plan => inputs.parse().map(Self::Plan),
-            CommandName::Run => inputs.parse().map(Box::new).map(Self::Run),
-            CommandName::Gate => inputs.parse().map(Self::Gate),
+            CommandName::Plan => inputs.parse_into().map(Self::Plan),
+            CommandName::Run => {
+                inputs.parse_into().map(Box::new).map(Self::Run)
+            }
+            CommandName::Gate => inputs.parse_into().map(Self::Gate),
             CommandName::Install => Ok(Self::Install),
         }
     }
 
-    /// Runs the command and says how the process exits.
-    pub fn run(self, environment: &Environment) -> Result<ExitCode, Failure> {
+    /// Runs the command.
+    pub fn run(self, environment: &Environment) -> eyre::Result<()> {
         match self {
             Self::Plan(inputs) => PlanCommand::run(&inputs, environment),
             Self::Run(inputs) => Run::run(&inputs, environment),
-            Self::Gate(inputs) => Gate::run(&inputs, environment)
-                .context("couldn't give the run its verdict"),
-            Self::Install => {
-                Install::run(environment).context("couldn't install turboshard")
-            }
+            Self::Gate(inputs) => Gate::run(&inputs, environment),
+            Self::Install => Install::run(environment)
+                .wrap_err("couldn't install turboshard"),
         }
     }
 }

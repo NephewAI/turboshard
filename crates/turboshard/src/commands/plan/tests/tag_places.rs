@@ -4,9 +4,8 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Case, Failure, Setup, Workspace};
-use crate::actions::protocol::{Column, Line, SourcePath};
+use crate::actions::protocol::{Column, Line, SourcePath, SourcePlace};
 use crate::commands::PlanFailure;
-use crate::exit::{Classified, Location};
 
 /// Which turbo.json writes the misspelt tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -52,16 +51,15 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
         let (path, text, line) = home.file();
         case.write(path, text)?;
         let failure = case.attempt(&Setup::run(1)).err();
-        let expected = Location {
+        let expected = SourcePlace {
             file: SourcePath::from(path),
             line: Line(line),
             column: Column(16),
         };
-        let located = failure.as_ref().and_then(Classified::location);
-        assert_eq!(located, Some(expected), "{failure:?}");
         let Some(PlanFailure::Tagged(problem)) = failure else {
             return Err(Failure::Missing("a tag problem"));
         };
+        assert_eq!(problem.at, Some(expected), "{problem:?}");
         assert_eq!(problem.near.as_ref().map(AsRef::as_ref), Some("macos"));
         Ok::<(), Failure>(())
     });

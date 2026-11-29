@@ -13,7 +13,7 @@ mod store;
 mod table;
 mod workspace;
 
-use std::process::ExitCode;
+use eyre::WrapErr as _;
 
 pub use self::error::RunError;
 pub use self::github::Connection;
@@ -24,18 +24,17 @@ pub use self::table::{Cell, Table};
 pub use self::workspace::Workspace;
 use super::RunInputs;
 use crate::environment::Environment;
-use crate::exit::{Context, Failure};
 
 /// The run command.
 #[derive(Debug, Clone, Copy)]
 pub struct Run;
 
 impl Run {
-    /// Runs the shard under its own multi-thread runtime and exits by it.
+    /// Runs the shard under its own multi-thread runtime.
     pub fn run(
         inputs: &RunInputs,
         environment: &Environment,
-    ) -> Result<ExitCode, Failure> {
+    ) -> eyre::Result<()> {
         let runtime = tokio::runtime::Builder::new_multi_thread()
             .enable_all()
             .build()
@@ -47,9 +46,9 @@ impl Run {
     async fn execute(
         inputs: &RunInputs,
         environment: &Environment,
-    ) -> Result<ExitCode, Failure> {
+    ) -> eyre::Result<()> {
         let prepared = prepared::Prepared::new(inputs, environment)
-            .context("couldn't prepare the shard")?;
+            .wrap_err("couldn't prepare the shard")?;
         execution::Execution(&prepared).go().await
     }
 }

@@ -9,6 +9,6 @@ pub enum ShardExit {
     TaskFailed,
     /// A signal stopped the run.
     Interrupted,
-    /// The plan's hashes are not turbo's; the shard fails with exit 4.
+    /// The plan's hashes are not turbo's.
     HashMismatch,
 }

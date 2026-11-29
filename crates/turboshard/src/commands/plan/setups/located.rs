@@ -3,15 +3,15 @@
 use std::fmt;
 
 use super::Recipes;
+use crate::actions::protocol::SourcePlace;
 use crate::actions::setups::{CheckError, CheckErrors};
 use crate::config::Loaded;
-use crate::exit::Location;
 
 /// One setup problem and where the config has the setup.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Located {
     /// The config's file, line and column.
-    pub at: Location,
+    pub at: SourcePlace,
     /// The problem.
     pub error: CheckError,
 }
@@ -35,12 +35,6 @@ impl fmt::Display for Located {
 }
 
 impl SetupProblems {
-    /// Where the first problem is.
-    #[must_use]
-    pub fn location(&self) -> Option<Location> {
-        self.0.first().map(|first| first.at.clone())
-    }
-
     /// The problems, each placed at its capability in the config's file.
     pub(super) fn placed(loaded: &Loaded, errors: CheckErrors) -> Self {
         let place = |error: CheckError| Located {

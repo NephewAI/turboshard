@@ -1,7 +1,8 @@
 //! The shard's tasks and setups, started, run and finished.
 
 use std::io;
-use std::process::ExitCode;
+
+use eyre::WrapErr as _;
 use std::sync::Arc;
 
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
@@ -12,7 +13,6 @@ use super::settled::Settled;
 use super::{RunLog, SetupLines};
 use crate::actions::setups::Setups;
 use crate::environment::VarName;
-use crate::exit::{Context, Failure};
 use crate::turbo::order::BasePath;
 use crate::turbo::settings::TurboSettings;
 use crate::turbo::shard::{Shard, ShardError, ShardOptions, ShardOutcome};
@@ -25,14 +25,14 @@ pub(super) struct Execution<'a>(pub(super) &'a Prepared<'a>);
 
 impl Execution<'_> {
     /// Starts the setups, runs the shard, finishes the setups, then reports.
-    pub(super) async fn go(&self) -> Result<ExitCode, Failure> {
+    pub(super) async fn go(&self) -> eyre::Result<()> {
         let prepared = self.0;
         let mut log = RunLog::new(io::stdout());
         log.header(prepared.entry());
         let on = prepared.on();
         let contexts = prepared
             .contexts()
-            .context("couldn't make the setups' contexts")?;
+            .wrap_err("couldn't make the setups' contexts")?;
         let setups = Setups::start(&prepared.plan, &on, contexts);
         SetupLines(&mut log).started(&on);
         let ran = self.shard(&setups).await;
@@ -42,7 +42,7 @@ impl Execution<'_> {
         let mut lines = SetupLines(&mut log);
         lines.ready(&timings);
         lines.posts(&posts);
-        let outcome = ran.context("couldn't run the shard")?;
+        let outcome = ran.wrap_err("couldn't run the shard")?;
         let finish = Finish {
             prepared,
             outcome: &outcome,

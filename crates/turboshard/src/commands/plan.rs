@@ -18,8 +18,8 @@ mod tag_site;
 mod timing;
 
 use std::io::{self, Write};
-use std::process::ExitCode;
 
+use eyre::WrapErr as _;
 use tokio::runtime::Builder;
 
 pub use self::error::PlanFailure;
@@ -28,7 +28,6 @@ pub use self::setups::{Located, Recipes, SetupProblems};
 use super::inputs::PlanInputs;
 use crate::actions::protocol::Protocol;
 use crate::environment::Environment;
-use crate::exit::{Context, Exit, Failure};
 
 /// The plan command.
 #[derive(Debug, Clone, Copy)]
@@ -39,13 +38,12 @@ impl PlanCommand {
     pub fn run(
         inputs: &PlanInputs,
         environment: &Environment,
-    ) -> Result<ExitCode, Failure> {
+    ) -> eyre::Result<()> {
         let mut protocol = Protocol::live(&environment.files)
-            .context("couldn't open the runner's files")?;
+            .wrap_err("couldn't open the runner's files")?;
         let mut log = io::stdout();
         Self::run_with(inputs, environment, &mut protocol, &mut log)
-            .context("couldn't plan")?;
-        Ok(Exit::Success.code())
+            .wrap_err("couldn't plan")
     }
 
     /// Plans the run, writing to the given protocol and log.

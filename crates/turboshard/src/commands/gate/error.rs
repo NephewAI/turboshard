@@ -1,6 +1,6 @@
 //! Something the gate can't judge.
 
-use crate::exit::{Classified, Exit};
+use super::reason::Reason;
 
 /// Something the gate can't judge.
 #[derive(Debug, thiserror::Error)]
@@ -18,10 +18,7 @@ pub enum GateError {
          `plan-result: ${{{{ needs.<plan job>.result }}}}` beside it"
     )]
     NoPlanResult,
-}
-
-impl Classified for GateError {
-    fn exit(&self) -> Exit {
-        Exit::Config
-    }
+    /// The gate judged the run a failure.
+    #[error("the gate failed: {0}")]
+    Failed(Reason),
 }

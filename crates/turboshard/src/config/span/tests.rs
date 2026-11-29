@@ -3,7 +3,6 @@ use bolero::{check, one_value_of};
 use super::SpanIndex;
 use crate::config::tests::support::CaseError;
 use crate::config::{RawConfig, SourceText};
-use crate::exit::Classified;
 
 #[test]
 fn every_key_path_starts_at_its_own_key() {
