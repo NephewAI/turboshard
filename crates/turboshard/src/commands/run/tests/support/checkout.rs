@@ -91,7 +91,8 @@ impl Checkout {
             VarName::from("GITHUB_WORKSPACE"),
             VarValue::from(self.root().display().to_string()),
         );
-        let pairs = written.case.turbo().into_iter().chain([workspace]);
+        let path = (VarName::from("PATH"), VarValue::from(env!("PATH")));
+        let pairs = written.case.turbo().into_iter().chain([workspace, path]);
         let environment = Environment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(ConfigPath::standard()),

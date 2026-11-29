@@ -142,6 +142,7 @@ in
           pkgs.curl
           pkgs.git
           pkgs.gzip
+          pkgs.jq
           pkgs.nodejs_24
           pkgs.pnpm
         ];
