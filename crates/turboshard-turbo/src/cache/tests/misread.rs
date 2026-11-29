@@ -22,15 +22,19 @@ impl MisreadPlan {
             run: RunId(1),
             attempt: RunAttempt(1),
         };
-        let staging = written.root();
-        let cache =
-            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let staging = written.root_dir();
+        let cache = RemoteCache::connect_remote_cache(
+            &written.turbo_settings(),
+            staging,
+        )?;
         cache.put_plan(&key, &self.plan).await?;
         cache.finish_uploads().await?;
         let other = WrittenWorkspace::mock_only()?;
-        let staging = other.root();
-        let reader =
-            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let staging = other.root_dir();
+        let reader = RemoteCache::connect_remote_cache(
+            &written.turbo_settings(),
+            staging,
+        )?;
         let read = reader.read_plan::<String>(&key).await;
         assert!(matches!(read, Err(CacheError::Value(_))), "{read:?}");
         Ok(())

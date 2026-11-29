@@ -20,7 +20,7 @@ pub(super) enum TagKind {
 
 impl TagKind {
     /// The package's turbo.json, when it has one.
-    const fn json(self) -> Option<&'static str> {
+    const fn json_text(self) -> Option<&'static str> {
         match self {
             Self::Absent => None,
             Self::Plain => Some(r#"{"extends":["//"],"tags":["plain"]}"#),
@@ -34,8 +34,11 @@ impl TagKind {
 
 impl TagKind {
     /// Writes the package's turbo.json in `directory`, when it has one.
-    pub(super) fn write(self, directory: &Path) -> Result<(), TestFailure> {
-        if let Some(json) = self.json() {
+    pub(super) fn write_tag_file(
+        self,
+        directory: &Path,
+    ) -> Result<(), TestFailure> {
+        if let Some(json) = self.json_text() {
             fs::write(directory.join("turbo.json"), json)?;
         }
         Ok(())

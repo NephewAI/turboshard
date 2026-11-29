@@ -17,22 +17,22 @@ pub(crate) struct WorkspaceEdit {
 
 impl WorkspaceEdit {
     /// The package the edit lands in, among `count`.
-    pub(crate) fn package(self, count: usize) -> usize {
+    pub(crate) fn package_index(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
     }
 
     /// Where the edit lands.
-    pub(crate) const fn place(self) -> PlaceKind {
+    pub(crate) const fn place_kind(self) -> PlaceKind {
         self.place
     }
 
     /// Applies the edit to the files under `root`, without committing it.
-    pub(crate) fn apply(
+    pub(crate) fn apply_to_root(
         self,
         root: &Path,
         packages: usize,
     ) -> Result<(), TestFailure> {
-        let at = self.package(packages);
+        let at = self.package_index(packages);
         let package = root.join("packages").join(format!("p{at}"));
         let file = match self.place {
             PlaceKind::Input => package.join("src").join("index.txt"),

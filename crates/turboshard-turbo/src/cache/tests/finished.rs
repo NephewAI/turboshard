@@ -22,9 +22,11 @@ impl FinishedCache {
             run: RunId(1),
             attempt: RunAttempt(1),
         };
-        let staging = written.root();
-        let cache =
-            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let staging = written.root_dir();
+        let cache = RemoteCache::connect_remote_cache(
+            &written.turbo_settings(),
+            staging,
+        )?;
         cache.finish_uploads().await?;
         assert!(cache.put_plan(&key, &self.plan).await.is_err());
         assert!(matches!(

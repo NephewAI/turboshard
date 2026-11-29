@@ -11,15 +11,15 @@ use crate::cache::{CacheError, RemoteCache};
 use crate::tests::support::{BlockOn, CaseBudget, WrittenWorkspace};
 
 /// Fault cases run.
-static FAULTS: CaseBudget = CaseBudget::of(CaseCount::SOME);
+static FAULTS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 /// Staging cases run, each covering every way a cache can fail to stage.
-static STAGING: CaseBudget = CaseBudget::of(CaseCount::SOME);
+static STAGING: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
     check!().with_type::<FaultyCache>().for_each(|faults| {
-        if STAGING.spend() {
-            let outcome = BlockOn::on(faults.check_faulty_cache());
+        if STAGING.spend_case() {
+            let outcome = BlockOn::run_case(faults.check_faulty_cache());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -29,7 +29,7 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
 fn a_relative_staging_path_fails_the_setup() {
     check!().with_type::<u8>().for_each(|name| {
         let written = WrittenWorkspace::mock_only();
-        let settings = written.map(|written| written.settings());
+        let settings = written.map(|written| written.turbo_settings());
         let staging = format!("relative{name}").into();
         let made = settings.map(|settings| {
             RemoteCache::connect_remote_cache(&settings, staging).map(|_| ())
@@ -41,8 +41,8 @@ fn a_relative_staging_path_fails_the_setup() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plan_of_the_wrong_type_fails_to_parse() {
     check!().with_type::<MisreadPlan>().for_each(|misread| {
-        if FAULTS.spend() {
-            let outcome = BlockOn::on(misread.check_misread_plan());
+        if FAULTS.spend_case() {
+            let outcome = BlockOn::run_case(misread.check_misread_plan());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -51,8 +51,8 @@ async fn a_plan_of_the_wrong_type_fails_to_parse() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
     check!().with_type::<FinishedCache>().for_each(|finished| {
-        if FAULTS.spend() {
-            let outcome = BlockOn::on(finished.check_after_finish());
+        if FAULTS.spend_case() {
+            let outcome = BlockOn::run_case(finished.check_after_finish());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -61,8 +61,8 @@ async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_query_where_nothing_hits_still_answers_every_hash_as_a_miss() {
     check!().with_type::<LookupCases>().for_each(|lookups| {
-        if FAULTS.spend() {
-            let outcome = BlockOn::on(
+        if FAULTS.spend_case() {
+            let outcome = BlockOn::run_case(
                 lookups.with_missing_hashes().check_lookup_batches(),
             );
             assert!(outcome.is_ok(), "{outcome:?}");

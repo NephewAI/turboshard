@@ -14,7 +14,7 @@ pub(crate) struct RecordingSetups {
 
 impl RecordingSetups {
     /// The distinct needs asked so far.
-    pub(crate) fn asked(&self) -> BTreeSet<BTreeSet<CapName>> {
+    pub(crate) fn collect_asked_needs(&self) -> BTreeSet<BTreeSet<CapName>> {
         self.asked
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

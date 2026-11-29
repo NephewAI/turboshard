@@ -33,20 +33,20 @@ pub(crate) async fn quiet_run(
 impl FixtureWorkspace {
     /// Loads with both walks, and checks they agree and `verify` says so.
     pub(crate) async fn walks_agree(&self) -> Result<(), TestFailure> {
-        let written = self.write()?;
+        let written = self.write_workspace()?;
         let shared = written
-            .load_graph(&written.root(), GraphWalk::Shared)
+            .load_graph(&written.root_dir(), GraphWalk::Shared)
             .await?;
         let stock = written
-            .load_graph(&written.root(), GraphWalk::Stock)
+            .load_graph(&written.root_dir(), GraphWalk::Stock)
             .await?;
         assert_eq!(shared.graph, stock.graph);
-        let options = written.options(GraphWalk::Shared);
+        let options = written.load_options(GraphWalk::Shared);
         shared
             .graph
             .verify_walks(written.turbo_root()?, options)
             .await?;
-        let options = written.options(GraphWalk::Stock);
+        let options = written.load_options(GraphWalk::Stock);
         stock
             .graph
             .verify_walks(written.turbo_root()?, options)
@@ -58,16 +58,16 @@ impl FixtureWorkspace {
     pub(crate) async fn clones_fill_the_cache(
         &self,
     ) -> Result<(), TestFailure> {
-        let fixture = self.passing();
-        let written = fixture.write()?;
-        let origin = written.root();
+        let fixture = self.with_passing_tasks();
+        let written = fixture.write_workspace()?;
+        let origin = written.root_dir();
         let loaded = written.load_graph(&origin, GraphWalk::Shared).await?;
         let hashes = loaded.graph.task_hashes().cloned().collect::<Vec<_>>();
         let before = loaded.cache.lookup_hashes(&hashes).await;
         assert!(before.0.values().all(|lookup| *lookup == CacheLookup::Miss));
-        let tasks = fixture.tasks(written.case);
+        let tasks = fixture.list_tasks(written.case);
         for entry in MatrixEntries::per_package(&loaded.graph, &tasks) {
-            let clone = GitFixture::clone_of(&written.root())?;
+            let clone = GitFixture::clone_of(&written.root_dir())?;
             let root = GitFixture::clone_root(&clone)?;
             let ran = Box::pin(ShardRunner::run_shard_tasks(
                 root,
@@ -79,10 +79,10 @@ impl FixtureWorkspace {
             .await?;
             assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
         }
-        let fresh = GitFixture::clone_of(&written.root())?;
+        let fresh = GitFixture::clone_of(&written.root_dir())?;
         let fresh_root = fresh.path().join("clone");
         let again = written.load_graph(&fresh_root, GraphWalk::Shared).await?;
-        let scripted = MatrixEntries::scripted(&loaded.graph);
+        let scripted = MatrixEntries::collect_scripted_hashes(&loaded.graph);
         let after = again.cache.lookup_hashes(&scripted).await;
         assert!(after.0.values().all(|l| matches!(l, CacheLookup::Hit(_))));
         Ok(())

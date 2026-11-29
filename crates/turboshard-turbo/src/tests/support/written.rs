@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use turbopath::AbsoluteSystemPathBuf;
 
 use super::failure::TestFailure;
-use super::mock::Mock;
+use super::mock::VercelApiMock;
 use crate::graph::{
     GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
 };
@@ -32,7 +32,7 @@ impl WrittenWorkspace {
     }
 
     /// The repository root.
-    pub(crate) fn root(&self) -> PathBuf {
+    pub(crate) fn root_dir(&self) -> PathBuf {
         self.dir.path().to_path_buf()
     }
 
@@ -44,9 +44,12 @@ impl WrittenWorkspace {
     }
 
     /// Turbo's settings: the shared mock, and the case's own team.
-    pub(crate) fn settings(&self) -> TurboSettings {
+    pub(crate) fn turbo_settings(&self) -> TurboSettings {
         let vars = [
-            ("TURBO_API", format!("http://127.0.0.1:{}", Mock::port())),
+            (
+                "TURBO_API",
+                format!("http://127.0.0.1:{}", VercelApiMock::listen_port()),
+            ),
             ("TURBO_TEAMID", format!("team_case_{}", self.case)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];
@@ -57,12 +60,12 @@ impl WrittenWorkspace {
     }
 
     /// Options that list `build` and `test` of every package.
-    pub(crate) fn options(&self, walk: GraphWalk) -> LoadOptions {
+    pub(crate) fn load_options(&self, walk: GraphWalk) -> LoadOptions {
         LoadOptions {
             tasks: vec![String::from("build"), String::from("test")],
             walk,
             affected_base: None,
-            settings: self.settings(),
+            settings: self.turbo_settings(),
             package_manager: PackageManagerCheck::Required,
         }
     }
@@ -74,13 +77,13 @@ impl WrittenWorkspace {
         walk: GraphWalk,
     ) -> Result<LoadedGraph, TestFailure> {
         let root = AbsoluteSystemPathBuf::try_from(root)?;
-        Ok(TaskGraph::load_graph(root, self.options(walk)).await?)
+        Ok(TaskGraph::load_graph(root, self.load_options(walk)).await?)
     }
 
     /// The options every shard of the case runs with.
     pub(crate) fn shard_options(&self) -> ShardOptions {
         ShardOptions {
-            settings: self.settings(),
+            settings: self.turbo_settings(),
             ..ShardOptions::default()
         }
     }

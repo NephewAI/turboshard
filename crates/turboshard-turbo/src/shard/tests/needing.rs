@@ -66,14 +66,14 @@ impl NeedAssertions {
     pub(super) async fn check_task_needs(
         fixture: &FixtureWorkspace,
     ) -> Result<(), TestFailure> {
-        let fixture = fixture.passing();
-        let written = fixture.write()?;
-        let listed = fixture.tasks(written.case);
+        let fixture = fixture.with_passing_tasks();
+        let written = fixture.write_workspace()?;
+        let listed = fixture.list_tasks(written.case);
         let loaded = written
-            .load_graph(&written.root(), GraphWalk::Shared)
+            .load_graph(&written.root_dir(), GraphWalk::Shared)
             .await?;
         let tasks: Vec<_> = listed.iter().cloned().collect();
-        let mut entry = MatrixEntries::entry(&loaded.graph, &tasks, 1);
+        let mut entry = MatrixEntries::build_entry(&loaded.graph, &tasks, 1);
         entry.needs = CAPS
             .iter()
             .map(|cap| (CapName::from(*cap), CapFlag::On))
@@ -85,11 +85,11 @@ impl NeedAssertions {
             .filter(|caps| !caps.is_empty())
             .collect();
         let recording = Arc::new(RecordingSetups::default());
-        let clone = GitFixture::clone_of(&written.root())?;
+        let clone = GitFixture::clone_of(&written.root_dir())?;
         let root = GitFixture::clone_root(&clone)?;
         let options = written.shard_options();
         quiet_run(root, &entry, recording.clone(), options).await?;
-        assert_eq!(recording.asked(), expected);
+        assert_eq!(recording.collect_asked_needs(), expected);
         Ok(())
     }
 }

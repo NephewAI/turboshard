@@ -19,29 +19,33 @@ pub(crate) struct FixtureWorkspace {
 
 impl FixtureWorkspace {
     /// The package names, from the case.
-    pub(crate) fn names(&self, case: usize) -> Vec<String> {
+    pub(crate) fn collect_package_names(&self, case: usize) -> Vec<String> {
         (0..self.packages.len())
             .map(|n| format!("c{case}-p{n}"))
             .collect()
     }
 
     /// Writes the workspace under a new temp dir and commits it.
-    pub(crate) fn write(&self) -> Result<WrittenWorkspace, TestFailure> {
+    pub(crate) fn write_workspace(
+        &self,
+    ) -> Result<WrittenWorkspace, TestFailure> {
         let written = WrittenWorkspace::mock_only()?;
         let root = written.dir.path();
-        let names = self.names(written.case);
-        RootFiles::write(root, &names)?;
+        let names = self.collect_package_names(written.case);
+        RootFiles::write_root_files(root, &names)?;
         self.packages
             .iter()
             .enumerate()
-            .try_for_each(|(n, package)| package.write(root, n, &names))?;
+            .try_for_each(|(n, package)| {
+                package.write_package_dir(root, n, &names)
+            })?;
         GitFixture::run_git(root, &["init", "-q", "-b", "main"])?;
-        GitFixture::commit(root)?;
+        GitFixture::commit_all(root)?;
         Ok(written)
     }
 
     /// The same workspace with every failing script passing.
-    pub(crate) fn passing(&self) -> Self {
+    pub(crate) fn with_passing_tasks(&self) -> Self {
         let pass = |script: ScriptKind| {
             if script == ScriptKind::Fail {
                 ScriptKind::Pass
@@ -64,7 +68,7 @@ impl FixtureWorkspace {
     }
 
     /// How many packages there are.
-    pub(crate) fn count(&self) -> usize {
+    pub(crate) fn package_count(&self) -> usize {
         self.packages.len()
     }
 }

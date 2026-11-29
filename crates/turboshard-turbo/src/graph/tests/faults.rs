@@ -10,7 +10,7 @@ use crate::tests::support::{
 };
 
 /// How many workspaces the property writes.
-static CASES: CaseBudget = CaseBudget::of(CaseCount::MANY);
+static CASES: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
 
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -47,7 +47,7 @@ impl GraphFault {
     }
 
     /// Whether `error` is the one this fault causes.
-    const fn causes(self, error: &GraphError) -> bool {
+    const fn is_reported_as(self, error: &GraphError) -> bool {
         matches!(
             (self, error),
             (Self::BadConfig, GraphError::Config(_))
@@ -60,12 +60,15 @@ impl GraphFault {
 
 impl BrokenWorkspace {
     /// Loads the broken workspace and names the error.
-    async fn error(&self) -> Result<Option<GraphError>, TestFailure> {
+    async fn load_graph_error(
+        &self,
+    ) -> Result<Option<GraphError>, TestFailure> {
         let Self(fixture, fault) = self;
-        let written = fixture.write()?;
-        let mut options = written.options(GraphWalk::Shared);
+        let written = fixture.write_workspace()?;
+        let mut options = written.load_options(GraphWalk::Shared);
         if let Some(turbo) = fault.turbo_json() {
-            tokio::fs::write(written.root().join("turbo.json"), turbo).await?;
+            tokio::fs::write(written.root_dir().join("turbo.json"), turbo)
+                .await?;
         }
         match fault {
             GraphFault::UnknownTask => {
@@ -85,10 +88,12 @@ impl BrokenWorkspace {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_load_fails_with_the_error_of_what_broke() {
     check!().with_type::<BrokenWorkspace>().for_each(|broken| {
-        if CASES.spend() {
-            let error = BlockOn::on(broken.error());
+        if CASES.spend_case() {
+            let error = BlockOn::run_case(broken.load_graph_error());
             let causes = error.as_ref().is_ok_and(|error| {
-                error.as_ref().is_some_and(|error| broken.1.causes(error))
+                error
+                    .as_ref()
+                    .is_some_and(|error| broken.1.is_reported_as(error))
             });
             assert!(causes, "{:?} {error:?}", broken.1);
         }

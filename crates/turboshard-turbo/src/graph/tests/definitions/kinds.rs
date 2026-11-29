@@ -33,7 +33,7 @@ pub(super) enum DefinedChoice {
 
 impl CommandChoice {
     /// The turbo.json fields the override adds.
-    pub(super) const fn json(self) -> &'static str {
+    pub(super) const fn json_text(self) -> &'static str {
         match self {
             Self::Native => "",
             Self::Argv => r#","command":["echo","gen"]"#,
@@ -42,7 +42,7 @@ impl CommandChoice {
     }
 
     /// Whether the task runs a script, given what the package defines.
-    pub(super) fn scripted(self, defined: DefinedChoice) -> bool {
+    pub(super) fn is_scripted_with(self, defined: DefinedChoice) -> bool {
         match self {
             Self::Argv => true,
             Self::OptOut => false,

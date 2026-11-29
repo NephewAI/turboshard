@@ -33,10 +33,12 @@ pub(super) struct VersionAnswer {
 
 impl VersionCase {
     /// Writes the root and asks the guard twice.
-    pub(super) fn ask(self) -> Result<VersionAnswer, TestFailure> {
+    pub(super) fn ask_version_check(
+        self,
+    ) -> Result<VersionAnswer, TestFailure> {
         let dir = tempfile::tempdir()?;
         fs::write(dir.path().join("package.json"), self.package_json())?;
-        if let Some(lock) = self.lockfile() {
+        if let Some(lock) = self.lockfile_text() {
             fs::write(dir.path().join("pnpm-lock.yaml"), lock)?;
         }
         let root = AbsoluteSystemPathBuf::try_from(dir.path())?;
@@ -48,7 +50,7 @@ impl VersionCase {
     }
 
     /// Whether the guard should refuse the pin.
-    pub(super) fn mismatches(self) -> bool {
+    pub(super) fn has_mismatch(self) -> bool {
         let named = match self.spec {
             SpecKind::Exact(which)
             | SpecKind::Range(LockfileKind::Resolves(which)) => Some(which),
@@ -58,21 +60,21 @@ impl VersionCase {
     }
 
     /// Whether `pinned` is what the case's files say.
-    pub(super) fn agrees(
+    pub(super) fn agrees_with_pin(
         self,
         pinned: &Result<PinnedVersion, VersionError>,
     ) -> bool {
         use LockfileKind::{Absent, Lacks, Resolves};
-        let (_, direct) = self.section.key();
+        let (_, direct) = self.section.section_key();
         match (self.section, self.spec, pinned) {
             (_, SpecKind::Exact(which), Ok(found)) => {
                 found.source == direct
-                    && found.version == TurboVersion::from(which.text())
+                    && found.version == TurboVersion::from(which.version_text())
             }
             (_, SpecKind::Range(Resolves(which)), Ok(found)) => {
                 let name = String::from("pnpm-lock.yaml");
                 found.source == PinSource::Lockfile(name)
-                    && found.version == TurboVersion::from(which.text())
+                    && found.version == TurboVersion::from(which.version_text())
             }
             (SectionKind::Neither, _, Err(VersionError::NoTurbo))
             | (_, SpecKind::Range(Lacks), Err(_))

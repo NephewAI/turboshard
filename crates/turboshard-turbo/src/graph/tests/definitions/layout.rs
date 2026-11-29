@@ -23,7 +23,7 @@ impl DefinitionLayout<'_> {
     fn turbo_json(definition: TaskDefinitionCase, package: &str) -> String {
         let flags = r#""futureFlags":{"experimentalTaskCommand":true}"#;
         let cache = definition.caching == CachingChoice::On;
-        let command = definition.command.json();
+        let command = definition.command.json_text();
         let build = format!(r#""build":{{"dependsOn":["{package}#gen"]}}"#);
         let generated =
             format!(r#""{package}#gen":{{"cache":{cache}{command}}}"#);
@@ -44,7 +44,7 @@ impl DefinitionLayout<'_> {
     }
 
     /// Writes the workspace for `package` and commits it.
-    pub(super) fn write(
+    pub(super) fn write_definition_files(
         &self,
         definition: TaskDefinitionCase,
         package: &str,
@@ -70,6 +70,6 @@ impl DefinitionLayout<'_> {
             fs::write(path, text)
         })?;
         GitFixture::run_git(self.0, &["init", "-q", "-b", "main"])?;
-        GitFixture::commit(self.0)
+        GitFixture::commit_all(self.0)
     }
 }

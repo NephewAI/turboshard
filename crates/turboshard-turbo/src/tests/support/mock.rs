@@ -1,19 +1,19 @@
 use std::sync::LazyLock;
 
-/// The process's one cache mock.
-pub(super) struct Mock;
+/// The process's one mock of the Vercel API that serves the remote cache.
+pub(super) struct VercelApiMock;
 
 /// The port of the mock.
-static PORT: LazyLock<u16> = LazyLock::new(Mock::start);
+static PORT: LazyLock<u16> = LazyLock::new(VercelApiMock::start_mock_server);
 
-impl Mock {
+impl VercelApiMock {
     /// The port the mock listens on.
-    pub(super) fn port() -> u16 {
+    pub(super) fn listen_port() -> u16 {
         *PORT
     }
 
     /// Starts the mock on its own thread and runtime, and waits for it.
-    fn start() -> u16 {
+    fn start_mock_server() -> u16 {
         let port = turborepo_vercel_api_mock::request_open_port().unwrap_or(0);
         let (ready, listening) = std::sync::mpsc::channel();
         std::thread::spawn(move || {

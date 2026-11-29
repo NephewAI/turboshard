@@ -24,7 +24,7 @@ impl GitFixture {
     }
 
     /// Stages and commits everything.
-    pub(crate) fn commit(dir: &Path) -> Result<(), TestFailure> {
+    pub(crate) fn commit_all(dir: &Path) -> Result<(), TestFailure> {
         Self::run_git(dir, &["add", "-A"])?;
         Self::run_git(
             dir,
@@ -71,7 +71,7 @@ impl GitFixture {
     }
 
     /// An empty temp dir.
-    pub(crate) fn scratch() -> Result<tempfile::TempDir, TestFailure> {
+    pub(crate) fn make_scratch_dir() -> Result<tempfile::TempDir, TestFailure> {
         Ok(tempfile::tempdir()?)
     }
 }

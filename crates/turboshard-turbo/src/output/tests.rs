@@ -6,12 +6,12 @@ use super::TaskOutput;
 use crate::tests::support::{CaseBudget, CaseCount};
 
 /// Installs the sinks; only the first install takes effect.
-static INSTALLS: CaseBudget = CaseBudget::of(CaseCount::SOME);
+static INSTALLS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 
 #[test]
 fn installing_the_sinks_again_is_harmless() {
     check!().with_type::<u8>().for_each(|_| {
-        if INSTALLS.spend() {
+        if INSTALLS.spend_case() {
             TaskOutput::install_sinks();
         }
     });

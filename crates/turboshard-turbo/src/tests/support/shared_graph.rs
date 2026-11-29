@@ -10,6 +10,6 @@ impl WrittenWorkspace {
     pub(crate) async fn load_shared_graph(
         &self,
     ) -> Result<LoadedGraph, TestFailure> {
-        self.load_graph(&self.root(), GraphWalk::Shared).await
+        self.load_graph(&self.root_dir(), GraphWalk::Shared).await
     }
 }

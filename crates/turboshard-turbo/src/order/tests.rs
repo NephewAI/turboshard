@@ -19,8 +19,8 @@ use crate::tests::support::{BlockOn, MatrixEntries};
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
     check!().with_type::<TaskDag>().for_each(|dag| {
-        let order = BlockOn::on(dag.order(1));
-        assert!(dag.well_ordered(&order), "{order:?}");
+        let order = BlockOn::run_case(dag.run_at_concurrency(1));
+        assert!(dag.is_well_ordered(&order), "{order:?}");
     });
 }
 
@@ -30,7 +30,10 @@ fn an_overlay_beats_an_export_which_beats_the_shard_environment() {
         .exhaustive()
         .with_type::<LayerCases>()
         .for_each(|layers| {
-            assert_eq!(layers.given().as_deref(), layers.expected());
+            assert_eq!(
+                layers.read_scheduled_a_value().as_deref(),
+                layers.expected()
+            );
         });
 }
 
@@ -40,7 +43,10 @@ fn the_path_starts_with_the_exported_directories_then_the_base() {
         .exhaustive()
         .with_type::<LayerCases>()
         .for_each(|layers| {
-            assert_eq!(layers.path().as_deref(), layers.expected_path());
+            assert_eq!(
+                layers.read_scheduled_path_value().as_deref(),
+                layers.expected_path()
+            );
         });
 }
 
@@ -51,7 +57,8 @@ fn a_scheduler_debug_names_its_tasks() {
             package: "p".into(),
             task: "build".into(),
         };
-        let entry = MatrixEntries::timed(&[(key, u32::from(*seconds))]);
+        let entry =
+            MatrixEntries::build_timed_entry(&[(key, u32::from(*seconds))]);
         let readiness = Arc::new(ScheduleRecorder::default());
         let scheduler =
             ShortestFirst::new(&entry, readiness, BasePath::default());

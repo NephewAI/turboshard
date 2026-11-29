@@ -20,15 +20,15 @@ use crate::tests::support::{BlockOn, CaseBudget};
 use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 /// Lookup cases run.
-static LOOKUPS: CaseBudget = CaseBudget::of(CaseCount::MANY);
+static LOOKUPS: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
 /// Store cases run.
-static STORES: CaseBudget = CaseBudget::of(CaseCount::SOME);
+static STORES: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
     check!().with_type::<LookupCases>().for_each(|lookups| {
-        if LOOKUPS.spend() {
-            let outcome = BlockOn::on(lookups.check_lookup_batches());
+        if LOOKUPS.spend_case() {
+            let outcome = BlockOn::run_case(lookups.check_lookup_batches());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -85,8 +85,8 @@ fn the_hash_changes_with_the_run_attempt_and_shard_only() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_plan_and_failed_list_read_back_from_another_cache() {
     check!().with_type::<StoreRoundTrip>().for_each(|stores| {
-        if STORES.spend() {
-            let outcome = BlockOn::on(stores.check_round_trip());
+        if STORES.spend_case() {
+            let outcome = BlockOn::run_case(stores.check_round_trip());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });

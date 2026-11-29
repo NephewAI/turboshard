@@ -14,7 +14,7 @@ pub(crate) struct MatrixEntries;
 
 impl MatrixEntries {
     /// A shard entry for `tasks`, hashed as `graph` hashes them.
-    pub(crate) fn entry(
+    pub(crate) fn build_entry(
         graph: &TaskGraph,
         tasks: &[TaskKey],
         index: u16,
@@ -68,13 +68,13 @@ impl MatrixEntries {
         by_package
             .values()
             .zip(1u16..)
-            .map(|(tasks, index)| Self::entry(graph, tasks, index))
+            .map(|(tasks, index)| Self::build_entry(graph, tasks, index))
             .collect()
     }
 
     /// An entry that lists each task with its planned seconds and no hash.
-    pub(crate) fn timed(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
-        let mut entry = Self::entry(&TaskGraph::default(), &[], 1);
+    pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
+        let mut entry = Self::build_entry(&TaskGraph::default(), &[], 1);
         entry.tasks = tasks
             .iter()
             .map(|(key, seconds)| {
@@ -90,7 +90,7 @@ impl MatrixEntries {
     }
 
     /// The hashes of the tasks that have a script, which are the ones run.
-    pub(crate) fn scripted(graph: &TaskGraph) -> Vec<TaskHash> {
+    pub(crate) fn collect_scripted_hashes(graph: &TaskGraph) -> Vec<TaskHash> {
         let scripted = graph
             .tasks
             .iter()

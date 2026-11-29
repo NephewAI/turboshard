@@ -46,7 +46,7 @@ pub(super) enum SectionKind {
 
 impl WhichFile {
     /// The version text.
-    pub(super) const fn text(self) -> &'static str {
+    pub(super) const fn version_text(self) -> &'static str {
         match self {
             Self::Linked => LINKED,
             Self::Other => "1.0.0",
@@ -56,7 +56,7 @@ impl WhichFile {
 
 impl SectionKind {
     /// The package.json key, and the pin source it gives.
-    pub(super) const fn key(self) -> (&'static str, PinSource) {
+    pub(super) const fn section_key(self) -> (&'static str, PinSource) {
         match self {
             Self::Dev => ("devDependencies", PinSource::DevDependencies),
             Self::Prod | Self::Neither => {

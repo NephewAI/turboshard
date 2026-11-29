@@ -36,9 +36,11 @@ impl StoreRoundTrip {
         key: &RunKey,
         written: &WrittenWorkspace,
     ) -> Result<(), TestFailure> {
-        let staging = written.root();
-        let first =
-            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let staging = written.root_dir();
+        let first = RemoteCache::connect_remote_cache(
+            &written.turbo_settings(),
+            staging,
+        )?;
         first.put_plan(key, &self.plan).await?;
         first.put_failed(key, &self.shard, &self.failed).await?;
         Ok(first.finish_uploads().await?)
@@ -49,10 +51,12 @@ impl StoreRoundTrip {
         let written = WrittenWorkspace::mock_only()?;
         let key = self.key_for_case(written.case);
         self.store_plan_and_failed(&key, &written).await?;
-        let other = GitFixture::scratch()?;
+        let other = GitFixture::make_scratch_dir()?;
         let staging = other.path().to_path_buf();
-        let second =
-            RemoteCache::connect_remote_cache(&written.settings(), staging)?;
+        let second = RemoteCache::connect_remote_cache(
+            &written.turbo_settings(),
+            staging,
+        )?;
         let plan = second.read_plan::<Vec<u16>>(&key).await?;
         assert_eq!(plan, Some(self.plan.clone()));
         let failed = second.read_failed(&key, &self.shard).await?;

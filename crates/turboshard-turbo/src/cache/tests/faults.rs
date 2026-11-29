@@ -46,7 +46,7 @@ impl FaultyCache {
     ) -> Result<RemoteCache, TestFailure> {
         match unstageable {
             UnstageableStore::NoDirectory => {
-                let root = written.root();
+                let root = written.root_dir();
                 let loaded =
                     written.load_graph(&root, GraphWalk::Shared).await?;
                 Ok(loaded.cache)
@@ -55,7 +55,7 @@ impl FaultyCache {
                 let dir = tempfile::tempdir()?;
                 let path = dir.path().to_path_buf();
                 let cache = RemoteCache::connect_remote_cache(
-                    &written.settings(),
+                    &written.turbo_settings(),
                     path.clone(),
                 )?;
                 drop(dir);
@@ -63,7 +63,7 @@ impl FaultyCache {
                 Ok(cache)
             }
             UnstageableStore::Relative => {
-                let root = written.root();
+                let root = written.root_dir();
                 let loaded =
                     written.load_graph(&root, GraphWalk::Shared).await?;
                 Ok(loaded.cache.with_staging("relative".into()))
@@ -73,7 +73,7 @@ impl FaultyCache {
 
     /// Every store warns and nothing is stored, for each way to fail.
     pub(super) async fn check_faulty_cache(&self) -> Result<(), TestFailure> {
-        let written = self.workspace.write()?;
+        let written = self.workspace.write_workspace()?;
         let key = Self::key_for_case(written.case);
         for unstageable in [
             UnstageableStore::NoDirectory,

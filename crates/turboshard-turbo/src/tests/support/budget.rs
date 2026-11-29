@@ -19,12 +19,12 @@ pub(crate) struct CaseBudget(AtomicUsize);
 
 impl CaseBudget {
     /// A budget of `cases`.
-    pub(crate) const fn of(cases: CaseCount) -> Self {
+    pub(crate) const fn with_cases(cases: CaseCount) -> Self {
         Self(AtomicUsize::new(cases.0))
     }
 
     /// Whether a case may run, spending one.
-    pub(crate) fn spend(&self) -> bool {
+    pub(crate) fn spend_case(&self) -> bool {
         let spend = |left: usize| left.checked_sub(1);
         self.0
             .fetch_update(Ordering::Relaxed, Ordering::Relaxed, spend)

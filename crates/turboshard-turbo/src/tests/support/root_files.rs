@@ -34,7 +34,7 @@ pub(super) struct RootFiles;
 
 impl RootFiles {
     /// Writes every root file, for packages named `names`.
-    pub(super) fn write(
+    pub(super) fn write_root_files(
         root: &Path,
         names: &[String],
     ) -> Result<(), TestFailure> {
@@ -44,13 +44,16 @@ impl RootFiles {
             root.join("pnpm-workspace.yaml"),
             "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
         )?;
-        fs::write(root.join("pnpm-lock.yaml"), Self::lockfile(names))?;
+        fs::write(
+            root.join("pnpm-lock.yaml"),
+            Self::render_pnpm_lockfile(names),
+        )?;
         fs::write(root.join("turbo.json"), TURBO_JSON)?;
         Ok(())
     }
 
     /// A pnpm lockfile with no external dependencies.
-    fn lockfile(names: &[String]) -> String {
+    fn render_pnpm_lockfile(names: &[String]) -> String {
         let mut text =
             String::from("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n");
         names.iter().enumerate().for_each(|(n, _)| {

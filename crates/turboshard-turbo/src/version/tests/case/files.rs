@@ -6,9 +6,9 @@ use super::kinds::{LockfileKind, SectionKind, SpecKind, WhichFile};
 impl VersionCase {
     /// The root package.json.
     pub(super) fn package_json(self) -> String {
-        let (key, _) = self.section.key();
+        let (key, _) = self.section.section_key();
         let turbo = match self.spec {
-            SpecKind::Exact(which) => which.text(),
+            SpecKind::Exact(which) => which.version_text(),
             SpecKind::Range(_) => "^1.0.0",
         };
         let list = format!(r#","{key}":{{"turbo":"{turbo}"}}"#);
@@ -22,11 +22,11 @@ impl VersionCase {
     }
 
     /// The pnpm lockfile, when there is one.
-    pub(super) fn lockfile(self) -> Option<String> {
-        let (key, _) = self.section.key();
+    pub(super) fn lockfile_text(self) -> Option<String> {
+        let (key, _) = self.section.section_key();
         match self.spec {
             SpecKind::Range(LockfileKind::Resolves(which)) => {
-                Some(Self::resolving(key, which))
+                Some(Self::render_resolving_entry(key, which))
             }
             SpecKind::Range(LockfileKind::Absent) => None,
             SpecKind::Range(LockfileKind::Lacks) | SpecKind::Exact(_) => {
@@ -36,8 +36,8 @@ impl VersionCase {
     }
 
     /// A lockfile that resolves the range to `which`.
-    fn resolving(key: &str, which: WhichFile) -> String {
-        let v = which.text();
+    fn render_resolving_entry(key: &str, which: WhichFile) -> String {
+        let v = which.version_text();
         format!(
             "lockfileVersion: '9.0'\nimporters:\n  .:\n    {key}:\n      \
              turbo:\n        specifier: ^1.0.0\n        version: {v}\n\n\

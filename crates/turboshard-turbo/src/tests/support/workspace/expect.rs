@@ -5,7 +5,7 @@ use turboshard_plan::TaskKey;
 use super::{FixtureWorkspace, ScriptKind};
 
 /// A task id from its parts.
-fn key(package: &str, task: &str) -> TaskKey {
+fn make_task_key(package: &str, task: &str) -> TaskKey {
     TaskKey {
         package: package.into(),
         task: task.into(),
@@ -15,40 +15,43 @@ fn key(package: &str, task: &str) -> TaskKey {
 impl FixtureWorkspace {
     /// The failing tasks whose prerequisites all pass, which fail when run.
     pub(crate) fn expected_failures(&self, case: usize) -> BTreeSet<TaskKey> {
-        let names = self.names(case);
+        let names = self.collect_package_names(case);
         let mut built: Vec<bool> = Vec::new();
-        let mut failed = BTreeSet::new();
-        for (n, package) in self.packages.iter().enumerate() {
-            let name = names.get(n).cloned().unwrap_or_default();
-            let deps_ok = package
-                .deps(n)
-                .iter()
-                .all(|dep| built.get(*dep).copied().unwrap_or(true));
-            let build_ok = deps_ok && package.build != ScriptKind::Fail;
-            if deps_ok && package.build == ScriptKind::Fail {
-                failed.insert(key(&name, "build"));
-            }
-            if build_ok && package.test == ScriptKind::Fail {
-                failed.insert(key(&name, "test"));
-            }
-            built.push(build_ok);
-        }
-        failed
+        self.packages
+            .iter()
+            .enumerate()
+            .flat_map(|(n, package)| {
+                let name = names.get(n).cloned().unwrap_or_default();
+                let deps_ok = package
+                    .find_dependency_indices(n)
+                    .iter()
+                    .all(|dep| built.get(*dep).copied().unwrap_or(true));
+                let build_ok = deps_ok && package.build != ScriptKind::Fail;
+                built.push(build_ok);
+                [
+                    ("build", deps_ok && package.build == ScriptKind::Fail),
+                    ("test", build_ok && package.test == ScriptKind::Fail),
+                ]
+                .into_iter()
+                .filter(|(_, failed)| *failed)
+                .map(move |(task, _)| make_task_key(&name, task))
+            })
+            .collect()
     }
 
     /// Every task a package defines, by id.
-    pub(crate) fn tasks(&self, case: usize) -> BTreeSet<TaskKey> {
-        let names = self.names(case);
-        let mut tasks = BTreeSet::new();
-        for (package, name) in self.packages.iter().zip(&names) {
-            if package.build != ScriptKind::Missing {
-                tasks.insert(key(name, "build"));
-            }
-            if package.test != ScriptKind::Missing {
-                tasks.insert(key(name, "test"));
-            }
-        }
-        tasks
+    pub(crate) fn list_tasks(&self, case: usize) -> BTreeSet<TaskKey> {
+        let names = self.collect_package_names(case);
+        self.packages
+            .iter()
+            .zip(&names)
+            .flat_map(|(package, name)| {
+                [("build", package.build), ("test", package.test)]
+                    .into_iter()
+                    .filter(|(_, kind)| *kind != ScriptKind::Missing)
+                    .map(move |(task, _)| make_task_key(name, task))
+            })
+            .collect()
     }
 
     /// Whether package `at` defines a task.
@@ -66,7 +69,9 @@ impl FixtureWorkspace {
         while let Some(package) = reached.get(next).copied() {
             next = next.saturating_add(1);
             for (dependent, candidate) in self.packages.iter().enumerate() {
-                if candidate.deps(dependent).contains(&package)
+                if candidate
+                    .find_dependency_indices(dependent)
+                    .contains(&package)
                     && !reached.contains(&dependent)
                 {
                     reached.push(dependent);

@@ -18,7 +18,7 @@ use crate::tests::support::{
 };
 
 /// How many workspaces the property writes.
-static CASES: CaseBudget = CaseBudget::of(CaseCount::MANY);
+static CASES: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
 
 /// The definition of the task `gen`, which `build` depends on.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -44,8 +44,9 @@ impl TaskDefinitionCase {
     async fn check_definitions(self) -> Result<(), TestFailure> {
         let written = WrittenWorkspace::mock_only()?;
         let package = format!("d{}", written.case);
-        DefinitionLayout(&written.root()).write(self, &package)?;
-        let mut options = written.options(GraphWalk::Shared);
+        DefinitionLayout(&written.root_dir())
+            .write_definition_files(self, &package)?;
+        let mut options = written.load_options(GraphWalk::Shared);
         options.tasks = vec![String::from("build")];
         let loaded =
             TaskGraph::load_graph(written.turbo_root()?, options).await?;
@@ -63,7 +64,7 @@ impl TaskDefinitionCase {
         assert_eq!(generated.listing, ListingStatus::Unlisted);
         let cached = generated.cacheable == CachePolicy::Cached;
         assert_eq!(cached, self.caching == CachingChoice::On);
-        let scripted = self.command.scripted(self.defined);
+        let scripted = self.command.is_scripted_with(self.defined);
         assert_eq!(generated.script == ScriptPresence::Present, scripted);
         Ok(())
     }
@@ -74,8 +75,8 @@ async fn the_graph_reads_caching_commands_and_listing_from_turbo_json() {
     check!()
         .with_type::<TaskDefinitionCase>()
         .for_each(|definition| {
-            if CASES.spend() {
-                let outcome = BlockOn::on(definition.check_definitions());
+            if CASES.spend_case() {
+                let outcome = BlockOn::run_case(definition.check_definitions());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });

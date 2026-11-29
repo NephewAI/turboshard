@@ -13,7 +13,7 @@ pub(crate) enum ScriptKind {
 
 impl ScriptKind {
     /// The package.json script text, when the package has one.
-    pub(super) fn text(self, name: &str) -> Option<String> {
+    pub(super) fn script_text(self, name: &str) -> Option<String> {
         match self {
             Self::Pass => {
                 Some(format!("mkdir -p out && echo {name} > out/{name}.txt"))

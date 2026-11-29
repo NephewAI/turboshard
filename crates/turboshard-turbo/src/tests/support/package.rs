@@ -23,7 +23,7 @@ pub(super) struct FixturePackage {
 
 impl FixturePackage {
     /// The earlier packages this one depends on.
-    pub(super) fn deps(&self, at: usize) -> Vec<usize> {
+    pub(super) fn find_dependency_indices(&self, at: usize) -> Vec<usize> {
         [1u8, 2, 4]
             .iter()
             .take(at)
@@ -34,18 +34,18 @@ impl FixturePackage {
     }
 
     /// The `"name": "command"` entries of the scripts it has.
-    fn scripts(&self) -> Vec<String> {
+    fn collect_script_entries(&self) -> Vec<String> {
         let scripts = [("build", self.build), ("test", self.test)];
         let text = |(name, script): (&str, ScriptKind)| {
             script
-                .text(name)
+                .script_text(name)
                 .map(|text| format!("\"{name}\": \"{text}\""))
         };
         scripts.into_iter().filter_map(text).collect()
     }
 
     /// Writes the package's manifest and one source file.
-    pub(super) fn write(
+    pub(super) fn write_package_dir(
         &self,
         root: &Path,
         at: usize,
@@ -59,7 +59,7 @@ impl FixturePackage {
         )?;
         fs::write(directory.join("NOTES.md"), "notes\n")?;
         let deps: Vec<String> = self
-            .deps(at)
+            .find_dependency_indices(at)
             .into_iter()
             .filter_map(|dep| names.get(dep))
             .map(|name| format!("\"{name}\": \"workspace:*\""))
@@ -71,11 +71,11 @@ impl FixturePackage {
                 "\"scripts\":{{{}}},\"dependencies\":{{{}}}}}\n"
             ),
             name,
-            self.scripts().join(","),
+            self.collect_script_entries().join(","),
             deps.join(","),
         );
         fs::write(directory.join("package.json"), manifest)?;
-        self.tags.write(&directory)?;
+        self.tags.write_tag_file(&directory)?;
         Ok(())
     }
 }

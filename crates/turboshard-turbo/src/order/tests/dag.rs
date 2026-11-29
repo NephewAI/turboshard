@@ -30,8 +30,8 @@ pub(super) struct TaskDag {
 }
 
 impl TaskDag {
-    /// The id of task `at`.
-    fn id(at: usize) -> TaskKey {
+    /// The key of task `at`.
+    fn make_task_key_at(at: usize) -> TaskKey {
         TaskKey {
             package: format!("p{at}").into(),
             task: "build".into(),
@@ -39,7 +39,7 @@ impl TaskDag {
     }
 
     /// The tasks task `at` waits for.
-    fn deps(&self, at: usize) -> Vec<usize> {
+    fn find_dependencies_of(&self, at: usize) -> Vec<usize> {
         let node = self.nodes.get(at);
         [1u8, 2, 4, 8, 16, 32, 64, 128]
             .iter()
@@ -51,33 +51,37 @@ impl TaskDag {
     }
 
     /// The engine for the graph.
-    fn engine(&self) -> Arc<Engine<turborepo_engine::Built, TaskInfo>> {
+    fn build_engine(&self) -> Arc<Engine<turborepo_engine::Built, TaskInfo>> {
         let mut engine: Engine<Building, TaskInfo> = Engine::new();
-        for at in 0..self.nodes.len() {
-            let id = Self::id(at).to_task_id();
+        (0..self.nodes.len()).for_each(|at| {
+            let id = Self::make_task_key_at(at).to_task_id();
             let index = engine.get_index(&id);
             engine.add_definition(id.clone(), TaskInfo::default());
-            let deps = self.deps(at);
+            let deps = self.find_dependencies_of(at);
             for dep in &deps {
-                let dependency = engine.get_index(&Self::id(*dep).to_task_id());
+                let dependency = engine
+                    .get_index(&Self::make_task_key_at(*dep).to_task_id());
                 engine.task_graph_mut().add_edge(index, dependency, ());
             }
             if deps.is_empty() {
                 engine.connect_to_root(&id);
             }
-        }
+        });
         Arc::new(engine.seal())
     }
 
     /// Runs at `concurrency` and returns the order tasks were released in.
-    pub(super) async fn order(&self, concurrency: usize) -> Vec<usize> {
+    pub(super) async fn run_at_concurrency(
+        &self,
+        concurrency: usize,
+    ) -> Vec<usize> {
         let timed: Vec<(TaskKey, u32)> = self
             .nodes
             .iter()
             .enumerate()
-            .map(|(at, node)| (Self::id(at), node.seconds))
+            .map(|(at, node)| (Self::make_task_key_at(at), node.seconds))
             .collect();
-        let entry = MatrixEntries::timed(&timed);
+        let entry = MatrixEntries::build_timed_entry(&timed);
         let scheduler = ShortestFirst::new(
             &entry,
             Arc::new(ScheduleRecorder::default()),
@@ -86,7 +90,7 @@ impl TaskDag {
         let options = ExecutionOptions::new(false, concurrency)
             .with_scheduler(Arc::new(scheduler));
         let (tx, mut rx) = mpsc::channel(16);
-        let execution = tokio::spawn(self.engine().execute(options, tx));
+        let execution = tokio::spawn(self.build_engine().execute(options, tx));
         let mut visited = Vec::new();
         while let Some(message) = rx.recv().await {
             let name = message.info.package().to_owned();
@@ -102,26 +106,24 @@ impl TaskDag {
     }
 
     /// Whether every pick was ready and no ready task had fewer seconds.
-    pub(super) fn well_ordered(&self, order: &[usize]) -> bool {
+    pub(super) fn is_well_ordered(&self, order: &[usize]) -> bool {
         let seconds =
             |at: usize| self.nodes.get(at).map_or(0, |node| node.seconds);
         let mut done: Vec<usize> = Vec::new();
-        for pick in order {
+        order.iter().all(|pick| {
             let ready = |at: &usize| {
                 !done.contains(at)
-                    && self.deps(*at).iter().all(|d| done.contains(d))
+                    && self
+                        .find_dependencies_of(*at)
+                        .iter()
+                        .all(|d| done.contains(d))
             };
-            if !ready(pick) {
-                return false;
-            }
-            if (0..self.nodes.len())
+            let fastest = (0..self.nodes.len())
                 .filter(ready)
-                .any(|other| seconds(other) < seconds(*pick))
-            {
-                return false;
-            }
-            done.push(*pick);
-        }
-        order.len() == self.nodes.len()
+                .all(|other| seconds(other) >= seconds(*pick));
+            let picked = ready(pick) && fastest;
+            done.extend(picked.then_some(*pick));
+            picked
+        }) && order.len() == self.nodes.len()
     }
 }
