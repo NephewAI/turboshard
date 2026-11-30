@@ -47,7 +47,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [turboshard, turboshard-plan]
+        package:
+          - turboshard
+          - turboshard-plan
+          - turboshard-config
+          - turboshard-turbo
+          - turboshard-setups
         shard: [0, 1, 2, 3]
     steps:
       - uses: actions/checkout@v7.0.1
