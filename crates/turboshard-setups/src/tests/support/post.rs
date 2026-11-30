@@ -52,6 +52,17 @@ impl PostIf {
         }
     }
 
+    /// The `if` a steps `post:` entry writes for this kind, if any.
+    pub(in super::super) fn condition_text(self) -> Option<&'static str> {
+        match self {
+            Self::Success => Some("success()"),
+            Self::Failure => Some("failure()"),
+            Self::Always => Some("always()"),
+            Self::Cancelled => Some("cancelled()"),
+            Self::Default => None,
+        }
+    }
+
     /// Whether the post step runs when the shard ends with `status`.
     pub(in super::super) fn runs_when_shard_ends(
         self,

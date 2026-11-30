@@ -33,9 +33,16 @@ impl SetupChecker<'_> {
                     .for_each(|p| self.report_problem(&at, p));
                 scan.reads
             }
-            SetupBody::Steps(steps) => {
+            SetupBody::Steps { steps, post } => {
                 let specs = steps.iter().map(StepSpec::from_job);
-                self.check_steps(&at, specs, ScanScope::Config)
+                let mut reads = self.check_steps(&at, specs, ScanScope::Config);
+                let post_specs = post.iter().map(StepSpec::from_job);
+                reads.extend(self.check_steps(
+                    &at,
+                    post_specs,
+                    ScanScope::Config,
+                ));
+                reads
             }
         }
     }

@@ -59,6 +59,10 @@ const SETUP_AND_STEPS: &str = concat!(
 const HOST_WITH_SECONDS: &str =
     "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
 
+/// A post step on a setup action.
+const POST_WITHOUT_STEPS: &str =
+    "capabilities:\n  db: { setup: $/a, post: [{ run: x }] }\n";
+
 /// A capacity with two probes.
 const TWO_PROBES: &str = concat!(
     "pools:\n  box:\n    runs-on: x\n",
@@ -76,13 +80,6 @@ const UNPINNED_ACTION: &str = concat!(
     "capabilities:\n  cache:\n    steps:\n",
     "      - uses: actions/cache@v4\n",
 );
-
-/// A Docker action.
-const DOCKER_ACTION: &str =
-    "capabilities:\n  db:\n    setup: docker://postgres:16\n";
-
-/// A template that never closes.
-const BAD_TEMPLATE: &str = "env:\n  WORKERS: \"{workers\"\n";
 
 /// A step with neither `uses` nor `run`.
 const EMPTY_STEP: &str =
@@ -142,6 +139,8 @@ samples! {
     SetupAndSteps => SETUP_AND_STEPS,
     /// A host with a setup time.
     HostWithSeconds => HOST_WITH_SECONDS,
+    /// A post step on a setup action.
+    PostWithoutSteps => POST_WITHOUT_STEPS,
     /// A capacity with two probes.
     TwoProbes => TWO_PROBES,
     /// A capacity with no probe.
@@ -151,11 +150,11 @@ samples! {
     /// An action pinned to a tag.
     UnpinnedAction => UNPINNED_ACTION,
     /// A Docker action.
-    DockerAction => DOCKER_ACTION,
+    DockerAction => "capabilities:\n  db:\n    setup: docker://postgres:16\n",
     /// A max of zero.
     ZeroMax => "max: 0\n",
     /// An unclosed template.
-    BadTemplate => BAD_TEMPLATE,
+    BadTemplate => "env:\n  WORKERS: \"{workers\"\n",
     /// A version other than 1.
     WrongVersion => POOL,
     /// No pools.

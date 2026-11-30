@@ -62,7 +62,7 @@ Every input reaches the binary as an environment variable, and Linux caps each a
 
 ## Setups
 
-A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
+A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. A setup's `post:` steps run after the tasks, last setup first. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
 
 ## Failures
 

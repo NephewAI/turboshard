@@ -3,6 +3,7 @@
 mod composite;
 mod frame;
 mod info;
+mod posts;
 mod run;
 mod script;
 mod settled;
@@ -15,6 +16,7 @@ use std::collections::BTreeMap;
 
 pub(crate) use frame::{SetupStep, StepFrame};
 pub(crate) use info::ActionInfo;
+pub(crate) use posts::QueuedPost;
 pub(crate) use run::SetupRun;
 pub(crate) use shared::SharedSetupState;
 

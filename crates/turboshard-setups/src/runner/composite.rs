@@ -59,7 +59,8 @@ impl CompositeAction<'_> {
             .map(StepSpec::from_action)
             .collect::<Result<Vec<_>, _>>()
             .map_err(|reason| SetupProblem::Unsupported { reason })?;
-        run.run_steps(&specs, &local).await?;
+        run.run_steps(&specs, &local, ConditionStatus::Success)
+            .await?;
         let cx = run.build_expr_context(&local, ConditionStatus::Success);
         let cx = &cx;
         let wanted = (self.action.action.outputs.iter())

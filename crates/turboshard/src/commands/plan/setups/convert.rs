@@ -24,9 +24,9 @@ pub(super) fn to_setup(
         ResolvedCapability::Action { setup, after, .. } => {
             (Ok(use_action(setup)), after)
         }
-        ResolvedCapability::Steps { steps, after, .. } => {
-            (job_steps(steps), after)
-        }
+        ResolvedCapability::Steps {
+            steps, post, after, ..
+        } => (job_steps(steps, post), after),
     };
     let body = body.map_err(|reason| refuse_setup_as_written(name, &reason))?;
     Ok(Some(SetupRecipe {
@@ -57,15 +57,20 @@ fn use_action(setup: &ConfigSetup) -> SetupBody {
     })
 }
 
-/// The workflow steps a setup runs.
-fn job_steps(steps: &[ConfigStep]) -> Result<SetupBody, String> {
-    let read =
-        |step: &ConfigStep| job_step(step).map_err(|error| format!("{error}"));
-    steps
-        .iter()
-        .map(read)
-        .collect::<Result<_, _>>()
-        .map(SetupBody::Steps)
+/// The workflow steps a setup runs, and its post steps.
+fn job_steps(
+    steps: &[ConfigStep],
+    post: &[ConfigStep],
+) -> Result<SetupBody, String> {
+    let read = |list: &[ConfigStep]| {
+        list.iter()
+            .map(|step| job_step(step).map_err(|error| format!("{error}")))
+            .collect::<Result<Vec<_>, _>>()
+    };
+    Ok(SetupBody::Steps {
+        steps: read(steps)?,
+        post: read(post)?,
+    })
 }
 
 /// A config step as a workflow's job holds it.

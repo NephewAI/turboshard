@@ -74,6 +74,12 @@ impl StepSpec {
         }
     }
 
+    /// Makes an absent `if` mean `always()`, as a post step's does.
+    pub(crate) fn with_always_default(mut self) -> Self {
+        self.condition.get_or_insert_with(|| "always()".to_owned());
+        self
+    }
+
     /// What to call the step in messages: its id, its name, or its place.
     pub(crate) fn step_label(&self, index: usize) -> String {
         let named = self

@@ -28,8 +28,13 @@ pub struct SetupRecipe {
 pub enum SetupBody {
     /// One action, run as a step whose id is the capability's name.
     Action(ActionUse),
-    /// Workflow steps, written as a job holds them.
-    Steps(Vec<Step>),
+    /// Steps as a job holds them, and the `post:` steps run at the end.
+    Steps {
+        /// The steps.
+        steps: Vec<Step>,
+        /// The post steps.
+        post: Vec<Step>,
+    },
 }
 
 /// An action to run, with its inputs and env.

@@ -8,7 +8,7 @@ use turboshard_plan::CapName;
 
 use super::super::expr::{ConditionStatus, condition_text};
 use super::super::log::RunLog;
-use super::super::runner::{SetupRun, SharedSetupState};
+use super::super::runner::{QueuedPost, SetupRun, SharedSetupState};
 use super::super::scope::ScopeCell;
 use super::{NodeAction, StateValues};
 
@@ -44,7 +44,7 @@ pub enum PostResult {
 pub struct PostOutcome {
     /// The capability it belongs to.
     pub capability: CapName,
-    /// The action, as `uses` named it.
+    /// The action as `uses` named it, or `steps` for a `post:` group.
     pub action: String,
     /// What became of it.
     pub result: PostResult,
@@ -60,14 +60,16 @@ impl SetupRun {
         state: StateValues,
     ) {
         let condition = condition.map(condition_text);
-        SharedSetupState::lock_cell(&self.shared.posts).push(PostStep {
-            capability: self.capability.clone(),
-            action: action.clone(),
-            file: file.to_owned(),
-            condition,
-            state,
-            scope: Arc::clone(&self.scope),
-        });
+        SharedSetupState::lock_cell(&self.shared.posts).push(QueuedPost::Node(
+            Box::new(PostStep {
+                capability: self.capability.clone(),
+                action: action.clone(),
+                file: file.to_owned(),
+                condition,
+                state,
+                scope: Arc::clone(&self.scope),
+            }),
+        ));
     }
 }
 

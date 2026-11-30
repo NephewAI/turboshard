@@ -18,25 +18,31 @@ impl JsonSchema for ResolvedCapability {
     fn json_schema(generator: &mut SchemaGenerator) -> Schema {
         let after = generator.subschema_for::<Vec<CapName>>();
         let seconds = generator.subschema_for::<DurationSeconds>();
-        let setup = generator.subschema_for::<CapabilitySetup>();
         let steps = generator.subschema_for::<SetupStep>();
-        let setup_way = |key: &str, value: serde_json::Value| {
-            let properties = json!({
-                key: value,
-                "host": { "const": false },
-                "after": after,
-                "setup-seconds": seconds
-            });
-            build_way(key, &properties)
-        };
         one_of(
             "exactly one of `host: true`, `setup` and `steps`",
             &[
                 build_way("host", &json!({ "host": { "const": true } })),
-                setup_way("setup", json!(setup)),
-                setup_way(
+                build_way(
+                    "setup",
+                    &json!({
+                        "setup": generator.subschema_for::<CapabilitySetup>(),
+                        "host": { "const": false },
+                        "after": after,
+                        "setup-seconds": seconds
+                    }),
+                ),
+                build_way(
                     "steps",
-                    json!({ "type": "array", "items": steps, "minItems": 1 }),
+                    &json!({
+                        "steps": {
+                            "type": "array", "items": steps, "minItems": 1
+                        },
+                        "post": { "type": "array", "items": steps },
+                        "host": { "const": false },
+                        "after": after,
+                        "setup-seconds": seconds
+                    }),
                 ),
             ],
         )

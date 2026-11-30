@@ -108,27 +108,27 @@ impl RunningSetups {
         settled.into_iter().filter_map(|one| one.timing).collect()
     }
 
-    /// Runs the post steps, last first, by `post-if`; a cancel stops setups.
+    /// Runs the post steps, last setup first; a cancel stops setups.
     pub async fn finish_posts(&self, status: ShardStatus) -> Vec<PostOutcome> {
         if status == ShardStatus::Cancelled {
             self.inner.handles.iter().for_each(AbortHandle::abort);
         }
         join_all(self.inner.ready.values().cloned()).await;
+        let mut posts = std::mem::take(&mut *SharedSetupState::lock_cell(
+            &self.inner.shared.posts,
+        ));
+        let order = &self.inner.order;
+        posts.sort_by_key(|post| {
+            order.iter().position(|cap| cap == post.capability())
+        });
         let mut outcomes = Vec::new();
-        loop {
-            let next =
-                SharedSetupState::lock_cell(&self.inner.shared.posts).pop();
-            let Some(post) = next else {
-                return outcomes;
-            };
+        for post in posts.into_iter().rev() {
             outcomes.push(
-                post.run_post_step(
-                    Arc::clone(&self.inner.shared),
-                    status.into(),
-                )
-                .await,
+                post.run(Arc::clone(&self.inner.shared), status.into())
+                    .await,
             );
         }
+        outcomes
     }
 }
 

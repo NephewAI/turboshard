@@ -11,14 +11,15 @@ use crate::failure::RunError;
 use crate::stepspec::{StepSpec, StepWork};
 
 impl SetupRun {
-    /// Runs `specs` in order; a step after a failure runs if its `if` says so.
+    /// Runs `specs` from `start`; later steps run if their `if` says so.
     pub(crate) fn run_steps<'a>(
         &'a mut self,
         specs: &'a [StepSpec],
         frame: &'a StepFrame,
+        start: ConditionStatus,
     ) -> BoxFuture<'a, Result<(), RunError>> {
         Box::pin(async move {
-            let mut status = ConditionStatus::Success;
+            let mut status = start;
             let mut first = None;
             for (index, spec) in specs.iter().enumerate() {
                 if let Err(error) =

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+capabilities.db: `post` needs `steps`; a `setup` action has its own post step, so remove `post`, at .github/turboshard.yml:4:3

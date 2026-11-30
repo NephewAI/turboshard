@@ -51,6 +51,9 @@ pub enum ResolvedCapability {
         /// The steps.
         #[generator(produce::<Vec<_>>().with().len(1usize..=2))]
         steps: Vec<SetupStep>,
+        /// Steps run at the shard's end, after its tasks.
+        #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+        post: Vec<SetupStep>,
         /// Setups this one starts after.
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,

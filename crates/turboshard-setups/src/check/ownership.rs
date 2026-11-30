@@ -18,8 +18,9 @@ impl SetupChecker<'_> {
             SetupBody::Action(_) => {
                 vec![StepId::from(setup.capability.to_string())]
             }
-            SetupBody::Steps(steps) => steps
+            SetupBody::Steps { steps, post } => steps
                 .iter()
+                .chain(post)
                 .filter_map(|step| StepSpec::from_job(step).ok()?.id)
                 .collect(),
         }

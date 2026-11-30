@@ -46,9 +46,21 @@ impl SetupRecipe {
             serde_yaml_ng::from_str(yaml).unwrap_or_default();
         Self {
             capability: CapName::from(name),
-            body: SetupBody::Steps(steps),
+            body: SetupBody::Steps {
+                steps,
+                post: Vec::new(),
+            },
             after: BTreeSet::new(),
         }
+    }
+
+    /// The same setup, with inline post steps written as YAML.
+    pub(in super::super) fn with_post_yaml(mut self, yaml: &str) -> Self {
+        let post: Vec<Step> = serde_yaml_ng::from_str(yaml).unwrap_or_default();
+        if let SetupBody::Steps { post: written, .. } = &mut self.body {
+            *written = post;
+        }
+        self
     }
 
     /// The same setup, started after others.

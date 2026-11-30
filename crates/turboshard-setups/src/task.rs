@@ -3,9 +3,11 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::check::SetupProblem;
+use super::expr::ConditionStatus;
 use super::failure::RunError;
 use super::log::RunLog;
 use super::ready::{SettledSetup, SetupFuture};
@@ -92,23 +94,26 @@ impl SetupTask {
         }
     }
 
-    /// Runs the setup's steps.
+    /// Runs the setup's steps, then queues its post steps for the shard's end.
     async fn run_setup_steps(
         &self,
         run: &mut SetupRun,
     ) -> Result<(), RunError> {
-        let specs = match &self.setup.body {
-            SetupBody::Action(used) => {
-                vec![StepSpec::build_action_step(&self.capability, used)]
+        let (specs, post) = match &self.setup.body {
+            SetupBody::Action(used) => (
+                vec![StepSpec::build_action_step(&self.capability, used)],
+                Vec::new(),
+            ),
+            SetupBody::Steps { steps, post } => {
+                (to_step_specs(steps)?, to_step_specs(post)?)
             }
-            SetupBody::Steps(steps) => steps
-                .iter()
-                .map(StepSpec::from_job)
-                .collect::<Result<_, _>>()
-                .map_err(|reason| SetupProblem::Unsupported { reason })?,
         };
         let frame = StepFrame::with_steps(Arc::clone(&self.shared.steps));
-        run.run_steps(&specs, &frame).await
+        let result = run
+            .run_steps(&specs, &frame, ConditionStatus::Success)
+            .await;
+        run.queue_steps_post(post);
+        result
     }
 
     /// When the setup started and, now, finished.
@@ -122,4 +127,13 @@ impl SetupTask {
             ready: millis(self.shared.began.elapsed()),
         }
     }
+}
+
+/// The steps a config holds, as specs the runner takes.
+fn to_step_specs(steps: &[Step]) -> Result<Vec<StepSpec>, SetupProblem> {
+    steps
+        .iter()
+        .map(StepSpec::from_job)
+        .collect::<Result<_, _>>()
+        .map_err(|reason| SetupProblem::Unsupported { reason })
 }

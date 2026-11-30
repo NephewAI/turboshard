@@ -24,4 +24,10 @@ pub enum CapabilityError {
     /// Steps with none listed.
     #[error("`steps` is empty; list a step, or use `host: true`")]
     NoSteps,
+    /// `post` without `steps`.
+    #[error(
+        "`post` needs `steps`; a `setup` action has its own post step, \
+         so remove `post`"
+    )]
+    PostWithoutSteps,
 }

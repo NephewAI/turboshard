@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use crate::context::SetupContexts;
 use crate::expr::ExprClient;
-use crate::node::PostStep;
+use crate::runner::QueuedPost;
 use crate::scope::StepMap;
 use serde_json::Value;
 
@@ -22,7 +22,7 @@ pub(crate) struct SharedSetupState {
     /// Every top-level step's result, for `steps.<id>`.
     pub(crate) steps: Arc<Mutex<StepMap>>,
     /// Post steps, in the order they registered.
-    pub(crate) posts: Mutex<Vec<PostStep>>,
+    pub(crate) posts: Mutex<Vec<QueuedPost>>,
     /// When the shard's setups began.
     pub(crate) began: Instant,
 }

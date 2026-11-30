@@ -12,6 +12,7 @@ enum CapabilityKey {
     Steps,
     After,
     Seconds,
+    Post,
 }
 
 impl CapabilityKey {
@@ -22,6 +23,7 @@ impl CapabilityKey {
             Self::Steps => "steps: [{ run: x }]",
             Self::After => "after: [a]",
             Self::Seconds => "setup-seconds: 3",
+            Self::Post => "post: [{ run: x }]",
         }
     }
 }
@@ -46,7 +48,10 @@ fn a_capability_is_exactly_one_of_host_setup_and_steps() {
             let host_extras = keys.contains(&CapabilityKey::Host)
                 && (keys.contains(&CapabilityKey::After)
                     || keys.contains(&CapabilityKey::Seconds));
-            assert_eq!(parsed.is_ok(), kinds == 1 && !host_extras, "{yaml:?}");
+            let post_without_steps = keys.contains(&CapabilityKey::Post)
+                && !keys.contains(&CapabilityKey::Steps);
+            let valid = kinds == 1 && !host_extras && !post_without_steps;
+            assert_eq!(parsed.is_ok(), valid, "{yaml:?}");
         });
 }
 
