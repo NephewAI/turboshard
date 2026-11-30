@@ -8,7 +8,7 @@ use super::cancel::RunCancellation;
 use super::settled::ShardSettlement;
 use super::shard_run::ShardRun;
 use super::{FailedStore, RunError, RunLog, ShardReport};
-use turboshard_setups::SetupTiming;
+use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
@@ -17,11 +17,13 @@ impl ShardRun<'_> {
         &self,
         outcome: &ShardOutcome,
         settled: &ShardSettlement,
-        timings: &[SetupTiming],
+        setups: &RunningSetups,
         log: &mut RunLog<W>,
     ) -> eyre::Result<()> {
         log.write_failed_lines(&outcome.failed);
-        self.publish_report(outcome, settled, timings)
+        let timings = setups.setup_timings().await;
+        let outputs = setups.step_outputs().await;
+        self.publish_report(outcome, settled, &timings, &outputs)
             .wrap_err("couldn't report to the runner")?;
         self.store_failed(outcome)
             .await
@@ -46,12 +48,14 @@ impl ShardRun<'_> {
         outcome: &ShardOutcome,
         settled: &ShardSettlement,
         timings: &[SetupTiming],
+        outputs: &[StepOutput],
     ) -> Result<(), RunError> {
         let report = ShardReport {
             shard: &self.shard_entry().name,
             failed: &outcome.failed,
             setup: settled.setup.as_ref(),
             timings,
+            outputs,
         };
         let mut live = self.environment.files.open_protocol()?;
         Ok(report.write_failure_report(&mut live)?)

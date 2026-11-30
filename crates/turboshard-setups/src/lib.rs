@@ -20,6 +20,7 @@ mod scope;
 mod shell;
 mod spec;
 mod status;
+mod step_output;
 mod stepspec;
 mod task;
 mod wait;
@@ -48,6 +49,7 @@ pub use names::{InputName, VarName};
 pub use node::{PostOutcome, PostResult};
 pub use spec::{ActionUse, SetupBody, SetupRecipe};
 pub use status::{SetupTiming, ShardStatus};
+pub use step_output::StepOutput;
 
 use launch::SetupLaunch;
 use ready::SetupFuture;
@@ -106,6 +108,13 @@ impl RunningSetups {
     pub async fn setup_timings(&self) -> Vec<SetupTiming> {
         let settled = join_all(self.inner.ready.values().cloned()).await;
         settled.into_iter().filter_map(|one| one.timing).collect()
+    }
+
+    /// Every setup step's outputs, once the setups have settled.
+    pub async fn step_outputs(&self) -> Vec<StepOutput> {
+        join_all(self.inner.ready.values().cloned()).await;
+        let steps = SharedSetupState::lock_cell(&self.inner.shared.steps);
+        StepOutput::from_steps(&steps)
     }
 
     /// Runs the post steps, last setup first; a cancel stops setups.

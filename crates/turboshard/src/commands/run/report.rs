@@ -11,6 +11,7 @@ use super::log::stamp_of;
 use super::table::{MarkdownTable, TableCell};
 use turboshard_setups::SetupFailed;
 use turboshard_setups::SetupTiming;
+use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{
     AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
 };
@@ -27,10 +28,12 @@ pub struct ShardReport<'a> {
     pub setup: Option<&'a SetupFailed>,
     /// When each setup started and was ready.
     pub timings: &'a [SetupTiming],
+    /// Every setup step's output, named `<step-id>-<name>`.
+    pub outputs: &'a [StepOutput],
 }
 
 impl ShardReport<'_> {
-    /// An annotation per failed task and setup, the summary, the output.
+    /// An annotation per failed task and setup, the summary, the outputs.
     pub fn write_failure_report<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
@@ -46,7 +49,10 @@ impl ShardReport<'_> {
         if let Some(summary) = self.render_summary() {
             protocol.append_summary(&summary)?;
         }
-        failed.set_output(protocol)
+        failed.set_output(protocol)?;
+        self.outputs.iter().try_for_each(|output| {
+            protocol.set_named_output(&output.name, &output.value)
+        })
     }
 
     /// The failed tasks, each with its error or exit code.

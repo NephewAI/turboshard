@@ -32,12 +32,20 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
     pub fn set_output(
         &mut self,
         output: ActionOutput,
-        value: &String,
+        value: &str,
     ) -> Result<(), ProtocolError> {
-        let name = output.output_name();
+        self.set_named_output(output.output_name().as_ref(), value)
+    }
+
+    /// Sets an output by any name, in heredoc form like `set_output`.
+    pub fn set_named_output(
+        &mut self,
+        name: &str,
+        value: &str,
+    ) -> Result<(), ProtocolError> {
         let entry = FileEntry::render_heredoc(
-            name.as_ref(),
-            value.as_ref(),
+            name,
+            value,
             DelimiterSeed::random_delimiter(),
         );
         Ok(self.outputs.write_all(entry.as_bytes())?)

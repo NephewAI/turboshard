@@ -2,11 +2,13 @@
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
+use turboshard_setups::StepOutput;
 
 use super::super::ShardReport;
 use turboshard_setups::SetupFailed;
 use turboshard_setups::protocol::{
-    AnnotationLevel, EntryFile, EntryKeys, RunAnnotation, RunnerProtocol,
+    AnnotationLevel, EntryFile, EntryKeys, ProtocolError, RunAnnotation,
+    RunnerProtocol,
 };
 use turboshard_turbo::cache::ExitStatus;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
@@ -89,6 +91,7 @@ impl GeneratedFindings {
             failed: &failed,
             setup: setup.as_ref(),
             timings: &[],
+            outputs: &[],
         };
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         report.write_failure_report(&mut protocol).ok();
@@ -105,4 +108,31 @@ impl GeneratedFindings {
         let summary = String::from_utf8_lossy(&parts.summary);
         assert_eq!(summary.is_empty(), failed.is_empty() && setup.is_none());
     }
+}
+
+/// A name and value per entry.
+pub(super) type EntryPairs = Vec<(String, String)>;
+
+/// The name and value of each entry a report writes to the outputs file.
+pub(super) fn read_back_outputs(
+    shard: &ShardName,
+    outputs: &[StepOutput],
+) -> Result<EntryPairs, ProtocolError> {
+    let report = ShardReport {
+        shard,
+        failed: &[],
+        setup: None,
+        timings: &[],
+        outputs,
+    };
+    let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
+    report.write_failure_report(&mut protocol)?;
+    let bytes = protocol.into_parts().outputs;
+    let written = String::from_utf8_lossy(&bytes);
+    let read = written.parse::<EntryFile>()?;
+    Ok(read
+        .file_entries()
+        .iter()
+        .map(|entry| (entry.name.to_string(), entry.value.clone()))
+        .collect())
 }

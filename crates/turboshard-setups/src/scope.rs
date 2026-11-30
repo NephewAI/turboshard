@@ -52,7 +52,9 @@ pub(crate) struct CapabilityScope {
 pub(crate) type ScopeCell = Arc<Mutex<CapabilityScope>>;
 
 /// How a step ended.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, ::bolero_generator::TypeGenerator,
+)]
 pub(crate) enum StepOutcome {
     /// It passed.
     Success,
@@ -63,7 +65,7 @@ pub(crate) enum StepOutcome {
 }
 
 /// A step's result, as `steps.<id>` shows it.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, ::bolero_generator::TypeGenerator)]
 pub(crate) struct StepRecord {
     /// What it wrote to `GITHUB_OUTPUT`, or the composite's outputs.
     pub(crate) outputs: BTreeMap<EntryName, String>,

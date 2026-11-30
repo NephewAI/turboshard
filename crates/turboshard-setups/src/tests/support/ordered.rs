@@ -63,6 +63,12 @@ impl OrderedCase {
             CapPicks::pick_env_of(&exports, "got").as_deref(),
             Some("ready")
         );
+        let outputs = running.step_outputs().await;
+        let named: Vec<(&str, &str)> = outputs
+            .iter()
+            .map(|o| (o.name.as_str(), o.value.as_str()))
+            .collect();
+        assert_eq!(named, [("gen-v", "ready")]);
         Ok(())
     }
 }

@@ -40,7 +40,7 @@ impl ShardRun<'_> {
         lines.add_ready_lines(&timings);
         lines.add_post_lines(&posts);
         let outcome = ran.wrap_err("couldn't run the shard")?;
-        self.finish_shard(&outcome, &settled, &timings, &mut log)
+        self.finish_shard(&outcome, &settled, &setups, &mut log)
             .await
     }
 

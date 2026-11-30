@@ -1,6 +1,6 @@
 //! The text newtypes of the protocols.
 
-/// The name of an entry in a file command's file: not empty, no `=` or NUL.
+/// A file command's entry name: not empty, no `=`, `<`, NUL or line break.
 #[derive(
     Debug,
     Clone,
@@ -19,12 +19,12 @@ pub struct EntryName(
             .len(1usize..=8)
             .chars(::bolero_generator::one_of((
                 ::bolero_generator::one_value_of([
-                    '%', ':', ',', '<', ' ', '.', '"', '\\', '/', '0', 'A',
+                    '%', ':', ',', ' ', '.', '"', '\\', '/', '0', 'A',
                     'a', 'ß', 'ŉ', 'é',
                 ]),
                 ::bolero_generator::ValueGenerator::filter_gen(
                     ::bolero_generator::produce::<char>(),
-                    |c| *c != '=' && *c != '\0',
+                    |c| !matches!(*c, '=' | '<' | '\0' | '\n' | '\r'),
                 ),
             )))
     )]
@@ -33,14 +33,17 @@ pub struct EntryName(
 
 /// What text failed to be an entry's name.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("`{0}` can't name an entry: it is empty or holds `=` or a NUL")]
+#[error(
+    "`{0}` can't name an entry: it is empty or holds `=`, `<`, a NUL or a \
+     line break"
+)]
 pub struct EntryNameError(String);
 
 impl TryFrom<String> for EntryName {
     type Error = EntryNameError;
 
     fn try_from(text: String) -> Result<Self, EntryNameError> {
-        if text.is_empty() || text.contains(['=', '\0']) {
+        if text.is_empty() || text.contains(['=', '<', '\0', '\n', '\r']) {
             Err(EntryNameError(text))
         } else {
             Ok(Self(text))
