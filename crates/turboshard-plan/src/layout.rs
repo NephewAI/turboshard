@@ -47,6 +47,7 @@ impl PlanLayout {
             &request.pools,
             &request.free,
             request.max,
+            request.shards,
         )?;
         let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
         let renderer = ShardRenderer { prepared, weights };

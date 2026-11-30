@@ -1,12 +1,14 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{MaxRunners, PlanRequest, TaskSample};
+use turboshard_plan::{
+    MaxRunners, PlanRequest, SelectRun, ShardCount, TaskSample,
+};
 
 use self::support::CaseError;
 use super::flag::SampleEvery;
 use super::lines::LineNumber;
-use super::{PlanInputs, RunInputs};
+use super::{PlanInputs, RunInputs, ScopeInput};
 use crate::environment::{ActionInputs, ProcessEnvironment};
 use crate::tests::support::hosted_step_variables;
 
@@ -85,4 +87,34 @@ fn a_sample_of_zero_keeps_all_and_any_other_keeps_every_nth() {
                 "{shown}"
             );
         });
+}
+
+#[test]
+fn a_scope_input_replaces_the_config_run_and_none_keeps_it() {
+    check!().with_type::<(PlanInputs, SelectRun)>().for_each(
+        |(plan, config)| {
+            let expected = match plan.scope {
+                None => *config,
+                Some(ScopeInput::All) => SelectRun::All,
+                Some(ScopeInput::Affected) => SelectRun::Affected,
+            };
+            assert_eq!(plan.pick_run(*config), expected);
+        },
+    );
+}
+
+#[test]
+fn a_scope_or_shards_value_that_is_not_listed_fails() {
+    check!().with_type::<u32>().for_each(|number| {
+        let text = number.to_string();
+        let scope: ActionInputs = [(String::from("scope"), text.clone())]
+            .into_iter()
+            .collect();
+        assert!(scope.parse_into::<PlanInputs>().is_err());
+        let shards: ActionInputs = [(String::from("shards"), text.clone())]
+            .into_iter()
+            .collect();
+        let parsed = shards.parse_into::<PlanInputs>().map(|plan| plan.shards);
+        assert_eq!(parsed.is_ok(), text.parse::<ShardCount>().is_ok());
+    });
 }

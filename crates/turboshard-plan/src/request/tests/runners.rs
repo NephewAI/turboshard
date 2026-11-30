@@ -27,7 +27,8 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
 #[test]
 fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let heavy = request.weigh_all_at(DurationSeconds(4_000_000));
+        let mut heavy = request.weigh_all_at(DurationSeconds(4_000_000));
+        heavy.shards = ShardCount::Auto;
         let Some((_, plan)) = heavy.solve_repaired() else {
             return;
         };
@@ -80,4 +81,45 @@ fn full_fixed_fleets_queue_or_fail_as_on_full_says() {
             }
         },
     );
+}
+
+#[test]
+fn a_fixed_count_wants_that_many_runners_per_group_up_to_the_max() {
+    check!().with_type::<(PlanRequest, MaxRunners)>().for_each(
+        |(request, count)| {
+            let mut request = request.clone();
+            request.shards = ShardCount::Fixed(*count);
+            let Some((request, plan)) = request.solve_repaired() else {
+                return;
+            };
+            let limit = request.max.map_or(256, MaxRunners::as_count);
+            let floor = count.as_count().min(limit);
+            plan.groups
+                .values()
+                .filter(|summary| summary.units.0 > 0)
+                .for_each(|summary| {
+                    assert!(summary.wanted.0 >= floor);
+                    assert!(summary.wanted.0 <= limit);
+                });
+        },
+    );
+}
+
+#[test]
+fn per_task_wants_one_runner_per_unit_up_to_the_max() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let mut request = request.clone();
+        request.shards = ShardCount::PerTask;
+        let Some((request, plan)) = request.solve_repaired() else {
+            return;
+        };
+        let limit = u32::from(request.max.map_or(256, MaxRunners::as_count));
+        plan.groups
+            .values()
+            .filter(|summary| summary.units.0 > 0)
+            .for_each(|summary| {
+                let wanted = u32::from(summary.wanted.0);
+                assert_eq!(wanted, summary.units.0.min(limit));
+            });
+    });
 }

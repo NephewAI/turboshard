@@ -22,6 +22,7 @@ use crate::prepared::PreparedRequest;
 use crate::rules::DeferLayer;
 use crate::select::SelectedTasks;
 use crate::selection::SelectSettings;
+use crate::shard_count::ShardCount;
 use crate::task::{TaskKey, TaskList};
 use crate::weights::WeightRules;
 
@@ -58,6 +59,8 @@ pub struct PlanRequest {
     pub overlays: OverlayMap,
     /// The most runners a group may start, from the input or the config.
     pub max: Option<MaxRunners>,
+    /// Runners each group wants: the formula, a fixed count or per unit.
+    pub shards: ShardCount,
     /// The remote cache's answers, by hash.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
     pub cache: BTreeMap<TaskHash, CacheState>,

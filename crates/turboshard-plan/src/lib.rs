@@ -28,6 +28,7 @@ mod runner_count;
 mod select;
 mod selection;
 mod shard;
+mod shard_count;
 mod tag;
 mod tag_rules;
 mod task;
@@ -78,6 +79,7 @@ pub use runner_count::RunnerCount;
 pub use select::TaskVerdict;
 pub use selection::{SelectRun, SelectSettings, UncacheableRule};
 pub use shard::RunnerShard;
+pub use shard_count::{ShardCount, ShardCountError};
 pub use tag::TaskTag;
 pub use tag_rules::{TagRule, TagRules};
 pub use task::{

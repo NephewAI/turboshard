@@ -11,17 +11,20 @@ use crate::note::PlanNote;
 use crate::pool::RunnerPool;
 use crate::routing::RoutingClass;
 use crate::runner_count::RunnerCount;
+use crate::shard_count::ShardCount;
 use crate::time::{DurationMillis, DurationSeconds};
 
 /// The runners each group wants.
 pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
 
-/// A group's planned time and its number of classes.
+/// A group's planned time, classes and units.
 struct GroupLoad {
     /// The classes' planned time.
     time: DurationMillis,
     /// How many classes the group has.
     classes: usize,
+    /// How many units the group's classes hold.
+    units: usize,
 }
 
 impl GroupLoad {
@@ -31,9 +34,11 @@ impl GroupLoad {
             let load = loads.entry(&class.group).or_insert(Self {
                 time: DurationMillis::default(),
                 classes: 0,
+                units: 0,
             });
             load.time = load.time.saturating_plus(class.duration);
             load.classes = load.classes.saturating_add(1);
+            load.units = load.units.saturating_add(class.units.len());
             loads
         })
     }
@@ -68,10 +73,11 @@ impl ShardPlacer<'_> {
         best.and_then(|at| self.pools.get(at))
     }
 
-    /// Each group's runners: the formula, one per class, within the cap.
+    /// Each group's runners: the chosen count, within the cap.
     pub(super) fn group_wants(
         &mut self,
         cap: Option<MaxRunners>,
+        shards: ShardCount,
     ) -> Result<GroupWants, PlanError> {
         let limit = cap.unwrap_or(MATRIX_LIMIT);
         let loads = GroupLoad::of_groups(self.classes);
@@ -83,8 +89,11 @@ impl ShardPlacer<'_> {
                 let formula = pool.map(|pool| {
                     RunnerCount::from_formula(load.time, pool.shard.concurrency)
                 });
-                let full =
-                    formula.filter(|n| cap.is_none() && n.exceeds_matrix());
+                let full = formula.filter(|n| {
+                    shards == ShardCount::Auto
+                        && cap.is_none()
+                        && n.exceeds_matrix()
+                });
                 self.notes.extend(full.map(|wanted| PlanNote::MatrixFull {
                     group: group.clone(),
                     wanted,
@@ -92,7 +101,7 @@ impl ShardPlacer<'_> {
                 }));
                 let ceiling = usize::from(limit.as_count());
                 let wanted =
-                    formula.map(|n| usize::from(n.0).max(load.classes));
+                    shards.want_runners(formula, load.classes, load.units);
                 wants.extend(wanted.map(|n| (group.clone(), n.min(ceiling))));
                 Ok(wants)
             },

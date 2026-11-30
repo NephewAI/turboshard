@@ -30,15 +30,17 @@ pub(super) fn read_config(
     Ok(loaded)
 }
 
-/// What turbo builds for the config's tasks.
+/// What turbo builds for the config's tasks, diffed for the run's scope.
 pub(super) fn load_options(
     loaded: &LoadedConfig,
     event: &EventFile,
     environment: &ProcessEnvironment,
+    run: SelectRun,
 ) -> LoadOptions {
-    let select = &loaded.config.select;
-    let base = match select.run {
-        SelectRun::Affected => select.base.clone().or_else(|| event.base()),
+    let base = match run {
+        SelectRun::Affected => {
+            loaded.config.select.base.clone().or_else(|| event.base())
+        }
         SelectRun::Misses | SelectRun::All => None,
     };
     let tasks = loaded.config.turbo.tasks.iter();

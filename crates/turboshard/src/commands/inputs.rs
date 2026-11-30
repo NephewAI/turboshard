@@ -2,13 +2,17 @@
 
 mod flag;
 mod lines;
+mod scope;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
-use turboshard_plan::{MatrixEntry, MaxRunners, ProfileName, RunId};
+use turboshard_plan::{
+    MatrixEntry, MaxRunners, ProfileName, RunId, ShardCount,
+};
 
 pub use self::flag::{FlagInput, SampleEvery};
 pub use self::lines::{TaskIds, VarLines, VarsError};
+pub use self::scope::ScopeInput;
 use crate::environment::JsonInput;
 
 /// Inputs of `command: plan`; each doc comment is the input's description.
@@ -44,6 +48,12 @@ pub struct PlanInputs {
     /// Replace the config's max for this run, 1-256; empty keeps it
     #[serde(default)]
     pub max: Option<MaxRunners>,
+    /// Which tasks run: all, or affected; empty keeps the config's select.run
+    #[serde(default)]
+    pub scope: Option<ScopeInput>,
+    /// Runners per job group: auto, a count from 1 to 256, or per-task
+    #[serde(default)]
+    pub shards: ShardCount,
     /// Template variables, one key=value per line
     #[serde(default)]
     pub vars: VarLines,

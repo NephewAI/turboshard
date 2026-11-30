@@ -13,6 +13,7 @@ use crate::note::PlanNote;
 use crate::pool::{FleetKind, OnFull, RunnerPool};
 use crate::routing::RoutingClass;
 use crate::runner_count::RunnerCount;
+use crate::shard_count::ShardCount;
 
 /// The pool of each class's runners, what each group wanted, and warnings.
 pub(crate) struct PlacedRunners {
@@ -45,6 +46,7 @@ impl PlacedRunners {
         pools: &[RunnerPool],
         free: &BTreeMap<PoolName, FreeRunners>,
         cap: Option<MaxRunners>,
+        shards: ShardCount,
     ) -> Result<Self, PlanError> {
         let room = pools.iter().map(|pool| {
             let free = free.get(&pool.name).map_or(0, |free| free.0);
@@ -57,7 +59,7 @@ impl PlacedRunners {
             given: classes.iter().map(|_| Vec::new()).collect(),
             notes: Vec::new(),
         };
-        let want = placer.group_wants(cap)?;
+        let want = placer.group_wants(cap, shards)?;
         placer.give_first_runners()?;
         placer.give_more_runners(&want);
         let counted = want

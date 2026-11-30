@@ -66,7 +66,8 @@ impl PlanCommand {
         let workspace = CheckoutWorkspace::from_checkout(environment)?;
         let loaded = read_config(inputs, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());
-        let options = load_options(&loaded, &event, environment);
+        let run = inputs.pick_run(loaded.config.select.run);
+        let options = load_options(&loaded, &event, environment, run);
         let selected =
             loaded.config.select_profile(&inputs.profile, inputs.max)?;
         let probes = &selected.probes;

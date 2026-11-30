@@ -1,18 +1,30 @@
 //! The macro that declares the action struct with its input names.
 
-/// Declares `DeclaredAction` from attributes, inputs and outputs, split by `;`.
+/// Declares `DeclaredAction`; each description is also its field's doc.
 macro_rules! action_struct {
     (
         $(#[$meta:meta])*
         ;
-        $($(#[$imeta:meta])* $input:ident,)*
+        $($input:ident $(as $name:tt)? = $default:tt : $idesc:tt,)*
         ;
-        $($(#[$ometa:meta])* $output:ident,)*
+        $($output:ident : $odesc:tt,)*
     ) => {
         $(#[$meta])*
         pub struct DeclaredAction {
-            $($(#[$imeta])* pub(super) $input: String,)*
-            $($(#[$ometa])* pub(super) $output: String,)*
+            $(
+                #[doc = $idesc]
+                #[input(
+                    $(name = $name,)?
+                    description = $idesc,
+                    default = $default
+                )]
+                pub(super) $input: String,
+            )*
+            $(
+                #[doc = $odesc]
+                #[output(description = $odesc)]
+                pub(super) $output: String,
+            )*
         }
 
         impl DeclaredAction {

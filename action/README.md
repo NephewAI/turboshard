@@ -52,6 +52,12 @@ jobs:
 
 The published JSON Schema and the Pkl package describe the config file, `.github/turboshard.yml` by default. The turboshard docs hold the config reference.
 
+## Scope and shards
+
+`scope` sets which tasks a `plan` keeps, and overrides the config's `select.run` for that run. `all` keeps every planned task, and `affected` keeps the tasks in the affected scope. The affected scope diffs against the config's `select.base`, or the event's base when that is unset. Empty keeps the config's choice, and any other value fails.
+
+`shards` sets how many runners each job group starts. `auto`, the default, uses the planner's formula. A whole number from 1 to 256 fixes the count in each group, and `per-task` starts one runner per unit, which is one task unless tasks must share a shard. `max` still caps every count, and each class keeps at least one runner. Any other value fails.
+
 ## Permissions
 
 `gate` needs `actions: read` for the runs list, and turbo's token (`TURBO_TOKEN`, `TURBO_TEAMID`) for the remote cache. `plan` reads runner and workflow-run APIs with `github-token`, which defaults to the job's token.

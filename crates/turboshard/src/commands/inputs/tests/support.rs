@@ -24,11 +24,14 @@ impl PlanInputs {
         let explain: Vec<String> =
             self.explain.0.iter().map(ToString::to_string).collect();
         let max = self.max.map(|max| max.to_string());
+        let scope = self.scope.map(|scope| scope.to_string());
         let defer = self.defer_to.map(|run| run.0.to_string());
         [
             ("INPUT_CONFIG", self.config.clone()),
             ("INPUT_PROFILE", self.profile.to_string()),
             ("INPUT_MAX", max.unwrap_or_default()),
+            ("INPUT_SCOPE", scope.unwrap_or_default()),
+            ("INPUT_SHARDS", self.shards.to_string()),
             ("INPUT_VARS", vars.join("\n")),
             ("INPUT_FORCE", self.force.as_runner_text().to_owned()),
             ("INPUT_SAMPLE", self.sample.0.to_string()),

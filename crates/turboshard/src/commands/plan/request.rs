@@ -60,26 +60,25 @@ pub(super) fn build_request(
     selected: &SelectedProfile<'_>,
     workflow: &Workflow,
     found: &ConcurrentResults,
-    asked: (HashAnswers, Option<OtherPlan>),
+    (answers, other): (HashAnswers, Option<OtherPlan>),
 ) -> Result<PlanRequest, PlanError> {
-    let (answers, other) = asked;
     let run = RunIdentity::from_workflow_run(workflow);
-    let vars = inputs.vars.0.clone();
     let graph = &found.graph.graph;
     Ok(PlanRequest {
         tasks: selected.tags.tag_tasks(graph.tasks.clone()),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
-        selection: selected.selection,
+        selection: inputs.with_scope(selected.selection),
         weights: selected.weights.clone(),
         units: selected.units,
         env: selected.env.clone(),
-        overlays: selected.overlay_map(&vars, &run)?,
+        overlays: selected.overlay_map(&inputs.vars.0, &run)?,
         max: selected.max,
+        shards: inputs.shards,
         cache: cache_states(graph, &answers),
         durations: recorded_durations(graph, found.recent.as_ref(), &answers),
         free: found.free.clone(),
-        vars,
+        vars: inputs.vars.0.clone(),
         run,
         force: inputs.force.into(),
         sample: inputs.sample.into(),
