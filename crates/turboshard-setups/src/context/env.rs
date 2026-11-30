@@ -1,15 +1,15 @@
 //! The environment setups inherit.
 
-use crate::names::VarName;
 use std::collections::BTreeMap;
 use std::fmt;
+use turboshard_plan::EnvVar;
 
 /// The environment setups inherit: the run step's own, every variable.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct BaseEnv(pub BTreeMap<VarName, String>);
+pub struct BaseEnv(pub BTreeMap<EnvVar, String>);
 
 /// The environment a process starts with.
-pub(in super::super) type ProcessEnv = BTreeMap<VarName, String>;
+pub(in super::super) type ProcessEnv = BTreeMap<EnvVar, String>;
 
 impl fmt::Debug for BaseEnv {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -22,7 +22,7 @@ impl FromIterator<(String, String)> for BaseEnv {
         Self(
             pairs
                 .into_iter()
-                .map(|(name, text)| (VarName::from(name), text))
+                .map(|(name, text)| (EnvVar::from(name), text))
                 .collect(),
         )
     }

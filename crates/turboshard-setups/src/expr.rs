@@ -3,7 +3,6 @@
 mod client;
 mod context;
 mod error;
-mod json;
 mod name;
 mod piece;
 mod status;
@@ -16,7 +15,6 @@ pub use status::ConditionStatus;
 
 pub(crate) use client::ExprClient;
 pub(crate) use context::ExprContext;
-pub(crate) use json::{build_object, show_or_null, show_text};
 pub(crate) use piece::TemplatePiece;
 
 /// An `if` as its expression text; a bool becomes `true` or `false`.

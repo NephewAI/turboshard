@@ -3,9 +3,8 @@
 use crate::spec::StepId;
 use std::path::{Path, PathBuf};
 
-use crate::expr::{build_object, show_text};
 use crate::spec::ActionTarget;
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// The action a level runs, as `github.action*` and `GITHUB_ACTION*` say.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -55,22 +54,22 @@ impl ActionInfo {
 
     /// The `github` context with this action's members set.
     pub(crate) fn github_context(&self, base: &Value) -> Value {
-        let (repository, git_ref) = match &self.origin {
-            Some((repository, git_ref)) => {
-                (show_text(repository), show_text(git_ref))
-            }
-            None => (Value::Null, Value::Null),
-        };
-        let own = [
-            ("action", show_text(&self.name)),
-            ("action_path", show_text(&self.path.display())),
-            ("action_repository", repository),
-            ("action_ref", git_ref),
-        ];
-        let kept = base.as_object().into_iter().flatten();
-        build_object(
-            kept.map(|(key, value)| (key.clone(), value.clone()))
-                .chain(own.map(|(key, value)| (key.to_owned(), value))),
+        let (repository, git_ref) = (self.origin.as_ref())
+            .map_or((None, None), |(repository, git_ref)| {
+                (Some(repository), Some(git_ref))
+            });
+        let own = json!({
+            "action": self.name,
+            "action_path": self.path.display().to_string(),
+            "action_repository": repository,
+            "action_ref": git_ref,
+        });
+        let members = [base, &own].into_iter().filter_map(Value::as_object);
+        Value::Object(
+            members
+                .flatten()
+                .map(|(key, value)| (key.clone(), value.clone()))
+                .collect(),
         )
     }
 

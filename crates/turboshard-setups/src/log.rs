@@ -2,7 +2,8 @@
 
 use std::time::Duration;
 
-use crate::protocol::WorkflowCommand;
+/// The line that closes a group.
+const END_GROUP: &str = "::endgroup::";
 
 /// The text a setup printed so far.
 #[derive(Debug, Default)]
@@ -28,22 +29,14 @@ impl RunLog {
 
     /// The group: a timed header, the lines, the end; inner groups print plain.
     pub(crate) fn format_group(&self, title: &str, took: Duration) -> String {
-        let mut out =
-            format!("::group::{title} ({:.1}s)\n", took.as_secs_f64());
-        for line in self.text.lines() {
-            match line.parse::<WorkflowCommand>() {
-                Ok(WorkflowCommand::Group(inner)) => {
-                    out.push_str(inner.as_ref());
-                    out.push('\n');
-                }
-                Ok(WorkflowCommand::EndGroup) => {}
-                _ => {
-                    out.push_str(line);
-                    out.push('\n');
-                }
-            }
-        }
-        out.push_str("::endgroup::\n");
-        out
+        let body: String = (self.text.lines())
+            .filter(|line| *line != END_GROUP)
+            .map(|line| line.strip_prefix("::group::").unwrap_or(line))
+            .flat_map(|line| [line, "\n"])
+            .collect();
+        format!(
+            "::group::{title} ({:.1}s)\n{body}{END_GROUP}\n",
+            took.as_secs_f64()
+        )
     }
 }

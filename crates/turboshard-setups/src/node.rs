@@ -3,7 +3,6 @@
 mod post;
 mod runtime;
 
-use crate::names::VarName;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -120,12 +119,12 @@ impl SetupRun {
         env.extend(
             action
                 .input_env()
-                .map(|(name, value)| (VarName::from(name), value)),
+                .map(|(name, value)| (EnvVar::from(name), value)),
         );
         env.extend(
             state
                 .iter()
-                .map(|(k, v)| (VarName::from(format!("STATE_{k}")), v.clone())),
+                .map(|(k, v)| (EnvVar::from(format!("STATE_{k}")), v.clone())),
         );
         let process = ProcessSpec {
             argv: vec![

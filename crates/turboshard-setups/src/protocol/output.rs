@@ -1,10 +1,6 @@
 //! The outputs `action.yml` declares.
 
-mod label;
-
 use bolero_generator::TypeGenerator;
-
-pub use self::label::{OutputDescription, OutputName};
 
 /// One of the outputs `action.yml` declares.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -42,8 +38,8 @@ impl ActionOutput {
 
     /// The name `action.yml` declares and `steps.<id>.outputs` reads.
     #[must_use]
-    pub const fn output_name(self) -> OutputName {
-        OutputName::new(match self {
+    pub const fn output_name(self) -> &'static str {
+        match self {
             Self::Matrices => "matrices",
             Self::Counts => "counts",
             Self::Empty => "empty",
@@ -52,13 +48,13 @@ impl ActionOutput {
             Self::Left => "left",
             Self::Failed => "failed",
             Self::Bin => "bin",
-        })
+        }
     }
 
     /// The description `action.yml` gives, led by the commands that set it.
     #[must_use]
-    pub const fn output_description(self) -> OutputDescription {
-        OutputDescription::new(match self {
+    pub const fn output_description(self) -> &'static str {
+        match self {
             Self::Matrices => {
                 "plan: one matrix per job group, as a JSON object"
             }
@@ -74,7 +70,7 @@ impl ActionOutput {
                 "run and gate: ids of the tasks that failed, space-separated"
             }
             Self::Bin => "install: path of the turboshard binary",
-        })
+        }
     }
 }
 

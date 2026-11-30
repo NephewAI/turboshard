@@ -28,21 +28,6 @@ pub enum ProtocolError {
     /// An output's value didn't serialize.
     #[error("couldn't serialize an output as JSON")]
     Json(#[from] serde_json::Error),
-    /// A line that should be a workflow command isn't.
-    #[error("`{line}` is not a workflow command")]
-    NotACommand {
-        /// The line.
-        line: String,
-    },
-    /// A command's property isn't one the runner reads.
-    #[error(
-        "`{property}` is not a property of a workflow command, \
-         or its value isn't right"
-    )]
-    BadProperty {
-        /// The property as written.
-        property: String,
-    },
     /// A line of a file command's file is neither entry form.
     #[error(
         "line {line}: `{text}` is neither `name=value` nor `name<<DELIMITER`"

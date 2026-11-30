@@ -1,6 +1,5 @@
 //! One setup's run: what its expressions read and how processes run.
 
-use crate::names::VarName;
 use std::sync::Arc;
 
 use tokio::io::AsyncWriteExt;
@@ -8,11 +7,12 @@ use turboshard_plan::{CapName, EnvVar};
 
 use super::{ActionInfo, SharedSetupState, StepFrame};
 use crate::context::ProcessEnv;
-use crate::expr::{ConditionStatus, ExprContext, build_object};
+use crate::expr::{ConditionStatus, ExprContext};
 use crate::failure::RunError;
 use crate::files::{ProcessFinish, ProcessSpec, StepEffects, StepFiles};
 use crate::log::RunLog;
-use crate::scope::{ScopeCell, StepRecord};
+use crate::scope::ScopeCell;
+use serde_json::json;
 
 /// One setup's run.
 pub(crate) struct SetupRun {
@@ -39,22 +39,20 @@ impl SetupRun {
             || self.shared.github.clone(),
             |action| action.github_context(&self.shared.github),
         );
-        let named = [
-            ("github", github),
-            ("runner", self.shared.runner.clone()),
-            ("env", contexts.env_value(&effects)),
-            ("matrix", contexts.matrix.clone()),
-            (
-                "steps",
-                StepRecord::to_steps_context(&SharedSetupState::lock_cell(
-                    &frame.steps,
-                )),
-            ),
-        ];
-        let inputs =
-            frame.inputs.iter().map(|inputs| ("inputs", inputs.clone()));
+        let mut values = json!({
+            "github": github,
+            "runner": self.shared.runner,
+            "env": contexts.env_value(&effects),
+            "matrix": contexts.matrix,
+            "steps": *SharedSetupState::lock_cell(&frame.steps),
+        });
+        (values.as_object_mut().zip(frame.inputs.clone()))
+            .into_iter()
+            .for_each(|(members, inputs)| {
+                members.insert("inputs".to_owned(), inputs);
+            });
         ExprContext {
-            contexts: build_object(named.into_iter().chain(inputs)),
+            contexts: values,
             status,
             workspace: contexts.workspace.clone(),
             client: Arc::clone(&self.shared.expressions),
@@ -71,16 +69,14 @@ impl SetupRun {
         let effects = SharedSetupState::lock_cell(&self.scope).view_as_step();
         let mut env = self.shared.contexts.process_env(&effects);
         let given = frame.env.iter().chain(step_env);
-        env.extend(given.map(|(k, v)| {
-            (VarName::from(k.to_string()), String::from(v.as_str()))
-        }));
-        env.extend(files.step_variables().map(|(k, v)| (VarName::from(k), v)));
+        env.extend(given.cloned());
+        env.extend(files.step_variables().map(|(k, v)| (EnvVar::from(k), v)));
         env.extend(
             frame
                 .action
                 .iter()
                 .flat_map(ActionInfo::env_variables)
-                .map(|(name, value)| (VarName::from(name), value)),
+                .map(|(name, value)| (EnvVar::from(name), value)),
         );
         env
     }

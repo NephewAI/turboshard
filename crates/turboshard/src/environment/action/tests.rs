@@ -43,9 +43,9 @@ fn every_output_is_declared_with_its_description() {
         .exhaustive()
         .for_each(|output| {
             let published = PublishedAction::read_action_yml()?;
-            let name = output.output_name().to_string();
+            let name = output.output_name();
             let description =
-                published.read_text_at("outputs", &name, "description");
+                published.read_text_at("outputs", name, "description");
             assert_eq!(
                 description,
                 Some(output.output_description().to_string())

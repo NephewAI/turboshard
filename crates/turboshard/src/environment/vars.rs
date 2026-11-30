@@ -7,18 +7,18 @@ use std::str::FromStr;
 
 use super::EnvironmentError;
 use super::var::KnownVar;
-use turboshard_setups::VarName;
+use turboshard_plan::EnvVar;
 
 /// The whole environment, which never prints.
 #[derive(Clone, Default)]
-pub(super) struct CapturedVars(pub(super) BTreeMap<VarName, String>);
+pub(super) struct CapturedVars(pub(super) BTreeMap<EnvVar, String>);
 
 impl FromIterator<(String, String)> for CapturedVars {
     fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
         Self(
             pairs
                 .into_iter()
-                .map(|(name, value)| (VarName::from(name), value))
+                .map(|(name, value)| (EnvVar::from(name), value))
                 .collect(),
         )
     }
@@ -27,7 +27,7 @@ impl FromIterator<(String, String)> for CapturedVars {
 impl CapturedVars {
     /// The value of the variable with this name.
     pub(super) fn get_value(&self, name: impl AsRef<str>) -> Option<&String> {
-        self.0.get(name.as_ref())
+        self.0.get(&EnvVar::from(name.as_ref()))
     }
 
     /// A variable's text as a string-like type.

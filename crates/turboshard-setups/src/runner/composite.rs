@@ -10,11 +10,12 @@ use super::{
 };
 use crate::action::ActionDir;
 use crate::check::SetupProblem;
-use crate::expr::{ConditionStatus, build_object, show_text};
+use crate::expr::ConditionStatus;
 use crate::failure::RunError;
 use crate::protocol::{EntryName, ProtocolError};
 use crate::scope::StepMap;
 use crate::stepspec::StepSpec;
+use serde_json::json;
 
 /// A composite action being run by a `uses:` step.
 pub(super) struct CompositeAction<'a> {
@@ -33,9 +34,7 @@ impl CompositeAction<'_> {
     fn build_frame(&self, inputs: &ActionInputs) -> StepFrame {
         StepFrame {
             steps: Arc::new(Mutex::new(StepMap::new())),
-            inputs: Some(build_object(
-                inputs.iter().map(|(k, v)| (k.0.as_str(), show_text(v))),
-            )),
+            inputs: Some(json!(inputs)),
             action: Some(self.info.clone()),
             env: self
                 .step

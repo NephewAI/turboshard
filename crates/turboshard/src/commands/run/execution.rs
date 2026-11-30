@@ -2,7 +2,6 @@
 
 use std::io;
 use std::sync::Arc;
-use turboshard_setups::VarName;
 
 use eyre::WrapErr as _;
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
@@ -56,7 +55,7 @@ impl ShardRun<'_> {
         let name = Rendered::from(entry.name.to_string());
         entry.env.insert(EnvVar::from(SHARD_VARIABLE), name);
         let environment = self.environment;
-        let path = environment.base_env().0.remove(&VarName::from("PATH"));
+        let path = environment.base_env().0.remove(&EnvVar::from("PATH"));
         let force = self.inputs.force.unwrap_or_default();
         let options = ShardOptions {
             force: CacheForce::from(force),

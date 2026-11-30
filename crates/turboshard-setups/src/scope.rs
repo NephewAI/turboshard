@@ -6,11 +6,9 @@ use std::sync::{Arc, Mutex};
 
 use turboshard_plan::EnvVar;
 
-use super::expr::{build_object, show_text};
 use crate::exports::SetupExports;
 use crate::protocol::EntryName;
 use crate::spec::StepId;
-use serde_json::Value;
 
 /// Env and path directories, in the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -53,8 +51,15 @@ pub(crate) type ScopeCell = Arc<Mutex<CapabilityScope>>;
 
 /// How a step ended.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, ::bolero_generator::TypeGenerator,
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    serde::Serialize,
+    ::bolero_generator::TypeGenerator,
 )]
+#[serde(rename_all = "lowercase")]
 pub(crate) enum StepOutcome {
     /// It passed.
     Success,
@@ -65,7 +70,7 @@ pub(crate) enum StepOutcome {
 }
 
 /// A step's result, as `steps.<id>` shows it.
-#[derive(Debug, Clone, ::bolero_generator::TypeGenerator)]
+#[derive(Debug, Clone, serde::Serialize, ::bolero_generator::TypeGenerator)]
 pub(crate) struct StepRecord {
     /// What it wrote to `GITHUB_OUTPUT`, or the composite's outputs.
     pub(crate) outputs: BTreeMap<EntryName, String>,
@@ -92,40 +97,5 @@ impl CapabilityScope {
         let mut all = self.inherited.clone();
         all.overlay_later(&self.own);
         all
-    }
-}
-
-impl std::fmt::Display for StepOutcome {
-    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        out.write_str(match self {
-            Self::Success => "success",
-            Self::Failure => "failure",
-            Self::Skipped => "skipped",
-        })
-    }
-}
-
-impl StepRecord {
-    /// The record as the `steps.<id>` value.
-    fn to_step_value(&self) -> Value {
-        let outputs = build_object(
-            self.outputs
-                .iter()
-                .map(|(k, v)| (k.to_string(), show_text(v))),
-        );
-        build_object([
-            ("outputs", outputs),
-            ("outcome", show_text(&self.outcome)),
-            ("conclusion", show_text(&self.conclusion)),
-        ])
-    }
-
-    /// The `steps` context for these records.
-    pub(crate) fn to_steps_context(steps: &StepMap) -> Value {
-        build_object(
-            steps
-                .iter()
-                .map(|(id, step)| (id.0.clone(), step.to_step_value())),
-        )
     }
 }

@@ -46,7 +46,7 @@ pub use fetch::{
     DownloadError, FetchError, NameError, RepoName, RepoOwner, RepoSlug,
     RepoZipball, SlugError, ZipballSource,
 };
-pub use names::{InputName, VarName};
+pub use names::InputName;
 pub use node::{PostOutcome, PostResult};
 pub use spec::{ActionUse, SetupBody, SetupRecipe};
 pub use status::{SetupTiming, ShardStatus};

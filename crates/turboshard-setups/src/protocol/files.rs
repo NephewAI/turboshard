@@ -34,7 +34,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         output: ActionOutput,
         value: &str,
     ) -> Result<(), ProtocolError> {
-        self.set_named_output(output.output_name().as_ref(), value)
+        self.set_named_output(output.output_name(), value)
     }
 
     /// Sets an output by any name, in heredoc form like `set_output`.
