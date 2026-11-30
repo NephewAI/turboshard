@@ -1,12 +1,12 @@
 //! Checks of a request's tags and templates.
 
+mod variables;
+
 use super::PreparedRequest;
 use crate::error::{CommaList, PlanError};
-use crate::names::{InputText, OverlayName};
-use crate::pool::RunsOn;
+use crate::names::OverlayName;
 use crate::tag::TaskTag;
 use crate::task::{TaskKey, TurboTask};
-use crate::template::{ShardTemplate, TemplateError, TemplateVar};
 
 /// Checks the names a prepared request uses against what the config has.
 pub(super) struct PreparedCheck<'p, 'a> {
@@ -87,38 +87,5 @@ impl PreparedCheck<'_, '_> {
                 })
             },
         )
-    }
-
-    /// Every template the config holds: env, overlays and pool labels.
-    fn all_templates(&self) -> impl Iterator<Item = &ShardTemplate> {
-        let request = self.prepared.request;
-        let overlays = request.overlays.values();
-        let overlays =
-            overlays.flat_map(|o| o.when.iter().chain(o.set.values()));
-        let labels =
-            request.pools.iter().filter_map(|pool| match &pool.runs_on {
-                RunsOn::Label(template) => Some(template),
-                RunsOn::Labels(_) | RunsOn::Group { .. } => None,
-            });
-        request.env.values().chain(overlays).chain(labels)
-    }
-
-    /// Fails when a template names a variable the `vars` input lacks.
-    pub(super) fn check_variables(&self) -> Result<(), PlanError> {
-        let vars = &self.prepared.request.vars;
-        let missing = self.all_templates().find_map(|template| {
-            let named = template.named_variables().find_map(|var| match var {
-                TemplateVar::User(name) if !vars.contains_key(name) => {
-                    Some(name)
-                }
-                _ => None,
-            });
-            Some((template, named?))
-        });
-        missing.map_or(Ok(()), |(template, name)| {
-            let template = InputText(template.to_string());
-            let name = name.clone();
-            Err(TemplateError::Unknown { template, name }.into())
-        })
     }
 }

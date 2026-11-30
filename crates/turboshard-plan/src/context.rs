@@ -1,13 +1,13 @@
 //! The values a template renders against, shard by shard.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::names::{
-    Event, JobGroup, PoolName, Sha, TemplateVariable, VarValue,
+    CapName, Event, JobGroup, PoolName, Sha, TemplateVariable, VarValue,
 };
 use crate::profile::ShardProfile;
 
@@ -113,4 +113,8 @@ pub struct TemplateContext<'a> {
     pub index: ShardIndex,
     /// The pool's shard profile.
     pub profile: &'a ShardProfile,
+    /// The capabilities the shard's units need, host and setup alike.
+    pub needs: &'a BTreeSet<CapName>,
+    /// The pool's host capabilities.
+    pub has: &'a [CapName],
 }

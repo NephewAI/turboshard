@@ -1,5 +1,6 @@
 //! Properties of rendering templates.
 
+mod capability;
 mod support;
 mod wire;
 

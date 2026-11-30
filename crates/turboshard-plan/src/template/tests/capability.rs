@@ -1,0 +1,25 @@
+//! Properties of the `needs.` and `has.` variables.
+
+use bolero::check;
+
+use super::*;
+use crate::names::CapName;
+use support::ShardFacts;
+
+#[test]
+fn a_capability_variable_renders_whether_the_shard_needs_or_has_it() {
+    check!()
+        .with_type::<(CapName, ShardFacts)>()
+        .for_each(|(cap, shard)| {
+            let raw = format!("{{needs.{cap}}}|{{has.{cap}}}");
+            let want = format!(
+                "{}|{}",
+                shard.needs.contains(cap),
+                shard.has.contains(cap)
+            );
+            let rendered = raw
+                .parse::<ShardTemplate>()
+                .map(|t| t.render_shard(&shard.template_context()));
+            assert_eq!(rendered, Ok(Ok(Rendered(want))));
+        });
+}

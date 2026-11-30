@@ -1,9 +1,11 @@
 //! A shard's facts to render a template against.
 
+use std::collections::BTreeSet;
+
 use bolero_generator::TypeGenerator;
 
 use crate::context::{RunContext, ShardIndex, TemplateContext, TemplateVars};
-use crate::names::{JobGroup, PoolName};
+use crate::names::{CapName, JobGroup, PoolName};
 use crate::profile::ShardProfile;
 
 /// A shard's facts, to render against.
@@ -15,6 +17,8 @@ pub(super) struct ShardFacts {
     pub(super) pool: PoolName,
     pub(super) index: ShardIndex,
     pub(super) profile: ShardProfile,
+    pub(super) needs: BTreeSet<CapName>,
+    pub(super) has: Vec<CapName>,
 }
 
 impl ShardFacts {
@@ -26,6 +30,8 @@ impl ShardFacts {
             pool: &self.pool,
             index: self.index,
             profile: &self.profile,
+            needs: &self.needs,
+            has: &self.has,
         }
     }
 }

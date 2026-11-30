@@ -63,6 +63,7 @@ env: {} # KEY: template, set for every task in a shard
 overlays: {} # <name>: { when: template, except: template, set: { KEY: template } }
   #   for tasks tagged env:<name>; except lists task ids it skips.
   #   set may only name variables in the task's passThroughEnv
+  #   {needs.<cap>} and {has.<cap>} render true or false for the shard
 
 run:
   cancel-on-failure: [] # events where a failed shard cancels the run, such as [pull_request]

@@ -34,4 +34,7 @@ pub struct RunnerShard {
     /// The setup capabilities its tasks need.
     #[serde(skip)]
     pub setup: BTreeSet<CapName>,
+    /// Every capability its units need, host and setup alike.
+    #[serde(skip)]
+    pub needs: BTreeSet<CapName>,
 }

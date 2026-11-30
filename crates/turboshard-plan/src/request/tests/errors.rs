@@ -3,6 +3,37 @@
 use bolero::check;
 
 use super::*;
+use crate::capability::CapabilitySet;
+use crate::names::EnvVar;
+use crate::overlay::EnvTemplates;
+use crate::prepared::PreparedRequest;
+use crate::template::TemplateError;
+
+#[test]
+fn a_needs_or_has_name_the_config_lacks_fails_the_prepare_step() {
+    check!()
+        .with_type::<(CapabilitySet, CapName, bool)>()
+        .for_each(|(capabilities, cap, needs)| {
+            let kind = if *needs { "needs" } else { "has" };
+            let Ok(template) = format!("{{{kind}.{cap}}}").parse() else {
+                return;
+            };
+            let known = capabilities.capability_kind(cap).is_some();
+            let request = PlanRequest {
+                capabilities: capabilities.clone(),
+                env: EnvTemplates::from([(EnvVar::from("X"), template)]),
+                ..PlanRequest::default()
+            };
+            let failed = PreparedRequest::new(&request).err();
+            let unknown = matches!(
+                failed,
+                Some(PlanError::Template(
+                    TemplateError::UnknownCapability { .. }
+                ))
+            );
+            assert_eq!(known, !unknown);
+        });
+}
 
 #[test]
 fn a_bad_name_fails_the_plan() {

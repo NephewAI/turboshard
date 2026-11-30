@@ -1,6 +1,6 @@
 //! A config, for one profile: what the planner and the fleet probes take.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::TaskOverlay;
 use turboshard_plan::{
@@ -70,6 +70,7 @@ impl SelectedProfile<'_> {
         let group = JobGroup::default();
         let pool = PoolName::default();
         let profile = ShardProfile::default();
+        let (needs, has) = (BTreeSet::new(), Vec::new());
         let context = TemplateContext {
             run,
             vars,
@@ -77,6 +78,8 @@ impl SelectedProfile<'_> {
             pool: &pool,
             index: ShardIndex(1),
             profile: &profile,
+            needs: &needs,
+            has: &has,
         };
         self.overlays
             .iter()

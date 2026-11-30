@@ -25,7 +25,7 @@ impl ShardRenderer<'_, '_> {
     ) -> Result<MatrixEntry, PlanError> {
         let request = self.prepared.request;
         let pool = draft.pool;
-        let ctx = self.template_context(group, index, pool);
+        let ctx = self.template_context(group, index, draft);
         let env = EnvRenderer {
             overlays: &request.overlays,
             ctx: &ctx,
@@ -55,16 +55,18 @@ impl ShardRenderer<'_, '_> {
         &'c self,
         group: &'c JobGroup,
         index: u16,
-        pool: &'c RunnerPool,
+        draft: &'c ShardDraft<'_>,
     ) -> TemplateContext<'c> {
         let request = self.prepared.request;
         TemplateContext {
             run: &request.run,
             vars: &request.vars,
             group,
-            pool: &pool.name,
+            pool: &draft.pool.name,
             index: ShardIndex(index),
-            profile: &pool.shard,
+            profile: &draft.pool.shard,
+            needs: &draft.needs,
+            has: &draft.pool.has,
         }
     }
 

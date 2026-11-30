@@ -66,6 +66,7 @@ impl ShardRenderer<'_, '_> {
             units: draft.units,
             planned: draft.planned.into_iter().collect(),
             setup: draft.setup,
+            needs: draft.needs,
         })
     }
 }

@@ -1,6 +1,6 @@
 //! What goes wrong when a template parses or renders.
 
-use crate::names::{InputText, ReasonText, TemplateVariable};
+use crate::names::{CapName, InputText, ReasonText, TemplateVariable};
 
 /// A template that doesn't parse or can't render.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -24,6 +24,17 @@ pub enum TemplateError {
         template: InputText,
         /// The variable.
         name: TemplateVariable,
+    },
+    /// A `needs.` or `has.` variable naming no capability the config has.
+    #[error(
+        "unknown capability `{name}` in template `{template}`; \
+         define it under capabilities"
+    )]
+    UnknownCapability {
+        /// The template as written.
+        template: InputText,
+        /// The capability.
+        name: CapName,
     },
     /// A word of a rendered `except` that is no task id.
     #[error(

@@ -3,6 +3,7 @@
 use std::ops::ControlFlow;
 use std::str::FromStr;
 
+use super::var::is_variable_name;
 use super::{ShardTemplate, TemplateError, TemplatePart, TemplateVar};
 use crate::names::{InputText, ReasonText, TemplateText};
 
@@ -65,19 +66,15 @@ impl<'a> TemplateReader<'a> {
             let reason = "`{` is never closed; write `{{` for a literal brace";
             self.report_malformed(reason)
         })?;
-        let valid = !name.is_empty()
-            && name
-                .chars()
-                .all(|c| c.is_alphanumeric() || c == '_' || c == '-');
-        if valid {
+        if is_variable_name(&name) {
             self.flush_literal();
             let Ok(var) = name.parse::<TemplateVar>();
             self.parts.push(TemplatePart::Var(var));
             Ok(())
         } else {
             let text = format!(
-                "`{name}` is not a variable name; \
-                 use letters, digits, `_` and `-`"
+                "`{name}` is not a variable name; use letters, digits, `_` \
+                 and `-`, or `needs.` or `has.` before a capability"
             );
             Err(self.report_malformed(&text))
         }

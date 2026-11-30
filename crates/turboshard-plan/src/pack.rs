@@ -43,6 +43,8 @@ impl ShardDraft<'_> {
             .setup_time
             .saturating_plus(self.extra_setup_time(unit, caps));
         self.setup.extend(unit.setup.iter().cloned());
+        self.needs
+            .extend(unit.host.iter().chain(&unit.setup).cloned());
         self.load = self.load.saturating_plus(unit.duration);
         self.runs.extend(unit.runs.iter().copied());
         self.planned.extend(unit.tasks.iter().cloned());

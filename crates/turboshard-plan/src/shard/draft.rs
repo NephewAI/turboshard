@@ -20,6 +20,8 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) load: DurationMillis,
     /// The setups already paid for.
     pub(crate) setup: BTreeSet<CapName>,
+    /// Every capability its units need, host and setup alike.
+    pub(crate) needs: BTreeSet<CapName>,
     /// The time spent on those setups.
     pub(crate) setup_time: DurationMillis,
     /// Positions of every task that runs, prerequisites included.
@@ -37,6 +39,7 @@ impl<'p> ShardDraft<'p> {
             units: Vec::new(),
             load: DurationMillis::default(),
             setup: BTreeSet::new(),
+            needs: BTreeSet::new(),
             setup_time: DurationMillis::default(),
             runs: BTreeSet::new(),
             planned: BTreeSet::new(),

@@ -1,11 +1,12 @@
 //! The variables a template can name.
 
+use std::borrow::Cow;
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 
 use crate::context::TemplateContext;
-use crate::names::TemplateVariable;
+use crate::names::{CapName, TemplateVariable};
 
 /// Declares the built-in variables: each one's name and where its value is.
 macro_rules! builtins {
@@ -19,14 +20,24 @@ macro_rules! builtins {
             $($(#[$doc])* $variant,)*
             /// A key of the plan's `vars` input.
             User(TemplateVariable),
+            /// Whether the shard needs a capability: `true` or `false`.
+            Needs(CapName),
+            /// Whether the shard's pool has a capability: `true` or `false`.
+            Has(CapName),
         }
 
         impl TemplateVar {
             /// The name a template writes.
-            pub(super) fn variable_name(&self) -> &str {
+            pub(super) fn variable_name(&self) -> Cow<'_, str> {
                 match self {
-                    $(Self::$variant => $name,)*
-                    Self::User(TemplateVariable(name)) => name,
+                    $(Self::$variant => Cow::Borrowed($name),)*
+                    Self::User(TemplateVariable(name)) => Cow::Borrowed(name),
+                    Self::Needs(CapName(name)) => {
+                        Cow::Owned(format!("needs.{name}"))
+                    }
+                    Self::Has(CapName(name)) => {
+                        Cow::Owned(format!("has.{name}"))
+                    }
                 }
             }
 
@@ -38,6 +49,10 @@ macro_rules! builtins {
                 Some(match self {
                     $(Self::$variant => $value,)*
                     Self::User(name) => $ctx.vars.get(name)?.0.clone(),
+                    Self::Needs(name) => {
+                        $ctx.needs.contains(name).to_string()
+                    }
+                    Self::Has(name) => $ctx.has.contains(name).to_string(),
                 })
             }
         }
@@ -48,11 +63,38 @@ macro_rules! builtins {
             fn from_str(name: &str) -> Result<Self, Self::Err> {
                 Ok(match name {
                     $($name => Self::$variant,)*
-                    other => Self::User(TemplateVariable::from(other)),
+                    other => parse_capability_var(other).unwrap_or_else(|| {
+                        Self::User(TemplateVariable::from(other))
+                    }),
                 })
             }
         }
     };
+}
+
+/// Whether a `{...}` name is plain, or `needs.` or `has.` and a plain name.
+pub(super) fn is_variable_name(name: &str) -> bool {
+    let plain = |text: &str| {
+        !text.is_empty()
+            && text
+                .chars()
+                .all(|c| c.is_alphanumeric() || c == '_' || c == '-')
+    };
+    let cap = name
+        .strip_prefix("needs.")
+        .or_else(|| name.strip_prefix("has."));
+    cap.map_or_else(|| plain(name), plain)
+}
+
+/// The `needs.<cap>` or `has.<cap>` variable a name spells, if it does.
+fn parse_capability_var(name: &str) -> Option<TemplateVar> {
+    let needs = name
+        .strip_prefix("needs.")
+        .map(|cap| TemplateVar::Needs(CapName::from(cap)));
+    needs.or_else(|| {
+        name.strip_prefix("has.")
+            .map(|cap| TemplateVar::Has(CapName::from(cap)))
+    })
 }
 
 builtins! {

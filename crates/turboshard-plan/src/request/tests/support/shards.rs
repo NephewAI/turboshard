@@ -42,6 +42,8 @@ impl PlanRequest {
             pool: &pool.name,
             index: shard.entry.index,
             profile: &pool.shard,
+            needs: &shard.needs,
+            has: &pool.has,
         })
     }
 

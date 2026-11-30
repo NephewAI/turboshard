@@ -77,7 +77,9 @@ impl ShardTemplate {
                 .map(Cow::Owned)
                 .ok_or_else(|| TemplateError::Unknown {
                     template: InputText(self.to_string()),
-                    name: TemplateVariable::from(var.variable_name()),
+                    name: TemplateVariable::from(
+                        var.variable_name().into_owned(),
+                    ),
                 }),
         });
         pieces.collect::<Result<String, _>>().map(Rendered)
