@@ -27,7 +27,7 @@ impl<'a> NeedDerivation<'a> {
     pub(crate) fn new(run: &'a Run, entry: &MatrixEntry) -> Self {
         Self {
             run,
-            listed: entry.tasks.keys().cloned().collect(),
+            listed: entry.tasks.iter().map(|task| task.id.clone()).collect(),
         }
     }
 

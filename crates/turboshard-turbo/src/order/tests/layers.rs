@@ -57,12 +57,12 @@ impl LayerCases {
         }
         if self.overlay == LayerSpec::Present {
             let env = BTreeMap::from([(name, Rendered::from("overlay"))]);
-            let overlay = MatrixTask {
+            entry.tasks = vec![MatrixTask {
+                id: task,
                 seconds: DurationSeconds(1),
                 hash: None,
                 env,
-            };
-            entry.tasks.insert(task, overlay);
+            }];
         }
         let on = if self.export == LayerSpec::Present {
             CapFlag::On

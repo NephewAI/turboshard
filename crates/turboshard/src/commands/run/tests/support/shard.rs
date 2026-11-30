@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use indexmap::IndexMap;
 use turboshard_plan::{
     CapFlag, CapName, CpuCount, DurationSeconds, JobGroup, MatrixEntry,
     MatrixTask, PoolName, Rendered, RenderedRunsOn, RunnerRam, ShardIndex,
@@ -20,12 +19,12 @@ impl OneShardEntry {
         concurrency: TaskConcurrency,
         keys: &[TaskKey],
     ) -> MatrixEntry {
-        let task = MatrixTask {
+        let tasks = keys.iter().map(|key| MatrixTask {
+            id: key.clone(),
             seconds: DurationSeconds(1),
             hash: None,
             env: BTreeMap::new(),
-        };
-        let tasks = keys.iter().map(|key| (key.clone(), task.clone()));
+        });
         MatrixEntry {
             name,
             concurrency,
@@ -37,21 +36,24 @@ impl OneShardEntry {
     pub(super) fn hashed_tasks(
         keys: Vec<TaskKey>,
         graph: &TaskGraph,
-    ) -> IndexMap<TaskKey, MatrixTask> {
+    ) -> Vec<MatrixTask> {
         keys.into_iter()
-            .map(|key| {
+            .map(|id| {
                 let hash =
-                    graph.tasks.find_task(&key).and_then(|t| t.hash.clone());
-                let seconds = DurationSeconds(1);
-                let env = BTreeMap::new();
-                (key, MatrixTask { seconds, hash, env })
+                    graph.tasks.find_task(&id).and_then(|t| t.hash.clone());
+                MatrixTask {
+                    id,
+                    seconds: DurationSeconds(1),
+                    hash,
+                    env: BTreeMap::new(),
+                }
             })
             .collect()
     }
 
     /// The entry listing `tasks`, with the setups it needs.
     pub(in crate::commands::run) fn build_entry(
-        tasks: IndexMap<TaskKey, MatrixTask>,
+        tasks: Vec<MatrixTask>,
         needs: BTreeMap<CapName, CapFlag>,
     ) -> MatrixEntry {
         MatrixEntry {

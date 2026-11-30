@@ -73,7 +73,7 @@ fn a_shard_lists_what_it_waits_for() {
             };
             plan.shards.iter().for_each(|shard| {
                 let listed: BTreeSet<&TaskKey> =
-                    shard.entry.tasks.keys().collect();
+                    shard.entry.tasks.iter().map(|task| &task.id).collect();
                 let planned: BTreeSet<&TaskKey> =
                     shard.planned.iter().collect();
                 assert!(planned.is_subset(&listed));
@@ -99,8 +99,10 @@ fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
             };
             plan.shards.iter().for_each(|shard| {
                 plan.tasks_of(shard).for_each(|task| {
-                    let listed = shard.entry.tasks.get(&task.id);
-                    assert_eq!(listed.and_then(|l| l.hash.clone()), task.hash);
+                    let mut tasks = shard.entry.tasks.iter();
+                    let listed = tasks.find(|each| each.id == task.id);
+                    let hash = listed.and_then(|l| l.hash.clone());
+                    assert_eq!(hash, task.hash);
                     let seconds = DurationSeconds::from(task.weight.duration);
                     assert_eq!(listed.map(|l| l.seconds), Some(seconds));
                 });

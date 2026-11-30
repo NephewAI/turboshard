@@ -36,10 +36,9 @@ const STEP: [(&str, &str); 13] = [
 /// The matrix entry of the workspace's four tasks.
 fn entry() -> serde_json::Value {
     let ids = ["p0#build", "p0#test", "p1#build", "p1#test"];
-    let tasks: serde_json::Map<_, _> = ids
-        .map(|id| (format!("slow-{id}"), serde_json::json!({ "seconds": 1 })))
-        .into_iter()
-        .collect();
+    let tasks = ids.map(
+        |id| serde_json::json!({ "id": format!("slow-{id}"), "seconds": 1 }),
+    );
     serde_json::json!({
         "name": "linux 1/1 · test", "group": "default", "index": 1,
         "pool": "linux", "runs-on": "ubuntu-latest", "cpus": 2, "ram": 8,

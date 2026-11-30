@@ -24,8 +24,11 @@ fn the_run_wide_env_and_overlays_render_for_each_shard() {
                 })
                 .collect();
             assert_eq!(shard.entry.env, want);
-            shard.entry.tasks.iter().for_each(|(id, matrix_task)| {
-                assert_eq!(matrix_task.env, request.expected_env(id, &ctx));
+            shard.entry.tasks.iter().for_each(|matrix_task| {
+                assert_eq!(
+                    matrix_task.env,
+                    request.expected_env(&matrix_task.id, &ctx)
+                );
             });
         });
     });

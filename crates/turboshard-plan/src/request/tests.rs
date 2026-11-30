@@ -17,6 +17,7 @@ mod shards;
 mod support;
 mod totals;
 mod units;
+mod wire;
 
 use super::*;
 use crate::*;

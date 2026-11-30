@@ -2,8 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use indexmap::IndexMap;
-
 use super::draft::ShardDraft;
 use super::env::EnvRenderer;
 use super::render::ShardRenderer;
@@ -12,11 +10,10 @@ use crate::error::PlanError;
 use crate::matrix::{CapFlag, MatrixEntry, MatrixTask};
 use crate::names::{CapName, JobGroup, ShardName};
 use crate::pool::{RenderedRunsOn, RunnerPool, RunsOn};
-use crate::task::TaskKey;
 use crate::time::{DurationMillis, DurationSeconds};
 
 /// A shard's tasks, shortest first, and their total seconds.
-type ListedTasks = (IndexMap<TaskKey, MatrixTask>, DurationSeconds);
+type ListedTasks = (Vec<MatrixTask>, DurationSeconds);
 
 impl ShardRenderer<'_, '_> {
     /// The matrix entry of a draft.
@@ -117,12 +114,12 @@ impl ShardRenderer<'_, '_> {
         let total: DurationMillis =
             nodes.iter().map(|(_, weight)| weight.duration).sum();
         let tasks = nodes.into_iter().map(|((id, task), weight)| {
-            let listed = MatrixTask {
+            Ok(MatrixTask {
+                id: id.clone(),
                 seconds: DurationSeconds::from(weight.duration),
                 hash: task.hash.clone(),
                 env: env.render_overlaid(id, task)?,
-            };
-            Ok((id.clone(), listed))
+            })
         });
         Ok((
             tasks.collect::<Result<_, PlanError>>()?,

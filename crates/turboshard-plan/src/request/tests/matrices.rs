@@ -18,7 +18,7 @@ fn the_same_request_plans_the_same_bytes() {
             .map(|parsed| parsed.map(|json| json.get("version").cloned()));
         assert!(
             version.is_none_or(
-                |version| version.is_ok_and(|v| v == Some(1.into()))
+                |version| version.is_ok_and(|v| v == Some(2.into()))
             )
         );
     });

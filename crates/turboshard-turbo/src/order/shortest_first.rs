@@ -55,7 +55,7 @@ impl ShortestFirst {
         let planned = entry
             .tasks
             .iter()
-            .map(|(key, task)| (key.clone(), PlannedTask::from_task(task)))
+            .map(|task| (task.id.clone(), PlannedTask::from_task(task)))
             .collect();
         Self {
             planned,

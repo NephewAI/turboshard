@@ -58,7 +58,7 @@ impl Outcome {
     ) -> Result<BTreeSet<String>, Failure> {
         let matrices = self.matrices(name)?;
         let entries = matrices.values().flatten();
-        let tasks = entries.flat_map(|entry| entry.tasks.keys());
-        Ok(tasks.map(ToString::to_string).collect())
+        let tasks = entries.flat_map(|entry| entry.tasks.iter());
+        Ok(tasks.map(|task| task.id.to_string()).collect())
     }
 }

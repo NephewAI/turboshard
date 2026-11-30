@@ -33,7 +33,7 @@ impl HashParity {
         let planned: BTreeMap<&TaskKey, &TaskHash> = entry
             .tasks
             .iter()
-            .filter_map(|(key, task)| Some((key, task.hash.as_ref()?)))
+            .filter_map(|task| Some((&task.id, task.hash.as_ref()?)))
             .collect();
         if planned.is_empty() {
             return Self::Skipped;

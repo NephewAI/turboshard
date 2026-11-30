@@ -60,7 +60,7 @@ fn a_matrix_keeps_its_hashes_up_to_exactly_its_limit() {
                     let entries =
                         matrices.ok().and_then(|m| m.get(group).cloned());
                     let entries = entries.into_iter().flatten();
-                    let mut tasks = entries.flat_map(|e| e.tasks.into_values());
+                    let mut tasks = entries.flat_map(|e| e.tasks);
                     tasks.any(|task| task.hash.is_some())
                 };
                 assert_eq!(kept(size), hashed);

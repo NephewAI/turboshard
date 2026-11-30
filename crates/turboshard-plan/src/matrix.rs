@@ -36,9 +36,11 @@ impl From<CapFlag> for bool {
     }
 }
 
-/// One task of a shard: its planned seconds, hash and overlay environment.
+/// One task of a shard: its id, planned seconds, hash and overlay environment.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
+    /// The task's id, `package#task`.
+    pub id: TaskKey,
     /// The planned seconds.
     pub seconds: DurationSeconds,
     /// The plan's hash for the task, if it has one and the matrix is small.
@@ -81,7 +83,7 @@ pub struct MatrixEntry {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
     /// The shard's tasks, shortest first.
-    pub tasks: IndexMap<TaskKey, MatrixTask>,
+    pub tasks: Vec<MatrixTask>,
 }
 
 /// One matrix per job group.
@@ -92,7 +94,7 @@ impl MatrixEntry {
     #[must_use]
     pub fn without_hashes(&self) -> Self {
         let mut entry = self.clone();
-        entry.tasks.values_mut().for_each(|task| task.hash = None);
+        entry.tasks.iter_mut().for_each(|task| task.hash = None);
         entry
     }
 }

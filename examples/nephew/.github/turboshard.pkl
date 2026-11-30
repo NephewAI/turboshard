@@ -36,7 +36,7 @@ capabilities {
         with {
           ["mode"] = "restore"
           ["stamp"] = "${{ steps.stamp.outputs.stamp }}"
-          ["tasks"] = "${{ toJSON(matrix.tasks) }}"
+          ["tasks"] = "${{ toJSON(matrix.tasks.*.id) }}"
           ["keep-local"] = "${{ matrix.has.persistent }}"
         }
       }

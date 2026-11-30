@@ -61,7 +61,7 @@ impl ShardRunner {
         signals: &SignalHandler,
     ) -> Result<Run, ShardError> {
         let selector = ExecutionSelector {
-            tasks: entry.tasks.keys().map(ToString::to_string).collect(),
+            tasks: entry.tasks.iter().map(|task| task.id.to_string()).collect(),
             continue_execution: ContinueMode::DependenciesSuccessful,
             ..ExecutionSelector::default()
         };

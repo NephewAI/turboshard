@@ -43,7 +43,7 @@ impl ShardPlan {
 
     /// Whether a shard's matrix entry lists a hash.
     pub(in super::super) fn lists_hashes(shards: &[&RunnerShard]) -> bool {
-        let tasks = shards.iter().flat_map(|shard| shard.entry.tasks.values());
+        let tasks = shards.iter().flat_map(|shard| shard.entry.tasks.iter());
         tasks.into_iter().any(|task| task.hash.is_some())
     }
 

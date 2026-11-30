@@ -106,7 +106,7 @@ fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
             return;
         };
         plan.shards.iter().for_each(|shard| {
-            let tasks = shard.entry.tasks.values();
+            let tasks = shard.entry.tasks.iter();
             let seconds: Vec<u32> = tasks.map(|task| task.seconds.0).collect();
             let sum = seconds
                 .iter()

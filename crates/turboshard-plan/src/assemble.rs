@@ -30,7 +30,7 @@ impl ShardPlan {
         let held = left.iter().chain([&layout]);
         let notes = held.flat_map(|held| held.placed.notes.clone()).collect();
         Self {
-            version: PlanVersion(1),
+            version: PlanVersion(2),
             pools: Self::summarize_pool_use(prepared, &layout),
             groups: Self::group_summaries(prepared, &layout),
             tasks: layout.tasks,

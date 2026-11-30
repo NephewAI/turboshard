@@ -1,6 +1,5 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use indexmap::IndexMap;
 use turboshard_plan::{
     CpuCount, DurationSeconds, JobGroup, MatrixEntry, MatrixTask, PackageName,
     PoolName, Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex,
@@ -19,17 +18,17 @@ impl MatrixEntries {
         tasks: &[TaskKey],
         index: u16,
     ) -> MatrixEntry {
-        let tasks: IndexMap<TaskKey, MatrixTask> = tasks
+        let tasks: Vec<MatrixTask> = tasks
             .iter()
             .map(|key| {
                 let hash =
                     graph.tasks.find_task(key).and_then(|t| t.hash.clone());
-                let task = MatrixTask {
+                MatrixTask {
+                    id: key.clone(),
                     seconds: DurationSeconds(1),
                     hash,
                     env: BTreeMap::new(),
-                };
-                (key.clone(), task)
+                }
             })
             .collect();
         MatrixEntry {
@@ -77,13 +76,11 @@ impl MatrixEntries {
         let mut entry = Self::build_entry(&TaskGraph::default(), &[], 1);
         entry.tasks = tasks
             .iter()
-            .map(|(key, seconds)| {
-                let task = MatrixTask {
-                    seconds: DurationSeconds(*seconds),
-                    hash: None,
-                    env: BTreeMap::new(),
-                };
-                (key.clone(), task)
+            .map(|(key, seconds)| MatrixTask {
+                id: key.clone(),
+                seconds: DurationSeconds(*seconds),
+                hash: None,
+                env: BTreeMap::new(),
             })
             .collect();
         entry
