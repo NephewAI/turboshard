@@ -1,0 +1,7 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+unknown overlay `wbe` in tag rule 1, at .github/turboshard.yml:8:25
+
+Suggestion: did you mean `web`? Overlays: web; to add `wbe`, define it under `overlays`

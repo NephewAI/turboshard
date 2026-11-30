@@ -67,7 +67,7 @@ pub(super) fn build_request(
     let vars = inputs.vars.0.clone();
     let graph = &found.graph.graph;
     Ok(PlanRequest {
-        tasks: graph.tasks.clone(),
+        tasks: selected.tags.tag_tasks(graph.tasks.clone()),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
         selection: selected.selection,

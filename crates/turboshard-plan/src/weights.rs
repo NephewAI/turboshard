@@ -4,24 +4,11 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::matcher::{RuleError, RuleMatcher};
 use crate::names::{PackageName, TaskName};
 use crate::tag::TaskTag;
 use crate::task::{TaskKey, TurboTask};
 use crate::time::DurationSeconds;
-
-/// What a fallback rule matches on.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
-#[serde(rename_all = "kebab-case")]
-pub enum RuleMatcher {
-    /// One task, by its full id.
-    Id(TaskKey),
-    /// Every task of this name.
-    Task(TaskName),
-    /// Every task of this package.
-    Package(PackageName),
-    /// Every task carrying this tag, its own or its package's.
-    Tag(TaskTag),
-}
 
 /// A weight for the tasks a matcher picks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
@@ -50,52 +37,16 @@ struct RawFallbackRule {
     seconds: DurationSeconds,
 }
 
-/// A fallback rule with no matcher, or with several.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error(
-    "a fallback rule needs exactly one of id, task, package and tag, \
-     found {found}"
-)]
-pub struct RuleError {
-    /// How many of the four were written.
-    pub found: MatcherCount,
-}
-
-/// How many matchers a rule was written with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MatcherCount(pub u8);
-
-impl std::fmt::Display for MatcherCount {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
-}
-
 impl TryFrom<RawFallbackRule> for FallbackRule {
     type Error = RuleError;
 
     fn try_from(raw: RawFallbackRule) -> Result<Self, Self::Error> {
-        let matchers = [
-            raw.id.map(RuleMatcher::Id),
-            raw.task.map(RuleMatcher::Task),
-            raw.package.map(RuleMatcher::Package),
-            raw.tag.map(RuleMatcher::Tag),
-        ];
-        let mut written = matchers.into_iter().flatten();
-        match (written.next(), written.next()) {
-            (Some(matcher), None) => Ok(Self {
+        RuleMatcher::from_written(raw.id, raw.task, raw.package, raw.tag).map(
+            |matcher| Self {
                 matcher,
                 seconds: raw.seconds,
-            }),
-            (first, second) => {
-                let seen = u8::from(first.is_some())
-                    .saturating_add(u8::from(second.is_some()));
-                let more = u8::try_from(written.count()).unwrap_or(u8::MAX);
-                Err(RuleError {
-                    found: MatcherCount(seen.saturating_add(more)),
-                })
-            }
-        }
+            },
+        )
     }
 }
 
@@ -110,12 +61,7 @@ impl FallbackRule {
     /// Whether the rule weighs this task.
     #[must_use]
     pub fn matches_task(&self, id: &TaskKey, task: &TurboTask) -> bool {
-        match &self.matcher {
-            RuleMatcher::Id(own) => own == id,
-            RuleMatcher::Task(name) => *name == id.task,
-            RuleMatcher::Package(package) => *package == id.package,
-            RuleMatcher::Tag(tag) => task.all_tags().any(|own| own == tag),
-        }
+        self.matcher.matches_tags(id, task.all_tags())
     }
 }
 

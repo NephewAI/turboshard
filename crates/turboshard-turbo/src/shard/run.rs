@@ -44,7 +44,9 @@ impl ShardRunner {
             &root, entry, &options, &scheduler, &signals.0,
         );
         let run = Box::pin(building).await?;
-        scheduler.set_needs(&NeedDerivation::new(&run, entry).derive_needs());
+        scheduler.set_needs(
+            &NeedDerivation::new(&run, entry, &options.tags).derive_needs(),
+        );
         let exit = Box::pin(Self::execute_shard_run(&run, &signals.0)).await?;
         let summary = SummaryPaths::list_summary_paths(root.as_std_path())?
             .read_newest_since(&before)?;

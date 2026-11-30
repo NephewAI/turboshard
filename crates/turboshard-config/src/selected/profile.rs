@@ -54,6 +54,7 @@ impl ResolvedConfig {
             capabilities: self.planner_capabilities(),
             selection: self.select.to_select_settings(),
             weights: &self.weights,
+            tags: &self.tags,
             units: self.units,
             env: &self.env,
             max: max.or(self.max),

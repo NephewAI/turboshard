@@ -36,14 +36,18 @@ const UNKNOWN_POOL: &str = concat!(
     "profiles:\n  default: [ubunto]\n",
 );
 
+/// A tag rule adding an overlay that isn't there.
+const UNKNOWN_OVERLAY: &str = concat!(
+    "pools:\n  ubuntu: { runs-on: x }\n",
+    "overlays:\n  web: {}\n",
+    "tags:\n  - { task: test, add: [\"env:wbe\"] }\n",
+);
+
 /// A profile with no pools.
 const EMPTY_PROFILE: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "profiles:\n  quick: []\n",
 );
-
-/// A capability with nothing in it.
-const EMPTY_CAPABILITY: &str = "capabilities:\n  shader-cache: {}\n";
 
 /// A capability with a setup and steps.
 const SETUP_AND_STEPS: &str = concat!(
@@ -66,9 +70,6 @@ const NO_PROBE: &str = concat!(
     "pools:\n  box:\n    runs-on: x\n",
     "    capacity: { reserve: 1 }\n",
 );
-
-/// A key a pool doesn't have.
-const MISSPELT_KEY: &str = "pools:\n  a:\n    runs-on: x\n    prioritty: 5\n";
 
 /// An action pinned to a tag.
 const UNPINNED_ACTION: &str = concat!(
@@ -107,9 +108,6 @@ const WITH_ON_RUN: &str = concat!(
     "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
 );
 
-/// A capability with an empty list of steps.
-const EMPTY_STEPS: &str = "capabilities:\n  x:\n    steps: []\n";
-
 /// Two profiles that name pools that are not there.
 const TWO_PROBLEMS: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
@@ -134,10 +132,12 @@ samples! {
     MisspeltCapability => MISSPELT_CAPABILITY,
     /// A profile naming a pool that isn't there.
     UnknownPool => UNKNOWN_POOL,
+    /// A tag rule adding an overlay that isn't there.
+    UnknownOverlay => UNKNOWN_OVERLAY,
     /// A profile with no pools.
     EmptyProfile => EMPTY_PROFILE,
     /// A capability with nothing in it.
-    EmptyCapability => EMPTY_CAPABILITY,
+    EmptyCapability => "capabilities:\n  shader-cache: {}\n",
     /// A capability with a setup and steps.
     SetupAndSteps => SETUP_AND_STEPS,
     /// A host with a setup time.
@@ -147,7 +147,7 @@ samples! {
     /// A capacity with no probe.
     NoProbe => NO_PROBE,
     /// A misspelt key.
-    MisspeltKey => MISSPELT_KEY,
+    MisspeltKey => "pools:\n  a:\n    runs-on: x\n    prioritty: 5\n",
     /// An action pinned to a tag.
     UnpinnedAction => UNPINNED_ACTION,
     /// A Docker action.
@@ -169,7 +169,7 @@ samples! {
     /// A `with` on a `run` step.
     WithOnRun => WITH_ON_RUN,
     /// A capability with an empty list of steps.
-    EmptySteps => EMPTY_STEPS,
+    EmptySteps => "capabilities:\n  x:\n    steps: []\n",
     /// A local action with a relative path.
     RelativeAction => "capabilities:\n  db:\n    setup: ./db\n",
     /// A local action with no path.

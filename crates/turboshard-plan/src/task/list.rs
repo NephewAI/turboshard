@@ -102,6 +102,23 @@ impl TaskList {
             .and_then(|at| self.0.get(at))
             .map(|(_, task)| task)
     }
+
+    /// The list with each task replaced by what `change` makes of it.
+    #[must_use]
+    pub fn map_tasks(
+        self,
+        mut change: impl FnMut(&TaskKey, TurboTask) -> TurboTask,
+    ) -> Self {
+        let tasks = self.0.into_iter();
+        Self(
+            tasks
+                .map(|(key, task)| {
+                    let task = change(&key, task);
+                    (key, task)
+                })
+                .collect(),
+        )
+    }
 }
 
 impl Deref for TaskList {

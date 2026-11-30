@@ -6,10 +6,14 @@ use turborepo_query_api::{QueryRun, QueryTaskId};
 use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turboshard_plan::{
-    CapName, MatrixEntry, PackageName, TaskKey, TaskName, TaskTag,
+    CapName, MatrixEntry, PackageName, TagRules, TaskKey, TaskName,
 };
 
 use crate::order::TaskNeeds;
+
+mod tags;
+
+use self::tags::read_tag_needs;
 
 /// The capabilities each task asks, per task of the run.
 type CapabilitiesByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
@@ -18,15 +22,22 @@ type CapabilitiesByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
 pub(crate) struct NeedDerivation<'a> {
     /// The run.
     run: &'a Run,
+    /// The config's tag rules.
+    rules: &'a TagRules,
     /// The tasks the entry lists: the ones that miss the cache.
     listed: BTreeSet<TaskKey>,
 }
 
 impl<'a> NeedDerivation<'a> {
-    /// A reader of `run` for the tasks `entry` lists.
-    pub(crate) fn new(run: &'a Run, entry: &MatrixEntry) -> Self {
+    /// A reader of `run` for the tasks `entry` lists, with the config's rules.
+    pub(crate) fn new(
+        run: &'a Run,
+        entry: &MatrixEntry,
+        rules: &'a TagRules,
+    ) -> Self {
         Self {
             run,
+            rules,
             listed: entry.tasks.iter().map(|task| task.id.clone()).collect(),
         }
     }
@@ -64,7 +75,7 @@ impl<'a> NeedDerivation<'a> {
             .collect()
     }
 
-    /// The `needs:` tags of one task and its package.
+    /// The `needs:` tags of one task: turbo's, its package's and the rules'.
     fn collect_caps(&self, id: &QueryTaskId) -> BTreeSet<CapName> {
         let package = TurboPackage::from(id.package.as_str());
         let own = self
@@ -72,12 +83,12 @@ impl<'a> NeedDerivation<'a> {
             .task_definition(id)
             .map(|definition| definition.tags.clone())
             .unwrap_or_default();
-        let tags = own.into_iter().chain(self.run.package_tags(&package));
-        tags.filter_map(|tag| match TaskTag::from(tag) {
-            TaskTag::Needs(cap) => Some(cap),
-            _ => None,
-        })
-        .collect()
+        read_tag_needs(
+            self.rules,
+            &Self::to_task_key(id),
+            own,
+            self.run.package_tags(&package),
+        )
     }
 
     /// Adds listed prerequisites' needs to dependents; whether any grew.

@@ -1,5 +1,7 @@
 //! The unknown names a config has, worked out from the config alone.
 
+use turboshard_plan::TaskTag;
+
 use crate::{ItemIndex, KeyPath, NameKind, RawConfig};
 
 /// A name that names nothing, and the path of the key it is written at.
@@ -16,6 +18,7 @@ impl BrokenName {
     pub fn list_breaks(raw: &RawConfig) -> Vec<Self> {
         let mut broken: Vec<_> = Self::capability_breaks(raw)
             .chain(Self::pool_breaks(raw))
+            .chain(Self::tag_breaks(raw))
             .collect();
         broken.sort();
         broken
@@ -47,6 +50,34 @@ impl BrokenName {
                             path: at.with_item(ItemIndex(index)),
                         })
                 })
+        })
+    }
+
+    /// The tags a rule adds that name no capability, pool or overlay.
+    fn tag_breaks(raw: &RawConfig) -> impl Iterator<Item = Self> {
+        raw.tags.0.iter().enumerate().flat_map(move |(at, rule)| {
+            let base = KeyPath::from_root()
+                .with_key("tags")
+                .with_item(ItemIndex(at))
+                .with_key("add");
+            rule.add.iter().enumerate().filter_map(move |(index, tag)| {
+                let kind = match tag {
+                    TaskTag::Needs(name) if !Self::is_known(raw, name) => {
+                        NameKind::Capability
+                    }
+                    TaskTag::Pool(name) if !raw.pools.contains_key(name) => {
+                        NameKind::Pool
+                    }
+                    TaskTag::Env(name) if !raw.overlays.contains_key(name) => {
+                        NameKind::Overlay
+                    }
+                    _ => return None,
+                };
+                Some(Self {
+                    kind,
+                    path: base.with_item(ItemIndex(index)),
+                })
+            })
         })
     }
 

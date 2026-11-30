@@ -2,6 +2,8 @@
 
 use turboshard_plan::{CapabilitySet, CommaList};
 
+mod tags;
+
 use super::locator::{PlaceSide, SourceLocator};
 use crate::capability::ResolvedCapability;
 use crate::error::{NameKind, UnknownName};
@@ -37,6 +39,7 @@ impl<'a> NameResolver<'a> {
         let root = KeyPath::from_root();
         self.check_pools(&root.with_key("pools"));
         self.check_profiles(&root.with_key("profiles"));
+        self.check_tag_rules(&root.with_key("tags"));
     }
 
     /// Every `has` and `refuses` names a capability.
@@ -49,7 +52,8 @@ impl<'a> NameResolver<'a> {
             let lists = [("has", &config.has), ("refuses", &config.refuses)];
             for (list, names) in lists {
                 let within = format!("in `{list}` of pool `{pool}`");
-                let names = names.iter().map(|name| name.0.as_str());
+                let names =
+                    names.iter().map(|name| name.0.as_str()).enumerate();
                 let listed = ListedNames {
                     kind: NameKind::Capability,
                     known: &known,
@@ -68,7 +72,7 @@ impl<'a> NameResolver<'a> {
         let raw = self.raw;
         raw.profiles.iter().for_each(|(profile, pools)| {
             let within = format!("in profile `{profile}`");
-            let names = pools.iter().map(|pool| pool.0.as_str());
+            let names = pools.iter().map(|pool| pool.0.as_str()).enumerate();
             let listed = ListedNames {
                 kind: NameKind::Pool,
                 known: &known,
@@ -83,10 +87,9 @@ impl<'a> NameResolver<'a> {
     fn record_unknown_names<'n>(
         &mut self,
         listed: &ListedNames<'_>,
-        names: impl Iterator<Item = &'n str>,
+        names: impl Iterator<Item = (usize, &'n str)>,
     ) {
         let unknown = names
-            .enumerate()
             .filter(|(_, name)| !listed.known.iter().any(|each| each == *name));
         unknown.for_each(|(index, name)| {
             let options = listed.known.iter().map(String::as_str);

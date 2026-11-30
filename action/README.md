@@ -1,6 +1,6 @@
 # turboshard
 
-Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags and live runner capacity. One action, four commands, chosen by the `command` input.
+Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags (from turbo.json or the config's `tags` rules) and live runner capacity. One action, four commands, chosen by the `command` input.
 
 | Command   | Runs in      | Does                                                                                                            |
 | --------- | ------------ | --------------------------------------------------------------------------------------------------------------- |

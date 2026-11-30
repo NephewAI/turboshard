@@ -6,8 +6,8 @@ use crate::model::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TemplateContext, TemplateError, TemplateVars, UnitRules,
-    WeightRules,
+    ShardProfile, TagRules, TemplateContext, TemplateError, TemplateVars,
+    UnitRules, WeightRules,
 };
 
 mod except;
@@ -27,6 +27,8 @@ pub struct SelectedProfile<'a> {
     pub selection: SelectSettings,
     /// Durations for tasks the remote cache has none for.
     pub weights: &'a WeightRules,
+    /// Tags the config adds to tasks, for the run side to apply too.
+    pub tags: &'a TagRules,
     /// Which tasks share a shard.
     pub units: UnitRules,
     /// Environment for every task in a shard.

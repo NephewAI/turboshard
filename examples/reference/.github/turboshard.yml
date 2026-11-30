@@ -24,6 +24,10 @@ weights: # durations come from the remote cache; these fill its gaps
   fallback: [] # [{ id | task | package | tag: ..., seconds: n }], first match wins
   default-seconds: 10
 
+tags: [] # [{ id | task | package | tag: ..., add: [needs:x, pool:x, env:x] }]
+  #   adds tags to the tasks a matcher picks, beside the ones in turbo.json.
+  #   Names are exact; tags and packages match turbo.json's tags only
+
 units:
   same-package: true # a task shares a shard with its planned in-package dependencies
   shared-prerequisite-seconds: 30 # 0 turns it off

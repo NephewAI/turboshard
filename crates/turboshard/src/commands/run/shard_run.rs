@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use std::sync::Arc;
 
-use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
+use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry, TagRules};
 
 use super::RunError;
 use crate::actions::api::GitHubClient;
@@ -25,6 +25,8 @@ pub(super) struct ShardRun<'a> {
     pub(super) workspace: CheckoutWorkspace,
     /// The events where a failed shard cancels the run.
     pub(super) cancel_on: Vec<Event>,
+    /// The config's tag rules.
+    pub(super) tags: TagRules,
     /// The checked setups.
     pub(super) plan: SetupPlan,
 }
@@ -47,6 +49,7 @@ impl<'a> ShardRun<'a> {
             environment,
             workspace,
             cancel_on: loaded.config.run.cancel_on_failure.clone(),
+            tags: loaded.config.tags.clone(),
             plan,
         })
     }

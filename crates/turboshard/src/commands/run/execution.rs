@@ -60,6 +60,7 @@ impl ShardRun<'_> {
             force: CacheForce::from(force),
             settings: environment.turbo_settings(),
             path: BasePath(path),
+            tags: self.tags.clone(),
         };
         let root = self.workspace.turbo_root.clone();
         ShardRunner::run_shard_tasks(

@@ -1,6 +1,6 @@
 //! What a shard run needs beyond its entry.
 
-use turboshard_plan::CacheForce;
+use turboshard_plan::{CacheForce, TagRules};
 
 use crate::order::BasePath;
 use crate::settings::TurboSettings;
@@ -14,4 +14,6 @@ pub struct ShardOptions {
     pub settings: TurboSettings,
     /// The `PATH` exported directories go in front of.
     pub path: BasePath,
+    /// The config's tag rules, which the planner applied too.
+    pub tags: TagRules,
 }

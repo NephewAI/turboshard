@@ -8,7 +8,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
-    ProfileName, UnitRules, WeightRules,
+    ProfileName, TagRules, UnitRules, WeightRules,
 };
 
 use super::capability::ResolvedCapability;
@@ -48,6 +48,9 @@ pub struct RawConfig {
     /// Durations for tasks the remote cache has none for.
     #[serde(default)]
     pub weights: WeightRules,
+    /// Tags added to tasks by name, beside the ones in turbo.json.
+    #[serde(default)]
+    pub tags: TagRules,
     /// Which tasks share a shard.
     #[serde(default)]
     pub units: UnitRules,

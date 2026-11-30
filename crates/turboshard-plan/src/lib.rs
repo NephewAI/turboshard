@@ -9,6 +9,7 @@ mod error;
 mod explain;
 mod free;
 mod layout;
+mod matcher;
 mod matrix;
 mod max;
 mod names;
@@ -28,6 +29,7 @@ mod select;
 mod selection;
 mod shard;
 mod tag;
+mod tag_rules;
 mod task;
 mod template;
 mod time;
@@ -57,6 +59,7 @@ pub use names::*;
 pub use note::PlanNote;
 pub use overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 
+pub use matcher::{MatcherCount, RuleError, RuleMatcher};
 pub use plan::{
     GroupSummary, PlanJson, PlanVersion, PlannedTask, PoolUse, ReportCount,
     ShardPlan, ShardRef, SkippedTasks,
@@ -76,6 +79,7 @@ pub use select::TaskVerdict;
 pub use selection::{SelectRun, SelectSettings, UncacheableRule};
 pub use shard::RunnerShard;
 pub use tag::TaskTag;
+pub use tag_rules::{TagRule, TagRules};
 pub use task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
     TaskKey, TaskKeyError, TaskList, TaskListError, TurboTask,
@@ -87,6 +91,4 @@ pub use time::{DurationMillis, DurationSeconds};
 pub use unit_rules::{SamePackage, UnitRules};
 pub use units::ShardUnit;
 pub use weigh::{RuleIndex, TaskWeight, WeightSource};
-pub use weights::{
-    FallbackRule, MatcherCount, RuleError, RuleMatcher, WeightRules,
-};
+pub use weights::{FallbackRule, WeightRules};
