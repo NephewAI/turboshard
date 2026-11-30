@@ -5,7 +5,7 @@ mod case;
 use bolero::check;
 
 use self::case::VersionCase;
-use super::{TurboVersion, VersionError};
+use super::{PinSource, TurboVersion, VersionError};
 
 #[test]
 fn the_pinned_version_is_what_the_files_say_it_is() {
@@ -15,6 +15,18 @@ fn the_pinned_version_is_what_the_files_say_it_is() {
             .as_ref()
             .is_ok_and(|said| case.agrees_with_pin(&said.pinned));
         assert!(agrees, "{case:?} {said:?}");
+        let found = said
+            .as_ref()
+            .ok()
+            .and_then(|said| said.pinned.as_ref().ok());
+        let names_file = found.is_none_or(|found| {
+            let file = match &found.source {
+                PinSource::Lockfile(name) => name.as_str(),
+                _ => "package.json",
+            };
+            found.source.to_string().contains(file)
+        });
+        assert!(names_file, "{said:?}");
     });
 }
 

@@ -28,27 +28,22 @@ impl EditedWorkspace {
         let loaded =
             TaskGraph::load_graph(written.turbo_root()?, options).await?;
         let edited = edit.package_index(fixture.package_count());
-        let package = format!("c{}-p{edited}", written.case);
-        let tasks = &loaded.graph.tasks;
-        for (key, task) in tasks {
-            let unaffected = task.scope == AffectedScope::Unaffected;
-            assert!(!unaffected || key.package.to_string() != package);
-            let deps = task.deps.iter().filter_map(|dep| tasks.get(dep.0));
-            let deps = deps.map(|(_, dep)| dep);
-            let held = deps
-                .clone()
-                .all(|dep| dep.scope == AffectedScope::Unaffected);
-            assert!(
-                !unaffected || held,
-                "{key:?} has an affected prerequisite"
-            );
-        }
+        let dependents = fixture.collect_dependents(edited);
+        let names = fixture.collect_package_names(written.case);
+        loaded.graph.tasks.iter().for_each(|(key, task)| {
+            let package = key.package.to_string();
+            let at = names.iter().position(|name| *name == package);
+            let expected = at.is_some_and(|at| dependents.contains(&at));
+            let affected = task.scope == AffectedScope::Affected;
+            assert_eq!(affected, expected, "{key:?}");
+        });
         Ok(())
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn an_edit_affects_its_package_and_never_the_prerequisites_of_the_rest() {
+async fn an_edit_affects_exactly_its_package_and_the_packages_depending_on_it()
+{
     check!().with_type::<EditedWorkspace>().for_each(|edited| {
         if CASES.spend_case() {
             let outcome = BlockOn::run_case(edited.check_affected_scope());

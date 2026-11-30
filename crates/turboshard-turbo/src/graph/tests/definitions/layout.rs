@@ -24,9 +24,12 @@ impl DefinitionLayout<'_> {
         let flags = r#""futureFlags":{"experimentalTaskCommand":true}"#;
         let cache = definition.caching == CachingChoice::On;
         let command = definition.command.json_text();
+        let tags = definition.tags.json_text();
+        let pass = definition.pass.json_text();
         let build = format!(r#""build":{{"dependsOn":["{package}#gen"]}}"#);
-        let generated =
-            format!(r#""{package}#gen":{{"cache":{cache}{command}}}"#);
+        let generated = format!(
+            r#""{package}#gen":{{"cache":{cache}{command}{tags}{pass}}}"#
+        );
         format!(r#"{{{flags},"tasks":{{{build},{generated}}}}}"#)
     }
 

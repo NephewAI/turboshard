@@ -37,12 +37,15 @@ impl StoreRoundTrip {
         written: &WrittenWorkspace,
     ) -> Result<(), TestFailure> {
         let staging = written.root_dir();
+        let staged = staging.join(".turbo/turboshard");
         let first = RemoteCache::connect_remote_cache(
             &written.turbo_settings(),
             staging,
         )?;
         first.put_plan(key, &self.plan).await?;
+        assert!(staged.join(key.plan_hash()).is_dir());
         first.put_failed(key, &self.shard, &self.failed).await?;
+        assert!(staged.join(key.failed_hash(&self.shard)).is_dir());
         Ok(first.finish_uploads().await?)
     }
 

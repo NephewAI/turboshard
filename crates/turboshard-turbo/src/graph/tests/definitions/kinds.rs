@@ -50,3 +50,41 @@ impl CommandChoice {
         }
     }
 }
+
+/// Whether the dependency task lists a tag of its own.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum TagChoice {
+    /// No tags.
+    Absent,
+    /// One plain tag.
+    Present,
+}
+
+/// Whether the dependency task passes a variable through.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(super) enum PassChoice {
+    /// No variables.
+    Absent,
+    /// One variable.
+    Present,
+}
+
+impl TagChoice {
+    /// The turbo.json fields the tag adds.
+    pub(super) const fn json_text(self) -> &'static str {
+        match self {
+            Self::Absent => "",
+            Self::Present => r#","tags":["plain"]"#,
+        }
+    }
+}
+
+impl PassChoice {
+    /// The turbo.json fields the variable adds.
+    pub(super) const fn json_text(self) -> &'static str {
+        match self {
+            Self::Absent => "",
+            Self::Present => r#","passThroughEnv":["PASSED_VAR"]"#,
+        }
+    }
+}

@@ -35,11 +35,11 @@ impl LookupBatches<'_> {
                 .flat_map(stream::iter)
                 .collect()
                 .await;
-        let hit = |lookup: &CacheLookup| matches!(lookup, CacheLookup::Hit(_));
-        if !answers.is_empty() && !answers.values().any(hit) {
+        let answers = HashAnswers(answers);
+        if answers.has_only_misses() {
             tracing::warn!("{NO_HIT}");
         }
-        HashAnswers(answers)
+        answers
     }
 
     /// One batch of hashes, answered from turbo's cache.

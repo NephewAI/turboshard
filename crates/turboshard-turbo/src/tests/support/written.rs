@@ -4,10 +4,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use turbopath::AbsoluteSystemPathBuf;
 
 use super::failure::TestFailure;
-use super::mock::VercelApiMock;
 use crate::graph::{
     GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
 };
+use crate::mock::CacheMock;
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
 
@@ -46,10 +46,7 @@ impl WrittenWorkspace {
     /// Turbo's settings: the shared mock, and the case's own team.
     pub(crate) fn turbo_settings(&self) -> TurboSettings {
         let vars = [
-            (
-                "TURBO_API",
-                format!("http://127.0.0.1:{}", VercelApiMock::listen_port()),
-            ),
+            ("TURBO_API", CacheMock::api_url()),
             ("TURBO_TEAMID", format!("team_case_{}", self.case)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];

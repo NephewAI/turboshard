@@ -1,5 +1,6 @@
 //! Where turbo's API lives, and how long it waits.
 
+use std::num::NonZeroU64;
 use std::time::Duration;
 
 use turborepo_api_client::APIClient;
@@ -16,8 +17,10 @@ impl ApiEndpoint<'_> {
     /// The API client those options describe.
     pub(super) fn build_client(&self) -> Result<APIClient, CacheError> {
         let opts = self.0;
-        let seconds =
-            |seconds: u64| (seconds > 0).then(|| Duration::from_secs(seconds));
+        let seconds = |seconds: u64| {
+            NonZeroU64::new(seconds)
+                .map(|seconds| Duration::from_secs(seconds.get()))
+        };
         APIClient::new(
             &opts.api_url,
             seconds(opts.timeout),

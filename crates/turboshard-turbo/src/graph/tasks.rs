@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{CommaList, TaskCount, TaskHash, TaskKey, TaskList};
 
 use super::reader::RunReader;
-use super::{GraphError, GraphWalk, LoadOptions, LoadedGraph, PackageDirs};
+use super::{GraphError, LoadOptions, LoadedGraph, PackageDirs};
 use crate::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -45,12 +45,7 @@ impl TaskGraph {
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
     ) -> Result<(), GraphError> {
-        let walk = match options.walk {
-            GraphWalk::Shared => GraphWalk::Stock,
-            GraphWalk::Stock => GraphWalk::Shared,
-        };
-        let other =
-            Self::load_graph(root, LoadOptions { walk, ..options }).await?;
+        let other = Self::load_graph(root, options.with_other_walk()).await?;
         self.agree_with(&other.graph)
     }
 
@@ -98,11 +93,9 @@ impl TaskGraph {
             dry_run: Some(DryRunMode::Json),
             ..RunSelector::default()
         };
-        let mut builder =
+        let builder =
             RunBuilder::new(setup.builder_input_for(&selector)?, None)?;
-        if options.walk == GraphWalk::Shared {
-            builder = builder.with_tree_snapshot();
-        }
+        let builder = options.walk.with_walk_on(builder);
         let signals = SignalHandler::new(futures::stream::pending());
         let building = builder.build(&signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;

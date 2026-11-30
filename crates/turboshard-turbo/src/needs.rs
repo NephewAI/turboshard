@@ -45,14 +45,10 @@ impl<'a> NeedDerivation<'a> {
     /// Each task's `needs:` tags and its listed prerequisites', transitively.
     pub(crate) fn derive_needs(&self) -> TaskNeeds {
         let own = self.collect_own();
-        let mut needs = own.clone();
-        while self.spread_needs(&own, &mut needs) {}
-        TaskNeeds(
-            needs
-                .into_iter()
-                .map(|(id, caps)| (Self::to_task_key(&id), caps))
-                .collect(),
-        )
+        let inherit = |id: &QueryTaskId| {
+            (Self::to_task_key(id), self.collect_inherited(&own, id))
+        };
+        TaskNeeds(own.keys().map(inherit).collect())
     }
 
     /// The planner's id for turbo's.
@@ -91,24 +87,23 @@ impl<'a> NeedDerivation<'a> {
         )
     }
 
-    /// Adds listed prerequisites' needs to dependents; whether any grew.
-    fn spread_needs(
+    /// A task's own needs and its listed prerequisites', transitively.
+    fn collect_inherited(
         &self,
         own: &CapabilitiesByTask,
-        needs: &mut CapabilitiesByTask,
-    ) -> bool {
-        own.keys().fold(false, |grew, id| {
-            let deps = self.run.task_dependencies(id);
+        id: &QueryTaskId,
+    ) -> BTreeSet<CapName> {
+        let mut seen = BTreeSet::from([id.clone()]);
+        let mut todo = vec![id.clone()];
+        let mut caps = BTreeSet::new();
+        while let Some(next) = todo.pop() {
+            caps.extend(own.get(&next).cloned().unwrap_or_default());
+            let deps = self.run.task_dependencies(&next);
             let listed = deps
-                .iter()
-                .filter(|dep| self.listed.contains(&Self::to_task_key(dep)));
-            let inherited: Vec<CapName> = listed
-                .flat_map(|dep| needs.get(dep).cloned().unwrap_or_default())
-                .collect();
-            let held = needs.entry(id.clone()).or_default();
-            inherited
                 .into_iter()
-                .fold(grew, |grew, cap| held.insert(cap) || grew)
-        })
+                .filter(|dep| self.listed.contains(&Self::to_task_key(dep)));
+            todo.extend(listed.filter(|dep| seen.insert(dep.clone())));
+        }
+        caps
     }
 }

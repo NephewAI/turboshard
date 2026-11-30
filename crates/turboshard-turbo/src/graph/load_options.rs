@@ -22,6 +22,14 @@ pub struct LoadOptions {
 }
 
 impl LoadOptions {
+    /// The same options on the other walk.
+    pub(super) fn with_other_walk(self) -> Self {
+        Self {
+            walk: self.walk.to_other(),
+            ..self
+        }
+    }
+
     /// The run setup for `root`: the tasks, and the affected base as scm base.
     pub(super) fn to_run_setup(&self, root: AbsoluteSystemPathBuf) -> RunSetup {
         let tasks = self.tasks.iter().map(|task| task.as_str().to_owned());

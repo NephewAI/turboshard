@@ -121,6 +121,8 @@ impl LookupCases {
             mock.assert_calls_async(1).await;
         }
         assert_eq!(answers.0, Self::expected_answers(&held));
+        let all_missed = held.values().all(Option::is_none);
+        assert_eq!(answers.has_only_misses(), !held.is_empty() && all_missed);
         Ok(())
     }
 }

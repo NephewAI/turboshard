@@ -62,8 +62,8 @@ impl FixtureWorkspace {
         })
     }
 
-    /// Whether an edit to package `at` reaches a task that runs.
-    pub(crate) fn reaches_a_task(&self, at: usize) -> bool {
+    /// Package `at` and the packages that depend on it, transitively.
+    pub(crate) fn collect_dependents(&self, at: usize) -> Vec<usize> {
         let mut reached = vec![at];
         let mut next = 0;
         while let Some(package) = reached.get(next).copied() {
@@ -78,6 +78,12 @@ impl FixtureWorkspace {
                 }
             }
         }
+        reached
+    }
+
+    /// Whether an edit to package `at` reaches a task that runs.
+    pub(crate) fn reaches_a_task(&self, at: usize) -> bool {
+        let reached = self.collect_dependents(at);
         reached
             .into_iter()
             .any(|package| self.defines_tasks(package))

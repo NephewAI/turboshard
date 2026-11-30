@@ -33,6 +33,7 @@ turboshard-plan = { workspace = true }
 bolero = { workspace = true }
 httpmock = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true }
+turboshard-turbo = { workspace = true, features = ["mock"] }
 
 [features]
 mock = ["dep:turborepo-vercel-api-mock"]

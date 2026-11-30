@@ -3,7 +3,10 @@
 use bolero::check;
 use turboshard_plan::{TaskHash, TaskList};
 
-use crate::graph::{GraphError, TaskGraph};
+use crate::graph::{
+    GraphError, GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
+};
+use crate::settings::TurboSettings;
 
 #[test]
 fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
@@ -23,17 +26,30 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                 })
                 .count();
             let tasks = TaskList::new(flipped).unwrap_or_default();
-            let outcome = graph.agree_with(&TaskGraph { tasks });
-            match (count, outcome) {
-                (0, Ok(())) => {}
-                (
-                    total,
-                    Err(GraphError::WalksDisagree { first, total: said }),
-                ) => {
-                    assert_eq!(usize::try_from(said.0), Ok(total));
-                    assert_eq!(first.0.len(), total.min(5));
-                }
-                (_, other) => assert!(other.is_ok(), "{other:?}"),
-            }
+            let said =
+                graph.agree_with(&TaskGraph { tasks }).err().map(|error| {
+                    match error {
+                        GraphError::WalksDisagree { first, total } => {
+                            (first.0.len(), usize::try_from(total.0).ok())
+                        }
+                        _ => (usize::MAX, None),
+                    }
+                });
+            let expected = (count > 0).then_some((count.min(5), Some(count)));
+            assert_eq!(said, expected);
         });
+}
+
+#[test]
+fn the_other_walk_is_the_one_not_asked_for() {
+    check!().with_type::<GraphWalk>().for_each(|walk| {
+        let options = LoadOptions {
+            tasks: Vec::new(),
+            walk: *walk,
+            affected_base: None,
+            settings: TurboSettings::default(),
+            package_manager: PackageManagerCheck::Required,
+        };
+        assert_ne!(options.with_other_walk().walk, *walk);
+    });
 }

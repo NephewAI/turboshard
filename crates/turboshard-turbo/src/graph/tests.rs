@@ -4,3 +4,4 @@ mod affected;
 mod definitions;
 mod disagree;
 mod faults;
+mod package_manager;

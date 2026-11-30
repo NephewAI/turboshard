@@ -7,10 +7,13 @@ use crate::tests::support::CaseCount;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{
-    CachePolicy, ListingStatus, PackageName, ScriptPresence, TaskKey, TaskName,
+    CachePolicy, EnvVar, ListingStatus, PackageName, ScriptPresence, TaskKey,
+    TaskName, TaskTag,
 };
 
-use self::kinds::{CachingChoice, CommandChoice, DefinedChoice};
+use self::kinds::{
+    CachingChoice, CommandChoice, DefinedChoice, PassChoice, TagChoice,
+};
 use self::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{
@@ -29,6 +32,10 @@ struct TaskDefinitionCase {
     command: CommandChoice,
     /// Whether the package has a script by that name.
     defined: DefinedChoice,
+    /// Its own tag.
+    tags: TagChoice,
+    /// Its passed-through variable.
+    pass: PassChoice,
 }
 
 impl TaskDefinitionCase {
@@ -38,6 +45,20 @@ impl TaskDefinitionCase {
             package: PackageName::from(package),
             task: TaskName::from(task),
         }
+    }
+
+    /// The tags the definition lists.
+    fn expected_tags(self) -> Vec<TaskTag> {
+        let tagged = self.tags == TagChoice::Present;
+        let tag = tagged.then(|| TaskTag::from(String::from("plain")));
+        tag.into_iter().collect()
+    }
+
+    /// The variables the definition passes through.
+    fn expected_passed(self) -> Vec<EnvVar> {
+        let passed = self.pass == PassChoice::Present;
+        let name = passed.then(|| EnvVar::from(String::from("PASSED_VAR")));
+        name.into_iter().collect()
     }
 
     /// Loads the workspace and checks the fields the definition decides.
@@ -66,6 +87,8 @@ impl TaskDefinitionCase {
         assert_eq!(cached, self.caching == CachingChoice::On);
         let scripted = self.command.is_scripted_with(self.defined);
         assert_eq!(generated.script == ScriptPresence::Present, scripted);
+        assert_eq!(generated.tags, self.expected_tags());
+        assert_eq!(generated.pass_through_env, self.expected_passed());
         Ok(())
     }
 }

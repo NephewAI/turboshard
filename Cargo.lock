@@ -7504,6 +7504,7 @@ dependencies = [
  "turborepo-ui",
  "turborepo-vercel-api-mock",
  "turboshard-plan",
+ "turboshard-turbo",
 ]
 
 [[package]]

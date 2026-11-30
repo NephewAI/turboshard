@@ -11,7 +11,7 @@ use super::git::GitFixture;
 use super::no_setups::NoSetups;
 use super::workspace::FixtureWorkspace;
 use crate::cache::CacheLookup;
-use crate::graph::GraphWalk;
+use crate::graph::{GraphError, GraphWalk, PackageManagerCheck, TaskGraph};
 use crate::readiness::CapabilityReadiness;
 use crate::shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardRunner, ShardSignals,
@@ -41,6 +41,9 @@ impl FixtureWorkspace {
             .load_graph(&written.root_dir(), GraphWalk::Stock)
             .await?;
         assert_eq!(shared.graph, stock.graph);
+        let hashes: Vec<_> = shared.graph.task_hashes().collect();
+        let scripted = MatrixEntries::collect_scripted_hashes(&shared.graph);
+        assert!(scripted.iter().all(|hash| hashes.contains(&hash)));
         let options = written.load_options(GraphWalk::Shared);
         shared
             .graph
@@ -51,9 +54,33 @@ impl FixtureWorkspace {
             .graph
             .verify_walks(written.turbo_root()?, options)
             .await?;
+        let options = written.load_options(GraphWalk::Shared);
+        let empty = TaskGraph::default();
+        let outcome = empty.verify_walks(written.turbo_root()?, options).await;
+        let disagrees =
+            matches!(outcome, Err(GraphError::WalksDisagree { .. }));
+        assert_eq!(disagrees, shared.graph.tasks.iter().next().is_some());
         Ok(())
     }
 
+    /// Loads a workspace with no package manager, which only a skip allows.
+    pub(crate) async fn skips_manager_check(&self) -> Result<(), TestFailure> {
+        let written = self.write_workspace()?;
+        let manifest = r#"{"name":"root","private":true}"#;
+        tokio::fs::write(written.root_dir().join("package.json"), manifest)
+            .await?;
+        let root = written.turbo_root()?;
+        let load = |check: PackageManagerCheck| {
+            let mut options = written.load_options(GraphWalk::Shared);
+            options.package_manager = check;
+            TaskGraph::load_graph(root.clone(), options)
+        };
+        let required = load(PackageManagerCheck::Required).await;
+        let skipped = load(PackageManagerCheck::Skipped).await;
+        assert!(required.is_err(), "{required:?}");
+        assert!(skipped.is_ok(), "{skipped:?}");
+        Ok(())
+    }
     /// Runs one shard per package in clones, then loads in a fresh clone.
     pub(crate) async fn clones_fill_the_cache(
         &self,
