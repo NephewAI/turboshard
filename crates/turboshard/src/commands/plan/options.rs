@@ -9,7 +9,18 @@ use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
+use turboshard_turbo::settings::TurboSettings;
 use turboshard_turbo::version::VersionGuard;
+
+/// The affected base: `TURBO_SCM_BASE`, else the config's, else the event's.
+pub(super) fn affected_base(
+    settings: &TurboSettings,
+    config: Option<String>,
+    event: Option<String>,
+) -> Option<String> {
+    let from_env = settings.scm_base().map(str::to_owned);
+    from_env.or(config).or(event)
+}
 
 /// Reads the config, and fails on what needs no hashing to see.
 pub(super) fn read_config(
@@ -37,10 +48,13 @@ pub(super) fn load_options(
     environment: &ProcessEnvironment,
     run: SelectRun,
 ) -> LoadOptions {
+    let settings = environment.turbo_settings();
     let base = match run {
-        SelectRun::Affected => {
-            loaded.config.select.base.clone().or_else(|| event.base())
-        }
+        SelectRun::Affected => affected_base(
+            &settings,
+            loaded.config.select.base.clone(),
+            event.base(),
+        ),
         SelectRun::Misses | SelectRun::All => None,
     };
     let tasks = loaded.config.turbo.tasks.iter();
@@ -48,7 +62,7 @@ pub(super) fn load_options(
         tasks: tasks.cloned().collect(),
         walk: GraphWalk::Shared,
         affected_base: base,
-        settings: environment.turbo_settings(),
+        settings,
         package_manager: PackageManagerCheck::Required,
     }
 }

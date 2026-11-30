@@ -1,6 +1,7 @@
 //! Properties of `plan`: outputs, weights, `defer-to`, errors and plan.json.
 
 mod affected;
+mod base;
 mod defer;
 mod defer_fails;
 mod event;
