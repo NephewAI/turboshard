@@ -17,7 +17,9 @@ impl ShardDraft<'_> {
         caps: &CapabilitySet,
     ) -> DurationMillis {
         let needed = |name: &&CapName| {
-            unit.setup.contains(*name) && !self.setup.contains(*name)
+            unit.setup.contains(*name)
+                && !self.pool.has.contains(*name)
+                && !self.setup.contains(*name)
         };
         let unpaid = caps.setup_capabilities().filter(|(name, _)| needed(name));
         unpaid
@@ -42,7 +44,9 @@ impl ShardDraft<'_> {
         self.setup_time = self
             .setup_time
             .saturating_plus(self.extra_setup_time(unit, caps));
-        self.setup.extend(unit.setup.iter().cloned());
+        let pool = self.pool;
+        let runs = unit.setup.iter().filter(|name| !pool.has.contains(name));
+        self.setup.extend(runs.cloned());
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());
         self.load = self.load.saturating_plus(unit.duration);

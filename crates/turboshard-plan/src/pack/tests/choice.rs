@@ -58,7 +58,11 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
                 )
             };
             let units = [needing(cap), needing(&other), needing(&other)];
-            let pools = pools_of(pool, &[PLAIN, PLAIN]);
+            let bare = RunnerPool {
+                has: Vec::new(),
+                ..pool.clone()
+            };
+            let pools = pools_of(&bare, &[PLAIN, PLAIN]);
             let drafts = fill_plain(&units, &pools, &caps);
             let held: Vec<_> = drafts.iter().map(|d| d.units.clone()).collect();
             let together = vec![vec![0], vec![1, 2]];

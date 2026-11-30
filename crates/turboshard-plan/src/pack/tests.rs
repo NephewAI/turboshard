@@ -1,6 +1,7 @@
 //! Properties of packing.
 
 mod choice;
+mod owned;
 mod support;
 
 use bolero::check;

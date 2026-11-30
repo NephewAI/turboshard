@@ -34,6 +34,9 @@ impl TestRepo {
             .map_err(io::Error::other)?;
         let needs: BTreeSet<CapName> =
             needs.iter().map(|n| CapName::from(*n)).collect();
-        Ok(RunningSetups::start_needed(&plan, &needs, contexts))
+        let provided = BTreeSet::new();
+        Ok(RunningSetups::start_needed(
+            &plan, &needs, &provided, contexts,
+        ))
     }
 }

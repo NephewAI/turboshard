@@ -77,7 +77,7 @@ pub struct MatrixEntry {
     pub seconds: DurationSeconds,
     /// A flag per setup capability: whether the shard needs it.
     pub needs: BTreeMap<CapName, CapFlag>,
-    /// The pool's host capabilities.
+    /// The pool's capabilities: hosts, and setups it already provides.
     pub has: BTreeMap<CapName, CapFlag>,
     /// The config's run-wide `env`, rendered for this shard.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]

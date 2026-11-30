@@ -26,10 +26,12 @@ impl ShardRun<'_> {
         let mut log = RunLog::new(io::stdout());
         log.write_header(self.shard_entry());
         let on = self.needed_setups();
+        let provided = self.provided_setups();
         let contexts = self
             .make_contexts()
             .wrap_err("couldn't make the setups' contexts")?;
-        let setups = RunningSetups::start_needed(&self.plan, &on, contexts);
+        let setups =
+            RunningSetups::start_needed(&self.plan, &on, &provided, contexts);
         SetupLines(&mut log).add_started_lines(&on);
         let signals = ShardSignals::listen_for_signals()?;
         let ran = self.run_tasks(&setups, &signals).await;

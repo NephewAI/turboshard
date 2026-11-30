@@ -18,7 +18,7 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) units: Vec<usize>,
     /// Their task time.
     pub(crate) load: DurationMillis,
-    /// The setups already paid for.
+    /// The setups the shard runs, not counting those its pool has.
     pub(crate) setup: BTreeSet<CapName>,
     /// Every capability its units need, host and setup alike.
     pub(crate) needs: BTreeSet<CapName>,

@@ -49,22 +49,21 @@ fn shards_set_up_only_what_their_tasks_need() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let is_setup = |name: &&CapName| {
-            matches!(
-                request.capabilities.capability_kind(name),
-                Some(CapabilityKind::Setup(_))
-            )
-        };
         let setups: BTreeSet<&CapName> = request
             .capabilities
             .setup_capabilities()
             .map(|(name, _)| name)
             .collect();
         plan.shards.iter().for_each(|shard| {
-            let tasks = plan.tasks_of(shard);
-            let needs = tasks.flat_map(|task| task.needs.iter());
-            let needed: BTreeSet<CapName> =
-                needs.filter(is_setup).cloned().collect();
+            let has: BTreeSet<&CapName> = request
+                .pool_of(shard)
+                .map_or_else(BTreeSet::new, |pool| pool.has.iter().collect());
+            let needed: BTreeSet<CapName> = plan
+                .tasks_of(shard)
+                .flat_map(|task| task.needs.iter())
+                .filter(|cap| setups.contains(cap) && !has.contains(cap))
+                .cloned()
+                .collect();
             assert_eq!(shard.setup, needed);
             shard.entry.needs.iter().for_each(|(name, flag)| {
                 assert_eq!(*flag == CapFlag::On, needed.contains(name));

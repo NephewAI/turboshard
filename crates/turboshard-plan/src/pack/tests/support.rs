@@ -91,3 +91,11 @@ pub(super) fn build_demanding_units(
     };
     (caps, demands.iter().map(unit).collect())
 }
+
+/// A copy of a pool with these capabilities.
+pub(super) fn pool_having(pool: &RunnerPool, has: Vec<CapName>) -> RunnerPool {
+    RunnerPool {
+        has,
+        ..pool.clone()
+    }
+}

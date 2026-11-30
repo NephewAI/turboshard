@@ -108,7 +108,7 @@ pub struct RunnerPool {
     pub group: JobGroup,
     /// Where its shards run.
     pub runs_on: RunsOn,
-    /// Host capabilities the pool has.
+    /// Capabilities the pool has: hosts, or setups it already provides.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub has: Vec<CapName>,
     /// Setup capabilities it never takes.

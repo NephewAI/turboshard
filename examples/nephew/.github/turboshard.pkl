@@ -104,7 +104,7 @@ pools { // no capacity means no limit; only a fixed fleet has one
   ["trx"] {
     `runs-on` = "trx"
     group = "linux"
-    has { "linux"; "x64"; "persistent" }
+    has { "linux"; "x64"; "persistent"; "vitest-cache" } // the box keeps its Vitest cache
     refuses { "browser" } // the box's 10 MB/s link (ADR 0220)
     capacity { // 14 slots every run shares
       `runner-group` = "trx"

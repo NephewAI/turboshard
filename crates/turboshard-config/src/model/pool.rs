@@ -20,7 +20,7 @@ pub struct PoolConfig {
     /// The key of this pool's matrix in the matrices output.
     #[serde(default = "PoolConfig::default_group")]
     pub group: JobGroup,
-    /// Host capabilities the pool has.
+    /// Capabilities the pool has: hosts, or setups it already provides.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub has: Vec<CapName>,

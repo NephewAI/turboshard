@@ -13,6 +13,7 @@ mod metadata;
 mod order;
 mod posts;
 mod protocol;
+mod provided;
 mod remote;
 mod steps;
 pub(crate) mod support;

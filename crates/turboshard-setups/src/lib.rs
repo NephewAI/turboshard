@@ -28,6 +28,7 @@ mod wait;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
+use futures::StreamExt;
 use futures::future::join_all;
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
@@ -83,15 +84,16 @@ impl std::fmt::Debug for RunningSetupsInner {
 }
 
 impl RunningSetups {
-    /// Starts every needed setup and what they wait for; needs a tokio runtime.
+    /// Starts needed setups, skipping `provided`; needs a tokio runtime.
     #[must_use]
     pub fn start_needed(
         plan: &SetupPlan,
         needs: &BTreeSet<CapName>,
+        provided: &BTreeSet<CapName>,
         contexts: SetupContexts,
     ) -> Self {
         let shared = Arc::new(SharedSetupState::new(contexts));
-        let wanted = plan.resolve_needed_setups(needs);
+        let wanted = plan.resolve_needed_setups(needs, provided);
         let SetupLaunch { ready, handles } =
             SetupLaunch::start_setups(plan, &wanted, &shared);
         Self {
@@ -130,14 +132,11 @@ impl RunningSetups {
         posts.sort_by_key(|post| {
             order.iter().position(|cap| cap == post.capability())
         });
-        let mut outcomes = Vec::new();
-        for post in posts.into_iter().rev() {
-            outcomes.push(
-                post.run(Arc::clone(&self.inner.shared), status.into())
-                    .await,
-            );
-        }
-        outcomes
+        let shared = &self.inner.shared;
+        futures::stream::iter(posts.into_iter().rev())
+            .then(|post| post.run(Arc::clone(shared), status.into()))
+            .collect()
+            .await
     }
 }
 

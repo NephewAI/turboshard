@@ -68,6 +68,11 @@ impl<'a> ShardRun<'a> {
             .collect()
     }
 
+    /// The capabilities the entry's pool has, which no setup starts for.
+    pub(super) fn provided_setups(&self) -> BTreeSet<CapName> {
+        self.shard_entry().has.keys().cloned().collect()
+    }
+
     /// What the setups read from the run.
     pub(super) fn make_contexts(&self) -> Result<SetupContexts, RunError> {
         let environment = self.environment;

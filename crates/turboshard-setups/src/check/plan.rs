@@ -69,11 +69,12 @@ impl SetupPlan {
         self.waits.get(capability).cloned().unwrap_or_default()
     }
 
-    /// The capabilities among `needs` that have setups, and all they wait for.
+    /// The needed setups and their waits, less the `provided` ones.
     #[must_use]
     pub fn resolve_needed_setups(
         &self,
         needs: &BTreeSet<CapName>,
+        provided: &BTreeSet<CapName>,
     ) -> BTreeSet<CapName> {
         let mut all = BTreeSet::new();
         let mut todo: Vec<CapName> = needs
@@ -82,7 +83,7 @@ impl SetupPlan {
             .cloned()
             .collect();
         while let Some(next) = todo.pop() {
-            if all.insert(next.clone()) {
+            if !provided.contains(&next) && all.insert(next.clone()) {
                 todo.extend(self.waits_for(&next));
             }
         }
