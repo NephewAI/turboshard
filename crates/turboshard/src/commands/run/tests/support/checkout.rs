@@ -39,7 +39,7 @@ impl WorkspaceClone {
         status
             .success()
             .then_some(())
-            .ok_or_else(|| CaseError::Command("git clone".to_owned()))?;
+            .ok_or_else(|| CaseError::msg("git clone"))?;
         Ok(Self { dir })
     }
 

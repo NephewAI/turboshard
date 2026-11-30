@@ -3,8 +3,8 @@
 use super::Case;
 use super::Failure;
 use super::Setup;
-use super::mocks::GITHUB;
 use crate::environment::ProcessEnvironment;
+use crate::tests::support::MOCK_SERVER;
 use crate::tests::support::hosted_step_variables;
 use turboshard_turbo::mock::CacheMock;
 
@@ -56,7 +56,7 @@ impl Case {
             self.owner_name()
         );
         vec![
-            ("GITHUB_API_URL".into(), GITHUB.base_url()),
+            ("GITHUB_API_URL".into(), MOCK_SERVER.base_url()),
             ("GITHUB_WORKFLOW_REF".into(), workflow),
             ("INPUT_GITHUB-TOKEN".into(), "run-token".into()),
         ]

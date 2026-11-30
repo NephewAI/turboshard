@@ -12,18 +12,16 @@ use crate::commands::tests::support::git::GitRunner;
 static CASES: AtomicUsize = AtomicUsize::new(0);
 
 /// A written workspace.
-pub(in crate::commands::plan::tests) struct Case {
+pub(crate) struct Case {
     /// The temp directory holding the checkout and the runner's temp.
     pub(super) dir: tempfile::TempDir,
     /// This case's number, in every package name, team and owner.
-    pub(in crate::commands::plan::tests) id: usize,
+    pub(crate) id: usize,
 }
 
 impl Case {
     /// Writes the workspace under a new temp dir and commits it.
-    pub(in crate::commands::plan::tests) fn open(
-        workspace: &Workspace,
-    ) -> Result<Self, Failure> {
+    pub(crate) fn open(workspace: &Workspace) -> Result<Self, Failure> {
         let id = CASES.fetch_add(1, Ordering::Relaxed);
         let dir = tempfile::tempdir()?;
         let case = Self { dir, id };
@@ -33,12 +31,12 @@ impl Case {
     }
 
     /// The checkout.
-    pub(in crate::commands::plan::tests) fn root(&self) -> PathBuf {
+    pub(crate) fn root(&self) -> PathBuf {
         self.dir.path().join("repo")
     }
 
     /// Replaces a file of the checkout and commits.
-    pub(in crate::commands::plan::tests) fn write(
+    pub(crate) fn write(
         &self,
         relative: &str,
         text: &str,
@@ -52,7 +50,7 @@ impl Case {
     }
 
     /// Writes a file in the runner's temp, where values are staged; its path.
-    pub(in crate::commands::plan::tests) fn write_temp(
+    pub(crate) fn write_temp(
         &self,
         name: &str,
         text: &str,

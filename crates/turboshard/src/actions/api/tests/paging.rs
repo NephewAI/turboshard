@@ -1,6 +1,6 @@
 //! `PagingCase`: every runner once at any page size.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
@@ -79,7 +79,7 @@ impl PagingCase {
 }
 
 /// How many cases the property below runs.
-static PAGING: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static PAGING: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn paging_returns_every_runner_once_at_any_page_size() {

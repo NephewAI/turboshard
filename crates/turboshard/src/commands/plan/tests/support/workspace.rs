@@ -7,7 +7,7 @@ use bolero_generator::{TypeGenerator, produce};
 use super::package::{Package, Script};
 
 /// The config every workspace shares.
-pub(in crate::commands::plan::tests) const CONFIG: &str = concat!(
+pub(crate) const CONFIG: &str = concat!(
     "version: 1\n",
     "turbo: { tasks: [build, test] }\n",
     "pools: { box: { runs-on: ubuntu-latest } }\n",
@@ -15,7 +15,7 @@ pub(in crate::commands::plan::tests) const CONFIG: &str = concat!(
 
 /// A workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(in crate::commands::plan::tests) struct Workspace {
+pub(crate) struct Workspace {
     /// The packages, each depending on earlier ones.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     pub(super) packages: Vec<Package>,
@@ -23,7 +23,7 @@ pub(in crate::commands::plan::tests) struct Workspace {
 
 impl Workspace {
     /// One package with both scripts.
-    pub(in crate::commands::plan::tests) fn single() -> Self {
+    pub(crate) fn single() -> Self {
         let package = Package {
             links: 0,
             build: Script::Pass,
@@ -35,7 +35,7 @@ impl Workspace {
     }
 
     /// The same workspace with every script present.
-    pub(in crate::commands::plan::tests) fn passing(&self) -> Self {
+    pub(crate) fn passing(&self) -> Self {
         let packages = self.packages.iter().map(|package| Package {
             links: package.links,
             build: Script::Pass,
@@ -47,10 +47,7 @@ impl Workspace {
     }
 
     /// The tasks with a script, for case number `case`.
-    pub(in crate::commands::plan::tests) fn scripted(
-        &self,
-        case: usize,
-    ) -> BTreeSet<String> {
+    pub(crate) fn scripted(&self, case: usize) -> BTreeSet<String> {
         self.packages
             .iter()
             .enumerate()
@@ -64,10 +61,7 @@ impl Workspace {
     }
 
     /// The package indexes package `at` depends on, directly or not.
-    pub(in crate::commands::plan::tests) fn reach(
-        &self,
-        at: usize,
-    ) -> BTreeSet<usize> {
+    pub(crate) fn reach(&self, at: usize) -> BTreeSet<usize> {
         let mut seen = BTreeSet::new();
         let mut todo = vec![at];
         while let Some(next) = todo.pop() {
@@ -82,7 +76,7 @@ impl Workspace {
     }
 
     /// How many packages there are.
-    pub(in crate::commands::plan::tests) fn count(&self) -> usize {
+    pub(crate) fn count(&self) -> usize {
         self.packages.len()
     }
 }

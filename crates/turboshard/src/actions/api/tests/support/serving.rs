@@ -5,17 +5,17 @@ use std::time::Duration;
 use httpmock::{Method, Mock, Then, When};
 
 use super::case::Case;
-use super::client::SERVER;
+use crate::tests::support::MOCK_SERVER;
 
 impl Case {
     /// Answers `path`; `spec` adds the rest.
-    pub(in crate::actions::api) async fn route(
+    pub(crate) async fn route(
         &self,
         method: Method,
         path: &str,
         spec: impl FnOnce(When, Then),
     ) -> Mock<'static> {
-        let mock = SERVER
+        let mock = MOCK_SERVER
             .mock_async(|when, then| {
                 spec(when.method(method).path(path), then);
             })
@@ -27,7 +27,7 @@ impl Case {
     }
 
     /// Answers a GET of `path` with `body`, as JSON.
-    pub(in crate::actions::api) async fn serve(
+    pub(crate) async fn serve(
         &self,
         path: &str,
         body: impl Into<String>,
@@ -42,7 +42,7 @@ impl Case {
     }
 
     /// Answers a GET of `path` with `body`, to callers carrying `token` only.
-    pub(in crate::actions::api) async fn serve_to(
+    pub(crate) async fn serve_to(
         &self,
         path: &str,
         token: &str,
@@ -57,7 +57,7 @@ impl Case {
     }
 
     /// Answers `path` with `status` and a GitHub error body.
-    pub(in crate::actions::api) async fn refuse(
+    pub(crate) async fn refuse(
         &self,
         method: Method,
         path: &str,
@@ -72,7 +72,7 @@ impl Case {
     }
 
     /// Answers `method` on `path` with `body` after `wait`.
-    pub(in crate::actions::api) async fn serve_slowly(
+    pub(crate) async fn serve_slowly(
         &self,
         method: Method,
         path: &str,

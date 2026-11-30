@@ -1,6 +1,6 @@
 //! A listing that mixes this repository's runs with others.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
@@ -78,7 +78,7 @@ impl MixedRuns {
 }
 
 /// How many cases the property below runs.
-static MIXED: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static MIXED: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn only_runs_of_this_repositorys_own_code_are_listed() {

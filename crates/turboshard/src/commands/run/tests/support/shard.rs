@@ -10,11 +10,11 @@ use turboshard_plan::{
 use turboshard_turbo::graph::TaskGraph;
 
 /// A one-shard matrix entry.
-pub(in crate::commands::run) struct OneShardEntry;
+pub(crate) struct OneShardEntry;
 
 impl OneShardEntry {
     /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.
-    pub(in crate::commands::run) fn list_shard(
+    pub(crate) fn list_shard(
         name: ShardName,
         concurrency: TaskConcurrency,
         keys: &[TaskKey],
@@ -52,7 +52,7 @@ impl OneShardEntry {
     }
 
     /// The entry listing `tasks`, with the setups it needs.
-    pub(in crate::commands::run) fn build_entry(
+    pub(crate) fn build_entry(
         tasks: Vec<MatrixTask>,
         needs: BTreeMap<CapName, CapFlag>,
     ) -> MatrixEntry {

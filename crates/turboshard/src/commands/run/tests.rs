@@ -4,7 +4,6 @@ mod broken;
 mod hosted;
 pub(super) mod support;
 
-use crate::tests::support::CaseCount;
 use bolero::check;
 
 use self::support::{
@@ -12,11 +11,11 @@ use self::support::{
 };
 
 /// Failure runs.
-static FAILURES: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
+static FAILURES: CaseBudget = CaseBudget::with_some_cases();
 /// Drift runs.
-static DRIFT: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
+static DRIFT: CaseBudget = CaseBudget::with_some_cases();
 /// Setup runs.
-static SETUPS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
+static SETUPS: CaseBudget = CaseBudget::with_some_cases();
 
 #[test]
 fn whatever_subset_of_tasks_fails_run_exits_1_and_lists_them() {

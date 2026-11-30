@@ -1,17 +1,16 @@
 //! Plans after earlier runs: the cache's hits and its recorded durations.
 
-use crate::tests::support::CaseCount;
 use bolero::check;
 use serde_json::Value;
 
-use super::support::{Case, CaseBudget, Failure, Json, Setup, Workspace};
+use super::support::{Case, CaseBudget, Failure, Setup, Workspace};
 
 /// How many workspaces each property runs.
-static HITS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
-static WEIGHTS: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static HITS: CaseBudget = CaseBudget::with_few_cases();
+static WEIGHTS: CaseBudget = CaseBudget::with_few_cases();
 
 #[test]
-fn after_running_every_task_a_second_plan_plans_nothing() {
+fn after_running_every_task_a_plan_plans_nothing_unless_forced_and_verified() {
     check!().with_type::<Workspace>().for_each(|workspace| {
         if !HITS.spend_case() {
             return Ok(());
@@ -22,9 +21,12 @@ fn after_running_every_task_a_second_plan_plans_nothing() {
         let second = case.plan(&Setup::run(2))?;
         assert!(second.planned().is_empty(), "{:?}", second.planned());
         assert_eq!(second.output("empty")?, "true");
-        let hits = Json::at(&second.file, &["skipped", "cache_hits"]);
-        let scripted = workspace.scripted(case.id).len();
-        assert_eq!(hits, Some(&Value::from(scripted)));
+        let hits = second.file.pointer("/skipped/cache_hits");
+        let scripted = workspace.scripted(case.id);
+        assert_eq!(hits, Some(&Value::from(scripted.len())));
+        let setup =
+            Setup::run(3).input("force", "true").input("verify", "true");
+        assert_eq!(case.plan(&setup)?.planned(), scripted);
         Ok::<(), Failure>(())
     });
 }

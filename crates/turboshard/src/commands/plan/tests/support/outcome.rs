@@ -10,34 +10,33 @@ use turboshard_setups::protocol::EntryName;
 
 /// What a plan wrote.
 #[derive(Debug)]
-pub(in crate::commands::plan::tests) struct Outcome {
+pub(crate) struct Outcome {
     /// The outputs, last write of each.
-    pub(in crate::commands::plan::tests) outputs: BTreeMap<EntryName, String>,
+    pub(crate) outputs: BTreeMap<EntryName, String>,
     /// The step summary.
-    pub(in crate::commands::plan::tests) summary: String,
+    pub(crate) summary: String,
     /// The log lines the command wrote itself.
-    pub(in crate::commands::plan::tests) log: String,
+    pub(crate) log: String,
     /// `.turboshard/plan.json`.
-    pub(in crate::commands::plan::tests) file: Value,
+    pub(crate) file: Value,
 }
 
 impl Outcome {
     /// An output's text.
-    pub(in crate::commands::plan::tests) fn output(
-        &self,
-        name: &'static str,
-    ) -> Result<&str, Failure> {
+    pub(crate) fn output(&self, name: &'static str) -> Result<&str, Failure> {
         let value = self.outputs.get(name);
-        value.map(AsRef::as_ref).ok_or(Failure::Missing(name))
+        value
+            .map(AsRef::as_ref)
+            .ok_or_else(|| Failure::msg(format!("missing {name}")))
     }
 
     /// Whether an output was set.
-    pub(in crate::commands::plan::tests) fn has(&self, name: &str) -> bool {
+    pub(crate) fn has(&self, name: &str) -> bool {
         self.outputs.contains_key(name)
     }
 
     /// A matrices output.
-    pub(in crate::commands::plan::tests) fn matrices(
+    pub(crate) fn matrices(
         &self,
         name: &'static str,
     ) -> Result<GroupMatrices, Failure> {
@@ -45,14 +44,12 @@ impl Outcome {
     }
 
     /// Every entry of the `matrices` output.
-    pub(in crate::commands::plan::tests) fn entries(
-        &self,
-    ) -> Result<Vec<MatrixEntry>, Failure> {
+    pub(crate) fn entries(&self) -> Result<Vec<MatrixEntry>, Failure> {
         Ok(self.matrices("matrices")?.into_values().flatten().collect())
     }
 
     /// The task ids a matrices output lists.
-    pub(in crate::commands::plan::tests) fn listed(
+    pub(crate) fn listed(
         &self,
         name: &'static str,
     ) -> Result<BTreeSet<String>, Failure> {

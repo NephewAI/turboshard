@@ -9,7 +9,7 @@ use super::Failure;
 
 /// Whether a package defines a script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(in crate::commands::plan::tests) enum Script {
+pub(crate) enum Script {
     /// A script that takes a moment and writes its output.
     Pass,
     /// No script.
@@ -18,7 +18,7 @@ pub(in crate::commands::plan::tests) enum Script {
 
 /// One package of a workspace.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(in crate::commands::plan::tests) struct Package {
+pub(crate) struct Package {
     /// Bit `n` depends on package `n`, when that comes earlier.
     #[generator(0..8u8)]
     pub(super) links: u8,

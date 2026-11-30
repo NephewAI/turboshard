@@ -1,6 +1,6 @@
 //! The newest three runs, from both listings.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use std::cmp::Reverse;
 use std::time::Duration;
 
@@ -126,7 +126,7 @@ impl ListedRun {
 }
 
 /// How many cases the property below runs.
-static LISTINGS: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static LISTINGS: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_newest_three_of_the_repositorys_own_runs_come_from_both_listings()

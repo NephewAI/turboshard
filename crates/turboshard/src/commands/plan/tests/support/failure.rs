@@ -1,14 +1,11 @@
 //! What fails a case before its assertions run.
 
-use crate::commands::tests::support as shared;
 use crate::commands::{PlanFailure, SetupProblems};
-pub(in crate::commands::plan::tests) use shared::CaseError as Failure;
+pub(crate) use crate::tests::support::CaseError as Failure;
 use turboshard_setups::protocol::SourcePlace;
 
 /// Where the failure points into a file, if it does.
-pub(in crate::commands::plan::tests) fn placed(
-    failure: &PlanFailure,
-) -> Option<SourcePlace> {
+pub(crate) fn placed(failure: &PlanFailure) -> Option<SourcePlace> {
     match failure {
         PlanFailure::Config(error) => error.source_place(),
         PlanFailure::Setups(SetupProblems(problems)) => {
@@ -20,5 +17,4 @@ pub(in crate::commands::plan::tests) fn placed(
 }
 
 /// A plan's own failure inside, the harness's outside.
-pub(in crate::commands::plan::tests) type Attempt<T> =
-    Result<Result<T, PlanFailure>, Failure>;
+pub(crate) type Attempt<T> = Result<Result<T, PlanFailure>, Failure>;

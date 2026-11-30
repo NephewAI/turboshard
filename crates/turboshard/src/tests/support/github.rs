@@ -1,4 +1,12 @@
-//! What a GitHub step sets, so a case runs as the action does.
+//! What a GitHub step sets, and the one mock GitHub a process shares.
+
+use std::sync::LazyLock;
+
+use httpmock::MockServer;
+
+/// The process's one mock server, each case under an owner of its own.
+pub(crate) static MOCK_SERVER: LazyLock<MockServer> =
+    LazyLock::new(MockServer::start);
 
 /// What a GitHub step sets, all parseable.
 pub(crate) const GITHUB: [(&str, &str); 22] = [

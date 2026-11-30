@@ -79,6 +79,3 @@ impl ProcessEnvironment {
         named.chain(inputs).collect()
     }
 }
-
-#[cfg(test)]
-mod tests;

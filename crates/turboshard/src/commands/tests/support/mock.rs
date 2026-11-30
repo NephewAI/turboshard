@@ -1,14 +1,11 @@
 //! The process's one turbo cache mock and one GitHub mock.
 
 use std::future::Future;
-use std::sync::LazyLock;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::tests::support::MOCK_SERVER;
 use httpmock::MockServer;
 use turboshard_turbo::mock::CacheMock;
-
-/// The process's one GitHub mock.
-static GITHUB: LazyLock<MockServer> = LazyLock::new(MockServer::start);
 
 /// How many cases have opened.
 static OPENED: AtomicUsize = AtomicUsize::new(0);
@@ -42,7 +39,7 @@ impl MockCase {
 
     /// The GitHub mock.
     pub(crate) fn github_mock() -> &'static MockServer {
-        &GITHUB
+        &MOCK_SERVER
     }
 }
 

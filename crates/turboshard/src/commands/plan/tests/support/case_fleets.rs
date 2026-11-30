@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
 use super::Case;
-use super::mocks::GITHUB;
+use crate::tests::support::MOCK_SERVER;
 
 /// The runners of a repository, as GitHub recorded them.
 const RUNNERS: &str =
@@ -19,11 +19,11 @@ const GROUPS: &str =
     include_str!("../../../../actions/api/fixtures/runner-groups.json");
 
 /// The token the run itself carries.
-pub(in crate::commands::plan::tests) const RUN_TOKEN: &str = "run-token";
+pub(crate) const RUN_TOKEN: &str = "run-token";
 
 /// Whether a runner carries the label the pools ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(in crate::commands::plan::tests) enum Tag {
+pub(crate) enum Tag {
     /// It has the label.
     Carries,
     /// It has another.
@@ -32,18 +32,18 @@ pub(in crate::commands::plan::tests) enum Tag {
 
 /// A runner as a fleet lists it.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(in crate::commands::plan::tests) struct Listed {
+pub(crate) struct Listed {
     /// Whether it is connected.
-    pub(in crate::commands::plan::tests) presence: RunnerConnection,
+    pub(crate) presence: RunnerConnection,
     /// Whether it is running a job.
-    pub(in crate::commands::plan::tests) activity: RunnerJobState,
+    pub(crate) activity: RunnerJobState,
     /// Its label.
-    pub(in crate::commands::plan::tests) tag: Tag,
+    pub(crate) tag: Tag,
 }
 
 /// What GitHub does when a fleet is asked.
 #[derive(Debug, Clone)]
-pub(in crate::commands::plan::tests) enum Served {
+pub(crate) enum Served {
     /// Lists these runners.
     Runners(Vec<Listed>),
     /// Refuses.
@@ -54,7 +54,7 @@ pub(in crate::commands::plan::tests) enum Served {
 
 /// Where a fleet's runners are listed.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(in crate::commands::plan::tests) enum Where {
+pub(crate) enum Where {
     /// The repository's own runners.
     Repository,
     /// The org's first runner group.
@@ -63,7 +63,7 @@ pub(in crate::commands::plan::tests) enum Where {
 
 impl Case {
     /// Serves the fleet at `place` to callers with `token`.
-    pub(in crate::commands::plan::tests) fn serve_fleet(
+    pub(crate) fn serve_fleet(
         &self,
         place: Where,
         token: &str,
@@ -79,7 +79,7 @@ impl Case {
         };
         let bearer = format!("Bearer {token}");
         let served = served.clone();
-        GITHUB.mock(|when, then| {
+        MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET)
                 .path(path)
                 .header("authorization", bearer);
@@ -102,7 +102,7 @@ impl Case {
     fn serve_groups(&self, token: &str) {
         let path = format!("/orgs/{}/actions/runner-groups", self.owner_name());
         let bearer = format!("Bearer {token}");
-        GITHUB.mock(|when, then| {
+        MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET)
                 .path(path)
                 .header("authorization", bearer);

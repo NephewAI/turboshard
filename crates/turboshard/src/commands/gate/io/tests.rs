@@ -14,10 +14,10 @@ use self::support::{
 use super::*;
 use crate::commands::gate::{GateVerdict, JobCount};
 use crate::commands::tests::support::mock::MockCase;
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 
 /// How many runs the stored-state property reads.
-static STORED: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
+static STORED: CaseBudget = CaseBudget::with_some_cases();
 
 #[test]
 fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
@@ -31,7 +31,7 @@ fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
 }
 
 /// How many cases the property below runs.
-static CANCELS: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static CANCELS: CaseBudget = CaseBudget::with_many_cases();
 
 #[test]
 fn a_cancelled_run_passes_only_when_a_newer_run_exists() {

@@ -13,9 +13,10 @@ impl GitRunner {
     pub(crate) fn run_git(dir: &Path, args: &[&str]) -> Result<(), CaseError> {
         let status =
             Command::new("git").arg("-C").arg(dir).args(args).status()?;
-        status.success().then_some(()).ok_or_else(|| {
-            CaseError::Command(format!("git {}", args.join(" ")))
-        })
+        status
+            .success()
+            .then_some(())
+            .ok_or_else(|| CaseError::msg(format!("git {}", args.join(" "))))
     }
 
     /// Initializes the repository, stages and commits everything.
@@ -46,6 +47,6 @@ impl GitRunner {
         status
             .success()
             .then_some(())
-            .ok_or_else(|| CaseError::Command("git clone".to_owned()))
+            .ok_or_else(|| CaseError::msg("git clone"))
     }
 }

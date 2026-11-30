@@ -22,10 +22,7 @@ impl Write for UnwritableWriter {
 
 impl Case {
     /// Plans with the runner's files refusing every write.
-    pub(in crate::commands::plan::tests) fn plan_unwritable(
-        &self,
-        setup: &Setup,
-    ) -> Attempt<()> {
+    pub(crate) fn plan_unwritable(&self, setup: &Setup) -> Attempt<()> {
         let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol = RunnerProtocol::new(

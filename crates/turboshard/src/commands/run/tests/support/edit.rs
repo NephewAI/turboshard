@@ -2,7 +2,14 @@
 
 use bolero_generator::TypeGenerator;
 
-use super::EditPlace;
+/// Where an edit lands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum EditPlace {
+    /// A file under `src`, which every task hashes.
+    Input,
+    /// A file no task lists as an input.
+    Outside,
+}
 
 /// An edit to one package's files.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

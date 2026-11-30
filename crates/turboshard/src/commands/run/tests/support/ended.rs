@@ -13,7 +13,7 @@ impl ShardOutcome {
         ran.map(|()| true).or_else(|report| {
             (report.to_string() == failed)
                 .then_some(false)
-                .ok_or_else(|| CaseError::Command(format!("{report:?}")))
+                .ok_or_else(|| CaseError::msg(format!("{report:?}")))
         })
     }
 }

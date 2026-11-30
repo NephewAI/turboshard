@@ -1,6 +1,5 @@
 //! `select: affected`: the tasks of what changed since the base.
 
-use crate::tests::support::CaseCount;
 use std::collections::BTreeSet;
 
 use bolero::check;
@@ -9,7 +8,7 @@ use bolero_generator::TypeGenerator;
 use super::support::{CONFIG, Case, CaseBudget, Failure, Setup, Workspace};
 
 /// How many workspaces the property runs.
-static AFFECTED: CaseBudget = CaseBudget::with_cases(CaseCount::FEW);
+static AFFECTED: CaseBudget = CaseBudget::with_few_cases();
 
 /// The tasks a plan may hold, and the ones it must.
 #[derive(Debug, Default)]

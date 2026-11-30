@@ -2,8 +2,8 @@
 
 use bolero::check;
 
-use crate::environment::tests::support::CaseError;
 use crate::environment::{NoColor, ProcessEnvironment};
+use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
 
 #[test]

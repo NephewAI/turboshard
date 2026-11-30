@@ -5,7 +5,10 @@ mod capture;
 mod github;
 mod stopped;
 
-pub(crate) use budget::{CaseBudget, CaseCount};
+pub(crate) use budget::CaseBudget;
 pub(crate) use capture::CaptureBuffer;
-pub(crate) use github::{GITHUB, hosted_step_variables};
+pub(crate) use github::{GITHUB, MOCK_SERVER, hosted_step_variables};
 pub(crate) use stopped::StoppedBlocks;
+
+/// Why a property's setup went wrong.
+pub type CaseError = bolero::bolero_engine::Error;

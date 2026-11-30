@@ -6,6 +6,7 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
+use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
 
 /// A gate's `fail` and `pass` inputs.
@@ -15,14 +16,6 @@ struct GateInputs {
     fail: String,
     /// The `pass` input.
     pass: String,
-}
-
-/// Why a property's setup went wrong.
-#[derive(Debug, thiserror::Error)]
-enum CaseError {
-    /// The environment didn't build.
-    #[error(transparent)]
-    ProcessEnvironment(#[from] EnvironmentError),
 }
 
 impl GateInputs {

@@ -44,14 +44,3 @@ impl PlanInputs {
         .collect()
     }
 }
-
-/// What can go wrong in a property, besides its assertions.
-#[derive(Debug, thiserror::Error)]
-pub enum CaseError {
-    /// An input that doesn't parse.
-    #[error(transparent)]
-    Input(#[from] crate::environment::InputError),
-    /// JSON that doesn't write.
-    #[error(transparent)]
-    Json(#[from] serde_json::Error),
-}

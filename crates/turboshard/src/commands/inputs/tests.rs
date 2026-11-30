@@ -5,11 +5,11 @@ use turboshard_plan::{
     MaxRunners, PlanRequest, SelectRun, ShardCount, TaskSample,
 };
 
-use self::support::CaseError;
 use super::flag::SampleEvery;
 use super::lines::LineNumber;
 use super::{PlanInputs, RunInputs, ScopeInput};
 use crate::environment::{ActionInputs, ProcessEnvironment};
+use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
 
 #[test]

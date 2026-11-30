@@ -1,6 +1,6 @@
 //! A fleet that fails, or outruns its deadline, counts none free.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use std::time::Duration;
 
 use bolero::check;
@@ -52,7 +52,7 @@ impl TokenKind {
 }
 
 /// How many cases the property below runs.
-static FAILURES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static FAILURES: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_is_none_free_not_an_error() {

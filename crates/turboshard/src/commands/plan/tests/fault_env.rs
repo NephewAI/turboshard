@@ -48,7 +48,7 @@ impl DegradedEnvironment {
         match self {
             Self::NoDirectory => {
                 case.write(".turboshard", "not a directory")?;
-                case.attempt_unfiled(&setup)
+                Ok(case.attempt_unfiled(&setup)??)
             }
             Self::BadTemp => {
                 case.write_temp("turbo.json", "{")?;

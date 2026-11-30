@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
 use super::{ActionInputs, InputError, JsonInput};
-use crate::environment::tests::support::CaseError;
+use crate::tests::support::CaseError;
 
 /// A command's inputs, as a command would declare them.
 #[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]
@@ -67,7 +67,7 @@ fn an_input_that_does_not_parse_names_itself() {
             let inputs: ActionInputs = pairs.collect();
             let parsed = inputs.parse_into::<DeclaredInputs>();
             let Err(InputError::Invalid(error)) = parsed else {
-                return Err(CaseError::Input(InputError::NoCommand));
+                return Err(InputError::NoCommand.into());
             };
             let said = error.to_string().to_lowercase();
             let named = said.contains("max-runners");

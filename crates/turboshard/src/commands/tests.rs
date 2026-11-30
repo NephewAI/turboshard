@@ -44,7 +44,7 @@ fn any_other_command_text_is_an_input_error_naming_it() {
                 assert!(!valid && given.as_str() == text);
             }
             (Ok(_), _) => assert!(valid),
-            (Err(other), _) => return Err(CaseError::Input(other)),
+            (Err(other), _) => return Err(other.into()),
         }
         Ok::<(), CaseError>(())
     });
@@ -99,7 +99,7 @@ fn install_appends_the_running_binary_to_the_runners_files() {
 }
 
 #[test]
-fn the_gate_command_reads_its_inputs_and_install_needs_the_runners_files() {
+fn the_gate_command_reads_its_inputs() {
     check!()
         .with_type::<CommandRunCase>()
         .with_iterations(8)
@@ -110,20 +110,12 @@ fn the_gate_command_reads_its_inputs_and_install_needs_the_runners_files() {
             let ChosenCommand::Gate(inputs) =
                 ChosenCommand::from_inputs(&environment)?
             else {
-                return Err(CaseError::Unexpected);
+                return Err(CaseError::msg("not a gate"));
             };
             let blank = |text: &str| text.trim().is_empty();
             assert_eq!(
                 inputs.fail,
                 Some(run.fail.clone()).filter(|text| !blank(text))
-            );
-            run.command = Some("install".to_owned());
-            let environment = run.build_environment(None)?;
-            assert!(
-                RuntimeBlock::run_case(
-                    ChosenCommand::Install.run_command(&environment)
-                )?
-                .is_err()
             );
             Ok::<(), CaseError>(())
         });

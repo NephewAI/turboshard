@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{
-    Case, Failure, Json, RUN_TOKEN, Served, Setup, Where, Workspace,
+    Case, Failure, RUN_TOKEN, Served, Setup, Where, Workspace,
 };
 
 /// What the full fleet's pool does when it has no free runner.
@@ -44,7 +44,7 @@ fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
             let attempt = case.attempt(&Setup::run(6001))?;
             match (full, attempt) {
                 (QueueFullness::Queue, Ok(outcome)) => {
-                    let notes = Json::at(&outcome.file, &["notes"]);
+                    let notes = outcome.file.pointer("/notes");
                     assert_eq!(
                         notes.and_then(Value::as_array).map(Vec::len),
                         Some(1)
@@ -53,7 +53,7 @@ fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
                 }
                 (QueueFullness::Fail, Err(_)) => {}
                 (_, other) => {
-                    return Err(Failure::Command(format!("{other:?}")));
+                    return Err(Failure::msg(format!("{other:?}")));
                 }
             }
             Ok::<(), Failure>(())

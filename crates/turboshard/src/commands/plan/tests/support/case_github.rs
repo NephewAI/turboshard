@@ -6,11 +6,11 @@ use httpmock::Method;
 use serde_json::{Value, json};
 
 use super::Case;
-use super::mocks::GITHUB;
+use crate::tests::support::MOCK_SERVER;
 
 impl Case {
     /// Serves the case's recent runs: push runs on `main`.
-    pub(in crate::commands::plan::tests) fn serve_recent(&self, runs: &[u64]) {
+    pub(crate) fn serve_recent(&self, runs: &[u64]) {
         let owner = self.owner_name();
         let listing = |event: &'static str, listed: Vec<Value>| {
             let body =
@@ -19,7 +19,7 @@ impl Case {
                 "/repos/{owner}/repo/actions/workflows/\
                  .github%2Fworkflows%2Fci.yml/runs"
             );
-            GITHUB.mock(|when, then| {
+            MOCK_SERVER.mock(|when, then| {
                 when.method(Method::GET)
                     .path(path)
                     .query_param("event", event);
@@ -32,11 +32,11 @@ impl Case {
     }
 
     /// Serves one run by its number.
-    pub(in crate::commands::plan::tests) fn serve_run(&self, id: u64) {
+    pub(crate) fn serve_run(&self, id: u64) {
         let body = self.run_json(id).to_string();
         let path =
             format!("/repos/{}/repo/actions/runs/{id}", self.owner_name());
-        GITHUB.mock(|when, then| {
+        MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET).path(path);
             then.status(200).body(body);
         });
@@ -60,17 +60,13 @@ impl Case {
 
 impl Case {
     /// Answers every listing of the case's recent runs with `trouble`.
-    pub(in crate::commands::plan::tests) fn serve_recent_trouble(
-        &self,
-        trouble: Duration,
-        status: u16,
-    ) {
+    pub(crate) fn serve_recent_trouble(&self, trouble: Duration, status: u16) {
         let path = format!(
             "/repos/{}/repo/actions/workflows/\
              .github%2Fworkflows%2Fci.yml/runs",
             self.owner_name()
         );
-        GITHUB.mock(|when, then| {
+        MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET).path(path);
             then.status(status).delay(trouble);
         });
@@ -79,17 +75,14 @@ impl Case {
 
 impl Case {
     /// Serves the case's artifact reads after `wait`, and gives the API's URL.
-    pub(in crate::commands::plan::tests) fn serve_slow_cache(
-        &self,
-        wait: Duration,
-    ) -> String {
+    pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
         let team = format!("team_plan_{}", self.id);
-        GITHUB.mock(|when, then| {
+        MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET)
                 .path_prefix("/v8/artifacts/")
                 .query_param("teamId", team);
             then.status(200).delay(wait);
         });
-        GITHUB.base_url()
+        MOCK_SERVER.base_url()
     }
 }

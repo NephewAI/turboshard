@@ -1,6 +1,6 @@
 //! GitHub's list examples, read through the client.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use bolero::check;
 
 use super::examples::ExampleListing;
@@ -55,7 +55,7 @@ impl ExampleListing {
 }
 
 /// How many cases the property below runs.
-static EXAMPLES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static EXAMPLES: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_example_is_read_through_the_client() {

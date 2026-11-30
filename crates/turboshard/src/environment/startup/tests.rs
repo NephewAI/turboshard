@@ -4,8 +4,8 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use crate::environment::tests::support::CaseError;
 use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::tests::support::CaseError;
 use crate::tests::support::{GITHUB, hosted_step_variables};
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};

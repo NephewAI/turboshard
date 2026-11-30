@@ -24,37 +24,28 @@ use turboshard_turbo::shard::{
 
 impl Case {
     /// Plans with `setup`, and reads what it wrote.
-    pub(in crate::commands::plan::tests) fn plan(
-        &self,
-        setup: &Setup,
-    ) -> Result<Outcome, Failure> {
-        self.attempt_io(setup)
+    pub(crate) fn plan(&self, setup: &Setup) -> Result<Outcome, Failure> {
+        Ok(self.attempt(setup)??)
     }
 
     /// Plans with `setup`: the plan's own failure inside, the harness's out.
-    pub(in crate::commands::plan::tests) fn attempt(
-        &self,
-        setup: &Setup,
-    ) -> Attempt<Outcome> {
-        match self.attempt_io(setup) {
-            Err(Failure::Plan(plan)) => Ok(Err(plan)),
-            other => other.map(Ok),
-        }
+    pub(crate) fn attempt(&self, setup: &Setup) -> Attempt<Outcome> {
+        let planned = self.attempt_unfiled(setup)?;
+        planned.map_or_else(
+            |plan| Ok(Err(plan)),
+            |outcome| self.read_plan_file(outcome).map(Ok),
+        )
     }
 
-    /// The plan, with this harness's failures too.
-    fn attempt_io(&self, setup: &Setup) -> Result<Outcome, Failure> {
-        let outcome = self.attempt_unfiled(setup)?;
+    /// The outcome with plan.json read into it.
+    fn read_plan_file(&self, outcome: Outcome) -> Result<Outcome, Failure> {
         let path = self.root().join(".turboshard/plan.json");
         let file = serde_json::from_str(&fs::read_to_string(path)?)?;
         Ok(Outcome { file, ..outcome })
     }
 
     /// The plan, without reading plan.json, which the outcome holds as null.
-    pub(in crate::commands::plan::tests) fn attempt_unfiled(
-        &self,
-        setup: &Setup,
-    ) -> Result<Outcome, Failure> {
+    pub(crate) fn attempt_unfiled(&self, setup: &Setup) -> Attempt<Outcome> {
         let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol =
@@ -66,34 +57,37 @@ impl Case {
             &mut protocol,
             &mut log,
         );
-        RuntimeBlock::run_case(planned)??;
-        let parts = protocol.into_parts();
-        let written = String::from_utf8_lossy(&parts.outputs).into_owned();
-        let outputs = written
-            .parse::<EntryFile>()?
-            .latest_values(EntryKeys::IgnoreCase);
-        Ok(Outcome {
-            outputs,
-            summary: String::from_utf8_lossy(&parts.summary).into_owned(),
-            log: String::from_utf8_lossy(&log).into_owned(),
-            file: Value::Null,
-        })
+        let planned = RuntimeBlock::run_case(planned)?;
+        let read = |()| -> Result<Outcome, Failure> {
+            let parts = protocol.into_parts();
+            let written = String::from_utf8_lossy(&parts.outputs);
+            let outputs = written
+                .parse::<EntryFile>()?
+                .latest_values(EntryKeys::IgnoreCase);
+            Ok(Outcome {
+                outputs,
+                summary: String::from_utf8_lossy(&parts.summary).into_owned(),
+                log: String::from_utf8_lossy(&log).into_owned(),
+                file: Value::Null,
+            })
+        };
+        planned.map_or_else(|plan| Ok(Err(plan)), |()| read(()).map(Ok))
     }
 
     /// Plans through the command itself, into the runner's files.
-    pub(in crate::commands::plan::tests) fn through_the_runners_files(
+    pub(crate) fn through_the_runners_files(
         &self,
         setup: &Setup,
     ) -> Result<String, Failure> {
         let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         RuntimeBlock::run_case(PlanCommand::run_live(&inputs, &environment))?
-            .map_err(|failure| Failure::Command(format!("{failure:?}")))?;
+            .map_err(|failure| Failure::msg(format!("{failure:?}")))?;
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
 
     /// Runs every entry in its own clone of the checkout; each must pass.
-    pub(in crate::commands::plan::tests) fn run_shards(
+    pub(crate) fn run_shards(
         &self,
         entries: &[MatrixEntry],
     ) -> Result<(), Failure> {

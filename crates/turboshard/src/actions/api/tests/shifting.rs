@@ -1,6 +1,6 @@
 //! A list that shifts while it is read.
 
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 use std::collections::BTreeSet;
 
 use bolero::check;
@@ -90,7 +90,7 @@ impl ShiftingPages {
 }
 
 /// How many cases the property below runs.
-static SHIFTING: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static SHIFTING: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_runner_listed_twice_counts_once_whatever_the_totals_say() {

@@ -60,7 +60,7 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
                 column: SourceColumn(16),
             };
             let Some(PlanFailure::Tagged(problem)) = failure else {
-                return Err(Failure::Missing("a tag problem"));
+                return Err(Failure::msg("no tag problem"));
             };
             assert_eq!(problem.at, Some(expected), "{problem:?}");
             assert_eq!(problem.near.as_ref().map(AsRef::as_ref), Some("macos"));

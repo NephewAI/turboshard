@@ -1,28 +1,25 @@
-//! The counts of cases and the budget that spends them.
+//! The budget that spends a property's cases.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
-
-/// A number of cases.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct CaseCount(usize);
-
-impl CaseCount {
-    /// Whole plans or runs in generated workspaces, behaving alike.
-    pub(crate) const FEW: Self = Self(3);
-    /// Shards or loads, each spawning git or turbo in a generated workspace.
-    pub(crate) const SOME: Self = Self(12);
-    /// Cases that only spawn a shell or talk to the mock server.
-    pub(crate) const PLENTY: Self = Self(100);
-}
 
 /// How many cases a property runs; the rest return at once.
 #[derive(Debug)]
 pub(crate) struct CaseBudget(AtomicUsize);
 
 impl CaseBudget {
-    /// A budget of `cases`.
-    pub(crate) const fn with_cases(cases: CaseCount) -> Self {
-        Self(AtomicUsize::new(cases.0))
+    /// Whole plans or runs in generated workspaces, behaving alike.
+    pub(crate) const fn with_few_cases() -> Self {
+        Self(AtomicUsize::new(3))
+    }
+
+    /// Shards or loads, each spawning git or turbo in a generated workspace.
+    pub(crate) const fn with_some_cases() -> Self {
+        Self(AtomicUsize::new(12))
+    }
+
+    /// Cases that only spawn a shell or talk to the mock server.
+    pub(crate) const fn with_many_cases() -> Self {
+        Self(AtomicUsize::new(100))
     }
 
     /// Whether a case may run, spending one.

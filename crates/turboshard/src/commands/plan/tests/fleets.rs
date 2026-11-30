@@ -2,18 +2,17 @@
 
 mod kinds;
 
-use crate::tests::support::CaseCount;
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
 
 use self::kinds::{FleetCredential, FleetReply, TestFleet};
 use super::support::{
-    Case, CaseBudget, Failure, Json, RUN_TOKEN, Setup, Where, Workspace,
+    Case, CaseBudget, Failure, RUN_TOKEN, Setup, Where, Workspace,
 };
 
 /// How many workspaces the property runs.
-static FLEETS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
+static FLEETS: CaseBudget = CaseBudget::with_some_cases();
 
 /// The config before the fleets: an unlimited pool.
 const HEAD: &str = concat!(
@@ -80,14 +79,14 @@ impl FleetScenario {
         let slow = self.fleets.iter().any(|each| {
             matches!(each.find_heard_reply(&self.run), FleetReply::Slow)
         });
-        let waited = Json::at(file, &["timings_ms", "probes"]);
+        let waited = file.pointer("/timings_ms/probes");
         let waited = waited.and_then(Value::as_u64).unwrap_or(0);
         assert!(waited >= 700 || !slow, "{waited}");
-        let pools = Json::at(file, &["pools"]);
+        let pools = file.pointer("/pools");
         let pools = pools.and_then(Value::as_array).into_iter().flatten();
         let fleets: Vec<_> = pools
             .filter_map(|pool| {
-                let name = Json::text(pool, &["name"])?;
+                let name = pool.get("name")?.as_str()?;
                 Some((name.strip_prefix('f')?.parse::<usize>().ok()?, pool))
             })
             .collect();

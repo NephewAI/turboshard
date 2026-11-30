@@ -3,9 +3,19 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{Label, PoolName, Rendered, RenderedRunsOn, ShardName};
 
-use super::RunsOnShape;
 use crate::commands::gate::PlannedShard;
 use turboshard_turbo::cache::FailedList;
+
+/// How a shard's `runs-on` is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum RunsOnShape {
+    /// One label.
+    Label,
+    /// Several labels.
+    Labels,
+    /// A group and labels.
+    Group,
+}
 
 /// One shard of a stored plan, and what it stored.
 #[derive(Debug, Clone, TypeGenerator)]

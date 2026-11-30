@@ -6,7 +6,7 @@ use turboshard_setups::ZipballSource;
 
 use super::support::{self, Block, Case, Failure};
 use crate::actions::api::{ApiToken, RepoZipball};
-use crate::tests::support::{CaseBudget, CaseCount};
+use crate::tests::support::CaseBudget;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_and_the_client_holding_one_print_without_it() {
@@ -61,7 +61,7 @@ impl RedirectedZipball {
 }
 
 /// How many cases the property below runs.
-static REDIRECTS: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+static REDIRECTS: CaseBudget = CaseBudget::with_many_cases();
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_token_never_follows_a_redirect_to_another_host() {

@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 
 use serde_json::Value;
 
-use super::support::{Case, Failure, Json, Setup, Workspace};
+use super::support::{Case, Failure, Setup, Workspace};
 
 /// What the recent runs are, newest first, and whether the earlier run ran.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -92,7 +92,7 @@ fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
             let second = case.plan(&setup)?;
             let weighed = second.weighed_from(&first, 3001);
             assert_eq!(weighed, listing.is_weighed(), "{}", second.file);
-            let waited = Json::at(&second.file, &["timings_ms", "recent_plan"]);
+            let waited = second.file.pointer("/timings_ms/recent_plan");
             let waited = waited.and_then(Value::as_u64).unwrap_or(0);
             assert!(
                 waited >= 1500 || !matches!(listing, RecentListing::Slow),

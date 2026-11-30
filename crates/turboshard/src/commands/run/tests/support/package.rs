@@ -1,12 +1,52 @@
-//! One package of a workspace.
+//! One package of a workspace, how its script ends and what it needs.
 
 use std::fs;
 use std::path::Path;
 
 use bolero_generator::TypeGenerator;
 
-use super::{CaseError, CheckOutcome, TaskNeed};
+use super::CaseError;
 
+/// How a package's `check` script ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum CheckOutcome {
+    /// Succeeds.
+    Pass,
+    /// Prints a failure line and exits 1.
+    Fail,
+}
+
+impl CheckOutcome {
+    /// The package.json script text.
+    const fn script_text(self) -> &'static str {
+        match self {
+            Self::Pass => "mkdir -p out && echo ok > out/ok.txt",
+            Self::Fail => "echo FAIL boom; exit 1",
+        }
+    }
+}
+
+/// What a package's tasks need.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum TaskNeed {
+    /// No setup.
+    Nothing,
+    /// A setup that fails.
+    Boom,
+    /// A setup that works.
+    Fine,
+}
+
+impl TaskNeed {
+    /// The `needs:` tag of a package's turbo.json, when it has one.
+    const fn needs_tag(self) -> Option<&'static str> {
+        match self {
+            Self::Nothing => None,
+            Self::Boom => Some("needs:boom"),
+            Self::Fine => Some("needs:fine"),
+        }
+    }
+}
 /// One package of a workspace.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) struct PackageSpec {

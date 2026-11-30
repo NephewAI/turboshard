@@ -2,22 +2,13 @@
 
 use std::path::Path;
 
+use crate::tests::support::CaseError;
+
 use serde_yaml_ng::Value;
 
 /// The action directory in the source tree.
 pub const ACTION_DIR: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../action");
-
-/// Why a property's setup went wrong.
-#[derive(Debug, thiserror::Error)]
-pub enum CaseError {
-    /// A file couldn't be read.
-    #[error(transparent)]
-    Io(#[from] std::io::Error),
-    /// The YAML didn't parse.
-    #[error(transparent)]
-    Yaml(#[from] serde_yaml_ng::Error),
-}
 
 /// The generated action.yml.
 pub struct PublishedAction(pub Value);

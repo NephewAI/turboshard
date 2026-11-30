@@ -7,30 +7,23 @@ use crate::commands::gate::tests::support::{
     GateCase, decide_with_no_newer_run,
 };
 use crate::commands::tests::support::CaseError;
+use crate::commands::tests::support::mock::RuntimeBlock;
 
 #[test]
-fn fail_wins_over_everything() {
+fn fail_wins_over_everything_and_pass_over_the_jobs() {
     check!().with_type::<GateCase>().for_each(|case| {
         let mut case = case.clone();
         case.fail = Some(String::from("held"));
-        let verdict =
+        let held =
             GateVerdict::Requested(VerdictOutcome::Fail, String::from("held"));
-        assert_eq!(decide_with_no_newer_run(&case.gate_inputs())?, verdict);
-        Ok::<(), CaseError>(())
-    });
-}
-
-#[test]
-fn pass_wins_over_the_jobs_when_fail_is_unset() {
-    check!().with_type::<GateCase>().for_each(|case| {
-        let mut case = case.clone();
+        assert_eq!(decide_with_no_newer_run(&case.gate_inputs())?, held);
         case.fail = None;
         case.pass = Some(String::from("covered"));
-        let verdict = GateVerdict::Requested(
+        let covered = GateVerdict::Requested(
             VerdictOutcome::Pass,
             String::from("covered"),
         );
-        assert_eq!(decide_with_no_newer_run(&case.gate_inputs())?, verdict);
+        assert_eq!(decide_with_no_newer_run(&case.gate_inputs())?, covered);
         Ok::<(), CaseError>(())
     });
 }
@@ -40,15 +33,13 @@ fn results_without_a_plan_result_and_no_results_at_all_are_input_errors() {
     check!().with_type::<GateCase>().for_each(|case| {
         let mut inputs = case.judge_case().gate_inputs();
         inputs.plan_result = None;
-        assert!(matches!(
-            decide_with_no_newer_run(&inputs),
-            Err(CaseError::Gate(GateError::NoPlanResult))
-        ));
+        let refused = |inputs: &GateInputs| {
+            let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
+            RuntimeBlock::run_case(decided).ok().and_then(Result::err)
+        };
+        assert!(matches!(refused(&inputs), Some(GateError::NoPlanResult)));
         inputs.results = None;
-        assert!(matches!(
-            decide_with_no_newer_run(&inputs),
-            Err(CaseError::Gate(GateError::NothingToJudge))
-        ));
+        assert!(matches!(refused(&inputs), Some(GateError::NothingToJudge)));
     });
 }
 
