@@ -1,0 +1,90 @@
+//! Properties of splitting text at its expressions.
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+
+use super::TemplatePiece;
+
+/// A part of an expression's body.
+#[derive(Debug, TypeGenerator)]
+enum BodyPart {
+    /// Text with no quote and no brace.
+    Bare(String),
+    /// A quoted string, which may hold `}}`.
+    Quoted(String, bool),
+}
+
+impl BodyPart {
+    /// The part as written in an expression.
+    fn render_part(&self) -> String {
+        match self {
+            Self::Bare(text) => {
+                text.chars().filter(|c| !matches!(c, '\'' | '}')).collect()
+            }
+            Self::Quoted(text, braces) => {
+                let braces = if *braces { "}}" } else { "" };
+                format!("'{}{braces}'", text.replace('\'', "''"))
+            }
+        }
+    }
+}
+
+/// Plain text, then an expression.
+#[derive(Debug, TypeGenerator)]
+struct Chunk {
+    /// The text before the expression.
+    before: String,
+    /// The expression's body.
+    parts: Vec<BodyPart>,
+}
+
+impl Chunk {
+    /// The plain text, which holds no `$`, and the body.
+    fn render_chunk(&self) -> (String, String) {
+        let body = self.parts.iter().map(BodyPart::render_part).collect();
+        (self.before.replace('$', ""), body)
+    }
+}
+
+#[test]
+fn every_expression_is_found_exactly_between_the_plain_text() {
+    check!()
+        .with_type::<(Vec<Chunk>, String)>()
+        .for_each(|(chunks, tail)| {
+            let rendered: Vec<(String, String)> =
+                chunks.iter().map(Chunk::render_chunk).collect();
+            let tail = tail.replace('$', "");
+            let text: String = rendered
+                .iter()
+                .map(|(before, body)| format!("{before}${{{{{body}}}}}"))
+                .chain([tail.clone()])
+                .collect();
+            let want: Vec<TemplatePiece<'_>> = rendered
+                .iter()
+                .flat_map(|(before, body)| {
+                    [
+                        (!before.is_empty())
+                            .then_some(TemplatePiece::Plain(before)),
+                        Some(TemplatePiece::Expression(body)),
+                    ]
+                })
+                .flatten()
+                .chain(
+                    (!tail.is_empty()).then_some(TemplatePiece::Plain(&tail)),
+                )
+                .collect();
+            assert_eq!(TemplatePiece::split_template(&text).ok(), Some(want));
+        });
+}
+
+#[test]
+fn an_expression_with_no_end_is_unclosed() {
+    check!()
+        .with_type::<(String, String)>()
+        .for_each(|(before, body)| {
+            let before = before.replace('$', "");
+            let body = body.replace('}', "");
+            let text = format!("{before}${{{{{body}");
+            assert!(TemplatePiece::split_template(&text).is_err());
+        });
+}

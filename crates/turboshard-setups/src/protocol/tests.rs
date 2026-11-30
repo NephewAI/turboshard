@@ -31,7 +31,7 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
                 paths.summary.as_deref(),
                 paths.path.as_deref(),
             );
-            let Some(missing) = layout.missing_runner_file() else {
+            let Some((missing, name)) = layout.missing_file() else {
                 let mut live = live?;
                 live.set_output(ActionOutput::Bin, &String::from("/bin/x"))?;
                 live.set_output(ActionOutput::Tasks, &String::from("3"))?;
@@ -41,12 +41,10 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
                 assert_eq!(entries.file_entries().len(), 2);
                 return Ok::<(), CaseError>(());
             };
-            assert!(live.as_ref().is_err_and(|error| {
-                error.to_string().starts_with(&missing.to_string())
-            }));
             assert!(matches!(
-                live,
-                Err(ProtocolError::NoFile { file }) if file == missing
+                &live,
+                Err(e @ ProtocolError::NoFile { file })
+                    if *file == missing && e.to_string().starts_with(name)
             ));
             Ok(())
         });

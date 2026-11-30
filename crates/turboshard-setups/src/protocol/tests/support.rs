@@ -55,14 +55,14 @@ impl RunnerLayout {
     }
 
     /// The first file the runner did not name, in the order `live` opens.
-    pub fn missing_runner_file(self) -> Option<RunnerFile> {
+    pub fn missing_file(self) -> Option<(RunnerFile, &'static str)> {
         [
-            (self.output, RunnerFile::Output),
-            (self.summary, RunnerFile::Summary),
-            (self.path, RunnerFile::Path),
+            (self.output, RunnerFile::Output, "GITHUB_OUTPUT"),
+            (self.summary, RunnerFile::Summary, "GITHUB_STEP_SUMMARY"),
+            (self.path, RunnerFile::Path, "GITHUB_PATH"),
         ]
         .into_iter()
-        .find(|(presence, _)| *presence == FilePresence::Unnamed)
-        .map(|(_, file)| file)
+        .find(|(presence, ..)| *presence == FilePresence::Unnamed)
+        .map(|(_, file, name)| (file, name))
     }
 }

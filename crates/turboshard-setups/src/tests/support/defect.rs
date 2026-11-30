@@ -50,11 +50,13 @@ pub(in super::super) enum SetupDefect {
     EnvExpression,
     /// Reads `secrets` in one step and `vars` in another.
     Several,
+    /// Reads `secrets` in an `if`.
+    SecretCondition,
 }
 
 impl SetupDefect {
     /// Every defect.
-    pub(in super::super) const ALL: [Self; 21] = [
+    pub(in super::super) const ALL: [Self; 22] = [
         Self::Valid,
         Self::BadSyntax,
         Self::Unclosed,
@@ -76,5 +78,6 @@ impl SetupDefect {
         Self::Foreign,
         Self::EnvExpression,
         Self::Several,
+        Self::SecretCondition,
     ];
 }

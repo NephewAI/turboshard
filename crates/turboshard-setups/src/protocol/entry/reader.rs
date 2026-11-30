@@ -73,11 +73,9 @@ impl Iterator for EntryReader<'_> {
     fn next(&mut self) -> Option<Self::Item> {
         let (index, line) =
             self.lines.by_ref().find(|(_, line)| !line.is_empty())?;
-        let heredoc_first = match (line.find('='), line.find("<<")) {
-            (_, None) => false,
-            (None, Some(_)) => true,
-            (Some(equals), Some(heredoc)) => heredoc < equals,
-        };
+        let heredoc_first =
+            (line.split_once('=').map_or(line, |(before, _)| before))
+                .contains("<<");
         Some(if heredoc_first {
             self.parse_heredoc(index, line)
         } else {

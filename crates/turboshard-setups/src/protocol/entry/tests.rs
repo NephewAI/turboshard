@@ -32,3 +32,13 @@ fn no_output_value_can_end_its_entry_early() {
             Ok::<(), ProtocolError>(())
         });
 }
+
+#[test]
+fn a_name_borrows_as_its_own_text() {
+    check!().with_type::<EntryName>().for_each(|name| {
+        let borrowed: &str = std::borrow::Borrow::borrow(name);
+        assert_eq!(borrowed, name.to_string());
+        let named = std::collections::BTreeSet::from([name.clone()]);
+        assert!(named.contains(borrowed));
+    });
+}

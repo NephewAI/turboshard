@@ -6,6 +6,24 @@ use super::pick::CapPicks;
 use super::repo::TestRepo;
 use crate::SetupRecipe;
 
+/// The script that writes each value to output and env.
+const WRITE_VALUES: &str = concat!(
+    "for i in 0 1 2; do\n",
+    "  d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
+    "  { echo \"v$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
+    " >> \"$GITHUB_OUTPUT\"\n",
+    "  { echo \"V$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
+    " >> \"$GITHUB_ENV\"\n",
+    "done\n"
+);
+
+/// The script that reads each value back through env and an expression.
+const READ_VALUES: &str = concat!(
+    "for i in 0 1 2; do eval \"printf '%s' \\\"\\$X$i\\\" ",
+    "> got$i.txt\"; eval \"printf '%s' \\\"\\$Y$i\\\" ",
+    "> env$i.txt\"; done\n"
+);
+
 /// A file command round trip of three values.
 pub(in super::super) struct FileCommands {
     /// The values, without NULs.
@@ -33,33 +51,27 @@ impl FileCommands {
 
     /// The step that writes each value to output and env, then reads them back.
     fn build_round_trip_yaml() -> String {
-        let write = concat!(
-            "for i in 0 1 2; do\n",
-            "  d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
-            "  { echo \"v$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
-            " >> \"$GITHUB_OUTPUT\"\n",
-            "  { echo \"V$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
-            " >> \"$GITHUB_ENV\"\n",
-            "done\n"
-        );
-        let read = concat!(
-            "for i in 0 1 2; do eval \"printf '%s' \\\"\\$X$i\\\" ",
-            "> got$i.txt\"; done\n"
-        );
         let env = (0..3).fold(String::new(), |mut out, n| {
-            let line =
-                format!("    X{n}: \"${{{{ steps.gen.outputs.v{n} }}}}\"\n");
+            let line = format!(
+                concat!(
+                    "    X{n}: \"${{{{ steps.gen.outputs.v{n} }}}}\"\n",
+                    "    Y{n}: \"${{{{ env.V{n} }}}}\"\n"
+                ),
+                n = n
+            );
             out.push_str(&line);
             out
         });
         format!(
             concat!(
                 "- id: gen\n  shell: bash\n  run: |\n{}",
-                "- shell: bash\n  env:\n{}  run: |\n{}"
+                "- shell: bash\n  env:\n{}  run: |\n{}",
+                "- shell: env CUSTOM_SHELL=yes bash {{0}}\n",
+                "  run: printf %s \"$CUSTOM_SHELL\" > shell.txt\n"
             ),
-            Self::indent_yaml_block(write),
+            Self::indent_yaml_block(WRITE_VALUES),
             env,
-            Self::indent_yaml_block(read)
+            Self::indent_yaml_block(READ_VALUES)
         )
     }
 
@@ -80,8 +92,10 @@ impl FileCommands {
             .wait_for(&CapPicks::pick_caps(&["gen"]))
             .await
             .map_err(io::Error::other)?;
+        assert_eq!(repo.read_file("shell.txt"), "yes");
         for (n, value) in self.values.iter().enumerate() {
             assert_eq!(&repo.read_file(&format!("got{n}.txt")), value);
+            assert_eq!(&repo.read_file(&format!("env{n}.txt")), value);
             assert_eq!(
                 CapPicks::pick_env_of(&exports, &format!("V{n}")).as_ref(),
                 Some(value)

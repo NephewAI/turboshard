@@ -40,3 +40,6 @@ impl RunLog {
         )
     }
 }
+
+#[cfg(test)]
+mod tests;

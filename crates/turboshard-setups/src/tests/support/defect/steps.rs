@@ -44,6 +44,9 @@ impl SetupDefect {
                 "- shell: bash\n  run: true\n",
                 "  env: ${{ fromJSON('{}') }}\n"
             )),
+            Self::SecretCondition => {
+                Some("- if: secrets.TOKEN\n  shell: bash\n  run: true\n")
+            }
             Self::Several => Some(concat!(
                 "- shell: bash\n  run: echo ${{ secrets.A }}\n",
                 "- shell: bash\n  run: echo ${{ vars.B }}\n"

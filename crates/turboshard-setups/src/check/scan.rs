@@ -89,7 +89,7 @@ impl StepScan {
             .and_then(|n| n.parse().ok())
             .unwrap_or(ContextName::Other);
         match name {
-            ContextName::Steps if scope == ScanScope::Config => {
+            ContextName::Steps => {
                 if let Some(id) = parts.next().filter(|id| !id.contains('*')) {
                     self.reads.insert(StepId::from(id));
                 }

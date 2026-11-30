@@ -54,3 +54,6 @@ impl TemplatePiece<'_> {
         None
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -19,3 +19,21 @@ fn the_path_reader_agrees_with_a_port_of_read_all_lines_and_prepend() {
         assert_eq!(directories, PathRunner::parse_directories(text.as_ref()));
     });
 }
+
+#[test]
+fn a_repeated_directory_moves_to_the_end() {
+    check!().with_type::<Vec<u8>>().for_each(|picks| {
+        let names: Vec<String> =
+            picks.iter().map(|pick| format!("/d{}", pick % 3)).collect();
+        let ours = PathFile::from(names.join("\n").as_str());
+        let directories: Vec<String> = ours
+            .directory_paths()
+            .iter()
+            .map(|d| d.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(
+            directories,
+            PathRunner::parse_directories(&names.join("\n"))
+        );
+    });
+}

@@ -50,6 +50,13 @@ impl SetupDefect {
                 self.names_in_messages()
                     .is_none_or(|said| text.contains(said))
             );
+            assert!(
+                self.names_step().map_or_else(
+                    || !text.contains(", step"),
+                    |step| text.contains(step),
+                ),
+                "{self:?}: {error}"
+            );
             let name = error.capability.to_string();
             assert!(error.to_string().contains(&name));
         }
