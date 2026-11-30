@@ -28,8 +28,9 @@ fn more_planned_time_never_costs_more_than_one_runner() {
 
 #[test]
 fn a_count_exceeds_the_matrix_exactly_past_its_limit() {
-    check!().with_type::<RunnerCount>().for_each(|count| {
-        assert_eq!(count.exceeds_matrix(), count.0 > MATRIX_LIMIT.as_count());
+    check!().with_type::<u16>().exhaustive().for_each(|count| {
+        let past = *count > MATRIX_LIMIT.as_count();
+        assert_eq!(RunnerCount(*count).exceeds_matrix(), past);
     });
 }
 

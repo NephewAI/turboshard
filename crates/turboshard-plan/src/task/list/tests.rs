@@ -34,9 +34,25 @@ fn a_generated_task_list_holds_what_new_accepts_and_finds_each_key() {
     check!().with_type::<TaskList>().for_each(|list| {
         let again = TaskList::new(list.to_vec());
         assert_eq!(again.as_ref(), Ok(list));
+        assert_eq!(list.into_iter().count(), list.len());
         let found = list
             .into_iter()
             .all(|(key, task)| list.find_task(key) == Some(task));
         assert!(found);
     });
+}
+
+#[test]
+fn ranging_a_map_keeps_every_task_and_yields_a_valid_list() {
+    check!()
+        .with_generator(
+            produce::<BTreeMap<TaskKey, TurboTask>>()
+                .with()
+                .len(0usize..=6),
+        )
+        .for_each(|map| {
+            let ranged = list_in_range(map.clone());
+            assert_eq!(ranged.len(), map.len());
+            assert!(TaskList::new(ranged).is_ok());
+        });
 }

@@ -44,7 +44,9 @@ fn a_placed_tasks_reasons_say_its_weight_unit_runners_and_shard() {
             let unit = format!("unit {} with ", task.unit.0);
             let took = format!("group {group} took {own} runners");
             let placed = format!("placed in shard {group}/{}", shard.index.0);
-            assert!(exp.reason_text(PlanStep::Weigh).starts_with(&weighed));
+            let weigh = exp.reason_text(PlanStep::Weigh);
+            assert!(weigh.starts_with(&weighed));
+            assert!(weigh.contains(&task.weight.source.origin_text()));
             assert!(exp.reason_text(PlanStep::Unit).starts_with(&unit));
             let runners = exp.reason_text(PlanStep::Runners);
             assert_eq!(runners, format!("{took}, of {wanted} wanted"));

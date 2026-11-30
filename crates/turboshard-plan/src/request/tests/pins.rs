@@ -1,0 +1,135 @@
+//! Properties of pins, hosts and caps over two pools of one group.
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+
+use super::*;
+
+/// Which of the two pools a task is pinned to, if any.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+enum Pin {
+    /// Pinned to nothing.
+    Free,
+    /// Pinned to pool `p`.
+    ToFirst,
+    /// Pinned to pool `q`.
+    ToSecond,
+}
+
+/// A task's pin and whether it needs the `linux` host.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+struct TaskWish {
+    /// The pool it is pinned to.
+    pin: Pin,
+    /// Whether it needs a host.
+    hosted: bool,
+}
+
+impl TaskWish {
+    /// The tags the wish asks for.
+    fn asked_tags(self) -> Vec<TaskTag> {
+        let pin = match self.pin {
+            Pin::Free => None,
+            Pin::ToFirst => Some(PoolName::from("p")),
+            Pin::ToSecond => Some(PoolName::from("q")),
+        };
+        let host = self.hosted.then(|| CapName::from("linux"));
+        let pin = pin.map(TaskTag::Pool).into_iter();
+        pin.chain(host.map(TaskTag::Needs)).collect()
+    }
+
+    /// Whether the pool at `at`, hosting or not, suits the wish.
+    fn suits_pool(self, at: usize, hosting: bool) -> bool {
+        let pinned = match self.pin {
+            Pin::Free => true,
+            Pin::ToFirst => at == 0,
+            Pin::ToSecond => at == 1,
+        };
+        pinned && (hosting || !self.hosted)
+    }
+}
+
+/// Two tasks with wishes, two pools that host or not, and a cap or none.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+struct PinCase {
+    /// Each task's wish.
+    wishes: [TaskWish; 2],
+    /// Whether each pool has the host.
+    hosting: [bool; 2],
+    /// Whether the run is capped at one runner.
+    capped: bool,
+}
+
+impl PinCase {
+    /// The task keys, in order.
+    fn task_keys() -> [TaskKey; 2] {
+        ["x", "y"].map(|name| TaskKey::from_str_parts(name, "t"))
+    }
+
+    /// The request the case describes.
+    fn build_request(self) -> PlanRequest {
+        let pool = |at: usize, name: &str| RunnerPool {
+            name: PoolName::from(name),
+            has: (self.hosting.get(at) == Some(&true))
+                .then(|| CapName::from("linux"))
+                .into_iter()
+                .collect(),
+            ..RunnerPool::plain_pool()
+        };
+        let tasks = Self::task_keys().into_iter().zip(self.wishes);
+        let tasks = tasks.map(|(key, wish)| {
+            let task = TurboTask::plain_task(Vec::new(), ListingStatus::Listed);
+            (
+                key,
+                TurboTask {
+                    tags: wish.asked_tags(),
+                    ..task
+                },
+            )
+        });
+        PlanRequest {
+            tasks: TaskList::new(tasks.collect()).unwrap_or_default(),
+            pools: vec![pool(0, "p"), pool(1, "q")],
+            max: self.capped.then_some(MaxRunners::MIN),
+            ..PlanRequest::default()
+        }
+    }
+
+    /// The pools that suit each task.
+    fn suited_pools(self) -> Vec<Vec<usize>> {
+        let hosting = self.hosting.iter().enumerate();
+        let suits = |wish: &TaskWish| {
+            let fits =
+                hosting.clone().filter(|(at, h)| wish.suits_pool(*at, **h));
+            fits.map(|(at, _)| at).collect()
+        };
+        self.wishes.iter().map(suits).collect()
+    }
+}
+
+#[test]
+fn a_task_lands_on_a_pool_that_suits_its_pin_and_host_and_a_cap_holds() {
+    check!()
+        .with_type::<PinCase>()
+        .exhaustive()
+        .for_each(|case| {
+            let options = case.suited_pools();
+            let stranded = options.iter().any(Vec::is_empty);
+            let result = case.build_request().plan_shards();
+            assert!(!stranded || result.is_err());
+            assert!(stranded || case.capped || result.is_ok());
+            let Ok(plan) = result else {
+                return;
+            };
+            let limit = if case.capped { 1 } else { 256 };
+            let runners = plan.runners_per_group();
+            assert!(runners.values().all(|count| count.0 <= limit));
+            let landed =
+                PinCase::task_keys().iter().zip(options).all(|(key, own)| {
+                    let shard =
+                        plan.shards.iter().find(|s| s.planned.contains(key));
+                    shard.is_some_and(|shard| own.contains(&shard.pool))
+                });
+            assert!(landed);
+        });
+}

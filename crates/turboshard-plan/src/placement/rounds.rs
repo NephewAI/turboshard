@@ -56,19 +56,21 @@ impl ShardPlacer<'_> {
     /// Round two: each further runner goes to the class with most time each.
     pub(super) fn give_more_runners(&mut self, want: &GroupWants) {
         let classes = self.classes;
-        std::iter::from_fn(|| {
-            let waiting = classes.iter().enumerate();
-            let waiting =
-                waiting.filter(|(at, c)| self.wants_more(*at, c, want));
-            let (at, class) = waiting.max_by(|(a, x), (b, y)| {
-                self.time_per_runner(*a, x)
-                    .total_cmp(&self.time_per_runner(*b, y))
-                    .then(b.cmp(a))
-            })?;
-            let pool = self.take_runner(class)?;
-            self.give_runner(at, pool);
-            Some(())
-        })
-        .for_each(drop);
+        let rounds: usize = classes.iter().map(|class| class.units.len()).sum();
+        (0..rounds)
+            .map_while(|_| {
+                let waiting = classes.iter().enumerate();
+                let waiting =
+                    waiting.filter(|(at, c)| self.wants_more(*at, c, want));
+                let (at, class) = waiting.max_by(|(a, x), (b, y)| {
+                    self.time_per_runner(*a, x)
+                        .total_cmp(&self.time_per_runner(*b, y))
+                        .then(b.cmp(a))
+                })?;
+                let pool = self.take_runner(class)?;
+                self.give_runner(at, pool);
+                Some(())
+            })
+            .for_each(drop);
     }
 }

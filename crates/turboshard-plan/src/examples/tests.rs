@@ -8,7 +8,7 @@ use super::*;
 use crate::max::{MATRIX_LIMIT, MaxRunners};
 use crate::note::PlanNote;
 use crate::profile::TaskConcurrency;
-use support::formula_runners;
+use support::{capped_runners, formula_runners};
 
 #[test]
 fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
@@ -20,20 +20,16 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
                 max: *cap,
                 ..ExampleRuns::build_nephew_run(tasks, *free)
             };
-            let Ok(plan) = request.plan_shards() else {
+            let planned = request.plan_shards();
+            assert!(planned.is_ok());
+            let Ok(plan) = planned else {
                 return;
             };
             let trx = PoolName::from("trx");
             let on_trx = usize::from(plan.runners_on(&trx).0);
             let overflow = plan.runners_on(&PoolName::from("starsling")).0;
             let total = plan.shards.len();
-            let wanted = formula_runners(
-                tasks,
-                ExampleRuns::TASK_SECONDS,
-                TaskConcurrency::default(),
-            );
-            let ceiling = cap.unwrap_or(MATRIX_LIMIT).as_count();
-            let wanted = usize::from(wanted.0.min(ceiling));
+            let wanted = capped_runners(tasks, *cap);
             assert_eq!(on_trx, total.min(usize::from(free.0)));
             assert_eq!(on_trx.saturating_add(usize::from(overflow)), total);
             assert_eq!(

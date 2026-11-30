@@ -10,4 +10,5 @@ mod parts;
 mod plans;
 mod repair;
 mod shards;
+mod sources;
 mod variants;
