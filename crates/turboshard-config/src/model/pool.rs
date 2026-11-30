@@ -52,3 +52,6 @@ impl PoolConfig {
         JobGroup::from("default")
     }
 }
+
+#[cfg(test)]
+mod tests;

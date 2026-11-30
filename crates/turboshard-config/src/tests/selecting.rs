@@ -93,3 +93,20 @@ fn an_empty_base_is_no_base() {
         Ok::<(), CaseError>(())
     });
 }
+
+#[test]
+fn the_default_profile_hands_the_planner_its_selection_and_capabilities() {
+    check!().with_type::<RawConfig>().for_each(|raw| {
+        let Some(loaded) = raw.load_case()? else {
+            return Ok(());
+        };
+        let picked = loaded
+            .config
+            .select_profile(&ProfileName::from("default"), None)?;
+        assert_eq!(picked.selection.run, raw.select.run);
+        assert_eq!(picked.selection.uncacheable, raw.select.uncacheable);
+        let names = picked.capabilities.capability_names();
+        assert!(raw.capabilities.keys().all(|name| names.contains(name)));
+        Ok::<(), CaseError>(())
+    });
+}

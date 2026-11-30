@@ -1,0 +1,21 @@
+//! A pool's job group, when the file names none.
+
+use bolero::check;
+use turboshard_plan::JobGroup;
+
+use super::PoolConfig;
+use crate::tests::support::CaseError;
+
+#[test]
+fn a_pool_without_a_group_is_in_the_default_group() {
+    check!().with_type::<PoolConfig>().for_each(|pool| {
+        let mut value = serde_json::to_value(pool)?;
+        value
+            .as_object_mut()
+            .ok_or(CaseError::Missing)?
+            .remove("group");
+        let read: PoolConfig = serde_json::from_value(value)?;
+        assert_eq!(read.group, JobGroup::from("default"));
+        Ok::<(), CaseError>(())
+    });
+}

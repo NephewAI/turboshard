@@ -41,12 +41,11 @@ impl KeyPath {
         self.with_key(index.0.to_string())
     }
 
-    /// The path without its last key, or none at the root.
-    #[must_use]
-    pub fn parent_path(&self) -> Option<Self> {
-        let mut segments = self.0.clone();
-        segments.pop()?;
-        Some(Self(segments))
+    /// This path, then each path above it, down to the root.
+    pub fn walk_up(&self) -> impl Iterator<Item = Self> + '_ {
+        (0..=self.0.len())
+            .rev()
+            .map(|len| Self(self.0.iter().take(len).cloned().collect()))
     }
 
     /// The last key, or none at the root.

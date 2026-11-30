@@ -16,7 +16,12 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
     });
 
 /// Each change to the valid config: where it lands and what it puts there.
-const EDITS: [(&str, &str); 21] = [
+const EDITS: [(&str, &str); 23] = [
+    ("/capabilities/c", r#"{ "setup": "actions/cache@v4" }"#),
+    (
+        "/capabilities/s/steps/0",
+        r#"{ "uses": "$/y", "with": { "a": ["b"] } }"#,
+    ),
     ("/turbo/tasks", "[]"),
     ("/pools", "{}"),
     ("/profiles/p", "[]"),

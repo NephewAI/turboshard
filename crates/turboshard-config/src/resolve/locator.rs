@@ -31,20 +31,13 @@ impl SourceLocator<'_> {
         path: &KeyPath,
         side: PlaceSide,
     ) -> SourcePlace {
-        let mut path = path.clone();
-        loop {
-            if let Some(span) = self.spans.find_span(&path) {
-                let at = match side {
-                    PlaceSide::Key => span.key,
-                    PlaceSide::Value => span.value,
-                };
-                return self.text.source_place_at(self.file, at);
-            }
-            let Some(parent) = path.parent_path() else {
-                let start = SourceOffset(0);
-                return self.text.source_place_at(self.file, start);
-            };
-            path = parent;
-        }
+        let span = path
+            .walk_up()
+            .find_map(|from| self.spans.find_span(&from).copied());
+        let at = span.map_or(SourceOffset(0), |span| match side {
+            PlaceSide::Key => span.key,
+            PlaceSide::Value => span.value,
+        });
+        self.text.source_place_at(self.file, at)
     }
 }

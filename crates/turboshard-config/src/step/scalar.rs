@@ -46,3 +46,6 @@ impl JsonSchema for ScalarText {
         })
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,4 +1,6 @@
+mod overlays;
 mod schema;
+mod schema_shape;
 mod selecting;
 pub(crate) mod support;
 

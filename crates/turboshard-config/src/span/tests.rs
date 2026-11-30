@@ -31,7 +31,8 @@ fn a_path_starts_inside_its_parent() {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
         spans.span_paths().for_each(|(path, span)| {
-            let parent = path.parent_path().and_then(|p| spans.find_span(&p));
+            let parent =
+                path.walk_up().nth(1).and_then(|p| spans.find_span(&p));
             if let Some(parent) = parent {
                 assert!(parent.value <= span.key, "{path}");
             }

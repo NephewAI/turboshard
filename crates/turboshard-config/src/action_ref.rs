@@ -137,3 +137,6 @@ impl fmt::Display for ActionRef {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
