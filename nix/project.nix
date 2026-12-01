@@ -107,6 +107,7 @@
       "turborepo-ui"
       "turborepo-vercel-api-mock"
       "turboshard-plan"
+      "turboshard-turbo"
     ];
 
     crateDependencies.turboshard-config = [
