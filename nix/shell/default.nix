@@ -21,7 +21,6 @@ in
         file = ./hook.sh;
         runtimeInputs = [
           linkPatched
-          config.packages.vendor-turbo
           pkgs.git
         ];
         runtimeEnv.PATCHED_CRATES = "${config.packages.patched-crates}";
@@ -40,8 +39,8 @@ in
         packages = [
           toolchain
           config.treefmt.build.wrapper
+          config.packages.edit-turbo
           config.packages.export-turbo-patches
-          config.packages.vendor-turbo
           config.vale.package
           pkgs.actionlint
           pkgs.ast-grep

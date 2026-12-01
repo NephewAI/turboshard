@@ -11,25 +11,13 @@ let
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
-    options = {
-      turborepoFor = mkOption {
-        type = types.functionTo types.package;
-        readOnly = true;
-        description = ''
-          A turbo pin's tag with the fork's patches applied, cut down to the
-          vendor/turborepo tree that Cargo.toml's path dependencies read.
-        '';
-      };
-      turborepoTestDataFor = mkOption {
-        type = types.functionTo types.package;
-        readOnly = true;
-        description = "The extra turbo files the parity tests read, for a pin.";
-      };
-      turborepoFullFor = mkOption {
-        type = types.functionTo types.package;
-        readOnly = true;
-        description = "A turbo pin's whole patched checkout, for diffing.";
-      };
+    options.turborepoFor = mkOption {
+      type = types.functionTo types.package;
+      readOnly = true;
+      description = ''
+        A turbo pin's tag with the fork's patches applied, cut down to the
+        files that Cargo.toml's path dependencies and the parity tests read.
+      '';
     };
   };
 
@@ -58,9 +46,9 @@ in
             inherit (pin) patches;
           };
 
-      vendorTurbo = config.scripts.executable {
-        name = "vendor-turbo";
-        file = ./vendor-turbo.sh;
+      editTurbo = config.scripts.executable {
+        name = "edit-turbo";
+        file = ./edit-turbo.sh;
         runtimeInputs = [
           pkgs.coreutils
           pkgs.git
@@ -79,12 +67,9 @@ in
           pkgs.findutils
           pkgs.git
         ];
-        runtimeEnv.NEWEST_PIN = newest.version;
       };
     in
     {
-      turborepoFullFor = patched;
-
       turborepoFor =
         pin:
         config.scripts.run {
@@ -93,22 +78,17 @@ in
           args = [ "${patched pin}" ];
         };
 
-      # Not part of turborepoFor, so the dependency build is not redone for it.
-      turborepoTestDataFor =
-        pin:
-        config.scripts.run {
-          name = "turborepo-${pin.version}-test-data";
-          file = ./test-data.sh;
-          args = [ "${patched pin}" ];
-        };
+      packages = {
+        # What Cargo.toml reads for turbo: the newest pin.
+        patched-turborepo = config.turborepoFor newest;
+        edit-turbo = editTurbo;
+        export-turbo-patches = exportPatches;
+      };
 
-      packages.vendor-turbo = vendorTurbo;
-      packages.export-turbo-patches = exportPatches;
+      # nix run .#edit-turbo [version] prints a throwaway patched checkout.
+      apps.edit-turbo.program = lib.getExe editTurbo;
 
-      # nix run .#vendor-turbo [version] puts the patched tag in vendor/.
-      apps.vendor-turbo.program = lib.getExe vendorTurbo;
-
-      # nix run .#export-turbo-patches [version] saves the vendor commits.
+      # nix run .#export-turbo-patches <checkout> saves its commits as patches.
       apps.export-turbo-patches.program = lib.getExe exportPatches;
     };
 }

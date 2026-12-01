@@ -30,7 +30,7 @@ in
       inherit (pkgs.stdenv) hostPlatform;
       wildFlag = "-C link-arg=-fuse-ld=wild";
 
-      # The repository's own files; the vendored turborepo comes on top.
+      # The repository's own files; the patched paths come on top.
       repository = lib.fileset.toSource {
         inherit root;
         fileset = lib.fileset.unions (
@@ -54,9 +54,9 @@ in
         );
       };
 
-      addVendored = config.scripts.executable {
-        name = "add-vendored";
-        file = ./add-vendored.sh;
+      addPatched = config.scripts.executable {
+        name = "add-patched";
+        file = ./add-patched.sh;
       };
 
       patched = config.packages.patched-crates;
@@ -71,13 +71,12 @@ in
         config.scripts.run {
           name = "turboshard-src-turbo-${pin.version}";
           file = ./assemble-source.sh;
-          runtimeInputs = [ addVendored ];
+          runtimeInputs = [ addPatched ];
           args = [
             "${repository}"
             "${lockFor pin}"
             "${config.turborepoFor pin}"
             "${patched}"
-            "${config.turborepoTestDataFor pin}"
           ];
         };
 
@@ -90,11 +89,10 @@ in
           src = repository;
           cargoLock = lockFor pin;
           extraDummyScript = lib.concatStringsSep " " [
-            (lib.getExe addVendored)
+            (lib.getExe addPatched)
             "\$out"
             "${config.turborepoFor pin}"
             "${patched}"
-            "${config.turborepoTestDataFor pin}"
           ];
         };
 

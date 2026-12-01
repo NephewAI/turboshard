@@ -20,7 +20,7 @@ in
           runtimeInputs = [
             (config.rustToolchainFor newest)
             config.packages.link-patched
-            config.packages.vendor-turbo
+            config.packages.edit-turbo
             pkgs.coreutils
             pkgs.curl
             pkgs.diffutils

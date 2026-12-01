@@ -1,10 +1,11 @@
-//! Stamps the turbo version this build links, read from the vendored checkout.
+//! Stamps the turbo version this build links, read from the patched tree.
 
 use std::fs;
 use std::path::Path;
 
-/// The checkout the path dependencies point at; its first line is the version.
-const VERSION_FILE: &str = "../../vendor/turborepo/version.txt";
+/// The tree the path dependencies point at; its first line is the version.
+const VERSION_FILE: &str =
+    "../../.enter-the-dev-shell/turborepo-patched/version.txt";
 
 /// Where each supported turbo pin has a directory named by its version.
 const PINS_DIR: &str = "../../pins";
@@ -14,12 +15,12 @@ fn main() -> Result<(), String> {
     println!("cargo:rerun-if-changed={PINS_DIR}");
     let version = from_checkout().or_else(newest_pin);
     let version =
-        version.ok_or("no turbo version in vendor/turborepo or pins/")?;
+        version.ok_or("no turbo version in the patched turborepo or pins/")?;
     println!("cargo:rustc-env=TURBOSHARD_TURBO_VERSION={version}");
     Ok(())
 }
 
-/// The first line of the vendored turborepo's version.txt.
+/// The first line of the patched turborepo's version.txt.
 fn from_checkout() -> Option<String> {
     let text = fs::read_to_string(Path::new(VERSION_FILE)).ok()?;
     text.lines().next().map(|line| line.trim().to_owned())

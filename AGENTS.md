@@ -6,12 +6,12 @@ instead of silencing the check.
 
 ## First steps in a fresh clone
 
-turborepo's crates come by path from `vendor/turborepo`, a checkout of the
-pinned tag with the fork's patches applied as commits. Git ignores it.
+turborepo's crates come by path from `.enter-the-dev-shell/turborepo-patched`,
+a link to the pinned tag with the fork's patches applied by Nix. Nothing
+upstream lives in the repository tree.
 
-1. `nix develop` links the patched crates into `.enter-the-dev-shell/` and
-   makes `vendor/turborepo` when it is missing. If that step fails, run
-   `nix run .#vendor-turbo` and read its error.
+1. `nix develop` links the patched crates and turborepo into
+   `.enter-the-dev-shell/`.
 2. Every cargo command runs inside the shell: `nix develop -c cargo ...`.
    Use your own target directory when agents share a checkout, for example
    `CARGO_TARGET_DIR=target/<name>`.
@@ -20,14 +20,15 @@ pinned tag with the fork's patches applied as commits. Git ignores it.
 
 ## Changing turbo
 
-The patches live in `patches/turborepo/<version>/`. To change them:
+The patches in `patches/turborepo/<version>/` are the source of truth. To
+change them:
 
-1. Edit and commit inside `vendor/turborepo`, one commit per patch.
-2. `nix run .#export-turbo-patches` writes the commits above the pin's tag back
-   to `patches/turborepo/<version>/`. Commit the result here.
-3. `nix run .#vendor-turbo` rebuilds the checkout from the patch files. It
-   stops with the reset commands when `vendor/turborepo` holds commits that the
-   patch files do not.
+1. `nix run .#edit-turbo [version]` prints the path of a throwaway checkout of
+   the pin's tag with the patches applied as commits.
+2. Edit and commit there, one commit per patch.
+3. `nix run .#export-turbo-patches -- <path>` writes the commits above the tag
+   back to `patches/turborepo/<version>/`. Commit the result here, then
+   re-enter `nix develop` to relink the patched tree.
 
 `nix run .#pin-turbo -- <x.y.z>` adds a turbo version. It needs a clean tree and
 carries the previous patches over with `git am`, and it moves the kitchen-sink

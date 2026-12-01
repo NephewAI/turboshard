@@ -29,7 +29,7 @@ panic = "abort"
 
 [workspace]
 members = ["crates/*", "tests/parity"]
-exclude = ["vendor"]
+exclude = [".enter-the-dev-shell"]
 resolver = "3"
 
 [workspace.dependencies]
@@ -37,28 +37,28 @@ turboshard-plan = { path = "crates/turboshard-plan" }
 turboshard-config = { path = "crates/turboshard-config" }
 turboshard-setups = { path = "crates/turboshard-setups" }
 turboshard-turbo = { path = "crates/turboshard-turbo" }
-# turborepo's crates, from the patched checkout of v2.11.13 under vendor/.
-turbopath = { path = "vendor/turborepo/crates/turborepo-paths" }
-turborepo-api-client = { path = "vendor/turborepo/crates/turborepo-api-client", default-features = false, features = ["rustls-tls"] }
-turborepo-cache = { path = "vendor/turborepo/crates/turborepo-cache", default-features = false, features = ["rustls-tls"] }
-turborepo-config = { path = "vendor/turborepo/crates/turborepo-config" }
-turborepo-engine = { path = "vendor/turborepo/crates/turborepo-engine" }
-turborepo-env = { path = "vendor/turborepo/crates/turborepo-env" }
-globwalk = { path = "vendor/turborepo/crates/turborepo-globwalk" }
-turborepo-lockfiles = { path = "vendor/turborepo/crates/turborepo-lockfiles" }
-turborepo-log = { path = "vendor/turborepo/crates/turborepo-log" }
-turborepo-query-api = { path = "vendor/turborepo/crates/turborepo-query-api" }
-turborepo-repository = { path = "vendor/turborepo/crates/turborepo-repository" }
-turborepo-run = { path = "vendor/turborepo/crates/turborepo-run", default-features = false, features = ["rustls-tls"] }
-turborepo-run-opts = { path = "vendor/turborepo/crates/turborepo-run-opts" }
-turborepo-run-summary = { path = "vendor/turborepo/crates/turborepo-run-summary" }
-turborepo-scm = { path = "vendor/turborepo/crates/turborepo-scm" }
-turborepo-signals = { path = "vendor/turborepo/crates/turborepo-signals" }
-turborepo-task-id = { path = "vendor/turborepo/crates/turborepo-task-id" }
-turborepo-telemetry = { path = "vendor/turborepo/crates/turborepo-telemetry" }
-turborepo-types = { path = "vendor/turborepo/crates/turborepo-types" }
-turborepo-ui = { path = "vendor/turborepo/crates/turborepo-ui", default-features = false }
-turborepo-vercel-api-mock = { path = "vendor/turborepo/crates/turborepo-vercel-api-mock" }
+# turborepo's crates, from the patched tree that the dev shell links.
+turbopath = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-paths" }
+turborepo-api-client = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-api-client", default-features = false, features = ["rustls-tls"] }
+turborepo-cache = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-cache", default-features = false, features = ["rustls-tls"] }
+turborepo-config = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-config" }
+turborepo-engine = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-engine" }
+turborepo-env = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-env" }
+globwalk = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-globwalk" }
+turborepo-lockfiles = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-lockfiles" }
+turborepo-log = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-log" }
+turborepo-query-api = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-query-api" }
+turborepo-repository = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-repository" }
+turborepo-run = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run", default-features = false, features = ["rustls-tls"] }
+turborepo-run-opts = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run-opts" }
+turborepo-run-summary = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run-summary" }
+turborepo-scm = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-scm" }
+turborepo-signals = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-signals" }
+turborepo-task-id = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-task-id" }
+turborepo-telemetry = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-telemetry" }
+turborepo-types = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-types" }
+turborepo-ui = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-ui", default-features = false }
+turborepo-vercel-api-mock = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-vercel-api-mock" }
 actions-rs = "0.1.2"
 bytes = "1"
 ascent = { version = "0.8.1", default-features = false }

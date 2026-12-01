@@ -25,7 +25,7 @@ runners by cache misses, task tags and live runner capacity. Run
 ## Develop
 
 ```sh
-nix develop                 # links patched crates, vendors turbo
+nix develop                 # links the patched crates and turbo
 nix develop -c cargo nextest run --workspace
 nix fmt
 nix flake check
@@ -35,12 +35,13 @@ nix flake check
 
 ## How the turbo patches work
 
-turbo's crates are path dependencies on `vendor/turborepo`: a checkout of the
-pinned tag with the patches in `patches/turborepo/<version>/` applied as
-commits. `nix run .#vendor-turbo` makes it, `nix run .#export-turbo-patches`
-saves new commits back as patches, and `nix run .#pin-turbo -- <x.y.z>` carries
-the patches to a new turbo version. Nix applies the same patch files to the
-tag, so builds and checks never read `vendor/`.
+turbo's crates are path dependencies on `.enter-the-dev-shell/turborepo-patched`:
+Nix fetches the pinned tag and applies the patches in
+`patches/turborepo/<version>/` to it, and the dev shell links the result.
+`nix run .#edit-turbo` prints a throwaway checkout with the patches as commits,
+`nix run .#export-turbo-patches -- <path>` saves its commits back as patches,
+and `nix run .#pin-turbo -- <x.y.z>` carries the patches to a new turbo version.
+Nothing upstream lives in the repository tree.
 
 ## Releases
 

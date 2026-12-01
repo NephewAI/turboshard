@@ -11,13 +11,15 @@ use crate::{
 /// Turbo's integration fixtures.
 const FIXTURES: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../vendor/turborepo/turborepo-tests/integration/fixtures"
+    "/../../.enter-the-dev-shell/turborepo-patched",
+    "/turborepo-tests/integration/fixtures"
 );
 
 /// Turbo's kitchen-sink example.
 const KITCHEN_SINK: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/../../vendor/turborepo/examples/kitchen-sink"
+    "/../../.enter-the-dev-shell/turborepo-patched",
+    "/examples/kitchen-sink"
 );
 
 /// Turbo's own fixture workspaces the corpus takes.

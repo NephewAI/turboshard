@@ -8,6 +8,7 @@ root=$(git rev-parse --show-toplevel)
 pin=$root/pins/$version
 patches=$root/patches/turborepo
 fixture=$root/tests/fixtures/kitchen-sink
+link=$root/.enter-the-dev-shell/turborepo-patched
 
 fail() {
   gum log --structured --level error -- "$1"
@@ -31,30 +32,33 @@ if [[ -z $previous ]]; then
 fi
 
 stage=$(mktemp -d)
+checkout=$stage/turborepo
+copied=
 finished=
 cleanup() {
   rm -rf "${stage:?}"
+  link-patched "$PATCHED_CRATES"
   if [[ -z $finished ]]; then
     git -C "$root" checkout --quiet -- Cargo.lock tests/fixtures
     git -C "$root" clean --quiet -fd -- tests/fixtures
-    rm -rf "${patches:?}/${version:?}"
+    if [[ -n $copied ]]; then
+      rm -rf "${patches:?}/${version:?}"
+    fi
     gum log --structured --level error -- \
-      "pinning failed; Cargo.lock and the fixture are restored" \
-      next "nix run .#vendor-turbo -- $previous resets vendor/turborepo"
+      "pinning failed; Cargo.lock and the fixture are restored"
   fi
 }
 trap cleanup EXIT
 
 # Carry the patches first, so a patch that no longer applies fails early.
-if [[ -d $patches/$previous ]]; then
+if [[ ! -d $patches/$version && -d $patches/$previous ]]; then
   cp -r "$patches/$previous" "$patches/$version"
+  copied=1
 fi
-if ! vendor-turbo "$version"; then
+if ! edit-turbo "$version" "$checkout" >/dev/null; then
   gum log --structured --level error -- \
-    "could not vendor v$version; if a patch fails, port it by hand" \
-    port "git -C vendor/turborepo am --3way ../../patches/turborepo/$previous/*"
-  gum log --structured --level error -- \
-    "then run: nix run .#export-turbo-patches -- $version, and pin again"
+    "could not patch v$version; port the patches by hand" \
+    port "edit-turbo $previous; git rebase --onto v$version v$previous"
   exit 1
 fi
 
@@ -68,8 +72,9 @@ cp "$root/Cargo.lock" "$stage/previous.lock"
 
 # Start from turbo's resolution, so turbo's crates keep its versions.
 curl -fsSL "$raw/Cargo.lock" >"$root/Cargo.lock"
-# Cargo.toml patches crates from a link that the dev shell would make.
+# Cargo.toml reads turbo from a link, which points at the new checkout here.
 link-patched "$PATCHED_CRATES"
+ln -sfn "$checkout" "$link"
 cargo metadata --format-version 1 --manifest-path "$root/Cargo.toml" \
   >/dev/null
 ln -s ../../Cargo.lock "$stage/pin/Cargo.lock"
@@ -78,12 +83,11 @@ ln -s ../../Cargo.lock "$stage/pin/Cargo.lock"
 # between the previous pin's example and this one, then pin turbo exactly.
 if [[ -d $fixture ]]; then
   tmp=$stage/fixture
-  vendored=$root/vendor/turborepo
-  git -C "$vendored" fetch --quiet --depth 1 origin tag "v$previous"
+  git -C "$checkout" fetch --quiet --depth 1 origin tag "v$previous"
   mkdir -p "$tmp/a" "$tmp/b"
-  git -C "$vendored" archive "v$previous" examples/kitchen-sink |
+  git -C "$checkout" archive "v$previous" examples/kitchen-sink |
     tar -x -C "$tmp/a" --strip-components=2
-  cp -a "$vendored/examples/kitchen-sink/." "$tmp/b/"
+  cp -a "$checkout/examples/kitchen-sink/." "$tmp/b/"
   (cd "$tmp" && diff -ruN --exclude=node_modules a b || true) |
     patch -p1 -d "$fixture" --no-backup-if-mismatch ||
     gum log --structured --level warn -- "fixture patch has rejects" \

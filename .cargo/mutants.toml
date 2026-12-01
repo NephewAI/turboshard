@@ -8,7 +8,7 @@ profile = "mutants"
 timeout_multiplier = 5
 # The planner's tests take about a second; this covers a loaded machine.
 minimum_test_timeout = 30
-# vendor/ and .enter-the-dev-shell/ are ignored by git but path dependencies.
+# .enter-the-dev-shell/ is ignored by git but holds path dependencies.
 gitignore = false
 # Only the dev examples call it, and tests can't pass process arguments.
 exclude_re = ["ProcessEnvironment::read_arguments"]
