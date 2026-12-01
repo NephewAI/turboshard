@@ -1,0 +1,1043 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Tue, 1 Dec 2026 20:41:03 +0000
+Subject: [PATCH] Answer snapshot walks from globs split at their literal
+ prefix, on repo-relative strings
+
+---
+ crates/turborepo-globwalk/src/lib.rs      | 187 +++++++++--
+ crates/turborepo-globwalk/src/snapshot.rs | 372 +++++++++++++++-------
+ crates/turborepo-scm/src/package_deps.rs  | 124 +++++++-
+ crates/turborepo-wax/src/lib.rs           |  10 +
+ 4 files changed, 549 insertions(+), 144 deletions(-)
+
+diff --git a/crates/turborepo-globwalk/src/lib.rs b/crates/turborepo-globwalk/src/lib.rs
+index 67e0842..0d81bee 100644
+--- a/crates/turborepo-globwalk/src/lib.rs
++++ b/crates/turborepo-globwalk/src/lib.rs
+@@ -30,7 +30,9 @@ mod package_input;
+ mod snapshot;
+ 
+ pub use package_input::{PACKAGE_CONFIG_INPUTS, PackageInput, resolve_package_path};
+-pub use snapshot::{LazyTreeSnapshot, TreeSnapshot, globwalk_snapshot, snapshot_answer};
++pub use snapshot::{
++    LazyTreeSnapshot, TreeSnapshot, globwalk_snapshot, snapshot_answer, snapshot_relative_answer,
++};
+ 
+ #[derive(Debug, PartialEq, Clone, Copy)]
+ pub enum WalkType {
+@@ -332,11 +334,57 @@ fn add_doublestar_to_dir(base: &AbsoluteSystemPath, glob: &mut String, follow_li
+     *glob = tree;
+ }
+ 
++std::thread_local! {
++    // Every package walk compiles the same patterns again; regex construction
++    // dominates a walk answered from memory. One map per thread needs no lock.
++    static COMPILED_GLOBS: std::cell::RefCell<std::collections::HashMap<String, Glob<'static>>> =
++        std::cell::RefCell::default();
++    static PARTITIONS: std::cell::RefCell<std::collections::HashMap<String, (PathBuf, String)>> =
++        std::cell::RefCell::default();
++    static COMPILED_FILTERS: std::cell::RefCell<std::collections::HashMap<Vec<String>, FilterAny>> =
++        std::cell::RefCell::default();
++}
++
+ fn glob_with_contextual_error<S: AsRef<str>>(raw: S) -> Result<Glob<'static>, WalkError> {
+     let raw = raw.as_ref();
+-    Glob::new(raw)
++    if let Some(glob) = COMPILED_GLOBS.with_borrow(|cache| cache.get(raw).cloned()) {
++        return Ok(glob);
++    }
++    let glob = Glob::new(raw)
+         .map(|g| g.into_owned())
+-        .map_err(|e| WalkError::BadPattern(raw.to_string(), Box::new(e)))
++        .map_err(|e| WalkError::BadPattern(raw.to_string(), Box::new(e)))?;
++    COMPILED_GLOBS.with_borrow_mut(|cache| cache.insert(raw.to_owned(), glob.clone()));
++    Ok(glob)
++}
++
++/// A glob's invariant prefix and its variant part, compiled once per thread
++/// for every pattern that shares it; `None` for a fully invariant glob.
++fn partition_glob(raw: &str) -> Result<(PathBuf, Option<Glob<'static>>), WalkError> {
++    let cached = PARTITIONS.with_borrow(|cache| cache.get(raw).cloned());
++    let (prefix, variant) = match cached {
++        Some(split) => split,
++        None => {
++            let split = Glob::partition_expression(raw)
++                .map_err(|e| WalkError::BadPattern(raw.to_string(), Box::new(e)))?;
++            PARTITIONS.with_borrow_mut(|cache| cache.insert(raw.to_owned(), split.clone()));
++            split
++        }
++    };
++    let variant = (!variant.is_empty())
++        .then(|| glob_with_contextual_error(&variant))
++        .transpose()?;
++    Ok((prefix, variant))
++}
++
++/// [`FilterAny::any`] over these exclusions, compiled once per thread.
++fn exclusion_filter(raw: &[String], globs: &[Glob<'static>]) -> Result<FilterAny, WalkError> {
++    if let Some(filter) = COMPILED_FILTERS.with_borrow(|cache| cache.get(raw).cloned()) {
++        return Ok(filter);
++    }
++    let filter = FilterAny::any(globs.to_vec())
++        .map_err(|e| WalkError::BadPattern("exclusion".into(), Box::new(e)))?;
++    COMPILED_FILTERS.with_borrow_mut(|cache| cache.insert(raw.to_vec(), filter.clone()));
++    Ok(filter)
+ }
+ 
+ #[derive(Debug, thiserror::Error)]
+@@ -776,6 +824,27 @@ impl PlainExclusion {
+         }
+     }
+ 
++    /// [`Self::matches`] for a clean path written as text, given this
++    /// exclusion's own path as clean text from the same root; an empty path
++    /// is the root itself.
++    fn matches_text(&self, path: &str, candidate: &str) -> bool {
++        let Some(rest) = candidate.strip_prefix(path) else {
++            return false;
++        };
++        let rest = match rest.strip_prefix('/') {
++            Some(rest) if !path.is_empty() => rest,
++            _ if rest.is_empty() || path.is_empty() || path.ends_with('/') => rest,
++            _ => return false,
++        };
++        match &self.segment {
++            Some(segment) => {
++                segment_exclusion_matches(rest.as_bytes(), segment.as_encoded_bytes(), self.tree)
++            }
++            None if self.tree => !rest.contains('\n'),
++            None => rest.is_empty(),
++        }
++    }
++
+     /// Whether this exclusion can match `root` or any path beneath it.
+     fn may_match_under(&self, root: &Path) -> bool {
+         self.path.starts_with(root)
+@@ -840,6 +909,25 @@ fn excluded_by_plain(exclusions: &[PlainExclusion], candidate: &Path) -> bool {
+     exclusions.iter().any(|ex| ex.matches(candidate))
+ }
+ 
++/// Plain exclusions with their paths as clean text, or `None` when a path is
++/// not UTF-8.
++fn plain_exclusion_texts(exclusions: &[PlainExclusion]) -> Option<Vec<(String, &PlainExclusion)>> {
++    exclusions
++        .iter()
++        .map(|ex| {
++            let clean: PathBuf = ex.path.components().collect();
++            Some((clean.to_str()?.to_owned(), ex))
++        })
++        .collect()
++}
++
++/// [`excluded_by_plain`] for a clean absolute path written as text.
++fn excluded_by_plain_text(exclusions: &[(String, &PlainExclusion)], candidate: &str) -> bool {
++    exclusions
++        .iter()
++        .any(|(path, ex)| ex.matches_text(path, candidate))
++}
++
+ /// Repeated `<prefix>/**` patterns each walk the same tree only for the
+ /// result set to deduplicate the files afterwards, so duplicate prefixes are
+ /// pure repeated I/O. Keep the first occurrence of each prefix.
+@@ -1109,6 +1197,18 @@ fn compile_complex_globs(
+     Ok(compiled)
+ }
+ 
++/// Globs sorted by shape from their strings alone, before any wax compile.
++struct ClassifiedGlobs {
++    base_path: PathBuf,
++    plain_exclusions: Vec<PlainExclusion>,
++    complex_exclusions: Vec<String>,
++    literal_paths: Vec<PathBuf>,
++    shallow_wildcards: Vec<(PathBuf, PathBuf)>,
++    recursive_all: Vec<PathBuf>,
++    recursive_children: Vec<(PathBuf, String)>,
++    complex_paths: Vec<String>,
++}
++
+ #[tracing::instrument(skip(include, exclude, settings))]
+ fn compile_globs<S: AsRef<str>>(
+     base_path: &AbsoluteSystemPath,
+@@ -1116,6 +1216,53 @@ fn compile_globs<S: AsRef<str>>(
+     exclude: &[S],
+     settings: Settings,
+ ) -> Result<CompiledGlobs, WalkError> {
++    let ClassifiedGlobs {
++        base_path: base_path_new,
++        plain_exclusions,
++        complex_exclusions,
++        literal_paths,
++        shallow_wildcards,
++        recursive_all,
++        recursive_children,
++        complex_paths,
++    } = classify_globs(base_path, include, exclude, settings)?;
++
++    let ex_patterns: Vec<Glob<'static>> = complex_exclusions
++        .iter()
++        .map(glob_with_contextual_error)
++        .collect::<Result<_, _>>()?;
++
++    let ex_filter = exclusion_filter(&complex_exclusions, &ex_patterns)?;
++
++    let (include_patterns, include_tree_prefixes) =
++        compile_complex_globs(complex_paths)?.into_iter().unzip();
++
++    let link_bound = (settings.links == LinkMode::FollowWithinBase).then(|| {
++        std::fs::canonicalize(base_path).unwrap_or_else(|_| base_path.as_std_path().to_owned())
++    });
++
++    Ok(CompiledGlobs {
++        base_path: base_path_new,
++        link_bound,
++        include_patterns,
++        include_tree_prefixes,
++        recursive_children,
++        literal_paths,
++        shallow_wildcards,
++        recursive_all,
++        plain_exclusions,
++        ex_patterns,
++        ex_filter,
++    })
++}
++
++/// Sorts the globs by shape from their strings, compiling nothing.
++fn classify_globs<S: AsRef<str>>(
++    base_path: &AbsoluteSystemPath,
++    include: &[S],
++    exclude: &[S],
++    settings: Settings,
++) -> Result<ClassifiedGlobs, WalkError> {
+     let (base_path_new, include_paths, exclude_paths) =
+         preprocess_paths_and_globs(base_path, include, exclude, settings.follows_links())?;
+ 
+@@ -1148,14 +1295,6 @@ fn compile_globs<S: AsRef<str>>(
+         }
+     }
+ 
+-    let ex_patterns: Vec<Glob<'static>> = complex_exclusions
+-        .into_iter()
+-        .map(glob_with_contextual_error)
+-        .collect::<Result<_, _>>()?;
+-
+-    let ex_filter = FilterAny::any(ex_patterns.clone())
+-        .map_err(|e| WalkError::BadPattern("exclusion".into(), Box::new(e)))?;
+-
+     // Evaluate simple shapes without wax: compiling a glob costs 1-2ms of
+     // regex construction each, which dwarfs the walk itself for the common
+     // literal and `<prefix>/*/<suffix>` workspace patterns.
+@@ -1188,27 +1327,17 @@ fn compile_globs<S: AsRef<str>>(
+         }
+     }
+ 
+-    let (include_patterns, include_tree_prefixes) =
+-        compile_complex_globs(complex_paths)?.into_iter().unzip();
+-
+     deduplicate_recursive_all_prefixes(&mut recursive_all);
+ 
+-    let link_bound = (settings.links == LinkMode::FollowWithinBase).then(|| {
+-        std::fs::canonicalize(base_path).unwrap_or_else(|_| base_path.as_std_path().to_owned())
+-    });
+-
+-    Ok(CompiledGlobs {
++    Ok(ClassifiedGlobs {
+         base_path: base_path_new,
+-        link_bound,
+-        include_patterns,
+-        include_tree_prefixes,
+-        recursive_children,
++        plain_exclusions,
++        complex_exclusions,
+         literal_paths,
+         shallow_wildcards,
+         recursive_all,
+-        plain_exclusions,
+-        ex_patterns,
+-        ex_filter,
++        recursive_children,
++        complex_paths,
+     })
+ }
+ 
+@@ -1232,12 +1361,16 @@ fn try_decompose_shallow_wildcard(
+ /// [`try_decompose_shallow_wildcard`] without the check that the prefix
+ /// exists, which the in-memory walk answers from its snapshot instead.
+ fn decompose_shallow_wildcard(glob: &Glob<'_>) -> Option<(PathBuf, PathBuf)> {
++    decompose_shallow_text(&glob.to_string())
++}
++
++/// [`decompose_shallow_wildcard`] for a glob's expression text.
++fn decompose_shallow_text(pattern: &str) -> Option<(PathBuf, PathBuf)> {
+     // Wax glob patterns are relative to the base path that `walk` is called
+     // with, but `preprocess_paths_and_globs` joins them with the absolute base
+     // path before compilation. So `glob.to_string()` returns an absolute path
+     // like `/repo/packages/*/package.json`. We need to work with the full
+     // absolute path and extract the prefix/suffix around the `*`.
+-    let pattern = glob.to_string();
+ 
+     // Quick reject: skip patterns with complex metacharacters.
+     if pattern.contains("**")
+diff --git a/crates/turborepo-globwalk/src/snapshot.rs b/crates/turborepo-globwalk/src/snapshot.rs
+index 8ceabc8..37ce21e 100644
+--- a/crates/turborepo-globwalk/src/snapshot.rs
++++ b/crates/turborepo-globwalk/src/snapshot.rs
+@@ -15,11 +15,12 @@ use std::{
+ use path_slash::PathExt;
+ use turbopath::{AbsoluteSystemPath, AbsoluteSystemPathBuf};
+ use walkdir::WalkDir;
+-use wax::{Glob, Program, walk::EntryResidue};
++use wax::{Glob, Program};
+ 
+ use crate::{
+-    CompiledGlobs, LinkMode, Settings, ValidatedGlob, WalkError, WalkType,
+-    compile_globs, decompose_shallow_wildcard, excluded_by_plain, retry_on_emfile,
++    ClassifiedGlobs, LinkMode, PlainExclusion, Settings, ValidatedGlob, WalkError, WalkType,
++    classify_globs, compile_globs, decompose_shallow_text,
++    excluded_by_plain_text, partition_glob, plain_exclusion_texts, retry_on_emfile,
+     walk_compiled_globs,
+ };
+ 
+@@ -88,14 +89,35 @@ impl TreeSnapshot {
+     }
+ 
+     fn under<'a>(sorted: &'a [String], dir: &str) -> &'a [String] {
++        sorted.get(Self::under_range(sorted, dir)).unwrap_or_default()
++    }
++
++    /// The positions in `sorted` of the paths below `dir`.
++    fn under_range(sorted: &[String], dir: &str) -> std::ops::Range<usize> {
+         if dir.is_empty() {
+-            return sorted;
++            return 0..sorted.len();
+         }
+         let prefix = format!("{dir}/");
+         let start = sorted.partition_point(|entry| entry.as_str() < prefix.as_str());
+         let tail = sorted.get(start..).unwrap_or_default();
+-        let len = tail.partition_point(|entry| entry.starts_with(&prefix));
+-        tail.get(..len).unwrap_or_default()
++        start..start + tail.partition_point(|entry| entry.starts_with(&prefix))
++    }
++
++    /// The position of `path` among the files, then the symlinks.
++    fn entry_index(&self, path: &str) -> Option<usize> {
++        let find = |sorted: &[String]| sorted.binary_search_by(|entry| entry.as_str().cmp(path));
++        find(&self.files)
++            .ok()
++            .or_else(|| find(&self.symlinks).ok().map(|index| self.files.len() + index))
++    }
++
++    /// The path at a position [`Self::entry_index`] gives.
++    fn entry_at(&self, index: usize) -> Option<&str> {
++        let path = match index.checked_sub(self.files.len()) {
++            Some(link) => self.symlinks.get(link),
++            None => self.files.get(index),
++        };
++        path.map(String::as_str)
+     }
+ 
+     fn has_file(&self, path: &str) -> bool {
+@@ -110,6 +132,22 @@ impl TreeSnapshot {
+             .is_ok()
+     }
+ 
++    /// Root-relative paths from a walk, as absolute paths.
++    fn absolute_paths(&self, found: Vec<&str>) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
++        found
++            .into_iter()
++            .map(|relative| Ok(self.root.join_unix_path(turbopath::RelativeUnixPath::new(relative)?)))
++            .collect()
++    }
++
++    /// [`Self::crosses_symlink`] for a path already relative to the root.
++    pub fn crosses_symlink_relative(&self, relative: &str) -> Option<bool> {
++        if cfg!(any(windows, target_os = "macos")) {
++            return None;
++        }
++        Some(!self.symlinks.is_empty() && self.symlink_at_or_above(relative))
++    }
++
+     /// Whether `path` itself, or a directory above it, is a symlink.
+     fn symlink_at_or_above(&self, path: &str) -> bool {
+         self.symlink_above(path) || self.has_symlink(path)
+@@ -173,10 +211,12 @@ pub fn globwalk_snapshot(
+     walk_type: WalkType,
+     settings: Settings,
+ ) -> Result<HashSet<AbsoluteSystemPathBuf>, WalkError> {
+-    let compiled = compile_globs(base_path, include, exclude, settings)?;
+-    if let Some(found) = attempt(snapshot, base_path, &compiled, walk_type, settings)? {
+-        return Ok(found);
++    if let Some(found) =
++        snapshot_relative_answer(snapshot, base_path, include, exclude, walk_type, settings)?
++    {
++        return snapshot.absolute_paths(found);
+     }
++    let compiled = compile_globs(base_path, include, exclude, settings)?;
+     retry_on_emfile(|| walk_compiled_globs(&compiled, walk_type, settings))
+ }
+ 
+@@ -190,17 +230,22 @@ pub fn snapshot_answer(
+     walk_type: WalkType,
+     settings: Settings,
+ ) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
+-    let compiled = compile_globs(base_path, include, exclude, settings)?;
+-    attempt(snapshot, base_path, &compiled, walk_type, settings)
++    snapshot_relative_answer(snapshot, base_path, include, exclude, walk_type, settings)?
++        .map(|found| snapshot.absolute_paths(found))
++        .transpose()
+ }
+ 
+-fn attempt(
+-    snapshot: &TreeSnapshot,
++/// [`snapshot_answer`] as sorted paths relative to the snapshot's root,
++/// borrowed from the snapshot. Patterns are split at their invariant prefix
++/// and only the variant parts are compiled, so packages share them.
++pub fn snapshot_relative_answer<'s>(
++    snapshot: &'s TreeSnapshot,
+     base_path: &AbsoluteSystemPath,
+-    compiled: &CompiledGlobs,
++    include: &[ValidatedGlob],
++    exclude: &[ValidatedGlob],
+     walk_type: WalkType,
+     settings: Settings,
+-) -> Result<Option<HashSet<AbsoluteSystemPathBuf>>, WalkError> {
++) -> Result<Option<Vec<&'s str>>, WalkError> {
+     // Case-insensitive targets resolve names the exact-case lookups cannot.
+     let supported = !cfg!(any(windows, target_os = "macos"))
+         && !settings.ignore_nested_packages
+@@ -210,56 +255,167 @@ fn attempt(
+     if !supported {
+         return Ok(None);
+     }
++    // Any pattern the split cannot take leaves the answer to the full compile,
++    // which reports a bad pattern exactly as the disk walk does.
++    let Ok(globs) = classify_globs(base_path, include, exclude, settings) else {
++        return Ok(None);
++    };
++    let root = snapshot.root.as_str().trim_end_matches('/');
++    let Some(plain) = plain_exclusion_texts(&globs.plain_exclusions).and_then(|texts| {
++        texts
++            .into_iter()
++            .map(|(path, ex)| Some((below(root, &path)?.to_owned(), ex)))
++            .collect::<Option<Vec<_>>>()
++    }) else {
++        return Ok(None);
++    };
++    let Some(exclusions) = SplitExclusion::split_all(&globs.complex_exclusions, root) else {
++        return Ok(None);
++    };
+     let walk = SnapshotWalk {
+         snapshot,
+-        compiled,
++        globs: &globs,
++        plain,
++        exclusions,
+         settings,
+-        root: snapshot.root.as_str().trim_end_matches('/'),
++        root,
+     };
+     Ok(walk.answer()?.ok())
+ }
+ 
+-struct SnapshotWalk<'a> {
++/// A complex exclusion split at its invariant prefix.
++struct SplitExclusion {
++    /// The prefix, relative to the snapshot root; empty for the root.
++    prefix: String,
++    /// The variant part; `None` when the pattern names one path.
++    variant: Option<Glob<'static>>,
++    /// Whether it excludes a matching directory's whole tree.
++    exhaustive: bool,
++    /// Whether it matches the prefix path itself.
++    at_prefix: bool,
++}
++
++impl SplitExclusion {
++    /// Splits every exclusion, or `None` when one cannot be answered from
++    /// root-relative paths (a bad pattern, or a prefix above the root).
++    fn split_all(raw: &[String], root: &str) -> Option<Vec<Self>> {
++        raw.iter()
++            .filter_map(|pattern| {
++                let (prefix, variant) = match partition_glob(pattern) {
++                    Ok(split) => split,
++                    Err(_) => return Some(None),
++                };
++                let Some(prefix) = prefix.to_str() else {
++                    return Some(None);
++                };
++                let relative = match prefix.strip_prefix(root) {
++                    Some("") => "",
++                    Some(rest) => rest.strip_prefix('/')?,
++                    // A prefix above the root reaches it; one beside it never does.
++                    None if root.starts_with(prefix) => return Some(None),
++                    None => return None,
++                };
++                let exhaustive = variant.as_ref().is_some_and(Program::is_exhaustive);
++                let Some(at_prefix) = variant.as_ref().map_or(Some(true), matches_prefix) else {
++                    return Some(None);
++                };
++                Some(Some(Self {
++                    prefix: relative.to_owned(),
++                    variant,
++                    exhaustive,
++                    at_prefix,
++                }))
++            })
++            .collect()
++    }
++
++    /// Whether the exclusion matches `relative`, a root-relative path.
++    fn matches(&self, relative: &str) -> bool {
++        match (below(&self.prefix, relative), &self.variant) {
++            (Some(""), _) => self.at_prefix,
++            (Some(tail), Some(variant)) => variant.is_match(tail),
++            (Some(_), None) | (None, _) => false,
++        }
++    }
++}
++
++/// Whether `<prefix>/<variant>` matches the prefix path itself, which the
++/// variant alone cannot say: the separator before it is optional only under a
++/// leading tree wildcard. `None` when the variant's start leaves it unclear.
++fn matches_prefix(variant: &Glob<'static>) -> Option<bool> {
++    let text = variant.to_string();
++    let empty = variant.is_match("");
++    if text.starts_with("**") {
++        Some(empty)
++    } else if !empty || text.starts_with('*') {
++        Some(false)
++    } else {
++        None
++    }
++}
++
++/// `relative` below `prefix`, both root-relative: empty for the prefix itself.
++fn below<'p>(prefix: &str, relative: &'p str) -> Option<&'p str> {
++    if prefix.is_empty() {
++        return Some(relative);
++    }
++    let rest = relative.strip_prefix(prefix)?;
++    if rest.is_empty() {
++        return Some(rest);
++    }
++    rest.strip_prefix('/')
++}
++
++struct SnapshotWalk<'a, 'c> {
+     snapshot: &'a TreeSnapshot,
+-    compiled: &'a CompiledGlobs,
++    globs: &'c ClassifiedGlobs,
++    /// The plain exclusions, with their paths as clean text.
++    plain: Vec<(String, &'c PlainExclusion)>,
++    exclusions: Vec<SplitExclusion>,
+     settings: Settings,
+     root: &'a str,
+ }
+ 
+-impl SnapshotWalk<'_> {
+-    fn answer(&self) -> Result<Result<HashSet<AbsoluteSystemPathBuf>, Unsure>, WalkError> {
++impl<'a> SnapshotWalk<'a, '_> {
++    fn answer(&self) -> Result<Result<Vec<&'a str>, Unsure>, WalkError> {
+         // These only exist when links are not followed; the disk walk reads
+         // them with walkers of their own.
+-        if !self.compiled.recursive_all.is_empty() || !self.compiled.recursive_children.is_empty() {
++        if !self.globs.recursive_all.is_empty() || !self.globs.recursive_children.is_empty() {
+             return Ok(Err(Unsure));
+         }
+-        let mut found = HashSet::new();
+-        for path in &self.compiled.literal_paths {
++        let mut found = Vec::new();
++        for path in &self.globs.literal_paths {
+             if self
+-                .literal(&self.compiled.base_path.join(path), &mut found)?
++                .literal(&self.globs.base_path.join(path), &mut found)?
+                 .is_err()
+             {
+                 return Ok(Err(Unsure));
+             }
+         }
+-        for (prefix, suffix) in &self.compiled.shallow_wildcards {
++        for (prefix, suffix) in &self.globs.shallow_wildcards {
+             if self.shallow(prefix, suffix, &mut found)?.is_err() {
+                 return Ok(Err(Unsure));
+             }
+         }
+-        for glob in &self.compiled.include_patterns {
+-            let step = if let Some(path) = glob.variance().path() {
+-                self.literal(&self.compiled.base_path.join(path), &mut found)?
+-            } else if let Some((prefix, suffix)) = decompose_shallow_wildcard(glob) {
+-                self.shallow(&prefix, &suffix, &mut found)?
+-            } else {
+-                self.matching(glob, &mut found)?
++        for pattern in &self.globs.complex_paths {
++            let Ok((prefix, variant)) = partition_glob(pattern) else {
++                return Ok(Err(Unsure));
++            };
++            let step = match variant {
++                None => self.literal(&self.globs.base_path.join(&prefix), &mut found)?,
++                Some(variant) => match decompose_shallow_text(pattern) {
++                    Some((prefix, suffix)) => self.shallow(&prefix, &suffix, &mut found)?,
++                    None => self.matching(&prefix, &variant, &mut found)?,
++                },
+             };
+             if step.is_err() {
+                 return Ok(Err(Unsure));
+             }
+         }
+-        Ok(Ok(found))
++        found.sort_unstable();
++        found.dedup();
++        let snapshot = self.snapshot;
++        Ok(Ok(found.into_iter().filter_map(|index| snapshot.entry_at(index)).collect()))
+     }
+ 
+     fn relative(&self, path: &Path) -> Option<String> {
+@@ -276,25 +432,21 @@ impl SnapshotWalk<'_> {
+         }
+     }
+ 
+-    fn excluded_flat(&self, path: &Path) -> bool {
+-        if excluded_by_plain(&self.compiled.plain_exclusions, path) {
+-            return true;
+-        }
+-        let ex_patterns = &self.compiled.ex_patterns;
+-        if ex_patterns.is_empty() {
+-            return false;
+-        }
+-        let slashed = path.to_slash_lossy();
+-        ex_patterns
+-            .iter()
+-            .any(|exclusion| exclusion.is_match(slashed.as_ref()))
++    /// Whether a complex exclusion matches `relative`, a root-relative path.
++    fn excluded_complex(&self, relative: &str) -> bool {
++        self.exclusions.iter().any(|ex| ex.matches(relative))
++    }
++
++    fn excluded_flat(&self, path: &Path) -> Result<bool, Unsure> {
++        let relative = self.relative(path).ok_or(Unsure)?;
++        Ok(excluded_by_plain_text(&self.plain, &relative) || self.excluded_complex(&relative))
+     }
+ 
+     /// A single stat on the disk walk: a file or a symlink, no exclusions.
+     fn literal(
+         &self,
+         full: &Path,
+-        found: &mut HashSet<AbsoluteSystemPathBuf>,
++        found: &mut Vec<usize>,
+     ) -> Result<Result<(), Unsure>, WalkError> {
+         let Some(relative) = self.relative(full) else {
+             return Ok(Err(Unsure));
+@@ -302,8 +454,8 @@ impl SnapshotWalk<'_> {
+         if self.snapshot.symlink_above(&relative) {
+             return Ok(Err(Unsure));
+         }
+-        if self.snapshot.has_file(&relative) || self.snapshot.has_symlink(&relative) {
+-            found.insert(AbsoluteSystemPathBuf::try_from(full)?);
++        if let Some(index) = self.snapshot.entry_index(&relative) {
++            found.push(index);
+         }
+         Ok(Ok(()))
+     }
+@@ -313,7 +465,7 @@ impl SnapshotWalk<'_> {
+         &self,
+         prefix: &Path,
+         suffix: &Path,
+-        found: &mut HashSet<AbsoluteSystemPathBuf>,
++        found: &mut Vec<usize>,
+     ) -> Result<Result<(), Unsure>, WalkError> {
+         let (Some(prefix_relative), Some(suffix_slashed)) =
+             (self.relative(prefix), suffix.to_slash())
+@@ -327,23 +479,24 @@ impl SnapshotWalk<'_> {
+         // the stat of the candidate reaches.
+         let depth = suffix_slashed.split('/').count();
+         let mut buffer = String::new();
+-        let linked = TreeSnapshot::under(&self.snapshot.symlinks, &prefix_relative)
+-            .iter()
+-            .filter(|link| {
+-                let below = link.strip_prefix(prefix_relative.as_str()).unwrap_or(link);
+-                below.trim_start_matches('/').split('/').count() <= depth
+-            })
+-            .any(|link| {
+-                self.absolute(link, &mut buffer);
+-                !self.excluded_flat(Path::new(&buffer))
+-            });
+-        if linked {
+-            return Ok(Err(Unsure));
++        for link in TreeSnapshot::under(&self.snapshot.symlinks, &prefix_relative) {
++            let below = link.strip_prefix(prefix_relative.as_str()).unwrap_or(link);
++            if below.trim_start_matches('/').split('/').count() > depth {
++                continue;
++            }
++            self.absolute(link, &mut buffer);
++            match self.excluded_flat(Path::new(&buffer)) {
++                Ok(true) => {}
++                Ok(false) | Err(Unsure) => return Ok(Err(Unsure)),
++            }
+         }
+         let leading = if prefix_relative.is_empty() { "" } else { "/" };
+         let from = prefix_relative.len() + leading.len();
+-        for sorted in [&self.snapshot.files, &self.snapshot.symlinks] {
+-            for entry in TreeSnapshot::under(sorted, &prefix_relative) {
++        let lists = [(0, &self.snapshot.files), (self.snapshot.files.len(), &self.snapshot.symlinks)];
++        for (offset, sorted) in lists {
++            let range = TreeSnapshot::under_range(sorted, &prefix_relative);
++            let entries = sorted.get(range.clone()).unwrap_or_default();
++            for (index, entry) in range.zip(entries) {
+                 let Some((child, rest)) = entry.get(from..).and_then(|tail| tail.split_once('/'))
+                 else {
+                     continue;
+@@ -352,31 +505,32 @@ impl SnapshotWalk<'_> {
+                     continue;
+                 }
+                 let candidate = prefix.join(child).join(suffix);
+-                if !self.excluded_flat(&candidate) {
+-                    found.insert(AbsoluteSystemPathBuf::try_from(candidate.as_path())?);
++                match self.excluded_flat(&candidate) {
++                    Ok(true) => {}
++                    Ok(false) => found.push(offset + index),
++                    Err(Unsure) => return Ok(Err(Unsure)),
+                 }
+             }
+         }
+         Ok(Ok(()))
+     }
+ 
+-    /// A glob the disk walk reads from the directory its literal prefix names.
++    /// A glob the disk walk reads from its invariant prefix, matched by its
++    /// variant part against each path below that prefix.
+     fn matching(
+         &self,
+-        glob: &Glob<'static>,
+-        found: &mut HashSet<AbsoluteSystemPathBuf>,
++        prefix: &Path,
++        variant: &Glob<'static>,
++        found: &mut Vec<usize>,
+     ) -> Result<Result<(), Unsure>, WalkError> {
+-        let walker = glob.walker(&self.compiled.base_path);
+-        // The walk starts at the whole root, split into the part the directory
+-        // gave and the part the glob did.
+-        let (directory, prefix) = walker.root_prefix_paths();
+-        let Some(root_relative) = self.relative(&directory.join(prefix)) else {
++        let Some(root_relative) = self.relative(&self.globs.base_path.join(prefix)) else {
+             return Ok(Err(Unsure));
+         };
+         // A file as the walk root: the disk walk yields it or fails, so ask the disk.
+         if self.snapshot.file_at_or_above(&root_relative) {
+             return Ok(Err(Unsure));
+         }
++        // A link at or above the root moves the disk walk's root; ask the disk.
+         if self.snapshot.symlink_at_or_above(&root_relative) {
+             return Ok(Err(Unsure));
+         }
+@@ -395,18 +549,18 @@ impl SnapshotWalk<'_> {
+         if linked {
+             return Ok(Err(Unsure));
+         }
+-        let mut buffer = String::new();
+-        for entry in TreeSnapshot::under(&self.snapshot.files, &pruner.root_relative) {
+-            self.absolute(entry, &mut buffer);
+-            let path = Path::new(&buffer);
+-            if !glob.is_match(path) {
++        let root_relative = pruner.root_relative.clone();
++        let files = &self.snapshot.files;
++        let range = TreeSnapshot::under_range(files, &root_relative);
++        let entries = files.get(range.clone()).unwrap_or_default();
++        for (index, entry) in range.zip(entries) {
++            let tail = below(&root_relative, entry).unwrap_or(entry);
++            if !variant.is_match(tail) {
+                 continue;
+             }
+-            match pruner.file_excluded(entry, path) {
++            match pruner.file_excluded(entry) {
+                 Ok(true) => {}
+-                Ok(false) => {
+-                    found.insert(AbsoluteSystemPathBuf::try_from(path)?);
+-                }
++                Ok(false) => found.push(index),
+                 Err(Unsure) => return Ok(Err(Unsure)),
+             }
+         }
+@@ -415,29 +569,37 @@ impl SnapshotWalk<'_> {
+ }
+ 
+ /// Which directories under one walk root the disk walk would not enter.
+-struct Pruner<'a, 'b> {
+-    walk: &'a SnapshotWalk<'b>,
++struct Pruner<'a, 'b, 'c> {
++    walk: &'a SnapshotWalk<'b, 'c>,
+     root_relative: String,
+     pruned: HashMap<String, bool>,
++    /// The last file's directory and whether it is pruned: files come sorted.
++    last: Option<(&'b str, bool)>,
+ }
+ 
+-impl<'a, 'b> Pruner<'a, 'b> {
+-    fn new(walk: &'a SnapshotWalk<'b>, root_relative: String) -> Self {
++impl<'a, 'b, 'c> Pruner<'a, 'b, 'c> {
++    fn new(walk: &'a SnapshotWalk<'b, 'c>, root_relative: String) -> Self {
+         Self {
+             walk,
+             root_relative,
+             pruned: HashMap::new(),
++            last: None,
+         }
+     }
+ 
+-    fn file_excluded(&mut self, relative: &str, absolute: &Path) -> Result<bool, Unsure> {
++    fn file_excluded(&mut self, relative: &'b str) -> Result<bool, Unsure> {
+         let parent = relative.rsplit_once('/').map_or("", |(parent, _)| parent);
+-        if self.dir_pruned(parent)? {
+-            return Ok(true);
+-        }
+-        let compiled = self.walk.compiled;
+-        Ok(excluded_by_plain(&compiled.plain_exclusions, absolute)
+-            || compiled.ex_filter.residue_for_path(absolute).is_some())
++        let pruned = match self.last {
++            Some((last, pruned)) if last == parent => pruned,
++            _ => {
++                let pruned = self.dir_pruned(parent)?;
++                self.last = Some((parent, pruned));
++                pruned
++            }
++        };
++        Ok(pruned
++            || excluded_by_plain_text(&self.walk.plain, relative)
++            || self.walk.excluded_complex(relative))
+     }
+ 
+     /// Whether the walk skips `dir`: it, or a directory above it down to the
+@@ -458,21 +620,17 @@ impl<'a, 'b> Pruner<'a, 'b> {
+     }
+ 
+     fn prunes(&self, dir: &str) -> Result<bool, Unsure> {
+-        let mut buffer = String::new();
+-        self.walk.absolute(dir, &mut buffer);
+-        let path = Path::new(&buffer);
+-        let compiled = self.walk.compiled;
+-        if excluded_by_plain(&compiled.plain_exclusions, path)
+-            || matches!(
+-                compiled.ex_filter.residue_for_path(path),
+-                Some(EntryResidue::Tree)
+-            )
+-        {
++        // A directory the filter's tree patterns match is skipped whole.
++        let tree_excluded = self
++            .walk
++            .exclusions
++            .iter()
++            .any(|ex| ex.exhaustive && ex.matches(dir));
++        if excluded_by_plain_text(&self.walk.plain, dir) || tree_excluded {
+             return Ok(true);
+         }
+-        if !self.walk.settings.ignore_nested_packages
+-            || path == compiled.base_path.as_path()
+-            || dir.is_empty()
++        // The snapshot answers only walks rooted at the base path.
++        if !self.walk.settings.ignore_nested_packages || dir.is_empty()
+         {
+             return Ok(false);
+         }
+diff --git a/crates/turborepo-scm/src/package_deps.rs b/crates/turborepo-scm/src/package_deps.rs
+index 4bf88f5..d4c9fd2 100644
+--- a/crates/turborepo-scm/src/package_deps.rs
++++ b/crates/turborepo-scm/src/package_deps.rs
+@@ -233,13 +233,7 @@ impl SCM {
+             .iter()
+             .map(resolve)
+             .collect::<Result<Vec<_>, _>>()?;
+-        let files = globwalk::globwalk_with_settings(
+-            turbo_root,
+-            &inclusions,
+-            &exclusions,
+-            globwalk::WalkType::Files,
+-            globwalk::Settings::default().follow_links_within_base(),
+-        )?;
++        let files = git.walk_input_globs(turbo_root, &inclusions, &exclusions)?;
+         if files.is_empty() {
+             return Ok(GitHashes::new());
+         }
+@@ -349,6 +343,27 @@ impl SCM {
+     }
+ }
+ 
++/// The path from directory `from` to `to`, both clean paths relative to one root,
++/// as [`AnchoredSystemPathBuf::relative_path_between`] spells it; `None` when
++/// a path is not plainly clean, so the caller takes the general route.
++fn relative_between_clean(from: &str, to: &str) -> Option<turbopath::RelativeUnixPathBuf> {
++    let plain = |path: &str| {
++        !path.is_empty() && path.split('/').all(|part| !matches!(part, "" | "." | ".."))
++    };
++    if !plain(from) || !plain(to) {
++        return None;
++    }
++    let mut from_parts = from.split('/').peekable();
++    let mut to_parts = to.split('/').peekable();
++    while from_parts.peek().is_some() && from_parts.peek() == to_parts.peek() {
++        from_parts.next();
++        to_parts.next();
++    }
++    let ups = std::iter::repeat_n("..", from_parts.count());
++    let path = ups.chain(to_parts).collect::<Vec<_>>().join("/");
++    turbopath::RelativeUnixPathBuf::new(path).ok()
++}
++
+ impl GitRepo {
+     /// [`crate::hash_object::has_symlink`], answered from the shared snapshot
+     /// when it covers `path`.
+@@ -361,6 +376,71 @@ impl GitRepo {
+             .unwrap_or_else(|| crate::hash_object::has_symlink(turbo_root, path))
+     }
+ 
++    /// [`Self::crosses_symlink`] for a git-relative path, answered without
++    /// building an absolute path when the snapshot's root is the git root.
++    fn crosses_symlink_git_relative(
++        &self,
++        turbo_root: &AbsoluteSystemPath,
++        git_relative: &turbopath::RelativeUnixPathBuf,
++    ) -> bool {
++        self.tree_snapshot
++            .as_deref()
++            .and_then(globwalk::LazyTreeSnapshot::get)
++            .filter(|snapshot| snapshot.root() == turbo_root && self.root.as_str() == snapshot.root().as_str())
++            .and_then(|snapshot| snapshot.crosses_symlink_relative(git_relative.as_str()))
++            .unwrap_or_else(|| {
++                self.crosses_symlink(turbo_root, &self.root.join_unix_path(git_relative))
++            })
++    }
++
++    /// [`Self::crosses_symlink`] for a path relative to a package whose
++    /// git-relative path is `pkg_prefix`, without building an absolute path.
++    fn crosses_symlink_package_relative(
++        &self,
++        turbo_root: &AbsoluteSystemPath,
++        full_pkg_path: &AbsoluteSystemPath,
++        pkg_prefix: &turbopath::RelativeUnixPathBuf,
++        path: &turbopath::RelativeUnixPathBuf,
++    ) -> bool {
++        let git_relative = if pkg_prefix.as_str().is_empty() {
++            Some(path.clone())
++        } else {
++            turbopath::RelativeUnixPathBuf::new(format!("{}/{}", pkg_prefix.as_str(), path.as_str()))
++                .ok()
++        };
++        match git_relative {
++            Some(git_relative) => self.crosses_symlink_git_relative(turbo_root, &git_relative),
++            None => self.crosses_symlink(turbo_root, &full_pkg_path.join_unix_path(path)),
++        }
++    }
++
++    /// Input files answered from the shared snapshot as git-relative paths,
++    /// when the snapshot, the git root and the turbo root are one directory.
++    /// `None` where the disk walk must answer instead.
++    fn snapshot_input_files(
++        &self,
++        turbo_root: &AbsoluteSystemPath,
++        inclusions: &[ValidatedGlob],
++        exclusions: &[ValidatedGlob],
++    ) -> Result<Option<Vec<&str>>, globwalk::WalkError> {
++        let Some(snapshot) = self
++            .tree_snapshot
++            .as_deref()
++            .and_then(globwalk::LazyTreeSnapshot::get)
++            .filter(|snapshot| snapshot.root() == turbo_root && self.root.as_str() == snapshot.root().as_str())
++        else {
++            return Ok(None);
++        };
++        globwalk::snapshot_relative_answer(
++            snapshot,
++            turbo_root,
++            inclusions,
++            exclusions,
++            globwalk::WalkType::Files,
++            globwalk::Settings::default().follow_links_within_base(),
++        )
++    }
++
+     /// Walks input globs from the run's shared snapshot of the tree when it
+     /// has one, and from the disk otherwise.
+     fn walk_input_globs(
+@@ -459,7 +539,7 @@ impl GitRepo {
+ 
+         let linked = hashes
+             .keys()
+-            .filter(|path| self.crosses_symlink(turbo_root, &full_pkg_path.join_unix_path(path)))
++            .filter(|path| self.crosses_symlink_package_relative(turbo_root, &full_pkg_path, &pkg_prefix, path))
+             .cloned()
+             .collect::<Vec<_>>();
+         for path in linked {
+@@ -598,6 +678,7 @@ impl GitRepo {
+         turbopath::RelativeUnixPath::strip_prefix(git_relative, pkg_prefix)
+             .ok()
+             .map(|stripped| stripped.to_owned())
++            .or_else(|| relative_between_clean(pkg_prefix.as_str(), git_relative.as_str()))
+             .unwrap_or_else(|| {
+                 let full_file_path = self.root.join_unix_path(git_relative);
+                 AnchoredSystemPathBuf::relative_path_between(full_pkg_path, &full_file_path)
+@@ -627,7 +708,7 @@ impl GitRepo {
+         hashes.reserve(known_hashes.len() + to_hash.len());
+         for (git_relative, oid) in known_hashes {
+             if crate::crlf::is_env_local(git_relative.as_str())
+-                || self.crosses_symlink(turbo_root, &self.root.join_unix_path(&git_relative))
++                || self.crosses_symlink_git_relative(turbo_root, &git_relative)
+             {
+                 to_hash.push(git_relative);
+                 continue;
+@@ -718,12 +799,35 @@ impl GitRepo {
+                 inclusions.push(input.into_glob());
+             }
+         }
+-        let files = self.walk_input_globs(turbo_root, &inclusions, &exclusions)?;
+         let exact_exclusions = if include_configs {
+             Vec::new()
+         } else {
+             exact_input_exclusions(package_unix_path, inputs)?
+         };
++        // From the snapshot, matches are already repo-relative strings: skip
++        // the round trip through absolute paths the disk walk needs.
++        if let Some(relative) = self.snapshot_input_files(turbo_root, &inclusions, &exclusions)? {
++            let candidate_paths = relative
++                .into_iter()
++                .filter(|path| {
++                    !exact_exclusions
++                        .iter()
++                        .any(|glob| wax::Program::is_match(glob, *path))
++                })
++                .map(turbopath::RelativeUnixPathBuf::new)
++                .collect::<Result<Vec<_>, _>>()?;
++            let mut hashes = GitHashes::with_capacity(candidate_paths.len());
++            self.extend_hashes_from_candidates(
++                turbo_root,
++                &full_pkg_path,
++                &pkg_prefix,
++                repo_index,
++                candidate_paths,
++                &mut hashes,
++            )?;
++            return Ok(hashes);
++        }
++        let files = self.walk_input_globs(turbo_root, &inclusions, &exclusions)?;
+         let mut candidate_paths = Vec::with_capacity(files.len());
+         let mut outside_root = Vec::new();
+         for entry in &files {
+diff --git a/crates/turborepo-wax/src/lib.rs b/crates/turborepo-wax/src/lib.rs
+index 77356d2..04a3029 100644
+--- a/crates/turborepo-wax/src/lib.rs
++++ b/crates/turborepo-wax/src/lib.rs
+@@ -699,6 +699,16 @@ impl<'t> Glob<'t> {
+     /// [`PathBuf`]: std::path::PathBuf
+     /// [`RuleError`]: crate::RuleError
+     /// [`walk`]: crate::Glob::walk
++    /// Splits `expression` as [`Glob::partition`] does, checking it as
++    /// [`Glob::new`] does but compiling nothing: the invariant prefix and the
++    /// expression of the variant part, which matches a path below the prefix
++    /// as the whole expression matches the full path.
++    pub fn partition_expression(expression: &str) -> Result<(PathBuf, String), BuildError> {
++        let tree = parse_and_check(expression)?;
++        let (prefix, tree) = tree.partition();
++        Ok((prefix, tree.as_ref().expression().to_string()))
++    }
++
+     pub fn partition(self) -> (PathBuf, Self) {
+         let Glob { tree, program } = self;
+         let original = tree.clone();
