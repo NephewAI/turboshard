@@ -42,12 +42,14 @@ fn an_edit_to_a_planned_input_fails_the_shard_with_exit_4() {
 }
 
 #[test]
-fn a_failed_setup_fails_only_the_tasks_that_need_it() {
-    check!().with_type::<GeneratedRepo>().for_each(|repo| {
-        if SETUPS.spend_case() {
-            RunScenarios(repo).run_failing_setup()
-        } else {
-            Ok(())
-        }
-    });
+fn a_failed_setup_fails_only_the_tasks_that_need_it_unless_the_pool_has_it() {
+    check!()
+        .with_type::<(GeneratedRepo, bool)>()
+        .for_each(|(repo, has)| {
+            if SETUPS.spend_case() {
+                RunScenarios(repo).run_failing_setup(*has)
+            } else {
+                Ok(())
+            }
+        });
 }

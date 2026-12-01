@@ -10,3 +10,5 @@ timeout_multiplier = 5
 minimum_test_timeout = 30
 # vendor/ and .enter-the-dev-shell/ are ignored by git but path dependencies.
 gitignore = false
+# Only the dev examples call it, and tests can't pass process arguments.
+exclude_re = ["ProcessEnvironment::read_arguments"]

@@ -19,3 +19,6 @@ impl std::fmt::Display for PathSegment<'_> {
         write!(out, "{}", utf8_percent_encode(text, KEPT))
     }
 }
+
+#[cfg(test)]
+mod tests;

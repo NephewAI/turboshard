@@ -1,13 +1,11 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{
-    MaxRunners, PlanRequest, SelectRun, ShardCount, TaskSample,
-};
+use turboshard_plan::{MaxRunners, PlanRequest, ShardCount, TaskSample};
 
 use super::flag::SampleEvery;
 use super::lines::LineNumber;
-use super::{PlanInputs, RunInputs, ScopeInput};
+use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
 use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
@@ -87,20 +85,6 @@ fn a_sample_of_zero_keeps_all_and_any_other_keeps_every_nth() {
                 "{shown}"
             );
         });
-}
-
-#[test]
-fn a_scope_input_replaces_the_config_run_and_none_keeps_it() {
-    check!().with_type::<(PlanInputs, SelectRun)>().for_each(
-        |(plan, config)| {
-            let expected = match plan.scope {
-                None => *config,
-                Some(ScopeInput::All) => SelectRun::All,
-                Some(ScopeInput::Affected) => SelectRun::Affected,
-            };
-            assert_eq!(plan.pick_run(*config), expected);
-        },
-    );
 }
 
 #[test]

@@ -80,7 +80,9 @@ pub(crate) fn apply_verdict_rules(
         |kind| JobCount(all.iter().filter(|each| **each == kind).count());
     let (failed, cancelled) =
         (count(JobResult::Failure), count(JobResult::Cancelled));
-    let green = all.iter().all(|each| each.keeps_green());
+    let green = all
+        .iter()
+        .all(|each| matches!(each, JobResult::Success | JobResult::Skipped));
     if plan == JobResult::Success && green {
         (GateVerdict::AllSucceeded, false)
     } else if failed.0 > 0 {

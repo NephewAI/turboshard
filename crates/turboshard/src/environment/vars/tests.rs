@@ -3,6 +3,7 @@
 use bolero::check;
 
 use super::super::var::KnownVar;
+use super::CapturedVars;
 use crate::environment::{EnvironmentError, ProcessEnvironment};
 use crate::tests::support::{GITHUB, hosted_step_variables};
 
@@ -29,6 +30,7 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
                 let named: Vec<&str> =
                     names.0.iter().map(AsRef::as_ref).collect();
                 assert_eq!(named, gone);
+                assert_eq!(names.to_string(), gone.join(", "));
             }
             other => assert!(gone.is_empty() && other.is_ok(), "{other:?}"),
         }
@@ -66,4 +68,18 @@ fn a_value_that_does_not_parse_names_its_variable() {
             }
         }
     });
+}
+
+#[test]
+fn captured_variables_print_only_their_count() {
+    check!()
+        .with_type::<Vec<(String, String)>>()
+        .for_each(|pairs| {
+            let vars: CapturedVars = pairs.iter().cloned().collect();
+            let count = vars.0.len();
+            assert_eq!(
+                format!("{vars:?}"),
+                format!("CapturedVars {{ count: {count}, .. }}")
+            );
+        });
 }

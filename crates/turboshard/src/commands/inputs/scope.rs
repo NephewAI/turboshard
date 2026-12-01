@@ -55,3 +55,6 @@ impl PlanInputs {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

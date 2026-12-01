@@ -124,7 +124,7 @@ impl RunScenarios<'_> {
         let vars = hosting.runner_variables(&checkout, event);
         let cancel = hosting.cancel_mock(answer);
         let ran = checkout.run_entry_with(&written, &entry, vars)?;
-        let failures = repo.expected_failures(&written);
+        let failures = repo.expected_failures(&written, false);
         let kept = Some(failures.clone()).filter(|tasks| !tasks.is_empty());
         GitHubRun::verify_run_ended(ran, event, &failures, &cancel)?;
         assert_eq!(hosting.read_stored_failures(&checkout, &entry)?, kept);

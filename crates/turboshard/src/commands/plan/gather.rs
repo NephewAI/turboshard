@@ -1,6 +1,7 @@
 //! The steps that run while turbo hashes: graph, recent plan, fleet probes.
 
 use std::collections::BTreeMap;
+use std::io::Write;
 
 use turboshard_plan::{FreeRunners, PoolName};
 
@@ -9,10 +10,10 @@ use super::timing::{PlanTimings, TimedStep};
 use crate::commands::CheckoutWorkspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
-use turboshard_turbo::RemoteCache;
 use turboshard_turbo::graph::{
     GraphError, LoadOptions, LoadedGraph, TaskGraph,
 };
+use turboshard_turbo::{AbsoluteSystemPathBuf, RemoteCache};
 
 /// What the concurrent steps came back with.
 pub(super) struct ConcurrentResults {
@@ -106,4 +107,19 @@ async fn find_recent(
         return None;
     };
     hub.recent_plan(cache).await
+}
+
+impl ConcurrentResults {
+    /// Hashes with the other walk, fails on a difference, and logs a pass.
+    pub(super) async fn verify_and_log_walks(
+        &self,
+        root: AbsoluteSystemPathBuf,
+        options: LoadOptions,
+        log: &mut impl Write,
+    ) -> Result<(), GraphError> {
+        self.graph.graph.verify_walks(root, options).await?;
+        let agreed = "verify: turbo's stock walk agrees on every task hash";
+        writeln!(log, "{agreed}").ok();
+        Ok(())
+    }
 }

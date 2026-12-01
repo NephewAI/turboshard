@@ -3,6 +3,7 @@
 use std::future::Future;
 use std::time::Instant;
 
+use bolero_generator::TypeGenerator;
 use serde::Serialize;
 use turboshard_plan::DurationMillis;
 
@@ -16,7 +17,9 @@ pub(super) struct TimedStep<T> {
 }
 
 /// The steps of a plan, as plan.json records them.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TypeGenerator,
+)]
 pub(super) struct PlanTimings {
     /// Building and hashing the graph.
     pub(super) hash: DurationMillis,

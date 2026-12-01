@@ -4,7 +4,8 @@ use std::time::{Duration, Instant};
 
 use bolero::check;
 
-use super::TimedStep;
+use super::{PlanTimings, TimedStep};
+use turboshard_plan::DurationMillis;
 
 /// Waits until `wait` has passed, without sleeping.
 fn spin_for(wait: Duration) {
@@ -27,5 +28,20 @@ fn a_step_takes_at_least_as_long_as_it_ran() {
                 rt.block_on(TimedStep::run_and_time(async { spin_for(wait) }))
             });
             assert!(later.is_ok_and(|later| later.took.0 >= *millis));
+        });
+}
+
+#[test]
+fn the_cache_and_plan_times_replace_only_their_own() {
+    check!()
+        .with_type::<(PlanTimings, DurationMillis, DurationMillis)>()
+        .for_each(|(timings, cache, plan)| {
+            let wanted = PlanTimings {
+                cache: *cache,
+                plan: *plan,
+                ..*timings
+            };
+            let got = timings.with_query_and_plan_times(*cache, *plan);
+            assert_eq!(got, wanted);
         });
 }

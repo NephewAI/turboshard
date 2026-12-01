@@ -4,10 +4,13 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use crate::environment::{EnvironmentError, ProcessEnvironment};
+use crate::environment::var::KnownVar;
+use crate::environment::{
+    DeclaredAction, EnvironmentError, ProcessEnvironment,
+};
 use crate::tests::support::CaseError;
 use crate::tests::support::{GITHUB, hosted_step_variables};
-use turboshard_plan::{RunAttempt, RunId};
+use turboshard_plan::{EnvVar, RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 
 #[test]
@@ -52,6 +55,9 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
                 set("GITHUB_HEAD_REF", head.clone()),
                 set("RUNNER_NAME", runner.clone()),
             ]))?;
+            let inherited = environment.base_env().0;
+            let name = inherited.get(&EnvVar::from("RUNNER_NAME"));
+            assert_eq!(name, Some(runner));
             assert_eq!(environment.run.run_id, Some(RunId(*run_id)));
             assert_eq!(environment.run.run_attempt, Some(RunAttempt(*attempt)));
             let head_ref = environment.run.head_ref;
@@ -97,4 +103,19 @@ fn the_executable_is_unknown_until_given_and_is_never_a_variable() {
         assert_eq!(given.executable, Some(PathBuf::from(path)));
         Ok::<(), CaseError>(())
     });
+}
+
+#[test]
+fn every_variable_read_is_named_once() {
+    check!()
+        .with_generator(0..KnownVar::ALL.len())
+        .exhaustive()
+        .for_each(|index| {
+            let names = ProcessEnvironment::variable_names();
+            let inputs = DeclaredAction::variable_names().count();
+            let known = KnownVar::ALL.len();
+            assert_eq!(names.len(), known.saturating_add(inputs));
+            let var = KnownVar::ALL.get(*index);
+            assert!(var.is_some_and(|var| names.contains(&var.0.to_owned())));
+        });
 }

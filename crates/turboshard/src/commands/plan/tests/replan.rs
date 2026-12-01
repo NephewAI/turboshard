@@ -26,7 +26,11 @@ fn after_running_every_task_a_plan_plans_nothing_unless_forced_and_verified() {
         assert_eq!(hits, Some(&Value::from(scripted.len())));
         let setup =
             Setup::run(3).input("force", "true").input("verify", "true");
-        assert_eq!(case.plan(&setup)?.planned(), scripted);
+        let verified = case.plan(&setup)?;
+        assert_eq!(verified.planned(), scripted);
+        let line = "verify: turbo's stock walk agrees";
+        assert!(verified.log.contains(line), "{}", verified.log);
+        assert!(!second.log.contains(line), "{}", second.log);
         Ok::<(), Failure>(())
     });
 }

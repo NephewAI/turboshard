@@ -13,27 +13,30 @@ use self::alarm::AlarmLevel;
 use self::severity::EventSeverity;
 use self::support::CapturedOutput;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
-use crate::environment::LogLevel;
+use crate::environment::{LogLevel, NoColor};
 use crate::tests::support::StoppedBlocks;
 
 #[test]
 fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
-    check!().with_type::<(LogLevel, EventSeverity)>().for_each(
-        |(level, severity)| {
-            let logging = LoggingSetup::with_level(*level);
+    check!()
+        .with_type::<(LogLevel, EventSeverity, NoColor)>()
+        .for_each(|(level, severity, no_color)| {
+            let logging = LoggingSetup {
+                no_color: *no_color,
+                ..LoggingSetup::with_level(*level)
+            };
             let CapturedOutput { stderr, out } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     severity.emit_event("marker-text");
                 });
-            assert_eq!(
-                stderr.contains("marker-text"),
-                severity.to_log_level() <= *level
-            );
+            let shown = severity.to_log_level() <= *level;
+            assert_eq!(stderr.contains("marker-text"), shown);
+            let colored = shown && *no_color == NoColor::Unset;
+            assert_eq!(stderr.contains('\u{1b}'), colored);
             let annotated =
                 matches!(severity, EventSeverity::Error | EventSeverity::Warn);
             assert_eq!(out.contains("marker-text"), annotated);
-        },
-    );
+        });
 }
 
 #[test]

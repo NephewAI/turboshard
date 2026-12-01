@@ -38,6 +38,7 @@ struct CancelledRun {
     /// The run.
     run: u64,
     /// How many tasks failed.
+    #[generator(0u8..=2)]
     failed: u8,
 }
 
@@ -67,6 +68,19 @@ impl GeneratedSetups {
         let each = usize::from(!self.on.is_empty());
         [each, self.timed.len(), each].iter().sum()
     }
+
+    /// Whether a line is a time stamp, `label` and the setups' names, if any.
+    fn lists_names(&self, line: Option<&&str>, label: &str) -> bool {
+        let names: Vec<String> =
+            self.on.iter().map(ToString::to_string).collect();
+        let wanted = format!("{label}{}", names.join(", "));
+        let listed = line.filter(|_| !self.on.is_empty());
+        let stamp = |text: &str| {
+            let stamp = text.strip_suffix(&wanted)?.strip_suffix(" s")?;
+            stamp.trim().parse::<f64>().ok()
+        };
+        listed.is_none_or(|text| stamp(text).is_some())
+    }
 }
 
 #[test]
@@ -89,8 +103,13 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
                 inside.len(),
                 setups.count_setup_lines().saturating_add(1)
             );
+            assert!(setups.lists_names(inside.first(), "  setup  "));
+            let before_last = inside.get(inside.len().saturating_sub(2));
+            assert!(setups.lists_names(before_last, "  post   "));
             let last = inside.last().copied().unwrap_or_default();
             let named = format!("cancelling run {} ", cancel.run);
             assert_eq!(last.contains(&named), cancel.failed > 0);
+            assert_eq!(last.contains(" done at "), cancel.failed == 0);
+            assert_eq!(last.contains(" failed at "), cancel.failed > 0);
         });
 }

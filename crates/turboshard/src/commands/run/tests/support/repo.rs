@@ -53,14 +53,15 @@ impl GeneratedRepo {
         Ok(WrittenWorkspace::new(dir, case, self.clone(), number))
     }
 
-    /// The failing scripts, and the tasks that need the failing setup.
+    /// The failing scripts, and the tasks needing a setup the pool lacks.
     pub(crate) fn expected_failures(
         &self,
         written: &WrittenWorkspace,
+        boom_provided: bool,
     ) -> BTreeSet<TaskKey> {
         let failing = |package: &PackageSpec| {
             package.check == CheckOutcome::Fail
-                || package.need == TaskNeed::Boom
+                || (package.need == TaskNeed::Boom && !boom_provided)
         };
         let packages = self.packages.iter().enumerate();
         packages

@@ -3,6 +3,7 @@
 use bolero::check;
 
 use super::support::{CaseError, FailingTask, RunFacts};
+use crate::actions::api::NewestRuns;
 use crate::commands::gate::WhyFailed;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
@@ -40,7 +41,10 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
                 super::super::same_workflow::SameWorkflow::from_run_context(
                     &environment.run,
                 );
+            let newest = found.as_ref().ok().map(|same| same.query.newest);
             assert_eq!(found.is_ok(), given.is_enough());
+            let wanted = given.is_enough().then_some(Some(NewestRuns(10)));
+            assert_eq!(newest, wanted);
             Ok::<(), CaseError>(())
         });
 }
