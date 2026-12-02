@@ -16,6 +16,7 @@ _: {
 
     crateDependencies.turboshard = [
       "actions-rs"
+      "askama"
       "assert_cmd"
       "bolero"
       "bolero-generator"

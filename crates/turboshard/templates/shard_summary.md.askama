@@ -1,0 +1,13 @@
+{% if let Some(table) = failures -%}
+### Failed tasks in {{ shard }}
+
+{{ table -}}
+{% endif -%}
+{% if let Some(cell) = setup %}
+{{ cell }}
+{% endif -%}
+{% if let Some(table) = timings %}
+### Setups
+
+{{ table -}}
+{% endif -%}

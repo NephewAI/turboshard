@@ -1,0 +1,5 @@
+|{% for cell in head %} {{ cell }} |{% endfor %}
+|{% for _ in head %} --- |{% endfor %}
+{% for row in rows -%}
+|{% for cell in row %} {{ cell }} |{% endfor %}
+{% endfor -%}

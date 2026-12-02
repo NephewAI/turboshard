@@ -1,9 +1,9 @@
 //! What a shard tells the runner: annotations, summary and output.
 
-use std::fmt::Write as _;
 use std::io::Write;
 use std::time::Duration;
 
+use askama::Template;
 use turboshard_plan::ShardName;
 
 use super::failed_tasks::FailedTasks;
@@ -16,6 +16,20 @@ use turboshard_setups::protocol::{
     AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
 };
 use turboshard_turbo::summary::SummaryTask;
+
+/// The runner summary of one shard: failures, a failed setup and setup times.
+#[derive(Template)]
+#[template(path = "shard_summary.md.askama", escape = "none")]
+struct ShardSummary<'a> {
+    /// The shard's name.
+    shard: &'a ShardName,
+    /// The failed tasks, when any failed.
+    failures: Option<MarkdownTable>,
+    /// The failed setup's message, when one failed.
+    setup: Option<TableCell>,
+    /// The setup times, when any setup ran.
+    timings: Option<MarkdownTable>,
+}
 
 /// What the shard found, for the runner.
 #[derive(Debug, Clone, Copy)]
@@ -77,19 +91,17 @@ impl ShardReport<'_> {
     /// The failure table and the setup times, when there is anything to show.
     #[must_use]
     pub fn render_summary(&self) -> Option<String> {
-        let mut text = String::new();
-        if !self.failed.is_empty() {
-            write!(text, "### Failed tasks in {}\n\n", self.shard).ok();
-            text.push_str(&self.render_failure_table().to_string());
-        }
-        if let Some(setup) = self.setup {
-            write!(text, "\n{}\n", TableCell::from_text(&setup.to_string()))
-                .ok();
-        }
-        if !self.timings.is_empty() {
-            text.push_str("\n### Setups\n\n");
-            text.push_str(&self.render_setup_times().to_string());
-        }
+        let summary = ShardSummary {
+            shard: self.shard,
+            failures: (!self.failed.is_empty())
+                .then(|| self.render_failure_table()),
+            setup: self
+                .setup
+                .map(|setup| TableCell::from_text(&setup.to_string())),
+            timings: (!self.timings.is_empty())
+                .then(|| self.render_setup_times()),
+        };
+        let text = summary.to_string();
         (!text.is_empty()).then_some(text)
     }
 

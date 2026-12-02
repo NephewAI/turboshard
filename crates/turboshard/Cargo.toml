@@ -1,5 +1,6 @@
 [dependencies]
 actions-rs = { workspace = true }
+askama = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }

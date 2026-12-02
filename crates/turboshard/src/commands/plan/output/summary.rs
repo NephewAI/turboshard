@@ -1,13 +1,41 @@
 //! The step summary and the explanations.
 
 use std::collections::BTreeMap;
-use std::fmt::Write as _;
 use std::io::Write;
 
 use actions_rs::log::stop_commands_to;
-use turboshard_plan::{JobGroup, PoolName};
+use askama::Template;
+use turboshard_plan::{JobGroup, PlanNote, PoolName};
 
 use super::PlanReport;
+
+/// One group's row in the step summary.
+struct GroupRow {
+    /// The group's name, safe in a table cell.
+    group: String,
+    /// The pools its shards went to, safe in a table cell.
+    pools: String,
+    /// Its shards.
+    shards: u16,
+    /// Its planned seconds.
+    seconds: u32,
+}
+
+/// The step summary: a table of groups, then the counts and the notes.
+#[derive(Template)]
+#[template(path = "plan_summary.md.askama", escape = "none")]
+struct PlanSummary<'a> {
+    /// A row per group.
+    rows: Vec<GroupRow>,
+    /// The tasks planned.
+    tasks: usize,
+    /// The planned tasks that hit the remote cache.
+    hits: u32,
+    /// The tasks `defer-to` left for a later run.
+    later: u32,
+    /// The warnings.
+    notes: &'a [PlanNote],
+}
 
 impl PlanReport<'_> {
     /// The pools each group's shards went to, with how many each.
@@ -29,30 +57,20 @@ impl PlanReport<'_> {
     /// The step summary: a table of groups, then the counts and the notes.
     pub(super) fn render_step_summary(&self) -> String {
         let plan = self.plan;
-        let mut text = String::from(
-            "## turboshard plan\n\n\
-             | group | shards | pools | planned seconds |\n\
-             | --- | ---: | --- | ---: |\n",
-        );
-        plan.groups.iter().for_each(|(group, sum)| {
-            let pools = self.render_group_pools(group).replace('|', "\\|");
-            let group = group.to_string().replace('|', "\\|");
-            let (shards, seconds) = (sum.shards.0, sum.planned_seconds.0);
-            writeln!(text, "| {group} | {shards} | {pools} | {seconds} |").ok();
+        let rows = plan.groups.iter().map(|(group, sum)| GroupRow {
+            group: group.to_string().replace('|', "\\|"),
+            pools: self.render_group_pools(group).replace('|', "\\|"),
+            shards: sum.shards.0,
+            seconds: sum.planned_seconds.0,
         });
-        let skipped = &plan.skipped;
-        let (tasks, hits) = (plan.tasks.len(), skipped.cache_hits.0);
-        writeln!(
-            text,
-            "\n{tasks} tasks planned · {hits} cache hits skipped · \
-             {} deferred",
-            skipped.deferred.0
-        )
-        .ok();
-        plan.notes.iter().for_each(|note| {
-            writeln!(text, "\n> {note}").ok();
-        });
-        text
+        PlanSummary {
+            rows: rows.collect(),
+            tasks: plan.tasks.len(),
+            hits: plan.skipped.cache_hits.0,
+            later: plan.skipped.deferred.0,
+            notes: &plan.notes,
+        }
+        .to_string()
     }
 
     /// The reasons for each task the `explain` input named, as log lines.

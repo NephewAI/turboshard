@@ -1,0 +1,7 @@
+### Why this run failed
+
+{% if let Some(table) = table -%}
+{{ table -}}
+{% else -%}
+No failed tasks were stored: a job timed out or broke before its tasks ran.
+{% endif -%}

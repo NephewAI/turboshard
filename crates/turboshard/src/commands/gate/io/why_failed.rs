@@ -2,11 +2,21 @@
 
 use std::io::Write;
 
+use askama::Template;
+
 use super::runner::RunnerLabels;
 use super::{PlannedShard, TaskFailure};
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
 use turboshard_turbo::cache::FailedList;
+
+/// The "Why this run failed" page: a table of failures, or why there is none.
+#[derive(Template)]
+#[template(path = "why_failed.md.askama", escape = "none")]
+struct WhyFailedPage {
+    /// One row per failure, when any was stored.
+    table: Option<MarkdownTable>,
+}
 
 /// Every stored failure of the run.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -41,14 +51,12 @@ impl WhyFailed {
     /// The summary table, or why there is none.
     #[must_use]
     pub fn render_markdown(&self) -> String {
-        let mut text = String::from("### Why this run failed\n\n");
-        if self.0.is_empty() {
-            text.push_str(concat!(
-                "No failed tasks were stored: ",
-                "a job timed out or broke before its tasks ran.\n",
-            ));
-            return text;
-        }
+        let table = (!self.0.is_empty()).then(|| self.render_failure_table());
+        WhyFailedPage { table }.to_string()
+    }
+
+    /// One row per stored failure.
+    fn render_failure_table(&self) -> MarkdownTable {
         let mut table =
             MarkdownTable::new(&["Task", "Shard", "Runner", "First error"]);
         self.0.iter().for_each(|why| {
@@ -59,8 +67,7 @@ impl WhyFailed {
                 TableCell::from_text(&why.error),
             ]);
         });
-        text.push_str(&table.to_string());
-        text
+        table
     }
 
     /// An error annotation per task, the summary, and the `failed` output.

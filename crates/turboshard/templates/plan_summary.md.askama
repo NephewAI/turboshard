@@ -1,0 +1,12 @@
+## turboshard plan
+
+| group | shards | pools | planned seconds |
+| --- | ---: | --- | ---: |
+{% for row in rows -%}
+| {{ row.group }} | {{ row.shards }} | {{ row.pools }} | {{ row.seconds }} |
+{% endfor %}
+{{ tasks }} tasks planned · {{ hits }} cache hits skipped · {# wrap -#}
+{{ later }} deferred
+{% for note in notes %}
+> {{ note }}
+{% endfor -%}

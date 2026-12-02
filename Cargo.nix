@@ -665,6 +665,156 @@ rec {
         ];
 
       };
+      "askama" = rec {
+        crateName = "askama";
+        version = "0.16.1";
+        edition = "2024";
+        sha256 = "195spsg79shd4593pwskxi33lzzfdzmbz0dqsb61agzlg4qxf930";
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "askama_macros";
+            packageId = "askama_macros";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "itoa";
+            packageId = "itoa";
+          }
+          {
+            name = "percent-encoding";
+            packageId = "percent-encoding";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde";
+            packageId = "serde";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "serde_json";
+            packageId = "serde_json";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
+        features = {
+          "alloc" = [ "askama_macros?/alloc" "serde?/alloc" "serde_json?/alloc" "percent-encoding?/alloc" ];
+          "code-in-doc" = [ "askama_macros?/code-in-doc" ];
+          "config" = [ "askama_macros?/config" ];
+          "default" = [ "config" "derive" "std" "urlencode" ];
+          "derive" = [ "dep:askama_macros" "dep:askama_macros" ];
+          "full" = [ "default" "code-in-doc" "serde_json" ];
+          "nightly-spans" = [ "askama_macros/nightly-spans" ];
+          "serde_json" = [ "std" "askama_macros?/serde_json" "dep:serde" "dep:serde_json" ];
+          "std" = [ "alloc" "askama_macros?/std" "serde?/std" "serde_json?/std" "percent-encoding?/std" ];
+          "urlencode" = [ "askama_macros?/urlencode" "dep:percent-encoding" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "derive" "std" ];
+      };
+      "askama_derive" = rec {
+        crateName = "askama_derive";
+        version = "0.16.1";
+        edition = "2024";
+        sha256 = "0f9z2lmywyswjbcl2drkv3kbbjn281lwzap0h38km3hkybmya7h7";
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "askama_parser";
+            packageId = "askama_parser";
+            rename = "parser";
+          }
+          {
+            name = "memchr";
+            packageId = "memchr";
+          }
+          {
+            name = "proc-macro2";
+            packageId = "proc-macro2";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "quote";
+            packageId = "quote";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "rustc-hash";
+            packageId = "rustc-hash 2.1.3";
+          }
+          {
+            name = "syn";
+            packageId = "syn 3.0.3";
+            usesDefaultFeatures = false;
+            features = [ "clone-impls" "derive" "full" "parsing" "printing" ];
+          }
+        ];
+        features = {
+          "code-in-doc" = [ "dep:pulldown-cmark" ];
+          "config" = [ "external-sources" "dep:basic-toml" "dep:glob" "dep:serde" "dep:serde_derive" "parser/config" ];
+          "default" = [ "alloc" "code-in-doc" "config" "external-sources" "proc-macro" "serde_json" "std" "urlencode" ];
+          "proc-macro" = [ "proc-macro2/proc-macro" ];
+          "std" = [ "alloc" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "external-sources" "proc-macro" "std" ];
+      };
+      "askama_macros" = rec {
+        crateName = "askama_macros";
+        version = "0.16.1";
+        edition = "2024";
+        sha256 = "0ys82r6kw9pm0gdh51nb7lkrw8fqq2km3zij0f91vv3apdy1qgk4";
+        procMacro = true;
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "askama_derive";
+            packageId = "askama_derive";
+            rename = "askama_derive";
+            usesDefaultFeatures = false;
+            features = [ "external-sources" "proc-macro" ];
+          }
+        ];
+        features = {
+          "alloc" = [ "askama_derive/alloc" ];
+          "code-in-doc" = [ "askama_derive/code-in-doc" ];
+          "config" = [ "askama_derive/config" ];
+          "default" = [ "config" "derive" "std" "urlencode" ];
+          "full" = [ "default" "code-in-doc" "serde_json" ];
+          "nightly-spans" = [ "askama_derive/nightly-spans" ];
+          "serde_json" = [ "askama_derive/serde_json" ];
+          "std" = [ "askama_derive/std" ];
+          "urlencode" = [ "askama_derive/urlencode" ];
+        };
+        resolvedDefaultFeatures = [ "alloc" "std" ];
+      };
+      "askama_parser" = rec {
+        crateName = "askama_parser";
+        version = "0.16.1";
+        edition = "2024";
+        sha256 = "10v58ygnrr1l5fa5ccp2kqbbc5r1s76xr2xb0f5jcp97f9byfnic";
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "rustc-hash";
+            packageId = "rustc-hash 2.1.3";
+          }
+          {
+            name = "unicode-ident";
+            packageId = "unicode-ident";
+          }
+          {
+            name = "winnow";
+            packageId = "winnow 1.0.3";
+            features = [ "simd" ];
+          }
+        ];
+        features = {
+          "config" = [ "dep:serde" "dep:serde_derive" ];
+        };
+      };
       "assert-json-diff" = rec {
         crateName = "assert-json-diff";
         version = "2.0.2";
@@ -24530,6 +24680,12 @@ rec {
             packageId = "actions-rs";
           }
           {
+            name = "askama";
+            packageId = "askama";
+            usesDefaultFeatures = false;
+            features = [ "derive" "std" ];
+          }
+          {
             name = "bolero-generator";
             packageId = "bolero-generator";
             usesDefaultFeatures = false;
@@ -25206,11 +25362,11 @@ rec {
       };
       "unicode-ident" = rec {
         crateName = "unicode-ident";
-        version = "1.0.11";
-        edition = "2018";
-        sha256 = "0g7wmn39nl9yzhjwn9ihacd22ymli8r4nlc2xf3idaas8ypbl6ih";
+        version = "1.0.27";
+        edition = "2021";
+        sha256 = "0qv54hz0sxmspjyr162z3435pnyylzjjhx3j4k1s359pqgb59ix2";
         libName = "unicode_ident";
-        license = "(MIT OR Apache-2.0) AND Unicode-DFS-2016";
+        license = "(MIT OR Apache-2.0) AND Unicode-3.0";
         authors = [
           "David Tolnay <dtolnay@gmail.com>"
         ];
@@ -29634,6 +29790,14 @@ rec {
         edition = "2021";
         sha256 = "1wajycd3krn6h699vydjv7hm0ll5l31p899qzpk59y2is74y34h5";
         license = "MIT";
+        dependencies = [
+          {
+            name = "memchr";
+            packageId = "memchr";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+        ];
         features = {
           "ascii" = [ "parser" ];
           "binary" = [ "parser" ];
@@ -29644,6 +29808,7 @@ rec {
           "unstable-doc" = [ "alloc" "std" "ascii" "binary" "simd" "unstable-recover" ];
           "unstable-recover" = [ "parser" ];
         };
+        resolvedDefaultFeatures = [ "alloc" "ascii" "binary" "default" "parser" "simd" "std" ];
       };
       "winreg" = rec {
         crateName = "winreg";
