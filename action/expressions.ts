@@ -113,11 +113,8 @@ function findHashCalls(expr: Expr): FunctionCall[] {
   return [...own, ...listChildren(expr).flatMap(findHashCalls)];
 }
 
-// The runner's own hashFiles is async, so the evaluator gets results made ahead.
-async function computeHashes(
-  exprs: Expr[],
-  request: Request,
-): Promise<Hashes> {
+// hashFiles is async, so its results are computed before evaluating.
+async function computeHashes(exprs: Expr[], request: Request): Promise<Hashes> {
   const functions = buildFunctions(request, new Map());
   const workspace = resolve(request.workspace);
   // Relative patterns match from the working directory, as on the runner.

@@ -10,5 +10,5 @@
     "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["expressions.ts", "index.ts"]
+  "include": ["*.ts"]
 }

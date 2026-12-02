@@ -7,4 +7,4 @@ inputs:
 outputs:
   result:
     description: The input, suffixed
-runs: { using: node24, main: index.js, post: index.js }
+runs: { using: node24, main: index.ts, post: index.ts }

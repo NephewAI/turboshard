@@ -70,6 +70,11 @@ impl HashWorkspace {
         }
     }
 
+    /// Writes `bytes` to a dotfile in the workspace.
+    pub(super) fn write_dotfile(&self, bytes: &[u8]) -> io::Result<()> {
+        std::fs::write(self.root.path().join("work/.dot"), bytes)
+    }
+
     /// A context whose `hashFiles` looks in the workspace.
     pub(super) fn workspace_context(&self) -> ExprContext {
         ExprContext {

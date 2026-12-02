@@ -2,4 +2,4 @@ name: Run a command when the job ends
 description: The main run notes the command; the post run runs it.
 inputs:
   run: { description: The command, required: true }
-runs: { using: node24, main: index.js, post: index.js }
+runs: { using: node24, main: index.ts, post: index.ts }

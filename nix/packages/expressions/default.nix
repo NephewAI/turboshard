@@ -33,6 +33,10 @@
           "${root + "/action/expressions.ts"}"
           "index.ts"
           "${root + "/action/index.ts"}"
+          "contract-js.ts"
+          "${root + "/.github/actions/contract/js/index.ts"}"
+          "contract-post.ts"
+          "${root + "/.github/actions/contract/post/index.ts"}"
         ];
       };
     };

@@ -44,7 +44,7 @@ async fn hash_files_includes_dotfiles() {
             return Ok(());
         }
         let work = HashWorkspace::write_files(&[])?;
-        std::fs::write(work.root.path().join("work/.dot"), bytes)?;
+        work.write_dotfile(bytes)?;
         let value = BlockingRuntime::block_on_future(
             work.workspace_context()
                 .evaluate_value::<String>("hashFiles('.dot')"),
