@@ -3,12 +3,19 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "scripts": {
     "build": "tsc && node dist/render.js",
     "test": "node --test --test-concurrency=${TEST_WORKERS:-1} \"dist/**/*.test.js\"",
     "lint": "node ../../scripts/lint.mjs src",
     "typecheck": "tsc --noEmit"
   },
-  "dependencies": { "@orbit/core": "workspace:*" }
+  "dependencies": {
+    "@orbit/core": "workspace:*"
+  }
 }

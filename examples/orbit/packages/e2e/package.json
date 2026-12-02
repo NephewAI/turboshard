@@ -5,7 +5,10 @@
   "type": "module",
   "scripts": {
     "lint": "node ../../scripts/lint.mjs test",
-    "test:e2e": "node --test test/"
+    "test:e2e": "node --test \"test/**/*.test.mjs\""
   },
-  "devDependencies": { "@orbit/web": "workspace:*", "playwright": "1.64.1" }
+  "devDependencies": {
+    "@orbit/web": "workspace:*",
+    "playwright": "1.64.1"
+  }
 }
