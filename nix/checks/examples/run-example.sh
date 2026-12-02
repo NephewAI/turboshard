@@ -10,9 +10,11 @@ cp -r "$EXAMPLE_SOURCE" "$work"
 chmod -R u+w "$work"
 cd "$work"
 
-# A scenario that must fail breaks one line of the copy.
-if [[ -n ${BREAK_FILE:-} ]]; then
-  sed -i "s|$BREAK_FROM|$BREAK_TO|" "$BREAK_FILE"
+# A scenario edits its copy: one file, pattern and replacement per tab line.
+if [[ -n ${EDITS:-} ]]; then
+  while IFS=$'\t' read -r file from to; do
+    sed -i "s|$from|$to|" "$file"
+  done <"$EDITS"
 fi
 
 git init -q -b main
@@ -47,7 +49,8 @@ if [[ -n $BROWSERS ]]; then
 fi
 
 port=18080
-node "$MOCK_SERVER" "$port" "$EXAMPLE_OWNER" "$MOCK_RUNNERS" &
+node "$MOCK_SERVER" "$port" "$EXAMPLE_OWNER" "$MOCK_RUNNERS" \
+  "${MOCK_RUNNER_STATUS:-online}" &
 mock=$!
 trap 'kill $mock' EXIT
 api=http://127.0.0.1:$port
@@ -73,7 +76,7 @@ act_args=(
 
 # Runs the workflow, then holds its log to the expectations file.
 run_and_check() {
-  local log=$1 wanted=$2 status=0
+  local log=$1 wanted=$2 filters=${3:-} status=0 matrices
   act "${act_args[@]}" 2>&1 | tee "$log" || status=$?
 
   if [[ -n ${EXPECT_FAILURE:-} ]]; then
@@ -85,10 +88,16 @@ run_and_check() {
     ((status == 0)) || exit "$status"
   fi
 
-  # A line must appear in the log; one that starts with ! must not.
+  # A line must appear in the log; ! must not, and ~ is an extended regex.
   while IFS= read -r line; do
     case $line in
     "") ;;
+    "~"*)
+      grep -qE -- "${line#"~"}" "$log" || {
+        gum log --level error -- "no match in the act log: ${line#"~"}"
+        exit 1
+      }
+      ;;
     "!"*)
       ! grep -qF -- "${line#!}" "$log" || {
         gum log --level error -- "unexpected in the act log: ${line#!}"
@@ -103,9 +112,20 @@ run_and_check() {
       ;;
     esac
   done <"$wanted"
+
+  # The plan's matrices, a jq filter per line, each of which must be true.
+  if [[ -n $filters ]]; then
+    matrices=$(sed -n 's/.*::set-output:: matrices=//p' "$log" | head -1)
+    while IFS= read -r filter; do
+      [[ -z $filter ]] || jq -e "$filter" <<<"$matrices" >/dev/null || {
+        gum log --level error -- "the matrices fail: $filter"
+        exit 1
+      }
+    done <"$filters"
+  fi
 }
 
-run_and_check "$TMPDIR/log" "$EXPECT"
+run_and_check "$TMPDIR/log" "$EXPECT" "${MATRIX_CHECKS:-}"
 
 # The mock now holds the first run's artifacts, so the second plan hits them.
 if [[ -n ${EXPECT_SECOND:-} ]]; then

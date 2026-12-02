@@ -34,6 +34,7 @@
         pkgs.gnugrep
         pkgs.gnused
         pkgs.gnutar
+        pkgs.jq
         pkgs.nodejs_24
         pkgs.pnpm_10
         pkgs.which
@@ -53,7 +54,7 @@
           ]
         ) packages;
 
-      # One check per example: its workflow runs under act on the host.
+      # One check per scenario: a workflow runs under act on the host.
       mkExample =
         {
           name,
@@ -61,16 +62,21 @@
           pnpmHash,
           owner,
           runners ? 0,
+          runnerStatus ? "online",
           labels,
           extraTools ? [ ],
           needsBrowser ? false,
           expect,
-          breakLine ? null,
+          expectFailure ? false,
           expectSecond ? null,
+          matrixChecks ? [ ],
+          edits ? [ ],
         }:
         let
           source = ../../../examples + "/${example}";
           second = lib.concatLines expectSecond;
+          filters = lib.concatLines matrixChecks;
+          editText = lib.concatLines (map editLine edits);
           pnpmDeps = pkgs.pnpm_10.fetchDeps {
             pname = "example-${example}";
             version = "0";
@@ -78,6 +84,7 @@
             fetcherVersion = 3;
             hash = pnpmHash;
           };
+          editLine = edit: "${edit.file}\t${edit.from}\t${edit.to}";
         in
         config.scripts.run {
           name = "example-${name}";
@@ -87,6 +94,7 @@
             EXAMPLE_SOURCE = "${source}";
             EXAMPLE_OWNER = owner;
             MOCK_RUNNERS = toString runners;
+            MOCK_RUNNER_STATUS = runnerStatus;
             MOCK_SERVER = "${./mock-server.ts}";
             PNPM_STORE = "${pnpmDeps}/pnpm-store.tar.zst";
             ACTION = "${config.packages.action}";
@@ -100,14 +108,15 @@
             BROWSERS = lib.optionalString needsBrowser browsers;
             EXPECT = builtins.toFile "expect-${name}" (lib.concatLines expect);
           }
+          // lib.optionalAttrs expectFailure { EXPECT_FAILURE = "1"; }
           // lib.optionalAttrs (expectSecond != null) {
             EXPECT_SECOND = builtins.toFile "second" second;
           }
-          // lib.optionalAttrs (breakLine != null) {
-            EXPECT_FAILURE = "1";
-            BREAK_FILE = breakLine.file;
-            BREAK_FROM = breakLine.from;
-            BREAK_TO = breakLine.to;
+          // lib.optionalAttrs (matrixChecks != [ ]) {
+            MATRIX_CHECKS = builtins.toFile "matrix-checks" filters;
+          }
+          // lib.optionalAttrs (edits != [ ]) {
+            EDITS = builtins.toFile "edits" editText;
           };
         };
 
@@ -128,6 +137,32 @@
           "turboshard run · default 1/2 · ubuntu · 7 tasks"
           "turboshard run · default 2/2 · ubuntu · 7 tasks"
         ];
+
+      orbit = {
+        example = "orbit";
+        owner = "orbit";
+        runners = 6;
+        pnpmHash = "sha256-EKUHTQUBJDsrLcytca219Ku3oJsNtZb8fitiz56J+iI=";
+        labels = [
+          "ubuntu-latest"
+          "self-hosted"
+          "linux"
+          "orbit"
+        ];
+        extraTools = [ pkgs.postgresql ];
+        needsBrowser = true;
+      };
+
+      orbitTasks = taskLines "orbit" [
+        "core"
+        "db"
+        "web"
+      ];
+
+      # Shards per pool in the plan's default matrix.
+      shardsOn = pool: "[.default[] | select(.pool == \"${pool}\")] | length";
+
+      gate = "~\\[CI/check *\\] +";
     in
     {
       checks = {
@@ -140,6 +175,7 @@
               "[CI/ci                     ]   ✅  Success - Main Pass when"
               "!Failure -"
             ];
+            # The mock now holds the first run's artifacts.
             expectSecond = [
               "set-output:: empty=true"
               "0 tasks planned · 12 cache hits skipped"
@@ -155,38 +191,26 @@
           acme
           // {
             name = "acme-ui-failing";
-            breakLine = {
-              file = "packages/card/src/index.test.ts";
-              from = "<h2>Plan";
-              to = "<h2>Wrong";
-            };
+            expectFailure = true;
+            edits = [
+              {
+                file = "packages/card/src/index.test.ts";
+                from = "<h2>Plan";
+                to = "<h2>Wrong";
+              }
+            ];
             expect = acmeExpect ++ [
               "[CI/ci                     ]   ❌  Failure - Main Pass when"
             ];
           }
         );
 
-        example-orbit = mkExample {
-          name = "orbit";
-          example = "orbit";
-          owner = "orbit";
-          runners = 6;
-          pnpmHash = "sha256-EKUHTQUBJDsrLcytca219Ku3oJsNtZb8fitiz56J+iI=";
-          labels = [
-            "ubuntu-latest"
-            "self-hosted"
-            "linux"
-            "orbit"
-          ];
-          extraTools = [ pkgs.postgresql ];
-          needsBrowser = true;
-          expect =
-            taskLines "orbit" [
-              "core"
-              "db"
-              "web"
-            ]
-            ++ [
+        # Cold with an idle box fleet, then warm against the first run.
+        example-orbit = mkExample (
+          orbit
+          // {
+            name = "orbit";
+            expect = orbitTasks ++ [
               "13 tasks planned"
               "> @orbit/e2e@1.0.0 lint "
               "> @orbit/e2e@1.0.0 test:e2e "
@@ -198,10 +222,80 @@
               "✔ the launch page renders its countdown in a real browser"
               "✔ a saved launch is listed once under its slug"
               "Tasks:    14 successful, 14 total"
-              "[CI/check             ]   ✅  Success - Main nephewai"
+              "${gate}✅ +Success - Main nephewai/turboshard@v1"
               "!Failure -"
             ];
-        };
+            expectSecond = [
+              "set-output:: empty=true"
+              "0 tasks planned"
+              "${gate}✅ +Success - Main nephewai/turboshard@v1"
+              "!cache miss, executing"
+              "!Failure -"
+            ];
+          }
+        );
+
+        # One test fails, so turboshard's gate must fail and name the task.
+        example-orbit-failing = mkExample (
+          orbit
+          // {
+            name = "orbit-failing";
+            expectFailure = true;
+            edits = [
+              {
+                file = "packages/core/src/index.test.ts";
+                from = "Launching today";
+                to = "Launching never";
+              }
+            ];
+            expect = orbitTasks ++ [
+              "${gate}❗ +::error title=Failed task::@orbit/core#test"
+              "${gate}❗ +::error::the gate failed"
+              "${gate}❌ +Failure - Main nephewai/turboshard@v1"
+            ];
+          }
+        );
+
+        # A small box fleet and a plan that wants more shards than it has.
+        example-orbit-cold = mkExample (
+          orbit
+          // {
+            name = "orbit-cold";
+            runners = 3;
+            edits = [
+              {
+                file = ".github/turboshard.yml";
+                from = "concurrency: 4";
+                to = "concurrency: 1";
+              }
+            ];
+            expect = orbitTasks ++ [
+              "${gate}✅ +Success - Main nephewai/turboshard@v1"
+              "!Failure -"
+            ];
+            matrixChecks = [
+              "${shardsOn "box"} <= 2"
+              "${shardsOn "github"} >= 1"
+            ];
+          }
+        );
+
+        # With the box fleet offline, every shard goes to the overflow pool.
+        example-orbit-box-offline = mkExample (
+          orbit
+          // {
+            name = "orbit-box-offline";
+            runnerStatus = "offline";
+            expect = orbitTasks ++ [
+              "${gate}✅ +Success - Main nephewai/turboshard@v1"
+              "!Failure -"
+            ];
+            matrixChecks = [
+              "${shardsOn "box"} == 0"
+              "${shardsOn "github"} >= 1"
+            ];
+          }
+        );
       };
     };
 }

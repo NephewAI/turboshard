@@ -2,10 +2,11 @@ import { createServer, type IncomingMessage } from "node:http";
 
 type Stored = { body: Buffer; headers: Record<string, string> };
 
-const [port, owner, runners] = [
+const [port, owner, runners, runnerStatus] = [
   Number(process.argv[2]),
   process.argv[3] ?? "",
   Number(process.argv[4] ?? 0),
+  process.argv[5] ?? "online",
 ];
 const artifacts = new Map<string, Stored>();
 
@@ -13,7 +14,7 @@ const runner = (id: number) => ({
   id,
   name: `orbit-${id}`,
   os: "linux",
-  status: "online",
+  status: runnerStatus,
   busy: false,
   labels: ["self-hosted", "Linux", "X64", "orbit"].map((name, index) => ({
     id: index + 1,
