@@ -1,7 +1,5 @@
 // Evaluates GitHub expressions for turboshard: a JSON line in, one out.
-import { createHash } from "node:crypto";
-import { globSync, readFileSync, statSync } from "node:fs";
-import { relative, resolve } from "node:path";
+import { resolve } from "node:path";
 import { createInterface } from "node:readline";
 import { Evaluator, Lexer, Parser, data } from "@actions/expressions";
 import type { Expr } from "@actions/expressions";
@@ -15,10 +13,12 @@ import {
 } from "@actions/expressions/ast";
 import type { FunctionDefinition } from "@actions/expressions/funcs/info";
 import { truthy } from "@actions/expressions/result";
+import { hashFiles } from "@actions/glob";
 
 type Status = "success" | "failure" | "cancelled";
 type Mode = "condition" | "interpolate";
 type Functions = Map<string, FunctionDefinition>;
+type Hashes = Map<string, string>;
 
 interface Request {
   mode: Mode;
@@ -42,42 +42,14 @@ const CONTEXT_NAMES = [
   "vars",
 ];
 
-function hashBytes(bytes: Uint8Array): Buffer {
-  return createHash("sha256").update(bytes).digest();
+// A `}}` inside a quoted string doesn't close the expression.
+const WRAPPED = /\$\{\{((?:'[^']*'|[^'])*?)\}\}/gs;
+
+function joinPatterns(patterns: data.ExpressionData[]): string {
+  return patterns.map((each) => each.coerceString()).join("\n");
 }
 
-// A SHA-256 over the SHA-256 of each match in sorted order, as GitHub does.
-function hashFiles(
-  workspace: string,
-  patterns: data.ExpressionData[],
-): data.StringData {
-  const root = resolve(workspace);
-  const found = new Set<string>();
-
-  for (const pattern of patterns.map((each) => each.coerceString())) {
-    const negated = pattern.startsWith("!");
-    const matches = globSync(negated ? pattern.slice(1) : pattern, {
-      cwd: root,
-    })
-      .map((file) => resolve(root, file))
-      .filter((file) => !relative(root, file).startsWith(".."))
-      .filter((file) => statSync(file).isFile());
-    for (const file of matches) {
-      if (negated) found.delete(file);
-      else found.add(file);
-    }
-  }
-
-  const digests = [...found]
-    .sort()
-    .map((file) => hashBytes(readFileSync(file)));
-  const total = digests.length
-    ? hashBytes(Buffer.concat(digests)).toString("hex")
-    : "";
-  return new data.StringData(total);
-}
-
-function buildFunctions(request: Request): Functions {
+function buildFunctions(request: Request, hashes: Hashes): Functions {
   const functions: Functions = new Map();
 
   for (const name of STATUS_FUNCTIONS) {
@@ -94,7 +66,11 @@ function buildFunctions(request: Request): Functions {
     name: "hashfiles",
     minArgs: 1,
     maxArgs: Infinity,
-    call: (...patterns) => hashFiles(request.workspace, patterns),
+    call: (...patterns) => {
+      const hash = hashes.get(joinPatterns(patterns));
+      if (hash === undefined) throw new Error("hashFiles can't be nested");
+      return new data.StringData(hash);
+    },
   });
   return functions;
 }
@@ -128,6 +104,35 @@ function listChildren(expr: Expr): Expr[] {
   return [];
 }
 
+function findHashCalls(expr: Expr): FunctionCall[] {
+  const own =
+    expr instanceof FunctionCall &&
+    expr.functionName.lexeme.toLowerCase() === "hashfiles"
+      ? [expr]
+      : [];
+  return [...own, ...listChildren(expr).flatMap(findHashCalls)];
+}
+
+// The runner's own hashFiles is async, so the evaluator gets results made ahead.
+async function computeHashes(
+  exprs: Expr[],
+  request: Request,
+): Promise<Hashes> {
+  const functions = buildFunctions(request, new Map());
+  const workspace = resolve(request.workspace);
+  // Relative patterns match from the working directory, as on the runner.
+  process.chdir(workspace);
+  const entries = await Promise.all(
+    exprs.flatMap(findHashCalls).map(async (call) => {
+      const patterns = joinPatterns(
+        call.args.map((arg) => evaluateExpression(arg, request, functions)),
+      );
+      return [patterns, await hashFiles(patterns, workspace)] as const;
+    }),
+  );
+  return new Map(entries);
+}
+
 function callsStatusFunction(expr: Expr): boolean {
   const names =
     expr instanceof FunctionCall
@@ -139,38 +144,51 @@ function callsStatusFunction(expr: Expr): boolean {
   );
 }
 
-function interpolateText(request: Request): string {
-  const functions = buildFunctions(request);
-  // A `}}` inside a quoted string doesn't close the expression.
-  return request.text.replace(
-    /\$\{\{((?:'[^']*'|[^'])*?)\}\}/gs,
-    (_match, inner: string) => {
-      const expr = parseExpression(inner.trim(), functions);
-      return evaluateExpression(expr, request, functions).coerceString();
-    },
+async function interpolateText(request: Request): Promise<string> {
+  const parsing = buildFunctions(request, new Map());
+  const parsed = [...request.text.matchAll(WRAPPED)].map((found) => ({
+    found: found[0],
+    expr: parseExpression((found[1] ?? "").trim(), parsing),
+  }));
+  const hashes = await computeHashes(
+    parsed.map((each) => each.expr),
+    request,
   );
+  const functions = buildFunctions(request, hashes);
+  const values = new Map(
+    parsed.map((each) => [
+      each.found,
+      evaluateExpression(each.expr, request, functions).coerceString(),
+    ]),
+  );
+  return request.text.replace(WRAPPED, (found) => values.get(found) ?? "");
 }
 
 // The runner's `if:` rules: a lone wrapper is stripped, mixed text is
 // interpolated, and success() is implied unless a status function appears.
-function judgeCondition(request: Request): boolean {
+async function judgeCondition(request: Request): Promise<boolean> {
   const lone = request.text.trim().match(/^\$\{\{(.*)\}\}$/s);
   if (!lone && request.text.includes("${{"))
-    return interpolateText(request) !== "";
+    return (await interpolateText(request)) !== "";
 
-  const functions = buildFunctions(request);
-  const expr = parseExpression((lone?.[1] ?? request.text).trim(), functions);
+  const parsing = buildFunctions(request, new Map());
+  const expr = parseExpression((lone?.[1] ?? request.text).trim(), parsing);
   if (!callsStatusFunction(expr) && request.status !== "success") return false;
+
+  const functions = buildFunctions(
+    request,
+    await computeHashes([expr], request),
+  );
   return truthy(evaluateExpression(expr, request, functions));
 }
 
-function answerRequest(line: string): string {
+async function answerRequest(line: string): Promise<string> {
   try {
     const request: Request = JSON.parse(line);
     const ok =
       request.mode === "condition"
-        ? judgeCondition(request)
-        : interpolateText(request);
+        ? await judgeCondition(request)
+        : await interpolateText(request);
     return JSON.stringify({ ok });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
@@ -178,6 +196,10 @@ function answerRequest(line: string): string {
   }
 }
 
-createInterface({ input: process.stdin }).on("line", function (line) {
-  process.stdout.write(answerRequest(line) + "\n");
-});
+// @actions/glob logs workflow commands to stdout, which carries the replies.
+const reply = process.stdout.write.bind(process.stdout);
+process.stdout.write = process.stderr.write.bind(process.stderr);
+
+for await (const line of createInterface({ input: process.stdin })) {
+  reply((await answerRequest(line)) + "\n");
+}

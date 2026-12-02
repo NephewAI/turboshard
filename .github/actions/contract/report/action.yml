@@ -3,6 +3,9 @@ description: Prints what the other contract actions left, one line each.
 inputs:
   composite: { description: The composite's output, required: true }
   js: { description: The JavaScript action's output, required: true }
+  dot: { description: hashFiles of a dotfile, required: true }
+  negated: { description: hashFiles with a negated pattern, required: true }
+  glob: { description: hashFiles of a ** pattern, required: true }
 runs:
   using: composite
   steps:
@@ -10,6 +13,9 @@ runs:
       env:
         COMPOSITE: ${{ inputs.composite }}
         JS: ${{ inputs.js }}
+        DOT: ${{ inputs.dot }}
+        NEGATED: ${{ inputs.negated }}
+        GLOB: ${{ inputs.glob }}
       run: |
         echo "CONTRACT output.composite=$COMPOSITE"
         echo "CONTRACT output.js=$JS"
@@ -17,3 +23,6 @@ runs:
         echo "CONTRACT env.js=$CONTRACT_JS_ENV"
         echo "CONTRACT path.composite=$(contract-composite)"
         echo "CONTRACT path.js=$(contract-js)"
+        echo "CONTRACT hash.dot=$DOT"
+        echo "CONTRACT hash.negated=$NEGATED"
+        echo "CONTRACT hash.glob=$GLOB"

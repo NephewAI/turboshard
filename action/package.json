@@ -1,9 +1,10 @@
 {
-  "name": "turboshard-expressions",
+  "name": "turboshard-action",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@actions/expressions": "0.3.62"
+    "@actions/expressions": "0.3.62",
+    "@actions/glob": "0.7.0"
   },
   "devDependencies": {
     "@types/node": "24.19.4"

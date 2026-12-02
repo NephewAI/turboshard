@@ -29,6 +29,9 @@ log info "markers" job "$2" lines "$(wc -l <"$dir/b")"
 # The post steps must have run, and each leg must have reported every effect.
 grep -q '^CONTRACT post.composite' "$dir/a"
 grep -q '^CONTRACT post.js' "$dir/a"
+for kind in dot negated glob; do
+  grep -Eq "^CONTRACT hash.$kind=[0-9a-f]{64}\$" "$dir/a"
+done
 if ! diff -u "$dir/a" "$dir/b"; then
   log error "the legs differ" a "$1" b "$2"
   exit 1

@@ -15,7 +15,7 @@
         name = "turboshard-expressions";
         file = ./helper.sh;
         args = [
-          "${nodeModules}/node_modules/@actions/expressions"
+          "${nodeModules}/node_modules"
           "${root + "/action/expressions.ts"}"
         ];
       };
@@ -26,11 +26,13 @@
         file = ./typecheck.sh;
         runtimeInputs = [ pkgs.typescript ];
         args = [
-          "${root + "/action/expressions.ts"}"
-          "${root + "/action/index.ts"}"
           "${root + "/action/tsconfig.json"}"
           "${root + "/action/package.json"}"
           "${nodeModules}/node_modules"
+          "expressions.ts"
+          "${root + "/action/expressions.ts"}"
+          "index.ts"
+          "${root + "/action/index.ts"}"
         ];
       };
     };

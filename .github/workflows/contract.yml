@@ -26,6 +26,9 @@ jobs:
         with:
           composite: ${{ steps.composite.outputs.result }}
           js: ${{ steps.js.outputs.result }}
+          dot: ${{ hashFiles('.contract-hash/.hidden') }}
+          negated: ${{ hashFiles('.contract-hash/**', '!.contract-hash/skip.log') }}
+          glob: ${{ hashFiles('.contract-hash/**/*.txt') }}
       - run: pnpm --filter probe run contract
 
   turboshard:
