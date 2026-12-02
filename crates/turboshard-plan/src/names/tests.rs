@@ -3,7 +3,7 @@
 use bolero::check;
 
 use super::*;
-use crate::capability::{CapabilityKind, CapabilitySet};
+use crate::capability_set::{CapabilityKind, CapabilitySet};
 
 #[test]
 fn a_name_keeps_its_text_whichever_way_it_is_made() {

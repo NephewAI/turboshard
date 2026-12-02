@@ -4,15 +4,15 @@ use std::collections::BTreeMap;
 
 use indexmap::IndexMap;
 
-use crate::explain::TaskExplanation;
-use crate::layout::PlanLayout;
 use crate::names::{JobGroup, TaskHash};
-use crate::plan::{
+use crate::plan_layout::PlanLayout;
+use crate::prepared_request::PreparedRequest;
+use crate::selected_tasks::SelectedTasks;
+use crate::shard_plan::{
     GroupSummary, PlanVersion, PoolUse, ShardPlan, SkippedTasks,
 };
-use crate::prepared::PreparedRequest;
-use crate::select::SelectedTasks;
 use crate::task::TaskKey;
+use crate::task_explanation::TaskExplanation;
 
 impl ShardPlan {
     /// Puts the main layout, the left layout and the explanations together.

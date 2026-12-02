@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-use crate::time::DurationSeconds;
+use crate::duration::DurationSeconds;
 
 /// Whether a task shares a shard with its planned in-package dependencies.
 #[derive(

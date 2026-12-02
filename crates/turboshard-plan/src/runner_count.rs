@@ -5,9 +5,9 @@ use std::ops::RangeInclusive;
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-use crate::max::MATRIX_LIMIT;
-use crate::profile::TaskConcurrency;
-use crate::time::DurationMillis;
+use crate::duration::DurationMillis;
+use crate::max_runners::MATRIX_LIMIT;
+use crate::shard_profile::TaskConcurrency;
 
 /// Runners a job group wants.
 #[derive(

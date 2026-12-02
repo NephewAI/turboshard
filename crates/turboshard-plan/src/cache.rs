@@ -5,10 +5,10 @@ use std::collections::BTreeMap;
 use bolero_generator::{TypeGenerator, produce};
 use serde::Serialize;
 
-use crate::context::RunId;
+use crate::duration::DurationMillis;
 use crate::names::TaskHash;
 use crate::task::TaskKey;
-use crate::time::DurationMillis;
+use crate::template_context::RunId;
 
 /// What the remote cache said about a hash.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]

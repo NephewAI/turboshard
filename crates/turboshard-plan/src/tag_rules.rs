@@ -6,10 +6,10 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::matcher::{RuleError, RuleMatcher};
 use crate::names::{PackageName, TaskName};
-use crate::tag::TaskTag;
+use crate::rule_matcher::{RuleError, RuleMatcher};
 use crate::task::{TaskKey, TaskList, TurboTask};
+use crate::task_tag::TaskTag;
 
 /// Tags added to the tasks a matcher picks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]

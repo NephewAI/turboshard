@@ -2,7 +2,7 @@
 
 use bolero::ValueGenerator;
 
-use crate::time::DurationMillis;
+use crate::duration::DurationMillis;
 
 /// The planned time in slots, and the slots `runners` runners hold, by the ADR.
 pub(super) fn slot_capacity(

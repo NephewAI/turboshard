@@ -2,21 +2,21 @@
 
 use std::collections::BTreeMap;
 
-use crate::error::TaskCount;
-use crate::free::FreeRunners;
+use crate::duration::DurationSeconds;
+use crate::free_fleet::FreeRunners;
 use crate::names::{JobGroup, Label, PackageName, PoolName, TaskName};
-use crate::pool::{
+use crate::plan_error::TaskCount;
+use crate::plan_request::PlanRequest;
+use crate::runner_pool::{
     FleetKind, OnFull, PoolPriority, RunnerCost, RunnerPool, RunsOn,
 };
-use crate::profile::ShardProfile;
-use crate::request::PlanRequest;
-use crate::tag::TaskTag;
+use crate::shard_profile::ShardProfile;
 use crate::task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskKey,
     TaskList, TurboTask,
 };
-use crate::time::DurationSeconds;
-use crate::weights::WeightRules;
+use crate::task_tag::TaskTag;
+use crate::weight_rules::WeightRules;
 
 /// Requests whose tasks each take [`ExampleRuns::TASK_SECONDS`].
 #[derive(Debug, Clone, Copy)]

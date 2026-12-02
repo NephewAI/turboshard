@@ -1,17 +1,17 @@
 //! The planner's task input, which `turbo/` fills from turbo's graph.
 
-mod key;
-mod list;
+mod task_key;
+mod task_list;
 
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use crate::names::{EnvVar, HashReason, TaskHash};
-use crate::tag::TaskTag;
+use crate::task_tag::TaskTag;
 
-pub use key::{TaskKey, TaskKeyError};
-pub use list::{TaskList, TaskListError};
+pub use task_key::{TaskKey, TaskKeyError};
+pub use task_list::{TaskList, TaskListError};
 
 /// A task's position in the request's task map, which is sorted by id.
 #[derive(

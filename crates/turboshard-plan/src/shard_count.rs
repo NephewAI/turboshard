@@ -6,7 +6,7 @@ use std::str::FromStr;
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Deserializer, de};
 
-use crate::max::MaxRunners;
+use crate::max_runners::MaxRunners;
 use crate::names::InputText;
 use crate::runner_count::RunnerCount;
 

@@ -5,9 +5,9 @@ mod support;
 use bolero::check;
 
 use super::*;
-use crate::max::{MATRIX_LIMIT, MaxRunners};
-use crate::note::PlanNote;
-use crate::profile::TaskConcurrency;
+use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
+use crate::plan_note::PlanNote;
+use crate::shard_profile::TaskConcurrency;
 use support::{capped_runners, formula_runners};
 
 #[test]

@@ -1,11 +1,11 @@
 //! The formula's runners for the example runs.
 
-use crate::error::TaskCount;
+use crate::duration::{DurationMillis, DurationSeconds};
 use crate::examples::ExampleRuns;
-use crate::max::{MATRIX_LIMIT, MaxRunners};
-use crate::profile::TaskConcurrency;
+use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
+use crate::plan_error::TaskCount;
 use crate::runner_count::RunnerCount;
-use crate::time::{DurationMillis, DurationSeconds};
+use crate::shard_profile::TaskConcurrency;
 
 /// The runners the formula wants for tasks that each take this long.
 pub(super) fn formula_runners(

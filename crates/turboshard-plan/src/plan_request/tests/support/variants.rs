@@ -1,0 +1,60 @@
+//! Requests reshaped so that the properties can rely on them.
+
+use crate::cache::CacheState;
+use crate::capability_set::CapabilityKind;
+use crate::plan_request::PlanRequest;
+use crate::runner_pool::FleetKind;
+use crate::shard_plan::ShardPlan;
+use crate::task_tag::TaskTag;
+
+impl PlanRequest {
+    /// A repaired request that always plans.
+    pub(in super::super) fn into_plannable(self) -> Self {
+        let mut request = self.into_repaired();
+        let capabilities = request.capabilities.clone();
+        let keep = |tag: &TaskTag| match tag {
+            TaskTag::Needs(name) => {
+                capabilities.capability_kind(name) != Some(CapabilityKind::Host)
+            }
+            TaskTag::Pool(_) => false,
+            TaskTag::Env(_) | TaskTag::Other(_) => true,
+        };
+        request.tasks = request.tasks.mapped(|_, mut task| {
+            task.tags.retain(keep);
+            task.package_tags.retain(keep);
+            task
+        });
+        request.pools.iter_mut().for_each(|pool| {
+            pool.refuses.clear();
+            pool.fleet = FleetKind::Unlimited;
+        });
+        request.max = None;
+        request
+    }
+
+    /// The request whose cache answers each hashed task by `answers`, in turn.
+    pub(in super::super) fn with_cache_answers(
+        &self,
+        answers: &[CacheState],
+    ) -> Self {
+        let hashes =
+            self.tasks.iter().filter_map(|(_, task)| task.hash.clone());
+        Self {
+            cache: hashes.zip(answers.iter().cycle().copied()).collect(),
+            ..self.clone()
+        }
+    }
+
+    /// The plannable request, explaining every task, and its plan.
+    pub(in super::super) fn explain_every_task(
+        &self,
+    ) -> Option<(Self, ShardPlan)> {
+        let plannable = self.clone().into_plannable();
+        let request = Self {
+            explain: plannable.tasks.iter().map(|(id, _)| id.clone()).collect(),
+            ..plannable
+        };
+        let plan = request.plan_shards().ok()?;
+        Some((request, plan))
+    }
+}
