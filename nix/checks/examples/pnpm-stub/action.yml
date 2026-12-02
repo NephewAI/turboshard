@@ -1,0 +1,6 @@
+name: pnpm-stub
+runs:
+  using: composite
+  steps:
+    - run: pnpm --version
+      shell: bash
