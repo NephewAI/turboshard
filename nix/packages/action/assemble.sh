@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Lays out the listed action repository: action.yml, its launcher, the
+# Lays out the action tree that a release commits: action.yml, its launcher, the
 # expression helper and its library, both binaries, the docs, and the config
 # schema and Pkl package when they are generated.
 out=$1 action_yml=$2 launcher=$3 readme=$4 helper=$5 generated=$6

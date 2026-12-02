@@ -1,9 +1,9 @@
-# turboshard-src
+# turboshard
 
-The source of turboshard, which shards Turborepo tasks across GitHub Actions
-runners by cache misses, task tags and live runner capacity. Run
-`nix build .#action` to make the files of the listed repository; users read
-`action/README.md`.
+Shards Turborepo tasks across GitHub Actions runners by cache misses, task
+tags and live runner capacity. This repository holds the source and, on each
+release tag, the action itself. Run `nix build .#action` to make the action
+files; users read `action/README.md`.
 
 ## Layout
 

@@ -45,7 +45,7 @@ in
       arm = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
     in
     {
-      # The files of the repository that lists the action.
+      # The files a release commits as the action.
       packages.action = config.scripts.run {
         name = "turboshard-action";
         file = ./assemble.sh;

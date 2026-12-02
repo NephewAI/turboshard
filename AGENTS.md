@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents working in turboshard-src. CI enforces most of it,
+Guidance for coding agents working in turboshard. CI enforces most of it,
 so `nix flake check` has the final word. When a check fails, fix the code
 instead of silencing the check.
 
@@ -81,7 +81,7 @@ Other commands that exist:
 - `nix develop -c ast-grep scan` and `ast-grep test` run the rules and their
   tests. `ast-grep test -U` updates the snapshots after a rule change.
 - `nix build .#default` builds the release binary, `.#action` the files of the
-  listed action repository, binaries included, and `.#e2e-cache` the cache the end-to-end tests use.
+  action, binaries included, and `.#e2e-cache` the cache the end-to-end tests use.
 - `cargo deny check advisories` needs the network, so CI runs it outside the
   sandbox.
 

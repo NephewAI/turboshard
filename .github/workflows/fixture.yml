@@ -3,8 +3,10 @@ name: Fixture
 on:
   workflow_call:
     inputs:
-      # build: this CI's artifact; release: the listed action at the tag
+      # build: this CI's artifact; release: the action at the tag
       from: { type: string, required: true }
+      # release: the tag of the action to run
+      ref: { type: string, default: "" }
 permissions: { contents: read, actions: read }
 env:
   # a Vercel team holding only the fixture's cache
@@ -22,7 +24,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with: { path: src }
       - uses: ./src/.github/actions/fixture
-        with: { from: "${{ inputs.from }}" }
+        with: { from: "${{ inputs.from }}", ref: "${{ inputs.ref }}" }
       - id: plan
         uses: ./.turboshard/action
         with:
@@ -44,7 +46,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
         with: { path: src }
       - uses: ./src/.github/actions/fixture
-        with: { from: "${{ inputs.from }}" }
+        with: { from: "${{ inputs.from }}", ref: "${{ inputs.ref }}" }
       - uses: ./.turboshard/action
         with: { command: run, shard: "${{ toJSON(matrix) }}" }
 
@@ -59,7 +61,7 @@ jobs:
         with: { path: src, sparse-checkout: .github }
       # the action only: gate needs no checkout
       - uses: ./src/.github/actions/fixture
-        with: { from: "${{ inputs.from }}", workspace: false }
+        with: { from: "${{ inputs.from }}", ref: "${{ inputs.ref }}", workspace: false }
       - id: gate
         uses: ./.turboshard/action
         with:

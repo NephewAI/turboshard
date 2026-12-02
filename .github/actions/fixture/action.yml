@@ -2,7 +2,7 @@ name: Fixture workspace
 description: Makes the workspace a user's repo, with the action in .turboshard.
 inputs:
   from:
-    description: build, this CI's artifact; release, the listed action at ref
+    description: build, this CI's artifact; release, the action at ref
     required: true
   name:
     description: The fixture under tests/fixtures
@@ -11,8 +11,8 @@ inputs:
     description: false puts only the action in place, for a job with no checkout
     default: "true"
   ref:
-    description: With from release, the listed action's tag
-    default: ${{ github.ref_name }}
+    description: With from release, the action tag
+    default: ""
   artifact:
     description: With from build, the artifact holding the binary and action/
     default: turboshard
