@@ -24546,10 +24546,6 @@ rec {
             features = [ "alloc" "arbitrary" ];
           }
           {
-            name = "bytes";
-            packageId = "bytes";
-          }
-          {
             name = "chrono";
             packageId = "chrono";
             usesDefaultFeatures = false;
@@ -25056,11 +25052,6 @@ rec {
             packageId = "futures";
           }
           {
-            name = "indexmap";
-            packageId = "indexmap";
-            features = [ "serde" ];
-          }
-          {
             name = "semver";
             packageId = "semver 1.0.28";
           }
@@ -25118,10 +25109,6 @@ rec {
           {
             name = "turborepo-engine";
             packageId = "turborepo-engine";
-          }
-          {
-            name = "turborepo-lockfiles";
-            packageId = "turborepo-lockfiles";
           }
           {
             name = "turborepo-log";

@@ -1,6 +1,5 @@
 [dependencies]
 actions-rs = { workspace = true }
-bytes = { workspace = true }
 chrono = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }

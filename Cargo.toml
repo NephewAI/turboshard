@@ -43,7 +43,6 @@ turborepo-api-client = { path = ".enter-the-dev-shell/turborepo-patched/crates/t
 turborepo-cache = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-cache", default-features = false, features = ["rustls-tls"] }
 turborepo-config = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-config" }
 turborepo-engine = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-engine" }
-turborepo-env = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-env" }
 globwalk = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-globwalk" }
 turborepo-lockfiles = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-lockfiles" }
 turborepo-log = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-log" }
@@ -51,8 +50,6 @@ turborepo-query-api = { path = ".enter-the-dev-shell/turborepo-patched/crates/tu
 turborepo-repository = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-repository" }
 turborepo-run = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run", default-features = false, features = ["rustls-tls"] }
 turborepo-run-opts = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run-opts" }
-turborepo-run-summary = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run-summary" }
-turborepo-scm = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-scm" }
 turborepo-signals = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-signals" }
 turborepo-task-id = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-task-id" }
 turborepo-telemetry = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-telemetry" }
@@ -76,7 +73,6 @@ indexmap = { version = "2.13", features = ["serde"] }
 mimalloc = "0.1.52"
 octocrab = "0.53"
 percent-encoding = "2"
-reqwest = { version = "0.12.28", default-features = false, features = ["rustls-tls-webpki-roots", "json", "gzip"] }
 saphyr-parser = "0.0.6"
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }
