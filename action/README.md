@@ -29,7 +29,8 @@ jobs:
     if: needs.plan.outputs.empty != 'true'
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.plan.outputs.matrices).default }}
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).default }}
     runs-on: ${{ matrix.runs-on }}
     steps:
       - uses: actions/checkout@v4
@@ -47,6 +48,59 @@ jobs:
           results: ${{ toJSON(needs.*.result) }}
           plan-result: ${{ needs.plan.result }}
 ```
+
+## Inputs and outputs
+
+`command` picks the command,. Each input below belongs to one command. An empty input is unset. `plan` reads `github-token`, which defaults to the job token.
+
+### plan
+
+| Input      | Does                                                                        |
+| ---------- | --------------------------------------------------------------------------- |
+| `config`   | Path of the YAML config file, `.github/turboshard.yml` by default           |
+| `profile`  | Key of `profiles` that names the pools this run can use, `default` if unset |
+| `max`      | Replaces the config's `max` for this run, 1-256                             |
+| `scope`    | `all` or `affected`; see below                                              |
+| `shards`   | Runners per job group; see below                                            |
+| `vars`     | Template variables, one `key=value` per line                                |
+| `force`    | `true` plans every task, past the remote cache                              |
+| `defer-to` | Run id of an in-flight run whose same tasks this run leaves out             |
+| `verify`   | `true` also hashes with turbo's stock walk and fails on any difference      |
+| `explain`  | Task ids whose placement to explain in the log, space-separated             |
+
+| Output     | Holds                                                       |
+| ---------- | ----------------------------------------------------------- |
+| `matrices` | One array of shards per job group, as a JSON object         |
+| `counts`   | Shards per job group, as a JSON object                      |
+| `empty`    | `true` when nothing needs to run                            |
+| `tasks`    | The planned task count                                      |
+| `seconds`  | The planned seconds                                         |
+| `left`     | With `defer-to`, the matrices to run if the other run fails |
+
+### run
+
+| Input    | Does                                                    |
+| -------- | ------------------------------------------------------- |
+| `shard`  | The shard's matrix entry, as `toJSON(matrix)`; required |
+| `config` | Path of the config file, for its setups                 |
+| `force`  | `true` when the plan was forced; shards pass `--force`  |
+
+`run` outputs `failed`, the ids of the tasks that failed, space-separated, and the setup outputs described under Setups.
+
+### gate
+
+| Input         | Does                                                   |
+| ------------- | ------------------------------------------------------ |
+| `results`     | Every needed job's result, as `toJSON(needs.*.result)` |
+| `plan-result` | The plan job result, as `needs.plan.result`            |
+| `pass`        | Passes with this message, without judging the jobs     |
+| `fail`        | Fails with this message; wins over `pass`              |
+
+`gate` outputs `failed`, the ids of the tasks that failed, space-separated.
+
+### install
+
+No inputs. It outputs `bin`, the path of the binary.
 
 ## Configuration
 

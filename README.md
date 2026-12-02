@@ -15,7 +15,8 @@ runners by cache misses, task tags and live runner capacity. Run
 - `tests/parity` compares the shared input walk with turbo's own.
 - `tests/fixtures`, `tests/e2e` and `examples` hold the fixtures, the end-to-end
   scripts and the worked workflows.
-- `action` holds the launcher, the installer and the user documentation. The
+- `action` holds the launcher, the expression helper and the user
+  documentation. The
   build writes `action.yml` from the `Actions` derive.
 - `nix` holds the build, checks and lint modules; `ast-grep-rules` and
   `rule-tests` hold the code rules and their tests.
