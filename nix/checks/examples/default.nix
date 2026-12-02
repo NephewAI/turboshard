@@ -70,6 +70,7 @@
         }:
         let
           source = ../../../examples + "/${example}";
+          second = lib.concatLines expectSecond;
           pnpmDeps = pkgs.pnpm_10.fetchDeps {
             pname = "example-${example}";
             version = "0";
@@ -100,7 +101,7 @@
             EXPECT = builtins.toFile "expect-${name}" (lib.concatLines expect);
           }
           // lib.optionalAttrs (expectSecond != null) {
-            EXPECT_SECOND = builtins.toFile "second-${name}" (lib.concatLines expectSecond);
+            EXPECT_SECOND = builtins.toFile "second" second;
           }
           // lib.optionalAttrs (breakLine != null) {
             EXPECT_FAILURE = "1";
