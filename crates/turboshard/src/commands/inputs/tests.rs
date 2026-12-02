@@ -102,3 +102,16 @@ fn a_scope_or_shards_value_that_is_not_listed_fails() {
         assert_eq!(parsed.is_ok(), text.parse::<ShardCount>().is_ok());
     });
 }
+
+#[test]
+fn a_run_without_a_shard_fails_naming_the_shard_input() {
+    check!().with_type::<String>().for_each(|blank| {
+        let blank = blank.chars().filter(|c| c.is_whitespace()).collect();
+        let inputs: ActionInputs =
+            [(String::from("shard"), blank)].into_iter().collect();
+        let said = inputs
+            .parse_into::<RunInputs>()
+            .map_err(|error| error.to_string());
+        assert!(said.is_err_and(|text| text.contains("shard")));
+    });
+}

@@ -22,11 +22,10 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@v14
       - id: build
         run: |
-          nix build .#default .#e2e-cache .#action --accept-flake-config
+          nix build .#e2e-cache .#action --accept-flake-config
           {
-            echo "bin=$(readlink -f result/bin/turboshard)"
-            echo "cache=$(readlink -f result-1/bin/turboshard-e2e-cache)"
-            echo "action=$(readlink -f result-2)"
+            echo "cache=$(readlink -f result/bin/turboshard-e2e-cache)"
+            echo "action=$(readlink -f result-1)"
           } >> "$GITHUB_OUTPUT"
       - id: app
         uses: actions/create-github-app-token@v3.4.0
@@ -42,7 +41,6 @@ jobs:
       - name: Register two box runners and four overflow runners on this machine
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
-          TURBOSHARD_BIN: ${{ steps.build.outputs.bin }}
         run: |
           nix develop --accept-flake-config -c \
             tests/e2e/github/start-runners.sh box 2 overflow 4

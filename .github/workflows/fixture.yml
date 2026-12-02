@@ -17,9 +17,6 @@ env:
   TURBO_TEAMID: ${{ vars.FIXTURE_TURBO_TEAMID }}
   # in the fixture's globalEnv, so every run misses
   FIXTURE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
-  TURBOSHARD_BIN: >-
-    ${{ inputs.from == 'build'
-    && format('{0}/.turboshard/turboshard', github.workspace) || '' }}
 jobs:
   plan:
     runs-on: starsling-ubuntu-26.04

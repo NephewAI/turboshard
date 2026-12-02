@@ -69,9 +69,8 @@ Other commands that exist:
 
 - `nix develop -c ast-grep scan` and `ast-grep test` run the rules and their
   tests. `ast-grep test -U` updates the snapshots after a rule change.
-- `nix build .#default` builds the release binary, `.#release` the gzipped
-  assets for every pin, `.#action` the files of the listed action repository
-  and `.#e2e-cache` the cache the end-to-end tests use.
+- `nix build .#default` builds the release binary, `.#action` the files of the
+  listed action repository, binaries included, and `.#e2e-cache` the cache the end-to-end tests use.
 - `cargo deny check advisories` needs the network, so CI runs it outside the
   sandbox.
 
@@ -88,8 +87,11 @@ Other commands that exist:
 - **A node24 launcher starts the binary.** Only a JavaScript action's process
   gets the runtime variables, such as `ACTIONS_RUNTIME_TOKEN`, that
   `actions/cache` needs. A composite step gets only the OIDC pair. So the
-  action is a few lines of JavaScript that start the binary with the whole
-  environment.
+  action is a short `action/index.ts`, which Node strips of types and runs,
+  that execs the binary with the whole environment. The action carries the
+  static musl builds of the newest turbo pin in `bin/`, for Linux x64 and
+  arm64: there is no download, checksum or tool cache. A repository pinning
+  another turbo version is refused by the version guard.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

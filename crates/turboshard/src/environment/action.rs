@@ -11,7 +11,7 @@ action_struct! {
         icon = "layers",
         color = "blue",
         path = "./action/action.yml",
-        entrypoint = "./action/index.js"
+        entrypoint = "./action/index.ts"
     )]
     ;
     command = "" : "plan, run, gate or install",

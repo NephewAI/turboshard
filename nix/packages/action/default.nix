@@ -1,6 +1,7 @@
 { config, lib, ... }:
 let
   newest = lib.last config.turboPins;
+  inherit (config.turboshard) armTarget;
   root = ../../..;
   hasGenerator = builtins.pathExists (
     root + "/crates/turboshard/examples/generate.rs"
@@ -8,7 +9,7 @@ let
 in
 {
   perSystem =
-    { config, ... }:
+    { config, system, ... }:
     let
       inherit (config.rust) workspace;
 
@@ -26,6 +27,21 @@ in
           installPhaseCommand = "true";
         }
       );
+      # x86_64-linux also cross compiles arm64, as StarSling runs only x64.
+      binaries =
+        {
+          x86_64-linux = [
+            {
+              name = "linux-x64";
+              build = config.turboshardFor newest;
+            }
+            {
+              name = "linux-arm64";
+              build = config.turboshardCrossFor armTarget newest;
+            }
+          ];
+        }
+        .${system} or [ ];
     in
     {
       # The files of the repository that lists the action.
@@ -34,12 +50,15 @@ in
         file = ./assemble.sh;
         args = [
           "${config.turboshardFor newest}/share/action/action.yml"
-          "${root + "/action/index.js"}"
-          "${root + "/action/install.sh"}"
+          "${root + "/action/index.ts"}"
           "${root + "/action/README.md"}"
           "${config.packages.expressions-helper}"
+          (lib.optionalString hasGenerator "${generated}")
         ]
-        ++ lib.optional hasGenerator "${generated}";
+        ++ lib.concatMap (binary: [
+          binary.name
+          (lib.getExe binary.build)
+        ]) binaries;
       };
     };
 }

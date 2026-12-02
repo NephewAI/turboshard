@@ -5,7 +5,6 @@
 set -euo pipefail
 
 : "${SANDBOX:?}" "${RUNNER_VERSION:?}" "${RUNNER_TEMP:?}" "${GITHUB_RUN_ID:?}"
-: "${TURBOSHARD_BIN:?}"
 export RUNNER_ALLOW_RUNASROOT=1
 
 tarball=$RUNNER_TEMP/runner.tgz
@@ -24,7 +23,6 @@ start_one() {
     --token "$token" --name "e2e-$GITHUB_RUN_ID-$label-$i" \
     --labels "$label" --no-default-labels --work _work >config.log)
   {
-    echo "TURBOSHARD_BIN=$TURBOSHARD_BIN"
     echo "TURBO_API=http://localhost:8000"
     echo "TURBO_TOKEN=e2e"
     echo "TURBO_TEAMID=team_e2e"

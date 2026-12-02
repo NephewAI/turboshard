@@ -6,8 +6,6 @@ on:
       # build: the artifact named turboshard, as ci.yml and release.yml stage it
       from: { type: string, default: build }
 permissions: { contents: read, actions: read }
-env:
-  TURBOSHARD_BIN: ${{ format('{0}/.turboshard/turboshard', github.workspace) }}
 jobs:
   native:
     name: contract-native

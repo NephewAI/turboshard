@@ -42,9 +42,6 @@ runs:
     - if: inputs.from == 'build'
       uses: actions/download-artifact@v8.0.2
       with: { name: "${{ inputs.artifact }}", path: .turboshard }
-    - if: inputs.from == 'build'
-      shell: bash
-      run: chmod +x .turboshard/turboshard
     - if: inputs.from == 'release'
       uses: actions/checkout@v7.0.1
       with:

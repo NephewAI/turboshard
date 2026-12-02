@@ -54,9 +54,5 @@ name = "binary"
 path = "tests/binary/cases.rs"
 
 [[test]]
-name = "install_script"
-path = "tests/install_script/cases.rs"
-
-[[test]]
 name = "sigterm"
 path = "tests/sigterm/cases.rs"

@@ -42,15 +42,13 @@ impl VersionError {
     /// What to do about it, for color-eyre's suggestion.
     #[must_use]
     pub fn suggested_fix(&self) -> Option<String> {
-        let Self::Mismatch { repo, .. } = self else {
+        let Self::Mismatch { repo, linked, .. } = self else {
             return None;
         };
         Some(format!(
-            concat!(
-                "no release has a {} build yet. Builds follow each turbo ",
-                "release within a day; then update the action's pin"
-            ),
-            repo
+            "this action ships turbo {linked} only, and the repository pins \
+             {repo}: pin turbo {linked}, or use a turboshard release built \
+             for {repo}"
         ))
     }
 }

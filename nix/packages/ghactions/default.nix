@@ -19,7 +19,7 @@
         };
     in
     {
-      # A node24 action: runs.using and runs.main, from an entrypoint .js file.
+      # A node24 action from a .js or .ts entrypoint, with no output values.
       packages.patched-ghactions-core = patched {
         pname = "ghactions-core";
         hash = "sha256-G7vLvZB5YADiQiV2oOOvGSpguqDLsdXBwGZW88+YUTA=";

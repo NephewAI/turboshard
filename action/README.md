@@ -64,7 +64,7 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 
 ## Limits
 
-Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. The installer fails with a clear error when `command: run` has no `shard`.
+Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. `command: run` without `shard` fails naming the input.
 
 ## Setups
 
@@ -76,6 +76,6 @@ A later job step reads a setup step's output from the turboshard step: `steps.<t
 
 A failed command prints its error, raises an error annotation and exits 1. Otherwise it exits 0.
 
-## How it installs
+## How it launches
 
-The action is a `node24` action whose `action.yml` is generated from the binary's input and output types. `index.js` runs `install.sh` and starts the binary with the job's whole environment, because only a JavaScript action gets the runtime variables, such as `ACTIONS_RUNTIME_TOKEN`, that `actions/cache` needs. The installer downloads the build for the runner and the repository's exact turbo version, read from `package.json`. It checks the archive's and the binary's SHA-256 against `checksums.json` and caches the binary under `$RUNNER_TOOL_CACHE`. It checks the binary again on every run, cached or not. It needs `jq`, which GitHub's and StarSling's Ubuntu images have. v1 runs on Linux x64 and arm64.
+The action is a `node24` action whose `action.yml` is generated from the binary's input and output types. `index.ts`, which Node runs without a build step, replaces itself (`process.execve`) with the binary in `bin/` that matches the runner, so the binary is the step's process, gets the runner's signals directly, and keeps the job's whole environment, because only a JavaScript action gets the runtime variables, such as `ACTIONS_RUNTIME_TOKEN`, that `actions/cache` needs. Both static binaries, for Linux x64 and arm64, ship inside the action, so a run downloads nothing, and the action's git SHA pins its content. The binaries link the newest supported turbo version, and a repository that pins another is refused with a message saying so. Other operating systems and architectures fail with an error.

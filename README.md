@@ -44,7 +44,7 @@ tag, so builds and checks never read `vendor/`.
 
 ## Releases
 
-A tag runs the release workflow. It builds every pin's static binary for x64
-and arm64 with `nix build .#release`, gzips them with checksums, and publishes
-them with the files from `nix build .#action`. The installer in the action
-picks the asset that matches the repository's turbo version.
+A tag runs the release workflow. It builds the newest pin's static binary for
+x64 and arm64 and commits it into the action with the files from
+`nix build .#action`. The action's git SHA pins the binaries, so there is no
+download and no checksum.

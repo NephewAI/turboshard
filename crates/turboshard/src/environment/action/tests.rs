@@ -63,8 +63,8 @@ fn the_action_runs_the_launcher_on_node24_and_never_passes_every_input_as_json()
         let using = runs.and_then(|runs| runs.get("using"));
         assert_eq!(using.and_then(Value::as_str), Some("node24"));
         let main = runs.and_then(|runs| runs.get("main"));
-        assert_eq!(main.and_then(Value::as_str), Some("index.js"));
-        assert!(Path::new(ACTION_DIR).join("index.js").is_file());
+        assert_eq!(main.and_then(Value::as_str), Some("index.ts"));
+        assert!(Path::new(ACTION_DIR).join("index.ts").is_file());
         assert!(runs.and_then(|runs| runs.get("steps")).is_none());
         let text =
             std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;

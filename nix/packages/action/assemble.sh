@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Lays out the listed action repository: action.yml, its launcher and installer,
-# the expression helper and its library, the docs, and the config schema and Pkl
-# package when they are generated.
-out=$1 action_yml=$2 launcher=$3 install_sh=$4 readme=$5 helper=$6
-generated=${7:-}
+# Lays out the listed action repository: action.yml, its launcher, the
+# expression helper and its library, both binaries, the docs, and the config
+# schema and Pkl package when they are generated.
+out=$1 action_yml=$2 launcher=$3 readme=$4 helper=$5 generated=$6
+shift 6
 
-mkdir -p "$out"
+mkdir -p "$out/bin"
 cp "$action_yml" "$out/action.yml"
-cp "$launcher" "$out/index.js"
-cp "$install_sh" "$out/install.sh"
+cp "$launcher" "$out/index.ts"
 cp "$helper/expressions.ts" "$out/expressions.ts"
 cp -rL "$helper/node_modules" "$out/node_modules"
 cp "$readme" "$out/README.md"
@@ -16,3 +15,7 @@ if [[ -n $generated ]]; then
   cp "$generated/turboshard.schema.json" "$generated/TurboShard.pkl" \
     "$generated/PklProject" "$out/"
 fi
+while (($# > 0)); do
+  cp "$2" "$out/bin/turboshard-$1"
+  shift 2
+done

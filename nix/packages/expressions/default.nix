@@ -20,13 +20,14 @@
         ];
       };
 
-      # The helper type-checks under strict TypeScript.
+      # The helper and launcher type-check under strict TypeScript.
       checks.expressions-types = config.scripts.run {
         name = "expressions-types";
         file = ./typecheck.sh;
         runtimeInputs = [ pkgs.typescript ];
         args = [
           "${root + "/action/expressions.ts"}"
+          "${root + "/action/index.ts"}"
           "${root + "/action/tsconfig.json"}"
           "${root + "/action/package.json"}"
           "${nodeModules}/node_modules"
