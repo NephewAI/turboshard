@@ -65,7 +65,7 @@ pub use plan::{
 };
 pub use pool::{
     FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,
-    RunsOn,
+    RunsOn, RunsOnGroup,
 };
 pub use profile::{
     BadSpeed, CpuCount, NotPositive, RamPerCpu, RunnerRam, RunnerSpeed,

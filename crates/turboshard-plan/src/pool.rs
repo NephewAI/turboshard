@@ -11,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::names::{CapName, JobGroup, PoolName};
 use crate::profile::ShardProfile;
 
-pub use runs_on::{RenderedRunsOn, RunsOn};
+pub use runs_on::{RenderedRunsOn, RunsOn, RunsOnGroup};
 
 /// Where a shard waits when its pool's fleet has nothing free.
 #[derive(

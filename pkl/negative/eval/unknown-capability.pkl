@@ -1,0 +1,11 @@
+// A pool names a capability that nothing defines.
+amends "../../TurboShard.pkl"
+
+turbo { tasks { "test" } }
+
+pools {
+  ["ubuntu"] {
+    `runs-on` = "ubuntu-latest"
+    has { "linux"; "nonesuch" }
+  }
+}

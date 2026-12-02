@@ -21,7 +21,10 @@ pub struct SelectConfig {
     /// Which tasks stay: cache misses, affected ones or all.
     pub run: SelectRun,
     /// With `affected`, the ref to diff against; empty is the PR's base.
-    #[serde(deserialize_with = "non_empty")]
+    #[serde(
+        deserialize_with = "non_empty",
+        skip_serializing_if = "Option::is_none"
+    )]
     #[generator(crate::generate_optional_text())]
     pub base: Option<String>,
     /// What happens to tasks with `cache: false`.

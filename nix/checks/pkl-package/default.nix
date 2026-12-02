@@ -2,7 +2,7 @@
   perSystem =
     { config, pkgs, ... }:
     let
-      # The two examples the check runs.
+      # The loader the twins render through.
       examples = config.rust.buildMember {
         name = "turboshard";
         mode = "examples";
@@ -18,9 +18,10 @@
           pkgs.pkl
         ];
         args = [
-          "${examples}/bin/generate"
+          "${config.packages.turboshard-package}"
           "${examples}/bin/load"
           "${../../../examples}"
+          "${../../../pkl/negative}"
         ];
       };
     };

@@ -13,6 +13,7 @@ use crate::time::DurationSeconds;
 /// A weight for the tasks a matcher picks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(with = "RawFallbackRule")]
 pub struct FallbackRule {
     /// Which tasks the rule weighs.
     #[serde(flatten)]
@@ -21,17 +22,17 @@ pub struct FallbackRule {
     pub seconds: DurationSeconds,
 }
 
-/// A fallback rule as written: every matcher optional, to be checked.
-#[derive(Deserialize)]
+/// A weight for the tasks one of `id`, `task`, `package` and `tag` picks.
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 struct RawFallbackRule {
-    /// The `id` matcher.
+    /// One task, by its full id.
     id: Option<TaskKey>,
-    /// The `task` matcher.
+    /// Every task of this name.
     task: Option<TaskName>,
-    /// The `package` matcher.
+    /// Every task of this package.
     package: Option<PackageName>,
-    /// The `tag` matcher.
+    /// Every task carrying this tag, its own or its package's.
     tag: Option<TaskTag>,
     /// The rule's weight.
     seconds: DurationSeconds,

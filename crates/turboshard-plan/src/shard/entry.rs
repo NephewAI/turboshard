@@ -93,9 +93,9 @@ impl ShardRenderer<'_, '_> {
                 RenderedRunsOn::Label(template.render_shard(ctx)?)
             }
             RunsOn::Labels(labels) => RenderedRunsOn::Labels(labels.clone()),
-            RunsOn::Group { group, labels } => RenderedRunsOn::Group {
-                group: group.clone(),
-                labels: labels.clone(),
+            RunsOn::Group(own) => RenderedRunsOn::Group {
+                group: own.group.clone(),
+                labels: own.labels.clone(),
             },
         })
     }

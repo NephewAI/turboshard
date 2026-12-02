@@ -100,7 +100,7 @@ impl ResolvedConfig {
         let runs_on =
             self.pools.values().filter_map(|pool| match &pool.runs_on {
                 RunsOn::Label(template) => Some(template),
-                RunsOn::Labels(_) | RunsOn::Group { .. } => None,
+                RunsOn::Labels(_) | RunsOn::Group(_) => None,
             });
         self.env
             .values()

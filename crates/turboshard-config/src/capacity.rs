@@ -2,11 +2,11 @@
 
 use bolero_generator::{TypeGenerator, produce};
 use raw::RawCapacity;
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 mod raw;
-mod schema;
 
 /// What a fleet probe asks GitHub for.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -31,9 +31,18 @@ pub enum CapacityProbe {
 /// assert!(serde_yaml_ng::from_str::<RunnerCapacity>(both).is_err());
 /// ```
 #[derive(
-    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
 )]
 #[serde(try_from = "RawCapacity", into = "RawCapacity")]
+#[schemars(with = "RawCapacity")]
+#[schemars(rename = "Capacity")]
 pub struct RunnerCapacity {
     /// The probe.
     pub probe: CapacityProbe,

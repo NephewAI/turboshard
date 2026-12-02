@@ -15,17 +15,8 @@ in
       ...
     }:
     let
-      examples = config.rust.buildMember {
-        name = "turboshard";
-        mode = "examples";
-      };
-
-      # The schema and the Pkl package, which the config example writes.
-      generated = config.scripts.run {
-        name = "turboshard-generated";
-        file = ./generate.sh;
-        args = [ "${examples}/bin/generate" ];
-      };
+      # The schema and the Pkl package.
+      generated = config.packages.turboshard-package;
 
       # x86_64-linux also cross compiles arm64, as StarSling runs only x64.
       binaries =

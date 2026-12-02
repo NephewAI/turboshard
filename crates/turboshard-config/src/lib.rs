@@ -9,7 +9,6 @@ mod error;
 mod load;
 mod model;
 mod nearest;
-mod one_of;
 mod place;
 mod resolve;
 mod selected;

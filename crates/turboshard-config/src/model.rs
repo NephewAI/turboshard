@@ -4,7 +4,9 @@ use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
 use indexmap::IndexMap;
-use schemars::JsonSchema;
+use schemars::generate::SchemaSettings;
+use schemars::transform::RecursiveTransform;
+use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
@@ -16,12 +18,14 @@ use super::capability::ResolvedCapability;
 mod non_empty;
 mod overlay;
 mod pool;
+mod schema;
 mod select;
 mod version;
 
 pub use non_empty::{FillableCollection, NonEmpty, PoolNames};
 pub use overlay::{OverlayExcept, TaskOverlay};
 pub use pool::PoolConfig;
+use schema::PklSchemaShape;
 pub use select::SelectConfig;
 pub use version::SchemaVersion;
 
@@ -36,7 +40,7 @@ pub struct RawConfig {
     /// What to run.
     pub turbo: TurboSettings,
     /// The most runners one run starts in a job group, 1 to 256.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<MaxRunners>,
     /// Which tasks a run keeps.
     #[serde(default)]
@@ -72,6 +76,17 @@ pub struct RawConfig {
     /// How a run behaves.
     #[serde(default)]
     pub run: RunSettings,
+}
+
+impl RawConfig {
+    /// The config's JSON Schema, shaped for Pkl.
+    #[must_use]
+    pub fn to_json_schema() -> Schema {
+        SchemaSettings::draft2020_12()
+            .with_transform(RecursiveTransform(PklSchemaShape))
+            .into_generator()
+            .into_root_schema_for::<Self>()
+    }
 }
 
 /// What `turbo run` takes.

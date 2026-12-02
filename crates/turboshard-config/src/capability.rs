@@ -1,6 +1,7 @@
 //! What a task can need: a host trait, or a setup the shard runs.
 
 use bolero_generator::{TypeGenerator, produce};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{CapName, DurationSeconds};
 
@@ -9,8 +10,8 @@ use raw::RawCapability;
 
 mod error;
 mod raw;
-mod schema;
 mod setup;
+mod shared_keys;
 
 pub use error::CapabilityError;
 pub use setup::{ActionWithInputs, CapabilitySetup};
@@ -30,9 +31,18 @@ pub use setup::{ActionWithInputs, CapabilitySetup};
 /// );
 /// ```
 #[derive(
-    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
 )]
 #[serde(try_from = "RawCapability", into = "RawCapability")]
+#[schemars(with = "RawCapability")]
+#[schemars(rename = "Capability")]
 pub enum ResolvedCapability {
     /// The runner has it already: `host: true`.
     Host,

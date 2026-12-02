@@ -16,7 +16,7 @@ impl PreparedCheck<'_, '_> {
         let labels =
             request.pools.iter().filter_map(|pool| match &pool.runs_on {
                 RunsOn::Label(template) => Some(template),
-                RunsOn::Labels(_) | RunsOn::Group { .. } => None,
+                RunsOn::Labels(_) | RunsOn::Group(_) => None,
             });
         request.env.values().chain(overlays).chain(labels)
     }

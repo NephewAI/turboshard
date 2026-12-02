@@ -25,14 +25,27 @@ pub enum RunsOn {
     /// Several labels.
     Labels(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<Label>),
     /// A runner group and labels within it.
-    Group {
-        /// The group's name.
-        group: Label,
-        /// Labels a runner in the group carries.
-        #[serde(default)]
-        #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
-        labels: Vec<Label>,
-    },
+    Group(RunsOnGroup),
+}
+
+/// A runner group and the labels a runner in it carries.
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
+)]
+pub struct RunsOnGroup {
+    /// The group's name.
+    pub group: Label,
+    /// Labels a runner in the group carries.
+    #[serde(default)]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub labels: Vec<Label>,
 }
 
 /// A `runs-on` ready for a matrix entry.

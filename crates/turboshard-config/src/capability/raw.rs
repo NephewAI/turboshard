@@ -1,13 +1,15 @@
 //! A capability as written, and how it becomes one of the three kinds.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{CapName, DurationSeconds};
 
+use super::shared_keys::SharedKeys;
 use super::{CapabilityError, CapabilitySetup, ResolvedCapability};
 use crate::step::SetupStep;
 
-/// A capability as written: every key optional.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// What a task can need: exactly one of `host: true`, `setup` and `steps`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub(super) struct RawCapability {
     /// `host: true`.
@@ -18,6 +20,7 @@ pub(super) struct RawCapability {
     setup: Option<CapabilitySetup>,
     /// Workflow steps.
     #[serde(skip_serializing_if = "Option::is_none")]
+    #[schemars(length(min = 1))]
     steps: Option<Vec<SetupStep>>,
     /// Steps run after the shard's tasks.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -28,61 +31,6 @@ pub(super) struct RawCapability {
     /// Planned setup time.
     #[serde(skip_serializing_if = "Option::is_none")]
     setup_seconds: Option<DurationSeconds>,
-}
-
-/// The keys a setup and steps capability share, as written.
-struct SharedKeys {
-    /// Setups to start after.
-    after: Vec<CapName>,
-    /// Planned setup time.
-    seconds: Option<DurationSeconds>,
-}
-
-impl SharedKeys {
-    /// Neither key was written.
-    fn is_empty(&self) -> bool {
-        self.after.is_empty() && self.seconds.is_none()
-    }
-
-    /// A host takes neither key.
-    fn into_host_capability(
-        self,
-    ) -> Result<ResolvedCapability, CapabilityError> {
-        if self.is_empty() {
-            Ok(ResolvedCapability::Host)
-        } else {
-            Err(CapabilityError::HostWithSetupKeys)
-        }
-    }
-
-    /// A capability set up by one action.
-    fn into_action_capability(
-        self,
-        setup: CapabilitySetup,
-    ) -> ResolvedCapability {
-        ResolvedCapability::Action {
-            setup,
-            after: self.after,
-            setup_seconds: self.seconds.unwrap_or_default(),
-        }
-    }
-
-    /// A capability set up by steps, of which there must be one.
-    fn into_steps_capability(
-        self,
-        steps: Vec<SetupStep>,
-        post: Vec<SetupStep>,
-    ) -> Result<ResolvedCapability, CapabilityError> {
-        if steps.is_empty() {
-            return Err(CapabilityError::NoSteps);
-        }
-        Ok(ResolvedCapability::Steps {
-            steps,
-            post,
-            after: self.after,
-            setup_seconds: self.seconds.unwrap_or_default(),
-        })
-    }
 }
 
 impl TryFrom<RawCapability> for ResolvedCapability {

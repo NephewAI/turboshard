@@ -29,7 +29,7 @@ pub struct PoolConfig {
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub refuses: Vec<CapName>,
     /// A fixed fleet's probe; none means no limit.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity: Option<RunnerCapacity>,
     /// What a class does when its only pools are full fixed fleets.
     #[serde(default)]

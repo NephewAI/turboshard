@@ -24593,11 +24593,6 @@ rec {
             packageId = "percent-encoding";
           }
           {
-            name = "schemars";
-            packageId = "schemars 1.2.3";
-            features = [ "indexmap2" ];
-          }
-          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];

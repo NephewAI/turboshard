@@ -1,33 +1,9 @@
-//! Writes the config's JSON Schema and its Pkl package into a directory.
-
-#[path = "generate/doc.rs"]
-mod doc;
-#[path = "generate/exclusive.rs"]
-mod exclusive;
-#[path = "generate/model.rs"]
-mod model;
-#[path = "generate/module.rs"]
-mod module;
-#[path = "generate/names.rs"]
-mod names;
-#[path = "generate/pkl.rs"]
-mod pkl;
-#[path = "generate/scalars.rs"]
-mod scalars;
-#[path = "generate/schema.rs"]
-mod schema;
-#[path = "generate/shape.rs"]
-mod shape;
-#[path = "generate/types.rs"]
-mod types;
+//! Writes the config's JSON Schema and its `PklProject` into a directory.
 
 use std::path::PathBuf;
 
-use schemars::schema_for;
 use turboshard::ProcessEnvironment;
 use turboshard_config::RawConfig;
-
-use self::pkl::PklRenderer;
 
 /// The package's version, from the crate's.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -74,11 +50,7 @@ impl OutputDir {
 
 fn main() -> eyre::Result<()> {
     let out = OutputDir::open_from_arguments()?;
-    let schema = serde_json::to_value(schema_for!(RawConfig))?;
-    let json = serde_json::to_string_pretty(&schema)?;
+    let json = serde_json::to_string_pretty(&RawConfig::to_json_schema())?;
     out.write_file("turboshard.schema.json", format!("{json}\n"))?;
-    let pkl = PklRenderer::from_definitions(PklRenderer::defs_of(&schema)?)
-        .render_module(&schema);
-    out.write_file("TurboShard.pkl", pkl)?;
     out.write_file("PklProject", render_project_file())
 }

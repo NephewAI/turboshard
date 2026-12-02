@@ -12,8 +12,7 @@ cp "$helper/expressions.ts" "$out/expressions.ts"
 cp -rL "$helper/node_modules" "$out/node_modules"
 cp "$readme" "$out/README.md"
 if [[ -n $generated ]]; then
-  cp "$generated/turboshard.schema.json" "$generated/TurboShard.pkl" \
-    "$generated/PklProject" "$out/"
+  cp "$generated"/* "$out/"
 fi
 while (($# > 0)); do
   cp "$2" "$out/bin/turboshard-$1"

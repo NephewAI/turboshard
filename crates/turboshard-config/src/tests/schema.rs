@@ -3,7 +3,6 @@
 use std::sync::LazyLock;
 
 use bolero::check;
-use schemars::schema_for;
 
 use super::support::{CaseError, build_base_config};
 use crate::RawConfig;
@@ -11,12 +10,12 @@ use crate::RawConfig;
 /// The compiled schema of the config.
 static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
     LazyLock::new(|| {
-        let schema = serde_json::to_value(schema_for!(RawConfig)).ok()?;
+        let schema = serde_json::to_value(RawConfig::to_json_schema()).ok()?;
         jsonschema::validator_for(&schema).ok()
     });
 
 /// Each change to the valid config: where it lands and what it puts there.
-const EDITS: [(&str, &str); 23] = [
+const EDITS: [(&str, &str); 11] = [
     ("/capabilities/c", r#"{ "setup": "actions/cache@v4" }"#),
     (
         "/capabilities/s/steps/0",
@@ -26,6 +25,24 @@ const EDITS: [(&str, &str); 23] = [
     ("/pools", "{}"),
     ("/profiles/p", "[]"),
     ("/capabilities/s", r#"{ "steps": [] }"#),
+    ("/capabilities/c", r#"{ "host": false, "setup": "$/x" }"#),
+    (
+        "/capabilities/c",
+        r#"{ "setup": "$/x", "after": ["s"], "setup-seconds": 3 }"#,
+    ),
+    (
+        "/capabilities/c",
+        r#"{ "steps": [{ "run": "x" }], "post": [{ "run": "x" }] }"#,
+    ),
+    (
+        "/pools/a/capacity",
+        r#"{ "runner-group": "g", "repo-runners": false }"#,
+    ),
+    ("/pools/a", r#"{ "runs_on": "x" }"#),
+];
+
+/// Edits the schema allows and loading refuses: exactly-one-of and not-both.
+const LEFT_TO_LOADING: [(&str, &str); 11] = [
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",
@@ -40,7 +57,6 @@ const EDITS: [(&str, &str); 23] = [
         r#"{ "run": "x", "with": { "a": "b" } }"#,
     ),
     ("/capabilities/c", r#"{ "host": true, "setup": "$/x" }"#),
-    ("/capabilities/c", r#"{ "host": false, "setup": "$/x" }"#),
     ("/capabilities/c", r#"{ "host": false }"#),
     ("/capabilities/c", r#"{ "host": true, "after": ["s"] }"#),
     (
@@ -49,27 +65,13 @@ const EDITS: [(&str, &str); 23] = [
     ),
     (
         "/capabilities/c",
-        r#"{ "setup": "$/x", "after": ["s"], "setup-seconds": 3 }"#,
-    ),
-    (
-        "/capabilities/c",
         r#"{ "setup": "$/x", "post": [{ "run": "x" }] }"#,
-    ),
-    (
-        "/capabilities/c",
-        r#"{ "steps": [{ "run": "x" }], "post": [{ "run": "x" }] }"#,
     ),
     (
         "/pools/a/capacity",
         r#"{ "runner-group": "g", "repo-runners": true }"#,
     ),
-    (
-        "/pools/a/capacity",
-        r#"{ "runner-group": "g", "repo-runners": false }"#,
-    ),
     ("/pools/a/capacity", r#"{ "repo-runners": false }"#),
-    ("/pools/a/capacity", r#"{ "repo-runners": true }"#),
-    ("/pools/a", r#"{ "runs_on": "x" }"#),
 ];
 
 #[test]
@@ -102,6 +104,27 @@ fn the_schema_and_the_parser_accept_and_refuse_the_same_edits() {
                 validator.is_valid(&config),
                 parsed.is_ok(),
                 "{at} {text}: {parsed:?}"
+            );
+            Ok::<(), CaseError>(())
+        });
+}
+
+#[test]
+fn the_schema_leaves_exclusive_keys_to_loading_which_refuses_them() {
+    check!()
+        .with_generator(0..LEFT_TO_LOADING.len())
+        .exhaustive()
+        .for_each(|index| {
+            let validator = VALIDATOR.as_ref().ok_or(CaseError::Missing)?;
+            let (at, text) =
+                LEFT_TO_LOADING.get(*index).ok_or(CaseError::Missing)?;
+            let mut config = build_base_config();
+            let slot = config.pointer_mut(at).ok_or(CaseError::Missing)?;
+            *slot = serde_json::from_str(text)?;
+            assert!(validator.is_valid(&config), "{at} {text}");
+            assert!(
+                serde_json::from_value::<RawConfig>(config).is_err(),
+                "{at} {text}"
             );
             Ok::<(), CaseError>(())
         });

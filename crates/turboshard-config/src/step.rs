@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::EnvVar;
 
@@ -12,7 +13,6 @@ use super::text::{StepId, StepInput};
 mod error;
 mod raw;
 mod scalar;
-mod schema;
 
 pub use error::StepError;
 use raw::RawStep;
@@ -42,9 +42,18 @@ pub enum StepAction {
 
 /// A workflow step, as a job holds it.
 #[derive(
-    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
 )]
 #[serde(try_from = "RawStep", into = "RawStep")]
+#[schemars(with = "RawStep")]
+#[schemars(rename = "Step")]
 pub struct SetupStep {
     /// The id later steps read outputs by.
     pub id: Option<StepId>,
@@ -67,3 +76,6 @@ pub struct SetupStep {
     /// Minutes before it is cancelled.
     pub timeout_minutes: Option<ScalarText>,
 }
+
+#[cfg(test)]
+mod tests;

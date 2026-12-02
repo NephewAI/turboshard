@@ -53,12 +53,10 @@ fn runs_on_is_rendered_per_shard() {
                 RunsOn::Labels(labels) => {
                     Some(RenderedRunsOn::Labels(labels.clone()))
                 }
-                RunsOn::Group { group, labels } => {
-                    Some(RenderedRunsOn::Group {
-                        group: group.clone(),
-                        labels: labels.clone(),
-                    })
-                }
+                RunsOn::Group(own) => Some(RenderedRunsOn::Group {
+                    group: own.group.clone(),
+                    labels: own.labels.clone(),
+                }),
             };
             assert_eq!(Some(&shard.entry.runs_on), want.as_ref());
         });

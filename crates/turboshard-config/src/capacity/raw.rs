@@ -1,12 +1,13 @@
 //! A capacity as written, and how it becomes a probe.
 
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, RunnerReserve};
 
 use super::{CapacityError, CapacityProbe, RunnerCapacity};
 
-/// A capacity as written: every key optional.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// A fixed fleet: exactly one of `runner-group` and `repo-runners`.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub(super) struct RawCapacity {
     /// An org runner group.

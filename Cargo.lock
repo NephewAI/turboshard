@@ -7350,7 +7350,6 @@ dependencies = [
  "nix 0.28.0",
  "octocrab",
  "percent-encoding",
- "schemars 1.2.3",
  "serde",
  "serde_json",
  "serde_yaml_ng",

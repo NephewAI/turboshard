@@ -1,7 +1,6 @@
 //! The matcher the weight rules and the tag rules share.
 
 use bolero_generator::TypeGenerator;
-use schemars::JsonSchema;
 use serde::Serialize;
 
 use crate::names::{PackageName, TaskName};
@@ -9,7 +8,7 @@ use crate::tag::TaskTag;
 use crate::task::TaskKey;
 
 /// What a rule matches on.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 pub enum RuleMatcher {
     /// One task, by its full id.

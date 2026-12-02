@@ -26,7 +26,7 @@ pub enum OverlayExcept {
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct TaskOverlay {
     /// Applies when this renders to other than empty or `false`; else always.
-    #[serde(default)]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<ShardTemplate>,
     /// Task ids the overlay skips.
     #[serde(default)]

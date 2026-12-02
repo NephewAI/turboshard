@@ -14,6 +14,7 @@ use crate::task::{TaskKey, TaskList, TurboTask};
 /// Tags added to the tasks a matcher picks.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
+#[schemars(with = "RawTagRule")]
 pub struct TagRule {
     /// Which tasks the rule tags.
     #[serde(flatten)]
@@ -23,17 +24,17 @@ pub struct TagRule {
     pub add: Vec<TaskTag>,
 }
 
-/// A tag rule as written: every matcher optional, to be checked.
-#[derive(Deserialize)]
+/// Tags added to the tasks one of `id`, `task`, `package` and `tag` picks.
+#[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 struct RawTagRule {
-    /// The `id` matcher.
+    /// One task, by its full id.
     id: Option<TaskKey>,
-    /// The `task` matcher.
+    /// Every task of this name.
     task: Option<TaskName>,
-    /// The `package` matcher.
+    /// Every task of this package.
     package: Option<PackageName>,
-    /// The `tag` matcher.
+    /// Every task carrying this tag, its own or its package's.
     tag: Option<TaskTag>,
     /// The tags to add.
     add: Vec<TaskTag>,

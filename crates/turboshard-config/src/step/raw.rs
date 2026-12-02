@@ -10,7 +10,7 @@ use super::{ScalarText, SetupStep, StepAction, StepError};
 use crate::action_ref::ActionRef;
 use crate::text::{StepId, StepInput};
 
-/// A step as written: every key optional.
+/// A workflow step: exactly one of `uses` and `run`.
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub(super) struct RawStep {
