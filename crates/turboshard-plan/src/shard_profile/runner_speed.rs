@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 /// A profile speed that must be a finite number above zero.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[error("speed must be a finite number above zero, got {0}")]
-pub struct BadSpeed(pub f64);
+pub struct BadSpeedError(pub f64);
 
 /// Relative speed: 2.0 plans the pool's work at half the time.
 #[derive(
@@ -50,12 +50,12 @@ impl Default for RunnerSpeed {
 }
 
 impl TryFrom<f64> for RunnerSpeed {
-    type Error = BadSpeed;
+    type Error = BadSpeedError;
 
     fn try_from(value: f64) -> Result<Self, Self::Error> {
         (value.is_finite() && value > 0.0)
             .then_some(Self(value))
-            .ok_or(BadSpeed(value))
+            .ok_or(BadSpeedError(value))
     }
 }
 

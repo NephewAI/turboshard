@@ -1,4 +1,4 @@
-//! Runs of one-task units that the doc examples and the properties share.
+//! Requests of one-task units that the doc examples and the properties share.
 
 use std::collections::BTreeMap;
 
@@ -18,91 +18,89 @@ use crate::task::{
 use crate::task_tag::TaskTag;
 use crate::weight_rules::WeightRules;
 
-/// Requests whose tasks each take [`ExampleRuns::TASK_SECONDS`].
-#[derive(Debug, Clone, Copy)]
-pub struct ExampleRuns;
+/// The planned seconds of every example task.
+pub(crate) const TASK_SECONDS: DurationSeconds = DurationSeconds(100);
 
-impl ExampleRuns {
-    /// The planned seconds of every task.
-    pub const TASK_SECONDS: DurationSeconds = DurationSeconds(100);
-
-    /// A pool in group `linux` with the default shard profile.
-    fn build_pool(name: &str, fleet: FleetKind, priority: i32) -> RunnerPool {
-        RunnerPool {
-            name: PoolName::from(name),
-            group: JobGroup::from("linux"),
-            runs_on: RunsOn::Labels(vec![Label::from(name)]),
-            has: Vec::new(),
-            refuses: Vec::new(),
-            fleet,
-            on_full: OnFull::Queue,
-            priority: PoolPriority(priority),
-            cost: RunnerCost(1.0),
-            shard: ShardProfile::default(),
-        }
+/// A pool in group `linux` with the default shard profile.
+fn build_example_pool(
+    name: &str,
+    fleet: FleetKind,
+    priority: i32,
+) -> RunnerPool {
+    RunnerPool {
+        name: PoolName::from(name),
+        group: JobGroup::from("linux"),
+        runs_on: RunsOn::Labels(vec![Label::from(name)]),
+        has: Vec::new(),
+        refuses: Vec::new(),
+        fleet,
+        on_full: OnFull::Queue,
+        priority: PoolPriority(priority),
+        cost: RunnerCost(1.0),
+        shard: ShardProfile::default(),
     }
+}
 
-    /// `count` tasks named after `prefix`, each pinned to `pin` when given.
-    fn build_tasks(
-        prefix: &str,
-        count: TaskCount,
-        pin: Option<&str>,
-    ) -> impl Iterator<Item = (TaskKey, TurboTask)> {
-        let tags = pin.map(|pool| TaskTag::Pool(PoolName::from(pool)));
-        let prefix = prefix.to_owned();
-        (0..count.0).map(move |at| {
-            let key = TaskKey {
-                package: PackageName(format!("{prefix}{at:05}")),
-                task: TaskName::from("t"),
-            };
-            let task = TurboTask {
-                hash: None,
-                hash_reason: None,
-                deps: Vec::new(),
-                tags: tags.iter().cloned().collect(),
-                package_tags: Vec::new(),
-                cacheable: CachePolicy::Cached,
-                script: ScriptPresence::Present,
-                listing: ListingStatus::Listed,
-                scope: AffectedScope::Affected,
-                pass_through_env: Vec::new(),
-            };
-            (key, task)
-        })
-    }
-
-    /// A request for these pools and tasks, every task at the same weight.
-    fn build_request(
-        pools: Vec<RunnerPool>,
-        tasks: BTreeMap<TaskKey, TurboTask>,
-        free: &[(&str, FreeRunners)],
-    ) -> PlanRequest {
-        let weights = WeightRules {
-            fallback: Vec::new(),
-            default_seconds: Self::TASK_SECONDS,
+/// `count` tasks named after `prefix`, each pinned to `pin` when given.
+fn build_example_tasks(
+    prefix: &str,
+    count: TaskCount,
+    pin: Option<&str>,
+) -> impl Iterator<Item = (TaskKey, TurboTask)> {
+    let tags = pin.map(|pool| TaskTag::Pool(PoolName::from(pool)));
+    let prefix = prefix.to_owned();
+    (0..count.0).map(move |at| {
+        let key = TaskKey {
+            package: PackageName(format!("{prefix}{at:05}")),
+            task: TaskName::from("t"),
         };
-        let free = free.iter().map(|(pool, n)| (PoolName::from(*pool), *n));
-        PlanRequest {
-            tasks: TaskList::new(tasks.into_iter().collect())
-                .unwrap_or_default(),
-            pools,
-            weights,
-            free: free.collect(),
-            ..PlanRequest::default()
-        }
-    }
+        let task = TurboTask {
+            hash: None,
+            hash_reason: None,
+            deps: Vec::new(),
+            tags: tags.iter().cloned().collect(),
+            package_tags: Vec::new(),
+            cacheable: CachePolicy::Cached,
+            script: ScriptPresence::Present,
+            listing: ListingStatus::Listed,
+            scope: AffectedScope::Affected,
+            pass_through_env: Vec::new(),
+        };
+        (key, task)
+    })
+}
 
+/// A request for these pools and tasks, every task at the same weight.
+fn build_example_request(
+    pools: Vec<RunnerPool>,
+    tasks: BTreeMap<TaskKey, TurboTask>,
+    free: &[(&str, FreeRunners)],
+) -> PlanRequest {
+    let weights = WeightRules {
+        fallback: Vec::new(),
+        default_seconds: TASK_SECONDS,
+    };
+    let free = free.iter().map(|(pool, n)| (PoolName::from(*pool), *n));
+    PlanRequest {
+        tasks: TaskList::new(tasks.into_iter().collect()).unwrap_or_default(),
+        pools,
+        weights,
+        free: free.collect(),
+        ..PlanRequest::default()
+    }
+}
+
+impl PlanRequest {
     /// One pool with no limit, and this many tasks.
     ///
     /// # Examples
     ///
     /// ```
     /// // The runner count follows ADR 0228's table at concurrency 2:
-    /// use turboshard_plan::examples::ExampleRuns;
-    /// use turboshard_plan::TaskCount;
+    /// use turboshard_plan::{PlanRequest, TaskCount};
     ///
     /// for (tasks, runners) in [(15, 9), (30, 15), (50, 23), (90, 40usize)] {
-    ///     let plan = ExampleRuns::overflow_only(TaskCount(tasks))
+    ///     let plan = PlanRequest::from_unlimited_pool(TaskCount(tasks))
     ///         .plan_shards()
     ///         .unwrap();
     ///     assert_eq!(plan.shards.len(), runners);
@@ -111,10 +109,9 @@ impl ExampleRuns {
     ///
     /// ```
     /// // A max is a ceiling, not a target:
-    /// use turboshard_plan::examples::ExampleRuns;
     /// use turboshard_plan::{PlanRequest, TaskCount};
     ///
-    /// let wide = ExampleRuns::overflow_only(TaskCount(200));
+    /// let wide = PlanRequest::from_unlimited_pool(TaskCount(200));
     /// let max = Some("48".parse().unwrap());
     /// let capped = PlanRequest { max, ..wide.clone() };
     /// assert_eq!(capped.plan_shards().unwrap().shards.len(), 48);
@@ -123,20 +120,19 @@ impl ExampleRuns {
     ///
     /// ```
     /// // With no max, GitHub's matrix limit holds and the plan warns:
-    /// use turboshard_plan::examples::ExampleRuns;
     /// use turboshard_plan::{PlanNote, TaskCount};
     ///
-    /// let run = ExampleRuns::overflow_only(TaskCount(700));
+    /// let run = PlanRequest::from_unlimited_pool(TaskCount(700));
     /// let plan = run.plan_shards().unwrap();
     /// assert_eq!(plan.shards.len(), 256);
     /// let first = plan.notes.first();
     /// assert!(matches!(first, Some(PlanNote::MatrixFull { .. })));
     /// ```
     #[must_use]
-    pub fn overflow_only(count: TaskCount) -> PlanRequest {
-        let pool = Self::build_pool("ubuntu", FleetKind::Unlimited, 0);
-        let tasks = Self::build_tasks("p", count, None);
-        Self::build_request(vec![pool], tasks.collect(), &[])
+    pub fn from_unlimited_pool(count: TaskCount) -> PlanRequest {
+        let pool = build_example_pool("ubuntu", FleetKind::Unlimited, 0);
+        let tasks = build_example_tasks("p", count, None);
+        build_example_request(vec![pool], tasks.collect(), &[])
     }
 
     /// nephew's pools: trx, a fixed fleet with some free, then `StarSling`.
@@ -145,11 +141,10 @@ impl ExampleRuns {
     ///
     /// ```
     /// // nephew's sample run, 2,000 planned seconds, trx full, gets 11:
-    /// use turboshard_plan::examples::ExampleRuns;
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
     /// use turboshard_plan::{RunnerCount, TaskCount};
     ///
-    /// let run = ExampleRuns::build_nephew_run(TaskCount(20), FreeRunners(0));
+    /// let run = PlanRequest::from_nephew_pools(TaskCount(20), FreeRunners(0));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// let starsling = PoolName::from("starsling");
@@ -159,11 +154,10 @@ impl ExampleRuns {
     /// trx's free runners go first, and `StarSling` takes the rest:
     ///
     /// ```
-    /// use turboshard_plan::examples::ExampleRuns;
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
     /// use turboshard_plan::{RunnerCount, TaskCount};
     ///
-    /// let run = ExampleRuns::build_nephew_run(TaskCount(90), FreeRunners(2));
+    /// let run = PlanRequest::from_nephew_pools(TaskCount(90), FreeRunners(2));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// assert_eq!(plan.runners_on(&PoolName::from("trx")), RunnerCount(2));
@@ -171,15 +165,16 @@ impl ExampleRuns {
     /// assert_eq!(plan.runners_on(&starsling), RunnerCount(38));
     /// ```
     #[must_use]
-    pub fn build_nephew_run(
+    pub fn from_nephew_pools(
         count: TaskCount,
         trx_free: FreeRunners,
     ) -> PlanRequest {
-        let trx = Self::build_pool("trx", FleetKind::Fixed, 100);
-        let starsling = Self::build_pool("starsling", FleetKind::Unlimited, 50);
-        let tasks = Self::build_tasks("p", count, None);
+        let trx = build_example_pool("trx", FleetKind::Fixed, 100);
+        let starsling =
+            build_example_pool("starsling", FleetKind::Unlimited, 50);
+        let tasks = build_example_tasks("p", count, None);
         let free = [("trx", trx_free)];
-        Self::build_request(vec![trx, starsling], tasks.collect(), &free)
+        build_example_request(vec![trx, starsling], tasks.collect(), &free)
     }
 
     /// A big class pinned to a box, and a small one to a trx, each with free.
@@ -188,10 +183,9 @@ impl ExampleRuns {
     ///
     /// ```
     /// // A big class can't starve a small one: each gets a runner first.
-    /// use turboshard_plan::examples::ExampleRuns;
     /// use turboshard_plan::{FreeRunners, PoolName, RunnerCount, TaskCount};
     ///
-    /// let run = ExampleRuns::big_and_small(
+    /// let run = PlanRequest::from_pinned_classes(
     ///     TaskCount(6),
     ///     TaskCount(1),
     ///     (FreeRunners(3), FreeRunners(0)),
@@ -201,17 +195,17 @@ impl ExampleRuns {
     /// assert_eq!(plan.runners_on(&PoolName::from("trx")), RunnerCount(1));
     /// ```
     #[must_use]
-    pub fn big_and_small(
+    pub fn from_pinned_classes(
         big: TaskCount,
         small: TaskCount,
         free: (FreeRunners, FreeRunners),
     ) -> PlanRequest {
-        let boxed = Self::build_pool("box", FleetKind::Fixed, 100);
-        let trx = Self::build_pool("trx", FleetKind::Fixed, 90);
-        let tasks = Self::build_tasks("b", big, Some("box"))
-            .chain(Self::build_tasks("s", small, Some("trx")));
+        let boxed = build_example_pool("box", FleetKind::Fixed, 100);
+        let trx = build_example_pool("trx", FleetKind::Fixed, 90);
+        let tasks = build_example_tasks("b", big, Some("box"))
+            .chain(build_example_tasks("s", small, Some("trx")));
         let free = [("box", free.0), ("trx", free.1)];
-        Self::build_request(vec![boxed, trx], tasks.collect(), &free)
+        build_example_request(vec![boxed, trx], tasks.collect(), &free)
     }
 }
 

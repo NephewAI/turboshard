@@ -36,7 +36,7 @@ impl GroupLoad {
                 classes: 0,
                 units: 0,
             });
-            load.time = load.time.saturating_plus(class.duration);
+            load.time += class.duration;
             load.classes = load.classes.saturating_add(1);
             load.units = load.units.saturating_add(class.units.len());
             loads

@@ -103,7 +103,7 @@ impl GroupSummary {
             (0usize, DurationMillis(0)),
             |(units, time), class| {
                 let units = units.saturating_add(class.units.len());
-                (units, time.saturating_plus(class.duration))
+                (units, time + class.duration)
             },
         );
         let shards = layout.shards.iter();

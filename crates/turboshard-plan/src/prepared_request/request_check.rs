@@ -8,16 +8,10 @@ use crate::plan_error::{CommaList, PlanError};
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 
-/// Checks the names a prepared request uses against what the config has.
-pub(super) struct PreparedCheck<'p, 'a> {
-    /// The request and its graph.
-    pub(super) prepared: &'p PreparedRequest<'a>,
-}
-
-impl PreparedCheck<'_, '_> {
+impl PreparedRequest<'_> {
     /// Fails on a tag that names no capability, pool or overlay.
     pub(super) fn check_tags(&self) -> Result<(), PlanError> {
-        let tasks = self.prepared.tasks.iter();
+        let tasks = self.tasks.iter();
         tasks
             .flat_map(|(id, task)| {
                 task.all_tags().map(move |tag| ((id, task), tag))
@@ -31,21 +25,19 @@ impl PreparedCheck<'_, '_> {
         (id, own): (&TaskKey, &TurboTask),
         tag: &TaskTag,
     ) -> Result<(), PlanError> {
-        let (prepared, task) = (self.prepared, id.clone());
+        let task = id.clone();
         match tag {
-            TaskTag::Needs(name) if !prepared.knows_cap(name) => {
+            TaskTag::Needs(name) if !self.knows_cap(name) => {
                 let known =
-                    CommaList(prepared.request.capabilities.capability_names());
+                    CommaList(self.request.capabilities.capability_names());
                 Err(PlanError::UnknownCapability {
                     name: name.clone(),
                     task,
                     known,
                 })
             }
-            TaskTag::Pool(name)
-                if prepared.request.pool_index(name).is_none() =>
-            {
-                let pools = prepared.request.pools.iter();
+            TaskTag::Pool(name) if self.request.pool_index(name).is_none() => {
+                let pools = self.request.pools.iter();
                 let pools =
                     CommaList(pools.map(|pool| pool.name.clone()).collect());
                 Err(PlanError::UnknownPool {
@@ -66,13 +58,12 @@ impl PreparedCheck<'_, '_> {
         task: &TurboTask,
         name: &OverlayName,
     ) -> Result<(), PlanError> {
-        let overlay =
-            self.prepared.request.overlays.get(name).ok_or_else(|| {
-                PlanError::UnknownOverlay {
-                    name: name.clone(),
-                    task: id.clone(),
-                }
-            })?;
+        let overlay = self.request.overlays.get(name).ok_or_else(|| {
+            PlanError::UnknownOverlay {
+                name: name.clone(),
+                task: id.clone(),
+            }
+        })?;
         let outside = overlay
             .set
             .keys()

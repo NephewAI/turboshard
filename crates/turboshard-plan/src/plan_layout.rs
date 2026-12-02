@@ -4,7 +4,6 @@ mod task_places;
 
 use std::collections::BTreeSet;
 
-use crate::fill_drafts::fill_drafts;
 use crate::names::CapName;
 use crate::placed_runners::PlacedRunners;
 use crate::plan_error::PlanError;
@@ -86,7 +85,7 @@ impl PlanLayout {
                     Some(ShardDraft::new(*at, request.pools.get(*at)?))
                 });
                 let mut drafts: Vec<ShardDraft<'p>> = pools.collect();
-                fill_drafts(class, units, &mut drafts, &request.capabilities);
+                class.pack_units(units, &mut drafts, &request.capabilities);
                 drafts.retain(|draft| !draft.units.is_empty());
                 drafts
             })

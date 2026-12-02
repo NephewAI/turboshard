@@ -9,8 +9,10 @@ use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-pub use positive_numbers::{CpuCount, NotPositive, RamPerCpu, TaskConcurrency};
-pub use runner_speed::{BadSpeed, RunnerSpeed};
+pub use positive_numbers::{
+    CpuCount, NotPositiveError, RamPerCpu, TaskConcurrency,
+};
+pub use runner_speed::{BadSpeedError, RunnerSpeed};
 
 /// The size and speed of one runner of a pool.
 ///

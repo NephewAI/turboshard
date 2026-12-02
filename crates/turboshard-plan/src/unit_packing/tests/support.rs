@@ -2,7 +2,6 @@
 
 use crate::capability_set::{CapabilityKind, CapabilitySet};
 use crate::duration::{DurationMillis, DurationSeconds};
-use crate::fill_drafts::fill_drafts;
 use crate::names::{CapName, JobGroup};
 use crate::routing_class::RoutingClass;
 use crate::runner_pool::RunnerPool;
@@ -62,7 +61,7 @@ pub(super) fn fill_plain<'p>(
         duration: DurationMillis::default(),
         group: JobGroup::default(),
     };
-    fill_drafts(&class, units, &mut drafts, caps);
+    class.pack_units(units, &mut drafts, caps);
     drafts
 }
 

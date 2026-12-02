@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 /// A profile number that must be above zero.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("must be above zero, got 0")]
-pub struct NotPositive;
+pub struct NotPositiveError;
 
 /// Vcpus of one runner of the pool, from 1 to 64 when generated.
 #[derive(
@@ -118,10 +118,10 @@ macro_rules! positive {
         }
 
         impl TryFrom<$int> for $ty {
-            type Error = NotPositive;
+            type Error = NotPositiveError;
 
             fn try_from(value: $int) -> Result<Self, Self::Error> {
-                <$nonzero>::new(value).map(Self).ok_or(NotPositive)
+                <$nonzero>::new(value).map(Self).ok_or(NotPositiveError)
             }
         }
 

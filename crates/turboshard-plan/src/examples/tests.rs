@@ -18,7 +18,7 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
             let tasks = TaskCount(u32::from(*tasks % 120));
             let request = PlanRequest {
                 max: *cap,
-                ..ExampleRuns::build_nephew_run(tasks, *free)
+                ..PlanRequest::from_nephew_pools(tasks, *free)
             };
             let planned = request.plan_shards();
             assert!(planned.is_ok());
@@ -47,7 +47,7 @@ fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
         .exhaustive()
         .for_each(|hundreds| {
             let each = DurationSeconds(hundreds.saturating_mul(100));
-            let mut request = ExampleRuns::overflow_only(TaskCount(300));
+            let mut request = PlanRequest::from_unlimited_pool(TaskCount(300));
             request.weights.default_seconds = each;
             let Ok(plan) = request.plan_shards() else {
                 return;
@@ -74,8 +74,8 @@ fn a_big_class_never_starves_a_small_one_and_extras_go_to_the_busier_class() {
             let big = TaskCount(u32::from(*big % 24));
             let small = TaskCount(u32::from(*small % 24));
             let free = (*box_free, *trx_free);
-            let Ok(plan) =
-                ExampleRuns::big_and_small(big, small, free).plan_shards()
+            let Ok(plan) = PlanRequest::from_pinned_classes(big, small, free)
+                .plan_shards()
             else {
                 return;
             };
@@ -104,7 +104,7 @@ fn the_wanted_runners_follow_the_pools_concurrency() {
         .with_type::<(u8, TaskConcurrency, Option<MaxRunners>)>()
         .for_each(|(tasks, concurrency, cap)| {
             let tasks = TaskCount(u32::from(*tasks));
-            let mut request = ExampleRuns::overflow_only(tasks);
+            let mut request = PlanRequest::from_unlimited_pool(tasks);
             request.max = *cap;
             request
                 .pools
@@ -113,8 +113,7 @@ fn the_wanted_runners_follow_the_pools_concurrency() {
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let wanted =
-                formula_runners(tasks, ExampleRuns::TASK_SECONDS, *concurrency);
+            let wanted = formula_runners(tasks, TASK_SECONDS, *concurrency);
             let ceiling = cap.unwrap_or(MATRIX_LIMIT).as_count();
             let wanted = usize::from(wanted.0.min(ceiling));
             let units = usize::try_from(tasks.0).unwrap_or(0);

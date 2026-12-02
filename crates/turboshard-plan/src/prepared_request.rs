@@ -10,8 +10,6 @@ use crate::plan_request::PlanRequest;
 use crate::task::{CachePolicy, TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 
-use request_check::PreparedCheck;
-
 /// A request whose names are checked, with its tasks by position.
 pub(crate) struct PreparedRequest<'a> {
     /// The request.
@@ -27,11 +25,8 @@ impl<'a> PreparedRequest<'a> {
             request,
             tasks: &request.tasks,
         };
-        let check = PreparedCheck {
-            prepared: &prepared,
-        };
-        check.check_tags()?;
-        check.check_variables()?;
+        prepared.check_tags()?;
+        prepared.check_variables()?;
         Ok(prepared)
     }
 

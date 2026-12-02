@@ -5,7 +5,6 @@ mod cache;
 mod capability_set;
 mod duration;
 mod env_overlay;
-mod fill_drafts;
 mod free_fleet;
 mod matrix_entry;
 mod max_runners;
@@ -35,10 +34,11 @@ mod task_explanation;
 mod task_tag;
 mod task_weight;
 mod template_context;
+mod unit_packing;
 mod unit_rules;
 mod weight_rules;
 
-pub mod examples;
+mod examples;
 
 pub use cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use capability_set::{CapabilityKind, CapabilitySet};
@@ -76,8 +76,8 @@ pub use shard_plan::{
     ShardPlan, ShardRef, SkippedTasks,
 };
 pub use shard_profile::{
-    BadSpeed, CpuCount, NotPositive, RamPerCpu, RunnerRam, RunnerSpeed,
-    ShardProfile, TaskConcurrency, TaskWorkers,
+    BadSpeedError, CpuCount, NotPositiveError, RamPerCpu, RunnerRam,
+    RunnerSpeed, ShardProfile, TaskConcurrency, TaskWorkers,
 };
 pub use shard_template::{
     OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,

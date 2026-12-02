@@ -26,8 +26,10 @@ fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
             order.sort_by_key(|(at, u)| (std::cmp::Reverse(u.duration), *at));
             let fresh = fill_plain(&[], &pools, &caps);
             order.into_iter().fold(fresh, |mut fresh, (at, unit)| {
-                let ends: Vec<f64> =
-                    fresh.iter().map(|d| d.finish_with(unit, &caps)).collect();
+                let ends: Vec<f64> = fresh
+                    .iter()
+                    .map(|d| d.to_finish_time(unit, &caps))
+                    .collect();
                 let best = ends.iter().copied().min_by(f64::total_cmp);
                 let lane = chosen.iter().position(|d| d.units.contains(&at));
                 let own = lane.and_then(|lane| ends.get(lane)).copied();
