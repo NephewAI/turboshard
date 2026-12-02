@@ -71,36 +71,47 @@ act_args=(
   --env AGENT_TOOLSDIRECTORY="$tool_cache"
 )
 
-status=0
-act "${act_args[@]}" 2>&1 | tee "$TMPDIR/log" || status=$?
+# Runs the workflow, then holds its log to the expectations file.
+run_and_check() {
+  local log=$1 wanted=$2 status=0
+  act "${act_args[@]}" 2>&1 | tee "$log" || status=$?
 
-if [[ -n ${EXPECT_FAILURE:-} ]]; then
-  ((status != 0)) || {
-    gum log --level error -- "act succeeded, but the workflow must fail"
-    exit 1
-  }
-else
-  ((status == 0)) || exit "$status"
+  if [[ -n ${EXPECT_FAILURE:-} ]]; then
+    ((status != 0)) || {
+      gum log --level error -- "act succeeded, but the workflow must fail"
+      exit 1
+    }
+  else
+    ((status == 0)) || exit "$status"
+  fi
+
+  # A line must appear in the log; one that starts with ! must not.
+  while IFS= read -r line; do
+    case $line in
+    "") ;;
+    "!"*)
+      ! grep -qF -- "${line#!}" "$log" || {
+        gum log --level error -- "unexpected in the act log: ${line#!}"
+        exit 1
+      }
+      ;;
+    *)
+      grep -qF -- "$line" "$log" || {
+        gum log --level error -- "missing from the act log: $line"
+        exit 1
+      }
+      ;;
+    esac
+  done <"$wanted"
+}
+
+run_and_check "$TMPDIR/log" "$EXPECT"
+
+# The mock now holds the first run's artifacts, so the second plan hits them.
+if [[ -n ${EXPECT_SECOND:-} ]]; then
+  run_and_check "$TMPDIR/second-log" "$EXPECT_SECOND"
+  cp "$TMPDIR/second-log" "$TMPDIR/log.second"
 fi
 
-# A line must appear in the log; one that starts with ! must not.
-while IFS= read -r line; do
-  case $line in
-  "") ;;
-  "!"*)
-    ! grep -qF -- "${line#!}" "$TMPDIR/log" || {
-      gum log --level error -- "unexpected in the act log: ${line#!}"
-      exit 1
-    }
-    ;;
-  *)
-    grep -qF -- "$line" "$TMPDIR/log" || {
-      gum log --level error -- "missing from the act log: $line"
-      exit 1
-    }
-    ;;
-  esac
-done <"$EXPECT"
-
 mkdir "$out"
-cp "$TMPDIR/log" "$out/log"
+cp "$TMPDIR"/log* "$out/"

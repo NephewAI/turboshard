@@ -66,6 +66,7 @@
           needsBrowser ? false,
           expect,
           breakLine ? null,
+          expectSecond ? null,
         }:
         let
           source = ../../../examples + "/${example}";
@@ -97,6 +98,9 @@
             LABELS = lib.concatMapStringsSep " " hostLabel labels;
             BROWSERS = lib.optionalString needsBrowser browsers;
             EXPECT = builtins.toFile "expect-${name}" (lib.concatLines expect);
+          }
+          // lib.optionalAttrs (expectSecond != null) {
+            EXPECT_SECOND = builtins.toFile "second-${name}" (lib.concatLines expectSecond);
           }
           // lib.optionalAttrs (breakLine != null) {
             EXPECT_FAILURE = "1";
@@ -133,6 +137,13 @@
             expect = acmeExpect ++ [
               "12 tasks planned"
               "[CI/ci                     ]   ✅  Success - Main Pass when"
+              "!Failure -"
+            ];
+            expectSecond = [
+              "set-output:: empty=true"
+              "0 tasks planned · 12 cache hits skipped"
+              "Success - Main Pass when the plan passed"
+              "!cache miss, executing"
               "!Failure -"
             ];
           }
