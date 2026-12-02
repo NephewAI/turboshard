@@ -81,7 +81,6 @@ pub(super) fn build_request(
         vars: inputs.vars.0.clone(),
         run,
         force: inputs.force.into(),
-        sample: inputs.sample.into(),
         defer_to: other,
         explain: inputs.explain.0.clone(),
     })

@@ -4,9 +4,7 @@ use std::collections::BTreeMap;
 
 use bolero_generator::{TypeGenerator, produce};
 
-use crate::cache::{
-    CacheForce, CacheState, OtherPlan, RecordedDuration, TaskSample,
-};
+use crate::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 use crate::capability::CapabilitySet;
 use crate::context::{RunContext, TemplateVars};
 use crate::error::PlanError;
@@ -77,8 +75,6 @@ pub struct PlanRequest {
     pub run: RunContext,
     /// Whether the run is forced past the cache.
     pub force: CacheForce,
-    /// Keep every nth planned task.
-    pub sample: TaskSample,
     /// The other run's plan, for `defer-to`.
     pub defer_to: Option<OtherPlan>,
     /// Tasks to explain.

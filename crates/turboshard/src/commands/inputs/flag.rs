@@ -1,10 +1,8 @@
-//! The flag and sampling inputs.
-
-use std::num::NonZeroUsize;
+//! The flag input.
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
-use turboshard_plan::{CacheForce, TaskSample};
+use turboshard_plan::CacheForce;
 
 /// A flag input: `true` or `false`.
 #[derive(
@@ -19,12 +17,6 @@ pub enum FlagInput {
     On,
 }
 
-/// Keep every nth planned task; 0 keeps all.
-#[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator,
-)]
-pub struct SampleEvery(#[generator(0..1000u32)] pub u32);
-
 impl From<bool> for FlagInput {
     fn from(on: bool) -> Self {
         if on { Self::On } else { Self::Off }
@@ -37,12 +29,5 @@ impl From<FlagInput> for CacheForce {
             FlagInput::Off => Self::Off,
             FlagInput::On => Self::On,
         }
-    }
-}
-
-impl From<SampleEvery> for TaskSample {
-    fn from(every: SampleEvery) -> Self {
-        NonZeroUsize::new(usize::try_from(every.0).unwrap_or(1))
-            .map_or(Self::All, Self::from)
     }
 }

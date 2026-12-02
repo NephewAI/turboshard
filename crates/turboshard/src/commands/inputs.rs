@@ -10,7 +10,7 @@ use turboshard_plan::{
     MatrixEntry, MaxRunners, ProfileName, RunId, ShardCount,
 };
 
-pub use self::flag::{FlagInput, SampleEvery};
+pub use self::flag::FlagInput;
 pub use self::lines::{TaskIds, VarLines, VarsError};
 pub use self::scope::ScopeInput;
 use crate::environment::JsonInput;
@@ -60,9 +60,6 @@ pub struct PlanInputs {
     /// Plan and run every task, past the remote cache
     #[serde(default)]
     pub force: FlagInput,
-    /// Keep every nth planned task, for measurements. 0 keeps all
-    #[serde(default)]
-    pub sample: SampleEvery,
     /// Run id of an in-flight run whose identical tasks this run leaves out
     #[serde(default)]
     pub defer_to: Option<RunId>,

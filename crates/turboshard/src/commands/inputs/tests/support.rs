@@ -34,7 +34,6 @@ impl PlanInputs {
             ("INPUT_SHARDS", self.shards.to_string()),
             ("INPUT_VARS", vars.join("\n")),
             ("INPUT_FORCE", self.force.as_runner_text().to_owned()),
-            ("INPUT_SAMPLE", self.sample.0.to_string()),
             ("INPUT_DEFER-TO", defer.unwrap_or_default()),
             ("INPUT_VERIFY", self.verify.as_runner_text().to_owned()),
             ("INPUT_EXPLAIN", explain.join(" ")),

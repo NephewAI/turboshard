@@ -1,10 +1,9 @@
-//! Selection: the program's verdicts, sampled.
+//! Selection: the program's verdicts.
 
 mod verdict;
 
 use std::collections::BTreeMap;
 
-use crate::cache::TaskSample;
 use crate::prepared::PreparedRequest;
 use crate::rules::PlanRules;
 
@@ -19,35 +18,21 @@ pub(crate) struct SelectedTasks {
 }
 
 impl SelectedTasks {
-    /// Runs the program, samples its verdicts, then runs it on what is kept.
+    /// Runs the program, reads its verdicts, then runs it on what is kept.
     pub(crate) fn solve_selection(
         prepared: &PreparedRequest<'_>,
     ) -> (Self, PlanRules) {
         let rules = PlanRules::from_request(prepared).run_to_fixpoint();
-        let selected = Self::sample_verdicts(&rules, prepared.request.sample);
+        let selected = Self::read_verdicts(&rules);
         let rules = rules.with_kept(&selected.kept).run_to_fixpoint();
         (selected, rules)
     }
 
-    /// Drops all but every nth task the program kept, in order of id.
-    fn sample_verdicts(rules: &PlanRules, sample: TaskSample) -> Self {
-        let every = sample.step_size();
+    /// Orders the program's verdicts by task id.
+    fn read_verdicts(rules: &PlanRules) -> Self {
         let ordered: BTreeMap<usize, TaskVerdict> =
             rules.task_verdict.iter().copied().collect();
-        let verdicts: Vec<(usize, TaskVerdict)> = ordered
-            .into_iter()
-            .scan(0usize, |candidates, (at, verdict)| {
-                let counted = verdict.is_kept();
-                let skipped = counted && *candidates % every != 0;
-                *candidates = candidates.saturating_add(usize::from(counted));
-                let sampled = if skipped {
-                    TaskVerdict::SampledOut
-                } else {
-                    verdict
-                };
-                Some((at, sampled))
-            })
-            .collect();
+        let verdicts: Vec<(usize, TaskVerdict)> = ordered.into_iter().collect();
         let kept = verdicts.iter().filter(|(_, verdict)| verdict.is_kept());
         Self {
             kept: kept.map(|(at, _)| *at).collect(),

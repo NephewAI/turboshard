@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::parts::Runs;
-use crate::cache::{CacheForce, OtherPlan, TaskSample};
+use crate::cache::{CacheForce, OtherPlan};
 use crate::names::OverlayName;
 use crate::overlay::EnvOverlay;
 use crate::plan::ShardPlan;
@@ -29,7 +29,6 @@ impl PlanRequest {
         Self {
             selection,
             force: CacheForce::Off,
-            sample: TaskSample::All,
             defer_to,
             ..self.clone()
         }

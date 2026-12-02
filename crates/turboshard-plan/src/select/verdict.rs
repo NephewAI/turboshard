@@ -19,8 +19,6 @@ pub enum TaskVerdict {
     Unaffected,
     /// Dropped: `uncacheable: never`.
     NeverUncached,
-    /// Dropped: `sample` skipped it.
-    SampledOut,
 }
 
 impl TaskVerdict {
@@ -33,10 +31,7 @@ impl TaskVerdict {
             | Self::Everything
             | Self::Forced
             | Self::Uncached => true,
-            Self::Hit
-            | Self::Unaffected
-            | Self::NeverUncached
-            | Self::SampledOut => false,
+            Self::Hit | Self::Unaffected | Self::NeverUncached => false,
         }
     }
 }

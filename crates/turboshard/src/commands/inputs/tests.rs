@@ -1,9 +1,8 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{MaxRunners, PlanRequest, ShardCount, TaskSample};
+use turboshard_plan::{MaxRunners, PlanRequest, ShardCount};
 
-use super::flag::SampleEvery;
 use super::lines::LineNumber;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
@@ -68,23 +67,6 @@ fn a_line_number_reads_as_its_digits() {
     check!().with_type::<usize>().for_each(|number| {
         assert_eq!(LineNumber(*number).to_string(), number.to_string());
     });
-}
-
-#[test]
-fn a_sample_of_zero_keeps_all_and_any_other_keeps_every_nth() {
-    check!()
-        .with_generator(0..1000_u32)
-        .exhaustive()
-        .for_each(|every| {
-            let sample = TaskSample::from(SampleEvery(*every));
-            assert_eq!(sample == TaskSample::All, *every == 0);
-            let shown = format!("{sample:?}");
-            assert_eq!(
-                shown.contains(&every.to_string()),
-                *every != 0,
-                "{shown}"
-            );
-        });
 }
 
 #[test]

@@ -21,7 +21,7 @@ pub use self::gate::{
 };
 pub use self::github::GitHubUnavailable;
 pub use self::inputs::{
-    FlagInput, PlanInputs, RunInputs, SampleEvery, TaskIds, VarLines, VarsError,
+    FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
 pub use self::install::{InstallCommand, InstallError};
 pub use self::plan::{

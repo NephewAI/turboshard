@@ -29,8 +29,6 @@ action_struct! {
         : "Runners per job group: auto, a count from 1 to 256, or per-task",
     vars = "" : "Template variables, one key=value per line",
     force = "false" : "Plan and run every task, past the remote cache",
-    sample = "0"
-        : "Keep every nth planned task, for measurements. 0 keeps all",
     defer_to as "defer-to" = "" : "Run id of an in-flight run whose \
         identical tasks this run leaves out",
     verify = "false"

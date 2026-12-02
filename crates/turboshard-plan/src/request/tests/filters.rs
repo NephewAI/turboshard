@@ -1,7 +1,5 @@
 //! Properties of the rules that drop tasks the run would keep.
 
-use std::num::NonZeroUsize;
-
 use bolero::check;
 
 use super::*;
@@ -33,45 +31,4 @@ fn a_cache_false_task_follows_the_uncacheable_rule() {
                 assert_eq!(kept.contains(&id), want);
             });
         });
-}
-
-#[test]
-fn sample_keeps_every_nth_task_of_those_selected() {
-    check!().with_type::<(PlanRequest, TaskSample)>().for_each(
-        |(request, sample)| {
-            let all = PlanRequest {
-                sample: TaskSample::All,
-                defer_to: None,
-                ..request.clone()
-            };
-            let some = PlanRequest {
-                sample: *sample,
-                defer_to: None,
-                ..request.clone()
-            };
-            let (Some((_, all)), Some((_, some))) =
-                (all.solve_repaired(), some.solve_repaired())
-            else {
-                return;
-            };
-            let every = sample.step_size().get();
-            let want: Vec<&TaskKey> = all
-                .tasks
-                .iter()
-                .map(|task| &task.id)
-                .step_by(every)
-                .collect();
-            let got: Vec<&TaskKey> =
-                some.tasks.iter().map(|task| &task.id).collect();
-            assert_eq!(got, want);
-        },
-    );
-}
-
-#[test]
-fn a_sample_steps_by_its_every_and_all_steps_by_one() {
-    check!().with_type::<NonZeroUsize>().for_each(|every| {
-        assert_eq!(TaskSample::from(*every).step_size(), *every);
-        assert_eq!(TaskSample::All.step_size(), NonZeroUsize::MIN);
-    });
 }

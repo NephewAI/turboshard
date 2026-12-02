@@ -41,9 +41,7 @@ mod weights;
 
 pub mod examples;
 
-pub use cache::{
-    CacheForce, CacheState, OtherPlan, RecordedDuration, SampleStep, TaskSample,
-};
+pub use cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use capability::{CapabilityKind, CapabilitySet};
 pub use context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,
