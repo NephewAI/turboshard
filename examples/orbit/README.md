@@ -1,6 +1,6 @@
 # orbit
 
-A pnpm workspace of four packages (`core`, `db`, `web`, `e2e`) on two pools: a fixed self-hosted fleet (`box`, limited by its runner group's free runners) and GitHub-hosted overflow. It shows capabilities too: `db` is tagged `needs:postgres`, which starts PostgreSQL through a local composite action, and `e2e` is tagged `needs:browser`, which installs Playwright's Chromium first.
+A pnpm workspace of four packages (`core`, `db`, `web`, `e2e`) on two pools: a fixed self-hosted fleet (`box`, which uses the free runners of its runner group) and GitHub-hosted overflow. It shows capabilities too. The `needs:postgres` tag on `db` starts PostgreSQL through a local composite action. The `needs:browser` tag on `e2e` installs Playwright's Chromium first.
 
 Copy `.github/` into a repository like this one. To run the tasks without sharding, with `postgresql` on `PATH` and `PGHOST`, `PGUSER` and `PGDATABASE` pointing at it:
 
@@ -8,4 +8,4 @@ Copy `.github/` into a repository like this one. To run the tasks without shardi
 pnpm install && pnpm exec turbo run lint typecheck test test:e2e
 ```
 
-The workflow needs the `RUNNER_READ_TOKEN` secret, a token that may read the `orbit` runner group.
+The workflow needs the `RUNNER_READ_TOKEN` secret, a token that can read the `orbit` runner group.
