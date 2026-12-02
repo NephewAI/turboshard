@@ -19,6 +19,7 @@ in
       treefmt.settings.formatter.ast-grep = {
         command = lib.getExe pkgs.ast-grep;
         options = [ "scan" ];
+        priority = 100;
         includes = [
           "*.rs"
           "*.nix"
