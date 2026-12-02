@@ -1,14 +1,14 @@
 //! turboshard: plans and runs Turborepo shards on GitHub Actions.
 
 pub mod actions;
+mod application;
 pub mod commands;
-mod entry;
 pub mod environment;
 pub mod logging;
 #[cfg(test)]
 mod tests;
 
-pub use entry::ProcessEntry;
+pub use application::ActionApplication;
 pub use environment::ProcessEnvironment;
 pub use logging::LoggingSetup;
 
