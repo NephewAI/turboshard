@@ -44,7 +44,7 @@ impl RepoConfig {
             Self::Reference => repo_file!("examples/reference"),
             Self::Contract => repo_file!("tests/fixtures/contract"),
             Self::KitchenSink => repo_file!("tests/fixtures/kitchen-sink"),
-            Self::Sandbox => repo_file!("tests/e2e/github/sandbox"),
+            Self::Sandbox => repo_file!("tests/fixtures/sandbox"),
         }
     }
 
@@ -64,7 +64,7 @@ impl RepoConfig {
                 "../../tests/fixtures/kitchen-sink/.github/turboshard.yml"
             }
             Self::Sandbox => {
-                "../../tests/e2e/github/sandbox/.github/turboshard.yml"
+                "../../tests/fixtures/sandbox/.github/turboshard.yml"
             }
         }
     }

@@ -124,9 +124,6 @@ _: {
       "turboshard-plan"
     ];
 
-    # The binary names the GitHub stack freely.
-    crateDependencies.turboshard-e2e-cache = null;
-
     # bolero and turbo's crates depend on anyhow, so cargo-deny can't ban it.
     bannedCrates = {
       anyhow.instead = "a thiserror type in libraries, eyre in commands";

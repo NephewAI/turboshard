@@ -63,16 +63,6 @@ rec {
       # File a bug if you depend on any for non-debug work!
       debug = internal.debugCrate { inherit packageId; };
     };
-    "turboshard-e2e-cache" = rec {
-      packageId = "turboshard-e2e-cache";
-      build = internal.buildRustCrateWithFeatures {
-        packageId = "turboshard-e2e-cache";
-      };
-
-      # Debug support which might change between releases.
-      # File a bug if you depend on any for non-debug work!
-      debug = internal.debugCrate { inherit packageId; };
-    };
     "turboshard-parity" = rec {
       packageId = "turboshard-parity";
       build = internal.buildRustCrateWithFeatures {
@@ -24777,47 +24767,6 @@ rec {
             name = "tokio";
             packageId = "tokio";
             features = [ "rt-multi-thread" "macros" "time" "fs" "process" "signal" "sync" "io-util" ];
-          }
-        ];
-
-      };
-      "turboshard-e2e-cache" = rec {
-        crateName = "turboshard-e2e-cache";
-        version = "1.0.0";
-        edition = "2024";
-        crateBin = [
-          {
-            name = "turboshard-e2e-cache";
-            path = "src/main.rs";
-            requiredFeatures = [ ];
-          }
-        ];
-        src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/turboshard-e2e-cache; };
-        libName = "turboshard_e2e_cache";
-        license = "MIT";
-        dependencies = [
-          {
-            name = "bpaf";
-            packageId = "bpaf";
-          }
-          {
-            name = "thiserror";
-            packageId = "thiserror 2.0.18";
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [ "rt-multi-thread" "macros" "time" "fs" "process" "signal" "sync" "io-util" ];
-          }
-          {
-            name = "turborepo-vercel-api-mock";
-            packageId = "turborepo-vercel-api-mock";
-          }
-        ];
-        devDependencies = [
-          {
-            name = "bolero";
-            packageId = "bolero";
           }
         ];
 

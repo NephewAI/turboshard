@@ -80,8 +80,8 @@ Other commands that exist:
 
 - `nix develop -c ast-grep scan` and `ast-grep test` run the rules and their
   tests. `ast-grep test -U` updates the snapshots after a rule change.
-- `nix build .#default` builds the release binary, `.#action` the files of the
-  action, binaries included, and `.#e2e-cache` the cache the end-to-end tests use.
+- `nix build .#default` builds the release binary and `.#action` the files of
+  the action, binaries included.
 - `cargo deny check advisories` needs the network, so CI runs it outside the
   sandbox.
 
