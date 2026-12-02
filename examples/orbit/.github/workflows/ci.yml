@@ -1,0 +1,56 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: { contents: read }
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAMID: ${{ vars.TURBO_TEAMID }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: read }
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+      empty: ${{ steps.plan.outputs.empty }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: plan
+        uses: nephewai/turboshard@v1
+        with: { command: plan }
+        env: { RUNNER_READ_TOKEN: "${{ secrets.RUNNER_READ_TOKEN }}" }
+
+  shard:
+    needs: plan
+    if: needs.plan.outputs.empty != 'true'
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    permissions: { contents: read, actions: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).default }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: nephewai/turboshard@v1
+        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+
+  check:
+    needs: [plan, shard]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    permissions: { actions: read }
+    steps:
+      - uses: nephewai/turboshard@v1
+        with:
+          command: gate
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}

@@ -1,3 +1,4 @@
+# Example: a complete, runnable monorepo. Copy it.
 version: 1
 turbo:
   tasks: [lint, typecheck, test, test:e2e]
@@ -9,7 +10,7 @@ capabilities:
   browser:
     setup-seconds: 45
     steps: # workflow steps, as a job would hold them
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm --filter @orbit/e2e exec playwright install chromium
   postgres:
     setup: $/.github/actions/postgres # an ordinary composite action, below
     setup-seconds: 5
@@ -38,7 +39,7 @@ pools:
     shard: { cpus: 4, concurrency: 2 }
 
 env:
-  VITEST_MAX_WORKERS: "{workers}"
+  TEST_WORKERS: "{workers}"
 
 run:
   cancel-on-failure: [pull_request]

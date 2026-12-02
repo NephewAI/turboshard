@@ -1,0 +1,13 @@
+{
+  "name": "@acme/tokens",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
+  "scripts": {
+    "build": "tsc",
+    "test": "node --test \"dist/**/*.test.js\"",
+    "lint": "node ../../scripts/lint.mjs src",
+    "typecheck": "tsc --noEmit"
+  }
+}

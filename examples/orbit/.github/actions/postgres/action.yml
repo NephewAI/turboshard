@@ -3,10 +3,19 @@ runs:
   using: composite
   steps:
     - uses: $/.github/actions/post
-      with: { run: docker rm --force shard-postgres }
+      with:
+        run: $(command -v pg_ctl || ls /usr/lib/postgresql/*/bin/pg_ctl | tail -1) --pgdata "$RUNNER_TEMP/orbit-pg" stop --mode immediate
     - shell: bash
       run: |
-        docker run --detach --name shard-postgres --publish 5432:5432 \
-          --env POSTGRES_PASSWORD=postgres postgres:18
-        until docker exec shard-postgres pg_isready --quiet; do sleep 1; done
-        echo "DATABASE_URL=postgres://postgres:postgres@localhost:5432/postgres" >> "$GITHUB_ENV"
+        # A server on a private socket, so shards on one host never share a port.
+        initdb=$(command -v initdb || ls /usr/lib/postgresql/*/bin/initdb | tail -1)
+        bin=$(dirname "$initdb")
+        dir="$RUNNER_TEMP/orbit-pg"
+        "$initdb" --pgdata "$dir" --username postgres --auth trust >/dev/null
+        mkdir "$dir/sock"
+        "$bin/pg_ctl" --pgdata "$dir" --log "$dir/log" --options "-c listen_addresses= -k $dir/sock" start
+        {
+          echo "PGHOST=$dir/sock"
+          echo "PGUSER=postgres"
+          echo "PGDATABASE=postgres"
+        } >> "$GITHUB_ENV"

@@ -1,8 +1,9 @@
 {
   "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": ["tsconfig.base.json", "scripts/lint.mjs"],
   "tasks": {
-    "build": { "dependsOn": ["^build"], "outputs": ["dist/**", ".next/**"] },
-    "test": { "dependsOn": ["^build"] },
+    "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
+    "test": { "dependsOn": ["build"] },
     "lint": {},
     "typecheck": { "dependsOn": ["^build"] },
     "ci": { "dependsOn": ["build", "test", "lint", "typecheck"] }

@@ -1,3 +1,4 @@
+// Mirrors Nephew's real CI, which its own shadow run proves.
 amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
 
 turbo {
