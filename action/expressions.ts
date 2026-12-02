@@ -161,7 +161,7 @@ async function interpolateText(request: Request): Promise<string> {
   return request.text.replace(WRAPPED, (found) => values.get(found) ?? "");
 }
 
-// Follows the runner's `if:` rules, which imply success() without a status call.
+// The runner's `if:` rules imply success() unless a status function appears.
 async function judgeCondition(request: Request): Promise<boolean> {
   const lone = request.text.trim().match(/^\$\{\{(.*)\}\}$/s);
   if (!lone && request.text.includes("${{"))

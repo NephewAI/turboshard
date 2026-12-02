@@ -9,7 +9,6 @@ permissions:
   actions: read
 jobs:
   build:
-    # both Linux assets, arm64 cross-compiled; macOS and Windows come later
     runs-on: starsling-ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
@@ -20,15 +19,13 @@ jobs:
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: cachix/cachix-action@v17
         with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
-      # every check: lints, rules, properties, coverage, pins, formatting
       - run: nix flake check --accept-flake-config
-      # action.yml, index.ts, both binaries, README.md, the schema, the Pkl package
       - run: nix build .#action --accept-flake-config --out-link action
       - name: Stage this build for the contract test
         run: |
           mkdir -p dist
           cp -rL action dist/action
-      - uses: actions/attest-build-provenance@v3
+      - uses: actions/attest-build-provenance@v3.2.0
         with: { subject-path: "action/bin/*" }
       - uses: actions/upload-artifact@v7.0.2
         with: { name: action, path: "action/*" }
@@ -36,7 +33,6 @@ jobs:
         with: { name: turboshard, path: dist }
 
   contract:
-    # Fixture setup actions, run by the runner and by run, compared.
     needs: build
     uses: ./.github/workflows/contract.yml
 
@@ -55,7 +51,7 @@ jobs:
           gh release edit "$GITHUB_REF_NAME" \
             --repo "$GITHUB_REPOSITORY" --draft=false
       - id: app
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
@@ -70,7 +66,6 @@ jobs:
         working-directory: listed
         env: { TAG: "${{ github.ref_name }}" }
         run: |
-          # packages.action from the build job: the launcher, binaries and helper
           cp -a ../action/. .
           git add -A
           git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
@@ -79,10 +74,9 @@ jobs:
           git push origin HEAD "$TAG"
 
   smoke:
-    # The listed action at the new tag on the fixture, as a user runs it.
     needs: publish
     uses: ./.github/workflows/fixture.yml
-    with: { scenario: pass, from: release }
+    with: { from: release }
     secrets: inherit
 
   promote:
@@ -90,7 +84,7 @@ jobs:
     runs-on: starsling-ubuntu-26.04
     steps:
       - id: app
-        uses: actions/create-github-app-token@v3.3.0
+        uses: actions/create-github-app-token@v3.4.0
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}

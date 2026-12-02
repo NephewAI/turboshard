@@ -1,0 +1,25 @@
+name: Fixture workspace files
+description: Copies the fixture to the workspace root, commits it and installs it.
+inputs:
+  name:
+    description: The fixture under tests/fixtures
+    required: true
+runs:
+  using: composite
+  steps:
+    - name: Copy the fixture to the workspace root and commit it
+      shell: bash
+      env:
+        FIXTURE: ${{ inputs.name }}
+      run: |
+        cp -a "src/tests/fixtures/$FIXTURE/." .
+        git init --quiet --initial-branch main
+        printf '/src/\n/.turboshard/\n' >> .git/info/exclude
+        git add --all
+        git -c user.name=fixture -c user.email=fixture@localhost \
+          commit --quiet --message fixture
+    - uses: pnpm/action-setup@v4.4.0
+    - uses: actions/setup-node@v7.0.0
+      with: { node-version: 24, cache: pnpm }
+    - shell: bash
+      run: pnpm install --frozen-lockfile

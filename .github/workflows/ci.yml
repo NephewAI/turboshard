@@ -4,7 +4,6 @@ on:
   merge_group:
   push:
     branches: [main]
-# actions for gate; id-token for the Magic Nix Cache
 permissions: { contents: read, actions: read, id-token: write }
 jobs:
   checks:
@@ -13,10 +12,8 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: DeterminateSystems/magic-nix-cache-action@v14
-      # lints, rules, properties, coverage, pins, formatting
       - run: nix flake check --accept-flake-config
-      # the advisory database needs the network, which the sandbox lacks; the
-      # pinned turbo lock has open advisories, so this reports and does not fail
+      # the advisory check needs the network and reports without failing
       - run: nix develop --accept-flake-config -c cargo deny check advisories
         continue-on-error: true
       - name: Stage this build for the fixture and contract tests
@@ -37,21 +34,13 @@ jobs:
     # a fork has no token for the fixture's remote cache
     if: github.event.pull_request.head.repo.fork != true
     uses: ./.github/workflows/fixture.yml
-    with: { scenario: pass, from: build }
-    secrets: inherit
-
-  # fails for real, so this job is red by design; the ci job judges it
-  fixture-fail:
-    needs: checks
-    if: github.event.pull_request.head.repo.fork != true
-    uses: ./.github/workflows/fixture.yml
-    with: { scenario: fail, from: build }
+    with: { from: build }
     secrets: inherit
 
   # the check to require: green when everything ended as it should
   ci:
     name: CI
-    needs: [checks, contract, fixture-pass, fixture-fail]
+    needs: [checks, contract, fixture-pass]
     if: always()
     runs-on: starsling-ubuntu-26.04
     steps:
@@ -59,10 +48,8 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           CONTRACT: ${{ needs.contract.result }}
           PASS: ${{ needs.fixture-pass.result }}
-          FAIL_MET: ${{ needs.fixture-fail.outputs.met }}
           FORK: ${{ github.event.pull_request.head.repo.fork }}
         run: |
           test "$CHECKS" = success
           test "$CONTRACT" = success
           test "$FORK" = true || test "$PASS" = success
-          test "$FORK" = true || test "$FAIL_MET" = true

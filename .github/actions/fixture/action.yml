@@ -19,26 +19,9 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Copy the fixture to the workspace root and commit it
-      if: inputs.workspace == 'true'
-      shell: bash
-      env:
-        FIXTURE: ${{ inputs.name }}
-      run: |
-        cp -a "src/tests/fixtures/$FIXTURE/." .
-        git init --quiet --initial-branch main
-        printf '/src/\n/.turboshard/\n' >> .git/info/exclude
-        git add --all
-        git -c user.name=fixture -c user.email=fixture@localhost \
-          commit --quiet --message fixture
     - if: inputs.workspace == 'true'
-      uses: pnpm/action-setup@v4
-    - if: inputs.workspace == 'true'
-      uses: actions/setup-node@v7.0.0
-      with: { node-version: 24, cache: pnpm }
-    - if: inputs.workspace == 'true'
-      shell: bash
-      run: pnpm install --frozen-lockfile
+      uses: ./src/.github/actions/workspace
+      with: { name: "${{ inputs.name }}" }
     - if: inputs.from == 'build'
       uses: actions/download-artifact@v8.0.2
       with: { name: "${{ inputs.artifact }}", path: .turboshard }

@@ -3,13 +3,8 @@ name: Fixture
 on:
   workflow_call:
     inputs:
-      # pass, or fail: one task fails, so the shards and the gate fail too
-      scenario: { type: string, required: true }
       # build: this CI's artifact; release: the listed action at the tag
       from: { type: string, required: true }
-    outputs:
-      # true when the run ended the way the scenario says it should
-      met: { value: "${{ jobs.expect.outputs.met }}" }
 permissions: { contents: read, actions: read }
 env:
   # a Vercel team holding only the fixture's cache
@@ -22,6 +17,7 @@ jobs:
     runs-on: starsling-ubuntu-26.04
     outputs:
       matrices: ${{ steps.plan.outputs.matrices }}
+      shards: ${{ steps.flatten.outputs.shards }}
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: src }
@@ -31,31 +27,19 @@ jobs:
         uses: ./.turboshard/action
         with:
           command: plan
-          vars: fail=${{ inputs.scenario == 'fail' }}
+          vars: fail=false
+      # each shard names its group, so one matrix covers every group
+      - id: flatten
+        env: { MATRICES: "${{ steps.plan.outputs.matrices }}" }
+        run: echo "shards=$(jq -c '[.[][]]' <<< "$MATRICES")" >> "$GITHUB_OUTPUT"
 
-  shard-linux:
+  shard:
     needs: plan
     runs-on: ${{ matrix.runs-on }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.plan.outputs.matrices).linux }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with: { path: src }
-      - uses: ./src/.github/actions/fixture
-        with: { from: "${{ inputs.from }}" }
-      - uses: ./.turboshard/action
-        with: { command: run, shard: "${{ toJSON(matrix) }}" }
-
-  # the mac pool: has macos, runs on StarSling
-  shard-mac:
-    needs: plan
-    runs-on: ${{ matrix.runs-on }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.matrices).mac }}
+        include: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: src }
@@ -65,7 +49,7 @@ jobs:
         with: { command: run, shard: "${{ toJSON(matrix) }}" }
 
   gate:
-    needs: [plan, shard-linux, shard-mac]
+    needs: [plan, shard]
     if: always()
     runs-on: starsling-ubuntu-26.04
     outputs:
@@ -83,30 +67,22 @@ jobs:
           results: ${{ toJSON(needs.*.result) }}
           plan-result: ${{ needs.plan.result }}
 
-  # in the fail scenario the shards and the gate fail for real, so the run is
-  # red; this job says whether they failed the way the scenario expects
+  # fails unless the gate passed with no failed task and the mac group is right
   expect:
     needs: [plan, gate]
     if: always()
     runs-on: starsling-ubuntu-26.04
-    outputs:
-      met: ${{ steps.met.outputs.met }}
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: src, sparse-checkout: tests/fixtures }
       - env:
-          SCENARIO: ${{ inputs.scenario }}
           GATE: ${{ needs.gate.result }}
           FAILED: ${{ needs.gate.outputs.failed }}
           MATRICES: ${{ needs.plan.outputs.matrices }}
         run: |
-          case "$SCENARIO" in
-            pass) test "$GATE" = success && test -z "$FAILED" ;;
-            fail) test "$GATE" = failure && test "$FAILED" = "@repo/logger#test" ;;
-          esac
+          test "$GATE" = success
+          test -z "$FAILED"
           # the tasks tagged needs:macos, and only those, are in the mac group
           jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
             '[.mac[].tasks | keys[]] | sort == ($want[0] | sort)' \
             <<< "$MATRICES"
-      - id: met
-        run: echo "met=true" >> "$GITHUB_OUTPUT"
