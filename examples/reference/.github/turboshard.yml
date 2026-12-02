@@ -5,9 +5,9 @@ turbo:
   tasks: [build, test] # required: what you would pass to `turbo run`. A task with
     #   no script is a group: its dependencies are planned instead
 
-max: # optional, 1-256: the most runners one run starts in a job group.
-  #   Runners are packed for cost; with no max,
-  #   nothing caps them but GitHub's 256-job matrix
+# max: 12 # optional, 1-256: the most runners one run starts in a job group.
+#   Runners are packed for cost; with no max,
+#   nothing caps them but GitHub's 256-job matrix
 
 select:
   run: misses # misses | affected | all
@@ -57,8 +57,7 @@ pools: # at least one
       concurrency: 2 # turbo --concurrency
       speed: 1.0 # relative speed: 2.0 plans this pool's work at half the time
 
-profiles:
-  # default: [ubuntu] # with no default profile, every pool is in it
+# profiles: # default: [ubuntu] # with no default profile, every pool is in it
 
 env: {} # KEY: template, set for every task in a shard
 overlays: {} # <name>: { when: template, except: template, set: { KEY: template } }

@@ -14,7 +14,8 @@ chmod -R u+w "$work/cache"
 (cd "$work" && pkl eval "$pantry#/generate.pkl" --cache-dir "$work/cache" \
   -m "$work/pantry" -p source=TurboShardSchema.json)
 
-# Open the module for extension and drop the schema's path from its docs.
+# Rewrites TurboShardSchema.pkl twice: the module line gains `open`, and the
+# "generated from <file:...>" doc lines go.
 perl -0pe 's|\n///\n/// This module was generated.*?\n/// <file:[^\n]*\n|\n|s;
   s/^module /open module /m' "$work/pantry/TurboShardSchema.pkl" \
   >"$out/TurboShardSchema.pkl"
