@@ -15,29 +15,19 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: DeterminateSystems/nix-installer-action@v23
       - uses: DeterminateSystems/magic-nix-cache-action@v14
-      - id: latest
-        run: echo "version=$(npm view turbo version)" >> "$GITHUB_OUTPUT"
-      - if: steps.latest.outputs.version != ''
+      - id: follow
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.latest.outputs.version }}
+        run: nix run .#follow-turbo --accept-flake-config
+      - if: steps.follow.outputs.action == 'pr'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh pr create --fill --label turbo-follow
+      - if: steps.follow.outputs.action == 'issue'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.follow.outputs.version }}
         run: |
-          [ -d "pins/$VERSION" ] && exit 0
-          nix run .#pin-turbo --accept-flake-config -- "$VERSION"
-          # patches are ported by hand; pin-turbo warns when they are missing
-          if [ ! -d "patches/turborepo/$VERSION" ]; then
-            open=$(gh issue list --label turbo-follow \
-              --search "v$VERSION in:title" --json number --jq length)
-            [ "$open" = 0 ] && gh issue create --label turbo-follow \
-              --title "Port the turborepo patches to v$VERSION" \
-              --body "patches/turborepo/$VERSION is missing."
-            exit 0
-          fi
-          git switch -c "turbo-$VERSION"
-          find pins -mindepth 1 -maxdepth 1 -printf "%f\n" | sort -V \
-            | head -n -3 | xargs -r -I{} git rm -rq "pins/{}"
-          git add -A
-          git -c user.name=turboshard-bot -c user.email=bot@nephew.ai \
-            commit -m "Support turbo $VERSION"
-          git push origin "turbo-$VERSION"
-          gh pr create --fill --label turbo-follow
+          gh issue create --label turbo-follow \
+            --title "Port the turborepo patches to v$VERSION" \
+            --body "patches/turborepo/$VERSION is missing."
