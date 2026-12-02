@@ -12,7 +12,3 @@ pools:
     group: mac
     has: [macos]
     priority: 5
-overlays:
-  fail:
-    when: "{fail}"
-    set: { FIXTURE_FAIL: "true" }

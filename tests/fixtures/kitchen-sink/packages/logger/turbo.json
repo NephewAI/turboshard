@@ -3,10 +3,6 @@
   "tasks": {
     "build": {
       "outputs": ["dist/**"]
-    },
-    "test": {
-      "tags": ["env:fail"],
-      "passThroughEnv": ["FIXTURE_FAIL"]
     }
   }
 }

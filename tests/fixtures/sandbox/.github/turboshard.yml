@@ -26,10 +26,5 @@ pools:
     cost: 1
     shard: { cpus: 2, concurrency: 2 }
 
-overlays:
-  fail:
-    when: "{fail}"
-    set: { FIXTURE_FAIL: "true" }
-
 run:
   cancel-on-failure: [push]

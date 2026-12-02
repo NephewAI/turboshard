@@ -29,7 +29,6 @@ jobs:
         uses: ./.turboshard/action
         with:
           command: plan
-          vars: fail=false
       # each shard names its group, so one matrix covers every group
       - id: flatten
         env: { MATRICES: "${{ steps.plan.outputs.matrices }}" }
