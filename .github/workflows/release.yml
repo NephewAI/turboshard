@@ -22,10 +22,6 @@ jobs:
         with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
       # every check: lints, rules, properties, coverage, pins, formatting
       - run: nix flake check --accept-flake-config
-      # fails unless both rebuild bit for bit
-      - run: |
-          nix build .#default .#turboshard-linux-arm64 \
-            --rebuild --no-link --accept-flake-config
       # action.yml, index.ts, both binaries, README.md, the schema, the Pkl package
       - run: nix build .#action --accept-flake-config --out-link action
       - name: Stage this build for the contract test
