@@ -52,3 +52,7 @@ max_line_length = unset
 # The installer's messages and URLs cannot wrap.
 [action/install.sh]
 max_line_length = unset
+
+# npm's lockfile.
+[package-lock.json]
+max_line_length = unset

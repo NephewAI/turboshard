@@ -12,7 +12,7 @@ impl CapturedVars {
         let directory = self.read_path(KnownVar::ACTION_DIR)?;
         Some(ExpressionHelper {
             node,
-            script: directory.join("expressions.mjs"),
+            script: directory.join("expressions.ts"),
         })
     }
 }

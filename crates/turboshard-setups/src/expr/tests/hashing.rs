@@ -3,7 +3,6 @@
 use bolero::check;
 
 use super::support::{HashWorkspace, WrittenFile};
-use crate::expr::client::HelperMode;
 use crate::tests::support::{BlockingRuntime, CaseBudget, CaseCount};
 
 /// How many cases the property below runs.
@@ -22,7 +21,7 @@ async fn hash_files_hashes_matches_in_order_and_skips_negated_and_outside() {
             let hash = |args: &str| {
                 let call = format!("hashFiles({args})");
                 BlockingRuntime::block_on_future(
-                    cx.ask_helper::<String>(HelperMode::Evaluate, &call),
+                    cx.evaluate_value::<String>(&call),
                 )
                 .ok()
             };

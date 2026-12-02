@@ -26,6 +26,7 @@ in
           "crates/turboshard-setups/src/expr/fixtures/**"
           "**/*.lock"
           "**/pnpm-lock.yaml"
+          "**/package-lock.json"
           "*.envrc"
           # Patches apply byte for byte.
           "patches/**"

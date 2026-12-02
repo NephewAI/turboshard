@@ -73,11 +73,9 @@ impl DocsCase {
         };
         let text = &self.expr;
         match self.mode {
-            CaseMode::Evaluate => {
-                cx.ask_helper(HelperMode::Evaluate, text).await.ok()
-            }
+            CaseMode::Evaluate => cx.evaluate_value(text).await.ok(),
             CaseMode::Fails => cx
-                .ask_helper::<Value>(HelperMode::Evaluate, text)
+                .evaluate_value::<Value>(text)
                 .await
                 .err()
                 .filter(|error| matches!(error, ExprError::Rejected { .. }))

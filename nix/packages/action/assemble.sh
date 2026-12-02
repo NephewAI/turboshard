@@ -9,7 +9,7 @@ mkdir -p "$out"
 cp "$action_yml" "$out/action.yml"
 cp "$launcher" "$out/index.js"
 cp "$install_sh" "$out/install.sh"
-cp "$helper/expressions.mjs" "$out/expressions.mjs"
+cp "$helper/expressions.ts" "$out/expressions.ts"
 cp -rL "$helper/node_modules" "$out/node_modules"
 cp "$readme" "$out/README.md"
 if [[ -n $generated ]]; then

@@ -4,10 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::sync::Arc;
 
+use serde::de::DeserializeOwned;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::expr::{ConditionStatus, ExprClient, ExprContext};
+use crate::expr::client::HelperMode;
+use crate::expr::{ConditionStatus, ExprClient, ExprContext, ExprError};
 use crate::tests::support::find_expression_helper;
 
 /// A file name with its bytes.
@@ -74,5 +76,20 @@ impl HashWorkspace {
             workspace: self.root.path().join("work"),
             ..ServedHelper::build_context(Value::Null)
         }
+    }
+}
+
+impl ExprContext {
+    /// An expression's value, read back through `toJSON`.
+    pub(super) async fn evaluate_value<T: DeserializeOwned>(
+        &self,
+        expr: &str,
+    ) -> Result<T, ExprError> {
+        let text = format!("${{{{ toJSON({expr}) }}}}");
+        let json: String =
+            self.ask_helper(HelperMode::Interpolate, &text).await?;
+        serde_json::from_str(&json).map_err(|error| ExprError::Helper {
+            reason: error.to_string(),
+        })
     }
 }

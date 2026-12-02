@@ -18,8 +18,6 @@ use crate::context::ExpressionHelper;
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum HelperMode {
-    /// An expression's value.
-    Evaluate,
     /// A step's `if`, as a bool.
     Condition,
     /// Text with every `${{ }}` replaced.

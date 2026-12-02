@@ -516,6 +516,12 @@
       "result": true
     },
     {
+      "expr": "contains('failure()', '()')",
+      "mode": "condition",
+      "status": "failure",
+      "result": false
+    },
+    {
       "expr": "failure()",
       "mode": "condition",
       "status": "failure",

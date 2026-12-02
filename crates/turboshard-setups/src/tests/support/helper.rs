@@ -8,7 +8,6 @@ use crate::ExpressionHelper;
 pub(crate) fn find_expression_helper() -> ExpressionHelper {
     ExpressionHelper {
         node: "node".into(),
-        script: Path::new(env!("TURBOSHARD_ACTION_DIR"))
-            .join("expressions.mjs"),
+        script: Path::new(env!("TURBOSHARD_ACTION_DIR")).join("expressions.ts"),
     }
 }
