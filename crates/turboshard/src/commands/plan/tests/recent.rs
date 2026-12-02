@@ -9,9 +9,9 @@ use serde_json::Value;
 
 use super::support::{Case, Failure, Setup, Workspace};
 
-/// What the recent runs are, newest first, and whether the earlier run ran.
+/// How the search for the earlier run's plan that weighs the tasks turns out.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-enum RecentListing {
+enum EarlierPlanSearch {
     /// The run that stored its plan is the newest.
     Newest,
     /// A run that stored no plan is newer.
@@ -30,8 +30,8 @@ enum RecentListing {
     NeverRan,
 }
 
-impl RecentListing {
-    /// Serves the listing, with the stored plan under run `stored`.
+impl EarlierPlanSearch {
+    /// Serves the recent-runs listing, the stored plan under run `stored`.
     fn serve_recent_listing(
         self,
         case: &Case,
@@ -79,23 +79,23 @@ impl RecentListing {
 fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
     check!()
         .exhaustive()
-        .with_type::<RecentListing>()
-        .for_each(|listing| {
+        .with_type::<EarlierPlanSearch>()
+        .for_each(|search| {
             let case = Case::open(&Workspace::single())?;
             let first = case.plan(&Setup::run(3001))?;
-            if listing.has_run() {
+            if search.has_run() {
                 case.run_shards(&first.entries()?)?;
             }
             let setup = Setup::run(3002);
-            let setup = listing.serve_recent_listing(&case, 3001, setup)?;
+            let setup = search.serve_recent_listing(&case, 3001, setup)?;
             case.write("packages/p0/src/index.txt", "edited\n")?;
             let second = case.plan(&setup)?;
             let weighed = second.weighed_from(&first, 3001);
-            assert_eq!(weighed, listing.is_weighed(), "{}", second.file);
+            assert_eq!(weighed, search.is_weighed(), "{}", second.file);
             let waited = second.file.pointer("/timings_ms/recent_plan");
             let waited = waited.and_then(Value::as_u64).unwrap_or(0);
             assert!(
-                waited >= 1500 || !matches!(listing, RecentListing::Slow),
+                waited >= 1500 || !matches!(search, EarlierPlanSearch::Slow),
                 "{waited}"
             );
             Ok::<(), Failure>(())
