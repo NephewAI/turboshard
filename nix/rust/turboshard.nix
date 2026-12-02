@@ -37,12 +37,10 @@ in
       static = if hostPlatform.isLinux then pkgs.pkgsStatic else pkgs;
       arm = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
 
-      # Fat LTO, abort on panic and no symbols, as the release profile says.
+      # Fat LTO and no symbols; every crate already aborts on panic.
       releaseOptions = [
         "-C"
         "lto=fat"
-        "-C"
-        "panic=abort"
         "-C"
         "strip=symbols"
       ];

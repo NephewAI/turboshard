@@ -40,7 +40,14 @@ in
 
       # Musl targets link with crt-static, as the old RUSTFLAGS did.
       crtStatic = "-C target-feature=+crt-static";
-      staticOptions = p: lib.optional p.stdenv.hostPlatform.isStatic crtStatic;
+      # Static builds abort on panic, but not proc-macros.
+      abortOnPanic =
+        crate: lib.optional (!(crate.procMacro or false)) "-C panic=abort";
+      staticOptions =
+        p: crate:
+        lib.optionals p.stdenv.hostPlatform.isStatic (
+          [ crtStatic ] ++ abortOnPanic crate
+        );
 
       # Cross builds use wild only for the binary, as scripts run natively.
       usesWild =
@@ -64,10 +71,14 @@ in
           wild = plain.override { stdenv = p.useWildLinker p.stdenv; };
         in
         crate:
+        let
+          staticFor = staticOptions p;
+        in
         (if usesWild p crate then wild else plain) (
           crate
           // {
-            extraRustcOpts = (crate.extraRustcOpts or [ ]) ++ staticOptions p;
+            extraRustcOpts = crate.extraRustcOpts or [ ] ++ staticFor crate;
+            codegenUnits = 1;
           }
         );
 
