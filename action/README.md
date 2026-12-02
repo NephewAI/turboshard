@@ -51,7 +51,7 @@ jobs:
 
 ## Inputs and outputs
 
-`command` picks the command,. Each input below belongs to one command. An empty input is unset. `plan` reads `github-token`, which defaults to the job token.
+`command` picks the command. Each input below belongs to one command. An empty input is unset. `plan` reads `github-token`, which defaults to the job token.
 
 ### plan
 

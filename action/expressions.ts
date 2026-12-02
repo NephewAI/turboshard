@@ -161,8 +161,7 @@ async function interpolateText(request: Request): Promise<string> {
   return request.text.replace(WRAPPED, (found) => values.get(found) ?? "");
 }
 
-// The runner's `if:` rules: a lone wrapper is stripped, mixed text is
-// interpolated, and success() is implied unless a status function appears.
+// Follows the runner's `if:` rules, which imply success() without a status call.
 async function judgeCondition(request: Request): Promise<boolean> {
   const lone = request.text.trim().match(/^\$\{\{(.*)\}\}$/s);
   if (!lone && request.text.includes("${{"))

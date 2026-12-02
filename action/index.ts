@@ -15,17 +15,31 @@ function failLaunch(message: string): never {
   process.exit(1);
 }
 
-function chooseBinary(platform: string, arch: string): string {
+function requireSupported(platform: string, arch: string): void {
   if (platform !== "linux" || (arch !== "x64" && arch !== "arm64")) {
     failLaunch(
       `no turboshard build for ${platform} ${arch}; use Linux x64 or arm64`,
     );
   }
+}
 
+function requireExecve(): NonNullable<typeof process.execve> {
+  if (process.execve === undefined) {
+    failLaunch("this Node has no process.execve; it needs 24.0 or later");
+  }
+
+  return process.execve;
+}
+
+function chooseBinary(arch: string): string {
   return join(ACTION_DIR, "bin", `turboshard-linux-${arch}`);
 }
 
-function startBinary(binary: string): never {
+function launchBinary(): void {
+  requireSupported(process.platform, process.arch);
+  const execve = requireExecve();
+  const binary = chooseBinary(process.arch);
+
   // The binary runs expressions through this Node and the helper beside us.
   const env = {
     ...process.env,
@@ -33,20 +47,12 @@ function startBinary(binary: string): never {
     TURBOSHARD_ACTION_DIR: ACTION_DIR,
   };
 
-  if (process.execve === undefined) {
-    return failLaunch(
-      "this Node has no process.execve; it needs 24.0 or later",
-    );
-  }
-
-  try {
-    process.execve(binary, [binary], env);
-  } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    failLaunch(`couldn't start ${binary}: ${reason}`);
-  }
-
-  return failLaunch("execve returned");
+  execve(binary, [binary], env);
 }
 
-startBinary(chooseBinary(process.platform, process.arch));
+try {
+  launchBinary();
+} catch (error) {
+  const reason = error instanceof Error ? error.message : String(error);
+  failLaunch(`couldn't start turboshard: ${reason}`);
+}
