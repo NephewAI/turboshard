@@ -25,7 +25,11 @@ in
           "*.sh"
         ];
         # The scoping fixtures break rules on purpose.
-        excludes = [ "rule-tests/**" ];
+        excludes = [
+          "rule-tests/**"
+          "Cargo.nix"
+          "**/Cargo.nix"
+        ];
       };
 
       # Every rule's valid and invalid cases, and the snapshots of what matches.

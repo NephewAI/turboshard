@@ -21,11 +21,6 @@ in
         readOnly = true;
         description = "The Rust target of the static build for this system.";
       };
-      craneLibFor = mkOption {
-        type = types.functionTo types.raw;
-        readOnly = true;
-        description = "crane on the nightly that a turbo pin names.";
-      };
     };
   };
 
@@ -59,10 +54,5 @@ in
     {
       staticTarget = pkgs.pkgsStatic.stdenv.hostPlatform.rust.rustcTarget;
       rustToolchainFor = toolchainOn pkgs;
-      craneLibFor =
-        pin:
-        (inputs.crane.mkLib pkgs).overrideToolchain (
-          packages: toolchainOn packages pin
-        );
     };
 }

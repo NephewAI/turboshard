@@ -39,13 +39,15 @@ cleanup() {
   rm -rf "${stage:?}"
   link-patched "$PATCHED_CRATES"
   if [[ -z $finished ]]; then
-    git -C "$root" checkout --quiet -- Cargo.lock tests/fixtures
-    git -C "$root" clean --quiet -fd -- tests/fixtures
+    git -C "$root" checkout --quiet -- Cargo.lock Cargo.nix Cargo.nix.inputs \
+      tests/fixtures
+    git -C "$root" clean --quiet -fd -- tests/fixtures \
+      "pins/$previous/Cargo.nix"*
     if [[ -n $copied ]]; then
       rm -rf "${patches:?}/${version:?}"
     fi
     gum log --structured --level error -- \
-      "pinning failed; Cargo.lock and the fixture are restored"
+      "pinning failed; the lock, Cargo.nix and the fixture are restored"
   fi
 }
 trap cleanup EXIT
@@ -61,6 +63,9 @@ if ! edit-turbo "$version" "$checkout" >/dev/null; then
     port "edit-turbo $previous; git rebase --onto v$version v$previous"
   exit 1
 fi
+
+# The previous pin stops using the root files, so it keeps its own Cargo.nix.
+regenerate-cargo-nix "$previous" "pins/$previous"
 
 mkdir "$stage/pin"
 curl -fsSL "$raw/rust-toolchain.toml" |
@@ -105,6 +110,7 @@ if [[ -L $root/pins/$previous/Cargo.lock ]]; then
   rm "$root/pins/$previous/Cargo.lock"
   cp "$stage/previous.lock" "$root/pins/$previous/Cargo.lock"
 fi
+regenerate-cargo-nix "$version" .
 finished=1
 gum log --structured --level info -- "pinned turbo" version "$version" \
   source "$github"

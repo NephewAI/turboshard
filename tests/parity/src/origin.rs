@@ -91,15 +91,20 @@ impl CaseOrigin {
 
     /// Copies the fixture at `source` to `repo` and pins its package manager.
     fn copy_fixture(source: &Path, repo: &Path) -> std::io::Result<()> {
-        let status = Command::new("cp")
-            .arg("-R")
-            .arg(source)
-            .arg(repo)
-            .status()?;
-        status
+        Self::run_command(Command::new("cp").arg("-R").arg(source).arg(repo))?;
+        // A read-only source, as the Nix store's is, must not make the copy so.
+        Self::run_command(
+            Command::new("chmod").arg("-R").arg("u+w").arg(repo),
+        )?;
+        pin_package_manager(repo)
+    }
+
+    /// Runs a command, which fails the copy unless it succeeds.
+    fn run_command(command: &mut Command) -> std::io::Result<()> {
+        command
+            .status()?
             .success()
             .then_some(())
-            .ok_or_else(|| std::io::Error::other("cp failed"))?;
-        pin_package_manager(repo)
+            .ok_or_else(|| std::io::Error::other("a copy step failed"))
     }
 }

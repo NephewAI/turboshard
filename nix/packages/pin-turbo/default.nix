@@ -21,6 +21,7 @@ in
             (config.rustToolchainFor newest)
             config.packages.link-patched
             config.packages.edit-turbo
+            config.packages.regenerate-cargo-nix
             pkgs.coreutils
             pkgs.curl
             pkgs.diffutils

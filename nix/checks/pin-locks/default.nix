@@ -16,7 +16,7 @@ in
           runtimeInputs = [ (config.rustToolchainFor pin) ];
           args = [
             "${workspace.srcFor pin}"
-            "${(workspace.argsFor pin).cargoVendorDir}"
+            "${workspace.vendorFor pin}"
             pin.version
           ];
         };

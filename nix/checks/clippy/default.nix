@@ -1,17 +1,45 @@
+_:
+let
+  root = ../../..;
+in
 {
   perSystem =
-    { config, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
-      inherit (config.rust) workspace;
+      clippyConfig = lib.fileset.toSource {
+        inherit root;
+        fileset = root + "/clippy.toml";
+      };
+
+      # The member's own lints at deny, tests included.
+      clippy =
+        member: drv:
+        (drv.override {
+          useClippy = true;
+          release = false;
+          capLints = "forbid";
+          inherit (member) lints;
+          extraRustcOpts = [
+            "-D"
+            "warnings"
+          ];
+        }).overrideAttrs
+          { CLIPPY_CONF_DIR = clippyConfig; };
     in
     {
-      # The workspace lints at deny, tests included.
-      checks.clippy = workspace.craneLib.cargoClippy (
-        workspace.args
-        // {
-          cargoArtifacts = workspace.artifacts;
-          cargoClippyExtraArgs = "--all-targets --no-deps -- -D warnings";
-        }
-      );
+      rust.crateChecks.clippy.check =
+        member:
+        let
+          args = { inherit (member) name; };
+        in
+        pkgs.linkFarm "clippy-${member.name}" {
+          build = clippy member (config.rust.buildMember args);
+          tests = clippy member (config.rust.buildTests args);
+        };
     };
 }

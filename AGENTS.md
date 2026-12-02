@@ -36,10 +36,20 @@ fixture to the new tag. It fails before it writes `pins/<x.y.z>` when a patch no
 longer applies. The newest pin's `Cargo.lock` is a link to the root lock; an
 older pin keeps its own copy.
 
+## Nix builds
+
+Nix builds every crate as its own derivation with crate2nix, from the committed
+`Cargo.nix`. Touching one workspace crate rebuilds only it and its dependents,
+and a lock bump rebuilds only the crates that changed. After you change a
+`Cargo.toml`, `Cargo.lock` or a turbo patch, run `nix run
+.#regenerate-cargo-nix`, because `nix flake check` fails on a stale
+`Cargo.nix`. An older pin keeps its own `Cargo.nix` in `pins/<version>/`, and
+`pin-turbo` writes it.
+
 ## Workflow
 
-Iterate with cargo, which keeps its incremental build; each Nix check rebuilds
-its whole derivation. Run these in order and fix each one before the next:
+Iterate with cargo, which keeps its incremental build; a Nix check rebuilds
+only the crates it touches. Run these in order and fix each one before the next:
 
 1. `cargo clippy --all-targets --no-deps -- -D warnings`
 2. `cargo nextest run --workspace`

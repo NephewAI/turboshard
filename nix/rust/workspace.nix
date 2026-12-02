@@ -6,7 +6,6 @@
 }:
 let
   inherit (lib) mkOption types;
-  inherit (config) cargo;
   newest = lib.last config.turboPins;
   root = ../..;
   rootLock = root + "/Cargo.lock";
@@ -18,8 +17,8 @@ in
       type = types.raw;
       readOnly = true;
       description = ''
-        crane, the source and the dependency build for checks over the whole
-        workspace, and the same pieces for any turbo pin.
+        The whole workspace source for checks that run cargo itself, and the
+        pieces to build it for any turbo pin.
       '';
     };
   };
@@ -27,9 +26,6 @@ in
   config.perSystem =
     { config, pkgs, ... }:
     let
-      inherit (pkgs.stdenv) hostPlatform;
-      wildFlag = "-C link-arg=-fuse-ld=wild";
-
       # The repository's own files; the patched paths come on top.
       repository = lib.fileset.toSource {
         inherit root;
@@ -59,7 +55,7 @@ in
         file = ./add-patched.sh;
       };
 
-      patched = config.packages.patched-crates;
+      importLock = pkgs.rustPlatform.importCargoLock;
 
       isNewest = pin: pin.version == newest.version;
 
@@ -76,84 +72,16 @@ in
             "${repository}"
             "${lockFor pin}"
             "${config.turborepoFor pin}"
-            "${patched}"
+            "${config.packages.patched-crates}"
           ];
         };
-
-      craneLib = config.craneLibFor newest;
-
-      # Dependencies build from stubbed workspace crates and turbo's real ones.
-      dummySrcFor =
-        pin:
-        craneLib.mkDummySrc {
-          src = repository;
-          cargoLock = lockFor pin;
-          extraDummyScript = lib.concatStringsSep " " [
-            (lib.getExe addPatched)
-            "\$out"
-            "${config.turborepoFor pin}"
-            "${patched}"
-          ];
-        };
-
-      argsFor = pin: {
-        pname = "turboshard-workspace";
-        inherit (cargo.package) version;
-        src = srcFor pin;
-        # crane reads names and descriptions from here, not the built source.
-        cargoToml = root + "/Cargo.toml";
-        # Read from the lock itself, so evaluation never builds the source.
-        cargoVendorDir = craneLib.vendorCargoDeps { cargoLock = lockFor pin; };
-        strictDeps = true;
-        cargoExtraArgs = "--locked --workspace";
-        # capnp for turborepo-hash's schemas; cmake for aws-lc-sys and zstd-sys.
-        nativeBuildInputs = [
-          pkgs.capnproto
-          pkgs.cmake
-        ]
-        ++ lib.optional hostPlatform.isLinux pkgs.wild;
-        # Every build links with wild; rustdoc reads its own flags.
-        env =
-          cargo.env
-          // lib.optionalAttrs hostPlatform.isLinux {
-            RUSTFLAGS = wildFlag;
-            RUSTDOCFLAGS = wildFlag;
-          };
-      };
-
-      args = argsFor newest;
     in
     {
       rust.workspace = {
-        inherit
-          craneLib
-          args
-          argsFor
-          srcFor
-          dummySrcFor
-          wildFlag
-          ;
-        # httpmock servers load native roots, and the sandbox has none.
-        testEnv.SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-        # The helper beside its node_modules, for the tests that evaluate.
-        testEnv.TURBOSHARD_ACTION_DIR = "${config.packages.expressions-helper}";
-        # The build inputs plus the tools the tests spawn.
-        testInputs = args.nativeBuildInputs ++ [
-          pkgs.curl
-          pkgs.git
-          pkgs.gzip
-          pkgs.jq
-          pkgs.nodejs_24
-          pkgs.pnpm
-        ];
-        inherit (args) src;
-        artifacts = craneLib.buildDepsOnly (
-          args
-          // {
-            src = null;
-            dummySrc = dummySrcFor newest;
-          }
-        );
+        inherit srcFor lockFor;
+        src = srcFor newest;
+        # The registry crates of a pin's lock, in a directory cargo can read.
+        vendorFor = pin: importLock { lockFile = lockFor pin; };
       };
     };
 }

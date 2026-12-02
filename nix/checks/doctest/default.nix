@@ -1,13 +1,17 @@
 {
   perSystem =
     { config, ... }:
-    let
-      inherit (config.rust) workspace;
-    in
     {
-      # Every doc example runs.
-      checks.doctest = workspace.craneLib.cargoDocTest (
-        workspace.args // { cargoArtifacts = workspace.artifacts; }
-      );
+      # Every doc example runs, against the library build's cached dependencies.
+      rust.crateChecks.doctest = {
+        appliesTo = member: member.hasLibrary;
+        check =
+          member:
+          (config.rust.buildMember {
+            inherit (member) name;
+            mode = "test";
+          }).overrideAttrs
+            { postBuild = "source ${../../rust/rustdoc-hook.sh} --test"; };
+      };
     };
 }

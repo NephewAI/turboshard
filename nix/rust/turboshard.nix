@@ -8,10 +8,8 @@ let
   inherit (lib) mkOption types;
   inherit (config) turboPins;
   newest = lib.last turboPins;
-  inherit (config.turboshard) armTarget;
   attrName =
     version: "turboshard-turbo-${lib.replaceStrings [ "." ] [ "_" ] version}";
-  envName = target: lib.replaceStrings [ "-" ] [ "_" ] target;
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
@@ -25,8 +23,8 @@ in
         type = types.functionTo (types.functionTo types.package);
         readOnly = true;
         description = ''
-          A Rust target, then a turbo pin, to the static release binary cross
-          compiled for that target.
+          A package set that targets arm64, then a turbo pin, to the static
+          release binary cross compiled for it.
         '';
       };
     };
@@ -36,76 +34,47 @@ in
     { config, pkgs, ... }:
     let
       inherit (pkgs.stdenv) hostPlatform;
-      inherit (config.rust) workspace;
-      static = pkgs.pkgsStatic.stdenv;
+      static = if hostPlatform.isLinux then pkgs.pkgsStatic else pkgs;
+      arm = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
 
-      # A static build for a target, with its C compiler for the C crates.
-      staticEnv = target: cc: {
-        CARGO_BUILD_TARGET = target;
-        # RUSTFLAGS beats the other flag settings, so it holds both flags.
-        RUSTFLAGS = "${workspace.wildFlag} -C target-feature=+crt-static";
-        "CC_${envName target}" = "${cc}/bin/${cc.targetPrefix}cc";
-        "CARGO_TARGET_${lib.toUpper (envName target)}_LINKER" =
-          "${cc}/bin/${cc.targetPrefix}cc";
-      };
-
-      argsFor =
-        pin: extra:
-        let
-          base = workspace.argsFor pin;
-        in
-        base
-        // {
-          pname = "turboshard";
-          cargoToml = ../../crates/turboshard/Cargo.toml;
-          cargoExtraArgs = "--locked --package turboshard";
-          # The checks run the tests, on the host target.
-          doCheck = false;
-          env = base.env // extra;
-        }
-        // lib.optionalAttrs hostPlatform.isDarwin {
-          # As turborepo's .cargo/config.toml sets it.
-          MACOSX_DEPLOYMENT_TARGET = "11.0";
-        };
+      # Fat LTO, abort on panic and no symbols, as the release profile says.
+      releaseOptions = [
+        "-C"
+        "lto=fat"
+        "-C"
+        "panic=abort"
+        "-C"
+        "strip=symbols"
+      ];
 
       buildFor =
-        pin: extra:
+        pin: p:
         let
-          craneLib = config.craneLibFor pin;
-          args = argsFor pin extra;
+          crate =
+            (config.rust.buildMember {
+              inherit pin p;
+              name = "turboshard";
+            }).override
+              {
+                extraRustcOpts = releaseOptions;
+              };
         in
-        craneLib.buildPackage (
-          args
-          // {
-            # About 534 crates, built once per pin and target, then cached.
-            cargoArtifacts = craneLib.buildDepsOnly (
-              args
-              // {
-                src = null;
-                dummySrc = workspace.dummySrcFor pin;
-              }
-            );
-            # The ghactions derive writes action.yml while this crate compiles.
-            postInstall = lib.concatStringsSep " " [
-              "install -D action/action.yml"
-              "$out/share/action/action.yml"
-            ];
-            passthru = { inherit pin; };
-            meta = {
-              description = "Plan Turborepo tasks into GitHub Actions shards";
-              homepage = "https://github.com/nephewai/turboshard";
-              license = lib.licenses.mit;
-              mainProgram = "turboshard";
-            };
-          }
-        );
-
-      crossCompilers.${armTarget} =
-        pkgs.pkgsCross.aarch64-multiplatform-musl.stdenv.cc;
-
-      hostEnv = lib.optionalAttrs hostPlatform.isLinux (
-        staticEnv config.staticTarget static.cc
-      );
+        crate.overrideAttrs (old: {
+          # The ghactions derive writes action.yml while this crate compiles.
+          postInstall = lib.concatStringsSep "\n" [
+            (old.postInstall or "")
+            "install -D action/action.yml $out/share/action/action.yml"
+          ];
+          passthru = (old.passthru or { }) // {
+            inherit pin;
+          };
+          meta = {
+            description = "Plan Turborepo tasks into GitHub Actions shards";
+            homepage = "https://github.com/nephewai/turboshard";
+            license = lib.licenses.mit;
+            mainProgram = "turboshard";
+          };
+        });
 
       built = lib.listToAttrs (
         map (pin: {
@@ -115,10 +84,8 @@ in
       );
     in
     {
-      turboshardFor = pin: buildFor pin hostEnv;
-
-      turboshardCrossFor =
-        target: pin: buildFor pin (staticEnv target crossCompilers.${target});
+      turboshardFor = pin: buildFor pin static;
+      turboshardCrossFor = p: pin: buildFor pin p;
 
       packages =
         built
@@ -126,7 +93,7 @@ in
           default = built.${attrName newest.version};
         }
         // lib.optionalAttrs hostPlatform.isLinux {
-          turboshard-linux-arm64 = config.turboshardCrossFor armTarget newest;
+          turboshard-linux-arm64 = config.turboshardCrossFor arm newest;
         };
     };
 }

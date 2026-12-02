@@ -1,22 +1,22 @@
+{ lib, ... }:
 {
   perSystem =
     { config, ... }:
-    let
-      inherit (config.rust) workspace;
-    in
     {
       # The docs build, and a link to a missing item is an error.
-      checks.rustdoc = workspace.craneLib.cargoDoc (
-        workspace.args
-        // {
-          cargoArtifacts = workspace.artifacts;
-          cargoDocExtraArgs = "--no-deps";
-          env = workspace.args.env // {
-            RUSTDOCFLAGS = "${
-              workspace.args.env.RUSTDOCFLAGS or ""
-            } -D rustdoc::broken_intra_doc_links";
-          };
-        }
-      );
+      rust.crateChecks.rustdoc = {
+        appliesTo = member: member.hasLibrary;
+        check =
+          member:
+          ((config.rust.buildMember { inherit (member) name; }).override {
+            capLints = "forbid";
+          }).overrideAttrs
+            {
+              postBuild = lib.concatStringsSep " " [
+                "source ${../../rust/rustdoc-hook.sh}"
+                "-D rustdoc::broken_intra_doc_links -o target/doc"
+              ];
+            };
+      };
     };
 }

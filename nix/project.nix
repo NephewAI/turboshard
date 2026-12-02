@@ -1,5 +1,4 @@
-{ lib, ... }:
-{
+_: {
   turboshard = {
     # No direct tokio, reqwest or turbo run; task-id still brings tokio in.
     crateDependencies.turboshard-plan = [
@@ -138,11 +137,11 @@
     };
 
     # The tests and their support, which lives under tests/, are not measured.
-    coverageIgnores = lib.concatStringsSep "|" [
-      "/tests\\.rs"
-      "/tests/"
-      "/main\\.rs"
-      "/examples/"
+    coverageIgnores = [
+      "**/tests.rs"
+      "**/tests/**"
+      "**/main.rs"
+      "**/examples/**"
     ];
 
     docExampleLineLimit = 15;

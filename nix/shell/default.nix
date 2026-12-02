@@ -40,6 +40,7 @@ in
           toolchain
           config.treefmt.build.wrapper
           config.packages.edit-turbo
+          config.packages.regenerate-cargo-nix
           config.packages.export-turbo-patches
           config.vale.package
           pkgs.actionlint

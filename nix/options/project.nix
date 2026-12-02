@@ -42,9 +42,9 @@ in
     };
 
     coverageIgnores = mkOption {
-      type = types.str;
+      type = types.listOf types.str;
       description = ''
-        Regular expression for the files cargo-llvm-cov leaves out: the tests,
+        Globs for the files that the coverage gate leaves out: the tests,
         the shims and the examples.
       '';
     };

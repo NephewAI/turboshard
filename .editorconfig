@@ -7,8 +7,11 @@ max_line_length = 80
 [*.md]
 max_line_length = unset
 
-# Machine-written lockfiles.
+# Machine-written lockfiles and the crate2nix output.
 [*.lock]
+max_line_length = unset
+
+[Cargo.nix*]
 max_line_length = unset
 
 [Cargo.lock]

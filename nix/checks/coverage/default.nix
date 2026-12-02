@@ -2,86 +2,101 @@
 let
   inherit (config.turboshard) coverageIgnores;
   newest = lib.last config.turboPins;
+  root = ../../..;
   # A crate with no library is a main.rs shim, which the gate skips.
-  libraries = lib.filter (
-    member: member.hasLibrary && lib.hasPrefix "crates/" member.directory
-  ) config.cargo.members;
+  isGated = m: m.hasLibrary && lib.hasPrefix "crates/" m.directory;
 in
 {
   perSystem =
     { config, pkgs, ... }:
     let
-      inherit (config.rust) workspace;
+      triple = pkgs.stdenv.hostPlatform.rust.rustcTarget;
+      toolchain = config.rustToolchainFor newest;
+      llvmBin = "${toolchain}/lib/rustlib/${triple}/bin";
+      instrument = {
+        extraRustcOpts = [
+          "-C"
+          "instrument-coverage"
+        ];
+      };
 
-      # One instrumented dependency build, shared by every crate's gate.
-      instrumented = workspace.craneLib.buildDepsOnly (
-        workspace.args
-        // {
-          src = null;
-          dummySrc = workspace.dummySrcFor newest;
-          pnameSuffix = "-deps-llvm-cov";
-          doCheck = false;
-          env = workspace.args.env // {
-            CARGO_PROFILE = "coverage";
-          };
-          nativeBuildInputs = workspace.args.nativeBuildInputs ++ [
-            pkgs.cargo-llvm-cov
-          ];
-          # The flags match the gate's, so cargo reuses what this builds.
-          buildPhaseCargoCommand = lib.concatStringsSep " " [
-            "cargoWithProfile llvm-cov test --no-report"
-            "--locked --workspace --doctests"
-          ];
-        }
-      );
+      # Only the member is instrumented; dependencies stay the cached builds.
+      instrumented =
+        m: (config.rust.buildTests { inherit (m) name; }).override instrument;
 
-      lcovFor =
-        member:
-        workspace.craneLib.cargoLlvmCov (
-          workspace.args
-          // {
-            pnameSuffix = "-llvm-cov-${member.package.name}";
-            cargoArtifacts = instrumented;
-            nativeBuildInputs = workspace.testInputs;
-            env =
-              workspace.args.env
-              // workspace.testEnv
-              // {
-                CARGO_PROFILE = "coverage";
-              };
-            cargoExtraArgs = "--locked";
-            cargoLlvmCovExtraArgs =
-              lib.escapeShellArgs [
-                "--package"
-                member.package.name
-                "--doctests"
-                "--ignore-filename-regex"
-                coverageIgnores
-                "--lcov"
-                "--output-path"
-              ]
-              + " $out";
-          }
-        );
-
-      gateFor =
-        member:
-        config.scripts.run {
-          name = "coverage-${member.package.name}";
-          file = ./uncovered-lines.sh;
-          args = [
-            "${lcovFor member}"
-            member.directory
-          ];
+      doctestWrapper =
+        name:
+        config.scripts.executable {
+          inherit name;
+          file = ./${name}.sh;
+          runtimeInputs = [ toolchain ];
         };
+
+      coverageExport = config.scripts.executable {
+        name = "coverage-export";
+        file = ./export.sh;
+        runtimeInputs = [
+          pkgs.grcov
+          pkgs.gnused
+        ];
+      };
+
+      doctests =
+        member:
+        let
+          builder = "${doctestWrapper "doctest-builder"}/bin/doctest-builder";
+          runner = "${doctestWrapper "doctest-runner"}/bin/doctest-runner";
+        in
+        (
+          (config.rust.buildMember {
+            inherit (member) name;
+            mode = "test";
+          }).override
+            instrument
+        ).overrideAttrs
+          {
+            postBuild =
+              "source ${../../rust/rustdoc-hook.sh} --test -Z unstable-options"
+              + " --merge-doctests=no"
+              + " --test-builder ${builder} --test-runtool ${runner}"
+              + " --persist-doctests $lib/doctests";
+          };
+
+      gate = lib.extendMkDerivation {
+        constructDrv = config.rust.nextest.memberCheck;
+        extendDrvArgs =
+          _:
+          { member, ... }:
+          {
+            name = "coverage-${member.name}";
+            file = ./coverage.sh;
+            runtimeInputs = [
+              pkgs.cargo-nextest
+              pkgs.gawk
+              config.rust.nextest.binaries
+              coverageExport
+            ]
+            ++ config.rust.nextest.testInputs;
+            args = [
+              "${instrumented member}"
+              "${(doctests member).lib}"
+              "${root + "/.config/nextest.toml"}"
+            ];
+            env = config.rust.nextest.env member // {
+              IGNORE = toString coverageIgnores;
+              # buildRustCrate remaps each crate's root to /<name>-<version>.
+              SOURCE_ROOT = "/${member.name}-${member.package.version}";
+              DIRECTORY = member.directory;
+              LLVM_BIN = llvmBin;
+            };
+          };
+      };
     in
     {
       # Each crate's own tests and doc tests run every line it holds.
-      checks = lib.listToAttrs (
-        map (member: {
-          name = "coverage-${member.package.name}";
-          value = gateFor member;
-        }) libraries
-      );
+      rust.crateChecks.coverage = {
+        appliesTo = isGated;
+        check = member: gate { inherit member; };
+      };
     };
 }

@@ -16,9 +16,18 @@ let
       ]
     );
 
+  # Only an older pin keeps its own Cargo.nix; the newest uses the root one.
+  cargoNixFor =
+    version:
+    let
+      own = pins + "/${version}/Cargo.nix";
+    in
+    if builtins.pathExists own then own else ../../Cargo.nix;
+
   readPin = version: {
     inherit version;
     lock = pins + "/${version}/Cargo.lock";
+    cargoNix = cargoNixFor version;
     toolchain = pins + "/${version}/rust-toolchain.toml";
     sourceHash = lib.removeSuffix "\n" (
       builtins.readFile (pins + "/${version}/turborepo.hash")
@@ -31,8 +40,8 @@ in
     type = types.listOf types.raw;
     description = ''
       Every supported turbo, oldest first, with its lockfile (a link to the root
-      one for the newest), toolchain, source
-      hash and the fork's patches.
+      one for the newest), Cargo.nix, toolchain, source hash and the fork's
+      patches.
     '';
   };
 

@@ -9,7 +9,10 @@
       inputs.nixpkgs-lib.follows = "nixpkgs";
     };
 
-    crane.url = "github:ipetkov/crane";
+    crate2nix = {
+      url = "github:nix-community/crate2nix/1cb60331b14f15dad145dbd4e207c1ec110e5675";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     rust-overlay = {
       url = "github:oxalica/rust-overlay";

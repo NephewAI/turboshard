@@ -1,7 +1,6 @@
 { config, lib, ... }:
 let
   newest = lib.last config.turboPins;
-  inherit (config.turboshard) armTarget;
   root = ../../..;
   hasGenerator = builtins.pathExists (
     root + "/crates/turboshard/examples/generate.rs"
@@ -9,24 +8,25 @@ let
 in
 {
   perSystem =
-    { config, system, ... }:
+    {
+      config,
+      pkgs,
+      system,
+      ...
+    }:
     let
-      inherit (config.rust) workspace;
+      examples = config.rust.buildMember {
+        name = "turboshard";
+        mode = "examples";
+      };
 
       # The schema and the Pkl package, which the config example writes.
-      generated = workspace.craneLib.mkCargoDerivation (
-        workspace.args
-        // {
-          pnameSuffix = "-generated";
-          cargoArtifacts = workspace.artifacts;
-          doInstallCargoArtifacts = false;
-          buildPhaseCargoCommand = lib.concatStringsSep " " [
-            "mkdir $out && cargo run --release --locked"
-            "--package turboshard --example generate -- $out"
-          ];
-          installPhaseCommand = "true";
-        }
-      );
+      generated = config.scripts.run {
+        name = "turboshard-generated";
+        file = ./generate.sh;
+        args = [ "${examples}/bin/generate" ];
+      };
+
       # x86_64-linux also cross compiles arm64, as StarSling runs only x64.
       binaries =
         {
@@ -37,11 +37,12 @@ in
             }
             {
               name = "linux-arm64";
-              build = config.turboshardCrossFor armTarget newest;
+              build = config.turboshardCrossFor arm newest;
             }
           ];
         }
         .${system} or [ ];
+      arm = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
     in
     {
       # The files of the repository that lists the action.
