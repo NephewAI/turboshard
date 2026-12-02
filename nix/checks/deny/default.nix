@@ -18,7 +18,7 @@ in
           pkgs.cargo-deny
         ];
         args = [
-          "${workspace.src}"
+          "${workspace.manifestsFor newest}"
           "${workspace.vendorFor newest}"
         ];
       };

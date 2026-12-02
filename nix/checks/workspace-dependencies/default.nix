@@ -20,7 +20,7 @@ in
           ALLOWED = builtins.toJSON crateDependencies;
           PROGRAM = "${./check.jq}";
         };
-        args = [ "${config.rust.workspace.src}" ];
+        args = [ "${config.rust.workspace.manifestsFor newest}" ];
       };
     };
 }

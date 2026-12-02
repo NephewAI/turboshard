@@ -15,7 +15,7 @@ in
           file = ./check.sh;
           runtimeInputs = [ (config.rustToolchainFor pin) ];
           args = [
-            "${workspace.srcFor pin}"
+            "${workspace.manifestsFor pin}"
             "${workspace.vendorFor pin}"
             pin.version
           ];

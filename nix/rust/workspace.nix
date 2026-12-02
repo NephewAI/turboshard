@@ -7,6 +7,7 @@
 let
   inherit (lib) mkOption types;
   newest = lib.last config.turboPins;
+  inherit (config) cargo;
   root = ../..;
   rootLock = root + "/Cargo.lock";
   optional = path: lib.fileset.maybeMissing (root + "/${path}");
@@ -50,6 +51,22 @@ in
         );
       };
 
+      # What cargo reads to resolve, so source edits leave the checks cached.
+      manifests = lib.fileset.toSource {
+        inherit root;
+        fileset = lib.fileset.unions (
+          [
+            (root + "/Cargo.toml")
+            (root + "/Cargo.lock")
+          ]
+          ++ map (member: member.path + "/Cargo.toml") cargo.members
+          ++ map optional [
+            ".cargo/config.toml"
+            "deny.toml"
+          ]
+        );
+      };
+
       addPatched = config.scripts.executable {
         name = "add-patched";
         file = ./add-patched.sh;
@@ -75,10 +92,29 @@ in
             "${config.packages.patched-crates}"
           ];
         };
+
+      entryPoints = toString (
+        lib.concatMap (member: member.entryPoints) cargo.members
+      );
+
+      manifestsFor =
+        pin:
+        config.scripts.run {
+          name = "turboshard-manifests-turbo-${pin.version}";
+          file = ./assemble-manifests.sh;
+          runtimeInputs = [ addPatched ];
+          args = [
+            "${manifests}"
+            "${lockFor pin}"
+            "${config.turborepoFor pin}"
+            "${config.packages.patched-crates}"
+            entryPoints
+          ];
+        };
     in
     {
       rust.workspace = {
-        inherit srcFor lockFor;
+        inherit srcFor lockFor manifestsFor;
         src = srcFor newest;
         # The registry crates of a pin's lock, in a directory cargo can read.
         vendorFor = pin: importLock { lockFile = lockFor pin; };
