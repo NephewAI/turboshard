@@ -5,17 +5,18 @@ use std::sync::Arc;
 
 use turboshard_plan::{MatrixEntry, TaskKey};
 
-use super::edit::WorkspaceEdit;
-use super::entries::MatrixEntries;
-use super::failure::TestFailure;
-use super::git::GitFixture;
+use super::fixture_workspace::FixtureWorkspace;
+use super::git_clone::GitClone;
+use super::matrix_entries::build_hashed_entry;
 use super::no_setups::NoSetups;
-use super::place::PlaceKind;
+use super::place_kind::PlaceKind;
 use super::quiet_run;
-use super::workspace::FixtureWorkspace;
-use super::written::WrittenWorkspace;
+use super::test_failure::TestFailure;
+use super::workspace_edit::WorkspaceEdit;
+use super::written_workspace::WrittenWorkspace;
 use crate::shard::{
-    HashParity, ShardError, ShardExit, ShardOutcome, ShardRunner, ShardSignals,
+    HashParity, ShardError, ShardExit, ShardOutcome, ShardSignals,
+    ShardTurboRun,
 };
 
 impl FixtureWorkspace {
@@ -49,11 +50,11 @@ impl FixtureWorkspace {
         let loaded = written.load_shared_graph().await?;
         let tasks: Vec<_> =
             fixture.list_tasks(written.case).into_iter().collect();
-        let entry = MatrixEntries::build_entry(&loaded.graph, &tasks, 1);
-        let clone = GitFixture::clone_of(&written.root_dir())?;
+        let entry = build_hashed_entry(&loaded.graph, &tasks, 1);
+        let clone = GitClone::clone_repository(&written.root_dir())?;
         let count = fixture.package_count();
-        edit.apply_to_root(&clone.path().join("clone"), count)?;
-        let root = GitFixture::clone_root(&clone)?;
+        edit.apply_to_root(&clone.root_path(), count)?;
+        let root = clone.turbo_root()?;
         let options = written.shard_options();
         let ran = quiet_run(root, &entry, Arc::new(NoSetups), options).await?;
         let package = edit.package_index(count);
@@ -77,17 +78,8 @@ impl FixtureWorkspace {
     ) -> Result<(MatrixEntry, ShardOutcome), TestFailure> {
         let loaded = written.load_shared_graph().await?;
         let tasks: Vec<_> = self.list_tasks(written.case).into_iter().collect();
-        let entry = MatrixEntries::build_entry(&loaded.graph, &tasks, 1);
-        let clone = GitFixture::clone_of(&written.root_dir())?;
-        let root = GitFixture::clone_root(&clone)?;
-        let ran = Box::pin(ShardRunner::run_shard_tasks(
-            root,
-            &entry,
-            Arc::new(NoSetups),
-            written.shard_options(),
-            signals,
-        ))
-        .await?;
+        let entry = build_hashed_entry(&loaded.graph, &tasks, 1);
+        let ran = written.run_in_clone(&entry, signals).await?;
         Ok((entry, ran))
     }
     /// Notifies the handler before the run, so the run is interrupted.
@@ -114,19 +106,30 @@ impl FixtureWorkspace {
             package: names.first().cloned().unwrap_or_default().into(),
             task: "undefined".into(),
         };
-        let entry = MatrixEntries::build_entry(&loaded.graph, &[undefined], 1);
-        let clone = GitFixture::clone_of(&written.root_dir())?;
-        let root = GitFixture::clone_root(&clone)?;
+        let entry = build_hashed_entry(&loaded.graph, &[undefined], 1);
         let signals = ShardSignals::with_in_process_signals();
-        let ran = Box::pin(ShardRunner::run_shard_tasks(
-            root,
-            &entry,
-            Arc::new(NoSetups),
-            written.shard_options(),
-            &signals,
-        ))
-        .await;
-        assert!(matches!(ran, Err(ShardError::Run(_))), "{ran:?}");
+        let ran = written.run_in_clone(&entry, &signals).await;
+        let refused =
+            matches!(ran, Err(TestFailure::Shard(ShardError::Run(_))));
+        assert!(refused, "{ran:?}");
         Ok(())
+    }
+}
+
+impl WrittenWorkspace {
+    /// Runs `entry` as a shard in a fresh clone of the workspace.
+    pub(crate) async fn run_in_clone(
+        &self,
+        entry: &MatrixEntry,
+        signals: &ShardSignals,
+    ) -> Result<ShardOutcome, TestFailure> {
+        let clone = GitClone::clone_repository(&self.root_dir())?;
+        let run = ShardTurboRun::new(
+            clone.turbo_root()?,
+            entry,
+            Arc::new(NoSetups),
+            self.shard_options(),
+        );
+        Ok(Box::pin(run.execute_tasks(signals)).await?)
     }
 }

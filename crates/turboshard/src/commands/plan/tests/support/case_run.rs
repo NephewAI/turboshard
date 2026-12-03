@@ -19,7 +19,7 @@ use turboshard_setups::protocol::{EntryFile, EntryKeys, RunnerProtocol};
 
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::shard::{
-    ShardExit, ShardOptions, ShardRunner, ShardSignals,
+    ShardExit, ShardOptions, ShardSignals, ShardTurboRun,
 };
 
 impl Case {
@@ -96,7 +96,7 @@ impl Case {
             .env_settings()
             .into_iter()
             .map(|(name, value)| (String::from(name), value));
-        let settings = TurboSettings::from_pairs(settings);
+        let settings = settings.into_iter().collect::<TurboSettings>();
         for entry in entries {
             let clone = tempfile::tempdir()?;
             let target = clone.path().join("clone");
@@ -108,13 +108,9 @@ impl Case {
             };
             let signals = runtime
                 .block_on(async { ShardSignals::listen_for_signals() })?;
-            let ran = ShardRunner::run_shard_tasks(
-                root,
-                entry,
-                Arc::new(NoSetups),
-                options,
-                &signals,
-            );
+            let ran =
+                ShardTurboRun::new(root, entry, Arc::new(NoSetups), options)
+                    .execute_tasks(&signals);
             let ran = runtime.block_on(Box::pin(ran))?;
             assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
         }

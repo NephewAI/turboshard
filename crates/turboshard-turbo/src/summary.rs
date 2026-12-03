@@ -1,12 +1,12 @@
 //! Turbo's run summary file, read back into failed tasks.
 
-mod error;
-mod summaries;
-mod task;
+mod run_summary;
+mod summary_error;
+mod summary_paths;
 
-pub use error::SummaryError;
-pub use summaries::SummaryPaths;
-pub use task::{RunSummary, SummaryTask, TaskExecution};
+pub use run_summary::{RunSummary, SummaryTask, TaskExecution};
+pub use summary_error::SummaryError;
+pub use summary_paths::SummaryPaths;
 
 #[cfg(test)]
 mod tests;

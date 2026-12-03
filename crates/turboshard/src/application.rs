@@ -4,6 +4,7 @@ use std::io::{self, Write};
 
 use actions_rs::log::stop_commands_to;
 use eyre::WrapErr as _;
+use turboshard_turbo::terminal_logger::TerminalLogger;
 
 use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;
@@ -22,7 +23,7 @@ impl ActionApplication {
         let environment = ProcessEnvironment::read_once()
             .wrap_err("couldn't read the environment")?;
         LoggingSetup::new(&environment)
-            .with_hook(turboshard_turbo::output::TaskOutput::install_sinks)
+            .with_hook(|| TerminalLogger::default().install_globally())
             .install_logging()
             .wrap_err("couldn't set up logging")?;
         writeln!(io::stderr().lock(), "{}", ProgramVersions::from_binary())

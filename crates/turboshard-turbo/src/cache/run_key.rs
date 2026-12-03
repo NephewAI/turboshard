@@ -19,7 +19,7 @@ pub struct RunKey {
 impl RunKey {
     /// The hash a plan is stored under.
     #[must_use]
-    pub fn plan_hash(&self) -> String {
+    pub fn derive_plan_hash(&self) -> String {
         hash_parts(&[
             "plan",
             self.repository.as_str(),
@@ -30,7 +30,7 @@ impl RunKey {
 
     /// The hash one shard's failed list is stored under.
     #[must_use]
-    pub fn failed_hash(&self, shard: &ShardName) -> String {
+    pub fn derive_failed_hash(&self, shard: &ShardName) -> String {
         hash_parts(&[
             "failed",
             self.repository.as_str(),

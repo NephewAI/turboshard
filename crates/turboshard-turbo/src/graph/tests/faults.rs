@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 
 use crate::graph::{GraphError, GraphWalk, TaskGraph};
 use crate::tests::support::{
-    BlockOn, CaseBudget, FixtureWorkspace, TestFailure,
+    CaseBudget, FixtureWorkspace, TestFailure, block_on_case,
 };
 
 /// How many workspaces the property writes.
@@ -89,7 +89,7 @@ impl BrokenWorkspace {
 async fn a_broken_load_fails_with_the_error_of_what_broke() {
     check!().with_type::<BrokenWorkspace>().for_each(|broken| {
         if CASES.spend_case() {
-            let error = BlockOn::run_case(broken.load_graph_error());
+            let error = block_on_case(broken.load_graph_error());
             let causes = error.as_ref().is_ok_and(|error| {
                 error
                     .as_ref()

@@ -21,7 +21,7 @@ pub struct SetupExports {
 /// A setup that failed, so the tasks that need it fail without starting.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("setup `{capability}` failed: {reason}")]
-pub struct SetupFailed {
+pub struct CapabilitySetupError {
     /// The capability whose setup failed.
     pub capability: CapName,
     /// What went wrong.
@@ -29,8 +29,9 @@ pub struct SetupFailed {
 }
 
 /// Resolves once a task's capabilities are set up.
-pub type ExportsFuture =
-    Pin<Box<dyn Future<Output = Result<SetupExports, SetupFailed>> + Send>>;
+pub type ExportsFuture = Pin<
+    Box<dyn Future<Output = Result<SetupExports, CapabilitySetupError>> + Send>,
+>;
 
 /// Says when capabilities are ready: setups implement it, the scheduler waits.
 pub trait CapabilityReadiness: Send + Sync {

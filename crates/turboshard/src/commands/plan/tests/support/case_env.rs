@@ -12,7 +12,7 @@ impl Case {
     /// The turbo values for this case's team on the shared cache mock.
     pub(super) fn env_settings(&self) -> Vec<(&'static str, String)> {
         vec![
-            ("TURBO_API", CacheMock::api_url()),
+            ("TURBO_API", CacheMock::shared_instance().api_url()),
             ("TURBO_TEAMID", format!("team_plan_{}", self.id)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ]

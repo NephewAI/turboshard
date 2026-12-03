@@ -98,7 +98,7 @@ impl Case {
         let staging = self.dir.path().join("stored");
         std::fs::create_dir_all(&staging)?;
         Ok(RemoteCache::connect_remote_cache(
-            &TurboSettings::from_pairs(pairs),
+            &pairs.into_iter().collect::<TurboSettings>(),
             staging,
         )?)
     }

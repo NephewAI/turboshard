@@ -2,8 +2,8 @@
 
 use crate::graph::{GraphWalk, LoadedGraph};
 
-use super::failure::TestFailure;
-use super::written::WrittenWorkspace;
+use super::test_failure::TestFailure;
+use super::written_workspace::WrittenWorkspace;
 
 impl WrittenWorkspace {
     /// The graph of the workspace root, on the shared walk.

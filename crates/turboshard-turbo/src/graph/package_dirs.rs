@@ -18,9 +18,11 @@ impl PackageDirs {
     pub fn package_dir(&self, package: &PackageName) -> Option<&String> {
         self.0.get(package)
     }
+}
 
+impl From<&Run> for PackageDirs {
     /// The directories turbo's package graph holds for the run's packages.
-    pub(super) fn read_package_dirs(run: &Run) -> Self {
+    fn from(run: &Run) -> Self {
         let graph = run.pkg_dep_graph();
         run.task_ids()
             .into_iter()

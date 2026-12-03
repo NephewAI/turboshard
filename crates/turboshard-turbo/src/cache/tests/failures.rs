@@ -3,12 +3,12 @@
 use crate::tests::support::CaseCount;
 use bolero::check;
 
-use super::faults::FaultyCache;
-use super::finished::FinishedCache;
-use super::lookups::LookupCases;
-use super::misread::MisreadPlan;
+use super::faulty_cache::FaultyCache;
+use super::finished_cache::FinishedCache;
+use super::lookup_cases::LookupCases;
+use super::misread_plan::MisreadPlan;
 use crate::cache::{CacheError, RemoteCache};
-use crate::tests::support::{BlockOn, CaseBudget, WrittenWorkspace};
+use crate::tests::support::{CaseBudget, WrittenWorkspace, block_on_case};
 
 /// Fault cases run.
 static FAULTS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
@@ -19,7 +19,7 @@ static STAGING: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
 async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
     check!().with_type::<FaultyCache>().for_each(|faults| {
         if STAGING.spend_case() {
-            let outcome = BlockOn::run_case(faults.check_faulty_cache());
+            let outcome = block_on_case(faults.check_faulty_cache());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -42,7 +42,7 @@ fn a_relative_staging_path_fails_the_setup() {
 async fn a_plan_of_the_wrong_type_fails_to_parse() {
     check!().with_type::<MisreadPlan>().for_each(|misread| {
         if FAULTS.spend_case() {
-            let outcome = BlockOn::run_case(misread.check_misread_plan());
+            let outcome = block_on_case(misread.check_misread_plan());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -52,7 +52,7 @@ async fn a_plan_of_the_wrong_type_fails_to_parse() {
 async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
     check!().with_type::<FinishedCache>().for_each(|finished| {
         if FAULTS.spend_case() {
-            let outcome = BlockOn::run_case(finished.check_after_finish());
+            let outcome = block_on_case(finished.check_after_finish());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });
@@ -62,7 +62,7 @@ async fn a_finished_cache_warns_on_a_store_and_fails_to_finish_again() {
 async fn a_query_where_nothing_hits_still_answers_every_hash_as_a_miss() {
     check!().with_type::<LookupCases>().for_each(|lookups| {
         if FAULTS.spend_case() {
-            let outcome = BlockOn::run_case(
+            let outcome = block_on_case(
                 lookups.with_missing_hashes().check_lookup_batches(),
             );
             assert!(outcome.is_ok(), "{outcome:?}");

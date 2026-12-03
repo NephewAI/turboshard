@@ -23,7 +23,7 @@ impl MockCase {
     /// The `TURBO_*` values that reach the cache mock as this case's team.
     pub(crate) fn turbo_team_values(self) -> Vec<(String, String)> {
         let vars = [
-            ("TURBO_API", CacheMock::api_url()),
+            ("TURBO_API", CacheMock::shared_instance().api_url()),
             ("TURBO_TEAMID", format!("team_case_{}", self.0)),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];

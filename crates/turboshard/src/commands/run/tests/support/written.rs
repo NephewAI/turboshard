@@ -69,7 +69,11 @@ impl WrittenWorkspace {
             tasks: vec![String::from("check")],
             walk: GraphWalk::Shared,
             affected_base: None,
-            settings: TurboSettings::from_pairs(self.case.turbo_team_values()),
+            settings: self
+                .case
+                .turbo_team_values()
+                .into_iter()
+                .collect::<TurboSettings>(),
             package_manager: PackageManagerCheck::Required,
         };
         let loaded =

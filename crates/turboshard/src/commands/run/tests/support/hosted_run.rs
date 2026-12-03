@@ -45,7 +45,11 @@ impl GitHubRun {
             run: RunId(self.run_number()),
             attempt: RunAttempt(1),
         };
-        let settings = TurboSettings::from_pairs(self.0.turbo_team_values());
+        let settings = self
+            .0
+            .turbo_team_values()
+            .into_iter()
+            .collect::<TurboSettings>();
         let staging = checkout.clone_root().join("read-back");
         std::fs::create_dir_all(&staging)?;
         let list = RuntimeBlock::run_case(async {

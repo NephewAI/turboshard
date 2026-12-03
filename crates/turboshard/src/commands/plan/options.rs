@@ -10,7 +10,7 @@ use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
 use turboshard_turbo::settings::TurboSettings;
-use turboshard_turbo::version::VersionGuard;
+use turboshard_turbo::version::PinnedVersion;
 
 /// The affected base: `TURBO_SCM_BASE`, else the config's, else the event's.
 pub(super) fn affected_base(
@@ -36,7 +36,8 @@ pub(super) fn read_config(
     let names = CommaList(missing);
     let unset = (!names.0.is_empty()).then_some(names);
     unset.map_or(Ok(()), |names| Err(PlanFailure::MissingVars { names }))?;
-    VersionGuard::check_linked_version(&workspace.turbo_root)?;
+    PinnedVersion::read_from_repository(&workspace.turbo_root)?
+        .ensure_is_linked()?;
     SetupProblems::check_against_checkout(&loaded, &workspace.root)?;
     Ok(loaded)
 }

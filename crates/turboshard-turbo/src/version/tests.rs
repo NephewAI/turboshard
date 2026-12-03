@@ -1,10 +1,10 @@
-//! Properties of the version guard over generated package.json and lockfiles.
+//! Properties of reading and checking a pinned version in generated repositories.
 
-mod case;
+mod version_case;
 
 use bolero::check;
 
-use self::case::VersionCase;
+use self::version_case::VersionCase;
 use super::{PinSource, TurboVersion, VersionError};
 
 #[test]
@@ -31,7 +31,7 @@ fn the_pinned_version_is_what_the_files_say_it_is() {
 }
 
 #[test]
-fn the_guard_refuses_exactly_a_pin_that_is_not_the_linked_turbo() {
+fn a_pin_is_refused_exactly_when_it_is_not_the_linked_turbo() {
     check!().with_type::<VersionCase>().for_each(|case| {
         let checked = case.ask_version_check().map(|said| said.checked);
         let Ok(checked) = checked else {

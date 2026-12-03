@@ -5,9 +5,8 @@ mod needing;
 use crate::tests::support::CaseCount;
 use bolero::check;
 
-use self::needing::NeedAssertions;
 use crate::shard::ShardSignals;
-use crate::tests::support::{BlockOn, CaseBudget, FixtureWorkspace};
+use crate::tests::support::{CaseBudget, FixtureWorkspace, block_on_case};
 
 /// Runs of the needs property.
 static NEEDS: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
@@ -18,9 +17,7 @@ async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if NEEDS.spend_case() {
-                let outcome = BlockOn::run_case(
-                    NeedAssertions::check_task_needs(fixture),
-                );
+                let outcome = block_on_case(fixture.check_task_needs());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });

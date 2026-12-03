@@ -4,13 +4,13 @@ pub mod cache;
 pub mod graph;
 #[cfg(feature = "mock")]
 pub mod mock;
-mod needs;
-pub mod order;
-pub mod output;
+mod need_derivation;
 pub mod readiness;
+pub mod scheduler;
 pub mod settings;
 pub mod shard;
 pub mod summary;
+pub mod terminal_logger;
 pub mod version;
 
 #[cfg(test)]

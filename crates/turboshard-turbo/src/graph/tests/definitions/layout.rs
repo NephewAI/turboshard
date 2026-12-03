@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::TaskDefinitionCase;
 use super::kinds::{CachingChoice, DefinedChoice};
-use crate::tests::support::{GitFixture, TestFailure};
+use crate::tests::support::{TestFailure, commit_all, run_git};
 
 /// The lockfile every case shares.
 const LOCK: &str = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n  \
@@ -72,7 +72,7 @@ impl DefinitionLayout<'_> {
             fs::create_dir_all(path.parent().unwrap_or(self.0))?;
             fs::write(path, text)
         })?;
-        GitFixture::run_git(self.0, &["init", "-q", "-b", "main"])?;
-        GitFixture::commit_all(self.0)
+        run_git(self.0, &["init", "-q", "-b", "main"])?;
+        commit_all(self.0)
     }
 }

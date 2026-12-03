@@ -17,7 +17,7 @@ use self::kinds::{
 use self::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{
-    BlockOn, CaseBudget, TestFailure, WrittenWorkspace,
+    CaseBudget, TestFailure, WrittenWorkspace, block_on_case,
 };
 
 /// How many workspaces the property writes.
@@ -99,7 +99,7 @@ async fn the_graph_reads_caching_commands_and_listing_from_turbo_json() {
         .with_type::<TaskDefinitionCase>()
         .for_each(|definition| {
             if CASES.spend_case() {
-                let outcome = BlockOn::run_case(definition.check_definitions());
+                let outcome = block_on_case(definition.check_definitions());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });

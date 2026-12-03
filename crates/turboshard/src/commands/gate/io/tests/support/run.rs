@@ -40,7 +40,10 @@ impl RunFixture {
         key: &RunKey,
         staging: PathBuf,
     ) -> Result<(), CaseError> {
-        let settings = TurboSettings::from_pairs(case.turbo_team_values());
+        let settings = case
+            .turbo_team_values()
+            .into_iter()
+            .collect::<TurboSettings>();
         RuntimeBlock::run_case(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             if self.planned {

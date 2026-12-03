@@ -1,20 +1,18 @@
-//! The version guard: the repository's turbo must be the one this links.
+//! The turbo version a repository pins, against the one this build links.
 
-mod error;
-mod guard;
 mod pin_source;
-mod pinned;
+mod pinned_version;
 mod turbo_version;
-mod wanted;
+mod version_error;
+mod wanted_version;
 
-pub use error::VersionError;
-pub use guard::VersionGuard;
 pub use pin_source::PinSource;
-pub use pinned::PinnedVersion;
+pub use pinned_version::PinnedVersion;
 pub use turbo_version::TurboVersion;
+pub use version_error::VersionError;
 
 /// The turbo version this build links, stamped by build.rs.
-pub const LINKED: &str = env!("TURBOSHARD_TURBO_VERSION");
+pub const LINKED_VERSION: &str = env!("TURBOSHARD_TURBO_VERSION");
 
 #[cfg(test)]
 mod tests;

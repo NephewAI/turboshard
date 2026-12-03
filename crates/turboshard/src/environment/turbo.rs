@@ -16,7 +16,7 @@ impl ProcessEnvironment {
             let value = self.read_secret(&name)?;
             Some((name, String::from(value.as_ref())))
         });
-        TurboSettings::from_pairs(given)
+        given.into_iter().collect::<TurboSettings>()
     }
 
     /// The cache the `TURBO_*` variables name, staged in `staging`.

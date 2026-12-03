@@ -3,7 +3,9 @@
 use crate::tests::support::CaseCount;
 use bolero::check;
 
-use self::support::{BlockOn, CaseBudget, FixtureWorkspace, WorkspaceEdit};
+use self::support::{
+    CaseBudget, FixtureWorkspace, WorkspaceEdit, block_on_case,
+};
 
 pub(crate) mod support;
 
@@ -22,7 +24,7 @@ async fn the_stock_and_shared_walks_give_the_same_hashes() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if WALKS.spend_case() {
-                let outcome = BlockOn::run_case(fixture.walks_agree());
+                let outcome = block_on_case(fixture.walks_agree());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
@@ -34,8 +36,7 @@ async fn shards_in_clones_make_the_next_load_hit_every_scripted_task() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if CLONES.spend_case() {
-                let outcome =
-                    BlockOn::run_case(fixture.clones_fill_the_cache());
+                let outcome = block_on_case(fixture.clones_fill_the_cache());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
@@ -47,7 +48,7 @@ async fn a_shard_reports_exactly_the_subset_of_tasks_that_fail() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if FAILURES.spend_case() {
-                let outcome = BlockOn::run_case(fixture.reports_failures());
+                let outcome = block_on_case(fixture.reports_failures());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
@@ -59,8 +60,7 @@ async fn an_edit_to_a_planned_input_fails_the_shard_with_a_hash_mismatch() {
         .with_type::<(FixtureWorkspace, WorkspaceEdit)>()
         .for_each(|(fixture, edit)| {
             if DRIFT.spend_case() {
-                let outcome =
-                    BlockOn::run_case(fixture.run_on_edited_clone(*edit));
+                let outcome = block_on_case(fixture.run_on_edited_clone(*edit));
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
@@ -77,7 +77,7 @@ async fn a_shard_signalled_before_its_end_exits_interrupted() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if SIGNALS.spend_case() {
-                let outcome = BlockOn::run_case(fixture.run_interrupted());
+                let outcome = block_on_case(fixture.run_interrupted());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });
@@ -89,8 +89,7 @@ async fn a_shard_that_names_an_undefined_task_fails_to_run() {
         .with_type::<FixtureWorkspace>()
         .for_each(|fixture| {
             if UNDEFINED.spend_case() {
-                let outcome =
-                    BlockOn::run_case(fixture.names_an_undefined_task());
+                let outcome = block_on_case(fixture.names_an_undefined_task());
                 assert!(outcome.is_ok(), "{outcome:?}");
             }
         });

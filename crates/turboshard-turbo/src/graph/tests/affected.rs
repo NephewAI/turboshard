@@ -7,7 +7,7 @@ use turboshard_plan::AffectedScope;
 
 use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{
-    BlockOn, CaseBudget, FixtureWorkspace, TestFailure, WorkspaceEdit,
+    CaseBudget, FixtureWorkspace, TestFailure, WorkspaceEdit, block_on_case,
 };
 
 /// How many workspaces the property writes.
@@ -46,7 +46,7 @@ async fn an_edit_affects_exactly_its_package_and_the_packages_depending_on_it()
 {
     check!().with_type::<EditedWorkspace>().for_each(|edited| {
         if CASES.spend_case() {
-            let outcome = BlockOn::run_case(edited.check_affected_scope());
+            let outcome = block_on_case(edited.check_affected_scope());
             assert!(outcome.is_ok(), "{outcome:?}");
         }
     });

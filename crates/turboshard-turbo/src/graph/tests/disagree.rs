@@ -26,14 +26,14 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                 })
                 .count();
             let tasks = TaskList::new(flipped).unwrap_or_default();
-            let said =
-                graph.agree_with(&TaskGraph { tasks }).err().map(|error| {
-                    match error {
-                        GraphError::WalksDisagree { first, total } => {
-                            (first.0.len(), usize::try_from(total.0).ok())
-                        }
-                        _ => (usize::MAX, None),
+            let said = graph
+                .ensure_hashes_match(&TaskGraph { tasks })
+                .err()
+                .map(|error| match error {
+                    GraphError::WalksDisagree { first, total } => {
+                        (first.0.len(), usize::try_from(total.0).ok())
                     }
+                    _ => (usize::MAX, None),
                 });
             let expected = (count > 0).then_some((count.min(5), Some(count)));
             assert_eq!(said, expected);

@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use turboshard_plan::CapName;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::readiness::{
-    CapabilityReadiness, ExportsFuture, SetupExports, SetupFailed,
+    CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
 };
 
 /// A shard's setups, as the capabilities turbo's tasks wait for.
@@ -26,7 +26,7 @@ impl CapabilityReadiness for SetupGate {
                     env: ready.env,
                     path: ready.path,
                 })
-                .map_err(|failed| SetupFailed {
+                .map_err(|failed| CapabilitySetupError {
                     capability: failed.capability,
                     reason: failed.reason,
                 })

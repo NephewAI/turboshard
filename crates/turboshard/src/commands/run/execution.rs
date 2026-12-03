@@ -11,9 +11,9 @@ use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::{RunLog, SetupLines};
 use turboshard_setups::RunningSetups;
-use turboshard_turbo::order::BasePath;
+use turboshard_turbo::scheduler::BasePath;
 use turboshard_turbo::shard::{
-    ShardError, ShardOptions, ShardOutcome, ShardRunner, ShardSignals,
+    ShardError, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
 
 /// The variable every task gets: the shard's name.
@@ -60,17 +60,17 @@ impl ShardRun<'_> {
         let options = ShardOptions {
             force: CacheForce::from(force),
             settings: environment.turbo_settings(),
-            path: BasePath(path),
-            tags: self.tags.clone(),
+            base_path: BasePath(path),
+            tag_rules: self.tags.clone(),
         };
         let root = self.workspace.turbo_root.clone();
-        ShardRunner::run_shard_tasks(
+        ShardTurboRun::new(
             root,
             &entry,
             Arc::new(SetupGate(setups.clone())),
             options,
-            signals,
         )
+        .execute_tasks(signals)
         .await
     }
 }
