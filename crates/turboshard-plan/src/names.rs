@@ -112,7 +112,7 @@ name!(
     Event, 'a'..='f', 0usize..=4
 );
 name!(
-    /// Input text quoted in an error, such as a template or value that failed to parse.
+    /// Input text an error quotes, such as a template that failed to parse.
     InputText, 'a'..='z', 0usize..=6
 );
 name!(

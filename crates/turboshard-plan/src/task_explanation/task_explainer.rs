@@ -74,7 +74,8 @@ impl TaskExplainer<'_, '_> {
         let tags = join(planned.tags.iter().map(ToString::to_string).collect());
         let needs =
             join(planned.needs.iter().map(ToString::to_string).collect());
-        let unit = self.layout.units.get(planned.unit.0);
+        let (group, number) = (&planned.shard.group, planned.unit.0);
+        let unit = self.layout.units.get(number);
         let tasks = unit.into_iter().flat_map(|unit| &unit.tasks);
         let with = join(tasks.map(ToString::to_string).collect());
         let pools = unit
@@ -83,15 +84,9 @@ impl TaskExplainer<'_, '_> {
         [
             (PlanStep::Needs, format!("tags {tags}; needs {needs}")),
             (PlanStep::Weigh, planned.weight.describe_weight()),
-            (
-                PlanStep::Unit,
-                format!("unit {} with {with}", planned.unit.0),
-            ),
+            (PlanStep::Unit, format!("unit {number} with {with}")),
             (PlanStep::Eligible, format!("eligible pools: {pools}")),
-            (
-                PlanStep::Runners,
-                self.describe_runners(&planned.shard.group),
-            ),
+            (PlanStep::Runners, self.describe_runners(group)),
             (
                 PlanStep::Placed,
                 format!("placed in shard {}", planned.shard),

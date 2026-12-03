@@ -57,7 +57,7 @@ impl ShardDraft<'_> {
 }
 
 impl RoutingClass {
-    /// Deals the class's units onto its drafts, heaviest first, to the earliest.
+    /// Deals the class's units onto drafts, heaviest first, to the earliest.
     pub(crate) fn pack_units(
         &self,
         units: &[ShardUnit],

@@ -2,24 +2,13 @@
 
 use std::collections::BTreeSet;
 
-use crate::matrix_entry::GroupMatrices;
 use crate::names::JobGroup;
-use crate::plan_error::PlanError;
 use crate::runner_shard::RunnerShard;
-use crate::shard_plan::{MatrixBytes, PlannedTask, ShardPlan};
+use crate::shard_plan::{PlannedTask, ShardPlan};
 use crate::task::TaskKey;
 use crate::task_explanation::{PlanStep, TaskExplanation};
-use crate::task_weight::WeightSource;
 
 impl ShardPlan {
-    /// One matrix per group, dropping hashes from any over the limit.
-    pub(in super::super) fn fit_within(
-        &self,
-        limit: MatrixBytes,
-    ) -> Result<GroupMatrices, PlanError> {
-        self.fit_matrices(&self.shards, limit, JobGroup::clone)
-    }
-
     /// The ids of the planned tasks.
     pub(in super::super) fn kept_ids(&self) -> BTreeSet<&TaskKey> {
         self.tasks.iter().map(|task| &task.id).collect()
@@ -69,17 +58,5 @@ impl TaskExplanation {
     pub(in super::super) fn reason_text(&self, step: PlanStep) -> &str {
         let found = self.reasons.iter().find(|reason| reason.step == step);
         found.map_or("", |reason| reason.text.0.as_str())
-    }
-}
-
-impl WeightSource {
-    /// The part of the source an explanation must name.
-    pub(in super::super) fn describe_origin(&self) -> String {
-        match self {
-            Self::Cache { hash, .. } => hash.to_string(),
-            Self::NameMean { task } => task.to_string(),
-            Self::Fallback { rule } => rule.0.to_string(),
-            Self::Default => "default-seconds".to_owned(),
-        }
     }
 }
