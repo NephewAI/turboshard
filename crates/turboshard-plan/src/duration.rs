@@ -1,7 +1,7 @@
 //! Whole milliseconds and whole seconds, the planner's units of time.
 
 use std::iter::Sum;
-use std::ops::{Add, AddAssign};
+use std::ops::Add;
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
@@ -49,19 +49,21 @@ impl Add for DurationMillis {
     type Output = Self;
 
     fn add(self, other: Self) -> Self {
-        Self(self.0.saturating_add(other.0))
-    }
-}
-
-impl AddAssign for DurationMillis {
-    fn add_assign(&mut self, other: Self) {
-        *self = *self + other;
+        self.saturating_plus(other)
     }
 }
 
 impl Sum for DurationMillis {
     fn sum<I: Iterator<Item = Self>>(times: I) -> Self {
         times.fold(Self(0), Add::add)
+    }
+}
+
+impl DurationMillis {
+    /// The sum of two times, held to what the type holds.
+    #[must_use]
+    pub(crate) fn saturating_plus(self, other: Self) -> Self {
+        Self(self.0.saturating_add(other.0))
     }
 }
 

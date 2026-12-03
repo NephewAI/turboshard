@@ -32,20 +32,24 @@ impl ShardDraft<'_> {
         let shard = &self.pool.shard;
         let rate = shard.speed.as_factor()
             * f64::from(shard.concurrency.as_number().get());
-        let work = (self.load + unit.duration).to_f64() / rate;
-        let setup = self.setup_time + self.to_extra_setup_time(unit, caps);
+        let work = self.load.saturating_plus(unit.duration).to_f64() / rate;
+        let setup = self
+            .setup_time
+            .saturating_plus(self.to_extra_setup_time(unit, caps));
         setup.to_f64() + work
     }
 
     /// Puts the unit on the runner.
     fn take_unit(&mut self, at: usize, unit: &ShardUnit, caps: &CapabilitySet) {
-        self.setup_time += self.to_extra_setup_time(unit, caps);
+        self.setup_time = self
+            .setup_time
+            .saturating_plus(self.to_extra_setup_time(unit, caps));
         let pool = self.pool;
         let runs = unit.setup.iter().filter(|name| !pool.has.contains(name));
         self.setup.extend(runs.cloned());
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());
-        self.load += unit.duration;
+        self.load = self.load.saturating_plus(unit.duration);
         self.runs.extend(unit.runs.iter().copied());
         self.planned.extend(unit.tasks.iter().cloned());
         self.units.push(at);

@@ -3,7 +3,6 @@
 use bolero::check;
 
 use super::*;
-use crate::names::JobGroup;
 use crate::shard_plan::MatrixBytes;
 
 #[test]
@@ -57,11 +56,7 @@ fn a_matrix_keeps_its_hashes_up_to_exactly_its_limit() {
             sized.for_each(|(group, own, size)| {
                 let hashed = ShardPlan::lists_hashes(&own);
                 let kept = |limit: usize| {
-                    let matrices = plan.fit_matrices(
-                        &plan.shards,
-                        MatrixBytes(limit),
-                        JobGroup::clone,
-                    );
+                    let matrices = plan.fit_within(MatrixBytes(limit));
                     let entries =
                         matrices.ok().and_then(|m| m.get(group).cloned());
                     let entries = entries.into_iter().flatten();

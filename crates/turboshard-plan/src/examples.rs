@@ -120,7 +120,7 @@ impl PlanRequest {
     ///
     /// ```
     /// // With no max, GitHub's matrix limit holds and the plan warns:
-    /// use turboshard_plan::{PlanNote, TaskCount};
+    /// use turboshard_plan::{PlanNote, PlanRequest, TaskCount};
     ///
     /// let run = PlanRequest::from_unlimited_pool(TaskCount(700));
     /// let plan = run.plan_shards().unwrap();
@@ -183,7 +183,8 @@ impl PlanRequest {
     ///
     /// ```
     /// // A big class can't starve a small one: each gets a runner first.
-    /// use turboshard_plan::{FreeRunners, PoolName, RunnerCount, TaskCount};
+    /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
+    /// use turboshard_plan::{RunnerCount, TaskCount};
     ///
     /// let run = PlanRequest::from_pinned_classes(
     ///     TaskCount(6),

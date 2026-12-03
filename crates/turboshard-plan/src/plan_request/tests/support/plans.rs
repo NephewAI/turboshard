@@ -2,14 +2,24 @@
 
 use std::collections::BTreeSet;
 
+use crate::matrix_entry::GroupMatrices;
 use crate::names::JobGroup;
+use crate::plan_error::PlanError;
 use crate::runner_shard::RunnerShard;
-use crate::shard_plan::{PlannedTask, ShardPlan};
+use crate::shard_plan::{MatrixBytes, PlannedTask, ShardPlan};
 use crate::task::TaskKey;
 use crate::task_explanation::{PlanStep, TaskExplanation};
 use crate::task_weight::WeightSource;
 
 impl ShardPlan {
+    /// One matrix per group, dropping hashes from any over the limit.
+    pub(in super::super) fn fit_within(
+        &self,
+        limit: MatrixBytes,
+    ) -> Result<GroupMatrices, PlanError> {
+        self.fit_matrices(&self.shards, limit, JobGroup::clone)
+    }
+
     /// The ids of the planned tasks.
     pub(in super::super) fn kept_ids(&self) -> BTreeSet<&TaskKey> {
         self.tasks.iter().map(|task| &task.id).collect()
