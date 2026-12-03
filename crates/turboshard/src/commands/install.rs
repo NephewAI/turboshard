@@ -1,5 +1,6 @@
 //! `command: install`: puts the binary on `PATH` and outputs where it is.
 
+use std::ffi::OsStr;
 use std::io::Write;
 use std::path::Path;
 
@@ -7,6 +8,9 @@ use crate::environment::ProcessEnvironment;
 use turboshard_setups::protocol::{
     ActionOutput, ProtocolError, RunnerProtocol,
 };
+
+/// The file name that `PATH` lookup finds the binary by.
+const BINARY_NAME: &str = "turboshard";
 
 /// The install command.
 #[derive(Debug, Clone, Copy)]
@@ -18,8 +22,8 @@ pub enum InstallError {
     /// The environment doesn't know where the running binary is.
     #[error("couldn't find the running binary")]
     NoExecutable,
-    /// The binary's path has no directory, or isn't text.
-    #[error("the binary's path must be text with a directory")]
+    /// The binary's path has no directory, isn't text, or isn't `turboshard`.
+    #[error("the binary's path must be text in a directory, named turboshard")]
     BadBinaryPath,
     /// The runner's files couldn't be written.
     #[error("couldn't write the runner's files")]
@@ -45,6 +49,9 @@ impl InstallCommand {
         binary: &Path,
     ) -> Result<(), InstallError> {
         let text = binary.to_str().ok_or(InstallError::BadBinaryPath)?;
+        (binary.file_name() == Some(OsStr::new(BINARY_NAME)))
+            .then_some(())
+            .ok_or(InstallError::BadBinaryPath)?;
         let directory = binary.parent().ok_or(InstallError::BadBinaryPath)?;
         protocol.add_path(directory)?;
         Ok(protocol.set_output(ActionOutput::Bin, &String::from(text))?)

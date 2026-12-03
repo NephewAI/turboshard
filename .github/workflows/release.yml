@@ -30,7 +30,7 @@ jobs:
           mkdir -p dist
           cp -rL action dist/action
       - uses: actions/attest-build-provenance@v3.2.0
-        with: { subject-path: "action/bin/*" }
+        with: { subject-path: "action/bin/*/turboshard" }
       - uses: actions/upload-artifact@v7.0.2
         with: { name: action, path: "action/*" }
       - uses: actions/upload-artifact@v7.0.2
@@ -51,7 +51,7 @@ jobs:
         env: { VERSION: "${{ inputs.version }}" }
         run: |
           # artifacts lose the executable bit
-          chmod +x action/bin/*
+          chmod +x action/bin/*/turboshard
           root=$PWD
           tree=$(
             cd action

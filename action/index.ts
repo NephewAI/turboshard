@@ -32,7 +32,7 @@ function requireExecve(): NonNullable<typeof process.execve> {
 }
 
 function chooseBinary(arch: string): string {
-  return join(ACTION_DIR, "bin", `turboshard-linux-${arch}`);
+  return join(ACTION_DIR, "bin", `linux-${arch}`, "turboshard");
 }
 
 function launchBinary(): void {

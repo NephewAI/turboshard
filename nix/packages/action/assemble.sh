@@ -15,6 +15,7 @@ if [[ -n $generated ]]; then
   cp "$generated"/* "$out/"
 fi
 while (($# > 0)); do
-  cp "$2" "$out/bin/turboshard-$1"
+  mkdir -p "$out/bin/$1"
+  cp "$2" "$out/bin/$1/turboshard"
   shift 2
 done
