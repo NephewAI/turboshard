@@ -21,11 +21,21 @@
         fetchAction "actions" "setup-node" "v7.2.0"
           "sha256-d6Cr9QgZwqQURu/QRAg/0xgyeyydb5MyfgjiQ1VP8S0=";
 
+      # nektos/act#6055: matrix jobs race on act's map of local actions.
+      commits = "https://github.com/nektos/act/commit";
+      raceFix = pkgs.fetchpatch {
+        url = "${commits}/6ea89d909255d97fedddb7b69647f0ad668331b2.patch";
+        hash = "sha256-fUB3UPFBeNLmx7Wd8HRarK1ZOeE8YdczGuZ4fSsVDJU=";
+      };
+      act = pkgs.act.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [ raceFix ];
+      });
+
       hostLabel = label: "-P ${label}=-self-hosted";
       browsers = "${pkgs.playwright-driver.browsers}";
 
       tools = [
-        pkgs.act
+        act
         pkgs.bash
         pkgs.coreutils
         pkgs.findutils
