@@ -53,6 +53,6 @@ pub enum PlanFailure {
     #[error(transparent)]
     RunKey(#[from] MissingRunVariable),
     /// A value couldn't be written as JSON.
-    #[error("couldn't write JSON: {0}")]
+    #[error("couldn't write JSON")]
     Json(#[from] serde_json::Error),
 }

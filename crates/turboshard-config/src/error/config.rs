@@ -15,7 +15,7 @@ use crate::span::KeyPath;
 #[derive(Debug, thiserror::Error)]
 pub enum ConfigError {
     /// The file couldn't be read.
-    #[error("couldn't read {path}: {source}")]
+    #[error("couldn't read {path}")]
     Read {
         /// The file.
         path: String,

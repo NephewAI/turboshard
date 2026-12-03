@@ -96,3 +96,13 @@ fn json_inputs_parse_whole_documents_and_refuse_others() {
             Ok::<(), serde_json::Error>(())
         });
 }
+
+#[test]
+fn a_parse_failure_names_its_cause_once_in_the_report() {
+    check!().with_type::<String>().for_each(|text| {
+        let marker = format!("\u{1}{}\u{1}", text.replace('\u{1}', ""));
+        let error = InputError::from(envy::Error::Custom(marker.clone()));
+        let report = format!("{:#}", eyre::Report::new(error));
+        assert_eq!(report.matches(&marker).count(), 1);
+    });
+}

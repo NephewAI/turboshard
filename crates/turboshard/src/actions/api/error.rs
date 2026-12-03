@@ -9,7 +9,7 @@ use super::ids::CallDeadline;
 #[derive(Debug, Error)]
 pub enum GitHubError {
     /// The client could not be built, or the call failed or was refused.
-    #[error("the GitHub call failed: {0}")]
+    #[error("the GitHub call failed")]
     TestClient(#[from] octocrab::Error),
     /// The organization has no runner group by this name.
     #[error("no runner group named {0}")]

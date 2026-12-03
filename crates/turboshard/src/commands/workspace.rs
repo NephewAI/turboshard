@@ -27,10 +27,10 @@ pub enum WorkspaceError {
     )]
     Unknown,
     /// The checkout's path isn't absolute.
-    #[error("the checkout isn't an absolute path: {0}")]
+    #[error("the checkout isn't an absolute path")]
     Relative(#[from] PathError),
     /// The scratch directory couldn't be made.
-    #[error("couldn't make {}: {source}", path.display())]
+    #[error("couldn't make {}", path.display())]
     Scratch {
         /// The directory.
         path: PathBuf,

@@ -1,0 +1,50 @@
+---
+id: errors-show-source-once
+valid:
+  - |-
+    enum E {
+      #[error("couldn't read")]
+      Io(#[from] io::Error),
+    }
+  - |-
+    enum E {
+      #[error(transparent)]
+      Io(#[from] io::Error),
+    }
+  - |-
+    enum E {
+      #[error("bad {0}")]
+      Name(String),
+    }
+  - |-
+    enum E {
+      #[error("couldn't read {path}")]
+      Read { path: String, source: io::Error },
+    }
+invalid:
+  - |-
+    enum E {
+      #[error("couldn't read: {0}")]
+      Io(#[from] io::Error),
+    }
+  - |-
+    enum E {
+      #[error("couldn't read: {0}")]
+      Io(#[source] io::Error),
+    }
+  - |-
+    enum E {
+      #[error("read {path}: {source}")]
+      Read { path: String, source: io::Error },
+    }
+  - |-
+    enum E {
+      #[error("read {path}: {source}")]
+      /// Docs.
+      Read { path: String, source: io::Error },
+    }
+  - |-
+    enum E {
+      #[error("read: {source:?}")]
+      Read { source: io::Error },
+    }

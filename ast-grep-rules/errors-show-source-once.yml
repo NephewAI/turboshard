@@ -1,0 +1,34 @@
+---
+id: errors-show-source-once
+language: rust
+severity: error
+message: >
+  An error's message must not interpolate its own source. Reports print the
+  source chain, so the text appears twice.
+note: >
+  Drop `{0}` or `{source}` from the #[error] message, or keep the message and
+  mark the field #[source] without interpolating it.
+rule:
+  kind: attribute_item
+  regex: '^#\[error\((\s|.)*\{(0|source)\b[^}]*\}'
+  precedes:
+    stopBy:
+      not:
+        any:
+          - kind: attribute_item
+          - kind: line_comment
+    kind: enum_variant
+    any:
+      - has:
+          kind: ordered_field_declaration_list
+          has:
+            kind: attribute_item
+            regex: '^#\[(from|source)\]$'
+      - has:
+          kind: field_declaration_list
+          has:
+            kind: field_declaration
+            has:
+              field: name
+              regex: "^source$"
+files: ["crates/**", "tests/parity/**"]

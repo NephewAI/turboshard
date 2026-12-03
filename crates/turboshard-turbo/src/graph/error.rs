@@ -21,7 +21,7 @@ pub enum GraphError {
     #[error("turbo has no definition for {0}")]
     MissingDefinition(TaskKey),
     /// The tasks do not form a list of positions.
-    #[error("the run's tasks: {0}")]
+    #[error("the run's tasks are invalid")]
     Tasks(#[from] TaskListError),
     /// The blocking thread died.
     #[error("the graph thread failed: {0}")]

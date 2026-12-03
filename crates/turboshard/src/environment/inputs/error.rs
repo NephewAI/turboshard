@@ -4,7 +4,7 @@
 #[derive(Debug, thiserror::Error)]
 pub enum InputError {
     /// An input's value doesn't parse into its field.
-    #[error("the action's inputs don't parse: {0}")]
+    #[error("the action's inputs don't parse")]
     Invalid(#[from] envy::Error),
     /// The `command` input is empty or absent.
     #[error("no `command` input: set `command:` to plan, run, gate or install")]

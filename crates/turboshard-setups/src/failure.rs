@@ -31,7 +31,7 @@ pub(crate) enum RunError {
     #[error(transparent)]
     Fetch(#[from] FetchError),
     /// A file or process failed.
-    #[error("{what}: {source}")]
+    #[error("{what}")]
     Io {
         /// What was being done.
         what: String,

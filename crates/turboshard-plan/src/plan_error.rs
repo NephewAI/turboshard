@@ -109,7 +109,7 @@ pub enum PlanError {
         pools: CommaList<PoolName>,
     },
     /// The plan couldn't be written as JSON.
-    #[error("couldn't write the plan as JSON: {0}")]
+    #[error("couldn't write the plan as JSON")]
     Json(#[from] serde_json::Error),
 }
 

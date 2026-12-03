@@ -19,7 +19,7 @@ pub enum GitHubUnavailable {
     #[error(transparent)]
     Slug(#[from] SlugError),
     /// The API address isn't a URL.
-    #[error("GITHUB_API_URL isn't a safe URL: {0}")]
+    #[error("GITHUB_API_URL isn't a safe URL")]
     Url(#[from] ApiUrlError),
     /// `GITHUB_WORKFLOW_REF` is unset or isn't in this repository.
     #[error("GITHUB_WORKFLOW_REF doesn't name a workflow of this repository")]

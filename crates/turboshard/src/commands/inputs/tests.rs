@@ -93,7 +93,7 @@ fn a_run_without_a_shard_fails_naming_the_shard_input() {
             [(String::from("shard"), blank)].into_iter().collect();
         let said = inputs
             .parse_into::<RunInputs>()
-            .map_err(|error| error.to_string());
+            .map_err(|error| format!("{:#}", eyre::Report::new(error)));
         assert!(said.is_err_and(|text| text.contains("shard")));
     });
 }
