@@ -4,10 +4,11 @@ mod annotations;
 mod error;
 mod field_name;
 mod fields;
+mod standard_error;
 mod stopping;
 mod versions;
 
-use std::io::{self, Write};
+use std::io::Write;
 
 use color_eyre::config::{HookBuilder, Theme};
 use tracing::Subscriber;
@@ -21,6 +22,7 @@ use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotations::AnnotationLayer;
 pub use self::error::LoggingError;
+pub use self::standard_error::StandardError;
 pub use self::stopping::StoppingMakeWriter;
 pub use self::versions::ProgramVersions;
 use crate::environment::{LogLevel, NoColor, ProcessEnvironment};
@@ -90,15 +92,13 @@ impl LoggingSetup {
         self
     }
 
-    /// The subscriber: the formatter on `stderr`, and annotations.
-    pub fn build_subscriber<E, A>(
+    /// The subscriber: the formatter and annotations, on one ordered stream.
+    pub fn build_subscriber<S>(
         &self,
-        stderr: E,
-        annotations: A,
+        stream: S,
     ) -> impl Subscriber + Send + Sync
     where
-        E: for<'a> MakeWriter<'a> + Send + Sync + 'static,
-        A: Write + Send + 'static,
+        S: for<'a> MakeWriter<'a> + Write + Clone + Send + Sync + 'static,
     {
         let shown = Targets::new()
             .with_default(self.level.to_filter())
@@ -108,7 +108,7 @@ impl LoggingSetup {
                 self.level.to_filter().max(LevelFilter::INFO),
             );
         let formatter = format_layer::layer()
-            .with_writer(StoppingMakeWriter(stderr))
+            .with_writer(StoppingMakeWriter(stream.clone()))
             .with_ansi(self.no_color == NoColor::Unset)
             .without_time()
             .with_target(false)
@@ -117,7 +117,7 @@ impl LoggingSetup {
             targets.with_target(*name, LevelFilter::WARN)
         });
         let own = own.with_target(NOTICE_TARGET, LevelFilter::INFO);
-        let annotated = AnnotationLayer::new(annotations).with_filter(own);
+        let annotated = AnnotationLayer::new(stream).with_filter(own);
         tracing_subscriber::registry()
             .with(formatter)
             .with(annotated)
@@ -127,9 +127,13 @@ impl LoggingSetup {
     /// Installs reports and the subscriber, then runs the hooks, once, in main.
     pub fn install_logging(self) -> Result<(), LoggingError> {
         let theme = self.report_theme();
-        let (_, reports) = HookBuilder::default().theme(theme).into_hooks();
+        let (_, reports) = HookBuilder::default()
+            .theme(theme)
+            .display_location_section(false)
+            .display_env_section(false)
+            .into_hooks();
         reports.install()?;
-        self.build_subscriber(io::stderr, io::stdout()).try_init()?;
+        self.build_subscriber(StandardError).try_init()?;
         self.hooks.iter().for_each(|hook| hook());
         Ok(())
     }

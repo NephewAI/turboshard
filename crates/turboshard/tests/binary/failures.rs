@@ -2,7 +2,7 @@
 
 use bolero::{check, produce};
 
-use super::support::{github, run, var};
+use super::support::{commands, github, run, var};
 
 #[test]
 fn a_failing_gate_exits_1_and_annotates() {
@@ -14,14 +14,13 @@ fn a_failing_gate_exits_1_and_annotates() {
             var("INPUT_FAIL", format!("held-{n}")),
         ]);
         let output = run(&vars);
-        let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr.starts_with("turboshard 1.0.0 (turbo "), "{stderr}");
         assert!(stderr.contains(&format!("held-{n}")));
-        assert!(
-            stdout.contains(&format!("::error::the gate failed: held-{n}"))
-        );
+        assert!(commands(&stderr).iter().any(|line| {
+            line.contains(&format!("::error::the gate failed: held-{n}"))
+        }));
         Ok::<(), std::io::Error>(())
     });
 }
@@ -35,8 +34,15 @@ fn an_unknown_command_or_a_run_without_its_shard_exits_1() {
             vars.push(var("INPUT_COMMAND", command));
             let output = run(&vars);
             assert_eq!(output.status.code(), Some(1));
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            assert!(stdout.starts_with("::error::"), "{stdout}");
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.stdout.is_empty());
+            let found = commands(&stderr);
+            assert!(
+                found
+                    .first()
+                    .is_some_and(|line| line.starts_with("::error::")),
+                "{stderr}"
+            );
         }
         Ok::<(), std::io::Error>(())
     });

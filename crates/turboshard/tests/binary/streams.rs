@@ -45,11 +45,10 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
             ]);
             let output = run(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            let stdout = String::from_utf8_lossy(&output.stdout);
             assert_eq!(output.status.code(), Some(1));
-            assert!(commands(&stderr).is_empty(), "{stderr}");
-            let ours = commands(&stdout);
-            assert_eq!(ours.len(), 1, "{stdout}");
+            assert!(output.stdout.is_empty());
+            let ours = commands(&stderr);
+            assert_eq!(ours.len(), 1, "{stderr}");
             assert!(ours.iter().all(|line| line.starts_with("::error::")));
             Ok::<(), std::io::Error>(())
         });
@@ -68,10 +67,9 @@ fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
             vars.push(var("INPUT_COMMAND", hostile));
             let output = run(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
-            let stdout = String::from_utf8_lossy(&output.stdout);
             assert_eq!(output.status.code(), Some(1));
-            assert!(commands(&stderr).is_empty(), "{stderr}");
-            assert_eq!(commands(&stdout).len(), 1, "{stdout}");
+            assert!(output.stdout.is_empty());
+            assert_eq!(commands(&stderr).len(), 1, "{stderr}");
             Ok::<(), std::io::Error>(())
         });
 }

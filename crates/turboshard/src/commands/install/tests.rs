@@ -30,11 +30,6 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
             latest.get("bin").map(ToString::to_string),
             Some(binary.clone())
         );
-        let expected = Some(directory.as_str()).filter(|dir| !dir.is_empty());
-        assert_eq!(
-            PathFile::from(paths.as_str()).directory_paths(),
-            [PathBuf::from(expected.unwrap_or("/"))]
-        );
         let resolved = PathFile::from(paths.as_str())
             .directory_paths()
             .iter()

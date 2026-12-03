@@ -25,7 +25,7 @@ fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
                 no_color: *no_color,
                 ..LoggingSetup::with_level(*level)
             };
-            let CapturedOutput { stderr, out } =
+            let CapturedOutput { stderr, out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     severity.emit_event("marker-text");
                 });
@@ -44,7 +44,7 @@ fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
     check!().with_type::<(LogLevel, AlarmLevel)>().for_each(
         |(level, alarm)| {
             let logging = LoggingSetup::with_level(*level);
-            let CapturedOutput { stderr, out } =
+            let CapturedOutput { stderr, out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     alarm.raise_from_foreign_crate();
                 });
@@ -62,7 +62,7 @@ fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
 fn a_notice_shows_at_info_whatever_the_level_and_is_annotated() {
     check!().with_type::<LogLevel>().for_each(|level| {
         let logging = LoggingSetup::with_level(*level);
-        let CapturedOutput { stderr, out } =
+        let CapturedOutput { stderr, out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
                 let title = "Heading";
                 tracing::info!(target: NOTICE_TARGET, title, "marker-text");
@@ -76,7 +76,7 @@ fn a_notice_shows_at_info_whatever_the_level_and_is_annotated() {
 fn events_on_the_annotation_target_are_annotated_and_never_printed() {
     check!().with_type::<LogLevel>().for_each(|level| {
         let logging = LoggingSetup::with_level(*level);
-        let CapturedOutput { stderr, out } =
+        let CapturedOutput { stderr, out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
                 tracing::error!(target: ANNOTATION_TARGET, "marker-text");
             });
@@ -91,12 +91,13 @@ fn every_event_on_stderr_is_written_inside_a_stopped_block() {
         |(text, severity)| {
             let logging = LoggingSetup::with_level(LogLevel::Trace);
             let hostile = format!("{text}\n  ::error::injected");
-            let CapturedOutput { stderr, out } =
+            let CapturedOutput { stream, out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     severity.emit_event(&hostile);
                 });
-            let split = StoppedBlocks::split_stop_blocks(&stderr);
-            assert!(split.outside.is_empty() && split.open.is_none());
+            let split = StoppedBlocks::split_stop_blocks(&stream);
+            assert!(split.open.is_none());
+            assert!(split.outside.iter().all(|line| line.starts_with("::")));
             assert!(
                 split
                     .inside

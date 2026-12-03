@@ -7,7 +7,7 @@ use super::Failure;
 use crate::commands::plan::archive::PlanArchive;
 use crate::environment::LogLevel;
 use crate::logging::LoggingSetup;
-use crate::tests::support::CaptureBuffer;
+use crate::tests::support::{CaptureBuffer, StoppedBlocks};
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 use turboshard_turbo::{RemoteCache, TurboSettings};
@@ -66,14 +66,16 @@ impl Case {
         };
         let seen = CaptureBuffer::default();
         let subscriber = LoggingSetup::with_level(LogLevel::Warn)
-            .build_subscriber(std::io::sink, seen.clone());
+            .build_subscriber(seen.clone());
         let result = tracing::subscriber::with_default(subscriber, || {
             runtime.block_on(archive.write_plan_locally_and_cache(value))
         });
         let local = self.root().join(".turboshard/plan.json");
         Ok(Stored {
             ok: result.is_ok(),
-            annotations: seen.written_text(),
+            annotations: StoppedBlocks::collect_outside_text(
+                &seen.written_text(),
+            ),
             local: std::fs::read_to_string(local).ok(),
         })
     }

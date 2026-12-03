@@ -29,3 +29,15 @@ impl<'a> StoppedBlocks<'a> {
         })
     }
 }
+
+impl<'a> StoppedBlocks<'a> {
+    /// Lines as text, each ending in a newline.
+    pub(crate) fn join_lines(lines: &[&str]) -> String {
+        lines.iter().flat_map(|line| [*line, "\n"]).collect()
+    }
+
+    /// The lines outside any stopped block, each ending in a newline.
+    pub(crate) fn collect_outside_text(text: &'a str) -> String {
+        Self::join_lines(&Self::split_stop_blocks(text).outside)
+    }
+}

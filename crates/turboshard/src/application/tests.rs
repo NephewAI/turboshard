@@ -6,8 +6,10 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
-use crate::tests::support::CaseError;
+use crate::environment::LogLevel;
+use crate::logging::LoggingSetup;
 use crate::tests::support::hosted_step_variables;
+use crate::tests::support::{CaptureBuffer, CaseError, StoppedBlocks};
 
 /// A gate's `fail` and `pass` inputs.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -66,5 +68,29 @@ fn an_unknown_or_missing_command_is_an_error() {
         let report = ActionApplication { environment }.run_command().err();
         assert!(report.is_some());
         Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn a_failure_is_annotated_before_commands_stop_on_the_same_stream() {
+    check!().with_type::<String>().for_each(|text| {
+        let marker: String =
+            text.chars().filter(char::is_ascii_alphanumeric).collect();
+        let stream = CaptureBuffer::default();
+        let subscriber = LoggingSetup::with_level(LogLevel::Error)
+            .build_subscriber(stream.clone());
+        tracing::subscriber::with_default(subscriber, || {
+            ActionApplication::annotate_then_stop(
+                &eyre::eyre!(marker.clone()),
+                stream.clone(),
+            );
+        });
+        let written = stream.written_text();
+        let split = StoppedBlocks::split_stop_blocks(&written);
+        assert!(split.open.is_some());
+        let annotated = split.outside.iter().any(|line| {
+            line.starts_with("::error::") && line.contains(&marker)
+        });
+        assert!(annotated, "{written:?}");
     });
 }

@@ -42,14 +42,14 @@ impl ActionApplication {
                     })
             })
             .inspect_err(|report| {
-                tracing::error!(target: ANNOTATION_TARGET, "{report:#}");
-                Self::stop_commands();
+                Self::annotate_then_stop(report, io::stderr());
             })
     }
 
-    /// Stops workflow commands for the step, so the report starts none.
-    fn stop_commands() {
-        if let Ok(stopped) = stop_commands_to(io::stderr()) {
+    /// Annotates the failure, then stops commands so the report starts none.
+    fn annotate_then_stop<W: Write>(report: &eyre::Report, stream: W) {
+        tracing::error!(target: ANNOTATION_TARGET, "{report:#}");
+        if let Ok(stopped) = stop_commands_to(stream) {
             std::mem::forget(stopped);
         }
     }

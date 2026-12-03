@@ -13,7 +13,7 @@ use turboshard_setups::protocol::AnnotationLevel;
 /// Writes each warning and error event as a workflow command on GitHub.
 #[derive(Debug)]
 pub struct AnnotationLayer<W> {
-    /// Where the commands go: stdout, which the runner reads.
+    /// Where the commands go: stderr, ordered with stop-commands.
     out: Mutex<W>,
 }
 
