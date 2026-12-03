@@ -8,7 +8,7 @@ use super::*;
 use crate::commands::gate::tests::support::{
     FourJobResults, apply_verdict_rules,
 };
-use crate::commands::tests::support::mock::RuntimeBlock;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::environment::LogLevel;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
@@ -26,7 +26,7 @@ fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
                 asked.fetch_add(1, Ordering::Relaxed);
                 Ok(newer)
             };
-            let got = RuntimeBlock::run_case(GateVerdict::judge_jobs(
+            let got = run_case_on_runtime(GateVerdict::judge_jobs(
                 &results, plan, lookup,
             ));
             let (wanted, asks) = apply_verdict_rules(jobs, newer);

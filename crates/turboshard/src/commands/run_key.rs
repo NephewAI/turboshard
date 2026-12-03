@@ -1,26 +1,19 @@
-//! Run keys, from the runner's variables or from a listed run.
+//! The key a run's records are stored under, from the runner's variables.
 
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 
-use crate::actions::api::recent::RunRef;
-use turboshard_setups::RunContext;
+use crate::environment::ProcessEnvironment;
 
 /// The run variable that is unset.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
 #[error("`{0}` isn't set: this isn't a GitHub Actions step")]
-pub struct MissingRunVariable(pub &'static str);
+pub struct MissingRunVariableError(pub &'static str);
 
-/// Makes the keys the cache stores a run's records under.
-#[derive(Debug, Clone, Copy)]
-pub(crate) struct RunKeys;
-
-impl RunKeys {
+impl ProcessEnvironment {
     /// This attempt's key, or the variable the runner didn't set.
-    pub(crate) fn of_context(
-        run: &RunContext,
-    ) -> Result<RunKey, MissingRunVariable> {
-        let missing = MissingRunVariable;
+    pub(crate) fn run_key(&self) -> Result<RunKey, MissingRunVariableError> {
+        let (run, missing) = (&self.run, MissingRunVariableError);
         Ok(RunKey {
             repository: run
                 .repository
@@ -31,14 +24,5 @@ impl RunKeys {
                 run.run_attempt.ok_or(missing("GITHUB_RUN_ATTEMPT"))?.0,
             ),
         })
-    }
-
-    /// The key of another attempt of the same repository.
-    pub(crate) fn of_attempt(repository: String, run: RunRef) -> RunKey {
-        RunKey {
-            repository,
-            run: RunId(run.run.0),
-            attempt: RunAttempt(run.attempt.0),
-        }
     }
 }

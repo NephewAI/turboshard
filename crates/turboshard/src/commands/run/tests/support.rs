@@ -16,7 +16,7 @@ mod written;
 pub(crate) use self::broken::BrokenFile;
 pub(crate) use self::checkout::WorkspaceClone;
 pub(crate) use self::edit::{EditPlace, FileEdit};
-pub(crate) use self::ended::ShardOutcome;
+pub(crate) use self::ended::has_shard_passed;
 pub(crate) use self::hosted::{CancelAnswer, RunEvent};
 pub(crate) use self::package::{CheckOutcome, PackageSpec, TaskNeed};
 pub(crate) use self::repo::GeneratedRepo;

@@ -3,7 +3,7 @@
 use octocrab::models::RunnerGroupId;
 use octocrab::models::actions::SelfHostedRunner;
 
-use super::paging::{PageChunk, PageCollector, PageGoal, PageQuery};
+use super::paging::{PAGE_SIZE, PageChunk, PageGoal, PageQuery, collect_pages};
 use super::wire::WireGroups;
 use super::{GitHubClient, GitHubError, RepoOwner, RunnerRecord};
 
@@ -17,8 +17,7 @@ impl GitHubClient {
         let id = self.runner_group_id(org, group).await?;
         let path = format!("/orgs/{org}/actions/runner-groups/{id}/runners");
         let path = &path;
-        let fetch =
-            |page| self.get_chunk(path, PageQuery::query_for_page(page));
+        let fetch = |page| self.get_chunk(path, PageQuery::from(page));
         Self::collect_runners(fetch).await
     }
 
@@ -33,7 +32,7 @@ impl GitHubClient {
                     owner,
                     self.repo.name.to_string(),
                 )
-                .per_page(PageCollector::PER_PAGE)
+                .per_page(PAGE_SIZE)
                 .page(page)
                 .send()
                 .await;
@@ -49,13 +48,9 @@ impl GitHubClient {
     where
         Page: Future<Output = Result<PageChunk<SelfHostedRunner>, GitHubError>>,
     {
-        let runners = PageCollector::collect_pages(
-            PageGoal::All,
-            fetch,
-            |runner| runner.id,
-            |_| true,
-        )
-        .await?;
+        let runners =
+            collect_pages(PageGoal::All, fetch, |runner| runner.id, |_| true)
+                .await?;
         Ok(runners.into_iter().map(RunnerRecord::from).collect())
     }
 
@@ -67,13 +62,11 @@ impl GitHubClient {
     ) -> Result<RunnerGroupId, GitHubError> {
         let path = format!("/orgs/{org}/actions/runner-groups");
         let path = &path;
-        let groups = PageCollector::collect_pages(
+        let groups = collect_pages(
             PageGoal::All,
             |page| async move {
-                let list: WireGroups = self
-                    .octo
-                    .get(path, Some(&PageQuery::query_for_page(page)))
-                    .await?;
+                let list: WireGroups =
+                    self.octo.get(path, Some(&PageQuery::from(page))).await?;
                 Ok(PageChunk::new(list.runner_groups, Some(list.total_count)))
             },
             |found| found.id,

@@ -4,7 +4,7 @@ use httpmock::Mock;
 
 use super::Failure;
 use super::case::Case;
-use super::client::TestClient;
+use super::client::connect_test_client;
 use crate::actions::api::{ApiToken, GitHubClient};
 use crate::tests::support::MOCK_SERVER;
 
@@ -19,7 +19,7 @@ impl Case {
 
     /// A client of the case's runtime and repository, signed in with `token`.
     pub(crate) fn github(&self, token: &str) -> Result<GitHubClient, Failure> {
-        let shared = TestClient::client_at(&MOCK_SERVER.base_url())?;
+        let shared = connect_test_client(&MOCK_SERVER.base_url())?;
         let github = shared.for_repo(self.slug());
         Ok(github.with_token(ApiToken(token.to_owned()))?)
     }

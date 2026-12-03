@@ -10,7 +10,11 @@ mod session;
 
 pub(crate) use crate::tests::support::CaseError as Failure;
 pub(crate) use case::Case;
-pub(crate) use example::Example;
+pub(crate) use example::{
+    make_list_answer, make_run_example, make_runner_example,
+    parse_example_json, set_example_fields, set_head_repository,
+    take_first_example,
+};
 
 /// GitHub's example for listing an organization's runner groups.
 pub(crate) const RUNNER_GROUPS: &str =
@@ -39,14 +43,9 @@ pub(crate) const WORKFLOW_RUN: &str =
 /// The token a case's client signs in with unless a test says otherwise.
 pub(crate) const TOKEN: &str = "run-token";
 
-/// Runs an async case inside a bolero property on a multi-thread test.
-pub(crate) struct Block;
-
-impl Block {
-    /// Drives `case` to completion from the property's sync closure.
-    pub(crate) fn on<Case: Future>(case: Case) -> Case::Output {
-        tokio::task::block_in_place(|| {
-            tokio::runtime::Handle::current().block_on(case)
-        })
-    }
+/// Drives an async case to completion from a bolero property's sync closure.
+pub(crate) fn block_on_case<Case: Future>(case: Case) -> Case::Output {
+    tokio::task::block_in_place(|| {
+        tokio::runtime::Handle::current().block_on(case)
+    })
 }

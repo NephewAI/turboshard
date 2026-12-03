@@ -4,7 +4,9 @@ use bolero::{check, one_value_of};
 use httpmock::{Method, Mock};
 use serde_json::Value;
 
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{
+    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+};
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
 
@@ -19,9 +21,9 @@ impl NewestCase {
             let own = case.slug().to_string();
             let first = page.saturating_mul(1000);
             let runs: Vec<Value> = (0..100_u64)
-                .map(|n| Example::run(first.saturating_add(n), &own))
+                .map(|n| make_run_example(first.saturating_add(n), &own))
                 .collect();
-            let body = Example::list("workflow_runs", &runs, 300);
+            let body = make_list_answer("workflow_runs", &runs, 300);
             let path = case.repo(BUILD_RUNS);
             let mock = case
                 .route(Method::GET, &path, |when, then| {
@@ -60,5 +62,5 @@ async fn paging_stops_once_the_newest_runs_asked_for_are_in_hand() {
     check!()
         .with_generator(wanted)
         .exhaustive()
-        .for_each(|wanted| Block::on(NewestCase(*wanted).read_listing()));
+        .for_each(|wanted| block_on_case(NewestCase(*wanted).read_listing()));
 }

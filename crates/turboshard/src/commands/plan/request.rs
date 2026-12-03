@@ -2,29 +2,74 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::identity::RunIdentity;
 use turboshard_plan::{
-    CacheState, DurationMillis, OtherPlan, PlanError, PlanRequest,
-    RecordedDuration, RunId, TaskHash, TaskKey,
+    CacheState, DurationMillis, FreeRunners, OtherPlan, PlanError, PlanRequest,
+    PoolName, RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
-use super::gather::ConcurrentResults;
+use super::gather::GitHubView;
 use super::github::{Recent, RunsPlan};
 use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
+use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::{CacheLookup, HashAnswers};
-use turboshard_turbo::graph::TaskGraph;
+use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
 
-/// One cache query for the graph and recent plan, then the run to defer to.
-pub(super) async fn ask_cache(
-    found: &ConcurrentResults,
-    inputs: &PlanInputs,
-) -> (HashAnswers, Option<OtherPlan>) {
-    let hashes = query_hashes(&found.graph.graph, found.recent.as_ref());
-    let answers = found.cache.lookup_hashes(&hashes).await;
-    (answers, find_other(found, inputs.defer_to).await)
+/// What the cache, GitHub and the fleets say, as the planner takes it.
+pub(super) struct PlanObservations {
+    /// Hit or miss for each hash the graph has.
+    cache: BTreeMap<TaskHash, CacheState>,
+    /// The cache's recorded duration for each task of the recent plan.
+    durations: BTreeMap<TaskKey, RecordedDuration>,
+    /// Free runners of each fixed fleet.
+    free: BTreeMap<PoolName, FreeRunners>,
+    /// The tasks the run to defer to plans.
+    defer_to: Option<OtherPlan>,
+}
+
+impl GitHubView {
+    /// One cache query for the graph and recent plan, then the run to defer to.
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub(super) async fn observe_cache(
+        self,
+        graph: &LoadedGraph,
+        defer_to: Option<RunId>,
+    ) -> PlanObservations {
+        let hashes = query_hashes(&graph.graph, self.recent.as_ref());
+        let answers = graph.cache.lookup_hashes(&hashes).await;
+        let other = self.find_other(&graph.cache, defer_to).await;
+        PlanObservations {
+            cache: cache_states(&graph.graph, &answers),
+            durations: recorded_durations(
+                &graph.graph,
+                self.recent.as_ref(),
+                &answers,
+            ),
+            free: self.free,
+            defer_to: other,
+        }
+    }
+
+    /// The tasks the run to defer to plans, when `defer-to` is set and found.
+    async fn find_other(
+        &self,
+        cache: &RemoteCache,
+        defer_to: Option<RunId>,
+    ) -> Option<OtherPlan> {
+        let run = defer_to?;
+        let hub = self.hub.as_ref().or_else(|| {
+            tracing::warn!("defer-to needs GitHub, so nothing is left out");
+            None
+        })?;
+        let RunsPlan { tasks } = hub.plan_of(ApiRunId(run.0), cache).await?;
+        let runs = tasks
+            .into_iter()
+            .filter_map(|task| Some((task.id, task.hash?)))
+            .collect();
+        Some(OtherPlan { runs })
+    }
 }
 
 /// The graph's hashes, and the recent plan's for tasks the graph has.
@@ -36,34 +81,15 @@ fn query_hashes(graph: &TaskGraph, recent: Option<&Recent>) -> Vec<TaskHash> {
     hashes.into_iter().collect()
 }
 
-/// The tasks the run to defer to plans, when `defer-to` is set and found.
-async fn find_other(
-    found: &ConcurrentResults,
-    defer_to: Option<RunId>,
-) -> Option<OtherPlan> {
-    let run = defer_to?;
-    let hub = found.hub.as_ref().or_else(|| {
-        tracing::warn!("defer-to needs GitHub, so nothing is left out");
-        None
-    })?;
-    let RunsPlan { tasks } = hub.plan_of(ApiRunId(run.0), &found.cache).await?;
-    let runs = tasks
-        .into_iter()
-        .filter_map(|task| Some((task.id, task.hash?)))
-        .collect();
-    Some(OtherPlan { runs })
-}
-
 /// The request, with each input where the planner reads it.
 pub(super) fn build_request(
     inputs: &PlanInputs,
     selected: &SelectedProfile<'_>,
     workflow: &Workflow,
-    found: &ConcurrentResults,
-    (answers, other): (HashAnswers, Option<OtherPlan>),
+    graph: &TaskGraph,
+    observed: PlanObservations,
 ) -> Result<PlanRequest, PlanError> {
-    let run = RunIdentity::from_workflow_run(workflow);
-    let graph = &found.graph.graph;
+    let run = turboshard_plan::RunContext::from(workflow);
     Ok(PlanRequest {
         tasks: selected.tags.tag_tasks(graph.tasks.clone()),
         pools: selected.pools.clone(),
@@ -75,13 +101,13 @@ pub(super) fn build_request(
         overlays: selected.render_overlays(&inputs.vars.0, &run)?,
         max: selected.max,
         shards: inputs.shards,
-        cache: cache_states(graph, &answers),
-        durations: recorded_durations(graph, found.recent.as_ref(), &answers),
-        free: found.free.clone(),
+        cache: observed.cache,
+        durations: observed.durations,
+        free: observed.free,
         vars: inputs.vars.0.clone(),
         run,
         force: inputs.force.into(),
-        defer_to: other,
+        defer_to: observed.defer_to,
         explain: inputs.explain.0.clone(),
     })
 }

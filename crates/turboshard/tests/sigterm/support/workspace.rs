@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{CaseError, Git, Slow};
+use super::{CaseError, Slow, init_and_commit_workspace};
 
 /// The root package.json.
 const ROOT: &str = concat!(
@@ -50,7 +50,7 @@ impl SleepyWorkspace {
         for package in 0..2u8 {
             self.write_package(root, package, pidfile)?;
         }
-        Git::commit(root)
+        init_and_commit_workspace(root)
     }
 
     /// The script of a package: asleep for the slow one, which writes its pid.

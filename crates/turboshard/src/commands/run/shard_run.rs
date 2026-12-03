@@ -16,7 +16,7 @@ use turboshard_config::LoadedConfig;
 use turboshard_setups::{MatrixContext, SetupContexts, SetupPlan};
 
 /// A shard ready to start: its config read and its setups checked.
-pub(super) struct ShardRun<'a> {
+pub(in crate::commands) struct ShardRun<'a> {
     /// The inputs.
     pub(super) inputs: &'a RunInputs,
     /// The run's environment.
@@ -33,7 +33,7 @@ pub(super) struct ShardRun<'a> {
 
 impl<'a> ShardRun<'a> {
     /// Reads the config and checks every setup.
-    pub(super) fn new(
+    pub(in crate::commands) fn new(
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
     ) -> Result<Self, RunError> {

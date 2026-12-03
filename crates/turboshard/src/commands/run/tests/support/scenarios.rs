@@ -2,8 +2,8 @@
 
 use super::hosted::GitHubRun;
 use super::{
-    CaseError, EditPlace, FileEdit, GeneratedRepo, ShardOutcome, TaskNeed,
-    WorkspaceClone, WrittenWorkspace,
+    CaseError, EditPlace, FileEdit, GeneratedRepo, TaskNeed, WorkspaceClone,
+    WrittenWorkspace, has_shard_passed,
 };
 use crate::commands::tests::support::mock::MockCase;
 use turboshard_plan::{CapFlag, CapName};
@@ -51,7 +51,7 @@ impl RunScenarios<'_> {
         let expected = repo.expected_failures(&written, pool_provides_boom);
         let listed = GitHubRun(case).read_stored_failures(&checkout, &entry)?;
         assert_eq!(listed.unwrap_or_default(), expected);
-        assert_eq!(ShardOutcome::into_passed(ran)?, pool_provides_boom);
+        assert_eq!(has_shard_passed(ran)?, pool_provides_boom);
         Ok(())
     }
 }

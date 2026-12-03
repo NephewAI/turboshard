@@ -1,10 +1,11 @@
 //! Plans stored in the case's cache team for runs of its repository.
 
 use serde::Serialize;
+use serde_json::Value;
 
 use super::Case;
 use super::Failure;
-use crate::commands::plan::archive::PlanArchive;
+use crate::commands::plan::plan_file::store_plan_in_cache;
 use crate::environment::LogLevel;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
@@ -21,22 +22,12 @@ pub(crate) enum Cache {
     Closed,
 }
 
-/// What a store did: its result, the annotations it raised, and plan.json.
-pub(crate) struct Stored {
-    /// Whether the store returned `Ok`.
-    pub(crate) ok: bool,
-    /// What GitHub would read from stdout.
-    pub(crate) annotations: String,
-    /// The workspace's plan.json.
-    pub(crate) local: Option<String>,
-}
-
 impl Case {
     /// Stores `value` as the plan of run `id`, first attempt.
-    pub(crate) fn store_plan<Value: Serialize + Sync>(
+    pub(crate) fn store_plan<Plan: Serialize + Sync>(
         &self,
         id: u64,
-        value: &Value,
+        value: &Plan,
     ) -> Result<(), Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
         runtime.block_on(async {
@@ -47,37 +38,39 @@ impl Case {
         Ok(())
     }
 
-    /// Stores `value` through the plan's archive on a cache in `state`.
-    pub(crate) fn archive_plan<Value: Serialize + Sync>(
+    /// The plan run `id`'s first attempt stored; null when it stored none.
+    pub(crate) fn read_stored_plan(&self, id: u64) -> Result<Value, Failure> {
+        let runtime = tokio::runtime::Runtime::new()?;
+        let stored = runtime.block_on(async {
+            let cache = self.stored_cache()?;
+            Ok::<_, Failure>(cache.read_plan(&self.stored_key(id)).await?)
+        })?;
+        Ok(stored.unwrap_or(Value::Null))
+    }
+
+    /// The annotations stored `value` raises on a cache in `state`.
+    pub(crate) fn store_plan_annotations<Plan: Serialize + Sync>(
         &self,
         state: Cache,
-        value: &Value,
-    ) -> Result<Stored, Failure> {
+        value: &Plan,
+    ) -> Result<String, Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
         let _entered = runtime.enter();
         let cache = self.stored_cache()?;
         if matches!(state, Cache::Closed) {
             runtime.block_on(cache.finish_uploads())?;
         }
-        let archive = PlanArchive {
-            workspace: self.root(),
-            cache,
-            key: self.stored_key(1),
-        };
         let seen = CaptureBuffer::default();
         let subscriber = LoggingSetup::with_level(LogLevel::Warn)
             .build_subscriber(seen.clone());
-        let result = tracing::subscriber::with_default(subscriber, || {
-            runtime.block_on(archive.write_plan_locally_and_cache(value))
+        tracing::subscriber::with_default(subscriber, || {
+            runtime.block_on(store_plan_in_cache(
+                &cache,
+                &self.stored_key(1),
+                value,
+            ));
         });
-        let local = self.root().join(".turboshard/plan.json");
-        Ok(Stored {
-            ok: result.is_ok(),
-            annotations: StoppedBlocks::collect_outside_text(
-                &seen.written_text(),
-            ),
-            local: std::fs::read_to_string(local).ok(),
-        })
+        Ok(StoppedBlocks::collect_outside_text(&seen.written_text()))
     }
 
     /// The key of run `id`'s first attempt.

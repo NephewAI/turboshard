@@ -4,15 +4,18 @@ use crate::tests::support::CaseBudget;
 use bolero::check;
 
 use super::examples::ExampleListing;
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{
+    self, Case, Failure, block_on_case, make_list_answer, set_head_repository,
+    take_first_example,
+};
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, WorkflowPath};
 
 impl ExampleListing {
     /// Serves every example under the case's own paths.
     async fn serve_examples(case: &Case) {
-        let runs = Example::headed_by(
-            Example::first(support::WORKFLOW_RUNS, "workflow_runs"),
+        let runs = set_head_repository(
+            take_first_example(support::WORKFLOW_RUNS, "workflow_runs"),
             &case.slug().to_string(),
         );
         case.serve(&case.org("/actions/runner-groups"), support::RUNNER_GROUPS)
@@ -26,7 +29,7 @@ impl ExampleListing {
             .await;
         case.serve(
             &case.repo(BUILD_RUNS),
-            Example::list("workflow_runs", &[runs], 1),
+            make_list_answer("workflow_runs", &[runs], 1),
         )
         .await;
     }
@@ -63,7 +66,7 @@ async fn each_example_is_read_through_the_client() {
         if !EXAMPLES.spend_case() {
             return Ok(());
         }
-        let found = Block::on(listing.read_example())?;
+        let found = block_on_case(listing.read_example())?;
         assert!(found > 0 && found <= listing.item_count());
         Ok::<_, Failure>(())
     });

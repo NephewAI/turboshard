@@ -4,14 +4,14 @@ use bolero::check;
 use httpmock::Method;
 use turboshard_setups::ZipballSource;
 
-use super::support::{self, Block, Case, Failure};
+use super::support::{self, Case, Failure, block_on_case};
 use crate::actions::api::{ApiToken, RepoZipball};
 use crate::tests::support::CaseBudget;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_token_and_the_client_holding_one_print_without_it() {
     check!().with_type::<String>().for_each(|secret| {
-        Block::on(async {
+        block_on_case(async {
             assert_eq!(
                 format!("{:?}", ApiToken(secret.clone())),
                 "ApiToken(..)"
@@ -69,6 +69,6 @@ async fn the_token_never_follows_a_redirect_to_another_host() {
         if !REDIRECTS.spend_case() {
             return Ok(());
         }
-        Block::on(RedirectedZipball::download_through_redirect(archive))
+        block_on_case(RedirectedZipball::download_through_redirect(archive))
     });
 }

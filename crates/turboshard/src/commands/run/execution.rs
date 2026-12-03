@@ -21,7 +21,7 @@ const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
 
 impl ShardRun<'_> {
     /// Starts the setups, runs the shard, finishes the setups, then reports.
-    pub(super) async fn execute_shard(&self) -> eyre::Result<()> {
+    pub(in crate::commands) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
         log.write_header(self.shard_entry());
         let on = self.needed_setups();

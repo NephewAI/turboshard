@@ -9,9 +9,8 @@ use turboshard_plan::MatrixEntry;
 
 use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
-use crate::commands::run::RunCommand;
-use crate::commands::tests::support::mock::RuntimeBlock;
-use crate::commands::{FlagInput, PlanInputs, RunInputs};
+use crate::commands::tests::support::mock::run_case_on_runtime;
+use crate::commands::{ChosenCommand, FlagInput, PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
@@ -104,9 +103,8 @@ impl WorkspaceClone {
             force: Some(FlagInput::Off),
             shard: JsonInput(entry.clone()),
         };
-        Ok(RuntimeBlock::run_case(RunCommand::run_shard(
-            &inputs,
-            &environment,
-        ))?)
+        Ok(run_case_on_runtime(
+            ChosenCommand::Run(Box::new(inputs)).run_command(&environment),
+        )?)
     }
 }

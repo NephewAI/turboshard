@@ -9,7 +9,7 @@ use bolero::check;
 
 use self::support::{CaseError, CommandRunCase};
 use super::*;
-use crate::commands::tests::support::mock::RuntimeBlock;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 use turboshard_setups::protocol::{EntryFile, NameComparison, PathFile};
 
 #[test]
@@ -60,7 +60,7 @@ fn a_gate_with_nothing_to_judge_fails() {
             pass: None,
             fail: None,
         };
-        let failure = RuntimeBlock::run_case(
+        let failure = run_case_on_runtime(
             ChosenCommand::Gate(nothing).run_command(&environment),
         )?
         .err();
@@ -80,7 +80,7 @@ fn install_appends_the_running_binary_to_the_runners_files() {
             let environment = run
                 .build_environment(Some(directory.path()))?
                 .with_executable(binary.clone());
-            let installed = RuntimeBlock::run_case(
+            let installed = run_case_on_runtime(
                 ChosenCommand::Install.run_command(&environment),
             )?;
             assert!(installed.is_ok());

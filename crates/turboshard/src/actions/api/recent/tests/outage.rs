@@ -10,7 +10,8 @@ use serde_json::Value;
 
 use super::{BUDGET, RUNS, WORKFLOW};
 use crate::actions::api::tests::support::{
-    self, Block, Case, Example, Failure,
+    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    set_example_fields,
 };
 use crate::actions::api::{GitHubError, WorkflowPath};
 
@@ -46,16 +47,16 @@ impl OutageCase {
         let runs: Vec<_> = (0..2)
             .map(|offset| {
                 let id = first.saturating_add(offset);
-                let run = Example::run(id, &case.slug().to_string());
+                let run = make_run_example(id, &case.slug().to_string());
                 let stamp = format!("2020-01-0{id}T00:00:00Z");
                 let fields = [
                     ("status", Value::from("completed")),
                     ("updated_at", Value::from(stamp)),
                 ];
-                Example::with(run, fields)
+                set_example_fields(run, fields)
             })
             .collect();
-        let body = Example::list("workflow_runs", &runs, runs.len());
+        let body = make_list_answer("workflow_runs", &runs, runs.len());
         let refusal = r#"{"message":"boom"}"#.to_owned();
         let event = if queued { "merge_group" } else { "push" };
         let (status, delay) = match fate {
@@ -125,5 +126,5 @@ async fn a_listing_that_fails_or_stalls_leaves_the_other_ones_runs() {
     check!()
         .with_type::<OutageCase>()
         .exhaustive()
-        .for_each(|outage| Block::on(outage.check_lookup_survives()));
+        .for_each(|outage| block_on_case(outage.check_lookup_survives()));
 }

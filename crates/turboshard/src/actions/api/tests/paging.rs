@@ -6,7 +6,9 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 use serde_json::Value;
 
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{
+    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
+};
 
 /// A list of runners, and how many the server shows a page.
 #[derive(Debug, TypeGenerator)]
@@ -46,7 +48,7 @@ impl PagingCase {
             let last = first.saturating_add(size).min(total);
             let runners: Vec<_> =
                 (first..last).map(Self::example_runner).collect();
-            let body = Example::list("runners", &runners, claimed);
+            let body = make_list_answer("runners", &runners, claimed);
             let path = case.repo("/actions/runners");
             case.route(Method::GET, &path, |when, then| {
                 when.query_param("per_page", "100")
@@ -59,7 +61,7 @@ impl PagingCase {
 
     /// The example runner numbered `number`.
     pub(super) fn example_runner(number: usize) -> Value {
-        Example::runner(number, &format!("runner-{number}"))
+        make_runner_example(number, &format!("runner-{number}"))
     }
 
     /// Reads the list and checks every runner came once, in order.
@@ -87,6 +89,6 @@ async fn paging_returns_every_runner_once_at_any_page_size() {
         if !PAGING.spend_case() {
             return Ok(());
         }
-        Block::on(paging.check_every_runner())
+        block_on_case(paging.check_every_runner())
     });
 }

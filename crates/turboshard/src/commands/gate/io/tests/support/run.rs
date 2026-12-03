@@ -7,7 +7,7 @@ use bolero_generator::{TypeGenerator, produce};
 use super::{CaseError, FailureSummary, StepFixture, StoredPlanFixture};
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::TableCell;
-use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
+use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::cache::{RemoteCache, RunKey};
 use turboshard_turbo::settings::TurboSettings;
@@ -44,7 +44,7 @@ impl RunFixture {
             .turbo_team_values()
             .into_iter()
             .collect::<TurboSettings>();
-        RuntimeBlock::run_case(async {
+        run_case_on_runtime(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             if self.planned {
                 cache.put_plan(key, &self.stored_plan()).await?;
@@ -83,7 +83,7 @@ impl RunFixture {
             step.dir.path().to_path_buf(),
         )?;
         let environment = step.build_step_environment(&[])?;
-        let why = RuntimeBlock::run_case(
+        let why = run_case_on_runtime(
             GateIo::new(&environment).explain_failed_run(),
         )??;
         assert_eq!(why.0.len(), self.expected_failures().len());

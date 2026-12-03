@@ -4,8 +4,8 @@ use super::event::EventFile;
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::{GitHubClient, WorkflowPath};
 use crate::commands::GitHubUnavailable;
-use crate::commands::RunKeys;
 use crate::environment::ProcessEnvironment;
+use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
@@ -57,6 +57,10 @@ impl Hub {
 
     /// The key a run attempt's plan is stored under.
     pub(in crate::commands::plan) fn key(&self, run: RunRef) -> RunKey {
-        RunKeys::of_attempt(self.repository.clone(), run)
+        RunKey {
+            repository: self.repository.clone(),
+            run: RunId(run.run.0),
+            attempt: RunAttempt(run.attempt.0),
+        }
     }
 }

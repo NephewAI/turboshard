@@ -17,7 +17,6 @@ pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHubClient;
 use crate::commands::CheckoutWorkspace;
-use crate::commands::RunKeys;
 use crate::commands::run::RunError;
 use crate::environment::ProcessEnvironment;
 
@@ -37,7 +36,7 @@ impl<'a> GateIo<'a> {
 
     /// Reads this attempt's plan and failed lists, and writes what they say.
     pub async fn explain_failed_run(&self) -> Result<WhyFailed, RunError> {
-        let key = RunKeys::of_context(&self.environment.run)?;
+        let key = self.environment.run_key()?;
         let staging = CheckoutWorkspace::from_checkout(self.environment)?.temp;
         let cache = self.environment.connect_cache(staging)?;
         let plan: StoredPlan = cache.read_plan(&key).await?.unwrap_or_default();

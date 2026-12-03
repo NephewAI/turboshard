@@ -7,7 +7,7 @@ use crate::commands::gate::tests::support::{
     GateCase, decide_with_no_newer_run,
 };
 use crate::commands::tests::support::CaseError;
-use crate::commands::tests::support::mock::RuntimeBlock;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 
 #[test]
 fn fail_wins_over_everything_and_pass_over_the_jobs() {
@@ -35,7 +35,7 @@ fn results_without_a_plan_result_and_no_results_at_all_are_input_errors() {
         inputs.plan_result = None;
         let refused = |inputs: &GateInputs| {
             let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
-            RuntimeBlock::run_case(decided).ok().and_then(Result::err)
+            run_case_on_runtime(decided).ok().and_then(Result::err)
         };
         assert!(matches!(refused(&inputs), Some(GateError::NoPlanResult)));
         inputs.results = None;

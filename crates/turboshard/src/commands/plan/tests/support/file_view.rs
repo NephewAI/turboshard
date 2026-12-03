@@ -28,15 +28,6 @@ impl Outcome {
         items.filter_map(id).collect()
     }
 
-    /// The plan with its timings removed, for comparing two plans.
-    pub(crate) fn without_timings(&self) -> Value {
-        let mut file = self.file.clone();
-        if let Some(map) = file.as_object_mut() {
-            map.remove("timings_ms");
-        }
-        file
-    }
-
     /// Whether every task weighs what `earlier` stored for its hash in `run`.
     pub(crate) fn weighed_from(&self, earlier: &Self, run: u64) -> bool {
         let tasks = self.file.get("tasks").and_then(Value::as_array);

@@ -18,8 +18,6 @@ enum BrokenEnvironment {
 /// A way the environment degrades the plan, which still succeeds.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum DegradedEnvironment {
-    /// `.turboshard` is a file, so plan.json isn't written.
-    NoDirectory,
     /// The runner's temp holds a turbo.json that isn't JSON.
     BadTemp,
 }
@@ -46,10 +44,6 @@ impl DegradedEnvironment {
     fn run_plan_for_case(self, case: &Case) -> Result<Outcome, Failure> {
         let setup = Setup::run(1);
         match self {
-            Self::NoDirectory => {
-                case.write(".turboshard", "not a directory")?;
-                Ok(case.attempt_unfiled(&setup)??)
-            }
             Self::BadTemp => {
                 case.write_temp("turbo.json", "{")?;
                 case.plan(&setup)

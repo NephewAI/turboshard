@@ -43,14 +43,9 @@ impl MockCase {
     }
 }
 
-/// Runs async cases from a sync bolero property.
-pub(crate) struct RuntimeBlock;
-
-impl RuntimeBlock {
-    /// Drives `case` on a runtime of its own.
-    pub(crate) fn run_case<Case: Future>(
-        case: Case,
-    ) -> Result<Case::Output, std::io::Error> {
-        Ok(tokio::runtime::Runtime::new()?.block_on(case))
-    }
+/// Drives an async case from a sync bolero property, on a runtime of its own.
+pub(crate) fn run_case_on_runtime<Case: Future>(
+    case: Case,
+) -> Result<Case::Output, std::io::Error> {
+    Ok(tokio::runtime::Runtime::new()?.block_on(case))
 }

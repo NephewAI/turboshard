@@ -7,7 +7,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::paging::PagingCase;
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{self, Case, Failure, block_on_case, make_list_answer};
 use httpmock::Method;
 
 /// A list that shifts while it is read: pages repeat items, totals move.
@@ -61,7 +61,8 @@ impl ShiftingPages {
                 .into_iter()
                 .map(PagingCase::example_runner)
                 .collect();
-            let body = Example::list("runners", &runners, self.total_on(page));
+            let body =
+                make_list_answer("runners", &runners, self.total_on(page));
             let path = case.repo("/actions/runners");
             case.route(Method::GET, &path, |when, then| {
                 when.query_param("page", page.to_string());
@@ -98,6 +99,6 @@ async fn a_runner_listed_twice_counts_once_whatever_the_totals_say() {
         if !SHIFTING.spend_case() {
             return Ok(());
         }
-        Block::on(shifting.check_against_model())
+        block_on_case(shifting.check_against_model())
     });
 }

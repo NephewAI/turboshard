@@ -6,7 +6,7 @@ use crate::commands::gate::{
     GateInputs, GateVerdict, JobCount, JobResult, JobResults, NewerRun,
 };
 use crate::commands::tests::support::CaseError;
-use crate::commands::tests::support::mock::RuntimeBlock;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::environment::{ActionInputs, JsonInput};
 
 /// A gate's inputs, before they are built.
@@ -101,5 +101,5 @@ pub(crate) fn decide_with_no_newer_run(
     inputs: &GateInputs,
 ) -> Result<GateVerdict, CaseError> {
     let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
-    Ok(RuntimeBlock::run_case(decided)??)
+    Ok(run_case_on_runtime(decided)??)
 }

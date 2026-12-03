@@ -8,7 +8,7 @@ use turboshard_plan::TaskKey;
 
 use super::layout::WorkspaceLayout;
 use super::{CaseError, CheckOutcome, PackageSpec, TaskNeed, WrittenWorkspace};
-use crate::commands::tests::support::git::GitRunner;
+use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::mock::MockCase;
 
 /// How many workspaces this process wrote, which names their packages.
@@ -49,7 +49,7 @@ impl GeneratedRepo {
                 let name = WrittenWorkspace::name_package(number, at);
                 package.write_package(dir.path(), at, &name)
             })?;
-        GitRunner::init_and_commit(dir.path())?;
+        init_and_commit(dir.path())?;
         Ok(WrittenWorkspace::new(dir, case, self.clone(), number))
     }
 

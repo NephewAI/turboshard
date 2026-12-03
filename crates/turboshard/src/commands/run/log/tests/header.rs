@@ -6,7 +6,7 @@ use bolero::check;
 use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
 use super::super::{RunLog, stamp_of};
-use crate::commands::run::tests::support::shard::OneShardEntry;
+use crate::commands::run::tests::support::shard::list_shard_entry;
 use crate::tests::support::StoppedBlocks;
 
 #[test]
@@ -14,8 +14,7 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
     check!()
         .with_type::<(ShardName, TaskConcurrency, Vec<TaskKey>)>()
         .for_each(|(name, concurrency, tasks)| {
-            let entry =
-                OneShardEntry::list_shard(name.clone(), *concurrency, tasks);
+            let entry = list_shard_entry(name.clone(), *concurrency, tasks);
             let mut out = Vec::new();
             RunLog::new(&mut out).write_header(&entry);
             let (tasks, concurrency) =

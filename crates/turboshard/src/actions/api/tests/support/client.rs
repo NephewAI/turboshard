@@ -18,32 +18,29 @@ struct BuiltClient {
     client: GitHubClient,
 }
 
-/// Builds the client, once per runtime, since a client lives on its runtime.
-pub(super) struct TestClient;
-
-impl TestClient {
-    /// A client for `address`.
-    pub(super) fn client_at(address: &str) -> Result<GitHubClient, Failure> {
-        let runtime = Handle::current().id();
-        let mut slot = CLIENT.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(built) = slot.as_ref()
-            && built.runtime == runtime
-        {
-            return Ok(built.client.clone());
-        }
-        let client = Self::build_client(address)?;
-        *slot = Some(BuiltClient {
-            runtime,
-            client: client.clone(),
-        });
-        Ok(client)
+/// A client for `address`, built once per runtime since a client lives on it.
+pub(super) fn connect_test_client(
+    address: &str,
+) -> Result<GitHubClient, Failure> {
+    let runtime = Handle::current().id();
+    let mut slot = CLIENT.lock().unwrap_or_else(PoisonError::into_inner);
+    if let Some(built) = slot.as_ref()
+        && built.runtime == runtime
+    {
+        return Ok(built.client.clone());
     }
+    let client = build_test_client(address)?;
+    *slot = Some(BuiltClient {
+        runtime,
+        client: client.clone(),
+    });
+    Ok(client)
+}
 
-    /// A new client for `address`.
-    fn build_client(address: &str) -> Result<GitHubClient, Failure> {
-        let url = address.parse::<ApiUrl>()?;
-        let repo: RepoSlug = "shared/shared".parse()?;
-        let token = ApiToken(TOKEN.to_owned());
-        Ok(GitHubClient::new(&url, repo, token)?)
-    }
+/// A new client for `address`.
+fn build_test_client(address: &str) -> Result<GitHubClient, Failure> {
+    let url = address.parse::<ApiUrl>()?;
+    let repo: RepoSlug = "shared/shared".parse()?;
+    let token = ApiToken(TOKEN.to_owned());
+    Ok(GitHubClient::new(&url, repo, token)?)
 }

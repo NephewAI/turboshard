@@ -8,6 +8,6 @@ mod probed;
 mod recent;
 
 pub(in crate::commands::plan) use self::event::EventFile;
-pub(in crate::commands::plan) use self::fleets::Fleets;
+pub(in crate::commands::plan) use self::fleets::FixedFleets;
 pub(in crate::commands::plan) use self::hub::Hub;
 pub(in crate::commands::plan) use self::plans::{Recent, RunsPlan};

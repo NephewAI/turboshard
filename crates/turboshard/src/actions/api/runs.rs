@@ -4,7 +4,7 @@ use http::StatusCode;
 use octocrab::models::RunId as RunNumber;
 use serde::Serialize;
 
-use super::paging::{PageCollector, PageGoal};
+use super::paging::{PAGE_SIZE, PageGoal, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
 use super::{
@@ -41,14 +41,14 @@ impl GitHubClient {
             format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
         let path = &path;
         // A fork's PR has the fork's `main` as `head_branch`; check the repo.
-        let runs = PageCollector::collect_pages(
+        let runs = collect_pages(
             want,
             |page| {
                 let filters = RunFilters {
                     branch: query.branch.as_deref(),
                     event: query.event.as_deref(),
                     status: query.status.map(RunStatus::filter),
-                    per_page: PageCollector::PER_PAGE,
+                    per_page: PAGE_SIZE,
                     page,
                 };
                 self.get_chunk(path, filters)

@@ -5,7 +5,10 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{
+    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    set_example_fields, set_head_repository,
+};
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, WorkflowPath};
 
@@ -27,13 +30,13 @@ impl RunOrigin {
     fn run_json(self, id: usize, case: &Case) -> Value {
         let id = u64::try_from(id).unwrap_or(0);
         let own = case.slug().to_string();
-        let run = Example::run(id, &own);
+        let run = make_run_example(id, &own);
         match self {
             Self::Own => run,
-            Self::OwnShouting => Example::headed_by(run, &own.to_uppercase()),
-            Self::Fork => Example::run(id, "stranger/octo-repo"),
+            Self::OwnShouting => set_head_repository(run, &own.to_uppercase()),
+            Self::Fork => make_run_example(id, "stranger/octo-repo"),
             Self::Deleted => {
-                Example::with(run, [("head_repository", Value::Null)])
+                set_example_fields(run, [("head_repository", Value::Null)])
             }
         }
     }
@@ -59,7 +62,7 @@ impl MixedRuns {
             .zip(self.origins)
             .map(|(id, origin)| origin.run_json(id, &case))
             .collect();
-        let body = Example::list("workflow_runs", &runs, runs.len());
+        let body = make_list_answer("workflow_runs", &runs, runs.len());
         case.serve(&case.repo(BUILD_RUNS), body).await;
         let query = RunQuery {
             workflow: WorkflowPath(BUILD_FILE.to_owned()),
@@ -86,6 +89,6 @@ async fn only_runs_of_this_repositorys_own_code_are_listed() {
         if !MIXED.spend_case() {
             return Ok(());
         }
-        Block::on(mixed.check_repo_runs())
+        block_on_case(mixed.check_repo_runs())
     });
 }

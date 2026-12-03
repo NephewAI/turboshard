@@ -2,7 +2,7 @@
 
 use std::ffi::OsStr;
 use std::io::Write;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use crate::environment::ProcessEnvironment;
 use turboshard_setups::protocol::{
@@ -11,10 +11,6 @@ use turboshard_setups::protocol::{
 
 /// The file name that `PATH` lookup finds the binary by.
 const BINARY_NAME: &str = "turboshard";
-
-/// The install command.
-#[derive(Debug, Clone, Copy)]
-pub struct InstallCommand;
 
 /// Why the binary couldn't be put on `PATH`.
 #[derive(Debug, thiserror::Error)]
@@ -30,31 +26,50 @@ pub enum InstallError {
     RunnerProtocol(#[from] ProtocolError),
 }
 
-impl InstallCommand {
-    /// Adds this binary's directory to `PATH` and outputs its path as `bin`.
-    pub fn put_binary_on_path(
-        environment: &ProcessEnvironment,
-    ) -> Result<(), InstallError> {
-        let mut protocol = environment.files.open_protocol()?;
-        let binary = environment
-            .executable
-            .as_deref()
-            .ok_or(InstallError::NoExecutable)?;
-        Self::write_path_and_bin_output(&mut protocol, binary)
-    }
+/// A turboshard binary in a directory, which `PATH` can find it by.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstalledBinary {
+    /// The binary's path, as text.
+    path: String,
+    /// The directory `PATH` gets.
+    directory: PathBuf,
+}
 
-    /// Writes the `bin` output and the path entry for a binary.
-    fn write_path_and_bin_output<L: Write, F: Write>(
-        protocol: &mut RunnerProtocol<L, F>,
-        binary: &Path,
-    ) -> Result<(), InstallError> {
-        let text = binary.to_str().ok_or(InstallError::BadBinaryPath)?;
+impl TryFrom<&Path> for InstalledBinary {
+    type Error = InstallError;
+
+    fn try_from(binary: &Path) -> Result<Self, InstallError> {
+        let path = binary.to_str().ok_or(InstallError::BadBinaryPath)?;
         (binary.file_name() == Some(OsStr::new(BINARY_NAME)))
             .then_some(())
             .ok_or(InstallError::BadBinaryPath)?;
         let directory = binary.parent().ok_or(InstallError::BadBinaryPath)?;
-        protocol.add_path(directory)?;
-        Ok(protocol.set_output(ActionOutput::Bin, &String::from(text))?)
+        Ok(Self {
+            path: path.to_owned(),
+            directory: directory.to_path_buf(),
+        })
+    }
+}
+
+impl TryFrom<&ProcessEnvironment> for InstalledBinary {
+    type Error = InstallError;
+
+    fn try_from(
+        environment: &ProcessEnvironment,
+    ) -> Result<Self, InstallError> {
+        let binary = environment.executable.as_deref();
+        Self::try_from(binary.ok_or(InstallError::NoExecutable)?)
+    }
+}
+
+impl InstalledBinary {
+    /// Adds the binary's directory to `PATH` and outputs its path as `bin`.
+    pub fn put_on_path<L: Write, F: Write>(
+        &self,
+        protocol: &mut RunnerProtocol<L, F>,
+    ) -> Result<(), InstallError> {
+        protocol.add_path(&self.directory)?;
+        Ok(protocol.set_output(ActionOutput::Bin, &self.path)?)
     }
 }
 

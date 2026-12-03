@@ -10,7 +10,7 @@ use super::{GROUPS, REPO_RUNNERS};
 use crate::actions::api::CallDeadline;
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::tests::support::{
-    self, Block, Case, Example, Failure,
+    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
 };
 
 /// A deadline a failing probe never nears, even in a slow build.
@@ -26,7 +26,8 @@ impl TokenKind {
         stall: Option<Duration>,
     ) -> Result<FleetAnswer, Failure> {
         let case = Case::open()?;
-        let body = Example::list("runners", &[Example::runner(1, "box")], 1);
+        let body =
+            make_list_answer("runners", &[make_runner_example(1, "box")], 1);
         for path in [case.repo(REPO_RUNNERS), case.org(GROUPS)] {
             match stall {
                 Some(wait) => {
@@ -60,7 +61,7 @@ async fn a_fleet_that_fails_is_none_free_not_an_error() {
         if !FAILURES.spend_case() {
             return Ok(());
         }
-        let answer = Block::on(kind.probe_failing_fleet(None))?;
+        let answer = block_on_case(kind.probe_failing_fleet(None))?;
         assert_eq!(answer, FleetAnswer::Failed);
         Ok::<_, Failure>(())
     });
@@ -73,7 +74,7 @@ async fn a_fleet_that_outruns_its_deadline_is_timed_out() {
         .exhaustive()
         .for_each(|kind| {
             let stall = Some(Duration::from_secs(2));
-            let answer = Block::on(kind.probe_failing_fleet(stall))?;
+            let answer = block_on_case(kind.probe_failing_fleet(stall))?;
             assert_eq!(answer, FleetAnswer::TimedOut);
             Ok::<_, Failure>(())
         });

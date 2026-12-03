@@ -1,11 +1,9 @@
 //! The recent-plan lookup: which listed run's plan the weights come from.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-
-use serde_json::Value;
 
 use super::support::{Case, Failure, Setup, Workspace};
 
@@ -89,14 +87,15 @@ fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
             let setup = Setup::run(3002);
             let setup = search.serve_recent_listing(&case, 3001, setup)?;
             case.write("packages/p0/src/index.txt", "edited\n")?;
+            let started = Instant::now();
             let second = case.plan(&setup)?;
+            let waited = started.elapsed();
             let weighed = second.weighed_from(&first, 3001);
             assert_eq!(weighed, search.is_weighed(), "{}", second.file);
-            let waited = second.file.pointer("/timings_ms/recent_plan");
-            let waited = waited.and_then(Value::as_u64).unwrap_or(0);
+            let slow = matches!(search, EarlierPlanSearch::Slow);
             assert!(
-                waited >= 1500 || !matches!(search, EarlierPlanSearch::Slow),
-                "{waited}"
+                waited >= Duration::from_millis(1500) || !slow,
+                "{waited:?}"
             );
             Ok::<(), Failure>(())
         });

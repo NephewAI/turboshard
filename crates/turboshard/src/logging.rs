@@ -17,6 +17,7 @@ use tracing_subscriber::Layer;
 use tracing_subscriber::filter::{LevelFilter, Targets};
 use tracing_subscriber::fmt as format_layer;
 use tracing_subscriber::fmt::MakeWriter;
+use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
@@ -111,6 +112,7 @@ impl LoggingSetup {
             .with_writer(StoppingMakeWriter(stream.clone()))
             .with_ansi(self.no_color == NoColor::Unset)
             .without_time()
+            .with_span_events(FmtSpan::CLOSE)
             .with_target(false)
             .with_filter(shown);
         let own = OWN_TARGETS.iter().fold(Targets::new(), |targets, name| {

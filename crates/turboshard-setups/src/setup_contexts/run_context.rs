@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
-use turboshard_plan::{RunAttempt, RunId};
+use turboshard_plan::{Event, RunAttempt, RunId, Sha};
 
 use super::ContextError;
 
@@ -55,6 +55,19 @@ pub struct RunContext {
     pub head_ref: Option<String>,
     /// `GITHUB_WORKSPACE`, where the repository is checked out.
     pub workspace: Option<PathBuf>,
+}
+
+impl From<&RunContext> for turboshard_plan::RunContext {
+    /// The run the planner knows; a local run gets zeros and empty text.
+    fn from(run: &RunContext) -> Self {
+        let default = Self::default();
+        Self {
+            run_id: run.run_id.unwrap_or(default.run_id),
+            run_attempt: run.run_attempt.unwrap_or(default.run_attempt),
+            sha: run.sha.clone().map_or(default.sha, Sha::from),
+            event: run.event_name.clone().map_or(default.event, Event::from),
+        }
+    }
 }
 
 impl RunContext {

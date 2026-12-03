@@ -4,7 +4,7 @@ use std::path::Path;
 
 use super::Failure;
 use super::workspace::{CONFIG, Workspace};
-use crate::commands::tests::support::git::GitRunner;
+use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
 /// The turbo.json every workspace shares.
@@ -37,6 +37,6 @@ impl Workspace {
         packages.try_for_each(|(n, package)| {
             package.write_package_files(root, n, &names)
         })?;
-        GitRunner::init_and_commit(root)
+        init_and_commit(root)
     }
 }

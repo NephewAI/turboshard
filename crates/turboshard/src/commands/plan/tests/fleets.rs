@@ -2,6 +2,8 @@
 
 mod kinds;
 
+use std::time::{Duration, Instant};
+
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
@@ -74,14 +76,12 @@ impl FleetScenario {
         )
     }
 
-    /// Checks plan.json holds each fleet's free runners.
-    fn assert_file_holds(&self, file: &Value) {
+    /// Checks the plan waited for a slow fleet and holds each free count.
+    fn assert_plan_holds(&self, file: &Value, waited: Duration) {
         let slow = self.fleets.iter().any(|each| {
             matches!(each.find_heard_reply(&self.run), FleetReply::Slow)
         });
-        let waited = file.pointer("/timings_ms/probes");
-        let waited = waited.and_then(Value::as_u64).unwrap_or(0);
-        assert!(waited >= 700 || !slow, "{waited}");
+        assert!(waited >= Duration::from_millis(700) || !slow, "{waited:?}");
         let pools = file.pointer("/pools");
         let pools = pools.and_then(Value::as_array).into_iter().flatten();
         let fleets: Vec<_> = pools
@@ -109,8 +109,9 @@ fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them() {
         let case = Case::open(&Workspace::single())?;
         case.write(".github/turboshard.yml", &scenario.scenario_config())?;
         scenario.serve_fleets_into_case(&case);
+        let started = Instant::now();
         let outcome = case.plan(&scenario.scenario_setup())?;
-        scenario.assert_file_holds(&outcome.file);
+        scenario.assert_plan_holds(&outcome.file, started.elapsed());
         Ok::<(), Failure>(())
     });
 }

@@ -7,7 +7,7 @@ mod refused;
 use std::fs;
 use std::path::Path;
 
-use turboshard_plan::PlanError;
+use turboshard_plan::{PlanError, PlanRequest, ShardPlan};
 
 use self::literal::{DocumentLiteral, LiteralKey, LiteralScan};
 use self::refused::RefusedTag;
@@ -45,8 +45,18 @@ impl<'a> TagSites<'a> {
         Self { workspace, dirs }
     }
 
+    /// Plans `request`; a refused tag is blamed on its place in turbo.json.
+    pub(super) fn plan_or_blame_tag(
+        &self,
+        request: &PlanRequest,
+    ) -> Result<ShardPlan, PlanFailure> {
+        let planned = tracing::debug_span!("plan_shards")
+            .in_scope(|| request.plan_shards());
+        planned.map_err(|error| self.blame_error_on_tag(error))
+    }
+
     /// The failure for `error`, with its tag's place when it refuses a tag.
-    pub(super) fn blame_error_on_tag(&self, error: PlanError) -> PlanFailure {
+    fn blame_error_on_tag(&self, error: PlanError) -> PlanFailure {
         match RefusedTag::from_plan_error(&error) {
             Some(refused) => PlanFailure::Tagged(TagProblem {
                 at: self.locate_tag_place(&refused),

@@ -10,7 +10,7 @@ mod workspace;
 
 use self::alive::Alive;
 pub use self::case_error::CaseError;
-use self::git::Git;
+use self::git::init_and_commit_workspace;
 use self::running::Running;
 pub use self::slow::Slow;
 pub use self::termination::Termination;

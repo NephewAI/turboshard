@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::Failure;
 use super::Workspace;
-use crate::commands::tests::support::git::GitRunner;
+use crate::commands::tests::support::git::commit_all;
 
 /// How many cases this process opened.
 static CASES: AtomicUsize = AtomicUsize::new(0);
@@ -46,7 +46,7 @@ impl Case {
             fs::create_dir_all(parent)?;
         }
         fs::write(path, text)?;
-        GitRunner::commit_all(&self.root())
+        commit_all(&self.root())
     }
 
     /// Writes a file in the runner's temp, where values are staged; its path.

@@ -4,9 +4,9 @@ use tempfile::TempDir;
 use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
 use turboshard_turbo::AbsoluteSystemPathBuf;
 
-use super::shard::OneShardEntry;
+use super::shard::{build_matrix_entry, hash_planned_tasks};
 use super::{CaseError, GeneratedRepo};
-use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
+use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use turboshard_turbo::graph::{
     GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
 };
@@ -77,13 +77,12 @@ impl WrittenWorkspace {
             package_manager: PackageManagerCheck::Required,
         };
         let loaded =
-            RuntimeBlock::run_case(TaskGraph::load_graph(root, options))??;
-        let tasks =
-            OneShardEntry::hashed_tasks(self.package_tasks(), &loaded.graph);
+            run_case_on_runtime(TaskGraph::load_graph(root, options))??;
+        let tasks = hash_planned_tasks(self.package_tasks(), &loaded.graph);
         let needs = needs
             .iter()
             .map(|(name, flag)| (CapName::from(*name), *flag))
             .collect();
-        Ok(OneShardEntry::build_entry(tasks, needs))
+        Ok(build_matrix_entry(tasks, needs))
     }
 }

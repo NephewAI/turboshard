@@ -13,7 +13,8 @@ use serde_json::Value;
 use super::{RUNS, WORKFLOW};
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::tests::support::{
-    self, Block, Case, Example, Failure,
+    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    set_example_fields,
 };
 use crate::actions::api::{CallDeadline, RunAttempt, RunId, WorkflowPath};
 
@@ -50,8 +51,8 @@ impl ListedRun {
     fn run_json(self, index: usize, case: &Case) -> Value {
         let id = Self::run_number(index);
         let run = match self.origin {
-            ListedOrigin::Own => Example::run(id, &case.slug().to_string()),
-            ListedOrigin::Fork => Example::run(id, "stranger/octo-repo"),
+            ListedOrigin::Own => make_run_example(id, &case.slug().to_string()),
+            ListedOrigin::Fork => make_run_example(id, "stranger/octo-repo"),
         };
         let at = DateTime::from_timestamp(i64::from(self.updated), 0);
         let stamp = at.map(|at| at.to_rfc3339_opts(SecondsFormat::Secs, true));
@@ -60,7 +61,7 @@ impl ListedRun {
             ("status", Value::from("completed")),
             ("updated_at", Value::from(stamp)),
         ];
-        Example::with(run, fields)
+        set_example_fields(run, fields)
     }
 
     /// Serves one listing: the queue's, or the default branch's pushes.
@@ -71,7 +72,7 @@ impl ListedRun {
             .filter(|(_, run)| run.queued == queued)
             .map(|(index, run)| run.run_json(index, case))
             .collect();
-        let body = Example::list("workflow_runs", &listed, listed.len());
+        let body = make_list_answer("workflow_runs", &listed, listed.len());
         let filters = if queued {
             [("event", "merge_group"), ("status", "completed")]
         } else {
@@ -135,6 +136,6 @@ async fn the_newest_three_of_the_repositorys_own_runs_come_from_both_listings()
         if !LISTINGS.spend_case() {
             return Ok(());
         }
-        Block::on(ListedRun::check_lookup(runs))
+        block_on_case(ListedRun::check_lookup(runs))
     });
 }

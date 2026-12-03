@@ -4,7 +4,10 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{self, Block, Case, Example, Failure};
+use super::support::{
+    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
+    set_example_fields, take_first_example,
+};
 
 /// Which of two groups of one name comes first in the listing.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -18,13 +21,14 @@ enum GroupOrder {
 impl GroupOrder {
     /// An organization's group listing entry.
     fn example_group(id: u8, inherited: bool) -> Value {
-        let groups = Example::first(support::RUNNER_GROUPS, "runner_groups");
+        let groups =
+            take_first_example(support::RUNNER_GROUPS, "runner_groups");
         let fields = [
             ("id", Value::from(id)),
             ("name", Value::from("shared")),
             ("inherited", Value::from(inherited)),
         ];
-        Example::with(groups, fields)
+        set_example_fields(groups, fields)
     }
 
     /// Reads the runners of group `shared`, which two groups are named.
@@ -38,12 +42,12 @@ impl GroupOrder {
             Self::OwnFirst => [own, inherited],
             Self::InheritedFirst => [inherited, own],
         };
-        let listing = Example::list("runner_groups", &groups, 2);
+        let listing = make_list_answer("runner_groups", &groups, 2);
         case.serve(&case.org("/actions/runner-groups"), listing)
             .await;
         for (id, name) in [(10, "own"), (20, "inherited")] {
             let runners =
-                Example::list("runners", &[Example::runner(1, name)], 1);
+                make_list_answer("runners", &[make_runner_example(1, name)], 1);
             let path =
                 case.org(&format!("/actions/runner-groups/{id}/runners"));
             case.serve(&path, runners).await;
@@ -65,5 +69,5 @@ async fn a_group_name_shared_with_an_enterprise_group_means_the_organizations()
     check!()
         .with_type::<GroupOrder>()
         .exhaustive()
-        .for_each(|order| Block::on(order.check_group_runners()));
+        .for_each(|order| block_on_case(order.check_group_runners()));
 }

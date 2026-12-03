@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 
 use super::PATIENT;
-use super::support::{self, Block, Case, Failure};
+use super::support::{self, Case, Failure, block_on_case};
 use crate::actions::api::RunId;
 
 /// A refusal GitHub answers every try with.
@@ -41,5 +41,5 @@ impl RefusalCase {
 async fn a_5xx_or_429_is_retried_three_times_and_every_other_4xx_never() {
     check!()
         .with_type::<RefusalCase>()
-        .for_each(|refusal| Block::on(refusal.check_refusal_retries()));
+        .for_each(|refusal| block_on_case(refusal.check_refusal_retries()));
 }

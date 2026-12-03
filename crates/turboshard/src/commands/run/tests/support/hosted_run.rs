@@ -8,10 +8,10 @@ use turboshard_plan::{MatrixEntry, TaskKey};
 use super::checkout::RunOutcome;
 use super::hosted::GitHubRun;
 use super::{
-    CancelAnswer, CaseError, RunEvent, RunScenarios, ShardOutcome, TaskNeed,
-    WorkspaceClone,
+    CancelAnswer, CaseError, RunEvent, RunScenarios, TaskNeed, WorkspaceClone,
+    has_shard_passed,
 };
-use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
+use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use crate::tests::support::CaptureBuffer;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
@@ -49,7 +49,7 @@ impl GitHubRun {
             self.0.turbo_team_values().into_iter().collect();
         let staging = checkout.clone_root().join("read-back");
         std::fs::create_dir_all(&staging)?;
-        let list = RuntimeBlock::run_case(async {
+        let list = run_case_on_runtime(async {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             cache.read_failed(&key, &entry.name).await
         })??;
@@ -69,7 +69,7 @@ impl GitHubRun {
         cancel: &Mock<'_>,
     ) -> Result<(), CaseError> {
         let failed = !failures.is_empty();
-        assert_eq!(ShardOutcome::into_passed(ran)?, !failed);
+        assert_eq!(has_shard_passed(ran)?, !failed);
         let cancelled = event == RunEvent::Listed && failed;
         assert_eq!(cancel.calls(), usize::from(cancelled));
         Ok(())
@@ -100,7 +100,7 @@ impl RunScenarios<'_> {
         let ran = tracing::subscriber::with_default(subscriber, || {
             checkout.run_entry_with(&written, &entry, vars)
         })?;
-        let passed = ShardOutcome::into_passed(ran)?;
+        let passed = has_shard_passed(ran)?;
         assert!(!passed);
         assert!(
             capture

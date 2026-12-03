@@ -2,7 +2,7 @@
 
 use crate::actions::api::GitHubError;
 use crate::commands::{
-    GitHubUnavailable, MissingRunVariable, SetupProblems, WorkspaceError,
+    GitHubUnavailable, MissingRunVariableError, SetupProblems, WorkspaceError,
 };
 use turboshard_config::ConfigError;
 use turboshard_setups::ContextError;
@@ -44,7 +44,7 @@ pub enum RunError {
     ShardFailed,
     /// The run's key needs a variable the runner didn't set.
     #[error(transparent)]
-    RunKey(#[from] MissingRunVariable),
+    RunKey(#[from] MissingRunVariableError),
     /// A value the run needs on GitHub is missing.
     #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
     Missing {

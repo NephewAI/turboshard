@@ -15,16 +15,17 @@ use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 const PROBE: Duration = Duration::from_millis(800);
 
 /// The fixed fleets of the profile, to count free runners in.
-pub(in crate::commands::plan) struct Fleets<'a> {
+pub(in crate::commands::plan) struct FixedFleets<'a> {
     /// Where the pools' tokens are.
     pub(in crate::commands::plan) environment: &'a ProcessEnvironment,
     /// The profile's fixed fleets.
     pub(in crate::commands::plan) probes: &'a [FleetProbe<'a>],
 }
 
-impl Fleets<'_> {
+impl FixedFleets<'_> {
     /// Free runners per fixed fleet; a fleet that can't be asked counts none.
-    pub(in crate::commands::plan) async fn free(
+    #[tracing::instrument(level = "debug", skip_all)]
+    pub(in crate::commands::plan) async fn count_free_runners(
         &self,
         hub: Option<&Hub>,
     ) -> BTreeMap<PoolName, FreeRunners> {

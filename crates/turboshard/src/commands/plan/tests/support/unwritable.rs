@@ -3,8 +3,8 @@
 use std::io::{self, Write};
 
 use super::{Attempt, Case, Setup};
-use crate::commands::tests::support::mock::RuntimeBlock;
-use crate::commands::{PlanCommand, PlanInputs};
+use crate::commands::PlanInputs;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 use turboshard_setups::protocol::RunnerProtocol;
 
 /// A writer that refuses everything.
@@ -32,12 +32,7 @@ impl Case {
             UnwritableWriter,
         );
         let mut log = UnwritableWriter;
-        let planned = PlanCommand::run_plan(
-            &inputs,
-            &environment,
-            &mut protocol,
-            &mut log,
-        );
-        Ok(RuntimeBlock::run_case(planned)?)
+        let planned = inputs.run_plan(&environment, &mut protocol, &mut log);
+        Ok(run_case_on_runtime(planned)?)
     }
 }

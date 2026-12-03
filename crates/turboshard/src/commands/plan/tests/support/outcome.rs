@@ -17,7 +17,7 @@ pub(crate) struct Outcome {
     pub(crate) summary: String,
     /// The log lines the command wrote itself.
     pub(crate) log: String,
-    /// `.turboshard/plan.json`.
+    /// The plan.json the cache stored.
     pub(crate) file: Value,
 }
 

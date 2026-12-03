@@ -88,7 +88,7 @@ fn the_same_inputs_give_the_same_plan_but_for_its_timings() {
         let case = Case::open(workspace)?;
         let first = case.plan(&Setup::run(1))?;
         let again = case.plan(&Setup::run(1))?;
-        assert_eq!(first.without_timings(), again.without_timings());
+        assert_eq!(first.file, again.file);
         assert_eq!(first.outputs, again.outputs);
         assert_eq!(first.summary, again.summary);
         Ok::<(), Failure>(())
@@ -115,8 +115,6 @@ fn plan_json_names_the_versions_the_run_and_the_inputs() {
         assert_eq!(text("/inputs/vars/spot"), Some("on"));
         assert_eq!(file.pointer("/run/id"), Some(&Value::from(7)));
         assert_eq!(file.pointer("/inputs/max"), Some(&Value::from(9)));
-        let hashed = file.pointer("/timings_ms/hash");
-        assert!(hashed.and_then(Value::as_u64).is_some_and(|ms| ms > 0));
         assert!(outcome.log.contains("explain nothing#here"));
         Ok::<(), Failure>(())
     });

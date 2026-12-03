@@ -3,10 +3,11 @@
 use serde::Deserialize;
 
 use super::error::GateError;
+use super::io::GateIo;
 use super::results::{JobResult, JobResults};
 use super::verdict::{GateVerdict, NewerRun, VerdictOutcome};
 use crate::commands::run::RunError;
-use crate::environment::JsonInput;
+use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// Inputs of `command: gate`.
 #[derive(Debug, Clone, Deserialize)]
@@ -27,6 +28,24 @@ pub struct GateInputs {
 }
 
 impl GateInputs {
+    /// Judges the run, asking the cache or GitHub when the verdict needs it.
+    pub async fn judge_run(
+        &self,
+        environment: &ProcessEnvironment,
+    ) -> eyre::Result<()> {
+        let io = GateIo::new(environment);
+        let verdict = self.decide_verdict(|| io.find_newer_run()).await?;
+        if matches!(verdict, GateVerdict::JobsFailed(_)) {
+            let explained = io.explain_failed_run().await;
+            explained
+                .inspect_err(|error| {
+                    tracing::warn!(%error, "couldn't tell why the run failed");
+                })
+                .ok();
+        }
+        Ok(verdict.conclude_gate()?)
+    }
+
     /// Fail, pass, all green, a failed job, then a cancelled job asks `newer`.
     pub async fn decide_verdict(
         &self,

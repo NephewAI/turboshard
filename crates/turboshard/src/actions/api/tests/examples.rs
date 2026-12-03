@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{self, Example};
+use super::support::{self, parse_example_json};
 
 /// A list operation whose example response GitHub's description carries.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -30,7 +30,7 @@ impl ExampleListing {
             Self::RunnersForRepo => (support::RUNNERS_FOR_REPO, "runners"),
             Self::WorkflowRuns => (support::WORKFLOW_RUNS, "workflow_runs"),
         };
-        Example::json(text)
+        parse_example_json(text)
             .get(key)
             .and_then(Value::as_array)
             .map_or(0, Vec::len)

@@ -8,7 +8,7 @@ use bolero_generator::TypeGenerator;
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
 use crate::actions::api::fleet::{FleetAnswer, FleetSource, RunnerFleet};
 use crate::actions::api::tests::support::{
-    self, Block, Case, Example, Failure,
+    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
 };
 use crate::actions::api::{ApiToken, CallDeadline};
 
@@ -83,8 +83,8 @@ impl TokenPlan {
     /// Serves every token its own runner, named after the token.
     async fn serve_each_token(case: &Case) {
         for who in TokenHolder::ALL {
-            let runner = Example::runner(1, who.token_text());
-            let runners = Example::list("runners", &[runner], 1);
+            let runner = make_runner_example(1, who.token_text());
+            let runners = make_list_answer("runners", &[runner], 1);
             let repo = case.repo(REPO_RUNNERS);
             case.serve_to(&repo, who.token_text(), runners.clone())
                 .await;
@@ -125,5 +125,5 @@ impl TokenPlan {
 async fn each_fleet_is_probed_with_its_own_token() {
     check!()
         .with_type::<[TokenPlan; 3]>()
-        .for_each(|plans| Block::on(TokenPlan::probe_all(plans)));
+        .for_each(|plans| block_on_case(TokenPlan::probe_all(plans)));
 }

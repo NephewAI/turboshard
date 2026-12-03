@@ -2,7 +2,7 @@
 
 use super::CaseError;
 use crate::commands::gate::{GateIo, GateVerdict, JobResult, JobResults};
-use crate::commands::tests::support::mock::RuntimeBlock;
+use crate::commands::tests::support::mock::run_case_on_runtime;
 
 /// The verdict of two cancelled jobs, asking `io` for a newer run.
 pub(crate) fn judge_cancelled_jobs(
@@ -11,5 +11,5 @@ pub(crate) fn judge_cancelled_jobs(
     let results = JobResults(vec![JobResult::Cancelled; 2]);
     let lookup = async || io.find_newer_run().await;
     let judged = GateVerdict::judge_jobs(&results, JobResult::Success, lookup);
-    Ok(RuntimeBlock::run_case(judged)??)
+    Ok(run_case_on_runtime(judged)??)
 }

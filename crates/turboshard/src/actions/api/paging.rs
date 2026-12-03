@@ -62,57 +62,49 @@ pub(super) struct PageQuery {
     page: u32,
 }
 
-impl PageQuery {
-    /// The query for `page`, at the full page size.
-    pub(super) fn query_for_page(page: u32) -> Self {
+impl From<u32> for PageQuery {
+    /// The query for page `page`, at the full page size.
+    fn from(page: u32) -> Self {
         Self {
-            per_page: PageCollector::PER_PAGE,
+            per_page: PAGE_SIZE,
             page,
         }
     }
 }
 
-/// Collects a list page by page.
-pub(super) struct PageCollector;
+/// The page size every list asks for.
+pub(super) const PAGE_SIZE: u8 = 100;
 
-impl PageCollector {
-    /// The page size every list asks for.
-    pub(super) const PER_PAGE: u8 = 100;
+/// The most pages one list is read for.
+const MOST_PAGES: u32 = 10;
 
-    /// The most pages one list is read for.
-    const MOST: u32 = 10;
-
-    /// Fetches pages from 1 until the total, an empty page or `want`.
-    pub(super) async fn collect_pages<T, K: Ord, Page>(
-        want: PageGoal,
-        mut fetch: impl FnMut(u32) -> Page,
-        key: impl Fn(&T) -> K,
-        keep: impl Fn(&T) -> bool,
-    ) -> Result<Vec<T>, GitHubError>
-    where
-        Page: Future<Output = Result<PageChunk<T>, GitHubError>>,
-    {
-        // An item listed twice counts once, and the total is the latest page's.
-        let mut kept = Vec::new();
-        let mut listed = BTreeSet::new();
-        for page in 1..=Self::MOST {
-            let chunk = fetch(page).await?;
-            let empty = chunk.items.is_empty();
-            for item in chunk.items {
-                if listed.insert(key(&item)) && keep(&item) {
-                    kept.push(item);
-                }
-            }
-            if empty || listed.len() >= chunk.total || want.is_met(kept.len()) {
-                return Ok(kept);
+/// Fetches pages from 1 until the total, an empty page or `want`.
+pub(super) async fn collect_pages<T, K: Ord, Page>(
+    want: PageGoal,
+    mut fetch: impl FnMut(u32) -> Page,
+    key: impl Fn(&T) -> K,
+    keep: impl Fn(&T) -> bool,
+) -> Result<Vec<T>, GitHubError>
+where
+    Page: Future<Output = Result<PageChunk<T>, GitHubError>>,
+{
+    // An item listed twice counts once, and the total is the latest page's.
+    let mut kept = Vec::new();
+    let mut listed = BTreeSet::new();
+    for page in 1..=MOST_PAGES {
+        let chunk = fetch(page).await?;
+        let empty = chunk.items.is_empty();
+        for item in chunk.items {
+            if listed.insert(key(&item)) && keep(&item) {
+                kept.push(item);
             }
         }
-        tracing::warn!(
-            pages = Self::MOST,
-            "a list has more pages than are read"
-        );
-        Ok(kept)
+        if empty || listed.len() >= chunk.total || want.is_met(kept.len()) {
+            return Ok(kept);
+        }
     }
+    tracing::warn!(pages = MOST_PAGES, "a list has more pages than are read");
+    Ok(kept)
 }
 
 impl GitHubClient {

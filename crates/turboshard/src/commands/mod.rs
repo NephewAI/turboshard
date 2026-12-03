@@ -15,24 +15,22 @@ use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
 pub use self::gate::{
-    GateCommand, GateError, GateInputs, GateIo, GateVerdict, JobCount,
-    JobResult, JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
+    GateError, GateInputs, GateIo, GateVerdict, JobCount, JobResult,
+    JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
     VerdictOutcome, WhyFailed,
 };
 pub use self::github::GitHubUnavailable;
 pub use self::inputs::{
     FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
-pub use self::install::{InstallCommand, InstallError};
-pub use self::plan::{
-    LocatedSetupProblems, PlanCommand, PlanFailure, SetupProblems,
-};
+pub use self::install::{InstallError, InstalledBinary};
+pub use self::plan::{LocatedSetupProblems, PlanFailure, SetupProblems};
+use self::run::ShardRun;
 pub use self::run::{
-    FailedStore, FailedTasks, MarkdownTable, RunCommand, RunError, RunLog,
-    ShardReport, TableCell,
+    FailedStore, FailedTasks, MarkdownTable, RunError, RunLog, ShardReport,
+    TableCell,
 };
-pub use self::run_key::MissingRunVariable;
-pub(crate) use self::run_key::RunKeys;
+pub use self::run_key::MissingRunVariableError;
 pub use self::workspace::{CheckoutWorkspace, WorkspaceError};
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_setups::InputName;
@@ -104,16 +102,21 @@ impl ChosenCommand {
         environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
         match self {
-            Self::Plan(inputs) => {
-                PlanCommand::run_live(&inputs, environment).await
-            }
+            Self::Plan(inputs) => inputs.run_live(environment).await,
             Self::Run(inputs) => {
-                RunCommand::run_shard(&inputs, environment).await
+                let shard = ShardRun::new(&inputs, environment)
+                    .wrap_err("couldn't prepare the shard")?;
+                shard.execute_shard().await
             }
-            Self::Gate(inputs) => {
-                GateCommand::run_gate(&inputs, environment).await
-            }
-            Self::Install => InstallCommand::put_binary_on_path(environment)
+            Self::Gate(inputs) => inputs.judge_run(environment).await,
+            Self::Install => environment
+                .files
+                .open_protocol()
+                .map_err(InstallError::from)
+                .and_then(|mut protocol| {
+                    InstalledBinary::try_from(environment)?
+                        .put_on_path(&mut protocol)
+                })
                 .wrap_err("couldn't install turboshard"),
         }
     }

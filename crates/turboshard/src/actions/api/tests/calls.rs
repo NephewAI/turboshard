@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 
 use super::PATIENT;
-use super::support::{self, Block, Case, Failure};
+use super::support::{self, Case, Failure, block_on_case};
 use crate::actions::api::{CallDeadline, GitHubError, RunAttempt, RunId};
 
 /// A call about one workflow run.
@@ -71,7 +71,7 @@ impl SingleCall {
 async fn a_run_is_read_and_cancelled_with_our_headers_even_when_cancelled() {
     check!()
         .with_type::<SingleCall>()
-        .for_each(|call| Block::on(call.check_single_call()));
+        .for_each(|call| block_on_case(call.check_single_call()));
 }
 
 /// A call that takes a deadline.
@@ -120,5 +120,5 @@ async fn a_call_that_outruns_its_deadline_is_timed_out() {
     check!()
         .with_type::<ApiCall>()
         .exhaustive()
-        .for_each(|call| Block::on(call.check_timed_out_call()));
+        .for_each(|call| block_on_case(call.check_timed_out_call()));
 }
