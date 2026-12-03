@@ -22,7 +22,7 @@ ascent_source! {
     recorded_ms(name, task, record.duration) <--
         recorded_duration(task, record), task_name(task, name);
     recorded_name(name) <-- recorded_ms(name, _, _);
-    name_mean(name, total.to_rounded_mean(taken)) <--
+    name_mean(name, total.average_over(taken)) <--
         recorded_name(name),
         agg total = sum(ms) in recorded_ms(name, _, ms),
         agg taken = count() in recorded_ms(name, _, _);

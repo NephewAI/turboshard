@@ -58,7 +58,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// What the cache says about the task's hash; uncacheable tasks never hit.
-    pub(crate) fn to_cache_state(&self, task: &TurboTask) -> CacheState {
+    pub(crate) fn resolve_cache_state(&self, task: &TurboTask) -> CacheState {
         let answer = task
             .hash
             .as_ref()

@@ -32,11 +32,6 @@ const SLOT_MILLISECONDS: u128 = 120_000;
 const WIDEN: RangeInclusive<u128> = 40..=54;
 
 impl RunnerCount {
-    /// A count of shards, held to what the type holds.
-    pub(crate) fn from_shards(total: usize) -> Self {
-        Self(u16::try_from(total).unwrap_or(u16::MAX))
-    }
-
     /// Fits the planned time into slots, then widens past eight (ADR 0228).
     ///
     /// # Examples
@@ -73,7 +68,7 @@ impl RunnerCount {
         concurrency: TaskConcurrency,
     ) -> Self {
         let time = u128::from(planned.0);
-        let slot = Self::to_slot_millis(concurrency);
+        let slot = Self::measure_slot_millis(concurrency);
         let slots = time.div_ceil(slot);
         let widen =
             slots.saturating_add(32).clamp(*WIDEN.start(), *WIDEN.end());
@@ -89,7 +84,7 @@ impl RunnerCount {
     }
 
     /// One runner's slot in milliseconds; two shared tasks count at 0.7.
-    fn to_slot_millis(concurrency: TaskConcurrency) -> u128 {
+    fn measure_slot_millis(concurrency: TaskConcurrency) -> u128 {
         let each = SLOT_MILLISECONDS
             .saturating_mul(u128::from(concurrency.as_number().get()));
         if concurrency.as_number().get() == 2 {
@@ -97,6 +92,13 @@ impl RunnerCount {
         } else {
             each
         }
+    }
+}
+
+impl From<usize> for RunnerCount {
+    /// A count of shards, held to what the type holds.
+    fn from(total: usize) -> Self {
+        Self(u16::try_from(total).unwrap_or(u16::MAX))
     }
 }
 

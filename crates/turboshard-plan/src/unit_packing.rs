@@ -11,7 +11,7 @@ use crate::shard_unit::ShardUnit;
 
 impl ShardDraft<'_> {
     /// The time to set up what the unit needs and this runner lacks.
-    fn to_extra_setup_time(
+    fn sum_unpaid_setup_time(
         &self,
         unit: &ShardUnit,
         caps: &CapabilitySet,
@@ -28,22 +28,26 @@ impl ShardDraft<'_> {
     }
 
     /// When the runner would finish if it took the unit too, in milliseconds.
-    fn to_finish_time(&self, unit: &ShardUnit, caps: &CapabilitySet) -> f64 {
+    fn estimate_finish_time(
+        &self,
+        unit: &ShardUnit,
+        caps: &CapabilitySet,
+    ) -> f64 {
         let shard = &self.pool.shard;
         let rate = shard.speed.as_factor()
             * f64::from(shard.concurrency.as_number().get());
-        let work = self.load.saturating_plus(unit.duration).to_f64() / rate;
+        let work = f64::from(self.load.saturating_plus(unit.duration)) / rate;
         let setup = self
             .setup_time
-            .saturating_plus(self.to_extra_setup_time(unit, caps));
-        setup.to_f64() + work
+            .saturating_plus(self.sum_unpaid_setup_time(unit, caps));
+        f64::from(setup) + work
     }
 
     /// Puts the unit on the runner.
     fn take_unit(&mut self, at: usize, unit: &ShardUnit, caps: &CapabilitySet) {
         self.setup_time = self
             .setup_time
-            .saturating_plus(self.to_extra_setup_time(unit, caps));
+            .saturating_plus(self.sum_unpaid_setup_time(unit, caps));
         let pool = self.pool;
         let runs = unit.setup.iter().filter(|name| !pool.has.contains(name));
         self.setup.extend(runs.cloned());
@@ -71,7 +75,8 @@ impl RoutingClass {
             .collect();
         order.sort_by_key(|(at, unit)| (Reverse(unit.duration), *at));
         order.into_iter().fold(drafts, |drafts, (at, unit)| {
-            let finish = |d: &ShardDraft<'_>| d.to_finish_time(unit, caps);
+            let finish =
+                |d: &ShardDraft<'_>| d.estimate_finish_time(unit, caps);
             let best = drafts
                 .iter_mut()
                 .min_by(|a, b| finish(a).total_cmp(&finish(b)));

@@ -54,13 +54,16 @@ impl TaskDag {
     fn build_engine(&self) -> Arc<Engine<turborepo_engine::Built, TaskInfo>> {
         let mut engine: Engine<Building, TaskInfo> = Engine::new();
         (0..self.nodes.len()).for_each(|at| {
-            let id = Self::make_task_key_at(at).to_task_id();
+            let id =
+                turborepo_task_id::TaskId::from(&Self::make_task_key_at(at));
             let index = engine.get_index(&id);
             engine.add_definition(id.clone(), TaskInfo::default());
             let deps = self.find_dependencies_of(at);
             for dep in &deps {
-                let dependency = engine
-                    .get_index(&Self::make_task_key_at(*dep).to_task_id());
+                let dependency =
+                    engine.get_index(&turborepo_task_id::TaskId::from(
+                        &Self::make_task_key_at(*dep),
+                    ));
                 engine.task_graph_mut().add_edge(index, dependency, ());
             }
             if deps.is_empty() {

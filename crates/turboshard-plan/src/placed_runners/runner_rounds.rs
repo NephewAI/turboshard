@@ -48,9 +48,9 @@ impl ShardPlacer<'_> {
     }
 
     /// Planned time per runner of a class so far.
-    fn to_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
+    fn estimate_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
         let have = self.given.get(at).map_or(1, Vec::len).max(1);
-        class.duration.to_f64() / f64::from(u32::try_from(have).unwrap_or(1))
+        f64::from(class.duration) / f64::from(u32::try_from(have).unwrap_or(1))
     }
 
     /// Round two: each further runner goes to the class with most time each.
@@ -63,8 +63,8 @@ impl ShardPlacer<'_> {
                 let waiting =
                     waiting.filter(|(at, c)| self.can_take_more(*at, c, want));
                 let (at, class) = waiting.max_by(|(a, x), (b, y)| {
-                    self.to_time_per_runner(*a, x)
-                        .total_cmp(&self.to_time_per_runner(*b, y))
+                    self.estimate_time_per_runner(*a, x)
+                        .total_cmp(&self.estimate_time_per_runner(*b, y))
                         .then(b.cmp(a))
                 })?;
                 let pool = self.take_runner(class)?;

@@ -64,7 +64,7 @@ impl PlacedRunners {
         placer.give_more_runners(&want);
         let counted = want
             .into_iter()
-            .map(|(group, n)| (group, RunnerCount::from_shards(n)));
+            .map(|(group, n)| (group, RunnerCount::from(n)));
         Ok(Self {
             runners: placer.given,
             wanted: counted.collect(),

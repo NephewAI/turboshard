@@ -16,10 +16,11 @@ use crate::names::{InputText, PackageName, TaskName};
 ///
 /// ```
 /// use turboshard_plan::TaskKey;
+/// use turborepo_task_id::TaskId;
 ///
 /// let key: TaskKey = "@nephew/app#test:web".parse().unwrap();
 /// assert_eq!(key.package.0, "@nephew/app");
-/// assert_eq!(key.to_task_id().to_string(), "@nephew/app#test:web");
+/// assert_eq!(TaskId::from(&key).to_string(), "@nephew/app#test:web");
 /// ```
 #[derive(
     Debug,
@@ -51,11 +52,9 @@ pub struct TaskKey {
 )]
 pub struct TaskKeyError(pub InputText);
 
-impl TaskKey {
-    /// The same id as turbo's type.
-    #[must_use]
-    pub fn to_task_id(&self) -> TaskId<'static> {
-        TaskId::from_static(self.package.0.clone(), self.task.0.clone())
+impl From<&TaskKey> for TaskId<'static> {
+    fn from(key: &TaskKey) -> Self {
+        Self::from_static(key.package.0.clone(), key.task.0.clone())
     }
 }
 

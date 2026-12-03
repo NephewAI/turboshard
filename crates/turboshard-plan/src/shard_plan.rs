@@ -108,9 +108,13 @@ impl ShardPlan {
             })
             .collect()
     }
+}
+
+impl TryFrom<&ShardPlan> for PlanJson {
+    type Error = PlanError;
 
     /// The plan as one line of JSON: the same request gives the same bytes.
-    pub fn to_json(&self) -> Result<PlanJson, PlanError> {
-        Ok(PlanJson(serde_json::to_string(self)?))
+    fn try_from(plan: &ShardPlan) -> Result<Self, Self::Error> {
+        Ok(Self(serde_json::to_string(plan)?))
     }
 }

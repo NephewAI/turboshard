@@ -11,7 +11,7 @@ fn an_id_prints_as_package_hash_task_and_matches_turbos_and_serializes() {
         let text = key.to_string();
         assert_eq!(text, format!("{}#{}", key.package, key.task));
         assert_eq!(text.parse::<TaskKey>().ok().as_ref(), Some(key));
-        let id = key.to_task_id();
+        let id = turborepo_task_id::TaskId::from(key);
         assert_eq!(id.to_string(), text);
         assert_eq!(&TaskKey::from(&id), key);
         let json = serde_json::to_value(key).unwrap_or_default();

@@ -106,7 +106,7 @@ impl PlanLayout {
             id: id.clone(),
             hash: task.hash.clone(),
             hash_reason: task.hash_reason.clone(),
-            cache: prepared.to_cache_state(task),
+            cache: prepared.resolve_cache_state(task),
             tags: task.all_tags().cloned().collect(),
             needs: needs.into_iter().flatten().cloned().collect(),
             weight: weights.get(at)?.clone(),

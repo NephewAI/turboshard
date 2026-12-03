@@ -28,7 +28,7 @@ fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
             order.into_iter().fold(fresh, |mut fresh, (at, unit)| {
                 let ends: Vec<f64> = fresh
                     .iter()
-                    .map(|d| d.to_finish_time(unit, &caps))
+                    .map(|d| d.estimate_finish_time(unit, &caps))
                     .collect();
                 let best = ends.iter().copied().min_by(f64::total_cmp);
                 let lane = chosen.iter().position(|d| d.units.contains(&at));

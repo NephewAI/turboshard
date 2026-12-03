@@ -8,8 +8,12 @@ use super::*;
 fn the_same_request_plans_the_same_bytes() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let request = request.clone().into_repaired();
-        let json =
-            || request.plan_shards().and_then(|plan| plan.to_json()).ok();
+        let json = || {
+            request
+                .plan_shards()
+                .and_then(|plan| PlanJson::try_from(&plan))
+                .ok()
+        };
         let first = json();
         assert_eq!(first, json());
         let parsed = first

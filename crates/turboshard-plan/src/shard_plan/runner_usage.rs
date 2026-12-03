@@ -21,9 +21,7 @@ impl ShardPlan {
         );
         counts
             .into_iter()
-            .map(|(group, count)| {
-                (group.clone(), RunnerCount::from_shards(count))
-            })
+            .map(|(group, count)| (group.clone(), RunnerCount::from(count)))
             .collect()
     }
 
@@ -31,9 +29,7 @@ impl ShardPlan {
     #[must_use]
     pub fn runners_on(&self, pool: &PoolName) -> RunnerCount {
         let shards = self.shards.iter();
-        RunnerCount::from_shards(
-            shards.filter(|s| s.entry.pool == *pool).count(),
-        )
+        RunnerCount::from(shards.filter(|s| s.entry.pool == *pool).count())
     }
 
     /// Whether the plan queued shards on a full fixed fleet.

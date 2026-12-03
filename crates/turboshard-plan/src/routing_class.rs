@@ -41,7 +41,7 @@ impl RoutingClass {
         let (classes, unserved) = units.iter().enumerate().fold(
             (BTreeMap::<ClassKey, Vec<usize>>::new(), Vec::new()),
             |(mut classes, mut unserved), (at, unit)| {
-                Self::to_class_key(prepared, unit).map_or_else(
+                Self::derive_class_key(prepared, unit).map_or_else(
                     || unserved.extend(Self::list_unserved_tasks(unit)),
                     |key| classes.entry(key).or_default().push(at),
                 );
@@ -54,12 +54,12 @@ impl RoutingClass {
                 .map(|(key, members)| Self::from_members(units, key, &members))
                 .collect())
         } else {
-            Err(Self::to_no_pool_error(unserved))
+            Err(PlanError::from(unserved))
         }
     }
 
     /// The unit's class key: its eligible pools in its best pool's group.
-    fn to_class_key(
+    fn derive_class_key(
         prepared: &PreparedRequest<'_>,
         unit: &ShardUnit,
     ) -> Option<ClassKey> {
@@ -109,15 +109,17 @@ impl RoutingClass {
         };
         unit.tasks.iter().map(each).collect()
     }
+}
 
+impl From<Vec<UnservedTask>> for PlanError {
     /// The error for tasks no pool can take.
-    fn to_no_pool_error(tasks: Vec<UnservedTask>) -> PlanError {
+    fn from(tasks: Vec<UnservedTask>) -> Self {
         let count = TaskCount(u32::try_from(tasks.len()).unwrap_or(u32::MAX));
         let fix = ReasonText::from(
             "add the missing host capabilities to a pool's `has`, \
              remove a refusal, or add a pool to the profile",
         );
-        PlanError::NoEligiblePool {
+        Self::NoEligiblePool {
             count,
             tasks: CommaList(tasks),
             fix,

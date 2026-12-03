@@ -68,13 +68,8 @@ impl DurationMillis {
 }
 
 impl DurationMillis {
-    /// The time as a float, for dividing by a rate.
-    pub(crate) fn to_f64(self) -> f64 {
-        u32::try_from(self.0).map_or(f64::from(u32::MAX), f64::from)
-    }
-
     /// This total over `count` times, rounded; zero over none.
-    pub(crate) fn to_rounded_mean(self, count: usize) -> Self {
+    pub(crate) fn average_over(self, count: usize) -> Self {
         let count = u64::try_from(count).unwrap_or(u64::MAX);
         let half = count.checked_div(2).unwrap_or(0);
         Self(self.0.saturating_add(half).checked_div(count).unwrap_or(0))
@@ -91,5 +86,12 @@ impl From<DurationMillis> for DurationSeconds {
     /// Rounds up, so a task that takes any time plans as at least a second.
     fn from(time: DurationMillis) -> Self {
         Self(u32::try_from(time.0.div_ceil(1000)).unwrap_or(u32::MAX))
+    }
+}
+
+impl From<DurationMillis> for f64 {
+    /// The time as a float, held to what a `u32` holds.
+    fn from(time: DurationMillis) -> Self {
+        u32::try_from(time.0).map_or(Self::from(u32::MAX), Self::from)
     }
 }

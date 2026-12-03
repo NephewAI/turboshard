@@ -85,7 +85,7 @@ impl LayerCases {
         let task = Self::make_layer_task_key();
         scheduler
             .set_needs(&TaskNeeds(BTreeMap::from([(task.clone(), needs)])));
-        let id = task.to_task_id();
+        let id = turborepo_task_id::TaskId::from(&task);
         if let Gate::Wait(gate) = scheduler.gate(&id) {
             futures::executor::block_on(gate).ok();
         }

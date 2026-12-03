@@ -26,10 +26,10 @@ fn a_groups_totals_are_those_of_its_shards() {
                 .filter_map(|at| plan.units.get(*at))
                 .collect();
             let time: DurationMillis = units.iter().map(|u| u.duration).sum();
-            assert_eq!(summary.shards, RunnerCount::from_shards(own.len()));
+            assert_eq!(summary.shards, RunnerCount::from(own.len()));
             let listed = per_group.get(group).copied().unwrap_or_default();
             assert_eq!(listed, summary.shards);
-            assert_eq!(summary.units, ReportCount::from_total(units.len()));
+            assert_eq!(summary.units, ReportCount::from(units.len()));
             assert_eq!(
                 u64::from(summary.planned_seconds.0),
                 time.0.div_ceil(1000)
@@ -56,7 +56,7 @@ fn skipped_counts_the_planned_tasks_that_hit_the_cache() {
                 .filter(|id| !request.is_missed(id));
             assert_eq!(
                 plan.skipped.cache_hits,
-                ReportCount::from_total(hits.count())
+                ReportCount::from(hits.count())
             );
             assert_eq!(plan.skipped.deferred, ReportCount(0));
         });

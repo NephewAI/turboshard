@@ -8,9 +8,9 @@ use crate::prepared_request::PreparedRequest;
 use crate::task::{AffectedScope, CachePolicy, ListingStatus, ScriptPresence};
 use crate::task_weight::RuleIndex;
 
-impl PlanRules {
+impl From<&PreparedRequest<'_>> for PlanRules {
     /// The facts a prepared request starts the program from.
-    pub(crate) fn from_request(prepared: &PreparedRequest<'_>) -> Self {
+    fn from(prepared: &PreparedRequest<'_>) -> Self {
         Self::default()
             .with_tasks(prepared)
             .with_selection(prepared)
@@ -18,7 +18,9 @@ impl PlanRules {
             .with_tags(prepared)
             .with_pools(prepared)
     }
+}
 
+impl PlanRules {
     /// The tasks, their dependencies, packages and names.
     fn with_tasks(self, prepared: &PreparedRequest<'_>) -> Self {
         let tasks = || prepared.tasks.iter().enumerate();
@@ -58,7 +60,7 @@ impl PlanRules {
                 task.scope == AffectedScope::Affected
             }),
             cache_hit: prepared.list_positions_where(|task| {
-                prepared.to_cache_state(task) == CacheState::Hit
+                prepared.resolve_cache_state(task) == CacheState::Hit
             }),
             cache_force: vec![(request.force,)],
             run_is: vec![(request.selection.run,)],

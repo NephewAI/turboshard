@@ -22,7 +22,7 @@ impl SelectedTasks {
     pub(crate) fn solve_selection(
         prepared: &PreparedRequest<'_>,
     ) -> (Self, PlanRules) {
-        let rules = PlanRules::from_request(prepared).run_to_fixpoint();
+        let rules = PlanRules::from(prepared).run_to_fixpoint();
         let selected = Self::read_verdicts(&rules);
         let rules = rules.with_kept(&selected.kept).run_to_fixpoint();
         (selected, rules)

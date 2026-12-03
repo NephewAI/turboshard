@@ -49,9 +49,9 @@ pub struct SkippedTasks {
     pub deferred: ReportCount,
 }
 
-impl ReportCount {
+impl From<usize> for ReportCount {
     /// A count of items, held to what the type holds.
-    pub(crate) fn from_total(total: usize) -> Self {
+    fn from(total: usize) -> Self {
         Self(u32::try_from(total).unwrap_or(u32::MAX))
     }
 }
@@ -65,8 +65,8 @@ impl SkippedTasks {
         let hits = selected.verdicts.iter();
         let hits = hits.filter(|(_, verdict)| *verdict == TaskVerdict::Hit);
         Self {
-            cache_hits: ReportCount::from_total(hits.count()),
-            deferred: ReportCount::from_total(deferred),
+            cache_hits: ReportCount::from(hits.count()),
+            deferred: ReportCount::from(deferred),
         }
     }
 }
@@ -90,7 +90,7 @@ impl PoolUse {
         Self {
             name: pool.name.clone(),
             free,
-            shards: RunnerCount::from_shards(shards.count()),
+            shards: RunnerCount::from(shards.count()),
         }
     }
 }
@@ -110,10 +110,10 @@ impl GroupSummary {
         let shards = shards.filter(|shard| shard.entry.group == *group);
         let wanted = layout.placed.wanted.get(group);
         Self {
-            units: ReportCount::from_total(units),
+            units: ReportCount::from(units),
             planned_seconds: DurationSeconds::from(time),
             wanted: wanted.copied().unwrap_or_default(),
-            shards: RunnerCount::from_shards(shards.count()),
+            shards: RunnerCount::from(shards.count()),
         }
     }
 }
