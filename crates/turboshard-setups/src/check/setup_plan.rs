@@ -7,7 +7,7 @@ use std::sync::Arc;
 use turboshard_plan::CapName;
 
 use super::check_error::CheckErrors;
-use super::setup_checker::{CheckedSetups, SetupChecker};
+use super::setup_checker::SetupChecker;
 use crate::setup_recipe::SetupRecipe;
 use crate::setup_waits::SetupWaits;
 
@@ -38,17 +38,24 @@ impl SetupPlan {
         setups: Vec<SetupRecipe>,
         root: &Path,
     ) -> Result<Self, CheckErrors> {
-        let CheckedSetups { waits, order } =
-            SetupChecker::new(root).run_checks(&setups)?;
+        SetupChecker::new(root).run_checks(setups)
+    }
+
+    /// A plan of setups the checks passed, with their waits and merge order.
+    pub(super) fn new(
+        setups: Vec<SetupRecipe>,
+        waits: SetupWaits,
+        order: Vec<CapName>,
+    ) -> Self {
         let setups = setups
             .into_iter()
             .map(|setup| (setup.capability.clone(), Arc::new(setup)))
             .collect();
-        Ok(Self {
+        Self {
             setups,
             waits,
             order,
-        })
+        }
     }
 
     /// The setup for a capability, if it has one.

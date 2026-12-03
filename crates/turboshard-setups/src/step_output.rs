@@ -1,6 +1,6 @@
 //! The step outputs a run passes on to the job, named `<step-id>-<name>`.
 
-use crate::capability_scope::StepMap;
+use crate::step_record::StepMap;
 
 /// One output of a setup's step, named for the job.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -5,8 +5,8 @@ use std::str::FromStr;
 
 use turboshard_plan::EnvVar;
 
-use super::super::capability_scope::EnvAndPath;
 use super::super::run_error::RunError;
+use super::super::setup_exports::SetupExports;
 use crate::protocol::{EntryFile, EntryName, NameComparison, PathFile};
 
 /// What a step wrote to its file commands.
@@ -15,7 +15,7 @@ pub(crate) struct StepEffects {
     /// `GITHUB_OUTPUT`, the last write of each name.
     pub(crate) outputs: BTreeMap<EntryName, String>,
     /// `GITHUB_ENV` and `GITHUB_PATH`.
-    pub(crate) effects: EnvAndPath,
+    pub(crate) exports: SetupExports,
     /// `GITHUB_STATE`, the last write of each name.
     pub(crate) state: BTreeMap<EntryName, String>,
     /// `GITHUB_STEP_SUMMARY`.
@@ -48,7 +48,7 @@ impl StepEffects {
         Ok(Self {
             outputs: EntryFile::from_str(&texts.output)?
                 .latest_values(NameComparison::IgnoreCase),
-            effects: EnvAndPath {
+            exports: SetupExports {
                 env: env
                     .latest_values(NameComparison::Exact)
                     .into_iter()

@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::{BaseEnv, LogSink};
 
 /// A base env of generated variables and the run built on it.

@@ -1,9 +1,9 @@
 //! How a step ended, and whether the failure counts.
 
 use super::{StepFrame, StepOutputs};
-use crate::capability_scope::{StepOutcome, StepRecord};
 use crate::run_error::RunError;
 use crate::run_log::RunLog;
+use crate::step_record::{StepOutcome, StepRecord};
 use crate::step_spec::StepSpec;
 
 /// A step's result, and the failure that may count against the setup.

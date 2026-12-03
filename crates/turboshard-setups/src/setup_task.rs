@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, DurationMillis};
 
-use super::capability_scope::{CapabilityScope, EnvAndPath};
+use super::capability_scope::CapabilityScope;
 use super::check::InvalidSetupError;
 use super::expr::ConditionStatus;
 use super::run_error::RunError;
@@ -46,12 +46,12 @@ impl SetupTask {
     /// What the setups it waited for left, or why it can't start.
     async fn inherit_waited_exports(
         &self,
-    ) -> Result<EnvAndPath, FailedSetupError> {
-        let mut inherited = EnvAndPath::default();
+    ) -> Result<SetupExports, FailedSetupError> {
+        let mut inherited = SetupExports::default();
         for (cap, ready) in &self.waits {
             match ready.clone().await.result {
                 Ok(exports) => {
-                    inherited.overlay_later(&EnvAndPath::from(exports));
+                    inherited.overlay_later(&exports);
                 }
                 Err(failed) => {
                     return Err(FailedSetupError {
@@ -68,12 +68,15 @@ impl SetupTask {
     }
 
     /// Runs the steps and prints the group; says what they exported and when.
-    async fn execute_and_report(&self, inherited: EnvAndPath) -> SettledSetup {
+    async fn execute_and_report(
+        &self,
+        inherited: SetupExports,
+    ) -> SettledSetup {
         let began = Instant::now();
         let started = self.shared.began.elapsed();
         let scope = Arc::new(Mutex::new(CapabilityScope {
             inherited,
-            own: EnvAndPath::default(),
+            own: SetupExports::default(),
         }));
         let mut run = SetupRun {
             shared: Arc::clone(&self.shared),
@@ -88,11 +91,9 @@ impl SetupTask {
         let own = SharedSetupState::lock_cell(&scope).own.clone();
         SettledSetup {
             timing: Some(self.measure_timing(started)),
-            result: result.map(|()| SetupExports::from(own)).map_err(|error| {
-                FailedSetupError {
-                    capability: self.capability.clone(),
-                    reason: error.to_string(),
-                }
+            result: result.map(|()| own).map_err(|error| FailedSetupError {
+                capability: self.capability.clone(),
+                reason: error.to_string(),
             }),
         }
     }

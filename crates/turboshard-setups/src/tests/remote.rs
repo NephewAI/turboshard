@@ -4,7 +4,10 @@ use crate::tests::support::{CaseBudget, CaseCount};
 use bolero::check;
 use std::fmt::Write as _;
 
-use super::support::{BlockingRuntime, UnpackedFiles};
+use super::support::{
+    block_on_future, check_concurrent_unpacks, check_keeps_mode_bits,
+    check_unpack_and_reuse, check_unpack_onto_file,
+};
 use crate::setup_recipe::ActionTarget;
 use turboshard_config::{ActionRef, ActionRefError};
 
@@ -40,7 +43,7 @@ async fn an_unpacked_zipball_drops_its_top_directory_and_is_reused() {
             if !ZIPBALLS.try_spend_case() {
                 return Ok(());
             }
-            BlockingRuntime::block_on_future(UnpackedFiles::run_case(files))
+            block_on_future(check_unpack_and_reuse(files))
         });
 }
 
@@ -55,7 +58,7 @@ fn an_archive_is_never_unpacked_over_a_file() {
             if !FILE_BLOCKS.try_spend_case() {
                 return Ok(());
             }
-            UnpackedFiles::onto_a_file(files)
+            check_unpack_onto_file(files)
         });
 }
 
@@ -85,7 +88,7 @@ fn concurrent_unpacks_of_one_archive_all_succeed_and_leave_one_intact_tree() {
             if !FILE_BLOCKS.try_spend_case() {
                 return Ok(());
             }
-            UnpackedFiles::unpack_on_every_thread(files, *threads)
+            check_concurrent_unpacks(files, *threads)
         });
 }
 
@@ -93,5 +96,5 @@ fn concurrent_unpacks_of_one_archive_all_succeed_and_leave_one_intact_tree() {
 fn unpacked_files_keep_only_their_permission_bits() {
     check!()
         .with_type::<u16>()
-        .for_each(|mode| UnpackedFiles::check_keeps_mode_bits(*mode));
+        .for_each(|mode| check_keeps_mode_bits(*mode));
 }

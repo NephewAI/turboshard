@@ -4,12 +4,12 @@ use std::collections::BTreeSet;
 use std::io;
 use std::sync::Arc;
 
-use super::pick::CapPicks;
-use super::remote_files::RemoteKind;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
-use super::served::ServedArchives;
-use super::zips::ZipArchives;
+use super::capability_picks::pick_caps;
+use super::remote_kind::RemoteKind;
+use super::scene_builder::SceneBuilder;
+use super::served_archives::ServedArchives;
+use super::test_repo::TestRepo;
+use super::zip_archives::build_tree;
 use crate::{RunnerArch, RunnerOs, SetupRecipe, ShardStatus};
 
 /// A remote action scenario, under an owner name of its own.
@@ -56,13 +56,13 @@ impl FetchedCase {
         let files = self.remote.outer_files(&self.owner, &inner);
         let body = match self.remote {
             RemoteKind::NotZip => b"not a zip".to_vec(),
-            _ => ZipArchives::build_tree(&files),
+            _ => build_tree(&files),
         };
         let at = match self.remote {
             RemoteKind::Unserved => "c".repeat(40),
             _ => outer,
         };
-        let second = ZipArchives::build_tree(&RemoteKind::inner_files());
+        let second = build_tree(&RemoteKind::inner_files());
         ServedArchives::default()
             .with_zipball(&format!("{}/outer", self.owner), &at, body)
             .with_zipball(&format!("{}/inner", self.owner), &inner, second)
@@ -84,7 +84,7 @@ impl FetchedCase {
         };
         let setups = self.build_remote_setups()?;
         let running = repo.start_setups_with(setups, &["report"], contexts)?;
-        let waited = running.wait_for(&CapPicks::pick_caps(&["report"])).await;
+        let waited = running.wait_for(&pick_caps(&["report"])).await;
         running.finish_posts(ShardStatus::Success).await;
         let reason = waited.err().map(|failed| failed.reason);
         assert_eq!(self.failure.is_some(), reason.is_some());

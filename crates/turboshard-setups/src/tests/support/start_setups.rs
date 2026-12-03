@@ -5,8 +5,8 @@ use std::io;
 
 use turboshard_plan::CapName;
 
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::{RunningSetups, SetupContexts, SetupPlan, SetupRecipe};
 
 impl TestRepo {

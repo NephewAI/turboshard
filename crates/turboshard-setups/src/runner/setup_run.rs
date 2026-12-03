@@ -105,7 +105,7 @@ impl SetupRun {
     async fn absorb_effects(&self, read: &StepEffects) {
         SharedSetupState::lock_cell(&self.scope)
             .own
-            .overlay_later(&read.effects);
+            .overlay_later(&read.exports);
         let summary = self.shared.contexts.summary.as_ref();
         let Some(path) = summary.filter(|_| !read.summary.is_empty()) else {
             return;

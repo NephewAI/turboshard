@@ -7,6 +7,7 @@ mod expr;
 mod failed_setup_error;
 mod fetch;
 mod input_name;
+mod launch_setups;
 mod node_action;
 pub mod protocol;
 mod run_error;
@@ -16,7 +17,6 @@ mod script_shell;
 mod settled_setup;
 mod setup_contexts;
 mod setup_exports;
-mod setup_launch;
 mod setup_recipe;
 mod setup_task;
 mod setup_timing;
@@ -25,6 +25,7 @@ mod shard_status;
 mod step_files;
 mod step_id;
 mod step_output;
+mod step_record;
 mod step_spec;
 mod wait_for_setups;
 
@@ -59,7 +60,6 @@ pub use step_output::StepOutput;
 
 use runner::SharedSetupState;
 use settled_setup::SetupFuture;
-use setup_launch::SetupLaunch;
 
 /// A shard's setups, running; cheap to clone.
 #[derive(Debug, Clone)]
@@ -99,15 +99,10 @@ impl RunningSetups {
     ) -> Self {
         let shared = Arc::new(SharedSetupState::new(contexts));
         let wanted = plan.resolve_needed_setups(needs, provided);
-        let SetupLaunch { ready, handles } =
-            SetupLaunch::start_setups(plan, &wanted, &shared);
         Self {
-            inner: Arc::new(RunningSetupsInner {
-                shared,
-                ready,
-                order: plan.merge_order().to_vec(),
-                handles,
-            }),
+            inner: Arc::new(RunningSetupsInner::start_setups(
+                plan, &wanted, shared,
+            )),
         }
     }
 

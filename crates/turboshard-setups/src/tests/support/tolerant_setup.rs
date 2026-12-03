@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
 /// A failing step written with one of several `if`s and tolerances.
@@ -65,7 +65,7 @@ impl TolerantSetup {
         let setup =
             SetupRecipe::from_steps_yaml("tol", &self.build_steps_yaml());
         let running = repo.start_setups(vec![setup], &["tol"])?;
-        let waited = running.wait_for(&CapPicks::pick_caps(&["tol"])).await;
+        let waited = running.wait_for(&pick_caps(&["tol"])).await;
         assert_eq!(
             waited.is_err(),
             self.is_failing_step_run() && !self.is_failure_tolerated()

@@ -1,7 +1,7 @@
 //! The `github` and `env` contexts and a process's env.
 
 use super::{ProcessEnv, RunContext, SetupContexts};
-use crate::capability_scope::EnvAndPath;
+use crate::setup_exports::SetupExports;
 use serde_json::{Value, json};
 use turboshard_plan::EnvVar;
 
@@ -58,8 +58,8 @@ impl SetupContexts {
     }
 
     /// The `env` context: the run's variables, then what setups exported.
-    pub(in super::super) fn env_value(&self, effects: &EnvAndPath) -> Value {
-        let given = self.env.0.iter().chain(&effects.env);
+    pub(in super::super) fn env_value(&self, exports: &SetupExports) -> Value {
+        let given = self.env.0.iter().chain(&exports.env);
         Value::Object(
             given
                 .map(|(k, v)| (k.0.clone(), Value::from(v.as_str())))
@@ -70,14 +70,14 @@ impl SetupContexts {
     /// A process's env before a step adds its own: the run's, then the setups'.
     pub(in super::super) fn process_env(
         &self,
-        effects: &EnvAndPath,
+        exports: &SetupExports,
     ) -> ProcessEnv {
         let mut env = self.env.0.clone();
-        env.extend(effects.env.clone());
-        if !effects.path.is_empty() {
+        env.extend(exports.env.clone());
+        if !exports.path.is_empty() {
             let path = EnvVar::from("PATH");
             let dirs =
-                effects.path.iter().rev().map(|d| d.display().to_string());
+                exports.path.iter().rev().map(|d| d.display().to_string());
             let old = env.get(&path).cloned();
             let joined = dirs.chain(old).collect::<Vec<_>>().join(":");
             env.insert(path, joined);

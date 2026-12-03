@@ -3,7 +3,7 @@
 use std::io;
 use std::path::PathBuf;
 
-use super::capture::OutputCapture;
+use super::output_capture::OutputCapture;
 use crate::BaseEnv;
 
 /// A temporary repository with a runner's temp and tool cache beside it.

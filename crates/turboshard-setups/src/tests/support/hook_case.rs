@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::test_repo::TestRepo;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// The `pre-if` lines: none, `true`, `false`, `success()`.
@@ -73,13 +73,13 @@ impl HookCase {
     }
 
     /// Whether `pre` runs: unless its `pre-if` is false.
-    fn pre_runs(&self) -> bool {
+    fn is_pre_run(&self) -> bool {
         self.pre_if != 2
     }
 
     /// Whether the setup fails: a `pre` that runs and fails.
     fn fails_in_pre(&self) -> bool {
-        self.pre_runs() && self.fail == 1
+        self.is_pre_run() && self.fail == 1
     }
 
     /// What the post step ends as, when one is registered.
@@ -108,7 +108,7 @@ impl HookCase {
             &[("fail", fail)],
         )?;
         let running = repo.start_setups(vec![setup], &["hooks"])?;
-        let waited = running.wait_for(&CapPicks::pick_caps(&["hooks"])).await;
+        let waited = running.wait_for(&pick_caps(&["hooks"])).await;
         assert_eq!(waited.is_err(), self.fails_in_pre());
         let outcomes = running.finish_posts(ShardStatus::Success).await;
         let results: Vec<PostResult> =
@@ -128,7 +128,7 @@ impl HookCase {
     /// Checks which phases printed.
     fn verify_printed_phases(&self, printed: &str) {
         let said = |phase: &str| printed.contains(&format!("HOOK {phase}"));
-        assert_eq!(said("pre"), self.pre_runs());
+        assert_eq!(said("pre"), self.is_pre_run());
         assert_eq!(said("main"), !self.fails_in_pre());
         let post = matches!(
             self.post_result(),

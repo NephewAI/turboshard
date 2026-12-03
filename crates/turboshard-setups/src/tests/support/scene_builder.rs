@@ -4,7 +4,7 @@ use crate::tests::support::find_expression_helper;
 use std::io;
 use std::path::PathBuf;
 
-use super::repo::TestRepo;
+use super::test_repo::TestRepo;
 use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
 use crate::{
     RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, SecretValue,

@@ -13,3 +13,11 @@ pub struct SetupExports {
     /// Directories the setups wrote to `GITHUB_PATH`, first written first.
     pub path: Vec<PathBuf>,
 }
+
+impl SetupExports {
+    /// Adds what a later writer left over this one's.
+    pub(crate) fn overlay_later(&mut self, later: &Self) {
+        self.env.extend(later.env.clone());
+        self.path.extend(later.path.iter().cloned());
+    }
+}

@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::capability_picks::pick_caps;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::{BaseEnv, SetupRecipe};
 
 /// An environment given to the setups, and the two processes that dump it.
@@ -75,7 +75,7 @@ impl PassthroughCase {
             scene.build_contexts()?,
         )?;
         running
-            .wait_for(&CapPicks::pick_caps(&["run", "node"]))
+            .wait_for(&pick_caps(&["run", "node"]))
             .await
             .map_err(io::Error::other)?;
         let seen = ["run.dump", "node.dump"]

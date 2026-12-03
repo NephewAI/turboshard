@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
 /// The title of a group a step prints itself.
@@ -27,7 +27,7 @@ impl GroupedLog {
             &["g"],
         )?;
         running
-            .wait_for(&CapPicks::pick_caps(&["g"]))
+            .wait_for(&pick_caps(&["g"]))
             .await
             .map_err(io::Error::other)?;
         let printed = repo.printed_output();

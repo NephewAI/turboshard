@@ -21,7 +21,7 @@ impl SetupDefect {
     }
 
     /// The action a `uses` step that has this defect names, if it is one.
-    fn to_action_step(self) -> Option<&'static str> {
+    fn named_action(self) -> Option<&'static str> {
         match self {
             Self::MissingAction => Some("$/.github/actions/nope"),
             Self::DockerAction => Some("$/.github/actions/dockerized"),
@@ -56,11 +56,11 @@ impl SetupDefect {
     }
 
     /// The step YAML of the setup `bad`.
-    pub(super) fn to_step_yaml(self) -> String {
+    pub(super) fn render_step_yaml(self) -> String {
         if let Some(script) = self.render_run_script() {
             return format!("- shell: bash\n  run: {script}\n");
         }
-        if let Some(action) = self.to_action_step() {
+        if let Some(action) = self.named_action() {
             return format!("- uses: {action}\n");
         }
         if let Some(text) = self.render_unusual_step_yaml() {

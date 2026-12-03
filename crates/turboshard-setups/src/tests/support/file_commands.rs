@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::{pick_caps, pick_env_of};
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
 /// The script that writes each value to output and env.
@@ -89,7 +89,7 @@ impl FileCommands {
             &["gen"],
         )?;
         let exports = running
-            .wait_for(&CapPicks::pick_caps(&["gen"]))
+            .wait_for(&pick_caps(&["gen"]))
             .await
             .map_err(io::Error::other)?;
         assert_eq!(repo.read_file("shell.txt"), "yes");
@@ -97,7 +97,7 @@ impl FileCommands {
             assert_eq!(&repo.read_file(&format!("got{n}.txt")), value);
             assert_eq!(&repo.read_file(&format!("env{n}.txt")), value);
             assert_eq!(
-                CapPicks::pick_env_of(&exports, &format!("V{n}")).as_ref(),
+                pick_env_of(&exports, &format!("V{n}")).as_ref(),
                 Some(value)
             );
         }

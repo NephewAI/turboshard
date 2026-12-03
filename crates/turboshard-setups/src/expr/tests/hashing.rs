@@ -4,7 +4,7 @@ use bolero::check;
 use sha2::{Digest, Sha256};
 
 use super::support::{HashWorkspace, WrittenFile};
-use crate::tests::support::{BlockingRuntime, CaseBudget, CaseCount};
+use crate::tests::support::{CaseBudget, CaseCount, block_on_future};
 
 /// How many cases the property below runs.
 static HASHES: CaseBudget = CaseBudget::from_cases(CaseCount::FEW);
@@ -21,10 +21,7 @@ async fn hash_files_hashes_matches_in_order_and_skips_negated_and_outside() {
             let cx = work.workspace_context();
             let hash = |args: &str| {
                 let call = format!("hashFiles({args})");
-                BlockingRuntime::block_on_future(
-                    cx.evaluate_value::<String>(&call),
-                )
-                .ok()
+                block_on_future(cx.evaluate_value::<String>(&call)).ok()
             };
             let all = Some(work.expected_hash());
             assert_eq!(hash("'**/*.txt'"), all);
@@ -45,7 +42,7 @@ async fn hash_files_includes_dotfiles() {
         }
         let work = HashWorkspace::write_files(&[])?;
         work.write_dotfile(bytes)?;
-        let value = BlockingRuntime::block_on_future(
+        let value = block_on_future(
             work.workspace_context()
                 .evaluate_value::<String>("hashFiles('.dot')"),
         )

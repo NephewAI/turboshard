@@ -2,7 +2,7 @@
 
 use std::io;
 
-use super::repo::TestRepo;
+use super::test_repo::TestRepo;
 use crate::ShardStatus;
 
 /// A post action's `post-if`.
@@ -42,7 +42,7 @@ impl PostIf {
     }
 
     /// The `post-if` line, if any.
-    fn post_if_line(self) -> &'static str {
+    fn render_post_if_line(self) -> &'static str {
         match self {
             Self::Success => "  post-if: success()\n",
             Self::Failure => "  post-if: failure()\n",
@@ -87,7 +87,7 @@ impl PostIf {
                 "name: post\ninputs:\n  tag: {{}}\nruns:\n  using: node24\n",
                 "  main: index.js\n  post: index.js\n{}"
             ),
-            self.post_if_line()
+            self.render_post_if_line()
         );
         repo.write_file(&format!("{dir}/action.yml"), &yaml)?;
         let js = concat!(

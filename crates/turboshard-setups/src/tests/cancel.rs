@@ -2,16 +2,12 @@
 
 use bolero::check;
 
-use super::support::{BlockingRuntime, CancelledCase};
+use super::support::{CancelledCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancelled_shard_leaves_the_setups_waited_for_unfinished() {
     check!()
         .with_generator(0_usize..3)
         .exhaustive()
-        .for_each(|pick| {
-            BlockingRuntime::block_on_future(
-                CancelledCase::new(*pick).run_case(),
-            )
-        });
+        .for_each(|pick| block_on_future(CancelledCase::new(*pick).run_case()));
 }

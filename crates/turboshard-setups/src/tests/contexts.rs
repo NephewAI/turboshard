@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use bolero::check;
 
 use super::support::{
-    BlockingRuntime, IdentityCase, RunnerMatrix, SceneBuilder, TestRepo,
+    IdentityCase, RunnerMatrix, SceneBuilder, TestRepo, block_on_future,
 };
 use crate::{MatrixContext, RunnerArch, RunnerOs, SecretValue};
 
@@ -16,9 +16,7 @@ async fn the_runner_context_spells_the_system_and_the_architecture() {
         .with_generator((0_usize..3, 0_usize..4))
         .exhaustive()
         .for_each(|(os, arch)| {
-            BlockingRuntime::block_on_future(
-                RunnerMatrix::new(*os, *arch).run_case(),
-            )
+            block_on_future(RunnerMatrix::new(*os, *arch).run_case())
         });
 }
 
@@ -103,7 +101,7 @@ async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
             if !CONTEXTS.try_spend_case() {
                 return Ok(());
             }
-            BlockingRuntime::block_on_future(
+            block_on_future(
                 IdentityCase::new(words, *number, *token).run_case(),
             )
         },

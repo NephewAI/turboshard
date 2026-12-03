@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::capability_picks::pick_caps;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 use crate::{RunContext, RunNumber, SecretValue};
 
@@ -81,7 +81,7 @@ impl IdentityCase {
             scene.build_contexts()?,
         )?;
         running
-            .wait_for(&CapPicks::pick_caps(&["i"]))
+            .wait_for(&pick_caps(&["i"]))
             .await
             .map_err(io::Error::other)?;
         self.verify_printed_members(&repo.printed_output());

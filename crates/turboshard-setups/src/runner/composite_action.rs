@@ -9,11 +9,11 @@ use super::{
     ActionInfo, ActionInputs, SetupRun, SetupStep, StepFrame, StepOutputs,
 };
 use crate::action_dir::ActionDir;
-use crate::capability_scope::StepMap;
 use crate::check::InvalidSetupError;
 use crate::expr::ConditionStatus;
 use crate::protocol::{EntryName, ProtocolError};
 use crate::run_error::RunError;
+use crate::step_record::StepMap;
 use crate::step_spec::StepSpec;
 use serde_json::json;
 

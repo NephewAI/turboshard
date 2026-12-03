@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::capability_picks::pick_caps;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 use crate::{RunnerArch, RunnerOs};
 
@@ -58,7 +58,7 @@ impl RunnerMatrix {
             scene.build_contexts()?,
         )?;
         running
-            .wait_for(&CapPicks::pick_caps(&["r"]))
+            .wait_for(&pick_caps(&["r"]))
             .await
             .map_err(io::Error::other)?;
         let want = format!("RUNNER {} {}", self.os.1, self.arch.1);

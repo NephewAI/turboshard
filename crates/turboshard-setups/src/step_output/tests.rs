@@ -3,7 +3,7 @@
 use bolero::check;
 
 use super::StepOutput;
-use crate::capability_scope::StepMap;
+use crate::step_record::StepMap;
 
 #[test]
 fn every_step_output_is_named_by_its_step_id_and_name_in_id_then_name_order() {

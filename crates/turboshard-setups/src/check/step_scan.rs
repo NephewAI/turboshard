@@ -51,7 +51,7 @@ impl StepScan {
     ) {
         match pieces {
             Err(error) => {
-                self.problems.push(InvalidSetupError::Expression(error))
+                self.problems.push(InvalidSetupError::Expression(error));
             }
             Ok(pieces) => pieces.into_iter().for_each(|piece| {
                 if let TemplatePiece::Expression(body) = piece {

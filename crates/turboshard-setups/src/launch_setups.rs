@@ -1,34 +1,28 @@
-//! The tasks being set up, each waiting on what it inherits from.
+//! Starting the setups of a shard, each waiting on what it inherits from.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
+use super::RunningSetupsInner;
 use super::check::SetupPlan;
 use super::runner::SharedSetupState;
-use super::settled_setup::{SettledSetup, SetupFuture};
+use super::settled_setup::SettledSetup;
 use super::setup_recipe::SetupRecipe;
 use super::setup_task::SetupTask;
 
-/// The setups started for a shard.
-pub(super) struct SetupLaunch {
-    /// Each started setup, waited on by others.
-    pub(super) ready: BTreeMap<CapName, SetupFuture>,
-    /// The tasks running the setups.
-    pub(super) handles: Vec<AbortHandle>,
-}
-
-impl SetupLaunch {
+impl RunningSetupsInner {
     /// Starts every wanted setup in merge order, after what it waits on.
     pub(super) fn start_setups(
         plan: &SetupPlan,
         wanted: &BTreeSet<CapName>,
-        shared: &Arc<SharedSetupState>,
+        shared: Arc<SharedSetupState>,
     ) -> Self {
-        let mut launch = Self {
+        let mut started = Self {
+            shared,
             ready: BTreeMap::new(),
+            order: plan.merge_order().to_vec(),
             handles: Vec::new(),
         };
         plan.merge_order()
@@ -36,9 +30,9 @@ impl SetupLaunch {
             .filter(|cap| wanted.contains(*cap))
             .filter_map(|cap| plan.setup_for(cap).map(|setup| (cap, setup)))
             .for_each(|(cap, setup)| {
-                launch.spawn_setup(plan, cap, setup, shared);
+                started.spawn_setup(plan, cap, setup);
             });
-        launch
+        started
     }
 
     /// Starts the task for `cap`, waiting on what it inherits from.
@@ -47,7 +41,6 @@ impl SetupLaunch {
         plan: &SetupPlan,
         cap: &CapName,
         setup: &Arc<SetupRecipe>,
-        shared: &Arc<SharedSetupState>,
     ) {
         let waits = plan
             .collect_transitive_waits(cap)
@@ -58,7 +51,7 @@ impl SetupLaunch {
             capability: cap.clone(),
             setup: Arc::clone(setup),
             waits,
-            shared: Arc::clone(shared),
+            shared: Arc::clone(&self.shared),
         };
         let (ready, handle) =
             SettledSetup::spawn_task(cap.clone(), task.run_task());

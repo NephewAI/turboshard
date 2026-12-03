@@ -2,11 +2,12 @@
 
 use bolero::check;
 
-use super::support::{BlockingRuntime, ContractCase};
+use super::support::{ContractCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn contract_actions_leave_what_the_runner_documents() {
-    check!().with_generator(0_u8..6).exhaustive().for_each(|n| {
-        BlockingRuntime::block_on_future(ContractCase::new(*n).run_case())
-    });
+    check!()
+        .with_generator(0_u8..6)
+        .exhaustive()
+        .for_each(|n| block_on_future(ContractCase::new(*n).run_case()));
 }

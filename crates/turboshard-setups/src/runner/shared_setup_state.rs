@@ -3,10 +3,10 @@
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
 
-use crate::capability_scope::StepMap;
 use crate::expr::ExprClient;
 use crate::runner::QueuedPost;
 use crate::setup_contexts::SetupContexts;
+use crate::step_record::StepMap;
 use serde_json::Value;
 
 /// What every setup of a shard shares.

@@ -3,7 +3,7 @@
 use std::io;
 
 use super::SetupDefect;
-use crate::tests::support::repo::TestRepo;
+use crate::tests::support::test_repo::TestRepo;
 use crate::{CheckErrors, SetupPlan};
 
 impl SetupDefect {

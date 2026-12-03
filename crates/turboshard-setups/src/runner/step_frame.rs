@@ -6,9 +6,9 @@ use futures::future::try_join_all;
 use turboshard_plan::EnvVar;
 
 use super::ActionInfo;
-use crate::capability_scope::StepMap;
 use crate::expr::ExprContext;
 use crate::run_error::RunError;
+use crate::step_record::StepMap;
 use crate::step_spec::StepSpec;
 use serde_json::Value;
 

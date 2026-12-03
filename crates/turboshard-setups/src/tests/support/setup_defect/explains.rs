@@ -8,39 +8,25 @@ impl SetupDefect {
     /// Whether a problem is the one this defect should cause.
     pub(super) fn explains_problem(self, problem: &InvalidSetupError) -> bool {
         use ActionRefError::{Docker, NotASha};
+        use InvalidSetupError as Problem;
         match (self, problem) {
-            (
-                Self::BadSyntax | Self::Unclosed,
-                InvalidSetupError::Expression(_),
-            )
-            | (Self::ActionInputs, InvalidSetupError::InputsOutsideAction)
-            | (Self::DuplicateId, InvalidSetupError::DuplicateId { .. })
-            | (Self::MissingAction, InvalidSetupError::Action(_))
-            | (Self::DockerAction, InvalidSetupError::Docker { .. })
-            | (
-                Self::BadRuntime | Self::OldNode,
-                InvalidSetupError::Runtime { .. },
-            )
-            | (
-                Self::UnpinnedRemote,
-                InvalidSetupError::Reference(NotASha { .. }),
-            )
-            | (
-                Self::DockerImage,
-                InvalidSetupError::Reference(Docker { .. }),
-            )
-            | (Self::UnknownAfter, InvalidSetupError::UnknownAfter { .. })
-            | (Self::SetupCycle, InvalidSetupError::SetupCycle { .. })
-            | (Self::UnknownRead, InvalidSetupError::UnknownStep { .. })
-            | (
-                Self::DuplicateCapability,
-                InvalidSetupError::DuplicateCapability,
-            )
+            (Self::BadSyntax | Self::Unclosed, Problem::Expression(_))
+            | (Self::ActionInputs, Problem::InputsOutsideAction)
+            | (Self::DuplicateId, Problem::DuplicateId { .. })
+            | (Self::MissingAction, Problem::Action(_))
+            | (Self::DockerAction, Problem::Docker { .. })
+            | (Self::BadRuntime | Self::OldNode, Problem::Runtime { .. })
+            | (Self::UnpinnedRemote, Problem::Reference(NotASha { .. }))
+            | (Self::DockerImage, Problem::Reference(Docker { .. }))
+            | (Self::UnknownAfter, Problem::UnknownAfter { .. })
+            | (Self::SetupCycle, Problem::SetupCycle { .. })
+            | (Self::UnknownRead, Problem::UnknownStep { .. })
+            | (Self::DuplicateCapability, Problem::DuplicateCapability)
             | (
                 Self::Foreign | Self::EnvExpression,
-                InvalidSetupError::Unsupported { .. },
+                Problem::Unsupported { .. },
             ) => true,
-            (_, InvalidSetupError::Unavailable { context }) => {
+            (_, Problem::Unavailable { context }) => {
                 self.reads_context(*context)
             }
             _ => false,

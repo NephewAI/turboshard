@@ -4,7 +4,7 @@ use std::io;
 
 use super::SetupDefect;
 use crate::SetupRecipe;
-use crate::tests::support::repo::TestRepo;
+use crate::tests::support::test_repo::TestRepo;
 
 /// A step that passes.
 const GOOD_STEP: &str = "- id: good1\n  shell: bash\n  run: true\n";
@@ -36,7 +36,7 @@ impl SetupDefect {
             )
         })?;
         let good = SetupRecipe::from_steps_yaml("good", GOOD_STEP);
-        let bad = SetupRecipe::from_steps_yaml("bad", &self.to_step_yaml());
+        let bad = SetupRecipe::from_steps_yaml("bad", &self.render_step_yaml());
         Ok(match self {
             Self::UnknownAfter => vec![good, bad.with_waits_after(&["ghost"])],
             Self::SetupCycle => vec![
@@ -45,7 +45,7 @@ impl SetupDefect {
             ],
             Self::DuplicateCapability => vec![
                 good,
-                SetupRecipe::from_steps_yaml("good", &self.to_step_yaml()),
+                SetupRecipe::from_steps_yaml("good", &self.render_step_yaml()),
             ],
             _ => vec![good, bad],
         })

@@ -18,13 +18,10 @@ type NamedFile = (String, Vec<u8>);
 /// A file number with its bytes.
 pub(super) type WrittenFile = (u8, Vec<u8>);
 
-/// Contexts served by a fresh Node helper.
-pub(super) struct ServedHelper;
-
-impl ServedHelper {
-    /// A context over `contexts`.
-    pub(super) fn build_context(contexts: Value) -> ExprContext {
-        ExprContext {
+impl ExprContext {
+    /// A context over `contexts`, served by a fresh Node helper.
+    pub(super) fn build_served(contexts: Value) -> Self {
+        Self {
             contexts,
             status: ConditionStatus::Success,
             workspace: ".".into(),
@@ -79,7 +76,7 @@ impl HashWorkspace {
     pub(super) fn workspace_context(&self) -> ExprContext {
         ExprContext {
             workspace: self.root.path().join("work"),
-            ..ServedHelper::build_context(Value::Null)
+            ..ExprContext::build_served(Value::Null)
         }
     }
 }

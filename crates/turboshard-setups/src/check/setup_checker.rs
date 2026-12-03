@@ -8,17 +8,10 @@ use turboshard_plan::CapName;
 use super::check_error::{CheckError, CheckErrors};
 use super::check_place::CheckPlace;
 use super::invalid_setup_error::InvalidSetupError;
+use super::setup_plan::SetupPlan;
 use crate::setup_recipe::SetupRecipe;
 use crate::setup_waits::SetupWaits;
 use crate::step_id::StepId;
-
-/// What the checks learned about setups with no errors.
-pub(super) struct CheckedSetups {
-    /// Each setup's waits.
-    pub(super) waits: SetupWaits,
-    /// The order to merge exports in.
-    pub(super) order: Vec<CapName>,
-}
 
 /// The checks over every setup.
 pub(super) struct SetupChecker<'r> {
@@ -62,9 +55,9 @@ impl<'r> SetupChecker<'r> {
     /// Checks every setup: its waits and the order, or every error found.
     pub(super) fn run_checks(
         mut self,
-        setups: &[SetupRecipe],
-    ) -> Result<CheckedSetups, CheckErrors> {
-        self.record_owners(setups);
+        setups: Vec<SetupRecipe>,
+    ) -> Result<SetupPlan, CheckErrors> {
+        self.record_owners(&setups);
         let waits: SetupWaits = setups
             .iter()
             .map(|setup| {
@@ -87,7 +80,7 @@ impl<'r> SetupChecker<'r> {
         }
         match order {
             Ok(order) if self.errors.is_empty() => {
-                Ok(CheckedSetups { waits, order })
+                Ok(SetupPlan::new(setups, waits, order))
             }
             _ => Err(CheckErrors(self.errors)),
         }

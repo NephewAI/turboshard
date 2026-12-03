@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::post::PostIf;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::post_if::PostIf;
+use super::test_repo::TestRepo;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// Post steps of every `post-if`, registered in a chain.
@@ -60,7 +60,7 @@ impl PostChainCase {
         let running =
             repo.start_setups(Self::build_chain_setups(&repo)?, &[&last])?;
         running
-            .wait_for(&CapPicks::pick_caps(&[&last]))
+            .wait_for(&pick_caps(&[&last]))
             .await
             .map_err(io::Error::other)?;
         let outcomes = running.finish_posts(self.status).await;

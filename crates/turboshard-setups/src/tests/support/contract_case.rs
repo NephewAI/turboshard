@@ -3,10 +3,10 @@
 use std::collections::BTreeSet;
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
-use super::tree::ActionTree;
+use super::capability_picks::{pick_caps, pick_env_of};
+use super::copy_actions::copy_actions;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::SecretValue;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
@@ -93,20 +93,20 @@ impl ContractCase {
     /// Runs the setups and checks every effect, then the post steps.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
-        ActionTree::copy_actions(&repo, "contract")?;
+        copy_actions(&repo, "contract")?;
         let contexts = SceneBuilder::from_repo(&repo)
             .with_token(SecretValue::from(TOKEN.to_owned()))
             .build_contexts()?;
         let setups = self.build_contract_setups()?;
         let running = repo.start_setups_with(setups, &["report"], contexts)?;
-        let needs = CapPicks::pick_caps(&["composite", "js", "report"]);
+        let needs = pick_caps(&["composite", "js", "report"]);
         let exports =
             running.wait_for(&needs).await.map_err(io::Error::other)?;
         let main = Self::parse_contract_lines(&repo.printed_output());
         assert_eq!(main, self.main_lines());
         assert_eq!(
             ["CONTRACT_COMPOSITE_ENV", "CONTRACT_JS_ENV"]
-                .map(|name| CapPicks::pick_env_of(&exports, name)),
+                .map(|name| pick_env_of(&exports, name)),
             [Some(self.who.clone()), Some(self.who.clone())]
         );
         assert_eq!(exports.path.len(), 2);

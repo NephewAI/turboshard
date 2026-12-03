@@ -2,9 +2,9 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::post::PostIf;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::post_if::PostIf;
+use super::test_repo::TestRepo;
 use crate::{PostResult, SetupRecipe, ShardStatus};
 
 /// A setup's post step, with one `if`, and the status the shard ends in.
@@ -47,7 +47,7 @@ impl InlinePostCase {
             .with_post_yaml(&post);
         let running = repo.start_setups(vec![setup], &["s"])?;
         running
-            .wait_for(&CapPicks::pick_caps(&["s"]))
+            .wait_for(&pick_caps(&["s"]))
             .await
             .map_err(io::Error::other)?;
         let outcomes = running.finish_posts(self.status).await;
@@ -94,7 +94,7 @@ impl PostOrderCase {
             .with_post_yaml("- run: echo \"POST b\"\n");
         let running = repo.start_setups(vec![first, second], &["a", "b"])?;
         running
-            .wait_for(&CapPicks::pick_caps(&["a", "b"]))
+            .wait_for(&pick_caps(&["a", "b"]))
             .await
             .map_err(io::Error::other)?;
         running.finish_posts(ShardStatus::Success).await;

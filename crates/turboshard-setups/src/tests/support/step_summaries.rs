@@ -3,9 +3,9 @@
 use std::io;
 use std::path::PathBuf;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
-use super::scene::SceneBuilder;
+use super::capability_picks::pick_caps;
+use super::scene_builder::SceneBuilder;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
 /// A text a step adds to its summary, and a step that adds nothing.
@@ -32,7 +32,7 @@ impl StepSummaries {
             .with_summary(real);
         let setups = vec![SetupRecipe::from_steps_yaml("s", steps)];
         let running = repo.start_setups_with(setups, &["s"], contexts)?;
-        let waited = running.wait_for(&CapPicks::pick_caps(&["s"])).await;
+        let waited = running.wait_for(&pick_caps(&["s"])).await;
         waited.map(drop).map_err(io::Error::other)
     }
 

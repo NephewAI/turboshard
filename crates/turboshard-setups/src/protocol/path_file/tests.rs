@@ -4,7 +4,7 @@ mod support;
 
 use bolero::check;
 
-use self::support::PathRunner;
+use self::support::parse_directories;
 use super::PathFile;
 
 #[test]
@@ -16,7 +16,7 @@ fn the_path_reader_agrees_with_a_port_of_read_all_lines_and_prepend() {
             .iter()
             .map(|d| d.to_string_lossy().into_owned())
             .collect();
-        assert_eq!(directories, PathRunner::parse_directories(text.as_ref()));
+        assert_eq!(directories, parse_directories(text.as_ref()));
     });
 }
 
@@ -31,9 +31,6 @@ fn a_repeated_directory_moves_to_the_end() {
             .iter()
             .map(|d| d.to_string_lossy().into_owned())
             .collect();
-        assert_eq!(
-            directories,
-            PathRunner::parse_directories(&names.join("\n"))
-        );
+        assert_eq!(directories, parse_directories(&names.join("\n")));
     });
 }

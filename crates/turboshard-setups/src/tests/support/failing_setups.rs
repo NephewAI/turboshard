@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
 /// Which setups fail and which a task needs.
@@ -70,7 +70,7 @@ impl FailingSetups {
         let wanted = self.needed_setup_names();
         let running =
             repo.start_setups(self.build_failing_setups(), &wanted)?;
-        let result = running.wait_for(&CapPicks::pick_caps(&wanted)).await;
+        let result = running.wait_for(&pick_caps(&wanted)).await;
         let position =
             |name: &str| ["a", "b", "c", "d"].iter().position(|x| *x == name);
         let should_fail = wanted

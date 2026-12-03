@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::{pick_caps, pick_env_of};
+use super::test_repo::TestRepo;
 use crate::{SetupRecipe, ShardStatus};
 
 /// Two setups, one after the other.
@@ -49,7 +49,7 @@ impl OrderedCase {
         let running =
             repo.start_setups(self.build_slow_first_setups(), &["second"])?;
         let exports = running
-            .wait_for(&CapPicks::pick_caps(&["second"]))
+            .wait_for(&pick_caps(&["second"]))
             .await
             .map_err(io::Error::other)?;
         running.finish_posts(ShardStatus::Success).await;
@@ -59,10 +59,7 @@ impl OrderedCase {
             return Err(io::Error::other("a setup never started"));
         };
         assert!(second.started >= first.ready);
-        assert_eq!(
-            CapPicks::pick_env_of(&exports, "got").as_deref(),
-            Some("ready")
-        );
+        assert_eq!(pick_env_of(&exports, "got").as_deref(), Some("ready"));
         let outputs = running.step_outputs().await;
         let named: Vec<(&str, &str)> = outputs
             .iter()

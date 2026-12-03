@@ -2,8 +2,8 @@
 
 use std::io;
 
-use super::pick::CapPicks;
-use super::repo::TestRepo;
+use super::capability_picks::pick_caps;
+use super::test_repo::TestRepo;
 use crate::{SetupRecipe, ShardStatus};
 
 /// A slow setup, and two that wait for it in turn.
@@ -32,10 +32,7 @@ impl CancelledCase {
         let running = repo.start_setups(setups, &[self.0])?;
         let outcomes = running.finish_posts(ShardStatus::Cancelled).await;
         assert!(outcomes.is_empty());
-        let failed = running
-            .wait_for(&CapPicks::pick_caps(&[self.0]))
-            .await
-            .err();
+        let failed = running.wait_for(&pick_caps(&[self.0])).await.err();
         let reason = failed.map(|f| (f.capability.to_string(), f.reason));
         let (cap, reason) = reason.ok_or_else(|| io::Error::other("ready"))?;
         assert_eq!(cap, self.0);

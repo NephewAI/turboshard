@@ -3,7 +3,7 @@
 use crate::tests::support::{CaseBudget, CaseCount};
 use bolero::check;
 
-use super::support::{BlockingRuntime, HookCase};
+use super::support::{HookCase, block_on_future};
 
 /// How many cases the property below runs.
 static HOOKS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
@@ -17,8 +17,6 @@ async fn hooks_run_by_their_conditions_and_a_failed_pre_stops_the_action() {
             if !HOOKS.try_spend_case() {
                 return Ok(());
             }
-            BlockingRuntime::block_on_future(
-                HookCase::new(*pre, *post, *fail).run_case(),
-            )
+            block_on_future(HookCase::new(*pre, *post, *fail).run_case())
         });
 }
