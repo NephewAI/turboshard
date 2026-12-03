@@ -1,42 +1,45 @@
 //! The config file: its shape, where things are in it, and its names resolved.
 
-mod text;
+mod generated_text;
 
 mod action_ref;
-mod capability;
-mod capacity;
+mod capability_definition;
 mod error;
-mod load;
+mod loaded_config;
+mod misspelt_name;
 mod model;
-mod nearest;
-mod place;
-mod resolve;
-mod selected;
-mod source;
+mod resolved_config;
+mod runner_capacity;
+mod selected_profile;
+mod setup_step;
+mod source_locator;
+mod source_place;
+mod source_text;
 mod span;
-mod step;
 
-pub use action_ref::{ActionRef, ActionRefError, CommitSha};
-pub use capability::{
-    ActionWithInputs, CapabilityError, CapabilitySetup, ResolvedCapability,
+pub use action_ref::{ActionRef, ActionRefError, CommitSha, CommitShaError};
+pub use capability_definition::{
+    ActionWithInputs, CapabilityDefinition, CapabilityError, CapabilitySetup,
 };
-pub use capacity::{CapacityError, CapacityProbe, RunnerCapacity};
-pub use error::{ConfigError, ConfigProblems, NameKind, UnknownName};
-pub use load::LoadedConfig;
+pub use error::{ConfigError, NameKind, UnknownNameError, UnknownNames};
+pub(crate) use generated_text::{generate_optional_text, generate_text};
+pub use loaded_config::LoadedConfig;
+pub use misspelt_name::MisspeltName;
 pub use model::{
     FillableCollection, NonEmpty, OverlayExcept, PoolConfig, PoolNames,
     RawConfig, RunSettings, SchemaVersion, SelectConfig, TaskOverlay,
     TurboSettings,
 };
-pub use nearest::NearestName;
-pub use place::{SourceColumn, SourceLine, SourcePlace};
-pub use resolve::{ResolvedConfig, SourceLocator};
-pub use selected::{FleetProbe, SelectedProfile};
-pub use source::{SourceOffset, SourceText};
+pub use resolved_config::ResolvedConfig;
+pub use runner_capacity::{CapacityError, CapacityProbe, RunnerCapacity};
+pub use selected_profile::{FleetProbe, SelectedProfile};
+pub use setup_step::{
+    ScalarText, SetupStep, StepAction, StepError, StepId, StepInput,
+};
+pub use source_locator::SourceLocator;
+pub use source_place::{SourceColumn, SourceLine, SourcePlace};
+pub use source_text::{SourceOffset, SourceText};
 pub use span::{ItemIndex, KeyPath, KeySpan, SpanIndex};
-pub use step::{ScalarText, SetupStep, StepAction, StepError};
-pub use text::{StepId, StepInput};
-pub(crate) use text::{generate_optional_text, generate_text};
 
 #[cfg(test)]
 mod tests;

@@ -13,21 +13,21 @@ use turboshard_plan::{
     ProfileName, TagRules, UnitRules, WeightRules,
 };
 
-use super::capability::ResolvedCapability;
+use super::capability_definition::CapabilityDefinition;
 
 mod non_empty;
-mod overlay;
-mod pool;
-mod schema;
-mod select;
-mod version;
+mod pkl_schema_shape;
+mod pool_config;
+mod schema_version;
+mod select_config;
+mod task_overlay;
 
 pub use non_empty::{FillableCollection, NonEmpty, PoolNames};
-pub use overlay::{OverlayExcept, TaskOverlay};
-pub use pool::PoolConfig;
-use schema::PklSchemaShape;
-pub use select::SelectConfig;
-pub use version::SchemaVersion;
+use pkl_schema_shape::PklSchemaShape;
+pub use pool_config::PoolConfig;
+pub use schema_version::SchemaVersion;
+pub use select_config::SelectConfig;
+pub use task_overlay::{OverlayExcept, TaskOverlay};
 
 /// The file as written; resolving turns it into a `ResolvedConfig`.
 #[derive(
@@ -48,7 +48,7 @@ pub struct RawConfig {
     /// What a task can need.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
-    pub capabilities: BTreeMap<CapName, ResolvedCapability>,
+    pub capabilities: BTreeMap<CapName, CapabilityDefinition>,
     /// Durations for tasks the remote cache has none for.
     #[serde(default)]
     pub weights: WeightRules,
@@ -81,7 +81,7 @@ pub struct RawConfig {
 impl RawConfig {
     /// The config's JSON Schema, shaped for Pkl.
     #[must_use]
-    pub fn to_json_schema() -> Schema {
+    pub fn generate_json_schema() -> Schema {
         SchemaSettings::draft2020_12()
             .with_transform(RecursiveTransform(PklSchemaShape))
             .into_generator()

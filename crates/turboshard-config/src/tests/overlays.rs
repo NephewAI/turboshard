@@ -1,4 +1,4 @@
-//! The variables templates name, and the ids an overlay's except lists.
+//! The variables templates name, and the task ids an overlay skips.
 
 use std::collections::BTreeSet;
 
@@ -35,7 +35,7 @@ struct UserVariableSpots {
 
 impl UserVariableSpots {
     /// Every spot's name, in the order they sit in the config.
-    fn names(&self) -> [&String; 5] {
+    fn spot_names(&self) -> [&String; 5] {
         [
             &self.env,
             &self.when,
@@ -68,7 +68,7 @@ fn a_config_names_every_user_variable_its_templates_hold() {
             .load_case()?
             .ok_or(CaseError::Missing)?;
         let want: BTreeSet<TemplateVariable> = spots
-            .names()
+            .spot_names()
             .into_iter()
             .map(|name| TemplateVariable::from(name.as_str()))
             .collect();
@@ -98,7 +98,8 @@ fn an_overlay_skips_the_ids_it_lists_or_renders_from_its_template() {
         let words: Vec<String> = ids.iter().map(ToString::to_string).collect();
         let skip = VarValue::from(words.join(" ").as_str());
         let vars = TemplateVars::from([(TemplateVariable::from("skip"), skip)]);
-        let rendered = selected.overlay_map(&vars, &RunContext::default())?;
+        let rendered =
+            selected.render_overlays(&vars, &RunContext::default())?;
         let except = |name| {
             rendered
                 .get(&OverlayName::from(name))

@@ -1,6 +1,6 @@
 use bolero::{check, one_value_of};
 
-use super::said::SerdeMessage;
+use super::serde_message::SerdeMessage;
 use crate::tests::support::{CaseError, SampleCase};
 
 #[test]
@@ -44,7 +44,7 @@ fn a_message_drops_its_path_only_when_the_path_is_one_word() {
         ]))
         .exhaustive()
         .for_each(|(text, message)| {
-            let read = SerdeMessage::read_message(text);
+            let read = SerdeMessage::from(*text);
             assert_eq!(read.message, *message);
         });
 }

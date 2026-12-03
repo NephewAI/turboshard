@@ -72,7 +72,7 @@ pub(super) fn build_request(
         weights: selected.weights.clone(),
         units: selected.units,
         env: selected.env.clone(),
-        overlays: selected.overlay_map(&inputs.vars.0, &run)?,
+        overlays: selected.render_overlays(&inputs.vars.0, &run)?,
         max: selected.max,
         shards: inputs.shards,
         cache: cache_states(graph, &answers),

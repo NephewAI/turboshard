@@ -25,7 +25,7 @@ fn a_literal_starts_where_its_location_says() {
             let source = SourceText::from(text.clone());
             for literal in LiteralScan::scan_value_literals(&text) {
                 let place =
-                    source.source_place_at(&String::from("t"), literal.at);
+                    source.locate_offset(&String::from("t"), literal.at);
                 let at = char_at(&text, place.line.0, place.column.0);
                 assert_eq!(at, Some('"'), "{text:?} {literal:?}");
                 assert!(literal.quoted.starts_with('"'));

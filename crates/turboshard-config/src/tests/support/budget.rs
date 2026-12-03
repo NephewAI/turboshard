@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 pub(crate) struct CaseCount(usize);
 
 impl CaseCount {
-    /// Cases that only spawn a shell or talk to the mock server.
+    /// A hundred cases, for properties too slow to run at the default count.
     pub(crate) const PLENTY: Self = Self(100);
 }
 

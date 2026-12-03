@@ -2,7 +2,7 @@
 
 use turboshard_plan::{PlanError, TaskKey};
 
-use turboshard_config::NearestName;
+use turboshard_config::MisspeltName;
 
 /// A tag the planner refused.
 pub(super) struct RefusedTag {
@@ -51,6 +51,6 @@ impl RefusedTag {
         given: &str,
         known: impl Iterator<Item = &'a str>,
     ) -> Option<String> {
-        NearestName::find_nearest(given, known).map(String::from)
+        MisspeltName(given).find_closest(known).map(String::from)
     }
 }

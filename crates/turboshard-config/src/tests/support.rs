@@ -7,15 +7,15 @@ use crate::{
     SourceText,
 };
 
-mod broken;
 mod budget;
-mod repo;
-mod sample;
+mod expected_unknown_name;
+mod repo_config;
+mod sample_case;
 
-pub use broken::BrokenName;
 pub(crate) use budget::{CaseBudget, CaseCount};
-pub use repo::RepoConfig;
-pub use sample::SampleCase;
+pub use expected_unknown_name::ExpectedUnknownName;
+pub use repo_config::RepoConfig;
+pub use sample_case::SampleCase;
 
 /// What can go wrong in a property, besides its assertions.
 #[derive(Debug, thiserror::Error)]
@@ -67,7 +67,7 @@ impl RawConfig {
 
 impl SourceText {
     /// The text from an offset on; empty when it lies outside the text.
-    pub(crate) fn text_from(&self, at: SourceOffset) -> &str {
+    pub(crate) fn slice_from_offset(&self, at: SourceOffset) -> &str {
         self.0.get(at.0..).unwrap_or_default()
     }
 }

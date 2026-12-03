@@ -1,7 +1,7 @@
 //! Where in the config a setup problem is.
 
 use turboshard_config::{
-    ItemIndex, KeyPath, KeySpan, LoadedConfig, ResolvedCapability,
+    CapabilityDefinition, ItemIndex, KeyPath, KeySpan, LoadedConfig,
     SetupStep as ConfigStep, SourceOffset,
 };
 use turboshard_setups::CheckError;
@@ -26,13 +26,13 @@ pub(super) fn place_of(
         .flatten()
         .find_map(|path| loaded.spans.find_span(&path));
     let at = found.map_or(SourceOffset(0), |span: &KeySpan| span.key);
-    loaded.source.source_place_at(&loaded.path, at)
+    loaded.source.locate_offset(&loaded.path, at)
 }
 
 /// The path of the capability's step that the error names by id.
 fn step_path(loaded: &LoadedConfig, error: &CheckError) -> Option<KeyPath> {
     let wanted = error.step.as_ref()?.clone();
-    let ResolvedCapability::Steps { steps, .. } =
+    let CapabilityDefinition::Steps { steps, .. } =
         loaded.config.capabilities.get(&error.capability)?
     else {
         return None;

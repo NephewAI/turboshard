@@ -50,7 +50,8 @@ impl OutputDir {
 
 fn main() -> eyre::Result<()> {
     let out = OutputDir::open_from_arguments()?;
-    let json = serde_json::to_string_pretty(&RawConfig::to_json_schema())?;
+    let json =
+        serde_json::to_string_pretty(&RawConfig::generate_json_schema())?;
     out.write_file("turboshard.schema.json", format!("{json}\n"))?;
     out.write_file(
         "PklProject",

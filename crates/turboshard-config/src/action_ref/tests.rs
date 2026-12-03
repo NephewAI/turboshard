@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 
-use super::{ActionRef, CommitSha};
+use super::{ActionRef, ActionRefError, CommitSha};
 
 /// One part of a path a test writes.
 #[derive(Debug, TypeGenerator)]
@@ -49,19 +49,19 @@ impl PathCase {
     }
 
     /// Whether the path starts at the root or climbs out of its directory.
-    fn leaves_repository(&self) -> bool {
+    fn is_outside_repository(&self) -> bool {
         self.rooted
             || self.parts.iter().any(|part| matches!(part, PathPart::Up))
     }
 }
 
 #[test]
-fn a_path_leaves_the_repository_when_it_roots_or_climbs() {
+fn a_path_is_outside_the_repository_when_it_roots_or_climbs() {
     check!().with_type::<PathCase>().for_each(|case| {
         let text = case.as_written();
         assert_eq!(
-            ActionRef::leaves_repo(&text),
-            case.leaves_repository(),
+            ActionRef::is_outside_repository(&text),
+            case.is_outside_repository(),
             "{text}"
         );
     });
@@ -100,4 +100,17 @@ fn a_sha_is_forty_hex_digits_and_nothing_else() {
             let want = *hex && *len == 40;
             assert_eq!(text.parse::<CommitSha>().is_ok(), want, "{text}");
         });
+}
+
+#[test]
+fn an_action_reads_back_as_written_and_a_tag_is_refused() {
+    check!().with_type::<ActionRef>().for_each(|action| {
+        let written = action.to_string();
+        assert_eq!(&written.parse::<ActionRef>()?, action);
+        if let ActionRef::Remote { sha, .. } = action {
+            let tagged = written.replace(&sha.0, "v4");
+            assert!(tagged.parse::<ActionRef>().is_err(), "{tagged}");
+        }
+        Ok::<(), ActionRefError>(())
+    });
 }

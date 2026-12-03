@@ -1,12 +1,14 @@
+mod loading;
+mod overlay_rendering;
 mod overlays;
-mod schema;
-mod schema_shape;
+mod schema_agreement;
+mod schema_shapes;
 mod selecting;
 pub(crate) mod support;
 
 use bolero::check;
 
-use self::support::{BrokenName, CaseError, RepoConfig};
+use self::support::{CaseError, ExpectedUnknownName, RepoConfig};
 use super::{ConfigError, LoadedConfig, RawConfig, SourceText, SpanIndex};
 
 #[test]
@@ -51,10 +53,10 @@ fn every_file_loads_or_fails_at_the_rule_it_breaks() {
                 Err(other) => return Err(CaseError::Config(other)),
             };
         let mut want = Vec::new();
-        for broken in BrokenName::list_breaks(raw) {
+        for broken in ExpectedUnknownName::list_expected(raw) {
             let span =
                 spans.find_span(&broken.path).ok_or(CaseError::Missing)?;
-            let at = source.source_place_at(&file, span.value);
+            let at = source.locate_offset(&file, span.value);
             want.push((broken.kind, at.line.0, at.column.0));
         }
         found.sort();

@@ -7,7 +7,8 @@ use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
 use turboshard_config::{
-    CapabilitySetup as ConfigSetup, ResolvedCapability, SetupStep as ConfigStep,
+    CapabilityDefinition, CapabilitySetup as ConfigSetup,
+    SetupStep as ConfigStep,
 };
 use turboshard_setups::InputName;
 use turboshard_setups::{
@@ -17,14 +18,14 @@ use turboshard_setups::{
 /// One capability's setup; none for a host trait.
 pub(super) fn to_setup(
     name: &CapName,
-    capability: &ResolvedCapability,
+    capability: &CapabilityDefinition,
 ) -> Result<Option<SetupRecipe>, CheckError> {
     let (body, after) = match capability {
-        ResolvedCapability::Host => return Ok(None),
-        ResolvedCapability::Action { setup, after, .. } => {
+        CapabilityDefinition::Host => return Ok(None),
+        CapabilityDefinition::Action { setup, after, .. } => {
             (Ok(use_action(setup)), after)
         }
-        ResolvedCapability::Steps {
+        CapabilityDefinition::Steps {
             steps, post, after, ..
         } => (job_steps(steps, post), after),
     };
@@ -40,8 +41,8 @@ pub(super) fn to_setup(
 fn use_action(setup: &ConfigSetup) -> SetupBody {
     let none = (BTreeMap::new(), BTreeMap::new());
     let (uses, (with, env)) = match setup {
-        ConfigSetup::Action(uses) => (uses, none),
-        ConfigSetup::Uses(map) => {
+        ConfigSetup::Bare(uses) => (uses, none),
+        ConfigSetup::WithInputs(map) => {
             (&map.uses, (map.with.clone(), map.env.clone()))
         }
     };

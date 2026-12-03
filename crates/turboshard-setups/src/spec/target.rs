@@ -44,7 +44,7 @@ impl FromStr for ActionSlug {
             return Err(shape());
         };
         let path = parts.next();
-        if path.is_some_and(ActionRef::leaves_repo) {
+        if path.is_some_and(ActionRef::is_outside_repository) {
             return Err(ActionRefError::Escapes { given: given() });
         }
         Ok(Self {
@@ -71,7 +71,7 @@ impl FromStr for ActionTarget {
         let path = local.trim_end_matches('/');
         if path.is_empty() {
             Err(ActionRefError::Shape { given })
-        } else if ActionRef::leaves_repo(path) {
+        } else if ActionRef::is_outside_repository(path) {
             Err(ActionRefError::Escapes { given })
         } else {
             Ok(Self::Local(path.to_owned()))

@@ -10,8 +10,9 @@ fn every_key_path_starts_at_its_own_key() {
         let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
         let spans = SpanIndex::from_yaml(&String::from("c.yml"), &source)?;
         spans.span_paths().for_each(|(path, span)| {
-            let key =
-                source.text_from(span.key).trim_start_matches(['\'', '"']);
+            let key = source
+                .slice_from_offset(span.key)
+                .trim_start_matches(['\'', '"']);
             let named = path.last_key().map_or("", AsRef::as_ref);
             if span.key != span.value {
                 assert!(
@@ -60,7 +61,7 @@ fn a_value_starts_at_its_own_text_in_flow_or_block_style() {
                 .find(|(path, _)| path.to_string() == *at)
                 .map(|(_, span)| span)
                 .ok_or(CaseError::Missing)?;
-            assert!(source.text_from(span.value).starts_with(starts));
+            assert!(source.slice_from_offset(span.value).starts_with(starts));
             Ok::<(), CaseError>(())
         },
     );

@@ -7,12 +7,12 @@ use std::path::{Component, Path};
 
 use bolero_generator::TypeGenerator;
 
-mod error;
-mod sha;
-mod wire;
+mod action_ref_error;
+mod action_ref_serde;
+mod commit_sha;
 
-pub use error::ActionRefError;
-pub use sha::CommitSha;
+pub use action_ref_error::ActionRefError;
+pub use commit_sha::{CommitSha, CommitShaError};
 
 /// A local action, or a remote one pinned to a full commit SHA.
 ///
@@ -74,9 +74,9 @@ impl FromStr for ActionRef {
 }
 
 impl ActionRef {
-    /// Whether a path starts at a root or climbs out of the directory it is in.
+    /// Whether a path starts at a root or climbs out of its directory.
     #[must_use]
-    pub fn leaves_repo(path: &str) -> bool {
+    pub fn is_outside_repository(path: &str) -> bool {
         let path = Path::new(path);
         path.has_root()
             || path.components().any(|part| part == Component::ParentDir)
@@ -84,7 +84,7 @@ impl ActionRef {
 
     /// A path inside the repository: not empty, and with no way out.
     fn parse_local_path(path: &str) -> Option<Self> {
-        (!path.is_empty() && !Self::leaves_repo(path))
+        (!path.is_empty() && !Self::is_outside_repository(path))
             .then(|| Self::Local(path.to_owned()))
     }
 
@@ -96,7 +96,7 @@ impl ActionRef {
             .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
         let sha =
             pin.parse::<CommitSha>()
-                .map_err(|()| ActionRefError::NotASha {
+                .map_err(|_| ActionRefError::NotASha {
                     given: given(),
                     pin: pin.to_owned(),
                 })?;

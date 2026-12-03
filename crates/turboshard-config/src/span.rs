@@ -2,17 +2,17 @@
 
 use std::collections::BTreeMap;
 
-use saphyr_parser::{Parser, ScanError};
+use saphyr_parser::Parser;
 
 use super::error::ConfigError;
-use super::source::{SourceOffset, SourceText};
+use super::source_text::{SourceOffset, SourceText};
 
-mod builder;
-mod frame;
-mod path;
+mod key_path;
+mod node_frame;
+mod span_builder;
 
-use builder::SpanBuilder;
-pub use path::{ItemIndex, KeyPath};
+pub use key_path::{ItemIndex, KeyPath};
+use span_builder::SpanBuilder;
 
 /// Where a key and its value start in the file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,18 +55,6 @@ impl SpanIndex {
     /// Every path in the file, in order.
     pub fn span_paths(&self) -> impl Iterator<Item = (&KeyPath, &KeySpan)> {
         self.spans.iter()
-    }
-}
-
-impl ConfigError {
-    /// A YAML scan error, as the file's error.
-    pub(super) fn from_scan_error(path: &str, error: &ScanError) -> Self {
-        Self::at_marker(
-            path,
-            error.marker().line(),
-            error.marker().col(),
-            error.info(),
-        )
     }
 }
 

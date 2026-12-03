@@ -7,12 +7,12 @@ use bolero_generator::{TypeGenerator, ValueGenerator};
 use indexmap::IndexMap;
 use turboshard_plan::PoolName;
 
-mod lists;
-mod many;
-mod maps;
-mod wire;
+mod fillable_collection;
+mod index_map_fillable;
+mod non_empty_serde;
+mod vec_fillable;
 
-pub use many::FillableCollection;
+pub use fillable_collection::FillableCollection;
 
 /// The pools of a profile, at least one.
 pub type PoolNames = NonEmpty<Vec<PoolName>>;

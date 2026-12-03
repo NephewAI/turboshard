@@ -10,12 +10,12 @@ use std::path::Path;
 use turboshard_plan::CapName;
 
 pub use self::located::{LocatedSetupProblems, SetupProblems};
-use turboshard_config::{LoadedConfig, ResolvedCapability};
+use turboshard_config::{CapabilityDefinition, LoadedConfig};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
 /// A setup for each capability that isn't a host trait.
 pub(super) fn to_setups(
-    capabilities: &BTreeMap<CapName, ResolvedCapability>,
+    capabilities: &BTreeMap<CapName, CapabilityDefinition>,
 ) -> Result<Vec<SetupRecipe>, CheckErrors> {
     let converted: Vec<_> = capabilities
         .iter()
