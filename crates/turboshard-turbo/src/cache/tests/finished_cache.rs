@@ -16,7 +16,7 @@ pub(super) struct FinishedCache {
 impl FinishedCache {
     /// A finished cache refuses new values and a second finish.
     pub(super) async fn check_after_finish(&self) -> Result<(), TestFailure> {
-        let written = WrittenWorkspace::mock_only()?;
+        let written = WrittenWorkspace::create_empty()?;
         let key = RunKey {
             repository: format!("o/late-{}", written.case),
             run: RunId(1),

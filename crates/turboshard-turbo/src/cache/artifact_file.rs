@@ -46,26 +46,21 @@ impl<'a> ArtifactFile<'a> {
         self.cache
             .cache
             .put(anchor, self.hash.clone(), vec![name], 0)
-            .await
-            .map_err(|error| CacheError::from_cache(&error))
+            .await?;
+        Ok(())
     }
 
     /// The text of the file, read from below the root.
     pub(super) async fn load_text(&self) -> Result<Option<String>, CacheError> {
         let root = &self.cache.root;
-        let fetched = self
-            .cache
-            .cache
-            .fetch(root, self.hash.as_ref())
-            .await
-            .map_err(|error| CacheError::from_cache(&error))?;
+        let fetched = self.cache.cache.fetch(root, self.hash.as_ref()).await?;
         if fetched.is_none() {
             return Ok(None);
         }
         let directory = root.as_std_path().join(self.artifact_directory());
         let text = tokio::fs::read_to_string(directory.join(self.file))
             .await
-            .map_err(|error| CacheError::from_stage(&error));
+            .map_err(CacheError::from);
         tokio::fs::remove_dir_all(directory).await.ok();
         text.map(Some)
     }

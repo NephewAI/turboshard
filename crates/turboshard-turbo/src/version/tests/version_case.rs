@@ -22,30 +22,37 @@ pub(super) struct VersionCase {
     spec: SpecKind,
 }
 
-/// What reading and checking a case's pin gave.
+/// A repository root on disk, which lives as long as this does.
 #[derive(Debug)]
-pub(super) struct VersionAnswer {
-    /// What reading the pin returned.
-    pub(super) pinned: Result<PinnedVersion, VersionError>,
-    /// What checking the pin against the linked version returned.
-    pub(super) checked: Result<(), VersionError>,
+pub(super) struct WrittenRoot {
+    /// The temp directory holding the root.
+    _dir: tempfile::TempDir,
+    /// The root as turbo takes it.
+    root: AbsoluteSystemPathBuf,
+}
+
+impl WrittenRoot {
+    /// Reads the repository's pinned turbo.
+    pub(super) fn read_pin(&self) -> Result<PinnedVersion, VersionError> {
+        PinnedVersion::read_from_repository(&self.root)
+    }
+
+    /// Checks the repository's pin against the linked version.
+    pub(super) fn check_pin(&self) -> Result<(), VersionError> {
+        self.read_pin().and_then(|pin| pin.ensure_is_linked())
+    }
 }
 
 impl VersionCase {
-    /// Writes the root, reads the pin and checks it.
-    pub(super) fn ask_version_check(
-        self,
-    ) -> Result<VersionAnswer, TestFailure> {
+    /// Writes the repository root the case describes.
+    pub(super) fn write_root(self) -> Result<WrittenRoot, TestFailure> {
         let dir = tempfile::tempdir()?;
         fs::write(dir.path().join("package.json"), self.package_json())?;
         if let Some(lock) = self.lockfile_text() {
             fs::write(dir.path().join("pnpm-lock.yaml"), lock)?;
         }
         let root = AbsoluteSystemPathBuf::try_from(dir.path())?;
-        let pinned = PinnedVersion::read_from_repository(&root);
-        let checked = PinnedVersion::read_from_repository(&root)
-            .and_then(|pin| pin.ensure_is_linked());
-        Ok(VersionAnswer { pinned, checked })
+        Ok(WrittenRoot { _dir: dir, root })
     }
 
     /// Whether the pin should be refused.

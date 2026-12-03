@@ -23,8 +23,8 @@ pub(crate) struct WrittenWorkspace {
 }
 
 impl WrittenWorkspace {
-    /// An empty directory and a case number, to write a workspace into.
-    pub(crate) fn mock_only() -> Result<Self, TestFailure> {
+    /// An empty temp directory and a new case number.
+    pub(crate) fn create_empty() -> Result<Self, TestFailure> {
         Ok(Self {
             dir: tempfile::tempdir()?,
             case: CASES.fetch_add(1, Ordering::Relaxed),

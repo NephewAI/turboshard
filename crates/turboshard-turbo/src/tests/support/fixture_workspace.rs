@@ -29,7 +29,7 @@ impl FixtureWorkspace {
     pub(crate) fn write_workspace(
         &self,
     ) -> Result<WrittenWorkspace, TestFailure> {
-        let written = WrittenWorkspace::mock_only()?;
+        let written = WrittenWorkspace::create_empty()?;
         let root = written.dir.path();
         let names = self.collect_package_names(written.case);
         write_root_files(root, &names)?;

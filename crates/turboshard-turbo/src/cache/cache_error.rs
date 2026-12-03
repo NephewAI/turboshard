@@ -18,35 +18,32 @@ pub enum CacheError {
 }
 
 impl CacheError {
-    /// A setup failure from `error`.
+    /// A setup failure from `error`, which has no `From` of its own.
     pub(super) fn from_setup(error: &impl std::fmt::Display) -> Self {
         Self::Setup(error.to_string())
-    }
-
-    /// A cache failure from `error`.
-    pub(super) fn from_cache(error: &impl std::fmt::Display) -> Self {
-        Self::Cache(error.to_string())
-    }
-
-    /// A staging failure from `error`.
-    pub(super) fn from_stage(error: &impl std::fmt::Display) -> Self {
-        Self::Stage(error.to_string())
-    }
-
-    /// A value failure from `error`.
-    pub(super) fn from_value(error: &impl std::fmt::Display) -> Self {
-        Self::Value(error.to_string())
     }
 }
 
 impl From<std::io::Error> for CacheError {
     fn from(error: std::io::Error) -> Self {
-        Self::from_stage(&error)
+        Self::Stage(error.to_string())
     }
 }
 
 impl From<turbopath::PathError> for CacheError {
     fn from(error: turbopath::PathError) -> Self {
-        Self::from_stage(&error)
+        Self::Stage(error.to_string())
+    }
+}
+
+impl From<turborepo_cache::CacheError> for CacheError {
+    fn from(error: turborepo_cache::CacheError) -> Self {
+        Self::Cache(error.to_string())
+    }
+}
+
+impl From<serde_json::Error> for CacheError {
+    fn from(error: serde_json::Error) -> Self {
+        Self::Value(error.to_string())
     }
 }

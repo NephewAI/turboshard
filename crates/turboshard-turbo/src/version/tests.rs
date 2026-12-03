@@ -4,21 +4,19 @@ mod version_case;
 
 use bolero::check;
 
-use self::version_case::VersionCase;
+use self::version_case::{VersionCase, WrittenRoot};
 use super::{PinSource, TurboVersion, VersionError};
 
 #[test]
 fn the_pinned_version_is_what_the_files_say_it_is() {
     check!().with_type::<VersionCase>().for_each(|case| {
-        let said = case.ask_version_check();
-        let agrees = said
+        let written = case.write_root();
+        let read = written.as_ref().map(WrittenRoot::read_pin);
+        let agrees = read
             .as_ref()
-            .is_ok_and(|said| case.agrees_with_pin(&said.pinned));
-        assert!(agrees, "{case:?} {said:?}");
-        let found = said
-            .as_ref()
-            .ok()
-            .and_then(|said| said.pinned.as_ref().ok());
+            .is_ok_and(|pinned| case.agrees_with_pin(pinned));
+        assert!(agrees, "{case:?} {read:?}");
+        let found = read.as_ref().ok().and_then(|pinned| pinned.as_ref().ok());
         let names_file = found.is_none_or(|found| {
             let file = match &found.source {
                 PinSource::Lockfile(name) => name.as_str(),
@@ -26,14 +24,15 @@ fn the_pinned_version_is_what_the_files_say_it_is() {
             };
             found.source.to_string().contains(file)
         });
-        assert!(names_file, "{said:?}");
+        assert!(names_file, "{read:?}");
     });
 }
 
 #[test]
 fn a_pin_is_refused_exactly_when_it_is_not_the_linked_turbo() {
     check!().with_type::<VersionCase>().for_each(|case| {
-        let checked = case.ask_version_check().map(|said| said.checked);
+        let written = case.write_root();
+        let checked = written.as_ref().map(WrittenRoot::check_pin);
         let Ok(checked) = checked else {
             return;
         };

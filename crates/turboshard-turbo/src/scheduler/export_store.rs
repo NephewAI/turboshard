@@ -12,7 +12,7 @@ use crate::readiness::SetupExports;
 pub(super) struct ExportStore(Mutex<BTreeMap<TaskKey, SetupExports>>);
 
 impl ExportStore {
-    /// The map, even when a holder panicked.
+    /// The exports map, locked even when a holder panicked.
     fn lock_exports(&self) -> MutexGuard<'_, BTreeMap<TaskKey, SetupExports>> {
         self.0.lock().unwrap_or_else(PoisonError::into_inner)
     }

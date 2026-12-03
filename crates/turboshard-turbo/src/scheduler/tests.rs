@@ -13,7 +13,7 @@ use turboshard_plan::TaskKey;
 use self::dag::TaskDag;
 use self::layers::LayerCases;
 use self::recorder::ScheduleRecorder;
-use super::{BasePath, ShardScheduler};
+use super::{InheritedPath, ShardScheduler};
 use crate::tests::support::{block_on_case, build_timed_entry};
 
 #[tokio::test(flavor = "multi_thread")]
@@ -32,7 +32,7 @@ fn an_overlay_beats_an_export_which_beats_the_shard_environment() {
         .for_each(|layers| {
             assert_eq!(
                 layers.read_scheduled_a_value().as_deref(),
-                layers.expected()
+                layers.expected_a_value()
             );
         });
 }
@@ -45,7 +45,7 @@ fn the_path_starts_with_the_exported_directories_then_the_base() {
         .for_each(|layers| {
             assert_eq!(
                 layers.read_scheduled_path_value().as_deref(),
-                layers.expected_path()
+                layers.expected_path_value()
             );
         });
 }
@@ -60,7 +60,7 @@ fn a_scheduler_debug_names_its_tasks() {
         let entry = build_timed_entry(&[(key, u32::from(*seconds))]);
         let readiness = Arc::new(ScheduleRecorder::default());
         let scheduler =
-            ShardScheduler::new(&entry, readiness, BasePath::default());
+            ShardScheduler::new(&entry, readiness, InheritedPath::default());
         let text = format!("{scheduler:?}");
         assert!(text.starts_with("ShardScheduler") && text.contains("build"));
     });

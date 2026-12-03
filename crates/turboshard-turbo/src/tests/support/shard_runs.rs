@@ -10,7 +10,7 @@ use super::git_clone::GitClone;
 use super::matrix_entries::build_hashed_entry;
 use super::no_setups::NoSetups;
 use super::place_kind::PlaceKind;
-use super::quiet_run;
+use super::run_quietly;
 use super::test_failure::TestFailure;
 use super::workspace_edit::WorkspaceEdit;
 use super::written_workspace::WrittenWorkspace;
@@ -56,7 +56,8 @@ impl FixtureWorkspace {
         edit.apply_to_root(&clone.root_path(), count)?;
         let root = clone.turbo_root()?;
         let options = written.shard_options();
-        let ran = quiet_run(root, &entry, Arc::new(NoSetups), options).await?;
+        let ran =
+            run_quietly(root, &entry, Arc::new(NoSetups), options).await?;
         let package = edit.package_index(count);
         let drifts = edit.place_kind() == PlaceKind::Input
             && fixture.reaches_a_task(package);

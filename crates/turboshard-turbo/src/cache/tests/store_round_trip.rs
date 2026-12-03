@@ -51,7 +51,7 @@ impl StoreRoundTrip {
 
     /// Stores through one cache and reads back through another.
     pub(super) async fn check_round_trip(&self) -> Result<(), TestFailure> {
-        let written = WrittenWorkspace::mock_only()?;
+        let written = WrittenWorkspace::create_empty()?;
         let key = self.key_for_case(written.case);
         self.store_plan_and_failed(&key, &written).await?;
         let other = tempfile::tempdir()?;

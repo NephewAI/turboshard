@@ -19,8 +19,7 @@ impl RemoteCache {
         at: &RunKey,
         plan: &Plan,
     ) -> Result<(), CacheError> {
-        let text = serde_json::to_string(plan)
-            .map_err(|error| CacheError::from_value(&error))?;
+        let text = serde_json::to_string(plan)?;
         ArtifactFile::new(self, at.derive_plan_hash(), PLAN_FILE)
             .store_text(&text)
             .await
@@ -34,10 +33,7 @@ impl RemoteCache {
         ArtifactFile::new(self, at.derive_plan_hash(), PLAN_FILE)
             .load_text()
             .await?
-            .map(|text| {
-                serde_json::from_str(&text)
-                    .map_err(|error| CacheError::from_value(&error))
-            })
+            .map(|text| Ok(serde_json::from_str(&text)?))
             .transpose()
     }
 

@@ -25,7 +25,7 @@ pub(crate) use case_budget::{CaseBudget, CaseCount};
 pub(crate) use git_clone::{GitClone, commit_all, run_git};
 pub(crate) use matrix_entries::{build_hashed_entry, build_timed_entry};
 pub(crate) use test_failure::TestFailure;
-pub(crate) use workspace_cases::quiet_run;
+pub(crate) use workspace_cases::run_quietly;
 pub(crate) use workspace_edit::WorkspaceEdit;
 
 pub(crate) use fixture_workspace::FixtureWorkspace;

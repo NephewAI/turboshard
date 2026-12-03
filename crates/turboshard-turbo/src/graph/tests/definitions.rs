@@ -63,7 +63,7 @@ impl TaskDefinitionCase {
 
     /// Loads the workspace and checks the fields the definition decides.
     async fn check_definitions(self) -> Result<(), TestFailure> {
-        let written = WrittenWorkspace::mock_only()?;
+        let written = WrittenWorkspace::create_empty()?;
         let package = format!("d{}", written.case);
         DefinitionLayout(&written.root_dir())
             .write_definition_files(self, &package)?;

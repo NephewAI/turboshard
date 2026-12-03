@@ -11,7 +11,7 @@ impl ProcessEnvironment {
     /// The `TURBO_*` variables turbo's config reads that are set.
     #[must_use]
     pub fn turbo_settings(&self) -> TurboSettings {
-        let given = TurboSettings::NAMES.iter().filter_map(|name| {
+        let given = TurboSettings::FORWARDED_NAMES.iter().filter_map(|name| {
             let name = String::from(*name);
             let value = self.read_secret(&name)?;
             Some((name, String::from(value.as_ref())))

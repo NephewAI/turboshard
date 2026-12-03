@@ -13,7 +13,7 @@ const PINS_DIR: &str = "../../pins";
 fn main() -> Result<(), String> {
     println!("cargo:rerun-if-changed={VERSION_FILE}");
     println!("cargo:rerun-if-changed={PINS_DIR}");
-    let version = from_checkout().or_else(newest_pin);
+    let version = from_checkout().or_else(find_newest_pin);
     let version =
         version.ok_or("no turbo version in the patched turborepo or pins/")?;
     println!("cargo:rustc-env=TURBOSHARD_TURBO_VERSION={version}");
@@ -27,16 +27,17 @@ fn from_checkout() -> Option<String> {
 }
 
 /// The highest version among the directory names under pins/.
-fn newest_pin() -> Option<String> {
+fn find_newest_pin() -> Option<String> {
     let entries = fs::read_dir(Path::new(PINS_DIR)).ok()?;
     let names =
         entries.filter_map(|entry| entry.ok()?.file_name().into_string().ok());
-    let pins = names.filter_map(|name| Some((triple(&name)?, name)));
+    let pins =
+        names.filter_map(|name| Some((parse_version_triple(&name)?, name)));
     pins.max().map(|(_, name)| name)
 }
 
 /// A version's major, minor and patch numbers, so 2.9.0 sorts below 2.11.0.
-fn triple(version: &str) -> Option<[u64; 3]> {
+fn parse_version_triple(version: &str) -> Option<[u64; 3]> {
     let mut parts = version.split('.').map(|part| part.parse().ok());
     Some([parts.next()??, parts.next()??, parts.next()??])
 }

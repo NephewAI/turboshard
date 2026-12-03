@@ -1,20 +1,20 @@
-//! Where the tasks' `PATH` starts.
+//! The `PATH` a shard inherited from its environment.
 
 use crate::readiness::SetupExports;
 
 /// What separates directories in `PATH`.
 #[cfg(windows)]
-const SEPARATOR: &str = ";";
+const PATH_SEPARATOR: &str = ";";
 
 /// What separates directories in `PATH`.
 #[cfg(not(windows))]
-const SEPARATOR: &str = ":";
+const PATH_SEPARATOR: &str = ":";
 
-/// Where the tasks' `PATH` starts, which only the environment knows.
+/// The `PATH` the shard process started with; exported directories go first.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct BasePath(pub Option<String>);
+pub struct InheritedPath(pub Option<String>);
 
-impl BasePath {
+impl InheritedPath {
     /// The `PATH` entry with the exported directories first, when any were.
     pub(super) fn render_path_entry(
         &self,
@@ -27,6 +27,6 @@ impl BasePath {
         let rest = self.0.iter().map(ToString::to_string);
         let joined: Vec<String> = first.chain(rest).collect();
         let name = String::from("PATH");
-        Some((name, joined.join(SEPARATOR)))
+        Some((name, joined.join(PATH_SEPARATOR)))
     }
 }

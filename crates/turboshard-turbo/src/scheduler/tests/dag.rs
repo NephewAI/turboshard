@@ -8,7 +8,7 @@ use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
 use super::recorder::ScheduleRecorder;
-use crate::scheduler::{BasePath, ShardScheduler};
+use crate::scheduler::{InheritedPath, ShardScheduler};
 use crate::tests::support::build_timed_entry;
 
 /// One task of a generated graph.
@@ -88,7 +88,7 @@ impl TaskDag {
         let scheduler = ShardScheduler::new(
             &entry,
             Arc::new(ScheduleRecorder::default()),
-            BasePath::default(),
+            InheritedPath::default(),
         );
         let options = ExecutionOptions::new(false, concurrency)
             .with_scheduler(Arc::new(scheduler));

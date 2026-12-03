@@ -16,7 +16,7 @@ impl TurboSettings {
     const SCM_BASE: &'static str = "TURBO_SCM_BASE";
 
     /// The `TURBO_*` variables turbo's config reads that turboshard passes on.
-    pub const NAMES: &'static [&'static str] = &[
+    pub const FORWARDED_NAMES: &'static [&'static str] = &[
         "TURBO_API",
         "TURBO_TEAMID",
         "TURBO_TEAM",

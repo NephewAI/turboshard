@@ -4,7 +4,7 @@ use super::{LayerCases, LayerSpec};
 
 impl LayerCases {
     /// What `PATH` should be: the exported directory first, then the base.
-    pub(in crate::scheduler::tests) fn expected_path(
+    pub(in crate::scheduler::tests) fn expected_path_value(
         self,
     ) -> Option<&'static str> {
         match (self.export, self.base) {
@@ -15,7 +15,9 @@ impl LayerCases {
     }
 
     /// What `A` should be: the overlay over an export over the shard's.
-    pub(in crate::scheduler::tests) fn expected(self) -> Option<&'static str> {
+    pub(in crate::scheduler::tests) fn expected_a_value(
+        self,
+    ) -> Option<&'static str> {
         let layers = [
             (self.overlay, "overlay"),
             (self.export, "export"),

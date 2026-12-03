@@ -1,4 +1,4 @@
-//! The scheduler hooks the engine calls on a shard scheduler.
+//! The engine's scheduler hooks, implemented for the shard scheduler.
 
 use turborepo_engine::{Gate, GateFailure, Scheduler};
 use turborepo_task_id::TaskId;
@@ -29,7 +29,7 @@ impl Scheduler for ShardScheduler {
             .chain(given)
             .chain(overlay.map(|(name, value)| (name, value.to_string())))
             .map(|(name, value)| (name.to_string(), value))
-            .chain(self.base_path.render_path_entry(&exports))
+            .chain(self.inherited_path.render_path_entry(&exports))
             .collect()
     }
 

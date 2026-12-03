@@ -5,7 +5,7 @@ use turboshard_plan::{TaskHash, TaskKey};
 
 use crate::cache::ExitStatus;
 
-/// A summary file.
+/// A turbo run summary file.
 #[derive(Debug, Clone, Deserialize)]
 pub struct RunSummary {
     /// Every task of the run.

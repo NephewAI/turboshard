@@ -14,14 +14,14 @@ pub enum SummaryError {
     Parse(String),
 }
 
-impl SummaryError {
-    /// A read failure from `error`.
-    pub(super) fn from_io(error: impl std::fmt::Display) -> Self {
+impl From<std::io::Error> for SummaryError {
+    fn from(error: std::io::Error) -> Self {
         Self::Io(error.to_string())
     }
+}
 
-    /// A parse failure from `error`.
-    pub(super) fn from_parse(error: impl std::fmt::Display) -> Self {
+impl From<serde_json::Error> for SummaryError {
+    fn from(error: serde_json::Error) -> Self {
         Self::Parse(error.to_string())
     }
 }

@@ -9,10 +9,10 @@ use turboshard_plan::{DurationMillis, TaskHash};
 use super::{CacheLookup, HashAnswers, RemoteCache};
 
 /// Hashes per `POST /v8/artifacts`.
-const BATCH: usize = 100;
+const HASHES_PER_BATCH: usize = 100;
 
 /// Batches asked at once.
-const IN_FLIGHT: usize = 16;
+const BATCHES_IN_FLIGHT: usize = 16;
 
 /// What the log says when nothing hit.
 const NO_HIT: &str = "no hash hit the remote cache: turbo's lookup turns \
@@ -26,9 +26,9 @@ impl RemoteCache {
         let unique: Vec<String> =
             unique.into_iter().map(ToString::to_string).collect();
         let answers: BTreeMap<TaskHash, CacheLookup> =
-            stream::iter(unique.chunks(BATCH))
+            stream::iter(unique.chunks(HASHES_PER_BATCH))
                 .map(|batch| self.ask_batch(batch))
-                .buffer_unordered(IN_FLIGHT)
+                .buffer_unordered(BATCHES_IN_FLIGHT)
                 .flat_map(stream::iter)
                 .collect()
                 .await;

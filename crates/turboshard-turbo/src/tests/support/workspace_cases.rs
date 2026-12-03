@@ -17,7 +17,7 @@ use crate::shard::{
 };
 
 /// Runs `entry` in `root` with no signals; setups are `readiness`.
-pub(crate) async fn quiet_run(
+pub(crate) async fn run_quietly(
     root: AbsoluteSystemPathBuf,
     entry: &MatrixEntry,
     readiness: Arc<dyn CapabilityReadiness>,
@@ -29,7 +29,7 @@ pub(crate) async fn quiet_run(
 }
 
 impl FixtureWorkspace {
-    /// Loads with both walks, and checks they agree and `verify` says so.
+    /// Loads with both walks, and checks they agree and `verify_walks` says so.
     pub(crate) async fn walks_agree(&self) -> Result<(), TestFailure> {
         let written = self.write_workspace()?;
         let shared = written

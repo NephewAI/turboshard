@@ -28,7 +28,7 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
 #[test]
 fn a_relative_staging_path_fails_the_setup() {
     check!().with_type::<u8>().for_each(|name| {
-        let written = WrittenWorkspace::mock_only();
+        let written = WrittenWorkspace::create_empty();
         let settings = written.map(|written| written.turbo_settings());
         let staging = format!("relative{name}").into();
         let made = settings.map(|settings| {

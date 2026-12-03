@@ -9,7 +9,7 @@ use crate::graph::{GraphWalk, TaskGraph};
 
 use crate::tests::support::{
     FixtureWorkspace, GitClone, RecordingSetups, TestFailure,
-    build_hashed_entry, quiet_run,
+    build_hashed_entry, run_quietly,
 };
 
 /// The capabilities every case's tags can ask for.
@@ -83,7 +83,7 @@ impl FixtureWorkspace {
         let clone = GitClone::clone_repository(&written.root_dir())?;
         let root = clone.turbo_root()?;
         let options = written.shard_options();
-        quiet_run(root, &entry, recording.clone(), options).await?;
+        run_quietly(root, &entry, recording.clone(), options).await?;
         assert_eq!(recording.collect_asked_needs(), expected);
         Ok(())
     }

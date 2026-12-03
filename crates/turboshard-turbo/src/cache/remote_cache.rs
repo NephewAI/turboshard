@@ -80,10 +80,7 @@ impl RemoteCache {
 
     /// Waits for every upload turbo started, before the process exits.
     pub async fn finish_uploads(&self) -> Result<(), CacheError> {
-        self.cache
-            .shutdown()
-            .await
-            .map_err(|error| CacheError::from_cache(&error))
+        Ok(self.cache.shutdown().await?)
     }
 }
 

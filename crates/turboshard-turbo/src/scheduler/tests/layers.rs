@@ -1,6 +1,6 @@
 //! Which layers of the environment set a variable.
 
-mod expected;
+mod layer_expectations;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -13,7 +13,7 @@ use turboshard_plan::{
 };
 
 use super::recorder::ScheduleRecorder;
-use crate::scheduler::{BasePath, ShardScheduler, TaskNeeds};
+use crate::scheduler::{InheritedPath, ShardScheduler, TaskNeeds};
 use crate::tests::support::build_timed_entry;
 
 /// Whether a layer of the environment sets the variable `A`.
@@ -79,7 +79,7 @@ impl LayerCases {
         let scheduler = ShardScheduler::new(
             &self.build_layer_entry(),
             recorder,
-            self.base_path(),
+            self.inherited_path(),
         );
         let needs = BTreeSet::from([CapName::from("db")]);
         let task = Self::make_layer_task_key();
@@ -109,9 +109,9 @@ impl LayerCases {
     }
 
     /// The base `PATH` the layers start with.
-    fn base_path(self) -> BasePath {
+    fn inherited_path(self) -> InheritedPath {
         let base =
             (self.base == LayerSpec::Present).then(|| String::from("/base"));
-        BasePath(base)
+        InheritedPath(base)
     }
 }

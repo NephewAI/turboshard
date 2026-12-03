@@ -1,4 +1,4 @@
-//! The answer for every hash asked.
+//! Whether the cache hit each hash a lookup asked about.
 
 use std::collections::BTreeMap;
 
@@ -7,7 +7,7 @@ use turboshard_plan::TaskHash;
 
 use super::CacheLookup;
 
-/// The answer for every hash asked.
+/// Hit or miss for each hash a lookup asked about.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct HashAnswers(pub BTreeMap<TaskHash, CacheLookup>);
 

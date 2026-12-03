@@ -45,7 +45,7 @@ impl<'a> ShardTurboRun<'a> {
         let scheduler = Arc::new(ShardScheduler::new(
             entry,
             readiness,
-            options.base_path.clone(),
+            options.inherited_path.clone(),
         ));
         Self {
             root,

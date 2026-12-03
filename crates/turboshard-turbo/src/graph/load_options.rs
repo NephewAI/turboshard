@@ -1,4 +1,4 @@
-//! What to build.
+//! What a graph load takes.
 
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run_opts::ExecutionSelector;
@@ -6,7 +6,7 @@ use turborepo_run_opts::ExecutionSelector;
 use super::{GraphWalk, PackageManagerCheck};
 use crate::settings::{RunSetup, TurboSettings};
 
-/// What to build.
+/// What to load: the tasks, the walk, the affected base and the settings.
 #[derive(Debug, Clone)]
 pub struct LoadOptions {
     /// The tasks the config lists, as `turbo run` takes them.

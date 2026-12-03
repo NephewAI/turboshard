@@ -18,7 +18,7 @@ pub struct SetupExports {
     pub path: Vec<PathBuf>,
 }
 
-/// A setup that failed, so the tasks that need it fail without starting.
+/// A capability's setup failed, so the tasks that need it fail unstarted.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("setup `{capability}` failed: {reason}")]
 pub struct CapabilitySetupError {

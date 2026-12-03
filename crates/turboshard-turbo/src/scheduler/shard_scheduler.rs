@@ -7,8 +7,8 @@ use turboshard_plan::{
     CapFlag, CapName, EnvVar, MatrixEntry, Rendered, TaskKey,
 };
 
-use super::base_path::BasePath;
 use super::export_store::ExportStore;
+use super::inherited_path::InheritedPath;
 use super::planned_task::PlannedTask;
 use super::task_needs::TaskNeeds;
 use crate::readiness::CapabilityReadiness;
@@ -28,7 +28,7 @@ pub struct ShardScheduler {
     /// What each task's setups exported.
     pub(super) exports: Arc<ExportStore>,
     /// The `PATH` the exports' directories go in front of.
-    pub(super) base_path: BasePath,
+    pub(super) inherited_path: InheritedPath,
 }
 
 impl std::fmt::Debug for ShardScheduler {
@@ -44,7 +44,7 @@ impl ShardScheduler {
     pub fn new(
         entry: &MatrixEntry,
         readiness: Arc<dyn CapabilityReadiness>,
-        base_path: BasePath,
+        inherited_path: InheritedPath,
     ) -> Self {
         let enabled = entry
             .needs
@@ -64,7 +64,7 @@ impl ShardScheduler {
             needs: OnceLock::new(),
             readiness,
             exports: Arc::default(),
-            base_path,
+            inherited_path,
         }
     }
 
