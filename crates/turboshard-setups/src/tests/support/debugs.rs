@@ -24,7 +24,7 @@ impl DebugVars {
             .collect();
         let shown = format!("{env:?}");
         assert_eq!(shown, format!("BaseEnv({} variables)", env.0.len()));
-        assert_eq!(format!("{:?}", LogSink::to_stdout()), "LogSink");
+        assert_eq!(format!("{:?}", LogSink::from(io::stdout())), "LogSink");
         let repo = TestRepo::new()?;
         let contexts = SceneBuilder::from_repo(&repo).build_contexts()?;
         assert!(format!("{contexts:?}").contains("SetupContexts"));

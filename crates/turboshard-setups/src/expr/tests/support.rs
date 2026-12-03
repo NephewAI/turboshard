@@ -8,7 +8,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::expr::client::HelperMode;
+use crate::expr::expr_client::HelperMode;
 use crate::expr::{ConditionStatus, ExprClient, ExprContext, ExprError};
 use crate::tests::support::find_expression_helper;
 

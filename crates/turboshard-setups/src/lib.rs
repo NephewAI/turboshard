@@ -1,29 +1,32 @@
 //! A shard's setups: static checks, the action runner and its expressions.
 
-mod action;
+mod action_dir;
+mod capability_scope;
 mod check;
-mod context;
-mod exports;
 mod expr;
-mod failure;
+mod failed_setup_error;
 mod fetch;
-mod files;
-mod launch;
-mod log;
-mod names;
-mod node;
-mod order;
+mod input_name;
+mod node_action;
 pub mod protocol;
-mod ready;
+mod run_error;
+mod run_log;
 mod runner;
-mod scope;
-mod shell;
-mod spec;
-mod status;
+mod script_shell;
+mod settled_setup;
+mod setup_contexts;
+mod setup_exports;
+mod setup_launch;
+mod setup_recipe;
+mod setup_task;
+mod setup_timing;
+mod setup_waits;
+mod shard_status;
+mod step_files;
+mod step_id;
 mod step_output;
-mod stepspec;
-mod task;
-mod wait;
+mod step_spec;
+mod wait_for_setups;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -33,28 +36,30 @@ use futures::future::join_all;
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
-pub use action::ActionError;
-pub use check::{CheckError, CheckErrors, SetupPlan, SetupProblem};
-pub use context::{
-    BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,
-    RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
-    RunnerValueError, SecretValue, SetupContexts,
-};
-pub use exports::{SetupExports, SetupFailed};
+pub use action_dir::ActionError;
+pub use check::{CheckError, CheckErrors, InvalidSetupError, SetupPlan};
 pub use expr::{ConditionStatus, ContextName, ExprError};
+pub use failed_setup_error::FailedSetupError;
 pub use fetch::{
     DownloadError, FetchError, NameError, RepoName, RepoOwner, RepoSlug,
     RepoZipball, SlugError, ZipballSource,
 };
-pub use names::InputName;
-pub use node::{PostOutcome, PostResult};
-pub use spec::{ActionUse, SetupBody, SetupRecipe};
-pub use status::{SetupTiming, ShardStatus};
+pub use input_name::InputName;
+pub use node_action::{PostOutcome, PostResult};
+pub use setup_contexts::{
+    BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,
+    RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
+    RunnerValueError, SecretValue, SetupContexts,
+};
+pub use setup_exports::SetupExports;
+pub use setup_recipe::{ActionUse, SetupBody, SetupRecipe};
+pub use setup_timing::SetupTiming;
+pub use shard_status::ShardStatus;
 pub use step_output::StepOutput;
 
-use launch::SetupLaunch;
-use ready::SetupFuture;
 use runner::SharedSetupState;
+use settled_setup::SetupFuture;
+use setup_launch::SetupLaunch;
 
 /// A shard's setups, running; cheap to clone.
 #[derive(Debug, Clone)]
@@ -130,11 +135,11 @@ impl RunningSetups {
         ));
         let order = &self.inner.order;
         posts.sort_by_key(|post| {
-            order.iter().position(|cap| cap == post.capability())
+            order.iter().position(|cap| cap == post.post_capability())
         });
         let shared = &self.inner.shared;
         futures::stream::iter(posts.into_iter().rev())
-            .then(|post| post.run(Arc::clone(shared), status.into()))
+            .then(|post| post.run_post(Arc::clone(shared), status.into()))
             .collect()
             .await
     }

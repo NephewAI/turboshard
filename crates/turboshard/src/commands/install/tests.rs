@@ -8,7 +8,7 @@ use bolero::check;
 
 use super::*;
 use crate::commands::tests::support::{CaseError, CommandRunCase};
-use turboshard_setups::protocol::{EntryFile, EntryKeys, PathFile};
+use turboshard_setups::protocol::{EntryFile, NameComparison, PathFile};
 
 #[test]
 fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
@@ -25,7 +25,7 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
         let paths = String::from_utf8_lossy(&parts.path).into_owned();
         let latest = outputs
             .parse::<EntryFile>()?
-            .latest_values(EntryKeys::IgnoreCase);
+            .latest_values(NameComparison::IgnoreCase);
         assert_eq!(
             latest.get("bin").map(ToString::to_string),
             Some(binary.clone())

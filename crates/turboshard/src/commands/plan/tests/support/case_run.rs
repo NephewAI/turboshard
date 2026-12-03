@@ -15,7 +15,7 @@ use super::{Attempt, Failure};
 use crate::commands::tests::support::git::GitRunner;
 use crate::commands::tests::support::mock::RuntimeBlock;
 use crate::commands::{PlanCommand, PlanInputs};
-use turboshard_setups::protocol::{EntryFile, EntryKeys, RunnerProtocol};
+use turboshard_setups::protocol::{EntryFile, NameComparison, RunnerProtocol};
 
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::shard::{
@@ -63,7 +63,7 @@ impl Case {
             let written = String::from_utf8_lossy(&parts.outputs);
             let outputs = written
                 .parse::<EntryFile>()?
-                .latest_values(EntryKeys::IgnoreCase);
+                .latest_values(NameComparison::IgnoreCase);
             Ok(Outcome {
                 outputs,
                 summary: String::from_utf8_lossy(&parts.summary).into_owned(),

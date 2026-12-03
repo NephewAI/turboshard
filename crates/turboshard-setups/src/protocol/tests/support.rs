@@ -39,18 +39,22 @@ pub struct RunnerPaths {
 
 impl FilePresence {
     /// The path of a file in a directory, when the runner named it.
-    fn in_directory(self, directory: &Path, name: &str) -> Option<PathBuf> {
+    fn locate_in_directory(
+        self,
+        directory: &Path,
+        name: &str,
+    ) -> Option<PathBuf> {
         (self == Self::Named).then(|| directory.join(name))
     }
 }
 
 impl RunnerLayout {
     /// The output, summary and path files in a directory, when named.
-    pub fn to_paths(self, directory: &Path) -> RunnerPaths {
+    pub fn locate_files(self, directory: &Path) -> RunnerPaths {
         RunnerPaths {
-            output: self.output.in_directory(directory, "output"),
-            summary: self.summary.in_directory(directory, "summary"),
-            path: self.path.in_directory(directory, "path"),
+            output: self.output.locate_in_directory(directory, "output"),
+            summary: self.summary.locate_in_directory(directory, "summary"),
+            path: self.path.locate_in_directory(directory, "path"),
         }
     }
 

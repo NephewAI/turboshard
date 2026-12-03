@@ -53,7 +53,7 @@ impl PostIf {
     }
 
     /// The `if` a steps `post:` entry writes for this kind, if any.
-    pub(in super::super) fn condition_text(self) -> Option<&'static str> {
+    pub(in super::super) fn write_condition_text(self) -> Option<&'static str> {
         match self {
             Self::Success => Some("success()"),
             Self::Failure => Some("failure()"),

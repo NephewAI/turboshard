@@ -1,24 +1,24 @@
 //! Running a setup's steps: scripts, actions, and what they leave behind.
 
-mod composite;
-mod frame;
-mod info;
-mod posts;
-mod run;
-mod script;
-mod settled;
-mod shared;
-mod steps;
-mod uses;
+mod action_info;
+mod composite_action;
+mod queued_post;
+mod run_steps;
+mod script_step;
+mod settled_step;
+mod setup_run;
+mod shared_setup_state;
+mod step_frame;
+mod uses_step;
 
-use crate::names::InputName;
+use crate::input_name::InputName;
 use std::collections::BTreeMap;
 
-pub(crate) use frame::{SetupStep, StepFrame};
-pub(crate) use info::ActionInfo;
-pub(crate) use posts::QueuedPost;
-pub(crate) use run::SetupRun;
-pub(crate) use shared::SharedSetupState;
+pub(crate) use action_info::ActionInfo;
+pub(crate) use queued_post::QueuedPost;
+pub(crate) use setup_run::SetupRun;
+pub(crate) use shared_setup_state::SharedSetupState;
+pub(crate) use step_frame::{SetupStep, StepFrame};
 
 use crate::protocol::EntryName;
 

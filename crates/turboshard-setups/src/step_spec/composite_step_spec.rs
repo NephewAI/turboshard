@@ -1,0 +1,41 @@
+//! A step from a composite action's `steps:`.
+
+use crate::expr::write_condition_text;
+use crate::step_id::StepId;
+use github_actions_models::action::{
+    Step as ActionStep, StepBody as ActionBody,
+};
+
+use super::written_text::{
+    write_keyed_texts, write_string_text, write_tolerate_text, write_uses_text,
+};
+use super::{StepSpec, StepWork};
+
+impl StepSpec {
+    /// The step from a composite action's `steps:`.
+    pub(crate) fn from_action(step: &ActionStep) -> Result<Self, String> {
+        let work = match &step.body {
+            ActionBody::Run {
+                run,
+                shell,
+                working_directory,
+            } => StepWork::Run {
+                script: String::from(run.as_str()),
+                shell: Some(write_string_text(shell)),
+                directory: working_directory.as_deref().map(String::from),
+            },
+            ActionBody::Uses { uses, with } => StepWork::Uses {
+                uses: write_uses_text(uses),
+                with: write_keyed_texts::<String>(with)?,
+            },
+        };
+        Ok(Self {
+            id: step.id.as_deref().map(StepId::from),
+            name: step.name.as_deref().map(String::from),
+            condition: step.r#if.as_ref().map(write_condition_text),
+            env: write_keyed_texts(&step.env)?,
+            tolerate: write_tolerate_text(&step.continue_on_error),
+            work,
+        })
+    }
+}

@@ -5,9 +5,9 @@ use turboshard_plan::{CapName, ShardName, TaskKey};
 use turboshard_setups::StepOutput;
 
 use super::super::ShardReport;
-use turboshard_setups::SetupFailed;
+use turboshard_setups::FailedSetupError;
 use turboshard_setups::protocol::{
-    AnnotationLevel, EntryFile, EntryKeys, ProtocolError, RunAnnotation,
+    AnnotationLevel, EntryFile, NameComparison, ProtocolError, RunAnnotation,
     RunnerProtocol,
 };
 use turboshard_turbo::cache::ExitStatus;
@@ -39,7 +39,7 @@ impl GeneratedFindings {
     /// The annotations the report should raise, written independently.
     fn expected_annotations(
         failed: &[SummaryTask],
-        setup: Option<&SetupFailed>,
+        setup: Option<&FailedSetupError>,
     ) -> String {
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         let mut raise = |text: String, title: &str| {
@@ -77,9 +77,9 @@ impl GeneratedFindings {
     }
 
     /// The failed setup, built.
-    fn build_setup_failure(&self) -> Option<SetupFailed> {
+    fn build_setup_failure(&self) -> Option<FailedSetupError> {
         let (capability, reason) = self.setup.clone()?;
-        Some(SetupFailed { capability, reason })
+        Some(FailedSetupError { capability, reason })
     }
 
     /// Publishes the report; each failure is an annotation and an id.
@@ -100,7 +100,7 @@ impl GeneratedFindings {
         assert_eq!(log, Self::expected_annotations(&failed, setup.as_ref()));
         let text = String::from_utf8_lossy(&parts.outputs);
         let outputs: EntryFile = text.parse().unwrap_or_default();
-        let latest = outputs.latest_values(EntryKeys::IgnoreCase);
+        let latest = outputs.latest_values(NameComparison::IgnoreCase);
         let ids: Vec<String> =
             failed.iter().map(|each| each.task_id.to_string()).collect();
         let got = latest.get("failed").map(ToString::to_string);

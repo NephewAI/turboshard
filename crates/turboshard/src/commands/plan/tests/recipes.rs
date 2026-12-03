@@ -8,7 +8,7 @@ use turboshard_plan::CapName;
 
 use crate::commands::plan::setups::to_setups;
 use turboshard_config::CapabilityDefinition;
-use turboshard_setups::{CheckError, SetupProblem};
+use turboshard_setups::{CheckError, InvalidSetupError};
 
 #[test]
 fn capabilities_become_a_setup_each_unless_they_are_host_traits() {
@@ -32,7 +32,10 @@ fn capabilities_become_a_setup_each_unless_they_are_host_traits() {
             }
             Err(errors) => {
                 let unsupported = |each: &CheckError| {
-                    matches!(each.problem, SetupProblem::Unsupported { .. })
+                    matches!(
+                        each.problem,
+                        InvalidSetupError::Unsupported { .. }
+                    )
                 };
                 assert!(errors.0.iter().all(unsupported));
             }

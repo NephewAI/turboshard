@@ -8,7 +8,7 @@ use super::{CaseError, FailureSummary, StepFixture, StoredPlanFixture};
 use crate::commands::gate::{GateIo, StoredPlan};
 use crate::commands::run::TableCell;
 use crate::commands::tests::support::mock::{MockCase, RuntimeBlock};
-use turboshard_setups::protocol::{EntryFile, EntryKeys};
+use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::cache::{RemoteCache, RunKey};
 use turboshard_turbo::settings::TurboSettings;
 
@@ -94,7 +94,7 @@ impl RunFixture {
         assert_eq!(named, stored, "{text}");
         assert_eq!(text.contains("timed out or broke"), stored.is_empty());
         let outputs: EntryFile = step.read_written_file("output").parse()?;
-        let latest = outputs.latest_values(EntryKeys::IgnoreCase);
+        let latest = outputs.latest_values(NameComparison::IgnoreCase);
         let ids = latest.get("failed").map(ToString::to_string);
         let count =
             |ids: String| ids.split(' ').filter(|id| !id.is_empty()).count();

@@ -9,7 +9,7 @@ use turboshard_plan::ShardName;
 use super::failed_tasks::FailedTasks;
 use super::log::stamp_of;
 use super::table::{MarkdownTable, TableCell};
-use turboshard_setups::SetupFailed;
+use turboshard_setups::FailedSetupError;
 use turboshard_setups::SetupTiming;
 use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{
@@ -39,7 +39,7 @@ pub struct ShardReport<'a> {
     /// Its failed tasks.
     pub failed: &'a [SummaryTask],
     /// The setup that failed, if one did.
-    pub setup: Option<&'a SetupFailed>,
+    pub setup: Option<&'a FailedSetupError>,
     /// When each setup started and was ready.
     pub timings: &'a [SetupTiming],
     /// Every setup step's output, named `<step-id>-<name>`.

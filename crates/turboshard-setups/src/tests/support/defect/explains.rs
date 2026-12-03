@@ -1,34 +1,46 @@
 //! Which problem a defect should cause.
 
 use super::SetupDefect;
-use crate::{ContextName, SetupProblem};
+use crate::{ContextName, InvalidSetupError};
 use turboshard_config::ActionRefError;
 
 impl SetupDefect {
     /// Whether a problem is the one this defect should cause.
-    pub(super) fn explains_problem(self, problem: &SetupProblem) -> bool {
+    pub(super) fn explains_problem(self, problem: &InvalidSetupError) -> bool {
         use ActionRefError::{Docker, NotASha};
         match (self, problem) {
-            (Self::BadSyntax | Self::Unclosed, SetupProblem::Expression(_))
-            | (Self::ActionInputs, SetupProblem::InputsOutsideAction)
-            | (Self::DuplicateId, SetupProblem::DuplicateId { .. })
-            | (Self::MissingAction, SetupProblem::Action(_))
-            | (Self::DockerAction, SetupProblem::Docker { .. })
+            (
+                Self::BadSyntax | Self::Unclosed,
+                InvalidSetupError::Expression(_),
+            )
+            | (Self::ActionInputs, InvalidSetupError::InputsOutsideAction)
+            | (Self::DuplicateId, InvalidSetupError::DuplicateId { .. })
+            | (Self::MissingAction, InvalidSetupError::Action(_))
+            | (Self::DockerAction, InvalidSetupError::Docker { .. })
             | (
                 Self::BadRuntime | Self::OldNode,
-                SetupProblem::Runtime { .. },
+                InvalidSetupError::Runtime { .. },
             )
-            | (Self::UnpinnedRemote, SetupProblem::Reference(NotASha { .. }))
-            | (Self::DockerImage, SetupProblem::Reference(Docker { .. }))
-            | (Self::UnknownAfter, SetupProblem::UnknownAfter { .. })
-            | (Self::SetupCycle, SetupProblem::SetupCycle { .. })
-            | (Self::UnknownRead, SetupProblem::UnknownStep { .. })
-            | (Self::DuplicateCapability, SetupProblem::DuplicateCapability)
+            | (
+                Self::UnpinnedRemote,
+                InvalidSetupError::Reference(NotASha { .. }),
+            )
+            | (
+                Self::DockerImage,
+                InvalidSetupError::Reference(Docker { .. }),
+            )
+            | (Self::UnknownAfter, InvalidSetupError::UnknownAfter { .. })
+            | (Self::SetupCycle, InvalidSetupError::SetupCycle { .. })
+            | (Self::UnknownRead, InvalidSetupError::UnknownStep { .. })
+            | (
+                Self::DuplicateCapability,
+                InvalidSetupError::DuplicateCapability,
+            )
             | (
                 Self::Foreign | Self::EnvExpression,
-                SetupProblem::Unsupported { .. },
+                InvalidSetupError::Unsupported { .. },
             ) => true,
-            (_, SetupProblem::Unavailable { context }) => {
+            (_, InvalidSetupError::Unavailable { context }) => {
                 self.reads_context(*context)
             }
             _ => false,

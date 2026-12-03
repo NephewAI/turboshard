@@ -6,9 +6,9 @@ use std::sync::Arc;
 use bolero::check;
 use serde_json::Value;
 
-use super::client::HelperMode;
+use super::expr_client::HelperMode;
 use super::{ExprClient, ExprContext, ExprError};
-use crate::context::ExpressionHelper;
+use crate::setup_contexts::ExpressionHelper;
 use crate::tests::support::{
     BlockingRuntime, CaseBudget, CaseCount, find_expression_helper,
 };

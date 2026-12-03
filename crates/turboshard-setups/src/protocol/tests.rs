@@ -25,7 +25,7 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
         .with_iterations(16)
         .for_each(|layout| {
             let directory = tempfile::tempdir()?;
-            let paths = layout.to_paths(directory.path());
+            let paths = layout.locate_files(directory.path());
             let live = RunnerProtocol::open_live(
                 paths.output.as_deref(),
                 paths.summary.as_deref(),

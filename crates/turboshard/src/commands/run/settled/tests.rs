@@ -21,9 +21,9 @@ fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels() {
     check!().with_generator((0..EXITS.len(), failed)).for_each(
         |(at, failed)| {
             let exit = EXITS.get(*at).copied().flatten();
-            let setup = failed
-                .clone()
-                .map(|(capability, reason)| SetupFailed { capability, reason });
+            let setup = failed.clone().map(|(capability, reason)| {
+                FailedSetupError { capability, reason }
+            });
             let settled = ShardSettlement::new(exit, setup);
             let wanted = if exit == Some(ShardExit::Interrupted) {
                 ShardStatus::Cancelled

@@ -5,7 +5,7 @@ use bolero::check;
 use std::fmt::Write as _;
 
 use super::support::{BlockingRuntime, UnpackedFiles};
-use crate::spec::ActionTarget;
+use crate::setup_recipe::ActionTarget;
 use turboshard_config::{ActionRef, ActionRefError};
 
 #[test]

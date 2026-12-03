@@ -38,7 +38,7 @@ impl InlinePostCase {
         let name = self.kind.safe_dir_name();
         let condition = self
             .kind
-            .condition_text()
+            .write_condition_text()
             .map(|text| format!("  if: {text}\n"))
             .unwrap_or_default();
         let post =

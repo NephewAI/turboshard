@@ -1,15 +1,15 @@
 //! The checks a plan makes before any shard runs.
 
-mod actions;
-mod checker;
-mod error;
-mod ownership;
-mod place;
-mod plan;
-mod problem;
-mod scan;
-mod steps;
+mod action_checks;
+mod check_error;
+mod check_place;
+mod invalid_setup_error;
+mod owner_checks;
+mod setup_checker;
+mod setup_plan;
+mod step_checks;
+mod step_scan;
 
-pub use error::{CheckError, CheckErrors};
-pub use plan::SetupPlan;
-pub use problem::SetupProblem;
+pub use check_error::{CheckError, CheckErrors};
+pub use invalid_setup_error::InvalidSetupError;
+pub use setup_plan::SetupPlan;

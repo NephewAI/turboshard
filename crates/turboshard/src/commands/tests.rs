@@ -10,7 +10,7 @@ use bolero::check;
 use self::support::{CaseError, CommandRunCase};
 use super::*;
 use crate::commands::tests::support::mock::RuntimeBlock;
-use turboshard_setups::protocol::{EntryFile, EntryKeys, PathFile};
+use turboshard_setups::protocol::{EntryFile, NameComparison, PathFile};
 
 #[test]
 fn the_command_input_names_one_of_four_commands() {
@@ -88,7 +88,7 @@ fn install_appends_the_running_binary_to_the_runners_files() {
                 std::fs::read_to_string(directory.path().join(name))
             };
             let outputs = read("output")?.parse::<EntryFile>()?;
-            let latest = outputs.latest_values(EntryKeys::IgnoreCase);
+            let latest = outputs.latest_values(NameComparison::IgnoreCase);
             let bin = latest.get("bin").map(ToString::to_string);
             assert_eq!(bin, binary.to_str().map(str::to_owned));
             let on_path = PathFile::from(read("path")?.as_str());

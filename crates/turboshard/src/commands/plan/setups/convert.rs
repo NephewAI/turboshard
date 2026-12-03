@@ -12,7 +12,7 @@ use turboshard_config::{
 };
 use turboshard_setups::InputName;
 use turboshard_setups::{
-    ActionUse, CheckError, SetupBody, SetupProblem, SetupRecipe,
+    ActionUse, CheckError, InvalidSetupError, SetupBody, SetupRecipe,
 };
 
 /// One capability's setup; none for a host trait.
@@ -112,7 +112,7 @@ fn refuse_setup_as_written(name: &CapName, reason: &str) -> CheckError {
     CheckError {
         capability: name.clone(),
         step: None,
-        problem: SetupProblem::Unsupported {
+        problem: InvalidSetupError::Unsupported {
             reason: reason.to_owned(),
         },
     }

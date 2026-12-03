@@ -117,7 +117,7 @@ impl<'r> SceneBuilder<'r> {
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())
-        .with_sink(LogSink::to_writer(self.repo.log.clone()));
+        .with_sink(LogSink::from(self.repo.log.clone()));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),
             None => contexts,

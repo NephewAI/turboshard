@@ -25,7 +25,7 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
             end_column: None,
             ..raised.annotation.clone()
         };
-        let command = expected.to_command(raised.alarm.to_log_level());
+        let command = expected.render_command(raised.alarm.to_log_level());
         assert_eq!(out, format!("{command}\n"));
     });
 }

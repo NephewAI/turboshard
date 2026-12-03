@@ -40,7 +40,7 @@ impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for AnnotationLayer<W> {
             return;
         };
         if let Ok(mut out) = self.out.lock() {
-            annotation.to_command(level).issue_to(&mut *out).ok();
+            annotation.render_command(level).issue_to(&mut *out).ok();
         }
     }
 }

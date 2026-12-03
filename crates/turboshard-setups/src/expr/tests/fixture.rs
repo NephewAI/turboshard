@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::expr::client::HelperMode;
+use crate::expr::expr_client::HelperMode;
 use crate::expr::{ConditionStatus, ExprContext, ExprError};
 
 /// One documented example.

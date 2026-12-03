@@ -37,6 +37,6 @@ impl FailingTask {
         };
         let annotation =
             RunAnnotation::new(message).with_title(String::from("Failed task"));
-        format!("{}\n", annotation.to_command(AnnotationLevel::Error))
+        format!("{}\n", annotation.render_command(AnnotationLevel::Error))
     }
 }
