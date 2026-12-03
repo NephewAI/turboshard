@@ -2,6 +2,7 @@
 
 mod block_on_case;
 mod case_budget;
+mod clone_runs;
 mod fixture_package;
 mod fixture_workspace;
 mod git_clone;

@@ -66,7 +66,7 @@ impl<'a> ShardTurboRun<'a> {
         self.scheduler.set_needs(
             &NeedDerivation::new(&run, self.entry, rules).derive_needs(),
         );
-        let exit = Box::pin(await_turbo_run(&run, &signals.0)).await?;
+        let exit = Box::pin(run_turbo_to_exit(&run, &signals.0)).await?;
         let summary =
             SummaryPaths::list_summary_paths(self.root.as_std_path())?
                 .read_newest_since(&before)?;
@@ -109,7 +109,7 @@ impl<'a> ShardTurboRun<'a> {
 }
 
 /// Runs turbo, then reads whether a signal stopped it.
-async fn await_turbo_run(
+async fn run_turbo_to_exit(
     run: &Run,
     signals: &SignalHandler,
 ) -> Result<ShardExit, ShardError> {

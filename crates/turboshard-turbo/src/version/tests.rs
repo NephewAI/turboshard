@@ -1,4 +1,4 @@
-//! Properties of reading and checking a pinned version in generated repositories.
+//! Properties of reading and checking a pin in generated repositories.
 
 mod version_case;
 

@@ -15,47 +15,49 @@ use crate::tests::support::{
 /// The capabilities every case's tags can ask for.
 const CAPS: [&str; 2] = ["first", "second"];
 
-/// The `needs:` tags of a task and its package.
-fn find_own_needs(graph: &TaskGraph, key: &TaskKey) -> BTreeSet<CapName> {
-    let task = graph.tasks.find_task(key);
-    let tags = task
-        .into_iter()
-        .flat_map(|task| task.tags.iter().chain(task.package_tags.iter()));
-    tags.filter_map(|tag| match tag {
-        TaskTag::Needs(cap) => Some(cap.clone()),
-        _ => None,
-    })
-    .collect()
-}
+impl TaskGraph {
+    /// The `needs:` tags of a task and its package.
+    fn find_own_needs(&self, key: &TaskKey) -> BTreeSet<CapName> {
+        let task = self.tasks.find_task(key);
+        let tags = task
+            .into_iter()
+            .flat_map(|task| task.tags.iter().chain(task.package_tags.iter()));
+        tags.filter_map(|tag| match tag {
+            TaskTag::Needs(cap) => Some(cap.clone()),
+            _ => None,
+        })
+        .collect()
+    }
 
-/// Whether the task has a script, so it runs and passes a gate.
-fn is_scripted(graph: &TaskGraph, key: &TaskKey) -> bool {
-    let task = graph.tasks.find_task(key);
-    task.is_some_and(|task| task.script == ScriptPresence::Present)
-}
+    /// Whether the task has a script, so it runs and passes a gate.
+    fn is_scripted(&self, key: &TaskKey) -> bool {
+        let task = self.tasks.find_task(key);
+        task.is_some_and(|task| task.script == ScriptPresence::Present)
+    }
 
-/// A task's own needs and its listed prerequisites', transitively.
-fn expect_needs(
-    graph: &TaskGraph,
-    listed: &BTreeSet<TaskKey>,
-    key: &TaskKey,
-) -> BTreeSet<CapName> {
-    let mut seen = BTreeSet::from([key.clone()]);
-    let mut todo = vec![key.clone()];
-    let mut caps = BTreeSet::new();
-    while let Some(next) = todo.pop() {
-        caps.extend(find_own_needs(graph, &next));
-        let task = graph.tasks.find_task(&next);
-        let deps = task.map(|task| {
-            task.deps.iter().filter_map(|dep| graph.tasks.get(dep.0))
-        });
-        for dep in deps.into_iter().flatten().map(|(key, _)| key.clone()) {
-            if listed.contains(&dep) && seen.insert(dep.clone()) {
-                todo.push(dep);
+    /// A task's own needs and its listed prerequisites', transitively.
+    fn find_inherited_needs(
+        &self,
+        listed: &BTreeSet<TaskKey>,
+        key: &TaskKey,
+    ) -> BTreeSet<CapName> {
+        let mut seen = BTreeSet::from([key.clone()]);
+        let mut todo = vec![key.clone()];
+        let mut caps = BTreeSet::new();
+        while let Some(next) = todo.pop() {
+            caps.extend(self.find_own_needs(&next));
+            let task = self.tasks.find_task(&next);
+            let deps = task.map(|task| {
+                task.deps.iter().filter_map(|dep| self.tasks.get(dep.0))
+            });
+            for dep in deps.into_iter().flatten().map(|(key, _)| key.clone()) {
+                if listed.contains(&dep) && seen.insert(dep.clone()) {
+                    todo.push(dep);
+                }
             }
         }
+        caps
     }
-    caps
 }
 
 impl FixtureWorkspace {
@@ -75,8 +77,8 @@ impl FixtureWorkspace {
             .collect();
         let expected: BTreeSet<_> = listed
             .iter()
-            .filter(|key| is_scripted(&loaded.graph, key))
-            .map(|key| expect_needs(&loaded.graph, &listed, key))
+            .filter(|key| loaded.graph.is_scripted(key))
+            .map(|key| loaded.graph.find_inherited_needs(&listed, key))
             .filter(|caps| !caps.is_empty())
             .collect();
         let recording = Arc::new(RecordingSetups::default());
