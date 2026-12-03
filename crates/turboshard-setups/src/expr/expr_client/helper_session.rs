@@ -46,9 +46,8 @@ impl HelperSession {
             .map_err(|error| ExprError::from_helper_failure(&error))?;
         let stdin = process.stdin.take();
         let stdout = process.stdout.take();
-        let (stdin, stdout) = stdin.zip(stdout).ok_or_else(|| {
-            ExprError::from_helper_failure("no pipes to the helper")
-        })?;
+        let no_pipes = ExprError::from_helper_failure("no pipes to the helper");
+        let (stdin, stdout) = stdin.zip(stdout).ok_or(no_pipes)?;
         Ok(Self {
             _process: process,
             requests: FramedWrite::new(stdin, LinesCodec::new()),
