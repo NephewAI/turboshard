@@ -52,15 +52,15 @@ enum MarkdownPiece {
     Plain,
 }
 
-impl MarkdownPiece {
-    /// The piece as text.
-    const fn to_text(self) -> &'static str {
-        match self {
-            Self::Pipe => "|",
-            Self::Markup => "<b>&</b>",
-            Self::Tick => "`",
-            Self::Break => "\r\n",
-            Self::Plain => "text",
+/// A piece as its text.
+impl From<MarkdownPiece> for &'static str {
+    fn from(piece: MarkdownPiece) -> Self {
+        match piece {
+            MarkdownPiece::Pipe => "|",
+            MarkdownPiece::Markup => "<b>&</b>",
+            MarkdownPiece::Tick => "`",
+            MarkdownPiece::Break => "\r\n",
+            MarkdownPiece::Plain => "text",
         }
     }
 }
@@ -71,7 +71,7 @@ fn a_cell_keeps_no_markup_pipe_tick_or_line_break_of_its_text() {
         .with_type::<Vec<MarkdownPiece>>()
         .for_each(|pieces| {
             let text: String =
-                pieces.iter().map(|piece| piece.to_text()).collect();
+                pieces.iter().map(|piece| <&str>::from(*piece)).collect();
             let shown = TableCell::from_text(&text).to_string();
             assert!(!shown.contains(['<', '>', '`', '\r', '\n']));
             assert_eq!(count_cell_delimiters(&shown), 0);
