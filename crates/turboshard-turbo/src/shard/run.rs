@@ -69,8 +69,7 @@ impl ShardRunner {
         };
         let mut setup =
             RunSetup::new(root.clone(), options.settings.clone(), selector);
-        setup.layer.concurrency =
-            Some(entry.concurrency.as_number().to_string());
+        setup.layer.concurrency = Some(u8::from(entry.concurrency).to_string());
         setup.layer.run_summary = Some(true);
         setup.layer.force = (options.force == CacheForce::On).then_some(true);
         let builder = RunBuilder::new(setup.builder_input()?, None)

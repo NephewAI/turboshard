@@ -23,13 +23,15 @@ impl SelectedTasks {
         prepared: &PreparedRequest<'_>,
     ) -> (Self, PlanRules) {
         let rules = PlanRules::from(prepared).run_to_fixpoint();
-        let selected = Self::read_verdicts(&rules);
+        let selected = Self::from(&rules);
         let rules = rules.with_kept(&selected.kept).run_to_fixpoint();
         (selected, rules)
     }
+}
 
-    /// Orders the program's verdicts by task id.
-    fn read_verdicts(rules: &PlanRules) -> Self {
+impl From<&PlanRules> for SelectedTasks {
+    /// The program's verdicts, ordered by task id.
+    fn from(rules: &PlanRules) -> Self {
         let ordered: BTreeMap<usize, TaskVerdict> =
             rules.task_verdict.iter().copied().collect();
         let verdicts: Vec<(usize, TaskVerdict)> = ordered.into_iter().collect();

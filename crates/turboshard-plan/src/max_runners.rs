@@ -72,11 +72,11 @@ enum WrittenMax {
 impl MaxRunners {
     /// The lowest max, one runner.
     pub const MIN: Self = Self(NonZeroU16::MIN);
+}
 
-    /// The cap as a plain count.
-    #[must_use]
-    pub(crate) const fn as_count(self) -> u16 {
-        self.0.get()
+impl From<MaxRunners> for u16 {
+    fn from(max: MaxRunners) -> Self {
+        max.0.get()
     }
 }
 

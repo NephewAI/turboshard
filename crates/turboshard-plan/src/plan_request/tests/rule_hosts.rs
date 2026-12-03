@@ -14,12 +14,12 @@ enum RuleHost {
     Macos,
 }
 
-impl RuleHost {
+impl From<RuleHost> for TaskTag {
     /// The tag that needs this host.
-    fn needing_tag(self) -> TaskTag {
-        let name = match self {
-            Self::Linux => "linux",
-            Self::Macos => "macos",
+    fn from(host: RuleHost) -> Self {
+        let name = match host {
+            RuleHost::Linux => "linux",
+            RuleHost::Macos => "macos",
         };
         TaskTag::Needs(CapName::from(name))
     }
@@ -42,8 +42,7 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
             let mut hosts = [*first, *second].into_iter().chain([None]);
             let tasks = base.tasks.clone().map_tasks(|_, task| {
                 let host = hosts.next().flatten();
-                let tags =
-                    host.map(RuleHost::needing_tag).into_iter().collect();
+                let tags = host.map(TaskTag::from).into_iter().collect();
                 TurboTask { tags, ..task }
             });
             let request = PlanRequest {

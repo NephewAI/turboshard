@@ -30,11 +30,6 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
-    /// The template as the error messages show it.
-    fn template_text(&self) -> InputText {
-        InputText::from(self.raw)
-    }
-
     /// Moves the literal text into a part.
     fn flush_literal(&mut self) {
         if !self.text.is_empty() {
@@ -46,7 +41,7 @@ impl<'a> TemplateReader<'a> {
     /// The error for this template, with what is wrong with it.
     fn report_malformed(&self, reason: &str) -> TemplateError {
         TemplateError::Malformed {
-            template: self.template_text(),
+            template: InputText::from(self.raw),
             reason: ReasonText::from(reason),
         }
     }

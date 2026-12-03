@@ -19,7 +19,7 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
             let mut out = Vec::new();
             RunLog::new(&mut out).write_header(&entry);
             let (tasks, concurrency) =
-                (entry.tasks.len(), concurrency.as_number());
+                (entry.tasks.len(), u8::from(*concurrency));
             let wanted = format!(
                 "turboshard run · {name} · {tasks} tasks, \
                  shortest first · concurrency {concurrency}"

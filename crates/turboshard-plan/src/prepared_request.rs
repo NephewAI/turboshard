@@ -18,9 +18,11 @@ pub(crate) struct PreparedRequest<'a> {
     pub(crate) tasks: &'a [(TaskKey, TurboTask)],
 }
 
-impl<'a> PreparedRequest<'a> {
+impl<'a> TryFrom<&'a PlanRequest> for PreparedRequest<'a> {
+    type Error = PlanError;
+
     /// Indexes the tasks and checks every tag and template.
-    pub(crate) fn new(request: &'a PlanRequest) -> Result<Self, PlanError> {
+    fn try_from(request: &'a PlanRequest) -> Result<Self, Self::Error> {
         let prepared = Self {
             request,
             tasks: &request.tasks,
@@ -29,7 +31,9 @@ impl<'a> PreparedRequest<'a> {
         prepared.check_variables()?;
         Ok(prepared)
     }
+}
 
+impl<'a> PreparedRequest<'a> {
     /// Every task tag, with the position of its task.
     pub(crate) fn list_positioned_tags(&self) -> Vec<(usize, &'a TaskTag)> {
         let tasks = self.tasks.iter().enumerate();

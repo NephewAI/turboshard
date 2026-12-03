@@ -1,6 +1,6 @@
 //! The variables a template can name.
 
-use std::borrow::Cow;
+use std::fmt;
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
@@ -27,20 +27,6 @@ macro_rules! builtins {
         }
 
         impl TemplateVar {
-            /// The name a template writes.
-            pub(super) fn variable_name(&self) -> Cow<'_, str> {
-                match self {
-                    $(Self::$variant => Cow::Borrowed($name),)*
-                    Self::User(TemplateVariable(name)) => Cow::Borrowed(name),
-                    Self::Needs(CapName(name)) => {
-                        Cow::Owned(format!("needs.{name}"))
-                    }
-                    Self::Has(CapName(name)) => {
-                        Cow::Owned(format!("has.{name}"))
-                    }
-                }
-            }
-
             /// The value for one shard, or none when `vars` lacks it.
             pub(super) fn shard_value(
                 &self,
@@ -54,6 +40,18 @@ macro_rules! builtins {
                     }
                     Self::Has(name) => $ctx.has.contains(name).to_string(),
                 })
+            }
+        }
+
+        impl fmt::Display for TemplateVar {
+            /// The name a template writes.
+            fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+                match self {
+                    $(Self::$variant => f.write_str($name),)*
+                    Self::User(TemplateVariable(name)) => f.write_str(name),
+                    Self::Needs(CapName(name)) => write!(f, "needs.{name}"),
+                    Self::Has(CapName(name)) => write!(f, "has.{name}"),
+                }
             }
         }
 
@@ -114,12 +112,12 @@ builtins! {
     /// The shard's position in its group, from 1.
     Index = "index", ctx.index.0.to_string();
     /// The pool's vcpus.
-    Cpus = "cpus", ctx.profile.cpus.as_number().to_string();
+    Cpus = "cpus", u16::from(ctx.profile.cpus).to_string();
     /// The pool's memory in gigabytes.
     Ram = "ram", ctx.profile.runner_ram().0.to_string();
     /// The pool's concurrency.
     Concurrency = "concurrency",
-        ctx.profile.concurrency.as_number().to_string();
+        u8::from(ctx.profile.concurrency).to_string();
     /// Test-runner workers per task.
     Workers = "workers", ctx.profile.task_workers().0.to_string();
 }

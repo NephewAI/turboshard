@@ -52,7 +52,7 @@ impl ShardCount {
     ) -> Option<usize> {
         let wanted = match self {
             Self::Auto => formula.map(|n| usize::from(n.0)),
-            Self::Fixed(count) => Some(usize::from(count.as_count())),
+            Self::Fixed(count) => Some(usize::from(u16::from(count))),
             Self::PerTask => Some(units),
         };
         wanted.map(|n| n.max(classes))

@@ -22,7 +22,7 @@ fn only_empty_and_false_skip_an_overlay() {
             } else {
                 OverlayCondition::Applies
             };
-            assert_eq!(Rendered(text).as_condition(), want);
+            assert_eq!(OverlayCondition::from(&Rendered(text)), want);
         });
 }
 

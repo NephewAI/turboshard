@@ -34,8 +34,8 @@ impl ShardDraft<'_> {
         caps: &CapabilitySet,
     ) -> f64 {
         let shard = &self.pool.shard;
-        let rate = shard.speed.as_factor()
-            * f64::from(shard.concurrency.as_number().get());
+        let rate =
+            f64::from(shard.speed) * f64::from(u8::from(shard.concurrency));
         let work = f64::from(self.load.saturating_plus(unit.duration)) / rate;
         let setup = self
             .setup_time

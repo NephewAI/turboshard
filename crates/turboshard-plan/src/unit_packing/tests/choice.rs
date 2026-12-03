@@ -78,7 +78,7 @@ fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
         .with_type::<(DurationMillis, RunnerLane, RunnerLane, RunnerPool)>()
         .for_each(|(duration, first, second, pool)| {
             let rate = |(speed, tasks): &RunnerLane| {
-                f64::from(*speed) * f64::from(tasks.as_number().get())
+                f64::from(*speed) * f64::from(u8::from(*tasks))
             };
             let pools = pools_of(pool, &[*first, *second]);
             let units = timed_units(&[*duration]);

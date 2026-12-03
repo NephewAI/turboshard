@@ -77,9 +77,7 @@ impl ShardTemplate {
                 .map(Cow::Owned)
                 .ok_or_else(|| TemplateError::Unknown {
                     template: InputText(self.to_string()),
-                    name: TemplateVariable::from(
-                        var.variable_name().into_owned(),
-                    ),
+                    name: TemplateVariable::from(var.to_string()),
                 }),
         });
         pieces.collect::<Result<String, _>>().map(Rendered)
@@ -93,7 +91,7 @@ impl fmt::Display for ShardTemplate {
                 let text = text.replace('{', "{{").replace('}', "}}");
                 f.write_str(&text)
             }
-            TemplatePart::Var(var) => write!(f, "{{{}}}", var.variable_name()),
+            TemplatePart::Var(var) => write!(f, "{{{var}}}"),
         })
     }
 }

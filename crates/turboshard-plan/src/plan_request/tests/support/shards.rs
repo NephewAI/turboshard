@@ -79,7 +79,7 @@ impl EnvOverlay {
     fn overlay_applies(&self, ctx: &TemplateContext<'_>) -> bool {
         self.when.as_ref().is_none_or(|when| {
             when.render_shard(ctx).is_ok_and(|text| {
-                text.as_condition() == OverlayCondition::Applies
+                OverlayCondition::from(&text) == OverlayCondition::Applies
             })
         })
     }

@@ -3,7 +3,7 @@
 mod positive_numbers;
 mod runner_speed;
 
-use std::num::NonZeroU16;
+use std::num::{NonZeroU8, NonZeroU16};
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
@@ -64,16 +64,16 @@ impl ShardProfile {
     #[must_use]
     pub fn runner_ram(&self) -> RunnerRam {
         RunnerRam(
-            u32::from(self.cpus.as_number().get())
-                .saturating_mul(u32::from(self.ram_per_cpu.as_number().get())),
+            u32::from(u16::from(self.cpus))
+                .saturating_mul(u32::from(u16::from(self.ram_per_cpu))),
         )
     }
 
     /// Workers per task: cpus divided by concurrency, at least one.
     #[must_use]
     pub fn task_workers(&self) -> TaskWorkers {
-        let each = self.cpus.as_number().get()
-            / NonZeroU16::from(self.concurrency.as_number());
+        let each = u16::from(self.cpus)
+            / NonZeroU16::from(NonZeroU8::from(self.concurrency));
         TaskWorkers(each.max(1))
     }
 }

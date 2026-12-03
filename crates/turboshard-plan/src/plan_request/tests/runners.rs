@@ -10,7 +10,7 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let limit = request.max.map_or(256, MaxRunners::as_count);
+        let limit = request.max.map_or(256, u16::from);
         plan.runners_per_group().into_iter().for_each(
             |(group, RunnerCount(shards))| {
                 let wanted =
@@ -92,8 +92,8 @@ fn a_fixed_count_wants_that_many_runners_per_group_up_to_the_max() {
             let Some((request, plan)) = request.solve_repaired() else {
                 return;
             };
-            let limit = request.max.map_or(256, MaxRunners::as_count);
-            let floor = count.as_count().min(limit);
+            let limit = request.max.map_or(256, u16::from);
+            let floor = u16::from(*count).min(limit);
             plan.groups
                 .values()
                 .filter(|summary| summary.units.0 > 0)
@@ -113,7 +113,7 @@ fn per_task_wants_one_runner_per_unit_up_to_the_max() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let limit = u32::from(request.max.map_or(256, MaxRunners::as_count));
+        let limit = u32::from(request.max.map_or(256, u16::from));
         plan.groups
             .values()
             .filter(|summary| summary.units.0 > 0)

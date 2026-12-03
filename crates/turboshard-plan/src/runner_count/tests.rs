@@ -29,7 +29,7 @@ fn more_planned_time_never_costs_more_than_one_runner() {
 #[test]
 fn a_count_exceeds_the_matrix_exactly_past_its_limit() {
     check!().with_type::<u16>().exhaustive().for_each(|count| {
-        let past = *count > MATRIX_LIMIT.as_count();
+        let past = *count > u16::from(MATRIX_LIMIT);
         assert_eq!(RunnerCount(*count).exceeds_matrix(), past);
     });
 }
@@ -43,12 +43,12 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
                 RunnerCount::from_formula(*planned, *concurrency);
             assert!(got >= 1);
             let (fit, held) =
-                slot_capacity(planned.0, concurrency.as_number().get(), got);
+                slot_capacity(planned.0, u8::from(*concurrency), got);
             assert!(held >= fit - 1e-6);
             if got > 1 {
                 let (_, fewer) = slot_capacity(
                     planned.0,
-                    concurrency.as_number().get(),
+                    u8::from(*concurrency),
                     got.saturating_sub(1),
                 );
                 assert!(fewer < fit + 1e-6);

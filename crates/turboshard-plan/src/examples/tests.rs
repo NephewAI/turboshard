@@ -114,7 +114,7 @@ fn the_wanted_runners_follow_the_pools_concurrency() {
                 return;
             };
             let wanted = formula_runners(tasks, TASK_SECONDS, *concurrency);
-            let ceiling = cap.unwrap_or(MATRIX_LIMIT).as_count();
+            let ceiling = u16::from(cap.unwrap_or(MATRIX_LIMIT));
             let wanted = usize::from(wanted.0.min(ceiling));
             let units = usize::try_from(tasks.0).unwrap_or(0);
             assert_eq!(plan.shards.len(), wanted.min(units));

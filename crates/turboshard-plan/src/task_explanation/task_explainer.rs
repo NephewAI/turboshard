@@ -83,7 +83,7 @@ impl TaskExplainer<'_, '_> {
             .unwrap_or_default();
         [
             (PlanStep::Needs, format!("tags {tags}; needs {needs}")),
-            (PlanStep::Weigh, planned.weight.describe_weight()),
+            (PlanStep::Weigh, planned.weight.to_string()),
             (PlanStep::Unit, format!("unit {number} with {with}")),
             (PlanStep::Eligible, format!("eligible pools: {pools}")),
             (PlanStep::Runners, self.describe_runners(group)),

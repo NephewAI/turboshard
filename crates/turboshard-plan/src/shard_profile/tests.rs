@@ -10,15 +10,14 @@ fn a_profile_serializes_back_and_sizes_its_workers_and_ram() {
         let json = serde_json::to_string(profile).unwrap_or_default();
         assert_eq!(serde_json::from_str(&json).ok(), Some(*profile));
         let TaskWorkers(workers) = profile.task_workers();
-        let cpus = profile.cpus.as_number().get();
+        let cpus = u16::from(profile.cpus);
         assert!(workers >= 1);
         assert!(workers <= cpus.max(1));
-        let each =
-            cpus.checked_div(u16::from(profile.concurrency.as_number().get()));
+        let each = cpus.checked_div(u16::from(u8::from(profile.concurrency)));
         assert_eq!(Some(workers), each.map(|each| each.max(1)));
         let RunnerRam(ram) = profile.runner_ram();
         let want = u32::from(cpus)
-            .saturating_mul(u32::from(profile.ram_per_cpu.as_number().get()));
+            .saturating_mul(u32::from(u16::from(profile.ram_per_cpu)));
         assert_eq!(ram, want);
     });
 }

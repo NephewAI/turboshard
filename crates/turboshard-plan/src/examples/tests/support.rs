@@ -24,6 +24,6 @@ pub(super) fn capped_runners(
 ) -> usize {
     let each = TASK_SECONDS;
     let wanted = formula_runners(tasks, each, TaskConcurrency::default());
-    let ceiling = cap.unwrap_or(MATRIX_LIMIT).as_count();
+    let ceiling = u16::from(cap.unwrap_or(MATRIX_LIMIT));
     usize::from(wanted.0.min(ceiling))
 }

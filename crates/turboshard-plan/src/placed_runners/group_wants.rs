@@ -50,7 +50,7 @@ impl GroupLoad {
         limit: MaxRunners,
     ) -> Result<(), PlanError> {
         let count = u16::try_from(self.classes).unwrap_or(u16::MAX);
-        let fits = count <= limit.as_count();
+        let fits = count <= u16::from(limit);
         fits.then_some(())
             .ok_or_else(|| PlanError::CapBelowClasses {
                 group: group.clone(),
@@ -99,7 +99,7 @@ impl ShardPlacer<'_> {
                     wanted,
                     planned: DurationSeconds::from(load.time),
                 }));
-                let ceiling = usize::from(limit.as_count());
+                let ceiling = usize::from(u16::from(limit));
                 let wanted =
                     shards.want_runners(formula, load.classes, load.units);
                 wants.extend(wanted.map(|n| (group.clone(), n.min(ceiling))));

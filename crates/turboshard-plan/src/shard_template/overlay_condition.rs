@@ -24,10 +24,9 @@ impl FromStr for OverlayCondition {
     }
 }
 
-impl Rendered {
-    /// Whether this, read as an overlay's `when`, lets it apply.
-    #[must_use]
-    pub fn as_condition(&self) -> OverlayCondition {
-        self.0.parse().unwrap_or(OverlayCondition::Skipped)
+impl From<&Rendered> for OverlayCondition {
+    /// The condition a rendered `when` reads as.
+    fn from(rendered: &Rendered) -> Self {
+        rendered.0.parse().unwrap_or(Self::Skipped)
     }
 }

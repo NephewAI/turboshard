@@ -67,7 +67,7 @@ impl EnvRenderer<'_, '_> {
     ) -> Result<OverlayCondition, PlanError> {
         let when = overlay.when.as_ref();
         when.map_or(Ok(OverlayCondition::Applies), |when| {
-            Ok(when.render_shard(self.ctx)?.as_condition())
+            Ok(OverlayCondition::from(&when.render_shard(self.ctx)?))
         })
     }
 }

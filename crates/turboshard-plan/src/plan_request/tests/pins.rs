@@ -66,35 +66,6 @@ impl PinCase {
         ["x", "y"].map(|name| TaskKey::from_str_parts(name, "t"))
     }
 
-    /// The request the case describes.
-    fn build_request(self) -> PlanRequest {
-        let pool = |at: usize, name: &str| RunnerPool {
-            name: PoolName::from(name),
-            has: (self.hosting.get(at) == Some(&true))
-                .then(|| CapName::from("linux"))
-                .into_iter()
-                .collect(),
-            ..RunnerPool::plain_pool()
-        };
-        let tasks = Self::task_keys().into_iter().zip(self.wishes);
-        let tasks = tasks.map(|(key, wish)| {
-            let task = TurboTask::plain_task(Vec::new(), ListingStatus::Listed);
-            (
-                key,
-                TurboTask {
-                    tags: wish.asked_tags(),
-                    ..task
-                },
-            )
-        });
-        PlanRequest {
-            tasks: TaskList::new(tasks.collect()).unwrap_or_default(),
-            pools: vec![pool(0, "p"), pool(1, "q")],
-            max: self.capped.then_some(MaxRunners::MIN),
-            ..PlanRequest::default()
-        }
-    }
-
     /// The pools that suit each task.
     fn suited_pools(self) -> Vec<Vec<usize>> {
         let hosting = self.hosting.iter().enumerate();
@@ -107,6 +78,37 @@ impl PinCase {
     }
 }
 
+impl From<PinCase> for PlanRequest {
+    /// The request the case describes.
+    fn from(case: PinCase) -> Self {
+        let pool = |at: usize, name: &str| RunnerPool {
+            name: PoolName::from(name),
+            has: (case.hosting.get(at) == Some(&true))
+                .then(|| CapName::from("linux"))
+                .into_iter()
+                .collect(),
+            ..RunnerPool::plain_pool()
+        };
+        let tasks = PinCase::task_keys().into_iter().zip(case.wishes);
+        let tasks = tasks.map(|(key, wish)| {
+            let task = TurboTask::plain_task(Vec::new(), ListingStatus::Listed);
+            (
+                key,
+                TurboTask {
+                    tags: wish.asked_tags(),
+                    ..task
+                },
+            )
+        });
+        Self {
+            tasks: TaskList::new(tasks.collect()).unwrap_or_default(),
+            pools: vec![pool(0, "p"), pool(1, "q")],
+            max: case.capped.then_some(MaxRunners::MIN),
+            ..PlanRequest::default()
+        }
+    }
+}
+
 #[test]
 fn a_task_lands_on_a_pool_that_suits_its_pin_and_host_and_a_cap_holds() {
     check!()
@@ -115,7 +117,7 @@ fn a_task_lands_on_a_pool_that_suits_its_pin_and_host_and_a_cap_holds() {
         .for_each(|case| {
             let options = case.suited_pools();
             let stranded = options.iter().any(Vec::is_empty);
-            let result = case.build_request().plan_shards();
+            let result = PlanRequest::from(*case).plan_shards();
             assert!(!stranded || result.is_err());
             assert!(stranded || case.capped || result.is_ok());
             let Ok(plan) = result else {

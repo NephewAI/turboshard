@@ -99,14 +99,6 @@ pub struct TaskConcurrency(
 macro_rules! positive {
     ($ty:ident, $int:ty, $nonzero:ty, $default:expr) => {
         impl $ty {
-            /// The number.
-            #[must_use]
-            pub const fn as_number(self) -> $nonzero {
-                self.0
-            }
-        }
-
-        impl $ty {
             /// One.
             pub const ONE: Self = Self(<$nonzero>::MIN);
         }
@@ -122,6 +114,12 @@ macro_rules! positive {
 
             fn try_from(value: $int) -> Result<Self, Self::Error> {
                 <$nonzero>::new(value).map(Self).ok_or(NotPositiveError)
+            }
+        }
+
+        impl From<$ty> for $nonzero {
+            fn from(value: $ty) -> Self {
+                value.0
             }
         }
 

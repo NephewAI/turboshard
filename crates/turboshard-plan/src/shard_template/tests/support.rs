@@ -23,17 +23,17 @@ pub(super) struct ShardFacts {
     pub(super) has: Vec<CapName>,
 }
 
-impl ShardFacts {
-    pub(super) fn template_context(&self) -> TemplateContext<'_> {
-        TemplateContext {
-            run: &self.run,
-            vars: &self.vars,
-            group: &self.group,
-            pool: &self.pool,
-            index: self.index,
-            profile: &self.profile,
-            needs: &self.needs,
-            has: &self.has,
+impl<'a> From<&'a ShardFacts> for TemplateContext<'a> {
+    fn from(facts: &'a ShardFacts) -> Self {
+        Self {
+            run: &facts.run,
+            vars: &facts.vars,
+            group: &facts.group,
+            pool: &facts.pool,
+            index: facts.index,
+            profile: &facts.profile,
+            needs: &facts.needs,
+            has: &facts.has,
         }
     }
 }

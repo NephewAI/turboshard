@@ -102,7 +102,7 @@ impl PlanRequest {
 
     /// Plans the request: select, weigh, units, routing, pack, place, output.
     pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
-        let prepared = PreparedRequest::new(self)?;
+        let prepared = PreparedRequest::try_from(self)?;
         let (selected, rules) = SelectedTasks::solve_selection(&prepared);
         let weights = rules.task_weights();
         let (stay, left) = (

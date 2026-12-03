@@ -36,11 +36,6 @@ pub struct RunnerSpeed(
 impl RunnerSpeed {
     /// Normal speed.
     pub const ONE: Self = Self(1.0);
-
-    /// The speed as a factor.
-    pub(crate) const fn as_factor(self) -> f64 {
-        self.0
-    }
 }
 
 impl Default for RunnerSpeed {

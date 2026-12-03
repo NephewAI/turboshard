@@ -40,7 +40,7 @@ fn a_max_serializes_back_to_itself_and_prints_its_number() {
             json.and_then(serde_json::from_value::<MaxRunners>).ok(),
             Some(*max)
         );
-        assert_eq!(max.to_string(), max.as_count().to_string());
+        assert_eq!(max.to_string(), u16::from(*max).to_string());
     });
 }
 

@@ -80,14 +80,14 @@ impl RunnerCount {
     /// Whether this is more runners than GitHub's matrix holds.
     #[must_use]
     pub(crate) fn exceeds_matrix(self) -> bool {
-        self.0 > MATRIX_LIMIT.as_count()
+        self.0 > u16::from(MATRIX_LIMIT)
     }
 
     /// One runner's slot in milliseconds; two shared tasks count at 0.7.
     fn measure_slot_millis(concurrency: TaskConcurrency) -> u128 {
-        let each = SLOT_MILLISECONDS
-            .saturating_mul(u128::from(concurrency.as_number().get()));
-        if concurrency.as_number().get() == 2 {
+        let each =
+            SLOT_MILLISECONDS.saturating_mul(u128::from(u8::from(concurrency)));
+        if u8::from(concurrency) == 2 {
             each.saturating_mul(7).div_euclid(10)
         } else {
             each

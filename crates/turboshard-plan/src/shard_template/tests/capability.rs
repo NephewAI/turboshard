@@ -19,7 +19,7 @@ fn a_capability_variable_renders_whether_the_shard_needs_or_has_it() {
             );
             let rendered = raw
                 .parse::<ShardTemplate>()
-                .map(|t| t.render_shard(&shard.template_context()));
+                .map(|t| t.render_shard(&TemplateContext::from(shard)));
             assert_eq!(rendered, Ok(Ok(Rendered(want))));
         });
 }

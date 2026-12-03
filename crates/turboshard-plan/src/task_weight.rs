@@ -1,5 +1,7 @@
 //! A task's weight and where it came from.
 
+use std::fmt;
+
 use bolero_generator::TypeGenerator;
 use serde::{Serialize, Serializer};
 
@@ -81,32 +83,29 @@ impl Serialize for TaskWeight {
     }
 }
 
-impl WeightSource {
+impl fmt::Display for WeightSource {
     /// Where the weight came from, in words.
-    pub(crate) fn describe_source(&self) -> String {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Cache { hash, run } => {
-                format!(
+                write!(
+                    f,
                     "the remote cache's duration for {hash} in run {}",
                     run.0
                 )
             }
             Self::NameMean { task } => {
-                format!("the mean for tasks named {task}")
+                write!(f, "the mean for tasks named {task}")
             }
-            Self::Fallback { rule } => format!("fallback rule {}", rule.0),
-            Self::Default => "default-seconds".to_owned(),
+            Self::Fallback { rule } => write!(f, "fallback rule {}", rule.0),
+            Self::Default => f.write_str("default-seconds"),
         }
     }
 }
 
-impl TaskWeight {
+impl fmt::Display for TaskWeight {
     /// The planned milliseconds and where they came from, in words.
-    pub(crate) fn describe_weight(&self) -> String {
-        format!(
-            "{} ms, from {}",
-            self.duration.0,
-            self.source.describe_source()
-        )
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{} ms, from {}", self.duration.0, self.source)
     }
 }

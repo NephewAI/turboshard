@@ -24,7 +24,7 @@ fn a_needs_or_has_name_the_config_lacks_fails_the_prepare_step() {
                 env: EnvTemplates::from([(EnvVar::from("X"), template)]),
                 ..PlanRequest::default()
             };
-            let failed = PreparedRequest::new(&request).err();
+            let failed = PreparedRequest::try_from(&request).err();
             let unknown = matches!(
                 failed,
                 Some(PlanError::Template(

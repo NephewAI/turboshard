@@ -16,7 +16,7 @@ fn a_template_written_or_serialized_loads_back_to_one_that_renders_alike() {
         .with_type::<(ShardTemplate, ShardFacts)>()
         .for_each(|(template, shard)| {
             let again = template.to_string().parse::<ShardTemplate>();
-            let ctx = shard.template_context();
+            let ctx = TemplateContext::from(shard);
             assert_eq!(
                 again.map(|t| t.render_shard(&ctx)),
                 Ok(template.render_shard(&ctx))
@@ -55,7 +55,7 @@ fn doubled_braces_render_as_single_ones_and_nothing_else_changes() {
                 .collect();
             let rendered = raw
                 .parse::<ShardTemplate>()
-                .map(|t| t.render_shard(&shard.template_context()));
+                .map(|t| t.render_shard(&TemplateContext::from(shard)));
             assert_eq!(rendered, Ok(Ok(Rendered(want))));
         },
     );
@@ -69,7 +69,7 @@ fn a_variable_missing_from_the_vars_input_fails_to_render() {
             let vars = TemplateVars::new();
             let ctx = TemplateContext {
                 vars: &vars,
-                ..shard.template_context()
+                ..TemplateContext::from(shard)
             };
             let raw = format!("x{{{name}}}");
             let rendered =
@@ -104,12 +104,12 @@ fn the_built_in_variables_render_the_shards_own_values() {
             group,
             pool,
             index.0,
-            profile.cpus.as_number(),
+            u16::from(profile.cpus),
             profile.runner_ram().0,
-            profile.concurrency.as_number(),
+            u8::from(profile.concurrency),
             profile.task_workers().0,
         );
-        let ctx = shard.template_context();
+        let ctx = TemplateContext::from(shard);
         let rendered =
             raw.parse::<ShardTemplate>().map(|t| t.render_shard(&ctx));
         assert_eq!(rendered, Ok(Ok(Rendered(want))));
