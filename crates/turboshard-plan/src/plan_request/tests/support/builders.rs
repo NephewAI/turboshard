@@ -41,7 +41,7 @@ impl PlanRequest {
             ..task
         };
         Self {
-            tasks: self.tasks.mapped(listed),
+            tasks: self.tasks.clone().map_tasks(listed),
             ..self.with_selection(SelectRun::All, UncacheableRule::Always)
         }
     }
@@ -102,7 +102,7 @@ impl PlanRequest {
             ..task
         };
         let mut request = Self {
-            tasks: self.tasks.mapped(tagged),
+            tasks: self.tasks.clone().map_tasks(tagged),
             ..self.clone()
         };
         request.overlays.remove(overlay);

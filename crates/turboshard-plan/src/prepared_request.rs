@@ -31,7 +31,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// Every task tag, with the position of its task.
-    pub(crate) fn tags_by_position(&self) -> Vec<(usize, &'a TaskTag)> {
+    pub(crate) fn list_positioned_tags(&self) -> Vec<(usize, &'a TaskTag)> {
         let tasks = self.tasks.iter().enumerate();
         let tags = tasks.flat_map(|(at, (_, task))| {
             task.all_tags().map(move |tag| (at, tag))
@@ -40,7 +40,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// The id and task at a position.
-    pub(crate) fn task_at(
+    pub(crate) fn find_task_at(
         &self,
         at: usize,
     ) -> Option<(&'a TaskKey, &'a TurboTask)> {
@@ -48,7 +48,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// The positions of the tasks a test picks, as one-column facts.
-    pub(crate) fn positions_where(
+    pub(crate) fn list_positions_where(
         &self,
         test: impl Fn(&TurboTask) -> bool,
     ) -> Vec<(usize,)> {
@@ -58,7 +58,7 @@ impl<'a> PreparedRequest<'a> {
     }
 
     /// What the cache says about the task's hash; uncacheable tasks never hit.
-    pub(crate) fn task_cache_state(&self, task: &TurboTask) -> CacheState {
+    pub(crate) fn to_cache_state(&self, task: &TurboTask) -> CacheState {
         let answer = task
             .hash
             .as_ref()

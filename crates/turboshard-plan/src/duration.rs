@@ -72,7 +72,7 @@ impl DurationMillis {
     }
 
     /// This total over `count` times, rounded; zero over none.
-    pub(crate) fn mean_over(self, count: usize) -> Self {
+    pub(crate) fn to_rounded_mean(self, count: usize) -> Self {
         let count = u64::try_from(count).unwrap_or(u64::MAX);
         let half = count.checked_div(2).unwrap_or(0);
         Self(self.0.saturating_add(half).checked_div(count).unwrap_or(0))

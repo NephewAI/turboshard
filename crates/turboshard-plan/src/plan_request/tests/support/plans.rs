@@ -7,6 +7,7 @@ use crate::runner_shard::RunnerShard;
 use crate::shard_plan::{PlannedTask, ShardPlan};
 use crate::task::TaskKey;
 use crate::task_explanation::{PlanStep, TaskExplanation};
+use crate::task_weight::WeightSource;
 
 impl ShardPlan {
     /// The ids of the planned tasks.
@@ -58,5 +59,17 @@ impl TaskExplanation {
     pub(in super::super) fn reason_text(&self, step: PlanStep) -> &str {
         let found = self.reasons.iter().find(|reason| reason.step == step);
         found.map_or("", |reason| reason.text.0.as_str())
+    }
+}
+
+impl WeightSource {
+    /// The part of the source an explanation must name.
+    pub(in super::super) fn describe_origin(&self) -> String {
+        match self {
+            Self::Cache { hash, .. } => hash.to_string(),
+            Self::NameMean { task } => task.to_string(),
+            Self::Fallback { rule } => rule.0.to_string(),
+            Self::Default => "default-seconds".to_owned(),
+        }
     }
 }

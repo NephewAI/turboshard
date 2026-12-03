@@ -71,33 +71,24 @@ impl MatrixBytes {
 impl ShardPlan {
     /// One matrix per job group, under the output limit by dropping hashes.
     pub fn bounded_matrices(&self) -> Result<GroupMatrices, PlanError> {
-        Self::fit_matrices(
-            &self.shards,
-            self.groups.keys(),
-            MatrixBytes::OUTPUT,
-            JobGroup::clone,
-        )
+        self.fit_matrices(&self.shards, MatrixBytes::OUTPUT, JobGroup::clone)
     }
 
     /// The same for the shards to run if the other run fails: `left-<group>`.
     pub fn left_matrices(&self) -> Result<GroupMatrices, PlanError> {
         let name = |group: &JobGroup| JobGroup(format!("left-{group}"));
-        Self::fit_matrices(
-            &self.left,
-            self.groups.keys(),
-            MatrixBytes::OUTPUT,
-            name,
-        )
+        self.fit_matrices(&self.left, MatrixBytes::OUTPUT, name)
     }
 
     /// Collects each group's entries, dropping the hashes of one over limit.
-    pub(crate) fn fit_matrices<'g>(
+    pub(crate) fn fit_matrices(
+        &self,
         shards: &[RunnerShard],
-        groups: impl Iterator<Item = &'g JobGroup>,
         limit: MatrixBytes,
         name: impl Fn(&JobGroup) -> JobGroup,
     ) -> Result<GroupMatrices, PlanError> {
-        groups
+        self.groups
+            .keys()
             .map(|group| {
                 let entries: Vec<&MatrixEntry> = shards
                     .iter()

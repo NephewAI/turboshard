@@ -17,33 +17,34 @@ type ListedTasks = (Vec<MatrixTask>, DurationSeconds);
 
 impl ShardRenderer<'_, '_> {
     /// The matrix entry of a draft.
-    pub(super) fn matrix_entry(
+    pub(super) fn render_entry(
         &self,
         group: &JobGroup,
-        (index, total): (u16, usize),
+        index: ShardIndex,
+        total: usize,
         draft: &ShardDraft<'_>,
     ) -> Result<MatrixEntry, PlanError> {
         let request = self.prepared.request;
         let pool = draft.pool;
-        let ctx = self.template_context(group, index, draft);
+        let ctx = self.build_template_context(group, index, draft);
         let env = EnvRenderer {
             overlays: &request.overlays,
             ctx: &ctx,
         };
         let (tasks, seconds) = self.list_tasks(&draft.runs, &env)?;
-        let place = format!("{group} {index}/{total}");
+        let place = format!("{group} {}/{total}", index.0);
         Ok(MatrixEntry {
             name: ShardName(format!("{place} · {}", pool.name)),
             group: group.clone(),
-            index: ctx.index,
+            index,
             pool: pool.name.clone(),
-            runs_on: Self::runs_on(pool, &ctx)?,
+            runs_on: Self::render_runs_on(pool, &ctx)?,
             cpus: pool.shard.cpus,
             ram: pool.shard.runner_ram(),
             concurrency: pool.shard.concurrency,
             workers: pool.shard.task_workers(),
             seconds,
-            needs: self.setup_flags(&draft.setup),
+            needs: self.flag_setups(&draft.setup),
             has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
             env: env.render_all(request.env.iter())?,
             tasks,
@@ -51,10 +52,10 @@ impl ShardRenderer<'_, '_> {
     }
 
     /// What a template can name for this shard.
-    fn template_context<'c>(
+    fn build_template_context<'c>(
         &'c self,
         group: &'c JobGroup,
-        index: u16,
+        index: ShardIndex,
         draft: &'c ShardDraft<'_>,
     ) -> TemplateContext<'c> {
         let request = self.prepared.request;
@@ -63,7 +64,7 @@ impl ShardRenderer<'_, '_> {
             vars: &request.vars,
             group,
             pool: &draft.pool.name,
-            index: ShardIndex(index),
+            index,
             profile: &draft.pool.shard,
             needs: &draft.needs,
             has: &draft.pool.has,
@@ -71,7 +72,7 @@ impl ShardRenderer<'_, '_> {
     }
 
     /// A flag for every setup capability: whether the shard needs it.
-    fn setup_flags(
+    fn flag_setups(
         &self,
         setup: &BTreeSet<CapName>,
     ) -> BTreeMap<CapName, CapFlag> {
@@ -84,7 +85,7 @@ impl ShardRenderer<'_, '_> {
     }
 
     /// The pool's `runs-on`, with a label template filled in.
-    fn runs_on(
+    fn render_runs_on(
         pool: &RunnerPool,
         ctx: &TemplateContext<'_>,
     ) -> Result<RenderedRunsOn, PlanError> {
@@ -107,7 +108,7 @@ impl ShardRenderer<'_, '_> {
         env: &EnvRenderer<'_, '_>,
     ) -> Result<ListedTasks, PlanError> {
         let nodes = runs.iter().filter_map(|at| {
-            Some((self.prepared.task_at(*at)?, self.weights.get(*at)?))
+            Some((self.prepared.find_task_at(*at)?, self.weights.get(*at)?))
         });
         let mut nodes: Vec<_> = nodes.collect();
         nodes.sort_by(|((a, _), x), ((b, _), y)| {

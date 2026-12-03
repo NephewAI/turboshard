@@ -19,7 +19,7 @@ impl PlanRequest {
             TaskTag::Pool(_) => false,
             TaskTag::Env(_) | TaskTag::Other(_) => true,
         };
-        request.tasks = request.tasks.mapped(|_, mut task| {
+        request.tasks = request.tasks.clone().map_tasks(|_, mut task| {
             task.tags.retain(keep);
             task.package_tags.retain(keep);
             task

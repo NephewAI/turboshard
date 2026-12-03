@@ -8,6 +8,7 @@ use crate::names::JobGroup;
 use crate::plan_error::PlanError;
 use crate::prepared_request::PreparedRequest;
 use crate::task_weight::TaskWeight;
+use crate::template_context::ShardIndex;
 
 /// Renders drafts as shards.
 pub(crate) struct ShardRenderer<'p, 'a> {
@@ -40,12 +41,8 @@ impl ShardRenderer<'_, '_> {
                 let numbered = drafts.into_iter().enumerate();
                 numbered.map(move |(nth, draft)| {
                     let index = u16::try_from(nth.saturating_add(1));
-                    self.render_draft(
-                        &group,
-                        index.unwrap_or(u16::MAX),
-                        total,
-                        draft,
-                    )
+                    let index = ShardIndex(index.unwrap_or(u16::MAX));
+                    self.render_draft(&group, index, total, draft)
                 })
             })
             .collect()
@@ -55,11 +52,11 @@ impl ShardRenderer<'_, '_> {
     fn render_draft(
         &self,
         group: &JobGroup,
-        index: u16,
+        index: ShardIndex,
         total: usize,
         draft: ShardDraft<'_>,
     ) -> Result<RunnerShard, PlanError> {
-        let entry = self.matrix_entry(group, (index, total), &draft)?;
+        let entry = self.render_entry(group, index, total, &draft)?;
         Ok(RunnerShard {
             entry,
             pool: draft.at,

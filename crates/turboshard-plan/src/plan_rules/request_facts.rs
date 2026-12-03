@@ -23,9 +23,10 @@ impl PlanRules {
     fn with_tasks(self, prepared: &PreparedRequest<'_>) -> Self {
         let tasks = || prepared.tasks.iter().enumerate();
         Self {
-            all_tasks: prepared.positions_where(|_| true),
-            scripted_task: prepared
-                .positions_where(|task| task.script == ScriptPresence::Present),
+            all_tasks: prepared.list_positions_where(|_| true),
+            scripted_task: prepared.list_positions_where(|task| {
+                task.script == ScriptPresence::Present
+            }),
             task_dep: tasks()
                 .flat_map(|(at, (_, task))| {
                     task.deps.iter().map(move |dep| (at, dep.0))
@@ -47,15 +48,17 @@ impl PlanRules {
         let tasks = prepared.tasks.iter().enumerate();
         let other = request.defer_to.iter().flat_map(|other| &other.runs);
         Self {
-            listed_task: prepared
-                .positions_where(|task| task.listing == ListingStatus::Listed),
-            uncached_task: prepared.positions_where(|task| {
+            listed_task: prepared.list_positions_where(|task| {
+                task.listing == ListingStatus::Listed
+            }),
+            uncached_task: prepared.list_positions_where(|task| {
                 task.cacheable == CachePolicy::Uncached
             }),
-            affected_task: prepared
-                .positions_where(|task| task.scope == AffectedScope::Affected),
-            cache_hit: prepared.positions_where(|task| {
-                prepared.task_cache_state(task) == CacheState::Hit
+            affected_task: prepared.list_positions_where(|task| {
+                task.scope == AffectedScope::Affected
+            }),
+            cache_hit: prepared.list_positions_where(|task| {
+                prepared.to_cache_state(task) == CacheState::Hit
             }),
             cache_force: vec![(request.force,)],
             run_is: vec![(request.selection.run,)],

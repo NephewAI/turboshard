@@ -51,7 +51,7 @@ fn a_bad_name_fails_the_plan() {
                 ..task
             };
             let request = PlanRequest {
-                tasks: request.tasks.mapped(tagged),
+                tasks: request.tasks.clone().map_tasks(tagged),
                 ..request
             };
             let failed = request.plan_shards().is_err();

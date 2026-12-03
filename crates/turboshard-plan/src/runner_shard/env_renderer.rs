@@ -47,7 +47,8 @@ impl EnvRenderer<'_, '_> {
         named
             .filter(|overlay| !overlay.except.contains(id))
             .map(|overlay| {
-                if self.overlay_applies(overlay)? == OverlayCondition::Applies {
+                if self.can_apply_overlay(overlay)? == OverlayCondition::Applies
+                {
                     self.render_all(overlay.set.iter())
                 } else {
                     Ok(RenderedEnv::new())
@@ -60,7 +61,7 @@ impl EnvRenderer<'_, '_> {
     }
 
     /// Whether the overlay's `when` lets it apply to this shard.
-    fn overlay_applies(
+    fn can_apply_overlay(
         &self,
         overlay: &EnvOverlay,
     ) -> Result<OverlayCondition, PlanError> {

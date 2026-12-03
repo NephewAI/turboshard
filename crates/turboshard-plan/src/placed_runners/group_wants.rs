@@ -29,7 +29,7 @@ struct GroupLoad {
 
 impl GroupLoad {
     /// The load of each group.
-    fn of_groups(classes: &[RoutingClass]) -> BTreeMap<&JobGroup, Self> {
+    fn from_classes(classes: &[RoutingClass]) -> BTreeMap<&JobGroup, Self> {
         classes.iter().fold(BTreeMap::new(), |mut loads, class| {
             let load = loads.entry(&class.group).or_insert(Self {
                 time: DurationMillis::default(),
@@ -80,7 +80,7 @@ impl ShardPlacer<'_> {
         shards: ShardCount,
     ) -> Result<GroupWants, PlanError> {
         let limit = cap.unwrap_or(MATRIX_LIMIT);
-        let loads = GroupLoad::of_groups(self.classes);
+        let loads = GroupLoad::from_classes(self.classes);
         loads.into_iter().try_fold(
             GroupWants::new(),
             |mut wants, (group, load)| {

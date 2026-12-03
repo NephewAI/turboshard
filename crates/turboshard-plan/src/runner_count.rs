@@ -73,7 +73,7 @@ impl RunnerCount {
         concurrency: TaskConcurrency,
     ) -> Self {
         let time = u128::from(planned.0);
-        let slot = Self::slot_millis(concurrency);
+        let slot = Self::to_slot_millis(concurrency);
         let slots = time.div_ceil(slot);
         let widen =
             slots.saturating_add(32).clamp(*WIDEN.start(), *WIDEN.end());
@@ -89,7 +89,7 @@ impl RunnerCount {
     }
 
     /// One runner's slot in milliseconds; two shared tasks count at 0.7.
-    fn slot_millis(concurrency: TaskConcurrency) -> u128 {
+    fn to_slot_millis(concurrency: TaskConcurrency) -> u128 {
         let each = SLOT_MILLISECONDS
             .saturating_mul(u128::from(concurrency.as_number().get()));
         if concurrency.as_number().get() == 2 {

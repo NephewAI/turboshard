@@ -21,8 +21,16 @@ pub(crate) struct RoutingClass {
     pub(crate) duration: DurationMillis,
 }
 
-/// Units whose eligible pools, best first, are the same list in one group.
-type ClassKey = (usize, JobGroup, Vec<usize>);
+/// What units share to be one class; orders classes by fewest pools first.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+struct ClassKey {
+    /// How many pools are eligible.
+    pool_count: usize,
+    /// The job group of the pools.
+    group: JobGroup,
+    /// The eligible pools' positions, best first.
+    pools: Vec<usize>,
+}
 
 impl RoutingClass {
     /// Groups the units into classes, fewest eligible pools first.
@@ -33,8 +41,8 @@ impl RoutingClass {
         let (classes, unserved) = units.iter().enumerate().fold(
             (BTreeMap::<ClassKey, Vec<usize>>::new(), Vec::new()),
             |(mut classes, mut unserved), (at, unit)| {
-                Self::class_key(prepared, unit).map_or_else(
-                    || unserved.extend(Self::unserved_tasks(unit)),
+                Self::to_class_key(prepared, unit).map_or_else(
+                    || unserved.extend(Self::list_unserved_tasks(unit)),
                     |key| classes.entry(key).or_default().push(at),
                 );
                 (classes, unserved)
@@ -46,12 +54,12 @@ impl RoutingClass {
                 .map(|(key, members)| Self::from_members(units, key, &members))
                 .collect())
         } else {
-            Err(Self::build_no_pool_error(unserved))
+            Err(Self::to_no_pool_error(unserved))
         }
     }
 
     /// The unit's class key: its eligible pools in its best pool's group.
-    fn class_key(
+    fn to_class_key(
         prepared: &PreparedRequest<'_>,
         unit: &ShardUnit,
     ) -> Option<ClassKey> {
@@ -68,7 +76,11 @@ impl RoutingClass {
         ranked.retain(|at| {
             pools.get(*at).is_some_and(|pool| pool.group == group)
         });
-        Some((ranked.len(), group, ranked))
+        Some(ClassKey {
+            pool_count: ranked.len(),
+            group,
+            pools: ranked,
+        })
     }
 
     /// The class of the units at these positions.
@@ -77,7 +89,7 @@ impl RoutingClass {
         key: ClassKey,
         members: &[usize],
     ) -> Self {
-        let (_, group, pools) = key;
+        let ClassKey { group, pools, .. } = key;
         let held = members.iter().filter_map(|at| units.get(*at));
         Self {
             group,
@@ -88,7 +100,7 @@ impl RoutingClass {
     }
 
     /// A unit's tasks, each with the capabilities it needs.
-    fn unserved_tasks(unit: &ShardUnit) -> Vec<UnservedTask> {
+    fn list_unserved_tasks(unit: &ShardUnit) -> Vec<UnservedTask> {
         let needs: Vec<CapName> =
             unit.host.iter().chain(&unit.setup).cloned().collect();
         let each = |task: &crate::task::TaskKey| UnservedTask {
@@ -99,7 +111,7 @@ impl RoutingClass {
     }
 
     /// The error for tasks no pool can take.
-    fn build_no_pool_error(tasks: Vec<UnservedTask>) -> PlanError {
+    fn to_no_pool_error(tasks: Vec<UnservedTask>) -> PlanError {
         let count = TaskCount(u32::try_from(tasks.len()).unwrap_or(u32::MAX));
         let fix = ReasonText::from(
             "add the missing host capabilities to a pool's `has`, \

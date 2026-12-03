@@ -106,8 +106,8 @@ impl PlanRequest {
         let (selected, rules) = SelectedTasks::solve_selection(&prepared);
         let weights = rules.task_weights();
         let (stay, left) = (
-            rules.in_layer(DeferLayer::Stay),
-            rules.in_layer(DeferLayer::Left),
+            rules.list_layer_tasks(DeferLayer::Stay),
+            rules.list_layer_tasks(DeferLayer::Left),
         );
         let build = |tasks: &[usize]| {
             PlanLayout::build_layout(&prepared, &rules, &weights, tasks)

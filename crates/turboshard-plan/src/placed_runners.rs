@@ -15,7 +15,7 @@ use crate::runner_count::RunnerCount;
 use crate::runner_pool::{FleetKind, OnFull, RunnerPool};
 use crate::shard_count::ShardCount;
 
-/// The pool of each class's runners, what each group wanted, and warnings.
+/// The runners placed for each class, what each group wanted, and warnings.
 pub(crate) struct PlacedRunners {
     /// Each class's runners, by pool.
     pub(crate) runners: Vec<Vec<usize>>,
@@ -73,7 +73,7 @@ impl PlacedRunners {
     }
 
     /// The runners a group's classes took.
-    pub(crate) fn took_runners(
+    pub(crate) fn count_group_runners(
         &self,
         classes: &[RoutingClass],
         group: &JobGroup,

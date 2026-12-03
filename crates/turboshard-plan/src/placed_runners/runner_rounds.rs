@@ -8,7 +8,7 @@ use crate::routing_class::RoutingClass;
 
 impl ShardPlacer<'_> {
     /// The runners a group has so far.
-    fn used_runners(&self, group: &JobGroup) -> usize {
+    fn count_group_runners(&self, group: &JobGroup) -> usize {
         let own = self.classes.iter().zip(&self.given);
         let own = own.filter(|(class, _)| class.group == *group);
         own.map(|(_, runners)| runners.len()).sum()
@@ -34,7 +34,7 @@ impl ShardPlacer<'_> {
     }
 
     /// Whether a class can take another runner.
-    fn wants_more(
+    fn can_take_more(
         &self,
         at: usize,
         class: &RoutingClass,
@@ -43,12 +43,12 @@ impl ShardPlacer<'_> {
         let have = self.given.get(at).map_or(0, Vec::len);
         let wanted = want.get(&class.group).copied().unwrap_or(0);
         have < class.units.len()
-            && self.used_runners(&class.group) < wanted
+            && self.count_group_runners(&class.group) < wanted
             && class.pools.iter().any(|at| self.has_room(*at))
     }
 
     /// Planned time per runner of a class so far.
-    fn time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
+    fn to_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
         let have = self.given.get(at).map_or(1, Vec::len).max(1);
         class.duration.to_f64() / f64::from(u32::try_from(have).unwrap_or(1))
     }
@@ -61,10 +61,10 @@ impl ShardPlacer<'_> {
             .map_while(|_| {
                 let waiting = classes.iter().enumerate();
                 let waiting =
-                    waiting.filter(|(at, c)| self.wants_more(*at, c, want));
+                    waiting.filter(|(at, c)| self.can_take_more(*at, c, want));
                 let (at, class) = waiting.max_by(|(a, x), (b, y)| {
-                    self.time_per_runner(*a, x)
-                        .total_cmp(&self.time_per_runner(*b, y))
+                    self.to_time_per_runner(*a, x)
+                        .total_cmp(&self.to_time_per_runner(*b, y))
                         .then(b.cmp(a))
                 })?;
                 let pool = self.take_runner(class)?;

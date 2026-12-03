@@ -57,7 +57,7 @@ impl PlanLayout {
             .iter()
             .filter_map(|at| {
                 let own = needs.get(at);
-                Self::placed_task(prepared, weights, own, &spots, *at)
+                Self::build_planned_task(prepared, weights, own, &spots, *at)
             })
             .collect();
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
@@ -93,20 +93,20 @@ impl PlanLayout {
     }
 
     /// One kept task with its unit and shard.
-    fn placed_task(
+    fn build_planned_task(
         prepared: &PreparedRequest<'_>,
         weights: &[TaskWeight],
         needs: Option<&BTreeSet<CapName>>,
         places: &TaskPlaces,
         at: usize,
     ) -> Option<PlannedTask> {
-        let (id, task) = prepared.task_at(at)?;
+        let (id, task) = prepared.find_task_at(at)?;
         let place = places.find_place(id)?;
         Some(PlannedTask {
             id: id.clone(),
             hash: task.hash.clone(),
             hash_reason: task.hash_reason.clone(),
-            cache: prepared.task_cache_state(task),
+            cache: prepared.to_cache_state(task),
             tags: task.all_tags().cloned().collect(),
             needs: needs.into_iter().flatten().cloned().collect(),
             weight: weights.get(at)?.clone(),

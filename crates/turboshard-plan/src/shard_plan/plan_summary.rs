@@ -11,7 +11,7 @@ use crate::runner_count::RunnerCount;
 use crate::runner_pool::{FleetKind, RunnerPool};
 use crate::selected_tasks::{SelectedTasks, TaskVerdict};
 
-/// A count of tasks, units or shards.
+/// A count in a plan summary: tasks, units or shards.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
 pub struct ReportCount(pub u32);

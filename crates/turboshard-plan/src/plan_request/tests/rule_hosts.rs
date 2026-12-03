@@ -40,7 +40,7 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
                 ..RunnerPool::plain_pool()
             };
             let mut hosts = [*first, *second].into_iter().chain([None]);
-            let tasks = base.tasks.mapped(|_, task| {
+            let tasks = base.tasks.clone().map_tasks(|_, task| {
                 let host = hosts.next().flatten();
                 let tags =
                     host.map(RuleHost::needing_tag).into_iter().collect();

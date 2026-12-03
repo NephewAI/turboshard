@@ -32,10 +32,10 @@ impl ShardPlan {
         Self {
             version: PlanVersion(2),
             pools: Self::summarize_pool_use(prepared, &layout),
-            groups: Self::group_summaries(prepared, &layout),
+            groups: Self::summarize_groups(prepared, &layout),
             tasks: layout.tasks,
             skipped: SkippedTasks::from_selection(selected, deferred.len()),
-            hashes: Self::graph_hashes(prepared),
+            hashes: Self::collect_graph_hashes(prepared),
             units: layout.units,
             shards: layout.shards,
             left: left.map(|left| left.shards).unwrap_or_default(),
@@ -46,7 +46,7 @@ impl ShardPlan {
     }
 
     /// Every task's hash in the graph, hit or miss.
-    fn graph_hashes(
+    fn collect_graph_hashes(
         prepared: &PreparedRequest<'_>,
     ) -> BTreeMap<TaskKey, TaskHash> {
         let tasks = prepared.tasks.iter();
@@ -66,7 +66,7 @@ impl ShardPlan {
     }
 
     /// Each job group's totals, empty groups included.
-    fn group_summaries(
+    fn summarize_groups(
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,
     ) -> IndexMap<JobGroup, GroupSummary> {

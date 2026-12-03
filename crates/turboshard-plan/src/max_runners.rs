@@ -59,10 +59,10 @@ pub struct MaxError {
     pub raw: InputText,
 }
 
-/// The ways a max is written: a YAML number or a string from Pkl.
+/// A max as written in the config: a YAML number or a string from Pkl.
 #[derive(Deserialize)]
 #[serde(untagged)]
-enum MaxText {
+enum WrittenMax {
     /// A number, whole or not.
     Number(f64),
     /// Text.
@@ -102,9 +102,9 @@ impl fmt::Display for MaxRunners {
 
 impl<'de> Deserialize<'de> for MaxRunners {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        let text = match MaxText::deserialize(de)? {
-            MaxText::Number(number) => number.to_string(),
-            MaxText::Text(text) => text,
+        let text = match WrittenMax::deserialize(de)? {
+            WrittenMax::Number(number) => number.to_string(),
+            WrittenMax::Text(text) => text,
         };
         text.parse().map_err(de::Error::custom)
     }

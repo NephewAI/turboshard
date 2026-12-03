@@ -94,7 +94,7 @@ impl UnitFacts {
     ) -> ShardUnit {
         let pools = &prepared.request.pools;
         let pins = self.pins.get(&head).into_iter().flatten();
-        let ids = members.iter().filter_map(|at| prepared.task_at(*at));
+        let ids = members.iter().filter_map(|at| prepared.find_task_at(*at));
         ShardUnit {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
             duration: self.time.get(&head).copied().unwrap_or_default(),

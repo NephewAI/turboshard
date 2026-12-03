@@ -38,7 +38,7 @@ impl TaskExplainer<'_, '_> {
         let absent = StepReason::new(PlanStep::Select, text);
         let reasons = found.map_or_else(
             || vec![absent],
-            |(at, (_, task))| self.node_reasons(at, id, task),
+            |(at, (_, task))| self.list_node_reasons(at, id, task),
         );
         TaskExplanation {
             task: id.clone(),
@@ -47,13 +47,13 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// The reasons for a task in the graph.
-    fn node_reasons(
+    fn list_node_reasons(
         &self,
         at: usize,
         id: &TaskKey,
         task: &TurboTask,
     ) -> Vec<StepReason> {
-        let text = self.selection_text(at, task);
+        let text = self.describe_selection(at, task);
         let selected = StepReason::new(PlanStep::Select, text);
         if self.left.contains(&at) {
             let text = "left out: the other run runs this id and hash";
@@ -63,13 +63,13 @@ impl TaskExplainer<'_, '_> {
             let planned = (self.layout.tasks.iter())
                 .find(|task| task.id == *id)
                 .into_iter()
-                .flat_map(|task| self.placed_reasons(task));
+                .flat_map(|task| self.list_placed_reasons(task));
             std::iter::once(selected).chain(planned).collect()
         }
     }
 
     /// The reasons for a task that was planned and placed.
-    fn placed_reasons(&self, planned: &PlannedTask) -> Vec<StepReason> {
+    fn list_placed_reasons(&self, planned: &PlannedTask) -> Vec<StepReason> {
         let join = |items: Vec<String>| items.join(", ");
         let tags = join(planned.tags.iter().map(ToString::to_string).collect());
         let needs =
@@ -78,7 +78,7 @@ impl TaskExplainer<'_, '_> {
         let tasks = unit.into_iter().flat_map(|unit| &unit.tasks);
         let with = join(tasks.map(ToString::to_string).collect());
         let pools = unit
-            .map(|unit| self.pool_names_text(&unit.eligible))
+            .map(|unit| self.list_pool_names(&unit.eligible))
             .unwrap_or_default();
         [
             (PlanStep::Needs, format!("tags {tags}; needs {needs}")),
@@ -88,7 +88,10 @@ impl TaskExplainer<'_, '_> {
                 format!("unit {} with {with}", planned.unit.0),
             ),
             (PlanStep::Eligible, format!("eligible pools: {pools}")),
-            (PlanStep::Runners, self.runners_text(&planned.shard.group)),
+            (
+                PlanStep::Runners,
+                self.describe_runners(&planned.shard.group),
+            ),
             (
                 PlanStep::Placed,
                 format!("placed in shard {}", planned.shard),
@@ -100,10 +103,10 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// Why selection kept or dropped the task.
-    fn selection_text(&self, at: usize, task: &TurboTask) -> String {
+    fn describe_selection(&self, at: usize, task: &TurboTask) -> String {
         let hash = task.hash.as_ref();
         let hash = hash.map_or("no hash".to_owned(), ToString::to_string);
-        let cache = match self.prepared.task_cache_state(task) {
+        let cache = match self.prepared.to_cache_state(task) {
             CacheState::Hit => "hit",
             CacheState::Miss => "miss",
             CacheState::Unknown => "unknown",
@@ -124,7 +127,7 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// Pool names for positions.
-    fn pool_names_text(&self, eligible: &BTreeSet<usize>) -> String {
+    fn list_pool_names(&self, eligible: &BTreeSet<usize>) -> String {
         let pools = &self.prepared.request.pools;
         let listed = eligible.iter().filter_map(|at| pools.get(*at));
         let names: Vec<String> =
@@ -133,9 +136,9 @@ impl TaskExplainer<'_, '_> {
     }
 
     /// How many runners the group's classes took.
-    fn runners_text(&self, group: &JobGroup) -> String {
+    fn describe_runners(&self, group: &JobGroup) -> String {
         let layout = self.layout;
-        let took = layout.placed.took_runners(&layout.classes, group);
+        let took = layout.placed.count_group_runners(&layout.classes, group);
         let wanted = &layout.placed.wanted;
         let wanted = wanted.get(group).map_or(0, |count| count.0);
         format!("group {group} took {took} runners, of {wanted} wanted")

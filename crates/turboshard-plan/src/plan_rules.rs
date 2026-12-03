@@ -59,7 +59,7 @@ impl PlanRules {
     }
 
     /// The positions of the tasks in a layer, in order.
-    pub(crate) fn in_layer(&self, side: DeferLayer) -> Vec<usize> {
+    pub(crate) fn list_layer_tasks(&self, side: DeferLayer) -> Vec<usize> {
         let layered = self.task_layer.iter().filter(|(_, own)| *own == side);
         let tasks: BTreeSet<usize> = layered.map(|(at, _)| *at).collect();
         tasks.into_iter().collect()

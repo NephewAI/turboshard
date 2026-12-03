@@ -14,7 +14,7 @@ impl PlanRules {
     /// The tags that name needs and pins, and the unit rules.
     pub(super) fn with_tags(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
-        let tags = prepared.tags_by_position();
+        let tags = prepared.list_positioned_tags();
         let limit = request.units.shared_prerequisite_seconds;
         let limit = DurationMillis::from(limit);
         Self {
