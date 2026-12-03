@@ -3,7 +3,6 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, DurationMillis};
 
 use super::capability_scope::CapabilityScope;
@@ -103,14 +102,16 @@ impl SetupTask {
         &self,
         run: &mut SetupRun,
     ) -> Result<(), RunError> {
+        let unsupported = |reason| InvalidSetupError::Unsupported { reason };
         let (specs, post) = match &self.setup.body {
             SetupBody::Action(used) => (
                 vec![StepSpec::build_action_step(&self.capability, used)],
                 Vec::new(),
             ),
-            SetupBody::Steps { steps, post } => {
-                (collect_step_specs(steps)?, collect_step_specs(post)?)
-            }
+            SetupBody::Steps { steps, post } => (
+                StepSpec::from_job_steps(steps).map_err(unsupported)?,
+                StepSpec::from_job_steps(post).map_err(unsupported)?,
+            ),
         };
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));
         let result = run
@@ -131,15 +132,4 @@ impl SetupTask {
             ready: millis(self.shared.began.elapsed()),
         }
     }
-}
-
-/// The steps a config holds, as specs the runner takes.
-fn collect_step_specs(
-    steps: &[Step],
-) -> Result<Vec<StepSpec>, InvalidSetupError> {
-    steps
-        .iter()
-        .map(StepSpec::from_job)
-        .collect::<Result<_, _>>()
-        .map_err(|reason| InvalidSetupError::Unsupported { reason })
 }

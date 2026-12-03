@@ -31,16 +31,16 @@ impl BodyPart {
 
 /// Plain text, then an expression.
 #[derive(Debug, TypeGenerator)]
-struct Chunk {
+struct TextBeforeExpression {
     /// The text before the expression.
     before: String,
     /// The expression's body.
     parts: Vec<BodyPart>,
 }
 
-impl Chunk {
+impl TextBeforeExpression {
     /// The plain text, which holds no `$`, and the body.
-    fn render_chunk(&self) -> (String, String) {
+    fn render_text_and_body(&self) -> (String, String) {
         let body = self.parts.iter().map(BodyPart::render_part).collect();
         (self.before.replace('$', ""), body)
     }
@@ -49,10 +49,12 @@ impl Chunk {
 #[test]
 fn every_expression_is_found_exactly_between_the_plain_text() {
     check!()
-        .with_type::<(Vec<Chunk>, String)>()
+        .with_type::<(Vec<TextBeforeExpression>, String)>()
         .for_each(|(chunks, tail)| {
-            let rendered: Vec<(String, String)> =
-                chunks.iter().map(Chunk::render_chunk).collect();
+            let rendered: Vec<(String, String)> = chunks
+                .iter()
+                .map(TextBeforeExpression::render_text_and_body)
+                .collect();
             let tail = tail.replace('$', "");
             let text: String = rendered
                 .iter()

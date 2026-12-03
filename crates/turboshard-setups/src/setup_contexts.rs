@@ -12,7 +12,7 @@ mod secret_value;
 
 use crate::fetch::ZipballSource;
 use serde_json::Value;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::{fmt, io};
 
@@ -75,7 +75,7 @@ impl SetupContexts {
         matrix: &MatrixContext,
         (workspace, temp): (PathBuf, PathBuf),
     ) -> Result<Self, ContextError> {
-        let event = Self::read_event(run.event_path.as_deref())?;
+        let event = run.read_event()?;
         Ok(Self {
             run,
             runner,
@@ -90,19 +90,6 @@ impl SetupContexts {
             temp,
             expressions: None,
         })
-    }
-
-    /// The event payload, `null` when the run has none.
-    fn read_event(path: Option<&Path>) -> Result<Value, ContextError> {
-        let Some(path) = path.filter(|path| path.is_file()) else {
-            return Ok(Value::Null);
-        };
-        let wrong = |reason: String| ContextError::Event { reason };
-        let text =
-            std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
-        let json =
-            serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
-        Ok(json)
     }
 
     /// Makes `github.token` this token, which the log never shows.

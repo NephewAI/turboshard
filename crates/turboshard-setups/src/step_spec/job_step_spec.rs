@@ -62,3 +62,12 @@ impl StepSpec {
         })
     }
 }
+
+impl StepSpec {
+    /// The specs of a config's `steps:`, or why one can't run in a setup.
+    pub(crate) fn from_job_steps(
+        steps: &[JobStep],
+    ) -> Result<Vec<Self>, String> {
+        steps.iter().map(Self::from_job).collect()
+    }
+}

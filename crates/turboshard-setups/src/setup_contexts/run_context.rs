@@ -3,7 +3,10 @@
 use std::path::PathBuf;
 
 use bolero_generator::TypeGenerator;
+use serde_json::Value;
 use turboshard_plan::{RunAttempt, RunId};
+
+use super::ContextError;
 
 /// The run's number in its workflow, from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -52,4 +55,20 @@ pub struct RunContext {
     pub head_ref: Option<String>,
     /// `GITHUB_WORKSPACE`, where the repository is checked out.
     pub workspace: Option<PathBuf>,
+}
+
+impl RunContext {
+    /// The event payload, `null` when the run has none.
+    pub(super) fn read_event(&self) -> Result<Value, ContextError> {
+        let Some(path) = self.event_path.as_ref().filter(|path| path.is_file())
+        else {
+            return Ok(Value::Null);
+        };
+        let wrong = |reason: String| ContextError::Event { reason };
+        let text =
+            std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
+        let json =
+            serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
+        Ok(json)
+    }
 }

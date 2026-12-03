@@ -1,7 +1,6 @@
 //! A port of the runner's path-file parsing.
 
-/// The directories `AddPathFileCommand` prepends, from `FileCommandManager.cs`:
-/// `ReadAllLines`, blanks skipped, repeats last.
+/// The directories the runner prepends: blanks skipped, repeats last.
 pub(super) fn parse_directories(text: &str) -> Vec<String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = Vec::new();

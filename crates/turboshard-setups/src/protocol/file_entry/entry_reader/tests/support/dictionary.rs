@@ -2,8 +2,7 @@
 
 use super::EntryPairs;
 
-/// The dictionary of the entries, an ordinal ignore-case one keeping each
-/// name's first spelling, sorted.
+/// The entries as the runner's dictionary keeps them, sorted.
 pub(in super::super) fn build_dictionary(
     entries: &[(String, String)],
     ignore_case: bool,
