@@ -21,4 +21,3 @@ pub(crate) use self::repo::GeneratedRepo;
 pub(crate) use self::scenarios::RunScenarios;
 pub(crate) use self::written::WrittenWorkspace;
 pub(crate) use crate::commands::tests::support::CaseError;
-pub(crate) use crate::tests::support::CaseBudget;

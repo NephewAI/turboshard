@@ -15,9 +15,7 @@ use self::kinds::{
 };
 use self::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
-use crate::tests::support::{
-    CaseBudget, CaseCount, TestFailure, WrittenWorkspace, block_on_case,
-};
+use crate::tests::support::{TestFailure, WrittenWorkspace, block_on_case};
 
 /// The definition of the task `gen`, which `build` depends on.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -89,17 +87,13 @@ impl TaskDefinitionCase {
     }
 }
 
-/// Cases the property runs.
-static CASES: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
-
 #[tokio::test(flavor = "multi_thread")]
 async fn the_graph_reads_caching_commands_and_listing_from_turbo_json() {
     check!()
         .with_type::<TaskDefinitionCase>()
+        .with_iterations(24)
         .for_each(|definition| {
-            if CASES.spend_case() {
-                let outcome = block_on_case(definition.check_definitions());
-                assert!(outcome.is_ok(), "{outcome:?}");
-            }
+            let outcome = block_on_case(definition.check_definitions());
+            assert!(outcome.is_ok(), "{outcome:?}");
         });
 }

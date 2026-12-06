@@ -6,12 +6,10 @@ use crate::{
     ActionRefError, ConfigError, ConfigSource, LoadedConfig, RawConfig,
 };
 
-mod budget;
 mod name_checks;
 mod repo_config;
 mod sample_case;
 
-pub(crate) use budget::{CaseBudget, CaseCount};
 pub use repo_config::RepoConfig;
 pub use sample_case::SampleCase;
 

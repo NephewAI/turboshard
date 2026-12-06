@@ -9,9 +9,7 @@ use serde_json::Value;
 use super::expr_client::HelperMode;
 use super::{ExprClient, ExprContext, ExprError};
 use crate::setup_contexts::ExpressionHelper;
-use crate::tests::support::{
-    CaseBudget, CaseCount, block_on_future, find_expression_helper,
-};
+use crate::tests::support::{block_on_future, find_expression_helper};
 
 mod docs_file;
 mod hashing;
@@ -37,21 +35,19 @@ async fn documented_examples_evaluate_to_the_documented_values() {
         });
 }
 
-/// How many cases the properties below run.
-static ROUND_TRIPS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
-
 #[tokio::test(flavor = "multi_thread")]
 async fn text_without_expressions_interpolates_to_itself() {
     let cx = AssertUnwindSafe(ExprContext::build_served(Value::Null));
-    check!().with_type::<String>().for_each(|text| {
-        let plain = text.replace("${{", "");
-        let back = ROUND_TRIPS.try_spend_case().then(|| {
-            block_on_future(
+    check!()
+        .with_type::<String>()
+        .with_iterations(100)
+        .for_each(|text| {
+            let plain = text.replace("${{", "");
+            let back = block_on_future(
                 cx.ask_helper::<String>(HelperMode::Interpolate, &plain),
-            )
+            );
+            assert_eq!(back.ok(), Some(plain));
         });
-        assert!(back.is_none_or(|text| text.ok().as_ref() == Some(&plain)));
-    });
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -59,16 +55,15 @@ async fn an_expression_is_replaced_by_its_text_between_the_rest() {
     let cx = AssertUnwindSafe(ExprContext::build_served(Value::Null));
     check!()
         .with_type::<(String, String, String)>()
+        .with_iterations(100)
         .for_each(|(a, b, c)| {
             let (a, c) = (a.replace("${{", ""), c.replace("${{", ""));
             let text = format!("{a}${{{{ '{}' }}}}{c}", b.replace('\'', "''"));
-            let out = ROUND_TRIPS.try_spend_case().then(|| {
-                block_on_future(
-                    cx.ask_helper::<String>(HelperMode::Interpolate, &text),
-                )
-            });
+            let out = block_on_future(
+                cx.ask_helper::<String>(HelperMode::Interpolate, &text),
+            );
             let want = format!("{a}{b}{c}");
-            assert!(out.is_none_or(|got| got.ok().as_ref() == Some(&want)));
+            assert_eq!(out.ok(), Some(want));
         });
 }
 

@@ -1,6 +1,5 @@
 //! The contexts setups read: the runner, the matrix and the event.
 
-use crate::tests::support::{CaseBudget, CaseCount};
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -101,19 +100,14 @@ fn an_event_file_is_read_exactly_when_it_holds_json() {
     );
 }
 
-/// How many cases the property below runs.
-static CONTEXTS: CaseBudget = CaseBudget::from_cases(CaseCount::PLENTY);
-
 #[tokio::test(flavor = "multi_thread")]
 async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
-    check!().with_type::<([String; 7], u64, bool)>().for_each(
-        |(words, number, token)| {
-            if !CONTEXTS.try_spend_case() {
-                return Ok(());
-            }
+    check!()
+        .with_type::<([String; 7], u64, bool)>()
+        .with_iterations(100)
+        .for_each(|(words, number, token)| {
             block_on_future(
                 IdentityCase::new(words, *number, *token).run_case(),
             )
-        },
-    );
+        });
 }

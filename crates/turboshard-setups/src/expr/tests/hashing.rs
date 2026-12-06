@@ -4,19 +4,14 @@ use bolero::check;
 use sha2::{Digest, Sha256};
 
 use super::support::{HashWorkspace, WrittenFile};
-use crate::tests::support::{CaseBudget, CaseCount, block_on_future};
-
-/// How many cases the property below runs.
-static HASHES: CaseBudget = CaseBudget::from_cases(CaseCount::FEW);
+use crate::tests::support::block_on_future;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn hash_files_hashes_matches_in_order_and_skips_negated_and_outside() {
     check!()
         .with_type::<Vec<WrittenFile>>()
+        .with_iterations(3)
         .for_each(|written| {
-            if !HASHES.try_spend_case() {
-                return Ok(());
-            }
             let work = HashWorkspace::write_files(written)?;
             let cx = work.workspace_context();
             let hash = |args: &str| {
@@ -36,19 +31,20 @@ async fn hash_files_hashes_matches_in_order_and_skips_negated_and_outside() {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn hash_files_includes_dotfiles() {
-    check!().with_type::<Vec<u8>>().for_each(|bytes| {
-        if !HASHES.try_spend_case() {
-            return Ok(());
-        }
-        let work = HashWorkspace::write_files(&[])?;
-        work.write_dotfile(bytes)?;
-        let value = block_on_future(
-            work.workspace_context()
-                .evaluate_value::<String>("hashFiles('.dot')"),
-        )
-        .ok();
-        let expected = format!("{:x}", Sha256::digest(Sha256::digest(bytes)));
-        assert_eq!(value, Some(expected));
-        Ok::<_, std::io::Error>(())
-    });
+    check!()
+        .with_type::<Vec<u8>>()
+        .with_iterations(3)
+        .for_each(|bytes| {
+            let work = HashWorkspace::write_files(&[])?;
+            work.write_dotfile(bytes)?;
+            let value = block_on_future(
+                work.workspace_context()
+                    .evaluate_value::<String>("hashFiles('.dot')"),
+            )
+            .ok();
+            let expected =
+                format!("{:x}", Sha256::digest(Sha256::digest(bytes)));
+            assert_eq!(value, Some(expected));
+            Ok::<_, std::io::Error>(())
+        });
 }

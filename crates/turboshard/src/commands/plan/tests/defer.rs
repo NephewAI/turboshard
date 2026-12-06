@@ -5,10 +5,7 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CaseBudget, Failure, PlanCase, PlanSetup, PlanWorkspace};
-
-/// How many workspaces the property runs.
-static DEFERRALS: CaseBudget = CaseBudget::with_few_cases();
+use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
 /// How the second run's workspace differs from the first's.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -43,10 +40,8 @@ impl DeferChange {
 fn defer_to_leaves_out_exactly_the_shared_tasks_and_puts_them_in_left() {
     check!()
         .with_type::<(PlanWorkspace, DeferChange)>()
+        .with_iterations(3)
         .for_each(|(workspace, change)| {
-            if !DEFERRALS.spend_case() {
-                return Ok(());
-            }
             let workspace = workspace.with_passing_tasks();
             let case = PlanCase::open_case(&workspace)?;
             case.plan_with(&PlanSetup::for_run(4001))?;

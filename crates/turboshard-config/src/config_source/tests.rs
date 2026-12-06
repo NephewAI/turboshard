@@ -2,10 +2,7 @@ use bolero::{check, one_value_of};
 
 use super::{ConfigSource, KeyPath};
 use crate::RawConfig;
-use crate::tests::support::{CaseBudget, CaseCount, CaseError};
-
-/// How many cases the placing property runs.
-static PLACING_CASES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
+use crate::tests::support::CaseError;
 
 #[test]
 fn every_key_path_starts_at_its_own_key_inside_its_parent() {
@@ -74,23 +71,28 @@ struct ConfigWithKeys {
 
 #[test]
 fn a_path_the_file_lacks_is_placed_at_the_nearest_path_it_has() {
-    check!().with_type::<ConfigWithKeys>().for_each(|placing| {
-        if !PLACING_CASES.spend_case() {
-            return Ok(());
-        }
-        let source = placing.raw.index_case()?;
-        let bare = ConfigSource {
-            spans: std::collections::BTreeMap::new(),
-            ..source.clone()
-        };
-        source.spans.keys().for_each(|path| {
-            let deeper = placing
-                .extra_keys
-                .iter()
-                .fold(path.clone(), |built, key| built.with_key(key.as_str()));
-            assert_eq!(source.key_span_at(&deeper), source.key_span_at(path));
-            assert_eq!(bare.value_span_at(&deeper).offset(), 0);
+    check!()
+        .with_type::<ConfigWithKeys>()
+        .with_iterations(100)
+        .for_each(|placing| {
+            let source = placing.raw.index_case()?;
+            let bare = ConfigSource {
+                spans: std::collections::BTreeMap::new(),
+                ..source.clone()
+            };
+            source.spans.keys().for_each(|path| {
+                let deeper = placing
+                    .extra_keys
+                    .iter()
+                    .fold(path.clone(), |built, key| {
+                        built.with_key(key.as_str())
+                    });
+                assert_eq!(
+                    source.key_span_at(&deeper),
+                    source.key_span_at(path)
+                );
+                assert_eq!(bare.value_span_at(&deeper).offset(), 0);
+            });
+            Ok::<(), CaseError>(())
         });
-        Ok::<(), CaseError>(())
-    });
 }

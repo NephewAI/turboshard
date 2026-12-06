@@ -10,12 +10,8 @@ use serde_json::Value;
 
 use self::kinds::{FleetCredential, FleetReply, TestFleet};
 use super::support::{
-    CaseBudget, Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace,
-    RUN_TOKEN,
+    Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace, RUN_TOKEN,
 };
-
-/// How many workspaces the property runs.
-static FLEETS: CaseBudget = CaseBudget::with_some_cases();
 
 /// The config before the fleets: an unlimited pool.
 const HEAD: &str = concat!(
@@ -106,16 +102,16 @@ impl FleetScenario {
 
 #[test]
 fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them() {
-    check!().with_type::<FleetScenario>().for_each(|scenario| {
-        if !FLEETS.spend_case() {
-            return Ok(());
-        }
-        let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
-        case.write(".github/turboshard.yml", &scenario.scenario_config())?;
-        scenario.serve_fleets_into_case(&case);
-        let started = Instant::now();
-        let outcome = case.plan_with(&scenario.scenario_setup())?;
-        scenario.assert_plan_holds(&outcome.file, started.elapsed());
-        Ok::<(), Failure>(())
-    });
+    check!()
+        .with_type::<FleetScenario>()
+        .with_iterations(12)
+        .for_each(|scenario| {
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
+            case.write(".github/turboshard.yml", &scenario.scenario_config())?;
+            scenario.serve_fleets_into_case(&case);
+            let started = Instant::now();
+            let outcome = case.plan_with(&scenario.scenario_setup())?;
+            scenario.assert_plan_holds(&outcome.file, started.elapsed());
+            Ok::<(), Failure>(())
+        });
 }

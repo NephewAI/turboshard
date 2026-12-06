@@ -13,24 +13,14 @@ use self::support::{
 };
 use crate::commands::gate::{GateVerdict, JobCount};
 use crate::commands::tests::support::mock::MockCase;
-use crate::tests::support::CaseBudget;
-
-/// How many runs the stored-state property reads.
-static STORED: CaseBudget = CaseBudget::with_some_cases();
 
 #[test]
 fn the_failure_summary_names_exactly_the_stored_failed_tasks() {
-    check!().with_type::<RunFixture>().for_each(|run| {
-        if STORED.spend_case() {
-            run.check_explanation()
-        } else {
-            Ok(())
-        }
-    });
+    check!()
+        .with_type::<RunFixture>()
+        .with_iterations(12)
+        .for_each(RunFixture::check_explanation);
 }
-
-/// How many cases the property below runs.
-static CANCELS: CaseBudget = CaseBudget::with_many_cases();
 
 #[test]
 fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
@@ -41,8 +31,10 @@ fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
             .values(0..8u16),
         0..8u16,
     );
-    check!().with_generator(cases).for_each(|(ids, this)| {
-        if CANCELS.spend_case() {
+    check!()
+        .with_generator(cases)
+        .with_iterations(100)
+        .for_each(|(ids, this)| {
             let step = StepFixture::open_step(MockCase::open_mock_case())?;
             let ids: Vec<u16> = ids.iter().copied().collect();
             let mut listing = RunListing(&step).serve_listing(&ids);
@@ -60,8 +52,5 @@ fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
             assert_eq!(listing.calls(), 1);
             listing.delete();
             Ok::<(), CaseError>(())
-        } else {
-            Ok(())
-        }
-    });
+        });
 }

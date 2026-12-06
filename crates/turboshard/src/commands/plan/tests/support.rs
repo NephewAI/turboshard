@@ -25,4 +25,3 @@ pub(super) use self::failure::{Attempt, Failure, find_failure_place};
 pub(super) use self::outcome::PlanOutcome;
 pub(super) use self::setup::PlanSetup;
 pub(super) use self::workspace::{CONFIG, PlanWorkspace};
-pub(super) use crate::tests::support::CaseBudget;

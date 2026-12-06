@@ -5,12 +5,7 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{
-    CONFIG, CaseBudget, Failure, PlanCase, PlanSetup, PlanWorkspace,
-};
-
-/// How many workspaces the property runs.
-static AFFECTED: CaseBudget = CaseBudget::with_few_cases();
+use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
 
 /// The tasks a plan may hold, and the ones it must.
 #[derive(Debug, Default)]
@@ -107,13 +102,13 @@ impl AffectedBase {
 
 #[test]
 fn an_affected_plan_holds_only_the_tasks_of_what_changed_since_the_base() {
-    check!().with_type::<PlanWorkspace>().for_each(|workspace| {
-        if !AFFECTED.spend_case() {
-            return Ok(());
-        }
-        [AffectedBase::Config, AffectedBase::Event]
-            .into_iter()
-            .try_for_each(|base| base.assert_affected_holds(workspace))?;
-        Ok::<(), Failure>(())
-    });
+    check!()
+        .with_type::<PlanWorkspace>()
+        .with_iterations(3)
+        .for_each(|workspace| {
+            [AffectedBase::Config, AffectedBase::Event]
+                .into_iter()
+                .try_for_each(|base| base.assert_affected_holds(workspace))?;
+            Ok::<(), Failure>(())
+        });
 }

@@ -6,8 +6,7 @@ use turboshard_plan::AffectedScope;
 
 use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{
-    CaseBudget, CaseCount, FixtureWorkspace, TestFailure, WorkspaceEdit,
-    block_on_case,
+    FixtureWorkspace, TestFailure, WorkspaceEdit, block_on_case,
 };
 
 /// A workspace and an uncommitted edit to it.
@@ -38,16 +37,14 @@ impl EditedWorkspace {
     }
 }
 
-/// Cases the property runs.
-static CASES: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
-
 #[tokio::test(flavor = "multi_thread")]
 async fn an_edit_affects_exactly_its_package_and_the_packages_depending_on_it()
 {
-    check!().with_type::<EditedWorkspace>().for_each(|edited| {
-        if CASES.spend_case() {
+    check!()
+        .with_type::<EditedWorkspace>()
+        .with_iterations(24)
+        .for_each(|edited| {
             let outcome = block_on_case(edited.check_affected_scope());
             assert!(outcome.is_ok(), "{outcome:?}");
-        }
-    });
+        });
 }
