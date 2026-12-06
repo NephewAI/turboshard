@@ -6,7 +6,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use tempfile::TempDir;
 
 use super::CaseError;
-use crate::commands::tests::support::mock::MockCase;
+use crate::commands::gate::{GateVerdict, JobResult, JobResults};
+use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
@@ -71,4 +72,14 @@ impl StepFixture {
     pub(crate) fn read_written_file(&self, name: &str) -> String {
         fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
     }
+}
+
+/// The verdict of two cancelled jobs, asking `environment` for a newer run.
+pub(crate) fn judge_cancelled_jobs(
+    environment: &ProcessEnvironment,
+) -> Result<GateVerdict, CaseError> {
+    let results = JobResults(vec![JobResult::Cancelled; 2]);
+    let lookup = async || environment.find_newer_run().await;
+    let judged = GateVerdict::judge_jobs(&results, JobResult::Success, lookup);
+    Ok(run_case_on_runtime(judged)??)
 }

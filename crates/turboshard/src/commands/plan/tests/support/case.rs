@@ -2,14 +2,11 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::Failure;
 use super::PlanWorkspace;
 use crate::commands::tests::support::git::commit_all;
-
-/// How many cases this process opened.
-static CASES: AtomicUsize = AtomicUsize::new(0);
+use crate::commands::tests::support::mock::MockCase;
 
 /// A written workspace.
 pub(crate) struct PlanCase {
@@ -24,7 +21,7 @@ impl PlanCase {
     pub(crate) fn open_case(
         workspace: &PlanWorkspace,
     ) -> Result<Self, Failure> {
-        let id = CASES.fetch_add(1, Ordering::Relaxed);
+        let id = MockCase::open_mock_case().0;
         let dir = tempfile::tempdir()?;
         let case = Self { dir, id };
         fs::create_dir_all(case.checkout_root())?;
@@ -62,6 +59,11 @@ impl PlanCase {
         let path = temp.join(name);
         fs::write(&path, text)?;
         Ok(path)
+    }
+
+    /// The mock case this case's number names.
+    pub(super) const fn mock(&self) -> MockCase {
+        MockCase(self.id)
     }
 
     /// The owner this case's GitHub mock answers for.

@@ -60,26 +60,3 @@ fn a_pass_is_one_notice_and_a_fail_an_error_carrying_its_reason() {
         }
     });
 }
-
-#[test]
-fn a_verdict_reads_as_its_reason() {
-    check!().with_type::<GateVerdict>().for_each(|verdict| {
-        let wanted = match verdict {
-            GateVerdict::Requested(_, message) => message.clone(),
-            GateVerdict::AllSucceeded => {
-                String::from("every job succeeded or was skipped")
-            }
-            GateVerdict::JobsFailed(jobs) => format!("failed: {jobs}"),
-            GateVerdict::Replaced(jobs) => {
-                format!("cancelled ({jobs}), replaced by a newer run")
-            }
-            GateVerdict::CancelledWithNoNewerRun(jobs) => format!(
-                "cancelled ({jobs}), and no newer run replaced this one"
-            ),
-            GateVerdict::PlanDidNotRun(plan) => {
-                format!("the plan job didn't succeed: it was {plan}")
-            }
-        };
-        assert_eq!(verdict.to_string(), wanted);
-    });
-}

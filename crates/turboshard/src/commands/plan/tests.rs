@@ -5,7 +5,6 @@ mod base;
 mod defer;
 mod defer_fails;
 mod event;
-mod fault_env;
 mod fault_setups;
 mod faults;
 mod fleets;

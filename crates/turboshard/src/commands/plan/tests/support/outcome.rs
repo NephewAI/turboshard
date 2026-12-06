@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
-use turboshard_plan::{GroupMatrices, MatrixEntry};
+use turboshard_plan::{GroupMatrices, JobGroup, MatrixEntry};
 
 use super::Failure;
 use turboshard_setups::protocol::EntryName;
@@ -31,6 +31,25 @@ impl PlanOutcome {
         value
             .map(AsRef::as_ref)
             .ok_or_else(|| Failure::msg(format!("missing {name}")))
+    }
+
+    /// The seconds plan.json says `group` is planned for.
+    pub(crate) fn planned_seconds_of(&self, group: &JobGroup) -> u64 {
+        let at = format!("/groups/{group}/planned_seconds");
+        let seconds = self.file.pointer(&at);
+        seconds.and_then(Value::as_u64).unwrap_or(0)
+    }
+
+    /// Whether the summary has `group`'s row, for `shards` shards in `box`.
+    pub(crate) fn has_summary_row(
+        &self,
+        group: &JobGroup,
+        shards: usize,
+    ) -> bool {
+        let planned = self.planned_seconds_of(group);
+        let pools = format!("box ×{shards}");
+        let row = format!("| {group} | {shards} | {pools} | {planned} |");
+        self.summary.contains(&row)
     }
 
     /// Whether an output was set.

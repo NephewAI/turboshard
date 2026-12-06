@@ -11,8 +11,8 @@ pub use self::task_failure::TaskFailure;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHubClient;
-use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::commands::run::RunError;
+use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::environment::ProcessEnvironment;
 
 impl ProcessEnvironment {

@@ -1,18 +1,38 @@
 //! A generated workspace of a few pnpm packages.
 
 use std::collections::BTreeSet;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::TaskKey;
 
-use super::layout::WorkspaceLayout;
 use super::{CaseError, CheckOutcome, PackageSpec, TaskNeed, WrittenWorkspace};
 use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::mock::MockCase;
+use crate::commands::tests::support::pnpm::PnpmRoot;
 
-/// How many workspaces this process wrote, which names their packages.
-static WRITTEN: AtomicUsize = AtomicUsize::new(0);
+/// The config every workspace carries.
+const CONFIG: &str = r"tasks: [check]
+pools:
+  linux:
+    runs-on: ubuntu-latest
+    has: [linux]
+capabilities:
+  boom:
+    steps:
+      - run: echo BOOM; exit 1
+  fine:
+    steps:
+      - run: echo FINE=1 >> $GITHUB_ENV
+cancel-on-failure: [pull_request]
+";
+
+/// The turbo.json every workspace shares.
+const TURBO_JSON: &str = r#"{
+  "tasks": {
+    "check": { "inputs": ["src/**", "package.json"], "outputs": ["out/**"] }
+  }
+}
+"#;
 
 /// A generated workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -40,17 +60,21 @@ impl GeneratedRepo {
         case: MockCase,
     ) -> Result<WrittenWorkspace, CaseError> {
         let dir = tempfile::tempdir()?;
-        let number = WRITTEN.fetch_add(1, Ordering::Relaxed);
-        WorkspaceLayout(self.packages.len()).write_shared_files(dir.path())?;
+        let shared = PnpmRoot {
+            turbo_json: TURBO_JSON,
+            config: CONFIG,
+            packages: self.packages.len(),
+        };
+        shared.write_shared_files(dir.path())?;
         self.packages
             .iter()
             .enumerate()
             .try_for_each(|(at, package)| {
-                let name = WrittenWorkspace::name_package(number, at);
+                let name = case.package_name(at);
                 package.write_package(dir.path(), at, &name)
             })?;
         init_and_commit(dir.path())?;
-        Ok(WrittenWorkspace::new(dir, case, self.clone(), number))
+        Ok(WrittenWorkspace::new(dir, case, self.clone()))
     }
 
     /// The failing scripts, and the tasks needing a setup the pool lacks.

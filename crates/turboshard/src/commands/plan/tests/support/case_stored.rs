@@ -6,9 +6,10 @@ use serde_json::Value;
 use super::Failure;
 use super::PlanCase;
 use crate::commands::plan::plan_file::store_plan_in_cache;
+use crate::commands::tests::support::mock::run_case_on_runtime;
+use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
-use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 use turboshard_turbo::{RemoteCache, TurboSettings};
@@ -29,22 +30,19 @@ impl PlanCase {
         id: u64,
         value: &Plan,
     ) -> Result<(), Failure> {
-        let runtime = tokio::runtime::Runtime::new()?;
-        runtime.block_on(async {
+        run_case_on_runtime(async {
             let cache = self.stored_cache()?;
             cache.put_plan(&self.stored_key(id), value).await?;
             Ok::<(), Failure>(cache.finish_uploads().await?)
-        })?;
-        Ok(())
+        })?
     }
 
     /// The plan run `id`'s first attempt stored; null when it stored none.
     pub(crate) fn read_stored_plan(&self, id: u64) -> Result<Value, Failure> {
-        let runtime = tokio::runtime::Runtime::new()?;
-        let stored = runtime.block_on(async {
+        let stored = run_case_on_runtime(async {
             let cache = self.stored_cache()?;
             Ok::<_, Failure>(cache.read_plan(&self.stored_key(id)).await?)
-        })?;
+        })??;
         Ok(stored.unwrap_or(Value::Null))
     }
 
@@ -84,10 +82,7 @@ impl PlanCase {
 
     /// A cache on the case's team, staged in its directory; needs a runtime.
     fn stored_cache(&self) -> Result<RemoteCache, Failure> {
-        let pairs = self
-            .env_settings()
-            .into_iter()
-            .map(|(name, text)| (String::from(name), text));
+        let pairs = self.mock().turbo_team_values();
         let staging = self.dir.path().join("stored");
         std::fs::create_dir_all(&staging)?;
         Ok(RemoteCache::connect_remote_cache(

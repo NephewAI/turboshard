@@ -78,11 +78,8 @@ impl PlanCase {
         entries: &[MatrixEntry],
     ) -> Result<(), Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
-        let settings = self
-            .env_settings()
-            .into_iter()
-            .map(|(name, value)| (String::from(name), value));
-        let settings = settings.into_iter().collect::<TurboSettings>();
+        let settings: TurboSettings =
+            self.mock().turbo_team_values().into_iter().collect();
         for entry in entries {
             let clone = tempfile::tempdir()?;
             let target = clone.path().join("clone");

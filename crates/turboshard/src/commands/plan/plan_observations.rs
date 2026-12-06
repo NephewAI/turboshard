@@ -9,8 +9,8 @@ use turboshard_plan::{
 };
 
 use super::github::FoundRecentPlan;
-use crate::commands::StoredPlan;
 use super::github_view::GitHubView;
+use crate::commands::StoredPlan;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::CacheLookup;
 use turboshard_turbo::graph::{LoadedGraph, TaskGraph};

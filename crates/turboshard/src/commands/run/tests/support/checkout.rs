@@ -2,15 +2,15 @@
 
 use std::fs;
 use std::path::PathBuf;
-use std::process::Command;
 
 use tempfile::TempDir;
 use turboshard_plan::{CacheForce, MatrixEntry};
 
 use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
+use crate::commands::tests::support::git::clone_repository;
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use crate::commands::{ChosenCommand, PlanInputs, RunInputs};
+use crate::commands::{ChosenCommand, PlanInputs, RunError, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
@@ -29,16 +29,7 @@ impl WorkspaceClone {
     ) -> Result<Self, CaseError> {
         let dir = tempfile::tempdir()?;
         let target = dir.path().join("clone");
-        let status = Command::new("git")
-            .arg("clone")
-            .arg("-q")
-            .arg(written.dir.path())
-            .arg(&target)
-            .status()?;
-        status
-            .success()
-            .then_some(())
-            .ok_or_else(|| CaseError::msg("git clone"))?;
+        clone_repository(written.dir.path(), &target)?;
         Ok(Self { dir })
     }
 
@@ -107,4 +98,14 @@ impl WorkspaceClone {
             ChosenCommand::Run(Box::new(inputs)).run_command(&environment),
         )?)
     }
+}
+
+/// Whether the shard passed; any error but a failed shard is the case's.
+pub(crate) fn has_shard_passed(ran: RunOutcome) -> Result<bool, CaseError> {
+    let failed = RunError::ShardFailed.to_string();
+    ran.map(|()| true).or_else(|report| {
+        (report.to_string() == failed)
+            .then_some(false)
+            .ok_or_else(|| CaseError::msg(format!("{report:?}")))
+    })
 }

@@ -6,18 +6,8 @@ use super::PlanSetup;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::MOCK_SERVER;
 use crate::tests::support::hosted_step_variables;
-use turboshard_turbo::mock::CacheMock;
 
 impl PlanCase {
-    /// The turbo values for this case's team on the shared cache mock.
-    pub(super) fn env_settings(&self) -> Vec<(&'static str, String)> {
-        vec![
-            ("TURBO_API", CacheMock::shared_instance().api_url()),
-            ("TURBO_TEAMID", format!("team_plan_{}", self.id)),
-            ("TURBO_TOKEN", "expected_token".to_owned()),
-        ]
-    }
-
     /// A file the runner would keep for the step, in the case's directory.
     fn runner_file(&self, name: &str) -> String {
         self.dir.path().join(name).display().to_string()
@@ -41,9 +31,7 @@ impl PlanCase {
             ("GITHUB_STEP_SUMMARY".into(), self.runner_file("summary")),
             ("GITHUB_PATH".into(), self.runner_file("path")),
         ];
-        pairs.extend(
-            self.env_settings().into_iter().map(|(n, v)| (n.into(), v)),
-        );
+        pairs.extend(self.mock().turbo_team_values());
         let root = self.checkout_root().display().to_string();
         pairs.push(("GITHUB_WORKSPACE".into(), root));
         pairs

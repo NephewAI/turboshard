@@ -99,7 +99,8 @@ fn a_named_command_is_read_and_fails_without_its_files() {
                     | (ChosenCommand::Install, CommandName::Install)
             );
             assert!(read);
-            let failed = run_case_on_runtime(command.run_command(&environment))?;
+            let failed =
+                run_case_on_runtime(command.run_command(&environment))?;
             assert!(failed.is_err());
             Ok::<(), CaseError>(())
         });

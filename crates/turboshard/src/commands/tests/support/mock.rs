@@ -20,16 +20,26 @@ impl MockCase {
         Self(OPENED.fetch_add(1, Ordering::Relaxed))
     }
 
+    /// The cache team of this case.
+    pub(crate) fn team_id(self) -> String {
+        format!("team_case_{}", self.0)
+    }
+
     /// The `TURBO_*` values that reach the cache mock as this case's team.
     pub(crate) fn turbo_team_values(self) -> Vec<(String, String)> {
         let vars = [
             ("TURBO_API", CacheMock::shared_instance().api_url()),
-            ("TURBO_TEAMID", format!("team_case_{}", self.0)),
+            ("TURBO_TEAMID", self.team_id()),
             ("TURBO_TOKEN", "expected_token".to_owned()),
         ];
         vars.into_iter()
             .map(|(name, value)| (String::from(name), value))
             .collect()
+    }
+
+    /// The name of package `at` of this case's workspace.
+    pub(crate) fn package_name(self, at: usize) -> String {
+        format!("c{}-p{at}", self.0)
     }
 
     /// The repository of this case's runs, under an owner of its own.

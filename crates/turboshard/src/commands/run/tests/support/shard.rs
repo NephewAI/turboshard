@@ -3,8 +3,10 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use turboshard_plan::{MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey};
 use crate::commands::tests::support::entry::build_matrix_entry;
+use turboshard_plan::{
+    MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey,
+};
 use turboshard_turbo::graph::TaskGraph;
 
 /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.

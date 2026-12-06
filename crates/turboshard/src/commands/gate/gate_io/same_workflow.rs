@@ -1,8 +1,8 @@
 //! This run, and the query for the runs of its workflow, event and branch.
 
 use super::RunError;
-use crate::commands::MissingRunVariableError;
 use crate::actions::api::{NewestRuns, RunQuery};
+use crate::commands::MissingRunVariableError;
 use camino::Utf8PathBuf;
 use turboshard_plan::RunId;
 use turboshard_setups::RunContext;

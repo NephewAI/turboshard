@@ -6,6 +6,7 @@ use bolero_generator::TypeGenerator;
 use super::support::{
     CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
 };
+use crate::commands::PlanCommandError;
 
 /// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
@@ -34,12 +35,23 @@ enum PlanFault {
     NoEligiblePool,
     /// A task needs a capability the config lacks.
     UnknownNeeds,
+    /// The checkout's path is relative.
+    RelativeWorkspace,
+    /// The runner's files refuse every write.
+    UnwritableOutputs,
+    /// The runner's temp holds a turbo.json that isn't JSON; the plan succeeds.
+    BadTemp,
 }
 
 impl PlanFault {
     /// Whether the failure points into a file.
     const fn is_located(self) -> bool {
         matches!(self, Self::BadYaml | Self::BrokenSetup | Self::UnknownNeeds)
+    }
+
+    /// Whether the plan still succeeds.
+    const fn is_degraded(self) -> bool {
+        matches!(self, Self::BadTemp)
     }
 
     /// The turbo.json that tags every task.
@@ -85,8 +97,29 @@ impl PlanFault {
         match self {
             Self::NoConfig => setup.with_input("config", "absent.yml"),
             Self::UnknownProfile => setup.with_input("profile", "ghost"),
+            Self::RelativeWorkspace => {
+                setup.with_variable("GITHUB_WORKSPACE", "relative/checkout")
+            }
             _ => setup,
         }
+    }
+
+    /// Breaks `case` this way and plans; the plan's failure, if it fails.
+    fn plan_in_case(
+        self,
+        case: &PlanCase,
+    ) -> Result<Option<PlanCommandError>, Failure> {
+        self.fault_files()
+            .into_iter()
+            .try_for_each(|(path, text)| case.write(path, &text))?;
+        if self.is_degraded() {
+            case.write_temp("turbo.json", "{")?;
+        }
+        let setup = self.fault_setup();
+        Ok(match self {
+            Self::UnwritableOutputs => case.plan_unwritable(&setup)?.err(),
+            _ => case.attempt_plan(&setup)?.err(),
+        })
     }
 }
 
@@ -97,12 +130,8 @@ fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
         .with_type::<PlanFault>()
         .for_each(|fault| {
             let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
-            fault
-                .fault_files()
-                .into_iter()
-                .try_for_each(|(path, text)| case.write(path, &text))?;
-            let failure = case.attempt_plan(&fault.fault_setup())?.err();
-            assert!(failure.is_some());
+            let failure = fault.plan_in_case(&case)?;
+            assert_eq!(failure.is_none(), fault.is_degraded());
             let located = failure.as_ref().and_then(find_failure_place);
             assert_eq!(located.is_some(), fault.is_located(), "{failure:?}");
             Ok::<(), Failure>(())

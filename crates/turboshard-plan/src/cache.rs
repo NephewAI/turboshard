@@ -46,10 +46,9 @@ pub struct OtherPlan {
 }
 
 /// Whether the run is forced past the cache.
-#[derive(
-    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize, TypeGenerator,
-)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize)]
 #[serde(from = "bool")]
+#[derive(TypeGenerator)]
 pub enum CacheForce {
     /// Trust the cache.
     #[default]

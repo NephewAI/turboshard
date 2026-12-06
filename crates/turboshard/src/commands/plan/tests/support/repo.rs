@@ -5,6 +5,7 @@ use std::path::Path;
 use super::Failure;
 use super::workspace::{CONFIG, PlanWorkspace};
 use crate::commands::tests::support::git::init_and_commit;
+use crate::commands::tests::support::mock::MockCase;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
 /// The turbo.json every workspace shares.
@@ -24,8 +25,9 @@ impl PlanWorkspace {
         root: &Path,
         id: usize,
     ) -> Result<(), Failure> {
+        let mock = MockCase(id);
         let names: Vec<String> = (0..self.packages.len())
-            .map(|n| format!("c{id}-p{n}"))
+            .map(|n| mock.package_name(n))
             .collect();
         let shared = PnpmRoot {
             turbo_json: TURBO_JSON,

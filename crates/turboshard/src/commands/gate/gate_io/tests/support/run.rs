@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use bolero_generator::{TypeGenerator, produce};
 
-use super::{CaseError, FailureSummary, StepFixture, StoredPlanFixture};
+use super::{CaseError, StepFixture, StoredPlanFixture};
 use crate::commands::StoredPlan;
 use crate::commands::run::TableCell;
 use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
@@ -99,5 +99,21 @@ impl RunFixture {
             |ids: String| ids.split(' ').filter(|id| !id.is_empty()).count();
         assert_eq!(ids.map(count), Some(stored.len()));
         Ok(())
+    }
+}
+
+/// A step summary.
+pub(super) struct FailureSummary<'a>(pub(super) &'a str);
+
+impl FailureSummary<'_> {
+    /// The first cell of every data row of the table.
+    pub(super) fn first_cells(&self) -> Vec<String> {
+        let rows = self.0.lines().filter(|line| line.starts_with("| "));
+        rows.skip(2)
+            .filter_map(|row| {
+                let cell = row.strip_prefix("| ")?.split(" | ").next()?;
+                Some(cell.to_owned())
+            })
+            .collect()
     }
 }

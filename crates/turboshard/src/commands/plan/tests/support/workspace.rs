@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use bolero_generator::{TypeGenerator, produce};
 
 use super::package::{ScriptPresence, WorkspacePackage};
+use crate::commands::tests::support::mock::MockCase;
 
 /// The config every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
@@ -55,7 +56,9 @@ impl PlanWorkspace {
                     .map(|(name, script)| (n, name, script))
             })
             .filter(|(_, _, script)| *script == ScriptPresence::Pass)
-            .map(|(n, name, _)| format!("c{case}-p{n}#{name}"))
+            .map(|(n, name, _)| {
+                format!("{}#{name}", MockCase(case).package_name(n))
+            })
             .collect()
     }
 

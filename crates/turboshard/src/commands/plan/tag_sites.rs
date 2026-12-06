@@ -1,5 +1,6 @@
 //! Finds a refused tag in a package's turbo.json, or the root's.
 
+mod tag_literal;
 mod tag_refusal;
 
 use std::collections::BTreeMap;
@@ -8,11 +9,10 @@ use std::path::Path;
 use std::sync::Arc;
 
 use itertools::Itertools;
-use jsonc_parser::ast::Value;
-use jsonc_parser::{CollectOptions, ParseOptions, parse_to_ast};
 use miette::{NamedSource, SourceSpan};
 use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 
+use self::tag_literal::TagLiteral;
 use self::tag_refusal::TagRefusal;
 use super::command_error::{PlanCommandError, RefusedTagError};
 
@@ -118,38 +118,21 @@ impl<'a> TagSites<'a> {
 
     /// The spans of the tag among the `tags` of the file's tasks.
     fn find_tag_spans<'t>(
-        text: &'t str,
+        text: &str,
         refused: &'t TagRefusal,
     ) -> impl Iterator<Item = (TagLiteralRank, SourceSpan)> + 't {
         let own = [refused.task.task.0.clone(), refused.task.to_string()];
-        let (collect, parse) = (CollectOptions::default(), ParseOptions::default());
-        parse_to_ast(text, &collect, &parse)
-            .ok()
-            .and_then(|parsed| parsed.value)
-            .and_then(|root| match root {
-                Value::Object(root) => root.get_object("tasks").cloned(),
-                _ => None,
-            })
+        TagLiteral::list_in_tasks(text)
             .into_iter()
-            .flat_map(|tasks| tasks.properties)
-            .filter_map(move |task| {
-                let fit = if own.iter().any(|name| name == task.name.as_str())
-                {
+            .filter(|literal| literal.tag == refused.tag)
+            .map(move |literal| {
+                let own = own.contains(&literal.task);
+                let fit = if own {
                     TagLiteralRank::Task
                 } else {
                     TagLiteralRank::Tags
                 };
-                let tags = task.value.as_object()?.get_array("tags")?.clone();
-                Some((fit, tags.elements))
-            })
-            .flat_map(|(fit, tags)| {
-                tags.into_iter().map(move |tag| (fit, tag))
-            })
-            .filter_map(|(fit, tag)| {
-                let literal = tag.as_string_lit()?;
-                let range = &literal.range;
-                (literal.value == refused.tag)
-                    .then(|| (fit, SourceSpan::from(range.start..range.end)))
+                (fit, literal.at)
             })
     }
 }

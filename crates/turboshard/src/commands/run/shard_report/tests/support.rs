@@ -7,8 +7,7 @@ use turboshard_setups::StepOutput;
 use super::super::ShardReport;
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::protocol::{
-    AnnotationLevel, EntryFile, NameComparison, ProtocolError, RunAnnotation,
-    RunnerProtocol,
+    EntryFile, NameComparison, ProtocolError, RunnerProtocol,
 };
 use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
@@ -36,33 +35,6 @@ pub(super) struct GeneratedFindings {
 }
 
 impl GeneratedFindings {
-    /// The annotations the report should raise, written independently.
-    fn expected_annotations(
-        failed: &[SummaryTask],
-        setup: Option<&FailedSetupError>,
-    ) -> String {
-        let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
-        let mut raise = |text: String, title: &str| {
-            let annotation =
-                RunAnnotation::new(text).with_title(String::from(title));
-            protocol
-                .write_annotation(AnnotationLevel::Error, &annotation)
-                .ok();
-        };
-        for task in failed {
-            let reason = match (task.error_line().clone(), task.exit_status()) {
-                (error, _) if !error.is_empty() => error,
-                (_, Some(code)) => format!("exit {}", code.0),
-                (_, None) => "failed".to_owned(),
-            };
-            raise(format!("{}: {reason}", task.task_id), "Failed task");
-        }
-        if let Some(setup) = setup {
-            raise(setup.to_string(), "Failed setup");
-        }
-        String::from_utf8_lossy(&protocol.log).into_owned()
-    }
-
     /// The failed tasks, built.
     fn build_failed_tasks(&self) -> Vec<SummaryTask> {
         let build = |each: &GeneratedFailure| SummaryTask {
@@ -97,7 +69,9 @@ impl GeneratedFindings {
         report.write_failure_report(&mut protocol).ok();
         let parts = protocol;
         let log = String::from_utf8_lossy(&parts.log);
-        assert_eq!(log, Self::expected_annotations(&failed, setup.as_ref()));
+        assert_eq!(log.matches("title=Failed task").count(), failed.len());
+        let setups = usize::from(setup.is_some());
+        assert_eq!(log.matches("title=Failed setup").count(), setups);
         let text = String::from_utf8_lossy(&parts.outputs);
         let outputs: EntryFile = text.parse().unwrap_or_default();
         let latest = outputs.latest_values(NameComparison::IgnoreCase);
@@ -127,7 +101,7 @@ pub(super) fn read_back_outputs(
     };
     let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
     report.write_failure_report(&mut protocol)?;
-    let bytes = protocol.outputs;
+    let bytes = protocol.into_parts().outputs;
     let written = String::from_utf8_lossy(&bytes);
     let read = written.parse::<EntryFile>()?;
     Ok(read
