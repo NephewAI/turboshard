@@ -12,18 +12,13 @@ pub(crate) struct WorkspaceEdit {
     /// Which package, modulo the package count.
     package: u8,
     /// Where in it.
-    place: PlaceKind,
+    pub(crate) place: PlaceKind,
 }
 
 impl WorkspaceEdit {
     /// The package the edit lands in, among `count`.
     pub(crate) fn package_index(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
-    }
-
-    /// Where the edit lands.
-    pub(crate) const fn place_kind(self) -> PlaceKind {
-        self.place
     }
 
     /// Applies the edit to the files under `root`, without committing it.

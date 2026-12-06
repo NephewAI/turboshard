@@ -15,6 +15,7 @@ use super::test_failure::TestFailure;
 use super::workspace_edit::WorkspaceEdit;
 use super::written_workspace::WrittenWorkspace;
 use crate::shard::{ShardError, ShardExit, ShardOutcome, ShardSignals};
+use crate::summary::SummaryTask;
 
 impl FixtureWorkspace {
     /// Runs every task as one shard; exactly the expected tasks fail.
@@ -29,7 +30,11 @@ impl FixtureWorkspace {
         assert_eq!(failed, expected);
         assert_eq!(ran.exit == ShardExit::Passed, expected.is_empty());
         let records = ran.failed_records();
-        ran.assert_records_say_why(&records);
+        let said = |task: &SummaryTask| {
+            task.execution.as_ref().and_then(|run| run.error.clone())
+        };
+        let errors = ran.failed.iter().map(said).map(Option::unwrap_or_default);
+        assert!(errors.eq(records.iter().map(|record| record.error.clone())));
         let recorded: BTreeSet<_> =
             records.into_iter().map(|record| record.task).collect();
         assert_eq!(recorded, expected);
@@ -55,8 +60,8 @@ impl FixtureWorkspace {
         let ran =
             run_quietly(root, &entry, Arc::new(NoSetups), options).await?;
         let package = edit.package_index(count);
-        let drifts = edit.place_kind() == PlaceKind::Input
-            && fixture.reaches_a_task(package);
+        let drifts =
+            edit.place == PlaceKind::Input && fixture.reaches_a_task(package);
         assert_eq!(ran.mismatch.is_some(), drifts, "{ran:?}");
         assert_eq!(ran.exit == ShardExit::HashMismatch, drifts);
         assert_eq!(ran.mismatch_error().is_some(), drifts);

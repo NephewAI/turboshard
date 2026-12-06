@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use turboshard_plan::{CapFlag, CapName, ScriptPresence, TaskKey, TaskTag};
 
-use crate::graph::{GraphWalk, TaskGraph};
+use crate::graph::TaskGraph;
 
 use crate::tests::support::{
     FixtureWorkspace, GitClone, RecordingSetups, TestFailure,
@@ -91,9 +91,7 @@ impl FixtureWorkspace {
         let fixture = self.with_passing_tasks();
         let written = fixture.write_workspace()?;
         let listed = fixture.list_tasks(written.case);
-        let loaded = written
-            .load_graph(&written.root_dir(), GraphWalk::Shared)
-            .await?;
+        let loaded = written.load_shared_graph().await?;
         let tasks: Vec<_> = listed.iter().cloned().collect();
         let mut entry = build_hashed_entry(&loaded.graph, &tasks, 1);
         entry.needs = CAPS

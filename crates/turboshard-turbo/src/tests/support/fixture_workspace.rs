@@ -2,7 +2,7 @@ use bolero_generator::{TypeGenerator, produce};
 
 use super::fixture_package::FixturePackage;
 use super::git_clone::{commit_all, run_git};
-use super::root_files::write_root_files;
+use super::root_files::{TURBO_JSON, write_root_files};
 use super::script_kind::ScriptKind;
 use super::test_failure::TestFailure;
 use super::written_workspace::WrittenWorkspace;
@@ -32,7 +32,7 @@ impl FixtureWorkspace {
         let written = WrittenWorkspace::create_empty()?;
         let root = written.dir.path();
         let names = self.collect_package_names(written.case);
-        write_root_files(root, &names)?;
+        write_root_files(root, &names, TURBO_JSON)?;
         self.packages
             .iter()
             .enumerate()

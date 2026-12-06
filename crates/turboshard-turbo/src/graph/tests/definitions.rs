@@ -74,7 +74,7 @@ impl TaskDefinitionCase {
         let directory = loaded
             .packages
             .get(&Self::definition_key(&package, "build").package);
-        assert_eq!(directory.map(String::as_str), Some("packages/p"));
+        assert_eq!(directory.map(String::as_str), Some("packages/p0"));
         assert_eq!(build.listing, ListingStatus::Listed);
         assert_eq!(generated.listing, ListingStatus::Unlisted);
         let cached = generated.cacheable == CachePolicy::Cached;

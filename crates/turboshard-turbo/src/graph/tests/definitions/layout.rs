@@ -5,15 +5,9 @@ use std::path::Path;
 
 use super::TaskDefinitionCase;
 use super::kinds::{CachingChoice, DefinedChoice};
-use crate::tests::support::{TestFailure, commit_all, run_git};
-
-/// The lockfile every case shares.
-const LOCK: &str = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n  \
-                    packages/p: {}\n";
-
-/// The root package.json every case shares.
-const ROOT: &str =
-    r#"{"name":"root","private":true,"packageManager":"pnpm@9.0.0"}"#;
+use crate::tests::support::{
+    TestFailure, commit_all, run_git, write_root_files,
+};
 
 /// A one-package workspace on disk for one definition.
 pub(super) struct DefinitionLayout<'a>(pub(super) &'a Path);
@@ -52,26 +46,11 @@ impl DefinitionLayout<'_> {
         definition: TaskDefinitionCase,
         package: &str,
     ) -> Result<(), TestFailure> {
-        let files = [
-            (".gitignore", ".turbo\nnode_modules\n".to_owned()),
-            (
-                "pnpm-workspace.yaml",
-                "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n"
-                    .to_owned(),
-            ),
-            ("package.json", ROOT.to_owned()),
-            ("pnpm-lock.yaml", LOCK.to_owned()),
-            ("turbo.json", Self::turbo_json(definition, package)),
-            (
-                "packages/p/package.json",
-                Self::package_json(definition, package),
-            ),
-        ];
-        files.into_iter().try_for_each(|(name, text)| {
-            let path = self.0.join(name);
-            fs::create_dir_all(path.parent().unwrap_or(self.0))?;
-            fs::write(path, text)
-        })?;
+        let turbo_json = Self::turbo_json(definition, package);
+        write_root_files(self.0, &[package.to_owned()], &turbo_json)?;
+        let manifest = self.0.join("packages/p0/package.json");
+        fs::create_dir_all(manifest.parent().unwrap_or(self.0))?;
+        fs::write(manifest, Self::package_json(definition, package))?;
         run_git(self.0, &["init", "-q", "-b", "main"])?;
         commit_all(self.0)
     }

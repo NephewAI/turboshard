@@ -14,8 +14,8 @@ const ROOT_PACKAGE: &str = concat!(
     r#""version":"^9.0.0","onFail":"ignore"}}}"#,
 );
 
-/// The turbo.json every workspace shares.
-const TURBO_JSON: &str = r#"{
+/// The turbo.json most workspaces share.
+pub(crate) const TURBO_JSON: &str = r#"{
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -31,10 +31,11 @@ const TURBO_JSON: &str = r#"{
 }
 "#;
 
-/// Writes every root file, for packages named `names`.
-pub(super) fn write_root_files(
+/// Writes every root file, for packages named `names` and a `turbo_json`.
+pub(crate) fn write_root_files(
     root: &Path,
     names: &[String],
+    turbo_json: &str,
 ) -> Result<(), TestFailure> {
     fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
     fs::write(root.join("package.json"), ROOT_PACKAGE)?;
@@ -43,7 +44,7 @@ pub(super) fn write_root_files(
         "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
     )?;
     fs::write(root.join("pnpm-lock.yaml"), render_pnpm_lockfile(names))?;
-    fs::write(root.join("turbo.json"), TURBO_JSON)?;
+    fs::write(root.join("turbo.json"), turbo_json)?;
     Ok(())
 }
 
