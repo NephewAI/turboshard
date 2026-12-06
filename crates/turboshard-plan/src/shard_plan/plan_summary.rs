@@ -1,5 +1,6 @@
 //! What a plan came to: counts per group, per pool, and what it skipped.
 
+use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
 use crate::duration::{DurationMillis, DurationSeconds};
@@ -11,10 +12,18 @@ use crate::runner_count::RunnerCount;
 use crate::runner_pool::{FleetKind, RunnerPool};
 use crate::selected_tasks::{SelectedTasks, TaskVerdict};
 
-/// A count in a plan summary: tasks, units or shards.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
+/// A count in a plan summary or an error: tasks, units, shards or classes.
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TypeGenerator,
+)]
 #[serde(transparent)]
 pub struct ReportCount(pub u32);
+
+impl std::fmt::Display for ReportCount {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(out)
+    }
+}
 
 /// What a job group came to.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]

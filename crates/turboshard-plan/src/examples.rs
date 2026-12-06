@@ -5,11 +5,11 @@ use std::collections::BTreeMap;
 use crate::duration::DurationSeconds;
 use crate::free_fleet::FreeRunners;
 use crate::names::{JobGroup, Label, PackageName, PoolName, TaskName};
-use crate::plan_error::TaskCount;
 use crate::plan_request::PlanRequest;
 use crate::runner_pool::{
     FleetKind, OnFull, PoolPriority, RunnerCost, RunnerPool, RunsOn,
 };
+use crate::shard_plan::ReportCount;
 use crate::shard_profile::ShardProfile;
 use crate::task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskKey,
@@ -44,7 +44,7 @@ fn build_example_pool(
 /// `count` tasks named after `prefix`, each pinned to `pin` when given.
 fn build_example_tasks(
     prefix: &str,
-    count: TaskCount,
+    count: ReportCount,
     pin: Option<&str>,
 ) -> impl Iterator<Item = (TaskKey, TurboTask)> {
     let tags = pin.map(|pool| TaskTag::Pool(PoolName::from(pool)));
@@ -97,10 +97,10 @@ impl PlanRequest {
     ///
     /// ```
     /// // The runner count follows ADR 0228's table at concurrency 2:
-    /// use turboshard_plan::{PlanRequest, TaskCount};
+    /// use turboshard_plan::{PlanRequest, ReportCount};
     ///
     /// for (tasks, runners) in [(15, 9), (30, 15), (50, 23), (90, 40usize)] {
-    ///     let plan = PlanRequest::from_unlimited_pool(TaskCount(tasks))
+    ///     let plan = PlanRequest::from_unlimited_pool(ReportCount(tasks))
     ///         .plan_shards()
     ///         .unwrap();
     ///     assert_eq!(plan.shards.len(), runners);
@@ -109,9 +109,9 @@ impl PlanRequest {
     ///
     /// ```
     /// // A max is a ceiling, not a target:
-    /// use turboshard_plan::{PlanRequest, TaskCount};
+    /// use turboshard_plan::{PlanRequest, ReportCount};
     ///
-    /// let wide = PlanRequest::from_unlimited_pool(TaskCount(200));
+    /// let wide = PlanRequest::from_unlimited_pool(ReportCount(200));
     /// let max = Some("48".parse().unwrap());
     /// let capped = PlanRequest { max, ..wide.clone() };
     /// assert_eq!(capped.plan_shards().unwrap().shards.len(), 48);
@@ -120,16 +120,16 @@ impl PlanRequest {
     ///
     /// ```
     /// // With no max, GitHub's matrix limit holds and the plan warns:
-    /// use turboshard_plan::{PlanNote, PlanRequest, TaskCount};
+    /// use turboshard_plan::{PlanNote, PlanRequest, ReportCount};
     ///
-    /// let run = PlanRequest::from_unlimited_pool(TaskCount(700));
+    /// let run = PlanRequest::from_unlimited_pool(ReportCount(700));
     /// let plan = run.plan_shards().unwrap();
     /// assert_eq!(plan.shards.len(), 256);
     /// let first = plan.notes.first();
     /// assert!(matches!(first, Some(PlanNote::MatrixFull { .. })));
     /// ```
     #[must_use]
-    pub fn from_unlimited_pool(count: TaskCount) -> PlanRequest {
+    pub fn from_unlimited_pool(count: ReportCount) -> PlanRequest {
         let pool = build_example_pool("ubuntu", FleetKind::Unlimited, 0);
         let tasks = build_example_tasks("p", count, None);
         build_example_request(vec![pool], tasks.collect(), &[])
@@ -142,9 +142,10 @@ impl PlanRequest {
     /// ```
     /// // nephew's sample run, 2,000 planned seconds, trx full, gets 11:
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
-    /// use turboshard_plan::{RunnerCount, TaskCount};
+    /// use turboshard_plan::{RunnerCount, ReportCount};
     ///
-    /// let run = PlanRequest::from_nephew_pools(TaskCount(20), FreeRunners(0));
+    /// let tasks = ReportCount(20);
+    /// let run = PlanRequest::from_nephew_pools(tasks, FreeRunners(0));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// let starsling = PoolName::from("starsling");
@@ -155,9 +156,10 @@ impl PlanRequest {
     ///
     /// ```
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
-    /// use turboshard_plan::{RunnerCount, TaskCount};
+    /// use turboshard_plan::{RunnerCount, ReportCount};
     ///
-    /// let run = PlanRequest::from_nephew_pools(TaskCount(90), FreeRunners(2));
+    /// let tasks = ReportCount(90);
+    /// let run = PlanRequest::from_nephew_pools(tasks, FreeRunners(2));
     /// let run = PlanRequest { max: Some("48".parse().unwrap()), ..run };
     /// let plan = run.plan_shards().unwrap();
     /// assert_eq!(plan.runners_on(&PoolName::from("trx")), RunnerCount(2));
@@ -166,7 +168,7 @@ impl PlanRequest {
     /// ```
     #[must_use]
     pub fn from_nephew_pools(
-        count: TaskCount,
+        count: ReportCount,
         trx_free: FreeRunners,
     ) -> PlanRequest {
         let trx = build_example_pool("trx", FleetKind::Fixed, 100);
@@ -184,11 +186,11 @@ impl PlanRequest {
     /// ```
     /// // A big class can't starve a small one: each gets a runner first.
     /// use turboshard_plan::{FreeRunners, PlanRequest, PoolName};
-    /// use turboshard_plan::{RunnerCount, TaskCount};
+    /// use turboshard_plan::{RunnerCount, ReportCount};
     ///
     /// let run = PlanRequest::from_pinned_classes(
-    ///     TaskCount(6),
-    ///     TaskCount(1),
+    ///     ReportCount(6),
+    ///     ReportCount(1),
     ///     (FreeRunners(3), FreeRunners(0)),
     /// );
     /// let plan = run.plan_shards().unwrap();
@@ -197,8 +199,8 @@ impl PlanRequest {
     /// ```
     #[must_use]
     pub fn from_pinned_classes(
-        big: TaskCount,
-        small: TaskCount,
+        big: ReportCount,
+        small: ReportCount,
         free: (FreeRunners, FreeRunners),
     ) -> PlanRequest {
         let boxed = build_example_pool("box", FleetKind::Fixed, 100);

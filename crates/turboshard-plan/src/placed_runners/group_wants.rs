@@ -7,12 +7,13 @@ use super::ShardPlacer;
 use crate::duration::{DurationMillis, DurationSeconds};
 use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
 use crate::names::JobGroup;
-use crate::plan_error::{ClassCount, PlanError};
+use crate::plan_error::PlanError;
 use crate::plan_note::PlanNote;
 use crate::routing_class::RoutingClass;
 use crate::runner_count::RunnerCount;
 use crate::runner_pool::RunnerPool;
 use crate::shard_count::ShardCount;
+use crate::shard_plan::ReportCount;
 
 /// The runners each group wants.
 pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
@@ -54,7 +55,7 @@ impl GroupLoad {
         fits.then_some(())
             .ok_or_else(|| PlanError::CapBelowClasses {
                 group: group.clone(),
-                classes: ClassCount(count),
+                classes: ReportCount::from(self.classes),
                 max: limit,
             })
     }

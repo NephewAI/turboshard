@@ -1,6 +1,6 @@
 //! Why the run could not be built or read.
 
-use turboshard_plan::{CommaList, TaskCount, TaskKey, TaskListError};
+use turboshard_plan::{CommaList, ReportCount, TaskKey, TaskListError};
 
 /// Why the run could not be built or read.
 #[derive(Debug, thiserror::Error)]
@@ -34,7 +34,7 @@ pub enum GraphError {
         /// The first tasks that differ.
         first: CommaList<TaskKey>,
         /// How many differ.
-        total: TaskCount,
+        total: ReportCount,
     },
 }
 

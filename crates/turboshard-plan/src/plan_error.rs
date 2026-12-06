@@ -7,11 +7,12 @@ use crate::max_runners::MaxRunners;
 use crate::names::{
     CapName, EnvVar, JobGroup, OverlayName, PoolName, ReasonText,
 };
+use crate::shard_plan::ReportCount;
 use crate::shard_template::TemplateError;
 use crate::task::TaskKey;
 
 pub use comma_list::CommaList;
-pub use counts::{ClassCount, TaskCount, UnservedTask};
+pub use counts::UnservedTask;
 
 /// Why a request can't be planned.
 #[derive(Debug, thiserror::Error)]
@@ -77,7 +78,7 @@ pub enum PlanError {
     #[error("{count} task(s) have no eligible pool: {tasks}. {fix}")]
     NoEligiblePool {
         /// How many tasks.
-        count: TaskCount,
+        count: ReportCount,
         /// The tasks and their needs.
         tasks: CommaList<UnservedTask>,
         /// What to change.
@@ -92,7 +93,7 @@ pub enum PlanError {
         /// The job group.
         group: JobGroup,
         /// How many classes it has.
-        classes: ClassCount,
+        classes: ReportCount,
         /// The cap.
         max: MaxRunners,
     },

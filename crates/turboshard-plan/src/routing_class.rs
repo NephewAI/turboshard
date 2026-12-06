@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 
 use crate::duration::DurationMillis;
 use crate::names::{CapName, JobGroup, ReasonText};
-use crate::plan_error::{CommaList, PlanError, TaskCount, UnservedTask};
+use crate::plan_error::{CommaList, PlanError, UnservedTask};
 use crate::prepared_request::PreparedRequest;
+use crate::shard_plan::ReportCount;
 use crate::shard_unit::ShardUnit;
 
 /// Units that share one list of eligible pools, in one job group.
@@ -114,7 +115,7 @@ impl RoutingClass {
 impl From<Vec<UnservedTask>> for PlanError {
     /// The error for tasks no pool can take.
     fn from(tasks: Vec<UnservedTask>) -> Self {
-        let count = TaskCount(u32::try_from(tasks.len()).unwrap_or(u32::MAX));
+        let count = ReportCount::from(tasks.len());
         let fix = ReasonText::from(
             "add the missing host capabilities to a pool's `has`, \
              remove a refusal, or add a pool to the profile",

@@ -51,7 +51,7 @@ pub use matrix_entry::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
 pub use max_runners::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
 pub use plan_error::{
-    ClassCount, CommaList, PlanError, TaskCount, UnservedTask,
+    CommaList, PlanError, UnservedTask,
 };
 pub use plan_note::PlanNote;
 pub use task_explanation::{PlanStep, StepReason, TaskExplanation};

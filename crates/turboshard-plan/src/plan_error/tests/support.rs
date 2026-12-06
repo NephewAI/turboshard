@@ -7,6 +7,7 @@ use crate::names::{
     CapName, EnvVar, JobGroup, OverlayName, PoolName, ReasonText,
 };
 use crate::plan_error::*;
+use crate::shard_plan::ReportCount;
 use crate::task::TaskKey;
 
 /// An error and a name its message holds.
@@ -22,8 +23,8 @@ pub(super) struct ErrorNames {
     task: TaskKey,
     group: JobGroup,
     max: MaxRunners,
-    classes: ClassCount,
-    count: TaskCount,
+    classes: ReportCount,
+    count: ReportCount,
     fix: ReasonText,
     known: CommaList<CapName>,
 }
