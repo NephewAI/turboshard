@@ -1,9 +1,9 @@
-//! A task's exit code.
+//! A task's exit code as turbo reports it.
 
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-/// A task's exit code.
+/// A task's exit code as turbo reports it.
 #[derive(
     Debug,
     Clone,
@@ -15,4 +15,4 @@ use serde::Serialize;
     TypeGenerator,
 )]
 #[serde(transparent)]
-pub struct ExitStatus(pub i32);
+pub struct TaskExitCode(pub i32);

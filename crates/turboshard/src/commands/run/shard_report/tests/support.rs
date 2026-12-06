@@ -10,7 +10,7 @@ use turboshard_setups::protocol::{
     AnnotationLevel, EntryFile, NameComparison, ProtocolError, RunAnnotation,
     RunnerProtocol,
 };
-use turboshard_turbo::cache::ExitStatus;
+use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
 
 /// A failed task before it is built.
@@ -19,7 +19,7 @@ pub(super) struct GeneratedFailure {
     /// The task.
     task: TaskKey,
     /// Its exit code.
-    exit: Option<ExitStatus>,
+    exit: Option<TaskExitCode>,
     /// Its first error line.
     error: String,
 }

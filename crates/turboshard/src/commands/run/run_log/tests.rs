@@ -8,13 +8,13 @@ use turboshard_plan::TaskKey;
 
 use super::*;
 use crate::tests::support::StoppedBlocks;
-use turboshard_turbo::cache::ExitStatus;
+use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::TaskExecution;
 
 #[test]
 fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
     let cases = (
-        bolero::produce::<Vec<(TaskKey, Option<ExitStatus>)>>(),
+        bolero::produce::<Vec<(TaskKey, Option<TaskExitCode>)>>(),
         bolero::produce::<usize>(),
     );
     check!()

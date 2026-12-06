@@ -3,7 +3,7 @@
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
-use crate::cache::ExitStatus;
+use super::TaskExitCode;
 
 /// A turbo run summary file.
 #[derive(Debug, Clone, Deserialize)]
@@ -29,7 +29,7 @@ pub struct SummaryTask {
 #[serde(rename_all = "camelCase")]
 pub struct TaskExecution {
     /// Its exit code, when it ran to one.
-    pub exit_code: Option<ExitStatus>,
+    pub exit_code: Option<TaskExitCode>,
     /// Why it never ran, or was killed.
     pub error: Option<String>,
 }
@@ -55,12 +55,12 @@ impl SummaryTask {
     pub fn has_failed(&self) -> bool {
         self.execution
             .as_ref()
-            .is_some_and(|run| run.exit_code != Some(ExitStatus(0)))
+            .is_some_and(|run| run.exit_code != Some(TaskExitCode(0)))
     }
 
     /// Its exit code, when it ran to one.
     #[must_use]
-    pub fn exit_status(&self) -> Option<ExitStatus> {
+    pub fn exit_status(&self) -> Option<TaskExitCode> {
         self.execution.as_ref().and_then(|run| run.exit_code)
     }
 

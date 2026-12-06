@@ -8,7 +8,6 @@ mod cache_lookup;
 mod failed_list;
 mod failed_record;
 mod hash_answers;
-mod record_fields;
 mod remote_cache;
 mod run_key;
 mod stored_values;
@@ -18,7 +17,6 @@ pub use cache_lookup::CacheLookup;
 pub use failed_list::FailedList;
 pub use failed_record::FailedRecord;
 pub use hash_answers::HashAnswers;
-pub use record_fields::ExitStatus;
 pub use remote_cache::RemoteCache;
 pub use run_key::RunKey;
 
