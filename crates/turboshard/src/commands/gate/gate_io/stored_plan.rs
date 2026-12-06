@@ -8,6 +8,5 @@ use super::PlannedShard;
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct StoredPlan {
     /// Every shard the plan made.
-    #[serde(default)]
     pub shards: Vec<PlannedShard>,
 }
