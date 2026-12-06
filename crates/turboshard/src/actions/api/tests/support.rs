@@ -2,6 +2,8 @@
 
 use std::future::Future;
 
+use turboshard_plan::RunnerState;
+
 mod case;
 mod client;
 mod example;
@@ -12,7 +14,7 @@ mod session;
 pub(crate) use crate::tests::support::CaseError as Failure;
 pub(crate) use case::ApiCase;
 pub(crate) use example::{
-    list_labels, make_list_answer, make_run_example, make_runner_example,
+    make_list_answer, make_run_example, make_runner_example,
     set_example_fields, set_head_repository, take_first_example,
 };
 pub(crate) use redirect::download_through_redirect;
@@ -34,6 +36,12 @@ pub(crate) const WORKFLOW_RUN: &str =
 
 /// The token a case's client signs in with unless a test says otherwise.
 pub(crate) const TOKEN: &str = "run-token";
+
+/// The labels of `runners`, in order.
+pub(crate) fn list_labels(runners: Vec<RunnerState>) -> Vec<String> {
+    let labels = runners.into_iter().flat_map(|runner| runner.labels);
+    labels.map(|label| label.to_string()).collect()
+}
 
 /// Drives an async case to completion from a bolero property's sync closure.
 pub(crate) fn block_on_case<ApiCase: Future>(case: ApiCase) -> ApiCase::Output {

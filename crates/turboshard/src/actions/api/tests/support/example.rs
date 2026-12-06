@@ -2,8 +2,6 @@
 
 use serde_json::Value;
 
-use turboshard_plan::RunnerState;
-
 use super::{RUNNERS, WORKFLOW_RUNS};
 
 /// An example parsed as JSON.
@@ -32,7 +30,7 @@ pub(crate) fn set_example_fields<const N: usize>(
     value
 }
 
-/// A runner like the example's, with its own id and name, which is its one label.
+/// A runner like the example's; its name is also its one label.
 pub(crate) fn make_runner_example(number: usize, name: &str) -> Value {
     let runner = take_first_example(RUNNERS, "runners");
     let labels =
@@ -45,12 +43,6 @@ pub(crate) fn make_runner_example(number: usize, name: &str) -> Value {
             ("labels", labels),
         ],
     )
-}
-
-/// The labels of `runners`, in order.
-pub(crate) fn list_labels(runners: Vec<RunnerState>) -> Vec<String> {
-    let labels = runners.into_iter().flat_map(|runner| runner.labels);
-    labels.map(|label| label.to_string()).collect()
 }
 
 /// A list answer holding `items` under `key` out of `total`.

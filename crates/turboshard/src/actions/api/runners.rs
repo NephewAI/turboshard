@@ -8,10 +8,13 @@ use super::paging::{PageChunk, PageQuery, collect_pages};
 use super::wire::WireGroups;
 use super::{GitHubClient, GitHubError, RepoOwner};
 
+/// The `status` GitHub gives a connected runner.
+const ONLINE: &str = "online";
+
 /// What a probe learns of one runner.
 fn read_runner(runner: SelfHostedRunner) -> RunnerState {
     RunnerState {
-        presence: if runner.status == "online" {
+        presence: if runner.status == ONLINE {
             RunnerConnection::Online
         } else {
             RunnerConnection::Offline

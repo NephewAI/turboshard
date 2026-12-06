@@ -19,23 +19,18 @@ impl DeclaredAction {
             .map(|field| field.replace('_', "-"))
     }
 
-    /// The variable that carries an input, as the runner names it.
-    fn name_input_variable(input: &str) -> String {
-        format!("INPUT_{}", input.to_uppercase())
-    }
-
-    /// Every variable that carries an input.
-    #[cfg(test)]
+    /// Every variable that carries an input, as the runner names it.
     pub(super) fn variable_names() -> impl Iterator<Item = String> {
-        Self::input_names().map(|input| Self::name_input_variable(&input))
+        Self::input_names()
+            .map(|input| format!("INPUT_{}", input.to_uppercase()))
     }
 
     /// Every input set in its variable; the runner sets them all.
     pub(super) fn read_from_vars(vars: &CapturedVars) -> ActionInputs {
-        let read = |input: String| {
-            let value = vars.get_value(Self::name_input_variable(&input))?;
-            Some((input, value.clone()))
+        let named = Self::input_names().zip(Self::variable_names());
+        let read = |(input, variable): (String, String)| {
+            Some((input, vars.get_value(variable)?.clone()))
         };
-        Self::input_names().filter_map(read).collect()
+        named.filter_map(read).collect()
     }
 }
