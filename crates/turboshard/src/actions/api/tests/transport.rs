@@ -3,12 +3,12 @@
 use super::support::{
     ApiCase, Failure, block_on_case, download_through_redirect,
 };
-use crate::tests::support::CaseBudget;
 use bolero::check;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_client_holding_a_token_prints_without_it() {
-    check!().with_type::<u128>().for_each(|seed| {
+    check!().with_type::<u128>()
+        .with_iterations(100).for_each(|seed| {
         let token = format!("secret-{seed:x}-token");
         block_on_case(async {
             let case = ApiCase::open_case()?;
@@ -21,15 +21,12 @@ async fn the_client_holding_a_token_prints_without_it() {
     });
 }
 
-/// How many cases the property below runs.
-static REDIRECTS: CaseBudget = CaseBudget::with_many_cases();
-
 #[tokio::test(flavor = "multi_thread")]
 async fn the_token_never_follows_a_redirect_to_another_host() {
-    check!().with_type::<Vec<u8>>().for_each(|archive| {
-        if !REDIRECTS.spend_case() {
-            return Ok(());
-        }
+    check!()
+        .with_type::<Vec<u8>>()
+        .with_iterations(100)
+        .for_each(|archive| {
         block_on_case(download_through_redirect(archive))
     });
 }

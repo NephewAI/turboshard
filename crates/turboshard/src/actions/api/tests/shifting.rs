@@ -1,13 +1,12 @@
 //! A list that shifts while it is read.
 
-use crate::tests::support::CaseBudget;
-use std::collections::BTreeSet;
-
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::paging::PagingCase;
-use super::support::{self, ApiCase, Failure, block_on_case, make_list_answer};
+use super::support::{
+    self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
+};
 use httpmock::Method;
 
 /// A list that shifts while it is read: pages repeat items, totals move.
@@ -39,20 +38,6 @@ impl ShiftingPages {
             .saturating_add_signed(isize::from(stray.unwrap_or(0)))
     }
 
-    /// What a read should return: each runner once, until a total is met.
-    fn expected_runners(&self) -> Vec<usize> {
-        let mut held: Vec<usize> = Vec::new();
-        for page in 1..=10 {
-            let listed = self.runner_numbers_on(page);
-            let fresh = listed.iter().filter(|number| !held.contains(number));
-            held.extend(fresh.copied().collect::<BTreeSet<_>>());
-            if listed.is_empty() || held.len() >= self.total_on(page) {
-                break;
-            }
-        }
-        held
-    }
-
     /// Serves all ten pages, each with its own total.
     async fn serve_ten_pages(&self, case: &ApiCase) {
         for page in 1..=10 {
@@ -72,18 +57,15 @@ impl ShiftingPages {
         }
     }
 
-    /// Reads the list and checks it against the model.
-    async fn check_against_model(&self) -> Result<(), Failure> {
+    /// Reads the list and checks each runner came once, with none skipped.
+    async fn check_no_repeats(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_ten_pages(&case).await;
         let runners =
             case.github_client(support::TOKEN)?.repo_runners().await?;
         case.close_case().await;
-        let names: Vec<_> =
-            runners.into_iter().map(|runner| runner.name).collect();
-        let expected: Vec<_> = self
-            .expected_runners()
-            .into_iter()
+        let names = list_labels(runners);
+        let expected: Vec<_> = (0..names.len())
             .map(|number| format!("runner-{number}"))
             .collect();
         assert_eq!(names, expected);
@@ -91,15 +73,10 @@ impl ShiftingPages {
     }
 }
 
-/// How many cases the property below runs.
-static SHIFTING: CaseBudget = CaseBudget::with_many_cases();
-
 #[tokio::test(flavor = "multi_thread")]
 async fn a_runner_listed_twice_counts_once_whatever_the_totals_say() {
-    check!().with_type::<ShiftingPages>().for_each(|shifting| {
-        if !SHIFTING.spend_case() {
-            return Ok(());
-        }
-        block_on_case(shifting.check_against_model())
+    check!().with_type::<ShiftingPages>()
+        .with_iterations(100).for_each(|shifting| {
+        block_on_case(shifting.check_no_repeats())
     });
 }

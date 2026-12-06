@@ -1,6 +1,5 @@
 //! `PagingCase`: every runner once at any page size.
 
-use crate::tests::support::CaseBudget;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
@@ -8,7 +7,7 @@ use serde_json::Value;
 
 use super::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
-    make_runner_example,
+    list_labels, make_runner_example,
 };
 
 /// A list of runners, and how many the server shows a page.
@@ -72,8 +71,7 @@ impl PagingCase {
         let runners =
             case.github_client(support::TOKEN)?.repo_runners().await?;
         case.close_case().await;
-        let names: Vec<_> =
-            runners.into_iter().map(|runner| runner.name).collect();
+        let names = list_labels(runners);
         let expected: Vec<_> = (0..self.total_runners())
             .map(|number| format!("runner-{number}"))
             .collect();
@@ -82,15 +80,10 @@ impl PagingCase {
     }
 }
 
-/// How many cases the property below runs.
-static PAGING: CaseBudget = CaseBudget::with_many_cases();
-
 #[tokio::test(flavor = "multi_thread")]
 async fn paging_returns_every_runner_once_at_any_page_size() {
-    check!().with_type::<PagingCase>().for_each(|paging| {
-        if !PAGING.spend_case() {
-            return Ok(());
-        }
+    check!().with_type::<PagingCase>()
+        .with_iterations(100).for_each(|paging| {
         block_on_case(paging.check_every_runner())
     });
 }

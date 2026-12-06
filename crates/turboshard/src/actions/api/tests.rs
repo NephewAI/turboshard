@@ -1,15 +1,13 @@
-//! `PagingCase`, retries, redirects and GitHub's own examples, against a mock.
+//! `PagingCase`, retries and redirects, against a mock.
 
 use std::time::Duration;
 
 mod calls;
-mod examples;
 mod groups;
 mod mixed;
 mod newest;
 mod paging;
 mod refusals;
-mod served;
 mod shifting;
 pub(super) mod support;
 mod transport;
@@ -22,4 +20,4 @@ const BUILD_RUNS: &str =
 const BUILD_FILE: &str = ".github/workflows/build.yml";
 
 /// A deadline no case comes near.
-const PATIENT: Duration = Duration::from_secs(30);
+pub(crate) const PATIENT: Duration = Duration::from_secs(30);

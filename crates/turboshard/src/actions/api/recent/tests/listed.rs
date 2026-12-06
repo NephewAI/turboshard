@@ -1,6 +1,5 @@
 //! The newest three runs, from both listings.
 
-use crate::tests::support::CaseBudget;
 use std::cmp::Reverse;
 use std::time::Duration;
 
@@ -129,16 +128,11 @@ impl ListedRun {
     }
 }
 
-/// How many cases the property below runs.
-static LISTINGS: CaseBudget = CaseBudget::with_many_cases();
-
 #[tokio::test(flavor = "multi_thread")]
 async fn the_newest_three_of_the_repositorys_own_runs_come_from_both_listings()
 {
-    check!().with_type::<[ListedRun; 8]>().for_each(|runs| {
-        if !LISTINGS.spend_case() {
-            return Ok(());
-        }
+    check!().with_type::<[ListedRun; 8]>()
+        .with_iterations(100).for_each(|runs| {
         block_on_case(ListedRun::check_lookup(runs))
     });
 }

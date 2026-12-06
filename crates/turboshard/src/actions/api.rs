@@ -21,10 +21,7 @@ mod tests;
 
 pub use github_error::GitHubError;
 pub use ids::{ApiUrl, ApiUrlError, NewestRuns};
-pub use model::{
-    RunQuery, RunStatus, RunnerActivity, RunnerPresence, RunnerRecord,
-    RunnerState, WorkflowRun,
-};
+pub use model::{RunQuery, WorkflowRun};
 pub use turboshard_setups::{
     NameError, RepoName, RepoOwner, RepoSlug, RepoZipball, SlugError,
 };
