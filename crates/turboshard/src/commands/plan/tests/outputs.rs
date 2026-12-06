@@ -110,7 +110,11 @@ fn plan_json_holds_the_plan_and_nothing_of_the_run() {
         let file = outcome.file.as_object();
         let has = |key: &str| file.is_some_and(|file| file.contains_key(key));
         assert!(has("shards") && has("hashes") && has("tasks"));
-        assert!(!["turboshard", "turbo", "run", "inputs", "version"].into_iter().any(has));
+        assert!(
+            !["turboshard", "turbo", "run", "inputs", "version"]
+                .into_iter()
+                .any(has)
+        );
         assert!(outcome.log.contains("explain nothing#here"));
         Ok::<(), Failure>(())
     });

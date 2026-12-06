@@ -8,8 +8,8 @@ use turboshard_plan::TaskKey;
 
 use super::*;
 use crate::tests::support::StoppedBlocks;
-use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::TaskExecution;
+use turboshard_turbo::summary::TaskExitCode;
 
 #[test]
 fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {

@@ -69,8 +69,8 @@ pub use select_settings::{SelectRun, SelectSettings, UncacheableRule};
 pub use selected_tasks::TaskVerdict;
 pub use shard_count::{ShardCount, ShardCountError};
 pub use shard_plan::{
-    GroupSummary, PlannedTask, PoolUse, ReportCount, ShardPlan,
-    ShardRef, SkippedTasks,
+    GroupSummary, PlannedTask, PoolUse, ReportCount, ShardPlan, ShardRef,
+    SkippedTasks,
 };
 pub use shard_profile::{
     BadSpeedError, CpuCount, RamPerCpu, RunnerRam, RunnerSpeed, ShardProfile,

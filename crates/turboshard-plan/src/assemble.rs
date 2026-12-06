@@ -8,9 +8,7 @@ use crate::names::{JobGroup, TaskHash};
 use crate::plan_layout::PlanLayout;
 use crate::prepared_request::PreparedRequest;
 use crate::selected_tasks::SelectedTasks;
-use crate::shard_plan::{
-    GroupSummary, PoolUse, ShardPlan, SkippedTasks,
-};
+use crate::shard_plan::{GroupSummary, PoolUse, ShardPlan, SkippedTasks};
 use crate::task::TaskKey;
 use crate::task_explanation::TaskExplanation;
 

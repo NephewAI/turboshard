@@ -23,10 +23,5 @@ pub(super) fn cache_dir(
 ) -> Option<PathBuf> {
     let owner: RepoOwner = key.0.parse().ok()?;
     let repo: RepoName = key.1.parse().ok()?;
-    Some(RemoteAction::cache_dir(
-        cache,
-        &owner,
-        &repo,
-        &key.2,
-    ))
+    Some(RemoteAction::cache_dir(cache, &owner, &repo, &key.2))
 }
