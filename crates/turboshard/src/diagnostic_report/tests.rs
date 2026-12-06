@@ -22,7 +22,7 @@ fn a_located_failure_is_annotated_and_drawn_once_in_color_unless_asked_not_to()
             let failure = fail_plan_at(*lines, *pad)?;
             let said = failure.to_string();
             let report = tracing::subscriber::with_default(subscriber, || {
-                DiagnosticReport::build_failure_report(failure, *no_color)
+                DiagnosticReport::build_failure_report(&failure, *no_color)
             });
             let at = format!(
                 "file=c.yml,line={},col={},",
@@ -51,7 +51,7 @@ fn a_failure_without_labels_raises_nothing_and_draws_its_message_once() {
         };
         let said = unknown.to_string();
         let report = tracing::subscriber::with_default(subscriber, || {
-            DiagnosticReport::build_failure_report(unknown, NoColor::Requested)
+            DiagnosticReport::build_failure_report(&unknown, NoColor::Requested)
         });
         let shown = format!("{report:?}");
         assert_eq!(stream.written_text(), "");

@@ -49,7 +49,7 @@ impl PlanInputs {
             .await
             .map_err(|error| {
                 DiagnosticReport::build_failure_report(
-                    error,
+                    &error,
                     environment.no_color,
                 )
             })

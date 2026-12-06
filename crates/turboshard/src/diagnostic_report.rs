@@ -15,11 +15,11 @@ pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 impl DiagnosticReport<'_> {
     /// A failed command's report: labels raised as annotations, then drawn once.
     pub(crate) fn build_failure_report(
-        error: impl Diagnostic,
+        error: &dyn Diagnostic,
         no_color: NoColor,
     ) -> eyre::Report {
-        DiagnosticReport(&error).raise_annotations();
-        eyre::Report::msg(DiagnosticReport(&error).render_report(no_color))
+        DiagnosticReport(error).raise_annotations();
+        eyre::Report::msg(DiagnosticReport(error).render_report(no_color))
     }
 
     /// The report with its source snippets, in color unless `NO_COLOR` asks.

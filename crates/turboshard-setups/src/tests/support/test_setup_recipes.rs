@@ -25,18 +25,15 @@ impl SetupRecipe {
         with: &[(&str, &str)],
     ) -> io::Result<Self> {
         let uses = text.replacen("$/", "./", 1);
-        let inputs: String = with
+        let inputs: serde_json::Map<String, serde_json::Value> = with
             .iter()
-            .map(|(key, value)| format!("    {key}: {value:?}\n"))
+            .map(|(key, value)| ((*key).to_owned(), (*value).into()))
             .collect();
-        let with = if inputs.is_empty() {
-            String::new()
-        } else {
-            format!("  with:\n{inputs}")
-        };
-        let step = format!("- id: {name}\n  uses: {uses}\n{with}");
-        let steps: Vec<Step> =
-            serde_yaml_ng::from_str(&step).map_err(io::Error::other)?;
+        let step =
+            serde_json::json!({ "id": name, "uses": uses, "with": inputs });
+        let step: Step =
+            serde_json::from_value(step).map_err(io::Error::other)?;
+        let steps = vec![step];
         Ok(Self {
             capability: CapName::from(name),
             steps,
