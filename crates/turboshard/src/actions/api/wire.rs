@@ -41,12 +41,6 @@ pub(super) struct WireListing {
     pub(super) id: RunId,
     /// Which attempt, absent on old runs.
     pub(super) run_attempt: Option<u32>,
-    /// Where it is in its life.
-    pub(super) status: Option<String>,
-    /// The event that started it.
-    pub(super) event: String,
-    /// The branch it ran on.
-    pub(super) head_branch: Option<String>,
     /// Where its code came from; null once a fork is deleted.
     pub(super) head_repository: Option<HeadRepository>,
     /// When it last changed.

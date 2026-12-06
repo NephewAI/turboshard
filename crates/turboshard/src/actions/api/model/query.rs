@@ -1,6 +1,5 @@
 //! Which workflow runs to list.
 
-use super::RunStatus;
 use crate::actions::api::NewestRuns;
 use camino::Utf8PathBuf;
 
@@ -14,7 +13,7 @@ pub struct RunQuery {
     /// Only runs an event started.
     pub event: Option<String>,
     /// Only runs in this status.
-    pub status: Option<RunStatus>,
+    pub status: Option<String>,
     /// Stop paging once this many runs of the workflow are in hand.
     pub newest: Option<NewestRuns>,
 }

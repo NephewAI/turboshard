@@ -7,10 +7,10 @@ use serde::Serialize;
 use turboshard_plan::RunId;
 
 use super::deadline::run_with_deadline;
-use super::paging::{PAGE_SIZE, PageGoal, collect_pages};
+use super::paging::{PageQuery, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
-use super::{GitHubClient, GitHubError, RunQuery, RunStatus, WorkflowRun};
+use super::{GitHubClient, GitHubError, RunQuery, WorkflowRun};
 
 /// The query string of one page of a run listing.
 #[derive(Serialize)]
@@ -20,11 +20,10 @@ struct RunFilters<'a> {
     /// Only runs an event started.
     event: Option<&'a str>,
     /// Only runs in this status.
-    status: Option<&'static str>,
-    /// How many runs a page holds.
-    per_page: u8,
-    /// Which page, from 1.
-    page: u32,
+    status: Option<&'a str>,
+    /// Which page, and how big.
+    #[serde(flatten)]
+    page: PageQuery,
 }
 
 impl GitHubClient {
@@ -33,9 +32,7 @@ impl GitHubClient {
         &self,
         query: &RunQuery,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
-        let want = query.newest.map_or(PageGoal::All, |newest| {
-            PageGoal::AtLeast(usize::from(newest.0))
-        });
+        let want = query.newest.map(|newest| usize::from(newest.0));
         let workflow = PathSegment(query.workflow.as_str());
         let path =
             format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
@@ -47,9 +44,8 @@ impl GitHubClient {
                 let filters = RunFilters {
                     branch: query.branch.as_deref(),
                     event: query.event.as_deref(),
-                    status: query.status.map(RunStatus::filter_text),
-                    per_page: PAGE_SIZE,
-                    page,
+                    status: query.status.as_deref(),
+                    page: PageQuery::from(page),
                 };
                 self.get_chunk(path, filters)
             },

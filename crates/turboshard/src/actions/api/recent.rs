@@ -8,7 +8,7 @@ use turboshard_plan::{RunAttempt, RunId};
 
 use super::deadline::run_with_deadline;
 use super::{
-    GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus, WorkflowRun,
+    GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun,
 };
 
 /// A run and attempt whose `plan.json` the remote cache may hold.
@@ -71,7 +71,7 @@ impl GitHubClient {
             workflow: workflow.clone(),
             branch,
             event: Some(event.to_owned()),
-            status: Some(RunStatus::Completed),
+            status: Some("completed".to_owned()),
             newest: Some(OFFERED),
         };
         let runs = run_with_deadline(budget, self.workflow_runs(&query)).await;
