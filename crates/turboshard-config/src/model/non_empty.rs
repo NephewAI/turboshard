@@ -5,6 +5,7 @@ use std::ops::Deref;
 
 use bolero_generator::{TypeGenerator, ValueGenerator};
 use indexmap::IndexMap;
+use serde::Serialize;
 use turboshard_plan::PoolName;
 
 mod fillable_collection;
@@ -18,7 +19,8 @@ pub use fillable_collection::FillableCollection;
 pub type PoolNames = NonEmpty<Vec<PoolName>>;
 
 /// A collection with at least one entry.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
+#[serde(transparent)]
 pub struct NonEmpty<C: FillableCollection>(
     #[generator(C::generate_filled())] C,
 );

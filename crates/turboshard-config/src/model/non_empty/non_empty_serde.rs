@@ -4,15 +4,8 @@ use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator};
 use serde::de::{self, Deserialize, Deserializer};
-use serde::{Serialize, Serializer};
 
 use super::{FillableCollection, NonEmpty};
-
-impl<C: FillableCollection + Serialize> Serialize for NonEmpty<C> {
-    fn serialize<S: Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
-        self.0.serialize(out)
-    }
-}
 
 impl<'de, C: FillableCollection + Deserialize<'de>> Deserialize<'de>
     for NonEmpty<C>
