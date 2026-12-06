@@ -34,25 +34,6 @@ impl<T> From<Page<T>> for PageChunk<T> {
     }
 }
 
-/// How much of a list a caller needs.
-#[derive(Clone, Copy)]
-pub(super) enum PageGoal {
-    /// Every item, up to the page limit.
-    All,
-    /// Stop once this many items are in hand.
-    AtLeast(usize),
-}
-
-impl PageGoal {
-    /// Whether `held` items are enough.
-    fn is_met(self, held: usize) -> bool {
-        match self {
-            Self::All => false,
-            Self::AtLeast(count) => held >= count,
-        }
-    }
-}
-
 /// The paging query of a list request.
 #[derive(Serialize)]
 pub(super) struct PageQuery {
@@ -73,14 +54,14 @@ impl From<u32> for PageQuery {
 }
 
 /// The page size every list asks for.
-pub(super) const PAGE_SIZE: u8 = 100;
+const PAGE_SIZE: u8 = 100;
 
 /// The most pages one list is read for.
 const MOST_PAGES: u32 = 10;
 
-/// Fetches pages from 1 until the total, an empty page or `want`.
+/// Fetches pages from 1 until the total, an empty page or `want` items.
 pub(super) async fn collect_pages<T, K: Ord, Page>(
-    want: PageGoal,
+    want: Option<usize>,
     mut fetch: impl FnMut(u32) -> Page,
     key: impl Fn(&T) -> K,
     keep: impl Fn(&T) -> bool,
@@ -99,7 +80,7 @@ where
                 kept.push(item);
             }
         }
-        if empty || listed.len() >= chunk.total || want.is_met(kept.len()) {
+        if empty || listed.len() >= chunk.total || want.is_some_and(|count| kept.len() >= count) {
             return Ok(kept);
         }
     }

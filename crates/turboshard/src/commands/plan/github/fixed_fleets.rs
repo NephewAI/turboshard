@@ -40,9 +40,8 @@ impl FixedFleets<'_> {
         self.probes
             .iter()
             .map(|each| {
-                let answer = answers.remove(each.pool);
                 let probed =
-                    answer.map_or(ProbeResult::Failed, ProbeResult::from);
+                    answers.remove(each.pool).unwrap_or(ProbeResult::Failed);
                 let free = FreeFleet::count_free(
                     each.pool,
                     probed,

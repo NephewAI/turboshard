@@ -6,7 +6,7 @@ use serde_json::Value;
 
 use super::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
-    make_runner_example, set_example_fields, take_first_example,
+    list_labels, make_runner_example, set_example_fields, take_first_example,
 };
 
 /// Which of two groups of one name comes first in the listing.
@@ -56,9 +56,7 @@ impl GroupOrder {
         let org = case.repo_slug().owner;
         let group = "shared".to_owned();
         let found = github.runner_group_runners(&org, &group).await?;
-        let names: Vec<_> =
-            found.into_iter().map(|runner| runner.name).collect();
-        assert_eq!(names, ["own"]);
+        assert_eq!(list_labels(found), ["own"]);
         Ok(())
     }
 }

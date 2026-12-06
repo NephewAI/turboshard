@@ -1,20 +1,17 @@
 //! A fleet that fails, or outruns its deadline, counts none free.
 
-use crate::tests::support::CaseBudget;
 use std::time::Duration;
 
 use bolero::check;
 
 use super::tokens::{TokenKind, TokenPlan};
 use super::{GROUPS, REPO_RUNNERS};
-use crate::actions::api::fleet::FleetAnswer;
+use crate::actions::api::tests::PATIENT;
+use turboshard_plan::ProbeResult;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
     make_runner_example,
 };
-
-/// A deadline a failing probe never nears, even in a slow build.
-const PATIENT: Duration = Duration::from_secs(30);
 
 /// A deadline a stalled probe outruns.
 const SHORT: Duration = Duration::from_millis(100);
@@ -24,7 +21,7 @@ impl TokenKind {
     async fn probe_failing_fleet(
         self,
         stall: Option<Duration>,
-    ) -> Result<FleetAnswer, Failure> {
+    ) -> Result<ProbeResult, Failure> {
         let case = ApiCase::open_case()?;
         let body =
             make_list_answer("runners", &[make_runner_example(1, "box")], 1);
@@ -48,21 +45,15 @@ impl TokenKind {
         let mut answers = github
             .probe_fleets([(0, plan.fleet_for_plan())], deadline)
             .await;
-        Ok(answers.remove(&0).unwrap_or(FleetAnswer::Failed))
+        Ok(answers.remove(&0).unwrap_or(ProbeResult::Failed))
     }
 }
 
-/// How many cases the property below runs.
-static FAILURES: CaseBudget = CaseBudget::with_many_cases();
-
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_is_none_free_not_an_error() {
-    check!().with_type::<TokenKind>().for_each(|kind| {
-        if !FAILURES.spend_case() {
-            return Ok(());
-        }
+    check!().with_type::<TokenKind>().exhaustive().for_each(|kind| {
         let answer = block_on_case(kind.probe_failing_fleet(None))?;
-        assert_eq!(answer, FleetAnswer::Failed);
+        assert_eq!(answer, ProbeResult::Failed);
         Ok::<_, Failure>(())
     });
 }
@@ -75,7 +66,7 @@ async fn a_fleet_that_outruns_its_deadline_is_timed_out() {
         .for_each(|kind| {
             let stall = Some(Duration::from_secs(2));
             let answer = block_on_case(kind.probe_failing_fleet(stall))?;
-            assert_eq!(answer, FleetAnswer::TimedOut);
+            assert_eq!(answer, ProbeResult::TimedOut);
             Ok::<_, Failure>(())
         });
 }
