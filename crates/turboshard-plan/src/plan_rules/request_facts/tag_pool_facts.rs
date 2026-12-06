@@ -1,6 +1,7 @@
 //! The facts needs, pins and eligibility read: tags, pools and unit rules.
 
-use crate::duration::DurationMillis;
+use std::time::Duration;
+
 use crate::names::CapName;
 use crate::plan_rules::PlanRules;
 use crate::prepared_request::PreparedRequest;
@@ -16,7 +17,6 @@ impl PlanRules {
         let request = prepared.request;
         let tags = prepared.list_positioned_tags();
         let limit = request.units.shared_prerequisite_seconds;
-        let limit = DurationMillis::from(limit);
         Self {
             need_tag: tags
                 .iter()
@@ -34,7 +34,7 @@ impl PlanRules {
                     _ => None,
                 })
                 .collect(),
-            shared_threshold: (limit.0 > 0)
+            shared_threshold: (limit > Duration::ZERO)
                 .then_some((limit,))
                 .into_iter()
                 .collect(),

@@ -3,7 +3,7 @@
 use std::io::Write;
 
 use indexmap::IndexMap;
-use turboshard_plan::{DurationSeconds, JobGroup, RunnerCount};
+use turboshard_plan::{JobGroup, RunnerCount};
 
 use super::PlanReport;
 use crate::commands::plan::command_error::PlanCommandError;
@@ -52,6 +52,6 @@ impl PlanReport<'_> {
     /// The planned seconds of every group.
     fn sum_planned_seconds(&self) -> u64 {
         let seconds = self.plan.groups.values().map(|sum| sum.planned_seconds);
-        seconds.map(|DurationSeconds(each)| u64::from(each)).sum()
+        seconds.map(|each| each.as_secs()).sum()
     }
 }

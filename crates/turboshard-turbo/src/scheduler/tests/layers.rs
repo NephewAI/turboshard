@@ -4,12 +4,12 @@ mod layer_expectations;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
+use std::time::Duration;
 
 use bolero_generator::TypeGenerator;
 use turborepo_engine::{Gate, Scheduler};
 use turboshard_plan::{
-    CapFlag, CapName, DurationSeconds, EnvVar, MatrixEntry, MatrixTask,
-    Rendered, TaskKey,
+    CapFlag, CapName, EnvVar, MatrixEntry, MatrixTask, Rendered, TaskKey,
 };
 
 use super::recorder::ScheduleRecorder;
@@ -59,7 +59,7 @@ impl LayerCases {
             let env = BTreeMap::from([(name, Rendered::from("overlay"))]);
             entry.tasks = vec![MatrixTask {
                 id: task,
-                seconds: DurationSeconds(1),
+                seconds: Duration::from_secs(1),
                 hash: None,
                 env,
             }];

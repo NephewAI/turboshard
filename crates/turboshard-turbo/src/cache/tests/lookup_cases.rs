@@ -2,11 +2,12 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, produce};
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
-use turboshard_plan::{DurationMillis, TaskHash};
+use turboshard_plan::TaskHash;
 
 use super::connected_cache::{ConnectedCache, SERVER};
 use super::hash_probe::{HashProbe, HeldHashes};
@@ -85,7 +86,7 @@ impl LookupCases {
     fn expected_answers(held: &HeldHashes) -> BTreeMap<TaskHash, CacheLookup> {
         let lookup = |ms: &Option<u32>| {
             ms.map_or(CacheLookup::Miss, |ms| {
-                CacheLookup::Hit(DurationMillis(u64::from(ms)))
+                CacheLookup::Hit(Duration::from_millis(u64::from(ms)))
             })
         };
         held.iter()

@@ -1,5 +1,7 @@
 //! Properties of the capabilities a config defines.
 
+use std::time::Duration;
+
 use bolero::check;
 
 use super::*;
@@ -18,9 +20,8 @@ fn a_defined_name_has_its_kind_and_others_have_none() {
 
 #[test]
 fn a_built_in_host_is_a_host_unless_the_config_redefines_it() {
-    check!()
-        .with_type::<(CapabilitySet, DurationSeconds)>()
-        .for_each(|(capabilities, seconds)| {
+    check!().with_type::<(CapabilitySet, Duration)>().for_each(
+        |(capabilities, seconds)| {
             let setup = CapabilityKind::Setup(*seconds);
             let redefined = BUILTIN_HOSTS.iter().map(|host| {
                 let name = CapName::from(*host);
@@ -37,7 +38,8 @@ fn a_built_in_host_is_a_host_unless_the_config_redefines_it() {
             assert!(
                 redefined.eq(BUILTIN_HOSTS.iter().map(|_| (host, Some(setup))))
             );
-        });
+        },
+    );
 }
 
 #[test]
@@ -45,7 +47,7 @@ fn the_setups_are_the_defined_capabilities_that_take_time() {
     check!()
         .with_type::<CapabilitySet>()
         .for_each(|capabilities| {
-            let setups: Vec<(&CapName, DurationSeconds)> =
+            let setups: Vec<(&CapName, Duration)> =
                 capabilities.setup_capabilities().collect();
             capabilities.defined.iter().for_each(|(name, kind)| {
                 let listed = setups.iter().find(|(each, _)| *each == name);

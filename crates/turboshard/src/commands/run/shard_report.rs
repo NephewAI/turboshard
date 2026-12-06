@@ -1,7 +1,6 @@
 //! What a shard tells the runner: annotations, summary and output.
 
 use std::io::Write;
-use std::time::Duration;
 
 use askama::Template;
 use turboshard_plan::ShardName;
@@ -125,11 +124,10 @@ impl ShardReport<'_> {
     fn render_setup_times(&self) -> MarkdownTable {
         let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {
-            let at = |ms: u64| format_stamp(Duration::from_millis(ms));
             table.push_row(vec![
                 TableCell::from_code(&timing.capability.to_string()),
-                TableCell::from(at(timing.started.0).trim()),
-                TableCell::from(at(timing.ready.0).trim()),
+                TableCell::from(format_stamp(timing.started).trim()),
+                TableCell::from(format_stamp(timing.ready).trim()),
             ]);
         }
         table

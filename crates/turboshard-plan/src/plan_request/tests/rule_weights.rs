@@ -31,14 +31,14 @@ fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let times = |name: &TaskName| -> Vec<u64> {
+        let times = |name: &TaskName| -> Vec<u128> {
             let same = request
                 .tasks
                 .iter()
                 .map(|(id, _)| id)
                 .filter(|id| id.task == *name);
             let same = same.filter_map(|id| request.durations.get(id));
-            same.map(|recorded| recorded.duration.0).collect()
+            same.map(|recorded| recorded.duration.as_millis()).collect()
         };
         let unrecorded = plan
             .tasks
@@ -46,15 +46,15 @@ fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
             .filter(|task| !request.durations.contains_key(&task.id));
         unrecorded.for_each(|task| {
             let same = times(&task.id.task);
-            let count = u64::try_from(same.len()).unwrap_or(u64::MAX);
-            let total: u64 = same.iter().sum();
-            let rounded = total.saturating_add(count / 2);
-            let mean = rounded.checked_div(count).map(DurationMillis);
+            let count = u128::try_from(same.len()).unwrap_or(u128::MAX);
+            let total: u128 = same.iter().sum();
+            let mean = total.saturating_add(count / 2).checked_div(count);
             let source = WeightSource::NameMean {
                 task: task.id.task.clone(),
             };
             assert_eq!(mean.is_some(), task.weight.source == source);
-            assert!(mean.is_none_or(|mean| mean == task.weight.duration));
+            let weighed = task.weight.duration.as_millis();
+            assert!(mean.is_none_or(|mean| mean == weighed));
         });
     });
 }
@@ -79,11 +79,11 @@ fn the_first_matching_fallback_wins_then_the_default() {
             let rules = weights.fallback.iter().enumerate();
             let mut first = rules.filter(|(_, r)| r.matches_task(id, task));
             let wanted = first.next().map_or_else(
-                || (WeightSource::Default, weights.default_seconds.into()),
+                || (WeightSource::Default, weights.default_seconds),
                 |(at, matched)| {
                     let rule = RuleIndex(u16::try_from(at).unwrap_or(u16::MAX));
                     let source = WeightSource::Fallback { rule };
-                    (source, matched.seconds.into())
+                    (source, matched.seconds)
                 },
             );
             assert_eq!((weight.source.clone(), weight.duration), wanted);

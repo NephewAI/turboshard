@@ -1,8 +1,9 @@
 //! Routing classes: units that share one list of eligible pools.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use crate::duration::DurationMillis;
+use crate::duration::sum_saturating;
 use crate::names::{CapName, JobGroup, ReasonText};
 use crate::plan_error::{CommaList, PlanError, UnservedTask};
 use crate::prepared_request::PreparedRequest;
@@ -19,7 +20,7 @@ pub(crate) struct RoutingClass {
     /// The eligible pools' positions, best first.
     pub(crate) pools: Vec<usize>,
     /// Their planned time.
-    pub(crate) duration: DurationMillis,
+    pub(crate) duration: Duration,
 }
 
 /// What units share to be one class; orders classes by fewest pools first.
@@ -96,7 +97,7 @@ impl RoutingClass {
             group,
             units: members.to_vec(),
             pools,
-            duration: held.map(|unit| unit.duration).sum::<DurationMillis>(),
+            duration: sum_saturating(held.map(|unit| unit.duration)),
         }
     }
 

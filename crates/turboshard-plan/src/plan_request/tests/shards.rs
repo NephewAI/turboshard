@@ -106,13 +106,18 @@ fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
         };
         plan.shards.iter().for_each(|shard| {
             let tasks = shard.entry.tasks.iter();
-            let seconds: Vec<u32> = tasks.map(|task| task.seconds.0).collect();
+            let seconds: Vec<u64> =
+                tasks.map(|task| task.seconds.as_secs()).collect();
             let sum = seconds
                 .iter()
-                .fold(0u32, |sum, each| sum.saturating_add(*each));
+                .fold(0u64, |sum, each| sum.saturating_add(*each));
             assert!(seconds.windows(2).all(|pair| pair.first() <= pair.get(1)));
-            assert!(shard.entry.seconds.0 <= sum);
-            assert!(seconds.iter().all(|each| *each <= shard.entry.seconds.0));
+            assert!(shard.entry.seconds.as_secs() <= sum);
+            assert!(
+                seconds
+                    .iter()
+                    .all(|each| *each <= shard.entry.seconds.as_secs())
+            );
         });
     });
 }

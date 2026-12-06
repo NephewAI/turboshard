@@ -1,9 +1,11 @@
 //! What a task can need: a host trait, or a setup the shard runs.
 
-use bolero_generator::{TypeGenerator, produce};
+use std::time::Duration;
+
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{CapName, DurationSeconds};
+use turboshard_plan::CapName;
 
 use super::setup_step::SetupStep;
 use raw_capability::RawCapability;
@@ -54,7 +56,8 @@ pub enum CapabilityDefinition {
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
         /// What the setup takes, for planning.
-        setup_seconds: DurationSeconds,
+        #[generator((0..3_600u64).map_gen(Duration::from_secs))]
+        setup_seconds: Duration,
     },
     /// A shard sets it up with workflow steps.
     Steps {
@@ -68,7 +71,8 @@ pub enum CapabilityDefinition {
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
         /// What the setup takes, for planning.
-        setup_seconds: DurationSeconds,
+        #[generator((0..3_600u64).map_gen(Duration::from_secs))]
+        setup_seconds: Duration,
     },
 }
 

@@ -2,6 +2,7 @@
 
 use super::ShardPlacer;
 use super::group_wants::GroupWants;
+use crate::duration::to_float_millis;
 use crate::names::JobGroup;
 use crate::plan_error::PlanError;
 use crate::routing_class::RoutingClass;
@@ -50,7 +51,8 @@ impl ShardPlacer<'_> {
     /// Planned time per runner of a class so far.
     fn estimate_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
         let have = self.given.get(at).map_or(1, Vec::len).max(1);
-        f64::from(class.duration) / f64::from(u32::try_from(have).unwrap_or(1))
+        to_float_millis(class.duration)
+            / f64::from(u32::try_from(have).unwrap_or(1))
     }
 
     /// Round two: each further runner goes to the class with most time each.

@@ -1,10 +1,11 @@
 //! The matrix entry of a draft.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use super::shard_draft::ShardDraft;
 use super::shard_renderer::ShardRenderer;
-use crate::duration::{DurationMillis, DurationSeconds};
+use crate::duration::{round_up_seconds, sum_saturating};
 use crate::matrix_entry::{CapFlag, MatrixEntry, MatrixTask};
 use crate::names::{CapName, JobGroup, ShardName};
 use crate::plan_error::PlanError;
@@ -12,7 +13,7 @@ use crate::runner_pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::template_context::{ShardIndex, TemplateContext};
 
 /// A shard's tasks, shortest first, and their total seconds.
-type ListedTasks = (Vec<MatrixTask>, DurationSeconds);
+type ListedTasks = (Vec<MatrixTask>, Duration);
 
 impl ShardRenderer<'_, '_> {
     /// The matrix entry of a draft.
@@ -109,19 +110,19 @@ impl ShardRenderer<'_, '_> {
         nodes.sort_by(|((a, _), x), ((b, _), y)| {
             x.duration.cmp(&y.duration).then_with(|| a.cmp(b))
         });
-        let total: DurationMillis =
-            nodes.iter().map(|(_, weight)| weight.duration).sum();
+        let total =
+            sum_saturating(nodes.iter().map(|(_, weight)| weight.duration));
         let tasks = nodes.into_iter().map(|((id, task), weight)| {
             Ok(MatrixTask {
                 id: id.clone(),
-                seconds: DurationSeconds::from(weight.duration),
+                seconds: round_up_seconds(weight.duration),
                 hash: task.hash.clone(),
                 env: self.render_overlaid(id, task, ctx)?,
             })
         });
         Ok((
             tasks.collect::<Result<_, PlanError>>()?,
-            DurationSeconds::from(total),
+            round_up_seconds(total),
         ))
     }
 }

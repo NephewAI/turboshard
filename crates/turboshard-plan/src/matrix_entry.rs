@@ -1,11 +1,12 @@
 //! Matrix entries: what a workflow's shard job reads.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
+use serde_with::{DurationSeconds, serde_as};
 
-use crate::duration::DurationSeconds;
 use crate::names::{
     CapName, EnvVar, JobGroup, PoolName, Rendered, ShardName, TaskHash,
 };
@@ -37,12 +38,14 @@ impl From<CapFlag> for bool {
 }
 
 /// One task of a shard: its id, planned seconds, hash and overlay environment.
+#[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
     /// The task's id, `package#task`.
     pub id: TaskKey,
     /// The planned seconds.
-    pub seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    pub seconds: Duration,
     /// The plan's hash for the task, if it has one and the matrix is small.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
@@ -52,6 +55,7 @@ pub struct MatrixTask {
 }
 
 /// One shard, as a matrix job reads it.
+#[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixEntry {
     /// `linux 3/33 · trx`.
@@ -74,7 +78,8 @@ pub struct MatrixEntry {
     /// Test-runner workers per task.
     pub workers: TaskWorkers,
     /// The shard's planned seconds.
-    pub seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    pub seconds: Duration,
     /// A flag per setup capability: whether the shard needs it.
     pub needs: BTreeMap<CapName, CapFlag>,
     /// The pool's capabilities: hosts, and setups it already provides.

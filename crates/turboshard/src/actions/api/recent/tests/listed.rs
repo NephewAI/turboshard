@@ -6,17 +6,17 @@ use std::time::Duration;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use chrono::{DateTime, SecondsFormat};
 use httpmock::Method;
+use jiff::Timestamp;
 use serde_json::Value;
 
 use super::{RUNS, WORKFLOW};
+use crate::actions::api::WorkflowPath;
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
-use crate::actions::api::{CallDeadline, WorkflowPath};
 use turboshard_plan::{RunAttempt, RunId};
 
 /// Where a listed run's code came from.
@@ -57,8 +57,8 @@ impl ListedRun {
             }
             ListedOrigin::Fork => make_run_example(id, "stranger/octo-repo"),
         };
-        let at = DateTime::from_timestamp(i64::from(self.updated), 0);
-        let stamp = at.map(|at| at.to_rfc3339_opts(SecondsFormat::Secs, true));
+        let at = Timestamp::from_second(i64::from(self.updated));
+        let stamp = at.ok().map(|at| at.to_string());
         let fields = [
             ("run_attempt", Value::from(self.attempt)),
             ("status", Value::from("completed")),
@@ -120,7 +120,7 @@ impl ListedRun {
             .recent_runs(
                 &WorkflowPath(WORKFLOW.to_owned()),
                 "main",
-                CallDeadline(Duration::from_secs(10)),
+                Duration::from_secs(10),
             )
             .await?;
         assert_eq!(found, Self::expected_runs(runs));

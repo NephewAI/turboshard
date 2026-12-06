@@ -1,11 +1,12 @@
 //! Cache answers and recorded durations, which the binary looks up.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use serde::Serialize;
+use serde_with::{DurationMilliSeconds, serde_as};
 
-use crate::duration::DurationMillis;
 use crate::names::TaskHash;
 use crate::task::TaskKey;
 use crate::template_context::RunId;
@@ -23,10 +24,13 @@ pub enum CacheState {
 }
 
 /// A duration the remote cache recorded for an older hash of a task.
+#[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TypeGenerator)]
 pub struct RecordedDuration {
     /// How long the task took.
-    pub duration: DurationMillis,
+    #[serde_as(as = "DurationMilliSeconds")]
+    #[generator((0..600_000u64).map_gen(Duration::from_millis))]
+    pub duration: Duration,
     /// The hash the duration is for.
     pub hash: TaskHash,
     /// The run that produced it.

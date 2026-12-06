@@ -1,12 +1,6 @@
 //! The names and numbers GitHub's API speaks in, each its own type.
 
 use std::fmt;
-use std::future::Future;
-use std::time::Duration;
-
-use tokio::time::timeout;
-
-use super::GitHubError;
 
 mod address;
 
@@ -29,22 +23,6 @@ impl fmt::Debug for ApiToken {
 /// How many of the newest matching runs a listing needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewestRuns(pub u8);
-
-/// How long a call may take before the caller gives up on it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct CallDeadline(pub Duration);
-
-impl CallDeadline {
-    /// Runs `call`, or fails with `TimedOut` once the deadline passes.
-    pub(super) async fn run_with_deadline<T>(
-        self,
-        call: impl Future<Output = Result<T, GitHubError>>,
-    ) -> Result<T, GitHubError> {
-        timeout(self.0, call)
-            .await
-            .map_err(|_| GitHubError::TimedOut(self))?
-    }
-}
 
 #[cfg(test)]
 mod tests;

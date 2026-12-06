@@ -2,9 +2,10 @@
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use super::ShardPlacer;
-use crate::duration::{DurationMillis, DurationSeconds};
+use crate::duration::round_up_seconds;
 use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
 use crate::names::JobGroup;
 use crate::plan_error::PlanError;
@@ -21,7 +22,7 @@ pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
 /// A group's planned time, classes and units.
 struct GroupLoad {
     /// The classes' planned time.
-    time: DurationMillis,
+    time: Duration,
     /// How many classes the group has.
     classes: usize,
     /// How many units the group's classes hold.
@@ -33,11 +34,11 @@ impl GroupLoad {
     fn sum_group_loads(classes: &[RoutingClass]) -> BTreeMap<&JobGroup, Self> {
         classes.iter().fold(BTreeMap::new(), |mut loads, class| {
             let load = loads.entry(&class.group).or_insert(Self {
-                time: DurationMillis::default(),
+                time: Duration::ZERO,
                 classes: 0,
                 units: 0,
             });
-            load.time = load.time.saturating_plus(class.duration);
+            load.time = load.time.saturating_add(class.duration);
             load.classes = load.classes.saturating_add(1);
             load.units = load.units.saturating_add(class.units.len());
             loads
@@ -98,7 +99,7 @@ impl ShardPlacer<'_> {
                 self.notes.extend(full.map(|wanted| PlanNote::MatrixFull {
                     group: group.clone(),
                     wanted,
-                    planned: DurationSeconds::from(load.time),
+                    planned: round_up_seconds(load.time),
                 }));
                 let ceiling = usize::from(u16::from(limit));
                 let wanted =

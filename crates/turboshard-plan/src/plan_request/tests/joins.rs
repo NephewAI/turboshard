@@ -1,17 +1,19 @@
 //! Properties of which tasks share a unit and what a unit costs.
 
 use std::collections::BTreeSet;
+use std::time::Duration;
 
 use bolero::check;
 
 use super::*;
+use crate::duration::sum_saturating;
 use crate::shard_plan::PlannedTask;
 
 #[test]
 fn without_a_shared_prerequisite_a_unit_is_one_package_or_one_task() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let units = UnitRules {
-            shared_prerequisite_seconds: DurationSeconds(0),
+            shared_prerequisite_seconds: Duration::ZERO,
             ..request.units
         };
         let request = PlanRequest {
@@ -63,10 +65,12 @@ fn same_package_dependencies_with_the_same_host_needs_share_a_shard() {
 #[test]
 fn tasks_sharing_a_prerequisite_heavier_than_the_limit_share_a_unit() {
     check!()
-        .with_type::<(DurationSeconds, Option<DurationSeconds>)>()
+        .with_type::<(u16, Option<u16>)>()
         .for_each(|(weight, limit)| {
-            let limit = limit.unwrap_or_default();
-            let request = PlanRequest::sharing_a_prerequisite(*weight, limit);
+            let weight = Duration::from_secs(u64::from(*weight));
+            let limit =
+                Duration::from_secs(u64::from(limit.unwrap_or_default()));
+            let request = PlanRequest::sharing_a_prerequisite(weight, limit);
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
@@ -74,7 +78,7 @@ fn tasks_sharing_a_prerequisite_heavier_than_the_limit_share_a_unit() {
                 plan.tasks.iter().map(|task| task.unit).collect();
             let together = plan.units.iter().any(|unit| unit.tasks.len() == 2);
             assert_eq!(units.len(), 2);
-            assert_eq!(together, limit.0 > 0 && weight.0 > limit.0);
+            assert_eq!(together, limit > Duration::ZERO && weight > limit);
         });
 }
 
@@ -95,8 +99,8 @@ fn a_units_duration_counts_each_task_it_runs_once() {
                 .iter()
                 .filter_map(|id| plan.planned_tasks(id))
                 .collect();
-            let time: DurationMillis =
-                planned.iter().map(|task| task.weight.duration).sum();
+            let time =
+                sum_saturating(planned.iter().map(|task| task.weight.duration));
             assert_eq!(planned.len(), runs.len());
             assert_eq!(unit.duration, time);
         });

@@ -46,7 +46,8 @@ fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
         .with_generator(0..8u32)
         .exhaustive()
         .for_each(|hundreds| {
-            let each = DurationSeconds(hundreds.saturating_mul(100));
+            let each =
+                Duration::from_secs(u64::from(hundreds.saturating_mul(100)));
             let mut request =
                 PlanRequest::from_unlimited_pool(ReportCount(300));
             request.weights.default_seconds = each;

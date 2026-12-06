@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use super::CallDeadline;
-
 mod listed;
 mod outage;
 
@@ -14,4 +12,4 @@ const WORKFLOW: &str = ".github/workflows/ci.yml";
 const RUNS: &str = "/actions/workflows/.github%2Fworkflows%2Fci.yml/runs";
 
 /// How long a lookup may take in all.
-const BUDGET: CallDeadline = CallDeadline(Duration::from_millis(300));
+const BUDGET: Duration = Duration::from_millis(300);

@@ -1,16 +1,19 @@
 //! Task weights: what a task is planned at when the cache has no duration.
 
-use bolero_generator::{TypeGenerator, produce};
+use std::time::Duration;
+
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Deserializer, Serialize};
+use serde_with::{DurationSeconds, serde_as};
 
-use crate::duration::DurationSeconds;
 use crate::names::{PackageName, TaskName};
 use crate::rule_matcher::{RuleError, RuleMatcher};
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 
 /// A weight for the tasks a matcher picks.
+#[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 #[schemars(with = "RawFallbackRule")]
@@ -19,10 +22,13 @@ pub struct FallbackRule {
     #[serde(flatten)]
     pub matcher: RuleMatcher,
     /// Their planned seconds.
-    pub seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    #[generator((0..3_600u64).map_gen(Duration::from_secs))]
+    pub seconds: Duration,
 }
 
 /// A weight for the tasks one of `id`, `task`, `package` and `tag` picks.
+#[serde_as]
 #[derive(Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 struct RawFallbackRule {
@@ -35,7 +41,8 @@ struct RawFallbackRule {
     /// Every task carrying this tag, its own or its package's.
     tag: Option<TaskTag>,
     /// The rule's weight.
-    seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    seconds: Duration,
 }
 
 impl TryFrom<RawFallbackRule> for FallbackRule {
@@ -71,16 +78,18 @@ impl FallbackRule {
 /// # Examples
 ///
 /// ```
-/// use turboshard_plan::{DurationSeconds, WeightRules};
+/// use std::time::Duration;
+/// use turboshard_plan::WeightRules;
 ///
 /// let weights: WeightRules = serde_json::from_str(
 ///     r#"{"fallback": [{"task": "test", "seconds": 60}]}"#,
 /// ).unwrap();
-/// assert_eq!(weights.default_seconds, DurationSeconds(10));
+/// assert_eq!(weights.default_seconds, Duration::from_secs(10));
 /// assert!(serde_json::from_str::<WeightRules>(
 ///     r#"{"fallback": [{"task": "test", "package": "//", "seconds": 1}]}"#,
 /// ).is_err());
 /// ```
+#[serde_as]
 #[derive(
     Debug,
     Clone,
@@ -97,14 +106,16 @@ pub struct WeightRules {
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub fallback: Vec<FallbackRule>,
     /// Seconds for a task no rule matches.
-    pub default_seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    #[generator((0..3_600u64).map_gen(Duration::from_secs))]
+    pub default_seconds: Duration,
 }
 
 impl Default for WeightRules {
     fn default() -> Self {
         Self {
             fallback: Vec::new(),
-            default_seconds: DurationSeconds(10),
+            default_seconds: Duration::from_secs(10),
         }
     }
 }

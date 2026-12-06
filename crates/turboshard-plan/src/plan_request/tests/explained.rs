@@ -40,7 +40,8 @@ fn a_placed_tasks_reasons_say_its_weight_unit_runners_and_shard() {
             let group = &shard.group;
             let own = plan.group_shards(group).len();
             let wanted = plan.groups.get(group).map_or(0, |g| g.wanted.0);
-            let weighed = format!("{} ms, from ", task.weight.duration.0);
+            let weighed =
+                format!("{} ms, from ", task.weight.duration.as_millis());
             let unit = format!("unit {} with ", task.unit.0);
             let took = format!("group {group} took {own} runners");
             let placed = format!("placed in shard {group}/{}", shard.index.0);

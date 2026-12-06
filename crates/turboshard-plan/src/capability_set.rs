@@ -1,10 +1,10 @@
 //! Capabilities: what a task needs and a pool has or sets up.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
-use crate::duration::DurationSeconds;
 use crate::names::{BUILTIN_HOSTS, CapName};
 
 /// How a shard gets a capability.
@@ -13,7 +13,7 @@ pub enum CapabilityKind {
     /// The runner must already have it.
     Host,
     /// The shard sets it up, which takes this long.
-    Setup(DurationSeconds),
+    Setup(#[generator((0..3_600u64).map_gen(Duration::from_secs))] Duration),
 }
 
 /// The config's capabilities, with the built-in hosts understood.
@@ -56,7 +56,7 @@ impl CapabilitySet {
     /// The setup capabilities, with their setup time.
     pub fn setup_capabilities(
         &self,
-    ) -> impl Iterator<Item = (&CapName, DurationSeconds)> {
+    ) -> impl Iterator<Item = (&CapName, Duration)> {
         self.defined.iter().filter_map(|(name, kind)| match kind {
             CapabilityKind::Setup(seconds) => Some((name, *seconds)),
             CapabilityKind::Host => None,

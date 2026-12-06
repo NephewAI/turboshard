@@ -2,7 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::duration::DurationSeconds;
 use crate::env_overlay::EnvOverlay;
 use crate::names::{
     EnvVar, JobGroup, PackageName, PoolName, TaskHash, TaskName,
@@ -19,6 +18,7 @@ use crate::task::{
 };
 use crate::unit_rules::{SamePackage, UnitRules};
 use crate::weight_rules::WeightRules;
+use std::time::Duration;
 
 /// The tasks another run runs, with their hashes.
 pub(in super::super) type Runs = BTreeMap<TaskKey, TaskHash>;
@@ -90,8 +90,8 @@ impl EnvOverlay {
 impl PlanRequest {
     /// Two listed tasks of different packages that share one prerequisite.
     pub(in super::super) fn sharing_a_prerequisite(
-        weight: DurationSeconds,
-        limit: DurationSeconds,
+        weight: Duration,
+        limit: Duration,
     ) -> Self {
         let key = |package: &str| TaskKey::from_str_parts(package, "t");
         let needing =

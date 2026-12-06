@@ -1,15 +1,17 @@
 //! Notes: what the plan warns about without failing.
 
 use std::fmt;
+use std::time::Duration;
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, ValueGenerator};
 use serde::Serialize;
+use serde_with::{DurationSeconds, serde_as};
 
-use crate::duration::DurationSeconds;
 use crate::names::{JobGroup, PoolName};
 use crate::runner_count::RunnerCount;
 
 /// A warning the plan carries.
+#[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(tag = "note", rename_all = "kebab-case")]
 pub enum PlanNote {
@@ -20,7 +22,9 @@ pub enum PlanNote {
         /// What the formula wanted.
         wanted: RunnerCount,
         /// The group's planned seconds.
-        planned: DurationSeconds,
+        #[serde_as(as = "DurationSeconds")]
+        #[generator((0..3_600u64).map_gen(Duration::from_secs))]
+        planned: Duration,
     },
     /// A class's shards wait on a fixed fleet with nothing free.
     Queued {
@@ -43,7 +47,8 @@ impl fmt::Display for PlanNote {
                 "group `{group}` wants {} runners for {} planned seconds, over \
                  GitHub's 256-job matrix limit. Packed into 256 runners, \
                  balanced by planned seconds; set max for a lower cap",
-                wanted.0, planned.0,
+                wanted.0,
+                planned.as_secs(),
             ),
             Self::Queued { pool, group } => write!(
                 f,

@@ -1,10 +1,11 @@
 //! The setup and cancel lines of the log.
 
 use std::collections::BTreeSet;
+use std::time::Duration;
 
 use bolero::check;
-use bolero_generator::{TypeGenerator, produce};
-use turboshard_plan::{CapName, DurationMillis};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use turboshard_plan::CapName;
 
 use super::super::RunLog;
 use crate::tests::support::StoppedBlocks;
@@ -16,9 +17,11 @@ struct GeneratedSetupTiming {
     /// The setup.
     setup: CapName,
     /// When it started.
-    began: DurationMillis,
+    #[generator((0..600_000u64).map_gen(Duration::from_millis))]
+    began: Duration,
     /// When it was ready.
-    done: DurationMillis,
+    #[generator((0..600_000u64).map_gen(Duration::from_millis))]
+    done: Duration,
 }
 
 /// The setups a shard turns on and when each was ready.

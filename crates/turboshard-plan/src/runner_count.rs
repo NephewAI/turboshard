@@ -1,11 +1,11 @@
 //! How many runners a job group wants, from plan.jq's formula.
 
 use std::ops::RangeInclusive;
+use std::time::Duration;
 
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-use crate::duration::DurationMillis;
 use crate::max_runners::MATRIX_LIMIT;
 use crate::shard_profile::TaskConcurrency;
 
@@ -37,10 +37,11 @@ impl RunnerCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
+    /// use std::time::Duration;
+    /// use turboshard_plan::{RunnerCount, TaskConcurrency};
     ///
     /// let wanted = |ms| {
-    ///     let planned = DurationMillis(ms);
+    ///     let planned = Duration::from_millis(ms);
     ///     let concurrency = TaskConcurrency::default();
     ///     RunnerCount::from_formula(planned, concurrency)
     /// };
@@ -52,10 +53,11 @@ impl RunnerCount {
     /// Widening on the rounded-up fit dips once: a second more, a runner fewer.
     ///
     /// ```
-    /// use turboshard_plan::{DurationMillis, RunnerCount, TaskConcurrency};
+    /// use std::time::Duration;
+    /// use turboshard_plan::{RunnerCount, TaskConcurrency};
     ///
     /// let wanted = |ms| {
-    ///     let planned = DurationMillis(ms);
+    ///     let planned = Duration::from_millis(ms);
     ///     let concurrency = TaskConcurrency::default();
     ///     RunnerCount::from_formula(planned, concurrency)
     /// };
@@ -64,10 +66,10 @@ impl RunnerCount {
     /// ```
     #[must_use]
     pub fn from_formula(
-        planned: DurationMillis,
+        planned: Duration,
         concurrency: TaskConcurrency,
     ) -> Self {
-        let time = u128::from(planned.0);
+        let time = planned.as_millis();
         let slot = Self::measure_slot_millis(concurrency);
         let slots = time.div_ceil(slot);
         let widen =

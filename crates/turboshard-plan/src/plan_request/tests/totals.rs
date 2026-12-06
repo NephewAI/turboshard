@@ -5,6 +5,7 @@ use std::collections::BTreeSet;
 use bolero::check;
 
 use super::*;
+use crate::duration::sum_saturating;
 
 #[test]
 fn a_groups_totals_are_those_of_its_shards() {
@@ -25,14 +26,14 @@ fn a_groups_totals_are_those_of_its_shards() {
                 .flat_map(|shard| &shard.units)
                 .filter_map(|at| plan.units.get(*at))
                 .collect();
-            let time: DurationMillis = units.iter().map(|u| u.duration).sum();
+            let time = sum_saturating(units.iter().map(|u| u.duration));
             assert_eq!(summary.shards, RunnerCount::from(own.len()));
             let listed = per_group.get(group).copied().unwrap_or_default();
             assert_eq!(listed, summary.shards);
             assert_eq!(summary.units, ReportCount::from(units.len()));
             assert_eq!(
-                u64::from(summary.planned_seconds.0),
-                time.0.div_ceil(1000)
+                u128::from(summary.planned_seconds.as_secs()),
+                time.as_millis().div_ceil(1000)
             );
         });
     });
@@ -103,8 +104,11 @@ fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
                     let listed = tasks.find(|each| each.id == task.id);
                     let hash = listed.and_then(|l| l.hash.clone());
                     assert_eq!(hash, task.hash);
-                    let seconds = DurationSeconds::from(task.weight.duration);
-                    assert_eq!(listed.map(|l| l.seconds), Some(seconds));
+                    let seconds =
+                        task.weight.duration.as_millis().div_ceil(1000);
+                    let listed =
+                        listed.map(|l| u128::from(l.seconds.as_secs()));
+                    assert_eq!(listed, Some(seconds));
                 });
             });
         });

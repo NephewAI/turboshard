@@ -7,11 +7,12 @@ use http_body_util::BodyExt;
 use octocrab::map_github_error;
 use turboshard_setups::{DownloadError, ZipballSource};
 
+use super::deadline::run_with_deadline;
 use super::segment::PathSegment;
-use super::{CallDeadline, GitHubClient, GitHubError, RepoSlug, RepoZipball};
+use super::{GitHubClient, GitHubError, RepoSlug, RepoZipball};
 
 /// How long a remote action's archive may take to download.
-const DOWNLOAD: CallDeadline = CallDeadline(Duration::from_secs(120));
+const DOWNLOAD: Duration = Duration::from_secs(120);
 
 impl GitHubClient {
     /// A repository's archive at a commit or other ref.
@@ -19,7 +20,7 @@ impl GitHubClient {
         &self,
         repo: &RepoSlug,
         at: &str,
-        deadline: CallDeadline,
+        deadline: Duration,
     ) -> Result<RepoZipball, GitHubError> {
         let path = format!("/repos/{repo}/zipball/{}", PathSegment(at));
         let fetch = async {
@@ -27,7 +28,7 @@ impl GitHubClient {
                 map_github_error(self.octo._get(path).await?).await?;
             Ok(response.into_body().collect().await?.to_bytes())
         };
-        deadline.run_with_deadline(fetch).await.map(RepoZipball)
+        run_with_deadline(deadline, fetch).await.map(RepoZipball)
     }
 }
 

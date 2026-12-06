@@ -1,5 +1,7 @@
 //! Properties of how many runners each pool gives.
 
+use std::time::Duration;
+
 use bolero::check;
 
 use super::*;
@@ -27,7 +29,7 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
 #[test]
 fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let mut heavy = request.weigh_all_at(DurationSeconds(4_000_000));
+        let mut heavy = request.weigh_all_at(Duration::from_secs(4_000_000));
         heavy.shards = ShardCount::Auto;
         let Some((_, plan)) = heavy.solve_repaired() else {
             return;

@@ -9,12 +9,13 @@ mod unit;
 mod weight;
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
-use ascent::aggregators::{count, min, sum};
+use ascent::aggregators::{count, min};
 use ascent::ascent;
 
 use crate::cache::{CacheForce, RecordedDuration};
-use crate::duration::DurationMillis;
+use crate::duration::{average_over, sum_durations};
 use crate::names::{CapName, PackageName, TaskHash, TaskName};
 use crate::select_settings::{SelectRun, UncacheableRule};
 use crate::selected_tasks::TaskVerdict;
@@ -33,7 +34,7 @@ ascent! {
     relation scripted_task(usize);
     relation task_dep(usize, usize);
     relation task_package(usize, PackageName);
-    relation task_weight(usize, DurationMillis, WeightSource);
+    relation task_weight(usize, Duration, WeightSource);
     relation missed_task(usize);
     relation waits_for(usize, usize);
     relation kept_task(usize);

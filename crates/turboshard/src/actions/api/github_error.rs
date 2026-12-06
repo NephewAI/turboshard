@@ -1,9 +1,9 @@
 //! Why a call to GitHub failed.
 
+use std::time::Duration;
+
 use http::StatusCode;
 use thiserror::Error;
-
-use super::ids::CallDeadline;
 
 /// What can go wrong calling GitHub, after its retries.
 #[derive(Debug, Error)]
@@ -15,8 +15,8 @@ pub enum GitHubError {
     #[error("no runner group named {0}")]
     NoSuchRunnerGroup(String),
     /// The call outran its deadline.
-    #[error("GitHub took longer than {:?}", .0.0)]
-    TimedOut(CallDeadline),
+    #[error("GitHub took longer than {0:?}")]
+    TimedOut(Duration),
 }
 
 impl GitHubError {

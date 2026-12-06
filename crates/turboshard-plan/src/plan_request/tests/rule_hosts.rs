@@ -1,5 +1,7 @@
 //! Properties of which host needs let tasks share a unit.
 
+use std::time::Duration;
+
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
@@ -32,8 +34,8 @@ fn tasks_sharing_a_heavy_prerequisite_share_a_unit_only_when_hosts_match() {
         .exhaustive()
         .for_each(|(first, second)| {
             let base = PlanRequest::sharing_a_prerequisite(
-                DurationSeconds(60),
-                DurationSeconds(10),
+                Duration::from_secs(60),
+                Duration::from_secs(10),
             );
             let pool = RunnerPool {
                 has: vec![CapName::from("linux"), CapName::from("macos")],

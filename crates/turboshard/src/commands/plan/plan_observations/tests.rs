@@ -1,7 +1,7 @@
 //! Properties of what a hit recorded.
 
 use bolero::check;
-use turboshard_plan::{DurationMillis, TaskHash};
+use turboshard_plan::TaskHash;
 
 use super::*;
 
@@ -11,7 +11,7 @@ fn a_hit_records_a_duration_only_when_it_is_above_zero() {
     check!().with_generator(cases).for_each(|(millis, kind)| {
         let hash = TaskHash::from("held");
         let lookup = match kind {
-            0 => Some(CacheLookup::Hit(DurationMillis(*millis))),
+            0 => Some(CacheLookup::Hit(Duration::from_millis(*millis))),
             1 => Some(CacheLookup::Miss),
             _ => None,
         };
@@ -21,8 +21,8 @@ fn a_hit_records_a_duration_only_when_it_is_above_zero() {
                 .into_iter()
                 .collect(),
         );
-        let wanted =
-            (*kind == 0 && *millis > 0).then_some(DurationMillis(*millis));
+        let wanted = (*kind == 0 && *millis > 0)
+            .then_some(Duration::from_millis(*millis));
         assert_eq!(read_hit(&answers, &hash), wanted);
     });
 }

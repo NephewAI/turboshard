@@ -1,9 +1,9 @@
 //! Repairing a generated request so that every name it uses is defined.
 
 use std::collections::BTreeSet;
+use std::time::Duration;
 
 use crate::capability_set::CapabilityKind;
-use crate::duration::DurationSeconds;
 use crate::env_overlay::EnvOverlay;
 use crate::names::{
     CapName, OverlayName, PoolName, TemplateVariable, VarValue,
@@ -41,7 +41,7 @@ impl PlanRequest {
         let kind = if name.0 == "a" {
             CapabilityKind::Host
         } else {
-            CapabilityKind::Setup(DurationSeconds(5))
+            CapabilityKind::Setup(Duration::from_secs(5))
         };
         self.capabilities
             .defined

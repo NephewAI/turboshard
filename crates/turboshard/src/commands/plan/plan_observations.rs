@@ -1,10 +1,11 @@
 //! What the cache, GitHub and the fleets say about the graph, for the planner.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use turboshard_plan::{
-    CacheState, DurationMillis, FreeRunners, OtherPlan, PoolName,
-    RecordedDuration, RunId, TaskHash, TaskKey,
+    CacheState, FreeRunners, OtherPlan, PoolName, RecordedDuration, RunId,
+    TaskHash, TaskKey,
 };
 
 use super::github::{FoundRecentPlan, RunsPlan};
@@ -120,9 +121,9 @@ fn collect_recorded_durations(
 }
 
 /// The duration a hit recorded, when it recorded one.
-fn read_hit(answers: &HashAnswers, hash: &TaskHash) -> Option<DurationMillis> {
+fn read_hit(answers: &HashAnswers, hash: &TaskHash) -> Option<Duration> {
     match answers.0.get(hash)? {
-        CacheLookup::Hit(duration) if duration.0 > 0 => Some(*duration),
+        CacheLookup::Hit(duration) if !duration.is_zero() => Some(*duration),
         CacheLookup::Hit(_) | CacheLookup::Miss => None,
     }
 }

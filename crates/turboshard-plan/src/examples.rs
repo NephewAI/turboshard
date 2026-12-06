@@ -1,8 +1,8 @@
 //! Requests of one-task units that the doc examples and the properties share.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use crate::duration::DurationSeconds;
 use crate::free_fleet::FreeRunners;
 use crate::names::{JobGroup, Label, PackageName, PoolName, TaskName};
 use crate::plan_request::PlanRequest;
@@ -19,7 +19,7 @@ use crate::task_tag::TaskTag;
 use crate::weight_rules::WeightRules;
 
 /// The planned seconds of every example task.
-pub(crate) const TASK_SECONDS: DurationSeconds = DurationSeconds(100);
+pub(crate) const TASK_SECONDS: Duration = Duration::from_secs(100);
 
 /// A pool in group `linux` with the default shard profile.
 fn build_example_pool(

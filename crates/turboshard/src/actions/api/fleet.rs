@@ -1,11 +1,13 @@
 //! Fixed-fleet probes: each fleet asked at once, each under its own deadline.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
 
-use super::{ApiToken, CallDeadline, GitHubClient, GitHubError, RunnerRecord};
+use super::deadline::run_with_deadline;
+use super::{ApiToken, GitHubClient, GitHubError, RunnerRecord};
 
 /// Which runners a fleet is made of, as GitHub lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -41,7 +43,7 @@ impl GitHubClient {
     pub async fn probe_fleets<K: Ord + Send>(
         &self,
         fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
-        deadline: CallDeadline,
+        deadline: Duration,
     ) -> BTreeMap<K, FleetAnswer> {
         let probes = fleets.into_iter().map(|(key, fleet)| async move {
             (key, self.probe_fleet(&fleet, deadline).await)
@@ -53,7 +55,7 @@ impl GitHubClient {
     async fn probe_fleet(
         &self,
         fleet: &RunnerFleet,
-        deadline: CallDeadline,
+        deadline: Duration,
     ) -> FleetAnswer {
         let asked = async {
             let github = fleet.token.clone().map_or_else(
@@ -73,7 +75,7 @@ impl GitHubClient {
                 })
                 .await
         };
-        deadline.run_with_deadline(asked).await.map_or_else(
+        run_with_deadline(deadline, asked).await.map_or_else(
             |error| {
                 tracing::warn!(%error, "a fleet probe failed, none free");
                 match error {

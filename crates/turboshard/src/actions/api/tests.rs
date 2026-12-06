@@ -2,8 +2,6 @@
 
 use std::time::Duration;
 
-use super::CallDeadline;
-
 mod calls;
 mod examples;
 mod groups;
@@ -24,4 +22,4 @@ const BUILD_RUNS: &str =
 const BUILD_FILE: &str = ".github/workflows/build.yml";
 
 /// A deadline no case comes near.
-const PATIENT: CallDeadline = CallDeadline(Duration::from_secs(30));
+const PATIENT: Duration = Duration::from_secs(30);

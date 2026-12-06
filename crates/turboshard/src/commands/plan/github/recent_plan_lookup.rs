@@ -6,7 +6,6 @@ use tokio::time::timeout;
 
 use super::hub::WorkflowHub;
 use super::stored_plans::{FoundRecentPlan, RecentPlan, RunsPlan};
-use crate::actions::api::CallDeadline;
 use crate::actions::api::recent::RunRef;
 use turboshard_turbo::RemoteCache;
 
@@ -36,11 +35,7 @@ impl WorkflowHub {
     async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
         let runs = self
             .client
-            .recent_runs(
-                &self.workflow,
-                &self.default_branch,
-                CallDeadline(RECENT),
-            )
+            .recent_runs(&self.workflow, &self.default_branch, RECENT)
             .await;
         let runs = runs
             .inspect_err(|error| {
@@ -65,7 +60,7 @@ impl WorkflowHub {
         other: turboshard_plan::RunId,
         cache: &RemoteCache,
     ) -> Option<RunsPlan> {
-        let run = self.client.workflow_run(other, CallDeadline(RECENT)).await;
+        let run = self.client.workflow_run(other, RECENT).await;
         let run = run
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't read the run to defer to");

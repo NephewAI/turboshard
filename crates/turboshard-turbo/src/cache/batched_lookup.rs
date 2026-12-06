@@ -1,10 +1,11 @@
 //! Hit lookups against the remote cache, in batches.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use futures::{StreamExt, stream};
 use turborepo_cache::CacheHitMetadata;
-use turboshard_plan::{DurationMillis, TaskHash};
+use turboshard_plan::TaskHash;
 
 use super::{CacheLookup, HashAnswers, RemoteCache};
 
@@ -47,7 +48,7 @@ impl RemoteCache {
         let hits = self.cache.batch_exists(batch).await;
         let lookup = |hit: Option<CacheHitMetadata>| {
             hit.map_or(CacheLookup::Miss, |hit| {
-                CacheLookup::Hit(DurationMillis(hit.time_saved))
+                CacheLookup::Hit(Duration::from_millis(hit.time_saved))
             })
         };
         let answers = hits.into_iter().map(lookup);

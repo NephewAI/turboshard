@@ -1,14 +1,18 @@
 //! A capability as written, and how it becomes one of the three kinds.
 
+use std::time::Duration;
+
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{CapName, DurationSeconds};
+use serde_with::{DurationSeconds, serde_as};
+use turboshard_plan::CapName;
 
 use super::setup_timing::SetupTiming;
 use super::{CapabilityDefinition, CapabilityError, CapabilitySetup};
 use crate::setup_step::SetupStep;
 
 /// What a task can need: exactly one of `host: true`, `setup` and `steps`.
+#[serde_as]
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub(super) struct RawCapability {
@@ -30,7 +34,8 @@ pub(super) struct RawCapability {
     after: Vec<CapName>,
     /// Planned setup time.
     #[serde(skip_serializing_if = "Option::is_none")]
-    setup_seconds: Option<DurationSeconds>,
+    #[serde_as(as = "Option<DurationSeconds>")]
+    setup_seconds: Option<Duration>,
 }
 
 impl TryFrom<RawCapability> for CapabilityDefinition {

@@ -96,9 +96,9 @@ impl PlanRules {
                 })
                 .collect(),
             fallback_rule: rules()
-                .map(|(rule, at)| (RuleIndex(at), rule.seconds.into()))
+                .map(|(rule, at)| (RuleIndex(at), rule.seconds))
                 .collect(),
-            default_weight: vec![(request.weights.default_seconds.into(),)],
+            default_weight: vec![(request.weights.default_seconds,)],
             ..self
         }
     }

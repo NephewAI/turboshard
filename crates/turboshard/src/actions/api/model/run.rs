@@ -1,7 +1,7 @@
 //! A workflow run, as GitHub lists it.
 
 use bolero_generator::TypeGenerator;
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use turboshard_plan::{RunAttempt, RunId};
 
 use crate::actions::api::RepoSlug;
@@ -57,10 +57,6 @@ impl RunStatus {
     }
 }
 
-/// When a workflow run last changed.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct UpdatedAt(pub DateTime<Utc>);
-
 /// One attempt of a workflow run, as GitHub lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkflowRun {
@@ -77,7 +73,7 @@ pub struct WorkflowRun {
     /// The repository its code came from, which differs for a fork.
     pub head_repository: Option<RepoSlug>,
     /// When it last changed.
-    pub updated_at: UpdatedAt,
+    pub updated_at: Timestamp,
 }
 
 impl From<wire::WireListing> for WorkflowRun {
@@ -91,7 +87,7 @@ impl From<wire::WireListing> for WorkflowRun {
             head_repository: run
                 .head_repository
                 .and_then(|head| head.full_name.parse().ok()),
-            updated_at: UpdatedAt(run.updated_at),
+            updated_at: run.updated_at,
         }
     }
 }

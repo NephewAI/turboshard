@@ -16,7 +16,7 @@ fn a_note_says_which_group_and_pool_it_is_about_and_serializes_its_kind() {
             } => {
                 assert!(text.contains(&format!("`{group}`")));
                 assert!(text.contains(&wanted.0.to_string()));
-                assert!(text.contains(&planned.0.to_string()));
+                assert!(text.contains(&planned.as_secs().to_string()));
             }
             PlanNote::Queued { pool, group } => {
                 assert!(text.contains(&format!("`{group}`")));

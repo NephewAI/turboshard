@@ -33,12 +33,13 @@ fn same_package_reads_a_bool_and_writes_one() {
 
 #[test]
 fn a_missing_key_takes_its_default_and_an_unknown_key_fails() {
-    check!().with_type::<DurationSeconds>().for_each(|seconds| {
+    check!().with_type::<u32>().for_each(|seconds| {
         let json =
             serde_json::json!({ "shared-prerequisite-seconds": seconds });
         let units =
             serde_json::from_value::<UnitRules>(json).unwrap_or_default();
-        assert_eq!(units.shared_prerequisite_seconds, *seconds);
+        let seconds = Duration::from_secs(u64::from(*seconds));
+        assert_eq!(units.shared_prerequisite_seconds, seconds);
         assert_eq!(units.same_package, UnitRules::default().same_package);
         assert!(
             serde_json::from_value::<UnitRules>(

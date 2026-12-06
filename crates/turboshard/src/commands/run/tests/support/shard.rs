@@ -1,11 +1,12 @@
 //! A one-shard matrix entry.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use turboshard_plan::{
-    CapFlag, CapName, CpuCount, DurationSeconds, JobGroup, MatrixEntry,
-    MatrixTask, PoolName, Rendered, RenderedRunsOn, RunnerRam, ShardIndex,
-    ShardName, TaskConcurrency, TaskKey, TaskWorkers,
+    CapFlag, CapName, CpuCount, JobGroup, MatrixEntry, MatrixTask, PoolName,
+    Rendered, RenderedRunsOn, RunnerRam, ShardIndex, ShardName,
+    TaskConcurrency, TaskKey, TaskWorkers,
 };
 use turboshard_turbo::graph::TaskGraph;
 
@@ -17,7 +18,7 @@ pub(crate) fn list_shard_entry(
 ) -> MatrixEntry {
     let tasks = keys.iter().map(|key| MatrixTask {
         id: key.clone(),
-        seconds: DurationSeconds(1),
+        seconds: Duration::from_secs(1),
         hash: None,
         env: BTreeMap::new(),
     });
@@ -38,7 +39,7 @@ pub(super) fn hash_planned_tasks(
             let hash = graph.tasks.find_task(&id).and_then(|t| t.hash.clone());
             MatrixTask {
                 id,
-                seconds: DurationSeconds(1),
+                seconds: Duration::from_secs(1),
                 hash,
                 env: BTreeMap::new(),
             }
@@ -61,7 +62,7 @@ pub(crate) fn build_matrix_entry(
         ram: RunnerRam(8),
         concurrency: TaskConcurrency::default(),
         workers: TaskWorkers(1),
-        seconds: DurationSeconds(1),
+        seconds: Duration::from_secs(1),
         needs,
         has: BTreeMap::new(),
         env: BTreeMap::new(),

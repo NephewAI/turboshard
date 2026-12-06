@@ -1,6 +1,6 @@
 //! The JSON of GitHub's answers that octocrab's models do not cover.
 
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 use octocrab::models::{RunId, RunnerGroupId};
 use serde::Deserialize;
 
@@ -50,7 +50,7 @@ pub(super) struct WireListing {
     /// Where its code came from; null once a fork is deleted.
     pub(super) head_repository: Option<HeadRepository>,
     /// When it last changed.
-    pub(super) updated_at: DateTime<Utc>,
+    pub(super) updated_at: Timestamp,
 }
 
 impl WireListing {

@@ -1,9 +1,12 @@
 //! What a plan came to: counts per group, per pool, and what it skipped.
 
+use std::time::Duration;
+
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
+use serde_with::{DurationSeconds, serde_as};
 
-use crate::duration::{DurationMillis, DurationSeconds};
+use crate::duration::round_up_seconds;
 use crate::free_fleet::FreeRunners;
 use crate::names::{JobGroup, PoolName};
 use crate::plan_layout::PlanLayout;
@@ -26,12 +29,14 @@ impl std::fmt::Display for ReportCount {
 }
 
 /// What a job group came to.
+#[serde_as]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct GroupSummary {
     /// Units in the group.
     pub units: ReportCount,
     /// Planned seconds in the group.
-    pub planned_seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    pub planned_seconds: Duration,
     /// Runners the formula wanted.
     pub wanted: RunnerCount,
     /// Shards the group got.
@@ -108,19 +113,17 @@ impl GroupSummary {
     /// One job group's totals.
     pub(crate) fn from_layout(layout: &PlanLayout, group: &JobGroup) -> Self {
         let classes = layout.classes.iter().filter(|c| c.group == *group);
-        let (units, time) = classes.fold(
-            (0usize, DurationMillis(0)),
-            |(units, time), class| {
+        let (units, time) =
+            classes.fold((0usize, Duration::ZERO), |(units, time), class| {
                 let units = units.saturating_add(class.units.len());
-                (units, time.saturating_plus(class.duration))
-            },
-        );
+                (units, time.saturating_add(class.duration))
+            });
         let shards = layout.shards.iter();
         let shards = shards.filter(|shard| shard.entry.group == *group);
         let wanted = layout.placed.wanted.get(group);
         Self {
             units: ReportCount::from(units),
-            planned_seconds: DurationSeconds::from(time),
+            planned_seconds: round_up_seconds(time),
             wanted: wanted.copied().unwrap_or_default(),
             shards: RunnerCount::from(shards.count()),
         }

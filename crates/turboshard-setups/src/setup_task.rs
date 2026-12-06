@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use turboshard_plan::{CapName, DurationMillis};
+use turboshard_plan::CapName;
 
 use super::capability_scope::CapabilityScope;
 use super::check::InvalidSetupError;
@@ -123,13 +123,10 @@ impl SetupTask {
 
     /// When the setup started and, now, finished.
     fn measure_timing(&self, started: Duration) -> SetupTiming {
-        let millis = |d: Duration| {
-            DurationMillis(u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
-        };
         SetupTiming {
             capability: self.capability.clone(),
-            started: millis(started),
-            ready: millis(self.shared.began.elapsed()),
+            started,
+            ready: self.shared.began.elapsed(),
         }
     }
 }

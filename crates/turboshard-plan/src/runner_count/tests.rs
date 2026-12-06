@@ -19,7 +19,7 @@ fn more_planned_time_never_costs_more_than_one_runner() {
             produce::<TaskConcurrency>(),
         ))
         .for_each(|(planned, extra, concurrency)| {
-            let more = DurationMillis(planned.0.saturating_add(*extra));
+            let more = planned.saturating_add(Duration::from_millis(*extra));
             let before = RunnerCount::from_formula(*planned, *concurrency);
             let after = RunnerCount::from_formula(more, *concurrency);
             assert!(after.0.saturating_add(1) >= before.0);
@@ -43,11 +43,11 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
                 RunnerCount::from_formula(*planned, *concurrency);
             assert!(got >= 1);
             let (fit, held) =
-                slot_capacity(planned.0, u8::from(*concurrency), got);
+                slot_capacity(*planned, u8::from(*concurrency), got);
             assert!(held >= fit - 1e-6);
             if got > 1 {
                 let (_, fewer) = slot_capacity(
-                    planned.0,
+                    *planned,
                     u8::from(*concurrency),
                     got.saturating_sub(1),
                 );

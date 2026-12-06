@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 use std::io::Write;
-use std::time::Duration;
 
 use turboshard_plan::CapName;
 
@@ -32,7 +31,7 @@ impl<W: Write> RunLog<W> {
         let mut sorted: Vec<&SetupTiming> = timings.iter().collect();
         sorted.sort_by_key(|timing| (timing.ready, &timing.capability));
         self.write_stopped_lines(sorted.into_iter().map(|timing| {
-            let at = format_stamp(Duration::from_millis(timing.ready.0));
+            let at = format_stamp(timing.ready);
             format!("{at}  ready  {}", timing.capability)
         }));
     }

@@ -1,10 +1,11 @@
 //! Units: tasks that must share a shard.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use serde::Serialize;
+use serde_with::{DurationMilliSeconds, serde_as};
 
-use crate::duration::DurationMillis;
 use crate::names::{CapName, PoolName};
 use crate::plan_rules::{PlanRules, group_pairs};
 use crate::prepared_request::PreparedRequest;
@@ -18,12 +19,14 @@ use crate::task::TaskKey;
 pub struct UnitIndex(pub usize);
 
 /// Tasks that share a shard, with what they ask of it.
+#[serde_as]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ShardUnit {
     /// The tasks, sorted by id.
     pub tasks: Vec<TaskKey>,
     /// Their planned time, each missed prerequisite counted once.
-    pub duration: DurationMillis,
+    #[serde_as(as = "DurationMilliSeconds")]
+    pub duration: Duration,
     /// Host capabilities the unit needs.
     pub host: BTreeSet<CapName>,
     /// Setup capabilities it needs.
@@ -53,7 +56,7 @@ struct UnitFacts {
     /// Each unit's setup needs.
     setup: BTreeMap<usize, BTreeSet<CapName>>,
     /// Each unit's planned time.
-    time: BTreeMap<usize, DurationMillis>,
+    time: BTreeMap<usize, Duration>,
 }
 
 impl ShardUnit {

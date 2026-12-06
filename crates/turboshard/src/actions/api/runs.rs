@@ -1,15 +1,16 @@
 //! Workflow runs: listed, read and cancelled.
 
+use std::time::Duration;
+
 use http::StatusCode;
 use serde::Serialize;
 use turboshard_plan::RunId;
 
+use super::deadline::run_with_deadline;
 use super::paging::{PAGE_SIZE, PageGoal, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
-use super::{
-    CallDeadline, GitHubClient, GitHubError, RunQuery, RunStatus, WorkflowRun,
-};
+use super::{GitHubClient, GitHubError, RunQuery, RunStatus, WorkflowRun};
 
 /// The query string of one page of a run listing.
 #[derive(Serialize)]
@@ -63,21 +64,21 @@ impl GitHubClient {
     pub async fn workflow_run(
         &self,
         run: RunId,
-        deadline: CallDeadline,
+        deadline: Duration,
     ) -> Result<WorkflowRun, GitHubError> {
         let path = format!("/repos/{}/actions/runs/{}", self.repo, run.0);
         let fetch = async {
             let listed: WireListing = self.octo.get(path, None::<&()>).await?;
             Ok(WorkflowRun::from(listed))
         };
-        deadline.run_with_deadline(fetch).await
+        run_with_deadline(deadline, fetch).await
     }
 
     /// Asks GitHub to cancel a workflow run, which a 409 says is already done.
     pub async fn cancel_run(
         &self,
         run: RunId,
-        deadline: CallDeadline,
+        deadline: Duration,
     ) -> Result<(), GitHubError> {
         let repo = &self.repo;
         let actions = self.octo.actions();
@@ -87,8 +88,7 @@ impl GitHubClient {
             octocrab::models::RunId(run.0),
         );
         // After a retried POST, a 409 means the first one got through.
-        deadline
-            .run_with_deadline(async { Ok(cancel.await?) })
+        run_with_deadline(deadline, async { Ok(cancel.await?) })
             .await
             .or_else(|error| match error.status_code() {
                 Some(StatusCode::CONFLICT) => Ok(()),

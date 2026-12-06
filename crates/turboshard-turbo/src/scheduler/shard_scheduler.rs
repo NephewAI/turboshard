@@ -76,6 +76,6 @@ impl ShardScheduler {
     pub(super) fn task_seconds(&self, key: &TaskKey) -> f64 {
         self.planned
             .get(key)
-            .map_or(0.0, |task| f64::from(task.seconds.0))
+            .map_or(0.0, |task| task.seconds.as_secs_f64())
     }
 }

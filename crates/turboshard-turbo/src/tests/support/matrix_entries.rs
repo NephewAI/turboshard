@@ -1,11 +1,12 @@
 //! Matrix entries and hashes the tests build from a graph.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use turboshard_plan::{
-    CpuCount, DurationSeconds, JobGroup, MatrixEntry, MatrixTask, PackageName,
-    PoolName, Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex,
-    ShardName, TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
+    CpuCount, JobGroup, MatrixEntry, MatrixTask, PackageName, PoolName,
+    Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex, ShardName,
+    TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
 };
 
 use crate::graph::TaskGraph;
@@ -22,7 +23,7 @@ pub(crate) fn build_hashed_entry(
             let hash = graph.tasks.find_task(key).and_then(|t| t.hash.clone());
             MatrixTask {
                 id: key.clone(),
-                seconds: DurationSeconds(1),
+                seconds: Duration::from_secs(1),
                 hash,
                 env: BTreeMap::new(),
             }
@@ -38,7 +39,7 @@ pub(crate) fn build_hashed_entry(
         ram: RunnerRam(8),
         concurrency: TaskConcurrency::default(),
         workers: TaskWorkers(1),
-        seconds: DurationSeconds(1),
+        seconds: Duration::from_secs(1),
         needs: BTreeMap::new(),
         has: BTreeMap::new(),
         env: BTreeMap::new(),
@@ -75,7 +76,7 @@ pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
         .iter()
         .map(|(key, seconds)| MatrixTask {
             id: key.clone(),
-            seconds: DurationSeconds(*seconds),
+            seconds: Duration::from_secs(u64::from(*seconds)),
             hash: None,
             env: BTreeMap::new(),
         })

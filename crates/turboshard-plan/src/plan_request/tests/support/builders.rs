@@ -1,10 +1,10 @@
 //! Variations on a request: other selection, deferral, weights and overlays.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use super::parts::Runs;
 use crate::cache::{CacheForce, OtherPlan};
-use crate::duration::DurationSeconds;
 use crate::env_overlay::EnvOverlay;
 use crate::names::OverlayName;
 use crate::plan_request::PlanRequest;
@@ -76,10 +76,7 @@ impl PlanRequest {
     }
 
     /// The request with default weights at `seconds`, no recordings or max.
-    pub(in super::super) fn weigh_all_at(
-        &self,
-        seconds: DurationSeconds,
-    ) -> Self {
+    pub(in super::super) fn weigh_all_at(&self, seconds: Duration) -> Self {
         let weights = WeightRules {
             fallback: Vec::new(),
             default_seconds: seconds,

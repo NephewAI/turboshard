@@ -8,12 +8,12 @@ ascent_source! {
     relation task_name(usize, TaskName);
     relation recorded_duration(usize, RecordedDuration);
     relation rule_match(usize, RuleIndex);
-    relation fallback_rule(RuleIndex, DurationMillis);
-    relation default_weight(DurationMillis);
+    relation fallback_rule(RuleIndex, Duration);
+    relation default_weight(Duration);
 
-    relation recorded_ms(TaskName, usize, DurationMillis);
+    relation recorded_ms(TaskName, usize, Duration);
     relation recorded_name(TaskName);
-    relation name_mean(TaskName, DurationMillis);
+    relation name_mean(TaskName, Duration);
     relation first_match(usize, RuleIndex);
     relation has_record(usize);
     relation has_mean(usize);
@@ -22,9 +22,9 @@ ascent_source! {
     recorded_ms(name, task, record.duration) <--
         recorded_duration(task, record), task_name(task, name);
     recorded_name(name) <-- recorded_ms(name, _, _);
-    name_mean(name, total.average_over(taken)) <--
+    name_mean(name, average_over(total, taken)) <--
         recorded_name(name),
-        agg total = sum(ms) in recorded_ms(name, _, ms),
+        agg total = sum_durations(ms) in recorded_ms(name, _, ms),
         agg taken = count() in recorded_ms(name, _, _);
     first_match(task, rule) <--
         task_name(task, _), agg rule = min(each) in rule_match(task, each);

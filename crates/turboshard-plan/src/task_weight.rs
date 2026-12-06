@@ -1,11 +1,13 @@
 //! A task's weight and where it came from.
 
 use std::fmt;
+use std::time::Duration;
 
 use bolero_generator::TypeGenerator;
 use serde::{Serialize, Serializer};
+use serde_with::{DurationSeconds, serde_as};
 
-use crate::duration::{DurationMillis, DurationSeconds};
+use crate::duration::round_up_seconds;
 use crate::names::{TaskHash, TaskName};
 use crate::template_context::RunId;
 
@@ -54,16 +56,18 @@ pub enum WeightSource {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskWeight {
     /// The planned duration.
-    pub duration: DurationMillis,
+    pub duration: Duration,
     /// Where it came from.
     pub source: WeightSource,
 }
 
 /// A weight as plan.json writes it: whole seconds, then the source.
+#[serde_as]
 #[derive(Serialize)]
 struct WeightJson<'a> {
     /// The planned seconds.
-    seconds: DurationSeconds,
+    #[serde_as(as = "DurationSeconds")]
+    seconds: Duration,
     /// Where they came from.
     #[serde(flatten)]
     source: &'a WeightSource,
@@ -74,9 +78,8 @@ impl Serialize for TaskWeight {
         &self,
         serializer: S,
     ) -> Result<S::Ok, S::Error> {
-        let seconds = DurationSeconds::from(self.duration);
         WeightJson {
-            seconds,
+            seconds: round_up_seconds(self.duration),
             source: &self.source,
         }
         .serialize(serializer)
@@ -106,6 +109,6 @@ impl fmt::Display for WeightSource {
 impl fmt::Display for TaskWeight {
     /// The planned milliseconds and where they came from, in words.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ms, from {}", self.duration.0, self.source)
+        write!(f, "{} ms, from {}", self.duration.as_millis(), self.source)
     }
 }

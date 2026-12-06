@@ -7,7 +7,6 @@ use bolero::check;
 
 use super::tokens::{TokenKind, TokenPlan};
 use super::{GROUPS, REPO_RUNNERS};
-use crate::actions::api::CallDeadline;
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
@@ -15,10 +14,10 @@ use crate::actions::api::tests::support::{
 };
 
 /// A deadline a failing probe never nears, even in a slow build.
-const PATIENT: CallDeadline = CallDeadline(Duration::from_secs(30));
+const PATIENT: Duration = Duration::from_secs(30);
 
 /// A deadline a stalled probe outruns.
-const SHORT: CallDeadline = CallDeadline(Duration::from_millis(100));
+const SHORT: Duration = Duration::from_millis(100);
 
 impl TokenKind {
     /// Probes a fleet of this kind against servers that all fail or stall.

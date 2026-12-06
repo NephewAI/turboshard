@@ -1,18 +1,20 @@
 //! Properties of where packing puts each unit.
 
+use std::time::Duration;
+
 use bolero::check;
 
 use super::support::{
-    PLAIN, RunnerLane, build_demanding_units, fill_plain, pools_of, timed_units,
+    PLAIN, RunnerLane, build_demanding_units, fill_plain, pools_of,
+    timed_units, to_millis,
 };
 use crate::capability_set::{CapabilityKind, CapabilitySet};
-use crate::duration::{DurationMillis, DurationSeconds};
 use crate::names::CapName;
 use crate::runner_pool::RunnerPool;
 use crate::shard_unit::ShardUnit;
 
 /// A unit's time, and whether it needs the one setup.
-type TaskDemand = (DurationMillis, bool);
+type TaskDemand = (u16, bool);
 
 #[test]
 fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
@@ -45,17 +47,18 @@ fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
 #[test]
 fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
     check!()
-        .with_type::<(DurationMillis, DurationSeconds, CapName, RunnerPool)>()
+        .with_type::<(u16, u16, CapName, RunnerPool)>()
         .for_each(|(duration, setup, cap, pool)| {
             let other = CapName::from("other");
-            let kind = CapabilityKind::Setup(*setup);
+            let kind =
+                CapabilityKind::Setup(Duration::from_secs(u64::from(*setup)));
             let defined = [(cap.clone(), kind), (other.clone(), kind)];
             let caps = CapabilitySet {
                 defined: defined.into(),
             };
             let needing = |cap: &CapName| {
                 ShardUnit::from_duration_and_setups(
-                    *duration,
+                    to_millis(*duration),
                     std::slice::from_ref(cap),
                 )
             };
@@ -68,14 +71,14 @@ fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
             let drafts = fill_plain(&units, &pools, &caps);
             let held: Vec<_> = drafts.iter().map(|d| d.units.clone()).collect();
             let together = vec![vec![0], vec![1, 2]];
-            assert_eq!(held == together, setup.0 > 0 && cap != &other);
+            assert_eq!(held == together, *setup > 0 && cap != &other);
         });
 }
 
 #[test]
 fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
     check!()
-        .with_type::<(DurationMillis, RunnerLane, RunnerLane, RunnerPool)>()
+        .with_type::<(u16, RunnerLane, RunnerLane, RunnerPool)>()
         .for_each(|(duration, first, second, pool)| {
             let rate = |(speed, tasks): &RunnerLane| {
                 f64::from(*speed) * f64::from(u8::from(*tasks))
@@ -83,7 +86,7 @@ fn a_lone_unit_goes_to_the_runner_that_works_through_tasks_faster() {
             let pools = pools_of(pool, &[*first, *second]);
             let units = timed_units(&[*duration]);
             let drafts = fill_plain(&units, &pools, &CapabilitySet::default());
-            let faster = duration.0 > 0 && rate(first) < rate(second);
+            let faster = *duration > 0 && rate(first) < rate(second);
             let taking = drafts.iter().position(|d| !d.units.is_empty());
             assert_eq!(taking, Some(usize::from(faster)));
         });

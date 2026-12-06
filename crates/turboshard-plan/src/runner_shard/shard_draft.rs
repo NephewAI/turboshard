@@ -2,8 +2,8 @@
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
+use std::time::Duration;
 
-use crate::duration::DurationMillis;
 use crate::names::CapName;
 use crate::runner_pool::RunnerPool;
 use crate::task::TaskKey;
@@ -17,13 +17,13 @@ pub(crate) struct ShardDraft<'p> {
     /// The units' positions.
     pub(crate) units: Vec<usize>,
     /// Their task time.
-    pub(crate) load: DurationMillis,
+    pub(crate) load: Duration,
     /// The setups the shard runs, not counting those its pool has.
     pub(crate) setup: BTreeSet<CapName>,
     /// Every capability its units need, host and setup alike.
     pub(crate) needs: BTreeSet<CapName>,
     /// The time spent on those setups.
-    pub(crate) setup_time: DurationMillis,
+    pub(crate) setup_time: Duration,
     /// Positions of every task that runs, prerequisites included.
     pub(crate) runs: BTreeSet<usize>,
     /// The planned tasks.
@@ -37,10 +37,10 @@ impl<'p> ShardDraft<'p> {
             at,
             pool,
             units: Vec::new(),
-            load: DurationMillis::default(),
+            load: Duration::ZERO,
             setup: BTreeSet::new(),
             needs: BTreeSet::new(),
-            setup_time: DurationMillis::default(),
+            setup_time: Duration::ZERO,
             runs: BTreeSet::new(),
             planned: BTreeSet::new(),
         }

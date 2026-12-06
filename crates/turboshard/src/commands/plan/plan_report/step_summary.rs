@@ -18,7 +18,7 @@ struct GroupRow {
     /// Its shards.
     shards: u16,
     /// Its planned seconds.
-    seconds: u32,
+    seconds: u64,
 }
 
 /// The step summary: a table of groups, then the counts and the notes.
@@ -61,7 +61,7 @@ impl PlanReport<'_> {
             group: group.to_string().replace('|', "\\|"),
             pools: self.render_group_pools(group).replace('|', "\\|"),
             shards: sum.shards.0,
-            seconds: sum.planned_seconds.0,
+            seconds: sum.planned_seconds.as_secs(),
         });
         PlanSummary {
             rows: rows.collect(),

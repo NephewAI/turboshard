@@ -6,8 +6,8 @@ use std::time::Duration;
 use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::WorkflowHub;
+use crate::actions::api::ApiToken;
 use crate::actions::api::fleet::{FleetSource, RunnerFleet};
-use crate::actions::api::{ApiToken, CallDeadline};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 
@@ -34,7 +34,7 @@ impl FixedFleets<'_> {
                 let asked = self.probes.iter().map(|each| {
                     (each.pool.clone(), self.build_fleet_request(each))
                 });
-                hub.client.probe_fleets(asked, CallDeadline(PROBE)).await
+                hub.client.probe_fleets(asked, PROBE).await
             }
             None => BTreeMap::new(),
         };

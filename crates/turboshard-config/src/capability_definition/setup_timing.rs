@@ -1,6 +1,8 @@
 //! The timing keys that a setup and a steps capability share.
 
-use turboshard_plan::{CapName, DurationSeconds};
+use std::time::Duration;
+
+use turboshard_plan::CapName;
 
 use super::{CapabilityDefinition, CapabilityError, CapabilitySetup};
 use crate::setup_step::SetupStep;
@@ -10,7 +12,7 @@ pub(super) struct SetupTiming {
     /// Setups to start after.
     pub(super) after: Vec<CapName>,
     /// Planned setup time.
-    pub(super) seconds: Option<DurationSeconds>,
+    pub(super) seconds: Option<Duration>,
 }
 
 impl SetupTiming {

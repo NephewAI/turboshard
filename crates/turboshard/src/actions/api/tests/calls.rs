@@ -9,7 +9,7 @@ use turboshard_plan::{RunAttempt, RunId};
 
 use super::PATIENT;
 use super::support::{self, ApiCase, Failure, block_on_case};
-use crate::actions::api::{CallDeadline, GitHubError};
+use crate::actions::api::GitHubError;
 
 /// A call about one workflow run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -91,7 +91,7 @@ impl ApiCall {
     async fn check_timed_out_call(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let stall = Duration::from_secs(2);
-        let deadline = CallDeadline(Duration::from_millis(100));
+        let deadline = Duration::from_millis(100);
         let (method, path) = match self {
             Self::Read => (Method::GET, case.repo_path("/actions/runs/1")),
             Self::Cancel => {

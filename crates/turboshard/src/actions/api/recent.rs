@@ -1,12 +1,14 @@
 //! The newest finished runs of this workflow, whose plans may still be cached.
 
 use std::cmp::Reverse;
+use std::time::Duration;
 
 use turboshard_plan::{RunAttempt, RunId};
 
+use super::deadline::run_with_deadline;
 use super::{
-    CallDeadline, GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus,
-    WorkflowPath, WorkflowRun,
+    GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus, WorkflowPath,
+    WorkflowRun,
 };
 
 /// A run and attempt whose `plan.json` the remote cache may hold.
@@ -36,7 +38,7 @@ impl GitHubClient {
         &self,
         workflow: &WorkflowPath,
         default_branch: &str,
-        budget: CallDeadline,
+        budget: Duration,
     ) -> Result<Vec<RunRef>, GitHubError> {
         let branch = Some(default_branch.to_owned());
         let (pushed, queued) = tokio::join!(
@@ -63,7 +65,7 @@ impl GitHubClient {
         workflow: &WorkflowPath,
         branch: Option<String>,
         event: &str,
-        budget: CallDeadline,
+        budget: Duration,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
         let query = RunQuery {
             workflow: workflow.clone(),
@@ -72,7 +74,7 @@ impl GitHubClient {
             status: Some(RunStatus::Completed),
             newest: Some(OFFERED),
         };
-        let runs = budget.run_with_deadline(self.workflow_runs(&query)).await;
+        let runs = run_with_deadline(budget, self.workflow_runs(&query)).await;
         runs.inspect_err(|error| {
             tracing::warn!(%error, "a recent-run listing failed");
         })

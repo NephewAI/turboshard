@@ -1,9 +1,10 @@
 //! Packing: each unit, heaviest first, onto the runner that finishes first.
 
 use std::cmp::Reverse;
+use std::time::Duration;
 
 use crate::capability_set::CapabilitySet;
-use crate::duration::DurationMillis;
+use crate::duration::{sum_saturating, to_float_millis};
 use crate::names::CapName;
 use crate::routing_class::RoutingClass;
 use crate::runner_shard::ShardDraft;
@@ -15,16 +16,14 @@ impl ShardDraft<'_> {
         &self,
         unit: &ShardUnit,
         caps: &CapabilitySet,
-    ) -> DurationMillis {
+    ) -> Duration {
         let needed = |name: &&CapName| {
             unit.setup.contains(*name)
                 && !self.pool.has.contains(*name)
                 && !self.setup.contains(*name)
         };
         let unpaid = caps.setup_capabilities().filter(|(name, _)| needed(name));
-        unpaid
-            .map(|(_, seconds)| DurationMillis::from(seconds))
-            .sum()
+        sum_saturating(unpaid.map(|(_, seconds)| seconds))
     }
 
     /// When the runner would finish if it took the unit too, in milliseconds.
@@ -36,24 +35,25 @@ impl ShardDraft<'_> {
         let shard = &self.pool.shard;
         let rate =
             f64::from(shard.speed) * f64::from(u8::from(shard.concurrency));
-        let work = f64::from(self.load.saturating_plus(unit.duration)) / rate;
+        let work =
+            to_float_millis(self.load.saturating_add(unit.duration)) / rate;
         let setup = self
             .setup_time
-            .saturating_plus(self.sum_unpaid_setup_time(unit, caps));
-        f64::from(setup) + work
+            .saturating_add(self.sum_unpaid_setup_time(unit, caps));
+        to_float_millis(setup) + work
     }
 
     /// Puts the unit on the runner.
     fn take_unit(&mut self, at: usize, unit: &ShardUnit, caps: &CapabilitySet) {
         self.setup_time = self
             .setup_time
-            .saturating_plus(self.sum_unpaid_setup_time(unit, caps));
+            .saturating_add(self.sum_unpaid_setup_time(unit, caps));
         let pool = self.pool;
         let runs = unit.setup.iter().filter(|name| !pool.has.contains(name));
         self.setup.extend(runs.cloned());
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());
-        self.load = self.load.saturating_plus(unit.duration);
+        self.load = self.load.saturating_add(unit.duration);
         self.runs.extend(unit.runs.iter().copied());
         self.planned.extend(unit.tasks.iter().cloned());
         self.units.push(at);
