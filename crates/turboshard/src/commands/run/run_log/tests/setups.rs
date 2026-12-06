@@ -6,7 +6,7 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{CapName, DurationMillis};
 
-use super::super::{RunLog, SetupLines};
+use super::super::RunLog;
 use crate::tests::support::StoppedBlocks;
 use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
@@ -91,9 +91,9 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             let cancelling = format!(" · cancelling run {} (e)", cancel.run);
             let mut out = Vec::new();
             let mut log = RunLog::new(&mut out);
-            SetupLines(&mut log).add_started_lines(&setups.on);
-            SetupLines(&mut log).add_ready_lines(&setups.setup_timings());
-            SetupLines(&mut log).add_post_lines(&setups.post_outcomes());
+            log.add_started_lines(&setups.on);
+            log.add_ready_lines(&setups.setup_timings());
+            log.add_post_lines(&setups.post_outcomes());
             let failures = usize::from(cancel.failed);
             log.write_finished_line(failures, Some(&cancelling));
             assert!(format!("{log:?}").starts_with("RunLog"));

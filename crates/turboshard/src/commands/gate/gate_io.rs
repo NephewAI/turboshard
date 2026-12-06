@@ -20,39 +20,26 @@ use crate::commands::CheckoutWorkspace;
 use crate::commands::run::RunError;
 use crate::environment::ProcessEnvironment;
 
-/// The gate's I/O: the remote cache and GitHub.
-#[derive(Debug, Clone, Copy)]
-pub struct GateIo<'a> {
-    /// The run's environment.
-    environment: &'a ProcessEnvironment,
-}
-
-impl<'a> GateIo<'a> {
-    /// The gate's I/O for this run.
-    #[must_use]
-    pub const fn new(environment: &'a ProcessEnvironment) -> Self {
-        Self { environment }
-    }
-
+impl ProcessEnvironment {
     /// Reads this attempt's plan and failed lists, and writes what they say.
     pub async fn explain_failed_run(&self) -> Result<WhyFailed, RunError> {
-        let key = self.environment.run_key()?;
-        let staging = CheckoutWorkspace::try_from(self.environment)?.temp;
-        let cache = self.environment.connect_cache(staging)?;
+        let key = self.run_key()?;
+        let staging = CheckoutWorkspace::try_from(self)?.temp;
+        let cache = self.connect_cache(staging)?;
         let plan: StoredPlan = cache.read_plan(&key).await?.unwrap_or_default();
         let reading =
             plan.shards.iter().map(|s| cache.read_failed(&key, &s.name));
         let lists: Result<Vec<_>, _> =
             join_all(reading).await.into_iter().collect();
         let why = WhyFailed::gather_failed_tasks(&plan.shards, &lists?);
-        why.publish_summary(&mut self.environment.files.open_protocol()?)?;
+        why.publish_summary(&mut self.files.open_protocol()?)?;
         Ok(why)
     }
 
     /// Whether a run of the same workflow, event and branch is newer.
     pub async fn find_newer_run(&self) -> Result<NewerRun, RunError> {
-        let github = GitHubClient::try_from(self.environment)?;
-        let same = SameWorkflow::try_from(&self.environment.run)?;
+        let github = GitHubClient::try_from(self)?;
+        let same = SameWorkflow::try_from(&self.run)?;
         let runs = github.workflow_runs(&same.query).await?;
         let newer = runs.iter().any(|found| found.id.0 > same.this.0);
         Ok(if newer {

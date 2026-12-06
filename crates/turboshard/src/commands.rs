@@ -1,37 +1,35 @@
 //! The action's commands, chosen by its `command` input.
 
+mod checkout_workspace;
+mod command_inputs;
 mod gate;
 mod github_unavailable_error;
-mod command_inputs;
 mod installed_binary;
 mod plan;
 mod run;
 mod run_key;
-mod checkout_workspace;
 
 use bolero_generator::TypeGenerator;
 use eyre::WrapErr as _;
 use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
-pub use self::gate::{
-    GateError, GateInputs, GateIo, GateVerdict, JobCount, JobResult,
-    JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
-    VerdictOutcome, WhyFailed,
-};
-pub use self::github_unavailable_error::GitHubUnavailableError;
+pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
 pub use self::command_inputs::{
     FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
+pub use self::gate::{
+    GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,
+    NewerRun, PlannedShard, StoredPlan, TaskFailure, VerdictOutcome, WhyFailed,
+};
+pub use self::github_unavailable_error::GitHubUnavailableError;
 pub use self::installed_binary::{InstallError, InstalledBinary};
-pub use self::plan::{LocatedCheckError, PlanCommandError, LocatedCheckErrors};
+pub use self::plan::{LocatedCheckError, LocatedCheckErrors, PlanCommandError};
 use self::run::ShardRun;
 pub use self::run::{
-    FailedStore, FailedTasks, MarkdownTable, RunError, RunLog, ShardReport,
-    TableCell,
+    FailedTasks, MarkdownTable, RunError, RunLog, ShardReport, TableCell,
 };
 pub use self::run_key::MissingRunVariableError;
-pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_setups::InputName;
 
@@ -100,7 +98,6 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
 }
 
 impl ChosenCommand {
-
     /// Runs the command.
     pub async fn run_command(
         self,

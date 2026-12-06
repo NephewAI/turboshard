@@ -3,8 +3,8 @@
 use octocrab::Octocrab;
 
 mod archive;
-mod github_error;
 pub mod fleet;
+mod github_error;
 mod ids;
 mod model;
 mod paging;

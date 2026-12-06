@@ -1,6 +1,6 @@
 //! What fails a case before its assertions run.
 
-use crate::commands::{PlanCommandError, LocatedCheckErrors};
+use crate::commands::{LocatedCheckErrors, PlanCommandError};
 pub(crate) use crate::tests::support::CaseError as Failure;
 use turboshard_setups::protocol::SourcePlace;
 

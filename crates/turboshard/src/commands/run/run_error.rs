@@ -2,7 +2,8 @@
 
 use crate::actions::api::GitHubError;
 use crate::commands::{
-    GitHubUnavailableError, MissingRunVariableError, LocatedCheckErrors, WorkspaceError,
+    GitHubUnavailableError, LocatedCheckErrors, MissingRunVariableError,
+    WorkspaceError,
 };
 use turboshard_config::ConfigError;
 use turboshard_setups::ContextError;

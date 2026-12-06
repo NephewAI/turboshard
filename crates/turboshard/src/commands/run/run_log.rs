@@ -1,7 +1,7 @@
 //! The run's log: the header, setups, failures and the end.
 
-mod setup_lines;
 mod elapsed_stamp;
+mod setup_lines;
 
 use std::fmt;
 use std::io::Write;
@@ -10,7 +10,6 @@ use std::time::Instant;
 use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
-pub use self::setup_lines::SetupLines;
 pub(super) use self::elapsed_stamp::format_stamp;
 use turboshard_turbo::summary::SummaryTask;
 

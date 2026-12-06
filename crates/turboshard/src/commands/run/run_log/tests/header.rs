@@ -37,8 +37,9 @@ fn a_time_reads_as_seconds_to_a_tenth_in_six_columns() {
         .with_generator(0..5000_u32)
         .exhaustive()
         .for_each(|tenths| {
-            let time =
-                format_stamp(Duration::from_millis(100).saturating_mul(*tenths));
+            let time = format_stamp(
+                Duration::from_millis(100).saturating_mul(*tenths),
+            );
             let seconds = format!("{}.{}", tenths / 10, tenths % 10);
             assert_eq!(time, format!("{seconds:>6} s"));
         });

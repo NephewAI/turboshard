@@ -42,7 +42,10 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
             .ok_or(GitHubUnavailableError::NoRepository)?
             .as_str()
             .parse()?;
-        let url = run.api_url.as_ref().ok_or(GitHubUnavailableError::NoApiUrl)?;
+        let url = run
+            .api_url
+            .as_ref()
+            .ok_or(GitHubUnavailableError::NoApiUrl)?;
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());

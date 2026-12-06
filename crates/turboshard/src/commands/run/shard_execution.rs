@@ -6,10 +6,10 @@ use std::sync::Arc;
 use eyre::WrapErr as _;
 use turboshard_plan::{CacheForce, EnvVar, Rendered};
 
-use super::shard_settlement::ShardSettlement;
+use super::RunLog;
 use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
-use super::{RunLog, SetupLines};
+use super::shard_settlement::ShardSettlement;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::scheduler::InheritedPath;
 use turboshard_turbo::shard::{
@@ -31,15 +31,14 @@ impl ShardRun<'_> {
             .wrap_err("couldn't make the setups' contexts")?;
         let setups =
             RunningSetups::start_needed(&self.plan, &on, &provided, contexts);
-        SetupLines(&mut log).add_started_lines(&on);
+        log.add_started_lines(&on);
         let signals = ShardSignals::listen_for_signals()?;
         let ran = self.run_tasks(&setups, &signals).await;
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
-        let mut lines = SetupLines(&mut log);
-        lines.add_ready_lines(&timings);
-        lines.add_post_lines(&posts);
+        log.add_ready_lines(&timings);
+        log.add_post_lines(&posts);
         let outcome = ran.wrap_err("couldn't run the shard")?;
         self.finish_shard(&outcome, &settled, &setups, &mut log)
             .await

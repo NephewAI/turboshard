@@ -3,9 +3,8 @@
 use serde::Deserialize;
 
 use super::gate_error::GateError;
-use super::gate_io::GateIo;
-use super::job_results::{JobResult, JobResults};
 use super::gate_verdict::{GateVerdict, NewerRun, VerdictOutcome};
+use super::job_results::{JobResult, JobResults};
 use crate::commands::run::RunError;
 use crate::environment::{JsonInput, ProcessEnvironment};
 
@@ -33,10 +32,10 @@ impl GateInputs {
         &self,
         environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
-        let io = GateIo::new(environment);
-        let verdict = self.decide_verdict(|| io.find_newer_run()).await?;
+        let verdict =
+            self.decide_verdict(|| environment.find_newer_run()).await?;
         if matches!(verdict, GateVerdict::JobsFailed(_)) {
-            let explained = io.explain_failed_run().await;
+            let explained = environment.explain_failed_run().await;
             explained
                 .inspect_err(|error| {
                     tracing::warn!(%error, "couldn't tell why the run failed");

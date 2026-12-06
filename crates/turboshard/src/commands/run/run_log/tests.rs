@@ -35,8 +35,8 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
             let mut log = RunLog::new(&mut out);
             log.write_failed_lines(&failed);
             log.write_finished_line(*failures, None);
-            SetupLines(&mut log).add_ready_lines(&[]);
-            SetupLines(&mut log).add_post_lines(&[]);
+            log.add_ready_lines(&[]);
+            log.add_post_lines(&[]);
             let text = String::from_utf8_lossy(&out);
             let stopped = StoppedBlocks::split_stop_blocks(&text);
             assert!(stopped.outside.is_empty() && stopped.open.is_none());

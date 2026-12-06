@@ -37,10 +37,9 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
             let mut environment =
                 ProcessEnvironment::from_pairs(hosted_step_variables([]))?;
             given.apply_to_run(&mut environment.run);
-            let found =
-                super::super::same_workflow::SameWorkflow::try_from(
-                    &environment.run,
-                );
+            let found = super::super::same_workflow::SameWorkflow::try_from(
+                &environment.run,
+            );
             let newest = found.as_ref().ok().map(|same| same.query.newest);
             assert_eq!(found.is_ok(), given.is_enough());
             let wanted = given.is_enough().then_some(Some(NewestRuns(10)));

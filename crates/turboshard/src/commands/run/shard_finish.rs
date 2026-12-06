@@ -5,9 +5,9 @@ use std::io::Write;
 use eyre::WrapErr as _;
 
 use super::run_cancellation::RunCancellation;
-use super::shard_settlement::ShardSettlement;
 use super::shard_run::ShardRun;
-use super::{FailedStore, RunError, RunLog, ShardReport};
+use super::shard_settlement::ShardSettlement;
+use super::{RunError, RunLog, ShardReport};
 use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
@@ -59,20 +59,6 @@ impl ShardRun<'_> {
         };
         let mut live = self.environment.files.open_protocol()?;
         Ok(report.write_failure_report(&mut live)?)
-    }
-
-    /// Stores the failed list in the remote cache, where the gate reads it.
-    async fn store_failed(
-        &self,
-        outcome: &ShardOutcome,
-    ) -> Result<(), RunError> {
-        let entry = self.shard_entry();
-        let store = FailedStore {
-            environment: self.environment,
-            workspace: &self.workspace,
-            entry,
-        };
-        store.save_failed_list(&outcome.failed_records(entry)).await
     }
 
     /// A hash mismatch or any failure is an error.

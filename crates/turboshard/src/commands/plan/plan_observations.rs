@@ -7,8 +7,8 @@ use turboshard_plan::{
     PoolName, RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
-use super::github_view::GitHubView;
 use super::github::{Recent, RunsPlan};
+use super::github_view::GitHubView;
 use crate::actions::api::RunId as ApiRunId;
 use crate::commands::PlanInputs;
 use turboshard_config::SelectedProfile;

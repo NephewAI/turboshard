@@ -2,8 +2,8 @@
 
 use turboshard_setups::ExpressionHelper;
 
-use super::known_var::KnownVar;
 use super::captured_vars::CapturedVars;
+use super::known_var::KnownVar;
 
 impl CapturedVars {
     /// The helper the launcher names, or none when it names neither.

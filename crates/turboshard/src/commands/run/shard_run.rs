@@ -9,7 +9,7 @@ use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry, TagRules};
 use super::RunError;
 use crate::actions::api::GitHubClient;
 use crate::commands::{
-    CheckoutWorkspace, PlanInputs, RunInputs, LocatedCheckErrors,
+    CheckoutWorkspace, LocatedCheckErrors, PlanInputs, RunInputs,
 };
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
@@ -42,8 +42,10 @@ impl<'a> ShardRun<'a> {
         let named = named.unwrap_or_else(PlanInputs::default_config);
         let name = named;
         let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
-        let plan =
-            LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;
+        let plan = LocatedCheckErrors::check_against_checkout(
+            &loaded,
+            &workspace.root,
+        )?;
         Ok(Self {
             inputs,
             environment,
@@ -91,8 +93,7 @@ impl<'a> ShardRun<'a> {
             contexts = contexts.with_summary(summary.clone());
         }
         let github = environment.github_token().map(|token| {
-            GitHubClient::try_from(environment)
-                .map(|github| (token, github))
+            GitHubClient::try_from(environment).map(|github| (token, github))
         });
         Ok(match github.transpose()? {
             Some((token, github)) => {

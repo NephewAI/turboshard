@@ -1,24 +1,24 @@
 //! `command: plan`: hash, ask the cache, plan the shards and report them.
 
 mod command_error;
-mod github_view;
-mod github;
 mod config_options;
-mod plan_report;
+mod github;
+mod github_view;
 mod plan_file;
 mod plan_observations;
+mod plan_report;
 pub(super) mod setups;
 mod tag_sites;
 
 use std::io::{self, Write};
 
 pub use self::command_error::PlanCommandError;
-use self::github_view::hash_and_look_up;
-use self::github::EventFile;
 use self::config_options::{load_options, read_config};
-use self::plan_report::PlanReport;
+use self::github::EventFile;
+use self::github_view::hash_and_look_up;
 use self::plan_file::{PlanFile, store_plan_in_cache};
 use self::plan_observations::build_request;
+use self::plan_report::PlanReport;
 pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
 use self::tag_sites::TagSites;
 use super::command_inputs::PlanInputs;

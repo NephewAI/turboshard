@@ -35,7 +35,8 @@ pub(super) fn read_config(
         .collect();
     let names = CommaList(missing);
     let unset = (!names.0.is_empty()).then_some(names);
-    unset.map_or(Ok(()), |names| Err(PlanCommandError::MissingVars { names }))?;
+    unset
+        .map_or(Ok(()), |names| Err(PlanCommandError::MissingVars { names }))?;
     PinnedVersion::read_from_repository(&workspace.turbo_root)?
         .ensure_is_linked()?;
     LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;

@@ -77,7 +77,10 @@ fn read_job_steps(
 /// A config step as a workflow's job holds it.
 fn read_job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
     let mut value = serde_json::to_value(step)?;
-    value.as_object_mut().into_iter().for_each(spell_as_job_fields);
+    value
+        .as_object_mut()
+        .into_iter()
+        .for_each(spell_as_job_fields);
     serde_json::from_value(value)
 }
 

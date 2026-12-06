@@ -1,36 +1,25 @@
 //! Where failed tasks go: the remote cache.
 
-use turboshard_plan::MatrixEntry;
+use turboshard_turbo::shard::ShardOutcome;
 
 use super::RunError;
-use crate::commands::CheckoutWorkspace;
-use crate::environment::ProcessEnvironment;
-use turboshard_turbo::cache::FailedList;
+use super::shard_run::ShardRun;
 
-/// Stores a shard's failed list.
-#[derive(Debug, Clone, Copy)]
-pub struct FailedStore<'a> {
-    /// The run's environment.
-    pub environment: &'a ProcessEnvironment,
-    /// Where the shard ran.
-    pub workspace: &'a CheckoutWorkspace,
-    /// The shard.
-    pub entry: &'a MatrixEntry,
-}
-
-impl FailedStore<'_> {
-    /// Stores a non-empty list under this run, attempt and shard.
-    pub async fn save_failed_list(
+impl ShardRun<'_> {
+    /// Stores a non-empty failed list in the remote cache, where the gate reads it.
+    pub(super) async fn store_failed(
         &self,
-        list: &FailedList,
+        outcome: &ShardOutcome,
     ) -> Result<(), RunError> {
+        let entry = self.shard_entry();
+        let list = outcome.failed_records(entry);
         if list.0.is_empty() {
             return Ok(());
         }
         let key = self.environment.run_key()?;
         let staging = self.workspace.temp.clone();
         let cache = self.environment.connect_cache(staging)?;
-        let stored = cache.put_failed(&key, &self.entry.name, list).await;
+        let stored = cache.put_failed(&key, &entry.name, &list).await;
         stored
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't store the failed list");

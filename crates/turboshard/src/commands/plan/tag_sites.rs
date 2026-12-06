@@ -1,8 +1,8 @@
 //! Finds a refused tag in a package's turbo.json, or the root's.
 
-mod text_cursor;
 mod literal_scan;
 mod tag_refusal;
+mod text_cursor;
 
 use std::fs;
 use std::path::Path;

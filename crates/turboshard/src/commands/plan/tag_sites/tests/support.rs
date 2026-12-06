@@ -40,7 +40,9 @@ pub(super) struct TagSite {
 }
 
 /// The problem a failure holds, when it is a tag's.
-pub(super) fn find_tag_problem(failure: PlanCommandError) -> Option<RefusedTagError> {
+pub(super) fn find_tag_problem(
+    failure: PlanCommandError,
+) -> Option<RefusedTagError> {
     match failure {
         PlanCommandError::Tagged(problem) => Some(problem),
         _ => None,

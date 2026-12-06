@@ -7,8 +7,8 @@ use askama::Template;
 use turboshard_plan::ShardName;
 
 use super::failed_tasks::FailedTasks;
-use super::run_log::format_stamp;
 use super::markdown_table::{MarkdownTable, TableCell};
+use super::run_log::format_stamp;
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::SetupTiming;
 use turboshard_setups::StepOutput;

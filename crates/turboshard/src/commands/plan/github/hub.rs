@@ -30,7 +30,8 @@ impl Hub {
         let run = &environment.run;
         let client = GitHubClient::try_from(environment)?;
         let repository = run.repository.clone();
-        let repository = repository.ok_or(GitHubUnavailableError::NoRepository)?;
+        let repository =
+            repository.ok_or(GitHubUnavailableError::NoRepository)?;
         let workflow = run
             .workflow_ref
             .as_ref()

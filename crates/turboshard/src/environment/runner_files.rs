@@ -6,8 +6,8 @@ use turboshard_setups::protocol::{
     LiveProtocol, ProtocolError, RunnerProtocol,
 };
 
-use super::known_var::KnownVar;
 use super::captured_vars::CapturedVars;
+use super::known_var::KnownVar;
 
 /// Where the runner collects a step's file commands.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -33,7 +33,6 @@ impl RunnerFiles {
             self.path.as_deref(),
         )
     }
-
 }
 
 impl From<&CapturedVars> for RunnerFiles {

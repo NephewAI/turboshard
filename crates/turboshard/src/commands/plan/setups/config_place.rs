@@ -30,7 +30,10 @@ pub(super) fn find_error_place(
 }
 
 /// The path of the capability's step that the error names by id.
-fn find_step_path(loaded: &LoadedConfig, error: &CheckError) -> Option<KeyPath> {
+fn find_step_path(
+    loaded: &LoadedConfig,
+    error: &CheckError,
+) -> Option<KeyPath> {
     let wanted = error.step.as_ref()?.clone();
     let CapabilityDefinition::Steps { steps, .. } =
         loaded.config.capabilities.get(&error.capability)?

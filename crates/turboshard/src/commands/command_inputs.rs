@@ -1,8 +1,8 @@
 //! The inputs of `plan` and `run`, as the runner sets them.
 
 mod flag_input;
-mod var_lines;
 mod scope_input;
+mod var_lines;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
@@ -11,8 +11,8 @@ use turboshard_plan::{
 };
 
 pub use self::flag_input::FlagInput;
-pub use self::var_lines::{TaskIds, VarLines, VarsError};
 pub use self::scope_input::ScopeInput;
+pub use self::var_lines::{TaskIds, VarLines, VarsError};
 use crate::environment::JsonInput;
 
 /// Inputs of `command: plan`; each doc comment is the input's description.

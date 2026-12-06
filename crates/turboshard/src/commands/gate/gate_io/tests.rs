@@ -11,7 +11,6 @@ use bolero_generator::produce;
 use self::support::{
     CaseError, RunFixture, RunListing, StepFixture, judge_cancelled_jobs,
 };
-use super::*;
 use crate::commands::gate::{GateVerdict, JobCount};
 use crate::commands::tests::support::mock::MockCase;
 use crate::tests::support::CaseBudget;
@@ -50,7 +49,7 @@ fn a_cancelled_run_passes_only_when_a_newer_run_exists() {
             let mut more = RunListing(&step).pull_request_variables();
             more.push(("GITHUB_RUN_ID", u64::from(*this).to_string()));
             let environment = step.build_step_environment(&more)?;
-            let verdict = judge_cancelled_jobs(GateIo::new(&environment))?;
+            let verdict = judge_cancelled_jobs(&environment)?;
             let jobs = JobCount(2);
             let wanted = if ids.iter().any(|id| id > this) {
                 GateVerdict::Replaced(jobs)
