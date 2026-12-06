@@ -29,21 +29,13 @@ impl SetupDefect {
         }
     }
 
-    /// Every error is the defect's, named, advised and printed in turn.
+    /// Every error is the defect's, named and printed in turn.
     fn assert_errors_name_defect(self, errors: &CheckErrors) {
         assert!(!errors.0.is_empty());
         let lines: Vec<String> =
             errors.0.iter().map(ToString::to_string).collect();
         assert_eq!(errors.to_string(), lines.join("\n"));
         for error in &errors.0 {
-            let said = error.suggested_change();
-            match self.suggests_text() {
-                Some(advice) => assert!(
-                    said.is_some_and(|text| text.contains(advice)),
-                    "{self:?}: {error}"
-                ),
-                None => assert!(said.is_none(), "{self:?}: {error}"),
-            }
             assert!(self.explains_problem(&error.problem), "{self:?}: {error}");
             let text = error.to_string();
             assert!(

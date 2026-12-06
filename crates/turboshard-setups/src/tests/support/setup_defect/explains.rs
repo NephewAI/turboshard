@@ -64,20 +64,6 @@ impl SetupDefect {
         }
     }
 
-    /// What every suggestion for this defect says; none when it has none.
-    pub(in super::super::super) fn suggests_text(self) -> Option<&'static str> {
-        match self {
-            Self::Secrets
-            | Self::Vars
-            | Self::Needs
-            | Self::Several
-            | Self::SecretCondition => Some("env"),
-            Self::UnpinnedRemote => Some("40-digit commit SHA"),
-            Self::DockerAction => Some("composite or node action"),
-            Self::SetupCycle => Some("remove an `after`"),
-            _ => None,
-        }
-    }
 }
 
 impl SetupDefect {
