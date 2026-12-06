@@ -12,7 +12,10 @@ impl ShardSignals {
     /// ```
     /// use turboshard_turbo::shard::ShardSignals;
     ///
+    /// # #[tokio::main(flavor = "current_thread")]
+    /// # async fn main() {
     /// assert!(ShardSignals::listen_for_signals().is_ok());
+    /// # }
     /// ```
     pub fn listen_for_signals() -> std::io::Result<Self> {
         let source = get_signal().map_err(std::io::Error::other)?;
