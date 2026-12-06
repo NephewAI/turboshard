@@ -4,9 +4,9 @@ use turbopath::AbsoluteSystemPath;
 use turborepo_repository::package_json::PackageJson;
 use turborepo_repository::package_manager::PackageManager;
 
+use super::VersionError;
 use super::pin_source::PinSource;
 use super::wanted_version::WantedVersion;
-use super::{LINKED_TURBO, VersionError};
 
 /// The turbo version a repository pins, and where that came from.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -47,15 +47,27 @@ impl PinnedVersion {
         )
     }
 
+    /// The turbo version this build links, from the numbers build.rs stamped.
+    #[must_use]
+    pub fn read_linked() -> semver::Version {
+        let part = |digits: &str| digits.parse().unwrap_or_default();
+        semver::Version::new(
+            part(env!("TURBOSHARD_TURBO_MAJOR")),
+            part(env!("TURBOSHARD_TURBO_MINOR")),
+            part(env!("TURBOSHARD_TURBO_PATCH")),
+        )
+    }
+
     /// Fails unless the pin is the turbo version this build links.
     pub fn ensure_is_linked(&self) -> Result<(), VersionError> {
-        if self.version == LINKED_TURBO {
+        let linked = Self::read_linked();
+        if self.version == linked {
             return Ok(());
         }
         Err(VersionError::Mismatch {
             repo: self.version.clone(),
             pin: self.source.clone(),
-            linked: LINKED_TURBO,
+            linked,
         })
     }
 
