@@ -2,11 +2,9 @@
 
 mod engine_hooks;
 mod export_store;
-mod inherited_path;
 mod shard_scheduler;
 mod task_needs;
 
-pub use inherited_path::InheritedPath;
 pub use shard_scheduler::ShardScheduler;
 pub use task_needs::TaskNeeds;
 

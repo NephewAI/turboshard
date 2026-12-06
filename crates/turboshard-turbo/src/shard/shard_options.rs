@@ -2,7 +2,6 @@
 
 use turboshard_plan::{CacheForce, TagRules};
 
-use crate::scheduler::InheritedPath;
 use crate::settings::TurboSettings;
 
 /// What a shard run needs beyond its entry.
@@ -13,7 +12,7 @@ pub struct ShardOptions {
     /// The `TURBO_*` values turbo's config resolves its remote cache from.
     pub settings: TurboSettings,
     /// The `PATH` the shard started with, which exported directories precede.
-    pub inherited_path: InheritedPath,
+    pub inherited_path: Option<String>,
     /// The config's tag rules, which the planner applied too.
     pub tag_rules: TagRules,
 }

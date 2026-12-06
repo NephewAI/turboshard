@@ -19,27 +19,17 @@ async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
 }
 
 #[test]
-fn an_overlay_beats_an_export_which_beats_the_shard_environment() {
+fn layers_decide_the_variable_and_the_path() {
     check!()
         .exhaustive()
         .with_type::<LayerCases>()
         .for_each(|layers| {
-            assert_eq!(
-                layers.read_scheduled_a_value().as_deref(),
-                layers.expected_a_value()
-            );
-        });
-}
-
-#[test]
-fn the_path_starts_with_the_exported_directories_then_the_base() {
-    check!()
-        .exhaustive()
-        .with_type::<LayerCases>()
-        .for_each(|layers| {
-            assert_eq!(
-                layers.read_scheduled_path_value().as_deref(),
-                layers.expected_path_value()
-            );
+            let env = layers.read_scheduled_env();
+            let read = |name: &str| {
+                let set = env.iter().rfind(|(found, _)| found == name);
+                set.map(|(_, value)| value.as_str())
+            };
+            assert_eq!(read("A"), layers.expected_a_value());
+            assert_eq!(read("PATH"), layers.expected_path_value());
         });
 }

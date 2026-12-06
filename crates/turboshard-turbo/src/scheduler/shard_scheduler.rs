@@ -8,7 +8,6 @@ use turboshard_plan::{
 };
 
 use super::export_store::ExportStore;
-use super::inherited_path::InheritedPath;
 use super::task_needs::TaskNeeds;
 use crate::readiness::CapabilityReadiness;
 
@@ -29,7 +28,7 @@ pub struct ShardScheduler {
     /// What each task's setups exported.
     pub(super) exports: Arc<ExportStore>,
     /// The `PATH` the exports' directories go in front of.
-    pub(super) inherited_path: InheritedPath,
+    pub(super) inherited_path: Option<String>,
 }
 
 impl ShardScheduler {
@@ -37,7 +36,7 @@ impl ShardScheduler {
     pub fn new(
         entry: &MatrixEntry,
         readiness: Arc<dyn CapabilityReadiness>,
-        inherited_path: InheritedPath,
+        inherited_path: Option<String>,
     ) -> Self {
         let enabled = entry
             .needs

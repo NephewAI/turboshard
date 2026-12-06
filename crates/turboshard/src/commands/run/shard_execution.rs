@@ -11,7 +11,6 @@ use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
 use turboshard_setups::RunningSetups;
-use turboshard_turbo::scheduler::InheritedPath;
 use turboshard_turbo::shard::{
     ShardError, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
@@ -59,7 +58,7 @@ impl ShardRun<'_> {
         let options = ShardOptions {
             force: CacheForce::from(force),
             settings: environment.turbo_settings(),
-            inherited_path: InheritedPath(path),
+            inherited_path: path,
             tag_rules: self.tags.clone(),
         };
         let root = self.workspace.turbo_root.clone();

@@ -1,10 +1,28 @@
 //! The engine's scheduler hooks, implemented for the shard scheduler.
 
+use std::env::{join_paths, split_paths};
+
 use turborepo_engine::{Gate, GateFailure, Scheduler};
 use turborepo_task_id::TaskId;
 use turboshard_plan::TaskKey;
 
 use super::shard_scheduler::ShardScheduler;
+use crate::readiness::SetupExports;
+
+impl ShardScheduler {
+    /// The `PATH` with the exported directories first, when any were.
+    fn render_path_entry(
+        &self,
+        exports: &SetupExports,
+    ) -> Option<(String, String)> {
+        let inherited = self.inherited_path.iter().flat_map(split_paths);
+        let dirs = exports.path.iter().cloned().chain(inherited);
+        let joined = join_paths(dirs).ok()?;
+        let exported = !exports.path.is_empty();
+        exported
+            .then(|| ("PATH".to_owned(), joined.to_string_lossy().into_owned()))
+    }
+}
 
 impl Scheduler for ShardScheduler {
     fn priority(&self, task: &TaskId<'_>) -> f64 {
@@ -29,7 +47,7 @@ impl Scheduler for ShardScheduler {
             .chain(given)
             .chain(overlay.map(|(name, value)| (name, value.to_string())))
             .map(|(name, value)| (name.to_string(), value))
-            .chain(self.inherited_path.render_path_entry(&exports))
+            .chain(self.render_path_entry(&exports))
             .collect()
     }
 
