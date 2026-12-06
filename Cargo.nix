@@ -25218,6 +25218,10 @@ rec {
             packageId = "percent-encoding";
           }
           {
+            name = "secrecy";
+            packageId = "secrecy";
+          }
+          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];

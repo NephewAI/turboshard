@@ -5,7 +5,8 @@ use httpmock::Mock;
 use super::Failure;
 use super::case::ApiCase;
 use super::client::connect_test_client;
-use crate::actions::api::{ApiToken, GitHubClient};
+use secrecy::SecretString;
+use crate::actions::api::GitHubClient;
 use crate::tests::support::MOCK_SERVER;
 
 impl ApiCase {
@@ -24,7 +25,7 @@ impl ApiCase {
     ) -> Result<GitHubClient, Failure> {
         let shared = connect_test_client(&MOCK_SERVER.base_url())?;
         let github = shared.for_repo(self.repo_slug());
-        Ok(github.with_token(ApiToken(token.to_owned()))?)
+        Ok(github.with_token(SecretString::from(token))?)
     }
 
     /// The host and port of the server, for redirects to another name.

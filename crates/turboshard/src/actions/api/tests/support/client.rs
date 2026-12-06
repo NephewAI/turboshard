@@ -5,7 +5,8 @@ use std::sync::{Mutex, PoisonError};
 use tokio::runtime::{Handle, Id};
 
 use super::{Failure, TOKEN};
-use crate::actions::api::{ApiToken, ApiUrl, GitHubClient, RepoSlug};
+use secrecy::SecretString;
+use crate::actions::api::{ApiUrl, GitHubClient, RepoSlug};
 
 /// The shared client, and the runtime it was built on.
 static CLIENT: Mutex<Option<BuiltClient>> = Mutex::new(None);
@@ -41,6 +42,6 @@ pub(super) fn connect_test_client(
 fn build_test_client(address: &str) -> Result<GitHubClient, Failure> {
     let url = address.parse::<ApiUrl>()?;
     let repo: RepoSlug = "shared/shared".parse()?;
-    let token = ApiToken(TOKEN.to_owned());
+    let token = SecretString::from(TOKEN);
     Ok(GitHubClient::new(&url, repo, token)?)
 }

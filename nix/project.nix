@@ -36,6 +36,7 @@ _: {
       "nix"
       "octocrab"
       "percent-encoding"
+      "secrecy"
       "serde"
       "serde_json"
       "serde_yaml_ng"

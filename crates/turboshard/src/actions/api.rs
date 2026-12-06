@@ -20,7 +20,7 @@ mod wire;
 mod tests;
 
 pub use github_error::GitHubError;
-pub use ids::{ApiToken, ApiUrl, ApiUrlError, NewestRuns, WorkflowPath};
+pub use ids::{ApiUrl, ApiUrlError, NewestRuns, WorkflowPath};
 pub use model::{
     RunQuery, RunStatus, RunnerActivity, RunnerPresence, RunnerRecord,
     RunnerState, WorkflowRun,

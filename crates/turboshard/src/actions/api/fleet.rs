@@ -5,9 +5,10 @@ use std::time::Duration;
 
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
+use secrecy::SecretString;
 
 use super::deadline::run_with_deadline;
-use super::{ApiToken, GitHubClient, GitHubError, RunnerRecord};
+use super::{GitHubClient, GitHubError, RunnerRecord};
 
 /// Which runners a fleet is made of, as GitHub lists them.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -19,12 +20,12 @@ pub enum FleetSource {
 }
 
 /// A fixed fleet to ask about.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone)]
 pub struct RunnerFleet {
     /// Which runners to list.
     pub probe: FleetSource,
     /// The pool's own token, when it names one; else the run's.
-    pub token: Option<ApiToken>,
+    pub token: Option<SecretString>,
 }
 
 /// What a probe found. `Failed` and `TimedOut` both count as none free.

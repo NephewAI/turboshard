@@ -6,7 +6,7 @@ use std::time::Duration;
 use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::WorkflowHub;
-use crate::actions::api::ApiToken;
+use secrecy::SecretString;
 use crate::actions::api::fleet::{FleetSource, RunnerFleet};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
@@ -75,7 +75,7 @@ impl FixedFleets<'_> {
             }
             secret
         });
-        let token = secret.map(|secret| ApiToken(secret.as_ref().to_owned()));
+        let token = secret.map(|secret| SecretString::from(secret.as_ref()));
         RunnerFleet { probe, token }
     }
 }

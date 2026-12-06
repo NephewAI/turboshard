@@ -6,7 +6,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
-use crate::actions::api::ApiToken;
+use secrecy::SecretString;
 use crate::actions::api::fleet::{FleetAnswer, FleetSource, RunnerFleet};
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
@@ -67,7 +67,7 @@ impl TokenPlan {
         };
         RunnerFleet {
             probe,
-            token: self.token.map(|who| ApiToken(who.token_text().to_owned())),
+            token: self.token.map(|who| SecretString::from(who.token_text())),
         }
     }
 

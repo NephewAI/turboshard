@@ -3,8 +3,9 @@
 use std::time::Duration;
 
 use octocrab::Octocrab;
+use secrecy::SecretString;
 
-use super::{ApiToken, ApiUrl, GitHubClient, GitHubError, RepoSlug};
+use super::{ApiUrl, GitHubClient, GitHubError, RepoSlug};
 
 /// The longest a connection may take to open.
 const CONNECT: Duration = Duration::from_secs(10);
@@ -17,14 +18,14 @@ impl GitHubClient {
     pub fn new(
         url: &ApiUrl,
         repo: RepoSlug,
-        token: ApiToken,
+        token: SecretString,
     ) -> Result<Self, GitHubError> {
         let octo = Octocrab::builder()
             .base_uri(url)?
             .set_connect_timeout(Some(CONNECT))
             .set_read_timeout(Some(READ))
             .build()?
-            .user_access_token(token.0)?;
+            .user_access_token(token)?;
         Ok(Self { octo, repo })
     }
 
@@ -38,9 +39,9 @@ impl GitHubClient {
     }
 
     /// The same connection pool, signed in with another token.
-    pub fn with_token(&self, token: ApiToken) -> Result<Self, GitHubError> {
+    pub fn with_token(&self, token: SecretString) -> Result<Self, GitHubError> {
         Ok(Self {
-            octo: self.octo.user_access_token(token.0)?,
+            octo: self.octo.user_access_token(token)?,
             ..self.clone()
         })
     }

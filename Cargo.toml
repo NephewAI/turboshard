@@ -75,6 +75,7 @@ mimalloc = "0.1.52"
 octocrab = "0.53"
 percent-encoding = "2"
 saphyr-parser = "0.0.6"
+secrecy = "0.10"
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.147", features = ["preserve_order"] }
