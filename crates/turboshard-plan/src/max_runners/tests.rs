@@ -21,14 +21,14 @@ fn every_whole_number_from_1_to_256_parses_and_none_past_it() {
 }
 
 #[test]
-fn a_max_reads_the_same_from_a_number_and_from_text() {
+fn a_config_max_is_a_whole_number_from_1_to_256_and_never_text() {
     check!().with_type::<i32>().for_each(|number| {
         let from_number =
             serde_json::from_value::<MaxRunners>((*number).into());
+        assert_eq!(from_number.is_ok(), (1..=256).contains(number));
         let from_text =
             serde_json::from_value::<MaxRunners>(number.to_string().into());
-        assert_eq!(from_number.is_ok(), from_text.is_ok());
-        assert_eq!(from_number.ok(), from_text.ok());
+        assert!(from_text.is_err());
     });
 }
 
@@ -45,15 +45,12 @@ fn a_max_serializes_back_to_itself_and_prints_its_number() {
 }
 
 #[test]
-fn a_fraction_never_loads_as_a_max() {
+fn a_float_never_loads_as_a_max() {
     check!().with_type::<f64>().for_each(|number| {
         let Some(json) = serde_json::Number::from_f64(*number) else {
             return;
         };
         let loaded = serde_json::from_value::<MaxRunners>(json.into());
-        assert_eq!(
-            loaded.is_ok(),
-            number.fract() == 0.0 && (1.0..=256.0).contains(number)
-        );
+        assert!(loaded.is_err());
     });
 }

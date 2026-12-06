@@ -59,16 +59,6 @@ pub struct MaxError {
     pub raw: InputText,
 }
 
-/// A max as written in the config: a YAML number or a string from Pkl.
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum WrittenMax {
-    /// A number, whole or not.
-    Number(f64),
-    /// Text.
-    Text(String),
-}
-
 impl MaxRunners {
     /// The lowest max, one runner.
     pub const MIN: Self = Self(NonZeroU16::MIN);
@@ -80,14 +70,26 @@ impl From<MaxRunners> for u16 {
     }
 }
 
+impl TryFrom<u16> for MaxRunners {
+    type Error = MaxError;
+
+    fn try_from(number: u16) -> Result<Self, Self::Error> {
+        NonZeroU16::new(number)
+            .filter(|n| *n <= MATRIX_LIMIT.0)
+            .map(MaxRunners)
+            .ok_or_else(|| MaxError {
+                raw: InputText::from(number.to_string().as_str()),
+            })
+    }
+}
+
 impl FromStr for MaxRunners {
     type Err = MaxError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
-        raw.parse::<NonZeroU16>()
+        raw.parse::<u16>()
             .ok()
-            .filter(|n| *n <= MATRIX_LIMIT.0)
-            .map(MaxRunners)
+            .and_then(|number| Self::try_from(number).ok())
             .ok_or_else(|| MaxError {
                 raw: InputText::from(raw),
             })
@@ -102,11 +104,7 @@ impl fmt::Display for MaxRunners {
 
 impl<'de> Deserialize<'de> for MaxRunners {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        let text = match WrittenMax::deserialize(de)? {
-            WrittenMax::Number(number) => number.to_string(),
-            WrittenMax::Text(text) => text,
-        };
-        text.parse().map_err(de::Error::custom)
+        Self::try_from(u16::deserialize(de)?).map_err(de::Error::custom)
     }
 }
 

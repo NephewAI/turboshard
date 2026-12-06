@@ -45,20 +45,15 @@ fn run_inputs_parse_back_every_planned_shard() {
 }
 
 #[test]
-fn a_max_outside_one_to_256_fails_as_it_does_in_the_config() {
+fn a_max_input_reads_as_the_text_parser_does() {
     check!().with_type::<u32>().for_each(|number| {
         let inputs: ActionInputs = [(String::from("max"), number.to_string())]
             .into_iter()
             .collect();
         let parsed = inputs.parse_into::<PlanInputs>();
         let direct = number.to_string().parse::<MaxRunners>();
-        match (parsed, direct) {
-            (Ok(plan), Ok(max)) => assert_eq!(plan.max, Some(max)),
-            (Err(input), Err(max)) => {
-                assert!(format!("{input:?}").contains(&max.to_string()));
-            }
-            (parsed, direct) => assert_eq!(parsed.is_ok(), direct.is_ok()),
-        }
+        assert_eq!(parsed.is_ok(), direct.is_ok());
+        assert_eq!(parsed.ok().and_then(|plan| plan.max), direct.ok());
     });
 }
 
