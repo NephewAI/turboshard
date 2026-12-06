@@ -1,0 +1,11 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+  × capabilities.x.steps.0: `shell` belongs to a `run` step; remove it
+   ╭─[.github/turboshard.yml:5:9]
+ 4 │     steps:
+ 5 │       - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00
+   ·         ▲
+ 6 │         shell: bash
+   ╰────

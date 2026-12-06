@@ -2,7 +2,8 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.shader-cache: no variant of enum CapabilitySource found in flattened data
+  × capabilities.shader-cache: a capability needs `host: true` or `steps`, and has neither; add
+  │ `steps:`, or mark it `host: true`
    ╭─[.github/turboshard.yml:3:3]
  2 │ capabilities:
  3 │   shader-cache: {}

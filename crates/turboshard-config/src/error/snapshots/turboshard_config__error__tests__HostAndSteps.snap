@@ -2,7 +2,8 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db: unknown field `steps`
+  × capabilities.db: a capability is exactly one of `host: true` and `steps`, and has both; keep
+  │ one
    ╭─[.github/turboshard.yml:3:3]
  2 │ capabilities:
  3 │   db:

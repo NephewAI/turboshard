@@ -29,7 +29,7 @@ impl CapabilityKey {
 }
 
 #[test]
-fn a_capability_has_exactly_one_kind_and_no_stray_key() {
+fn a_capability_is_a_host_alone_or_steps_with_its_own_keys() {
     check!()
         .with_type::<BTreeSet<CapabilityKey>>()
         .for_each(|keys| {
@@ -38,11 +38,11 @@ fn a_capability_has_exactly_one_kind_and_no_stray_key() {
             let parsed = serde_yaml_ng::from_str::<CapabilityDefinition>(
                 &yaml.join("\n"),
             );
-            let kinds = [CapabilityKey::Host, CapabilityKey::Steps]
-                .iter()
-                .filter(|kind| keys.contains(kind))
-                .count();
             let stray = keys.contains(&CapabilityKey::Stray);
-            assert_eq!(parsed.is_ok(), kinds == 1 && !stray, "{yaml:?}");
+            let host_alone = *keys == BTreeSet::from([CapabilityKey::Host]);
+            let steps = keys.contains(&CapabilityKey::Steps)
+                && !keys.contains(&CapabilityKey::Host)
+                && !stray;
+            assert_eq!(parsed.is_ok(), host_alone || steps, "{yaml:?}");
         });
 }

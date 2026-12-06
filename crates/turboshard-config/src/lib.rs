@@ -16,7 +16,7 @@ mod selected_profile;
 mod setup_step;
 
 pub use action_ref::{ActionRef, ActionRefError};
-pub use capability_definition::{CapabilityDefinition, CapabilitySource};
+pub use capability_definition::{CapabilityDefinition, CapabilityError};
 pub use config_source::{ConfigSource, KeyPath};
 pub use error::{ConfigError, NameKind, UnknownNameError};
 pub(crate) use generated_text::{

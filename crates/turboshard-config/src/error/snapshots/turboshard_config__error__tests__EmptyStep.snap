@@ -2,10 +2,10 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.x: no variant of enum StepAction found in flattened data
-   ╭─[.github/turboshard.yml:3:3]
- 2 │ capabilities:
- 3 │   x:
-   ·   ─
+  × capabilities.x.steps.0: a step has neither `uses` nor `run`; give it one
+   ╭─[.github/turboshard.yml:5:9]
  4 │     steps:
+ 5 │       - name: nothing
+   ·         ▲
+ 6 │ pools:
    ╰────

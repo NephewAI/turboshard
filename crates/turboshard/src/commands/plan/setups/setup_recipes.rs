@@ -7,7 +7,7 @@ use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
 use turboshard_config::{
-    CapabilityDefinition, CapabilitySource, SetupStep as ConfigStep,
+    CapabilityDefinition, SetupStep as ConfigStep,
 };
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
@@ -16,10 +16,11 @@ pub(super) fn build_setup_recipe(
     name: &CapName,
     capability: &CapabilityDefinition,
 ) -> Result<Option<SetupRecipe>, CheckError> {
-    match &capability.kind {
-        CapabilitySource::Host(_) => Ok(None),
-        CapabilitySource::Steps(steps) => {
-            let (post, after) = (&capability.post, &capability.after);
+    match capability {
+        CapabilityDefinition::Host { .. } => Ok(None),
+        CapabilityDefinition::Steps {
+            steps, post, after, ..
+        } => {
             let read = |list: &[ConfigStep]| {
                 list.iter()
                     .map(|step| {

@@ -40,6 +40,27 @@ const UNKNOWN_POOL: &str = concat!(
 const BARE_LOCAL: &str =
     "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n";
 
+/// A host with a setup time.
+const HOST_WITH_SECONDS: &str =
+    "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
+
+/// A post step with no steps.
+const POST_WITHOUT_STEPS: &str =
+    "capabilities:\n  db: { post: [{ run: x }] }\n";
+
+/// A `shell` on a `uses` step.
+const SHELL_ON_USES: &str = concat!(
+    "capabilities:\n  x:\n    steps:\n",
+    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "        shell: bash\n",
+);
+
+/// A `with` on a `run` step, whose scalars are not all text.
+const WITH_ON_RUN: &str = concat!(
+    "capabilities:\n  x:\n    steps:\n      - run: echo\n",
+    "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
+);
+
 /// A tag rule adding an overlay that isn't there.
 const UNKNOWN_OVERLAY: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
@@ -108,6 +129,14 @@ const STEP_LIST: &str = concat!(
 );
 
 samples! {
+    /// A host with a setup time.
+    HostWithSeconds => HOST_WITH_SECONDS,
+    /// A post step with no steps.
+    PostWithoutSteps => POST_WITHOUT_STEPS,
+    /// A `shell` on a `uses` step.
+    ShellOnUses => SHELL_ON_USES,
+    /// A `with` on a `run` step.
+    WithOnRun => WITH_ON_RUN,
     /// A local action with no path.
     BareLocal => BARE_LOCAL,
     /// A character YAML cannot read.

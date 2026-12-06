@@ -1,0 +1,11 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+  × capabilities.db: `post` needs `steps`; list the steps, or remove `post`
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
+ 3 │   db: { post: [{ run: x }] }
+   ·   ──
+ 4 │ pools:
+   ╰────

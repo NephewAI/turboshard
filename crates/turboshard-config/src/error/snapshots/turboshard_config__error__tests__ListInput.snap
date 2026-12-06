@@ -2,10 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db: invalid type: sequence, expected a string, number or boolean
-   ╭─[.github/turboshard.yml:3:3]
- 2 │ capabilities:
- 3 │   db:
-   ·   ──
- 4 │     steps:
+  × capabilities.db.steps.0.with.flag: invalid type: sequence, expected a string, number or
+  │ boolean
+   ╭─[.github/turboshard.yml:6:17]
+ 5 │       - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00
+ 6 │         with: { flag: [1] }
+   ·                 ────
+ 7 │ pools:
    ╰────

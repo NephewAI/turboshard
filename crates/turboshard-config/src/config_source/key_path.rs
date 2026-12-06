@@ -41,7 +41,10 @@ impl From<&serde_path_to_error::Path> for KeyPath {
         Self(
             path.iter()
                 .filter(|step| !matches!(step, Segment::Unknown))
-                .map(ToString::to_string)
+                .map(|step| match step {
+                    Segment::Seq { index } => index.to_string(),
+                    other => other.to_string(),
+                })
                 .collect(),
         )
     }

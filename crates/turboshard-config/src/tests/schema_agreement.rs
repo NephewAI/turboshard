@@ -51,13 +51,22 @@ const EDITS: [(&str, &str); 13] = [
 ];
 
 /// Edits the schema allows and loading refuses: one of, and not both.
-const LEFT_TO_LOADING: [(&str, &str); 6] = [
+const LEFT_TO_LOADING: [(&str, &str); 9] = [
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",
         r#"{ "run": "x", "uses": "$/y" }"#,
     ),
     ("/capabilities/s/steps/0", r#"{ "run": "x", "bogus": 1 }"#),
+    (
+        "/capabilities/s/steps/0",
+        r#"{ "uses": "$/y", "shell": "bash" }"#,
+    ),
+    (
+        "/capabilities/s/steps/0",
+        r#"{ "run": "x", "with": { "a": "b" } }"#,
+    ),
+    ("/capabilities/c", r#"{ "host": true, "after": ["s"] }"#),
     (
         "/capabilities/c",
         r#"{ "host": true, "steps": [{ "uses": "$/x" }] }"#,

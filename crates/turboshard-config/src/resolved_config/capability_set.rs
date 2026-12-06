@@ -2,14 +2,16 @@
 
 use turboshard_plan::{CapabilityKind, CapabilitySet};
 
-use crate::capability_definition::{CapabilityDefinition, CapabilitySource};
+use crate::capability_definition::CapabilityDefinition;
 use crate::model::RawConfig;
 
 impl From<&CapabilityDefinition> for CapabilityKind {
     fn from(definition: &CapabilityDefinition) -> Self {
-        match definition.kind {
-            CapabilitySource::Host(_) => Self::Host,
-            CapabilitySource::Steps(_) => Self::Setup(definition.setup_seconds),
+        match definition {
+            CapabilityDefinition::Host { .. } => Self::Host,
+            CapabilityDefinition::Steps { setup_seconds, .. } => {
+                Self::Setup(*setup_seconds)
+            }
         }
     }
 }
