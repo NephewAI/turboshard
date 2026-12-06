@@ -48,8 +48,7 @@ pub struct PoolConfig {
 
 impl PoolConfig {
     /// The job group of a pool that names none.
-    #[must_use]
-    pub fn default_group() -> JobGroup {
+    fn default_group() -> JobGroup {
         JobGroup::from("default")
     }
 

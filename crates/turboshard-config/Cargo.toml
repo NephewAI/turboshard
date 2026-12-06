@@ -5,7 +5,6 @@ miette = { workspace = true }
 saphyr-parser = { workspace = true }
 schemars = { workspace = true }
 gix-hash = { workspace = true }
-itertools = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
@@ -19,7 +18,6 @@ turboshard-plan = { workspace = true }
 bolero = { workspace = true }
 insta = { workspace = true }
 jsonschema = { workspace = true }
-tokio = { workspace = true }
 
 [lints]
 workspace = true
