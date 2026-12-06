@@ -35,11 +35,6 @@ impl WrittenRoot {
     pub(super) fn read_pin(&self) -> Result<PinnedVersion, VersionError> {
         PinnedVersion::read_from_repository(&self.root)
     }
-
-    /// Checks the repository's pin against the linked version.
-    pub(super) fn check_pin(&self) -> Result<(), VersionError> {
-        self.read_pin().and_then(|pin| pin.ensure_is_linked())
-    }
 }
 
 impl VersionCase {
