@@ -25,10 +25,6 @@ pub use planned_task::{PlannedTask, ShardRef};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MatrixBytes(pub usize);
 
-/// The plan written as JSON.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PlanJson(pub String);
-
 /// The version of plan.json's shape.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(transparent)]
@@ -107,14 +103,5 @@ impl ShardPlan {
                 Ok((name(group), entries))
             })
             .collect()
-    }
-}
-
-impl TryFrom<&ShardPlan> for PlanJson {
-    type Error = PlanError;
-
-    /// The plan as one line of JSON: the same request gives the same bytes.
-    fn try_from(plan: &ShardPlan) -> Result<Self, Self::Error> {
-        Ok(Self(serde_json::to_string(plan)?))
     }
 }

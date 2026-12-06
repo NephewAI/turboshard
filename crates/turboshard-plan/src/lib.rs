@@ -50,9 +50,7 @@ pub use free_fleet::{
 pub use matrix_entry::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
 pub use max_runners::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
-pub use plan_error::{
-    CommaList, PlanError, UnservedTask,
-};
+pub use plan_error::{CommaList, PlanError, UnservedTask};
 pub use plan_note::PlanNote;
 pub use task_explanation::{PlanStep, StepReason, TaskExplanation};
 pub use template_context::{
@@ -72,8 +70,8 @@ pub use select_settings::{SelectRun, SelectSettings, UncacheableRule};
 pub use selected_tasks::TaskVerdict;
 pub use shard_count::{ShardCount, ShardCountError};
 pub use shard_plan::{
-    GroupSummary, PlanJson, PlanVersion, PlannedTask, PoolUse, ReportCount,
-    ShardPlan, ShardRef, SkippedTasks,
+    GroupSummary, PlanVersion, PlannedTask, PoolUse, ReportCount, ShardPlan,
+    ShardRef, SkippedTasks,
 };
 pub use shard_profile::{
     BadSpeedError, CpuCount, NotPositiveError, RamPerCpu, RunnerRam,

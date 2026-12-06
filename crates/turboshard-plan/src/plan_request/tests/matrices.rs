@@ -9,15 +9,13 @@ fn the_same_request_plans_the_same_bytes() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let request = request.clone().into_repaired();
         let json = || {
-            request
-                .plan_shards()
-                .and_then(|plan| PlanJson::try_from(&plan))
-                .ok()
+            let plan = request.plan_shards().ok()?;
+            serde_json::to_string(&plan).ok()
         };
         let first = json();
         assert_eq!(first, json());
-        let parsed = first
-            .map(|json| serde_json::from_str::<serde_json::Value>(&json.0));
+        let parsed =
+            first.map(|json| serde_json::from_str::<serde_json::Value>(&json));
         let version = parsed
             .map(|parsed| parsed.map(|json| json.get("version").cloned()));
         assert!(
