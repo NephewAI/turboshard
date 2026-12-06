@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use positive_numbers::{
-    CpuCount, NotPositiveError, RamPerCpu, TaskConcurrency,
+    CpuCount, RamPerCpu, TaskConcurrency,
 };
 pub use runner_speed::{BadSpeedError, RunnerSpeed};
 
@@ -22,7 +22,7 @@ pub use runner_speed::{BadSpeedError, RunnerSpeed};
 /// use turboshard_plan::{TaskConcurrency, CpuCount, ShardProfile};
 ///
 /// let profile: ShardProfile = serde_json::from_str(r#"{"cpus": 8}"#).unwrap();
-/// assert_eq!(profile.cpus, CpuCount::try_from(8).unwrap());
+/// assert_eq!(profile.cpus, serde_json::from_str::<CpuCount>("8").unwrap());
 /// assert_eq!(profile.concurrency, TaskConcurrency::default());
 /// assert!(serde_json::from_str::<ShardProfile>(r#"{"cpus": 0}"#).is_err());
 /// ```

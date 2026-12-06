@@ -6,11 +6,6 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// A profile number that must be above zero.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error("must be above zero, got 0")]
-pub struct NotPositiveError;
-
 /// Vcpus of one runner of the pool, from 1 to 64 when generated.
 #[derive(
     Debug,
@@ -26,9 +21,7 @@ pub struct NotPositiveError;
     JsonSchema,
     TypeGenerator,
 )]
-#[serde(try_from = "u16")]
-#[serde(into = "u16")]
-#[schemars(extend("minimum" = 1))]
+#[serde(transparent)]
 pub struct CpuCount(
     #[generator(
         produce::<u16>()
@@ -54,9 +47,7 @@ pub struct CpuCount(
     JsonSchema,
     TypeGenerator,
 )]
-#[serde(try_from = "u16")]
-#[serde(into = "u16")]
-#[schemars(extend("minimum" = 1))]
+#[serde(transparent)]
 pub struct RamPerCpu(
     #[generator(
         produce::<u16>()
@@ -82,9 +73,7 @@ pub struct RamPerCpu(
     JsonSchema,
     TypeGenerator,
 )]
-#[serde(try_from = "u8")]
-#[serde(into = "u8")]
-#[schemars(extend("minimum" = 1))]
+#[serde(transparent)]
 pub struct TaskConcurrency(
     #[generator(
         produce::<u8>()
@@ -106,14 +95,6 @@ macro_rules! positive {
         impl Default for $ty {
             fn default() -> Self {
                 Self(<$nonzero>::MIN.saturating_add($default))
-            }
-        }
-
-        impl TryFrom<$int> for $ty {
-            type Error = NotPositiveError;
-
-            fn try_from(value: $int) -> Result<Self, Self::Error> {
-                <$nonzero>::new(value).map(Self).ok_or(NotPositiveError)
             }
         }
 

@@ -73,7 +73,7 @@ pub use shard_plan::{
     ShardRef, SkippedTasks,
 };
 pub use shard_profile::{
-    BadSpeedError, CpuCount, NotPositiveError, RamPerCpu, RunnerRam,
+    BadSpeedError, CpuCount, RamPerCpu, RunnerRam,
     RunnerSpeed, ShardProfile, TaskConcurrency, TaskWorkers,
 };
 pub use shard_template::{
