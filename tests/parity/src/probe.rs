@@ -77,6 +77,7 @@ impl HashProbe {
             affected_base: None,
             settings: TurboSettings::default(),
             package_manager: self.package_manager,
+            staging: self.root.as_std_path().to_path_buf(),
         };
         TaskGraph::load_graph(self.root.clone(), options)
             .await
