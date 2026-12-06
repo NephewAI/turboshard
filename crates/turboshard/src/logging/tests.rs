@@ -6,6 +6,7 @@ pub mod quiet;
 pub mod raise;
 pub mod severity;
 pub mod support;
+pub mod theme;
 
 use bolero::check;
 
