@@ -2,10 +2,10 @@
 
 use serde::Deserialize;
 
-use super::error::GateError;
-use super::io::GateIo;
-use super::results::{JobResult, JobResults};
-use super::verdict::{GateVerdict, NewerRun, VerdictOutcome};
+use super::gate_error::GateError;
+use super::gate_io::GateIo;
+use super::job_results::{JobResult, JobResults};
+use super::gate_verdict::{GateVerdict, NewerRun, VerdictOutcome};
 use crate::commands::run::RunError;
 use crate::environment::{JsonInput, ProcessEnvironment};
 

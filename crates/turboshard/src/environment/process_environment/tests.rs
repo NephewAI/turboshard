@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use crate::environment::var::KnownVar;
+use crate::environment::known_var::KnownVar;
 use crate::environment::{
     DeclaredAction, EnvironmentError, ProcessEnvironment,
 };

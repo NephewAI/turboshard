@@ -1,6 +1,6 @@
 //! The variables turboshard reads.
 
-use super::vars::CapturedVars;
+use super::captured_vars::CapturedVars;
 use super::{EnvironmentError, VarNames};
 
 /// An environment variable's name.

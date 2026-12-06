@@ -3,7 +3,7 @@ pub(crate) mod support;
 use bolero::check;
 use turboshard_plan::{MaxRunners, PlanRequest, ShardCount};
 
-use super::lines::LineNumber;
+use super::var_lines::LineNumber;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
 use crate::tests::support::CaseError;

@@ -1,14 +1,14 @@
 //! The action's `INPUT_*` variables, parsed into each command's inputs.
 
-mod error;
-mod json;
+mod input_error;
+mod json_input;
 
 use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
 
-pub use self::error::InputError;
-pub use self::json::JsonInput;
+pub use self::input_error::InputError;
+pub use self::json_input::JsonInput;
 use turboshard_setups::InputName;
 
 /// The action's inputs, by name.

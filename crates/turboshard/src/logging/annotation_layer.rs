@@ -7,7 +7,7 @@ use tracing::{Event, Level as TracingLevel, Subscriber};
 use tracing_subscriber::Layer;
 use tracing_subscriber::layer::Context;
 
-use super::fields::EventFields;
+use super::event_fields::EventFields;
 use turboshard_setups::protocol::AnnotationLevel;
 
 /// Writes each warning and error event as a workflow command on GitHub.

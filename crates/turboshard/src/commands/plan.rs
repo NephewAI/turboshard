@@ -21,7 +21,7 @@ use self::plan_file::{PlanFile, store_plan_in_cache};
 use self::plan_observations::build_request;
 pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
 use self::tag_sites::TagSites;
-use super::inputs::PlanInputs;
+use super::command_inputs::PlanInputs;
 use super::{CheckoutWorkspace, FlagInput};
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;

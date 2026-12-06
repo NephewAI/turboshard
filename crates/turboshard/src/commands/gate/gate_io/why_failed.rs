@@ -4,7 +4,7 @@ use std::io::Write;
 
 use askama::Template;
 
-use super::runner::RunnerLabels;
+use super::runner_labels::RunnerLabels;
 use super::{PlannedShard, TaskFailure};
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};

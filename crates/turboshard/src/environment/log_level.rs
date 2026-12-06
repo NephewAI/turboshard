@@ -4,8 +4,8 @@ use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 
-use super::var::KnownVar;
-use super::vars::CapturedVars;
+use super::known_var::KnownVar;
+use super::captured_vars::CapturedVars;
 use turboshard_setups::RunnerDebug;
 
 use super::{EnvironmentError, ExpectedValueError};

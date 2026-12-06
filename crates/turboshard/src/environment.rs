@@ -4,33 +4,33 @@
 mod declare;
 mod action;
 mod base;
-mod error;
-mod files;
+mod environment_error;
+mod runner_files;
 mod helper;
-mod inputs;
-mod level;
+mod action_inputs;
+mod log_level;
 mod no_color;
 mod reading;
 mod run;
 mod runner;
 mod secret;
-mod startup;
+mod process_environment;
 mod turbo;
-mod var;
-mod vars;
+mod known_var;
+mod captured_vars;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub use self::action::DeclaredAction;
-pub use self::error::{EnvironmentError, ExpectedValueError, VarNames};
-pub use self::files::RunnerFiles;
-pub use self::inputs::{ActionInputs, InputError, JsonInput};
-pub use self::level::LogLevel;
+pub use self::environment_error::{EnvironmentError, ExpectedValueError, VarNames};
+pub use self::runner_files::RunnerFiles;
+pub use self::action_inputs::{ActionInputs, InputError, JsonInput};
+pub use self::log_level::LogLevel;
 pub use self::no_color::NoColor;
-pub use self::startup::ProcessEnvironment;
-use self::var::KnownVar;
-use self::vars::CapturedVars;
+pub use self::process_environment::ProcessEnvironment;
+use self::known_var::KnownVar;
+use self::captured_vars::CapturedVars;
 
 impl ProcessEnvironment {
     /// Reads the process environment and the action's inputs, once.

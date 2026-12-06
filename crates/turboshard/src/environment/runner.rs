@@ -3,8 +3,8 @@
 use turboshard_setups::{RunnerContext, RunnerDebug};
 
 use super::EnvironmentError;
-use super::var::KnownVar;
-use super::vars::CapturedVars;
+use super::known_var::KnownVar;
+use super::captured_vars::CapturedVars;
 
 impl CapturedVars {
     /// The runner the `RUNNER_*` variables describe.

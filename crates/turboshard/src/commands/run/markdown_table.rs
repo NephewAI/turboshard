@@ -1,10 +1,10 @@
 //! Markdown tables for the step summary.
 
-mod cell;
+mod table_cell;
 
 use askama::Template;
 
-pub use self::cell::TableCell;
+pub use self::table_cell::TableCell;
 
 /// A Markdown table: a header, then a row per entry.
 #[derive(Debug, Clone, PartialEq, Eq, Template)]

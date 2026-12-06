@@ -4,8 +4,8 @@ use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RunContext, RunNumber};
 
 use super::EnvironmentError;
-use super::var::KnownVar;
-use super::vars::CapturedVars;
+use super::known_var::KnownVar;
+use super::captured_vars::CapturedVars;
 
 impl CapturedVars {
     /// The run the `GITHUB_*` variables describe.

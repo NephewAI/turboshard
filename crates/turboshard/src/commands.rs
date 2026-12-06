@@ -1,13 +1,13 @@
 //! The action's commands, chosen by its `command` input.
 
 mod gate;
-mod github;
-mod inputs;
-mod install;
+mod github_unavailable_error;
+mod command_inputs;
+mod installed_binary;
 mod plan;
 mod run;
 mod run_key;
-mod workspace;
+mod checkout_workspace;
 
 use bolero_generator::TypeGenerator;
 use eyre::WrapErr as _;
@@ -19,11 +19,11 @@ pub use self::gate::{
     JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
     VerdictOutcome, WhyFailed,
 };
-pub use self::github::GitHubUnavailableError;
-pub use self::inputs::{
+pub use self::github_unavailable_error::GitHubUnavailableError;
+pub use self::command_inputs::{
     FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
-pub use self::install::{InstallError, InstalledBinary};
+pub use self::installed_binary::{InstallError, InstalledBinary};
 pub use self::plan::{LocatedCheckError, PlanCommandError, LocatedCheckErrors};
 use self::run::ShardRun;
 pub use self::run::{
@@ -31,7 +31,7 @@ pub use self::run::{
     TableCell,
 };
 pub use self::run_key::MissingRunVariableError;
-pub use self::workspace::{CheckoutWorkspace, WorkspaceError};
+pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_setups::InputName;
 

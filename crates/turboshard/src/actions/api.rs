@@ -3,7 +3,7 @@
 use octocrab::Octocrab;
 
 mod archive;
-mod error;
+mod github_error;
 pub mod fleet;
 mod ids;
 mod model;
@@ -18,7 +18,7 @@ mod wire;
 #[cfg(test)]
 mod tests;
 
-pub use error::GitHubError;
+pub use github_error::GitHubError;
 pub use ids::{
     ApiToken, ApiUrl, ApiUrlError, CallDeadline, NewestRuns, RunAttempt, RunId,
     WorkflowPath,

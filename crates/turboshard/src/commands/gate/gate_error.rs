@@ -1,6 +1,6 @@
 //! Something the gate can't judge.
 
-use super::verdict::GateVerdict;
+use super::gate_verdict::GateVerdict;
 use crate::commands::run::RunError;
 
 /// Something the gate can't judge.

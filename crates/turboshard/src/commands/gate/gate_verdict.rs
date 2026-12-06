@@ -4,8 +4,8 @@ use std::fmt::{self, Display};
 
 use bolero_generator::TypeGenerator;
 
-use super::error::GateError;
-use super::results::{JobCount, JobResult, JobResults};
+use super::gate_error::GateError;
+use super::job_results::{JobCount, JobResult, JobResults};
 use crate::commands::run::RunError;
 use crate::logging::NOTICE_TARGET;
 

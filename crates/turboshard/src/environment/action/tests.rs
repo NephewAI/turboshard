@@ -11,7 +11,7 @@ use serde_yaml_ng::Value;
 use self::support::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
-use crate::environment::vars::CapturedVars;
+use crate::environment::captured_vars::CapturedVars;
 use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
 use turboshard_setups::protocol::ActionOutput;

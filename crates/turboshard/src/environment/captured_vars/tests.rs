@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::super::var::KnownVar;
+use super::super::known_var::KnownVar;
 use super::CapturedVars;
 use crate::environment::{EnvironmentError, ProcessEnvironment};
 use crate::tests::support::{GITHUB, hosted_step_variables};

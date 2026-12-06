@@ -2,7 +2,7 @@
 
 use super::ActionInputs;
 use super::action::DeclaredAction;
-use super::vars::CapturedVars;
+use super::captured_vars::CapturedVars;
 
 impl std::fmt::Debug for DeclaredAction {
     /// Prints no field, since `github_token` is a plain string.

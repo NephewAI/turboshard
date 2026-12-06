@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
-use crate::environment::inputs::{ActionInputs, InputError};
+use crate::environment::action_inputs::{ActionInputs, InputError};
 
 /// A choice of two.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize, TypeGenerator)]

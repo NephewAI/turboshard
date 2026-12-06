@@ -6,8 +6,8 @@ use turboshard_setups::protocol::{
     LiveProtocol, ProtocolError, RunnerProtocol,
 };
 
-use super::var::KnownVar;
-use super::vars::CapturedVars;
+use super::known_var::KnownVar;
+use super::captured_vars::CapturedVars;
 
 /// Where the runner collects a step's file commands.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

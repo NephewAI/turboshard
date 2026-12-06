@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::str::FromStr;
 
 use super::EnvironmentError;
-use super::var::KnownVar;
+use super::known_var::KnownVar;
 use turboshard_plan::EnvVar;
 
 /// The whole environment, which never prints.

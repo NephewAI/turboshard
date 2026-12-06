@@ -1,12 +1,12 @@
 //! Logging: a stderr formatter, annotations, and span traces.
 
-mod annotations;
-mod error;
+mod annotation_layer;
+mod logging_error;
 mod field_name;
-mod fields;
+mod event_fields;
 mod standard_error;
-mod stopping;
-mod versions;
+mod stopping_make_writer;
+mod program_versions;
 
 use std::io::Write;
 
@@ -21,11 +21,11 @@ use tracing_subscriber::fmt::format::FmtSpan;
 use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
-pub use self::annotations::AnnotationLayer;
-pub use self::error::LoggingError;
+pub use self::annotation_layer::AnnotationLayer;
+pub use self::logging_error::LoggingError;
 pub use self::standard_error::StandardError;
-pub use self::stopping::StoppingMakeWriter;
-pub use self::versions::ProgramVersions;
+pub use self::stopping_make_writer::StoppingMakeWriter;
+pub use self::program_versions::ProgramVersions;
 use crate::environment::{LogLevel, NoColor, ProcessEnvironment};
 
 /// The target of events that annotate without printing: the exit report.
