@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::RunnerProtocol;
 use super::action_output::ActionOutput;
 use super::file_entry::FileEntry;
-use super::heredoc_delimiter::DelimiterSeed;
+use uuid::Uuid;
 use super::protocol_error::ProtocolError;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
@@ -46,7 +46,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         let entry = FileEntry::render_heredoc(
             name,
             value,
-            DelimiterSeed::random_delimiter(),
+            Uuid::new_v4(),
         );
         Ok(self.outputs.write_all(entry.as_bytes())?)
     }

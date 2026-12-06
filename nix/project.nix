@@ -77,6 +77,7 @@ _: {
       "tokio-util"
       "turboshard-config"
       "turboshard-plan"
+      "uuid"
       "zip"
     ];
 

@@ -1,19 +1,19 @@
 //! Properties of entries.
 
 use bolero::check;
+use uuid::Uuid;
 
 use super::{EntryFile, FileEntry};
 use crate::protocol::entry_name::EntryName;
-use crate::protocol::heredoc_delimiter::{DelimiterSeed, HeredocDelimiter};
 use crate::protocol::protocol_error::ProtocolError;
 
 #[test]
 fn no_output_value_can_end_its_entry_early() {
     check!()
-        .with_type::<(String, String, DelimiterSeed)>()
+        .with_type::<(String, String, u128)>()
         .for_each(|(before, after, seed)| {
-            let candidate =
-                HeredocDelimiter::choose_avoiding("", *seed).to_string();
+            let seed = Uuid::from_u128(*seed);
+            let candidate = format!("turboshard_{}", seed.simple());
             for separator in ["", "\n", "\r\n"] {
                 let value =
                     format!("{before}{separator}{candidate}{separator}{after}");
@@ -24,7 +24,7 @@ fn no_output_value_can_end_its_entry_early() {
                 let text = FileEntry::render_heredoc(
                     entry.name.as_ref(),
                     entry.value.as_ref(),
-                    *seed,
+                    seed,
                 );
                 let read = text.parse::<EntryFile>()?;
                 assert_eq!(read.file_entries(), [entry]);

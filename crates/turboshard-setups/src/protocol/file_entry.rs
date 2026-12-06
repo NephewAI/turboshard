@@ -9,7 +9,7 @@ use bolero_generator::TypeGenerator;
 pub use self::entry_file::EntryFile;
 pub use self::name_comparison::NameComparison;
 use super::entry_name::EntryName;
-use super::heredoc_delimiter::{DelimiterSeed, HeredocDelimiter};
+use uuid::Uuid;
 
 /// One name and value of a file command's file.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
@@ -25,9 +25,12 @@ impl FileEntry {
     pub(super) fn render_heredoc(
         name: &str,
         value: &str,
-        first: DelimiterSeed,
+        first: Uuid,
     ) -> String {
-        let delimiter = HeredocDelimiter::choose_avoiding(value, first);
+        let mut delimiter = format!("turboshard_{}", first.simple());
+        while value.contains(&delimiter) {
+            delimiter.push_str(&Uuid::new_v4().simple().to_string());
+        }
         format!("{name}<<{delimiter}\n{value}\n{delimiter}\n")
     }
 }

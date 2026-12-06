@@ -5,7 +5,6 @@ mod annotation_level;
 mod entry_name;
 mod file_commands;
 mod file_entry;
-mod heredoc_delimiter;
 mod live_protocol;
 mod path_file;
 mod protocol_error;

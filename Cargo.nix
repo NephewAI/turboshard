@@ -25628,6 +25628,11 @@ rec {
             packageId = "turboshard-plan";
           }
           {
+            name = "uuid";
+            packageId = "uuid";
+            features = [ "v4" ];
+          }
+          {
             name = "zip";
             packageId = "zip";
             usesDefaultFeatures = false;
