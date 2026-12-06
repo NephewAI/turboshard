@@ -23,7 +23,7 @@ impl MarkdownTable {
         Self {
             head: head
                 .iter()
-                .map(|title| TableCell::from_text(title))
+                .map(|title| TableCell::from(*title))
                 .collect(),
             rows: Vec::new(),
         }

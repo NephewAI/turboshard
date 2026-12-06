@@ -52,16 +52,15 @@ pub struct LoggingSetup {
     hooks: Vec<LogHook>,
 }
 
-impl LogLevel {
-    /// The tracing filter for this level.
-    #[must_use]
-    pub const fn to_filter(self) -> LevelFilter {
-        match self {
-            Self::Error => LevelFilter::ERROR,
-            Self::Warn => LevelFilter::WARN,
-            Self::Info => LevelFilter::INFO,
-            Self::Debug => LevelFilter::DEBUG,
-            Self::Trace => LevelFilter::TRACE,
+impl From<LogLevel> for LevelFilter {
+    /// The tracing filter for the level.
+    fn from(level: LogLevel) -> Self {
+        match level {
+            LogLevel::Error => Self::ERROR,
+            LogLevel::Warn => Self::WARN,
+            LogLevel::Info => Self::INFO,
+            LogLevel::Debug => Self::DEBUG,
+            LogLevel::Trace => Self::TRACE,
         }
     }
 }
@@ -102,11 +101,11 @@ impl LoggingSetup {
         S: for<'a> MakeWriter<'a> + Write + Clone + Send + Sync + 'static,
     {
         let shown = Targets::new()
-            .with_default(self.level.to_filter())
+            .with_default(LevelFilter::from(self.level))
             .with_target(ANNOTATION_TARGET, LevelFilter::OFF)
             .with_target(
                 NOTICE_TARGET,
-                self.level.to_filter().max(LevelFilter::INFO),
+                LevelFilter::from(self.level).max(LevelFilter::INFO),
             );
         let formatter = format_layer::layer()
             .with_writer(StoppingMakeWriter(stream.clone()))

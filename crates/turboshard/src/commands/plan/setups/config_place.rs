@@ -8,7 +8,7 @@ use turboshard_setups::CheckError;
 use turboshard_setups::protocol::SourcePlace;
 
 /// Where the error's setup sits: its step, steps, action or capability.
-pub(super) fn place_of(
+pub(super) fn find_error_place(
     loaded: &LoadedConfig,
     error: &CheckError,
 ) -> SourcePlace {
@@ -16,7 +16,7 @@ pub(super) fn place_of(
         .with_key("capabilities")
         .with_key(error.capability.to_string());
     let paths = [
-        step_path(loaded, error),
+        find_step_path(loaded, error),
         Some(capability.with_key("setup")),
         Some(capability.with_key("steps")),
         Some(capability),
@@ -30,7 +30,7 @@ pub(super) fn place_of(
 }
 
 /// The path of the capability's step that the error names by id.
-fn step_path(loaded: &LoadedConfig, error: &CheckError) -> Option<KeyPath> {
+fn find_step_path(loaded: &LoadedConfig, error: &CheckError) -> Option<KeyPath> {
     let wanted = error.step.as_ref()?.clone();
     let CapabilityDefinition::Steps { steps, .. } =
         loaded.config.capabilities.get(&error.capability)?

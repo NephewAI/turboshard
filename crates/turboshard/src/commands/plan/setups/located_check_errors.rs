@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use super::config_place::place_of;
+use super::config_place::find_error_place;
 use turboshard_config::LoadedConfig;
 use turboshard_setups::protocol::SourcePlace;
 use turboshard_setups::{CheckError, CheckErrors};
@@ -41,7 +41,7 @@ impl LocatedCheckErrors {
         errors: CheckErrors,
     ) -> Self {
         let place = |error: CheckError| LocatedCheckError {
-            at: place_of(loaded, &error),
+            at: find_error_place(loaded, &error),
             error,
         };
         Self(errors.0.into_iter().map(place).collect())

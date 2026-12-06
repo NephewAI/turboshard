@@ -29,9 +29,11 @@ pub enum GitHubUnavailableError {
     TestClient(#[from] GitHubError),
 }
 
-impl GitHubClient {
+impl TryFrom<&ProcessEnvironment> for GitHubClient {
+    type Error = GitHubUnavailableError;
+
     /// A client of the run's repository, signed in with `github-token`.
-    pub fn from_environment(
+    fn try_from(
         environment: &ProcessEnvironment,
     ) -> Result<Self, GitHubUnavailableError> {
         let run = &environment.run;

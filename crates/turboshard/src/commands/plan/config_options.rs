@@ -13,7 +13,7 @@ use turboshard_turbo::settings::TurboSettings;
 use turboshard_turbo::version::PinnedVersion;
 
 /// The affected base: `TURBO_SCM_BASE`, else the config's, else the event's.
-pub(super) fn affected_base(
+pub(super) fn pick_affected_base(
     settings: &TurboSettings,
     config: Option<String>,
     event: Option<String>,
@@ -51,7 +51,7 @@ pub(super) fn load_options(
 ) -> LoadOptions {
     let settings = environment.turbo_settings();
     let base = match run {
-        SelectRun::Affected => affected_base(
+        SelectRun::Affected => pick_affected_base(
             &settings,
             loaded.config.select.base.clone(),
             event.base(),

@@ -7,7 +7,7 @@ use askama::Template;
 use turboshard_plan::ShardName;
 
 use super::failed_tasks::FailedTasks;
-use super::run_log::stamp_of;
+use super::run_log::format_stamp;
 use super::markdown_table::{MarkdownTable, TableCell};
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::SetupTiming;
@@ -97,7 +97,7 @@ impl ShardReport<'_> {
                 .then(|| self.render_failure_table()),
             setup: self
                 .setup
-                .map(|setup| TableCell::from_text(&setup.to_string())),
+                .map(|setup| TableCell::from(setup.to_string().as_str())),
             timings: (!self.timings.is_empty())
                 .then(|| self.render_setup_times()),
         };
@@ -114,8 +114,8 @@ impl ShardReport<'_> {
                 .map_or_else(String::new, |c| c.0.to_string());
             table.push_row(vec![
                 TableCell::from_code(&task.task_id.to_string()),
-                TableCell::from_text(&exit),
-                TableCell::from_text(task.error_line().as_ref()),
+                TableCell::from(exit.as_str()),
+                TableCell::from(task.error_line().as_ref()),
             ]);
         }
         table
@@ -125,11 +125,11 @@ impl ShardReport<'_> {
     fn render_setup_times(&self) -> MarkdownTable {
         let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {
-            let at = |ms: u64| stamp_of(Duration::from_millis(ms));
+            let at = |ms: u64| format_stamp(Duration::from_millis(ms));
             table.push_row(vec![
                 TableCell::from_code(&timing.capability.to_string()),
-                TableCell::from_text(at(timing.started.0).trim()),
-                TableCell::from_text(at(timing.ready.0).trim()),
+                TableCell::from(at(timing.started.0).trim()),
+                TableCell::from(at(timing.ready.0).trim()),
             ]);
         }
         table

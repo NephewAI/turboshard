@@ -39,9 +39,11 @@ pub enum WorkspaceError {
     },
 }
 
-impl CheckoutWorkspace {
+impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
+    type Error = WorkspaceError;
+
     /// The checkout and scratch directory the environment names.
-    pub fn from_checkout(
+    fn try_from(
         environment: &ProcessEnvironment,
     ) -> Result<Self, WorkspaceError> {
         let root = environment

@@ -20,7 +20,7 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
                 if *code {
                     TableCell::from_code(text)
                 } else {
-                    TableCell::from_text(text)
+                    TableCell::from(text.as_str())
                 }
             };
             table.push_row(texts.iter().take(3).map(cell).collect::<Vec<_>>());
@@ -72,7 +72,7 @@ fn a_cell_keeps_no_markup_pipe_tick_or_line_break_of_its_text() {
         .for_each(|pieces| {
             let text: String =
                 pieces.iter().map(|piece| <&str>::from(*piece)).collect();
-            let shown = TableCell::from_text(&text).to_string();
+            let shown = TableCell::from(text.as_str()).to_string();
             assert!(!shown.contains(['<', '>', '`', '\r', '\n']));
             assert_eq!(count_cell_delimiters(&shown), 0);
             assert!(shown.matches('&').count() >= text.matches('&').count());

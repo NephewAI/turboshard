@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::fmt;
+use std::str::FromStr;
 
 use bolero_generator::{TypeGenerator, produce};
 use serde::de;
@@ -44,7 +45,9 @@ impl fmt::Display for LineNumber {
     }
 }
 
-impl VarLines {
+impl FromStr for VarLines {
+    type Err = VarsError;
+
     /// Reads `key=value` lines; blanks are skipped and a value may be empty.
     ///
     /// # Examples
@@ -53,13 +56,13 @@ impl VarLines {
     /// use turboshard::commands::VarLines;
     ///
     /// let spot = String::from("spot=on\n\nsha=\n");
-    /// let vars = VarLines::parse_lines(&spot).unwrap();
+    /// let vars = spot.parse::<VarLines>().unwrap();
     /// assert_eq!(vars.0.len(), 2);
     /// let bad =
-    ///     VarLines::parse_lines(&String::from("a=b\nspot")).unwrap_err();
+    ///     "a=b\nspot".parse::<VarLines>().unwrap_err();
     /// assert_eq!(bad.line.to_string(), "2");
     /// ```
-    pub fn parse_lines(text: &str) -> Result<Self, VarsError> {
+    fn from_str(text: &str) -> Result<Self, VarsError> {
         let mut vars = TemplateVars::new();
         for (index, line) in text.lines().enumerate() {
             if line.trim().is_empty() {
@@ -82,7 +85,7 @@ impl VarLines {
 impl<'de> Deserialize<'de> for VarLines {
     fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
         let text = String::deserialize(de)?;
-        Self::parse_lines(&text).map_err(de::Error::custom)
+        text.parse::<Self>().map_err(de::Error::custom)
     }
 }
 

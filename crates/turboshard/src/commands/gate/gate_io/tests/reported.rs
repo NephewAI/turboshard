@@ -38,7 +38,7 @@ fn the_newer_run_query_needs_the_runs_workflow_event_and_branch() {
                 ProcessEnvironment::from_pairs(hosted_step_variables([]))?;
             given.apply_to_run(&mut environment.run);
             let found =
-                super::super::same_workflow::SameWorkflow::from_run_context(
+                super::super::same_workflow::SameWorkflow::try_from(
                     &environment.run,
                 );
             let newest = found.as_ref().ok().map(|same| same.query.newest);

@@ -70,27 +70,28 @@ impl GateVerdict {
         })
     }
 
-    /// Whether the run passes.
-    #[must_use]
-    pub const fn to_outcome(&self) -> VerdictOutcome {
-        match self {
-            Self::Requested(outcome, _) => *outcome,
-            Self::AllSucceeded | Self::Replaced(_) => VerdictOutcome::Pass,
-            Self::JobsFailed(_)
-            | Self::CancelledWithNoNewerRun(_)
-            | Self::PlanDidNotRun(_) => VerdictOutcome::Fail,
-        }
-    }
-
     /// Logs a pass as a notice; a fail is an error carrying its reason.
     pub(super) fn conclude_gate(self) -> Result<(), GateError> {
-        match self.to_outcome() {
+        match VerdictOutcome::from(&self) {
             VerdictOutcome::Pass => {
                 let title = "Gate passed";
                 tracing::info!(target: NOTICE_TARGET, title, "{self}");
                 Ok(())
             }
             VerdictOutcome::Fail => Err(GateError::Failed(self)),
+        }
+    }
+}
+
+impl From<&GateVerdict> for VerdictOutcome {
+    /// Whether the run passes.
+    fn from(verdict: &GateVerdict) -> Self {
+        match verdict {
+            GateVerdict::Requested(outcome, _) => *outcome,
+            GateVerdict::AllSucceeded | GateVerdict::Replaced(_) => Self::Pass,
+            GateVerdict::JobsFailed(_)
+            | GateVerdict::CancelledWithNoNewerRun(_)
+            | GateVerdict::PlanDidNotRun(_) => Self::Fail,
         }
     }
 }

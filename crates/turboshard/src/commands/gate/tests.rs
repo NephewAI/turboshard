@@ -17,7 +17,7 @@ fn running_the_gate_fails_by_its_verdict_and_a_cancellation_needs_github() {
         let inputs = case.gate_inputs();
         let environment =
             ProcessEnvironment::from_pairs(hosted_step_variables(Vec::new()))?;
-        let passes = decide_with_no_newer_run(&inputs)?.to_outcome()
+        let passes = VerdictOutcome::from(&decide_with_no_newer_run(&inputs)?)
             == VerdictOutcome::Pass;
         let ran = run_case_on_runtime(inputs.judge_run(&environment))?;
         assert_eq!(ran.is_ok(), passes);

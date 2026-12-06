@@ -21,7 +21,7 @@ fn the_command_input_names_one_of_four_commands() {
             run.command =
                 Some(format!(" {} ", format!("{name:?}").to_lowercase()));
             let environment = run.build_environment(None)?;
-            assert_eq!(CommandName::parse_inputs(&environment.inputs)?, *name);
+            assert_eq!(CommandName::try_from(&environment.inputs)?, *name);
             Ok::<(), CaseError>(())
         });
 }
@@ -36,7 +36,7 @@ fn any_other_command_text_is_an_input_error_naming_it() {
             .as_deref()
             .map(str::trim)
             .is_some_and(|t| known.contains(&t));
-        let parsed = CommandName::parse_inputs(&environment.inputs);
+        let parsed = CommandName::try_from(&environment.inputs);
         match (parsed, run.command.as_deref()) {
             (Err(InputError::NoCommand), None) => {}
             (Err(InputError::NoCommand), Some(t)) => assert!(t.is_empty()),
@@ -108,7 +108,7 @@ fn the_gate_command_reads_its_inputs() {
             run.command = Some("gate".to_owned());
             let environment = run.build_environment(None)?;
             let ChosenCommand::Gate(inputs) =
-                ChosenCommand::from_inputs(&environment)?
+                ChosenCommand::try_from(&environment)?
             else {
                 return Err(CaseError::msg("not a gate"));
             };

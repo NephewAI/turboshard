@@ -54,7 +54,7 @@ impl PlanInputs {
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanCommandError> {
-        let workspace = CheckoutWorkspace::from_checkout(environment)?;
+        let workspace = CheckoutWorkspace::try_from(environment)?;
         let loaded = read_config(self, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());
         let run = self.pick_run(loaded.config.select.run);

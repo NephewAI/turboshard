@@ -34,8 +34,11 @@ impl RunnerFiles {
         )
     }
 
+}
+
+impl From<&CapturedVars> for RunnerFiles {
     /// The file commands' paths from `GITHUB_OUTPUT` and its siblings.
-    pub(super) fn from_vars(vars: &CapturedVars) -> Self {
+    fn from(vars: &CapturedVars) -> Self {
         Self {
             output: vars.read_path(KnownVar::OUTPUT),
             summary: vars.read_path(KnownVar::STEP_SUMMARY),

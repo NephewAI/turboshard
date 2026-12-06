@@ -54,7 +54,7 @@ impl<'a> RunCancellation<'a> {
 
     /// Asks GitHub to cancel.
     async fn ask_github_to_cancel(&self) -> Result<(), RunError> {
-        let github = GitHubClient::from_environment(self.environment)?;
+        let github = GitHubClient::try_from(self.environment)?;
         Ok(github
             .cancel_run(RunId(self.run.0), CallDeadline(LIMIT))
             .await?)

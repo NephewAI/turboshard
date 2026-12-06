@@ -62,9 +62,9 @@ impl WhyFailed {
         self.0.iter().for_each(|why| {
             table.push_row(vec![
                 TableCell::from_code(&why.task.to_string()),
-                TableCell::from_text(&why.shard.to_string()),
-                TableCell::from_text(&why.runner),
-                TableCell::from_text(&why.error),
+                TableCell::from(why.shard.to_string().as_str()),
+                TableCell::from(why.runner.as_str()),
+                TableCell::from(why.error.as_str()),
             ]);
         });
         table

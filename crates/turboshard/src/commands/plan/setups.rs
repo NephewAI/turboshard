@@ -14,12 +14,12 @@ use turboshard_config::{CapabilityDefinition, LoadedConfig};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
 /// A setup for each capability that isn't a host trait.
-pub(super) fn to_setups(
+pub(super) fn collect_setup_recipes(
     capabilities: &BTreeMap<CapName, CapabilityDefinition>,
 ) -> Result<Vec<SetupRecipe>, CheckErrors> {
     let converted: Vec<_> = capabilities
         .iter()
-        .map(|(name, capability)| setup_recipes::to_setup(name, capability))
+        .map(|(name, capability)| setup_recipes::build_setup_recipe(name, capability))
         .collect();
     let errors: Vec<_> = converted
         .iter()
@@ -40,7 +40,7 @@ impl LocatedCheckErrors {
     ) -> Result<SetupPlan, Self> {
         let placed =
             |errors: CheckErrors| Self::from_config_errors(loaded, errors);
-        let setups = to_setups(&loaded.config.capabilities).map_err(placed)?;
+        let setups = collect_setup_recipes(&loaded.config.capabilities).map_err(placed)?;
         SetupPlan::check_setups(setups, root).map_err(placed)
     }
 }

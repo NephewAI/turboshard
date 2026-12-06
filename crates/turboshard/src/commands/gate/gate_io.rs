@@ -37,7 +37,7 @@ impl<'a> GateIo<'a> {
     /// Reads this attempt's plan and failed lists, and writes what they say.
     pub async fn explain_failed_run(&self) -> Result<WhyFailed, RunError> {
         let key = self.environment.run_key()?;
-        let staging = CheckoutWorkspace::from_checkout(self.environment)?.temp;
+        let staging = CheckoutWorkspace::try_from(self.environment)?.temp;
         let cache = self.environment.connect_cache(staging)?;
         let plan: StoredPlan = cache.read_plan(&key).await?.unwrap_or_default();
         let reading =
@@ -51,8 +51,8 @@ impl<'a> GateIo<'a> {
 
     /// Whether a run of the same workflow, event and branch is newer.
     pub async fn find_newer_run(&self) -> Result<NewerRun, RunError> {
-        let github = GitHubClient::from_environment(self.environment)?;
-        let same = SameWorkflow::from_run_context(&self.environment.run)?;
+        let github = GitHubClient::try_from(self.environment)?;
+        let same = SameWorkflow::try_from(&self.environment.run)?;
         let runs = github.workflow_runs(&same.query).await?;
         let newer = runs.iter().any(|found| found.id.0 > same.this.0);
         Ok(if newer {

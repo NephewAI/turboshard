@@ -39,7 +39,7 @@ impl ProcessEnvironment {
             Some((name.into_string().ok()?, value.into_string().ok()?))
         };
         let vars: CapturedVars = std::env::vars_os().filter_map(text).collect();
-        let mut environment = Self::build_from_vars(vars)?;
+        let mut environment = Self::try_from(vars)?;
         environment.executable = std::env::current_exe().ok();
         Ok(environment)
     }

@@ -14,9 +14,9 @@ pub enum NoColor {
     Unset,
 }
 
-impl NoColor {
+impl From<&CapturedVars> for NoColor {
     /// Whether `NO_COLOR` asks for plain text: set, and not empty.
-    pub(super) fn read_from_vars(vars: &CapturedVars) -> Self {
+    fn from(vars: &CapturedVars) -> Self {
         let set = vars
             .get_value(KnownVar::NO_COLOR)
             .is_some_and(|v| !v.as_str().is_empty());

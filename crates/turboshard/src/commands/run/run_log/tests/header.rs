@@ -5,7 +5,7 @@ use std::time::Duration;
 use bolero::check;
 use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
-use super::super::{RunLog, stamp_of};
+use super::super::{RunLog, format_stamp};
 use crate::commands::run::tests::support::shard::list_shard_entry;
 use crate::tests::support::StoppedBlocks;
 
@@ -38,7 +38,7 @@ fn a_time_reads_as_seconds_to_a_tenth_in_six_columns() {
         .exhaustive()
         .for_each(|tenths| {
             let time =
-                stamp_of(Duration::from_millis(100).saturating_mul(*tenths));
+                format_stamp(Duration::from_millis(100).saturating_mul(*tenths));
             let seconds = format!("{}.{}", tenths / 10, tenths % 10);
             assert_eq!(time, format!("{seconds:>6} s"));
         });

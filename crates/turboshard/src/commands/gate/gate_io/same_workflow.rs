@@ -26,9 +26,11 @@ fn require_field<T: Clone>(
     })
 }
 
-impl SameWorkflow {
+impl TryFrom<&RunContext> for SameWorkflow {
+    type Error = RunError;
+
     /// The query from the run's own workflow, event and branch.
-    pub(super) fn from_run_context(run: &RunContext) -> Result<Self, RunError> {
+    fn try_from(run: &RunContext) -> Result<Self, RunError> {
         let this = require_field(run.run_id.as_ref(), "GITHUB_RUN_ID")?;
         let workflow =
             require_field(run.workflow_ref.as_ref(), "GITHUB_WORKFLOW_REF")?;

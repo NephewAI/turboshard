@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::commands::plan::config_options::affected_base;
+use crate::commands::plan::config_options::pick_affected_base;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 
@@ -28,7 +28,7 @@ fn the_affected_base_is_turbos_then_the_config_then_the_event() {
         let pairs = hosted_step_variables(extra);
         let environment = ProcessEnvironment::from_pairs(pairs)?;
         let settings = environment.turbo_settings();
-        let base = affected_base(
+        let base = pick_affected_base(
             &settings,
             sources.config.clone(),
             sources.event.clone(),

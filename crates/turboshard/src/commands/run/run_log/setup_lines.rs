@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use turboshard_plan::CapName;
 
-use super::{RunLog, stamp_of};
+use super::{RunLog, format_stamp};
 use turboshard_setups::{PostOutcome, SetupTiming};
 
 /// The setup lines of a run's log.
@@ -37,7 +37,7 @@ impl<W: Write> SetupLines<'_, W> {
         let mut sorted: Vec<&SetupTiming> = timings.iter().collect();
         sorted.sort_by_key(|timing| (timing.ready, &timing.capability));
         self.0.write_stopped_lines(sorted.into_iter().map(|timing| {
-            let at = stamp_of(Duration::from_millis(timing.ready.0));
+            let at = format_stamp(Duration::from_millis(timing.ready.0));
             format!("{at}  ready  {}", timing.capability)
         }));
     }

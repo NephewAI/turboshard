@@ -28,7 +28,7 @@ impl Hub {
         event: &EventFile,
     ) -> Result<Self, GitHubUnavailableError> {
         let run = &environment.run;
-        let client = GitHubClient::from_environment(environment)?;
+        let client = GitHubClient::try_from(environment)?;
         let repository = run.repository.clone();
         let repository = repository.ok_or(GitHubUnavailableError::NoRepository)?;
         let workflow = run

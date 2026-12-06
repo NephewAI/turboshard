@@ -37,7 +37,7 @@ impl<'a> ShardRun<'a> {
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
     ) -> Result<Self, RunError> {
-        let workspace = CheckoutWorkspace::from_checkout(environment)?;
+        let workspace = CheckoutWorkspace::try_from(environment)?;
         let named = inputs.config.clone();
         let named = named.unwrap_or_else(PlanInputs::default_config);
         let name = named;
@@ -91,7 +91,7 @@ impl<'a> ShardRun<'a> {
             contexts = contexts.with_summary(summary.clone());
         }
         let github = environment.github_token().map(|token| {
-            GitHubClient::from_environment(environment)
+            GitHubClient::try_from(environment)
                 .map(|github| (token, github))
         });
         Ok(match github.transpose()? {

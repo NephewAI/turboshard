@@ -64,9 +64,11 @@ pub enum ChosenCommand {
     Install,
 }
 
-impl CommandName {
+impl TryFrom<&ActionInputs> for CommandName {
+    type Error = InputError;
+
     /// The command the inputs name.
-    pub fn parse_inputs(inputs: &ActionInputs) -> Result<Self, InputError> {
+    fn try_from(inputs: &ActionInputs) -> Result<Self, InputError> {
         let given = inputs
             .get_input(&InputName::from("command"))
             .filter(|given| !given.is_empty());
@@ -80,13 +82,13 @@ impl CommandName {
     }
 }
 
-impl ChosenCommand {
+impl TryFrom<&ProcessEnvironment> for ChosenCommand {
+    type Error = InputError;
+
     /// The command and its inputs, from the runner's `INPUT_*` variables.
-    pub fn from_inputs(
-        environment: &ProcessEnvironment,
-    ) -> Result<Self, InputError> {
+    fn try_from(environment: &ProcessEnvironment) -> Result<Self, InputError> {
         let inputs = &environment.inputs;
-        match CommandName::parse_inputs(inputs)? {
+        match CommandName::try_from(inputs)? {
             CommandName::Plan => inputs.parse_into().map(Self::Plan),
             CommandName::Run => {
                 inputs.parse_into().map(Box::new).map(Self::Run)
@@ -95,6 +97,9 @@ impl ChosenCommand {
             CommandName::Install => Ok(Self::Install),
         }
     }
+}
+
+impl ChosenCommand {
 
     /// Runs the command.
     pub async fn run_command(

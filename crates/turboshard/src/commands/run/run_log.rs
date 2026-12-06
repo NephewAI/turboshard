@@ -11,7 +11,7 @@ use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
 pub use self::setup_lines::SetupLines;
-pub(super) use self::elapsed_stamp::stamp_of;
+pub(super) use self::elapsed_stamp::format_stamp;
 use turboshard_turbo::summary::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
@@ -39,7 +39,7 @@ impl<W: Write> RunLog<W> {
 
     /// The time since the log began, as `12.8 s`.
     fn render_elapsed(&self) -> String {
-        stamp_of(self.began.elapsed())
+        format_stamp(self.began.elapsed())
     }
 
     /// Writes lines as one block with commands stopped; failures are lost.

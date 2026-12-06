@@ -41,8 +41,8 @@ impl GitHubView {
         let answers = graph.cache.lookup_hashes(&hashes).await;
         let other = self.find_other(&graph.cache, defer_to).await;
         PlanObservations {
-            cache: cache_states(&graph.graph, &answers),
-            durations: recorded_durations(
+            cache: collect_cache_states(&graph.graph, &answers),
+            durations: collect_recorded_durations(
                 &graph.graph,
                 self.recent.as_ref(),
                 &answers,
@@ -113,7 +113,7 @@ pub(super) fn build_request(
 }
 
 /// Hit or miss for each hash the graph has.
-fn cache_states(
+fn collect_cache_states(
     graph: &TaskGraph,
     answers: &HashAnswers,
 ) -> BTreeMap<TaskHash, CacheState> {
@@ -126,7 +126,7 @@ fn cache_states(
 }
 
 /// The cache's recorded duration for each task's hash in the recent plan.
-fn recorded_durations(
+fn collect_recorded_durations(
     graph: &TaskGraph,
     recent: Option<&Recent>,
     answers: &HashAnswers,

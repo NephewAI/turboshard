@@ -33,7 +33,7 @@ impl ActionApplication {
 
     /// Runs the chosen command; a failure is annotated, commands off.
     pub fn run_command(self) -> eyre::Result<()> {
-        ChosenCommand::from_inputs(&self.environment)
+        ChosenCommand::try_from(&self.environment)
             .wrap_err("couldn't read the action's inputs")
             .and_then(|command| {
                 tokio::runtime::Runtime::new()

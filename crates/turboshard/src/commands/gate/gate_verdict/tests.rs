@@ -46,12 +46,12 @@ fn a_pass_is_one_notice_and_a_fail_an_error_carrying_its_reason() {
             let failed = concluded.err().map(|error| error.to_string());
             assert_eq!(
                 failed,
-                (verdict.to_outcome() == VerdictOutcome::Fail)
+                (VerdictOutcome::from(verdict) == VerdictOutcome::Fail)
                     .then(|| format!("the gate failed: {verdict}"))
             );
         });
         let text = StoppedBlocks::collect_outside_text(&seen.written_text());
-        match verdict.to_outcome() {
+        match VerdictOutcome::from(verdict) {
             VerdictOutcome::Pass => {
                 assert!(text.starts_with("::notice title=Gate passed::"));
                 assert_eq!(text.matches('\n').count(), 1, "{text:?}");

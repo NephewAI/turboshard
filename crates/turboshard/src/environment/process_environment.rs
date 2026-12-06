@@ -47,21 +47,23 @@ impl ProcessEnvironment {
         pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, EnvironmentError> {
         let vars: CapturedVars = pairs.into_iter().collect();
-        Self::build_from_vars(vars)
+        Self::try_from(vars)
     }
+}
+
+impl TryFrom<CapturedVars> for ProcessEnvironment {
+    type Error = EnvironmentError;
 
     /// The environment from its variables, for tests and production alike.
-    pub(super) fn build_from_vars(
-        vars: CapturedVars,
-    ) -> Result<Self, EnvironmentError> {
+    fn try_from(vars: CapturedVars) -> Result<Self, EnvironmentError> {
         KnownVar::require_action(&vars)?;
         KnownVar::require_runner(&vars)?;
         let runner = vars.runner_context()?;
         Ok(Self {
             inputs: DeclaredAction::read_from_vars(&vars),
-            files: RunnerFiles::from_vars(&vars),
+            files: RunnerFiles::from(&vars),
             log: LogLevel::read_from_vars(&vars, runner.debug)?,
-            no_color: NoColor::read_from_vars(&vars),
+            no_color: NoColor::from(&vars),
             expressions: vars.expression_helper(),
             executable: None,
             run: vars.run_context()?,

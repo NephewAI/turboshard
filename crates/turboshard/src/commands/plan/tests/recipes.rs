@@ -6,7 +6,7 @@ use bolero::check;
 use bolero_generator::produce;
 use turboshard_plan::CapName;
 
-use crate::commands::plan::setups::to_setups;
+use crate::commands::plan::setups::collect_setup_recipes;
 use turboshard_config::CapabilityDefinition;
 use turboshard_setups::{CheckError, InvalidSetupError};
 
@@ -17,7 +17,7 @@ fn capabilities_become_a_setup_each_unless_they_are_host_traits() {
         .len(0usize..=3);
     check!()
         .with_generator(capabilities)
-        .for_each(|capabilities| match to_setups(capabilities) {
+        .for_each(|capabilities| match collect_setup_recipes(capabilities) {
             Ok(setups) => {
                 let named: BTreeSet<_> =
                     setups.iter().map(|each| &each.capability).collect();

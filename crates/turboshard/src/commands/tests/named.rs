@@ -35,7 +35,7 @@ fn a_named_command_is_read_and_fails_without_the_runners_files() {
             let mut run = run.clone();
             run.command = Some(named.input_text().to_owned());
             let environment = run.build_environment(None)?;
-            let command = ChosenCommand::from_inputs(&environment)?;
+            let command = ChosenCommand::try_from(&environment)?;
             let read = matches!(
                 (&command, named),
                 (ChosenCommand::Plan(_), DefaultedCommand::Plan)
