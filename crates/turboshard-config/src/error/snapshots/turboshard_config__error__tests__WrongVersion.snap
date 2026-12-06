@@ -1,5 +1,10 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()?
+expression: sample.render_report()?
 ---
-version: the version must be 1, the only version there is, at .github/turboshard.yml:1:1
+  × version: the version must be 1, the only version there is
+   ╭─[.github/turboshard.yml:1:1]
+ 1 │ version: 2
+   · ───────
+ 2 │ turbo: { tasks: [build] }
+   ╰────

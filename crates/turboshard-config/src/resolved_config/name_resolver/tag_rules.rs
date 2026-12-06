@@ -3,8 +3,8 @@
 use turboshard_plan::TaskTag;
 
 use super::{ListedNames, NameResolver};
+use crate::config_source::KeyPath;
 use crate::error::NameKind;
-use crate::span::{ItemIndex, KeyPath};
 
 impl NameResolver<'_> {
     /// Every tag a rule adds names something the config defines.
@@ -24,7 +24,7 @@ impl NameResolver<'_> {
         ];
         raw.tags.0.iter().enumerate().for_each(|(at, rule)| {
             let used_in = format!("in tag rule {}", at.saturating_add(1));
-            let path = base.with_item(ItemIndex(at)).with_key("add");
+            let path = base.with_key(at.to_string()).with_key("add");
             for (kind, known) in kinds {
                 let tags = rule.add.iter().enumerate();
                 let names = tags.filter_map(|(index, tag)| {

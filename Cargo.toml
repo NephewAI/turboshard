@@ -71,6 +71,7 @@ http = "1"
 http-body-util = "0.1"
 indexmap = { version = "2.13", features = ["serde"] }
 jiff = { version = "1", default-features = false, features = ["std", "serde"] }
+miette = { version = "7.5", features = ["fancy"] }
 mimalloc = "0.1.52"
 octocrab = "0.53"
 percent-encoding = "2"

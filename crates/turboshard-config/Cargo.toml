@@ -1,6 +1,7 @@
 [dependencies]
 bolero-generator = { workspace = true }
 indexmap = { workspace = true }
+miette = { workspace = true }
 saphyr-parser = { workspace = true }
 schemars = { workspace = true }
 gix-hash = { workspace = true }

@@ -13,7 +13,9 @@ use crate::commands::plan::PlanCommandError;
 use crate::commands::plan::command_error::RefusedTagError;
 use turboshard_turbo::graph::PackageDirs;
 mod files;
-pub(super) use files::{char_at, write_site};
+mod place;
+pub(super) use files::write_site;
+pub(super) use place::TagPlace;
 
 /// A refused tag, and the turbo.json files that write it.
 #[derive(Debug, Clone, TypeGenerator)]

@@ -4,18 +4,17 @@ use turboshard_plan::CapabilitySet;
 
 mod tag_rules;
 
+use crate::config_source::{ConfigSource, KeyPath};
 use crate::error::{NameKind, UnknownNameError};
 use crate::misspelt_name::MisspeltName;
 use crate::model::RawConfig;
-use crate::source_locator::{PlaceSide, SourceLocator};
-use crate::span::{ItemIndex, KeyPath};
 
 /// Collects every unknown name while checking the config's names.
 pub(super) struct NameResolver<'a> {
     /// The file as written.
     raw: &'a RawConfig,
-    /// Where things are.
-    at: SourceLocator<'a>,
+    /// The file, and where things are in it.
+    source: &'a ConfigSource,
     /// The capabilities, as the planner knows them.
     capabilities: CapabilitySet,
     /// Every unknown name found so far.
@@ -24,10 +23,10 @@ pub(super) struct NameResolver<'a> {
 
 impl<'a> NameResolver<'a> {
     /// A resolver for one file.
-    pub(super) fn new(raw: &'a RawConfig, at: SourceLocator<'a>) -> Self {
+    pub(super) fn new(raw: &'a RawConfig, source: &'a ConfigSource) -> Self {
         Self {
             raw,
-            at,
+            source,
             capabilities: CapabilitySet::from(raw),
             unknown_names: Vec::new(),
         }
@@ -93,17 +92,14 @@ impl<'a> NameResolver<'a> {
         unknown.for_each(|(index, name)| {
             let options = listed.known.iter().map(String::as_str);
             let near = MisspeltName(name).find_closest(options);
-            let at = self.at.place_path(
-                &listed.path.with_item(ItemIndex(index)),
-                PlaceSide::Value,
-            );
+            let path = listed.path.with_key(index.to_string());
             self.unknown_names.push(UnknownNameError {
                 kind: listed.kind,
                 name: name.to_owned(),
                 used_in: listed.used_in.to_owned(),
-                near: near.map(str::to_owned),
-                known: listed.known.to_vec(),
-                at,
+                src: self.source.to_named_source(),
+                at: self.source.value_span_at(&path),
+                help: listed.kind.describe_fix(name, near, listed.known),
             });
         });
     }

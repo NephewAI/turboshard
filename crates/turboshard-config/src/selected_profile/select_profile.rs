@@ -15,14 +15,13 @@ impl ResolvedConfig {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{LoadedConfig, SourceText};
+    /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::{MaxRunners, ProfileName};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x } }\n";
-    /// let text = SourceText::from(yaml.to_owned());
     /// let loaded =
-    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
+    ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap();
     /// let default = ProfileName::from("default");
     /// let max = Some("8".parse().unwrap());
     /// let selected = loaded.config.select_profile(&default, max).unwrap();
@@ -72,10 +71,6 @@ impl ResolvedConfig {
         let near = MisspeltName(&name.0)
             .find_closest(options)
             .map(ProfileName::from);
-        ConfigError::UnknownProfile {
-            name: name.clone(),
-            near,
-            known,
-        }
+        ConfigError::build_unknown_profile_error(name, near.as_ref(), &known)
     }
 }

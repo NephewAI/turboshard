@@ -1,5 +1,10 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()?
+expression: sample.render_report()?
 ---
-profiles.quick: must have at least one entry, at .github/turboshard.yml:6:3
+  × profiles.quick: must have at least one entry
+   ╭─[.github/turboshard.yml:6:3]
+ 5 │ profiles:
+ 6 │   quick: []
+   ·   ─────
+   ╰────

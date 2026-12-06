@@ -1,5 +1,11 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()
+expression: sample.render_report()?
 ---
-max: max must be a whole number from 1 to 256, got 0, at .github/turboshard.yml:3:1
+  × max: max must be a whole number from 1 to 256, got 0
+   ╭─[.github/turboshard.yml:3:1]
+ 2 │ turbo: { tasks: [build] }
+ 3 │ max: 0
+   · ───
+ 4 │ pools:
+   ╰────

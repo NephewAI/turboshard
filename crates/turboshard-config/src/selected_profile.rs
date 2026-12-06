@@ -46,15 +46,14 @@ impl SelectedProfile<'_> {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{LoadedConfig, SourceText};
+    /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::{ProfileName, RunContext, TemplateVars};
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x } }\n\
     ///             overlays: { n: { except: '{skip}' } }\n";
-    /// let text = SourceText::from(yaml.to_owned());
     /// let loaded =
-    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
+    ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap();
     /// let default = ProfileName::from("default");
     /// let selected = loaded.config.select_profile(&default, None).unwrap();
     /// // `skip` is a user variable, so it must come in `vars`.

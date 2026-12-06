@@ -1,5 +1,11 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()
+expression: sample.render_report()?
 ---
-capabilities.x.steps.0: a step has neither `uses` nor `run`; give it one, at .github/turboshard.yml:6:9
+  × capabilities.x.steps.[0]: a step has neither `uses` nor `run`; give it one
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │   x:
+ 5 │     steps:
+   ·     ─────
+ 6 │       - name: nothing
+   ╰────

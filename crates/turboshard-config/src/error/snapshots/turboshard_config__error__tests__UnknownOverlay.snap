@@ -2,6 +2,14 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-unknown overlay `wbe` in tag rule 1, at .github/turboshard.yml:8:25
+  × 1 names in the config point at nothing
 
-Suggestion: did you mean `web`? Overlays: web; to add `wbe`, define it under `overlays`
+Error: 
+  × unknown overlay `wbe` in tag rule 1
+   ╭─[.github/turboshard.yml:8:25]
+ 7 │ tags:
+ 8 │   - { task: test, add: ["env:wbe"] }
+   ·                         ────┬────
+   ·                             ╰── not a overlay
+   ╰────
+  help: did you mean `web`? Overlays: web; to add `wbe`, define it under `overlays`

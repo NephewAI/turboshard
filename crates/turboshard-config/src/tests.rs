@@ -9,7 +9,7 @@ pub(crate) mod support;
 use bolero::check;
 
 use self::support::{CaseError, ExpectedUnknownName, RepoConfig};
-use super::{ConfigError, LoadedConfig, RawConfig, SourceText, SpanIndex};
+use super::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
 
 #[test]
 fn every_config_in_the_repository_loads() {
@@ -36,29 +36,24 @@ fn every_config_serializes_back_to_itself() {
 #[test]
 fn every_file_loads_or_fails_at_the_rule_it_breaks() {
     check!().with_type::<RawConfig>().for_each(|raw| {
-        let source = SourceText::from(serde_yaml_ng::to_string(raw)?);
+        let text = serde_yaml_ng::to_string(raw)?;
         let file = String::from("turboshard.yml");
-        let spans = SpanIndex::from_yaml(&file, &source)?;
+        let source = ConfigSource::index_yaml(&file, &text)?;
         let mut found: Vec<_> =
-            match LoadedConfig::parse_config_text(&file, source.clone()) {
+            match LoadedConfig::parse_config_text(&file, &text) {
                 Ok(_) => Vec::new(),
-                Err(ConfigError::Unresolved(problems)) => problems
-                    .0
+                Err(ConfigError::Unresolved { problems }) => problems
                     .iter()
-                    .map(|error| {
-                        let at = &error.at;
-                        (error.kind, at.line.0, at.column.0)
-                    })
+                    .map(|error| (error.kind, error.at.offset()))
                     .collect(),
                 Err(other) => return Err(CaseError::Config(other)),
             };
-        let mut want = Vec::new();
-        for broken in ExpectedUnknownName::list_expected(raw) {
-            let span =
-                spans.find_span(&broken.path).ok_or(CaseError::Missing)?;
-            let at = source.locate_offset(&file, span.value);
-            want.push((broken.kind, at.line.0, at.column.0));
-        }
+        let mut want: Vec<_> = ExpectedUnknownName::list_expected(raw)
+            .into_iter()
+            .map(|broken| {
+                (broken.kind, source.value_span_at(&broken.path).offset())
+            })
+            .collect();
         found.sort();
         want.sort();
         assert_eq!(found, want);

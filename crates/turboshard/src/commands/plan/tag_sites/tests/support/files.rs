@@ -4,25 +4,14 @@ use std::fs;
 use std::path::Path;
 
 use super::super::layout::TagLayout;
+use super::TagPlace;
 use super::TagSite;
-use turboshard_setups::protocol::SourcePlace;
-
-/// The 1-based line and column's character.
-pub(in super::super) fn char_at(
-    text: &str,
-    line: u32,
-    column: u32,
-) -> Option<char> {
-    let line = usize::try_from(line.checked_sub(1)?).ok()?;
-    let column = usize::try_from(column.checked_sub(1)?).ok()?;
-    text.split('\n').nth(line)?.chars().nth(column)
-}
 
 /// Writes the site's files under `root`.
 pub(in super::super) fn write_site(
     site: &TagSite,
     root: &Path,
-) -> std::io::Result<SourcePlace> {
+) -> std::io::Result<TagPlace> {
     let (files, at) = TagLayout(site).write_layout();
     for file in files {
         let path = root.join(&file.path);

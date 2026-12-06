@@ -73,12 +73,9 @@ fn a_misspelt_name_is_met_with_the_one_meant() {
             let failure =
                 TagSites::new(Path::new(""), &dirs).blame_error_on_tag(error);
             let problem = find_tag_problem(failure);
-            let near =
-                problem.as_ref().and_then(|problem| problem.near.as_ref());
-            assert_eq!(near.map(AsRef::<str>::as_ref), Some(meant));
-            let shown = problem.map(|problem| problem.to_string());
-            let hint = format!("(did you mean `{meant}`?)");
-            assert!(shown.is_some_and(|shown| shown.contains(&hint)));
+            let hint = format!("did you mean `{meant}`?");
+            let help = problem.and_then(|problem| problem.help);
+            assert_eq!(help, Some(hint));
         });
 }
 
@@ -93,7 +90,7 @@ fn an_unknown_overlay_has_no_name_to_suggest() {
         let failure =
             TagSites::new(Path::new(""), &dirs).blame_error_on_tag(overlay);
         assert_eq!(
-            find_tag_problem(failure).map(|problem| problem.near),
+            find_tag_problem(failure).map(|problem| problem.help),
             Some(None)
         );
     });

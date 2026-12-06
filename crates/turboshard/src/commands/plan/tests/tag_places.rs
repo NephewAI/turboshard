@@ -5,7 +5,8 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
 use crate::commands::PlanCommandError;
-use turboshard_setups::protocol::{SourceColumn, SourceLine, SourcePlace};
+use crate::diagnostic_report::DiagnosticReport;
+use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
 /// Which turbo.json writes the misspelt tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -54,16 +55,23 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
             let (path, text, line) = home.to_file_place();
             case.write(path, text)?;
             let failure = case.attempt_plan(&PlanSetup::for_run(1))?.err();
-            let expected = SourcePlace {
-                file: String::from(path),
-                line: SourceLine(line),
-                column: SourceColumn(16),
-            };
+            let expected = (
+                Some(String::from(path)),
+                Some(SourceLine(line)),
+                Some(SourceColumn(16)),
+            );
             let Some(PlanCommandError::Tagged(problem)) = failure else {
                 return Err(Failure::msg("no tag problem"));
             };
-            assert_eq!(problem.at, Some(expected), "{problem:?}");
-            assert_eq!(problem.near.as_ref().map(AsRef::as_ref), Some("macos"));
+            let first = DiagnosticReport(&problem)
+                .to_annotations()
+                .into_iter()
+                .next()
+                .ok_or_else(|| Failure::msg("no annotation"))?;
+            let placed = (first.file, first.line, first.col);
+            assert_eq!(placed, expected, "{problem:?}");
+            let hint = String::from("did you mean `macos`?");
+            assert_eq!(problem.help, Some(hint));
             Ok::<(), Failure>(())
         });
 }

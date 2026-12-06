@@ -11,16 +11,18 @@ use turboshard_setups::protocol::ProtocolError;
 use turboshard_turbo::cache::CacheError;
 
 /// Why a shard run or a gate's reading couldn't finish.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, miette::Diagnostic)]
 pub enum RunError {
     /// There is no checkout to run in.
     #[error(transparent)]
     Workspace(#[from] WorkspaceError),
     /// The config didn't load.
     #[error(transparent)]
+    #[diagnostic(transparent)]
     Config(#[from] ConfigError),
     /// A setup is broken.
     #[error(transparent)]
+    #[diagnostic(transparent)]
     Setups(#[from] LocatedCheckErrors),
     /// The setups' contexts couldn't be made.
     #[error(transparent)]

@@ -25214,6 +25214,11 @@ rec {
             features = [ "std" "serde" ];
           }
           {
+            name = "miette";
+            packageId = "miette";
+            features = [ "fancy" ];
+          }
+          {
             name = "mimalloc";
             packageId = "mimalloc";
           }
@@ -25352,6 +25357,11 @@ rec {
           {
             name = "itertools";
             packageId = "itertools 0.14.0";
+          }
+          {
+            name = "miette";
+            packageId = "miette";
+            features = [ "fancy" ];
           }
           {
             name = "saphyr-parser";

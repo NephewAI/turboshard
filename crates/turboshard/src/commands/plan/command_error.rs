@@ -15,13 +15,14 @@ use turboshard_turbo::version::VersionError;
 pub use self::refused_tag_error::RefusedTagError;
 
 /// Why the plan failed.
-#[derive(Debug, thiserror::Error)]
+#[derive(Debug, thiserror::Error, miette::Diagnostic)]
 pub enum PlanCommandError {
     /// There is no checkout to plan.
     #[error(transparent)]
     PlanWorkspace(#[from] WorkspaceError),
     /// The config didn't load, or the profile isn't in it.
     #[error(transparent)]
+    #[diagnostic(transparent)]
     Config(#[from] ConfigError),
     /// A template reads variables that `vars` doesn't set.
     #[error(
@@ -38,6 +39,7 @@ pub enum PlanCommandError {
     Version(#[from] VersionError),
     /// A setup is broken.
     #[error(transparent)]
+    #[diagnostic(transparent)]
     Setups(#[from] LocatedCheckErrors),
     /// Turbo couldn't build the graph, or the walks disagreed.
     #[error(transparent)]
@@ -47,6 +49,7 @@ pub enum PlanCommandError {
     Plan(#[from] PlanError),
     /// A tag names no capability, pool or overlay.
     #[error(transparent)]
+    #[diagnostic(transparent)]
     Tagged(#[from] RefusedTagError),
     /// An output or the summary couldn't be written.
     #[error(transparent)]

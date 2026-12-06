@@ -1,4 +1,4 @@
-//! Line and column numbers, and a place in a file.
+//! A line or a column in a file or a log, counted from 1.
 
 use std::fmt::{self, Display};
 
@@ -35,18 +35,16 @@ pub struct SourceLine(pub u32);
 )]
 pub struct SourceColumn(pub u32);
 
-impl SourceLine {
+impl From<usize> for SourceLine {
     /// The line after this many whole lines, saturating.
-    #[must_use]
-    pub(crate) fn from_zero_based(count: usize) -> Self {
+    fn from(count: usize) -> Self {
         Self(u32::try_from(count).unwrap_or(u32::MAX).saturating_add(1))
     }
 }
 
-impl SourceColumn {
+impl From<usize> for SourceColumn {
     /// The column after this many chars, saturating.
-    #[must_use]
-    pub(crate) fn from_zero_based(count: usize) -> Self {
+    fn from(count: usize) -> Self {
         Self(u32::try_from(count).unwrap_or(u32::MAX).saturating_add(1))
     }
 }
@@ -63,20 +61,5 @@ impl Display for SourceColumn {
     }
 }
 
-/// Where in a file something is written.
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct SourcePlace {
-    /// The file.
-    pub file: String,
-    /// The line.
-    pub line: SourceLine,
-    /// The column.
-    pub column: SourceColumn,
-}
-
-impl Display for SourcePlace {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let Self { file, line, column } = self;
-        write!(f, "{file}:{line}:{column}")
-    }
-}
+#[cfg(test)]
+mod tests;

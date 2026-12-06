@@ -3,9 +3,7 @@
 use bolero::check;
 use bolero_generator::{TypeGenerator, one_value_of};
 
-use super::support::char_at;
 use crate::commands::plan::tag_sites::literal_scan::LiteralScan;
-use turboshard_config::SourceText;
 
 /// A character that matters to a JSONC scan.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -17,17 +15,18 @@ struct LiteralPiece(
 );
 
 #[test]
-fn a_literal_starts_where_its_location_says() {
+fn a_literal_spans_its_quoted_text() {
     check!()
         .with_type::<Vec<LiteralPiece>>()
         .for_each(|pieces| {
             let text: String = pieces.iter().map(|piece| piece.0).collect();
-            let source = SourceText::from(text.clone());
             for literal in LiteralScan::scan_value_literals(&text) {
-                let place =
-                    source.locate_offset(&String::from("t"), literal.at);
-                let at = char_at(&text, place.line.0, place.column.0);
-                assert_eq!(at, Some('"'), "{text:?} {literal:?}");
+                let from = text.get(literal.at.offset()..);
+                assert!(
+                    from.is_some_and(|rest| rest.starts_with(literal.quoted)),
+                    "{text:?} {literal:?}"
+                );
+                assert_eq!(literal.at.len(), literal.quoted.len());
                 assert!(literal.quoted.starts_with('"'));
             }
         });

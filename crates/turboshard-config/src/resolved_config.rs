@@ -7,9 +7,9 @@ use turboshard_plan::{
     ProfileName, RunsOn, ShardTemplate, TemplateVar, TemplateVariable,
 };
 
-use super::error::UnknownNames;
+use super::config_source::ConfigSource;
+use super::error::ConfigError;
 use super::model::{RawConfig, TaskOverlay};
-use super::source_locator::SourceLocator;
 use name_resolver::NameResolver;
 
 mod capability_set;
@@ -34,29 +34,28 @@ impl ResolvedConfig {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{LoadedConfig, SourceText};
+    /// use miette::Diagnostic;
+    /// use turboshard_config::LoadedConfig;
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: x, has: [linx] } }\n";
-    /// let text = SourceText::from(yaml.to_owned());
-    /// let error = LoadedConfig::parse_config_text(
-    ///     &"turboshard.yml".into(),
-    ///     text,
-    /// )
-    /// .unwrap_err();
-    /// assert!(error.to_string().contains("unknown capability `linx`"));
+    /// let error =
+    ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap_err();
+    /// let related: Vec<_> = error.related().unwrap().collect();
+    /// assert!(related[0].to_string().contains("unknown capability `linx`"));
     /// ```
     pub fn resolve_config(
         raw: RawConfig,
-        at: SourceLocator<'_>,
-    ) -> Result<Self, UnknownNames> {
-        let mut resolver = NameResolver::new(&raw, at);
+        source: &ConfigSource,
+    ) -> Result<Self, ConfigError> {
+        let mut resolver = NameResolver::new(&raw, source);
         resolver.check_names();
-        let unknown = resolver.unknown_names;
-        if !unknown.is_empty() {
-            return Err(UnknownNames(unknown));
+        let problems = resolver.unknown_names;
+        if problems.is_empty() {
+            Ok(Self::with_default_profile(raw))
+        } else {
+            Err(ConfigError::Unresolved { problems })
         }
-        Ok(Self::with_default_profile(raw))
     }
 
     /// The config, with the `default` profile filled in.
@@ -73,15 +72,14 @@ impl ResolvedConfig {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_config::{LoadedConfig, SourceText};
+    /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::TemplateVariable;
     ///
     /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: 'x-{spot}' } }\n\
     ///             env: { W: '{workers}' }\n";
-    /// let text = SourceText::from(yaml.to_owned());
     /// let loaded =
-    ///     LoadedConfig::parse_config_text(&"c.yml".into(), text).unwrap();
+    ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap();
     /// let names = loaded.config.user_variables();
     /// let names: Vec<_> = names.into_iter().collect();
     /// assert_eq!(names, [TemplateVariable::from("spot")]);

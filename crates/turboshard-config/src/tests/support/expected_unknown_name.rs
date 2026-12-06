@@ -2,7 +2,7 @@
 
 use turboshard_plan::TaskTag;
 
-use crate::{ItemIndex, KeyPath, NameKind, RawConfig};
+use crate::{KeyPath, NameKind, RawConfig};
 
 /// A name that names nothing, and the path of the key it is written at.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -47,7 +47,7 @@ impl ExpectedUnknownName {
                         .filter(|(_, name)| !Self::is_known(raw, name))
                         .map(move |(index, _)| Self {
                             kind: NameKind::Capability,
-                            path: at.with_item(ItemIndex(index)),
+                            path: at.with_key(index.to_string()),
                         })
                 })
         })
@@ -58,7 +58,7 @@ impl ExpectedUnknownName {
         raw.tags.0.iter().enumerate().flat_map(move |(at, rule)| {
             let base = KeyPath::from_root()
                 .with_key("tags")
-                .with_item(ItemIndex(at))
+                .with_key(at.to_string())
                 .with_key("add");
             rule.add.iter().enumerate().filter_map(move |(index, tag)| {
                 let kind = match tag {
@@ -75,7 +75,7 @@ impl ExpectedUnknownName {
                 };
                 Some(Self {
                     kind,
-                    path: base.with_item(ItemIndex(index)),
+                    path: base.with_key(index.to_string()),
                 })
             })
         })
@@ -93,7 +93,7 @@ impl ExpectedUnknownName {
                 .filter(|(_, name)| !raw.pools.contains_key(*name))
                 .map(move |(index, _)| Self {
                     kind: NameKind::Pool,
-                    path: at.with_item(ItemIndex(index)),
+                    path: at.with_key(index.to_string()),
                 })
         })
     }

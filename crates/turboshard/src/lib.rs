@@ -3,6 +3,7 @@
 pub mod actions;
 mod application;
 pub mod commands;
+mod diagnostic_report;
 pub mod environment;
 pub mod logging;
 #[cfg(test)]

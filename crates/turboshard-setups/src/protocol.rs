@@ -9,6 +9,7 @@ mod live_protocol;
 mod path_file;
 mod protocol_error;
 mod run_annotation;
+mod source_position;
 mod write_annotation;
 
 pub use self::action_output::ActionOutput;
@@ -19,7 +20,7 @@ pub use self::live_protocol::LiveProtocol;
 pub use self::path_file::PathFile;
 pub use self::protocol_error::{ProtocolError, RunnerFile};
 pub use self::run_annotation::RunAnnotation;
-pub use turboshard_config::{SourceColumn, SourceLine, SourcePlace};
+pub use self::source_position::{SourceColumn, SourceLine};
 
 /// The runner's protocol over a log and its file commands.
 #[derive(Debug)]

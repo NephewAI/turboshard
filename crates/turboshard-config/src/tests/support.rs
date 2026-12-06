@@ -3,8 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    ActionRefError, ConfigError, LoadedConfig, RawConfig, SourceOffset,
-    SourceText,
+    ActionRefError, ConfigError, ConfigSource, LoadedConfig, RawConfig,
 };
 
 mod budget;
@@ -35,6 +34,9 @@ pub enum CaseError {
     /// A template that doesn't render.
     #[error(transparent)]
     Template(#[from] turboshard_plan::TemplateError),
+    /// A report that doesn't render.
+    #[error(transparent)]
+    Render(#[from] std::fmt::Error),
     /// Something the case expected is missing.
     #[error("the case expected something that isn't there")]
     Missing,
@@ -57,17 +59,15 @@ pub(crate) fn build_base_config() -> Value {
 }
 
 impl RawConfig {
+    /// The config as written, with where its keys and values sit.
+    pub(crate) fn index_case(&self) -> Result<ConfigSource, CaseError> {
+        let yaml = serde_yaml_ng::to_string(self)?;
+        Ok(ConfigSource::index_yaml("c.yml", &yaml)?)
+    }
+
     /// The config as written, and loaded; none when its names don't resolve.
     pub(crate) fn load_case(&self) -> Result<Option<LoadedConfig>, CaseError> {
         let yaml = serde_yaml_ng::to_string(self)?;
-        let text = SourceText::from(yaml);
-        Ok(LoadedConfig::parse_config_text(&"c.yml".into(), text).ok())
-    }
-}
-
-impl SourceText {
-    /// The text from an offset on; empty when it lies outside the text.
-    pub(crate) fn slice_from_offset(&self, at: SourceOffset) -> &str {
-        self.0.get(at.0..).unwrap_or_default()
+        Ok(LoadedConfig::parse_config_text("c.yml", &yaml).ok())
     }
 }

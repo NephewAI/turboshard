@@ -6,14 +6,14 @@ mod text_cursor;
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 
 use turboshard_plan::{PlanError, PlanRequest, ShardPlan};
 
 use self::literal_scan::{DocumentLiteral, LiteralKey, LiteralScan};
 use self::tag_refusal::TagRefusal;
 use super::command_error::{PlanCommandError, RefusedTagError};
-use turboshard_config::SourceText;
-use turboshard_setups::protocol::SourcePlace;
+use miette::{NamedSource, SourceSpan};
 use turboshard_turbo::graph::PackageDirs;
 
 /// The turbo.json names turbo reads, in the order it prefers.
@@ -26,6 +26,9 @@ pub(super) struct TagSites<'a> {
     /// The packages' directories.
     dirs: &'a PackageDirs,
 }
+
+/// A tag's literal in a turbo.json: the file, and where in it.
+type TagSpot = (NamedSource<Arc<str>>, SourceSpan);
 
 /// How well a literal sits in the definition it should be in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -58,17 +61,23 @@ impl<'a> TagSites<'a> {
     /// The failure for `error`, with its tag's place when it refuses a tag.
     fn blame_error_on_tag(&self, error: PlanError) -> PlanCommandError {
         match TagRefusal::from_plan_error(&error) {
-            Some(refused) => PlanCommandError::Tagged(RefusedTagError {
-                at: self.locate_tag_place(&refused),
-                near: refused.near,
-                error,
-            }),
+            Some(refused) => {
+                let (src, at) = self.locate_tag_place(&refused).unzip();
+                PlanCommandError::Tagged(RefusedTagError {
+                    src,
+                    at,
+                    help: refused
+                        .near
+                        .map(|near| format!("did you mean `{near}`?")),
+                    error,
+                })
+            }
             None => PlanCommandError::Plan(error),
         }
     }
 
     /// The best place for the tag: the package's file, then the root's.
-    fn locate_tag_place(&self, refused: &TagRefusal) -> Option<SourcePlace> {
+    fn locate_tag_place(&self, refused: &TagRefusal) -> Option<TagSpot> {
         let package = self.dirs.package_dir(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
@@ -91,7 +100,7 @@ impl<'a> TagSites<'a> {
         &self,
         dir: &str,
         refused: &TagRefusal,
-    ) -> Vec<(TagLiteralRank, SourcePlace)> {
+    ) -> Vec<(TagLiteralRank, TagSpot)> {
         let read = FILES.iter().find_map(|name| {
             let relative = if dir.is_empty() {
                 (*name).to_owned()
@@ -99,17 +108,18 @@ impl<'a> TagSites<'a> {
                 format!("{dir}/{name}")
             };
             let text = fs::read_to_string(self.workspace.join(&relative));
-            Some((relative, SourceText::from(text.ok()?)))
+            Some((relative, text.ok()?))
         });
-        let Some((file, source)) = read else {
+        let Some((file, text)) = read else {
             return Vec::new();
         };
-        LiteralScan::scan_value_literals(source.as_ref())
+        let source = NamedSource::new(file, Arc::<str>::from(text.as_str()));
+        LiteralScan::scan_value_literals(&text)
             .iter()
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
                 let fit = Self::rank_literal(literal, refused)?;
-                Some((fit, source.locate_offset(&file, literal.at)))
+                Some((fit, (source.clone(), literal.at)))
             })
             .collect()
     }

@@ -1,6 +1,7 @@
 //! Choosing a profile, and what it hands the planner.
 
 use bolero::check;
+use miette::Diagnostic as _;
 use turboshard_plan::ProfileName;
 
 use super::support::CaseError;
@@ -18,10 +19,9 @@ fn a_profile_selects_when_the_config_has_it_and_else_lists_the_known_ones() {
                 Ok(_) => assert!(raw.profiles.contains_key(name)),
                 Err(error) => {
                     assert!(!raw.profiles.contains_key(name));
-                    let advice =
-                        error.suggested_fix().ok_or(CaseError::Missing)?;
-                    assert!(advice.as_str().contains("Profiles: "));
-                    assert!(error.source_place().is_none());
+                    let help = error.help().ok_or(CaseError::Missing)?;
+                    assert!(help.to_string().contains("Profiles: "));
+                    assert!(error.labels().is_none());
                 }
             }
             Ok::<(), CaseError>(())

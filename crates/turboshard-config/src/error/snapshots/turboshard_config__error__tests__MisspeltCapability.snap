@@ -1,7 +1,16 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()
+expression: sample.render_report()?
 ---
-unknown capability `brwoser` in `has` of pool `a`, at .github/turboshard.yml:8:18
+  × 1 names in the config point at nothing
 
-Suggestion: did you mean `browser`? Known capabilities: arm64, browser, linux, macos, windows, x64; to add `brwoser`, define it under `capabilities`
+Error: 
+  × unknown capability `brwoser` in `has` of pool `a`
+   ╭─[.github/turboshard.yml:8:18]
+ 7 │     runs-on: x
+ 8 │     has: [linux, brwoser]
+   ·                  ───┬───
+   ·                     ╰── not a capability
+   ╰────
+  help: did you mean `browser`? Known capabilities: arm64, browser, linux, macos, windows, x64; to
+        add `brwoser`, define it under `capabilities`

@@ -24,6 +24,7 @@ pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
 use self::tag_sites::TagSites;
 use super::command_inputs::PlanInputs;
 use super::{CheckoutWorkspace, FlagInput};
+use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
@@ -46,7 +47,13 @@ impl PlanInputs {
         let mut log = io::stdout();
         self.run_plan(environment, &mut protocol, &mut log)
             .await
-            .wrap_err("couldn't plan")
+            .map_err(|error| {
+                DiagnosticReport::build_failure_report(
+                    error,
+                    "couldn't plan",
+                    environment.no_color,
+                )
+            })
     }
 
     /// Hashes with turbo's stock walk too when `verify` is on, and logs a pass.

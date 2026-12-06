@@ -1,5 +1,12 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()
+expression: sample.render_report()?
 ---
-capabilities.db.setup: `docker://postgres:16` is a Docker action, which turboshard can't run; use a composite or JavaScript action, at .github/turboshard.yml:5:5
+  × capabilities.db.setup: `docker://postgres:16` is a Docker action, which turboshard can't run;
+  │ use a composite or JavaScript action
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │   db:
+ 5 │     setup: docker://postgres:16
+   ·     ─────
+ 6 │ pools:
+   ╰────

@@ -1,5 +1,11 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()?
+expression: sample.render_report()?
 ---
-turbo.tasks: must have at least one entry, at .github/turboshard.yml:2:10
+  × turbo.tasks: must have at least one entry
+   ╭─[.github/turboshard.yml:2:10]
+ 1 │ version: 1
+ 2 │ turbo: { tasks: [] }
+   ·          ─────
+ 3 │ pools:
+   ╰────

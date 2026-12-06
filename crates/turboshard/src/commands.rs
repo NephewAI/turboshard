@@ -30,6 +30,7 @@ pub use self::run::{
     FailedTasks, MarkdownTable, RunError, RunLog, ShardReport, TableCell,
 };
 pub use self::run_key::MissingRunVariableError;
+use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_config::StepInput;
 
@@ -106,8 +107,14 @@ impl ChosenCommand {
         match self {
             Self::Plan(inputs) => inputs.run_live(environment).await,
             Self::Run(inputs) => {
-                let shard = ShardRun::new(&inputs, environment)
-                    .wrap_err("couldn't prepare the shard")?;
+                let shard =
+                    ShardRun::new(&inputs, environment).map_err(|error| {
+                        DiagnosticReport::build_failure_report(
+                            error,
+                            "couldn't prepare the shard",
+                            environment.no_color,
+                        )
+                    })?;
                 shard.execute_shard().await
             }
             Self::Gate(inputs) => inputs.judge_run(environment).await,

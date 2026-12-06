@@ -1,7 +1,9 @@
 //! Broken configs whose messages are documented samples.
 
+use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
+
 use super::CaseError;
-use crate::{LoadedConfig, SourceText};
+use crate::LoadedConfig;
 
 mod sample_bodies;
 
@@ -31,17 +33,18 @@ impl SampleCase {
         format!("{head}{body}{pool}")
     }
 
-    /// The report the user reads: the error, then its suggestion.
+    /// The report the user reads, drawn in plain text.
     pub(crate) fn render_report(self) -> Result<String, CaseError> {
-        let text = SourceText::from(self.config_yaml());
         let loaded = LoadedConfig::parse_config_text(
-            &".github/turboshard.yml".into(),
-            text,
+            ".github/turboshard.yml",
+            &self.config_yaml(),
         );
         let error = loaded.err().ok_or(CaseError::Missing)?;
-        let advice = error.suggested_fix().map_or_else(String::new, |advice| {
-            format!("\n\nSuggestion: {advice}")
-        });
-        Ok(format!("{error}{advice}\n"))
+        let diagnostic: &dyn Diagnostic = &error;
+        let mut report = String::new();
+        GraphicalReportHandler::new_themed(GraphicalTheme::unicode_nocolor())
+            .with_width(100)
+            .render_report(&mut report, diagnostic)?;
+        Ok(report)
     }
 }

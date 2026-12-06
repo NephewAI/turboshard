@@ -2,4 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-capabilities.db: `post` needs `steps`; a `setup` action has its own post step, so remove `post`, at .github/turboshard.yml:4:3
+  × capabilities.db: `post` needs `steps`; a `setup` action has its own post step, so remove
+  │ `post`
+   ╭─[.github/turboshard.yml:4:3]
+ 3 │ capabilities:
+ 4 │   db: { setup: $/a, post: [{ run: x }] }
+   ·   ──
+ 5 │ pools:
+   ╰────

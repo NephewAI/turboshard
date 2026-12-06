@@ -6,7 +6,7 @@ use std::io;
 use bolero_generator::TypeGenerator;
 
 use super::entry_name::{EntryName, EntryNameError};
-use turboshard_config::SourceLine;
+use super::source_position::SourceLine;
 
 /// One of the runner's files that file commands go to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

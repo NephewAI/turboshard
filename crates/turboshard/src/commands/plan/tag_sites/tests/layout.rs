@@ -3,8 +3,7 @@
 use super::kinds::{
     PlacedTag, TagDecoy, TagEnding, TagExtension, TagHome, TagLead,
 };
-use super::support::TagSite;
-use turboshard_setups::protocol::SourcePlace;
+use super::support::{TagPlace, TagSite};
 use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
 /// A file to write.
@@ -21,7 +20,7 @@ pub(super) struct TagLayout<'a>(pub(super) &'a TagSite);
 
 impl TagLayout<'_> {
     /// The files to write, and where the tag is.
-    pub(super) fn write_layout(&self) -> (Vec<WrittenFiles>, SourcePlace) {
+    pub(super) fn write_layout(&self) -> (Vec<WrittenFiles>, TagPlace) {
         let (tagged, line, column) = self.collect_tagged_lines();
         let name = match self.0.extension {
             TagExtension::Json => "turbo.json",
@@ -46,7 +45,7 @@ impl TagLayout<'_> {
             path,
             text: lines.join(eol),
         });
-        let at = SourcePlace {
+        let at = TagPlace {
             file,
             line: SourceLine(line),
             column: SourceColumn(column),

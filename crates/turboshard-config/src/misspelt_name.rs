@@ -35,4 +35,9 @@ impl MisspeltName<'_> {
             .max_by(|(left, _), (right, _)| left.total_cmp(right))
             .map(|(_, option)| option)
     }
+
+    /// The lead-in of a suggestion: "did you mean `x`? ", or nothing.
+    pub(crate) fn lead_in(near: Option<&str>) -> String {
+        near.map_or_else(String::new, |near| format!("did you mean `{near}`? "))
+    }
 }

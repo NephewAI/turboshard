@@ -1,5 +1,11 @@
 ---
 source: crates/turboshard-config/src/error/tests.rs
-expression: sample.report()?
+expression: sample.render_report()?
 ---
-capabilities.db.setup: `$/` isn't `$/path` or `owner/repo[/path]@<sha>`, at .github/turboshard.yml:5:5
+  × capabilities.db.setup: `$/` isn't `$/path` or `owner/repo[/path]@<sha>`
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │   db:
+ 5 │     setup: "$/"
+   ·     ─────
+ 6 │ pools:
+   ╰────

@@ -89,3 +89,37 @@ fn a_run_outside_its_github_action_exits_1_saying_so() {
             Ok::<(), std::io::Error>(())
         });
 }
+
+#[test]
+fn a_plan_on_a_config_with_a_syntax_error_annotates_its_line_and_column() {
+    check!()
+        .with_generator((0..3usize, 1..4usize))
+        .exhaustive()
+        .for_each(|(lines, pad)| {
+            let directory = tempfile::tempdir()?;
+            let config = directory.path().join(".github/turboshard.yml");
+            std::fs::create_dir_all(directory.path().join(".github"))?;
+            let text =
+                format!("{}k:{}@\n", "a: 1\n".repeat(*lines), " ".repeat(*pad));
+            std::fs::write(config, text)?;
+            let mut vars = github_variables(directory.path());
+            vars.retain(|(name, _)| name != "GITHUB_WORKSPACE");
+            vars.extend([
+                make_variable(
+                    "GITHUB_WORKSPACE",
+                    directory.path().to_string_lossy(),
+                ),
+                make_variable("INPUT_COMMAND", "plan"),
+            ]);
+            let output = run_binary(&vars);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert_eq!(output.status.code(), Some(1), "{stderr}");
+            let at = format!(
+                "::error file=.github/turboshard.yml,line={},col={},",
+                lines.saturating_add(1),
+                pad.saturating_add(3)
+            );
+            assert!(stderr.contains(&at), "{stderr}");
+            Ok::<(), std::io::Error>(())
+        });
+}

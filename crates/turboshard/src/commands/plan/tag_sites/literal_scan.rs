@@ -4,7 +4,7 @@ use std::convert::Infallible;
 use std::str::FromStr;
 
 use super::text_cursor::{TakenChar, TextCursor};
-use turboshard_config::SourceOffset;
+use miette::SourceSpan;
 
 /// An object key, as the tag lookup tells them apart.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -34,8 +34,8 @@ impl FromStr for LiteralKey {
 pub(super) struct DocumentLiteral<'t> {
     /// The text with its quotes.
     pub(super) quoted: &'t str,
-    /// Where the opening quote is.
-    pub(super) at: SourceOffset,
+    /// Where the literal is, from its opening quote to its closing one.
+    pub(super) at: SourceSpan,
     /// The object keys the literal is under, outermost first.
     pub(super) keys: Vec<LiteralKey>,
 }
@@ -105,12 +105,12 @@ impl<'t> LiteralScan<'t> {
             escaped = next.c == '\\' && !escaped;
         }
         if let Some(quoted) = self.cursor.take_text_since(quote.at) {
-            self.file_quoted_string(quoted, SourceOffset(quote.at));
+            self.file_quoted_string(quoted, (quote.at, quoted.len()).into());
         }
     }
 
     /// Files a string as the current object's key or as a value.
-    fn file_quoted_string(&mut self, quoted: &'t str, at: SourceOffset) {
+    fn file_quoted_string(&mut self, quoted: &'t str, at: SourceSpan) {
         match self.frames.last_mut() {
             Some(frame) if frame.object && frame.key.is_none() => {
                 let inner = quoted.strip_prefix('"');

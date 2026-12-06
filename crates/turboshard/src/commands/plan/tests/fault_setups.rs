@@ -92,19 +92,14 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
             case.write(".github/turboshard.yml", &config)?;
             let failure = case.attempt_plan(&PlanSetup::for_run(1))?.err();
             let at = failure.as_ref().and_then(find_failure_place);
-            let shown = failure.as_ref().map(ToString::to_string);
-            let said_at =
-                at.as_ref()
-                    .zip(shown.as_ref())
-                    .is_some_and(|(place, text)| {
-                        text.contains(&format!("at {place}"))
-                    });
-            assert!(said_at);
             let line = config
                 .lines()
                 .position(|text| text.contains(refused.marker_text()))
                 .and_then(|index| u32::try_from(index.saturating_add(1)).ok());
-            assert_eq!(at.map(|place| Some(place.line.0)), Some(line));
+            assert_eq!(
+                at.map(|place| place.line.map(|line| line.0)),
+                Some(line)
+            );
             Ok::<(), Failure>(())
         });
 }

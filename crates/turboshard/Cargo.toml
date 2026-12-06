@@ -6,6 +6,7 @@ jiff = { workspace = true }
 http = { workspace = true }
 http-body-util = { workspace = true }
 indexmap = { workspace = true }
+miette = { workspace = true }
 octocrab = { workspace = true }
 percent-encoding = { workspace = true }
 url = { workspace = true }

@@ -5,7 +5,7 @@ use actions_rs::annotation::Annotation as Placed;
 use bolero_generator::TypeGenerator;
 
 use super::annotation_level::AnnotationLevel;
-use turboshard_config::{SourceColumn, SourceLine};
+use super::source_position::{SourceColumn, SourceLine};
 
 /// A message the runner shows on the run page, on a file's line if it has one.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
