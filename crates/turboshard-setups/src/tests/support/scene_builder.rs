@@ -1,15 +1,13 @@
 //! The run a repository's setups see: a runner and its workspace.
 
 use crate::tests::support::find_expression_helper;
-use std::io;
 use secrecy::SecretString;
+use std::io;
 use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
 use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
-use crate::{
-    RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
-};
+use crate::{RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs};
 
 /// A repository seen as a runner and a run.
 pub(in super::super) struct SceneBuilder<'r> {

@@ -1,7 +1,7 @@
 //! The values of the environment that must not print.
 
-use turboshard_config::StepInput;
 use secrecy::SecretString;
+use turboshard_config::StepInput;
 
 use super::ProcessEnvironment;
 

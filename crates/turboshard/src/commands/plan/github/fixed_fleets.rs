@@ -74,6 +74,9 @@ impl FixedFleets<'_> {
             }
             secret
         });
-        RunnerFleet { probe, token: secret }
+        RunnerFleet {
+            probe,
+            token: secret,
+        }
     }
 }

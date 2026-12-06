@@ -7,8 +7,8 @@ use super::capability_picks::{pick_caps, pick_env_of};
 use super::copy_actions::copy_actions;
 use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
-use secrecy::SecretString;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
+use secrecy::SecretString;
 
 /// The job token the run step was given.
 const TOKEN: &str = "contract-token";

@@ -39,5 +39,4 @@ impl CheckError {
     fn step_clause(step: Option<&String>) -> String {
         step.map_or_else(String::new, |step| format!(", step `{step}`"))
     }
-
 }

@@ -63,7 +63,6 @@ impl SetupDefect {
             _ => None,
         }
     }
-
 }
 
 impl SetupDefect {

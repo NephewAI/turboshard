@@ -4,8 +4,8 @@ use std::fmt;
 use std::io::Write;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use secrecy::{ExposeSecret, SecretString};
 use actions_rs::WorkflowCommand;
+use secrecy::{ExposeSecret, SecretString};
 
 /// Where a setup's group of log lines goes, whole, so groups never interleave.
 #[derive(Clone)]
@@ -30,7 +30,10 @@ impl<W: Write + Send + 'static> From<W> for LogSink {
 impl LogSink {
     /// Asks the runner to mask each line of the secret from here on.
     pub(in super::super) fn mask_secret_lines(&self, secret: &SecretString) {
-        let lines = secret.expose_secret().lines().filter(|line| !line.is_empty());
+        let lines = secret
+            .expose_secret()
+            .lines()
+            .filter(|line| !line.is_empty());
         lines.for_each(|line| {
             let mask = WorkflowCommand::new("add-mask").message(line);
             self.write_piece(&format!("{mask}\n"));

@@ -47,8 +47,10 @@ fn the_github_token_is_the_input_of_that_name() {
         let environment =
             ProcessEnvironment::from_pairs(hosted_step_variables(pairs))?;
         let read = environment.github_token();
-        assert_eq!(read.as_ref().map(ExposeSecret::expose_secret),
-            token.as_deref());
+        assert_eq!(
+            read.as_ref().map(ExposeSecret::expose_secret),
+            token.as_deref()
+        );
         Ok::<(), EnvironmentError>(())
     });
 }
