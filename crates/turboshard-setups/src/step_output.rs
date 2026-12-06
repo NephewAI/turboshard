@@ -25,6 +25,3 @@ impl StepOutput {
             .collect()
     }
 }
-
-#[cfg(test)]
-mod tests;

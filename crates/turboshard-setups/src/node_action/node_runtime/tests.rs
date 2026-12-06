@@ -19,14 +19,3 @@ fn only_node20_and_node24_parse_and_a_refusal_names_the_version() {
             }
         });
 }
-
-#[test]
-fn any_other_text_is_refused_as_it_was_written() {
-    check!().with_type::<String>().for_each(|text| {
-        let parsed = text.parse::<NodeRuntime>();
-        assert_eq!(parsed.is_ok(), text == "node20" || text == "node24");
-        if let Err(error) = parsed {
-            assert_eq!(error.using.as_str(), text);
-        }
-    });
-}

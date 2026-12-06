@@ -59,6 +59,26 @@ pub struct RunContext {
 
 impl From<&RunContext> for turboshard_plan::RunContext {
     /// The run the planner knows; a local run gets zeros and empty text.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard_plan::{Event, RunAttempt, RunId, Sha};
+    /// use turboshard_setups::RunContext;
+    ///
+    /// let run = RunContext {
+    ///     run_id: Some(RunId(7)),
+    ///     run_attempt: Some(RunAttempt(2)),
+    ///     sha: Some("abc".to_owned()),
+    ///     event_name: Some("push".to_owned()),
+    ///     ..RunContext::default()
+    /// };
+    /// let planned = turboshard_plan::RunContext::from(&run);
+    /// assert_eq!(planned.run_id, RunId(7));
+    /// assert_eq!(planned.run_attempt, RunAttempt(2));
+    /// assert_eq!(planned.sha, Sha::from("abc".to_owned()));
+    /// assert_eq!(planned.event, Event::from("push".to_owned()));
+    /// ```
     fn from(run: &RunContext) -> Self {
         let default = Self::default();
         Self {
