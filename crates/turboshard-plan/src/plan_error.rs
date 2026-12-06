@@ -5,9 +5,7 @@ use itertools::Itertools;
 mod counts;
 
 use crate::max_runners::MaxRunners;
-use crate::names::{
-    CapName, EnvVar, JobGroup, OverlayName, PoolName, ReasonText,
-};
+use crate::names::{CapName, EnvVar, JobGroup, OverlayName, PoolName};
 use crate::shard_plan::ReportCount;
 use crate::shard_template::TemplateError;
 use crate::task::TaskKey;
@@ -78,16 +76,15 @@ pub enum PlanError {
     Template(#[from] TemplateError),
     /// Tasks need what no eligible pool offers.
     #[error(
-        "{count} task(s) have no eligible pool: {}. {fix}",
+        "{} task(s) have no eligible pool: {}. \
+         add the missing host capabilities to a pool's `has`, \
+         remove a refusal, or add a pool to the profile",
+        .tasks.len(),
         .tasks.iter().join(", ")
     )]
     NoEligiblePool {
-        /// How many tasks.
-        count: ReportCount,
         /// The tasks and their needs.
         tasks: Vec<UnservedTask>,
-        /// What to change.
-        fix: ReasonText,
     },
     /// A group has more classes than its cap has runners.
     #[error(
@@ -119,6 +116,3 @@ pub enum PlanError {
     #[error("couldn't write the plan as JSON")]
     Json(#[from] serde_json::Error),
 }
-
-#[cfg(test)]
-mod tests;

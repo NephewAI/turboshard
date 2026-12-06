@@ -4,10 +4,9 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::duration::sum_saturating;
-use crate::names::{CapName, JobGroup, ReasonText};
+use crate::names::{CapName, JobGroup};
 use crate::plan_error::{PlanError, UnservedTask};
 use crate::prepared_request::PreparedRequest;
-use crate::shard_plan::ReportCount;
 use crate::shard_unit::ShardUnit;
 
 /// Units that share one list of eligible pools, in one job group.
@@ -56,7 +55,7 @@ impl RoutingClass {
                 .map(|(key, members)| Self::from_members(units, key, &members))
                 .collect())
         } else {
-            Err(PlanError::from(unserved))
+            Err(PlanError::NoEligiblePool { tasks: unserved })
         }
     }
 
@@ -110,17 +109,5 @@ impl RoutingClass {
             needs: needs.clone(),
         };
         unit.tasks.iter().map(each).collect()
-    }
-}
-
-impl From<Vec<UnservedTask>> for PlanError {
-    /// The error for tasks no pool can take.
-    fn from(tasks: Vec<UnservedTask>) -> Self {
-        let count = ReportCount::from(tasks.len());
-        let fix = ReasonText::from(
-            "add the missing host capabilities to a pool's `has`, \
-             remove a refusal, or add a pool to the profile",
-        );
-        Self::NoEligiblePool { count, tasks, fix }
     }
 }
