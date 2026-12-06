@@ -8,8 +8,8 @@ use super::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
-use camino::Utf8PathBuf;
 use crate::actions::api::{NewestRuns, RunQuery};
+use camino::Utf8PathBuf;
 
 /// The newest runs a read asks for, out of three pages of a hundred.
 struct NewestCase(u8);

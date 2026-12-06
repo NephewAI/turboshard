@@ -73,8 +73,8 @@ pub use shard_plan::{
     ShardRef, SkippedTasks,
 };
 pub use shard_profile::{
-    BadSpeedError, CpuCount, RamPerCpu, RunnerRam,
-    RunnerSpeed, ShardProfile, TaskConcurrency, TaskWorkers,
+    BadSpeedError, CpuCount, RamPerCpu, RunnerRam, RunnerSpeed, ShardProfile,
+    TaskConcurrency, TaskWorkers,
 };
 pub use shard_template::{
     OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,

@@ -1,8 +1,8 @@
 //! Which workflow runs to list.
 
 use super::RunStatus;
+use crate::actions::api::NewestRuns;
 use camino::Utf8PathBuf;
-use crate::actions::api::{NewestRuns};
 
 /// Which workflow runs to list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

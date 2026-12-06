@@ -8,8 +8,8 @@ use serde::Serialize;
 use super::RunnerProtocol;
 use super::action_output::ActionOutput;
 use super::file_entry::FileEntry;
-use uuid::Uuid;
 use super::protocol_error::ProtocolError;
+use uuid::Uuid;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
     /// Sets an output, in heredoc form so no value can end its entry early.
@@ -43,11 +43,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         name: &str,
         value: &str,
     ) -> Result<(), ProtocolError> {
-        let entry = FileEntry::render_heredoc(
-            name,
-            value,
-            Uuid::new_v4(),
-        );
+        let entry = FileEntry::render_heredoc(name, value, Uuid::new_v4());
         Ok(self.outputs.write_all(entry.as_bytes())?)
     }
 

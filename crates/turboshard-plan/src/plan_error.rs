@@ -77,7 +77,10 @@ pub enum PlanError {
     #[error(transparent)]
     Template(#[from] TemplateError),
     /// Tasks need what no eligible pool offers.
-    #[error("{count} task(s) have no eligible pool: {}. {fix}", .tasks.iter().join(", "))]
+    #[error(
+        "{count} task(s) have no eligible pool: {}. {fix}",
+        .tasks.iter().join(", ")
+    )]
     NoEligiblePool {
         /// How many tasks.
         count: ReportCount,

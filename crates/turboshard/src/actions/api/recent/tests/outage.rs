@@ -9,12 +9,12 @@ use httpmock::Method;
 use serde_json::Value;
 
 use super::{BUDGET, RUNS, WORKFLOW};
+use crate::actions::api::GitHubError;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
 use camino::Utf8PathBuf;
-use crate::actions::api::{GitHubError};
 
 /// What one of the two listings does.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

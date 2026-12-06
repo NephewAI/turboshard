@@ -9,9 +9,8 @@ use crate::protocol::protocol_error::ProtocolError;
 
 #[test]
 fn no_output_value_can_end_its_entry_early() {
-    check!()
-        .with_type::<(String, String, u128)>()
-        .for_each(|(before, after, seed)| {
+    check!().with_type::<(String, String, u128)>().for_each(
+        |(before, after, seed)| {
             let seed = Uuid::from_u128(*seed);
             let candidate = format!("turboshard_{}", seed.simple());
             for separator in ["", "\n", "\r\n"] {
@@ -30,7 +29,8 @@ fn no_output_value_can_end_its_entry_early() {
                 assert_eq!(read.file_entries(), [entry]);
             }
             Ok::<(), ProtocolError>(())
-        });
+        },
+    );
 }
 
 #[test]

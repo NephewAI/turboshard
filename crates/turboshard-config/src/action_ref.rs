@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use std::path::{Component, Path};
 
-use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use bolero_generator::TypeGenerator;
 use gix_hash::ObjectId;
 
 mod action_ref_error;
@@ -41,7 +41,7 @@ pub enum ActionRef {
         #[generator(crate::generate_optional_text())]
         path: Option<String>,
         /// The commit.
-        #[generator(produce::<[u8; 20]>().map_gen(ObjectId::from))]
+        #[generator(crate::generate_commit_sha())]
         sha: ObjectId,
     },
 }

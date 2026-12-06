@@ -22,7 +22,9 @@ pub use capability_definition::{
     ActionWithInputs, CapabilityDefinition, CapabilityError, CapabilitySetup,
 };
 pub use error::{ConfigError, NameKind, UnknownNameError, UnknownNames};
-pub(crate) use generated_text::{generate_optional_text, generate_text};
+pub(crate) use generated_text::{
+    generate_commit_sha, generate_optional_text, generate_text,
+};
 pub use loaded_config::LoadedConfig;
 pub use misspelt_name::MisspeltName;
 pub use model::{

@@ -12,7 +12,6 @@ use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::RunKey;
 
-
 /// The turbo this build links, and how it hashed.
 #[derive(Debug, Serialize)]
 struct HashingTurbo {

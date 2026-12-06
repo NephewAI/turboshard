@@ -121,10 +121,6 @@ impl From<Vec<UnservedTask>> for PlanError {
             "add the missing host capabilities to a pool's `has`, \
              remove a refusal, or add a pool to the profile",
         );
-        Self::NoEligiblePool {
-            count,
-            tasks,
-            fix,
-        }
+        Self::NoEligiblePool { count, tasks, fix }
     }
 }

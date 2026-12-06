@@ -1,7 +1,7 @@
 //! Local action refs stay in the repository; remote ones must be pinned.
 
 use bolero::check;
-use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use bolero_generator::{TypeGenerator, produce};
 use gix_hash::ObjectId;
 
 use super::{ActionRef, ActionRefError};
@@ -78,7 +78,7 @@ struct RemoteCase {
     #[generator(produce::<String>().with().chars('a'..='c').len(0usize..=2))]
     repo: String,
     /// The commit it is pinned to.
-    #[generator(produce::<[u8; 20]>().map_gen(ObjectId::from))]
+    #[generator(crate::generate_commit_sha())]
     sha: ObjectId,
 }
 

@@ -10,8 +10,8 @@ use super::support::{
     set_example_fields, set_head_repository,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
+use crate::actions::api::RunQuery;
 use camino::Utf8PathBuf;
-use crate::actions::api::{RunQuery};
 
 /// Where a listed run's code came from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

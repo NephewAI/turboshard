@@ -1,7 +1,7 @@
 //! Stamps the turbo version this build links, read from the patched tree.
 
+use std::fs;
 use std::path::Path;
-use std::{env, fs};
 
 /// The tree the path dependencies point at; its first line is the version.
 const VERSION_FILE: &str =
@@ -17,12 +17,11 @@ fn main() -> Result<(), String> {
     let version =
         version.ok_or("no turbo version in the patched turborepo or pins/")?;
     println!("cargo:rustc-env=TURBOSHARD_TURBO_VERSION={version}");
-    let [major, minor, patch] =
-        parse_version_triple(&version).ok_or("the turbo version is not x.y.z")?;
-    let out = env::var("OUT_DIR").map_err(|error| error.to_string())?;
-    let linked = format!("semver::Version::new({major}, {minor}, {patch})");
-    fs::write(Path::new(&out).join("linked_version.rs"), linked)
-        .map_err(|error| error.to_string())?;
+    let [major, minor, patch] = parse_version_triple(&version)
+        .ok_or("the turbo version is not x.y.z")?;
+    println!("cargo:rustc-env=TURBOSHARD_TURBO_MAJOR={major}");
+    println!("cargo:rustc-env=TURBOSHARD_TURBO_MINOR={minor}");
+    println!("cargo:rustc-env=TURBOSHARD_TURBO_PATCH={patch}");
     Ok(())
 }
 
