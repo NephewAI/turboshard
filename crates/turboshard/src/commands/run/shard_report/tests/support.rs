@@ -101,7 +101,7 @@ pub(super) fn read_back_outputs(
     };
     let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
     report.write_failure_report(&mut protocol)?;
-    let bytes = protocol.into_parts().outputs;
+    let bytes = protocol.outputs;
     let written = String::from_utf8_lossy(&bytes);
     let read = written.parse::<EntryFile>()?;
     Ok(read
