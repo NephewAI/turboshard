@@ -50,7 +50,7 @@ pub use free_fleet::{
 pub use matrix_entry::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
 pub use max_runners::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
-pub use plan_error::{CommaList, PlanError, UnservedTask};
+pub use plan_error::{PlanError, UnservedTask};
 pub use plan_note::PlanNote;
 pub use task_explanation::{PlanStep, StepReason, TaskExplanation};
 pub use template_context::{

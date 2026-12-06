@@ -19,7 +19,7 @@ impl TagRefusal {
     pub(super) fn from_plan_error(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {
             PlanError::UnknownCapability { name, task, known } => {
-                let known = known.0.iter().map(|known| known.0.as_str());
+                let known = known.iter().map(|known| known.0.as_str());
                 (
                     task,
                     format!("needs:{name}"),
@@ -27,7 +27,7 @@ impl TagRefusal {
                 )
             }
             PlanError::UnknownPool { name, task, pools } => {
-                let pools = pools.0.iter().map(|pool| pool.0.as_str());
+                let pools = pools.iter().map(|pool| pool.0.as_str());
                 (
                     task,
                     format!("pool:{name}"),

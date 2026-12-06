@@ -4,7 +4,7 @@ use std::path::Path;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{CapName, CommaList, PlanError, PoolName};
+use turboshard_plan::{CapName, PlanError, PoolName};
 
 use super::support::{TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;
@@ -39,16 +39,12 @@ impl SuggestionTarget {
             Self::Pool => PlanError::UnknownPool {
                 name: PoolName::from(given),
                 task,
-                pools: CommaList(
-                    names().iter().map(|n| n.as_str().into()).collect(),
-                ),
+                pools: names().iter().map(|n| n.as_str().into()).collect(),
             },
             Self::Capability => PlanError::UnknownCapability {
                 name: CapName::from(given),
                 task,
-                known: CommaList(
-                    names().iter().map(|n| n.as_str().into()).collect(),
-                ),
+                known: names().iter().map(|n| n.as_str().into()).collect(),
             },
         }
     }

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use crate::duration::sum_saturating;
 use crate::names::{CapName, JobGroup, ReasonText};
-use crate::plan_error::{CommaList, PlanError, UnservedTask};
+use crate::plan_error::{PlanError, UnservedTask};
 use crate::prepared_request::PreparedRequest;
 use crate::shard_plan::ReportCount;
 use crate::shard_unit::ShardUnit;
@@ -107,7 +107,7 @@ impl RoutingClass {
             unit.host.iter().chain(&unit.setup).cloned().collect();
         let each = |task: &crate::task::TaskKey| UnservedTask {
             task: task.clone(),
-            needs: CommaList(needs.clone()),
+            needs: needs.clone(),
         };
         unit.tasks.iter().map(each).collect()
     }
@@ -123,7 +123,7 @@ impl From<Vec<UnservedTask>> for PlanError {
         );
         Self::NoEligiblePool {
             count,
-            tasks: CommaList(tasks),
+            tasks,
             fix,
         }
     }

@@ -2,6 +2,7 @@
 bolero-generator = { workspace = true }
 futures = { workspace = true }
 semver = { workspace = true }
+itertools = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }

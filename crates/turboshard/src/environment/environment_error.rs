@@ -1,6 +1,6 @@
 //! A variable that is missing or doesn't parse.
 
-use turboshard_plan::CommaList;
+use itertools::Itertools;
 
 /// What a value should have been, from a parse that refused it.
 #[derive(Debug, thiserror::Error)]
@@ -11,10 +11,13 @@ pub struct ExpectedValueError(pub(super) &'static str);
 #[derive(Debug, thiserror::Error)]
 pub enum EnvironmentError {
     /// The runner always sets these on a step, so they are missing.
-    #[error("{names} must be set by the GitHub runner, on every step")]
+    #[error(
+        "{} must be set by the GitHub runner, on every step",
+        .names.iter().join(", ")
+    )]
     Missing {
         /// Each variable that is unset.
-        names: CommaList<String>,
+        names: Vec<String>,
     },
     /// Not started by its GitHub action, so `GITHUB_ACTIONS` isn't `true`.
     #[error(

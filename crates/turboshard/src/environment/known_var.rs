@@ -2,7 +2,6 @@
 
 use super::EnvironmentError;
 use super::captured_vars::CapturedVars;
-use turboshard_plan::CommaList;
 
 /// An environment variable's name.
 #[derive(Debug, Clone, Copy)]
@@ -117,9 +116,7 @@ impl KnownVar {
         if names.is_empty() {
             Ok(())
         } else {
-            Err(EnvironmentError::Missing {
-                names: CommaList(names),
-            })
+            Err(EnvironmentError::Missing { names })
         }
     }
 }

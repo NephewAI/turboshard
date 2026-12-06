@@ -2,7 +2,8 @@
 
 mod refused_tag_error;
 
-use turboshard_plan::{CommaList, PlanError, TemplateVariable};
+use itertools::Itertools;
+use turboshard_plan::{PlanError, TemplateVariable};
 
 use super::setups::LocatedCheckErrors;
 use crate::commands::{MissingRunVariableError, WorkspaceError};
@@ -24,12 +25,13 @@ pub enum PlanCommandError {
     Config(#[from] ConfigError),
     /// A template reads variables that `vars` doesn't set.
     #[error(
-        "the config's templates read {names}, which `vars` doesn't set; add \
-         a `name=value` line for each"
+        "the config's templates read {}, which `vars` doesn't set; add \
+         a `name=value` line for each",
+        .names.iter().join(", ")
     )]
     MissingVars {
         /// The variables with no value.
-        names: CommaList<TemplateVariable>,
+        names: Vec<TemplateVariable>,
     },
     /// The repository pins another turbo.
     #[error(transparent)]

@@ -1,6 +1,6 @@
 //! What a plan reads from the config, and what it hands to turbo.
 
-use turboshard_plan::{CommaList, SelectRun};
+use turboshard_plan::SelectRun;
 
 use super::command_error::PlanCommandError;
 use super::github::EventFile;
@@ -30,11 +30,10 @@ pub(super) fn read_config(
     let name = inputs.config.clone();
     let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
     let wanted = loaded.config.user_variables().into_iter();
-    let missing: Vec<_> = wanted
+    let names: Vec<_> = wanted
         .filter(|name| !inputs.vars.0.contains_key(name))
         .collect();
-    let names = CommaList(missing);
-    let unset = (!names.0.is_empty()).then_some(names);
+    let unset = (!names.is_empty()).then_some(names);
     unset
         .map_or(Ok(()), |names| Err(PlanCommandError::MissingVars { names }))?;
     PinnedVersion::read_from_repository(&workspace.turbo_root)?

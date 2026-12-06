@@ -5,8 +5,8 @@ use std::sync::{Mutex, PoisonError};
 use tokio::runtime::{Handle, Id};
 
 use super::{Failure, TOKEN};
-use secrecy::SecretString;
 use crate::actions::api::{ApiUrl, GitHubClient, RepoSlug};
+use secrecy::SecretString;
 
 /// The shared client, and the runtime it was built on.
 static CLIENT: Mutex<Option<BuiltClient>> = Mutex::new(None);

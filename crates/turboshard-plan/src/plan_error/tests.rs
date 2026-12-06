@@ -44,12 +44,3 @@ fn a_json_failure_says_the_plan_did_not_write() {
         assert!(error.to_string().starts_with(start));
     });
 }
-
-#[test]
-fn a_list_prints_its_items_joined_by_commas() {
-    check!().with_type::<CommaList<CapName>>().for_each(|list| {
-        let items: Vec<String> =
-            list.0.iter().map(ToString::to_string).collect();
-        assert_eq!(list.to_string(), items.join(", "));
-    });
-}

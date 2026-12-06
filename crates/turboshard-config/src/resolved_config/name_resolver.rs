@@ -1,6 +1,6 @@
 //! Collects every unknown name while checking the config's names.
 
-use turboshard_plan::{CapabilitySet, CommaList};
+use turboshard_plan::CapabilitySet;
 
 mod tag_rules;
 
@@ -102,7 +102,7 @@ impl<'a> NameResolver<'a> {
                 name: name.to_owned(),
                 used_in: listed.used_in.to_owned(),
                 near: near.map(str::to_owned),
-                known: CommaList(listed.known.to_vec()),
+                known: listed.known.to_vec(),
                 at,
             });
         });

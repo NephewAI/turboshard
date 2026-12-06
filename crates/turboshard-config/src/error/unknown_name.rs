@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use turboshard_plan::CommaList;
+use itertools::Itertools;
 
 use super::did_you_mean::DidYouMean;
 use crate::source_place::SourcePlace;
@@ -41,7 +41,7 @@ pub struct UnknownNameError {
     /// The closest known name.
     pub near: Option<String>,
     /// Every name there is.
-    pub known: CommaList<String>,
+    pub known: Vec<String>,
     /// Where it is written.
     pub at: SourcePlace,
 }
@@ -56,13 +56,17 @@ impl UnknownNameError {
         let guess = DidYouMean(&self.near);
         match kind {
             NameKind::Capability => format!(
-                "{guess}Known capabilities: {known}; \
-                 to add `{name}`, define it under `capabilities`"
+                "{guess}Known capabilities: {}; \
+                 to add `{name}`, define it under `capabilities`",
+                known.iter().join(", ")
             ),
-            NameKind::Pool => format!("{guess}Pools: {known}"),
+            NameKind::Pool => {
+                format!("{guess}Pools: {}", known.iter().join(", "))
+            }
             NameKind::Overlay => format!(
-                "{guess}Overlays: {known}; \
-                 to add `{name}`, define it under `overlays`"
+                "{guess}Overlays: {}; \
+                 to add `{name}`, define it under `overlays`",
+                known.iter().join(", ")
             ),
         }
     }

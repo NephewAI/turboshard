@@ -31,7 +31,7 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                 .err()
                 .map(|error| match error {
                     GraphError::WalksDisagree { first, total } => {
-                        (first.0.len(), usize::try_from(total.0).ok())
+                        (first.len(), usize::try_from(total.0).ok())
                     }
                     _ => (usize::MAX, None),
                 });

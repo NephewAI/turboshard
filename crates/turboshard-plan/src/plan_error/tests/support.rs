@@ -26,14 +26,14 @@ pub(super) struct ErrorNames {
     classes: ReportCount,
     count: ReportCount,
     fix: ReasonText,
-    known: CommaList<CapName>,
+    known: Vec<CapName>,
 }
 
 impl ErrorNames {
     /// The errors a config mistake gives, each with a name its message holds.
     pub(super) fn config_cases(&self) -> Vec<ErrorCase> {
         let task = self.task.clone();
-        let pools = CommaList(vec![self.pool.clone()]);
+        let pools = vec![self.pool.clone()];
         let capability = PlanError::UnknownCapability {
             name: self.cap.clone(),
             task: task.clone(),
@@ -65,10 +65,10 @@ impl ErrorNames {
     pub(super) fn routing_cases(&self) -> Vec<ErrorCase> {
         let none = || PlanError::NoEligiblePool {
             count: self.count,
-            tasks: CommaList(vec![UnservedTask {
+            tasks: vec![UnservedTask {
                 task: self.task.clone(),
                 needs: self.known.clone(),
-            }]),
+            }],
             fix: self.fix.clone(),
         };
         let cap = || PlanError::CapBelowClasses {
@@ -76,7 +76,7 @@ impl ErrorNames {
             classes: self.classes,
             max: self.max,
         };
-        let pools = CommaList(vec![self.pool.clone()]);
+        let pools = vec![self.pool.clone()];
         let full = PlanError::AllFleetsFull {
             group: self.group.clone(),
             pools,

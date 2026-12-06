@@ -4,6 +4,7 @@ ascent-byods-rels = { workspace = true }
 bolero-generator = { workspace = true }
 indexmap = { workspace = true }
 schemars = { workspace = true }
+itertools = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_with = { workspace = true }

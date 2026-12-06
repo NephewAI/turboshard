@@ -2,8 +2,9 @@
 
 use std::io;
 
+use itertools::Itertools;
 use saphyr_parser::ScanError;
-use turboshard_plan::{CommaList, ProfileName};
+use turboshard_plan::ProfileName;
 
 use super::did_you_mean::DidYouMean;
 use super::serde_message::SerdeMessage;
@@ -44,7 +45,7 @@ pub enum ConfigError {
         /// The closest profile.
         near: Option<ProfileName>,
         /// Every profile there is.
-        known: CommaList<ProfileName>,
+        known: Vec<ProfileName>,
     },
 }
 
@@ -64,7 +65,7 @@ impl ConfigError {
             }
             Self::UnknownProfile { near, known, .. } => {
                 let guess = DidYouMean(near);
-                Some(format!("{guess}Profiles: {known}"))
+                Some(format!("{guess}Profiles: {}", known.iter().join(", ")))
             }
         }
     }

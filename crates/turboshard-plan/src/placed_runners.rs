@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 use crate::free_fleet::FreeRunners;
 use crate::max_runners::MaxRunners;
 use crate::names::{JobGroup, PoolName};
-use crate::plan_error::{CommaList, PlanError};
+use crate::plan_error::PlanError;
 use crate::plan_note::PlanNote;
 use crate::routing_class::RoutingClass;
 use crate::runner_count::RunnerCount;
@@ -132,7 +132,7 @@ impl ShardPlacer<'_> {
                 let named = pools.map(|pool| pool.name.clone()).collect();
                 PlanError::AllFleetsFull {
                     group: class.group.clone(),
-                    pools: CommaList(named),
+                    pools: named,
                 }
             })
     }

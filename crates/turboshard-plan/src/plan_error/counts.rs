@@ -2,10 +2,10 @@
 
 use std::fmt;
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, produce};
+use itertools::Itertools;
 use serde::Serialize;
 
-use super::comma_list::CommaList;
 use crate::names::CapName;
 use crate::task::TaskKey;
 
@@ -15,11 +15,12 @@ pub struct UnservedTask {
     /// The task.
     pub task: TaskKey,
     /// The capabilities it needs.
-    pub needs: CommaList<CapName>,
+    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
+    pub needs: Vec<CapName>,
 }
 
 impl fmt::Display for UnservedTask {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} needs {}", self.task, self.needs)
+        write!(f, "{} needs {}", self.task, self.needs.iter().join(", "))
     }
 }

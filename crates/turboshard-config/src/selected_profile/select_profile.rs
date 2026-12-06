@@ -2,9 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::{
-    CapabilitySet, CommaList, MaxRunners, ProfileName, SelectSettings,
-};
+use turboshard_plan::{CapabilitySet, MaxRunners, ProfileName, SelectSettings};
 
 use super::{FleetProbe, SelectedProfile};
 use crate::error::ConfigError;
@@ -77,7 +75,7 @@ impl ResolvedConfig {
         ConfigError::UnknownProfile {
             name: name.clone(),
             near,
-            known: CommaList(known),
+            known,
         }
     }
 }

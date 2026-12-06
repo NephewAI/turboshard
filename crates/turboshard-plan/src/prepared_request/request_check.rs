@@ -4,7 +4,7 @@ mod variable_check;
 
 use super::PreparedRequest;
 use crate::names::OverlayName;
-use crate::plan_error::{CommaList, PlanError};
+use crate::plan_error::PlanError;
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 
@@ -28,8 +28,7 @@ impl PreparedRequest<'_> {
         let task = id.clone();
         match tag {
             TaskTag::Needs(name) if !self.knows_cap(name) => {
-                let known =
-                    CommaList(self.request.capabilities.capability_names());
+                let known = self.request.capabilities.capability_names();
                 Err(PlanError::UnknownCapability {
                     name: name.clone(),
                     task,
@@ -38,8 +37,7 @@ impl PreparedRequest<'_> {
             }
             TaskTag::Pool(name) if self.request.pool_index(name).is_none() => {
                 let pools = self.request.pools.iter();
-                let pools =
-                    CommaList(pools.map(|pool| pool.name.clone()).collect());
+                let pools = pools.map(|pool| pool.name.clone()).collect();
                 Err(PlanError::UnknownPool {
                     name: name.clone(),
                     task,

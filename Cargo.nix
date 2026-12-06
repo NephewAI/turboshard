@@ -25200,6 +25200,10 @@ rec {
             features = [ "serde" ];
           }
           {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
+          }
+          {
             name = "jiff";
             packageId = "jiff 1.0.3";
             usesDefaultFeatures = false;
@@ -25332,6 +25336,10 @@ rec {
             name = "indexmap";
             packageId = "indexmap 2.14.2";
             features = [ "serde" ];
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
           }
           {
             name = "saphyr-parser";
@@ -25482,6 +25490,10 @@ rec {
             name = "indexmap";
             packageId = "indexmap 2.14.2";
             features = [ "serde" ];
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
           }
           {
             name = "schemars";
@@ -25635,6 +25647,10 @@ rec {
           {
             name = "futures";
             packageId = "futures";
+          }
+          {
+            name = "itertools";
+            packageId = "itertools 0.14.0";
           }
           {
             name = "semver";

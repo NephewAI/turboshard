@@ -2,8 +2,8 @@
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{
-    CapName, CommaList, EnvVar, OverlayName, PackageName, PlanError, PoolName,
-    TaskKey, TaskName,
+    CapName, EnvVar, OverlayName, PackageName, PlanError, PoolName, TaskKey,
+    TaskName,
 };
 
 use super::kinds::{
@@ -93,12 +93,12 @@ impl TagSite {
             TagKind::Needs => PlanError::UnknownCapability {
                 name: CapName::from(name),
                 task,
-                known: CommaList(Vec::new()),
+                known: Vec::new(),
             },
             TagKind::Pool => PlanError::UnknownPool {
                 name: PoolName::from(name),
                 task,
-                pools: CommaList(Vec::new()),
+                pools: Vec::new(),
             },
             TagKind::Env => PlanError::UnknownOverlay {
                 name: OverlayName::from(name),

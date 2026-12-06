@@ -3,8 +3,7 @@
 use secrecy::SecretString;
 
 use crate::actions::api::{
-    ApiUrl, ApiUrlError, GitHubClient, GitHubError, RepoSlug,
-    SlugError,
+    ApiUrl, ApiUrlError, GitHubClient, GitHubError, RepoSlug, SlugError,
 };
 use crate::environment::ProcessEnvironment;
 
@@ -51,6 +50,10 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());
-        Ok(Self::new(&url, slug, SecretString::from(token.unwrap_or_default()))?)
+        Ok(Self::new(
+            &url,
+            slug,
+            SecretString::from(token.unwrap_or_default()),
+        )?)
     }
 }

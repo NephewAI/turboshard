@@ -1,6 +1,7 @@
 //! The planner's one error type.
 
-mod comma_list;
+use itertools::Itertools;
+
 mod counts;
 
 use crate::max_runners::MaxRunners;
@@ -11,7 +12,6 @@ use crate::shard_plan::ReportCount;
 use crate::shard_template::TemplateError;
 use crate::task::TaskKey;
 
-pub use comma_list::CommaList;
 pub use counts::UnservedTask;
 
 /// Why a request can't be planned.
@@ -20,8 +20,9 @@ pub enum PlanError {
     /// A `needs:` tag names no capability.
     #[error(
         "unknown capability `{name}` in tag `needs:{name}` on {task}; \
-         known capabilities: {known}. \
-         Fix the tag, or add it under `capabilities`"
+         known capabilities: {}. \
+         Fix the tag, or add it under `capabilities`",
+        .known.iter().join(", ")
     )]
     UnknownCapability {
         /// The name in the tag.
@@ -29,13 +30,14 @@ pub enum PlanError {
         /// The task whose tags carry it.
         task: TaskKey,
         /// Every capability the config knows.
-        known: CommaList<CapName>,
+        known: Vec<CapName>,
     },
     /// A `pool:` tag names no pool of the profile.
     #[error(
         "unknown pool `{name}` in tag `pool:{name}` on {task}; \
-         the profile's pools are {pools}. \
-         Fix the tag, or add the pool to the profile"
+         the profile's pools are {}. \
+         Fix the tag, or add the pool to the profile",
+        .pools.iter().join(", ")
     )]
     UnknownPool {
         /// The name in the tag.
@@ -43,7 +45,7 @@ pub enum PlanError {
         /// The task whose tags carry it.
         task: TaskKey,
         /// The pools the plan may use.
-        pools: CommaList<PoolName>,
+        pools: Vec<PoolName>,
     },
     /// An `env:` tag names no overlay.
     #[error(
@@ -75,12 +77,12 @@ pub enum PlanError {
     #[error(transparent)]
     Template(#[from] TemplateError),
     /// Tasks need what no eligible pool offers.
-    #[error("{count} task(s) have no eligible pool: {tasks}. {fix}")]
+    #[error("{count} task(s) have no eligible pool: {}. {fix}", .tasks.iter().join(", "))]
     NoEligiblePool {
         /// How many tasks.
         count: ReportCount,
         /// The tasks and their needs.
-        tasks: CommaList<UnservedTask>,
+        tasks: Vec<UnservedTask>,
         /// What to change.
         fix: ReasonText,
     },
@@ -100,14 +102,15 @@ pub enum PlanError {
     /// A class's only pools are full fixed fleets, under `on-full: fail`.
     #[error(
         "every eligible pool for group `{group}` is a full fixed fleet \
-         ({pools}) and on-full is fail. \
-         Wait for runners, or set on-full: queue"
+         ({}) and on-full is fail. \
+         Wait for runners, or set on-full: queue",
+        .pools.iter().join(", ")
     )]
     AllFleetsFull {
         /// The job group.
         group: JobGroup,
         /// The full pools.
-        pools: CommaList<PoolName>,
+        pools: Vec<PoolName>,
     },
     /// The plan couldn't be written as JSON.
     #[error("couldn't write the plan as JSON")]

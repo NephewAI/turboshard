@@ -1,6 +1,7 @@
 //! Why the run could not be built or read.
 
-use turboshard_plan::{CommaList, ReportCount, TaskKey, TaskListError};
+use itertools::Itertools;
+use turboshard_plan::{ReportCount, TaskKey, TaskListError};
 
 /// Why the run could not be built or read.
 #[derive(Debug, thiserror::Error)]
@@ -28,11 +29,12 @@ pub enum GraphError {
     Join(String),
     /// The stock and shared walks hash differently.
     #[error(
-        "the stock and shared walks disagree on {total} task(s), first {first}"
+        "the stock and shared walks disagree on {total} task(s), first {}",
+        .first.iter().join(", ")
     )]
     WalksDisagree {
         /// The first tasks that differ.
-        first: CommaList<TaskKey>,
+        first: Vec<TaskKey>,
         /// How many differ.
         total: ReportCount,
     },

@@ -28,9 +28,10 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
         match ProcessEnvironment::from_pairs(pairs) {
             Err(EnvironmentError::Missing { names }) => {
                 let named: Vec<&str> =
-                    names.0.iter().map(AsRef::as_ref).collect();
+                    names.iter().map(AsRef::as_ref).collect();
                 assert_eq!(named, gone);
-                assert_eq!(names.to_string(), gone.join(", "));
+                let message = EnvironmentError::Missing { names }.to_string();
+                assert!(message.starts_with(&gone.join(", ")));
             }
             other => assert!(gone.is_empty() && other.is_ok(), "{other:?}"),
         }

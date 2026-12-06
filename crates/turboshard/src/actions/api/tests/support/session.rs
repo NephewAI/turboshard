@@ -5,9 +5,9 @@ use httpmock::Mock;
 use super::Failure;
 use super::case::ApiCase;
 use super::client::connect_test_client;
-use secrecy::SecretString;
 use crate::actions::api::GitHubClient;
 use crate::tests::support::MOCK_SERVER;
+use secrecy::SecretString;
 
 impl ApiCase {
     /// Takes the case's routes off the server, so later cases skip them.

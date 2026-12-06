@@ -9,7 +9,7 @@ use turborepo_run_opts::RunSelector;
 use turborepo_signals::SignalHandler;
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::DryRunMode;
-use turboshard_plan::{CommaList, ReportCount, TaskHash, TaskKey, TaskList};
+use turboshard_plan::{ReportCount, TaskHash, TaskKey, TaskList};
 
 use super::run_reader::RunReader;
 use super::{GraphError, LoadOptions, LoadedGraph, PackageDirs};
@@ -59,8 +59,7 @@ impl TaskGraph {
             return Ok(());
         }
         let total = ReportCount::from(differing.len());
-        let first =
-            CommaList(differing.into_iter().take(FIRST_DIFFERING).collect());
+        let first = differing.into_iter().take(FIRST_DIFFERING).collect();
         Err(GraphError::WalksDisagree { first, total })
     }
 
