@@ -1,8 +1,9 @@
-//! The environment templates of one shard, rendered.
+//! The environment templates of one shard entry, rendered.
 
 use std::collections::BTreeMap;
 
-use crate::env_overlay::{EnvOverlay, OverlayMap};
+use super::ShardRenderer;
+use crate::env_overlay::EnvOverlay;
 use crate::names::{EnvVar, Rendered};
 use crate::plan_error::PlanError;
 use crate::shard_template::{OverlayCondition, ShardTemplate};
@@ -13,23 +14,15 @@ use crate::template_context::TemplateContext;
 /// Environment variables with their rendered values.
 pub(super) type RenderedEnv = BTreeMap<EnvVar, Rendered>;
 
-/// Renders environment templates against one shard's context.
-pub(super) struct EnvRenderer<'c, 'a> {
-    /// The config's overlays.
-    pub(super) overlays: &'c OverlayMap,
-    /// What the templates can name.
-    pub(super) ctx: &'c TemplateContext<'a>,
-}
-
-impl EnvRenderer<'_, '_> {
-    /// Renders named templates.
-    pub(super) fn render_all<'t>(
-        &self,
+impl ShardRenderer<'_, '_> {
+    /// Renders named templates against the shard's context.
+    pub(super) fn render_templates<'t>(
         templates: impl Iterator<Item = (&'t EnvVar, &'t ShardTemplate)>,
+        ctx: &TemplateContext<'_>,
     ) -> Result<RenderedEnv, PlanError> {
         templates
             .map(|(name, template)| {
-                Ok((name.clone(), template.render_shard(self.ctx)?))
+                Ok((name.clone(), template.render_shard(ctx)?))
             })
             .collect()
     }
@@ -39,17 +32,20 @@ impl EnvRenderer<'_, '_> {
         &self,
         id: &TaskKey,
         task: &TurboTask,
+        ctx: &TemplateContext<'_>,
     ) -> Result<RenderedEnv, PlanError> {
+        let overlays = &self.prepared.request.overlays;
         let named = task.all_tags().filter_map(|tag| match tag {
-            TaskTag::Env(name) => self.overlays.get(name),
+            TaskTag::Env(name) => overlays.get(name),
             _ => None,
         });
         named
             .filter(|overlay| !overlay.except.contains(id))
             .map(|overlay| {
-                if self.can_apply_overlay(overlay)? == OverlayCondition::Applies
+                if Self::can_apply_overlay(overlay, ctx)?
+                    == OverlayCondition::Applies
                 {
-                    self.render_all(overlay.set.iter())
+                    Self::render_templates(overlay.set.iter(), ctx)
                 } else {
                     Ok(RenderedEnv::new())
                 }
@@ -62,12 +58,12 @@ impl EnvRenderer<'_, '_> {
 
     /// Whether the overlay's `when` lets it apply to this shard.
     fn can_apply_overlay(
-        &self,
         overlay: &EnvOverlay,
+        ctx: &TemplateContext<'_>,
     ) -> Result<OverlayCondition, PlanError> {
         let when = overlay.when.as_ref();
         when.map_or(Ok(OverlayCondition::Applies), |when| {
-            Ok(OverlayCondition::from(&when.render_shard(self.ctx)?))
+            Ok(OverlayCondition::from(&when.render_shard(ctx)?))
         })
     }
 }

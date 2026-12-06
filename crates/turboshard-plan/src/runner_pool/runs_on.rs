@@ -1,5 +1,7 @@
 //! A pool's `runs-on`, as written and as rendered for a matrix entry.
 
+use std::fmt;
+
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -63,4 +65,23 @@ pub enum RenderedRunsOn {
         /// The labels.
         labels: Vec<Label>,
     },
+}
+
+impl fmt::Display for RenderedRunsOn {
+    /// Reads as one line: the label, the labels, or the group and its labels.
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Label(label) => label.fmt(f),
+            Self::Labels(list) => f.write_str(&join_labels(list)),
+            Self::Group { group, labels } => {
+                write!(f, "{group}: {}", join_labels(labels))
+            }
+        }
+    }
+}
+
+/// Labels, comma-separated.
+fn join_labels(labels: &[Label]) -> String {
+    let labels: Vec<String> = labels.iter().map(ToString::to_string).collect();
+    labels.join(", ")
 }

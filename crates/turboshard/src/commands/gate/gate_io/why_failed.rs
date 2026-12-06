@@ -4,7 +4,6 @@ use std::io::Write;
 
 use askama::Template;
 
-use super::runner_labels::RunnerLabels;
 use super::{PlannedShard, TaskFailure};
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
@@ -33,7 +32,7 @@ impl WhyFailed {
             .iter()
             .zip(lists)
             .flat_map(|(shard, list)| {
-                let on = RunnerLabels(&shard.runs_on);
+                let on = &shard.runs_on;
                 let runner = format!("{} · {on}", shard.pool);
                 let records = list.iter().flat_map(|list| &list.0);
                 records.map(move |record| TaskFailure {

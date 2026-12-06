@@ -1,7 +1,6 @@
 //! The gate's I/O: the failure summary and the newer-run lookup.
 
 mod planned_shard;
-mod runner_labels;
 mod same_workflow;
 mod stored_plan;
 mod task_failure;

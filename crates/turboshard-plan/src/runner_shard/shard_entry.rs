@@ -2,7 +2,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::env_renderer::EnvRenderer;
 use super::shard_draft::ShardDraft;
 use super::shard_renderer::ShardRenderer;
 use crate::duration::{DurationMillis, DurationSeconds};
@@ -27,11 +26,7 @@ impl ShardRenderer<'_, '_> {
         let request = self.prepared.request;
         let pool = draft.pool;
         let ctx = self.build_template_context(group, index, draft);
-        let env = EnvRenderer {
-            overlays: &request.overlays,
-            ctx: &ctx,
-        };
-        let (tasks, seconds) = self.list_tasks(&draft.runs, &env)?;
+        let (tasks, seconds) = self.list_tasks(&draft.runs, &ctx)?;
         let place = format!("{group} {}/{total}", index.0);
         Ok(MatrixEntry {
             name: ShardName(format!("{place} · {}", pool.name)),
@@ -46,7 +41,7 @@ impl ShardRenderer<'_, '_> {
             seconds,
             needs: self.flag_setups(&draft.setup),
             has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
-            env: env.render_all(request.env.iter())?,
+            env: Self::render_templates(request.env.iter(), &ctx)?,
             tasks,
         })
     }
@@ -105,7 +100,7 @@ impl ShardRenderer<'_, '_> {
     fn list_tasks(
         &self,
         runs: &BTreeSet<usize>,
-        env: &EnvRenderer<'_, '_>,
+        ctx: &TemplateContext<'_>,
     ) -> Result<ListedTasks, PlanError> {
         let nodes = runs.iter().filter_map(|at| {
             Some((self.prepared.find_task_at(*at)?, self.weights.get(*at)?))
@@ -121,7 +116,7 @@ impl ShardRenderer<'_, '_> {
                 id: id.clone(),
                 seconds: DurationSeconds::from(weight.duration),
                 hash: task.hash.clone(),
-                env: env.render_overlaid(id, task)?,
+                env: self.render_overlaid(id, task, ctx)?,
             })
         });
         Ok((

@@ -1,6 +1,6 @@
 //! Shards: a runner's units, rendered as a matrix entry.
 
-mod env_renderer;
+mod entry_env;
 mod shard_draft;
 mod shard_entry;
 mod shard_renderer;

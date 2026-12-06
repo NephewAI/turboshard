@@ -4,6 +4,8 @@ use std::cmp::Ordering;
 
 use bolero::check;
 
+use crate::names::{Label, Rendered};
+
 use super::*;
 
 #[test]
@@ -50,4 +52,30 @@ fn priority_and_cost_read_plain_numbers_and_a_full_on_full_reads_its_name() {
             );
         },
     );
+}
+
+#[test]
+fn a_runner_reads_as_its_label_its_labels_or_its_group_and_labels() {
+    let cases = (produce::<(Label, Vec<Label>)>(), 0..3_u8);
+    check!()
+        .with_generator(cases)
+        .for_each(|((one, many), kind)| {
+            let list: Vec<String> =
+                many.iter().map(ToString::to_string).collect();
+            let (runs_on, wanted) = match kind {
+                0 => (
+                    RenderedRunsOn::Label(Rendered::from(one.to_string())),
+                    one.to_string(),
+                ),
+                1 => (RenderedRunsOn::Labels(many.clone()), list.join(", ")),
+                _ => (
+                    RenderedRunsOn::Group {
+                        group: one.clone(),
+                        labels: many.clone(),
+                    },
+                    format!("{one}: {}", list.join(", ")),
+                ),
+            };
+            assert_eq!(runs_on.to_string(), wanted);
+        });
 }
