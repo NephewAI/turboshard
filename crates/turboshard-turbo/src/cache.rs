@@ -18,7 +18,7 @@ pub use cache_lookup::CacheLookup;
 pub use failed_list::FailedList;
 pub use failed_record::FailedRecord;
 pub use hash_answers::HashAnswers;
-pub use record_fields::{ExitStatus, RecordVersion};
+pub use record_fields::ExitStatus;
 pub use remote_cache::RemoteCache;
 pub use run_key::RunKey;
 

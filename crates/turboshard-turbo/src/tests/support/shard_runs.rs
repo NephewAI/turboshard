@@ -22,7 +22,7 @@ impl FixtureWorkspace {
     /// Runs every task as one shard; exactly the expected tasks fail.
     pub(crate) async fn reports_failures(&self) -> Result<(), TestFailure> {
         let written = self.write_workspace()?;
-        let (entry, ran) = self
+        let (_, ran) = self
             .run_all(&written, &ShardSignals::with_in_process_signals())
             .await?;
         let failed: BTreeSet<_> =
@@ -30,8 +30,7 @@ impl FixtureWorkspace {
         let expected = self.expected_failures(written.case);
         assert_eq!(failed, expected);
         assert_eq!(ran.exit == ShardExit::Passed, expected.is_empty());
-        let records = ran.failed_records(&entry).0;
-        assert!(records.iter().all(|record| record.shard == entry.name));
+        let records = ran.failed_records().0;
         ran.assert_records_say_why(&records);
         let recorded: BTreeSet<_> =
             records.into_iter().map(|record| record.task).collect();

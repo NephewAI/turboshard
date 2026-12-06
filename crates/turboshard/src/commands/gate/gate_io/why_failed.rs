@@ -33,11 +33,12 @@ impl WhyFailed {
             .zip(lists)
             .flat_map(|(shard, list)| {
                 let on = &shard.runs_on;
+                let name = &shard.name;
                 let runner = format!("{} · {on}", shard.pool);
                 let records = list.iter().flat_map(|list| &list.0);
                 records.map(move |record| TaskFailure {
                     task: record.task.clone(),
-                    shard: record.shard.clone(),
+                    shard: name.clone(),
                     runner: runner.clone(),
                     error: record.error.clone(),
                 })

@@ -12,7 +12,7 @@ impl ShardRun<'_> {
         outcome: &ShardOutcome,
     ) -> Result<(), RunError> {
         let entry = self.shard_entry();
-        let list = outcome.failed_records(entry);
+        let list = outcome.failed_records();
         if list.0.is_empty() {
             return Ok(());
         }
