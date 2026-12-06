@@ -2,7 +2,7 @@
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 
 /// Which tasks a run keeps.
@@ -20,25 +20,12 @@ use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 pub struct SelectConfig {
     /// Which tasks stay: cache misses, affected ones or all.
     pub run: SelectRun,
-    /// With `affected`, the ref to diff against; empty is the PR's base.
-    #[serde(
-        deserialize_with = "deserialize_base",
-        skip_serializing_if = "Option::is_none"
-    )]
+    /// With `affected`, the ref to diff against; left out, the PR's base.
+    #[serde(skip_serializing_if = "Option::is_none")]
     #[generator(crate::generate_optional_text())]
     pub base: Option<String>,
     /// What happens to tasks with `cache: false`.
     pub uncacheable: UncacheableRule,
-}
-
-/// What reading `base` gives.
-type BaseResult<'de, D> =
-    Result<Option<String>, <D as Deserializer<'de>>::Error>;
-
-/// A base ref, or nothing when it is empty.
-fn deserialize_base<'de, D: Deserializer<'de>>(de: D) -> BaseResult<'de, D> {
-    let base = Option::<String>::deserialize(de)?;
-    Ok(base.filter(|base| !base.is_empty()))
 }
 
 impl Default for SelectConfig {

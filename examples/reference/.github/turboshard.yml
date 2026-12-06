@@ -8,7 +8,7 @@ tasks: [build, test] # required: what you would pass to `turbo run`. A task with
 
 select:
   run: misses # misses | affected | all
-  base: "" # affected only: ref to diff against; empty uses the PR base
+  # base: main # affected only: ref to diff against; left out, the PR base
   uncacheable: affected # tasks with cache: false - affected | always | never
 
 capabilities: {} # <name>: { host: true } or { steps: […], post: […], after: [], setup-seconds: 0 }
@@ -41,7 +41,7 @@ pools: # at least one
     #   runner-group: <name>  #   free runners in an org runner group
     #   repo-runners: true    #   or free repository runners
     #   labels: []            #   probe filter: runners carrying all of these
-    #   token-env: ""         #   probe token; empty uses github-token
+    #   token-env: NAME       #   variable holding the probe token; left out, github-token
     #   reserve: 0            #   free runners to leave unclaimed
     #                         #   A probe that fails or times out counts nothing free
     on-full: queue # queue | fail, when a class's only pools are fixed fleets with none free

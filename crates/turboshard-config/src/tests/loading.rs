@@ -5,8 +5,8 @@ use std::path::Path;
 use bolero::check;
 use miette::Diagnostic as _;
 
-use super::support::{CaseError, RepoConfig};
-use crate::{ConfigError, LoadedConfig, RawConfig};
+use super::support::RepoConfig;
+use crate::{ConfigError, LoadedConfig};
 
 #[test]
 fn a_file_that_is_there_loads_with_its_text() {
@@ -27,19 +27,5 @@ fn reading_a_file_that_is_not_there_fails_without_advice_or_a_place() {
         let error = LoadedConfig::read_config_file(&path).err();
         assert!(error.as_ref().is_some_and(|e| e.help().is_none()));
         assert!(error.is_some_and(|e| e.labels().is_none()));
-    });
-}
-
-#[test]
-fn an_empty_base_is_no_base() {
-    check!().with_type::<RawConfig>().for_each(|raw| {
-        let mut raw = raw.clone();
-        raw.select.base = Some(String::new());
-        let text = serde_yaml_ng::to_string(&raw)?;
-        let Ok(loaded) = LoadedConfig::parse_config_text("c.yml", &text) else {
-            return Ok(());
-        };
-        assert_eq!(loaded.config.select.base, None);
-        Ok::<(), CaseError>(())
     });
 }
