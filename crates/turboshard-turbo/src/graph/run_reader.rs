@@ -14,7 +14,7 @@ use turboshard_plan::{
 };
 
 use super::run_scope::RunScope;
-use super::task_key::to_task_key;
+use super::to_task_key;
 use super::{GraphError, LoadOptions, TaskGraph};
 
 /// Reads a built run's tasks.

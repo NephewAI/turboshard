@@ -7,7 +7,7 @@ use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turboshard_plan::{CapName, MatrixEntry, TagRules, TaskKey};
 
-use crate::graph::task_key::to_task_key;
+use crate::graph::to_task_key;
 use crate::scheduler::TaskNeeds;
 
 mod tag_needs;
