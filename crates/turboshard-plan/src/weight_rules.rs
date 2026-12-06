@@ -4,19 +4,26 @@ use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 
-use crate::names::{PackageName, TaskName};
-use crate::rule_matcher::{RuleError, RuleMatcher};
+use crate::no_strays::NoStrays;
+use crate::rule_matcher::RuleMatcher;
 use crate::task::{TaskKey, TurboTask};
-use crate::task_tag::TaskTag;
 
 /// A weight for the tasks a matcher picks.
 #[serde_as]
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
+)]
 #[serde(rename_all = "kebab-case")]
-#[schemars(with = "RawFallbackRule")]
 pub struct FallbackRule {
     /// Which tasks the rule weighs.
     #[serde(flatten)]
@@ -25,44 +32,10 @@ pub struct FallbackRule {
     #[serde_as(as = "DurationSeconds")]
     #[generator((0..3_600u64).map_gen(Duration::from_secs))]
     pub seconds: Duration,
-}
-
-/// A weight for the tasks one of `id`, `task`, `package` and `tag` picks.
-#[serde_as]
-#[derive(Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case", deny_unknown_fields)]
-struct RawFallbackRule {
-    /// One task, by its full id.
-    id: Option<TaskKey>,
-    /// Every task of this name.
-    task: Option<TaskName>,
-    /// Every task of this package.
-    package: Option<PackageName>,
-    /// Every task carrying this tag, its own or its package's.
-    tag: Option<TaskTag>,
-    /// The rule's weight.
-    #[serde_as(as = "DurationSeconds")]
-    seconds: Duration,
-}
-
-impl TryFrom<RawFallbackRule> for FallbackRule {
-    type Error = RuleError;
-
-    fn try_from(raw: RawFallbackRule) -> Result<Self, Self::Error> {
-        RuleMatcher::from_written(raw.id, raw.task, raw.package, raw.tag).map(
-            |matcher| Self {
-                matcher,
-                seconds: raw.seconds,
-            },
-        )
-    }
-}
-
-impl<'de> Deserialize<'de> for FallbackRule {
-    fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        let raw = RawFallbackRule::deserialize(de)?;
-        Self::try_from(raw).map_err(serde::de::Error::custom)
-    }
+    /// Refuses any other key.
+    #[serde(flatten, skip_serializing)]
+    #[schemars(skip)]
+    strays: NoStrays,
 }
 
 impl FallbackRule {

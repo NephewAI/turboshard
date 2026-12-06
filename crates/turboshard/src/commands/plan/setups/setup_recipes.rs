@@ -6,7 +6,9 @@ use github_actions_models::workflow::job::Step as JobStep;
 use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
-use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
+use turboshard_config::{
+    CapabilityDefinition, CapabilitySource, SetupStep as ConfigStep,
+};
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
 /// One capability's setup; none for a host trait.
@@ -14,11 +16,10 @@ pub(super) fn build_setup_recipe(
     name: &CapName,
     capability: &CapabilityDefinition,
 ) -> Result<Option<SetupRecipe>, CheckError> {
-    match capability {
-        CapabilityDefinition::Host => Ok(None),
-        CapabilityDefinition::Steps {
-            steps, post, after, ..
-        } => {
+    match &capability.kind {
+        CapabilitySource::Host(_) => Ok(None),
+        CapabilitySource::Steps(steps) => {
+            let (post, after) = (&capability.post, &capability.after);
             let read = |list: &[ConfigStep]| {
                 list.iter()
                     .map(|step| {

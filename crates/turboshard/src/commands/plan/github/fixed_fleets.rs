@@ -61,7 +61,7 @@ impl FixedFleets<'_> {
             ConfigProbe::RunnerGroup(group) => {
                 FleetSource::RunnerGroup(group.clone())
             }
-            ConfigProbe::RepoRunners => FleetSource::RepoRunners,
+            ConfigProbe::RepoRunners(_) => FleetSource::RepoRunners,
         };
         let secret = each.capacity.token_env.as_ref().and_then(|name| {
             let name = name.to_string();

@@ -3,6 +3,8 @@
 use bolero::check;
 
 use super::*;
+use crate::names::{PackageName, TaskName};
+use crate::task_tag::TaskTag;
 
 #[test]
 fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
@@ -32,8 +34,8 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
                 seconds.chain(named).collect();
             let loaded = serde_json::from_value::<FallbackRule>(rule.into());
             assert_eq!(loaded.is_ok(), written.len() == 1);
-            if let (Err(error), false) = (loaded, written.is_empty()) {
-                assert!(error.to_string().contains(&written.len().to_string()));
+            if let (Err(error), 2..) = (loaded, written.len()) {
+                assert!(error.to_string().contains("unknown field"));
             }
         });
 }

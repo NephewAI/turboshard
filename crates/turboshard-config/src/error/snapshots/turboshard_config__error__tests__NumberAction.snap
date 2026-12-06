@@ -2,11 +2,10 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db.steps.[0].uses: `5` has no `@<sha>`; pin the action to a full 40-digit commit
-  │ SHA
-   ╭─[.github/turboshard.yml:4:5]
+  × capabilities.db: invalid type: integer `5`, expected a string
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
  3 │   db:
+   ·   ──
  4 │     steps:
-   ·     ─────
- 5 │       - uses: 5
    ╰────

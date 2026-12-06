@@ -12,7 +12,7 @@ select:
   base: "" # affected only: ref to diff against; empty uses the PR base
   uncacheable: affected # tasks with cache: false - affected | always | never
 
-capabilities: {} # <name>: { host: false, steps: […], post: […], after: [], setup-seconds: 0 }
+capabilities: {} # <name>: { host: true } or { steps: […], post: […], after: [], setup-seconds: 0 }
   #   steps: workflow steps, as a job holds them, for each capability
   #   that isn't a host. post: steps run after the tasks, last setup
   #   first. Clean-up is each action's own post step; after: setups to

@@ -2,11 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db.steps.[0].uses: `docker://postgres:16` is a Docker action, which turboshard
-  │ can't run; use a composite or JavaScript action
-   ╭─[.github/turboshard.yml:4:5]
+  × capabilities.db: `docker://postgres:16` is a Docker action, which turboshard can't run; use a
+  │ composite or JavaScript action
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
  3 │   db:
+   ·   ──
  4 │     steps:
-   ·     ─────
- 5 │       - uses: docker://postgres:16
    ╰────

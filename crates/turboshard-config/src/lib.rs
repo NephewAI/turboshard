@@ -9,13 +9,14 @@ mod error;
 mod loaded_config;
 mod misspelt_name;
 mod model;
+mod must_be_true;
 mod resolved_config;
 mod runner_capacity;
 mod selected_profile;
 mod setup_step;
 
 pub use action_ref::{ActionRef, ActionRefError};
-pub use capability_definition::{CapabilityDefinition, CapabilityError};
+pub use capability_definition::{CapabilityDefinition, CapabilitySource};
 pub use config_source::{ConfigSource, KeyPath};
 pub use error::{ConfigError, NameKind, UnknownNameError};
 pub(crate) use generated_text::{
@@ -27,12 +28,11 @@ pub use model::{
     FillableCollection, NonEmpty, OverlayExcept, PoolConfig, PoolNames,
     RawConfig, RunSettings, SelectConfig, TaskOverlay, TurboSettings,
 };
+pub use must_be_true::MustBeTrue;
 pub use resolved_config::ResolvedConfig;
-pub use runner_capacity::{CapacityError, CapacityProbe, RunnerCapacity};
+pub use runner_capacity::{CapacityProbe, RunnerCapacity};
 pub use selected_profile::{FleetProbe, SelectedProfile};
-pub use setup_step::{
-    ScalarText, SetupStep, StepAction, StepError, StepId, StepInput,
-};
+pub use setup_step::{ScalarText, SetupStep, StepAction, StepId, StepInput};
 
 #[cfg(test)]
 mod tests;

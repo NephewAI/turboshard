@@ -55,14 +55,6 @@ const HOST_AND_STEPS: &str = concat!(
     "    steps:\n      - run: echo\n",
 );
 
-/// A host with a setup time.
-const HOST_WITH_SECONDS: &str =
-    "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
-
-/// A post step with no steps.
-const POST_WITHOUT_STEPS: &str =
-    "capabilities:\n  db: { post: [{ run: x }] }\n";
-
 /// A capacity with two probes.
 const TWO_PROBES: &str = concat!(
     "pools:\n  box:\n    runs-on: x\n",
@@ -90,19 +82,6 @@ const BOTH_STEP: &str = concat!(
     "capabilities:\n  x:\n    steps:\n",
     "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
     "        run: echo\n",
-);
-
-/// A `shell` on a `uses` step.
-const SHELL_ON_USES: &str = concat!(
-    "capabilities:\n  x:\n    steps:\n",
-    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
-    "        shell: bash\n",
-);
-
-/// A `with` on a `run` step, whose scalars are not all text.
-const WITH_ON_RUN: &str = concat!(
-    "capabilities:\n  x:\n    steps:\n      - run: echo\n",
-    "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
 );
 
 /// Two profiles that name pools that are not there.
@@ -137,10 +116,6 @@ samples! {
     EmptyCapability => "capabilities:\n  shader-cache: {}\n",
     /// A capability that is a host and has steps.
     HostAndSteps => HOST_AND_STEPS,
-    /// A host with a setup time.
-    HostWithSeconds => HOST_WITH_SECONDS,
-    /// A post step with no steps.
-    PostWithoutSteps => POST_WITHOUT_STEPS,
     /// A capacity with two probes.
     TwoProbes => TWO_PROBES,
     /// A capacity with no probe.
@@ -161,10 +136,6 @@ samples! {
     EmptyStep => EMPTY_STEP,
     /// A step with both `uses` and `run`.
     BothStep => BOTH_STEP,
-    /// A `shell` on a `uses` step.
-    ShellOnUses => SHELL_ON_USES,
-    /// A `with` on a `run` step.
-    WithOnRun => WITH_ON_RUN,
     /// A capability with an empty list of steps.
     EmptySteps => "capabilities:\n  x:\n    steps: []\n",
     /// A local action with a relative path.

@@ -2,11 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db.steps.[0].uses: `a@55cc8345863c7cc4c66a329aef4c66a329ae9f00` isn't `$/path` or
-  │ `owner/repo[/path]@<sha>`
-   ╭─[.github/turboshard.yml:4:5]
+  × capabilities.db: `a@55cc8345863c7cc4c66a329aef4c66a329ae9f00` isn't `$/path` or `owner/repo[/
+  │ path]@<sha>`
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
  3 │   db:
+   ·   ──
  4 │     steps:
-   ·     ─────
- 5 │       - uses: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00
    ╰────

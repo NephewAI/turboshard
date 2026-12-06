@@ -1,0 +1,32 @@
+use std::collections::BTreeSet;
+
+use bolero::check;
+use serde::Deserialize;
+
+use super::NoStrays;
+
+/// An object with one known key, and whatever else is flattened.
+#[derive(Debug, Deserialize)]
+struct Known {
+    /// The known key.
+    #[serde(rename = "known")]
+    _known: u8,
+    /// Everything else.
+    #[serde(flatten)]
+    _strays: NoStrays,
+}
+
+#[test]
+fn an_object_loads_exactly_when_it_has_no_key_but_the_known_one() {
+    check!().with_type::<BTreeSet<String>>().for_each(|extra| {
+        let mut object: serde_json::Map<String, serde_json::Value> =
+            extra.iter().map(|key| (key.clone(), 1.into())).collect();
+        object.insert("known".to_owned(), 1.into());
+        let loaded = serde_json::from_value::<Known>(object.into());
+        let strays = extra.iter().filter(|key| *key != "known").count();
+        assert_eq!(loaded.is_ok(), strays == 0);
+        if let Err(error) = loaded {
+            assert!(error.to_string().starts_with("unknown field `"));
+        }
+    });
+}

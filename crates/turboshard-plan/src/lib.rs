@@ -9,6 +9,7 @@ mod free_fleet;
 mod matrix_entry;
 mod max_runners;
 mod names;
+mod no_strays;
 mod placed_runners;
 mod plan_error;
 mod plan_layout;
@@ -57,8 +58,9 @@ pub use template_context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,
 };
 
+pub use no_strays::NoStrays;
 pub use plan_request::PlanRequest;
-pub use rule_matcher::{RuleError, RuleMatcher};
+pub use rule_matcher::RuleMatcher;
 pub use runner_count::RunnerCount;
 pub use runner_pool::{
     FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,

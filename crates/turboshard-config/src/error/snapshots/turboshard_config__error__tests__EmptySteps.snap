@@ -2,7 +2,7 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.x: `steps` is empty; list a step, or use `host: true`
+  × capabilities.x: must have at least one entry
    ╭─[.github/turboshard.yml:3:3]
  2 │ capabilities:
  3 │   x:

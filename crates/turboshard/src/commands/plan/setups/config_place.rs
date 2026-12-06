@@ -2,7 +2,8 @@
 
 use miette::SourceSpan;
 use turboshard_config::{
-    CapabilityDefinition, KeyPath, LoadedConfig, SetupStep as ConfigStep,
+    CapabilityDefinition, CapabilitySource, KeyPath, LoadedConfig,
+    SetupStep as ConfigStep,
 };
 use turboshard_setups::CheckError;
 
@@ -23,8 +24,10 @@ pub(super) fn find_error_place(
 /// The index of the capability's step that the error names by id.
 fn find_step_index(loaded: &LoadedConfig, error: &CheckError) -> Option<usize> {
     let wanted = error.step.as_ref()?;
-    let CapabilityDefinition::Steps { steps, .. } =
-        loaded.config.capabilities.get(&error.capability)?
+    let CapabilityDefinition {
+        kind: CapabilitySource::Steps(steps),
+        ..
+    } = loaded.config.capabilities.get(&error.capability)?
     else {
         return None;
     };

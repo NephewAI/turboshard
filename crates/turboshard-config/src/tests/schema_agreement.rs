@@ -16,7 +16,7 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
     });
 
 /// Each change to the valid config: where it lands and what it puts there.
-const EDITS: [(&str, &str); 11] = [
+const EDITS: [(&str, &str); 13] = [
     (
         "/capabilities/c",
         r#"{ "steps": [{ "uses": "actions/cache@v4" }] }"#,
@@ -46,35 +46,27 @@ const EDITS: [(&str, &str); 11] = [
         r#"{ "runner-group": "g", "repo-runners": false }"#,
     ),
     ("/pools/a", r#"{ "runs_on": "x" }"#),
+    ("/capabilities/c", r#"{ "host": false }"#),
+    ("/pools/a/capacity", r#"{ "repo-runners": false }"#),
 ];
 
-/// Edits the schema allows and loading refuses: exactly-one-of and not-both.
-const LEFT_TO_LOADING: [(&str, &str); 10] = [
+/// Edits the schema allows and loading refuses: one of, and not both.
+const LEFT_TO_LOADING: [(&str, &str); 6] = [
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",
         r#"{ "run": "x", "uses": "$/y" }"#,
     ),
-    (
-        "/capabilities/s/steps/0",
-        r#"{ "uses": "$/y", "shell": "bash" }"#,
-    ),
-    (
-        "/capabilities/s/steps/0",
-        r#"{ "run": "x", "with": { "a": "b" } }"#,
-    ),
+    ("/capabilities/s/steps/0", r#"{ "run": "x", "bogus": 1 }"#),
     (
         "/capabilities/c",
         r#"{ "host": true, "steps": [{ "uses": "$/x" }] }"#,
     ),
-    ("/capabilities/c", r#"{ "host": false }"#),
-    ("/capabilities/c", r#"{ "host": true, "after": ["s"] }"#),
     ("/capabilities/c", r#"{ "post": [{ "run": "x" }] }"#),
     (
         "/pools/a/capacity",
         r#"{ "runner-group": "g", "repo-runners": true }"#,
     ),
-    ("/pools/a/capacity", r#"{ "repo-runners": false }"#),
 ];
 
 #[test]

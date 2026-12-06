@@ -12,6 +12,7 @@ enum CapabilityKey {
     After,
     Seconds,
     Post,
+    Stray,
 }
 
 impl CapabilityKey {
@@ -22,12 +23,13 @@ impl CapabilityKey {
             Self::After => "after: [a]",
             Self::Seconds => "setup-seconds: 3",
             Self::Post => "post: [{ run: x }]",
+            Self::Stray => "stray: 1",
         }
     }
 }
 
 #[test]
-fn a_capability_is_exactly_one_of_host_and_steps() {
+fn a_capability_has_exactly_one_kind_and_no_stray_key() {
     check!()
         .with_type::<BTreeSet<CapabilityKey>>()
         .for_each(|keys| {
@@ -40,12 +42,7 @@ fn a_capability_is_exactly_one_of_host_and_steps() {
                 .iter()
                 .filter(|kind| keys.contains(kind))
                 .count();
-            let host_extras = keys.contains(&CapabilityKey::Host)
-                && (keys.contains(&CapabilityKey::After)
-                    || keys.contains(&CapabilityKey::Seconds));
-            let post_without_steps = keys.contains(&CapabilityKey::Post)
-                && !keys.contains(&CapabilityKey::Steps);
-            let valid = kinds == 1 && !host_extras && !post_without_steps;
-            assert_eq!(parsed.is_ok(), valid, "{yaml:?}");
+            let stray = keys.contains(&CapabilityKey::Stray);
+            assert_eq!(parsed.is_ok(), kinds == 1 && !stray, "{yaml:?}");
         });
 }
