@@ -16,7 +16,7 @@ use serde::de::IntoDeserializer;
 
 pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
 pub use self::command_inputs::{
-    PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
+    PlanInputs, RunInputs, TaskIds, VarLines, VarsError, VerifyWalks,
 };
 pub use self::gate::{
     GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,

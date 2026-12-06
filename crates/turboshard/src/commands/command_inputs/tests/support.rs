@@ -2,13 +2,21 @@
 
 use turboshard_plan::{CacheForce, SelectRun};
 
-use crate::commands::PlanInputs;
+use crate::commands::{PlanInputs, VerifyWalks};
 
 /// The flag as the runner writes it.
 const fn to_flag_text(force: CacheForce) -> &'static str {
     match force {
         CacheForce::Off => "false",
         CacheForce::On => "true",
+    }
+}
+
+/// The verify flag as the runner writes it.
+const fn to_verify_text(verify: VerifyWalks) -> &'static str {
+    match verify {
+        VerifyWalks::Skip => "false",
+        VerifyWalks::Check => "true",
     }
 }
 
@@ -44,7 +52,7 @@ impl PlanInputs {
             ("INPUT_VARS", vars.join("\n")),
             ("INPUT_FORCE", to_flag_text(self.force).to_owned()),
             ("INPUT_DEFER-TO", defer.unwrap_or_default()),
-            ("INPUT_VERIFY", to_flag_text(self.verify).to_owned()),
+            ("INPUT_VERIFY", to_verify_text(self.verify).to_owned()),
             ("INPUT_EXPLAIN", explain.join(" ")),
         ]
         .into_iter()
