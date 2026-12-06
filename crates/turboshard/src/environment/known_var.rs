@@ -1,7 +1,8 @@
 //! The variables turboshard reads.
 
+use super::EnvironmentError;
 use super::captured_vars::CapturedVars;
-use super::{EnvironmentError, VarNames};
+use turboshard_plan::CommaList;
 
 /// An environment variable's name.
 #[derive(Debug, Clone, Copy)]
@@ -117,7 +118,7 @@ impl KnownVar {
             Ok(())
         } else {
             Err(EnvironmentError::Missing {
-                names: VarNames(names),
+                names: CommaList(names),
             })
         }
     }

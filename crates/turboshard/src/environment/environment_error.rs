@@ -1,15 +1,11 @@
 //! A variable that is missing or doesn't parse.
 
-use std::fmt;
+use turboshard_plan::CommaList;
 
 /// What a value should have been, from a parse that refused it.
 #[derive(Debug, thiserror::Error)]
 #[error("expected {0}")]
 pub struct ExpectedValueError(pub(super) &'static str);
-
-/// The variables that are missing from a GitHub runner, in the order checked.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct VarNames(pub Vec<String>);
 
 /// A variable that is missing or that doesn't parse.
 #[derive(Debug, thiserror::Error)]
@@ -18,7 +14,7 @@ pub enum EnvironmentError {
     #[error("{names} must be set by the GitHub runner, on every step")]
     Missing {
         /// Each variable that is unset.
-        names: VarNames,
+        names: CommaList<String>,
     },
     /// Not started by its GitHub action, so `GITHUB_ACTIONS` isn't `true`.
     #[error(
@@ -39,11 +35,4 @@ pub enum EnvironmentError {
         /// Why it was refused.
         reason: String,
     },
-}
-
-impl fmt::Display for VarNames {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let names: Vec<&str> = self.0.iter().map(AsRef::as_ref).collect();
-        f.write_str(&names.join(", "))
-    }
 }

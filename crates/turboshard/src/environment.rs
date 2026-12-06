@@ -25,9 +25,7 @@ use std::path::PathBuf;
 pub use self::action::DeclaredAction;
 pub use self::action_inputs::{ActionInputs, InputError, JsonInput};
 use self::captured_vars::CapturedVars;
-pub use self::environment_error::{
-    EnvironmentError, ExpectedValueError, VarNames,
-};
+pub use self::environment_error::{EnvironmentError, ExpectedValueError};
 use self::known_var::KnownVar;
 pub use self::log_level::LogLevel;
 pub use self::no_color::NoColor;
