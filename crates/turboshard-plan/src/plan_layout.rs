@@ -1,8 +1,6 @@
 //! A layout: kept tasks turned into units, classes, runners and shards.
 
-mod task_places;
-
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::names::CapName;
 use crate::placed_runners::PlacedRunners;
@@ -11,10 +9,13 @@ use crate::plan_rules::{PlanRules, group_pairs};
 use crate::prepared_request::PreparedRequest;
 use crate::routing_class::RoutingClass;
 use crate::runner_shard::{RunnerShard, ShardDraft, ShardRenderer};
-use crate::shard_plan::PlannedTask;
-use crate::shard_unit::ShardUnit;
+use crate::shard_plan::{PlannedTask, ShardRef};
+use crate::shard_unit::{ShardUnit, UnitIndex};
+use crate::task::TaskKey;
 use crate::task_weight::TaskWeight;
-use task_places::TaskPlaces;
+
+/// Each planned task's unit and shard.
+type TaskPlaces = BTreeMap<TaskKey, (UnitIndex, ShardRef)>;
 
 /// The planner's steps from kept tasks to shards, and what explain needs.
 pub(crate) struct PlanLayout {
@@ -51,7 +52,7 @@ impl PlanLayout {
         let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
         let renderer = ShardRenderer { prepared, weights };
         let shards = renderer.render_shards(drafts)?;
-        let spots = TaskPlaces::from_shards(&shards, &units);
+        let spots = Self::place_tasks(&shards, &units);
         let needs = group_pairs(rules.task_needs.iter().cloned());
         let mut tasks: Vec<PlannedTask> = kept
             .iter()
@@ -92,6 +93,25 @@ impl PlanLayout {
             .collect()
     }
 
+    /// Maps each planned task to its unit and shard.
+    fn place_tasks(shards: &[RunnerShard], units: &[ShardUnit]) -> TaskPlaces {
+        let seats = shards
+            .iter()
+            .flat_map(|shard| shard.units.iter().map(move |at| (shard, at)));
+        seats
+            .flat_map(|(shard, at)| {
+                let tasks = units.get(*at).into_iter().flat_map(|u| &u.tasks);
+                let shard = ShardRef {
+                    group: shard.entry.group.clone(),
+                    index: shard.entry.index,
+                };
+                tasks.map(move |task| {
+                    (task.clone(), (UnitIndex(*at), shard.clone()))
+                })
+            })
+            .collect()
+    }
+
     /// One kept task with its unit and shard.
     fn build_planned_task(
         prepared: &PreparedRequest<'_>,
@@ -101,7 +121,7 @@ impl PlanLayout {
         at: usize,
     ) -> Option<PlannedTask> {
         let (id, task) = prepared.find_task_at(at)?;
-        let place = places.find_place(id)?;
+        let (unit, shard) = places.get(id)?;
         Some(PlannedTask {
             id: id.clone(),
             hash: task.hash.clone(),
@@ -110,8 +130,8 @@ impl PlanLayout {
             tags: task.all_tags().cloned().collect(),
             needs: needs.into_iter().flatten().cloned().collect(),
             weight: weights.get(at)?.clone(),
-            unit: place.unit,
-            shard: place.shard.clone(),
+            unit: *unit,
+            shard: shard.clone(),
         })
     }
 }
