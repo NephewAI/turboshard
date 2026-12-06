@@ -17,11 +17,6 @@ pub struct LoadedConfig {
 }
 
 impl LoadedConfig {
-    /// Loads a file from disk.
-    pub fn read_config_file(path: &String) -> Result<Self, ConfigError> {
-        Self::read_in(Path::new(""), path)
-    }
-
     /// Loads `name` from under `root`, and names it so in errors.
     pub fn read_in(root: &Path, name: &String) -> Result<Self, ConfigError> {
         let text =
