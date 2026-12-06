@@ -6,7 +6,7 @@ use turboshard_plan::{RunAttempt, RunId, ShardName};
 use crate::cache::{RemoteCache, RunKey};
 use crate::tests::support::{TestFailure, WrittenWorkspace};
 
-/// A shard to store under a cache whose staging directory is a file.
+/// A shard to store under a cache whose staging directory is unusable.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct FaultyCache {
     /// The shard.
@@ -28,8 +28,15 @@ impl FaultyCache {
         let cache = RemoteCache::connect_remote_cache(&settings, path.clone())?;
         drop(dir);
         tokio::fs::write(&path, "").await?;
-        assert!(cache.put_plan(&key, &1u8).await.is_err());
-        assert!(cache.put_failed(&key, &self.shard, &[]).await.is_err());
+        let relative = RemoteCache {
+            staging: "relative".into(),
+            ..cache.clone()
+        };
+        for cache in [cache, relative] {
+            assert!(cache.put_plan(&key, &1u8).await.is_err());
+            let put = cache.put_failed(&key, &self.shard, &[]).await;
+            assert!(put.is_err());
+        }
         Ok(())
     }
 }
