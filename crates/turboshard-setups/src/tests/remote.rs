@@ -8,8 +8,7 @@ use super::support::{
     block_on_future, check_concurrent_unpacks, check_keeps_mode_bits,
     check_unpack_and_reuse, check_unpack_onto_file,
 };
-use crate::setup_recipe::ActionTarget;
-use turboshard_config::{ActionRef, ActionRefError};
+use turboshard_config::ActionRef;
 
 #[test]
 fn a_remote_action_is_pinned_exactly_when_its_ref_is_forty_hex_digits() {
@@ -60,24 +59,6 @@ fn an_archive_is_never_unpacked_over_a_file() {
             }
             check_unpack_onto_file(files)
         });
-}
-
-#[test]
-fn a_remote_ref_missing_its_owner_repository_or_ref_is_malformed() {
-    check!().with_type::<String>().for_each(|text| {
-        let part = text.replace(['/', '@'], "");
-        let sha = "a".repeat(40);
-        let refs = [
-            format!("{part}@{sha}"),
-            format!("/{part}@{sha}"),
-            format!("{part}/@{sha}"),
-            format!("{part}/{part}@"),
-        ];
-        for text in refs {
-            let parsed = text.parse::<ActionTarget>();
-            assert!(matches!(parsed, Err(ActionRefError::Shape { .. })));
-        }
-    });
 }
 
 #[test]

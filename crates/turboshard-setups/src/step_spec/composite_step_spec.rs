@@ -7,13 +7,17 @@ use github_actions_models::action::{
 use turboshard_config::StepId;
 
 use super::written_text::{
-    write_keyed_texts, write_string_text, write_tolerate_text, write_uses_text,
+    write_keyed_texts, write_string_text, write_tolerate_text,
 };
 use super::{StepSpec, StepWork};
+use crate::check::InvalidSetupError;
+use crate::setup_recipe::ActionTarget;
 
 impl StepSpec {
     /// The step from a composite action's `steps:`.
-    pub(crate) fn from_action(step: &ActionStep) -> Result<Self, String> {
+    pub(crate) fn from_action(
+        step: &ActionStep,
+    ) -> Result<Self, InvalidSetupError> {
         let work = match &step.body {
             ActionBody::Run {
                 run,
@@ -25,7 +29,7 @@ impl StepSpec {
                 directory: working_directory.as_deref().map(String::from),
             },
             ActionBody::Uses { uses, with } => StepWork::Uses {
-                uses: write_uses_text(uses),
+                uses: ActionTarget::try_from(uses)?,
                 with: write_keyed_texts::<String>(with)?,
             },
         };

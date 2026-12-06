@@ -23,8 +23,8 @@ pub(super) struct UsesStep<'a> {
     pub(super) step: &'a SetupStep<'a>,
     /// Its id, when it has one.
     pub(super) id: Option<&'a StepId>,
-    /// What its `uses` says.
-    pub(super) text: &'a String,
+    /// What its `uses` points at.
+    pub(super) target: &'a ActionTarget,
     /// The inputs it gives.
     pub(super) with: &'a [(String, String)],
 }
@@ -35,11 +35,11 @@ impl UsesStep<'_> {
         &self,
         run: &mut SetupRun,
     ) -> Result<StepOutputs, RunError> {
-        let target: ActionTarget = self.text.as_str().parse()?;
-        let dir = Self::locate_action(run, &target).await?;
+        let dir = Self::locate_action(run, self.target).await?;
         let action = ActionDir::read_action_file(&dir)?;
         let inputs = self.collect_action_inputs(&action).await?;
-        let info = ActionInfo::from_uses(self.id, &target, action.dir.clone());
+        let info =
+            ActionInfo::from_uses(self.id, self.target, action.dir.clone());
         self.dispatch_action(run, &action, &info, inputs).await
     }
 
@@ -108,7 +108,7 @@ impl UsesStep<'_> {
         info: &ActionInfo,
         inputs: ActionInputs,
     ) -> Result<StepOutputs, RunError> {
-        let named = self.text.clone();
+        let named = self.target.to_string();
         match &action.action.runs {
             Runs::Composite(composite) => {
                 let composite = CompositeAction {

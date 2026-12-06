@@ -53,7 +53,7 @@ pub enum InvalidSetupError {
     },
     /// A `uses` that isn't one `run` can run from here.
     #[error(transparent)]
-    Reference(ActionRefError),
+    Reference(#[from] ActionRefError),
     /// A step only a workflow can run, or written as an expression.
     #[error("{reason}")]
     Unsupported {

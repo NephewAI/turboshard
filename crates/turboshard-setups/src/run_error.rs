@@ -7,7 +7,6 @@ use super::check::InvalidSetupError;
 use super::expr::ExprError;
 use super::fetch::FetchError;
 use crate::protocol::ProtocolError;
-use turboshard_config::ActionRefError;
 
 /// What went wrong running a step.
 #[derive(Debug, thiserror::Error)]
@@ -21,9 +20,6 @@ pub(crate) enum RunError {
     /// An action `run` can't run: Docker or another runtime.
     #[error(transparent)]
     Unsupported(#[from] InvalidSetupError),
-    /// A `uses` isn't one `run` can use.
-    #[error(transparent)]
-    Reference(#[from] ActionRefError),
     /// A file command's file was malformed.
     #[error(transparent)]
     RunnerProtocol(#[from] ProtocolError),

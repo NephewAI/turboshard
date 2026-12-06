@@ -4,7 +4,6 @@ bolero-generator = { workspace = true }
 bytes = { workspace = true }
 futures = { workspace = true }
 github-actions-expressions = { workspace = true }
-gix-hash = { workspace = true }
 secrecy = { workspace = true }
 github-actions-models = { workspace = true }
 percent-encoding = { workspace = true }

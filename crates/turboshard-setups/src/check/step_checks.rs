@@ -9,8 +9,7 @@ use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
 use crate::setup_recipe::{ActionTarget, SetupRecipe};
 use crate::step_spec::{StepSpec, StepWork};
-use gix_hash::ObjectId;
-use turboshard_config::ActionRefError;
+use turboshard_config::ActionRef;
 
 impl SetupChecker<'_> {
     /// Checks one setup, returning the ids its expressions read.
@@ -30,7 +29,7 @@ impl SetupChecker<'_> {
     pub(super) fn check_steps(
         &mut self,
         at: &CheckPlace,
-        specs: impl Iterator<Item = Result<StepSpec, String>>,
+        specs: impl Iterator<Item = Result<StepSpec, InvalidSetupError>>,
         scope: ScanScope,
     ) -> BTreeSet<StepId> {
         let mut reads = BTreeSet::new();
@@ -45,12 +44,7 @@ impl SetupChecker<'_> {
             });
             match spec {
                 Ok(spec) => reads.extend(self.check_step(&place, &spec, scope)),
-                Err(reason) => {
-                    self.report_problem(
-                        &place,
-                        InvalidSetupError::Unsupported { reason },
-                    );
-                }
+                Err(problem) => self.report_problem(&place, problem),
             }
         }
         reads
@@ -74,25 +68,24 @@ impl SetupChecker<'_> {
         scan.reads
     }
 
-    /// Checks the action a `uses` names: it parses, and is pinned in config.
-    fn check_uses(&mut self, at: &CheckPlace, uses: &str, scope: ScanScope) {
-        match uses.parse::<ActionTarget>() {
-            Err(error) => {
-                self.report_problem(at, InvalidSetupError::Reference(error));
-            }
-            Ok(ActionTarget::Local(path)) => self.check_local_action(at, &path),
-            Ok(ActionTarget::Remote { at: git_ref, .. }) => {
-                let pinned = git_ref.parse::<ObjectId>().is_ok();
-                if !pinned && scope == ScanScope::Config {
-                    let given = uses.to_owned();
-                    let pin = git_ref;
-                    let error = ActionRefError::NotASha { given, pin };
+    /// Checks a `uses`: a local action exists, a config's remote one is pinned.
+    fn check_uses(
+        &mut self,
+        at: &CheckPlace,
+        target: &ActionTarget,
+        scope: ScanScope,
+    ) {
+        match target {
+            ActionTarget::Local(path) => self.check_local_action(at, path),
+            ActionTarget::Remote { .. } if scope == ScanScope::Config => {
+                if let Err(error) = target.to_string().parse::<ActionRef>() {
                     self.report_problem(
                         at,
                         InvalidSetupError::Reference(error),
                     );
                 }
             }
+            ActionTarget::Remote { .. } => {}
         }
     }
 }

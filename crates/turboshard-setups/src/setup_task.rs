@@ -6,7 +6,6 @@ use std::time::{Duration, Instant};
 use turboshard_plan::CapName;
 
 use super::capability_scope::CapabilityScope;
-use super::check::InvalidSetupError;
 use super::expr::ConditionStatus;
 use super::run_error::RunError;
 use super::run_log::RunLog;
@@ -102,11 +101,8 @@ impl SetupTask {
         &self,
         run: &mut SetupRun,
     ) -> Result<(), RunError> {
-        let unsupported = |reason| InvalidSetupError::Unsupported { reason };
-        let specs =
-            StepSpec::from_job_steps(&self.setup.steps).map_err(unsupported)?;
-        let post =
-            StepSpec::from_job_steps(&self.setup.post).map_err(unsupported)?;
+        let specs = StepSpec::from_job_steps(&self.setup.steps)?;
+        let post = StepSpec::from_job_steps(&self.setup.post)?;
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));
         let result = run
             .run_steps(&specs, &frame, ConditionStatus::Success)

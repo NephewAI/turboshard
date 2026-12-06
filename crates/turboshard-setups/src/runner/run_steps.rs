@@ -99,7 +99,7 @@ impl SetupRun {
                 UsesStep {
                     step: &step,
                     id: spec.id.as_ref(),
-                    text: uses,
+                    target: uses,
                     with,
                 }
                 .run_uses(self)

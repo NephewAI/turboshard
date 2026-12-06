@@ -7,6 +7,8 @@ mod written_text;
 use turboshard_config::StepId;
 use turboshard_plan::EnvVar;
 
+use crate::setup_recipe::ActionTarget;
+
 /// A step's work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StepWork {
@@ -21,8 +23,8 @@ pub(crate) enum StepWork {
     },
     /// An action.
     Uses {
-        /// What its `uses` names.
-        uses: String,
+        /// What its `uses` points at.
+        uses: ActionTarget,
         /// Its inputs.
         with: Vec<(String, String)>,
     },

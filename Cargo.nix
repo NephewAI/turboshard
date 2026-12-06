@@ -25581,12 +25581,12 @@ rec {
             packageId = "github-actions-models";
           }
           {
-            name = "gix-hash";
-            packageId = "gix-hash";
-          }
-          {
             name = "percent-encoding";
             packageId = "percent-encoding";
+          }
+          {
+            name = "secrecy";
+            packageId = "secrecy";
           }
           {
             name = "serde";

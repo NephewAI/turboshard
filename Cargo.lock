@@ -7610,7 +7610,6 @@ dependencies = [
  "futures",
  "github-actions-expressions",
  "github-actions-models",
- "gix-hash",
  "percent-encoding",
  "secrecy",
  "serde",

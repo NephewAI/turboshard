@@ -9,7 +9,6 @@ use super::{
     ActionInfo, ActionInputs, SetupRun, SetupStep, StepFrame, StepOutputs,
 };
 use crate::action_dir::ActionDir;
-use crate::check::InvalidSetupError;
 use crate::expr::ConditionStatus;
 use crate::protocol::{EntryName, ProtocolError};
 use crate::run_error::RunError;
@@ -57,7 +56,7 @@ impl CompositeAction<'_> {
         let specs = (self.composite.steps.iter())
             .map(StepSpec::from_action)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(|reason| InvalidSetupError::Unsupported { reason })?;
+            .map_err(RunError::from)?;
         run.run_steps(&specs, &local, ConditionStatus::Success)
             .await?;
         let cx = run.build_expr_context(&local, ConditionStatus::Success);

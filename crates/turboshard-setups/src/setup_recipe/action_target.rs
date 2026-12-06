@@ -1,6 +1,8 @@
 //! Where a `uses` points, whatever its ref.
 
-use std::str::FromStr;
+use std::fmt;
+
+use github_actions_models::common::{LocalUses, RepositoryUses, Uses};
 
 use crate::fetch::{RepoName, RepoOwner};
 use turboshard_config::{ActionRef, ActionRefError};
@@ -23,79 +25,71 @@ pub(crate) enum ActionTarget {
     },
 }
 
-/// The `owner/repo[/dir]` of a remote action.
-struct ActionSlug {
-    /// Who owns it.
-    owner: RepoOwner,
-    /// Its name.
-    repo: RepoName,
-    /// The action's directory.
-    path: Option<String>,
-}
+impl TryFrom<&Uses> for ActionTarget {
+    type Error = ActionRefError;
 
-impl FromStr for ActionSlug {
-    type Err = ActionRefError;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let given = || text.to_owned();
-        let shape = || ActionRefError::Shape { given: given() };
-        let mut parts = text.splitn(3, '/');
-        let (Some(owner), Some(repo)) = (parts.next(), parts.next()) else {
-            return Err(shape());
-        };
-        let path = parts.next();
-        if path.is_some_and(ActionRef::is_outside_repository) {
-            return Err(ActionRefError::Escapes { given: given() });
-        }
-        Ok(Self {
-            owner: owner.parse().map_err(|_| shape())?,
-            repo: repo.parse().map_err(|_| shape())?,
-            path: path.map(str::to_owned),
-        })
-    }
-}
-
-impl FromStr for ActionTarget {
-    type Err = ActionRefError;
-
-    fn from_str(text: &str) -> Result<Self, Self::Err> {
-        let text = text.trim();
-        let given = text.to_owned();
-        if text.starts_with("docker://") {
-            return Err(ActionRefError::Docker { given });
-        }
-        let local = text.strip_prefix("$/").or(text.strip_prefix("./"));
-        let Some(local) = local else {
-            return Self::parse_remote(text);
-        };
-        let path = local.trim_end_matches('/');
-        if path.is_empty() {
-            Err(ActionRefError::Shape { given })
-        } else if ActionRef::is_outside_repository(path) {
-            Err(ActionRefError::Escapes { given })
-        } else {
-            Ok(Self::Local(path.to_owned()))
+    fn try_from(uses: &Uses) -> Result<Self, Self::Error> {
+        match uses {
+            Uses::Docker(image) => Err(ActionRefError::Docker {
+                given: format!("docker://{}", image.raw()),
+            }),
+            Uses::Local(local) => Self::read_local(local),
+            Uses::Repository(remote) => Self::read_remote(remote),
         }
     }
 }
 
 impl ActionTarget {
-    /// Reads `owner/repo[/dir]@ref`.
-    fn parse_remote(text: &str) -> Result<Self, ActionRefError> {
-        let given = || text.to_owned();
-        let (slug, at) = text
-            .rsplit_once('@')
-            .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
-        let ActionSlug { owner, repo, path } = slug.parse()?;
-        if at.is_empty() {
-            return Err(ActionRefError::Shape { given: given() });
+    /// The directory of the repository, which must be inside it.
+    fn read_local(local: &LocalUses) -> Result<Self, ActionRefError> {
+        let given = || local.raw().to_owned();
+        local
+            .raw()
+            .split_once('/')
+            .map(|(_, path)| path.trim_end_matches('/'))
+            .filter(|path| !path.is_empty())
+            .ok_or_else(|| ActionRefError::Shape { given: given() })
+            .and_then(|path| {
+                (!ActionRef::is_outside_repository(path))
+                    .then(|| Self::Local(path.to_owned()))
+                    .ok_or_else(|| ActionRefError::Escapes { given: given() })
+            })
+    }
+
+    /// The repository action, whose names and ref must be there.
+    fn read_remote(remote: &RepositoryUses) -> Result<Self, ActionRefError> {
+        let given = || remote.raw().to_owned();
+        let shape = || ActionRefError::Shape { given: given() };
+        let path = remote.subpath();
+        if path.is_some_and(ActionRef::is_outside_repository) {
+            return Err(ActionRefError::Escapes { given: given() });
         }
         Ok(Self::Remote {
-            owner,
-            repo,
-            path,
-            at: at.to_owned(),
+            owner: remote.owner().parse().map_err(|_| shape())?,
+            repo: remote.repo().parse().map_err(|_| shape())?,
+            path: path.map(str::to_owned),
+            at: Some(remote.git_ref())
+                .filter(|at| !at.is_empty())
+                .map(str::to_owned)
+                .ok_or_else(shape)?,
         })
+    }
+}
+
+impl fmt::Display for ActionTarget {
+    fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Local(path) => write!(out, "$/{path}"),
+            Self::Remote {
+                owner,
+                repo,
+                path,
+                at,
+            } => {
+                let dir = path.iter().map(|dir| format!("/{dir}"));
+                write!(out, "{owner}/{repo}{}@{at}", dir.collect::<String>())
+            }
+        }
     }
 }
 
