@@ -4,10 +4,13 @@ use bolero::check;
 
 use crate::RunContext;
 
+/// The run id, attempt, commit and event a workflow run may set.
+type RunFacts = (Option<u64>, Option<u32>, Option<String>, Option<String>);
+
 #[test]
 fn the_planners_run_takes_what_the_workflow_run_sets_and_defaults_the_rest() {
     check!()
-        .with_type::<(Option<u64>, Option<u32>, Option<String>, Option<String>)>()
+        .with_type::<RunFacts>()
         .for_each(|(id, attempt, sha, event)| {
             let run = RunContext {
                 run_id: id.map(turboshard_plan::RunId),
