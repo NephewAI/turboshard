@@ -25667,6 +25667,12 @@ rec {
             features = [ "alloc" "arbitrary" ];
           }
           {
+            name = "derive_more";
+            packageId = "derive_more";
+            usesDefaultFeatures = false;
+            features = [ "debug" ];
+          }
+          {
             name = "futures";
             packageId = "futures";
           }

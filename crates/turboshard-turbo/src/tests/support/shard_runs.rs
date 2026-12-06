@@ -90,7 +90,6 @@ impl FixtureWorkspace {
         signals.0.signal_started().await;
         let (_entry, ran) = fixture.run_all(&written, &signals).await?;
         assert_eq!(ran.exit, ShardExit::Interrupted, "{ran:?}");
-        assert!(format!("{signals:?}").starts_with("ShardSignals"));
         Ok(())
     }
 

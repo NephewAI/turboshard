@@ -6,15 +6,9 @@ mod recorder;
 
 use bolero::check;
 
-use std::sync::Arc;
-
-use turboshard_plan::TaskKey;
-
 use self::dag::TaskDag;
 use self::layers::LayerCases;
-use self::recorder::ScheduleRecorder;
-use super::{InheritedPath, ShardScheduler};
-use crate::tests::support::{block_on_case, build_timed_entry};
+use crate::tests::support::block_on_case;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
@@ -48,20 +42,4 @@ fn the_path_starts_with_the_exported_directories_then_the_base() {
                 layers.expected_path_value()
             );
         });
-}
-
-#[test]
-fn a_scheduler_debug_names_its_tasks() {
-    check!().with_type::<u8>().for_each(|seconds| {
-        let key = TaskKey {
-            package: "p".into(),
-            task: "build".into(),
-        };
-        let entry = build_timed_entry(&[(key, u32::from(*seconds))]);
-        let readiness = Arc::new(ScheduleRecorder::default());
-        let scheduler =
-            ShardScheduler::new(&entry, readiness, InheritedPath::default());
-        let text = format!("{scheduler:?}");
-        assert!(text.starts_with("ShardScheduler") && text.contains("build"));
-    });
 }

@@ -15,22 +15,15 @@ use crate::settings::{RunSetup, TurboSettings};
 use crate::version::LINKED_VERSION;
 
 /// The remote cache built from the `TURBO_*` values and `remoteCache`.
-#[derive(Clone)]
+#[derive(Clone, derive_more::Debug)]
 pub struct RemoteCache {
     /// Turbo's cache: local first, then the remote.
+    #[debug(skip)]
     pub(super) cache: AsyncCache,
     /// Where turbo restores what it fetches.
     pub(super) root: AbsoluteSystemPathBuf,
     /// Where values are staged, when the command stores any.
     pub(super) staging: Option<PathBuf>,
-}
-
-impl std::fmt::Debug for RemoteCache {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("RemoteCache")
-            .field("staging", &self.staging)
-            .finish_non_exhaustive()
-    }
 }
 
 impl RemoteCache {

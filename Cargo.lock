@@ -7632,6 +7632,7 @@ version = "1.0.0"
 dependencies = [
  "bolero",
  "bolero-generator",
+ "derive_more",
  "futures",
  "httpmock",
  "itertools 0.14.0",

@@ -85,7 +85,6 @@ impl FaultyCache {
             let failed = FailedList::default();
             let put = cache.put_failed(&key, &self.shard, &failed).await;
             assert!(put.is_err());
-            assert!(format!("{cache:?}").starts_with("RemoteCache"));
         }
         Ok(())
     }

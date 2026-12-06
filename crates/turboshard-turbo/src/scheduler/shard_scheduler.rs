@@ -13,6 +13,7 @@ use super::task_needs::TaskNeeds;
 use crate::readiness::CapabilityReadiness;
 
 /// Orders ready tasks by planned seconds, gates them on setups, adds env.
+#[derive(derive_more::Debug)]
 pub struct ShardScheduler {
     /// The entry's tasks.
     pub(super) planned: BTreeMap<TaskKey, MatrixTask>,
@@ -23,19 +24,12 @@ pub struct ShardScheduler {
     /// What each task needs, within the shard's own, once the run is built.
     pub(super) needs: OnceLock<TaskNeeds>,
     /// Says when capabilities are ready.
+    #[debug(skip)]
     pub(super) readiness: Arc<dyn CapabilityReadiness>,
     /// What each task's setups exported.
     pub(super) exports: Arc<ExportStore>,
     /// The `PATH` the exports' directories go in front of.
     pub(super) inherited_path: InheritedPath,
-}
-
-impl std::fmt::Debug for ShardScheduler {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ShardScheduler")
-            .field("planned", &self.planned)
-            .finish_non_exhaustive()
-    }
 }
 
 impl ShardScheduler {
