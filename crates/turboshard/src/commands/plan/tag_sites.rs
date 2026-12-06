@@ -4,17 +4,17 @@ mod literal_scan;
 mod tag_refusal;
 mod text_cursor;
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use turboshard_plan::{PlanError, PlanRequest, ShardPlan};
+use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 
 use self::literal_scan::{DocumentLiteral, LiteralKey, LiteralScan};
 use self::tag_refusal::TagRefusal;
 use super::command_error::{PlanCommandError, RefusedTagError};
 use miette::{NamedSource, SourceSpan};
-use turboshard_turbo::graph::PackageDirs;
 
 /// The turbo.json names turbo reads, in the order it prefers.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];
@@ -24,7 +24,7 @@ pub(super) struct TagSites<'a> {
     /// The checkout.
     workspace: &'a Path,
     /// The packages' directories.
-    dirs: &'a PackageDirs,
+    dirs: &'a BTreeMap<PackageName, String>,
 }
 
 /// A tag's literal in a turbo.json: the file, and where in it.
@@ -43,7 +43,7 @@ impl<'a> TagSites<'a> {
     /// Sites in `workspace`, for packages in `dirs`.
     pub(super) const fn new(
         workspace: &'a Path,
-        dirs: &'a PackageDirs,
+        dirs: &'a BTreeMap<PackageName, String>,
     ) -> Self {
         Self { workspace, dirs }
     }
@@ -78,7 +78,7 @@ impl<'a> TagSites<'a> {
 
     /// The best place for the tag: the package's file, then the root's.
     fn locate_tag_place(&self, refused: &TagRefusal) -> Option<TagSpot> {
-        let package = self.dirs.package_dir(&refused.task.package)?;
+        let package = self.dirs.get(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
             vec![""]

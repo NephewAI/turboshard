@@ -12,7 +12,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{ReportCount, TaskHash, TaskKey, TaskList};
 
 use super::run_reader::RunReader;
-use super::{GraphError, LoadOptions, LoadedGraph, PackageDirs};
+use super::{GraphError, LoadOptions, LoadedGraph};
 use crate::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
@@ -100,13 +100,14 @@ impl TaskGraph {
         let signals = SignalHandler::new(futures::stream::pending());
         let building = builder.build(&signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;
-        let graph = RunReader::new(&run, &options).await?.read_graph()?;
+        let reader = RunReader::new(&run, &options).await?;
+        let graph = reader.read_graph()?;
         let cache = RemoteCache::from_async_cache(
             run.run_cache().async_cache().clone(),
             cache_root,
             options.staging.clone(),
         );
-        let packages = PackageDirs::from(&run);
+        let packages = reader.read_package_dirs();
         Ok(LoadedGraph {
             graph,
             cache,

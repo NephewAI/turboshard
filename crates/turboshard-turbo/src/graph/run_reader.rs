@@ -1,6 +1,6 @@
 //! Reads a built run's tasks.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 
 use turborepo_engine::task_has_command;
@@ -9,11 +9,10 @@ use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turborepo_task_id::TaskId;
 use turboshard_plan::{
-    HashReason, ScriptPresence, TaskHash, TaskIndex, TaskKey, TaskList,
-    TaskTag, TurboTask,
+    CachePolicy, EnvVar, HashReason, PackageName, ScriptPresence, TaskHash,
+    TaskIndex, TaskKey, TaskList, TaskTag, TurboTask,
 };
 
-use super::definition_view::TaskDefinitionView;
 use super::run_scope::RunScope;
 use super::task_key::to_task_key;
 use super::{GraphError, LoadOptions, TaskGraph};
@@ -67,11 +66,16 @@ impl<'a> RunReader<'a> {
         id: &QueryTaskId,
         keys: &[&TaskKey],
     ) -> Result<TurboTask, GraphError> {
-        let definition = TaskDefinitionView(
-            self.run
-                .task_definition(id)
-                .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?,
-        );
+        let definition = self
+            .run
+            .task_definition(id)
+            .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?;
+        let cacheable = if definition.cache {
+            CachePolicy::Cached
+        } else {
+            CachePolicy::Uncached
+        };
+        let passed = definition.pass_through_env.iter().flatten();
         let hash = self.hashes.get(id);
         let package = TurboPackage::from(id.package.as_str());
         let package_tags = self.run.package_tags(&package);
@@ -81,14 +85,27 @@ impl<'a> RunReader<'a> {
                 .and_then(|hash| hash.hash_reason.clone())
                 .map(HashReason::from),
             deps: self.find_dependency_positions(id, keys),
-            tags: definition.own_tags(),
+            tags: definition.tags.iter().cloned().map(TaskTag::from).collect(),
             package_tags: package_tags.into_iter().map(TaskTag::from).collect(),
-            cacheable: definition.cache_policy(),
+            cacheable,
             script: self.find_script_presence(id),
             listing: self.scope.listing_status(id),
             scope: self.scope.affected_scope(&id.package),
-            pass_through_env: definition.pass_through_names(),
+            pass_through_env: passed.cloned().map(EnvVar::from).collect(),
         })
+    }
+
+    /// The directory of each package that has tasks, `""` for the root.
+    pub(super) fn read_package_dirs(&self) -> BTreeMap<PackageName, String> {
+        let graph = self.run.pkg_dep_graph();
+        let dir = |id: QueryTaskId| {
+            let dir = graph.package_dir(&id.package.as_str().into())?;
+            Some((
+                PackageName::from(id.package.as_str()),
+                String::from(dir.as_str()),
+            ))
+        };
+        self.run.task_ids().into_iter().filter_map(dir).collect()
     }
 
     /// The positions of the tasks it waits for.

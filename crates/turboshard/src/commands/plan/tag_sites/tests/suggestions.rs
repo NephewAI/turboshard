@@ -1,5 +1,6 @@
 //! The name a refused tag likely meant.
 
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use bolero::check;
@@ -8,7 +9,6 @@ use turboshard_plan::{CapName, PlanError, PoolName};
 
 use super::support::{TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;
-use turboshard_turbo::graph::PackageDirs;
 
 /// A misspelling of a name the config knows.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -69,7 +69,7 @@ fn a_misspelt_name_is_met_with_the_one_meant() {
         .for_each(|(typo, which)| {
             let (given, meant) = typo.to_name_pair();
             let error = which.build_error_for_typo(given, meant);
-            let dirs = PackageDirs::default();
+            let dirs = BTreeMap::default();
             let failure =
                 TagSites::new(Path::new(""), &dirs).blame_error_on_tag(error);
             let problem = find_tag_problem(failure);
@@ -82,7 +82,7 @@ fn a_misspelt_name_is_met_with_the_one_meant() {
 #[test]
 fn an_unknown_overlay_has_no_name_to_suggest() {
     check!().with_type::<TagSite>().for_each(|site| {
-        let dirs = PackageDirs::default();
+        let dirs = BTreeMap::default();
         let overlay = PlanError::UnknownOverlay {
             name: site.name.0.as_str().into(),
             task: TagSite::task_key(),

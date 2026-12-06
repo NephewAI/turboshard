@@ -73,7 +73,7 @@ impl TaskDefinitionCase {
         };
         let directory = loaded
             .packages
-            .package_dir(&Self::definition_key(&package, "build").package);
+            .get(&Self::definition_key(&package, "build").package);
         assert_eq!(directory.map(String::as_str), Some("packages/p"));
         assert_eq!(build.listing, ListingStatus::Listed);
         assert_eq!(generated.listing, ListingStatus::Unlisted);

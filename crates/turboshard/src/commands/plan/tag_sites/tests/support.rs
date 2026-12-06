@@ -1,6 +1,7 @@
 //! A refused tag, and what the planner says about it.
 
 use bolero_generator::TypeGenerator;
+use std::collections::BTreeMap;
 use turboshard_plan::{
     CapName, EnvVar, OverlayName, PackageName, PlanError, PoolName, TaskKey,
     TaskName,
@@ -11,7 +12,6 @@ use super::kinds::{
 };
 use crate::commands::plan::PlanCommandError;
 use crate::commands::plan::command_error::RefusedTagError;
-use turboshard_turbo::graph::PackageDirs;
 mod files;
 mod place;
 pub(super) use files::write_site;
@@ -69,7 +69,7 @@ impl TagSite {
     }
 
     /// The directories of the root and the package.
-    pub(super) fn package_dirs() -> PackageDirs {
+    pub(super) fn package_dirs() -> BTreeMap<PackageName, String> {
         [
             (PackageName::from("//"), String::new()),
             (Self::package_name(), String::from(Self::DIR)),

@@ -1,6 +1,7 @@
 //! The places refused tags are found at.
 
 use bolero::check;
+use std::collections::BTreeMap;
 
 use super::kinds::TagHome;
 
@@ -9,7 +10,6 @@ use crate::commands::plan::PlanCommandError;
 use crate::commands::plan::tag_sites::TagSites;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::NoColor;
-use turboshard_turbo::graph::PackageDirs;
 
 #[test]
 fn a_refused_tag_is_reported_at_its_literal() {
@@ -55,7 +55,7 @@ fn a_package_the_graph_lacks_has_no_place() {
     check!().with_type::<TagSite>().for_each(|site| {
         let dir = tempfile::tempdir()?;
         write_site(site, dir.path())?;
-        let dirs = PackageDirs::default();
+        let dirs = BTreeMap::default();
         let failure = TagSites::new(dir.path(), &dirs)
             .blame_error_on_tag(site.plan_error());
         let found = find_tag_problem(failure);
@@ -69,7 +69,7 @@ fn a_package_at_the_root_reads_the_root_file_alone() {
     check!().with_type::<TagSite>().for_each(|site| {
         let dir = tempfile::tempdir()?;
         let at = write_site(site, dir.path())?;
-        let rooted: PackageDirs = [(TagSite::package_name(), String::new())]
+        let rooted: BTreeMap<_, _> = [(TagSite::package_name(), String::new())]
             .into_iter()
             .collect();
         let failure = TagSites::new(dir.path(), &rooted)
