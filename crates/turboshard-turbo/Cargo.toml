@@ -2,12 +2,11 @@
 bolero-generator = { workspace = true }
 derive_more = { workspace = true }
 futures = { workspace = true }
-semver = { workspace = true, features = ["serde"] }
+semver = { workspace = true }
 itertools = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
-tempfile = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
@@ -32,6 +31,7 @@ turboshard-plan = { workspace = true }
 [dev-dependencies]
 bolero = { workspace = true }
 httpmock = { workspace = true }
+tempfile = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true }
 turboshard-turbo = { workspace = true, features = ["mock"] }
 

@@ -25683,7 +25683,6 @@ rec {
           {
             name = "semver";
             packageId = "semver 1.0.28";
-            features = [ "serde" ];
           }
           {
             name = "serde";
@@ -25698,10 +25697,6 @@ rec {
           {
             name = "sha2";
             packageId = "sha2";
-          }
-          {
-            name = "tempfile";
-            packageId = "tempfile";
           }
           {
             name = "thiserror";
@@ -25802,6 +25797,10 @@ rec {
             name = "httpmock";
             packageId = "httpmock";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "tempfile";
+            packageId = "tempfile";
           }
           {
             name = "turborepo-vercel-api-mock";
