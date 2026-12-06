@@ -1,6 +1,7 @@
 //! A refused tag, and what the planner says about it.
 
 use bolero_generator::TypeGenerator;
+use std::collections::BTreeMap;
 use turboshard_plan::{
     CapName, EnvVar, OverlayName, PackageName, PlanError, PoolName, TaskKey,
     TaskName,
