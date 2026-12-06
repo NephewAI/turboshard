@@ -2,35 +2,28 @@
 
 mod needing;
 
-use crate::tests::support::CaseCount;
 use bolero::check;
 
 use crate::shard::ShardSignals;
-use crate::tests::support::{CaseBudget, FixtureWorkspace, block_on_case};
-
-/// Runs of the needs property.
-static NEEDS: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
+use crate::tests::support::{FixtureWorkspace, block_on_case};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {
     check!()
         .with_type::<FixtureWorkspace>()
+        .with_iterations(24)
         .for_each(|fixture| {
-            if NEEDS.spend_case() {
-                let outcome = block_on_case(fixture.check_task_needs());
-                assert!(outcome.is_ok(), "{outcome:?}");
-            }
+            let outcome = block_on_case(fixture.check_task_needs());
+            assert!(outcome.is_ok(), "{outcome:?}");
         });
 }
 
-/// Runs of the listen property.
-static LISTENS: CaseBudget = CaseBudget::with_cases(CaseCount::SOME);
-
 #[tokio::test(flavor = "multi_thread")]
 async fn the_process_signals_can_be_listened_for() {
-    check!().with_type::<u8>().for_each(|_| {
-        if LISTENS.spend_case() {
+    check!()
+        .with_type::<u8>()
+        .with_iterations(12)
+        .for_each(|_| {
             assert!(ShardSignals::listen_for_signals().is_ok());
-        }
-    });
+        });
 }
