@@ -25,16 +25,9 @@ pub use planned_task::{PlannedTask, ShardRef};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MatrixBytes(pub usize);
 
-/// The version of plan.json's shape.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(transparent)]
-pub struct PlanVersion(pub u8);
-
 /// What the planner decided for one request.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ShardPlan {
-    /// The shape of this document.
-    pub version: PlanVersion,
     /// Each pool's use.
     pub pools: Vec<PoolUse>,
     /// Each job group's totals.

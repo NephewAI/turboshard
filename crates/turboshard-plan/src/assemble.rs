@@ -9,7 +9,7 @@ use crate::plan_layout::PlanLayout;
 use crate::prepared_request::PreparedRequest;
 use crate::selected_tasks::SelectedTasks;
 use crate::shard_plan::{
-    GroupSummary, PlanVersion, PoolUse, ShardPlan, SkippedTasks,
+    GroupSummary, PoolUse, ShardPlan, SkippedTasks,
 };
 use crate::task::TaskKey;
 use crate::task_explanation::TaskExplanation;
@@ -30,7 +30,6 @@ impl ShardPlan {
         let held = left.iter().chain([&layout]);
         let notes = held.flat_map(|held| held.placed.notes.clone()).collect();
         Self {
-            version: PlanVersion(2),
             pools: Self::summarize_pool_use(prepared, &layout),
             groups: Self::summarize_groups(prepared, &layout),
             tasks: layout.tasks,
