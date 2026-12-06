@@ -4,6 +4,7 @@ use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
 use crate::names::{PackageName, TaskName};
+use crate::shard_plan::ReportCount;
 use crate::task::TaskKey;
 use crate::task_tag::TaskTag;
 
@@ -26,17 +27,7 @@ pub enum RuleMatcher {
 #[error("a rule needs exactly one of id, task, package and tag, found {found}")]
 pub struct RuleError {
     /// How many of the four were written.
-    pub found: MatcherCount,
-}
-
-/// How many matchers a rule was written with.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MatcherCount(pub u8);
-
-impl std::fmt::Display for MatcherCount {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        self.0.fmt(f)
-    }
+    pub found: ReportCount,
 }
 
 impl RuleMatcher {
@@ -56,14 +47,11 @@ impl RuleMatcher {
         let mut written = matchers.into_iter().flatten();
         match (written.next(), written.next()) {
             (Some(matcher), None) => Ok(matcher),
-            (first, second) => {
-                let seen = u8::from(first.is_some())
-                    .saturating_add(u8::from(second.is_some()));
-                let more = u8::try_from(written.count()).unwrap_or(u8::MAX);
-                Err(RuleError {
-                    found: MatcherCount(seen.saturating_add(more)),
-                })
-            }
+            (first, second) => Err(RuleError {
+                found: ReportCount::from(
+                    first.into_iter().chain(second).chain(written).count(),
+                ),
+            }),
         }
     }
 

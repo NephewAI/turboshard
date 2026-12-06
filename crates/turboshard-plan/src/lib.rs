@@ -61,7 +61,7 @@ pub use template_context::{
 
 pub use duration::{DurationMillis, DurationSeconds};
 pub use plan_request::PlanRequest;
-pub use rule_matcher::{MatcherCount, RuleError, RuleMatcher};
+pub use rule_matcher::{RuleError, RuleMatcher};
 pub use runner_count::RunnerCount;
 pub use runner_pool::{
     FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,
