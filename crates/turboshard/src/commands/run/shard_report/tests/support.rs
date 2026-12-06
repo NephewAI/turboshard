@@ -60,7 +60,7 @@ impl GeneratedFindings {
         if let Some(setup) = setup {
             raise(setup.to_string(), "Failed setup");
         }
-        String::from_utf8_lossy(&protocol.into_parts().log).into_owned()
+        String::from_utf8_lossy(&protocol.log).into_owned()
     }
 
     /// The failed tasks, built.
@@ -95,7 +95,7 @@ impl GeneratedFindings {
         };
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         report.write_failure_report(&mut protocol).ok();
-        let parts = protocol.into_parts();
+        let parts = protocol;
         let log = String::from_utf8_lossy(&parts.log);
         assert_eq!(log, Self::expected_annotations(&failed, setup.as_ref()));
         let text = String::from_utf8_lossy(&parts.outputs);
@@ -127,7 +127,7 @@ pub(super) fn read_back_outputs(
     };
     let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
     report.write_failure_report(&mut protocol)?;
-    let bytes = protocol.into_parts().outputs;
+    let bytes = protocol.outputs;
     let written = String::from_utf8_lossy(&bytes);
     let read = written.parse::<EntryFile>()?;
     Ok(read

@@ -24,7 +24,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
     /// let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
     /// let value = String::from("one\ntwo");
     /// protocol.set_output(ActionOutput::Tasks, &value).unwrap();
-    /// let written = String::from_utf8(protocol.into_parts().outputs).unwrap();
+    /// let written = String::from_utf8(protocol.outputs).unwrap();
     /// let file: EntryFile = written.parse().unwrap();
     /// assert_eq!(file.file_entries().len(), 1);
     /// assert_eq!(file.file_entries()[0].value, value);

@@ -20,7 +20,7 @@ fn the_binary_is_put_on_the_path_and_its_location_is_the_bin_output() {
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         InstalledBinary::try_from(Path::new(&binary))
             .and_then(|installed| installed.put_on_path(&mut protocol))?;
-        let parts = protocol.into_parts();
+        let parts = protocol;
         let outputs = String::from_utf8_lossy(&parts.outputs).into_owned();
         let paths = String::from_utf8_lossy(&parts.path).into_owned();
         let latest = outputs
@@ -53,7 +53,7 @@ fn a_directory_a_line_cannot_hold_is_refused_before_anything_is_written() {
             let bad_path: Result<(), InstallError> =
                 Err(InstallError::RunnerProtocol(ProtocolError::BadPath));
             assert_eq!(format!("{published:?}"), format!("{bad_path:?}"));
-            assert!(protocol.into_parts().outputs.is_empty());
+            assert!(protocol.outputs.is_empty());
         });
 }
 
@@ -66,7 +66,7 @@ fn a_path_that_is_not_text_is_refused_before_anything_is_written() {
             .and_then(|installed| installed.put_on_path(&mut protocol));
         if std::str::from_utf8(bytes).is_err() {
             assert!(matches!(published, Err(InstallError::BadBinaryPath)));
-            assert!(protocol.into_parts().outputs.is_empty());
+            assert!(protocol.outputs.is_empty());
         }
     });
 }
@@ -112,9 +112,6 @@ fn a_binary_not_named_turboshard_is_refused_before_anything_is_written() {
                 Path::new(&binary).file_name()
                     == Some(OsStr::new("turboshard"))
             );
-            assert_eq!(
-                protocol.into_parts().outputs.is_empty(),
-                published.is_err()
-            );
+            assert_eq!(protocol.outputs.is_empty(), published.is_err());
         });
 }

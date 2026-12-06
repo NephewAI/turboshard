@@ -19,7 +19,7 @@ fn every_failed_task_is_one_annotation_naming_it_and_its_first_error() {
         let mut protocol =
             RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         WhyFailed(whys).publish_summary(&mut protocol)?;
-        let log = protocol.into_parts().log;
+        let log = protocol.log;
         let expected: String =
             failed.iter().map(FailingTask::error_line).collect();
         assert_eq!(String::from_utf8_lossy(&log), expected);

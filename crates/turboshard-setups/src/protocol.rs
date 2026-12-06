@@ -26,25 +26,12 @@ pub use self::source_position::{SourceColumn, SourceLine};
 #[derive(Debug)]
 pub struct RunnerProtocol<L, F> {
     /// Stdout, where workflow commands go.
-    log: L,
-    /// `GITHUB_OUTPUT`.
-    outputs: F,
-    /// `GITHUB_STEP_SUMMARY`.
-    summary: F,
-    /// `GITHUB_PATH`.
-    path: F,
-}
-
-/// The writers a protocol held, taken back.
-#[derive(Debug)]
-pub struct ProtocolParts<L, F> {
-    /// The log.
     pub log: L,
-    /// The outputs file.
+    /// `GITHUB_OUTPUT`.
     pub outputs: F,
-    /// The step summary file.
+    /// `GITHUB_STEP_SUMMARY`.
     pub summary: F,
-    /// The path file.
+    /// `GITHUB_PATH`.
     pub path: F,
 }
 
@@ -56,16 +43,6 @@ impl<L, F> RunnerProtocol<L, F> {
             outputs,
             summary,
             path,
-        }
-    }
-
-    /// The writers, to read back what was written.
-    pub fn into_parts(self) -> ProtocolParts<L, F> {
-        ProtocolParts {
-            log: self.log,
-            outputs: self.outputs,
-            summary: self.summary,
-            path: self.path,
         }
     }
 }

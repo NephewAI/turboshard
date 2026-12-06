@@ -19,8 +19,7 @@ fn outputs_read_back_unchanged_and_in_order() {
                 protocol.set_output(*output, &String::from(value.as_str()))?;
             }
             let written =
-                String::from_utf8_lossy(&protocol.into_parts().outputs)
-                    .into_owned();
+                String::from_utf8_lossy(&protocol.outputs).into_owned();
             let read = written.parse::<EntryFile>()?;
             let expected: Vec<(String, String)> = writes
                 .iter()
@@ -43,8 +42,7 @@ fn json_outputs_are_one_line_and_read_back_whole() {
     check!().with_type::<Vec<String>>().for_each(|strings| {
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         protocol.set_json(ActionOutput::Matrices, strings)?;
-        let written = String::from_utf8_lossy(&protocol.into_parts().outputs)
-            .into_owned();
+        let written = String::from_utf8_lossy(&protocol.outputs).into_owned();
         let read = written.parse::<EntryFile>()?;
         let value =
             read.file_entries().first().map(|entry| entry.value.clone());
@@ -63,8 +61,7 @@ fn summaries_append_each_ending_in_a_line_break() {
         for chunk in chunks {
             protocol.append_summary(&String::from(chunk.as_str()))?;
         }
-        let written = String::from_utf8_lossy(&protocol.into_parts().summary)
-            .into_owned();
+        let written = String::from_utf8_lossy(&protocol.summary).into_owned();
         let expected: String = chunks
             .iter()
             .map(|chunk| {
@@ -85,8 +82,7 @@ fn a_directory_reads_back_from_the_path_file_unless_a_line_can_not_hold_it() {
     check!().with_type::<String>().for_each(|directory| {
         let mut protocol = RunnerProtocol::new(vec![], vec![], vec![], vec![]);
         let added = protocol.add_path(Path::new(directory));
-        let written =
-            String::from_utf8_lossy(&protocol.into_parts().path).into_owned();
+        let written = String::from_utf8_lossy(&protocol.path).into_owned();
         let read = PathFile::from(written.as_str());
         if directory.starts_with('\u{feff}') {
             return Ok(());
@@ -113,8 +109,7 @@ fn named_outputs_read_back_under_their_names_in_order() {
                 protocol.set_named_output(name.as_ref(), value)?;
             }
             let written =
-                String::from_utf8_lossy(&protocol.into_parts().outputs)
-                    .into_owned();
+                String::from_utf8_lossy(&protocol.outputs).into_owned();
             let read = written.parse::<EntryFile>()?;
             let actual: Vec<(EntryName, String)> = read
                 .file_entries()

@@ -43,7 +43,7 @@ impl PlanCase {
         let planned = inputs.run_plan(&environment, &mut protocol, &mut log);
         let planned = run_case_on_runtime(planned)?;
         let read = |()| -> Result<PlanOutcome, Failure> {
-            let parts = protocol.into_parts();
+            let parts = protocol;
             let written = String::from_utf8_lossy(&parts.outputs);
             let outputs = written
                 .parse::<EntryFile>()?
