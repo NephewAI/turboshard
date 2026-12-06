@@ -44,9 +44,9 @@ pub use fetch::{
 };
 pub use node_action::{PostOutcome, PostResult};
 pub use setup_contexts::{
-    BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,
-    RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
-    RunnerValueError, SetupContexts,
+    BaseEnv, ContextError, ExpressionHelper, LogSink, RunContext, RunNumber,
+    RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
+    SetupContexts,
 };
 pub use setup_exports::SetupExports;
 pub use setup_recipe::SetupRecipe;

@@ -5,12 +5,12 @@ mod context_error;
 mod context_values;
 mod expression_helper;
 mod log_sink;
-mod matrix_context;
 mod run_context;
 mod runner_context;
 
 use crate::fetch::ZipballSource;
 use secrecy::SecretString;
+use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -20,7 +20,6 @@ pub use base_env::BaseEnv;
 pub use context_error::ContextError;
 pub use expression_helper::ExpressionHelper;
 pub use log_sink::LogSink;
-pub use matrix_context::MatrixContext;
 pub use run_context::{RunContext, RunNumber};
 pub use runner_context::{
     RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
@@ -71,7 +70,7 @@ impl SetupContexts {
         run: RunContext,
         runner: RunnerContext,
         env: BaseEnv,
-        matrix: &MatrixContext,
+        matrix: &impl Serialize,
         (workspace, temp): (PathBuf, PathBuf),
     ) -> Result<Self, ContextError> {
         let event = run.read_event()?;
@@ -79,7 +78,11 @@ impl SetupContexts {
             run,
             runner,
             env,
-            matrix: matrix.0.clone(),
+            matrix: serde_json::to_value(matrix).map_err(|error| {
+                ContextError::Matrix {
+                    reason: error.to_string(),
+                }
+            })?,
             event,
             summary: None,
             zipballs: None,

@@ -13,7 +13,7 @@ use crate::commands::{
 };
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
-use turboshard_setups::{MatrixContext, SetupContexts, SetupPlan};
+use turboshard_setups::{SetupContexts, SetupPlan};
 
 /// A shard ready to start: its config read and its setups checked.
 pub(in crate::commands) struct ShardRun<'a> {
@@ -75,12 +75,11 @@ impl<'a> ShardRun<'a> {
     /// What the setups read from the run.
     pub(super) fn make_contexts(&self) -> Result<SetupContexts, RunError> {
         let environment = self.environment;
-        let matrix = MatrixContext::from_entry(self.shard_entry())?;
         let mut contexts = SetupContexts::new(
             environment.run.clone(),
             environment.runner.clone(),
             environment.base_env(),
-            &matrix,
+            self.shard_entry(),
             (self.workspace.root.clone(), self.workspace.temp.clone()),
         )?;
         if let Some(helper) = environment.expressions.clone() {

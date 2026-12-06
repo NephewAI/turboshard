@@ -2,13 +2,17 @@
 
 use crate::tests::support::{CaseBudget, CaseCount};
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 use bolero::check;
 
 use super::support::{
     IdentityCase, RunnerMatrix, SceneBuilder, TestRepo, block_on_future,
 };
-use crate::{MatrixContext, RunnerArch, RunnerOs};
+use crate::{
+    BaseEnv, RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
+    SetupContexts,
+};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_runner_context_spells_the_system_and_the_architecture() {
@@ -48,7 +52,21 @@ fn a_matrix_entry_is_json_exactly_when_it_has_no_keys_of_bytes() {
     check!()
         .with_type::<BTreeMap<Vec<u8>, u8>>()
         .for_each(|entry| {
-            let made = MatrixContext::from_entry(entry);
+            let runner = RunnerContext {
+                os: None,
+                arch: None,
+                temp: None,
+                tool_cache: None,
+                name: None,
+                debug: RunnerDebug::Off,
+            };
+            let made = SetupContexts::new(
+                RunContext::default(),
+                runner,
+                BaseEnv::default(),
+                entry,
+                (PathBuf::new(), PathBuf::new()),
+            );
             assert_eq!(made.is_ok(), entry.is_empty());
             if let Err(error) = made {
                 assert!(error.to_string().contains("isn't JSON"));

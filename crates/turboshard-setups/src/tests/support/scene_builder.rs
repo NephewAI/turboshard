@@ -6,7 +6,7 @@ use std::io;
 use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
-use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
+use crate::{BaseEnv, LogSink, SetupContexts};
 use crate::{RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs};
 
 /// A repository seen as a runner and a run.
@@ -104,14 +104,11 @@ impl<'r> SceneBuilder<'r> {
         };
         let mut env = self.repo.runner_env();
         env.0.extend(self.env.0.clone());
-        let matrix =
-            MatrixContext::from_entry(&serde_json::json!({"name": "test 1/1"}))
-                .map_err(io::Error::other)?;
         let contexts = SetupContexts::new(
             self.run.clone(),
             runner,
             env,
-            &matrix,
+            &serde_json::json!({"name": "test 1/1"}),
             (self.repo.work_dir(), dir.join("temp")),
         )
         .map_err(io::Error::other)?
