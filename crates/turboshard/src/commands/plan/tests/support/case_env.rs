@@ -1,14 +1,14 @@
 //! The environment a case's plans run in.
 
-use super::Case;
 use super::Failure;
-use super::Setup;
+use super::PlanCase;
+use super::PlanSetup;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::MOCK_SERVER;
 use crate::tests::support::hosted_step_variables;
 use turboshard_turbo::mock::CacheMock;
 
-impl Case {
+impl PlanCase {
     /// The turbo values for this case's team on the shared cache mock.
     pub(super) fn env_settings(&self) -> Vec<(&'static str, String)> {
         vec![
@@ -24,7 +24,7 @@ impl Case {
     }
 
     /// The run's identity, the cache and the runner's files.
-    fn run_pairs(&self, setup: &Setup) -> Vec<(String, String)> {
+    fn run_pairs(&self, setup: &PlanSetup) -> Vec<(String, String)> {
         let temp = self.dir.path().join("temp").display().to_string();
         let mut pairs: Vec<(String, String)> = vec![
             ("INPUT_COMMAND".into(), "plan".into()),
@@ -44,7 +44,7 @@ impl Case {
         pairs.extend(
             self.env_settings().into_iter().map(|(n, v)| (n.into(), v)),
         );
-        let root = self.root().display().to_string();
+        let root = self.checkout_root().display().to_string();
         pairs.push(("GITHUB_WORKSPACE".into(), root));
         pairs
     }
@@ -65,7 +65,7 @@ impl Case {
     /// The environment a plan of `setup` runs in, as a GitHub step.
     pub(super) fn build_environment(
         &self,
-        setup: &Setup,
+        setup: &PlanSetup,
     ) -> Result<ProcessEnvironment, Failure> {
         let mut pairs = self.run_pairs(setup);
         pairs.extend(self.github_pairs());

@@ -35,12 +35,16 @@ impl RunStatus {
     ];
 
     /// The status GitHub names, if this version knows it.
-    pub(in crate::actions::api) fn named(status: &str) -> Option<Self> {
-        Self::ALL.into_iter().find(|known| known.filter() == status)
+    pub(in crate::actions::api) fn find_by_filter(
+        status: &str,
+    ) -> Option<Self> {
+        Self::ALL
+            .into_iter()
+            .find(|known| known.filter_text() == status)
     }
 
     /// The listing filter for this status.
-    pub(in crate::actions::api) fn filter(self) -> &'static str {
+    pub(in crate::actions::api) fn filter_text(self) -> &'static str {
         match self {
             Self::Queued => "queued",
             Self::InProgress => "in_progress",
@@ -80,7 +84,7 @@ impl From<wire::WireListing> for WorkflowRun {
         Self {
             id: RunId(run.id.into_inner()),
             attempt: RunAttempt(run.run_attempt.unwrap_or(1)),
-            status: run.status.as_deref().and_then(RunStatus::named),
+            status: run.status.as_deref().and_then(RunStatus::find_by_filter),
             event: run.event,
             branch: run.head_branch,
             head_repository: run

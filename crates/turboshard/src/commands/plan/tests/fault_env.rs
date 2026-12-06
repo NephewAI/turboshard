@@ -3,7 +3,9 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{Case, Failure, Outcome, Setup, Workspace};
+use super::support::{
+    Failure, PlanCase, PlanOutcome, PlanSetup, PlanWorkspace,
+};
 use crate::commands::PlanCommandError;
 
 /// A way the environment makes the plan fail.
@@ -26,13 +28,14 @@ impl BrokenEnvironment {
     /// How the plan fails in `case`.
     fn check_failure_for_case(
         self,
-        case: &Case,
+        case: &PlanCase,
     ) -> Result<Option<PlanCommandError>, Failure> {
-        let setup = Setup::run(1);
+        let setup = PlanSetup::for_run(1);
         match self {
             Self::RelativeWorkspace => {
-                let setup = setup.var("GITHUB_WORKSPACE", "relative/checkout");
-                Ok(case.attempt(&setup)?.err())
+                let setup = setup
+                    .with_variable("GITHUB_WORKSPACE", "relative/checkout");
+                Ok(case.attempt_plan(&setup)?.err())
             }
             Self::Outputs => Ok(case.plan_unwritable(&setup)?.err()),
         }
@@ -41,12 +44,15 @@ impl BrokenEnvironment {
 
 impl DegradedEnvironment {
     /// The plan in `case`, which succeeds.
-    fn run_plan_for_case(self, case: &Case) -> Result<Outcome, Failure> {
-        let setup = Setup::run(1);
+    fn run_plan_for_case(
+        self,
+        case: &PlanCase,
+    ) -> Result<PlanOutcome, Failure> {
+        let setup = PlanSetup::for_run(1);
         match self {
             Self::BadTemp => {
                 case.write_temp("turbo.json", "{")?;
-                case.plan(&setup)
+                case.plan_with(&setup)
             }
         }
     }
@@ -58,7 +64,7 @@ fn a_broken_environment_fails_the_plan() {
         .exhaustive()
         .with_type::<BrokenEnvironment>()
         .for_each(|broken| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             let failure = broken.check_failure_for_case(&case)?;
             assert!(failure.is_some());
             Ok::<(), Failure>(())
@@ -71,9 +77,9 @@ fn a_degraded_environment_still_plans_every_task() {
         .exhaustive()
         .with_type::<DegradedEnvironment>()
         .for_each(|degraded| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             assert_eq!(
-                degraded.run_plan_for_case(&case)?.output("tasks")?,
+                degraded.run_plan_for_case(&case)?.output_text("tasks")?,
                 "2"
             );
             Ok::<(), Failure>(())

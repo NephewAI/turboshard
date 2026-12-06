@@ -7,7 +7,7 @@ use turboshard_plan::{
     RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
-use super::github::{Recent, RunsPlan};
+use super::github::{FoundRecentPlan, RunsPlan};
 use super::github_view::GitHubView;
 use crate::actions::api::RunId as ApiRunId;
 use turboshard_turbo::RemoteCache;
@@ -70,7 +70,10 @@ impl GitHubView {
 }
 
 /// The graph's hashes, and the recent plan's for tasks the graph has.
-fn query_hashes(graph: &TaskGraph, recent: Option<&Recent>) -> Vec<TaskHash> {
+fn query_hashes(
+    graph: &TaskGraph,
+    recent: Option<&FoundRecentPlan>,
+) -> Vec<TaskHash> {
     let mut hashes: BTreeSet<TaskHash> = graph.task_hashes().cloned().collect();
     let known = recent.iter().flat_map(|recent| &recent.plan.hashes);
     let known = known.filter(|(task, _)| graph.tasks.find_task(task).is_some());
@@ -94,7 +97,7 @@ fn collect_cache_states(
 /// The cache's recorded duration for each task's hash in the recent plan.
 fn collect_recorded_durations(
     graph: &TaskGraph,
-    recent: Option<&Recent>,
+    recent: Option<&FoundRecentPlan>,
     answers: &HashAnswers,
 ) -> BTreeMap<TaskKey, RecordedDuration> {
     let Some(recent) = recent else {

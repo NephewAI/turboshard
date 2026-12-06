@@ -4,16 +4,16 @@ use std::collections::BTreeSet;
 
 use serde_json::Value;
 
-use super::Outcome;
+use super::PlanOutcome;
 
-impl Outcome {
+impl PlanOutcome {
     /// The ids of the tasks plan.json says were planned.
-    pub(crate) fn planned(&self) -> BTreeSet<String> {
+    pub(crate) fn planned_task_ids(&self) -> BTreeSet<String> {
         self.collect_ids("tasks", true)
     }
 
     /// The ids plan.json says `defer-to` left out.
-    pub(crate) fn deferred(&self) -> BTreeSet<String> {
+    pub(crate) fn deferred_task_ids(&self) -> BTreeSet<String> {
         self.collect_ids("deferred", false)
     }
 

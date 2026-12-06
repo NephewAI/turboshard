@@ -33,7 +33,7 @@ impl<'a> PlanReport<'a> {
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
     ) -> Result<(), PlanCommandError> {
-        self.explain(log);
+        self.log_explanations(log);
         self.plan
             .notes
             .iter()

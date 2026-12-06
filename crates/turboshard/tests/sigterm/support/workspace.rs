@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{CaseError, Slow, init_and_commit_workspace};
+use super::{CaseError, SlowTask, init_and_commit_workspace};
 
 /// The root package.json.
 const ROOT: &str = concat!(
@@ -32,7 +32,7 @@ const CONFIG: &str = concat!(
 );
 
 /// The two-package workspace, with one script asleep.
-pub struct SleepyWorkspace(pub Slow);
+pub struct SleepyWorkspace(pub SlowTask);
 
 impl SleepyWorkspace {
     /// Writes and commits the workspace; the slow script records its pid.
@@ -54,8 +54,8 @@ impl SleepyWorkspace {
     }
 
     /// The script of a package: asleep for the slow one, which writes its pid.
-    fn script(&self, package: u8, name: &str, pidfile: &Path) -> String {
-        if self.0.at() == (package, name) {
+    fn build_script(&self, package: u8, name: &str, pidfile: &Path) -> String {
+        if self.0.place_of_slow() == (package, name) {
             let pid = pidfile.display();
             format!("echo $$ > {pid}; exec sleep 600")
         } else {
@@ -78,8 +78,8 @@ impl SleepyWorkspace {
         } else {
             serde_json::json!({})
         };
-        let build = self.script(package, "build", pidfile);
-        let test = self.script(package, "test", pidfile);
+        let build = self.build_script(package, "build", pidfile);
+        let test = self.build_script(package, "test", pidfile);
         let manifest = serde_json::json!({
             "name": format!("slow-p{package}"),
             "version": "1.0.0",

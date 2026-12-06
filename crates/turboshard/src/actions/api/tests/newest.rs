@@ -5,7 +5,7 @@ use httpmock::{Method, Mock};
 use serde_json::Value;
 
 use super::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
@@ -15,18 +15,18 @@ struct NewestCase(u8);
 
 impl NewestCase {
     /// Serves each of the three pages under its own mock.
-    async fn serve_three_pages(case: &Case) -> Vec<Mock<'static>> {
+    async fn serve_three_pages(case: &ApiCase) -> Vec<Mock<'static>> {
         let mut served = Vec::new();
         for page in 1..=3_u64 {
-            let own = case.slug().to_string();
+            let own = case.repo_slug().to_string();
             let first = page.saturating_mul(1000);
             let runs: Vec<Value> = (0..100_u64)
                 .map(|n| make_run_example(first.saturating_add(n), &own))
                 .collect();
             let body = make_list_answer("workflow_runs", &runs, 300);
-            let path = case.repo(BUILD_RUNS);
+            let path = case.repo_path(BUILD_RUNS);
             let mock = case
-                .route(Method::GET, &path, |when, then| {
+                .add_route(Method::GET, &path, |when, then| {
                     when.query_param("page", page.to_string());
                     then.status(200).body(body);
                 })
@@ -38,14 +38,17 @@ impl NewestCase {
 
     /// Reads the listing, checking only the pages needed were fetched.
     async fn read_listing(&self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         let served = Self::serve_three_pages(&case).await;
         let query = RunQuery {
             workflow: WorkflowPath(BUILD_FILE.to_owned()),
             newest: Some(NewestRuns(self.0)),
             ..RunQuery::default()
         };
-        let runs = case.github(support::TOKEN)?.workflow_runs(&query).await?;
+        let runs = case
+            .github_client(support::TOKEN)?
+            .workflow_runs(&query)
+            .await?;
         let pages = usize::from(self.0).div_ceil(100);
         assert_eq!(runs.len(), pages.saturating_mul(100));
         for (index, mock) in served.iter().enumerate() {

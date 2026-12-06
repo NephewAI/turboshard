@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 
 use super::PATIENT;
-use super::support::{self, Case, Failure, block_on_case};
+use super::support::{self, ApiCase, Failure, block_on_case};
 use crate::actions::api::RunId;
 
 /// A refusal GitHub answers every try with.
@@ -24,10 +24,10 @@ impl RefusalCase {
 
     /// Calls the refusing server and checks tries and error.
     async fn check_refusal_retries(&self) -> Result<(), Failure> {
-        let case = Case::open()?;
-        let path = case.repo("/actions/runs/7");
-        let refused = case.refuse(Method::GET, &path, self.status).await;
-        let github = case.github(support::TOKEN)?;
+        let case = ApiCase::open_case()?;
+        let path = case.repo_path("/actions/runs/7");
+        let refused = case.serve_refusal(Method::GET, &path, self.status).await;
+        let github = case.github_client(support::TOKEN)?;
         let answer = github.workflow_run(RunId(7), PATIENT).await;
         let tries = if self.is_retried() { 4 } else { 1 };
         assert_eq!(refused.calls_async().await, tries);

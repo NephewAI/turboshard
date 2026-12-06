@@ -8,10 +8,10 @@ mod slow;
 mod termination;
 mod workspace;
 
-use self::alive::Alive;
+use self::alive::AliveProcess;
 pub use self::case_error::CaseError;
 use self::git::init_and_commit_workspace;
-use self::running::Running;
-pub use self::slow::Slow;
-pub use self::termination::Termination;
+use self::running::RunningShard;
+pub use self::slow::SlowTask;
+pub use self::termination::TerminationCase;
 use self::workspace::SleepyWorkspace;

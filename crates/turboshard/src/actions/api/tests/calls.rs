@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 
 use super::PATIENT;
-use super::support::{self, Case, Failure, block_on_case};
+use super::support::{self, ApiCase, Failure, block_on_case};
 use crate::actions::api::{CallDeadline, GitHubError, RunAttempt, RunId};
 
 /// A call about one workflow run.
@@ -26,21 +26,21 @@ impl SingleCall {
     const RUN: RunId = RunId(30_433_642);
 
     /// Serves the run and its cancellation to requests with our headers.
-    async fn serve_run_and_cancel(self, case: &Case) {
+    async fn serve_run_and_cancel(self, case: &ApiCase) {
         let (status, body) = match self {
             Self::CancelFinished => (409, r#"{"message":"finished"}"#),
             Self::Read | Self::Cancel => (202, "{}"),
         };
         let agent = "octocrab";
-        let base = case.repo("/actions/runs/30433642");
+        let base = case.repo_path("/actions/runs/30433642");
         let cancel = format!("{base}/cancel");
-        case.route(Method::GET, &base, |when, then| {
+        case.add_route(Method::GET, &base, |when, then| {
             when.header("user-agent", agent)
                 .header("x-github-api-version", "2022-11-28");
             then.status(200).body(support::WORKFLOW_RUN);
         })
         .await;
-        case.route(Method::POST, &cancel, |when, then| {
+        case.add_route(Method::POST, &cancel, |when, then| {
             when.header("user-agent", agent)
                 .header("x-github-api-version", "2022-11-28");
             then.status(status).body(body);
@@ -50,8 +50,8 @@ impl SingleCall {
 
     /// Makes the call against a server answering as GitHub's examples do.
     async fn check_single_call(self) -> Result<(), Failure> {
-        let case = Case::open()?;
-        let github = case.github(support::TOKEN)?;
+        let case = ApiCase::open_case()?;
+        let github = case.github_client(support::TOKEN)?;
         let run = Self::RUN;
         self.serve_run_and_cancel(&case).await;
         match self {
@@ -88,23 +88,25 @@ enum ApiCall {
 impl ApiCall {
     /// Calls a server that stalls, with a deadline it outruns.
     async fn check_timed_out_call(self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         let stall = Duration::from_secs(2);
         let deadline = CallDeadline(Duration::from_millis(100));
         let (method, path) = match self {
-            Self::Read => (Method::GET, case.repo("/actions/runs/1")),
-            Self::Cancel => (Method::POST, case.repo("/actions/runs/1/cancel")),
-            Self::RepoZipball => (Method::GET, case.repo("/zipball/abc")),
+            Self::Read => (Method::GET, case.repo_path("/actions/runs/1")),
+            Self::Cancel => {
+                (Method::POST, case.repo_path("/actions/runs/1/cancel"))
+            }
+            Self::RepoZipball => (Method::GET, case.repo_path("/zipball/abc")),
         };
         case.serve_slowly(method, &path, stall, support::WORKFLOW_RUN)
             .await;
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let at = "abc".to_owned();
         let failed = match self {
             Self::Read => github.workflow_run(RunId(1), deadline).await.err(),
             Self::Cancel => github.cancel_run(RunId(1), deadline).await.err(),
             Self::RepoZipball => github
-                .download_zipball(&case.slug(), &at, deadline)
+                .download_zipball(&case.repo_slug(), &at, deadline)
                 .await
                 .err(),
         };

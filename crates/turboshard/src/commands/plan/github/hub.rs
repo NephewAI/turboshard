@@ -10,7 +10,7 @@ use turboshard_turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
 #[derive(Debug, Clone)]
-pub(in crate::commands::plan) struct Hub {
+pub(in crate::commands::plan) struct WorkflowHub {
     /// The REST client, signed in with the run's token.
     pub(in crate::commands::plan) client: GitHubClient,
     /// The workflow file that is running.
@@ -21,9 +21,9 @@ pub(in crate::commands::plan) struct Hub {
     pub(in crate::commands::plan) repository: String,
 }
 
-impl Hub {
+impl WorkflowHub {
     /// A client for the run's repository, from the environment and the event.
-    pub(in crate::commands::plan) fn connect(
+    pub(in crate::commands::plan) fn connect_to_github(
         environment: &ProcessEnvironment,
         event: &EventFile,
     ) -> Result<Self, GitHubUnavailableError> {
@@ -57,7 +57,7 @@ impl Hub {
     }
 
     /// The key a run attempt's plan is stored under.
-    pub(in crate::commands::plan) fn key(&self, run: RunRef) -> RunKey {
+    pub(in crate::commands::plan) fn plan_key(&self, run: RunRef) -> RunKey {
         RunKey {
             repository: self.repository.clone(),
             run: RunId(run.run.0),

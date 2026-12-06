@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{Case, Failure, Setup, Workspace};
+use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
 /// How the search for the earlier run's plan that weighs the tasks turns out.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -32,10 +32,10 @@ impl EarlierPlanSearch {
     /// Serves the recent-runs listing, the stored plan under run `stored`.
     fn serve_recent_listing(
         self,
-        case: &Case,
+        case: &PlanCase,
         stored: u64,
-        setup: Setup,
-    ) -> Result<Setup, Failure> {
+        setup: PlanSetup,
+    ) -> Result<PlanSetup, Failure> {
         match self {
             Self::Newest | Self::NeverRan => case.serve_recent(&[stored]),
             Self::AfterUnstored => case.serve_recent(&[3010, stored]),
@@ -53,7 +53,7 @@ impl EarlierPlanSearch {
             Self::SlowCache => {
                 case.serve_recent(&[3010, stored]);
                 let api = case.serve_slow_cache(Duration::from_secs(5));
-                return Ok(setup.var("TURBO_API", &api));
+                return Ok(setup.with_variable("TURBO_API", &api));
             }
         }
         Ok(setup)
@@ -79,16 +79,16 @@ fn the_weights_come_from_the_newest_listed_run_whose_plan_is_stored() {
         .exhaustive()
         .with_type::<EarlierPlanSearch>()
         .for_each(|search| {
-            let case = Case::open(&Workspace::single())?;
-            let first = case.plan(&Setup::run(3001))?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
+            let first = case.plan_with(&PlanSetup::for_run(3001))?;
             if search.has_run() {
-                case.run_shards(&first.entries()?)?;
+                case.run_shards(&first.read_entries()?)?;
             }
-            let setup = Setup::run(3002);
+            let setup = PlanSetup::for_run(3002);
             let setup = search.serve_recent_listing(&case, 3001, setup)?;
             case.write("packages/p0/src/index.txt", "edited\n")?;
             let started = Instant::now();
-            let second = case.plan(&setup)?;
+            let second = case.plan_with(&setup)?;
             let waited = started.elapsed();
             let weighed = second.weighed_from(&first, 3001);
             assert_eq!(weighed, search.is_weighed(), "{}", second.file);

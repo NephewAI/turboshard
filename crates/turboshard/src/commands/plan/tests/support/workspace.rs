@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use bolero_generator::{TypeGenerator, produce};
 
-use super::package::{Package, Script};
+use super::package::{ScriptPresence, WorkspacePackage};
 
 /// The config every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
@@ -15,19 +15,19 @@ pub(crate) const CONFIG: &str = concat!(
 
 /// A workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(crate) struct Workspace {
+pub(crate) struct PlanWorkspace {
     /// The packages, each depending on earlier ones.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub(super) packages: Vec<Package>,
+    pub(super) packages: Vec<WorkspacePackage>,
 }
 
-impl Workspace {
+impl PlanWorkspace {
     /// One package with both scripts.
-    pub(crate) fn single() -> Self {
-        let package = Package {
+    pub(crate) fn single_package() -> Self {
+        let package = WorkspacePackage {
             links: 0,
-            build: Script::Pass,
-            test: Script::Pass,
+            build: ScriptPresence::Pass,
+            test: ScriptPresence::Pass,
         };
         Self {
             packages: vec![package],
@@ -35,11 +35,11 @@ impl Workspace {
     }
 
     /// The same workspace with every script present.
-    pub(crate) fn passing(&self) -> Self {
-        let packages = self.packages.iter().map(|package| Package {
+    pub(crate) fn with_passing_tasks(&self) -> Self {
+        let packages = self.packages.iter().map(|package| WorkspacePackage {
             links: package.links,
-            build: Script::Pass,
-            test: Script::Pass,
+            build: ScriptPresence::Pass,
+            test: ScriptPresence::Pass,
         });
         Self {
             packages: packages.collect(),
@@ -47,7 +47,7 @@ impl Workspace {
     }
 
     /// The tasks with a script, for case number `case`.
-    pub(crate) fn scripted(&self, case: usize) -> BTreeSet<String> {
+    pub(crate) fn scripted_tasks(&self, case: usize) -> BTreeSet<String> {
         self.packages
             .iter()
             .enumerate()
@@ -55,13 +55,13 @@ impl Workspace {
                 [("build", package.build), ("test", package.test)]
                     .map(|(name, script)| (n, name, script))
             })
-            .filter(|(_, _, script)| *script == Script::Pass)
+            .filter(|(_, _, script)| *script == ScriptPresence::Pass)
             .map(|(n, name, _)| format!("c{case}-p{n}#{name}"))
             .collect()
     }
 
     /// The package indexes package `at` depends on, directly or not.
-    pub(crate) fn reach(&self, at: usize) -> BTreeSet<usize> {
+    pub(crate) fn reach_from(&self, at: usize) -> BTreeSet<usize> {
         let mut seen = BTreeSet::new();
         let mut todo = vec![at];
         while let Some(next) = todo.pop() {
@@ -76,7 +76,7 @@ impl Workspace {
     }
 
     /// How many packages there are.
-    pub(crate) fn count(&self) -> usize {
+    pub(crate) fn count_packages(&self) -> usize {
         self.packages.len()
     }
 }

@@ -2,7 +2,7 @@
 
 use std::io::{self, Write};
 
-use super::{Attempt, Case, Setup};
+use super::{Attempt, PlanCase, PlanSetup};
 use crate::commands::PlanInputs;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use turboshard_setups::protocol::RunnerProtocol;
@@ -20,9 +20,9 @@ impl Write for UnwritableWriter {
     }
 }
 
-impl Case {
+impl PlanCase {
     /// Plans with the runner's files refusing every write.
-    pub(crate) fn plan_unwritable(&self, setup: &Setup) -> Attempt<()> {
+    pub(crate) fn plan_unwritable(&self, setup: &PlanSetup) -> Attempt<()> {
         let environment = self.build_environment(setup)?;
         let inputs: PlanInputs = environment.inputs.parse_into()?;
         let mut protocol = RunnerProtocol::new(

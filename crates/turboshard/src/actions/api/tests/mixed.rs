@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields, set_head_repository,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
@@ -27,9 +27,9 @@ enum RunOrigin {
 
 impl RunOrigin {
     /// The run numbered `id` as GitHub lists it in a case's repository.
-    fn run_json(self, id: usize, case: &Case) -> Value {
+    fn run_json(self, id: usize, case: &ApiCase) -> Value {
         let id = u64::try_from(id).unwrap_or(0);
-        let own = case.slug().to_string();
+        let own = case.repo_slug().to_string();
         let run = make_run_example(id, &own);
         match self {
             Self::Own => run,
@@ -57,18 +57,21 @@ struct MixedRuns {
 impl MixedRuns {
     /// Lists the runs and checks only this repository's come back.
     async fn check_repo_runs(&self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         let runs: Vec<_> = (1..)
             .zip(self.origins)
             .map(|(id, origin)| origin.run_json(id, &case))
             .collect();
         let body = make_list_answer("workflow_runs", &runs, runs.len());
-        case.serve(&case.repo(BUILD_RUNS), body).await;
+        case.serve_body(&case.repo_path(BUILD_RUNS), body).await;
         let query = RunQuery {
             workflow: WorkflowPath(BUILD_FILE.to_owned()),
             ..RunQuery::default()
         };
-        let found = case.github(support::TOKEN)?.workflow_runs(&query).await?;
+        let found = case
+            .github_client(support::TOKEN)?
+            .workflow_runs(&query)
+            .await?;
         let found: Vec<_> = found.into_iter().map(|run| run.id.0).collect();
         let own: Vec<_> = (1..)
             .zip(self.origins)

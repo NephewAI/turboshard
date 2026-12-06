@@ -5,16 +5,18 @@ use std::future::Future;
 mod case;
 mod client;
 mod example;
+mod redirect;
 mod serving;
 mod session;
 
 pub(crate) use crate::tests::support::CaseError as Failure;
-pub(crate) use case::Case;
+pub(crate) use case::ApiCase;
 pub(crate) use example::{
     make_list_answer, make_run_example, make_runner_example,
     parse_example_json, set_example_fields, set_head_repository,
     take_first_example,
 };
+pub(crate) use redirect::download_through_redirect;
 
 /// GitHub's example for listing an organization's runner groups.
 pub(crate) const RUNNER_GROUPS: &str =
@@ -44,7 +46,7 @@ pub(crate) const WORKFLOW_RUN: &str =
 pub(crate) const TOKEN: &str = "run-token";
 
 /// Drives an async case to completion from a bolero property's sync closure.
-pub(crate) fn block_on_case<Case: Future>(case: Case) -> Case::Output {
+pub(crate) fn block_on_case<ApiCase: Future>(case: ApiCase) -> ApiCase::Output {
     tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(case)
     })

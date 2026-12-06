@@ -5,7 +5,9 @@ pub(crate) use crate::tests::support::CaseError as Failure;
 use turboshard_setups::protocol::SourcePlace;
 
 /// Where the failure points into a file, if it does.
-pub(crate) fn placed(failure: &PlanCommandError) -> Option<SourcePlace> {
+pub(crate) fn find_failure_place(
+    failure: &PlanCommandError,
+) -> Option<SourcePlace> {
     match failure {
         PlanCommandError::Config(error) => error.source_place(),
         PlanCommandError::Setups(LocatedCheckErrors(problems)) => {

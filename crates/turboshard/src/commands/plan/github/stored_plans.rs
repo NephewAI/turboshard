@@ -17,7 +17,7 @@ pub(in crate::commands::plan) struct RecentPlan {
 
 /// A plan found for a recent run.
 #[derive(Debug, Clone)]
-pub(in crate::commands::plan) struct Recent {
+pub(in crate::commands::plan) struct FoundRecentPlan {
     /// The run it belongs to.
     pub(in crate::commands::plan) run: RunRef,
     /// What it holds.

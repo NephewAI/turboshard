@@ -10,7 +10,8 @@ use serde_json::Value;
 
 use self::kinds::{FleetCredential, FleetReply, TestFleet};
 use super::support::{
-    Case, CaseBudget, Failure, RUN_TOKEN, Setup, Where, Workspace,
+    CaseBudget, Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace,
+    RUN_TOKEN,
 };
 
 /// How many workspaces the property runs.
@@ -48,16 +49,19 @@ impl FleetScenario {
     }
 
     /// The plan that probes the fleets.
-    fn scenario_setup(&self) -> Setup {
-        let setup = Setup::run(5001);
+    fn scenario_setup(&self) -> PlanSetup {
+        let setup = PlanSetup::for_run(5001);
         self.list_owning_fleets().fold(setup, |setup, (at, _)| {
-            setup.var(&format!("POOL_TOKEN_{at}"), &format!("tok-{at}"))
+            setup.with_variable(
+                &format!("POOL_TOKEN_{at}"),
+                &format!("tok-{at}"),
+            )
         })
     }
 
     /// Serves what each token sees.
-    fn serve_fleets_into_case(&self, case: &Case) {
-        for place in [Where::Repository, Where::Group] {
+    fn serve_fleets_into_case(&self, case: &PlanCase) {
+        for place in [FleetPlace::Repository, FleetPlace::Group] {
             case.serve_fleet(place, RUN_TOKEN, &self.run.to_served());
         }
         self.list_owning_fleets().for_each(|(at, fleet)| {
@@ -106,11 +110,11 @@ fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them() {
         if !FLEETS.spend_case() {
             return Ok(());
         }
-        let case = Case::open(&Workspace::single())?;
+        let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
         case.write(".github/turboshard.yml", &scenario.scenario_config())?;
         scenario.serve_fleets_into_case(&case);
         let started = Instant::now();
-        let outcome = case.plan(&scenario.scenario_setup())?;
+        let outcome = case.plan_with(&scenario.scenario_setup())?;
         scenario.assert_plan_holds(&outcome.file, started.elapsed());
         Ok::<(), Failure>(())
     });

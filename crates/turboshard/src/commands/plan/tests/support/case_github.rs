@@ -5,10 +5,10 @@ use std::time::Duration;
 use httpmock::Method;
 use serde_json::{Value, json};
 
-use super::Case;
+use super::PlanCase;
 use crate::tests::support::MOCK_SERVER;
 
-impl Case {
+impl PlanCase {
     /// Serves the case's recent runs: push runs on `main`.
     pub(crate) fn serve_recent(&self, runs: &[u64]) {
         let owner = self.owner_name();
@@ -58,7 +58,7 @@ impl Case {
     }
 }
 
-impl Case {
+impl PlanCase {
     /// Answers every listing of the case's recent runs with `trouble`.
     pub(crate) fn serve_recent_trouble(&self, trouble: Duration, status: u16) {
         let path = format!(
@@ -73,7 +73,7 @@ impl Case {
     }
 }
 
-impl Case {
+impl PlanCase {
     /// Serves the case's artifact reads after `wait`, and gives the API's URL.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
         let team = format!("team_plan_{}", self.id);

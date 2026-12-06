@@ -16,11 +16,13 @@ mod setup;
 mod unwritable;
 mod workspace;
 
-pub(super) use self::case::Case;
-pub(super) use self::case_fleets::{Listed, RUN_TOKEN, Served, Tag, Where};
-pub(super) use self::case_stored::Cache;
-pub(super) use self::failure::{Attempt, Failure, placed};
-pub(super) use self::outcome::Outcome;
-pub(super) use self::setup::Setup;
-pub(super) use self::workspace::{CONFIG, Workspace};
+pub(super) use self::case::PlanCase;
+pub(super) use self::case_fleets::{
+    FleetPlace, FleetServing, ListedRunner, RUN_TOKEN, RunnerLabel,
+};
+pub(super) use self::case_stored::StoreCacheState;
+pub(super) use self::failure::{Attempt, Failure, find_failure_place};
+pub(super) use self::outcome::PlanOutcome;
+pub(super) use self::setup::PlanSetup;
+pub(super) use self::workspace::{CONFIG, PlanWorkspace};
 pub(super) use crate::tests::support::CaseBudget;

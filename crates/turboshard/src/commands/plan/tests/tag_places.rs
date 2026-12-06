@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, Failure, Setup, Workspace};
+use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
 use crate::commands::PlanCommandError;
 use turboshard_setups::protocol::{SourceColumn, SourceLine, SourcePlace};
 
@@ -11,7 +11,7 @@ use turboshard_setups::protocol::{SourceColumn, SourceLine, SourcePlace};
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum PlaceHome {
     /// The package's, which extends the root's.
-    Package,
+    WorkspacePackage,
     /// The root's.
     Root,
 }
@@ -20,7 +20,7 @@ impl PlaceHome {
     /// The file, its text, and the line its tag is on, at column 16.
     const fn to_file_place(self) -> (&'static str, &'static str, u32) {
         match self {
-            Self::Package => (
+            Self::WorkspacePackage => (
                 "packages/p0/turbo.json",
                 concat!(
                     "{\n  \"extends\": [\"//\"],\n  \"tasks\": {\n",
@@ -48,12 +48,12 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
         .exhaustive()
         .with_type::<PlaceHome>()
         .for_each(|home| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             let caps = "capabilities:\n  macos: { host: true }\n";
             case.write(".github/turboshard.yml", &format!("{CONFIG}{caps}"))?;
             let (path, text, line) = home.to_file_place();
             case.write(path, text)?;
-            let failure = case.attempt(&Setup::run(1))?.err();
+            let failure = case.attempt_plan(&PlanSetup::for_run(1))?.err();
             let expected = SourcePlace {
                 file: String::from(path),
                 line: SourceLine(line),

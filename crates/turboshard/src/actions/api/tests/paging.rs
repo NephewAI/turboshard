@@ -7,7 +7,8 @@ use httpmock::Method;
 use serde_json::Value;
 
 use super::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer,
+    make_runner_example,
 };
 
 /// A list of runners, and how many the server shows a page.
@@ -39,7 +40,7 @@ impl PagingCase {
     }
 
     /// The pages the server serves, each under its page number.
-    async fn serve_pages(&self, case: &Case) {
+    async fn serve_pages(&self, case: &ApiCase) {
         let (size, total) = (usize::from(self.size), self.total_runners());
         let claimed =
             total.saturating_add(usize::from(self.unread && self.full == 10));
@@ -49,8 +50,8 @@ impl PagingCase {
             let runners: Vec<_> =
                 (first..last).map(Self::example_runner).collect();
             let body = make_list_answer("runners", &runners, claimed);
-            let path = case.repo("/actions/runners");
-            case.route(Method::GET, &path, |when, then| {
+            let path = case.repo_path("/actions/runners");
+            case.add_route(Method::GET, &path, |when, then| {
                 when.query_param("per_page", "100")
                     .query_param("page", page.to_string());
                 then.status(200).body(body);
@@ -66,10 +67,11 @@ impl PagingCase {
 
     /// Reads the list and checks every runner came once, in order.
     async fn check_every_runner(&self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         self.serve_pages(&case).await;
-        let runners = case.github(support::TOKEN)?.repo_runners().await?;
-        case.close().await;
+        let runners =
+            case.github_client(support::TOKEN)?.repo_runners().await?;
+        case.close_case().await;
         let names: Vec<_> =
             runners.into_iter().map(|runner| runner.name).collect();
         let expected: Vec<_> = (0..self.total_runners())

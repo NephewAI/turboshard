@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, CaseBudget, Failure, Setup, Workspace};
+use super::support::{
+    CONFIG, CaseBudget, Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 /// How many workspaces the property runs.
 static AFFECTED: CaseBudget = CaseBudget::with_few_cases();
@@ -39,28 +41,32 @@ impl AffectedBase {
     }
 
     /// The plan, with the event's path when the event gives the base.
-    fn build_setup_for_case(self, case: &Case) -> Result<Setup, Failure> {
-        let setup = Setup::run(1);
+    fn build_setup_for_case(
+        self,
+        case: &PlanCase,
+    ) -> Result<PlanSetup, Failure> {
+        let setup = PlanSetup::for_run(1);
         let Self::Event = self else {
             return Ok(setup);
         };
         let event = r#"{"pull_request":{"base":{"sha":"HEAD"}}}"#;
         let path = case.write_temp("event.json", event)?;
-        Ok(setup.var("GITHUB_EVENT_PATH", &path.display().to_string()))
+        Ok(setup
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string()))
     }
 
     /// The tasks a plan from this base may hold, and those it must.
     fn build_expected_affected(
         self,
-        case: &Case,
-        workspace: &Workspace,
+        case: &PlanCase,
+        workspace: &PlanWorkspace,
         last: usize,
     ) -> AffectedExpectation {
         let of = |package: usize| format!("c{}-p{package}#", case.id);
-        let related: Vec<_> = workspace.reach(last).into_iter().collect();
+        let related: Vec<_> = workspace.reach_from(last).into_iter().collect();
         let related: Vec<String> =
             related.into_iter().chain([last]).map(of).collect();
-        let scripted = workspace.scripted(case.id);
+        let scripted = workspace.scripted_tasks(case.id);
         let near: BTreeSet<_> = scripted
             .into_iter()
             .filter(|id| related.iter().any(|own| id.starts_with(own)))
@@ -82,13 +88,15 @@ impl AffectedBase {
     /// Plans in a case from this base after the last package changed.
     fn assert_affected_holds(
         self,
-        workspace: &Workspace,
+        workspace: &PlanWorkspace,
     ) -> Result<(), Failure> {
-        let case = Case::open(workspace)?;
+        let case = PlanCase::open_case(workspace)?;
         case.write(".github/turboshard.yml", &self.affected_config())?;
-        let last = workspace.count().saturating_sub(1);
+        let last = workspace.count_packages().saturating_sub(1);
         case.write(&format!("packages/p{last}/src/index.txt"), "edited\n")?;
-        let planned = case.plan(&self.build_setup_for_case(&case)?)?.planned();
+        let planned = case
+            .plan_with(&self.build_setup_for_case(&case)?)?
+            .planned_task_ids();
         let AffectedExpectation { bound, edited } =
             self.build_expected_affected(&case, workspace, last);
         assert!(edited.is_subset(&planned), "{planned:?}");
@@ -99,7 +107,7 @@ impl AffectedBase {
 
 #[test]
 fn an_affected_plan_holds_only_the_tasks_of_what_changed_since_the_base() {
-    check!().with_type::<Workspace>().for_each(|workspace| {
+    check!().with_type::<PlanWorkspace>().for_each(|workspace| {
         if !AFFECTED.spend_case() {
             return Ok(());
         }

@@ -5,30 +5,36 @@ use bolero::check;
 
 use super::examples::ExampleListing;
 use super::support::{
-    self, Case, Failure, block_on_case, make_list_answer, set_head_repository,
-    take_first_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer,
+    set_head_repository, take_first_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::actions::api::{RunQuery, WorkflowPath};
 
 impl ExampleListing {
     /// Serves every example under the case's own paths.
-    async fn serve_examples(case: &Case) {
+    async fn serve_examples(case: &ApiCase) {
         let runs = set_head_repository(
             take_first_example(support::WORKFLOW_RUNS, "workflow_runs"),
-            &case.slug().to_string(),
+            &case.repo_slug().to_string(),
         );
-        case.serve(&case.org("/actions/runner-groups"), support::RUNNER_GROUPS)
-            .await;
-        case.serve(
-            &case.org("/actions/runner-groups/1/runners"),
+        case.serve_body(
+            &case.org_path("/actions/runner-groups"),
+            support::RUNNER_GROUPS,
+        )
+        .await;
+        case.serve_body(
+            &case.org_path("/actions/runner-groups/1/runners"),
             support::RUNNERS_IN_GROUP,
         )
         .await;
-        case.serve(&case.repo("/actions/runners"), support::RUNNERS_FOR_REPO)
-            .await;
-        case.serve(
-            &case.repo(BUILD_RUNS),
+        case.serve_body(
+            &case.repo_path("/actions/runners"),
+            support::RUNNERS_FOR_REPO,
+        )
+        .await;
+        case.serve_body(
+            &case.repo_path(BUILD_RUNS),
             make_list_answer("workflow_runs", &[runs], 1),
         )
         .await;
@@ -36,15 +42,15 @@ impl ExampleListing {
 
     /// Serves the example and reads it through the client.
     async fn read_example(self) -> Result<usize, Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         Self::serve_examples(&case).await;
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let group = "Default".to_owned();
         let query = RunQuery {
             workflow: WorkflowPath(BUILD_FILE.to_owned()),
             ..RunQuery::default()
         };
-        let org = case.slug().owner;
+        let org = case.repo_slug().owner;
         Ok(match self {
             Self::RunnersForRepo | Self::RunnersForOrg => {
                 github.repo_runners().await?.len()

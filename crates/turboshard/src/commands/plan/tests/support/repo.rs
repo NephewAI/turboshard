@@ -3,7 +3,7 @@
 use std::path::Path;
 
 use super::Failure;
-use super::workspace::{CONFIG, Workspace};
+use super::workspace::{CONFIG, PlanWorkspace};
 use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
@@ -17,7 +17,7 @@ const TURBO_JSON: &str = concat!(
     r#"}}"#,
 );
 
-impl Workspace {
+impl PlanWorkspace {
     /// Writes the workspace under `root` as case `id`, and commits it.
     pub(super) fn write_into(
         &self,

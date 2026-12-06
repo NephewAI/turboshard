@@ -31,7 +31,7 @@ const GITHUB: [(&str, &str); 17] = [
 ];
 
 /// The variables of a GitHub step with the runner's files in a directory.
-pub fn github(directory: &Path) -> Vec<(String, String)> {
+pub fn github_variables(directory: &Path) -> Vec<(String, String)> {
     let file = |name: &str| directory.join(name).to_string_lossy().into_owned();
     let files = ["OUTPUT", "STEP_SUMMARY", "ENV", "PATH", "STATE"];
     let files = files
@@ -44,7 +44,7 @@ pub fn github(directory: &Path) -> Vec<(String, String)> {
 }
 
 /// Runs the binary with these variables and none else that it reads.
-pub fn run(vars: &[(String, String)]) -> Output {
+pub fn run_binary(vars: &[(String, String)]) -> Output {
     let mut command = cargo_bin_cmd!("turboshard");
     for name in ProcessEnvironment::variable_names() {
         command.env_remove(name);
@@ -58,7 +58,7 @@ pub fn run(vars: &[(String, String)]) -> Output {
 }
 
 /// Lines the runner would read as a command, outside any stopped block.
-pub fn commands(text: &str) -> Vec<&str> {
+pub fn read_commands(text: &str) -> Vec<&str> {
     let lines = text.split(['\r', '\n']);
     let (found, _) =
         lines.fold((Vec::new(), None), |(mut found, open), line| {
@@ -85,6 +85,6 @@ pub fn commands(text: &str) -> Vec<&str> {
 }
 
 /// An input or other variable as a pair.
-pub fn var(name: &str, value: impl Into<String>) -> (String, String) {
+pub fn make_variable(name: &str, value: impl Into<String>) -> (String, String) {
     (name.to_owned(), value.into())
 }

@@ -4,8 +4,8 @@ use std::time::Duration;
 
 use tokio::time::timeout;
 
-use super::hub::Hub;
-use super::stored_plans::{Recent, RecentPlan, RunsPlan};
+use super::hub::WorkflowHub;
+use super::stored_plans::{FoundRecentPlan, RecentPlan, RunsPlan};
 use crate::actions::api::CallDeadline;
 use crate::actions::api::recent::RunRef;
 use turboshard_turbo::RemoteCache;
@@ -13,12 +13,12 @@ use turboshard_turbo::RemoteCache;
 /// The most time the recent-plan lookup gets, runs and plan together.
 const RECENT: Duration = Duration::from_secs(2);
 
-impl Hub {
+impl WorkflowHub {
     /// The newest recent run whose plan the cache holds; warns when none.
     pub(in crate::commands::plan) async fn recent_plan(
         &self,
         cache: &RemoteCache,
-    ) -> Option<Recent> {
+    ) -> Option<FoundRecentPlan> {
         let found = timeout(RECENT, self.first_plan(cache)).await;
         let found = found.unwrap_or_else(|_| {
             tracing::warn!("the recent-plan lookup ran out of time");
@@ -33,7 +33,7 @@ impl Hub {
     }
 
     /// Walks the recent runs, newest first, for one with a stored plan.
-    async fn first_plan(&self, cache: &RemoteCache) -> Option<Recent> {
+    async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
         let runs = self
             .client
             .recent_runs(
@@ -48,8 +48,8 @@ impl Hub {
             })
             .ok()?;
         for run in runs {
-            match cache.read_plan::<RecentPlan>(&self.key(run)).await {
-                Ok(Some(plan)) => return Some(Recent { run, plan }),
+            match cache.read_plan::<RecentPlan>(&self.plan_key(run)).await {
+                Ok(Some(plan)) => return Some(FoundRecentPlan { run, plan }),
                 Ok(None) => {}
                 Err(error) => {
                     tracing::warn!(%error, "couldn't read a recent run's plan");
@@ -71,7 +71,7 @@ impl Hub {
                 tracing::warn!(%error, "couldn't read the run to defer to");
             })
             .ok()?;
-        let key = self.key(RunRef::from(&run));
+        let key = self.plan_key(RunRef::from(&run));
         let plan = cache.read_plan::<RunsPlan>(&key).await;
         plan.map_err(|error| {
             tracing::warn!(%error, "couldn't read the deferred run's plan");

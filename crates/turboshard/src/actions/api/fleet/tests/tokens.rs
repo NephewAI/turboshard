@@ -8,7 +8,8 @@ use bolero_generator::TypeGenerator;
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
 use crate::actions::api::fleet::{FleetAnswer, FleetSource, RunnerFleet};
 use crate::actions::api::tests::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer,
+    make_runner_example,
 };
 use crate::actions::api::{ApiToken, CallDeadline};
 
@@ -81,16 +82,16 @@ impl TokenPlan {
 
 impl TokenPlan {
     /// Serves every token its own runner, named after the token.
-    async fn serve_each_token(case: &Case) {
+    async fn serve_each_token(case: &ApiCase) {
         for who in TokenHolder::ALL {
             let runner = make_runner_example(1, who.token_text());
             let runners = make_list_answer("runners", &[runner], 1);
-            let repo = case.repo(REPO_RUNNERS);
+            let repo = case.repo_path(REPO_RUNNERS);
             case.serve_to(&repo, who.token_text(), runners.clone())
                 .await;
-            let group = case.org(GROUP_RUNNERS);
+            let group = case.org_path(GROUP_RUNNERS);
             case.serve_to(&group, who.token_text(), runners).await;
-            let groups = case.org(GROUPS);
+            let groups = case.org_path(GROUPS);
             case.serve_to(&groups, who.token_text(), support::RUNNER_GROUPS)
                 .await;
         }
@@ -98,7 +99,7 @@ impl TokenPlan {
 
     /// Probes the plans together and checks each got its own token's runner.
     async fn probe_all(plans: &[Self; 3]) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         Self::serve_each_token(&case).await;
         let fleets = plans
             .iter()
@@ -106,9 +107,9 @@ impl TokenPlan {
             .map(TokenPlan::fleet_for_plan)
             .enumerate();
         let deadline = CallDeadline(Duration::from_secs(10));
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let answers = github.probe_fleets(fleets, deadline).await;
-        case.close().await;
+        case.close_case().await;
         for (index, plan) in plans.iter().enumerate() {
             let named = plan.expected_runner();
             assert!(matches!(

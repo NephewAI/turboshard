@@ -3,8 +3,8 @@
 use serde::Serialize;
 use serde_json::Value;
 
-use super::Case;
 use super::Failure;
+use super::PlanCase;
 use crate::commands::plan::plan_file::store_plan_in_cache;
 use crate::environment::LogLevel;
 use crate::logging::LoggingSetup;
@@ -15,14 +15,14 @@ use turboshard_turbo::{RemoteCache, TurboSettings};
 
 /// Whether the cache has already shut down when the plan is stored.
 #[derive(Debug, Clone, Copy, bolero_generator::TypeGenerator)]
-pub(crate) enum Cache {
+pub(crate) enum StoreCacheState {
     /// Uploads are accepted.
     Live,
     /// The cache refuses every upload and its finish.
     Closed,
 }
 
-impl Case {
+impl PlanCase {
     /// Stores `value` as the plan of run `id`, first attempt.
     pub(crate) fn store_plan<Plan: Serialize + Sync>(
         &self,
@@ -51,13 +51,13 @@ impl Case {
     /// The annotations stored `value` raises on a cache in `state`.
     pub(crate) fn store_plan_annotations<Plan: Serialize + Sync>(
         &self,
-        state: Cache,
+        state: StoreCacheState,
         value: &Plan,
     ) -> Result<String, Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
         let _entered = runtime.enter();
         let cache = self.stored_cache()?;
-        if matches!(state, Cache::Closed) {
+        if matches!(state, StoreCacheState::Closed) {
             runtime.block_on(cache.finish_uploads())?;
         }
         let seen = CaptureBuffer::default();

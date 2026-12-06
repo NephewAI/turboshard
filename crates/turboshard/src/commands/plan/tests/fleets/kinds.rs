@@ -5,14 +5,17 @@ use std::time::Duration;
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
-use crate::commands::plan::tests::support::{Listed, Served, Tag, Where};
+use crate::commands::plan::tests::support::{
+    FleetPlace, FleetServing, ListedRunner, RunnerLabel,
+};
 
 /// What GitHub answers a token's probe with.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) enum FleetReply {
     /// A list of runners.
     Runners(
-        #[generator(produce::<Vec<_>>().with().len(0usize..=4))] Vec<Listed>,
+        #[generator(produce::<Vec<_>>().with().len(0usize..=4))]
+        Vec<ListedRunner>,
     ),
     /// This many runners, every one online, idle and labelled.
     Idle(#[generator(1..5u8)] u8),
@@ -24,11 +27,11 @@ pub(super) enum FleetReply {
 
 impl FleetReply {
     /// The runners the answer lists, when it lists any.
-    fn read_listing(&self) -> Option<Vec<Listed>> {
-        let free = Listed {
+    fn read_listing(&self) -> Option<Vec<ListedRunner>> {
+        let free = ListedRunner {
             presence: RunnerConnection::Online,
             activity: RunnerJobState::Idle,
-            tag: Tag::Carries,
+            tag: RunnerLabel::Carries,
         };
         match self {
             Self::Runners(listed) => Some(listed.clone()),
@@ -38,22 +41,22 @@ impl FleetReply {
     }
 
     /// What the mock serves.
-    pub(super) fn to_served(&self) -> Served {
+    pub(super) fn to_served(&self) -> FleetServing {
         self.read_listing().map_or_else(
             || match self {
-                Self::Slow => Served::After(Duration::from_millis(1500)),
-                _ => Served::Refused,
+                Self::Slow => FleetServing::After(Duration::from_millis(1500)),
+                _ => FleetServing::Refused,
             },
-            Served::Runners,
+            FleetServing::Runners,
         )
     }
 
     /// The free runners of a pool leaving `reserve`: online, idle, labelled.
     pub(super) fn count_free_slots(&self, reserve: u16) -> u16 {
-        let free = |each: &&Listed| {
+        let free = |each: &&ListedRunner| {
             each.presence == RunnerConnection::Online
                 && each.activity == RunnerJobState::Idle
-                && each.tag == Tag::Carries
+                && each.tag == RunnerLabel::Carries
         };
         let idle = self.read_listing().map_or(0, |listed| {
             u16::try_from(listed.iter().filter(free).count()).unwrap_or(0)
@@ -77,7 +80,7 @@ pub(super) enum FleetCredential {
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct TestFleet {
     /// Where its runners are listed.
-    pub(super) place: Where,
+    pub(super) place: FleetPlace,
     /// Its token.
     pub(super) credential: FleetCredential,
     /// What its own token sees.
@@ -91,8 +94,8 @@ impl TestFleet {
     /// The pool's config.
     pub(super) fn fleet_config(&self, index: usize) -> String {
         let probe = match self.place {
-            Where::Repository => "repo-runners: true",
-            Where::Group => "runner-group: Default",
+            FleetPlace::Repository => "repo-runners: true",
+            FleetPlace::Group => "runner-group: Default",
         };
         let token = match self.credential {
             FleetCredential::Run => String::new(),

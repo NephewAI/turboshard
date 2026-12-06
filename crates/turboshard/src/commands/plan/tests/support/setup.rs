@@ -2,7 +2,7 @@
 
 /// One plan's inputs and run id.
 #[derive(Debug, Clone)]
-pub(crate) struct Setup {
+pub(crate) struct PlanSetup {
     /// The run id.
     pub(super) run: u64,
     /// The action's inputs besides `command`.
@@ -11,9 +11,9 @@ pub(crate) struct Setup {
     pub(super) vars: Vec<(String, String)>,
 }
 
-impl Setup {
+impl PlanSetup {
     /// A plan of run `run` with default inputs.
-    pub(crate) fn run(run: u64) -> Self {
+    pub(crate) fn for_run(run: u64) -> Self {
         Self {
             run,
             inputs: Vec::new(),
@@ -23,7 +23,7 @@ impl Setup {
 
     /// The same with one more input.
     #[must_use]
-    pub(crate) fn input(mut self, name: &str, value: &str) -> Self {
+    pub(crate) fn with_input(mut self, name: &str, value: &str) -> Self {
         let pair = (String::from(name), String::from(value));
         self.inputs.push(pair);
         self
@@ -31,7 +31,7 @@ impl Setup {
 
     /// The same with one more environment variable.
     #[must_use]
-    pub(crate) fn var(mut self, name: &str, value: &str) -> Self {
+    pub(crate) fn with_variable(mut self, name: &str, value: &str) -> Self {
         self.vars.push((name.to_owned(), value.to_owned()));
         self
     }

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use tracing::Instrument as _;
 use turboshard_plan::{FreeRunners, PoolName};
 
-use super::github::{EventFile, FixedFleets, Hub, Recent};
+use super::github::{EventFile, FixedFleets, FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
@@ -17,9 +17,9 @@ use turboshard_turbo::graph::{
 /// What GitHub said while turbo hashed, and the client to ask it more.
 pub(super) struct GitHubView {
     /// GitHub, when it can be asked.
-    pub(super) hub: Option<Hub>,
+    pub(super) hub: Option<WorkflowHub>,
     /// A recent plan, if one was found.
-    pub(super) recent: Option<Recent>,
+    pub(super) recent: Option<FoundRecentPlan>,
     /// Free runners of each fixed fleet.
     pub(super) free: BTreeMap<PoolName, FreeRunners>,
 }
@@ -57,8 +57,8 @@ pub(super) async fn hash_and_look_up(
 fn connect_hub(
     environment: &ProcessEnvironment,
     event: &EventFile,
-) -> Option<Hub> {
-    let hub = Hub::connect(environment, event);
+) -> Option<WorkflowHub> {
+    let hub = WorkflowHub::connect_to_github(environment, event);
     hub.inspect_err(|error| {
         tracing::warn!(
             "GitHub can't be asked, so no recent plan and no fleet counts: \
@@ -84,9 +84,9 @@ fn open_lookup(
 /// The recent plan, when there is a GitHub and a cache to look in.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn find_recent(
-    hub: Option<&Hub>,
+    hub: Option<&WorkflowHub>,
     cache: Option<&RemoteCache>,
-) -> Option<Recent> {
+) -> Option<FoundRecentPlan> {
     let Some((hub, cache)) = hub.zip(cache) else {
         tracing::warn!("no recent plan: GitHub or the cache is missing");
         return None;

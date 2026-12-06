@@ -7,7 +7,7 @@ use httpmock::Method;
 use serde_json::{Map, Value, json};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
-use super::Case;
+use super::PlanCase;
 use crate::tests::support::MOCK_SERVER;
 
 /// The runners of a repository, as GitHub recorded them.
@@ -23,7 +23,7 @@ pub(crate) const RUN_TOKEN: &str = "run-token";
 
 /// Whether a runner carries the label the pools ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(crate) enum Tag {
+pub(crate) enum RunnerLabel {
     /// It has the label.
     Carries,
     /// It has another.
@@ -32,20 +32,20 @@ pub(crate) enum Tag {
 
 /// A runner as a fleet lists it.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(crate) struct Listed {
+pub(crate) struct ListedRunner {
     /// Whether it is connected.
     pub(crate) presence: RunnerConnection,
     /// Whether it is running a job.
     pub(crate) activity: RunnerJobState,
     /// Its label.
-    pub(crate) tag: Tag,
+    pub(crate) tag: RunnerLabel,
 }
 
 /// What GitHub does when a fleet is asked.
 #[derive(Debug, Clone)]
-pub(crate) enum Served {
+pub(crate) enum FleetServing {
     /// Lists these runners.
-    Runners(Vec<Listed>),
+    Runners(Vec<ListedRunner>),
     /// Refuses.
     Refused,
     /// Answers after this long.
@@ -54,25 +54,27 @@ pub(crate) enum Served {
 
 /// Where a fleet's runners are listed.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
-pub(crate) enum Where {
+pub(crate) enum FleetPlace {
     /// The repository's own runners.
     Repository,
     /// The org's first runner group.
     Group,
 }
 
-impl Case {
+impl PlanCase {
     /// Serves the fleet at `place` to callers with `token`.
     pub(crate) fn serve_fleet(
         &self,
-        place: Where,
+        place: FleetPlace,
         token: &str,
-        served: &Served,
+        served: &FleetServing,
     ) {
         let owner = self.owner_name();
         let path = match place {
-            Where::Repository => format!("/repos/{owner}/repo/actions/runners"),
-            Where::Group => {
+            FleetPlace::Repository => {
+                format!("/repos/{owner}/repo/actions/runners")
+            }
+            FleetPlace::Group => {
                 self.serve_groups(token);
                 format!("/orgs/{owner}/actions/runner-groups/1/runners")
             }
@@ -84,13 +86,13 @@ impl Case {
                 .path(path)
                 .header("authorization", bearer);
             match served {
-                Served::Runners(listed) => {
+                FleetServing::Runners(listed) => {
                     then.status(200).body(Self::runners_json(&listed));
                 }
-                Served::Refused => {
+                FleetServing::Refused => {
                     then.status(403);
                 }
-                Served::After(wait) => {
+                FleetServing::After(wait) => {
                     let empty = Self::runners_json(&[]);
                     then.status(200).body(empty).delay(wait);
                 }
@@ -111,7 +113,7 @@ impl Case {
     }
 
     /// The fixture's first runner once per listed runner, as edited.
-    fn runners_json(listed: &[Listed]) -> String {
+    fn runners_json(listed: &[ListedRunner]) -> String {
         let fixture: Value = serde_json::from_str(RUNNERS).unwrap_or_default();
         let template = fixture.pointer("/runners/0").cloned();
         let runners: Vec<Value> = listed
@@ -123,7 +125,11 @@ impl Case {
     }
 
     /// The template, edited into the listed runner.
-    fn runner_json(template: Option<&Value>, listed: Listed, id: u32) -> Value {
+    fn runner_json(
+        template: Option<&Value>,
+        listed: ListedRunner,
+        id: u32,
+    ) -> Value {
         let mut runner = template
             .and_then(Value::as_object)
             .cloned()
@@ -133,8 +139,8 @@ impl Case {
             RunnerConnection::Offline => "offline",
         };
         let name = match listed.tag {
-            Tag::Carries => "x",
-            Tag::Lacks => "y",
+            RunnerLabel::Carries => "x",
+            RunnerLabel::Lacks => "y",
         };
         let label = json!({"id": 1, "name": name, "type": "custom"});
         runner.insert("id".to_owned(), json!(id));

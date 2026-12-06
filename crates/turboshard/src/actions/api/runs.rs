@@ -47,7 +47,7 @@ impl GitHubClient {
                 let filters = RunFilters {
                     branch: query.branch.as_deref(),
                     event: query.event.as_deref(),
-                    status: query.status.map(RunStatus::filter),
+                    status: query.status.map(RunStatus::filter_text),
                     per_page: PAGE_SIZE,
                     page,
                 };

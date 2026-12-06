@@ -13,7 +13,7 @@ use serde_json::Value;
 use super::{RUNS, WORKFLOW};
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::tests::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
 use crate::actions::api::{CallDeadline, RunAttempt, RunId, WorkflowPath};
@@ -48,10 +48,12 @@ impl ListedRun {
     }
 
     /// The run as GitHub lists it in the case's repository.
-    fn run_json(self, index: usize, case: &Case) -> Value {
+    fn run_json(self, index: usize, case: &ApiCase) -> Value {
         let id = Self::run_number(index);
         let run = match self.origin {
-            ListedOrigin::Own => make_run_example(id, &case.slug().to_string()),
+            ListedOrigin::Own => {
+                make_run_example(id, &case.repo_slug().to_string())
+            }
             ListedOrigin::Fork => make_run_example(id, "stranger/octo-repo"),
         };
         let at = DateTime::from_timestamp(i64::from(self.updated), 0);
@@ -65,7 +67,7 @@ impl ListedRun {
     }
 
     /// Serves one listing: the queue's, or the default branch's pushes.
-    async fn serve_listing(runs: &[Self; 8], case: &Case, queued: bool) {
+    async fn serve_listing(runs: &[Self; 8], case: &ApiCase, queued: bool) {
         let listed: Vec<Value> = runs
             .iter()
             .enumerate()
@@ -78,7 +80,7 @@ impl ListedRun {
         } else {
             [("event", "push"), ("branch", "main")]
         };
-        case.route(Method::GET, &case.repo(RUNS), |when, then| {
+        case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
             filters.into_iter().fold(when, |when, (name, value)| {
                 when.query_param(name, value)
             });
@@ -109,10 +111,10 @@ impl ListedRun {
 
     /// Looks the runs up and checks them against what was served.
     async fn check_lookup(runs: &[Self; 8]) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         Self::serve_listing(runs, &case, false).await;
         Self::serve_listing(runs, &case, true).await;
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let found = github
             .recent_runs(
                 &WorkflowPath(WORKFLOW.to_owned()),
@@ -121,7 +123,7 @@ impl ListedRun {
             )
             .await?;
         assert_eq!(found, Self::expected_runs(runs));
-        case.close().await;
+        case.close_case().await;
         Ok(())
     }
 }

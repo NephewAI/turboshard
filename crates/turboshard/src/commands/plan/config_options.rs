@@ -55,7 +55,7 @@ pub(super) fn load_options(
         SelectRun::Affected => pick_affected_base(
             &settings,
             loaded.config.select.base.clone(),
-            event.base(),
+            event.base_commit(),
         ),
         SelectRun::Misses | SelectRun::All => None,
     };

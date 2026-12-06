@@ -60,13 +60,13 @@ fn the_event_gives_the_default_branch_and_the_base() {
         let dir = tempfile::tempdir()?;
         let path = dir.path().join("event.json");
         std::fs::write(&path, payload.to_json_value().to_string())?;
-        let read = EventFile::read(Some(&path));
+        let read = EventFile::read_event_file(Some(&path));
         let named = payload.0.contains(&EventPart::Repository);
         let branch = if named { "trunk" } else { "main" };
         assert_eq!(read.default_branch(), branch);
-        let base = read.base();
+        let base = read.base_commit();
         assert_eq!(base.as_deref(), payload.base_name());
-        assert_eq!(EventFile::read(None).base(), None);
+        assert_eq!(EventFile::read_event_file(None).base_commit(), None);
         Ok::<(), std::io::Error>(())
     });
 }

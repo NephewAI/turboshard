@@ -10,7 +10,8 @@ use super::{GROUPS, REPO_RUNNERS};
 use crate::actions::api::CallDeadline;
 use crate::actions::api::fleet::FleetAnswer;
 use crate::actions::api::tests::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer,
+    make_runner_example,
 };
 
 /// A deadline a failing probe never nears, even in a slow build.
@@ -25,17 +26,17 @@ impl TokenKind {
         self,
         stall: Option<Duration>,
     ) -> Result<FleetAnswer, Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         let body =
             make_list_answer("runners", &[make_runner_example(1, "box")], 1);
-        for path in [case.repo(REPO_RUNNERS), case.org(GROUPS)] {
+        for path in [case.repo_path(REPO_RUNNERS), case.org_path(GROUPS)] {
             match stall {
                 Some(wait) => {
                     let get = httpmock::Method::GET;
                     case.serve_slowly(get, &path, wait, body.clone()).await;
                 }
                 None => {
-                    case.refuse(httpmock::Method::GET, &path, 500).await;
+                    case.serve_refusal(httpmock::Method::GET, &path, 500).await;
                 }
             }
         }
@@ -44,7 +45,7 @@ impl TokenKind {
             token: None,
         };
         let deadline = stall.map_or(PATIENT, |_| SHORT);
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let mut answers = github
             .probe_fleets([(0, plan.fleet_for_plan())], deadline)
             .await;

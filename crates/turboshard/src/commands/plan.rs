@@ -74,7 +74,8 @@ impl PlanInputs {
     ) -> Result<(), PlanCommandError> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
         let loaded = read_config(self, &workspace)?;
-        let event = EventFile::read(environment.run.event_path.as_deref());
+        let event =
+            EventFile::read_event_file(environment.run.event_path.as_deref());
         let run = self.pick_run(loaded.config.select.run);
         let options = load_options(&loaded, &event, environment, run);
         let selected = loaded.config.select_profile(&self.profile, self.max)?;

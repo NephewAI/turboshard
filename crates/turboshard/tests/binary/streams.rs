@@ -2,7 +2,9 @@
 
 use bolero::{check, produce};
 
-use super::support::{commands, github, run, var};
+use super::support::{
+    github_variables, make_variable, read_commands, run_binary,
+};
 
 #[test]
 fn install_puts_the_binary_on_the_path_and_outputs_where_it_is() {
@@ -11,10 +13,10 @@ fn install_puts_the_binary_on_the_path_and_outputs_where_it_is() {
         .exhaustive()
         .for_each(|debug| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
-            vars.push(var("INPUT_COMMAND", "install"));
-            vars.extend(debug.then(|| var("RUNNER_DEBUG", "1")));
-            assert_eq!(run(&vars).status.code(), Some(0));
+            let mut vars = github_variables(directory.path());
+            vars.push(make_variable("INPUT_COMMAND", "install"));
+            vars.extend(debug.then(|| make_variable("RUNNER_DEBUG", "1")));
+            assert_eq!(run_binary(&vars).status.code(), Some(0));
             let outputs =
                 std::fs::read_to_string(directory.path().join("output"))?;
             let path = std::fs::read_to_string(directory.path().join("path"))?;
@@ -36,18 +38,18 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
         .with_iterations(48)
         .for_each(|text| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
+            let mut vars = github_variables(directory.path());
             let text = text.clone().replace('\0', "");
             let hostile = format!("{text}\n::error::injected from stderr");
             vars.extend([
-                var("INPUT_COMMAND", "gate"),
-                var("INPUT_FAIL", hostile),
+                make_variable("INPUT_COMMAND", "gate"),
+                make_variable("INPUT_FAIL", hostile),
             ]);
-            let output = run(&vars);
+            let output = run_binary(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(output.stdout.is_empty());
-            let ours = commands(&stderr);
+            let ours = read_commands(&stderr);
             assert_eq!(ours.len(), 1, "{stderr}");
             assert!(ours.iter().all(|line| line.starts_with("::error::")));
             Ok::<(), std::io::Error>(())
@@ -61,15 +63,15 @@ fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
         .with_iterations(48)
         .for_each(|text| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
+            let mut vars = github_variables(directory.path());
             let name = text.clone().replace('\0', "");
             let hostile = format!("{name}\n::error::injected from the report");
-            vars.push(var("INPUT_COMMAND", hostile));
-            let output = run(&vars);
+            vars.push(make_variable("INPUT_COMMAND", hostile));
+            let output = run_binary(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(output.stdout.is_empty());
-            assert_eq!(commands(&stderr).len(), 1, "{stderr}");
+            assert_eq!(read_commands(&stderr).len(), 1, "{stderr}");
             Ok::<(), std::io::Error>(())
         });
 }
@@ -81,15 +83,17 @@ fn colour_is_on_unless_no_color_asks_for_plain_text() {
         .exhaustive()
         .for_each(|no_color| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
-            vars.extend(no_color.then(|| var("NO_COLOR", "1")));
-            let gate =
-                [var("INPUT_COMMAND", "gate"), var("INPUT_FAIL", "held")];
-            let unknown = [var("INPUT_COMMAND", "nope")];
+            let mut vars = github_variables(directory.path());
+            vars.extend(no_color.then(|| make_variable("NO_COLOR", "1")));
+            let gate = [
+                make_variable("INPUT_COMMAND", "gate"),
+                make_variable("INPUT_FAIL", "held"),
+            ];
+            let unknown = [make_variable("INPUT_COMMAND", "nope")];
             for inputs in [gate.to_vec(), unknown.to_vec()] {
                 let mut vars = vars.clone();
                 vars.extend(inputs);
-                let output = run(&vars);
+                let output = run_binary(&vars);
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 assert_eq!(stderr.contains('\u{1b}'), !*no_color, "{stderr:?}");
             }

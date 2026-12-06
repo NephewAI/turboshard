@@ -5,8 +5,8 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_runner_example,
-    set_example_fields, take_first_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer,
+    make_runner_example, set_example_fields, take_first_example,
 };
 
 /// Which of two groups of one name comes first in the listing.
@@ -33,7 +33,7 @@ impl GroupOrder {
 
     /// Reads the runners of group `shared`, which two groups are named.
     async fn check_group_runners(self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         let (own, inherited) = (
             Self::example_group(10, false),
             Self::example_group(20, true),
@@ -43,17 +43,17 @@ impl GroupOrder {
             Self::InheritedFirst => [inherited, own],
         };
         let listing = make_list_answer("runner_groups", &groups, 2);
-        case.serve(&case.org("/actions/runner-groups"), listing)
+        case.serve_body(&case.org_path("/actions/runner-groups"), listing)
             .await;
         for (id, name) in [(10, "own"), (20, "inherited")] {
             let runners =
                 make_list_answer("runners", &[make_runner_example(1, name)], 1);
             let path =
-                case.org(&format!("/actions/runner-groups/{id}/runners"));
-            case.serve(&path, runners).await;
+                case.org_path(&format!("/actions/runner-groups/{id}/runners"));
+            case.serve_body(&path, runners).await;
         }
-        let github = case.github(support::TOKEN)?;
-        let org = case.slug().owner;
+        let github = case.github_client(support::TOKEN)?;
+        let org = case.repo_slug().owner;
         let group = "shared".to_owned();
         let found = github.runner_group_runners(&org, &group).await?;
         let names: Vec<_> =

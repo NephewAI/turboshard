@@ -74,7 +74,10 @@ impl PlanReport<'_> {
     }
 
     /// The reasons for each task the `explain` input named, as log lines.
-    pub(in crate::commands::plan) fn explain(&self, log: &mut impl Write) {
+    pub(in crate::commands::plan) fn log_explanations(
+        &self,
+        log: &mut impl Write,
+    ) {
         let mut lines = self.plan.explanations.iter().flat_map(|explanation| {
             let reasons = explanation.reasons.iter().map(|reason| {
                 let step = format!("{:?}", reason.step).to_lowercase();

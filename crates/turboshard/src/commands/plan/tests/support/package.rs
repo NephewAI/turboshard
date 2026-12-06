@@ -9,7 +9,7 @@ use super::Failure;
 
 /// Whether a package defines a script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
-pub(crate) enum Script {
+pub(crate) enum ScriptPresence {
     /// A script that takes a moment and writes its output.
     Pass,
     /// No script.
@@ -18,17 +18,17 @@ pub(crate) enum Script {
 
 /// One package of a workspace.
 #[derive(Debug, Clone, TypeGenerator)]
-pub(crate) struct Package {
+pub(crate) struct WorkspacePackage {
     /// Bit `n` depends on package `n`, when that comes earlier.
     #[generator(0..8u8)]
     pub(super) links: u8,
     /// The `build` script.
-    pub(super) build: Script,
+    pub(super) build: ScriptPresence,
     /// The `test` script.
-    pub(super) test: Script,
+    pub(super) test: ScriptPresence,
 }
 
-impl Script {
+impl ScriptPresence {
     /// The package.json script, when there is one.
     fn find_package_text(self, name: &str) -> Option<String> {
         matches!(self, Self::Pass).then(|| {
@@ -37,7 +37,7 @@ impl Script {
     }
 }
 
-impl Package {
+impl WorkspacePackage {
     /// The earlier packages this one depends on.
     pub(super) fn find_deps_at(&self, at: usize) -> Vec<usize> {
         [1u8, 2, 4]

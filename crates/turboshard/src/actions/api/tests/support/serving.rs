@@ -4,12 +4,12 @@ use std::time::Duration;
 
 use httpmock::{Method, Mock, Then, When};
 
-use super::case::Case;
+use super::case::ApiCase;
 use crate::tests::support::MOCK_SERVER;
 
-impl Case {
+impl ApiCase {
     /// Answers `path`; `spec` adds the rest.
-    pub(crate) async fn route(
+    pub(crate) async fn add_route(
         &self,
         method: Method,
         path: &str,
@@ -27,13 +27,13 @@ impl Case {
     }
 
     /// Answers a GET of `path` with `body`, as JSON.
-    pub(crate) async fn serve(
+    pub(crate) async fn serve_body(
         &self,
         path: &str,
         body: impl Into<String>,
     ) -> Mock<'static> {
         let body = body.into();
-        self.route(Method::GET, path, |_, then| {
+        self.add_route(Method::GET, path, |_, then| {
             then.status(200)
                 .header("content-type", "application/json")
                 .body(body);
@@ -49,7 +49,7 @@ impl Case {
         body: impl Into<String>,
     ) -> Mock<'static> {
         let (body, bearer) = (body.into(), format!("Bearer {token}"));
-        self.route(Method::GET, path, |when, then| {
+        self.add_route(Method::GET, path, |when, then| {
             when.header("authorization", bearer);
             then.status(200).body(body);
         })
@@ -57,13 +57,13 @@ impl Case {
     }
 
     /// Answers `path` with `status` and a GitHub error body.
-    pub(crate) async fn refuse(
+    pub(crate) async fn serve_refusal(
         &self,
         method: Method,
         path: &str,
         status: u16,
     ) -> Mock<'static> {
-        self.route(method, path, |_, then| {
+        self.add_route(method, path, |_, then| {
             then.status(status)
                 .header("content-type", "application/json")
                 .body(r#"{"message":"refused"}"#);
@@ -80,7 +80,7 @@ impl Case {
         body: impl Into<String>,
     ) -> Mock<'static> {
         let body = body.into();
-        self.route(method, path, |_, then| {
+        self.add_route(method, path, |_, then| {
             then.status(200).body(body).delay(wait);
         })
         .await

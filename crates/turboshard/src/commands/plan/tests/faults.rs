@@ -3,7 +3,9 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, Failure, Setup, Workspace, placed};
+use super::support::{
+    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
+};
 
 /// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
@@ -78,11 +80,11 @@ impl PlanFault {
     }
 
     /// The plan to run on the broken case.
-    fn fault_setup(self) -> Setup {
-        let setup = Setup::run(1);
+    fn fault_setup(self) -> PlanSetup {
+        let setup = PlanSetup::for_run(1);
         match self {
-            Self::NoConfig => setup.input("config", "absent.yml"),
-            Self::UnknownProfile => setup.input("profile", "ghost"),
+            Self::NoConfig => setup.with_input("config", "absent.yml"),
+            Self::UnknownProfile => setup.with_input("profile", "ghost"),
             _ => setup,
         }
     }
@@ -94,14 +96,14 @@ fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
         .exhaustive()
         .with_type::<PlanFault>()
         .for_each(|fault| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             fault
                 .fault_files()
                 .into_iter()
                 .try_for_each(|(path, text)| case.write(path, &text))?;
-            let failure = case.attempt(&fault.fault_setup())?.err();
+            let failure = case.attempt_plan(&fault.fault_setup())?.err();
             assert!(failure.is_some());
-            let located = failure.as_ref().and_then(placed);
+            let located = failure.as_ref().and_then(find_failure_place);
             assert_eq!(located.is_some(), fault.is_located(), "{failure:?}");
             Ok::<(), Failure>(())
         });

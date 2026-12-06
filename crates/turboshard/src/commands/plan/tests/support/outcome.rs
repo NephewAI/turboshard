@@ -10,7 +10,7 @@ use turboshard_setups::protocol::EntryName;
 
 /// What a plan wrote.
 #[derive(Debug)]
-pub(crate) struct Outcome {
+pub(crate) struct PlanOutcome {
     /// The outputs, last write of each.
     pub(crate) outputs: BTreeMap<EntryName, String>,
     /// The step summary.
@@ -21,9 +21,12 @@ pub(crate) struct Outcome {
     pub(crate) file: Value,
 }
 
-impl Outcome {
+impl PlanOutcome {
     /// An output's text.
-    pub(crate) fn output(&self, name: &'static str) -> Result<&str, Failure> {
+    pub(crate) fn output_text(
+        &self,
+        name: &'static str,
+    ) -> Result<&str, Failure> {
         let value = self.outputs.get(name);
         value
             .map(AsRef::as_ref)
@@ -31,29 +34,33 @@ impl Outcome {
     }
 
     /// Whether an output was set.
-    pub(crate) fn has(&self, name: &str) -> bool {
+    pub(crate) fn has_output(&self, name: &str) -> bool {
         self.outputs.contains_key(name)
     }
 
     /// A matrices output.
-    pub(crate) fn matrices(
+    pub(crate) fn read_matrices(
         &self,
         name: &'static str,
     ) -> Result<GroupMatrices, Failure> {
-        Ok(serde_json::from_str(self.output(name)?)?)
+        Ok(serde_json::from_str(self.output_text(name)?)?)
     }
 
     /// Every entry of the `matrices` output.
-    pub(crate) fn entries(&self) -> Result<Vec<MatrixEntry>, Failure> {
-        Ok(self.matrices("matrices")?.into_values().flatten().collect())
+    pub(crate) fn read_entries(&self) -> Result<Vec<MatrixEntry>, Failure> {
+        Ok(self
+            .read_matrices("matrices")?
+            .into_values()
+            .flatten()
+            .collect())
     }
 
     /// The task ids a matrices output lists.
-    pub(crate) fn listed(
+    pub(crate) fn list_task_ids(
         &self,
         name: &'static str,
     ) -> Result<BTreeSet<String>, Failure> {
-        let matrices = self.matrices(name)?;
+        let matrices = self.read_matrices(name)?;
         let entries = matrices.values().flatten();
         let tasks = entries.flat_map(|entry| entry.tasks.iter());
         Ok(tasks.map(|task| task.id.to_string()).collect())

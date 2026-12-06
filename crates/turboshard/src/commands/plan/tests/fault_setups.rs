@@ -3,7 +3,9 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Case, Failure, Setup, Workspace, placed};
+use super::support::{
+    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
+};
 
 /// A composite action whose step reads `secrets`.
 const BAD_ACTION: &str = concat!(
@@ -82,14 +84,14 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
         .exhaustive()
         .with_type::<RefusedSetup>()
         .for_each(|refused| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             if let RefusedSetup::BadLocalAction = refused {
                 case.write(".github/actions/bad/action.yml", BAD_ACTION)?;
             }
             let config = format!("{CONFIG}{}", refused.refused_capabilities());
             case.write(".github/turboshard.yml", &config)?;
-            let failure = case.attempt(&Setup::run(1))?.err();
-            let at = failure.as_ref().and_then(placed);
+            let failure = case.attempt_plan(&PlanSetup::for_run(1))?.err();
+            let at = failure.as_ref().and_then(find_failure_place);
             let shown = failure.as_ref().map(ToString::to_string);
             let said_at =
                 at.as_ref()
@@ -113,11 +115,11 @@ fn a_setup_with_a_timeout_and_a_may_fail_flag_is_planned_either_way() {
         .exhaustive()
         .with_type::<TakenSetup>()
         .for_each(|taken| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             let config = format!("{CONFIG}{}", taken.taken_capabilities());
             case.write(".github/turboshard.yml", &config)?;
-            let outcome = case.plan(&Setup::run(1))?;
-            assert_eq!(outcome.output("tasks")?, "2");
+            let outcome = case.plan_with(&PlanSetup::for_run(1))?;
+            assert_eq!(outcome.output_text("tasks")?, "2");
             Ok::<(), Failure>(())
         });
 }

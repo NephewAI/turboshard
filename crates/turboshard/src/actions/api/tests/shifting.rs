@@ -7,7 +7,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::paging::PagingCase;
-use super::support::{self, Case, Failure, block_on_case, make_list_answer};
+use super::support::{self, ApiCase, Failure, block_on_case, make_list_answer};
 use httpmock::Method;
 
 /// A list that shifts while it is read: pages repeat items, totals move.
@@ -54,7 +54,7 @@ impl ShiftingPages {
     }
 
     /// Serves all ten pages, each with its own total.
-    async fn serve_ten_pages(&self, case: &Case) {
+    async fn serve_ten_pages(&self, case: &ApiCase) {
         for page in 1..=10 {
             let runners: Vec<_> = self
                 .runner_numbers_on(page)
@@ -63,8 +63,8 @@ impl ShiftingPages {
                 .collect();
             let body =
                 make_list_answer("runners", &runners, self.total_on(page));
-            let path = case.repo("/actions/runners");
-            case.route(Method::GET, &path, |when, then| {
+            let path = case.repo_path("/actions/runners");
+            case.add_route(Method::GET, &path, |when, then| {
                 when.query_param("page", page.to_string());
                 then.status(200).body(body);
             })
@@ -74,10 +74,11 @@ impl ShiftingPages {
 
     /// Reads the list and checks it against the model.
     async fn check_against_model(&self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         self.serve_ten_pages(&case).await;
-        let runners = case.github(support::TOKEN)?.repo_runners().await?;
-        case.close().await;
+        let runners =
+            case.github_client(support::TOKEN)?.repo_runners().await?;
+        case.close_case().await;
         let names: Vec<_> =
             runners.into_iter().map(|runner| runner.name).collect();
         let expected: Vec<_> = self

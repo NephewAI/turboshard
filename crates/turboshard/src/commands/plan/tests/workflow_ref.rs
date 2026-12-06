@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 
-use crate::commands::plan::github::Hub;
+use crate::commands::plan::github::WorkflowHub;
 
 /// The pieces of a workflow ref.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -37,7 +37,7 @@ fn a_workflow_ref_is_stripped_to_its_path_in_this_repository() {
             let given = format!(
                 "{who}/{repo}/.github/workflows/{file}.yml@refs/heads/main"
             );
-            let found = Hub::workflow_path(&given, &repository);
+            let found = WorkflowHub::workflow_path(&given, &repository);
             let expected = format!(".github/workflows/{file}.yml");
             assert_eq!(
                 found.map(|path| path.0),

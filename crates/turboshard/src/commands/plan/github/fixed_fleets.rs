@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
-use super::hub::Hub;
+use super::hub::WorkflowHub;
 use crate::actions::api::fleet::{FleetSource, RunnerFleet};
 use crate::actions::api::{ApiToken, CallDeadline};
 use crate::environment::ProcessEnvironment;
@@ -27,7 +27,7 @@ impl FixedFleets<'_> {
     #[tracing::instrument(level = "debug", skip_all)]
     pub(in crate::commands::plan) async fn count_free_runners(
         &self,
-        hub: Option<&Hub>,
+        hub: Option<&WorkflowHub>,
     ) -> BTreeMap<PoolName, FreeRunners> {
         let mut answers = match hub {
             Some(hub) => {

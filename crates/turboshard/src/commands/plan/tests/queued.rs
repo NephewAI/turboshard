@@ -5,7 +5,8 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{
-    Case, Failure, RUN_TOKEN, Served, Setup, Where, Workspace,
+    Failure, FleetPlace, FleetServing, PlanCase, PlanSetup, PlanWorkspace,
+    RUN_TOKEN,
 };
 
 /// What the full fleet's pool does when it has no free runner.
@@ -38,10 +39,14 @@ fn a_full_fleet_queues_its_shards_with_a_note_or_stops_the_plan() {
         .exhaustive()
         .with_type::<QueueFullness>()
         .for_each(|full| {
-            let case = Case::open(&Workspace::single())?;
+            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             case.write(".github/turboshard.yml", &full.queued_config())?;
-            case.serve_fleet(Where::Repository, RUN_TOKEN, &Served::Refused);
-            let attempt = case.attempt(&Setup::run(6001))?;
+            case.serve_fleet(
+                FleetPlace::Repository,
+                RUN_TOKEN,
+                &FleetServing::Refused,
+            );
+            let attempt = case.attempt_plan(&PlanSetup::for_run(6001))?;
             match (full, attempt) {
                 (QueueFullness::Queue, Ok(outcome)) => {
                     let notes = outcome.file.pointer("/notes");

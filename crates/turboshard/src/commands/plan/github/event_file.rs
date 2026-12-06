@@ -45,7 +45,9 @@ struct MergeGroup {
 
 impl EventFile {
     /// Reads the event file; a missing or odd one says nothing.
-    pub(in crate::commands::plan) fn read(path: Option<&Path>) -> Self {
+    pub(in crate::commands::plan) fn read_event_file(
+        path: Option<&Path>,
+    ) -> Self {
         let text = path.and_then(|path| std::fs::read_to_string(path).ok());
         text.and_then(|text| serde_json::from_str(&text).ok())
             .unwrap_or_default()
@@ -61,7 +63,7 @@ impl EventFile {
     }
 
     /// The commit a pull request or queue entry is based on.
-    pub(in crate::commands::plan) fn base(&self) -> Option<String> {
+    pub(in crate::commands::plan) fn base_commit(&self) -> Option<String> {
         let pull = self.pull_request.as_ref().map(|pull| &pull.base.sha);
         let queued = self.merge_group.as_ref().map(|group| &group.base_sha);
         pull.or(queued).map(|sha| String::from(sha.as_str()))

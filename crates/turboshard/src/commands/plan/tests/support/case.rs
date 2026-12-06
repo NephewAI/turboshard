@@ -5,33 +5,35 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::Failure;
-use super::Workspace;
+use super::PlanWorkspace;
 use crate::commands::tests::support::git::commit_all;
 
 /// How many cases this process opened.
 static CASES: AtomicUsize = AtomicUsize::new(0);
 
 /// A written workspace.
-pub(crate) struct Case {
+pub(crate) struct PlanCase {
     /// The temp directory holding the checkout and the runner's temp.
     pub(super) dir: tempfile::TempDir,
     /// This case's number, in every package name, team and owner.
     pub(crate) id: usize,
 }
 
-impl Case {
+impl PlanCase {
     /// Writes the workspace under a new temp dir and commits it.
-    pub(crate) fn open(workspace: &Workspace) -> Result<Self, Failure> {
+    pub(crate) fn open_case(
+        workspace: &PlanWorkspace,
+    ) -> Result<Self, Failure> {
         let id = CASES.fetch_add(1, Ordering::Relaxed);
         let dir = tempfile::tempdir()?;
         let case = Self { dir, id };
-        fs::create_dir_all(case.root())?;
-        workspace.write_into(&case.root(), id)?;
+        fs::create_dir_all(case.checkout_root())?;
+        workspace.write_into(&case.checkout_root(), id)?;
         Ok(case)
     }
 
     /// The checkout.
-    pub(crate) fn root(&self) -> PathBuf {
+    pub(crate) fn checkout_root(&self) -> PathBuf {
         self.dir.path().join("repo")
     }
 
@@ -41,12 +43,12 @@ impl Case {
         relative: &str,
         text: &str,
     ) -> Result<(), Failure> {
-        let path = self.root().join(relative);
+        let path = self.checkout_root().join(relative);
         if let Some(parent) = path.parent() {
             fs::create_dir_all(parent)?;
         }
         fs::write(path, text)?;
-        commit_all(&self.root())
+        commit_all(&self.checkout_root())
     }
 
     /// Writes a file in the runner's temp, where values are staged; its path.

@@ -34,7 +34,7 @@ const STEP: [(&str, &str); 13] = [
 ];
 
 /// The matrix entry of the workspace's four tasks.
-fn entry() -> serde_json::Value {
+fn build_entry() -> serde_json::Value {
     let ids = ["p0#build", "p0#test", "p1#build", "p1#test"];
     let tasks = ids.map(
         |id| serde_json::json!({ "id": format!("slow-{id}"), "seconds": 1 }),
@@ -48,14 +48,14 @@ fn entry() -> serde_json::Value {
 }
 
 /// A shard running as a child process.
-pub struct Running {
+pub struct RunningShard {
     /// The child.
     child: Child,
 }
 
-impl Running {
+impl RunningShard {
     /// Starts `turboshard run` on the workspace's tasks, as a GitHub step.
-    pub fn start(root: &Path) -> Result<Self, CaseError> {
+    pub fn start_shard(root: &Path) -> Result<Self, CaseError> {
         let runner = root.with_file_name("runner");
         fs::create_dir_all(runner.join("temp"))?;
         fs::write(runner.join("event.json"), "{}")?;
@@ -74,7 +74,7 @@ impl Running {
             .env("RUNNER_TEMP", runner.join("temp"))
             .env("RUNNER_TOOL_CACHE", runner.join("tools"))
             .env("INPUT_COMMAND", "run")
-            .env("INPUT_SHARD", serde_json::to_string(&entry())?)
+            .env("INPUT_SHARD", serde_json::to_string(&build_entry())?)
             .env("GITHUB_WORKSPACE", root)
             .stdout(Stdio::null())
             .stderr(Stdio::null())
@@ -83,7 +83,7 @@ impl Running {
     }
 
     /// Sends SIGTERM, then waits for the child to exit within the limit.
-    pub fn terminate(mut self) -> Result<(), CaseError> {
+    pub fn terminate_shard(mut self) -> Result<(), CaseError> {
         let pid = i32::try_from(self.child.id())
             .map_err(|_| CaseError::Wrong("pid".into()))?;
         let pid = nix::unistd::Pid::from_raw(pid);

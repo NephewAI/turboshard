@@ -4,12 +4,15 @@ mod support;
 
 use bolero::check;
 
-use self::support::{Slow, Termination};
+use self::support::{SlowTask, TerminationCase};
 
 #[test]
 fn sigterm_to_a_shard_stops_its_task_processes_within_30_seconds() {
-    check!().exhaustive().with_type::<Slow>().for_each(|slow| {
-        let outcome = Termination(*slow).run();
-        assert!(outcome.is_ok(), "{outcome:?}");
-    });
+    check!()
+        .exhaustive()
+        .with_type::<SlowTask>()
+        .for_each(|slow| {
+            let outcome = TerminationCase(*slow).run_case();
+            assert!(outcome.is_ok(), "{outcome:?}");
+        });
 }

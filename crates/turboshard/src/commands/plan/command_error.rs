@@ -18,7 +18,7 @@ pub use self::refused_tag_error::RefusedTagError;
 pub enum PlanCommandError {
     /// There is no checkout to plan.
     #[error(transparent)]
-    Workspace(#[from] WorkspaceError),
+    PlanWorkspace(#[from] WorkspaceError),
     /// The config didn't load, or the profile isn't in it.
     #[error(transparent)]
     Config(#[from] ConfigError),

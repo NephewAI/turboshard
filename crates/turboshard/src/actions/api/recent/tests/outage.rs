@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::{BUDGET, RUNS, WORKFLOW};
 use crate::actions::api::tests::support::{
-    self, Case, Failure, block_on_case, make_list_answer, make_run_example,
+    self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
 use crate::actions::api::{GitHubError, WorkflowPath};
@@ -41,13 +41,13 @@ impl OutageCase {
         self,
         fate: ListingFate,
         first: u64,
-        case: &Case,
+        case: &ApiCase,
         queued: bool,
     ) {
         let runs: Vec<_> = (0..2)
             .map(|offset| {
                 let id = first.saturating_add(offset);
-                let run = make_run_example(id, &case.slug().to_string());
+                let run = make_run_example(id, &case.repo_slug().to_string());
                 let stamp = format!("2020-01-0{id}T00:00:00Z");
                 let fields = [
                     ("status", Value::from("completed")),
@@ -64,7 +64,7 @@ impl OutageCase {
             ListingFate::Fails => (500, Duration::ZERO),
             ListingFate::Stalls => (200, Duration::from_secs(2)),
         };
-        case.route(Method::GET, &case.repo(RUNS), |when, then| {
+        case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
             when.query_param("event", event);
             then.status(status)
                 .body(if status == 500 { refusal } else { body })
@@ -95,10 +95,10 @@ impl OutageCase {
 
     /// Looks up and checks the working listing's runs survive the other.
     async fn check_lookup_survives(self) -> Result<(), Failure> {
-        let case = Case::open()?;
+        let case = ApiCase::open_case()?;
         self.serve_listing(self.pushed, 1, &case, false).await;
         self.serve_listing(self.queued, 3, &case, true).await;
-        let github = case.github(support::TOKEN)?;
+        let github = case.github_client(support::TOKEN)?;
         let workflow = WorkflowPath(WORKFLOW.to_owned());
         let main = "main".to_owned();
         let found = github.recent_runs(&workflow, &main, BUDGET).await;

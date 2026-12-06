@@ -2,23 +2,25 @@
 
 use bolero::{check, produce};
 
-use super::support::{commands, github, run, var};
+use super::support::{
+    github_variables, make_variable, read_commands, run_binary,
+};
 
 #[test]
 fn a_failing_gate_exits_1_and_annotates() {
     check!().with_generator(0..3u32).exhaustive().for_each(|n| {
         let directory = tempfile::tempdir()?;
-        let mut vars = github(directory.path());
+        let mut vars = github_variables(directory.path());
         vars.extend([
-            var("INPUT_COMMAND", "gate"),
-            var("INPUT_FAIL", format!("held-{n}")),
+            make_variable("INPUT_COMMAND", "gate"),
+            make_variable("INPUT_FAIL", format!("held-{n}")),
         ]);
-        let output = run(&vars);
+        let output = run_binary(&vars);
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr.starts_with("turboshard 1.0.0 (turbo "), "{stderr}");
         assert!(stderr.contains(&format!("held-{n}")));
-        assert!(commands(&stderr).iter().any(|line| {
+        assert!(read_commands(&stderr).iter().any(|line| {
             line.contains(&format!("::error::the gate failed: held-{n}"))
         }));
         Ok::<(), std::io::Error>(())
@@ -30,13 +32,13 @@ fn an_unknown_command_or_a_run_without_its_shard_exits_1() {
     check!().with_generator(0..3u32).exhaustive().for_each(|n| {
         let directory = tempfile::tempdir()?;
         for command in [format!("nope{n}"), "run".to_owned()] {
-            let mut vars = github(directory.path());
-            vars.push(var("INPUT_COMMAND", command));
-            let output = run(&vars);
+            let mut vars = github_variables(directory.path());
+            vars.push(make_variable("INPUT_COMMAND", command));
+            let output = run_binary(&vars);
             assert_eq!(output.status.code(), Some(1));
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert!(output.stdout.is_empty());
-            let found = commands(&stderr);
+            let found = read_commands(&stderr);
             assert!(
                 found
                     .first()
@@ -55,9 +57,9 @@ fn a_github_step_without_what_the_runner_sets_exits_1_naming_it() {
         .exhaustive()
         .for_each(|index| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
+            let mut vars = github_variables(directory.path());
             let gone = vars.remove(*index);
-            let output = run(&vars);
+            let output = run_binary(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(stderr.contains(&gone.0), "{stderr}");
@@ -72,10 +74,12 @@ fn a_run_outside_its_github_action_exits_1_saying_so() {
         .exhaustive()
         .for_each(|with_command| {
             let directory = tempfile::tempdir()?;
-            let mut vars = github(directory.path());
+            let mut vars = github_variables(directory.path());
             vars.retain(|(name, _)| name != "GITHUB_ACTIONS");
-            vars.extend(with_command.then(|| var("INPUT_COMMAND", "gate")));
-            let output = run(&vars);
+            vars.extend(
+                with_command.then(|| make_variable("INPUT_COMMAND", "gate")),
+            );
+            let output = run_binary(&vars);
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(
