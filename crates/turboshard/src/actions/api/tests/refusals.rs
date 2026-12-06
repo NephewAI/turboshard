@@ -6,7 +6,7 @@ use httpmock::Method;
 
 use super::PATIENT;
 use super::support::{self, ApiCase, Failure, block_on_case};
-use crate::actions::api::RunId;
+use turboshard_plan::RunId;
 
 /// A refusal GitHub answers every try with.
 #[derive(Debug, TypeGenerator)]

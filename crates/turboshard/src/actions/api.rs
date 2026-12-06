@@ -20,8 +20,7 @@ mod tests;
 
 pub use github_error::GitHubError;
 pub use ids::{
-    ApiToken, ApiUrl, ApiUrlError, CallDeadline, NewestRuns, RunAttempt, RunId,
-    WorkflowPath,
+    ApiToken, ApiUrl, ApiUrlError, CallDeadline, NewestRuns, WorkflowPath,
 };
 pub use model::{
     RunQuery, RunStatus, RunnerActivity, RunnerPresence, RunnerRecord,

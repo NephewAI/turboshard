@@ -2,9 +2,11 @@
 
 use std::cmp::Reverse;
 
+use turboshard_plan::{RunAttempt, RunId};
+
 use super::{
-    CallDeadline, GitHubClient, GitHubError, NewestRuns, RunAttempt, RunId,
-    RunQuery, RunStatus, WorkflowPath, WorkflowRun,
+    CallDeadline, GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus,
+    WorkflowPath, WorkflowRun,
 };
 
 /// A run and attempt whose `plan.json` the remote cache may hold.

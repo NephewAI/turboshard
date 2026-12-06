@@ -5,10 +5,11 @@ use std::time::Duration;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use httpmock::Method;
+use turboshard_plan::{RunAttempt, RunId};
 
 use super::PATIENT;
 use super::support::{self, ApiCase, Failure, block_on_case};
-use crate::actions::api::{CallDeadline, GitHubError, RunAttempt, RunId};
+use crate::actions::api::{CallDeadline, GitHubError};
 
 /// A call about one workflow run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

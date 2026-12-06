@@ -5,7 +5,6 @@ use crate::actions::api::recent::RunRef;
 use crate::actions::api::{GitHubClient, WorkflowPath};
 use crate::commands::GitHubUnavailableError;
 use crate::environment::ProcessEnvironment;
-use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
@@ -60,8 +59,8 @@ impl WorkflowHub {
     pub(in crate::commands::plan) fn plan_key(&self, run: RunRef) -> RunKey {
         RunKey {
             repository: self.repository.clone(),
-            run: RunId(run.run.0),
-            attempt: RunAttempt(run.attempt.0),
+            run: run.run,
+            attempt: run.attempt,
         }
     }
 }

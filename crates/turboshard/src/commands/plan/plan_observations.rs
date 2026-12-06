@@ -9,7 +9,6 @@ use turboshard_plan::{
 
 use super::github::{FoundRecentPlan, RunsPlan};
 use super::github_view::GitHubView;
-use crate::actions::api::RunId as ApiRunId;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::{CacheLookup, HashAnswers};
 use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
@@ -60,7 +59,7 @@ impl GitHubView {
             tracing::warn!("defer-to needs GitHub, so nothing is left out");
             None
         })?;
-        let RunsPlan { tasks } = hub.plan_of(ApiRunId(run.0), cache).await?;
+        let RunsPlan { tasks } = hub.plan_of(run, cache).await?;
         let runs = tasks
             .into_iter()
             .filter_map(|task| Some((task.id, task.hash?)))
@@ -113,7 +112,7 @@ fn collect_recorded_durations(
             RecordedDuration {
                 duration,
                 hash: hash.clone(),
-                run: RunId(recent.run.run.0),
+                run: recent.run.run,
             },
         ))
     };

@@ -62,7 +62,7 @@ impl WorkflowHub {
     /// The tasks another run plans, from its current attempt's plan.
     pub(in crate::commands::plan) async fn plan_of(
         &self,
-        other: crate::actions::api::RunId,
+        other: turboshard_plan::RunId,
         cache: &RemoteCache,
     ) -> Option<RunsPlan> {
         let run = self.client.workflow_run(other, CallDeadline(RECENT)).await;

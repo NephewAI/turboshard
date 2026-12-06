@@ -2,12 +2,11 @@
 
 use std::time::Duration;
 
-use turboshard_plan::Event;
+use turboshard_plan::{Event, RunId};
 
 use super::RunError;
-use crate::actions::api::{CallDeadline, GitHubClient, RunId};
+use crate::actions::api::{CallDeadline, GitHubClient};
 use crate::environment::ProcessEnvironment;
-use turboshard_plan::RunId as RunNumber;
 
 /// How long cancelling the run may take.
 const LIMIT: Duration = Duration::from_secs(30);
@@ -17,7 +16,7 @@ pub(super) struct RunCancellation<'a> {
     /// The run's environment.
     environment: &'a ProcessEnvironment,
     /// The run.
-    run: RunNumber,
+    run: RunId,
     /// The event it ran for.
     event: String,
 }
@@ -55,8 +54,6 @@ impl<'a> RunCancellation<'a> {
     /// Asks GitHub to cancel.
     async fn ask_github_to_cancel(&self) -> Result<(), RunError> {
         let github = GitHubClient::try_from(self.environment)?;
-        Ok(github
-            .cancel_run(RunId(self.run.0), CallDeadline(LIMIT))
-            .await?)
+        Ok(github.cancel_run(self.run, CallDeadline(LIMIT)).await?)
     }
 }

@@ -26,14 +26,6 @@ impl fmt::Debug for ApiToken {
     }
 }
 
-/// The number GitHub gives a workflow run.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RunId(pub u64);
-
-/// Which attempt of a workflow run, from 1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub struct RunAttempt(pub u32);
-
 /// How many of the newest matching runs a listing needs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NewestRuns(pub u8);

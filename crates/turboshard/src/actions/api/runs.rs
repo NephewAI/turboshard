@@ -1,15 +1,14 @@
 //! Workflow runs: listed, read and cancelled.
 
 use http::StatusCode;
-use octocrab::models::RunId as RunNumber;
 use serde::Serialize;
+use turboshard_plan::RunId;
 
 use super::paging::{PAGE_SIZE, PageGoal, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
 use super::{
-    CallDeadline, GitHubClient, GitHubError, RunId, RunQuery, RunStatus,
-    WorkflowRun,
+    CallDeadline, GitHubClient, GitHubError, RunQuery, RunStatus, WorkflowRun,
 };
 
 /// The query string of one page of a run listing.
@@ -85,7 +84,7 @@ impl GitHubClient {
         let cancel = actions.cancel_workflow_run(
             repo.owner.to_string(),
             repo.name.to_string(),
-            RunNumber(run.0),
+            octocrab::models::RunId(run.0),
         );
         // After a retried POST, a 409 means the first one got through.
         deadline

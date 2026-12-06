@@ -2,9 +2,10 @@
 
 use bolero_generator::TypeGenerator;
 use chrono::{DateTime, Utc};
+use turboshard_plan::{RunAttempt, RunId};
 
+use crate::actions::api::RepoSlug;
 use crate::actions::api::wire;
-use crate::actions::api::{RepoSlug, RunAttempt, RunId};
 
 /// Where a workflow run is in its life.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

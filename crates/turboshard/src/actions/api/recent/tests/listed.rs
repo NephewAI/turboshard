@@ -16,7 +16,8 @@ use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
-use crate::actions::api::{CallDeadline, RunAttempt, RunId, WorkflowPath};
+use crate::actions::api::{CallDeadline, WorkflowPath};
+use turboshard_plan::{RunAttempt, RunId};
 
 /// Where a listed run's code came from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
