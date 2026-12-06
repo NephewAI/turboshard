@@ -4,9 +4,9 @@ expression: sample.render_report()?
 ---
   × capabilities.x.steps.[0]: `with` belongs to a `uses` step; put the values in `env` or remove
   │ it
-   ╭─[.github/turboshard.yml:5:5]
- 4 │   x:
- 5 │     steps:
+   ╭─[.github/turboshard.yml:4:5]
+ 3 │   x:
+ 4 │     steps:
    ·     ─────
- 6 │       - run: echo
+ 5 │       - run: echo
    ╰────

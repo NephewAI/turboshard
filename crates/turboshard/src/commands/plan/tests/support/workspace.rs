@@ -8,7 +8,6 @@ use super::package::{ScriptPresence, WorkspacePackage};
 
 /// The config every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
-    "version: 1\n",
     "turbo: { tasks: [build, test] }\n",
     "pools: { box: { runs-on: ubuntu-latest } }\n",
 );

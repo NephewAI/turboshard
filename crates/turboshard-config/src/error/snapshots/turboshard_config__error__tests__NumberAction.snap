@@ -4,9 +4,9 @@ expression: sample.render_report()?
 ---
   × capabilities.db.steps.[0].uses: `5` has no `@<sha>`; pin the action to a full 40-digit commit
   │ SHA
-   ╭─[.github/turboshard.yml:5:5]
- 4 │   db:
- 5 │     steps:
+   ╭─[.github/turboshard.yml:4:5]
+ 3 │   db:
+ 4 │     steps:
    ·     ─────
- 6 │       - uses: 5
+ 5 │       - uses: 5
    ╰────

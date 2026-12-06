@@ -45,7 +45,6 @@ pub enum CaseError {
 /// A valid config with a capability of each kind, a capacity and a step.
 pub(crate) fn build_base_config() -> Value {
     json!({
-        "version": 1,
         "turbo": { "tasks": ["build"] },
         "pools": {
             "a": { "runs-on": "x", "capacity": { "runner-group": "g" } }

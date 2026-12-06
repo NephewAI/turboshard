@@ -4,9 +4,9 @@ expression: sample.render_report()?
 ---
   × capabilities.kvm: `host: true` takes no `after` or `setup-seconds`; remove them, or use
   │ `steps`
-   ╭─[.github/turboshard.yml:4:3]
- 3 │ capabilities:
- 4 │   kvm: { host: true, setup-seconds: 5 }
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
+ 3 │   kvm: { host: true, setup-seconds: 5 }
    ·   ───
- 5 │ pools:
+ 4 │ pools:
    ╰────

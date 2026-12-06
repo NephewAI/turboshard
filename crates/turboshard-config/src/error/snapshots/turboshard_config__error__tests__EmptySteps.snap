@@ -3,9 +3,9 @@ source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
   × capabilities.x: `steps` is empty; list a step, or use `host: true`
-   ╭─[.github/turboshard.yml:4:3]
- 3 │ capabilities:
- 4 │   x:
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
+ 3 │   x:
    ·   ─
- 5 │     steps: []
+ 4 │     steps: []
    ╰────

@@ -6,9 +6,9 @@ expression: sample.render_report()?
 
 Error: 
   × unknown capability `brwoser` in `has` of pool `a`
-   ╭─[.github/turboshard.yml:8:18]
- 7 │     runs-on: x
- 8 │     has: [linux, brwoser]
+   ╭─[.github/turboshard.yml:7:18]
+ 6 │     runs-on: x
+ 7 │     has: [linux, brwoser]
    ·                  ───┬───
    ·                     ╰── not a capability
    ╰────

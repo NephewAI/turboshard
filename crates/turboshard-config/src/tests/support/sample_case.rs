@@ -9,8 +9,8 @@ mod sample_bodies;
 
 pub use sample_bodies::SampleCase;
 
-/// The head of every sample: the version and the tasks.
-const HEAD: &str = "version: 1\nturbo: { tasks: [build] }\n";
+/// The head of every sample: the tasks.
+const HEAD: &str = "turbo: { tasks: [build] }\n";
 
 /// A pool that is fine.
 pub(super) const VALID_POOL: &str = "pools:\n  a: { runs-on: x }\n";
@@ -19,9 +19,7 @@ impl SampleCase {
     /// The config text.
     pub(crate) fn config_yaml(self) -> String {
         let head = match self {
-            Self::WrongVersion => HEAD.replace("version: 1", "version: 2"),
             Self::NoTasks => HEAD.replace("[build]", "[]"),
-            Self::NoVersion => HEAD.replace("version: 1\n", ""),
             _ => HEAD.to_owned(),
         };
         let body = self.sample_body();

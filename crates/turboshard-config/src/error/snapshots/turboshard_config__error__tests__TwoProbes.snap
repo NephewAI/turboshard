@@ -3,8 +3,8 @@ source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
   × pools.box.capacity: a capacity has two probes, `runner-group` and `repo-runners`; keep one
-   ╭─[.github/turboshard.yml:6:5]
- 5 │     runs-on: x
- 6 │     capacity: { runner-group: box, repo-runners: true }
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │     runs-on: x
+ 5 │     capacity: { runner-group: box, repo-runners: true }
    ·     ────────
    ╰────

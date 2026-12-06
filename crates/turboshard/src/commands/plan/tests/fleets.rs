@@ -19,7 +19,7 @@ static FLEETS: CaseBudget = CaseBudget::with_some_cases();
 
 /// The config before the fleets: an unlimited pool.
 const HEAD: &str = concat!(
-    "version: 1\nturbo: { tasks: [build, test] }\n",
+    "turbo: { tasks: [build, test] }\n",
     "pools:\n  box: { runs-on: ubuntu-latest }\n",
 );
 

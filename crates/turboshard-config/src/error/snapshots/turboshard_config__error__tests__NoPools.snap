@@ -3,8 +3,8 @@ source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
   × pools: must have at least one entry
-   ╭─[.github/turboshard.yml:3:1]
- 2 │ turbo: { tasks: [build] }
- 3 │ pools: {}
+   ╭─[.github/turboshard.yml:2:1]
+ 1 │ turbo: { tasks: [build] }
+ 2 │ pools: {}
    · ─────
    ╰────

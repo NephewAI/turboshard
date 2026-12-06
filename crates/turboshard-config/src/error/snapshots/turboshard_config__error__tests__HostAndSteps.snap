@@ -4,9 +4,9 @@ expression: sample.render_report()?
 ---
   × capabilities.db: a capability is exactly one of `host: true` and `steps`, and has both; keep
   │ one
-   ╭─[.github/turboshard.yml:4:3]
- 3 │ capabilities:
- 4 │   db:
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ capabilities:
+ 3 │   db:
    ·   ──
- 5 │     host: true
+ 4 │     host: true
    ╰────

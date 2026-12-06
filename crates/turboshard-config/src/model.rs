@@ -18,14 +18,12 @@ use super::capability_definition::CapabilityDefinition;
 mod non_empty;
 mod pkl_schema_shape;
 mod pool_config;
-mod schema_version;
 mod select_config;
 mod task_overlay;
 
 pub use non_empty::{FillableCollection, NonEmpty, PoolNames};
 use pkl_schema_shape::PklSchemaShape;
 pub use pool_config::PoolConfig;
-pub use schema_version::SchemaVersion;
 pub use select_config::SelectConfig;
 pub use task_overlay::{OverlayExcept, TaskOverlay};
 
@@ -35,8 +33,6 @@ pub use task_overlay::{OverlayExcept, TaskOverlay};
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct RawConfig {
-    /// The file format's version.
-    pub version: SchemaVersion,
     /// What to run.
     pub turbo: TurboSettings,
     /// The most runners one run starts in a job group, 1 to 256.

@@ -6,9 +6,9 @@ expression: sample.render_report()?
 
 Error: 
   × unknown overlay `wbe` in tag rule 1
-   ╭─[.github/turboshard.yml:8:25]
- 7 │ tags:
- 8 │   - { task: test, add: ["env:wbe"] }
+   ╭─[.github/turboshard.yml:7:25]
+ 6 │ tags:
+ 7 │   - { task: test, add: ["env:wbe"] }
    ·                         ────┬────
    ·                             ╰── not a overlay
    ╰────

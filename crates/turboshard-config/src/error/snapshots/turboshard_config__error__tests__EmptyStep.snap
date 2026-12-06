@@ -3,9 +3,9 @@ source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
   × capabilities.x.steps.[0]: a step has neither `uses` nor `run`; give it one
-   ╭─[.github/turboshard.yml:5:5]
- 4 │   x:
- 5 │     steps:
+   ╭─[.github/turboshard.yml:4:5]
+ 3 │   x:
+ 4 │     steps:
    ·     ─────
- 6 │       - name: nothing
+ 5 │       - name: nothing
    ╰────

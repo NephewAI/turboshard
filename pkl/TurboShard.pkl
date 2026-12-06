@@ -1,8 +1,6 @@
 /// Turboshard config in Pkl: the generated schema and the cross-key checks.
 extends "TurboShardSchema.pkl"
 
-version = 1
-
 local builtinHosts = Set("linux", "macos", "windows", "x64", "arm64")
 
 local function isKnown(name: String): Boolean =

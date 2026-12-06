@@ -6,8 +6,7 @@ use super::CaseError;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
 /// The config every workspace carries.
-const CONFIG: &str = r"version: 1
-turbo:
+const CONFIG: &str = r"turbo:
   tasks: [check]
 pools:
   linux:

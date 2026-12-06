@@ -1,4 +1,3 @@
-version: 1
 turbo:
   tasks: [build, lint, check-types, test]
 

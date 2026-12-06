@@ -26,7 +26,7 @@ impl QueueFullness {
             Self::Fail => "fail",
         };
         format!(
-            "version: 1\nturbo: {{ tasks: [build, test] }}\npools:\n  f0:\n    \
+            "turbo: {{ tasks: [build, test] }}\npools:\n  f0:\n    \
              runs-on: label-0\n    on-full: {on_full}\n    capacity: \
              {{ repo-runners: true }}\n"
         )

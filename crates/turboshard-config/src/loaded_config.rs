@@ -41,7 +41,7 @@ impl LoadedConfig {
     /// ```
     /// use turboshard_config::LoadedConfig;
     ///
-    /// let yaml = "version: 1\nturbo: { tasks: [build] }\n\
+    /// let yaml = "turbo: { tasks: [build] }\n\
     ///             pools: { a: { runs-on: ubuntu-latest } }\n";
     /// let loaded =
     ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap();

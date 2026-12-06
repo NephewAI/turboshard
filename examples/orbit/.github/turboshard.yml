@@ -1,5 +1,4 @@
 # Example: a complete, runnable monorepo. Copy it.
-version: 1
 turbo:
   tasks: [lint, typecheck, test, test:e2e]
 

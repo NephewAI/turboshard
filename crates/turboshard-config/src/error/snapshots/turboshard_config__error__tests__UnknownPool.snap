@@ -6,9 +6,9 @@ expression: sample.render_report()?
 
 Error: 
   × unknown pool `ubunto` in profile `default`
-   ╭─[.github/turboshard.yml:6:13]
- 5 │ profiles:
- 6 │   default: [ubunto]
+   ╭─[.github/turboshard.yml:5:13]
+ 4 │ profiles:
+ 5 │   default: [ubunto]
    ·             ───┬──
    ·                ╰── not a pool
    ╰────

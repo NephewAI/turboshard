@@ -155,8 +155,6 @@ samples! {
     ZeroMax => "max: 0\n",
     /// An unclosed template.
     BadTemplate => "env:\n  WORKERS: \"{workers\"\n",
-    /// A version other than 1.
-    WrongVersion => VALID_POOL,
     /// No pools.
     NoPools => "pools: {}\n",
     /// A step with neither `uses` nor `run`.
@@ -184,8 +182,6 @@ samples! {
     NoTasks => VALID_POOL,
     /// Two unknown pools, reported together.
     TwoProblems => TWO_PROBLEMS,
-    /// A config with no version.
-    NoVersion => VALID_POOL,
     /// A step with a key it doesn't have.
     UnknownStepKey => STEP_BOGUS,
     /// A step input that is a list, not a scalar.

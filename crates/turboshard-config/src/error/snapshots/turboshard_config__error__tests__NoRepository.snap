@@ -4,9 +4,9 @@ expression: sample.render_report()?
 ---
   × capabilities.db.steps.[0].uses: `a@55cc8345863c7cc4c66a329aef4c66a329ae9f00` isn't `$/path` or
   │ `owner/repo[/path]@<sha>`
-   ╭─[.github/turboshard.yml:5:5]
- 4 │   db:
- 5 │     steps:
+   ╭─[.github/turboshard.yml:4:5]
+ 3 │   db:
+ 4 │     steps:
    ·     ─────
- 6 │       - uses: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00
+ 5 │       - uses: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00
    ╰────

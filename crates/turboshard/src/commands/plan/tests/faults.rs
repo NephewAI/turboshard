@@ -53,7 +53,7 @@ impl PlanFault {
         let config = ".github/turboshard.yml";
         let more = |extra: &str| (config, format!("{CONFIG}{extra}"));
         match self {
-            Self::BadYaml => vec![(config, "version: 1\nturbo: [".to_owned())],
+            Self::BadYaml => vec![(config, "turbo: [".to_owned())],
             Self::MissingVar => vec![more("env: { X: '{spot}' }\n")],
             Self::BrokenSetup => vec![more(BROKEN_SETUP)],
             Self::OldTurbo => vec![(

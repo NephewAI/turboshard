@@ -1,6 +1,4 @@
 # The full config reference, not a runnable setup.
-version: 1
-
 turbo:
   tasks: [build, test] # required: what you would pass to `turbo run`. A task with
     #   no script is a group: its dependencies are planned instead

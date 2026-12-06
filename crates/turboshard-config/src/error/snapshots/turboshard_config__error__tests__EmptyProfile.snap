@@ -3,8 +3,8 @@ source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
   × profiles.quick: must have at least one entry
-   ╭─[.github/turboshard.yml:6:3]
- 5 │ profiles:
- 6 │   quick: []
+   ╭─[.github/turboshard.yml:5:3]
+ 4 │ profiles:
+ 5 │   quick: []
    ·   ─────
    ╰────
