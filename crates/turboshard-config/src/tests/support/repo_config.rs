@@ -19,8 +19,6 @@ pub enum RepoConfig {
     Contract,
     /// `tests/fixtures/kitchen-sink`.
     KitchenSink,
-    /// The GitHub test's sandbox.
-    Sandbox,
 }
 
 /// The directory the repository's example and fixture configs sit under.
@@ -44,7 +42,6 @@ impl RepoConfig {
             Self::Reference => repo_file!("examples/reference"),
             Self::Contract => repo_file!("tests/fixtures/contract"),
             Self::KitchenSink => repo_file!("tests/fixtures/kitchen-sink"),
-            Self::Sandbox => repo_file!("tests/fixtures/sandbox"),
         }
     }
 
@@ -62,9 +59,6 @@ impl RepoConfig {
             }
             Self::KitchenSink => {
                 "../../tests/fixtures/kitchen-sink/.github/turboshard.yml"
-            }
-            Self::Sandbox => {
-                "../../tests/fixtures/sandbox/.github/turboshard.yml"
             }
         }
     }

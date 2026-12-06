@@ -52,6 +52,11 @@ pools: # at least one
       ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
       concurrency: 2 # turbo --concurrency
       speed: 1.0 # relative speed: 2.0 plans this pool's work at half the time
+  box: # a fixed fleet: the repository's own runners, counted free before each run
+    runs-on: [self-hosted, box]
+    capacity: { repo-runners: true, labels: [box], reserve: 1 }
+    priority: 100
+    cost: 0
 
 # profiles: # default: [ubuntu] # with no default profile, every pool is in it
 
