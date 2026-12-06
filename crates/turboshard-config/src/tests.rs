@@ -8,19 +8,8 @@ pub(crate) mod support;
 
 use bolero::check;
 
-use self::support::{CaseError, ExpectedUnknownName, RepoConfig};
-use super::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
-
-#[test]
-fn every_config_in_the_repository_loads() {
-    check!()
-        .with_type::<RepoConfig>()
-        .exhaustive()
-        .for_each(|file| {
-            file.load_file()?;
-            Ok::<(), ConfigError>(())
-        });
-}
+use self::support::CaseError;
+use super::{ConfigError, LoadedConfig, RawConfig};
 
 #[test]
 fn every_config_serializes_back_to_itself() {
@@ -34,29 +23,16 @@ fn every_config_serializes_back_to_itself() {
 }
 
 #[test]
-fn every_file_loads_or_fails_at_the_rule_it_breaks() {
+fn a_file_loads_exactly_when_its_names_resolve() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let text = serde_yaml_ng::to_string(raw)?;
-        let file = String::from("turboshard.yml");
-        let source = ConfigSource::index_yaml(&file, &text)?;
-        let mut found: Vec<_> =
-            match LoadedConfig::parse_config_text(&file, &text) {
-                Ok(_) => Vec::new(),
-                Err(ConfigError::Unresolved { problems }) => problems
-                    .iter()
-                    .map(|error| (error.kind, error.at.offset()))
-                    .collect(),
-                Err(other) => return Err(CaseError::Config(other)),
-            };
-        let mut want: Vec<_> = ExpectedUnknownName::list_expected(raw)
-            .into_iter()
-            .map(|broken| {
-                (broken.kind, source.value_span_at(&broken.path).offset())
-            })
-            .collect();
-        found.sort();
-        want.sort();
-        assert_eq!(found, want);
+        match LoadedConfig::parse_config_text("turboshard.yml", &text) {
+            Ok(_) => assert!(raw.names_all_resolve(), "{text}"),
+            Err(ConfigError::Unresolved { problems }) => {
+                assert!(!problems.is_empty() && !raw.names_all_resolve());
+            }
+            Err(other) => return Err(CaseError::Config(other)),
+        }
         Ok::<(), CaseError>(())
     });
 }

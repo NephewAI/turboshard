@@ -7,12 +7,11 @@ use crate::{
 };
 
 mod budget;
-mod expected_unknown_name;
+mod name_checks;
 mod repo_config;
 mod sample_case;
 
 pub(crate) use budget::{CaseBudget, CaseCount};
-pub use expected_unknown_name::ExpectedUnknownName;
 pub use repo_config::RepoConfig;
 pub use sample_case::SampleCase;
 
