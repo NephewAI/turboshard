@@ -57,6 +57,15 @@ pub enum CacheForce {
     On,
 }
 
+/// A set flag forces the run; a clear one trusts the cache.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_plan::CacheForce;
+/// assert_eq!(CacheForce::from(true), CacheForce::On);
+/// assert_eq!(CacheForce::from(false), CacheForce::Off);
+/// ```
 impl From<bool> for CacheForce {
     fn from(on: bool) -> Self {
         if on { Self::On } else { Self::Off }

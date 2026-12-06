@@ -67,8 +67,8 @@ _: {
       "futures"
       "github-actions-expressions"
       "github-actions-models"
-      "gix-hash"
       "percent-encoding"
+      "secrecy"
       "serde"
       "serde_json"
       "serde_yaml_ng"
@@ -86,6 +86,7 @@ _: {
     crateDependencies.turboshard-turbo = [
       "bolero"
       "bolero-generator"
+      "derive_more"
       "futures"
       "httpmock"
       "itertools"
