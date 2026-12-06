@@ -2,7 +2,7 @@
 
 use turboshard_plan::{MatrixEntry, TaskHash};
 
-use super::hash_parity::HashParity;
+use super::hash_mismatch::HashMismatch;
 use super::shard_error::ShardError;
 use super::shard_exit::ShardExit;
 use crate::cache::FailedRecord;
@@ -15,8 +15,8 @@ pub struct ShardOutcome {
     pub exit: ShardExit,
     /// The failed tasks, by id.
     pub failed: Vec<SummaryTask>,
-    /// The hash check.
-    pub parity: HashParity,
+    /// The first hash that is not the plan's.
+    pub mismatch: Option<HashMismatch>,
 }
 
 impl ShardOutcome {
@@ -26,8 +26,8 @@ impl ShardOutcome {
         exit: ShardExit,
         summary: &RunSummary,
     ) -> Self {
-        let parity = HashParity::check_summary_hashes(entry, summary);
-        let exit = if matches!(parity, HashParity::Mismatch { .. }) {
+        let mismatch = HashMismatch::find_in_summary(entry, summary);
+        let exit = if mismatch.is_some() {
             ShardExit::HashMismatch
         } else {
             exit
@@ -35,16 +35,14 @@ impl ShardOutcome {
         Self {
             exit,
             failed: summary.failed_tasks(),
-            parity,
+            mismatch,
         }
     }
 
     /// The error a mismatch makes, returned after reporting failed tasks.
     #[must_use]
     pub fn mismatch_error(&self) -> Option<ShardError> {
-        let HashParity::Mismatch { task, plan, turbo } = &self.parity else {
-            return None;
-        };
+        let HashMismatch { task, plan, turbo } = self.mismatch.as_ref()?;
         let short = |hash: &TaskHash| {
             let head: String = hash.to_string().chars().take(6).collect();
             format!("{head}…")

@@ -14,9 +14,7 @@ use super::run_quietly;
 use super::test_failure::TestFailure;
 use super::workspace_edit::WorkspaceEdit;
 use super::written_workspace::WrittenWorkspace;
-use crate::shard::{
-    HashParity, ShardError, ShardExit, ShardOutcome, ShardSignals,
-};
+use crate::shard::{ShardError, ShardExit, ShardOutcome, ShardSignals};
 
 impl FixtureWorkspace {
     /// Runs every task as one shard; exactly the expected tasks fail.
@@ -59,11 +57,7 @@ impl FixtureWorkspace {
         let package = edit.package_index(count);
         let drifts = edit.place_kind() == PlaceKind::Input
             && fixture.reaches_a_task(package);
-        assert_eq!(
-            matches!(ran.parity, HashParity::Mismatch { .. }),
-            drifts,
-            "{ran:?}"
-        );
+        assert_eq!(ran.mismatch.is_some(), drifts, "{ran:?}");
         assert_eq!(ran.exit == ShardExit::HashMismatch, drifts);
         assert_eq!(ran.mismatch_error().is_some(), drifts);
         Ok(())
