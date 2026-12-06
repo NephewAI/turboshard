@@ -4,19 +4,18 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
 
 use turboshard_plan::{
-    CapFlag, CapName, EnvVar, MatrixEntry, Rendered, TaskKey,
+    CapFlag, CapName, EnvVar, MatrixEntry, MatrixTask, Rendered, TaskKey,
 };
 
 use super::export_store::ExportStore;
 use super::inherited_path::InheritedPath;
-use super::planned_task::PlannedTask;
 use super::task_needs::TaskNeeds;
 use crate::readiness::CapabilityReadiness;
 
 /// Orders ready tasks by planned seconds, gates them on setups, adds env.
 pub struct ShardScheduler {
     /// The entry's tasks.
-    pub(super) planned: BTreeMap<TaskKey, PlannedTask>,
+    pub(super) planned: BTreeMap<TaskKey, MatrixTask>,
     /// The shard-level environment.
     pub(super) shard_env: BTreeMap<EnvVar, Rendered>,
     /// The setup capabilities the entry turns on.
@@ -55,7 +54,7 @@ impl ShardScheduler {
         let planned = entry
             .tasks
             .iter()
-            .map(|task| (task.id.clone(), PlannedTask::from(task)))
+            .map(|task| (task.id.clone(), task.clone()))
             .collect();
         Self {
             planned,
@@ -75,6 +74,8 @@ impl ShardScheduler {
 
     /// The planned seconds of a task: zero when the entry doesn't list it.
     pub(super) fn task_seconds(&self, key: &TaskKey) -> f64 {
-        self.planned.get(key).map_or(0.0, |planned| planned.seconds)
+        self.planned
+            .get(key)
+            .map_or(0.0, |task| f64::from(task.seconds.0))
     }
 }

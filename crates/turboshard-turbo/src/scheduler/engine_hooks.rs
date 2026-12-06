@@ -19,7 +19,7 @@ impl Scheduler for ShardScheduler {
             .planned
             .get(&key)
             .into_iter()
-            .flat_map(|planned| &planned.overlay);
+            .flat_map(|planned| &planned.env);
         let given = exports
             .env
             .iter()

@@ -3,7 +3,6 @@
 mod engine_hooks;
 mod export_store;
 mod inherited_path;
-mod planned_task;
 mod shard_scheduler;
 mod task_needs;
 
