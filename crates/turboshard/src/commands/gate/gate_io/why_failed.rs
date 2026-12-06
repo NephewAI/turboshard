@@ -4,8 +4,9 @@ use std::io::Write;
 
 use askama::Template;
 
-use super::{PlannedShard, TaskFailure};
+use super::TaskFailure;
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
+use turboshard_plan::MatrixEntry;
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
 use turboshard_turbo::cache::FailedRecord;
 
@@ -25,7 +26,7 @@ impl WhyFailed {
     /// The failures in each shard's list, with the shard they ran in.
     #[must_use]
     pub fn gather_failed_tasks(
-        shards: &[PlannedShard],
+        shards: &[MatrixEntry],
         lists: &[Vec<FailedRecord>],
     ) -> Self {
         let mut found: Vec<TaskFailure> = shards

@@ -7,6 +7,7 @@ mod github_unavailable_error;
 mod plan;
 mod run;
 mod run_key;
+mod stored_plan;
 
 use bolero_generator::TypeGenerator;
 use eyre::{WrapErr as _, eyre};
@@ -19,7 +20,7 @@ pub use self::command_inputs::{
 };
 pub use self::gate::{
     GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,
-    NewerRun, PlannedShard, StoredPlan, TaskFailure, VerdictOutcome, WhyFailed,
+    NewerRun, TaskFailure, VerdictOutcome, WhyFailed,
 };
 pub use self::github_unavailable_error::GitHubUnavailableError;
 pub use self::plan::{LocatedCheckError, LocatedCheckErrors, PlanCommandError};
@@ -28,6 +29,7 @@ pub use self::run::{
     FailedTasks, MarkdownTable, RunError, RunLog, ShardReport, TableCell,
 };
 pub use self::run_key::MissingRunVariableError;
+pub use self::stored_plan::{PlannedHash, StoredPlan};
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_config::StepInput;

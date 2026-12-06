@@ -5,9 +5,18 @@ use std::time::Duration;
 use tokio::time::timeout;
 
 use super::hub::WorkflowHub;
-use super::stored_plans::{FoundRecentPlan, RecentPlan, RunsPlan};
 use crate::actions::api::recent::RunRef;
+use crate::commands::StoredPlan;
 use turboshard_turbo::RemoteCache;
+
+/// A plan found for a recent run.
+#[derive(Debug, Clone)]
+pub(in crate::commands::plan) struct FoundRecentPlan {
+    /// The run it belongs to.
+    pub(in crate::commands::plan) run: RunRef,
+    /// What it holds.
+    pub(in crate::commands::plan) plan: StoredPlan,
+}
 
 /// The most time the recent-plan lookup gets, runs and plan together.
 const RECENT: Duration = Duration::from_secs(2);
@@ -43,7 +52,7 @@ impl WorkflowHub {
             })
             .ok()?;
         for run in runs {
-            match cache.read_plan::<RecentPlan>(&self.plan_key(run)).await {
+            match cache.read_plan::<StoredPlan>(&self.plan_key(run)).await {
                 Ok(Some(plan)) => return Some(FoundRecentPlan { run, plan }),
                 Ok(None) => {}
                 Err(error) => {
@@ -59,7 +68,7 @@ impl WorkflowHub {
         &self,
         other: turboshard_plan::RunId,
         cache: &RemoteCache,
-    ) -> Option<RunsPlan> {
+    ) -> Option<StoredPlan> {
         let run = self.client.workflow_run(other, RECENT).await;
         let run = run
             .inspect_err(|error| {
@@ -67,7 +76,7 @@ impl WorkflowHub {
             })
             .ok()?;
         let key = self.plan_key(RunRef::from(&run));
-        let plan = cache.read_plan::<RunsPlan>(&key).await;
+        let plan = cache.read_plan::<StoredPlan>(&key).await;
         plan.map_err(|error| {
             tracing::warn!(%error, "couldn't read the deferred run's plan");
         })

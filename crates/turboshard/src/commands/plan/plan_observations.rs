@@ -8,7 +8,8 @@ use turboshard_plan::{
     TaskHash, TaskKey,
 };
 
-use super::github::{FoundRecentPlan, RunsPlan};
+use super::github::FoundRecentPlan;
+use crate::commands::StoredPlan;
 use super::github_view::GitHubView;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::CacheLookup;
@@ -60,7 +61,7 @@ impl GitHubView {
             tracing::warn!("defer-to needs GitHub, so nothing is left out");
             None
         })?;
-        let RunsPlan { tasks } = hub.plan_of(run, cache).await?;
+        let StoredPlan { tasks, .. } = hub.plan_of(run, cache).await?;
         let runs = tasks
             .into_iter()
             .filter_map(|task| Some((task.id, task.hash?)))

@@ -1,21 +1,17 @@
 //! The gate's I/O: the failure summary and the newer-run lookup.
 
-mod planned_shard;
 mod same_workflow;
-mod stored_plan;
 mod task_failure;
 mod why_failed;
 
 use futures::future::join_all;
 
-pub use self::planned_shard::PlannedShard;
 use self::same_workflow::SameWorkflow;
-pub use self::stored_plan::StoredPlan;
 pub use self::task_failure::TaskFailure;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHubClient;
-use crate::commands::CheckoutWorkspace;
+use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::commands::run::RunError;
 use crate::environment::ProcessEnvironment;
 

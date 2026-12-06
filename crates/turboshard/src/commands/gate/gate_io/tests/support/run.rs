@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use bolero_generator::{TypeGenerator, produce};
 
 use super::{CaseError, FailureSummary, StepFixture, StoredPlanFixture};
-use crate::commands::gate::StoredPlan;
+use crate::commands::StoredPlan;
 use crate::commands::run::TableCell;
 use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use turboshard_setups::protocol::{EntryFile, NameComparison};
@@ -30,6 +30,7 @@ impl RunFixture {
             shards: shards
                 .map(|(at, shard)| shard.planned_shard_at(at))
                 .collect(),
+            ..StoredPlan::default()
         }
     }
 

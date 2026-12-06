@@ -8,7 +8,7 @@ mod job_results;
 
 pub use self::gate_error::GateError;
 pub use self::gate_inputs::GateInputs;
-pub use self::gate_io::{PlannedShard, StoredPlan, TaskFailure, WhyFailed};
+pub use self::gate_io::{TaskFailure, WhyFailed};
 pub use self::gate_verdict::{GateVerdict, NewerRun, VerdictOutcome};
 pub use self::job_results::{JobCount, JobResult, JobResults};
 

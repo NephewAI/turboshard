@@ -3,11 +3,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use turboshard_plan::{
-    CapFlag, CapName, CpuCount, JobGroup, MatrixEntry, MatrixTask, PoolName,
-    Rendered, RenderedRunsOn, RunnerRam, ShardIndex, ShardName,
-    TaskConcurrency, TaskKey, TaskWorkers,
-};
+use turboshard_plan::{MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey};
+use crate::commands::tests::support::entry::build_matrix_entry;
 use turboshard_turbo::graph::TaskGraph;
 
 /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.
@@ -45,27 +42,4 @@ pub(super) fn hash_planned_tasks(
             }
         })
         .collect()
-}
-
-/// The entry listing `tasks`, with the setups it needs.
-pub(crate) fn build_matrix_entry(
-    tasks: Vec<MatrixTask>,
-    needs: BTreeMap<CapName, CapFlag>,
-) -> MatrixEntry {
-    MatrixEntry {
-        name: ShardName::from("linux 1/1 · test"),
-        group: JobGroup::from("default"),
-        index: ShardIndex(1),
-        pool: PoolName::from("linux"),
-        runs_on: RenderedRunsOn::Label(Rendered::from("ubuntu")),
-        cpus: CpuCount::default(),
-        ram: RunnerRam(8),
-        concurrency: TaskConcurrency::default(),
-        workers: TaskWorkers(1),
-        seconds: Duration::from_secs(1),
-        needs,
-        has: BTreeMap::new(),
-        env: BTreeMap::new(),
-        tasks,
-    }
 }

@@ -1,5 +1,6 @@
 //! Shared by the commands' properties.
 
+pub(crate) mod entry;
 pub(crate) mod git;
 pub(crate) mod mock;
 pub(crate) mod pnpm;

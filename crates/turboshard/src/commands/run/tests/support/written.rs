@@ -4,7 +4,8 @@ use tempfile::TempDir;
 use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
 use turboshard_turbo::AbsoluteSystemPathBuf;
 
-use super::shard::{build_matrix_entry, hash_planned_tasks};
+use super::shard::hash_planned_tasks;
+use crate::commands::tests::support::entry::build_matrix_entry;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use turboshard_turbo::graph::{
