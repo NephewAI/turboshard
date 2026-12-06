@@ -20,7 +20,6 @@ mod setup_recipe;
 mod setup_task;
 mod setup_timing;
 mod setup_waits;
-mod shard_status;
 mod step_files;
 mod step_output;
 mod step_record;
@@ -52,7 +51,6 @@ pub use setup_contexts::{
 pub use setup_exports::SetupExports;
 pub use setup_recipe::{ActionUse, SetupBody, SetupRecipe};
 pub use setup_timing::SetupTiming;
-pub use shard_status::ShardStatus;
 pub use step_output::StepOutput;
 
 use runner::SharedSetupState;
@@ -117,8 +115,11 @@ impl RunningSetups {
     }
 
     /// Runs the post steps, last setup first; a cancel stops setups.
-    pub async fn finish_posts(&self, status: ShardStatus) -> Vec<PostOutcome> {
-        if status == ShardStatus::Cancelled {
+    pub async fn finish_posts(
+        &self,
+        status: ConditionStatus,
+    ) -> Vec<PostOutcome> {
+        if status == ConditionStatus::Cancelled {
             self.inner.handles.iter().for_each(AbortHandle::abort);
         }
         join_all(self.inner.ready.values().cloned()).await;
@@ -131,7 +132,7 @@ impl RunningSetups {
         });
         let shared = &self.inner.shared;
         futures::stream::iter(posts.into_iter().rev())
-            .then(|post| post.run_post(Arc::clone(shared), status.into()))
+            .then(|post| post.run_post(Arc::clone(shared), status))
             .collect()
             .await
     }

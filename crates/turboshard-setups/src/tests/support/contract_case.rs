@@ -8,7 +8,7 @@ use super::copy_actions::copy_actions;
 use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
 use crate::SecretValue;
-use crate::{PostResult, SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, PostResult, SetupRecipe};
 
 /// The job token the run step was given.
 const TOKEN: &str = "contract-token";
@@ -110,7 +110,7 @@ impl ContractCase {
             [Some(self.who.clone()), Some(self.who.clone())]
         );
         assert_eq!(exports.path.len(), 2);
-        let outcomes = running.finish_posts(ShardStatus::Success).await;
+        let outcomes = running.finish_posts(ConditionStatus::Success).await;
         assert!(outcomes.iter().all(|o| o.result == PostResult::Succeeded));
         let all = Self::parse_contract_lines(&repo.printed_output());
         assert_eq!(

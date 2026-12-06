@@ -4,7 +4,7 @@ use std::io;
 
 use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
-use crate::{SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, SetupRecipe};
 
 /// A slow setup, and two that wait for it in turn.
 pub(in super::super) struct CancelledCase(&'static str);
@@ -30,7 +30,7 @@ impl CancelledCase {
                 .with_waits_after(&["next"]),
         ];
         let running = repo.start_setups(setups, &[self.0])?;
-        let outcomes = running.finish_posts(ShardStatus::Cancelled).await;
+        let outcomes = running.finish_posts(ConditionStatus::Cancelled).await;
         assert!(outcomes.is_empty());
         let failed = running.wait_for(&pick_caps(&[self.0])).await.err();
         let reason = failed.map(|f| (f.capability.to_string(), f.reason));

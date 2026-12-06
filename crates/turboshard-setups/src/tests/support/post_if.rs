@@ -3,7 +3,7 @@
 use std::io;
 
 use super::test_repo::TestRepo;
-use crate::ShardStatus;
+use crate::ConditionStatus;
 
 /// A post action's `post-if`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -66,12 +66,12 @@ impl PostIf {
     /// Whether the post step runs when the shard ends with `status`.
     pub(in super::super) fn runs_when_shard_ends(
         self,
-        status: ShardStatus,
+        status: ConditionStatus,
     ) -> bool {
         match self {
-            Self::Success => status == ShardStatus::Success,
-            Self::Failure => status == ShardStatus::Failure,
-            Self::Cancelled => status == ShardStatus::Cancelled,
+            Self::Success => status == ConditionStatus::Success,
+            Self::Failure => status == ConditionStatus::Failure,
+            Self::Cancelled => status == ConditionStatus::Cancelled,
             Self::Always | Self::Default => true,
         }
     }

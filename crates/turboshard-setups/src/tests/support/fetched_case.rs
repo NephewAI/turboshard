@@ -10,7 +10,7 @@ use super::scene_builder::SceneBuilder;
 use super::served_archives::ServedArchives;
 use super::test_repo::TestRepo;
 use super::zip_archives::build_tree;
-use crate::{RunnerArch, RunnerOs, SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, RunnerArch, RunnerOs, SetupRecipe};
 
 /// A remote action scenario, under an owner name of its own.
 pub(in super::super) struct FetchedCase {
@@ -85,7 +85,7 @@ impl FetchedCase {
         let setups = self.build_remote_setups()?;
         let running = repo.start_setups_with(setups, &["report"], contexts)?;
         let waited = running.wait_for(&pick_caps(&["report"])).await;
-        running.finish_posts(ShardStatus::Success).await;
+        running.finish_posts(ConditionStatus::Success).await;
         let reason = waited.err().map(|failed| failed.reason);
         assert_eq!(self.failure.is_some(), reason.is_some());
         if let (Some(want), Some(got)) = (self.failure, reason) {

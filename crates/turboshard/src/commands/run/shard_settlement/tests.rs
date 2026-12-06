@@ -26,11 +26,11 @@ fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels() {
             });
             let settled = ShardSettlement::new(exit, setup);
             let wanted = if exit == Some(ShardExit::Interrupted) {
-                ShardStatus::Cancelled
+                ConditionStatus::Cancelled
             } else if exit == Some(ShardExit::Passed) && failed.is_none() {
-                ShardStatus::Success
+                ConditionStatus::Success
             } else {
-                ShardStatus::Failure
+                ConditionStatus::Failure
             };
             assert_eq!(settled.status, wanted);
         },

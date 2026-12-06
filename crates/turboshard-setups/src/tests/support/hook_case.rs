@@ -4,7 +4,7 @@ use std::io;
 
 use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
-use crate::{PostResult, SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, PostResult, SetupRecipe};
 
 /// The `pre-if` lines: none, `true`, `false`, `success()`.
 const PRE: [&str; 4] = [
@@ -110,7 +110,7 @@ impl HookCase {
         let running = repo.start_setups(vec![setup], &["hooks"])?;
         let waited = running.wait_for(&pick_caps(&["hooks"])).await;
         assert_eq!(waited.is_err(), self.fails_in_pre());
-        let outcomes = running.finish_posts(ShardStatus::Success).await;
+        let outcomes = running.finish_posts(ConditionStatus::Success).await;
         let results: Vec<PostResult> =
             outcomes.into_iter().map(|o| o.result).collect();
         let want: Vec<PostResult> = self.post_result().into_iter().collect();

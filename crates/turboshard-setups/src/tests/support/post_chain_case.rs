@@ -5,25 +5,25 @@ use std::io;
 use super::capability_picks::pick_caps;
 use super::post_if::PostIf;
 use super::test_repo::TestRepo;
-use crate::{PostResult, SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, PostResult, SetupRecipe};
 
 /// Post steps of every `post-if`, registered in a chain.
 pub(in super::super) struct PostChainCase {
     /// How the shard ends.
-    status: ShardStatus,
+    status: ConditionStatus,
 }
 
 impl PostChainCase {
     /// A chain ending in the status picked by `pick`.
     pub(in super::super) fn new(pick: u8) -> Self {
         let statuses = [
-            ShardStatus::Success,
-            ShardStatus::Failure,
-            ShardStatus::Cancelled,
+            ConditionStatus::Success,
+            ConditionStatus::Failure,
+            ConditionStatus::Cancelled,
         ];
         let status = statuses.get(usize::from(pick)).copied();
         Self {
-            status: status.unwrap_or(ShardStatus::Success),
+            status: status.unwrap_or(ConditionStatus::Success),
         }
     }
 

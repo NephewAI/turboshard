@@ -5,13 +5,13 @@ use std::collections::BTreeSet;
 use turboshard_plan::CapName;
 
 use turboshard_setups::FailedSetupError;
-use turboshard_setups::{RunningSetups, ShardStatus};
+use turboshard_setups::{ConditionStatus, RunningSetups};
 use turboshard_turbo::shard::{ShardError, ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
 pub(super) struct ShardSettlement {
     /// The status the post steps judge themselves by.
-    pub(super) status: ShardStatus,
+    pub(super) status: ConditionStatus,
     /// A setup that failed, if one did.
     pub(super) setup: Option<FailedSetupError>,
 }
@@ -34,9 +34,9 @@ impl ShardSettlement {
     /// The status of a shard that exited so, with its setups' failure.
     fn new(exit: Option<ShardExit>, setup: Option<FailedSetupError>) -> Self {
         let status = match (exit, &setup) {
-            (Some(ShardExit::Interrupted), _) => ShardStatus::Cancelled,
-            (Some(ShardExit::Passed), None) => ShardStatus::Success,
-            _ => ShardStatus::Failure,
+            (Some(ShardExit::Interrupted), _) => ConditionStatus::Cancelled,
+            (Some(ShardExit::Passed), None) => ConditionStatus::Success,
+            _ => ConditionStatus::Failure,
         };
         Self { status, setup }
     }

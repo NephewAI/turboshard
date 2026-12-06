@@ -5,12 +5,12 @@ use std::io;
 use super::capability_picks::pick_caps;
 use super::post_if::PostIf;
 use super::test_repo::TestRepo;
-use crate::{PostResult, SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, PostResult, SetupRecipe};
 
 /// A setup's post step, with one `if`, and the status the shard ends in.
 pub(in super::super) struct InlinePostCase {
     /// How the shard ends.
-    status: ShardStatus,
+    status: ConditionStatus,
     /// The post step's `if`.
     kind: PostIf,
 }
@@ -19,15 +19,15 @@ impl InlinePostCase {
     /// The case picked by a status index and an `if` index.
     pub(in super::super) fn new(status: usize, kind: usize) -> Self {
         let statuses = [
-            ShardStatus::Success,
-            ShardStatus::Failure,
-            ShardStatus::Cancelled,
+            ConditionStatus::Success,
+            ConditionStatus::Failure,
+            ConditionStatus::Cancelled,
         ];
         Self {
             status: statuses
                 .get(status)
                 .copied()
-                .unwrap_or(ShardStatus::Success),
+                .unwrap_or(ConditionStatus::Success),
             kind: PostIf::ALL.get(kind).copied().unwrap_or(PostIf::Default),
         }
     }
@@ -97,7 +97,7 @@ impl PostOrderCase {
             .wait_for(&pick_caps(&["a", "b"]))
             .await
             .map_err(io::Error::other)?;
-        running.finish_posts(ShardStatus::Success).await;
+        running.finish_posts(ConditionStatus::Success).await;
         assert_eq!(
             post_lines(&repo),
             vec!["POST b".to_owned(), format!("POST a k {value}")]

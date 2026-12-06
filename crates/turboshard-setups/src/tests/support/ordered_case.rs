@@ -4,7 +4,7 @@ use std::io;
 
 use super::capability_picks::{pick_caps, pick_env_of};
 use super::test_repo::TestRepo;
-use crate::{SetupRecipe, ShardStatus};
+use crate::{ConditionStatus, SetupRecipe};
 
 /// Two setups, one after the other.
 pub(in super::super) struct OrderedCase {
@@ -52,7 +52,7 @@ impl OrderedCase {
             .wait_for(&pick_caps(&["second"]))
             .await
             .map_err(io::Error::other)?;
-        running.finish_posts(ShardStatus::Success).await;
+        running.finish_posts(ConditionStatus::Success).await;
         let timings = running.setup_timings().await;
         let at = |name: &str| timings.iter().find(|t| t.capability.0 == name);
         let (Some(first), Some(second)) = (at("first"), at("second")) else {
