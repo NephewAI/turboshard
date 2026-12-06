@@ -2,7 +2,7 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × 1 names in the config point at nothing
+  × 1 name in the config points at nothing
 
 Error: 
   × unknown capability `brwoser` in `has` of pool `a`

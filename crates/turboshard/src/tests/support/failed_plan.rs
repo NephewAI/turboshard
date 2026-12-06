@@ -14,15 +14,3 @@ pub(crate) fn fail_plan_at(
     let error = loaded.err().ok_or_else(|| CaseError::msg("no error"))?;
     Ok(PlanCommandError::Config(error))
 }
-
-/// Installs color-eyre's report handler once, which sections need.
-pub(crate) fn install_report_hook() {
-    static INSTALLED: std::sync::Once = std::sync::Once::new();
-    INSTALLED.call_once(|| {
-        color_eyre::config::HookBuilder::default()
-            .into_hooks()
-            .1
-            .install()
-            .ok();
-    });
-}

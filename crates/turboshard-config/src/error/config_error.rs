@@ -39,7 +39,7 @@ pub enum ConfigError {
         fix: Option<String>,
     },
     /// Names that point at nothing.
-    #[error("{} names in the config point at nothing", problems.len())]
+    #[error("{}", describe_unresolved(problems.len()))]
     Unresolved {
         /// Each name, with where it is written.
         #[related]
@@ -54,6 +54,16 @@ pub enum ConfigError {
         #[help]
         help: String,
     },
+}
+
+/// The header over the names that point at nothing, counted right.
+fn describe_unresolved(count: usize) -> String {
+    let (noun, verb) = if count == 1 {
+        ("name", "points")
+    } else {
+        ("names", "point")
+    };
+    format!("{count} {noun} in the config {verb} at nothing")
 }
 
 impl ConfigError {

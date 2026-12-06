@@ -50,7 +50,6 @@ impl PlanInputs {
             .map_err(|error| {
                 DiagnosticReport::build_failure_report(
                     error,
-                    "couldn't plan",
                     environment.no_color,
                 )
             })

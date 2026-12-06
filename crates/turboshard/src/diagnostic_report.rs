@@ -1,6 +1,5 @@
 //! A miette diagnostic, drawn for the step log and annotated for the run page.
 
-use color_eyre::Section as _;
 use miette::{
     Diagnostic, GraphicalReportHandler, GraphicalTheme, LabeledSpan, SourceSpan,
 };
@@ -14,23 +13,13 @@ use crate::logging::ANNOTATION_TARGET;
 pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 
 impl DiagnosticReport<'_> {
-    /// A failed command's report: labels raised as annotations, snippets drawn.
-    pub(crate) fn build_failure_report<E>(
-        error: E,
-        context: &'static str,
+    /// A failed command's report: labels raised as annotations, then drawn once.
+    pub(crate) fn build_failure_report(
+        error: impl Diagnostic,
         no_color: NoColor,
-    ) -> eyre::Report
-    where
-        E: Diagnostic + Send + Sync + 'static,
-    {
-        let located = DiagnosticReport(&error).raise_annotations();
-        let drawn =
-            located.then(|| DiagnosticReport(&error).render_report(no_color));
-        let report = eyre::Report::new(error).wrap_err(context);
-        match drawn {
-            Some(drawn) => report.section(drawn),
-            None => report,
-        }
+    ) -> eyre::Report {
+        DiagnosticReport(&error).raise_annotations();
+        eyre::Report::msg(DiagnosticReport(&error).render_report(no_color))
     }
 
     /// The report with its source snippets, in color unless `NO_COLOR` asks.
@@ -63,10 +52,9 @@ impl DiagnosticReport<'_> {
         own.chain(related).collect()
     }
 
-    /// Raises each annotation as an error event; whether there was any.
-    pub(crate) fn raise_annotations(self) -> bool {
-        let annotations = self.to_annotations();
-        for each in &annotations {
+    /// Raises each annotation as an error event.
+    fn raise_annotations(self) {
+        self.to_annotations().iter().for_each(|each| {
             let file = each.file.as_deref();
             let line = each.line.map(|line| line.0);
             let col = each.col.map(|col| col.0);
@@ -78,8 +66,7 @@ impl DiagnosticReport<'_> {
                 col,
                 "{said}"
             );
-        }
-        !annotations.is_empty()
+        });
     }
 
     /// The annotation for one label: its message at the label's place.

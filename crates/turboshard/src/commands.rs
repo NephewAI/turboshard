@@ -111,7 +111,6 @@ impl ChosenCommand {
                     ShardRun::new(&inputs, environment).map_err(|error| {
                         DiagnosticReport::build_failure_report(
                             error,
-                            "couldn't prepare the shard",
                             environment.no_color,
                         )
                     })?;
