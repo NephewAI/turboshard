@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::{SummaryError, SummaryPaths};
+use super::{SummaryError, SummaryPaths, SummaryTask, TaskExitCode};
 
 /// What turbo left under `.turbo/runs` during the run.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -55,5 +55,18 @@ fn a_summary_that_is_missing_unreadable_or_not_json_says_which() {
                 | (SummarySource::Junk(_), Some(Err(SummaryError::Parse(_)))),
         );
         assert!(matched, "{left:?}");
+    });
+}
+
+#[test]
+fn a_task_reports_its_exit_code_its_error_and_whether_it_failed() {
+    check!().with_type::<SummaryTask>().for_each(|task| {
+        let run = task.execution.as_ref();
+        assert_eq!(task.exit_status(), run.and_then(|run| run.exit_code));
+        let error = run.and_then(|run| run.error.clone());
+        assert_eq!(task.error_line(), error.unwrap_or_default());
+        let failed =
+            run.is_some_and(|run| run.exit_code != Some(TaskExitCode(0)));
+        assert_eq!(task.has_failed(), failed);
     });
 }

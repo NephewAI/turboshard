@@ -1,5 +1,6 @@
 //! A run summary file and the tasks in it.
 
+use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
@@ -13,7 +14,7 @@ pub struct RunSummary {
 }
 
 /// One task of the summary file.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "camelCase")]
 pub struct SummaryTask {
     /// The task id.
@@ -25,7 +26,7 @@ pub struct SummaryTask {
 }
 
 /// How a task ran.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskExecution {
     /// Its exit code, when it ran to one.
