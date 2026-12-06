@@ -1,10 +1,8 @@
 //! The layer that writes workflow commands.
 
-use std::io::Write;
-use std::sync::Mutex;
-
 use tracing::{Event, Level as TracingLevel, Subscriber};
 use tracing_subscriber::Layer;
+use tracing_subscriber::fmt::MakeWriter;
 use tracing_subscriber::layer::Context;
 
 use super::event_fields::EventFields;
@@ -12,21 +10,23 @@ use turboshard_setups::protocol::AnnotationLevel;
 
 /// Writes each warning and error event as a workflow command on GitHub.
 #[derive(Debug)]
-pub struct AnnotationLayer<W> {
+pub struct AnnotationLayer<M> {
     /// Where the commands go: stderr, ordered with stop-commands.
-    out: Mutex<W>,
+    out: M,
 }
 
-impl<W: Write> AnnotationLayer<W> {
+impl<M> AnnotationLayer<M> {
     /// An annotation layer writing commands to `out`.
-    pub const fn new(out: W) -> Self {
-        Self {
-            out: Mutex::new(out),
-        }
+    pub const fn new(out: M) -> Self {
+        Self { out }
     }
 }
 
-impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for AnnotationLayer<W> {
+impl<S, M> Layer<S> for AnnotationLayer<M>
+where
+    S: Subscriber,
+    M: for<'a> MakeWriter<'a> + 'static,
+{
     fn on_event(&self, event: &Event<'_>, _context: Context<'_, S>) {
         let level = match *event.metadata().level() {
             TracingLevel::ERROR => AnnotationLevel::Error,
@@ -39,9 +39,8 @@ impl<S: Subscriber, W: Write + Send + 'static> Layer<S> for AnnotationLayer<W> {
         let Some(annotation) = fields.into_annotation() else {
             return;
         };
-        if let Ok(mut out) = self.out.lock() {
-            annotation.render_command(level).issue_to(&mut *out).ok();
-        }
+        let mut out = self.out.make_writer();
+        annotation.render_command(level).issue_to(&mut out).ok();
     }
 }
 
