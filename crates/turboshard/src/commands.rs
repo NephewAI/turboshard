@@ -4,26 +4,24 @@ mod checkout_workspace;
 mod command_inputs;
 mod gate;
 mod github_unavailable_error;
-mod installed_binary;
 mod plan;
 mod run;
 mod run_key;
 
 use bolero_generator::TypeGenerator;
-use eyre::WrapErr as _;
+use eyre::{WrapErr as _, eyre};
 use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
 pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
 pub use self::command_inputs::{
-    FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
+    PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
 pub use self::gate::{
     GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,
     NewerRun, PlannedShard, StoredPlan, TaskFailure, VerdictOutcome, WhyFailed,
 };
 pub use self::github_unavailable_error::GitHubUnavailableError;
-pub use self::installed_binary::{InstallError, InstalledBinary};
 pub use self::plan::{LocatedCheckError, LocatedCheckErrors, PlanCommandError};
 use self::run::ShardRun;
 pub use self::run::{
@@ -33,6 +31,7 @@ pub use self::run_key::MissingRunVariableError;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
 use turboshard_config::StepInput;
+use turboshard_setups::protocol::ActionOutput;
 
 /// The commands the `command` input names.
 #[derive(
@@ -99,6 +98,17 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
 }
 
 impl ChosenCommand {
+    /// Puts the running binary on `PATH` and outputs its path as `bin`.
+    fn install_binary(environment: &ProcessEnvironment) -> eyre::Result<()> {
+        let mut protocol = environment.files.open_protocol()?;
+        let binary = environment.executable.as_deref();
+        let (directory, path) = binary
+            .and_then(|binary| Some((binary.parent()?, binary.to_str()?)))
+            .ok_or_else(|| eyre!("couldn't find the running binary"))?;
+        protocol.add_path(directory)?;
+        Ok(protocol.set_output(ActionOutput::Bin, path)?)
+    }
+
     /// Runs the command.
     pub async fn run_command(
         self,
@@ -117,14 +127,7 @@ impl ChosenCommand {
                 shard.execute_shard().await
             }
             Self::Gate(inputs) => inputs.judge_run(environment).await,
-            Self::Install => environment
-                .files
-                .open_protocol()
-                .map_err(InstallError::from)
-                .and_then(|mut protocol| {
-                    InstalledBinary::try_from(environment)?
-                        .put_on_path(&mut protocol)
-                })
+            Self::Install => Self::install_binary(environment)
                 .wrap_err("couldn't install turboshard"),
         }
     }

@@ -4,7 +4,7 @@ use std::io;
 use std::sync::Arc;
 
 use eyre::WrapErr as _;
-use turboshard_plan::{CacheForce, EnvVar, Rendered};
+use turboshard_plan::{EnvVar, Rendered};
 
 use super::RunLog;
 use super::setup_gate::SetupGate;
@@ -56,7 +56,7 @@ impl ShardRun<'_> {
         let path = environment.base_env().0.remove(&EnvVar::from("PATH"));
         let force = self.inputs.force.unwrap_or_default();
         let options = ShardOptions {
-            force: CacheForce::from(force),
+            force,
             settings: environment.turbo_settings(),
             inherited_path: path,
             tag_rules: self.tags.clone(),

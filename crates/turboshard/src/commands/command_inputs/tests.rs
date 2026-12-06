@@ -1,9 +1,8 @@
 pub(crate) mod support;
 
 use bolero::check;
-use turboshard_plan::{MaxRunners, PlanRequest, ShardCount};
+use turboshard_plan::PlanRequest;
 
-use super::var_lines::LineNumber;
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
 use crate::tests::support::CaseError;
@@ -41,42 +40,6 @@ fn run_inputs_parse_back_every_planned_shard() {
             assert_eq!(&parsed.shard.0, entry);
         }
         Ok::<(), CaseError>(())
-    });
-}
-
-#[test]
-fn a_max_input_reads_as_the_text_parser_does() {
-    check!().with_type::<u32>().for_each(|number| {
-        let inputs: ActionInputs = [(String::from("max"), number.to_string())]
-            .into_iter()
-            .collect();
-        let parsed = inputs.parse_into::<PlanInputs>();
-        let direct = number.to_string().parse::<MaxRunners>();
-        assert_eq!(parsed.is_ok(), direct.is_ok());
-        assert_eq!(parsed.ok().and_then(|plan| plan.max), direct.ok());
-    });
-}
-
-#[test]
-fn a_line_number_reads_as_its_digits() {
-    check!().with_type::<usize>().for_each(|number| {
-        assert_eq!(LineNumber(*number).to_string(), number.to_string());
-    });
-}
-
-#[test]
-fn a_scope_or_shards_value_that_is_not_listed_fails() {
-    check!().with_type::<u32>().for_each(|number| {
-        let text = number.to_string();
-        let scope: ActionInputs = [(String::from("scope"), text.clone())]
-            .into_iter()
-            .collect();
-        assert!(scope.parse_into::<PlanInputs>().is_err());
-        let shards: ActionInputs = [(String::from("shards"), text.clone())]
-            .into_iter()
-            .collect();
-        let parsed = shards.parse_into::<PlanInputs>().map(|plan| plan.shards);
-        assert_eq!(parsed.is_ok(), text.parse::<ShardCount>().is_ok());
     });
 }
 

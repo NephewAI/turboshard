@@ -23,10 +23,11 @@ use self::plan_request::build_request;
 pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
 use self::tag_sites::TagSites;
 use super::command_inputs::PlanInputs;
-use super::{CheckoutWorkspace, FlagInput};
+use super::CheckoutWorkspace;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
+use turboshard_plan::CacheForce;
 use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::graph::{GraphError, LoadOptions, LoadedGraph};
 
@@ -63,7 +64,7 @@ impl PlanInputs {
         options: LoadOptions,
         log: &mut impl Write,
     ) -> Result<(), GraphError> {
-        if self.verify == FlagInput::On {
+        if self.verify == CacheForce::On {
             let root = workspace.turbo_root.clone();
             graph.graph.verify_walks(root, options).await?;
             writeln!(log, "{WALKS_AGREE}").ok();
@@ -82,7 +83,7 @@ impl PlanInputs {
         let loaded = read_config(self, &workspace)?;
         let event =
             EventFile::read_event_file(environment.run.event_path.as_deref());
-        let run = self.pick_run(loaded.config.select.run);
+        let run = self.scope.unwrap_or(loaded.config.select.run);
         let staging = workspace.temp.clone();
         let options = load_options(&loaded, &event, environment, run, staging);
         let selected = loaded.config.select_profile(&self.profile, self.max)?;

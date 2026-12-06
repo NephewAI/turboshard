@@ -5,12 +5,12 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use tempfile::TempDir;
-use turboshard_plan::MatrixEntry;
+use turboshard_plan::{CacheForce, MatrixEntry};
 
 use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use crate::commands::{ChosenCommand, FlagInput, PlanInputs, RunInputs};
+use crate::commands::{ChosenCommand, PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
@@ -100,7 +100,7 @@ impl WorkspaceClone {
         let environment = ProcessEnvironment::from_pairs(pairs.chain(more))?;
         let inputs = RunInputs {
             config: Some(PlanInputs::default_config()),
-            force: Some(FlagInput::Off),
+            force: Some(CacheForce::Off),
             shard: JsonInput(entry.clone()),
         };
         Ok(run_case_on_runtime(

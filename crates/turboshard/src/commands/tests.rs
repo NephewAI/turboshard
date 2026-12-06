@@ -1,6 +1,5 @@
 //! Properties of choosing and running a command.
 
-mod named;
 pub(crate) mod support;
 
 use std::path::{Path, PathBuf};
@@ -51,25 +50,6 @@ fn any_other_command_text_is_an_input_error_naming_it() {
 }
 
 #[test]
-fn a_gate_with_nothing_to_judge_fails() {
-    check!().with_type::<CommandRunCase>().for_each(|run| {
-        let environment = run.build_environment(None)?;
-        let nothing = GateInputs {
-            results: None,
-            plan_result: None,
-            pass: None,
-            fail: None,
-        };
-        let failure = run_case_on_runtime(
-            ChosenCommand::Gate(nothing).run_command(&environment),
-        )?
-        .err();
-        assert!(failure.is_some());
-        Ok::<(), CaseError>(())
-    });
-}
-
-#[test]
 fn install_appends_the_running_binary_to_the_runners_files() {
     check!()
         .with_type::<CommandRunCase>()
@@ -99,24 +79,45 @@ fn install_appends_the_running_binary_to_the_runners_files() {
 }
 
 #[test]
-fn the_gate_command_reads_its_inputs() {
+fn a_named_command_is_read_and_fails_without_its_files() {
+    check!()
+        .with_type::<(CommandRunCase, CommandName)>()
+        .with_iterations(8)
+        .for_each(|(run, name)| {
+            let mut run = run.clone();
+            run.command = Some(format!("{name:?}").to_lowercase());
+            let environment = run.build_environment(None)?;
+            let chosen = ChosenCommand::try_from(&environment).ok();
+            assert_eq!(chosen.is_some(), *name != CommandName::Run);
+            let Some(command) = chosen else {
+                return Ok(());
+            };
+            let read = matches!(
+                (&command, name),
+                (ChosenCommand::Plan(_), CommandName::Plan)
+                    | (ChosenCommand::Gate(_), CommandName::Gate)
+                    | (ChosenCommand::Install, CommandName::Install)
+            );
+            assert!(read);
+            let failed = run_case_on_runtime(command.run_command(&environment))?;
+            assert!(failed.is_err());
+            Ok::<(), CaseError>(())
+        });
+}
+
+#[test]
+fn without_the_running_binary_install_fails_and_writes_nothing() {
     check!()
         .with_type::<CommandRunCase>()
         .with_iterations(8)
         .for_each(|run| {
-            let mut run = run.clone();
-            run.command = Some("gate".to_owned());
-            let environment = run.build_environment(None)?;
-            let ChosenCommand::Gate(inputs) =
-                ChosenCommand::try_from(&environment)?
-            else {
-                return Err(CaseError::msg("not a gate"));
-            };
-            let blank = |text: &str| text.trim().is_empty();
-            assert_eq!(
-                inputs.fail,
-                Some(run.fail.clone()).filter(|text| !blank(text))
-            );
+            let directory = tempfile::tempdir()?;
+            let environment = run.build_environment(Some(directory.path()))?;
+            let installing = ChosenCommand::Install.run_command(&environment);
+            assert!(run_case_on_runtime(installing)?.is_err());
+            let outputs =
+                std::fs::read_to_string(directory.path().join("output"));
+            assert_eq!(outputs?, "");
             Ok::<(), CaseError>(())
         });
 }

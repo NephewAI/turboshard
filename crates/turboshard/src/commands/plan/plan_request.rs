@@ -1,6 +1,6 @@
 //! The planner's request, from the config, the inputs and what was observed.
 
-use turboshard_plan::{PlanError, PlanRequest};
+use turboshard_plan::{PlanError, PlanRequest, SelectSettings};
 
 use super::plan_observations::PlanObservations;
 use crate::commands::PlanInputs;
@@ -21,7 +21,10 @@ pub(super) fn build_request(
         tasks: selected.tags.tag_tasks(graph.tasks.clone()),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
-        selection: inputs.with_scope(selected.selection),
+        selection: SelectSettings {
+            run: inputs.scope.unwrap_or(selected.selection.run),
+            ..selected.selection
+        },
         weights: selected.weights.clone(),
         units: selected.units,
         env: selected.env.clone(),
@@ -33,7 +36,7 @@ pub(super) fn build_request(
         free: observed.free,
         vars: inputs.vars.0.clone(),
         run,
-        force: inputs.force.into(),
+        force: inputs.force,
         defer_to: observed.defer_to,
         explain: inputs.explain.0.clone(),
     })

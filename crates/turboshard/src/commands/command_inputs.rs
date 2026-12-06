@@ -1,17 +1,14 @@
 //! The inputs of `plan` and `run`, as the runner sets them.
 
-mod flag_input;
-mod scope_input;
 mod var_lines;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{
-    MatrixEntry, MaxRunners, ProfileName, RunId, ShardCount,
+    CacheForce, MatrixEntry, MaxRunners, ProfileName, RunId, SelectRun,
+    ShardCount,
 };
 
-pub use self::flag_input::FlagInput;
-pub use self::scope_input::ScopeInput;
 pub use self::var_lines::{TaskIds, VarLines, VarsError};
 use crate::environment::JsonInput;
 
@@ -50,7 +47,7 @@ pub struct PlanInputs {
     pub max: Option<MaxRunners>,
     /// Which tasks run: all, or affected; empty keeps the config's select.run
     #[serde(default)]
-    pub scope: Option<ScopeInput>,
+    pub scope: Option<SelectRun>,
     /// Runners per job group: auto, a count from 1 to 256, or per-task
     #[serde(default)]
     pub shards: ShardCount,
@@ -59,13 +56,13 @@ pub struct PlanInputs {
     pub vars: VarLines,
     /// Plan and run every task, past the remote cache
     #[serde(default)]
-    pub force: FlagInput,
+    pub force: CacheForce,
     /// Run id of an in-flight run whose identical tasks this run leaves out
     #[serde(default)]
     pub defer_to: Option<RunId>,
     /// Also hash with turbo's stock walk, and fail on any difference
     #[serde(default)]
-    pub verify: FlagInput,
+    pub verify: CacheForce,
     /// Task ids whose placement to explain in the log, space-separated
     #[serde(default)]
     pub explain: TaskIds,
@@ -80,7 +77,7 @@ pub struct RunInputs {
     pub config: Option<String>,
     /// Run every task past the remote cache, as the plan did; empty is false
     #[serde(default)]
-    pub force: Option<FlagInput>,
+    pub force: Option<CacheForce>,
     /// The shard's matrix entry, as toJSON(matrix)
     pub shard: JsonInput<MatrixEntry>,
 }

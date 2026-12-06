@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use serde_with::{DurationMilliSeconds, serde_as};
 
 use crate::names::TaskHash;
@@ -46,11 +46,20 @@ pub struct OtherPlan {
 }
 
 /// Whether the run is forced past the cache.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, TypeGenerator)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize, TypeGenerator,
+)]
+#[serde(from = "bool")]
 pub enum CacheForce {
     /// Trust the cache.
     #[default]
     Off,
     /// Plan and run everything; shards pass `--force`.
     On,
+}
+
+impl From<bool> for CacheForce {
+    fn from(on: bool) -> Self {
+        if on { Self::On } else { Self::Off }
+    }
 }
