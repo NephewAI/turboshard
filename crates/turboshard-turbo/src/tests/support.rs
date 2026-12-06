@@ -1,6 +1,7 @@
 //! Generated pnpm workspaces, turbo's cache mock, and shards run in clones.
 
 mod block_on_case;
+mod case_budget;
 mod clone_runs;
 mod fixture_package;
 mod fixture_workspace;
@@ -20,6 +21,7 @@ mod workspace_edit;
 mod written_workspace;
 
 pub(crate) use block_on_case::block_on_case;
+pub(crate) use case_budget::{CaseBudget, CaseCount};
 pub(crate) use git_clone::{GitClone, commit_all, run_git};
 pub(crate) use matrix_entries::{build_hashed_entry, build_timed_entry};
 pub(crate) use root_files::write_root_files;

@@ -4,7 +4,9 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use crate::graph::{GraphError, GraphWalk, TaskGraph};
-use crate::tests::support::{FixtureWorkspace, TestFailure, block_on_case};
+use crate::tests::support::{
+    CaseBudget, CaseCount, FixtureWorkspace, TestFailure, block_on_case,
+};
 
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -79,12 +81,13 @@ impl BrokenWorkspace {
     }
 }
 
+/// Cases the property runs.
+static CASES: CaseBudget = CaseBudget::with_cases(CaseCount::MANY);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_broken_load_fails_with_the_error_of_what_broke() {
-    check!()
-        .with_type::<BrokenWorkspace>()
-        .with_iterations(8)
-        .for_each(|broken| {
+    check!().with_type::<BrokenWorkspace>().for_each(|broken| {
+        if CASES.spend_case() {
             let error = block_on_case(broken.load_graph_error());
             let causes = error.as_ref().is_ok_and(|error| {
                 error
@@ -92,5 +95,6 @@ async fn a_broken_load_fails_with_the_error_of_what_broke() {
                     .is_some_and(|error| broken.1.is_reported_as(error))
             });
             assert!(causes, "{:?} {error:?}", broken.1);
-        });
+        }
+    });
 }
