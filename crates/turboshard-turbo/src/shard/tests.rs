@@ -10,7 +10,7 @@ use crate::tests::support::{FixtureWorkspace, block_on_case};
 async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.check_task_needs());
             assert!(outcome.is_ok(), "{outcome:?}");

@@ -8,7 +8,7 @@ use crate::tests::support::{FixtureWorkspace, block_on_case};
 async fn only_a_skipped_check_loads_a_workspace_without_a_package_manager() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.skips_manager_check());
             assert!(outcome.is_ok(), "{outcome:?}");

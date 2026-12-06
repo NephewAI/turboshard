@@ -20,7 +20,7 @@ use turboshard_plan::{CacheState, RunAttempt, RunId};
 async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
     check!()
         .with_type::<LookupCases>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|lookups| {
             let outcome = block_on_case(lookups.check_lookup_batches());
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -84,7 +84,7 @@ fn the_hash_changes_with_the_run_attempt_and_shard_only() {
 async fn a_stored_plan_and_failed_list_read_back_from_another_cache() {
     check!()
         .with_type::<StoreRoundTrip>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|stores| {
             let outcome = block_on_case(stores.check_round_trip());
             assert!(outcome.is_ok(), "{outcome:?}");

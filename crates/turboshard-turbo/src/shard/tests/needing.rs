@@ -35,28 +35,53 @@ impl TaskGraph {
         task.is_some_and(|task| task.script == ScriptPresence::Present)
     }
 
+    /// The task and the prerequisites reachable through those `follow` takes.
+    fn find_reachable(
+        &self,
+        key: &TaskKey,
+        follow: impl Fn(&TaskKey) -> bool,
+    ) -> BTreeSet<TaskKey> {
+        let mut seen = BTreeSet::from([key.clone()]);
+        let mut todo = vec![key.clone()];
+        while let Some(next) = todo.pop() {
+            let task = self.tasks.find_task(&next);
+            let deps = task.into_iter().flat_map(|task| &task.deps);
+            let deps = deps.filter_map(|dep| self.tasks.get(dep.0));
+            for (dep, _) in deps {
+                if follow(dep) && seen.insert(dep.clone()) {
+                    todo.push(dep.clone());
+                }
+            }
+        }
+        seen
+    }
+
+    /// What each gate asks: every scripted task and what it waits on, no-ops too.
+    fn find_expected_gates(
+        &self,
+        listed: &BTreeSet<TaskKey>,
+    ) -> BTreeSet<BTreeSet<CapName>> {
+        let scripted = listed.iter().filter(|key| self.is_scripted(key));
+        let visited: BTreeSet<_> = scripted
+            .flat_map(|key| self.find_reachable(key, |_| true))
+            .collect();
+        let asked = visited
+            .iter()
+            .map(|key| self.find_inherited_needs(listed, key));
+        asked.filter(|caps| !caps.is_empty()).collect()
+    }
+
     /// A task's own needs and its listed prerequisites', transitively.
     fn find_inherited_needs(
         &self,
         listed: &BTreeSet<TaskKey>,
         key: &TaskKey,
     ) -> BTreeSet<CapName> {
-        let mut seen = BTreeSet::from([key.clone()]);
-        let mut todo = vec![key.clone()];
-        let mut caps = BTreeSet::new();
-        while let Some(next) = todo.pop() {
-            caps.extend(self.find_own_needs(&next));
-            let task = self.tasks.find_task(&next);
-            let deps = task.map(|task| {
-                task.deps.iter().filter_map(|dep| self.tasks.get(dep.0))
-            });
-            for dep in deps.into_iter().flatten().map(|(key, _)| key.clone()) {
-                if listed.contains(&dep) && seen.insert(dep.clone()) {
-                    todo.push(dep);
-                }
-            }
-        }
-        caps
+        let reached = self.find_reachable(key, |dep| listed.contains(dep));
+        reached
+            .iter()
+            .flat_map(|task| self.find_own_needs(task))
+            .collect()
     }
 }
 
@@ -75,12 +100,7 @@ impl FixtureWorkspace {
             .iter()
             .map(|cap| (CapName::from(*cap), CapFlag::On))
             .collect();
-        let expected: BTreeSet<_> = listed
-            .iter()
-            .filter(|key| loaded.graph.is_scripted(key))
-            .map(|key| loaded.graph.find_inherited_needs(&listed, key))
-            .filter(|caps| !caps.is_empty())
-            .collect();
+        let expected = loaded.graph.find_expected_gates(&listed);
         let recording = Arc::new(RecordingSetups::default());
         let clone = GitClone::clone_repository(&written.root_dir())?;
         let root = clone.turbo_root()?;

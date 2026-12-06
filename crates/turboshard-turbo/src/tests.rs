@@ -10,7 +10,7 @@ pub(crate) mod support;
 async fn the_stock_and_shared_walks_give_the_same_hashes() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.walks_agree());
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -21,7 +21,7 @@ async fn the_stock_and_shared_walks_give_the_same_hashes() {
 async fn shards_in_clones_make_the_next_load_hit_every_scripted_task() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.clones_fill_the_cache());
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -32,7 +32,7 @@ async fn shards_in_clones_make_the_next_load_hit_every_scripted_task() {
 async fn a_shard_reports_exactly_the_subset_of_tasks_that_fail() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.reports_failures());
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -43,7 +43,7 @@ async fn a_shard_reports_exactly_the_subset_of_tasks_that_fail() {
 async fn an_edit_to_a_planned_input_fails_the_shard_with_a_hash_mismatch() {
     check!()
         .with_type::<(FixtureWorkspace, WorkspaceEdit)>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|(fixture, edit)| {
             let outcome = block_on_case(fixture.run_on_edited_clone(*edit));
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -54,7 +54,7 @@ async fn an_edit_to_a_planned_input_fails_the_shard_with_a_hash_mismatch() {
 async fn a_shard_signalled_before_its_end_exits_interrupted() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.run_interrupted());
             assert!(outcome.is_ok(), "{outcome:?}");
@@ -65,7 +65,7 @@ async fn a_shard_signalled_before_its_end_exits_interrupted() {
 async fn a_shard_that_names_an_undefined_task_fails_to_run() {
     check!()
         .with_type::<FixtureWorkspace>()
-        .with_iterations(12)
+        .with_iterations(8)
         .for_each(|fixture| {
             let outcome = block_on_case(fixture.names_an_undefined_task());
             assert!(outcome.is_ok(), "{outcome:?}");

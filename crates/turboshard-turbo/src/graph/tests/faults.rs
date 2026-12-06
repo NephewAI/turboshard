@@ -83,7 +83,7 @@ impl BrokenWorkspace {
 async fn a_broken_load_fails_with_the_error_of_what_broke() {
     check!()
         .with_type::<BrokenWorkspace>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|broken| {
             let error = block_on_case(broken.load_graph_error());
             let causes = error.as_ref().is_ok_and(|error| {

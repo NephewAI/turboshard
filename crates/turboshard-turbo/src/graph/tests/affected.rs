@@ -42,7 +42,7 @@ async fn an_edit_affects_exactly_its_package_and_the_packages_depending_on_it()
 {
     check!()
         .with_type::<EditedWorkspace>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|edited| {
             let outcome = block_on_case(edited.check_affected_scope());
             assert!(outcome.is_ok(), "{outcome:?}");

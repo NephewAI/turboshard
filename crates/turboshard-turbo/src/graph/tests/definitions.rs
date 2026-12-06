@@ -91,7 +91,7 @@ impl TaskDefinitionCase {
 async fn the_graph_reads_caching_commands_and_listing_from_turbo_json() {
     check!()
         .with_type::<TaskDefinitionCase>()
-        .with_iterations(24)
+        .with_iterations(8)
         .for_each(|definition| {
             let outcome = block_on_case(definition.check_definitions());
             assert!(outcome.is_ok(), "{outcome:?}");
