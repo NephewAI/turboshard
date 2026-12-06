@@ -31,7 +31,7 @@ impl PlanCase {
             ("GITHUB_STEP_SUMMARY".into(), self.runner_file("summary")),
             ("GITHUB_PATH".into(), self.runner_file("path")),
         ];
-        pairs.extend(self.mock().turbo_team_values());
+        pairs.extend(self.mock_case().turbo_team_values());
         let root = self.checkout_root().display().to_string();
         pairs.push(("GITHUB_WORKSPACE".into(), root));
         pairs

@@ -62,7 +62,7 @@ impl PlanCase {
     }
 
     /// The mock case this case's number names.
-    pub(super) const fn mock(&self) -> MockCase {
+    pub(super) const fn mock_case(&self) -> MockCase {
         MockCase(self.id)
     }
 

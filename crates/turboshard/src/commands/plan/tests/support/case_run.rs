@@ -79,7 +79,7 @@ impl PlanCase {
     ) -> Result<(), Failure> {
         let runtime = tokio::runtime::Runtime::new()?;
         let settings: TurboSettings =
-            self.mock().turbo_team_values().into_iter().collect();
+            self.mock_case().turbo_team_values().into_iter().collect();
         for entry in entries {
             let clone = tempfile::tempdir()?;
             let target = clone.path().join("clone");

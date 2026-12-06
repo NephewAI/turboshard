@@ -76,7 +76,7 @@ impl PlanCase {
 impl PlanCase {
     /// Serves the case's artifact reads after `wait`, and gives the API's URL.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
-        let team = self.mock().team_id();
+        let team = self.mock_case().team_id();
         MOCK_SERVER.mock(|when, then| {
             when.method(Method::GET)
                 .path_prefix("/v8/artifacts/")

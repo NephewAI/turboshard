@@ -22,10 +22,7 @@ impl TagLiteral {
         parse_to_ast(text, &collect, &parse)
             .ok()
             .and_then(|parsed| parsed.value)
-            .and_then(|root| match root {
-                Value::Object(root) => root.get_object("tasks").cloned(),
-                _ => None,
-            })
+            .and_then(|root| root.as_object()?.get_object("tasks").cloned())
             .into_iter()
             .flat_map(|tasks| tasks.properties)
             .flat_map(|task| Self::list_in_task(&task))

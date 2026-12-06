@@ -82,7 +82,7 @@ impl PlanCase {
 
     /// A cache on the case's team, staged in its directory; needs a runtime.
     fn stored_cache(&self) -> Result<RemoteCache, Failure> {
-        let pairs = self.mock().turbo_team_values();
+        let pairs = self.mock_case().turbo_team_values();
         let staging = self.dir.path().join("stored");
         std::fs::create_dir_all(&staging)?;
         Ok(RemoteCache::connect_remote_cache(
