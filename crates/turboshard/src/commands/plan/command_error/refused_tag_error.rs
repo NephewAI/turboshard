@@ -9,7 +9,7 @@ use turboshard_setups::protocol::SourcePlace;
 
 /// A tag that names nothing the config has, and where its turbo.json has it.
 #[derive(Debug, Error)]
-pub struct TagProblem {
+pub struct RefusedTagError {
     /// What the planner said.
     pub error: PlanError,
     /// The tag's literal in turbo.json, when it was found.
@@ -18,7 +18,7 @@ pub struct TagProblem {
     pub near: Option<String>,
 }
 
-impl fmt::Display for TagProblem {
+impl fmt::Display for RefusedTagError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}", self.error)?;
         if let Some(near) = &self.near {

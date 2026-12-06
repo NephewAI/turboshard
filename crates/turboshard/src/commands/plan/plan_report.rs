@@ -1,13 +1,13 @@
 //! What the plan reports: outputs, summary, explanations and warnings.
 
-mod outputs;
-mod summary;
+mod action_outputs;
+mod step_summary;
 
 use std::io::Write;
 
 use turboshard_plan::{RunId, ShardPlan};
 
-use super::error::PlanFailure;
+use super::command_error::PlanCommandError;
 use turboshard_setups::protocol::RunnerProtocol;
 
 /// A plan, to report.
@@ -32,7 +32,7 @@ impl<'a> PlanReport<'a> {
         &self,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
-    ) -> Result<(), PlanFailure> {
+    ) -> Result<(), PlanCommandError> {
         self.explain(log);
         self.plan
             .notes

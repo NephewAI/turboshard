@@ -19,12 +19,12 @@ pub use self::gate::{
     JobResults, NewerRun, PlannedShard, StoredPlan, TaskFailure,
     VerdictOutcome, WhyFailed,
 };
-pub use self::github::GitHubUnavailable;
+pub use self::github::GitHubUnavailableError;
 pub use self::inputs::{
     FlagInput, PlanInputs, RunInputs, TaskIds, VarLines, VarsError,
 };
 pub use self::install::{InstallError, InstalledBinary};
-pub use self::plan::{LocatedSetupProblems, PlanFailure, SetupProblems};
+pub use self::plan::{LocatedCheckError, PlanCommandError, LocatedCheckErrors};
 use self::run::ShardRun;
 pub use self::run::{
     FailedStore, FailedTasks, MarkdownTable, RunError, RunLog, ShardReport,

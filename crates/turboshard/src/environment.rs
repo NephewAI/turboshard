@@ -23,7 +23,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub use self::action::DeclaredAction;
-pub use self::error::{EnvironmentError, ExpectedDescription, VarNames};
+pub use self::error::{EnvironmentError, ExpectedValueError, VarNames};
 pub use self::files::RunnerFiles;
 pub use self::inputs::{ActionInputs, InputError, JsonInput};
 pub use self::level::LogLevel;

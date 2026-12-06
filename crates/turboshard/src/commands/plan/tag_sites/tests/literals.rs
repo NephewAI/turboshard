@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, one_value_of};
 
 use super::support::char_at;
-use crate::commands::plan::tag_site::literal::LiteralScan;
+use crate::commands::plan::tag_sites::literal_scan::LiteralScan;
 use turboshard_config::SourceText;
 
 /// A character that matters to a JSONC scan.

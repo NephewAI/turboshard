@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, CommaList, PlanError, PoolName};
 
 use super::support::{TagSite, find_tag_problem};
-use crate::commands::plan::tag_site::TagSites;
+use crate::commands::plan::tag_sites::TagSites;
 use turboshard_turbo::graph::PackageDirs;
 
 /// A misspelling of a name the config knows.

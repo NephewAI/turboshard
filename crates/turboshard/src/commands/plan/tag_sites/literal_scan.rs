@@ -3,7 +3,7 @@
 use std::convert::Infallible;
 use std::str::FromStr;
 
-use super::cursor::{TakenChar, TextCursor};
+use super::text_cursor::{TakenChar, TextCursor};
 use turboshard_config::SourceOffset;
 
 /// An object key, as the tag lookup tells them apart.

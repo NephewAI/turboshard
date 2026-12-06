@@ -1,9 +1,9 @@
 //! GitHub for one repository and workflow.
 
-use super::event::EventFile;
+use super::event_file::EventFile;
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::{GitHubClient, WorkflowPath};
-use crate::commands::GitHubUnavailable;
+use crate::commands::GitHubUnavailableError;
 use crate::environment::ProcessEnvironment;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::cache::RunKey;
@@ -26,16 +26,16 @@ impl Hub {
     pub(in crate::commands::plan) fn connect(
         environment: &ProcessEnvironment,
         event: &EventFile,
-    ) -> Result<Self, GitHubUnavailable> {
+    ) -> Result<Self, GitHubUnavailableError> {
         let run = &environment.run;
         let client = GitHubClient::from_environment(environment)?;
         let repository = run.repository.clone();
-        let repository = repository.ok_or(GitHubUnavailable::NoRepository)?;
+        let repository = repository.ok_or(GitHubUnavailableError::NoRepository)?;
         let workflow = run
             .workflow_ref
             .as_ref()
             .and_then(|given| Self::workflow_path(given, &repository))
-            .ok_or(GitHubUnavailable::NoWorkflow)?;
+            .ok_or(GitHubUnavailableError::NoWorkflow)?;
         Ok(Self {
             client,
             workflow,

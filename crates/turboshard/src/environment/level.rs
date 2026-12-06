@@ -8,7 +8,7 @@ use super::var::KnownVar;
 use super::vars::CapturedVars;
 use turboshard_setups::RunnerDebug;
 
-use super::{EnvironmentError, ExpectedDescription};
+use super::{EnvironmentError, ExpectedValueError};
 
 /// How chatty turboshard is on stderr.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -40,16 +40,16 @@ impl LogLevel {
 }
 
 impl FromStr for LogLevel {
-    type Err = ExpectedDescription;
+    type Err = ExpectedValueError;
 
-    fn from_str(text: &str) -> Result<Self, ExpectedDescription> {
+    fn from_str(text: &str) -> Result<Self, ExpectedValueError> {
         match text.to_ascii_lowercase().as_str() {
             "error" => Ok(Self::Error),
             "warn" => Ok(Self::Warn),
             "info" => Ok(Self::Info),
             "debug" => Ok(Self::Debug),
             "trace" => Ok(Self::Trace),
-            _ => Err(ExpectedDescription("error, warn, info, debug or trace")),
+            _ => Err(ExpectedValueError("error, warn, info, debug or trace")),
         }
     }
 }

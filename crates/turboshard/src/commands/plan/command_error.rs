@@ -1,21 +1,21 @@
 //! Why `plan` fails.
 
-mod tagged;
+mod refused_tag_error;
 
 use turboshard_plan::{CommaList, PlanError, TemplateVariable};
 
-use super::setups::SetupProblems;
+use super::setups::LocatedCheckErrors;
 use crate::commands::{MissingRunVariableError, WorkspaceError};
 use turboshard_config::ConfigError;
 use turboshard_setups::protocol::ProtocolError;
 use turboshard_turbo::graph::GraphError;
 use turboshard_turbo::version::VersionError;
 
-pub use self::tagged::TagProblem;
+pub use self::refused_tag_error::RefusedTagError;
 
 /// Why the plan failed.
 #[derive(Debug, thiserror::Error)]
-pub enum PlanFailure {
+pub enum PlanCommandError {
     /// There is no checkout to plan.
     #[error(transparent)]
     Workspace(#[from] WorkspaceError),
@@ -36,7 +36,7 @@ pub enum PlanFailure {
     Version(#[from] VersionError),
     /// A setup is broken.
     #[error(transparent)]
-    Setups(#[from] SetupProblems),
+    Setups(#[from] LocatedCheckErrors),
     /// Turbo couldn't build the graph, or the walks disagreed.
     #[error(transparent)]
     Graph(#[from] GraphError),
@@ -45,7 +45,7 @@ pub enum PlanFailure {
     Plan(#[from] PlanError),
     /// A tag names no capability, pool or overlay.
     #[error(transparent)]
-    Tagged(#[from] TagProblem),
+    Tagged(#[from] RefusedTagError),
     /// An output or the summary couldn't be written.
     #[error(transparent)]
     Protocol(#[from] ProtocolError),

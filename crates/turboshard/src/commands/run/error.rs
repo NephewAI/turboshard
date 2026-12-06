@@ -2,7 +2,7 @@
 
 use crate::actions::api::GitHubError;
 use crate::commands::{
-    GitHubUnavailable, MissingRunVariableError, SetupProblems, WorkspaceError,
+    GitHubUnavailableError, MissingRunVariableError, LocatedCheckErrors, WorkspaceError,
 };
 use turboshard_config::ConfigError;
 use turboshard_setups::ContextError;
@@ -20,7 +20,7 @@ pub enum RunError {
     Config(#[from] ConfigError),
     /// A setup is broken.
     #[error(transparent)]
-    Setups(#[from] SetupProblems),
+    Setups(#[from] LocatedCheckErrors),
     /// The setups' contexts couldn't be made.
     #[error(transparent)]
     Contexts(#[from] ContextError),
@@ -32,7 +32,7 @@ pub enum RunError {
     Cache(#[from] CacheError),
     /// GitHub can't be asked.
     #[error(transparent)]
-    Unavailable(#[from] GitHubUnavailable),
+    Unavailable(#[from] GitHubUnavailableError),
     /// GitHub didn't answer.
     #[error(transparent)]
     GitHub(#[from] GitHubError),

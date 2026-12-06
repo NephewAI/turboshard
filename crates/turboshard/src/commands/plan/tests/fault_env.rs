@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{Case, Failure, Outcome, Setup, Workspace};
-use crate::commands::PlanFailure;
+use crate::commands::PlanCommandError;
 
 /// A way the environment makes the plan fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -27,7 +27,7 @@ impl BrokenEnvironment {
     fn check_failure_for_case(
         self,
         case: &Case,
-    ) -> Result<Option<PlanFailure>, Failure> {
+    ) -> Result<Option<PlanCommandError>, Failure> {
         let setup = Setup::run(1);
         match self {
             Self::RelativeWorkspace => {

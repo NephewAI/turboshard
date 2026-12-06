@@ -5,7 +5,7 @@ use std::time::Duration;
 use tokio::time::timeout;
 
 use super::hub::Hub;
-use super::plans::{Recent, RecentPlan, RunsPlan};
+use super::stored_plans::{Recent, RecentPlan, RunsPlan};
 use crate::actions::api::CallDeadline;
 use crate::actions::api::recent::RunRef;
 use turboshard_turbo::RemoteCache;

@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::commands::plan::options::affected_base;
+use crate::commands::plan::config_options::affected_base;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 

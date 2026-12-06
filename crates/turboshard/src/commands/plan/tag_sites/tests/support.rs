@@ -9,8 +9,8 @@ use turboshard_plan::{
 use super::kinds::{
     PlacedTag, TagDecoy, TagEnding, TagExtension, TagHome, TagKind, TagLead,
 };
-use crate::commands::plan::PlanFailure;
-use crate::commands::plan::error::TagProblem;
+use crate::commands::plan::PlanCommandError;
+use crate::commands::plan::command_error::RefusedTagError;
 use turboshard_turbo::graph::PackageDirs;
 mod files;
 pub(super) use files::{char_at, write_site};
@@ -40,9 +40,9 @@ pub(super) struct TagSite {
 }
 
 /// The problem a failure holds, when it is a tag's.
-pub(super) fn find_tag_problem(failure: PlanFailure) -> Option<TagProblem> {
+pub(super) fn find_tag_problem(failure: PlanCommandError) -> Option<RefusedTagError> {
     match failure {
-        PlanFailure::Tagged(problem) => Some(problem),
+        PlanCommandError::Tagged(problem) => Some(problem),
         _ => None,
     }
 }

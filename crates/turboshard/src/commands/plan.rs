@@ -1,26 +1,26 @@
 //! `command: plan`: hash, ask the cache, plan the shards and report them.
 
-mod error;
-mod gather;
+mod command_error;
+mod github_view;
 mod github;
-mod options;
-mod output;
+mod config_options;
+mod plan_report;
 mod plan_file;
-mod request;
+mod plan_observations;
 pub(super) mod setups;
-mod tag_site;
+mod tag_sites;
 
 use std::io::{self, Write};
 
-pub use self::error::PlanFailure;
-use self::gather::hash_and_look_up;
+pub use self::command_error::PlanCommandError;
+use self::github_view::hash_and_look_up;
 use self::github::EventFile;
-use self::options::{load_options, read_config};
-use self::output::PlanReport;
+use self::config_options::{load_options, read_config};
+use self::plan_report::PlanReport;
 use self::plan_file::{PlanFile, store_plan_in_cache};
-use self::request::build_request;
-pub use self::setups::{LocatedSetupProblems, SetupProblems};
-use self::tag_site::TagSites;
+use self::plan_observations::build_request;
+pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
+use self::tag_sites::TagSites;
 use super::inputs::PlanInputs;
 use super::{CheckoutWorkspace, FlagInput};
 use crate::environment::ProcessEnvironment;
@@ -53,7 +53,7 @@ impl PlanInputs {
         environment: &ProcessEnvironment,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
-    ) -> Result<(), PlanFailure> {
+    ) -> Result<(), PlanCommandError> {
         let workspace = CheckoutWorkspace::from_checkout(environment)?;
         let loaded = read_config(self, &workspace)?;
         let event = EventFile::read(environment.run.event_path.as_deref());

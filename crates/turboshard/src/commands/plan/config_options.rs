@@ -2,9 +2,9 @@
 
 use turboshard_plan::{CommaList, SelectRun};
 
-use super::error::PlanFailure;
+use super::command_error::PlanCommandError;
 use super::github::EventFile;
-use super::setups::SetupProblems;
+use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
@@ -26,7 +26,7 @@ pub(super) fn affected_base(
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
-) -> Result<LoadedConfig, PlanFailure> {
+) -> Result<LoadedConfig, PlanCommandError> {
     let name = inputs.config.clone();
     let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
     let wanted = loaded.config.user_variables().into_iter();
@@ -35,10 +35,10 @@ pub(super) fn read_config(
         .collect();
     let names = CommaList(missing);
     let unset = (!names.0.is_empty()).then_some(names);
-    unset.map_or(Ok(()), |names| Err(PlanFailure::MissingVars { names }))?;
+    unset.map_or(Ok(()), |names| Err(PlanCommandError::MissingVars { names }))?;
     PinnedVersion::read_from_repository(&workspace.turbo_root)?
         .ensure_is_linked()?;
-    SetupProblems::check_against_checkout(&loaded, &workspace.root)?;
+    LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;
     Ok(loaded)
 }
 

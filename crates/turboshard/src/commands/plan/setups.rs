@@ -1,15 +1,15 @@
 //! The config's setups, converted for the runner and checked early.
 
-mod convert;
-mod located;
-mod place;
+mod setup_recipes;
+mod located_check_errors;
+mod config_place;
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use turboshard_plan::CapName;
 
-pub use self::located::{LocatedSetupProblems, SetupProblems};
+pub use self::located_check_errors::{LocatedCheckError, LocatedCheckErrors};
 use turboshard_config::{CapabilityDefinition, LoadedConfig};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
@@ -19,7 +19,7 @@ pub(super) fn to_setups(
 ) -> Result<Vec<SetupRecipe>, CheckErrors> {
     let converted: Vec<_> = capabilities
         .iter()
-        .map(|(name, capability)| convert::to_setup(name, capability))
+        .map(|(name, capability)| setup_recipes::to_setup(name, capability))
         .collect();
     let errors: Vec<_> = converted
         .iter()
@@ -32,7 +32,7 @@ pub(super) fn to_setups(
     }
 }
 
-impl SetupProblems {
+impl LocatedCheckErrors {
     /// Checks every setup of the config against the checkout at `root`.
     pub fn check_against_checkout(
         loaded: &LoadedConfig,

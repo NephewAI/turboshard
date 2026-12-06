@@ -4,8 +4,8 @@ use bolero::check;
 
 use super::kinds::TagHome;
 use super::support::{TagSite, find_tag_problem, write_site};
-use crate::commands::plan::PlanFailure;
-use crate::commands::plan::tag_site::TagSites;
+use crate::commands::plan::PlanCommandError;
+use crate::commands::plan::tag_sites::TagSites;
 use turboshard_turbo::graph::PackageDirs;
 
 #[test]
@@ -79,7 +79,7 @@ fn an_error_that_refuses_no_tag_is_left_alone() {
         let dirs = TagSite::package_dirs();
         let failure = TagSites::new(dir.path(), &dirs)
             .blame_error_on_tag(site.untagged_plan_error());
-        assert!(matches!(failure, PlanFailure::Plan(_)), "{failure:?}");
+        assert!(matches!(failure, PlanCommandError::Plan(_)), "{failure:?}");
         Ok::<(), std::io::Error>(())
     });
 }

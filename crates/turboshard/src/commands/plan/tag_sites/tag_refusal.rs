@@ -5,7 +5,7 @@ use turboshard_plan::{PlanError, TaskKey};
 use turboshard_config::MisspeltName;
 
 /// A tag the planner refused.
-pub(super) struct RefusedTag {
+pub(super) struct TagRefusal {
     /// The task whose tags carry it.
     pub(super) task: TaskKey,
     /// The tag as turbo.json writes it, with its quotes.
@@ -14,7 +14,7 @@ pub(super) struct RefusedTag {
     pub(super) near: Option<String>,
 }
 
-impl RefusedTag {
+impl TagRefusal {
     /// The tag `error` refuses, if it refuses one.
     pub(super) fn from_plan_error(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {

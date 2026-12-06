@@ -9,7 +9,7 @@ use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry, TagRules};
 use super::RunError;
 use crate::actions::api::GitHubClient;
 use crate::commands::{
-    CheckoutWorkspace, PlanInputs, RunInputs, SetupProblems,
+    CheckoutWorkspace, PlanInputs, RunInputs, LocatedCheckErrors,
 };
 use crate::environment::ProcessEnvironment;
 use turboshard_config::LoadedConfig;
@@ -43,7 +43,7 @@ impl<'a> ShardRun<'a> {
         let name = named;
         let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
         let plan =
-            SetupProblems::check_against_checkout(&loaded, &workspace.root)?;
+            LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;
         Ok(Self {
             inputs,
             environment,

@@ -1,17 +1,17 @@
 //! Finds a refused tag in a package's turbo.json, or the root's.
 
-mod cursor;
-mod literal;
-mod refused;
+mod text_cursor;
+mod literal_scan;
+mod tag_refusal;
 
 use std::fs;
 use std::path::Path;
 
 use turboshard_plan::{PlanError, PlanRequest, ShardPlan};
 
-use self::literal::{DocumentLiteral, LiteralKey, LiteralScan};
-use self::refused::RefusedTag;
-use super::error::{PlanFailure, TagProblem};
+use self::literal_scan::{DocumentLiteral, LiteralKey, LiteralScan};
+use self::tag_refusal::TagRefusal;
+use super::command_error::{PlanCommandError, RefusedTagError};
 use turboshard_config::SourceText;
 use turboshard_setups::protocol::SourcePlace;
 use turboshard_turbo::graph::PackageDirs;
@@ -29,7 +29,7 @@ pub(super) struct TagSites<'a> {
 
 /// How well a literal sits in the definition it should be in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum LiteralFit {
+enum TagLiteralRank {
     /// In the task's own `tags`.
     Task,
     /// In some other `tags` array.
@@ -49,26 +49,26 @@ impl<'a> TagSites<'a> {
     pub(super) fn plan_or_blame_tag(
         &self,
         request: &PlanRequest,
-    ) -> Result<ShardPlan, PlanFailure> {
+    ) -> Result<ShardPlan, PlanCommandError> {
         let planned = tracing::debug_span!("plan_shards")
             .in_scope(|| request.plan_shards());
         planned.map_err(|error| self.blame_error_on_tag(error))
     }
 
     /// The failure for `error`, with its tag's place when it refuses a tag.
-    fn blame_error_on_tag(&self, error: PlanError) -> PlanFailure {
-        match RefusedTag::from_plan_error(&error) {
-            Some(refused) => PlanFailure::Tagged(TagProblem {
+    fn blame_error_on_tag(&self, error: PlanError) -> PlanCommandError {
+        match TagRefusal::from_plan_error(&error) {
+            Some(refused) => PlanCommandError::Tagged(RefusedTagError {
                 at: self.locate_tag_place(&refused),
                 near: refused.near,
                 error,
             }),
-            None => PlanFailure::Plan(error),
+            None => PlanCommandError::Plan(error),
         }
     }
 
     /// The best place for the tag: the package's file, then the root's.
-    fn locate_tag_place(&self, refused: &RefusedTag) -> Option<SourcePlace> {
+    fn locate_tag_place(&self, refused: &TagRefusal) -> Option<SourcePlace> {
         let package = self.dirs.package_dir(&refused.task.package)?;
         let own: &str = package.as_ref();
         let dirs = if own.is_empty() {
@@ -77,7 +77,7 @@ impl<'a> TagSites<'a> {
             vec![own, ""]
         };
         let found = dirs.into_iter().enumerate().flat_map(|(order, dir)| {
-            self.in_directory(dir, refused)
+            self.find_literals_in_directory(dir, refused)
                 .into_iter()
                 .map(move |(fit, location)| ((fit, order), location))
         });
@@ -87,11 +87,11 @@ impl<'a> TagSites<'a> {
     }
 
     /// Where the tag sits in one directory's turbo.json, and how well.
-    fn in_directory(
+    fn find_literals_in_directory(
         &self,
         dir: &str,
-        refused: &RefusedTag,
-    ) -> Vec<(LiteralFit, SourcePlace)> {
+        refused: &TagRefusal,
+    ) -> Vec<(TagLiteralRank, SourcePlace)> {
         let read = FILES.iter().find_map(|name| {
             let relative = if dir.is_empty() {
                 (*name).to_owned()
@@ -108,17 +108,17 @@ impl<'a> TagSites<'a> {
             .iter()
             .filter(|literal| literal.quoted == refused.literal)
             .filter_map(|literal| {
-                let fit = Self::rate_literal_fit(literal, refused)?;
+                let fit = Self::rank_literal(literal, refused)?;
                 Some((fit, source.locate_offset(&file, literal.at)))
             })
             .collect()
     }
 
     /// How well a literal sits among the keys of the task's definition.
-    fn rate_literal_fit(
+    fn rank_literal(
         literal: &DocumentLiteral<'_>,
-        refused: &RefusedTag,
-    ) -> Option<LiteralFit> {
+        refused: &TagRefusal,
+    ) -> Option<TagLiteralRank> {
         let task = &refused.task;
         let bare = task.task.0.as_str();
         let full = task.to_string();
@@ -126,9 +126,9 @@ impl<'a> TagSites<'a> {
             [LiteralKey::Tasks, LiteralKey::Other(name), LiteralKey::Tags]
                 if *name == bare || *name == full =>
             {
-                Some(LiteralFit::Task)
+                Some(TagLiteralRank::Task)
             }
-            [.., LiteralKey::Tags] => Some(LiteralFit::Tags),
+            [.., LiteralKey::Tags] => Some(TagLiteralRank::Tags),
             _ => None,
         }
     }

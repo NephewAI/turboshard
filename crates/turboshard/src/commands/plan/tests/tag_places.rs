@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Case, Failure, Setup, Workspace};
-use crate::commands::PlanFailure;
+use crate::commands::PlanCommandError;
 use turboshard_setups::protocol::{SourceColumn, SourceLine, SourcePlace};
 
 /// Which turbo.json writes the misspelt tag.
@@ -59,7 +59,7 @@ fn a_misspelt_tag_is_annotated_in_the_turbo_json_that_writes_it() {
                 line: SourceLine(line),
                 column: SourceColumn(16),
             };
-            let Some(PlanFailure::Tagged(problem)) = failure else {
+            let Some(PlanCommandError::Tagged(problem)) = failure else {
                 return Err(Failure::msg("no tag problem"));
             };
             assert_eq!(problem.at, Some(expected), "{problem:?}");
