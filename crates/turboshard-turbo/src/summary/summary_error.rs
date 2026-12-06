@@ -8,20 +8,8 @@ pub enum SummaryError {
     Missing,
     /// The directory or file could not be read.
     #[error("couldn't read the run summary: {0}")]
-    Io(String),
+    Io(#[from] std::io::Error),
     /// The file is not a summary.
     #[error("the run summary doesn't parse: {0}")]
-    Parse(String),
-}
-
-impl From<std::io::Error> for SummaryError {
-    fn from(error: std::io::Error) -> Self {
-        Self::Io(error.to_string())
-    }
-}
-
-impl From<serde_json::Error> for SummaryError {
-    fn from(error: serde_json::Error) -> Self {
-        Self::Parse(error.to_string())
-    }
+    Parse(#[from] serde_json::Error),
 }

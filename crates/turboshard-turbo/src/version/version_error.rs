@@ -26,7 +26,8 @@ pub enum VersionError {
     /// The repository's turbo is not the linked one.
     #[error(
         "turbo version mismatch: the repository pins turbo {repo} ({pin}), \
-         and this build links turbo {linked}"
+         and this build links turbo {linked}: pin turbo {linked}, or use a \
+         turboshard release built for {repo}"
     )]
     Mismatch {
         /// The repository's version.
@@ -36,19 +37,4 @@ pub enum VersionError {
         /// The linked version.
         linked: semver::Version,
     },
-}
-
-impl VersionError {
-    /// What to do about it, for color-eyre's suggestion.
-    #[must_use]
-    pub fn suggested_fix(&self) -> Option<String> {
-        let Self::Mismatch { repo, linked, .. } = self else {
-            return None;
-        };
-        Some(format!(
-            "this action ships turbo {linked} only, and the repository pins \
-             {repo}: pin turbo {linked}, or use a turboshard release built \
-             for {repo}"
-        ))
-    }
 }

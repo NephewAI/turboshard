@@ -11,10 +11,10 @@ pub enum CacheError {
     Cache(String),
     /// The staged file could not be written or read.
     #[error("couldn't stage the value: {0}")]
-    Stage(String),
+    Stage(#[from] std::io::Error),
     /// The value is not the JSON this build writes.
     #[error("the stored value doesn't parse: {0}")]
-    Value(String),
+    Value(#[from] serde_json::Error),
 }
 
 impl CacheError {
@@ -24,26 +24,14 @@ impl CacheError {
     }
 }
 
-impl From<std::io::Error> for CacheError {
-    fn from(error: std::io::Error) -> Self {
-        Self::Stage(error.to_string())
-    }
-}
-
 impl From<turbopath::PathError> for CacheError {
     fn from(error: turbopath::PathError) -> Self {
-        Self::Stage(error.to_string())
+        Self::Stage(std::io::Error::other(error))
     }
 }
 
 impl From<turborepo_cache::CacheError> for CacheError {
     fn from(error: turborepo_cache::CacheError) -> Self {
         Self::Cache(error.to_string())
-    }
-}
-
-impl From<serde_json::Error> for CacheError {
-    fn from(error: serde_json::Error) -> Self {
-        Self::Value(error.to_string())
     }
 }
