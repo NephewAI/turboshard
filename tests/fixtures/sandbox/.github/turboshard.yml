@@ -1,5 +1,4 @@
-turbo:
-  tasks: [build, lint, check-types, test]
+tasks: [build, lint, check-types, test]
 
 weights:
   # large enough that a cold plan wants more shards than the box has runners
@@ -25,5 +24,4 @@ pools:
     cost: 1
     shard: { cpus: 2, concurrency: 2 }
 
-run:
-  cancel-on-failure: [push]
+cancel-on-failure: [push]

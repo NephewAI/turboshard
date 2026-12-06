@@ -6,8 +6,7 @@ use super::CaseError;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
 /// The config every workspace carries.
-const CONFIG: &str = r"turbo:
-  tasks: [check]
+const CONFIG: &str = r"tasks: [check]
 pools:
   linux:
     runs-on: ubuntu-latest
@@ -19,8 +18,7 @@ capabilities:
   fine:
     steps:
       - run: echo FINE=1 >> $GITHUB_ENV
-run:
-  cancel-on-failure: [pull_request]
+cancel-on-failure: [pull_request]
 ";
 
 /// The turbo.json every workspace shares.

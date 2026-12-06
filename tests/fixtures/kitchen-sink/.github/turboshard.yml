@@ -1,5 +1,4 @@
-turbo:
-  tasks: [build, lint, check-types, test]
+tasks: [build, lint, check-types, test]
 pools:
   linux:
     runs-on: starsling-ubuntu-26.04

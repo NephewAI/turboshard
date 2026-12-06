@@ -18,7 +18,7 @@ impl ResolvedConfig {
     /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::{MaxRunners, ProfileName};
     ///
-    /// let yaml = "turbo: { tasks: [build] }\n\
+    /// let yaml = "tasks: [build]\n\
     ///             pools: { a: { runs-on: x } }\n";
     /// let loaded =
     ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap();

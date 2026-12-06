@@ -1,6 +1,5 @@
 # Example: a complete, runnable monorepo. Copy it.
-turbo:
-  tasks: [ci] # ci has no script, so its four dependencies are planned
+tasks: [ci] # ci has no script, so its four dependencies are planned
 pools:
   ubuntu:
     runs-on: ubuntu-latest # no capacity: never limited

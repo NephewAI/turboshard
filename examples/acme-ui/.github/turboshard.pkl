@@ -1,9 +1,7 @@
 // Example: a complete, runnable monorepo. Copy it.
 amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
 
-turbo {
-  tasks { "ci" } // ci has no script, so its four dependencies are planned
-}
+tasks { "ci" } // ci has no script, so its four dependencies are planned
 
 pools {
   ["ubuntu"] {

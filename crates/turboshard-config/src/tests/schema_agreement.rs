@@ -25,7 +25,7 @@ const EDITS: [(&str, &str); 13] = [
         "/capabilities/s/steps/0",
         r#"{ "uses": "$/y", "with": { "a": ["b"] } }"#,
     ),
-    ("/turbo/tasks", "[]"),
+    ("/tasks", "[]"),
     ("/pools", "{}"),
     ("/profiles/p", "[]"),
     ("/capabilities/s", r#"{ "steps": [] }"#),

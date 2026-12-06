@@ -44,8 +44,7 @@ fn the_schema_requires_what_loading_requires_and_stays_short() {
                 Some(&json!(1))
             );
             assert_eq!(
-                schema
-                    .pointer("/$defs/TurboSettings/properties/tasks/minItems"),
+                schema.pointer("/properties/tasks/minItems"),
                 Some(&json!(1))
             );
             let text = schema.to_string();

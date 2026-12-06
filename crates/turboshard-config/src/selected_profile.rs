@@ -49,7 +49,7 @@ impl SelectedProfile<'_> {
     /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::{ProfileName, RunContext, TemplateVars};
     ///
-    /// let yaml = "turbo: { tasks: [build] }\n\
+    /// let yaml = "tasks: [build]\n\
     ///             pools: { a: { runs-on: x } }\n\
     ///             overlays: { n: { except: '{skip}' } }\n";
     /// let loaded =

@@ -50,7 +50,7 @@ impl UserVariableSpots {
 fn a_config_names_every_user_variable_its_templates_hold() {
     check!().with_type::<UserVariableSpots>().for_each(|spots| {
         let config = json!({
-            "turbo": { "tasks": ["build"] },
+            "tasks": ["build"],
             "env": { "E": format!("{{{}}}", spots.env) },
             "pools": {
                 "a": { "runs-on": format!("x-{{{}}}", spots.runs_on) }
@@ -80,7 +80,7 @@ fn a_config_names_every_user_variable_its_templates_hold() {
 fn an_overlay_skips_the_ids_it_lists_or_renders_from_its_template() {
     check!().with_type::<Vec<TaskKey>>().for_each(|ids| {
         let config = json!({
-            "turbo": { "tasks": ["build"] },
+            "tasks": ["build"],
             "pools": { "a": { "runs-on": "x" } },
             "overlays": {
                 "i": { "except": serde_json::to_value(ids)? },

@@ -1,6 +1,5 @@
 # Example: a complete, runnable monorepo. Copy it.
-turbo:
-  tasks: [lint, typecheck, test, test:e2e]
+tasks: [lint, typecheck, test, test:e2e]
 
 max: 12 # pack for cost, at most 12 runners a run
 
@@ -41,5 +40,4 @@ pools:
 env:
   TEST_WORKERS: "{workers}"
 
-run:
-  cancel-on-failure: [pull_request]
+cancel-on-failure: [pull_request]

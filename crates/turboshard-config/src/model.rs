@@ -33,8 +33,8 @@ pub use task_overlay::{OverlayExcept, TaskOverlay};
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct RawConfig {
-    /// What to run.
-    pub turbo: TurboSettings,
+    /// The tasks; one with no script is a group whose dependencies are planned.
+    pub tasks: NonEmpty<Vec<String>>,
     /// The most runners one run starts in a job group, 1 to 256.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<MaxRunners>,
@@ -69,9 +69,10 @@ pub struct RawConfig {
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub overlays: BTreeMap<OverlayName, TaskOverlay>,
-    /// How a run behaves.
+    /// Events where a failed shard cancels the run.
     #[serde(default)]
-    pub run: RunSettings,
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub cancel_on_failure: Vec<Event>,
 }
 
 impl RawConfig {
@@ -83,40 +84,4 @@ impl RawConfig {
             .into_generator()
             .into_root_schema_for::<Self>()
     }
-}
-
-/// What `turbo run` takes.
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    JsonSchema,
-    TypeGenerator,
-)]
-#[serde(deny_unknown_fields)]
-pub struct TurboSettings {
-    /// The tasks; one with no script is a group whose dependencies are planned.
-    pub tasks: NonEmpty<Vec<String>>,
-}
-
-/// How a run behaves.
-#[derive(
-    Debug,
-    Clone,
-    Default,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    JsonSchema,
-    TypeGenerator,
-)]
-#[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
-pub struct RunSettings {
-    /// Events where a failed shard cancels the run.
-    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
-    pub cancel_on_failure: Vec<Event>,
 }

@@ -1,9 +1,7 @@
 // Mirrors Nephew's real CI, which its own shadow run proves.
 amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
 
-turbo {
-  tasks { "check"; "@nephew/app#check:phone" }
-}
+tasks { "check"; "@nephew/app#check:phone" }
 
 max = 48 // at most 48 runners a run
 
@@ -177,6 +175,4 @@ overlays {
   }
 }
 
-run {
-  `cancel-on-failure` { "pull_request" }
-}
+`cancel-on-failure` { "pull_request" }

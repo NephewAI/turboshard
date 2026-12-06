@@ -47,7 +47,7 @@ impl<'a> ShardRun<'a> {
             inputs,
             environment,
             workspace,
-            cancel_on: loaded.config.run.cancel_on_failure.clone(),
+            cancel_on: loaded.config.cancel_on_failure.clone(),
             tags: loaded.config.tags.clone(),
             plan,
         })

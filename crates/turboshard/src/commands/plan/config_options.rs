@@ -58,7 +58,7 @@ pub(super) fn load_options(
         ),
         SelectRun::Misses | SelectRun::All => None,
     };
-    let tasks = loaded.config.turbo.tasks.iter();
+    let tasks = loaded.config.tasks.iter();
     LoadOptions {
         tasks: tasks.cloned().collect(),
         walk: GraphWalk::Shared,

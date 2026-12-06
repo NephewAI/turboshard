@@ -37,7 +37,7 @@ impl ResolvedConfig {
     /// use miette::Diagnostic;
     /// use turboshard_config::LoadedConfig;
     ///
-    /// let yaml = "turbo: { tasks: [build] }\n\
+    /// let yaml = "tasks: [build]\n\
     ///             pools: { a: { runs-on: x, has: [linx] } }\n";
     /// let error =
     ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap_err();
@@ -75,7 +75,7 @@ impl ResolvedConfig {
     /// use turboshard_config::LoadedConfig;
     /// use turboshard_plan::TemplateVariable;
     ///
-    /// let yaml = "turbo: { tasks: [build] }\n\
+    /// let yaml = "tasks: [build]\n\
     ///             pools: { a: { runs-on: 'x-{spot}' } }\n\
     ///             env: { W: '{workers}' }\n";
     /// let loaded =

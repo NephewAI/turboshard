@@ -1,5 +1,4 @@
-turbo:
-  tasks: [contract]
+tasks: [contract]
 capabilities:
   composite:
     steps:

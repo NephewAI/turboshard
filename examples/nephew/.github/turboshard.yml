@@ -1,6 +1,5 @@
 # Mirrors Nephew's real CI, which its own shadow run proves.
-turbo:
-  tasks: [check, "@nephew/app#check:phone"]
+tasks: [check, "@nephew/app#check:phone"]
 
 max: 48 # optional: at most 48 runners a run
 
@@ -128,5 +127,4 @@ overlays:
     except: "{full_tests}" # space-separated task ids that run in full
     set: { NEPHEW_TEST_SINCE: "{changed_since}" }
 
-run:
-  cancel-on-failure: [pull_request]
+cancel-on-failure: [pull_request]

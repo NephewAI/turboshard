@@ -4,7 +4,7 @@ expression: sample.render_report()?
 ---
   × max: max must be a whole number from 1 to 256, got 0
    ╭─[.github/turboshard.yml:2:1]
- 1 │ turbo: { tasks: [build] }
+ 1 │ tasks: [build]
  2 │ max: 0
    · ───
  3 │ pools:

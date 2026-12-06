@@ -4,7 +4,7 @@ expression: sample.render_report()?
 ---
   × pools: must have at least one entry
    ╭─[.github/turboshard.yml:2:1]
- 1 │ turbo: { tasks: [build] }
+ 1 │ tasks: [build]
  2 │ pools: {}
    · ─────
    ╰────

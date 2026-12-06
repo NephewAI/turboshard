@@ -1,9 +1,7 @@
 // Example: a complete, runnable monorepo. Copy it.
 amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
 
-turbo {
-  tasks { "lint"; "typecheck"; "test"; "test:e2e" }
-}
+tasks { "lint"; "typecheck"; "test"; "test:e2e" }
 
 max = 12 // pack for cost, at most 12 runners a run
 
@@ -56,6 +54,4 @@ env {
   ["TEST_WORKERS"] = "{workers}"
 }
 
-run {
-  `cancel-on-failure` { "pull_request" }
-}
+`cancel-on-failure` { "pull_request" }

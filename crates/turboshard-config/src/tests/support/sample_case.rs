@@ -10,7 +10,7 @@ mod sample_bodies;
 pub use sample_bodies::SampleCase;
 
 /// The head of every sample: the tasks.
-const HEAD: &str = "turbo: { tasks: [build] }\n";
+const HEAD: &str = "tasks: [build]\n";
 
 /// A pool that is fine.
 pub(super) const VALID_POOL: &str = "pools:\n  a: { runs-on: x }\n";

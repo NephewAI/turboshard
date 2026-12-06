@@ -27,7 +27,7 @@ const TURBO: &str = concat!(
 
 /// The config.
 const CONFIG: &str = concat!(
-    "turbo:\n  tasks: [build, test]\n",
+    "tasks: [build, test]\n",
     "pools:\n  linux:\n    runs-on: ubuntu-latest\n    has: [linux]\n",
 );
 

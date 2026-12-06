@@ -1,7 +1,6 @@
 # The full config reference, not a runnable setup.
-turbo:
-  tasks: [build, test] # required: what you would pass to `turbo run`. A task with
-    #   no script is a group: its dependencies are planned instead
+tasks: [build, test] # required: what you would pass to `turbo run`. A task with
+  #   no script is a group: its dependencies are planned instead
 
 # max: 12 # optional, 1-256: the most runners one run starts in a job group.
 #   Runners are packed for cost; with no max,
@@ -62,5 +61,4 @@ overlays: {} # <name>: { when: template, except: template, set: { KEY: template 
   #   set may only name variables in the task's passThroughEnv
   #   {needs.<cap>} and {has.<cap>} render true or false for the shard
 
-run:
-  cancel-on-failure: [] # events where a failed shard cancels the run, such as [pull_request]
+cancel-on-failure: [] # events where a failed shard cancels the run, such as [pull_request]

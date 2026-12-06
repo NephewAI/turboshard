@@ -1,7 +1,7 @@
 // A pool names a capability that nothing defines.
 amends "../../TurboShard.pkl"
 
-turbo { tasks { "test" } }
+tasks { "test" }
 
 pools {
   ["ubuntu"] {
