@@ -69,4 +69,3 @@ fn json_inputs_parse_whole_documents_and_refuse_others() {
             Ok::<(), serde_json::Error>(())
         });
 }
-

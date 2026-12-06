@@ -5,8 +5,8 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
 use super::support::{
-    self, ApiCase, Failure, block_on_case, make_list_answer,
-    list_labels, make_runner_example, set_example_fields, take_first_example,
+    self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
+    make_runner_example, set_example_fields, take_first_example,
 };
 
 /// Which of two groups of one name comes first in the listing.

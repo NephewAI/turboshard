@@ -5,9 +5,11 @@ use std::path::PathBuf;
 use bolero::check;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use tracing_subscriber::filter::LevelFilter;
 use crate::tests::support::CaseError;
-use crate::tests::support::{GITHUB, generate_log_levels, hosted_step_variables};
+use crate::tests::support::{
+    GITHUB, generate_log_levels, hosted_step_variables,
+};
+use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::{EnvVar, RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 

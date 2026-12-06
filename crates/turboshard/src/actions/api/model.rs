@@ -3,5 +3,5 @@
 mod query;
 mod run;
 
-pub use query::RunQuery;
+pub use query::{NewestRuns, RunQuery};
 pub use run::WorkflowRun;

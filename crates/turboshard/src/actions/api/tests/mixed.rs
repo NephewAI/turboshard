@@ -85,8 +85,8 @@ impl MixedRuns {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn only_runs_of_this_repositorys_own_code_are_listed() {
-    check!().with_type::<MixedRuns>()
-        .with_iterations(100).for_each(|mixed| {
-        block_on_case(mixed.check_repo_runs())
-    });
+    check!()
+        .with_type::<MixedRuns>()
+        .with_iterations(100)
+        .for_each(|mixed| block_on_case(mixed.check_repo_runs()));
 }

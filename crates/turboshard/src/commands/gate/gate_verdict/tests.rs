@@ -9,9 +9,9 @@ use crate::commands::gate::tests::support::{
     FourJobResults, apply_verdict_rules,
 };
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
+use tracing_subscriber::filter::LevelFilter;
 
 #[test]
 fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {

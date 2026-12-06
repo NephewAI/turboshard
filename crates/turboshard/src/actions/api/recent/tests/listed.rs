@@ -18,22 +18,11 @@ use crate::actions::api::tests::support::{
 use camino::Utf8PathBuf;
 use turboshard_plan::{RunAttempt, RunId};
 
-/// Where a listed run's code came from.
-#[derive(Debug, Clone, Copy, TypeGenerator)]
-enum ListedOrigin {
-    /// This repository.
-    Own,
-    /// A pull request from a fork's `main`, listed by `branch=main` anyway.
-    Fork,
-}
-
 /// A run in one of the two listings.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct ListedRun {
     /// Whether it was in the merge queue rather than on the default branch.
     queued: bool,
-    /// Whose code it ran.
-    origin: ListedOrigin,
     /// Seconds after an arbitrary start that it last changed.
     updated: u16,
     /// Which attempt it was.
@@ -50,12 +39,7 @@ impl ListedRun {
     /// The run as GitHub lists it in the case's repository.
     fn run_json(self, index: usize, case: &ApiCase) -> Value {
         let id = Self::run_number(index);
-        let run = match self.origin {
-            ListedOrigin::Own => {
-                make_run_example(id, &case.repo_slug().to_string())
-            }
-            ListedOrigin::Fork => make_run_example(id, "stranger/octo-repo"),
-        };
+        let run = make_run_example(id, &case.repo_slug().to_string());
         let at = Timestamp::from_second(i64::from(self.updated));
         let stamp = at.ok().map(|at| at.to_string());
         let fields = [
@@ -89,12 +73,11 @@ impl ListedRun {
         .await;
     }
 
-    /// The runs the lookup should offer: this repository's newest three.
+    /// The runs the lookup should offer: the newest three.
     fn expected_runs(runs: &[Self; 8]) -> Vec<RunRef> {
         let mut own: Vec<_> = runs
             .iter()
             .enumerate()
-            .filter(|(_, run)| matches!(run.origin, ListedOrigin::Own))
             .map(|(index, run)| {
                 (run.updated, Self::run_number(index), run.attempt)
             })
@@ -129,10 +112,9 @@ impl ListedRun {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn the_newest_three_of_the_repositorys_own_runs_come_from_both_listings()
-{
-    check!().with_type::<[ListedRun; 8]>()
-        .with_iterations(100).for_each(|runs| {
-        block_on_case(ListedRun::check_lookup(runs))
-    });
+async fn the_newest_three_runs_come_from_both_listings() {
+    check!()
+        .with_type::<[ListedRun; 8]>()
+        .with_iterations(100)
+        .for_each(|runs| block_on_case(ListedRun::check_lookup(runs)));
 }

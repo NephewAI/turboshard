@@ -75,8 +75,8 @@ impl ShiftingPages {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_runner_listed_twice_counts_once_whatever_the_totals_say() {
-    check!().with_type::<ShiftingPages>()
-        .with_iterations(100).for_each(|shifting| {
-        block_on_case(shifting.check_no_repeats())
-    });
+    check!()
+        .with_type::<ShiftingPages>()
+        .with_iterations(100)
+        .for_each(|shifting| block_on_case(shifting.check_no_repeats()));
 }

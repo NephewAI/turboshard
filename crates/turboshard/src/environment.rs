@@ -4,16 +4,13 @@
 mod declare;
 mod action;
 mod action_inputs;
-mod base;
 mod captured_vars;
+mod contexts;
 mod environment_error;
-mod helper;
 mod known_var;
 mod no_color;
 mod process_environment;
 mod reading;
-mod run;
-mod runner;
 mod runner_files;
 mod secret;
 mod turbo;
@@ -34,7 +31,8 @@ impl ProcessEnvironment {
         let text = |(name, value): (OsString, OsString)| {
             Some((name.into_string().ok()?, value.into_string().ok()?))
         };
-        let environment = Self::from_pairs(std::env::vars_os().filter_map(text))?;
+        let environment =
+            Self::from_pairs(std::env::vars_os().filter_map(text))?;
         Ok(Self {
             executable: std::env::current_exe().ok(),
             ..environment

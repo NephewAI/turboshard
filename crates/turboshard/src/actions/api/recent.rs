@@ -7,9 +7,7 @@ use std::time::Duration;
 use turboshard_plan::{RunAttempt, RunId};
 
 use super::deadline::run_with_deadline;
-use super::{
-    GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun,
-};
+use super::{GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun};
 
 /// A run and attempt whose `plan.json` the remote cache may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

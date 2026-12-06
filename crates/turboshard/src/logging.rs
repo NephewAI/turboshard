@@ -75,10 +75,7 @@ impl LoggingSetup {
         let shown = Targets::new()
             .with_default(self.level)
             .with_target(ANNOTATION_TARGET, LevelFilter::OFF)
-            .with_target(
-                NOTICE_TARGET,
-                self.level.max(LevelFilter::INFO),
-            );
+            .with_target(NOTICE_TARGET, self.level.max(LevelFilter::INFO));
         let formatter = format_layer::layer()
             .with_writer(StoppingMakeWriter(stream.clone()))
             .with_ansi(self.no_color == NoColor::Unset)

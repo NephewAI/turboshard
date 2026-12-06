@@ -1,7 +1,7 @@
 //! Properties of the variables read from the environment.
 
-use tracing_subscriber::filter::LevelFilter;
 use bolero::check;
+use tracing_subscriber::filter::LevelFilter;
 
 use super::super::known_var::KnownVar;
 use super::CapturedVars;

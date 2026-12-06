@@ -1,6 +1,5 @@
 //! Writes the config's JSON Schema and its `PklProject` into a directory.
 
-use std::fmt::{self, Display};
 use std::path::PathBuf;
 
 use askama::Template;
@@ -15,17 +14,7 @@ const VERSION: &str = env!("CARGO_PKG_VERSION");
 #[template(path = "pkl_project.pkl.askama", escape = "none")]
 struct PklProjectFile {
     /// The package version.
-    release: PackageRelease,
-}
-
-/// A package version, as the crate's own.
-#[derive(Debug, Clone, Copy)]
-struct PackageRelease(&'static str);
-
-impl Display for PackageRelease {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.0)
-    }
+    release: &'static str,
 }
 
 /// The directory the files are written into.
@@ -53,11 +42,5 @@ fn main() -> eyre::Result<()> {
     let json =
         serde_json::to_string_pretty(&RawConfig::generate_json_schema())?;
     out.write_file("turboshard.schema.json", format!("{json}\n"))?;
-    out.write_file(
-        "PklProject",
-        PklProjectFile {
-            release: PackageRelease(VERSION),
-        }
-        .render()?,
-    )
+    out.write_file("PklProject", PklProjectFile { release: VERSION }.render()?)
 }

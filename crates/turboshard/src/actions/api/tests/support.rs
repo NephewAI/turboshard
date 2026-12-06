@@ -12,9 +12,8 @@ mod session;
 pub(crate) use crate::tests::support::CaseError as Failure;
 pub(crate) use case::ApiCase;
 pub(crate) use example::{
-    list_labels, make_list_answer, make_run_example,
-    make_runner_example, set_example_fields, set_head_repository,
-    take_first_example,
+    list_labels, make_list_answer, make_run_example, make_runner_example,
+    set_example_fields, set_head_repository, take_first_example,
 };
 pub(crate) use redirect::download_through_redirect;
 

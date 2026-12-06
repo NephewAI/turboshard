@@ -6,8 +6,8 @@ use httpmock::Method;
 use serde_json::Value;
 
 use super::support::{
-    self, ApiCase, Failure, block_on_case, make_list_answer,
-    list_labels, make_runner_example,
+    self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
+    make_runner_example,
 };
 
 /// A list of runners, and how many the server shows a page.
@@ -82,8 +82,8 @@ impl PagingCase {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn paging_returns_every_runner_once_at_any_page_size() {
-    check!().with_type::<PagingCase>()
-        .with_iterations(100).for_each(|paging| {
-        block_on_case(paging.check_every_runner())
-    });
+    check!()
+        .with_type::<PagingCase>()
+        .with_iterations(100)
+        .for_each(|paging| block_on_case(paging.check_every_runner()));
 }

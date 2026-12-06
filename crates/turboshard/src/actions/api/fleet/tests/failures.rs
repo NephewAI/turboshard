@@ -7,11 +7,11 @@ use bolero::check;
 use super::tokens::{TokenKind, TokenPlan};
 use super::{GROUPS, REPO_RUNNERS};
 use crate::actions::api::tests::PATIENT;
-use turboshard_plan::ProbeResult;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
     make_runner_example,
 };
+use turboshard_plan::ProbeResult;
 
 /// A deadline a stalled probe outruns.
 const SHORT: Duration = Duration::from_millis(100);
@@ -51,11 +51,14 @@ impl TokenKind {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_is_none_free_not_an_error() {
-    check!().with_type::<TokenKind>().exhaustive().for_each(|kind| {
-        let answer = block_on_case(kind.probe_failing_fleet(None))?;
-        assert_eq!(answer, ProbeResult::Failed);
-        Ok::<_, Failure>(())
-    });
+    check!()
+        .with_type::<TokenKind>()
+        .exhaustive()
+        .for_each(|kind| {
+            let answer = block_on_case(kind.probe_failing_fleet(None))?;
+            assert_eq!(answer, ProbeResult::Failed);
+            Ok::<_, Failure>(())
+        });
 }
 
 #[tokio::test(flavor = "multi_thread")]

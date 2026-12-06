@@ -3,7 +3,6 @@
 use std::path::Path;
 use std::process::Command;
 
-
 /// Runs `git` with `args` in `dir`.
 fn run_git(dir: &Path, args: &[&str]) -> eyre::Result<()> {
     let status = Command::new("git").arg("-C").arg(dir).args(args).status()?;

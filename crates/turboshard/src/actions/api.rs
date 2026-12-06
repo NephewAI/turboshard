@@ -2,11 +2,11 @@
 
 use octocrab::Octocrab;
 
+mod api_url;
 mod archive;
 mod deadline;
 pub mod fleet;
 mod github_error;
-mod ids;
 mod model;
 mod paging;
 pub mod recent;
@@ -19,9 +19,9 @@ mod wire;
 #[cfg(test)]
 mod tests;
 
+pub use api_url::{ApiUrl, ApiUrlError};
 pub use github_error::GitHubError;
-pub use ids::{ApiUrl, ApiUrlError, NewestRuns};
-pub use model::{RunQuery, WorkflowRun};
+pub use model::{NewestRuns, RunQuery, WorkflowRun};
 pub use turboshard_setups::{
     NameError, RepoName, RepoOwner, RepoSlug, RepoZipball, SlugError,
 };

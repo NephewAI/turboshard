@@ -3,10 +3,10 @@
 use bolero::check;
 
 use super::DiagnosticReport;
-use tracing_subscriber::filter::LevelFilter;
 use crate::environment::NoColor;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, CaseError, fail_plan_at};
+use tracing_subscriber::filter::LevelFilter;
 use turboshard_config::ConfigError;
 
 #[test]

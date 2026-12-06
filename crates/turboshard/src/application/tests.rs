@@ -6,10 +6,10 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
-use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::hosted_step_variables;
 use crate::tests::support::{CaptureBuffer, CaseError, StoppedBlocks};
+use tracing_subscriber::filter::LevelFilter;
 
 /// A gate's `fail` and `pass` inputs.
 #[derive(Debug, Clone, TypeGenerator)]

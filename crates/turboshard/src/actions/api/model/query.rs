@@ -1,7 +1,10 @@
 //! Which workflow runs to list.
 
-use crate::actions::api::NewestRuns;
 use camino::Utf8PathBuf;
+
+/// How many of the newest matching runs a listing needs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct NewestRuns(pub u8);
 
 /// Which workflow runs to list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

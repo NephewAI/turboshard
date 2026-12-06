@@ -35,7 +35,8 @@ pub(crate) fn set_example_fields<const N: usize>(
 /// A runner like the example's, with its own id and name, which is its one label.
 pub(crate) fn make_runner_example(number: usize, name: &str) -> Value {
     let runner = take_first_example(RUNNERS, "runners");
-    let labels = serde_json::json!([{ "id": number, "name": name, "type": "custom" }]);
+    let labels =
+        serde_json::json!([{ "id": number, "name": name, "type": "custom" }]);
     set_example_fields(
         runner,
         [

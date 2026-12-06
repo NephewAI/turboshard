@@ -80,7 +80,10 @@ where
                 kept.push(item);
             }
         }
-        if empty || listed.len() >= chunk.total || want.is_some_and(|count| kept.len() >= count) {
+        if empty
+            || listed.len() >= chunk.total
+            || want.is_some_and(|count| kept.len() >= count)
+        {
             return Ok(kept);
         }
     }

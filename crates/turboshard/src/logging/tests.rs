@@ -14,9 +14,9 @@ use self::severity::EventSeverity;
 use self::support::CapturedOutput;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
 use crate::environment::NoColor;
+use crate::tests::support::StoppedBlocks;
 use crate::tests::support::generate_log_levels;
 use tracing_subscriber::filter::LevelFilter;
-use crate::tests::support::StoppedBlocks;
 
 #[test]
 fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
@@ -48,7 +48,10 @@ fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
 #[test]
 fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
     check!()
-        .with_generator((generate_log_levels(), bolero::produce::<AlarmLevel>()))
+        .with_generator((
+            generate_log_levels(),
+            bolero::produce::<AlarmLevel>(),
+        ))
         .for_each(|(level, alarm)| {
             let logging = LoggingSetup::with_level(*level);
             let CapturedOutput { stderr, out, .. } =
@@ -66,29 +69,33 @@ fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
 
 #[test]
 fn a_notice_shows_at_info_whatever_the_level_and_is_annotated() {
-    check!().with_generator(generate_log_levels()).for_each(|level| {
-        let logging = LoggingSetup::with_level(*level);
-        let CapturedOutput { stderr, out, .. } =
-            CapturedOutput::run_under_subscriber(&logging, || {
-                let title = "Heading";
-                tracing::info!(target: NOTICE_TARGET, title, "marker-text");
-            });
-        assert!(stderr.contains("marker-text"));
-        assert_eq!(out, "::notice title=Heading::marker-text\n");
-    });
+    check!()
+        .with_generator(generate_log_levels())
+        .for_each(|level| {
+            let logging = LoggingSetup::with_level(*level);
+            let CapturedOutput { stderr, out, .. } =
+                CapturedOutput::run_under_subscriber(&logging, || {
+                    let title = "Heading";
+                    tracing::info!(target: NOTICE_TARGET, title, "marker-text");
+                });
+            assert!(stderr.contains("marker-text"));
+            assert_eq!(out, "::notice title=Heading::marker-text\n");
+        });
 }
 
 #[test]
 fn events_on_the_annotation_target_are_annotated_and_never_printed() {
-    check!().with_generator(generate_log_levels()).for_each(|level| {
-        let logging = LoggingSetup::with_level(*level);
-        let CapturedOutput { stderr, out, .. } =
-            CapturedOutput::run_under_subscriber(&logging, || {
-                tracing::error!(target: ANNOTATION_TARGET, "marker-text");
-            });
-        assert!(!stderr.contains("marker-text"));
-        assert!(out.contains("::error::marker-text"));
-    });
+    check!()
+        .with_generator(generate_log_levels())
+        .for_each(|level| {
+            let logging = LoggingSetup::with_level(*level);
+            let CapturedOutput { stderr, out, .. } =
+                CapturedOutput::run_under_subscriber(&logging, || {
+                    tracing::error!(target: ANNOTATION_TARGET, "marker-text");
+                });
+            assert!(!stderr.contains("marker-text"));
+            assert!(out.contains("::error::marker-text"));
+        });
 }
 
 #[test]
@@ -118,4 +125,3 @@ fn every_event_on_stderr_is_written_inside_a_stopped_block() {
         },
     );
 }
-

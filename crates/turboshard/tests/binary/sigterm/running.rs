@@ -10,8 +10,6 @@ use assert_cmd::cargo::cargo_bin_cmd;
 
 use crate::support::{PLACED, github_variables};
 
-
-
 /// How long a shard may outlive SIGTERM.
 const LIMIT: Duration = Duration::from_secs(30);
 
@@ -62,8 +60,8 @@ impl RunningShard {
 
     /// Sends SIGTERM, then waits for the child to exit within the limit.
     pub fn terminate_shard(mut self) -> eyre::Result<()> {
-        let pid = i32::try_from(self.child.id())
-            .map_err(|_| eyre::eyre!("pid"))?;
+        let pid =
+            i32::try_from(self.child.id()).map_err(|_| eyre::eyre!("pid"))?;
         let pid = nix::unistd::Pid::from_raw(pid);
         nix::sys::signal::kill(pid, nix::sys::signal::Signal::SIGTERM)?;
         let (done, exited) = channel();

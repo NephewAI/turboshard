@@ -1,10 +1,10 @@
 //! What turboshard itself reads from the environment, once, at startup.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_setups::{
-    ExpressionHelper, RunContext, RunnerContext, RunnerDebug,
+    BaseEnv, ExpressionHelper, RunContext, RunnerContext, RunnerDebug,
 };
 
 use super::action::DeclaredAction;
@@ -45,6 +45,18 @@ impl ProcessEnvironment {
         }
     }
 
+    /// The whole environment, for setups to inherit; it never prints.
+    #[must_use]
+    pub fn base_env(&self) -> BaseEnv {
+        BaseEnv(self.vars.0.clone())
+    }
+
+    /// The checkout: `GITHUB_WORKSPACE`.
+    #[must_use]
+    pub fn workspace_path(&self) -> Option<&Path> {
+        self.run.workspace.as_deref()
+    }
+
     /// Builds the environment from variables, for tests and production alike.
     pub fn from_pairs(
         pairs: impl IntoIterator<Item = (String, String)>,
@@ -56,10 +68,12 @@ impl ProcessEnvironment {
         Ok(Self {
             inputs: DeclaredAction::read_from_vars(&vars),
             files: RunnerFiles::from(&vars),
-            log: vars.read_parsed(KnownVar::LOG)?.unwrap_or(match runner.debug {
-                RunnerDebug::On => LevelFilter::DEBUG,
-                RunnerDebug::Off => LevelFilter::WARN,
-            }),
+            log: vars.read_parsed(KnownVar::LOG)?.unwrap_or(
+                match runner.debug {
+                    RunnerDebug::On => LevelFilter::DEBUG,
+                    RunnerDebug::Off => LevelFilter::WARN,
+                },
+            ),
             no_color: NoColor::from(&vars),
             expressions: vars.expression_helper(),
             executable: None,

@@ -71,3 +71,6 @@ impl TryFrom<&ApiUrl> for Uri {
         Self::try_from(url.0.as_str())
     }
 }
+
+#[cfg(test)]
+mod tests;

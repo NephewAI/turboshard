@@ -8,8 +8,8 @@ use bolero_generator::TypeGenerator;
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
 use crate::actions::api::fleet::{FleetSource, RunnerFleet};
 use crate::actions::api::tests::support::{
-    self, ApiCase, Failure, block_on_case, list_labels,
-    make_list_answer, make_runner_example,
+    self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
+    make_runner_example,
 };
 use secrecy::SecretString;
 use turboshard_plan::ProbeResult;

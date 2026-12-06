@@ -24,8 +24,7 @@ impl TerminationCase {
             .recv_timeout(STARTING)
             .map_err(|_| eyre::eyre!("no slow task started"))?;
         let pid = read?.trim().parse();
-        pid.map(AliveProcess)
-            .map_err(|_| eyre::eyre!("pid"))
+        pid.map(AliveProcess).map_err(|_| eyre::eyre!("pid"))
     }
 
     /// Runs with this task asleep, sends SIGTERM, and checks all stops.

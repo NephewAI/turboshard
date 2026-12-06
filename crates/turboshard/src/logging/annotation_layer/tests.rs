@@ -6,12 +6,12 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::RaisedFields;
-use crate::tests::support::generate_log_levels;
-use tracing_subscriber::filter::LevelFilter;
 use crate::logging::AnnotationLayer;
 use crate::logging::LoggingSetup;
 use crate::logging::tests::support::CapturedOutput;
 use crate::tests::support::CaptureBuffer;
+use crate::tests::support::generate_log_levels;
+use tracing_subscriber::filter::LevelFilter;
 use turboshard_setups::protocol::RunAnnotation;
 
 #[test]
@@ -33,14 +33,16 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
 
 #[test]
 fn an_event_without_a_message_is_not_annotated() {
-    check!().with_generator(generate_log_levels()).for_each(|level| {
-        let logging = LoggingSetup::with_level(*level);
-        let CapturedOutput { out, .. } =
-            CapturedOutput::run_under_subscriber(&logging, || {
-                tracing::error!(line = 3_u32);
-            });
-        assert_eq!(out, "");
-    });
+    check!()
+        .with_generator(generate_log_levels())
+        .for_each(|level| {
+            let logging = LoggingSetup::with_level(*level);
+            let CapturedOutput { out, .. } =
+                CapturedOutput::run_under_subscriber(&logging, || {
+                    tracing::error!(line = 3_u32);
+                });
+            assert_eq!(out, "");
+        });
 }
 
 #[test]

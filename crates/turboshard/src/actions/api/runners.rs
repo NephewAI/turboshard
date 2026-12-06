@@ -2,9 +2,7 @@
 
 use octocrab::models::RunnerGroupId;
 use octocrab::models::actions::SelfHostedRunner;
-use turboshard_plan::{
-    Label, RunnerConnection, RunnerJobState, RunnerState,
-};
+use turboshard_plan::{Label, RunnerConnection, RunnerJobState, RunnerState};
 
 use super::paging::{PageChunk, PageQuery, collect_pages};
 use super::wire::WireGroups;
@@ -59,8 +57,8 @@ impl GitHubClient {
         let fetch = |page| {
             self.get_chunk::<SelfHostedRunner>(path, PageQuery::from(page))
         };
-        let runners = collect_pages(None, fetch, |runner| runner.id, |_| true)
-            .await?;
+        let runners =
+            collect_pages(None, fetch, |runner| runner.id, |_| true).await?;
         Ok(runners.into_iter().map(read_runner).collect())
     }
 
