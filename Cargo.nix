@@ -25355,10 +25355,6 @@ rec {
             features = [ "serde" ];
           }
           {
-            name = "itertools";
-            packageId = "itertools 0.14.0";
-          }
-          {
             name = "miette";
             packageId = "miette";
             features = [ "fancy" ];
@@ -25422,11 +25418,6 @@ rec {
             name = "jsonschema";
             packageId = "jsonschema";
             usesDefaultFeatures = false;
-          }
-          {
-            name = "tokio";
-            packageId = "tokio";
-            features = [ "rt-multi-thread" "macros" "time" "fs" "process" "signal" "sync" "io-util" ];
           }
         ];
 

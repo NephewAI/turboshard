@@ -87,11 +87,6 @@ pub struct TaskConcurrency(
 /// Implements what a number above zero needs: its checks, default and value.
 macro_rules! positive {
     ($ty:ident, $int:ty, $nonzero:ty, $default:expr) => {
-        impl $ty {
-            /// One.
-            pub const ONE: Self = Self(<$nonzero>::MIN);
-        }
-
         impl Default for $ty {
             fn default() -> Self {
                 Self(<$nonzero>::MIN.saturating_add($default))
@@ -110,6 +105,11 @@ macro_rules! positive {
             }
         }
     };
+}
+
+impl TaskConcurrency {
+    /// One task at a time.
+    pub const ONE: Self = Self(NonZeroU8::MIN);
 }
 
 positive!(CpuCount, u16, NonZeroU16, 1);

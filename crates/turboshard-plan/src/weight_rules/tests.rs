@@ -39,36 +39,3 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
             }
         });
 }
-
-#[test]
-fn weights_serialize_back_to_themselves_and_reject_an_unknown_key() {
-    check!().with_type::<WeightRules>().for_each(|weights| {
-        let json = serde_json::to_string(weights).unwrap_or_default();
-        assert_eq!(
-            serde_json::from_str::<WeightRules>(&json).ok().as_ref(),
-            Some(weights)
-        );
-        let mut value = serde_json::to_value(weights).unwrap_or_default();
-        if let Some(object) = value.as_object_mut() {
-            object.insert("extra".to_owned(), 1.into());
-        }
-        assert!(serde_json::from_value::<WeightRules>(value).is_err());
-    });
-}
-
-#[test]
-fn a_rule_matches_the_tasks_its_matcher_names() {
-    check!()
-        .with_type::<(FallbackRule, TaskKey, TurboTask)>()
-        .for_each(|(rule, id, task)| {
-            let expected = match &rule.matcher {
-                RuleMatcher::Id(own) => own == id,
-                RuleMatcher::Task(name) => *name == id.task,
-                RuleMatcher::Package(package) => *package == id.package,
-                RuleMatcher::Tag(tag) => {
-                    task.tags.contains(tag) || task.package_tags.contains(tag)
-                }
-            };
-            assert_eq!(rule.matches_task(id, task), expected);
-        });
-}

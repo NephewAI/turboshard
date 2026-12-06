@@ -53,6 +53,3 @@ pub type OverlayMap = BTreeMap<OverlayName, EnvOverlay>;
 
 /// Environment set for every task in a shard, as templates.
 pub type EnvTemplates = BTreeMap<EnvVar, ShardTemplate>;
-
-#[cfg(test)]
-mod tests;

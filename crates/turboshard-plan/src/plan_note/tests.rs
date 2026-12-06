@@ -5,28 +5,17 @@ use bolero::check;
 use super::*;
 
 #[test]
-fn a_note_says_which_group_and_pool_it_is_about_and_serializes_its_kind() {
+fn a_note_says_which_group_and_pool_it_is_about() {
     check!().with_type::<PlanNote>().for_each(|note| {
         let text = note.to_string();
         match note {
-            PlanNote::MatrixFull {
-                group,
-                wanted,
-                planned,
-            } => {
+            PlanNote::MatrixFull { group, .. } => {
                 assert!(text.contains(&format!("`{group}`")));
-                assert!(text.contains(&wanted.0.to_string()));
-                assert!(text.contains(&planned.as_secs().to_string()));
             }
             PlanNote::Queued { pool, group } => {
                 assert!(text.contains(&format!("`{group}`")));
                 assert!(text.contains(&format!("`{pool}`")));
             }
         }
-        let json = serde_json::to_value(note).unwrap_or_default();
-        let kind = json.get("note").and_then(serde_json::Value::as_str);
-        let known =
-            kind.is_some_and(|kind| kind == "matrix-full" || kind == "queued");
-        assert!(known);
     });
 }

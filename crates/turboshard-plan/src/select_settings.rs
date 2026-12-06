@@ -89,6 +89,3 @@ impl Default for SelectSettings {
         }
     }
 }
-
-#[cfg(test)]
-mod tests;

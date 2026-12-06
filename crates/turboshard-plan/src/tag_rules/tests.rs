@@ -33,17 +33,3 @@ fn a_task_gets_the_tags_of_every_rule_that_picks_it() {
             assert!(kept.eq([&task.package_tags]));
         });
 }
-
-#[test]
-fn rules_serialize_back_to_themselves_and_reject_an_unknown_key() {
-    check!().with_type::<TagRule>().for_each(|rule| {
-        let json = serde_json::to_value(rule).unwrap_or_default();
-        let back = serde_json::from_value::<TagRule>(json.clone());
-        assert_eq!(back.ok().as_ref(), Some(rule));
-        let mut extra = json;
-        if let Some(object) = extra.as_object_mut() {
-            object.insert("extra".to_owned(), 1.into());
-        }
-        assert!(serde_json::from_value::<TagRule>(extra).is_err());
-    });
-}

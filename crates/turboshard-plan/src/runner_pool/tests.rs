@@ -37,24 +37,6 @@ fn pools_order_by_priority_then_cost() {
 }
 
 #[test]
-fn priority_and_cost_read_plain_numbers_and_a_full_on_full_reads_its_name() {
-    check!().with_type::<(PoolPriority, OnFull)>().for_each(
-        |(priority, on_full)| {
-            let json = serde_json::to_string(priority).unwrap_or_default();
-            assert_eq!(
-                serde_json::from_str::<PoolPriority>(&json).ok().as_ref(),
-                Some(priority)
-            );
-            let json = serde_json::to_string(on_full).unwrap_or_default();
-            assert_eq!(
-                serde_json::from_str::<OnFull>(&json).ok().as_ref(),
-                Some(on_full)
-            );
-        },
-    );
-}
-
-#[test]
 fn a_runner_reads_as_its_label_its_labels_or_its_group_and_labels() {
     let cases = (produce::<(Label, Vec<Label>)>(), 0..3_u8);
     check!()

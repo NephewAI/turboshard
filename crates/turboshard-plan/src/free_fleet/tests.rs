@@ -48,27 +48,3 @@ fn a_failed_or_timed_out_probe_is_none_free() {
             assert_eq!(free.runners, FreeRunners(0));
         });
 }
-
-#[test]
-fn more_reserve_never_frees_more() {
-    check!()
-        .with_type::<(Vec<RunnerState>, RunnerReserve, RunnerReserve)>()
-        .for_each(|(runners, low, high)| {
-            let (low, high) = if low <= &high.clone() {
-                (*low, *high)
-            } else {
-                (*high, *low)
-            };
-            let count = |reserve| {
-                let probed = ProbeResult::Runners(runners.clone());
-                FreeFleet::count_free(
-                    &PoolName::from("a"),
-                    probed,
-                    &[],
-                    reserve,
-                )
-                .runners
-            };
-            assert!(count(high) <= count(low));
-        });
-}

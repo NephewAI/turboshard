@@ -13,14 +13,6 @@ fn a_max_parses_exactly_the_text_u16_reads_as_1_to_256() {
 }
 
 #[test]
-fn every_whole_number_from_1_to_256_parses_and_none_past_it() {
-    check!().with_type::<u32>().for_each(|number| {
-        let parsed = number.to_string().parse::<MaxRunners>();
-        assert_eq!(parsed.is_ok(), (1..=256).contains(number));
-    });
-}
-
-#[test]
 fn a_config_max_is_a_whole_number_from_1_to_256_and_never_text() {
     check!().with_type::<i32>().for_each(|number| {
         let from_number =

@@ -7552,7 +7552,6 @@ dependencies = [
  "gix-hash",
  "indexmap 2.14.2",
  "insta",
- "itertools 0.14.0",
  "jsonschema",
  "miette",
  "saphyr-parser",
@@ -7564,7 +7563,6 @@ dependencies = [
  "serde_yaml_ng",
  "strsim",
  "thiserror 2.0.18",
- "tokio",
  "turboshard-plan",
 ]
 
