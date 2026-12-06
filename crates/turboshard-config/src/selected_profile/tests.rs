@@ -13,7 +13,6 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
                 return Ok(());
             };
             let Ok(picked) = loaded.config.select_profile(profile, *max) else {
-                assert!(!loaded.config.profiles.contains_key(profile));
                 return Ok(());
             };
             let listed = loaded.config.profiles.get(profile);

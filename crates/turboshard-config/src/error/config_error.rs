@@ -3,14 +3,12 @@
 use std::io;
 use std::sync::Arc;
 
-use itertools::Itertools as _;
 use miette::{Diagnostic, NamedSource, SourceSpan};
 use turboshard_plan::ProfileName;
 
 use super::serde_message::SerdeMessage;
 use super::unknown_name::UnknownNameError;
 use crate::config_source::{ConfigSource, KeyPath};
-use crate::misspelt_name::MisspeltName;
 
 /// The config file couldn't be used.
 #[derive(Debug, thiserror::Error, Diagnostic)]
@@ -75,24 +73,12 @@ impl ConfigError {
         let path = KeyPath::from(error.path());
         let said = SerdeMessage::from(error.inner().to_string().as_str());
         let at = source.key_span_at(&path);
+        let suggestion = said.suggestion_text();
         let message = if path == KeyPath::from_root() {
-            said.message.clone()
+            said.message
         } else {
             format!("{path}: {}", said.message)
         };
-        source.build_syntax_error(message, at, said.suggestion_text())
-    }
-
-    /// A profile the config doesn't have, with the closest one it does.
-    pub(crate) fn build_unknown_profile_error(
-        name: &ProfileName,
-        near: Option<&ProfileName>,
-        known: &[ProfileName],
-    ) -> Self {
-        let guess = MisspeltName::lead_in(near.map(|near| near.0.as_str()));
-        Self::UnknownProfile {
-            name: name.clone(),
-            help: format!("{guess}Profiles: {}", known.iter().join(", ")),
-        }
+        source.build_syntax_error(message, at, suggestion)
     }
 }

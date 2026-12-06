@@ -66,11 +66,13 @@ impl ResolvedConfig {
 
     /// The error for a profile the config doesn't have.
     fn build_unknown_profile_error(&self, name: &ProfileName) -> ConfigError {
-        let known: Vec<ProfileName> = self.profiles.keys().cloned().collect();
-        let options = known.iter().map(|each| each.0.as_str());
-        let near = MisspeltName(&name.0)
-            .find_closest(options)
-            .map(ProfileName::from);
-        ConfigError::build_unknown_profile_error(name, near.as_ref(), &known)
+        let known: Vec<&str> =
+            self.profiles.keys().map(|each| each.0.as_str()).collect();
+        let near = MisspeltName(&name.0).find_closest(known.iter().copied());
+        let guess = MisspeltName::lead_in(near);
+        ConfigError::UnknownProfile {
+            name: name.clone(),
+            help: format!("{guess}Profiles: {}", known.join(", ")),
+        }
     }
 }

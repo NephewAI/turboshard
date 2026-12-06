@@ -3,7 +3,6 @@
 use std::fmt;
 use std::sync::Arc;
 
-use itertools::Itertools as _;
 use miette::{Diagnostic, NamedSource, SourceSpan};
 
 use crate::misspelt_name::MisspeltName;
@@ -38,7 +37,7 @@ impl NameKind {
         known: &[String],
     ) -> String {
         let guess = MisspeltName::lead_in(near);
-        let known = known.iter().join(", ");
+        let known = known.join(", ");
         match self {
             Self::Capability => format!(
                 "{guess}Known capabilities: {known}; \
