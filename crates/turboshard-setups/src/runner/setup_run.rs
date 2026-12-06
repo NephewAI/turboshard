@@ -11,7 +11,7 @@ use crate::expr::{ConditionStatus, ExprContext};
 use crate::run_error::RunError;
 use crate::run_log::RunLog;
 use crate::setup_contexts::ProcessEnv;
-use crate::step_files::{ProcessExit, ProcessSpec, StepEffects, StepFiles};
+use crate::step_files::{ProcessSpec, StepEffects, StepFiles};
 use serde_json::json;
 
 /// One setup's run.
@@ -92,13 +92,14 @@ impl SetupRun {
         let read = files.read_effects().await?;
         self.log.push_raw_output(&read.printed);
         self.absorb_effects(&read).await;
-        match finish? {
-            ProcessExit::Passed => Ok(read),
-            ProcessExit::Failed(status) => Err(RunError::Exit {
+        let status = finish?;
+        status
+            .success()
+            .then_some(read)
+            .ok_or_else(|| RunError::Exit {
                 step: label.to_owned(),
-                status,
-            }),
-        }
+                status: status.to_string(),
+            })
     }
 
     /// Adds a step's env and path to the setup's, its summary to the real one.

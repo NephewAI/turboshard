@@ -6,15 +6,6 @@ use tokio::process::Command;
 
 use super::super::setup_contexts::ProcessEnv;
 
-/// How a process ended.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) enum ProcessExit {
-    /// Exit status zero.
-    Passed,
-    /// Anything else, as text.
-    Failed(String),
-}
-
 /// A process to run for a step.
 #[derive(Debug)]
 pub(crate) struct ProcessSpec {

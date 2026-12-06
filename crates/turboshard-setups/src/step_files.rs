@@ -5,14 +5,14 @@ mod step_effects;
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::process::{ExitStatus, Stdio};
 
 use tokio::process::Command;
 
 use super::run_error::RunError;
 use step_effects::StepFileTexts;
 
-pub(crate) use process_spec::{ProcessExit, ProcessSpec};
+pub(crate) use process_spec::ProcessSpec;
 pub(crate) use step_effects::StepEffects;
 
 /// The files one step's commands write to.
@@ -75,7 +75,7 @@ impl StepFiles {
     pub(crate) async fn run_logged_process(
         &self,
         process: ProcessSpec,
-    ) -> Result<ProcessExit, RunError> {
+    ) -> Result<ExitStatus, RunError> {
         let what = process.argv.join(" ");
         let log = tokio::fs::File::create(self.file_in_dir("log"))
             .await
@@ -86,19 +86,14 @@ impl StepFiles {
             .try_clone()
             .map_err(RunError::from_io_context("open the log"))?;
         let mut command = Command::from(&process);
-        let status = command
+        command
             .stdin(Stdio::null())
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(twin))
             .kill_on_drop(true)
             .status()
             .await
-            .map_err(RunError::from_io_context(format!("start `{what}`")))?;
-        Ok(if status.success() {
-            ProcessExit::Passed
-        } else {
-            ProcessExit::Failed(status.to_string())
-        })
+            .map_err(RunError::from_io_context(format!("start `{what}`")))
     }
 
     /// The text of one of the files.
