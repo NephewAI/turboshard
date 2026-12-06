@@ -1,17 +1,5 @@
-/// Turboshard config in Pkl: the generated schema and the cross-key checks.
-extends "TurboShardSchema.pkl"
-
-local builtinHosts = Set("linux", "macos", "windows", "x64", "arm64")
-
-local function isKnown(name: String): Boolean =
-  builtinHosts.contains(name) || (capabilities?.containsKey(name) ?? false)
-
-pools: Mapping<String, PoolConfig>(length >= 1)(every((_, pool) ->
-  (pool.has?.toList() ?? List()).every((name) -> isKnown(name)) &&
-  (pool.refuses?.toList() ?? List()).every((name) -> isKnown(name))))
-
-profiles: Mapping<String, Listing<PoolName>(!isEmpty)>(every((_, members) ->
-  members.toList().every((name) -> pools.containsKey(name))))?
+/// Turboshard config in Pkl: the generated schema, rendered as YAML.
+amends "TurboShardSchema.pkl"
 
 output {
   renderer = new YamlRenderer { omitNullProperties = true }

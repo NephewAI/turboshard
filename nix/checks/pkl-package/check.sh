@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # Renders each examples/*/.github/turboshard.pkl through the generated Pkl
 # package, loads the result with the config parser, and compares it with the
-# YAML twin. The negative cases fail where they should: cross-key mistakes in
-# Pkl, exclusive keys in the loader.
+# YAML twin. The negative cases render in Pkl and fail in the loader.
 out=$1 package=$2 load=$3 examples=$4 negative=$5
 
 work=$(mktemp -d)
@@ -30,15 +29,6 @@ for twin in "$examples"/*/.github/turboshard.pkl; do
   if ! diff "$work/$name.written.json" "$work/$name.rendered.json"; then
     gum log --structured --level error -- "the twin renders to another config" \
       example "$name"
-    failed=1
-  fi
-done
-
-for case in "$negative"/eval/*.pkl; do
-  amend_package "$case" "$work/eval.pkl"
-  if pkl eval "$work/eval.pkl" -o "$work/eval.yml" 2>/dev/null; then
-    gum log --structured --level error -- "pkl accepted a cross-key mistake" \
-      case "$(basename "$case")"
     failed=1
   fi
 done
