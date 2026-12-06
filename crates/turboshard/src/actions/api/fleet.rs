@@ -3,7 +3,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use futures::future::join_all;
+use futures::TryFutureExt;
+use futures::future::{join_all, ready};
 use secrecy::SecretString;
 use turboshard_plan::ProbeResult;
 
@@ -51,13 +52,19 @@ impl GitHubClient {
             let github = fleet.token.clone().map_or_else(
                 || Ok(self.clone()),
                 |token| self.with_token(token),
-            )?;
-            match &fleet.probe {
-                FleetSource::RunnerGroup(group) => {
-                    github.runner_group_runners(&self.repo.owner, group).await
-                }
-                FleetSource::RepoRunners => github.repo_runners().await,
-            }
+            );
+            ready(github)
+                .and_then(|github| async move {
+                    match &fleet.probe {
+                        FleetSource::RunnerGroup(group) => {
+                            github
+                                .runner_group_runners(&self.repo.owner, group)
+                                .await
+                        }
+                        FleetSource::RepoRunners => github.repo_runners().await,
+                    }
+                })
+                .await
         };
         run_with_deadline(deadline, asked).await.map_or_else(
             |error| {
