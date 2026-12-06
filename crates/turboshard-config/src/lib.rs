@@ -32,7 +32,8 @@ pub use must_be_true::MustBeTrue;
 pub use resolved_config::ResolvedConfig;
 pub use runner_capacity::{CapacityProbe, RunnerCapacity};
 pub use selected_profile::{FleetProbe, SelectedProfile};
-pub use setup_step::{ScalarText, SetupStep, StepAction, StepId, StepInput};
+pub use setup_step::{ScalarText, SetupStep, StepAction};
+pub use turboshard_plan::{StepId, StepInput};
 
 #[cfg(test)]
 mod tests;

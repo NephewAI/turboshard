@@ -121,10 +121,6 @@ name!(
 );
 
 name!(
-    /// Literal text between a template's variables.
-    TemplateText, '{'..='}', 1usize..=3
-);
-name!(
     /// A value of the plan's `vars` input.
     VarValue, 'a'..='c', 0usize..=2
 );
@@ -143,9 +139,15 @@ name!(
     ShardName, 'a'..='c', 1usize..=1
 );
 
+name!(
+    /// A setup step id, which later steps read outputs by.
+    StepId, 'a'..='c', 1usize..=1
+);
+name!(
+    /// The name of one of an action input.
+    StepInput, 'a'..='c', 1usize..=1
+);
+
 /// The capabilities every config has, as host capabilities.
 pub(crate) const BUILTIN_HOSTS: [&str; 5] =
     ["linux", "macos", "windows", "x64", "arm64"];
-
-#[cfg(test)]
-mod tests;

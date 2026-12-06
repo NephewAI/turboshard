@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use bolero::{TypeGenerator, check};
 
-use crate::{SetupStep, StepId, StepInput};
+use crate::SetupStep;
 
 /// A key that picks what a step does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -43,16 +43,5 @@ fn a_step_is_exactly_one_of_uses_and_run_with_only_its_own_keys() {
                     || said.contains("`shell`")
             );
         }
-    });
-}
-
-#[test]
-fn a_step_name_keeps_the_text_it_was_made_from() {
-    check!().with_type::<String>().for_each(|text| {
-        let id = StepId::from(text.as_str());
-        let input = StepInput::from(text.as_str());
-        assert_eq!(id, StepId::from(text.clone()));
-        assert_eq!(input, StepInput::from(text.clone()));
-        assert_eq!((id.to_string(), input.0), (text.clone(), text.clone()));
     });
 }

@@ -6,18 +6,16 @@ use bolero_generator::{TypeGenerator, produce};
 use raw_step::RawStep;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use turboshard_plan::EnvVar;
+use turboshard_plan::{EnvVar, StepId, StepInput};
 
 use super::action_ref::ActionRef;
 
 mod raw_step;
 mod scalar_text;
 mod step_error;
-mod step_names;
 
 pub use scalar_text::ScalarText;
 pub use step_error::StepError;
-pub use step_names::{StepId, StepInput};
 
 /// What a step does: `uses` an action or `run`s a script.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
