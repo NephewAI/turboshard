@@ -6,7 +6,7 @@ use super::RunError;
 use super::shard_run::ShardRun;
 
 impl ShardRun<'_> {
-    /// Stores a non-empty failed list in the remote cache, where the gate reads it.
+    /// Stores a non-empty failed list in the cache, where the gate reads it.
     pub(super) async fn store_failed(
         &self,
         outcome: &ShardOutcome,

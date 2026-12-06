@@ -1,18 +1,15 @@
-//! The planner's request, from the graph, the cache's answers and the config.
+//! What the cache, GitHub and the fleets say about the graph, for the planner.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::{
-    CacheState, DurationMillis, FreeRunners, OtherPlan, PlanError, PlanRequest,
-    PoolName, RecordedDuration, RunId, TaskHash, TaskKey,
+    CacheState, DurationMillis, FreeRunners, OtherPlan, PoolName,
+    RecordedDuration, RunId, TaskHash, TaskKey,
 };
 
 use super::github::{Recent, RunsPlan};
 use super::github_view::GitHubView;
 use crate::actions::api::RunId as ApiRunId;
-use crate::commands::PlanInputs;
-use turboshard_config::SelectedProfile;
-use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::{CacheLookup, HashAnswers};
 use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
@@ -20,13 +17,13 @@ use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
 /// What the cache, GitHub and the fleets say, as the planner takes it.
 pub(super) struct PlanObservations {
     /// Hit or miss for each hash the graph has.
-    cache: BTreeMap<TaskHash, CacheState>,
+    pub(super) cache: BTreeMap<TaskHash, CacheState>,
     /// The cache's recorded duration for each task of the recent plan.
-    durations: BTreeMap<TaskKey, RecordedDuration>,
+    pub(super) durations: BTreeMap<TaskKey, RecordedDuration>,
     /// Free runners of each fixed fleet.
-    free: BTreeMap<PoolName, FreeRunners>,
+    pub(super) free: BTreeMap<PoolName, FreeRunners>,
     /// The tasks the run to defer to plans.
-    defer_to: Option<OtherPlan>,
+    pub(super) defer_to: Option<OtherPlan>,
 }
 
 impl GitHubView {
@@ -79,37 +76,6 @@ fn query_hashes(graph: &TaskGraph, recent: Option<&Recent>) -> Vec<TaskHash> {
     let known = known.filter(|(task, _)| graph.tasks.find_task(task).is_some());
     hashes.extend(known.map(|(_, hash)| hash.clone()));
     hashes.into_iter().collect()
-}
-
-/// The request, with each input where the planner reads it.
-pub(super) fn build_request(
-    inputs: &PlanInputs,
-    selected: &SelectedProfile<'_>,
-    workflow: &Workflow,
-    graph: &TaskGraph,
-    observed: PlanObservations,
-) -> Result<PlanRequest, PlanError> {
-    let run = turboshard_plan::RunContext::from(workflow);
-    Ok(PlanRequest {
-        tasks: selected.tags.tag_tasks(graph.tasks.clone()),
-        pools: selected.pools.clone(),
-        capabilities: selected.capabilities.clone(),
-        selection: inputs.with_scope(selected.selection),
-        weights: selected.weights.clone(),
-        units: selected.units,
-        env: selected.env.clone(),
-        overlays: selected.render_overlays(&inputs.vars.0, &run)?,
-        max: selected.max,
-        shards: inputs.shards,
-        cache: observed.cache,
-        durations: observed.durations,
-        free: observed.free,
-        vars: inputs.vars.0.clone(),
-        run,
-        force: inputs.force.into(),
-        defer_to: observed.defer_to,
-        explain: inputs.explain.0.clone(),
-    })
 }
 
 /// Hit or miss for each hash the graph has.

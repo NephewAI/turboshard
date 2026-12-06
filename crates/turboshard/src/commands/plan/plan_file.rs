@@ -67,7 +67,7 @@ pub(super) struct PlanFile<'a> {
 }
 
 impl<'a> PlanFile<'a> {
-    /// The plan made for `inputs` in the `workflow` run, under the run's record.
+    /// The plan of `inputs` in the `workflow` run, under the run's record.
     pub(super) fn new(
         inputs: &'a PlanInputs,
         workflow: &Workflow,

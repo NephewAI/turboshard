@@ -1,0 +1,40 @@
+//! The planner's request, from the config, the inputs and what was observed.
+
+use turboshard_plan::{PlanError, PlanRequest};
+
+use super::plan_observations::PlanObservations;
+use crate::commands::PlanInputs;
+use turboshard_config::SelectedProfile;
+use turboshard_setups::RunContext as Workflow;
+use turboshard_turbo::graph::TaskGraph;
+
+/// The request, with each input where the planner reads it.
+pub(super) fn build_request(
+    inputs: &PlanInputs,
+    selected: &SelectedProfile<'_>,
+    workflow: &Workflow,
+    graph: &TaskGraph,
+    observed: PlanObservations,
+) -> Result<PlanRequest, PlanError> {
+    let run = turboshard_plan::RunContext::from(workflow);
+    Ok(PlanRequest {
+        tasks: selected.tags.tag_tasks(graph.tasks.clone()),
+        pools: selected.pools.clone(),
+        capabilities: selected.capabilities.clone(),
+        selection: inputs.with_scope(selected.selection),
+        weights: selected.weights.clone(),
+        units: selected.units,
+        env: selected.env.clone(),
+        overlays: selected.render_overlays(&inputs.vars.0, &run)?,
+        max: selected.max,
+        shards: inputs.shards,
+        cache: observed.cache,
+        durations: observed.durations,
+        free: observed.free,
+        vars: inputs.vars.0.clone(),
+        run,
+        force: inputs.force.into(),
+        defer_to: observed.defer_to,
+        explain: inputs.explain.0.clone(),
+    })
+}
