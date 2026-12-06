@@ -20,9 +20,17 @@ in
         ];
       };
 
+      # Where profiles go; the tests bake it in for the binary they spawn.
+      profileDir = "/build/source/profiles";
+
       # Only the member is instrumented; dependencies stay the cached builds.
       instrumented =
-        m: (config.rust.buildTests { inherit (m) name; }).override instrument;
+        m:
+        ((config.rust.buildTests { inherit (m) name; }).override instrument)
+        .overrideAttrs
+          {
+            LLVM_PROFILE_FILE = "${profileDir}/%p-%m.profraw";
+          };
 
       doctestWrapper =
         name:
@@ -88,6 +96,7 @@ in
               SOURCE_ROOT = "/${member.name}-${member.package.version}";
               DIRECTORY = member.directory;
               LLVM_BIN = llvmBin;
+              PROFILE_DIR = profileDir;
             };
           };
       };

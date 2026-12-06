@@ -3,7 +3,7 @@
 out=$1 metadata=$2 tests=$3 doctests=$4 config=$5
 
 touch Cargo.toml
-mkdir -p target profiles objects/doc
+mkdir -p target "$PROFILE_DIR" objects/doc
 SOURCES=$PWD
 export SOURCES
 nextest-binaries "$metadata" "$tests" "$PWD/target" >binaries.json
@@ -15,7 +15,7 @@ if [[ -d $tests/bin ]]; then
 fi
 cp -r "$doctests/." objects/doc/
 
-export LLVM_PROFILE_FILE=$PWD/profiles/%p-%m.profraw
+export LLVM_PROFILE_FILE=$PROFILE_DIR/%p-%m.profraw
 gum log --structured --level info -- "running tests with coverage" \
   member "$MEMBER"
 cargo-nextest nextest run \
@@ -30,9 +30,9 @@ cargo-nextest nextest run \
 shopt -s nullglob
 doctest_profiles=("$doctests"/doctests/*/*.profraw)
 if ((${#doctest_profiles[@]} > 0)); then
-  cp "${doctest_profiles[@]}" profiles/
+  cp "${doctest_profiles[@]}" "$PROFILE_DIR"/
 fi
-coverage-export profiles objects >lcov.info
+coverage-export "$PROFILE_DIR" objects >lcov.info
 
 # A path dependency is its own crate's gate, so only this crate's files count.
 lines=$(awk -F'[:,]' -v crate="$DIRECTORY/" '

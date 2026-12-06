@@ -1,6 +1,5 @@
 //! Properties of choosing and running a command.
 
-mod plan_failure;
 pub(crate) mod support;
 
 use std::path::{Path, PathBuf};

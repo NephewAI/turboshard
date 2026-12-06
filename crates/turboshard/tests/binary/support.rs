@@ -36,10 +36,15 @@ pub fn github_variables(directory: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Runs the binary with these variables and no others.
+/// Runs the binary with these variables and the coverage profile path.
 pub fn run_binary(vars: &[(String, String)]) -> io::Result<Output> {
+    let profile = option_env!("LLVM_PROFILE_FILE")
+        .map(|path| ("LLVM_PROFILE_FILE", path));
     let mut command = cargo_bin_cmd!("turboshard");
-    command.env_clear().envs(vars.iter().map(|(n, v)| (n, v)));
+    command
+        .env_clear()
+        .envs(vars.iter().map(|(n, v)| (n, v)))
+        .envs(profile);
     command.output()
 }
 
