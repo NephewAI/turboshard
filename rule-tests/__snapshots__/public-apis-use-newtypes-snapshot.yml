@@ -58,6 +58,20 @@ snapshots:
       style: secondary
       start: 24
       end: 32
+  "pub fn clock(&self) -> SystemTime { todo!() }":
+    labels:
+    - source: SystemTime
+      style: primary
+      start: 23
+      end: 33
+    - source: pub
+      style: secondary
+      start: 0
+      end: 3
+    - source: pub fn clock(&self) -> SystemTime { todo!() }
+      style: secondary
+      start: 0
+      end: 45
   "pub fn enable(&mut self, on: bool) {}":
     labels:
     - source: "on: bool"

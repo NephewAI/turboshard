@@ -9,7 +9,9 @@ message: >
   instead.
 note: >
   Banned: integers, floats, char, the OS and C strings, Bytes, NonZero, Uuid,
-  Ulid, Duration, timestamps and Url. Strings and paths are plain. bool is
+  Ulid, SystemTime, chrono's naive dates and times, and Url. Strings and paths
+  are plain. std::time::Duration and jiff's time types, such as Timestamp,
+  SignedDuration, Span and Zoned, carry their unit and are allowed. bool is
   banned in parameters and fields but allowed as a return value. A single-field
   tuple struct is the newtype itself and can hold any of them.
 utils:
@@ -18,8 +20,7 @@ utils:
       (?x)\b(
         i8|i16|i32|i64|i128|isize|u8|u16|u32|u64|u128|usize|
         f16|f32|f64|f128|char|OsString|OsStr|CString|CStr|Bytes|
-        NonZero\w*|Uuid|Ulid|Duration|SystemTime|DateTime|NaiveDateTime|
-        NaiveDate|NaiveTime|Timestamp|Zoned|Url
+        NonZero\w*|Uuid|Ulid|SystemTime|NaiveDateTime|NaiveDate|NaiveTime|Url
       )\b
   banned-or-bool:
     any:

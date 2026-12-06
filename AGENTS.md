@@ -129,9 +129,12 @@ Other commands that exist:
 - **No silencing.** No `#[allow]`, `#[expect]`, `rustfmt::skip`,
   `coverage(off)` or ast-grep-ignore comment. Lint levels live in
   `Cargo.toml` and thresholds in `clippy.toml`; ask before changing either.
-- **Newtypes in public APIs.** No integer, float, duration or web address in
-  a `pub` signature or field, and no bool except as a return value. Strings
-  and paths can be plain.
+- **Newtypes in public APIs.** No integer, float or web address in a `pub`
+  signature or field, and no bool except as a return value. Strings and paths
+  can be plain. `std::time::Duration` and jiff's time types (`Timestamp`,
+  `SignedDuration`, `Span`, `Zoned`) carry their unit and are allowed. Use jiff
+  for time and keep time newtypes out; where a `std` API or a serde format
+  needs `Duration`, use that.
 - **Banned constructs.** No `as` casts, `transmute`, `Any`, maps keyed by
   strings, matching on string literals, `pub` free functions, sleeps,
   `unwrap`, `expect`, `panic!` or indexing. `pub(crate)` and private free
