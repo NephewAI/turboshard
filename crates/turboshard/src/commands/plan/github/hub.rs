@@ -3,7 +3,7 @@
 use super::event_file::EventFile;
 use crate::actions::api::GitHubClient;
 use crate::actions::api::recent::RunRef;
-use crate::commands::GitHubUnavailableError;
+use crate::commands::{GitHubUnavailableError, MissingRunVariableError};
 use crate::environment::ProcessEnvironment;
 use camino::Utf8PathBuf;
 use turboshard_turbo::cache::RunKey;
@@ -31,7 +31,7 @@ impl WorkflowHub {
         let client = GitHubClient::try_from(environment)?;
         let repository = run.repository.clone();
         let repository =
-            repository.ok_or(GitHubUnavailableError::NoRepository)?;
+            repository.ok_or(MissingRunVariableError("GITHUB_REPOSITORY"))?;
         let workflow = run
             .workflow_ref
             .as_ref()

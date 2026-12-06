@@ -48,10 +48,4 @@ pub enum RunError {
     /// The run's key needs a variable the runner didn't set.
     #[error(transparent)]
     RunKey(#[from] MissingRunVariableError),
-    /// A value the run needs on GitHub is missing.
-    #[error("`{name}` isn't set: this isn't a GitHub Actions step")]
-    Missing {
-        /// The variable.
-        name: String,
-    },
 }

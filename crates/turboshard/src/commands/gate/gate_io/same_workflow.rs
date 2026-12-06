@@ -1,6 +1,7 @@
 //! This run, and the query for the runs of its workflow, event and branch.
 
 use super::RunError;
+use crate::commands::MissingRunVariableError;
 use crate::actions::api::{NewestRuns, RunQuery};
 use camino::Utf8PathBuf;
 use turboshard_plan::RunId;
@@ -20,11 +21,9 @@ pub(super) struct SameWorkflow {
 /// What the runner set, or the error naming what it didn't.
 fn require_field<T: Clone>(
     value: Option<&T>,
-    name: &str,
-) -> Result<T, RunError> {
-    value.cloned().ok_or_else(|| RunError::Missing {
-        name: String::from(name),
-    })
+    name: &'static str,
+) -> Result<T, MissingRunVariableError> {
+    value.cloned().ok_or(MissingRunVariableError(name))
 }
 
 impl TryFrom<&RunContext> for SameWorkflow {

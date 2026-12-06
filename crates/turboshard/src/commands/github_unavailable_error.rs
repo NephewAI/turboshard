@@ -5,17 +5,15 @@ use secrecy::SecretString;
 use crate::actions::api::{
     ApiUrl, ApiUrlError, GitHubClient, GitHubError, RepoSlug, SlugError,
 };
+use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
 
 /// Why GitHub can't be asked at all.
 #[derive(Debug, thiserror::Error)]
 pub enum GitHubUnavailableError {
-    /// `GITHUB_REPOSITORY` is unset.
-    #[error("GITHUB_REPOSITORY is unset")]
-    NoRepository,
-    /// `GITHUB_API_URL` is unset.
-    #[error("GITHUB_API_URL is unset")]
-    NoApiUrl,
+    /// A variable the runner sets is unset.
+    #[error(transparent)]
+    Unset(#[from] MissingRunVariableError),
     /// The repository isn't `owner/name`.
     #[error(transparent)]
     Slug(#[from] SlugError),
@@ -27,7 +25,7 @@ pub enum GitHubUnavailableError {
     NoWorkflow,
     /// The client didn't build.
     #[error(transparent)]
-    TestClient(#[from] GitHubError),
+    Client(#[from] GitHubError),
 }
 
 impl TryFrom<&ProcessEnvironment> for GitHubClient {
@@ -40,13 +38,13 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
         let run = &environment.run;
         let repository = run.repository.as_ref();
         let slug: RepoSlug = repository
-            .ok_or(GitHubUnavailableError::NoRepository)?
+            .ok_or(MissingRunVariableError("GITHUB_REPOSITORY"))?
             .as_str()
             .parse()?;
         let url = run
             .api_url
             .as_ref()
-            .ok_or(GitHubUnavailableError::NoApiUrl)?;
+            .ok_or(MissingRunVariableError("GITHUB_API_URL"))?;
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment
             .github_token()

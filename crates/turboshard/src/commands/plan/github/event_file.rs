@@ -2,46 +2,11 @@
 
 use std::path::Path;
 
-use serde::Deserialize;
+use serde_json::Value;
 
-/// The parts of the event's payload the plan reads.
-#[derive(Debug, Clone, Default, Deserialize)]
-pub(in crate::commands::plan) struct EventFile {
-    /// The repository, with its default branch.
-    repository: Option<EventRepository>,
-    /// A pull request, with its base.
-    pull_request: Option<PullRequest>,
-    /// A merge-queue entry, with its base.
-    merge_group: Option<MergeGroup>,
-}
-
-/// A repository in the event.
-#[derive(Debug, Clone, Deserialize)]
-struct EventRepository {
-    /// Its default branch.
-    default_branch: Option<String>,
-}
-
-/// A pull request in the event.
-#[derive(Debug, Clone, Deserialize)]
-struct PullRequest {
-    /// What it merges into.
-    base: PullBase,
-}
-
-/// A pull request's target.
-#[derive(Debug, Clone, Deserialize)]
-struct PullBase {
-    /// The target's commit.
-    sha: String,
-}
-
-/// A merge-queue entry in the event.
-#[derive(Debug, Clone, Deserialize)]
-struct MergeGroup {
-    /// The commit it queues onto.
-    base_sha: String,
-}
+/// The event's payload, read for the default branch and the base commit.
+#[derive(Debug, Clone, Default)]
+pub(in crate::commands::plan) struct EventFile(Value);
 
 impl EventFile {
     /// Reads the event file; a missing or odd one says nothing.
@@ -50,22 +15,25 @@ impl EventFile {
     ) -> Self {
         let text = path.and_then(|path| std::fs::read_to_string(path).ok());
         text.and_then(|text| serde_json::from_str(&text).ok())
+            .map(Self)
             .unwrap_or_default()
+    }
+
+    /// The text at `pointer` in the payload.
+    fn find_text(&self, pointer: &str) -> Option<String> {
+        let found = self.0.pointer(pointer);
+        found.and_then(Value::as_str).map(str::to_owned)
     }
 
     /// The default branch, `main` when the event doesn't say.
     pub(in crate::commands::plan) fn default_branch(&self) -> String {
-        let named = self
-            .repository
-            .as_ref()
-            .and_then(|repository| repository.default_branch.clone());
-        named.unwrap_or_else(|| "main".to_owned())
+        self.find_text("/repository/default_branch")
+            .unwrap_or_else(|| "main".to_owned())
     }
 
     /// The commit a pull request or queue entry is based on.
     pub(in crate::commands::plan) fn base_commit(&self) -> Option<String> {
-        let pull = self.pull_request.as_ref().map(|pull| &pull.base.sha);
-        let queued = self.merge_group.as_ref().map(|group| &group.base_sha);
-        pull.or(queued).map(|sha| String::from(sha.as_str()))
+        self.find_text("/pull_request/base/sha")
+            .or_else(|| self.find_text("/merge_group/base_sha"))
     }
 }
