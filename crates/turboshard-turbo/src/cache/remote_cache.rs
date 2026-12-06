@@ -1,6 +1,5 @@
 //! The remote cache turbo's run builder set up.
 
-use std::num::NonZeroU64;
 use std::path::PathBuf;
 use std::time::Duration;
 
@@ -85,8 +84,7 @@ fn build_api_client(
     opts: &turborepo_types::APIClientOpts,
 ) -> Result<APIClient, CacheError> {
     let seconds = |seconds: u64| {
-        NonZeroU64::new(seconds)
-            .map(|seconds| Duration::from_secs(seconds.get()))
+        Some(Duration::from_secs(seconds)).filter(|limit| !limit.is_zero())
     };
     APIClient::new(
         &opts.api_url,
