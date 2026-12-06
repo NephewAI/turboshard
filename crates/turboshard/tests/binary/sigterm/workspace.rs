@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{CaseError, SlowTask, init_and_commit_workspace};
+use super::{SlowTask, init_and_commit_workspace};
 
 /// The root package.json.
 const ROOT: &str = concat!(
@@ -36,7 +36,7 @@ pub struct SleepyWorkspace(pub SlowTask);
 
 impl SleepyWorkspace {
     /// Writes and commits the workspace; the slow script records its pid.
-    pub fn write(&self, root: &Path, pidfile: &Path) -> Result<(), CaseError> {
+    pub fn write(&self, root: &Path, pidfile: &Path) -> eyre::Result<()> {
         fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
         fs::write(root.join("package.json"), ROOT)?;
         fs::write(
@@ -69,7 +69,7 @@ impl SleepyWorkspace {
         root: &Path,
         package: u8,
         pidfile: &Path,
-    ) -> Result<(), CaseError> {
+    ) -> eyre::Result<()> {
         let directory = root.join("packages").join(format!("p{package}"));
         fs::create_dir_all(directory.join("src"))?;
         fs::write(directory.join("src/index.txt"), "x\n")?;

@@ -3,20 +3,19 @@
 use std::path::Path;
 use std::process::Command;
 
-use super::CaseError;
 
 /// Runs `git` with `args` in `dir`.
-fn run_git(dir: &Path, args: &[&str]) -> Result<(), CaseError> {
+fn run_git(dir: &Path, args: &[&str]) -> eyre::Result<()> {
     let status = Command::new("git").arg("-C").arg(dir).args(args).status()?;
     if status.success() {
         Ok(())
     } else {
-        Err(CaseError::Wrong(format!("git {}", args.join(" "))))
+        Err(eyre::eyre!("git {}", args.join(" ")))
     }
 }
 
 /// Initializes the repository, stages and commits everything.
-pub fn init_and_commit_workspace(dir: &Path) -> Result<(), CaseError> {
+pub fn init_and_commit_workspace(dir: &Path) -> eyre::Result<()> {
     run_git(dir, &["init", "-q", "-b", "main"])?;
     run_git(dir, &["add", "-A"])?;
     let identity = ["-c", "user.name=t", "-c", "user.email=t@t"];

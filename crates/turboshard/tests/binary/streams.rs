@@ -16,7 +16,7 @@ fn install_puts_the_binary_on_the_path_and_outputs_where_it_is() {
             let mut vars = github_variables(directory.path());
             vars.push(make_variable("INPUT_COMMAND", "install"));
             vars.extend(debug.then(|| make_variable("RUNNER_DEBUG", "1")));
-            assert_eq!(run_binary(&vars).status.code(), Some(0));
+            assert_eq!(run_binary(&vars)?.status.code(), Some(0));
             let outputs =
                 std::fs::read_to_string(directory.path().join("output"))?;
             let path = std::fs::read_to_string(directory.path().join("path"))?;
@@ -45,7 +45,7 @@ fn nothing_a_user_controls_makes_a_line_of_stdout_or_stderr_a_command() {
                 make_variable("INPUT_COMMAND", "gate"),
                 make_variable("INPUT_FAIL", hostile),
             ]);
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(output.stdout.is_empty());
@@ -67,7 +67,7 @@ fn a_hostile_command_name_reaches_stderr_without_starting_a_command() {
             let name = text.clone().replace('\0', "");
             let hostile = format!("{name}\n::error::injected from the report");
             vars.push(make_variable("INPUT_COMMAND", hostile));
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(output.stdout.is_empty());
@@ -93,7 +93,7 @@ fn colour_is_on_unless_no_color_asks_for_plain_text() {
             for inputs in [gate.to_vec(), unknown.to_vec()] {
                 let mut vars = vars.clone();
                 vars.extend(inputs);
-                let output = run_binary(&vars);
+                let output = run_binary(&vars)?;
                 let stderr = String::from_utf8_lossy(&output.stderr);
                 assert_eq!(stderr.contains('\u{1b}'), !*no_color, "{stderr:?}");
             }

@@ -8,30 +8,12 @@ use std::time::Duration;
 
 use assert_cmd::cargo::cargo_bin_cmd;
 
-use super::CaseError;
+use crate::support::{PLACED, github_variables};
+
+
 
 /// How long a shard may outlive SIGTERM.
 const LIMIT: Duration = Duration::from_secs(30);
-
-/// What a GitHub step sets, so the binary starts as the action.
-const STEP: [(&str, &str); 13] = [
-    ("GITHUB_ACTIONS", "true"),
-    ("GITHUB_REPOSITORY", "nephewai/turboshard"),
-    ("GITHUB_API_URL", "https://api.github.com"),
-    ("GITHUB_SERVER_URL", "https://github.com"),
-    ("GITHUB_RUN_ID", "45812345678"),
-    ("GITHUB_RUN_ATTEMPT", "1"),
-    (
-        "GITHUB_WORKFLOW_REF",
-        "o/r/.github/workflows/ci.yml@refs/heads/main",
-    ),
-    ("GITHUB_EVENT_NAME", "push"),
-    ("GITHUB_SHA", "d4f8ba57"),
-    ("GITHUB_REF", "refs/heads/main"),
-    ("GITHUB_REF_NAME", "main"),
-    ("RUNNER_OS", "Linux"),
-    ("RUNNER_ARCH", "X64"),
-];
 
 /// The matrix entry of the workspace's four tasks.
 fn build_entry() -> serde_json::Value {
@@ -55,22 +37,18 @@ pub struct RunningShard {
 
 impl RunningShard {
     /// Starts `turboshard run` on the workspace's tasks, as a GitHub step.
-    pub fn start_shard(root: &Path) -> Result<Self, CaseError> {
+    pub fn start_shard(root: &Path) -> eyre::Result<Self> {
         let runner = root.with_file_name("runner");
         fs::create_dir_all(runner.join("temp"))?;
         fs::write(runner.join("event.json"), "{}")?;
-        ["output", "summary", "env", "path", "state"]
-            .into_iter()
-            .try_for_each(|name| fs::write(runner.join(name), ""))?;
+        PLACED
+            .iter()
+            .filter(|(_, file)| !file.is_empty())
+            .try_for_each(|(_, file)| fs::write(runner.join(file), ""))?;
         let program = cargo_bin_cmd!("turboshard").get_program().to_owned();
         let child = Command::new(program)
-            .envs(STEP)
+            .envs(github_variables(&runner))
             .env("GITHUB_EVENT_PATH", runner.join("event.json"))
-            .env("GITHUB_OUTPUT", runner.join("output"))
-            .env("GITHUB_STEP_SUMMARY", runner.join("summary"))
-            .env("GITHUB_ENV", runner.join("env"))
-            .env("GITHUB_PATH", runner.join("path"))
-            .env("GITHUB_STATE", runner.join("state"))
             .env("RUNNER_TEMP", runner.join("temp"))
             .env("RUNNER_TOOL_CACHE", runner.join("tools"))
             .env("INPUT_COMMAND", "run")
@@ -83,16 +61,16 @@ impl RunningShard {
     }
 
     /// Sends SIGTERM, then waits for the child to exit within the limit.
-    pub fn terminate_shard(mut self) -> Result<(), CaseError> {
+    pub fn terminate_shard(mut self) -> eyre::Result<()> {
         let pid = i32::try_from(self.child.id())
-            .map_err(|_| CaseError::Wrong("pid".into()))?;
+            .map_err(|_| eyre::eyre!("pid"))?;
         let pid = nix::unistd::Pid::from_raw(pid);
         nix::sys::signal::kill(pid, nix::sys::signal::Signal::SIGTERM)?;
         let (done, exited) = channel();
         std::thread::spawn(move || {
             done.send(self.child.wait()).ok();
         });
-        let outlived = || CaseError::Wrong("outlived SIGTERM by 30 s".into());
+        let outlived = || eyre::eyre!("outlived SIGTERM by 30 s");
         exited
             .recv_timeout(LIMIT)
             .map(|_| ())

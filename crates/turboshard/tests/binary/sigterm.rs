@@ -1,10 +1,20 @@
 //! The binary and SIGTERM: no task process may outlive a cancelled job.
 
-mod support;
+mod alive;
+mod git;
+mod running;
+mod slow;
+mod termination;
+mod workspace;
 
 use bolero::check;
 
-use self::support::{SlowTask, TerminationCase};
+use self::alive::AliveProcess;
+use self::git::init_and_commit_workspace;
+use self::running::RunningShard;
+use self::slow::SlowTask;
+use self::termination::TerminationCase;
+use self::workspace::SleepyWorkspace;
 
 #[test]
 fn sigterm_to_a_shard_stops_its_task_processes_within_30_seconds() {

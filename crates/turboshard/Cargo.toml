@@ -56,7 +56,3 @@ license.workspace = true
 [[test]]
 name = "binary"
 path = "tests/binary/cases.rs"
-
-[[test]]
-name = "sigterm"
-path = "tests/sigterm/cases.rs"

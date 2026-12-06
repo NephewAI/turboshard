@@ -15,7 +15,7 @@ fn a_failing_gate_exits_1_and_annotates() {
             make_variable("INPUT_COMMAND", "gate"),
             make_variable("INPUT_FAIL", format!("held-{n}")),
         ]);
-        let output = run_binary(&vars);
+        let output = run_binary(&vars)?;
         let stderr = String::from_utf8_lossy(&output.stderr);
         assert_eq!(output.status.code(), Some(1));
         assert!(stderr.starts_with("turboshard 1.0.0 (turbo "), "{stderr}");
@@ -34,7 +34,7 @@ fn an_unknown_command_or_a_run_without_its_shard_exits_1() {
         for command in [format!("nope{n}"), "run".to_owned()] {
             let mut vars = github_variables(directory.path());
             vars.push(make_variable("INPUT_COMMAND", command));
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             assert_eq!(output.status.code(), Some(1));
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert!(output.stdout.is_empty());
@@ -59,7 +59,7 @@ fn a_github_step_without_what_the_runner_sets_exits_1_naming_it() {
             let directory = tempfile::tempdir()?;
             let mut vars = github_variables(directory.path());
             let gone = vars.remove(*index);
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(stderr.contains(&gone.0), "{stderr}");
@@ -79,7 +79,7 @@ fn a_run_outside_its_github_action_exits_1_saying_so() {
             vars.extend(
                 with_command.then(|| make_variable("INPUT_COMMAND", "gate")),
             );
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1));
             assert!(
@@ -111,7 +111,7 @@ fn a_plan_on_a_config_with_a_syntax_error_annotates_its_line_and_column() {
                 ),
                 make_variable("INPUT_COMMAND", "plan"),
             ]);
-            let output = run_binary(&vars);
+            let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
             assert_eq!(output.status.code(), Some(1), "{stderr}");
             let at = format!(
