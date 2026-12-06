@@ -6,9 +6,7 @@ use github_actions_models::workflow::job::Step as JobStep;
 use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
-use turboshard_config::{
-    CapabilityDefinition, SetupStep as ConfigStep,
-};
+use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
 /// One capability's setup; none for a host trait.

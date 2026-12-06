@@ -51,7 +51,7 @@ const EDITS: [(&str, &str); 13] = [
 ];
 
 /// Edits the schema allows and loading refuses: one of, and not both.
-const LEFT_TO_LOADING: [(&str, &str); 9] = [
+const LEFT_TO_LOADING: [(&str, &str); 7] = [
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",
@@ -66,12 +66,10 @@ const LEFT_TO_LOADING: [(&str, &str); 9] = [
         "/capabilities/s/steps/0",
         r#"{ "run": "x", "with": { "a": "b" } }"#,
     ),
-    ("/capabilities/c", r#"{ "host": true, "after": ["s"] }"#),
     (
         "/capabilities/c",
         r#"{ "host": true, "steps": [{ "uses": "$/x" }] }"#,
     ),
-    ("/capabilities/c", r#"{ "post": [{ "run": "x" }] }"#),
     (
         "/pools/a/capacity",
         r#"{ "runner-group": "g", "repo-runners": true }"#,

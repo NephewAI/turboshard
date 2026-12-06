@@ -21,7 +21,7 @@ pub(super) struct SerdeMessage {
 /// Where serde puts the position in a message.
 const POSITION_MARKER: &str = " at line ";
 
-/// What serde says when no key of a flattened choice is written, in plain words.
+/// What serde says when no key of a flattened choice is written, plainly.
 const FLATTENED_CHOICES: [(&str, &str); 2] = [
     (
         "CapacityProbe",
