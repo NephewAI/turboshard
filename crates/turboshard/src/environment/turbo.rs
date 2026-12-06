@@ -2,6 +2,8 @@
 
 use std::path::PathBuf;
 
+use secrecy::ExposeSecret;
+
 use turboshard_turbo::cache::{CacheError, RemoteCache};
 use turboshard_turbo::settings::TurboSettings;
 
@@ -14,7 +16,7 @@ impl ProcessEnvironment {
         let given = TurboSettings::FORWARDED_NAMES.iter().filter_map(|name| {
             let name = String::from(*name);
             let value = self.read_secret(&name)?;
-            Some((name, String::from(value.as_ref())))
+            Some((name, String::from(value.expose_secret())))
         });
         given.into_iter().collect::<TurboSettings>()
     }

@@ -7,7 +7,7 @@ use super::capability_picks::{pick_caps, pick_env_of};
 use super::copy_actions::copy_actions;
 use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
-use crate::SecretValue;
+use secrecy::SecretString;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
 
 /// The job token the run step was given.
@@ -95,7 +95,7 @@ impl ContractCase {
         let repo = TestRepo::new()?;
         copy_actions(&repo, "contract")?;
         let contexts = SceneBuilder::from_repo(&repo)
-            .with_token(SecretValue::from(TOKEN.to_owned()))
+            .with_token(SecretString::from(TOKEN))
             .build_contexts()?;
         let setups = self.build_contract_setups()?;
         let running = repo.start_setups_with(setups, &["report"], contexts)?;

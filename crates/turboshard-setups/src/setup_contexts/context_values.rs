@@ -2,6 +2,7 @@
 
 use super::{ProcessEnv, RunContext, SetupContexts};
 use crate::setup_exports::SetupExports;
+use secrecy::ExposeSecret;
 use serde_json::{Value, json};
 use turboshard_plan::EnvVar;
 
@@ -44,7 +45,7 @@ impl SetupContexts {
             "ref_name": run.ref_name,
             "server_url": run.server_url,
             "sha": run.sha,
-            "token": self.token.as_ref().map(AsRef::<str>::as_ref),
+            "token": self.token.as_ref().map(ExposeSecret::expose_secret),
             "workflow_ref": run.workflow_ref,
             "workspace": shown(&run.workspace),
         })

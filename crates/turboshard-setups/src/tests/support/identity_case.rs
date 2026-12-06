@@ -6,7 +6,8 @@ use super::capability_picks::pick_caps;
 use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
-use crate::{RunContext, RunNumber, SecretValue};
+use crate::{RunContext, RunNumber};
+use secrecy::SecretString;
 
 /// A step that prints the members it reads from the `github` context.
 const STEP: &str = concat!(
@@ -73,7 +74,7 @@ impl IdentityCase {
             .with_run(|run| self.set_identity_on_run(run));
         let [.., token] = &self.words;
         if self.token {
-            scene = scene.with_token(SecretValue::from(token.clone()));
+            scene = scene.with_token(SecretString::from(token.clone()));
         }
         let running = repo.start_setups_with(
             vec![SetupRecipe::from_steps_yaml("i", STEP)],

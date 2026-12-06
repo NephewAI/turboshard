@@ -48,9 +48,9 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
             .as_ref()
             .ok_or(GitHubUnavailableError::NoApiUrl)?;
         let url: ApiUrl = url.as_str().parse()?;
-        let token = environment.github_token();
-        let token = token.map(|token| token.as_ref().to_owned());
-        let token = SecretString::from(token.unwrap_or_default());
+        let token = environment
+            .github_token()
+            .unwrap_or_else(|| SecretString::from(String::new()));
         Ok(Self::new(&url, slug, token)?)
     }
 }

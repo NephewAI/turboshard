@@ -8,7 +8,7 @@ use bolero::check;
 use super::support::{
     IdentityCase, RunnerMatrix, SceneBuilder, TestRepo, block_on_future,
 };
-use crate::{MatrixContext, RunnerArch, RunnerOs, SecretValue};
+use crate::{MatrixContext, RunnerArch, RunnerOs};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_runner_context_spells_the_system_and_the_architecture() {
@@ -40,14 +40,6 @@ fn text_is_a_runner_value_only_when_it_prints_back_as_itself() {
         let arch = text.parse::<RunnerArch>().ok().map(|arch| arch.to_string());
         assert!(os.is_none_or(|spelled| spelled == *text));
         assert!(arch.is_none_or(|spelled| spelled == *text));
-    });
-}
-
-#[test]
-fn a_secret_prints_without_its_value() {
-    check!().with_type::<String>().for_each(|text| {
-        let secret = SecretValue::from(text.clone());
-        assert_eq!(format!("{secret:?}"), "SecretValue(..)");
     });
 }
 

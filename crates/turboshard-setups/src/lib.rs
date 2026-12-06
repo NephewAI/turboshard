@@ -46,7 +46,7 @@ pub use node_action::{PostOutcome, PostResult};
 pub use setup_contexts::{
     BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,
     RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
-    RunnerValueError, SecretValue, SetupContexts,
+    RunnerValueError, SetupContexts,
 };
 pub use setup_exports::SetupExports;
 pub use setup_recipe::SetupRecipe;

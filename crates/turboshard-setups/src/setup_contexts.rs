@@ -8,9 +8,9 @@ mod log_sink;
 mod matrix_context;
 mod run_context;
 mod runner_context;
-mod secret_value;
 
 use crate::fetch::ZipballSource;
+use secrecy::SecretString;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -25,7 +25,6 @@ pub use run_context::{RunContext, RunNumber};
 pub use runner_context::{
     RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
 };
-pub use secret_value::SecretValue;
 
 pub(super) use base_env::ProcessEnv;
 
@@ -49,7 +48,7 @@ pub struct SetupContexts {
     /// Where logs go.
     pub(super) sink: LogSink,
     /// The run step's `github-token`, which `github.token` reads.
-    pub(super) token: Option<SecretValue>,
+    pub(super) token: Option<SecretString>,
     /// Where steps run.
     pub(super) workspace: PathBuf,
     /// Where steps keep their files.
@@ -94,7 +93,7 @@ impl SetupContexts {
 
     /// Makes `github.token` this token, which the log never shows.
     #[must_use]
-    pub fn with_token(mut self, token: SecretValue) -> Self {
+    pub fn with_token(mut self, token: SecretString) -> Self {
         self.token = Some(token);
         self
     }

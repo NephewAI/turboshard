@@ -2,12 +2,13 @@
 
 use crate::tests::support::find_expression_helper;
 use std::io;
+use secrecy::SecretString;
 use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
 use crate::{BaseEnv, LogSink, MatrixContext, SetupContexts};
 use crate::{
-    RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs, SecretValue,
+    RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs,
 };
 
 /// A repository seen as a runner and a run.
@@ -23,7 +24,7 @@ pub(in super::super) struct SceneBuilder<'r> {
     /// The run, whose workspace is the checkout.
     run: RunContext,
     /// The run step's `github-token`, if any.
-    token: Option<SecretValue>,
+    token: Option<SecretString>,
     /// Variables the run step started with, besides `PATH`.
     env: BaseEnv,
 }
@@ -85,7 +86,7 @@ impl<'r> SceneBuilder<'r> {
     }
 
     /// The same run with a `github-token`.
-    pub(in super::super) fn with_token(self, token: SecretValue) -> Self {
+    pub(in super::super) fn with_token(self, token: SecretString) -> Self {
         Self {
             token: Some(token),
             ..self
