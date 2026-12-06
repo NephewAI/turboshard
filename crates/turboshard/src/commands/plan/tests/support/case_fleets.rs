@@ -12,7 +12,7 @@ use crate::tests::support::MOCK_SERVER;
 
 /// The runners of a repository, as GitHub recorded them.
 const RUNNERS: &str =
-    include_str!("../../../../actions/api/fixtures/runners-for-repo.json");
+    include_str!("../../../../actions/api/fixtures/runners.json");
 
 /// The org's runner groups, as GitHub recorded them.
 const GROUPS: &str =

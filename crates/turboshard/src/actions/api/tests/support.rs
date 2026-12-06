@@ -12,8 +12,8 @@ mod session;
 pub(crate) use crate::tests::support::CaseError as Failure;
 pub(crate) use case::ApiCase;
 pub(crate) use example::{
-    make_list_answer, make_run_example, make_runner_example,
-    parse_example_json, set_example_fields, set_head_repository,
+    list_labels, make_list_answer, make_run_example,
+    make_runner_example, set_example_fields, set_head_repository,
     take_first_example,
 };
 pub(crate) use redirect::download_through_redirect;
@@ -22,17 +22,8 @@ pub(crate) use redirect::download_through_redirect;
 pub(crate) const RUNNER_GROUPS: &str =
     include_str!("../fixtures/runner-groups.json");
 
-/// GitHub's example for listing the runners of a runner group.
-pub(crate) const RUNNERS_IN_GROUP: &str =
-    include_str!("../fixtures/runners-in-group.json");
-
-/// GitHub's example for listing an organization's runners.
-pub(crate) const RUNNERS_FOR_ORG: &str =
-    include_str!("../fixtures/runners-for-org.json");
-
-/// GitHub's example for listing a repository's runners.
-pub(crate) const RUNNERS_FOR_REPO: &str =
-    include_str!("../fixtures/runners-for-repo.json");
+/// GitHub's example for listing the runners of a group or a repository.
+pub(crate) const RUNNERS: &str = include_str!("../fixtures/runners.json");
 
 /// GitHub's example for listing a repository's workflow runs.
 pub(crate) const WORKFLOW_RUNS: &str =

@@ -18,9 +18,6 @@ extract() {
 
 mkdir -p "$out"
 extract runner-groups /orgs/{org}/actions/runner-groups get 200
-extract runners-in-group \
-  /orgs/{org}/actions/runner-groups/{runner_group_id}/runners get 200
-extract runners-for-org /orgs/{org}/actions/runners get 200
-extract runners-for-repo /repos/{owner}/{repo}/actions/runners get 200
+extract runners /repos/{owner}/{repo}/actions/runners get 200
 extract workflow-runs /repos/{owner}/{repo}/actions/runs get 200
 extract workflow-run /repos/{owner}/{repo}/actions/runs/{run_id} get 200
