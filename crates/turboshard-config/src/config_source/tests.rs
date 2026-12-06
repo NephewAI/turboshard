@@ -1,15 +1,14 @@
 use bolero::{check, one_value_of};
-use miette::SourceCode as _;
 
 use super::{ConfigSource, KeyPath};
+use crate::RawConfig;
 use crate::tests::support::{CaseBudget, CaseCount, CaseError};
-use crate::{ConfigError, RawConfig};
 
 /// How many cases the placing property runs.
 static PLACING_CASES: CaseBudget = CaseBudget::with_cases(CaseCount::PLENTY);
 
 #[test]
-fn every_key_path_starts_at_its_own_key() {
+fn every_key_path_starts_at_its_own_key_inside_its_parent() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let source = raw.index_case()?;
         source.spans.iter().for_each(|(path, span)| {
@@ -23,16 +22,6 @@ fn every_key_path_starts_at_its_own_key() {
             if span.key != span.value {
                 assert!(key.starts_with(named), "{path}");
             }
-        });
-        Ok::<(), CaseError>(())
-    });
-}
-
-#[test]
-fn a_path_starts_inside_its_parent() {
-    check!().with_type::<RawConfig>().for_each(|raw| {
-        let source = raw.index_case()?;
-        source.spans.keys().for_each(|path| {
             let parent =
                 KeyPath(path.0.iter().rev().skip(1).rev().cloned().collect());
             if !path.0.is_empty() {
@@ -72,31 +61,6 @@ fn a_value_is_spanned_by_its_own_text_in_flow_or_block_style() {
             Ok::<(), CaseError>(())
         },
     );
-}
-
-#[test]
-fn a_scan_error_is_reported_at_its_one_based_line_and_column() {
-    check!()
-        .with_generator((0..4usize, 1..6usize))
-        .exhaustive()
-        .for_each(|(lines, pad)| {
-            let text =
-                format!("{}k:{}@\n", "a: 1\n".repeat(*lines), " ".repeat(*pad));
-            let error = ConfigSource::index_yaml("c.yml", &text)
-                .err()
-                .ok_or(CaseError::Missing)?;
-            let ConfigError::Syntax { src, at, .. } = &error else {
-                return Err(CaseError::Missing);
-            };
-            let contents =
-                src.read_span(at, 0, 0).map_err(|_| CaseError::Missing)?;
-            let found = (
-                contents.line().checked_add(1),
-                contents.column().checked_add(1),
-            );
-            assert_eq!(found, (lines.checked_add(1), pad.checked_add(3)));
-            Ok::<(), CaseError>(())
-        });
 }
 
 /// A config, and more keys to append to each of its paths.

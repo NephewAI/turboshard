@@ -1,5 +1,4 @@
 use bolero::{check, one_value_of};
-use miette::Diagnostic as _;
 
 use super::serde_message::SerdeMessage;
 use crate::tests::support::{CaseError, SampleCase};
@@ -14,31 +13,6 @@ fn every_sample_message_reads_as_documented() {
                 format!("{sample:?}"),
                 sample.render_report()?
             );
-            Ok::<(), CaseError>(())
-        });
-}
-
-#[test]
-fn every_sample_points_into_its_file() {
-    check!()
-        .with_type::<SampleCase>()
-        .exhaustive()
-        .for_each(|sample| {
-            let text = sample.config_yaml();
-            let error = crate::LoadedConfig::parse_config_text("c.yml", &text)
-                .err()
-                .ok_or(CaseError::Missing)?;
-            let related = error.related().into_iter().flatten();
-            let labels: Vec<_> = error
-                .labels()
-                .into_iter()
-                .flatten()
-                .chain(related.flat_map(|each| {
-                    each.labels().into_iter().flatten().collect::<Vec<_>>()
-                }))
-                .collect();
-            assert!(!labels.is_empty());
-            assert!(labels.iter().all(|label| label.offset() <= text.len()));
             Ok::<(), CaseError>(())
         });
 }

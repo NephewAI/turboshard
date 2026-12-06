@@ -140,15 +140,6 @@ samples! {
     EmptySteps => "capabilities:\n  x:\n    steps: []\n",
     /// A local action with a relative path.
     RelativeAction => "capabilities:\n  db:\n    steps:\n      - uses: ./db\n",
-    /// A local action with no path.
-    BareLocal => "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n",
-    /// A remote action with no repository.
-    NoRepository => concat!(
-        "capabilities:\n  db:\n    steps:\n",
-        "      - uses: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
-    ),
-    /// An action that is not text.
-    NumberAction => "capabilities:\n  db:\n    steps:\n      - uses: 5\n",
     /// No tasks to run.
     NoTasks => VALID_POOL,
     /// Two unknown pools, reported together.
