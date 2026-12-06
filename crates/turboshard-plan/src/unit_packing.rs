@@ -4,7 +4,7 @@ use std::cmp::Reverse;
 use std::time::Duration;
 
 use crate::capability_set::CapabilitySet;
-use crate::duration::{sum_saturating, to_float_millis};
+use crate::duration::sum_saturating;
 use crate::names::CapName;
 use crate::routing_class::RoutingClass;
 use crate::runner_shard::ShardDraft;
@@ -26,7 +26,7 @@ impl ShardDraft<'_> {
         sum_saturating(unpaid.map(|(_, seconds)| seconds))
     }
 
-    /// When the runner would finish if it took the unit too, in milliseconds.
+    /// When the runner would finish if it took the unit too, in seconds.
     fn estimate_finish_time(
         &self,
         unit: &ShardUnit,
@@ -35,12 +35,11 @@ impl ShardDraft<'_> {
         let shard = &self.pool.shard;
         let rate =
             f64::from(shard.speed) * f64::from(u8::from(shard.concurrency));
-        let work =
-            to_float_millis(self.load.saturating_add(unit.duration)) / rate;
+        let work = self.load.saturating_add(unit.duration).as_secs_f64() / rate;
         let setup = self
             .setup_time
             .saturating_add(self.sum_unpaid_setup_time(unit, caps));
-        to_float_millis(setup) + work
+        setup.as_secs_f64() + work
     }
 
     /// Puts the unit on the runner.

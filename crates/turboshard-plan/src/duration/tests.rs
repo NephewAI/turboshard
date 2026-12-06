@@ -20,15 +20,6 @@ fn rounding_up_gives_the_next_whole_second() {
 }
 
 #[test]
-fn a_float_of_milliseconds_is_exact_up_to_what_a_u32_holds() {
-    check!().with_type::<u64>().for_each(|millis| {
-        let float = to_float_millis(Duration::from_millis(*millis));
-        let held = u32::try_from(*millis).unwrap_or(u32::MAX);
-        assert_eq!(float.to_bits(), f64::from(held).to_bits());
-    });
-}
-
-#[test]
 fn a_sum_adds_the_times_and_stops_at_the_most_a_duration_holds() {
     check!().with_type::<Vec<Duration>>().for_each(|times| {
         let each = times.iter().copied();

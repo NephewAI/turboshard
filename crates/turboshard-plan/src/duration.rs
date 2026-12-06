@@ -1,4 +1,4 @@
-//! Rounding and float views of `std::time::Duration`, for the planner.
+//! Rounding and sums of `std::time::Duration`, for the planner.
 
 use std::time::Duration;
 
@@ -8,11 +8,6 @@ pub(crate) fn round_up_seconds(time: Duration) -> Duration {
         time.as_secs()
             .saturating_add(u64::from(time.subsec_nanos() > 0)),
     )
-}
-
-/// The time's whole milliseconds as a float, held to what a `u32` holds.
-pub(crate) fn to_float_millis(time: Duration) -> f64 {
-    u32::try_from(time.as_millis()).map_or(f64::from(u32::MAX), f64::from)
 }
 
 /// The sum of the times, held to what a `Duration` holds.
