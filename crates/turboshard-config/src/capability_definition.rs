@@ -85,7 +85,8 @@ impl CapabilityDefinition {
     ///     serde_yaml_ng::from_str("host: true").unwrap();
     /// let run: CapabilityDefinition =
     ///     serde_yaml_ng::from_str("steps: [{ run: x }]").unwrap();
-    /// assert_eq!((host.listed_steps().len(), run.listed_steps().len()), (0, 1));
+    /// assert!(host.listed_steps().is_empty());
+    /// assert_eq!(run.listed_steps().len(), 1);
     /// ```
     #[must_use]
     pub fn listed_steps(&self) -> &[SetupStep] {
