@@ -10,7 +10,6 @@ use turboshard_config::{
     CapabilityDefinition, CapabilitySetup as ConfigSetup,
     SetupStep as ConfigStep,
 };
-use turboshard_setups::InputName;
 use turboshard_setups::{
     ActionUse, CheckError, InvalidSetupError, SetupBody, SetupRecipe,
 };
@@ -48,7 +47,7 @@ fn read_action_setup(setup: &ConfigSetup) -> SetupBody {
     };
     let with = with
         .into_iter()
-        .map(|(name, text)| (InputName::from(name.0), text.0))
+        .map(|(name, text)| (name, text.0))
         .collect();
     let env = env.into_iter().map(|(name, text)| (name, text.0)).collect();
     SetupBody::Action(ActionUse {

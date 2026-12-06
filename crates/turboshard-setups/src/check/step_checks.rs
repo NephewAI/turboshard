@@ -1,7 +1,7 @@
 //! A setup's steps, and the actions they use.
 
-use crate::step_id::StepId;
 use std::collections::BTreeSet;
+use turboshard_config::StepId;
 
 use super::check_place::CheckPlace;
 use super::invalid_setup_error::InvalidSetupError;

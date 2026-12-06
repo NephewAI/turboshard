@@ -31,3 +31,33 @@ pub struct StepId(#[generator(crate::generate_text())] pub String);
 )]
 #[serde(transparent)]
 pub struct StepInput(#[generator(crate::generate_text())] pub String);
+
+impl From<&str> for StepId {
+    fn from(text: &str) -> Self {
+        Self(text.to_owned())
+    }
+}
+
+impl From<String> for StepId {
+    fn from(text: String) -> Self {
+        Self(text)
+    }
+}
+
+impl std::fmt::Display for StepId {
+    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        out.write_str(&self.0)
+    }
+}
+
+impl From<&str> for StepInput {
+    fn from(text: &str) -> Self {
+        Self(text.to_owned())
+    }
+}
+
+impl From<String> for StepInput {
+    fn from(text: String) -> Self {
+        Self(text)
+    }
+}

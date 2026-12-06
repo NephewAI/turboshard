@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use crate::protocol::EntryName;
-use crate::step_id::StepId;
+use turboshard_config::StepId;
 
 /// How a step ended.
 #[derive(

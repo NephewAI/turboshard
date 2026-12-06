@@ -6,7 +6,6 @@ mod check;
 mod expr;
 mod failed_setup_error;
 mod fetch;
-mod input_name;
 mod launch_setups;
 mod node_action;
 pub mod protocol;
@@ -23,7 +22,6 @@ mod setup_timing;
 mod setup_waits;
 mod shard_status;
 mod step_files;
-mod step_id;
 mod step_output;
 mod step_record;
 mod step_spec;
@@ -45,7 +43,6 @@ pub use fetch::{
     DownloadError, FetchError, NameError, RepoName, RepoOwner, RepoSlug,
     RepoZipball, SlugError, ZipballSource,
 };
-pub use input_name::InputName;
 pub use node_action::{PostOutcome, PostResult};
 pub use setup_contexts::{
     BaseEnv, ContextError, ExpressionHelper, LogSink, MatrixContext,

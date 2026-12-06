@@ -11,7 +11,7 @@ use super::invalid_setup_error::InvalidSetupError;
 use super::setup_plan::SetupPlan;
 use crate::setup_recipe::SetupRecipe;
 use crate::setup_waits::SetupWaits;
-use crate::step_id::StepId;
+use turboshard_config::StepId;
 
 /// The checks over every setup.
 pub(super) struct SetupChecker<'r> {

@@ -1,6 +1,6 @@
 //! What is wrong with a setup, and what to change.
 
-use crate::step_id::StepId;
+use turboshard_config::StepId;
 use turboshard_plan::CapName;
 
 use crate::action_dir::ActionError;

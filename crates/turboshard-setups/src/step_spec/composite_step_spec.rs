@@ -1,10 +1,10 @@
 //! A step from a composite action's `steps:`.
 
 use crate::expr::write_condition_text;
-use crate::step_id::StepId;
 use github_actions_models::action::{
     Step as ActionStep, StepBody as ActionBody,
 };
+use turboshard_config::StepId;
 
 use super::written_text::{
     write_keyed_texts, write_string_text, write_tolerate_text, write_uses_text,

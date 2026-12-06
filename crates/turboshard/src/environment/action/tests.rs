@@ -3,7 +3,7 @@
 mod support;
 
 use std::path::Path;
-use turboshard_setups::InputName;
+use turboshard_config::StepInput;
 
 use bolero::check;
 use serde_yaml_ng::Value;
@@ -26,7 +26,7 @@ fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
             .collect();
         let read = DeclaredAction::read_from_vars(&vars);
         for name in &names {
-            assert!(read.get_input(&InputName::from(name.as_str())).is_some());
+            assert!(read.get_input(&StepInput::from(name.as_str())).is_some());
         }
         assert_eq!(
             format!("{read:?}").matches(',').count().saturating_add(1),
@@ -99,7 +99,7 @@ fn from_pairs_and_the_production_read_agree_on_every_input() {
             for (name, value) in &given {
                 let input = name.as_str().trim_start_matches("INPUT_");
                 let read = from_pairs
-                    .get_input(&InputName::from(input.to_lowercase()))
+                    .get_input(&StepInput::from(input.to_lowercase()))
                     .map(ToString::to_string);
                 assert_eq!(read, Some(value.clone()));
             }

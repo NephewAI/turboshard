@@ -8,8 +8,8 @@ use super::check_place::CheckPlace;
 use super::invalid_setup_error::InvalidSetupError;
 use super::setup_checker::SetupChecker;
 use crate::setup_recipe::{SetupBody, SetupRecipe};
-use crate::step_id::StepId;
 use crate::step_spec::StepSpec;
+use turboshard_config::StepId;
 
 impl SetupChecker<'_> {
     /// The ids a setup's steps own: the capability's name for an action.

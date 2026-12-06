@@ -1,7 +1,7 @@
 //! What a setup's texts hold: expression problems and step reads.
 
-use crate::step_id::StepId;
 use std::collections::BTreeSet;
+use turboshard_config::StepId;
 
 use github_actions_expressions::Expr;
 

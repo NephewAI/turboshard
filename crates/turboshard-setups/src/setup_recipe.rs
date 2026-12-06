@@ -2,8 +2,8 @@
 
 mod action_target;
 
-use crate::input_name::InputName;
 use std::collections::{BTreeMap, BTreeSet};
+use turboshard_config::StepInput;
 
 use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, EnvVar};
@@ -43,7 +43,7 @@ pub struct ActionUse {
     /// Which action.
     pub uses: ActionRef,
     /// Its inputs; values may hold `${{ }}`.
-    pub with: BTreeMap<InputName, String>,
+    pub with: BTreeMap<StepInput, String>,
     /// Env for the step; values may hold `${{ }}`.
     pub env: BTreeMap<EnvVar, String>,
 }

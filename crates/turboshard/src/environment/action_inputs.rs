@@ -9,18 +9,18 @@ use serde::de::DeserializeOwned;
 
 pub use self::input_error::InputError;
 pub use self::json_input::JsonInput;
-use turboshard_setups::InputName;
+use turboshard_config::StepInput;
 
 /// The action's inputs, by name.
 #[derive(Clone, Default, PartialEq, Eq)]
-pub struct ActionInputs(BTreeMap<InputName, String>);
+pub struct ActionInputs(BTreeMap<StepInput, String>);
 
 impl FromIterator<(String, String)> for ActionInputs {
     fn from_iter<I: IntoIterator<Item = (String, String)>>(pairs: I) -> Self {
         Self(
             pairs
                 .into_iter()
-                .map(|(name, value)| (InputName::from(name), value))
+                .map(|(name, value)| (StepInput::from(name), value))
                 .collect(),
         )
     }
@@ -29,7 +29,7 @@ impl FromIterator<(String, String)> for ActionInputs {
 impl ActionInputs {
     /// The value of the input named, if the runner set one.
     #[must_use]
-    pub fn get_input(&self, name: &InputName) -> Option<&String> {
+    pub fn get_input(&self, name: &StepInput) -> Option<&String> {
         self.0.get(name)
     }
 

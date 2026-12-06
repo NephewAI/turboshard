@@ -11,8 +11,8 @@ mod shared_setup_state;
 mod step_frame;
 mod uses_step;
 
-use crate::input_name::InputName;
 use std::collections::BTreeMap;
+use turboshard_config::StepInput;
 
 pub(crate) use action_info::ActionInfo;
 pub(crate) use queued_post::QueuedPost;
@@ -23,7 +23,7 @@ pub(crate) use step_frame::{SetupStep, StepFrame};
 use crate::protocol::EntryName;
 
 /// An action's inputs by name.
-pub(crate) type ActionInputs = BTreeMap<InputName, String>;
+pub(crate) type ActionInputs = BTreeMap<StepInput, String>;
 
 /// What a step or action wrote to its outputs.
 pub(crate) type StepOutputs = BTreeMap<EntryName, String>;

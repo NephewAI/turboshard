@@ -1,8 +1,8 @@
 //! A `uses:` step: find the action, then run it by its kind.
 
-use crate::input_name::InputName;
-use crate::step_id::StepId;
 use std::path::PathBuf;
+use turboshard_config::StepId;
+use turboshard_config::StepInput;
 
 use futures::future::try_join_all;
 use github_actions_models::action::Runs;
@@ -67,7 +67,7 @@ impl UsesStep<'_> {
         .await?;
         Ok(pairs
             .into_iter()
-            .map(|(name, value)| (InputName::from(name), value))
+            .map(|(name, value)| (StepInput::from(name), value))
             .collect())
     }
 

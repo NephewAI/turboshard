@@ -31,7 +31,7 @@ pub use self::run::{
 };
 pub use self::run_key::MissingRunVariableError;
 use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
-use turboshard_setups::InputName;
+use turboshard_config::StepInput;
 
 /// The commands the `command` input names.
 #[derive(
@@ -68,7 +68,7 @@ impl TryFrom<&ActionInputs> for CommandName {
     /// The command the inputs name.
     fn try_from(inputs: &ActionInputs) -> Result<Self, InputError> {
         let given = inputs
-            .get_input(&InputName::from("command"))
+            .get_input(&StepInput::from("command"))
             .filter(|given| !given.is_empty());
         let given = given.ok_or(InputError::NoCommand)?;
         let name = given.trim().into_deserializer();

@@ -1,7 +1,7 @@
 //! The action a level of steps runs, as the runner names it.
 
-use crate::step_id::StepId;
 use std::path::{Path, PathBuf};
+use turboshard_config::StepId;
 
 use crate::setup_recipe::ActionTarget;
 use serde_json::{Value, json};

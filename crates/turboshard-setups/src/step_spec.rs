@@ -4,7 +4,7 @@ mod composite_step_spec;
 mod job_step_spec;
 mod written_text;
 
-use super::step_id::StepId;
+use turboshard_config::StepId;
 use turboshard_plan::EnvVar;
 
 use super::setup_recipe::ActionUse;

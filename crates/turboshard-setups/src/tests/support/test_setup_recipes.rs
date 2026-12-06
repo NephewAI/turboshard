@@ -1,8 +1,8 @@
 //! Building setups for the scenarios.
 
-use crate::InputName;
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
+use turboshard_config::StepInput;
 
 use github_actions_models::workflow::job::Step;
 use turboshard_plan::{CapName, EnvVar};
@@ -29,7 +29,7 @@ impl SetupRecipe {
             uses: text.parse().map_err(io::Error::other)?,
             with: with
                 .iter()
-                .map(|(k, v)| (InputName::from(*k), String::from(*v)))
+                .map(|(k, v)| (StepInput::from(*k), String::from(*v)))
                 .collect(),
             env: BTreeMap::<EnvVar, String>::new(),
         };
