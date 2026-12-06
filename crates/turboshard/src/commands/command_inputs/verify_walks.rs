@@ -4,7 +4,9 @@ use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
 /// Whether `plan` also hashes with turbo's stock walk.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator)]
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize, TypeGenerator,
+)]
 #[serde(from = "bool")]
 pub enum VerifyWalks {
     /// Hash with the planner's walk alone.

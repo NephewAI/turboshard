@@ -32,7 +32,8 @@ pub(in crate::commands::plan) async fn count_free_runners(
     probes
         .iter()
         .map(|each| {
-            let result = answers.remove(each.pool).unwrap_or(ProbeResult::Failed);
+            let result =
+                answers.remove(each.pool).unwrap_or(ProbeResult::Failed);
             let free = FreeFleet::count_free(
                 each.pool,
                 result,
@@ -67,5 +68,8 @@ fn build_fleet_request(
         }
         secret
     });
-    RunnerFleet { probe, token: secret }
+    RunnerFleet {
+        probe,
+        token: secret,
+    }
 }
