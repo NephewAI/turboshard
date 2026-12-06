@@ -4,7 +4,7 @@ use std::fmt;
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
-use serde::{Deserialize, Deserializer, de};
+use serde_with::DeserializeFromStr;
 
 use crate::max_runners::MaxRunners;
 use crate::names::InputText;
@@ -21,7 +21,16 @@ use crate::runner_count::RunnerCount;
 /// assert_eq!("per-task".parse::<ShardCount>(), Ok(ShardCount::PerTask));
 /// assert!("0".parse::<ShardCount>().is_err());
 /// ```
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    TypeGenerator,
+    DeserializeFromStr,
+)]
 pub enum ShardCount {
     /// The planner's formula.
     #[default]
@@ -84,12 +93,6 @@ impl fmt::Display for ShardCount {
             Self::Fixed(count) => write!(f, "{count}"),
             Self::PerTask => f.write_str("per-task"),
         }
-    }
-}
-
-impl<'de> Deserialize<'de> for ShardCount {
-    fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        String::deserialize(de)?.parse().map_err(de::Error::custom)
     }
 }
 

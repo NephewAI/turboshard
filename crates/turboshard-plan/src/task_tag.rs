@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde_with::{DeserializeFromStr, SerializeDisplay};
 
 use crate::names::{CapName, OverlayName, PoolName, TagText};
 
@@ -28,12 +28,11 @@ use crate::names::{CapName, OverlayName, PoolName, TagText};
     PartialOrd,
     Ord,
     Hash,
-    Serialize,
-    Deserialize,
     JsonSchema,
     TypeGenerator,
+    SerializeDisplay,
+    DeserializeFromStr,
 )]
-#[serde(from = "String", into = "String")]
 #[schemars(with = "String")]
 pub enum TaskTag {
     /// `needs:<capability>`: the task needs a capability.
@@ -84,12 +83,6 @@ impl fmt::Display for TaskTag {
             Self::Env(name) => write!(f, "{ENV}{name}"),
             Self::Other(text) => text.fmt(f),
         }
-    }
-}
-
-impl From<TaskTag> for String {
-    fn from(tag: TaskTag) -> Self {
-        tag.to_string()
     }
 }
 

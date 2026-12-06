@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
-use serde::{Deserialize, Serialize};
+use serde_with::{DeserializeFromStr, SerializeDisplay};
 use turborepo_task_id::TaskId;
 
 use crate::names::{InputText, PackageName, TaskName};
@@ -30,12 +30,11 @@ use crate::names::{InputText, PackageName, TaskName};
     PartialOrd,
     Ord,
     Hash,
-    Serialize,
-    Deserialize,
     JsonSchema,
     TypeGenerator,
+    SerializeDisplay,
+    DeserializeFromStr,
 )]
-#[serde(try_from = "String", into = "String")]
 #[schemars(with = "String")]
 pub struct TaskKey {
     /// The workspace package, `//` for the root.
@@ -81,22 +80,8 @@ impl FromStr for TaskKey {
     }
 }
 
-impl TryFrom<String> for TaskKey {
-    type Error = TaskKeyError;
-
-    fn try_from(raw: String) -> Result<Self, Self::Error> {
-        raw.parse()
-    }
-}
-
 impl fmt::Display for TaskKey {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}#{}", self.package, self.task)
-    }
-}
-
-impl From<TaskKey> for String {
-    fn from(key: TaskKey) -> Self {
-        key.to_string()
     }
 }
