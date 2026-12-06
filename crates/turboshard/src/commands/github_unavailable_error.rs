@@ -50,10 +50,7 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
         let url: ApiUrl = url.as_str().parse()?;
         let token = environment.github_token();
         let token = token.map(|token| token.as_ref().to_owned());
-        Ok(Self::new(
-            &url,
-            slug,
-            SecretString::from(token.unwrap_or_default()),
-        )?)
+        let token = SecretString::from(token.unwrap_or_default());
+        Ok(Self::new(&url, slug, token)?)
     }
 }
