@@ -2,11 +2,6 @@
 
 use itertools::Itertools;
 
-/// What a value should have been, from a parse that refused it.
-#[derive(Debug, thiserror::Error)]
-#[error("expected {0}")]
-pub struct ExpectedValueError(pub(super) &'static str);
-
 /// A variable that is missing or that doesn't parse.
 #[derive(Debug, thiserror::Error)]
 pub enum EnvironmentError {

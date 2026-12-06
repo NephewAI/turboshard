@@ -23,9 +23,9 @@ impl ActionApplication {
         let environment = ProcessEnvironment::read_once()
             .wrap_err("couldn't read the environment")?;
         LoggingSetup::new(&environment)
-            .with_hook(|| TerminalLogger::default().install_globally())
             .install_logging()
             .wrap_err("couldn't set up logging")?;
+        TerminalLogger::default().install_globally();
         writeln!(io::stderr().lock(), "{}", ProgramVersions::from_binary())
             .ok();
         Ok(Self { environment })

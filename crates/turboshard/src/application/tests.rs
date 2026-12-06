@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::GateError;
 use crate::environment::EnvironmentError;
-use crate::environment::LogLevel;
+use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::hosted_step_variables;
 use crate::tests::support::{CaptureBuffer, CaseError, StoppedBlocks};
@@ -77,7 +77,7 @@ fn a_failure_is_annotated_before_commands_stop_on_the_same_stream() {
         let marker: String =
             text.chars().filter(char::is_ascii_alphanumeric).collect();
         let stream = CaptureBuffer::default();
-        let subscriber = LoggingSetup::with_level(LogLevel::Error)
+        let subscriber = LoggingSetup::with_level(LevelFilter::ERROR)
             .build_subscriber(stream.clone());
         tracing::subscriber::with_default(subscriber, || {
             ActionApplication::annotate_then_stop(

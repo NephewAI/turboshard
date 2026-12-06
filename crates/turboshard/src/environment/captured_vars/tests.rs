@@ -1,5 +1,6 @@
 //! Properties of the variables read from the environment.
 
+use tracing_subscriber::filter::LevelFilter;
 use bolero::check;
 
 use super::super::known_var::KnownVar;
@@ -48,10 +49,7 @@ fn a_value_that_does_not_parse_names_its_variable() {
             ("RUNNER_ARCH", |t| {
                 ["X86", "X64", "ARM", "ARM64"].contains(&t)
             }),
-            ("TURBOSHARD_LOG", |t| {
-                ["error", "warn", "info", "debug", "trace"]
-                    .contains(&t.to_lowercase().as_str())
-            }),
+            ("TURBOSHARD_LOG", |t| t.parse::<LevelFilter>().is_ok()),
         ];
         for (name, valid) in accepts {
             let pairs = [(String::from(name), String::from(text.as_str()))];

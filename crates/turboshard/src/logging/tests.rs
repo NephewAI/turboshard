@@ -13,13 +13,19 @@ use self::alarm::AlarmLevel;
 use self::severity::EventSeverity;
 use self::support::CapturedOutput;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
-use crate::environment::{LogLevel, NoColor};
+use crate::environment::NoColor;
+use crate::tests::support::generate_log_levels;
+use tracing_subscriber::filter::LevelFilter;
 use crate::tests::support::StoppedBlocks;
 
 #[test]
 fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
     check!()
-        .with_type::<(LogLevel, EventSeverity, NoColor)>()
+        .with_generator((
+            generate_log_levels(),
+            bolero::produce::<EventSeverity>(),
+            bolero::produce::<NoColor>(),
+        ))
         .for_each(|(level, severity, no_color)| {
             let logging = LoggingSetup {
                 no_color: *no_color,
@@ -41,8 +47,9 @@ fn stderr_shows_events_at_the_level_and_annotates_only_warnings_and_errors() {
 
 #[test]
 fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
-    check!().with_type::<(LogLevel, AlarmLevel)>().for_each(
-        |(level, alarm)| {
+    check!()
+        .with_generator((generate_log_levels(), bolero::produce::<AlarmLevel>()))
+        .for_each(|(level, alarm)| {
             let logging = LoggingSetup::with_level(*level);
             let CapturedOutput { stderr, out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
@@ -51,16 +58,15 @@ fn only_turboshards_own_targets_are_annotated_and_every_target_is_printed() {
             assert_eq!(out, "");
             let shown = match alarm {
                 AlarmLevel::Error => true,
-                AlarmLevel::Warning => *level >= LogLevel::Warn,
+                AlarmLevel::Warning => *level >= LevelFilter::WARN,
             };
             assert_eq!(stderr.contains("foreign"), shown);
-        },
-    );
+        });
 }
 
 #[test]
 fn a_notice_shows_at_info_whatever_the_level_and_is_annotated() {
-    check!().with_type::<LogLevel>().for_each(|level| {
+    check!().with_generator(generate_log_levels()).for_each(|level| {
         let logging = LoggingSetup::with_level(*level);
         let CapturedOutput { stderr, out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
@@ -74,7 +80,7 @@ fn a_notice_shows_at_info_whatever_the_level_and_is_annotated() {
 
 #[test]
 fn events_on_the_annotation_target_are_annotated_and_never_printed() {
-    check!().with_type::<LogLevel>().for_each(|level| {
+    check!().with_generator(generate_log_levels()).for_each(|level| {
         let logging = LoggingSetup::with_level(*level);
         let CapturedOutput { stderr, out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
@@ -89,7 +95,7 @@ fn events_on_the_annotation_target_are_annotated_and_never_printed() {
 fn every_event_on_stderr_is_written_inside_a_stopped_block() {
     check!().with_type::<(String, EventSeverity)>().for_each(
         |(text, severity)| {
-            let logging = LoggingSetup::with_level(LogLevel::Trace);
+            let logging = LoggingSetup::with_level(LevelFilter::TRACE);
             let hostile = format!("{text}\n  ::error::injected");
             let CapturedOutput { stream, out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
@@ -113,13 +119,3 @@ fn every_event_on_stderr_is_written_inside_a_stopped_block() {
     );
 }
 
-#[test]
-fn hooks_are_kept_in_the_order_added() {
-    check!().with_type::<u8>().for_each(|count| {
-        let logging = (0..*count % 5)
-            .fold(LoggingSetup::with_level(LogLevel::Warn), |logging, _| {
-                logging.with_hook(|| {})
-            });
-        assert_eq!(logging.hooks.len(), usize::from(*count % 5));
-    });
-}

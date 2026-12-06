@@ -3,7 +3,7 @@
 use bolero::check;
 
 use super::DiagnosticReport;
-use crate::environment::LogLevel;
+use tracing_subscriber::filter::LevelFilter;
 use crate::environment::NoColor;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, CaseError, fail_plan_at};
@@ -17,7 +17,7 @@ fn a_located_failure_is_annotated_and_drawn_once_in_color_unless_asked_not_to()
         .exhaustive()
         .for_each(|(lines, pad, no_color)| {
             let stream = CaptureBuffer::default();
-            let subscriber = LoggingSetup::with_level(LogLevel::Error)
+            let subscriber = LoggingSetup::with_level(LevelFilter::ERROR)
                 .build_subscriber(stream.clone());
             let failure = fail_plan_at(*lines, *pad)?;
             let said = failure.to_string();
@@ -43,7 +43,7 @@ fn a_located_failure_is_annotated_and_drawn_once_in_color_unless_asked_not_to()
 fn a_failure_without_labels_raises_nothing_and_draws_its_message_once() {
     check!().with_type::<String>().for_each(|text| {
         let stream = CaptureBuffer::default();
-        let subscriber = LoggingSetup::with_level(LogLevel::Error)
+        let subscriber = LoggingSetup::with_level(LevelFilter::ERROR)
             .build_subscriber(stream.clone());
         let unknown = ConfigError::UnknownProfile {
             name: text.as_str().into(),

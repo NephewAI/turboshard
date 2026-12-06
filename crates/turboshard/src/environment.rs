@@ -9,7 +9,6 @@ mod captured_vars;
 mod environment_error;
 mod helper;
 mod known_var;
-mod log_level;
 mod no_color;
 mod process_environment;
 mod reading;
@@ -24,10 +23,7 @@ use std::path::PathBuf;
 
 pub use self::action::DeclaredAction;
 pub use self::action_inputs::{ActionInputs, InputError, JsonInput};
-use self::captured_vars::CapturedVars;
-pub use self::environment_error::{EnvironmentError, ExpectedValueError};
-use self::known_var::KnownVar;
-pub use self::log_level::LogLevel;
+pub use self::environment_error::EnvironmentError;
 pub use self::no_color::NoColor;
 pub use self::process_environment::ProcessEnvironment;
 pub use self::runner_files::RunnerFiles;
@@ -38,10 +34,11 @@ impl ProcessEnvironment {
         let text = |(name, value): (OsString, OsString)| {
             Some((name.into_string().ok()?, value.into_string().ok()?))
         };
-        let vars: CapturedVars = std::env::vars_os().filter_map(text).collect();
-        let mut environment = Self::try_from(vars)?;
-        environment.executable = std::env::current_exe().ok();
-        Ok(environment)
+        let environment = Self::from_pairs(std::env::vars_os().filter_map(text))?;
+        Ok(Self {
+            executable: std::env::current_exe().ok(),
+            ..environment
+        })
     }
 
     /// The command-line arguments after the program name, for the examples.
@@ -57,25 +54,5 @@ impl ProcessEnvironment {
     #[must_use]
     pub fn read_arguments() -> Vec<PathBuf> {
         std::env::args_os().skip(1).map(PathBuf::from).collect()
-    }
-}
-
-impl ProcessEnvironment {
-    /// Every variable `read` looks at: the named ones and each `INPUT_*`.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard::environment::ProcessEnvironment;
-    ///
-    /// let names = ProcessEnvironment::variable_names();
-    /// assert!(names.contains(&String::from("GITHUB_REPOSITORY")));
-    /// assert!(names.contains(&String::from("INPUT_DEFER-TO")));
-    /// ```
-    #[must_use]
-    pub fn variable_names() -> Vec<String> {
-        let named = KnownVar::ALL.iter().map(|var| String::from(var.0));
-        let inputs = DeclaredAction::variable_names();
-        named.chain(inputs).collect()
     }
 }

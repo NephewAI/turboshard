@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 
 use super::quiet::{AtDebug, AtTrace};
 use super::raise::{AtError, AtInfo, AtWarn, RaiseEvent};
-use crate::environment::LogLevel;
+use tracing_subscriber::filter::LevelFilter;
 
 /// How serious an event is, as tracing levels.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -23,13 +23,13 @@ pub enum EventSeverity {
 
 impl EventSeverity {
     /// The log level at which this severity first shows.
-    pub const fn to_log_level(self) -> LogLevel {
+    pub const fn to_log_level(self) -> LevelFilter {
         match self {
-            Self::Error => LogLevel::Error,
-            Self::Warn => LogLevel::Warn,
-            Self::Info => LogLevel::Info,
-            Self::Debug => LogLevel::Debug,
-            Self::Trace => LogLevel::Trace,
+            Self::Error => LevelFilter::ERROR,
+            Self::Warn => LevelFilter::WARN,
+            Self::Info => LevelFilter::INFO,
+            Self::Debug => LevelFilter::DEBUG,
+            Self::Trace => LevelFilter::TRACE,
         }
     }
 

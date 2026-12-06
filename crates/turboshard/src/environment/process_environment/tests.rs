@@ -4,12 +4,10 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use crate::environment::known_var::KnownVar;
-use crate::environment::{
-    DeclaredAction, EnvironmentError, ProcessEnvironment,
-};
+use crate::environment::{EnvironmentError, ProcessEnvironment};
+use tracing_subscriber::filter::LevelFilter;
 use crate::tests::support::CaseError;
-use crate::tests::support::{GITHUB, hosted_step_variables};
+use crate::tests::support::{GITHUB, generate_log_levels, hosted_step_variables};
 use turboshard_plan::{EnvVar, RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 
@@ -106,16 +104,28 @@ fn the_executable_is_unknown_until_given_and_is_never_a_variable() {
 }
 
 #[test]
-fn every_variable_read_is_named_once() {
+fn the_log_level_is_turboshard_log_else_debug_under_runner_debug_else_warn() {
     check!()
-        .with_generator(0..KnownVar::ALL.len())
-        .exhaustive()
-        .for_each(|index| {
-            let names = ProcessEnvironment::variable_names();
-            let inputs = DeclaredAction::variable_names().count();
-            let known = KnownVar::ALL.len();
-            assert_eq!(names.len(), known.saturating_add(inputs));
-            let var = KnownVar::ALL.get(*index);
-            assert!(var.is_some_and(|var| names.contains(&var.0.to_owned())));
+        .with_generator((
+            generate_log_levels(),
+            bolero::produce::<(bool, bool, bool)>(),
+        ))
+        .for_each(|(level, (named, debug, shout))| {
+            let text = level.to_string().to_lowercase();
+            let text = if *shout { text.to_uppercase() } else { text };
+            let debug = debug
+                .then(|| (String::from("RUNNER_DEBUG"), String::from("1")));
+            let log = named.then(|| (String::from("TURBOSHARD_LOG"), text));
+            let environment = ProcessEnvironment::from_pairs(
+                hosted_step_variables(debug.iter().cloned().chain(log)),
+            )?;
+            let fallback = if debug.is_some() {
+                LevelFilter::DEBUG
+            } else {
+                LevelFilter::WARN
+            };
+            let expected = if *named { *level } else { fallback };
+            assert_eq!(environment.log, expected);
+            Ok::<(), EnvironmentError>(())
         });
 }

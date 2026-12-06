@@ -6,7 +6,8 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::RaisedFields;
-use crate::environment::LogLevel;
+use crate::tests::support::generate_log_levels;
+use tracing_subscriber::filter::LevelFilter;
 use crate::logging::AnnotationLayer;
 use crate::logging::LoggingSetup;
 use crate::logging::tests::support::CapturedOutput;
@@ -16,7 +17,7 @@ use turboshard_setups::protocol::RunAnnotation;
 #[test]
 fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
     check!().with_type::<RaisedFields>().for_each(|raised| {
-        let logging = LoggingSetup::with_level(LogLevel::Warn);
+        let logging = LoggingSetup::with_level(LevelFilter::WARN);
         let CapturedOutput { out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
                 raised.raise_on_current_subscriber();
@@ -32,7 +33,7 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
 
 #[test]
 fn an_event_without_a_message_is_not_annotated() {
-    check!().with_type::<LogLevel>().for_each(|level| {
+    check!().with_generator(generate_log_levels()).for_each(|level| {
         let logging = LoggingSetup::with_level(*level);
         let CapturedOutput { out, .. } =
             CapturedOutput::run_under_subscriber(&logging, || {
@@ -47,7 +48,7 @@ fn negative_and_oversized_numbers_clamp_instead_of_failing() {
     check!()
         .with_type::<(i64, u64)>()
         .for_each(|(signed, unsigned)| {
-            let logging = LoggingSetup::with_level(LogLevel::Warn);
+            let logging = LoggingSetup::with_level(LevelFilter::WARN);
             let CapturedOutput { out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     tracing::warn!(line = *signed, col = *unsigned, "m");
@@ -93,7 +94,7 @@ fn a_field_that_is_no_part_of_an_annotation_is_ignored() {
     check!()
         .with_type::<(String, u64)>()
         .for_each(|(text, number)| {
-            let logging = LoggingSetup::with_level(LogLevel::Warn);
+            let logging = LoggingSetup::with_level(LevelFilter::WARN);
             let CapturedOutput { out, .. } =
                 CapturedOutput::run_under_subscriber(&logging, || {
                     tracing::warn!(

@@ -6,7 +6,7 @@ use serde_json::Value;
 use super::Failure;
 use super::PlanCase;
 use crate::commands::plan::plan_file::store_plan_in_cache;
-use crate::environment::LogLevel;
+use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
 use turboshard_plan::{RunAttempt, RunId};
@@ -61,7 +61,7 @@ impl PlanCase {
             runtime.block_on(cache.finish_uploads())?;
         }
         let seen = CaptureBuffer::default();
-        let subscriber = LoggingSetup::with_level(LogLevel::Warn)
+        let subscriber = LoggingSetup::with_level(LevelFilter::WARN)
             .build_subscriber(seen.clone());
         tracing::subscriber::with_default(subscriber, || {
             runtime.block_on(store_plan_in_cache(

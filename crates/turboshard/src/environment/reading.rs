@@ -25,6 +25,7 @@ impl DeclaredAction {
     }
 
     /// Every variable that carries an input.
+    #[cfg(test)]
     pub(super) fn variable_names() -> impl Iterator<Item = String> {
         Self::input_names().map(|input| Self::name_input_variable(&input))
     }

@@ -11,9 +11,6 @@ pub(super) struct KnownVar(pub(super) &'static str);
 macro_rules! vars {
     ($($constant:ident = $name:literal;)*) => {
         impl KnownVar {
-            /// Every variable turboshard reads.
-            pub(super) const ALL: &[Self] = &[$(Self::$constant),*];
-
             $(
                 #[doc = concat!("`", $name, "`.")]
                 pub(super) const $constant: Self = Self($name);

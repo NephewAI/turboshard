@@ -9,7 +9,7 @@ use crate::commands::gate::tests::support::{
     FourJobResults, apply_verdict_rules,
 };
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use crate::environment::LogLevel;
+use tracing_subscriber::filter::LevelFilter;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
 
@@ -39,7 +39,7 @@ fn the_rules_pass_all_green_then_fail_on_a_failure_then_ask_about_a_cancel() {
 fn a_pass_is_one_notice_and_a_fail_an_error_carrying_its_reason() {
     check!().with_type::<GateVerdict>().for_each(|verdict| {
         let seen = CaptureBuffer::default();
-        let logging = LoggingSetup::with_level(LogLevel::Warn);
+        let logging = LoggingSetup::with_level(LevelFilter::WARN);
         let subscriber = logging.build_subscriber(seen.clone());
         tracing::subscriber::with_default(subscriber, || {
             let concluded = verdict.clone().conclude_gate();
