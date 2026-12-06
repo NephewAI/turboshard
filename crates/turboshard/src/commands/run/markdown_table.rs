@@ -30,18 +30,6 @@ impl MarkdownTable {
     pub fn push_row(&mut self, row: Vec<TableCell>) {
         self.rows.push(row);
     }
-
-    /// Whether the table has no rows.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.rows.is_empty()
-    }
-
-    /// The table as the step summary's Markdown.
-    #[must_use]
-    pub fn render_markdown(&self) -> String {
-        self.to_string()
-    }
 }
 
 #[cfg(test)]

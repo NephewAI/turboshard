@@ -3,18 +3,11 @@
 use std::collections::BTreeSet;
 use std::io::Write;
 
+use itertools::Itertools as _;
 use turboshard_plan::CapName;
 
 use super::{RunLog, format_stamp};
 use turboshard_setups::{PostOutcome, SetupTiming};
-
-/// Capabilities, comma-separated.
-fn join_capabilities<'a>(names: impl Iterator<Item = &'a CapName>) -> String {
-    names
-        .map(ToString::to_string)
-        .collect::<Vec<_>>()
-        .join(", ")
-}
 
 impl<W: Write> RunLog<W> {
     /// The setups the shard starts, when it starts any.
@@ -22,7 +15,7 @@ impl<W: Write> RunLog<W> {
         if on.is_empty() {
             return;
         }
-        let (at, names) = (self.render_elapsed(), join_capabilities(on.iter()));
+        let (at, names) = (self.render_elapsed(), on.iter().join(", "));
         self.write_stopped_lines([format!("{at}  setup  {names}")]);
     }
 
@@ -41,8 +34,7 @@ impl<W: Write> RunLog<W> {
         if posts.is_empty() {
             return;
         }
-        let names =
-            join_capabilities(posts.iter().map(|post| &post.capability));
+        let names = posts.iter().map(|post| &post.capability).join(", ");
         let at = self.render_elapsed();
         self.write_stopped_lines([format!("{at}  post   {names}")]);
     }

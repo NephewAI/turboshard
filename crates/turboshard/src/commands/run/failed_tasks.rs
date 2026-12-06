@@ -2,6 +2,7 @@
 
 use std::io::Write;
 
+use itertools::Itertools as _;
 use turboshard_setups::protocol::{
     ActionOutput, AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
 };
@@ -33,7 +34,7 @@ impl FailedTasks {
         &self,
         protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), ProtocolError> {
-        let ids: Vec<&str> = self.0.iter().map(|(id, _)| id.as_str()).collect();
-        protocol.set_output(ActionOutput::Failed, &ids.join(" "))
+        let ids = self.0.iter().map(|(id, _)| id).join(" ");
+        protocol.set_output(ActionOutput::Failed, &ids)
     }
 }

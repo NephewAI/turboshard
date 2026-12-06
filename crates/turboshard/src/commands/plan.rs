@@ -99,8 +99,11 @@ impl PlanInputs {
             build_request(self, &selected, workflow, &graph.graph, observed)?;
         let sites = TagSites::new(&workspace.root, &graph.packages);
         let plan = sites.plan_or_blame_tag(&request)?;
-        PlanReport::new(&plan, self.defer_to)
-            .log_and_write_outputs(protocol, log)?;
+        PlanReport {
+            plan: &plan,
+            defer_to: self.defer_to,
+        }
+        .log_and_write_outputs(protocol, log)?;
         let key = environment.run_key()?;
         store_plan_in_cache(&graph.cache, &key, &plan).await;
         Ok(())

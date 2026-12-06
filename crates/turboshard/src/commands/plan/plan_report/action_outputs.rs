@@ -32,9 +32,9 @@ impl PlanReport<'_> {
         protocol: &mut RunnerProtocol<L, F>,
     ) -> Result<(), PlanCommandError> {
         let tasks = self.plan.tasks.len();
-        let empty = if tasks == 0 { "true" } else { "false" };
+        let empty = (tasks == 0).to_string();
         let mut set = |output, text: String| protocol.set_output(output, &text);
-        set(ActionOutput::Empty, empty.to_owned())?;
+        set(ActionOutput::Empty, empty)?;
         set(ActionOutput::Tasks, tasks.to_string())?;
         set(
             ActionOutput::Seconds,

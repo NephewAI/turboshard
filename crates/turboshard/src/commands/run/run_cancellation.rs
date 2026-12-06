@@ -11,49 +11,27 @@ use crate::environment::ProcessEnvironment;
 /// How long cancelling the run may take.
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// A run that may be cancelled: its event is listed.
-pub(super) struct RunCancellation<'a> {
-    /// The run's environment.
-    environment: &'a ProcessEnvironment,
-    /// The run.
-    run: RunId,
-    /// The event it ran for.
-    event: String,
+/// Cancels the run when its event is in `listed`, and says so; a failure warns.
+pub(super) async fn cancel_listed_run(
+    environment: &ProcessEnvironment,
+    listed: &[Event],
+) -> Option<String> {
+    let run = &environment.run;
+    let (event, id) = (run.event_name.as_ref()?, run.run_id?);
+    let wanted = listed.iter().any(|each| each.to_string() == *event);
+    wanted.then_some(())?;
+    ask_github_to_cancel(environment, id)
+        .await
+        .inspect_err(|error| tracing::warn!(%error, "couldn't cancel the run"))
+        .ok()?;
+    Some(format!(" · cancelling run {} ({event})", id.0))
 }
 
-impl<'a> RunCancellation<'a> {
-    /// The cancel for a GitHub run whose event `listed` holds.
-    pub(super) fn from_listed_event(
-        environment: &'a ProcessEnvironment,
-        listed: &[Event],
-    ) -> Option<Self> {
-        let run = &environment.run;
-        let (event, id) = (run.event_name.clone()?, run.run_id?);
-        let wanted = listed.iter().any(|each| each.to_string() == *event);
-        wanted.then_some(Self {
-            environment,
-            run: id,
-            event,
-        })
-    }
-
-    /// Cancels the run and says so; a failure only warns.
-    pub(super) async fn cancel_and_describe(self) -> Option<String> {
-        match self.ask_github_to_cancel().await {
-            Ok(()) => Some(format!(
-                " · cancelling run {} ({})",
-                self.run.0, self.event
-            )),
-            Err(error) => {
-                tracing::warn!(%error, "couldn't cancel the run");
-                None
-            }
-        }
-    }
-
-    /// Asks GitHub to cancel.
-    async fn ask_github_to_cancel(&self) -> Result<(), RunError> {
-        let github = GitHubClient::try_from(self.environment)?;
-        Ok(github.cancel_run(self.run, LIMIT).await?)
-    }
+/// Asks GitHub to cancel the run.
+async fn ask_github_to_cancel(
+    environment: &ProcessEnvironment,
+    run: RunId,
+) -> Result<(), RunError> {
+    let github = GitHubClient::try_from(environment)?;
+    Ok(github.cancel_run(run, LIMIT).await?)
 }

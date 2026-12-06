@@ -99,7 +99,6 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             log.add_post_lines(&setups.post_outcomes());
             let failures = usize::from(cancel.failed);
             log.write_finished_line(failures, Some(&cancelling));
-            assert!(format!("{log:?}").starts_with("RunLog"));
             let text = String::from_utf8_lossy(&out);
             let inside = StoppedBlocks::split_stop_blocks(&text).inside;
             assert_eq!(

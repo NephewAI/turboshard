@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use tracing::Instrument as _;
 use turboshard_plan::{FreeRunners, PoolName};
 
-use super::github::{EventFile, FixedFleets, FoundRecentPlan, WorkflowHub};
+use super::github::{
+    EventFile, FoundRecentPlan, WorkflowHub, count_free_runners,
+};
 use crate::commands::CheckoutWorkspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
@@ -34,16 +36,12 @@ pub(super) async fn hash_and_look_up(
 ) -> Result<(LoadedGraph, GitHubView), GraphError> {
     let hub = connect_hub(environment, event);
     let lookup = open_lookup(environment, workspace);
-    let fleets = FixedFleets {
-        environment,
-        probes,
-    };
     let hashing =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let (graph, recent, free) = tokio::join!(
         hashing.instrument(tracing::debug_span!("hash_graph")),
         find_recent(hub.as_ref(), lookup.as_ref()),
-        fleets.count_free_runners(hub.as_ref()),
+        count_free_runners(environment, probes, hub.as_ref()),
     );
     let graph = graph?;
     Ok((graph, GitHubView { hub, recent, free }))

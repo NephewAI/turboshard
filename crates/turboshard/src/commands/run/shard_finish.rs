@@ -4,7 +4,7 @@ use std::io::Write;
 
 use eyre::WrapErr as _;
 
-use super::run_cancellation::RunCancellation;
+use super::run_cancellation::cancel_listed_run;
 use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
 use super::{RunError, RunLog, ShardReport};
@@ -30,13 +30,10 @@ impl ShardRun<'_> {
             .wrap_err("couldn't store the failed tasks")?;
         let setup = usize::from(settled.setup.is_some());
         let failures = outcome.failed.len().saturating_add(setup);
-        let cancel = RunCancellation::from_listed_event(
-            self.environment,
-            &self.cancel_on,
-        );
-        let cancelling = match cancel {
-            Some(cancel) if failures > 0 => cancel.cancel_and_describe().await,
-            _ => None,
+        let cancelling = if failures > 0 {
+            cancel_listed_run(self.environment, &self.cancel_on).await
+        } else {
+            None
         };
         log.write_finished_line(failures, cancelling.as_deref());
         Self::judge_outcome(outcome, failures)

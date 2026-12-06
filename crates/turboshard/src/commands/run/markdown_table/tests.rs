@@ -15,7 +15,6 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
         .with_type::<(Vec<String>, bool)>()
         .for_each(|(texts, code)| {
             let mut table = MarkdownTable::new(&["A", "B", "C"]);
-            assert!(table.is_empty());
             let cell = |text: &String| {
                 if *code {
                     TableCell::from_code(text)
@@ -24,7 +23,6 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
                 }
             };
             table.push_row(texts.iter().take(3).map(cell).collect::<Vec<_>>());
-            assert!(!table.is_empty());
             if texts.len() >= 3 {
                 let shown = table.to_string();
                 let lines: Vec<&str> = shown.lines().collect();
@@ -32,7 +30,6 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
                 assert!(
                     lines.iter().all(|line| count_cell_delimiters(line) == 4)
                 );
-                assert_eq!(table.render_markdown().as_str(), shown);
             }
         });
 }

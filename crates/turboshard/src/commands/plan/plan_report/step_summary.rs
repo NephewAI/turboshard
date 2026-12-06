@@ -1,11 +1,11 @@
 //! The step summary and the explanations.
 
-use std::collections::BTreeMap;
 use std::io::Write;
 
 use actions_rs::log::stop_commands_to;
 use askama::Template;
-use turboshard_plan::{JobGroup, PlanNote, PoolName};
+use itertools::Itertools as _;
+use turboshard_plan::{JobGroup, PlanNote};
 
 use super::PlanReport;
 
@@ -40,18 +40,15 @@ struct PlanSummary<'a> {
 impl PlanReport<'_> {
     /// The pools each group's shards went to, with how many each.
     fn render_group_pools(&self, group: &JobGroup) -> String {
-        let used = self
-            .plan
+        self.plan
             .shards
             .iter()
             .filter(|shard| shard.entry.group == *group)
-            .fold(BTreeMap::<&PoolName, u32>::new(), |mut used, shard| {
-                let count = used.entry(&shard.entry.pool).or_default();
-                *count = count.saturating_add(1);
-                used
-            });
-        let each = used.iter().map(|(pool, count)| format!("{pool} ×{count}"));
-        each.collect::<Vec<_>>().join(", ")
+            .map(|shard| &shard.entry.pool)
+            .sorted()
+            .dedup_with_count()
+            .map(|(count, pool)| format!("{pool} ×{count}"))
+            .join(", ")
     }
 
     /// The step summary: a table of groups, then the counts and the notes.

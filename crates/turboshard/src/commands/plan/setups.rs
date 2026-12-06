@@ -7,6 +7,7 @@ mod setup_recipes;
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use itertools::Itertools as _;
 use turboshard_plan::CapName;
 
 pub use self::located_check_errors::{LocatedCheckError, LocatedCheckErrors};
@@ -17,18 +18,14 @@ use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 pub(super) fn collect_setup_recipes(
     capabilities: &BTreeMap<CapName, CapabilityDefinition>,
 ) -> Result<Vec<SetupRecipe>, CheckErrors> {
-    let converted: Vec<_> = capabilities
+    let (recipes, errors): (Vec<_>, Vec<_>) = capabilities
         .iter()
         .map(|(name, capability)| {
             setup_recipes::build_setup_recipe(name, capability)
         })
-        .collect();
-    let errors: Vec<_> = converted
-        .iter()
-        .filter_map(|each| each.as_ref().err().cloned())
-        .collect();
+        .partition_result();
     if errors.is_empty() {
-        Ok(converted.into_iter().flatten().flatten().collect())
+        Ok(recipes.into_iter().flatten().collect())
     } else {
         Err(CheckErrors(errors))
     }

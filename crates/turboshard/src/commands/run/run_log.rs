@@ -1,19 +1,17 @@
 //! The run's log: the header, setups, failures and the end.
 
-mod elapsed_stamp;
 mod setup_lines;
 
-use std::fmt;
 use std::io::Write;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
-pub(super) use self::elapsed_stamp::format_stamp;
 use turboshard_turbo::summary::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
+#[derive(Debug)]
 pub struct RunLog<W: Write> {
     /// Where lines go.
     out: W,
@@ -21,10 +19,9 @@ pub struct RunLog<W: Write> {
     began: Instant,
 }
 
-impl<W: Write> fmt::Debug for RunLog<W> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("RunLog").finish_non_exhaustive()
-    }
+/// A time since the shard began, as `12.8 s`.
+pub(super) fn format_stamp(since: Duration) -> String {
+    format!("{:>6.1} s", since.as_secs_f64())
 }
 
 impl<W: Write> RunLog<W> {

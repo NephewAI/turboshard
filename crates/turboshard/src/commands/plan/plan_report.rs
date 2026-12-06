@@ -18,15 +18,7 @@ pub(super) struct PlanReport<'a> {
     pub(super) defer_to: Option<RunId>,
 }
 
-impl<'a> PlanReport<'a> {
-    /// A report of the plan, which deferred to `defer_to` if it did.
-    pub(super) const fn new(
-        plan: &'a ShardPlan,
-        defer_to: Option<RunId>,
-    ) -> Self {
-        Self { plan, defer_to }
-    }
-
+impl PlanReport<'_> {
     /// Explains in the log, writes the outputs and summary, warns of notes.
     pub(super) fn log_and_write_outputs<L: Write, F: Write>(
         &self,

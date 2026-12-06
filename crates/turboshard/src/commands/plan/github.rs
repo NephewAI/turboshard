@@ -6,6 +6,6 @@ mod hub;
 mod recent_plan_lookup;
 
 pub(in crate::commands::plan) use self::event_file::EventFile;
-pub(in crate::commands::plan) use self::fixed_fleets::FixedFleets;
+pub(in crate::commands::plan) use self::fixed_fleets::count_free_runners;
 pub(in crate::commands::plan) use self::hub::WorkflowHub;
 pub(in crate::commands::plan) use self::recent_plan_lookup::FoundRecentPlan;
