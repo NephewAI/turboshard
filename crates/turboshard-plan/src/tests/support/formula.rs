@@ -2,14 +2,14 @@
 
 use std::time::Duration;
 
-use crate::examples::TASK_SECONDS;
+use super::TASK_SECONDS;
 use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
 use crate::runner_count::RunnerCount;
 use crate::shard_plan::ReportCount;
 use crate::shard_profile::TaskConcurrency;
 
 /// The runners the formula wants for tasks that each take this long.
-pub(super) fn formula_runners(
+pub(crate) fn formula_runners(
     tasks: ReportCount,
     each: Duration,
     concurrency: TaskConcurrency,
@@ -18,7 +18,7 @@ pub(super) fn formula_runners(
 }
 
 /// The formula's runners for the default concurrency, within the cap.
-pub(super) fn capped_runners(
+pub(crate) fn capped_runners(
     tasks: ReportCount,
     cap: Option<MaxRunners>,
 ) -> usize {

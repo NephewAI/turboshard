@@ -60,14 +60,6 @@ impl PlanRequest {
         tasks.flat_map(TurboTask::all_tags)
     }
 
-    /// The task with this id.
-    pub(in super::super) fn find_task(
-        &self,
-        id: &TaskKey,
-    ) -> Option<&TurboTask> {
-        self.tasks.find_task(id)
-    }
-
     /// The pins the tags of a task and its missed prerequisites name.
     pub(in super::super) fn pins_of<'a>(
         &'a self,

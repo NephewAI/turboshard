@@ -70,9 +70,9 @@ fn a_cap_below_a_groups_classes_fails_the_plan() {
             ..request
         };
         match tight.plan_shards() {
-            Err(_) => {}
+            Err(error) => assert!(error.to_string().starts_with("max is")),
             Ok(plan) => {
-                assert!(plan.runners_per_group().values().all(|c| c.0 <= 1));
+                assert!(plan.groups.values().all(|g| g.shards.0 <= 1));
             }
         }
     });

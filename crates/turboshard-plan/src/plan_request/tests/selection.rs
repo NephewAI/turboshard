@@ -14,7 +14,8 @@ fn every_planned_task_is_listed_or_reached_and_has_a_script() {
         };
         let reachable = request.planned_ids();
         plan.tasks.iter().for_each(|task| {
-            let script = request.find_task(&task.id).map(|task| task.script);
+            let script =
+                request.tasks.find_task(&task.id).map(|task| task.script);
             assert!(reachable.contains(&task.id));
             assert_eq!(script, Some(ScriptPresence::Present));
         });
@@ -67,7 +68,7 @@ fn affected_keeps_the_file_based_scope() {
         };
         let kept = plan.kept_ids();
         request.planned_ids().into_iter().for_each(|id| {
-            let scope = request.find_task(&id).map(|task| task.scope);
+            let scope = request.tasks.find_task(&id).map(|task| task.scope);
             assert_eq!(
                 kept.contains(&id),
                 scope == Some(AffectedScope::Affected)

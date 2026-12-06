@@ -39,7 +39,8 @@ mod unit_packing;
 mod unit_rules;
 mod weight_rules;
 
-mod examples;
+#[cfg(test)]
+mod tests;
 
 pub use cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use capability_set::{CapabilityKind, CapabilitySet};
@@ -79,7 +80,7 @@ pub use shard_profile::{
     TaskConcurrency, TaskWorkers,
 };
 pub use shard_template::{
-    OverlayCondition, ShardTemplate, TemplateError, TemplatePart, TemplateVar,
+    ShardTemplate, TemplateError, TemplatePart, TemplateVar,
 };
 pub use shard_unit::{ShardUnit, UnitIndex};
 pub use tag_rules::{TagRule, TagRules};

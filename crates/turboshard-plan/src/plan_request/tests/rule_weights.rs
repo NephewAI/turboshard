@@ -73,7 +73,7 @@ fn the_first_matching_fallback_wins_then_the_default() {
             )
         });
         let rest = rest.filter_map(|task| {
-            Some((&task.id, request.find_task(&task.id)?, &task.weight))
+            Some((&task.id, request.tasks.find_task(&task.id)?, &task.weight))
         });
         rest.for_each(|(id, task, weight)| {
             let rules = weights.fallback.iter().enumerate();

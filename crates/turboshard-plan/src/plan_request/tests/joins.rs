@@ -49,7 +49,7 @@ fn same_package_dependencies_with_the_same_host_needs_share_a_shard() {
         };
         let plan = &plan;
         let pairs = plan.tasks.iter().flat_map(|task| {
-            let own = request.find_task(&task.id).into_iter();
+            let own = request.tasks.find_task(&task.id).into_iter();
             let deps = own.flat_map(|own| request.dependency_ids(own));
             let same = deps.filter(|dep| dep.package == task.id.package);
             same.filter_map(|dep| plan.planned_tasks(dep))

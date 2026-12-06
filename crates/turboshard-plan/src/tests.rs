@@ -1,14 +1,18 @@
 //! Properties of the runs the examples share.
 
 mod support;
-
 use bolero::check;
 
-use super::*;
+use std::time::Duration;
+
+use crate::free_fleet::FreeRunners;
 use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
+use crate::names::PoolName;
 use crate::plan_note::PlanNote;
+use crate::plan_request::PlanRequest;
+use crate::shard_plan::ReportCount;
 use crate::shard_profile::TaskConcurrency;
-use support::{capped_runners, formula_runners};
+use support::{TASK_SECONDS, capped_runners, formula_runners};
 
 #[test]
 fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
@@ -25,9 +29,8 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
             let Ok(plan) = planned else {
                 return;
             };
-            let trx = PoolName::from("trx");
-            let on_trx = usize::from(plan.runners_on(&trx).0);
-            let overflow = plan.runners_on(&PoolName::from("starsling")).0;
+            let on_trx = usize::from(plan.shards_on("trx").0);
+            let overflow = plan.shards_on("starsling").0;
             let total = plan.shards.len();
             let wanted = capped_runners(tasks, *cap);
             assert_eq!(on_trx, total.min(usize::from(free.0)));
@@ -36,7 +39,7 @@ fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {
                 total,
                 wanted.min(usize::try_from(tasks.0).unwrap_or(0))
             );
-            assert!(!plan.queues_on(&trx));
+            assert!(!plan.queues_on(&PoolName::from("trx")));
         });
 }
 
@@ -81,7 +84,7 @@ fn a_big_class_never_starves_a_small_one_and_extras_go_to_the_busier_class() {
             else {
                 return;
             };
-            let on = |pool: &str| plan.runners_on(&PoolName::from(pool)).0;
+            let on = |pool: &str| plan.shards_on(pool).0;
             assert_eq!(on("trx") > 0, small.0 > 0);
             assert_eq!(on("box") > 0, big.0 > 0);
             let classes = [

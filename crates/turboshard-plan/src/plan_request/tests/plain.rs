@@ -31,7 +31,6 @@ fn a_plannable_request_plans_and_its_plan_lists_hashes_pools_and_runners() {
                 assert_eq!(used.name, pool.name);
                 assert_eq!(used.free, None);
                 assert_eq!(used.shards, RunnerCount::from(shards));
-                assert_eq!(usize::from(plan.runners_on(&pool.name).0), shards);
             });
     });
 }

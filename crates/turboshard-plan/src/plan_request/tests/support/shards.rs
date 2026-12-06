@@ -8,7 +8,6 @@ use crate::plan_request::PlanRequest;
 use crate::runner_pool::RunnerPool;
 use crate::runner_shard::RunnerShard;
 use crate::shard_plan::{PlannedTask, ShardPlan};
-use crate::shard_template::OverlayCondition;
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 use crate::template_context::TemplateContext;
@@ -78,9 +77,7 @@ impl EnvOverlay {
     /// Whether the overlay's `when` lets it apply in this context.
     fn overlay_applies(&self, ctx: &TemplateContext<'_>) -> bool {
         self.when.as_ref().is_none_or(|when| {
-            when.render_shard(ctx).is_ok_and(|text| {
-                OverlayCondition::from(&text) == OverlayCondition::Applies
-            })
+            when.render_shard(ctx).is_ok_and(|text| text.is_truthy())
         })
     }
 }

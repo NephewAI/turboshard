@@ -25,7 +25,7 @@ pub(in super::super) type Runs = BTreeMap<TaskKey, TaskHash>;
 
 impl TurboTask {
     /// A scripted task with no hash, tags or env.
-    pub(in super::super) fn plain_task(
+    pub(crate) fn plain_task(
         deps: Vec<TaskIndex>,
         listing: ListingStatus,
     ) -> Self {
@@ -46,7 +46,7 @@ impl TurboTask {
 
 impl RunnerPool {
     /// An unlimited pool in group `g` with the default profile.
-    pub(in super::super) fn plain_pool() -> Self {
+    pub(crate) fn plain_pool() -> Self {
         Self {
             name: PoolName::from("p"),
             group: JobGroup::from("g"),

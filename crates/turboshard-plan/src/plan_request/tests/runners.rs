@@ -13,16 +13,10 @@ fn a_max_is_never_passed_and_a_group_never_exceeds_what_it_wanted() {
             return;
         };
         let limit = request.max.map_or(256, u16::from);
-        plan.runners_per_group().into_iter().for_each(
-            |(group, RunnerCount(shards))| {
-                let wanted =
-                    plan.groups.get(&group).map(|summary| summary.wanted);
-                assert!(shards <= limit);
-                assert!(
-                    wanted.is_some_and(|RunnerCount(wanted)| shards <= wanted)
-                );
-            },
-        );
+        plan.groups.values().for_each(|summary| {
+            assert!(summary.shards.0 <= limit);
+            assert!(summary.shards <= summary.wanted);
+        });
     });
 }
 
@@ -39,20 +33,8 @@ fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
             .iter()
             .any(|note| matches!(note, PlanNote::MatrixFull { .. }));
         assert_eq!(warned, !plan.tasks.is_empty() || !plan.left.is_empty());
-        assert!(
-            plan.runners_per_group()
-                .values()
-                .all(|count| count.0 <= 256)
-        );
+        assert!(plan.groups.values().all(|summary| summary.shards.0 <= 256));
         assert!(plan.groups.values().all(|summary| summary.wanted.0 <= 256));
-        heavy.pools.iter().for_each(|pool| {
-            let on_pool = |note: &PlanNote| match note {
-                PlanNote::Queued { pool: name, .. } => *name == pool.name,
-                PlanNote::MatrixFull { .. } => false,
-            };
-            let queued = plan.notes.iter().any(on_pool);
-            assert_eq!(plan.queues_on(&pool.name), queued);
-        });
     });
 }
 

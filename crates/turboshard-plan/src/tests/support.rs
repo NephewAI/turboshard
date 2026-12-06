@@ -1,0 +1,113 @@
+//! Requests of one-task units that the properties share.
+
+use std::collections::BTreeMap;
+use std::time::Duration;
+
+use crate::free_fleet::FreeRunners;
+use crate::names::{JobGroup, Label, PackageName, PoolName, TaskName};
+use crate::plan_request::PlanRequest;
+use crate::runner_pool::{FleetKind, PoolPriority, RunnerPool, RunsOn};
+use crate::shard_plan::ReportCount;
+use crate::task::{ListingStatus, TaskKey, TaskList, TurboTask};
+use crate::task_tag::TaskTag;
+use crate::weight_rules::WeightRules;
+
+mod formula;
+
+pub(crate) use formula::{capped_runners, formula_runners};
+
+/// The planned seconds of every example task.
+pub(crate) const TASK_SECONDS: Duration = Duration::from_secs(100);
+
+/// A pool in group `linux` with the default shard profile.
+fn build_example_pool(
+    name: &str,
+    fleet: FleetKind,
+    priority: i32,
+) -> RunnerPool {
+    RunnerPool {
+        name: PoolName::from(name),
+        group: JobGroup::from("linux"),
+        runs_on: RunsOn::Labels(vec![Label::from(name)]),
+        fleet,
+        priority: PoolPriority(priority),
+        ..RunnerPool::plain_pool()
+    }
+}
+
+/// `count` tasks named after `prefix`, each pinned to `pin` when given.
+fn build_example_tasks(
+    prefix: &str,
+    count: ReportCount,
+    pin: Option<&str>,
+) -> impl Iterator<Item = (TaskKey, TurboTask)> {
+    let tags = pin.map(|pool| TaskTag::Pool(PoolName::from(pool)));
+    let prefix = prefix.to_owned();
+    (0..count.0).map(move |at| {
+        let key = TaskKey {
+            package: PackageName(format!("{prefix}{at:05}")),
+            task: TaskName::from("t"),
+        };
+        let task = TurboTask {
+            tags: tags.iter().cloned().collect(),
+            ..TurboTask::plain_task(Vec::new(), ListingStatus::Listed)
+        };
+        (key, task)
+    })
+}
+
+/// A request for these pools and tasks, every task at the same weight.
+fn build_example_request(
+    pools: Vec<RunnerPool>,
+    tasks: BTreeMap<TaskKey, TurboTask>,
+    free: &[(&str, FreeRunners)],
+) -> PlanRequest {
+    let weights = WeightRules {
+        fallback: Vec::new(),
+        default_seconds: TASK_SECONDS,
+    };
+    let free = free.iter().map(|(pool, n)| (PoolName::from(*pool), *n));
+    PlanRequest {
+        tasks: TaskList::new(tasks.into_iter().collect()).unwrap_or_default(),
+        pools,
+        weights,
+        free: free.collect(),
+        ..PlanRequest::default()
+    }
+}
+
+impl PlanRequest {
+    /// One pool with no limit, and this many tasks.
+    pub(crate) fn from_unlimited_pool(count: ReportCount) -> PlanRequest {
+        let pool = build_example_pool("ubuntu", FleetKind::Unlimited, 0);
+        let tasks = build_example_tasks("p", count, None);
+        build_example_request(vec![pool], tasks.collect(), &[])
+    }
+
+    /// nephew's pools: trx, a fixed fleet with some free, then `StarSling`.
+    pub(crate) fn from_nephew_pools(
+        count: ReportCount,
+        trx_free: FreeRunners,
+    ) -> PlanRequest {
+        let trx = build_example_pool("trx", FleetKind::Fixed, 100);
+        let starsling =
+            build_example_pool("starsling", FleetKind::Unlimited, 50);
+        let tasks = build_example_tasks("p", count, None);
+        let free = [("trx", trx_free)];
+        build_example_request(vec![trx, starsling], tasks.collect(), &free)
+    }
+
+    /// A big class pinned to a box, and a small one to a trx, each with free.
+    pub(crate) fn from_pinned_classes(
+        big: ReportCount,
+        small: ReportCount,
+        free: (FreeRunners, FreeRunners),
+    ) -> PlanRequest {
+        let boxed = build_example_pool("box", FleetKind::Fixed, 100);
+        let trx = build_example_pool("trx", FleetKind::Fixed, 90);
+        let tasks = build_example_tasks("b", big, Some("box"))
+            .chain(build_example_tasks("s", small, Some("trx")));
+        let free = [("box", free.0), ("trx", free.1)];
+        build_example_request(vec![boxed, trx], tasks.collect(), &free)
+    }
+}

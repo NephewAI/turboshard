@@ -7,6 +7,7 @@ mod matrices;
 mod missed;
 mod parts;
 mod plans;
+mod pool_use;
 mod repair;
 mod shards;
 mod sources;

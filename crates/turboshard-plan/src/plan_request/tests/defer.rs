@@ -30,8 +30,10 @@ fn deferred_tasks_are_covered_by_the_other_run_and_rescued() {
                 Some(left.len())
             );
             assert!(left.iter().all(|id| {
-                let hash =
-                    plain.find_task(id).and_then(|task| task.hash.as_ref());
+                let hash = plain
+                    .tasks
+                    .find_task(id)
+                    .and_then(|task| task.hash.as_ref());
                 runs.get(*id) == hash
             }));
         },
@@ -64,7 +66,7 @@ fn nothing_a_remaining_task_depends_on_is_left_out() {
             return;
         };
         after.kept_ids().into_iter().for_each(|id| {
-            let task = deferring.find_task(id).into_iter();
+            let task = deferring.tasks.find_task(id).into_iter();
             let deps = task.flat_map(|task| deferring.dependency_ids(task));
             assert!(deps.into_iter().all(|dep| !after.deferred.contains(dep)));
         });

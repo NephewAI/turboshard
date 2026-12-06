@@ -2,7 +2,6 @@
 
 use std::collections::BTreeSet;
 
-use crate::capability_set::CapabilityKind;
 use crate::names::CapName;
 use crate::plan_request::PlanRequest;
 use crate::shard_plan::{PlannedTask, ShardPlan};
@@ -26,11 +25,6 @@ impl PlanRequest {
         })
     }
 
-    /// Whether a capability is a host.
-    pub(in super::super) fn is_host(&self, name: &CapName) -> bool {
-        self.capabilities.capability_kind(name) == Some(CapabilityKind::Host)
-    }
-
     /// The host needs among a planned task's needs.
     pub(in super::super) fn host_needs(
         &self,
@@ -38,7 +32,7 @@ impl PlanRequest {
     ) -> BTreeSet<CapName> {
         task.needs
             .iter()
-            .filter(|name| self.is_host(name))
+            .filter(|name| self.capabilities.is_host(name))
             .cloned()
             .collect()
     }

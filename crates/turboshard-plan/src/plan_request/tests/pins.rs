@@ -118,14 +118,17 @@ fn a_task_lands_on_a_pool_that_suits_its_pin_and_host_and_a_cap_holds() {
             let options = case.suited_pools();
             let stranded = options.iter().any(Vec::is_empty);
             let result = PlanRequest::from(*case).plan_shards();
-            assert!(!stranded || result.is_err());
+            let said = result.as_ref().err().map(ToString::to_string);
+            let stuck =
+                said.is_some_and(|said| said.contains("no eligible pool"));
+            assert!(!stranded || stuck);
             assert!(stranded || case.capped || result.is_ok());
             let Ok(plan) = result else {
                 return;
             };
             let limit = if case.capped { 1 } else { 256 };
-            let runners = plan.runners_per_group();
-            assert!(runners.values().all(|count| count.0 <= limit));
+            let groups = plan.groups.values();
+            assert!(groups.into_iter().all(|g| g.shards.0 <= limit));
             let landed =
                 PinCase::task_keys().iter().zip(options).all(|(key, own)| {
                     let shard =

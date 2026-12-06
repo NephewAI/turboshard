@@ -3,6 +3,7 @@
 use std::fmt;
 
 use serde::Serialize;
+use serde_with::SerializeDisplay;
 
 use crate::cache::CacheState;
 use crate::names::{CapName, HashReason, JobGroup, TaskHash};
@@ -13,7 +14,7 @@ use crate::task_weight::TaskWeight;
 use crate::template_context::ShardIndex;
 
 /// A shard's place in plan.json: `linux/31`.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, SerializeDisplay)]
 pub struct ShardRef {
     /// The job group.
     pub group: JobGroup,
@@ -48,14 +49,5 @@ pub struct PlannedTask {
 impl fmt::Display for ShardRef {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}/{}", self.group, self.index.0)
-    }
-}
-
-impl Serialize for ShardRef {
-    fn serialize<S: serde::Serializer>(
-        &self,
-        serializer: S,
-    ) -> Result<S::Ok, S::Error> {
-        serializer.collect_str(self)
     }
 }

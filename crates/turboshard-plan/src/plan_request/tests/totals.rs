@@ -17,8 +17,6 @@ fn a_groups_totals_are_those_of_its_shards() {
         let groups: BTreeSet<&JobGroup> =
             request.pools.iter().map(|pool| &pool.group).collect();
         assert_eq!(plan.groups.keys().collect::<BTreeSet<_>>(), groups);
-        let per_group = plan.runners_per_group();
-        assert!(per_group.keys().all(|key| plan.groups.contains_key(key)));
         plan.groups.iter().for_each(|(group, summary)| {
             let own = plan.group_shards(group);
             let units: Vec<&ShardUnit> = own
@@ -28,8 +26,6 @@ fn a_groups_totals_are_those_of_its_shards() {
                 .collect();
             let time = sum_saturating(units.iter().map(|u| u.duration));
             assert_eq!(summary.shards, RunnerCount::from(own.len()));
-            let listed = per_group.get(group).copied().unwrap_or_default();
-            assert_eq!(listed, summary.shards);
             assert_eq!(summary.units, ReportCount::from(units.len()));
             assert_eq!(
                 u128::from(summary.planned_seconds.as_secs()),

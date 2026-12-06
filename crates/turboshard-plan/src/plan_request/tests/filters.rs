@@ -18,7 +18,7 @@ fn a_cache_false_task_follows_the_uncacheable_rule() {
                 |task: &&TurboTask| task.cacheable == CachePolicy::Uncached;
             let uncacheable =
                 request.planned_ids().into_iter().filter_map(|id| {
-                    let task = request.find_task(&id).filter(uncached)?;
+                    let task = request.tasks.find_task(&id).filter(uncached)?;
                     Some((id, task))
                 });
             uncacheable.for_each(|(id, task)| {
