@@ -38,14 +38,11 @@ impl<'a> ShardRun<'a> {
         environment: &'a ProcessEnvironment,
     ) -> Result<Self, RunError> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
-        let named = inputs.config.clone();
-        let named = named.unwrap_or_else(PlanInputs::default_config);
-        let name = named;
-        let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
-        let plan = LocatedCheckErrors::check_against_checkout(
-            &loaded,
-            &workspace.root,
-        )?;
+        let root = &workspace.root;
+        let name = inputs.config.clone();
+        let name = name.unwrap_or_else(PlanInputs::default_config);
+        let loaded = LoadedConfig::read_in(root, &name)?;
+        let plan = LocatedCheckErrors::check_against_checkout(&loaded, root)?;
         Ok(Self {
             inputs,
             environment,
