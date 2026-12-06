@@ -35,6 +35,7 @@ _: {
       "indexmap"
       "itertools"
       "jiff"
+      "jsonc-parser"
       "miette"
       "mimalloc"
       "nix"

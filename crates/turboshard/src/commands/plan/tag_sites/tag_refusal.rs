@@ -8,8 +8,8 @@ use turboshard_config::MisspeltName;
 pub(super) struct TagRefusal {
     /// The task whose tags carry it.
     pub(super) task: TaskKey,
-    /// The tag as turbo.json writes it, with its quotes.
-    pub(super) literal: String,
+    /// The tag as turbo.json writes it, without quotes.
+    pub(super) tag: String,
     /// The closest known name.
     pub(super) near: Option<String>,
 }
@@ -41,7 +41,7 @@ impl TagRefusal {
         };
         Some(Self {
             task: task.clone(),
-            literal: format!("\"{tag}\""),
+            tag,
             near,
         })
     }

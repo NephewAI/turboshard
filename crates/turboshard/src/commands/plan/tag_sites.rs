@@ -1,20 +1,20 @@
 //! Finds a refused tag in a package's turbo.json, or the root's.
 
-mod literal_scan;
 mod tag_refusal;
-mod text_cursor;
 
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use itertools::Itertools;
+use jsonc_parser::ast::Value;
+use jsonc_parser::{CollectOptions, ParseOptions, parse_to_ast};
+use miette::{NamedSource, SourceSpan};
 use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 
-use self::literal_scan::{DocumentLiteral, LiteralKey, LiteralScan};
 use self::tag_refusal::TagRefusal;
 use super::command_error::{PlanCommandError, RefusedTagError};
-use miette::{NamedSource, SourceSpan};
 
 /// The turbo.json names turbo reads, in the order it prefers.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];
@@ -35,7 +35,7 @@ type TagSpot = (NamedSource<Arc<str>>, SourceSpan);
 enum TagLiteralRank {
     /// In the task's own `tags`.
     Task,
-    /// In some other `tags` array.
+    /// In some other task's `tags`.
     Tags,
 }
 
@@ -80,17 +80,15 @@ impl<'a> TagSites<'a> {
     fn locate_tag_place(&self, refused: &TagRefusal) -> Option<TagSpot> {
         let package = self.dirs.get(&refused.task.package)?;
         let own: &str = package.as_ref();
-        let dirs = if own.is_empty() {
-            vec![""]
-        } else {
-            vec![own, ""]
-        };
-        let found = dirs.into_iter().enumerate().flat_map(|(order, dir)| {
-            self.find_literals_in_directory(dir, refused)
-                .into_iter()
-                .map(move |(fit, location)| ((fit, order), location))
-        });
-        found
+        [own, ""]
+            .into_iter()
+            .unique()
+            .enumerate()
+            .flat_map(|(order, dir)| {
+                self.find_literals_in_directory(dir, refused)
+                    .into_iter()
+                    .map(move |(fit, location)| ((fit, order), location))
+            })
             .min_by_key(|(rank, _)| *rank)
             .map(|(_, location)| location)
     }
@@ -101,46 +99,58 @@ impl<'a> TagSites<'a> {
         dir: &str,
         refused: &TagRefusal,
     ) -> Vec<(TagLiteralRank, TagSpot)> {
-        let read = FILES.iter().find_map(|name| {
-            let relative = if dir.is_empty() {
-                (*name).to_owned()
-            } else {
-                format!("{dir}/{name}")
-            };
-            let text = fs::read_to_string(self.workspace.join(&relative));
-            Some((relative, text.ok()?))
-        });
-        let Some((file, text)) = read else {
-            return Vec::new();
-        };
-        let source = NamedSource::new(file, Arc::<str>::from(text.as_str()));
-        LiteralScan::scan_value_literals(&text)
+        FILES
             .iter()
-            .filter(|literal| literal.quoted == refused.literal)
-            .filter_map(|literal| {
-                let fit = Self::rank_literal(literal, refused)?;
-                Some((fit, (source.clone(), literal.at)))
+            .find_map(|name| {
+                let relative = Path::new(dir).join(name);
+                let text = fs::read_to_string(self.workspace.join(&relative));
+                Some((relative, text.ok()?))
             })
-            .collect()
+            .map(|(file, text)| {
+                let name = file.display().to_string();
+                let source = NamedSource::new(name, Arc::<str>::from(&*text));
+                Self::find_tag_spans(&text, refused)
+                    .map(|(fit, at)| (fit, (source.clone(), at)))
+                    .collect()
+            })
+            .unwrap_or_default()
     }
 
-    /// How well a literal sits among the keys of the task's definition.
-    fn rank_literal(
-        literal: &DocumentLiteral<'_>,
-        refused: &TagRefusal,
-    ) -> Option<TagLiteralRank> {
-        let task = &refused.task;
-        let bare = task.task.0.as_str();
-        let full = task.to_string();
-        match literal.keys.as_slice() {
-            [LiteralKey::Tasks, LiteralKey::Other(name), LiteralKey::Tags]
-                if *name == bare || *name == full =>
-            {
-                Some(TagLiteralRank::Task)
-            }
-            [.., LiteralKey::Tags] => Some(TagLiteralRank::Tags),
-            _ => None,
-        }
+    /// The spans of the tag among the `tags` of the file's tasks.
+    fn find_tag_spans<'t>(
+        text: &'t str,
+        refused: &'t TagRefusal,
+    ) -> impl Iterator<Item = (TagLiteralRank, SourceSpan)> + 't {
+        let own = [refused.task.task.0.clone(), refused.task.to_string()];
+        let (collect, parse) = (CollectOptions::default(), ParseOptions::default());
+        parse_to_ast(text, &collect, &parse)
+            .ok()
+            .and_then(|parsed| parsed.value)
+            .and_then(|root| match root {
+                Value::Object(root) => root.get_object("tasks").cloned(),
+                _ => None,
+            })
+            .into_iter()
+            .flat_map(|tasks| tasks.properties)
+            .filter_map(move |task| {
+                let fit = if own.iter().any(|name| name == task.name.as_str())
+                {
+                    TagLiteralRank::Task
+                } else {
+                    TagLiteralRank::Tags
+                };
+                let tags = task.value.as_object()?.get_array("tags")?.clone();
+                Some((fit, tags.elements))
+            })
+            .flat_map(|(fit, tags)| {
+                tags.into_iter().map(move |tag| (fit, tag))
+            })
+            .filter_map(|(fit, tag)| {
+                let literal = tag.as_string_lit()?;
+                let range = &literal.range;
+                (literal.value == refused.tag)
+                    .then(|| (fit, SourceSpan::from(range.start..range.end)))
+            })
     }
 }
 

@@ -25214,6 +25214,10 @@ rec {
             features = [ "std" "serde" ];
           }
           {
+            name = "jsonc-parser";
+            packageId = "jsonc-parser";
+          }
+          {
             name = "miette";
             packageId = "miette";
             features = [ "fancy" ];

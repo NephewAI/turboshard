@@ -81,6 +81,7 @@ secrecy = "0.10"
 gix-hash = "0.22"
 camino = "1"
 itertools = "0.14"
+jsonc-parser = "0.23"
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.147", features = ["preserve_order"] }
