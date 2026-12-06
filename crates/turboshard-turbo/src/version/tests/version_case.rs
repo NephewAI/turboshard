@@ -3,7 +3,6 @@
 mod repository_files;
 mod version_kinds;
 
-use crate::version::TurboVersion;
 use std::fs;
 
 use bolero_generator::TypeGenerator;
@@ -76,12 +75,14 @@ impl VersionCase {
         match (self.section, self.spec, pinned) {
             (_, SpecKind::Exact(which), Ok(found)) => {
                 found.source == direct
-                    && found.version == TurboVersion::from(which.version_text())
+                    && semver::Version::parse(which.version_text())
+                        .is_ok_and(|version| found.version == version)
             }
             (_, SpecKind::Range(Resolves(which)), Ok(found)) => {
                 let name = String::from("pnpm-lock.yaml");
                 found.source == PinSource::Lockfile(name)
-                    && found.version == TurboVersion::from(which.version_text())
+                    && semver::Version::parse(which.version_text())
+                        .is_ok_and(|version| found.version == version)
             }
             (SectionKind::Neither, _, Err(VersionError::NoTurbo))
             | (_, SpecKind::Range(Lacks), Err(_))

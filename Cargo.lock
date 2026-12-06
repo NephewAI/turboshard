@@ -7524,6 +7524,7 @@ dependencies = [
  "octocrab",
  "percent-encoding",
  "secrecy",
+ "semver 1.0.28",
  "serde",
  "serde_json",
  "serde_yaml_ng",

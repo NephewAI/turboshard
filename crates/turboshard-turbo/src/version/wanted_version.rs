@@ -34,8 +34,8 @@ impl TryFrom<&PackageJson> for WantedVersion {
 }
 
 impl WantedVersion {
-    /// Whether the spec names one version: `2.11.13` does, `^2.11.13` not.
-    pub(super) fn is_exact(&self) -> bool {
-        semver::Version::parse(&self.spec).is_ok()
+    /// The version the spec names, if it names one: `2.11.13` does, `^2.11.13` not.
+    pub(super) fn parse_exact(&self) -> Option<semver::Version> {
+        semver::Version::parse(&self.spec).ok()
     }
 }

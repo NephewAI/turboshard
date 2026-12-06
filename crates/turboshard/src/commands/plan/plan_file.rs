@@ -11,13 +11,13 @@ use crate::logging::ProgramVersions;
 use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::cache::RunKey;
-use turboshard_turbo::version::TurboVersion;
+
 
 /// The turbo this build links, and how it hashed.
 #[derive(Debug, Serialize)]
 struct HashingTurbo {
     /// The version.
-    version: TurboVersion,
+    version: semver::Version,
     /// Whether it is the repository's own turbo, as the version guard ensures.
     linked: bool,
     /// Which walk hashed.

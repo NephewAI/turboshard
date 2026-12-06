@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Display};
 
-use turboshard_turbo::version::{LINKED_VERSION, TurboVersion};
+use turboshard_turbo::version::LINKED_TURBO;
 
 /// The versions in the first line of every log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,7 +10,7 @@ pub struct ProgramVersions {
     /// turboshard's version.
     pub turboshard: String,
     /// The turbo this build links, from `build.rs`.
-    pub turbo: TurboVersion,
+    pub turbo: semver::Version,
 }
 
 impl ProgramVersions {
@@ -19,7 +19,7 @@ impl ProgramVersions {
     pub fn from_binary() -> Self {
         Self {
             turboshard: String::from(env!("CARGO_PKG_VERSION")),
-            turbo: TurboVersion::from(LINKED_VERSION),
+            turbo: LINKED_TURBO,
         }
     }
 }

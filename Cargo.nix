@@ -25226,6 +25226,10 @@ rec {
             packageId = "secrecy";
           }
           {
+            name = "semver";
+            packageId = "semver 1.0.28";
+          }
+          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];
@@ -25655,6 +25659,7 @@ rec {
           {
             name = "semver";
             packageId = "semver 1.0.28";
+            features = [ "serde" ];
           }
           {
             name = "serde";

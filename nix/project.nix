@@ -39,6 +39,7 @@ _: {
       "octocrab"
       "percent-encoding"
       "secrecy"
+      "semver"
       "serde"
       "serde_json"
       "serde_yaml_ng"

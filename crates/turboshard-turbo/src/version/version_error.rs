@@ -30,11 +30,11 @@ pub enum VersionError {
     )]
     Mismatch {
         /// The repository's version.
-        repo: String,
+        repo: semver::Version,
         /// Where it came from.
         pin: PinSource,
         /// The linked version.
-        linked: String,
+        linked: semver::Version,
     },
 }
 
