@@ -27,7 +27,13 @@ impl PreparedRequest<'_> {
     ) -> Result<(), PlanError> {
         let task = id.clone();
         match tag {
-            TaskTag::Needs(name) if !self.knows_cap(name) => {
+            TaskTag::Needs(name)
+                if self
+                    .request
+                    .capabilities
+                    .capability_kind(name)
+                    .is_none() =>
+            {
                 let known = self.request.capabilities.capability_names();
                 Err(PlanError::UnknownCapability {
                     name: name.clone(),

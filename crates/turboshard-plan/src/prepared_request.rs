@@ -3,8 +3,6 @@
 mod request_check;
 
 use crate::cache::CacheState;
-use crate::capability_set::CapabilityKind;
-use crate::names::CapName;
 use crate::plan_error::PlanError;
 use crate::plan_request::PlanRequest;
 use crate::task::{CachePolicy, TaskKey, TurboTask};
@@ -73,16 +71,5 @@ impl<'a> PreparedRequest<'a> {
             | (CachePolicy::Cached, Some(CacheState::Miss)) => CacheState::Miss,
             (CachePolicy::Cached, _) => CacheState::Unknown,
         }
-    }
-
-    /// Whether the config defines a capability.
-    pub(crate) fn knows_cap(&self, name: &CapName) -> bool {
-        self.request.capabilities.capability_kind(name).is_some()
-    }
-
-    /// Whether a capability is a host.
-    pub(crate) fn is_host(&self, name: &CapName) -> bool {
-        self.request.capabilities.capability_kind(name)
-            == Some(CapabilityKind::Host)
     }
 }

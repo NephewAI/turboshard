@@ -44,6 +44,12 @@ impl CapabilitySet {
         self.defined.get(name).copied().or(host)
     }
 
+    /// Whether a name is a host capability.
+    #[must_use]
+    pub fn is_host(&self, name: &CapName) -> bool {
+        self.capability_kind(name) == Some(CapabilityKind::Host)
+    }
+
     /// Every capability name, sorted.
     #[must_use]
     pub fn capability_names(&self) -> Vec<CapName> {

@@ -57,7 +57,7 @@ impl PlanRules {
         Self {
             host_cap: names
                 .into_iter()
-                .filter(|name| prepared.is_host(name))
+                .filter(|name| prepared.request.capabilities.is_host(name))
                 .map(|name| (name,))
                 .collect(),
             pool_at: pools().map(|(at, _)| (at,)).collect(),

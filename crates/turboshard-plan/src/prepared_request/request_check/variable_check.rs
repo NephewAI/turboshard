@@ -48,7 +48,11 @@ impl PreparedRequest<'_> {
                 })
             }
             TemplateVar::Needs(name) | TemplateVar::Has(name)
-                if !self.knows_cap(name) =>
+                if self
+                    .request
+                    .capabilities
+                    .capability_kind(name)
+                    .is_none() =>
             {
                 Some(TemplateError::UnknownCapability {
                     template: InputText(template.to_string()),
