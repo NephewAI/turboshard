@@ -20,6 +20,7 @@ impl SampleCase {
     pub(crate) fn config_yaml(self) -> String {
         let head = match self {
             Self::NoTasks => HEAD.replace("[build]", "[]"),
+            Self::MissingTasks => String::new(),
             _ => HEAD.to_owned(),
         };
         let body = self.sample_body();

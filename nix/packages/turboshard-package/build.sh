@@ -15,6 +15,6 @@ chmod -R u+w "$work/cache"
   -m "$work/pantry" -p source=TurboShardSchema.json)
 
 # Drops the "generated from <file:...>" doc lines of TurboShardSchema.pkl.
-perl -0pe 's|\n///\n/// This module was generated.*?\n/// <file:[^\n]*\n|\n|s' "$work/pantry/TurboShardSchema.pkl" \
-  >"$out/TurboShardSchema.pkl"
+perl -0pe 's|\n///\n/// This module was generated.*?\n/// <file:[^\n]*\n|\n|s' \
+  "$work/pantry/TurboShardSchema.pkl" >"$out/TurboShardSchema.pkl"
 cp "$overlay" "$out/TurboShard.pkl"

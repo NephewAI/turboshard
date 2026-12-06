@@ -36,6 +36,10 @@ const UNKNOWN_POOL: &str = concat!(
     "profiles:\n  default: [ubunto]\n",
 );
 
+/// A local action with no path.
+const BARE_LOCAL: &str =
+    "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n";
+
 /// A tag rule adding an overlay that isn't there.
 const UNKNOWN_OVERLAY: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
@@ -104,6 +108,12 @@ const STEP_LIST: &str = concat!(
 );
 
 samples! {
+    /// A local action with no path.
+    BareLocal => BARE_LOCAL,
+    /// A character YAML cannot read.
+    BadCharacter => "k: @\n",
+    /// No tasks key at all.
+    MissingTasks => "",
     /// A misspelt capability in a pool's `has`.
     MisspeltCapability => MISSPELT_CAPABILITY,
     /// A profile naming a pool that isn't there.
@@ -125,7 +135,10 @@ samples! {
     /// An action pinned to a tag.
     UnpinnedAction => UNPINNED_ACTION,
     /// A Docker action.
-    DockerAction => "capabilities:\n  db:\n    steps:\n      - uses: docker://postgres:16\n",
+    DockerAction => concat!(
+        "capabilities:\n  db:\n    steps:\n",
+        "      - uses: docker://postgres:16\n",
+    ),
     /// A max of zero.
     ZeroMax => "max: 0\n",
     /// An unclosed template.

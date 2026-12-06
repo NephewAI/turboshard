@@ -13,7 +13,7 @@ use crate::logging::ANNOTATION_TARGET;
 pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 
 impl DiagnosticReport<'_> {
-    /// A failed command's report: labels raised as annotations, then drawn once.
+    /// A failed command's report: annotations raised, the report drawn once.
     pub(crate) fn build_failure_report(
         error: &dyn Diagnostic,
         no_color: NoColor,

@@ -4,8 +4,7 @@ use schemars::Schema;
 use schemars::transform::Transform;
 use serde_json::{Map, Value, json};
 
-/// Cuts each description to a paragraph, each `Option` to its value, and
-/// each choice of objects to one object of optional keys.
+/// Shapes the schema for Pkl.
 #[derive(Clone)]
 pub(super) struct PklSchemaShape;
 
@@ -56,8 +55,7 @@ fn drop_null_alternative(schema: &mut Schema) {
     }
 }
 
-/// The properties of an alternative that is an object with some; the
-/// alternative's description goes to a lone property that has none.
+/// The properties of an object alternative, a lone one taking its description.
 fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
     let properties =
         alternative
@@ -75,7 +73,7 @@ fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
                 if let (Some(note), Some(object)) =
                     (note, value.as_object_mut())
                 {
-                    object.entry("description").or_insert_with(|| note.clone());
+                    object.insert("description".to_owned(), note.clone());
                 }
                 (key.clone(), value)
             })
@@ -83,8 +81,7 @@ fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
     )
 }
 
-/// Turns a choice of objects into one object whose keys are all optional,
-/// which Pkl writes as a class; loading checks that one was chosen.
+/// Merges a choice of objects into one object of optional keys.
 fn merge_object_alternatives(schema: &mut Schema) {
     let alternatives = ["oneOf", "anyOf"].into_iter().find_map(|keyword| {
         let all = schema.get(keyword)?.as_array()?.clone();

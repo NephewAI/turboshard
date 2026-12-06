@@ -28,5 +28,9 @@ fn an_object_loads_exactly_when_it_has_no_key_but_the_known_one() {
         if let Err(error) = loaded {
             assert!(error.to_string().starts_with("unknown field `"));
         }
+        let flat = serde_json::from_value::<NoStrays>(extra.len().into());
+        assert!(flat.is_err_and(|error| {
+            error.to_string().contains("no other keys")
+        }));
     });
 }

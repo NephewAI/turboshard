@@ -35,7 +35,7 @@ const EDITS: [(&str, &str); 13] = [
     ),
     (
         "/capabilities/c",
-        r#"{ "steps": [{ "uses": "$/x" }], "after": ["s"], "setup-seconds": 3 }"#,
+        r#"{ "steps": [{ "run": "x" }], "after": ["s"], "setup-seconds": 3 }"#,
     ),
     (
         "/capabilities/c",

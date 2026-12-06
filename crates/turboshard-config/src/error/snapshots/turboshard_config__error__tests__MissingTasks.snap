@@ -1,0 +1,10 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+  × missing field `tasks`
+   ╭─[.github/turboshard.yml:1:1]
+ 1 │ pools:
+   · ▲
+ 2 │   a: { runs-on: x }
+   ╰────

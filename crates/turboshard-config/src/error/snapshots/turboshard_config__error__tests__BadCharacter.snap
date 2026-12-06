@@ -1,0 +1,11 @@
+---
+source: crates/turboshard-config/src/error/tests.rs
+expression: sample.render_report()?
+---
+  × unexpected character: `@'
+   ╭─[.github/turboshard.yml:2:4]
+ 1 │ tasks: [build]
+ 2 │ k: @
+   ·    ▲
+ 3 │ pools:
+   ╰────
