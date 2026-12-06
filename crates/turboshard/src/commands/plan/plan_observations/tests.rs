@@ -15,12 +15,10 @@ fn a_hit_records_a_duration_only_when_it_is_above_zero() {
             1 => Some(CacheLookup::Miss),
             _ => None,
         };
-        let answers = HashAnswers(
-            lookup
-                .map(|each| (hash.clone(), each))
-                .into_iter()
-                .collect(),
-        );
+        let answers = lookup
+            .map(|each| (hash.clone(), each))
+            .into_iter()
+            .collect();
         let wanted = (*kind == 0 && *millis > 0)
             .then_some(Duration::from_millis(*millis));
         assert_eq!(read_hit(&answers, &hash), wanted);

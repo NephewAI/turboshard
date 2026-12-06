@@ -63,7 +63,7 @@ impl RunFixture {
     /// The task cells the stored lists should be named by.
     fn expected_failures(&self) -> Vec<String> {
         let lists = self.shards.iter().filter_map(|shard| shard.list.as_ref());
-        let records = lists.flat_map(|list| &list.0);
+        let records = lists.flatten();
         let mut cells: Vec<String> = records
             .filter(|_| self.planned)
             .map(|record| {

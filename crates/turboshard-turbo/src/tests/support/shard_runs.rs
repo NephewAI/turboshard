@@ -30,7 +30,7 @@ impl FixtureWorkspace {
         let expected = self.expected_failures(written.case);
         assert_eq!(failed, expected);
         assert_eq!(ran.exit == ShardExit::Passed, expected.is_empty());
-        let records = ran.failed_records().0;
+        let records = ran.failed_records();
         ran.assert_records_say_why(&records);
         let recorded: BTreeSet<_> =
             records.into_iter().map(|record| record.task).collect();

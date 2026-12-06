@@ -4,13 +4,13 @@ use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
 use super::artifact_file::ArtifactFile;
-use super::{CacheError, FailedList, RemoteCache, RunKey};
+use super::{CacheError, FailedRecord, RemoteCache, RunKey};
 
 /// The value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
 
 /// The value file inside a failed list's artifact.
-const FAILED_FILE: &str = "failed.ndjson";
+const FAILED_FILE: &str = "failed.json";
 
 impl RemoteCache {
     /// Stores this attempt's plan, for run, defer-to and later weights.
@@ -19,10 +19,7 @@ impl RemoteCache {
         at: &RunKey,
         plan: &Plan,
     ) -> Result<(), CacheError> {
-        let text = serde_json::to_string(plan)?;
-        ArtifactFile::new(self, at.derive_plan_hash(), PLAN_FILE)
-            .store_text(&text)
-            .await
+        self.put_value(at.derive_plan_hash(), PLAN_FILE, plan).await
     }
 
     /// The plan a run attempt stored, if any.
@@ -30,11 +27,7 @@ impl RemoteCache {
         &self,
         at: &RunKey,
     ) -> Result<Option<Plan>, CacheError> {
-        ArtifactFile::new(self, at.derive_plan_hash(), PLAN_FILE)
-            .load_text()
-            .await?
-            .map(|text| Ok(serde_json::from_str(&text)?))
-            .transpose()
+        self.read_value(at.derive_plan_hash(), PLAN_FILE).await
     }
 
     /// Stores one shard's failed tasks, for gate and for a deferring run.
@@ -42,11 +35,9 @@ impl RemoteCache {
         &self,
         at: &RunKey,
         shard: &ShardName,
-        failed: &FailedList,
+        failed: &[FailedRecord],
     ) -> Result<(), CacheError> {
-        let hash = at.derive_failed_hash(shard);
-        ArtifactFile::new(self, hash, FAILED_FILE)
-            .store_text(&failed.encode_ndjson()?)
+        self.put_value(at.derive_failed_hash(shard), FAILED_FILE, failed)
             .await
     }
 
@@ -55,11 +46,32 @@ impl RemoteCache {
         &self,
         at: &RunKey,
         shard: &ShardName,
-    ) -> Result<Option<FailedList>, CacheError> {
-        ArtifactFile::new(self, at.derive_failed_hash(shard), FAILED_FILE)
+    ) -> Result<Option<Vec<FailedRecord>>, CacheError> {
+        self.read_value(at.derive_failed_hash(shard), FAILED_FILE)
+            .await
+    }
+
+    /// Stores `value` as JSON in the `file` of the artifact under `hash`.
+    async fn put_value<Value: Serialize + Sync + ?Sized>(
+        &self,
+        hash: String,
+        file: &'static str,
+        value: &Value,
+    ) -> Result<(), CacheError> {
+        let text = serde_json::to_string(value)?;
+        ArtifactFile::new(self, hash, file).store_text(&text).await
+    }
+
+    /// The JSON value in the `file` of the artifact under `hash`, if any.
+    async fn read_value<Value: DeserializeOwned>(
+        &self,
+        hash: String,
+        file: &'static str,
+    ) -> Result<Option<Value>, CacheError> {
+        ArtifactFile::new(self, hash, file)
             .load_text()
             .await?
-            .map(|text| text.parse())
+            .map(|text| Ok(serde_json::from_str(&text)?))
             .transpose()
     }
 }

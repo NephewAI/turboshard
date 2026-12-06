@@ -89,7 +89,7 @@ impl FixtureWorkspace {
         let loaded = written.load_graph(&origin, GraphWalk::Shared).await?;
         let hashes = loaded.graph.task_hashes().cloned().collect::<Vec<_>>();
         let before = loaded.cache.lookup_hashes(&hashes).await;
-        assert!(before.0.values().all(|lookup| *lookup == CacheLookup::Miss));
+        assert!(before.values().all(|lookup| *lookup == CacheLookup::Miss));
         let tasks = fixture.list_tasks(written.case);
         for entry in build_package_entries(&loaded.graph, &tasks) {
             let signals = ShardSignals::with_in_process_signals();
@@ -101,7 +101,7 @@ impl FixtureWorkspace {
         let again = written.load_graph(&fresh_root, GraphWalk::Shared).await?;
         let scripted = loaded.graph.collect_scripted_hashes();
         let after = again.cache.lookup_hashes(&scripted).await;
-        assert!(after.0.values().all(|l| matches!(l, CacheLookup::Hit(_))));
+        assert!(after.values().all(|l| matches!(l, CacheLookup::Hit(_))));
         Ok(())
     }
 }

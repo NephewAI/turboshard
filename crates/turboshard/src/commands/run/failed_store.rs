@@ -13,7 +13,7 @@ impl ShardRun<'_> {
     ) -> Result<(), RunError> {
         let entry = self.shard_entry();
         let list = outcome.failed_records();
-        if list.0.is_empty() {
+        if list.is_empty() {
             return Ok(());
         }
         let key = self.environment.run_key()?;

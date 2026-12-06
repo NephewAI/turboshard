@@ -7,7 +7,7 @@ use futures::{StreamExt, stream};
 use turborepo_cache::CacheHitMetadata;
 use turboshard_plan::TaskHash;
 
-use super::{CacheLookup, HashAnswers, RemoteCache};
+use super::{CacheLookup, RemoteCache};
 
 /// Hashes per `POST /v8/artifacts`.
 const HASHES_PER_BATCH: usize = 100;
@@ -22,7 +22,10 @@ const NO_HIT: &str = "no hash hit the remote cache: turbo's lookup turns \
 
 impl RemoteCache {
     /// Hit or miss for every hash once, in batches of 100, 16 at a time.
-    pub async fn lookup_hashes(&self, hashes: &[TaskHash]) -> HashAnswers {
+    pub async fn lookup_hashes(
+        &self,
+        hashes: &[TaskHash],
+    ) -> BTreeMap<TaskHash, CacheLookup> {
         let unique: BTreeSet<&TaskHash> = hashes.iter().collect();
         let unique: Vec<String> =
             unique.into_iter().map(ToString::to_string).collect();
@@ -33,8 +36,9 @@ impl RemoteCache {
                 .flat_map(stream::iter)
                 .collect()
                 .await;
-        let answers = HashAnswers(answers);
-        if answers.has_only_misses() {
+        let all_missed =
+            answers.values().all(|lookup| *lookup == CacheLookup::Miss);
+        if !answers.is_empty() && all_missed {
             tracing::warn!("{NO_HIT}");
         }
         answers

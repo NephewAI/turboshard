@@ -5,18 +5,14 @@ mod artifact_hash;
 mod batched_lookup;
 mod cache_error;
 mod cache_lookup;
-mod failed_list;
 mod failed_record;
-mod hash_answers;
 mod remote_cache;
 mod run_key;
 mod stored_values;
 
 pub use cache_error::CacheError;
 pub use cache_lookup::CacheLookup;
-pub use failed_list::FailedList;
 pub use failed_record::FailedRecord;
-pub use hash_answers::HashAnswers;
 pub use remote_cache::RemoteCache;
 pub use run_key::RunKey;
 

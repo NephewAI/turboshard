@@ -4,7 +4,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{Label, PoolName, Rendered, RenderedRunsOn, ShardName};
 
 use crate::commands::gate::PlannedShard;
-use turboshard_turbo::cache::FailedList;
+use turboshard_turbo::cache::FailedRecord;
 
 /// How a shard's `runs-on` is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -25,7 +25,7 @@ pub(crate) struct StoredPlanFixture {
     /// How it asked for a runner.
     pub(crate) runs: RunsOnShape,
     /// Its failed list, when it stored one.
-    pub(crate) list: Option<FailedList>,
+    pub(crate) list: Option<Vec<FailedRecord>>,
 }
 
 impl StoredPlanFixture {

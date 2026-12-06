@@ -7,7 +7,7 @@ use askama::Template;
 use super::{PlannedShard, TaskFailure};
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
-use turboshard_turbo::cache::FailedList;
+use turboshard_turbo::cache::FailedRecord;
 
 /// The "Why this run failed" page: a table of failures, or why there is none.
 #[derive(Template)]
@@ -26,7 +26,7 @@ impl WhyFailed {
     #[must_use]
     pub fn gather_failed_tasks(
         shards: &[PlannedShard],
-        lists: &[Option<FailedList>],
+        lists: &[Vec<FailedRecord>],
     ) -> Self {
         let mut found: Vec<TaskFailure> = shards
             .iter()
@@ -35,7 +35,7 @@ impl WhyFailed {
                 let on = &shard.runs_on;
                 let name = &shard.name;
                 let runner = format!("{} · {on}", shard.pool);
-                let records = list.iter().flat_map(|list| &list.0);
+                let records = list.iter();
                 records.map(move |record| TaskFailure {
                     task: record.task.clone(),
                     shard: name.clone(),

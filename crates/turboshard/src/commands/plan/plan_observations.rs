@@ -11,7 +11,7 @@ use turboshard_plan::{
 use super::github::{FoundRecentPlan, RunsPlan};
 use super::github_view::GitHubView;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::cache::{CacheLookup, HashAnswers};
+use turboshard_turbo::cache::CacheLookup;
 use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
 
 /// What the cache, GitHub and the fleets say, as the planner takes it.
@@ -84,10 +84,10 @@ fn query_hashes(
 /// Hit or miss for each hash the graph has.
 fn collect_cache_states(
     graph: &TaskGraph,
-    answers: &HashAnswers,
+    answers: &BTreeMap<TaskHash, CacheLookup>,
 ) -> BTreeMap<TaskHash, CacheState> {
     let wanted: BTreeSet<&TaskHash> = graph.task_hashes().collect();
-    let asked = answers.0.iter();
+    let asked = answers.iter();
     let wanted = asked.filter(|(hash, _)| wanted.contains(hash));
     wanted
         .map(|(hash, lookup)| (hash.clone(), lookup.into()))
@@ -98,7 +98,7 @@ fn collect_cache_states(
 fn collect_recorded_durations(
     graph: &TaskGraph,
     recent: Option<&FoundRecentPlan>,
-    answers: &HashAnswers,
+    answers: &BTreeMap<TaskHash, CacheLookup>,
 ) -> BTreeMap<TaskKey, RecordedDuration> {
     let Some(recent) = recent else {
         return BTreeMap::new();
@@ -121,8 +121,11 @@ fn collect_recorded_durations(
 }
 
 /// The duration a hit recorded, when it recorded one.
-fn read_hit(answers: &HashAnswers, hash: &TaskHash) -> Option<Duration> {
-    match answers.0.get(hash)? {
+fn read_hit(
+    answers: &BTreeMap<TaskHash, CacheLookup>,
+    hash: &TaskHash,
+) -> Option<Duration> {
+    match answers.get(hash)? {
         CacheLookup::Hit(duration) if !duration.is_zero() => Some(*duration),
         CacheLookup::Hit(_) | CacheLookup::Miss => None,
     }

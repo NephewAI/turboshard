@@ -1,9 +1,9 @@
 //! A plan and a failed list stored through one cache, read through another.
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::ShardName;
 
-use crate::cache::{FailedList, RemoteCache, RunKey};
+use crate::cache::{CacheError, FailedRecord, RemoteCache, RunKey};
 use crate::tests::support::{TestFailure, WrittenWorkspace};
 use turboshard_plan::RunAttempt;
 
@@ -15,7 +15,8 @@ pub(super) struct StoreRoundTrip {
     /// The shard.
     shard: ShardName,
     /// The failed list.
-    failed: FailedList,
+    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
+    failed: Vec<FailedRecord>,
     /// The plan, as any serde value.
     plan: Vec<u16>,
 }
@@ -30,7 +31,7 @@ impl StoreRoundTrip {
         }
     }
 
-    /// Stores the plan and failed list, and waits for the uploads.
+    /// Stores the plan and failed list, finishes, and is refused after.
     async fn store_plan_and_failed(
         &self,
         key: &RunKey,
@@ -46,7 +47,13 @@ impl StoreRoundTrip {
         assert!(staged.join(key.derive_plan_hash()).is_dir());
         first.put_failed(key, &self.shard, &self.failed).await?;
         assert!(staged.join(key.derive_failed_hash(&self.shard)).is_dir());
-        Ok(first.finish_uploads().await?)
+        first.finish_uploads().await?;
+        let late = first.put_plan(key, &self.plan).await;
+        let again = first.finish_uploads().await;
+        let refused =
+            matches!((&late, &again), (Err(_), Err(CacheError::Cache(_))));
+        assert!(refused, "{late:?} {again:?}");
+        Ok(())
     }
 
     /// Stores through one cache and reads back through another.
@@ -61,13 +68,17 @@ impl StoreRoundTrip {
             staging,
         )?;
         let plan = second.read_plan::<Vec<u16>>(&key).await?;
-        assert_eq!(plan, Some(self.plan.clone()));
+        let wrong = second.read_plan::<String>(&key).await;
         let failed = second.read_failed(&key, &self.shard).await?;
-        assert_eq!(failed, Some(self.failed.clone()));
         let attempt = RunAttempt(key.attempt.0.wrapping_add(1));
         let missing = RunKey { attempt, ..key };
-        assert_eq!(second.read_plan::<Vec<u16>>(&missing).await?, None);
-        assert_eq!(second.read_failed(&missing, &self.shard).await?, None);
+        let absent = (
+            second.read_plan::<Vec<u16>>(&missing).await?,
+            second.read_failed(&missing, &self.shard).await?,
+        );
+        let stored = (Some(self.plan.clone()), Some(self.failed.clone()));
+        assert_eq!(((plan, failed), absent), (stored, (None, None)));
+        assert!(matches!(wrong, Err(CacheError::Value(_))), "{wrong:?}");
         Ok(second.finish_uploads().await?)
     }
 }

@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::ShardName;
 
-use crate::cache::{FailedList, RemoteCache, RunKey};
+use crate::cache::{RemoteCache, RunKey};
 use crate::graph::GraphWalk;
 use crate::tests::support::{FixtureWorkspace, TestFailure, WrittenWorkspace};
 use turboshard_plan::{RunAttempt, RunId};
@@ -82,8 +82,7 @@ impl FaultyCache {
         ] {
             let cache = self.build_faulty_cache(&written, unstageable).await?;
             assert!(cache.put_plan(&key, &1u8).await.is_err());
-            let failed = FailedList::default();
-            let put = cache.put_failed(&key, &self.shard, &failed).await;
+            let put = cache.put_failed(&key, &self.shard, &[]).await;
             assert!(put.is_err());
         }
         Ok(())

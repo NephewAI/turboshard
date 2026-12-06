@@ -15,7 +15,7 @@ use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use crate::tests::support::CaptureBuffer;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
-use turboshard_turbo::cache::{FailedList, RemoteCache, RunKey};
+use turboshard_turbo::cache::{FailedRecord, RemoteCache, RunKey};
 
 /// The tasks a shard stored as failed, when it stored any.
 pub(super) type StoredFailures = Option<BTreeSet<TaskKey>>;
@@ -53,7 +53,7 @@ impl GitHubRun {
             let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
             cache.read_failed(&key, &entry.name).await
         })??;
-        let tasks = |FailedList(records): FailedList| {
+        let tasks = |records: Vec<FailedRecord>| {
             records.into_iter().map(|record| record.task).collect()
         };
         Ok(list.map(tasks))

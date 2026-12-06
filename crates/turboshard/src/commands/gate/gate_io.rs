@@ -28,8 +28,11 @@ impl ProcessEnvironment {
         let plan: StoredPlan = cache.read_plan(&key).await?.unwrap_or_default();
         let reading =
             plan.shards.iter().map(|s| cache.read_failed(&key, &s.name));
-        let lists: Result<Vec<_>, _> =
-            join_all(reading).await.into_iter().collect();
+        let lists: Result<Vec<_>, _> = join_all(reading)
+            .await
+            .into_iter()
+            .map(|read| read.map(Option::unwrap_or_default))
+            .collect();
         let why = WhyFailed::gather_failed_tasks(&plan.shards, &lists?);
         why.publish_summary(&mut self.files.open_protocol()?)?;
         Ok(why)

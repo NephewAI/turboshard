@@ -3,10 +3,8 @@
 mod connected_cache;
 mod failures;
 mod faulty_cache;
-mod finished_cache;
 mod hash_probe;
 mod lookup_cases;
-mod misread_plan;
 mod store_round_trip;
 
 use bolero::check;

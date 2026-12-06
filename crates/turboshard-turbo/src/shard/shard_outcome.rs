@@ -5,7 +5,7 @@ use turboshard_plan::{MatrixEntry, TaskHash};
 use super::hash_parity::HashParity;
 use super::shard_error::ShardError;
 use super::shard_exit::ShardExit;
-use crate::cache::{FailedList, FailedRecord};
+use crate::cache::FailedRecord;
 use crate::summary::{RunSummary, SummaryTask};
 
 /// What a shard run found.
@@ -58,15 +58,13 @@ impl ShardOutcome {
 
     /// The failed list `put_failed` stores, one record per failed task.
     #[must_use]
-    pub fn failed_records(&self) -> FailedList {
-        FailedList(
-            self.failed
-                .iter()
-                .map(|task| FailedRecord {
-                    task: task.task_id.clone(),
-                    error: task.error_line(),
-                })
-                .collect(),
-        )
+    pub fn failed_records(&self) -> Vec<FailedRecord> {
+        self.failed
+            .iter()
+            .map(|task| FailedRecord {
+                task: task.task_id.clone(),
+                error: task.error_line(),
+            })
+            .collect()
     }
 }
