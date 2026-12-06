@@ -75,6 +75,7 @@ impl WrittenWorkspace {
                 .into_iter()
                 .collect::<TurboSettings>(),
             package_manager: PackageManagerCheck::Required,
+            staging: self.dir.path().to_path_buf(),
         };
         let loaded =
             run_case_on_runtime(TaskGraph::load_graph(root, options))??;

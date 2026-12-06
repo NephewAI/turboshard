@@ -63,6 +63,7 @@ impl WrittenWorkspace {
             affected_base: None,
             settings: self.turbo_settings(),
             package_manager: PackageManagerCheck::Required,
+            staging: self.root_dir(),
         }
     }
 

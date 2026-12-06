@@ -34,9 +34,7 @@ impl<'a> ArtifactFile<'a> {
         &self,
         text: &str,
     ) -> Result<(), CacheError> {
-        let staging = self.cache.staging.as_ref().ok_or_else(|| {
-            CacheError::Stage("no staging directory was given".into())
-        })?;
+        let staging = &self.cache.staging;
         let anchor = AbsoluteSystemPathBuf::try_from(staging.as_path())?;
         let relative = format!("{}/{}", self.artifact_directory(), self.file);
         let name = AnchoredSystemPathBuf::from_raw(&relative)?;

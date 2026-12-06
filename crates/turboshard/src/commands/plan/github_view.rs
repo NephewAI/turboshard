@@ -46,11 +46,7 @@ pub(super) async fn hash_and_look_up(
         fleets.count_free_runners(hub.as_ref()),
     );
     let graph = graph?;
-    let cache = graph.cache.clone().with_staging(workspace.temp.clone());
-    Ok((
-        LoadedGraph { cache, ..graph },
-        GitHubView { hub, recent, free },
-    ))
+    Ok((graph, GitHubView { hub, recent, free }))
 }
 
 /// GitHub, or a warning that it can't be asked.

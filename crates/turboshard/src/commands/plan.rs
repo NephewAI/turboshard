@@ -83,7 +83,8 @@ impl PlanInputs {
         let event =
             EventFile::read_event_file(environment.run.event_path.as_deref());
         let run = self.pick_run(loaded.config.select.run);
-        let options = load_options(&loaded, &event, environment, run);
+        let staging = workspace.temp.clone();
+        let options = load_options(&loaded, &event, environment, run, staging);
         let selected = loaded.config.select_profile(&self.profile, self.max)?;
         let probes = &selected.probes;
         let hashing =

@@ -22,28 +22,22 @@ pub struct RemoteCache {
     pub(super) cache: AsyncCache,
     /// Where turbo restores what it fetches.
     pub(super) root: AbsoluteSystemPathBuf,
-    /// Where values are staged, when the command stores any.
-    pub(super) staging: Option<PathBuf>,
+    /// Where values are staged, such as `RUNNER_TEMP`.
+    pub(super) staging: PathBuf,
 }
 
 impl RemoteCache {
-    /// Wraps the cache a built run holds, with no staging directory.
+    /// Wraps the cache a built run holds, staging values under `staging`.
     pub(crate) const fn from_async_cache(
         cache: AsyncCache,
         root: AbsoluteSystemPathBuf,
+        staging: PathBuf,
     ) -> Self {
         Self {
             cache,
             root,
-            staging: None,
+            staging,
         }
-    }
-
-    /// Stages stored values under `staging`, such as `RUNNER_TEMP`.
-    #[must_use]
-    pub fn with_staging(mut self, staging: PathBuf) -> Self {
-        self.staging = Some(staging);
-        self
     }
 
     /// Builds the cache from the `TURBO_*` values alone, in a tokio runtime.
@@ -77,7 +71,7 @@ impl RemoteCache {
             LazyScmState::resolved(None),
         )
         .map_err(|error| CacheError::from_setup(&error))?;
-        Ok(Self::from_async_cache(cache, root).with_staging(staging))
+        Ok(Self::from_async_cache(cache, root, staging))
     }
 
     /// Waits for every upload turbo started, before the process exits.

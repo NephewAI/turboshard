@@ -1,5 +1,7 @@
 //! What a plan reads from the config, and what it hands to turbo.
 
+use std::path::PathBuf;
+
 use turboshard_plan::SelectRun;
 
 use super::command_error::PlanCommandError;
@@ -48,6 +50,7 @@ pub(super) fn load_options(
     event: &EventFile,
     environment: &ProcessEnvironment,
     run: SelectRun,
+    staging: PathBuf,
 ) -> LoadOptions {
     let settings = environment.turbo_settings();
     let base = match run {
@@ -65,5 +68,6 @@ pub(super) fn load_options(
         affected_base: base,
         settings,
         package_manager: PackageManagerCheck::Required,
+        staging,
     }
 }

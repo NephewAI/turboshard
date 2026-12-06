@@ -104,6 +104,7 @@ impl TaskGraph {
         let cache = RemoteCache::from_async_cache(
             run.run_cache().async_cache().clone(),
             cache_root,
+            options.staging.clone(),
         );
         let packages = PackageDirs::from(&run);
         Ok(LoadedGraph {

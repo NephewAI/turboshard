@@ -1,5 +1,7 @@
 //! What a graph load takes.
 
+use std::path::PathBuf;
+
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run_opts::ExecutionSelector;
 
@@ -19,6 +21,8 @@ pub struct LoadOptions {
     pub settings: TurboSettings,
     /// Whether the package manager check applies.
     pub package_manager: PackageManagerCheck,
+    /// Where the loaded cache stages stored values, such as `RUNNER_TEMP`.
+    pub staging: PathBuf,
 }
 
 impl LoadOptions {
