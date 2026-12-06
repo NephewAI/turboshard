@@ -1,24 +1,10 @@
-//! An action ref on the wire: a string, with its JSON Schema.
+//! An action ref's JSON Schema; on the wire it is a string.
 
 use std::borrow::Cow;
 
 use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
-use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 use super::ActionRef;
-
-impl Serialize for ActionRef {
-    fn serialize<S: Serializer>(&self, out: S) -> Result<S::Ok, S::Error> {
-        out.collect_str(self)
-    }
-}
-
-impl<'de> Deserialize<'de> for ActionRef {
-    fn deserialize<D: Deserializer<'de>>(de: D) -> Result<Self, D::Error> {
-        let text = String::deserialize(de)?;
-        text.parse().map_err(serde::de::Error::custom)
-    }
-}
 
 impl JsonSchema for ActionRef {
     fn schema_name() -> Cow<'static, str> {

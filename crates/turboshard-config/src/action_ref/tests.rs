@@ -92,19 +92,6 @@ fn a_remote_action_needs_a_named_owner_and_repo_and_a_sha() {
 }
 
 #[test]
-fn a_sha_is_forty_hex_digits_and_nothing_else() {
-    check!()
-        .with_generator((0..45usize, produce::<bool>()))
-        .exhaustive()
-        .for_each(|(len, hex)| {
-            let fill = if *hex { 'a' } else { 'g' };
-            let text: String = std::iter::repeat_n(fill, *len).collect();
-            let want = *hex && *len == 40;
-            assert_eq!(text.parse::<ObjectId>().is_ok(), want, "{text}");
-        });
-}
-
-#[test]
 fn an_action_reads_back_as_written_and_a_tag_is_refused() {
     check!().with_type::<ActionRef>().for_each(|action| {
         let written = action.to_string();

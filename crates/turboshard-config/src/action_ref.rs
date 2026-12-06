@@ -9,7 +9,7 @@ use bolero_generator::TypeGenerator;
 use gix_hash::ObjectId;
 
 mod action_ref_error;
-mod action_ref_serde;
+mod action_ref_schema;
 
 pub use action_ref_error::ActionRefError;
 
@@ -25,7 +25,15 @@ pub use action_ref_error::ActionRefError;
 /// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
 /// assert!("$/../outside".parse::<ActionRef>().is_err());
 /// ```
-#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    TypeGenerator,
+    serde_with::SerializeDisplay,
+    serde_with::DeserializeFromStr,
+)]
 pub enum ActionRef {
     /// A directory of the repository, written `$/path`.
     Local(#[generator(crate::generate_text())] String),
