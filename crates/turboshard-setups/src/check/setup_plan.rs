@@ -59,61 +59,40 @@ impl SetupPlan {
     }
 
     /// The setup for a capability, if it has one.
-    #[must_use]
-    pub fn setup_for(&self, capability: &CapName) -> Option<&Arc<SetupRecipe>> {
+    pub(crate) fn setup_for(
+        &self,
+        capability: &CapName,
+    ) -> Option<&Arc<SetupRecipe>> {
         self.setups.get(capability)
     }
 
     /// The capabilities that have setups, in the order exports merge.
-    #[must_use]
-    pub fn merge_order(&self) -> &[CapName] {
+    pub(crate) fn merge_order(&self) -> &[CapName] {
         &self.order
     }
 
-    /// The setups a capability's setup waits for.
-    #[must_use]
-    pub fn waits_for(&self, capability: &CapName) -> BTreeSet<CapName> {
-        self.waits.waits_of(capability).cloned().unwrap_or_default()
-    }
-
     /// The needed setups and their waits, less the `provided` ones.
-    #[must_use]
-    pub fn resolve_needed_setups(
+    pub(crate) fn resolve_needed_setups(
         &self,
         needs: &BTreeSet<CapName>,
         provided: &BTreeSet<CapName>,
     ) -> BTreeSet<CapName> {
-        let mut all = BTreeSet::new();
-        let mut todo: Vec<CapName> = needs
-            .iter()
-            .filter(|cap| self.setups.contains_key(*cap))
-            .cloned()
-            .collect();
-        while let Some(next) = todo.pop() {
-            if !provided.contains(&next) && all.insert(next.clone()) {
-                todo.extend(self.waits_for(&next));
-            }
-        }
-        all
+        let known = needs.iter().filter(|cap| self.setups.contains_key(*cap));
+        self.waits.collect_waited_setups(known.cloned(), provided)
     }
 
     /// Every setup `capability` waits for, directly or not, in merge order.
-    #[must_use]
-    pub fn collect_transitive_waits(
+    pub(crate) fn collect_transitive_waits(
         &self,
         capability: &CapName,
     ) -> Vec<CapName> {
-        let mut seen = BTreeSet::new();
-        let mut todo: Vec<CapName> =
-            self.waits_for(capability).into_iter().collect();
-        while let Some(next) = todo.pop() {
-            if seen.insert(next.clone()) {
-                todo.extend(self.waits_for(&next));
-            }
-        }
+        let waits = self.waits.waits_of(capability).into_iter().flatten();
+        let waited = self
+            .waits
+            .collect_waited_setups(waits.cloned(), &BTreeSet::new());
         self.order
             .iter()
-            .filter(|cap| seen.contains(*cap))
+            .filter(|cap| waited.contains(*cap))
             .cloned()
             .collect()
     }

@@ -29,6 +29,24 @@ impl SetupWaits {
         self.0.get(capability)
     }
 
+    /// The `starts` and every setup they wait for, leaving out the `skip` ones.
+    pub(crate) fn collect_waited_setups(
+        &self,
+        starts: impl IntoIterator<Item = CapName>,
+        skip: &BTreeSet<CapName>,
+    ) -> BTreeSet<CapName> {
+        let mut all = BTreeSet::new();
+        let mut todo: Vec<CapName> = starts.into_iter().collect();
+        while let Some(next) = todo.pop() {
+            if !skip.contains(&next) && all.insert(next.clone()) {
+                todo.extend(
+                    self.waits_of(&next).into_iter().flatten().cloned(),
+                );
+            }
+        }
+        all
+    }
+
     /// The setups ordered so each follows those it waits for; ties by name.
     pub(crate) fn order_setups(&self) -> Result<Vec<CapName>, SetupCycle> {
         let mut left: BTreeSet<&CapName> = self.0.keys().collect();

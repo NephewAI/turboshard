@@ -29,8 +29,7 @@ impl RunningSetups {
         Ok(all
             .into_iter()
             .fold(SetupExports::default(), |mut all, one| {
-                all.env.extend(one.env);
-                all.path.extend(one.path);
+                all.overlay_later(&one);
                 all
             }))
     }
