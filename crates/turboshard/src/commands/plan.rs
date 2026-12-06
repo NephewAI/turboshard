@@ -17,7 +17,7 @@ pub use self::command_error::PlanCommandError;
 use self::config_options::{load_options, read_config};
 use self::github::EventFile;
 use self::github_view::hash_and_look_up;
-use self::plan_file::{PlanFile, store_plan_in_cache};
+use self::plan_file::store_plan_in_cache;
 use self::plan_report::PlanReport;
 use self::plan_request::build_request;
 pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
@@ -101,8 +101,7 @@ impl PlanInputs {
         PlanReport::new(&plan, self.defer_to)
             .log_and_write_outputs(protocol, log)?;
         let key = environment.run_key()?;
-        let file = PlanFile::new(self, workflow, &plan);
-        store_plan_in_cache(&graph.cache, &key, &file).await;
+        store_plan_in_cache(&graph.cache, &key, &plan).await;
         Ok(())
     }
 }

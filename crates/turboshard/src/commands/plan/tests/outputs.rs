@@ -96,7 +96,7 @@ fn the_same_inputs_give_the_same_plan_but_for_its_timings() {
 }
 
 #[test]
-fn plan_json_names_the_versions_the_run_and_the_inputs() {
+fn plan_json_holds_the_plan_and_nothing_of_the_run() {
     check!().with_type::<PlanWorkspace>().for_each(|workspace| {
         if !FILES.spend_case() {
             return Ok(());
@@ -107,14 +107,10 @@ fn plan_json_names_the_versions_the_run_and_the_inputs() {
             .with_input("max", "9")
             .with_input("explain", "nothing#here");
         let outcome = case.plan_with(&setup)?;
-        let file = &outcome.file;
-        let text = |at: &str| file.pointer(at).and_then(Value::as_str);
-        assert_eq!(text("/turbo/version"), Some("2.11.13"));
-        assert_eq!(text("/turbo/hasher"), Some("shared-walk"));
-        assert_eq!(text("/run/sha"), Some("d4f8ba57"));
-        assert_eq!(text("/inputs/vars/spot"), Some("on"));
-        assert_eq!(file.pointer("/run/id"), Some(&Value::from(7)));
-        assert_eq!(file.pointer("/inputs/max"), Some(&Value::from(9)));
+        let file = outcome.file.as_object();
+        let has = |key: &str| file.is_some_and(|file| file.contains_key(key));
+        assert!(has("shards") && has("hashes") && has("tasks"));
+        assert!(!["turboshard", "turbo", "run", "inputs", "version"].into_iter().any(has));
         assert!(outcome.log.contains("explain nothing#here"));
         Ok::<(), Failure>(())
     });

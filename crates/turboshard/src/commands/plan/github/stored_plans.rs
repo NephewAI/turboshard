@@ -8,10 +8,9 @@ use turboshard_plan::{TaskHash, TaskKey};
 use crate::actions::api::recent::RunRef;
 
 /// A run's plan: the hash of every task in its graph.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub(in crate::commands::plan) struct RecentPlan {
     /// Every task's hash, hit or miss.
-    #[serde(default)]
     pub(in crate::commands::plan) hashes: BTreeMap<TaskKey, TaskHash>,
 }
 
@@ -25,10 +24,9 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
 }
 
 /// A run's plan, for what it runs.
-#[derive(Debug, Clone, Default, Deserialize)]
+#[derive(Debug, Clone, Deserialize)]
 pub(in crate::commands::plan) struct RunsPlan {
     /// The tasks it plans, each with the hash it runs at.
-    #[serde(default)]
     pub(in crate::commands::plan) tasks: Vec<PlannedHash>,
 }
 
