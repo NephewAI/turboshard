@@ -2,8 +2,8 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.shader-cache: a capability needs `host: true`, `setup` or `steps`, and has none;
-  │ add `setup:` with an action, or `steps:`, or mark it `host: true`
+  × capabilities.shader-cache: a capability needs `host: true` or `steps`, and has neither; add
+  │ `steps:`, or mark it `host: true`
    ╭─[.github/turboshard.yml:4:3]
  3 │ capabilities:
  4 │   shader-cache: {}

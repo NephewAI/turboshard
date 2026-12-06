@@ -7,23 +7,19 @@ use turboshard_plan::CapName;
 use super::check_place::CheckPlace;
 use super::invalid_setup_error::InvalidSetupError;
 use super::setup_checker::SetupChecker;
-use crate::setup_recipe::{SetupBody, SetupRecipe};
+use crate::setup_recipe::SetupRecipe;
 use crate::step_spec::StepSpec;
 use turboshard_config::StepId;
 
 impl SetupChecker<'_> {
-    /// The ids a setup's steps own: the capability's name for an action.
+    /// The ids a setup's steps own.
     fn collect_owned_ids(setup: &SetupRecipe) -> Vec<StepId> {
-        match &setup.body {
-            SetupBody::Action(_) => {
-                vec![StepId::from(setup.capability.to_string())]
-            }
-            SetupBody::Steps { steps, post } => steps
-                .iter()
-                .chain(post)
-                .filter_map(|step| StepSpec::from_job(step).ok()?.id)
-                .collect(),
-        }
+        setup
+            .steps
+            .iter()
+            .chain(&setup.post)
+            .filter_map(|step| StepSpec::from_job(step).ok()?.id)
+            .collect()
     }
 
     /// Fills the owners, reporting a capability or an id two setups share.

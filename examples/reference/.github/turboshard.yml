@@ -14,12 +14,11 @@ select:
   base: "" # affected only: ref to diff against; empty uses the PR base
   uncacheable: affected # tasks with cache: false - affected | always | never
 
-capabilities: {} # <name>: { host: false, setup: …, steps: […], after: [], setup-seconds: 0 }
-  #   setup: one action, as a path, owner/repo@sha or { uses, with, env };
-  #   steps: workflow steps, as a job holds them. One of the two for
-  #   each capability that isn't a host. post: steps run after the
-  #   tasks, last setup first. Clean-up is each
-  #   action's own post step; after: setups to start this one after
+capabilities: {} # <name>: { host: false, steps: […], post: […], after: [], setup-seconds: 0 }
+  #   steps: workflow steps, as a job holds them, for each capability
+  #   that isn't a host. post: steps run after the tasks, last setup
+  #   first. Clean-up is each action's own post step; after: setups to
+  #   start this one after
   # built in, as host capabilities: linux, macos, windows, x64, arm64
 
 weights: # durations come from the remote cache; these fill its gaps

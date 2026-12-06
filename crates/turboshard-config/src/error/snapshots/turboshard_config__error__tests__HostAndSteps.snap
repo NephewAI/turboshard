@@ -2,11 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db: a capability is exactly one of `host: true`, `setup` and `steps`, and has
-  │ more than one; keep one
+  × capabilities.db: a capability is exactly one of `host: true` and `steps`, and has both; keep
+  │ one
    ╭─[.github/turboshard.yml:4:3]
  3 │ capabilities:
  4 │   db:
    ·   ──
- 5 │     setup: $/.github/actions/db
+ 5 │     host: true
    ╰────

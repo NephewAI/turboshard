@@ -7,8 +7,6 @@ mod written_text;
 use turboshard_config::StepId;
 use turboshard_plan::EnvVar;
 
-use super::setup_recipe::ActionUse;
-
 /// A step's work.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StepWork {
@@ -48,32 +46,6 @@ pub(crate) struct StepSpec {
 }
 
 impl StepSpec {
-    /// The step that runs a setup's action, whose id is the capability's name.
-    pub(crate) fn build_action_step(
-        capability: &turboshard_plan::CapName,
-        used: &ActionUse,
-    ) -> Self {
-        Self {
-            id: Some(StepId::from(capability.to_string())),
-            name: None,
-            condition: None,
-            env: used
-                .env
-                .iter()
-                .map(|(k, v)| (k.clone(), String::from(v.as_str())))
-                .collect(),
-            tolerate: None,
-            work: StepWork::Uses {
-                uses: used.uses.to_string(),
-                with: used
-                    .with
-                    .iter()
-                    .map(|(k, v)| (k.0.clone(), String::from(v.as_str())))
-                    .collect(),
-            },
-        }
-    }
-
     /// Makes an absent `if` mean `always()`, as a post step's does.
     pub(crate) fn with_always_default(mut self) -> Self {
         self.condition.get_or_insert_with(|| "always()".to_owned());

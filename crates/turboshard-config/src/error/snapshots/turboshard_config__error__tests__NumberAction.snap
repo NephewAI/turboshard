@@ -2,11 +2,11 @@
 source: crates/turboshard-config/src/error/tests.rs
 expression: sample.render_report()?
 ---
-  × capabilities.db.setup: invalid type: integer `5`, expected an action as `$/path` or `owner/
-  │ repo@<sha>`, or a map with `uses`
+  × capabilities.db.steps.[0].uses: `5` has no `@<sha>`; pin the action to a full 40-digit commit
+  │ SHA
    ╭─[.github/turboshard.yml:5:5]
  4 │   db:
- 5 │     setup: 5
+ 5 │     steps:
    ·     ─────
- 6 │ pools:
+ 6 │       - uses: 5
    ╰────

@@ -10,17 +10,23 @@ select:
   run: misses # misses | affected | all
   uncacheable: affected # keep cache:false tasks only when affected
 
-capabilities: # setup: an action; steps: workflow steps, as a job holds them
+capabilities: # steps: workflow steps, as a job holds them
   macos: { host: true }
   kvm: { host: true }
   persistent: { host: true } # the box keeps node_modules between runs
   browser:
-    setup: $/.github/actions/playwright # its post step checks for crashes
     setup-seconds: 40
+    steps: # the action's post step checks for crashes
+      - id: browser
+        uses: $/.github/actions/playwright
   postgres:
-    setup: $/.github/actions/postgres # its post step stops the server
     setup-seconds: 3
-  native-linters: { setup: $/.github/actions/native-linters, setup-seconds: 15 }
+    steps: # the action's post step stops the server
+      - uses: $/.github/actions/postgres
+  native-linters:
+    setup-seconds: 15
+    steps:
+      - uses: $/.github/actions/native-linters
   vitest-cache:
     setup-seconds: 5
     steps: # the action saves in a post step
@@ -51,7 +57,10 @@ capabilities: # setup: an action; steps: workflow steps, as a job holds them
           path: ${{ runner.temp }}/mesa
           key: ${{ steps.shaders.outputs.prefix }}${{ github.sha }}
           restore-keys: ${{ steps.shaders.outputs.prefix }}
-  ios-caches: { setup: $/.github/actions/ios-caches, setup-seconds: 20 }
+  ios-caches:
+    setup-seconds: 20
+    steps:
+      - uses: $/.github/actions/ios-caches
   ios-simulator:
     setup-seconds: 30
     steps:

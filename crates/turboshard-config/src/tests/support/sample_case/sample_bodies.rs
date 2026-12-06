@@ -49,9 +49,9 @@ const EMPTY_PROFILE: &str = concat!(
     "profiles:\n  quick: []\n",
 );
 
-/// A capability with a setup and steps.
-const SETUP_AND_STEPS: &str = concat!(
-    "capabilities:\n  db:\n    setup: $/.github/actions/db\n",
+/// A capability that is a host and has steps.
+const HOST_AND_STEPS: &str = concat!(
+    "capabilities:\n  db:\n    host: true\n",
     "    steps:\n      - run: echo\n",
 );
 
@@ -59,9 +59,9 @@ const SETUP_AND_STEPS: &str = concat!(
 const HOST_WITH_SECONDS: &str =
     "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
 
-/// A post step on a setup action.
+/// A post step with no steps.
 const POST_WITHOUT_STEPS: &str =
-    "capabilities:\n  db: { setup: $/a, post: [{ run: x }] }\n";
+    "capabilities:\n  db: { post: [{ run: x }] }\n";
 
 /// A capacity with two probes.
 const TWO_PROBES: &str = concat!(
@@ -110,18 +110,18 @@ const TWO_PROBLEMS: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "profiles:\n  default: [ubunto]\n  quick: [ubuntu, mac]\n",
 );
-/// A setup map with a key it doesn't have.
-const SETUP_BOGUS: &str = concat!(
-    "capabilities:\n  db:\n    setup:\n",
-    "      uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
-    "      bogus: 1\n",
+/// A step with a key it doesn't have.
+const STEP_BOGUS: &str = concat!(
+    "capabilities:\n  db:\n    steps:\n",
+    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "        bogus: 1\n",
 );
 
-/// A setup input that is a list.
-const SETUP_LIST: &str = concat!(
-    "capabilities:\n  db:\n    setup:\n",
-    "      uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
-    "      with: { flag: [1] }\n",
+/// A step input that is a list.
+const STEP_LIST: &str = concat!(
+    "capabilities:\n  db:\n    steps:\n",
+    "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+    "        with: { flag: [1] }\n",
 );
 
 samples! {
@@ -135,11 +135,11 @@ samples! {
     EmptyProfile => EMPTY_PROFILE,
     /// A capability with nothing in it.
     EmptyCapability => "capabilities:\n  shader-cache: {}\n",
-    /// A capability with a setup and steps.
-    SetupAndSteps => SETUP_AND_STEPS,
+    /// A capability that is a host and has steps.
+    HostAndSteps => HOST_AND_STEPS,
     /// A host with a setup time.
     HostWithSeconds => HOST_WITH_SECONDS,
-    /// A post step on a setup action.
+    /// A post step with no steps.
     PostWithoutSteps => POST_WITHOUT_STEPS,
     /// A capacity with two probes.
     TwoProbes => TWO_PROBES,
@@ -150,7 +150,7 @@ samples! {
     /// An action pinned to a tag.
     UnpinnedAction => UNPINNED_ACTION,
     /// A Docker action.
-    DockerAction => "capabilities:\n  db:\n    setup: docker://postgres:16\n",
+    DockerAction => "capabilities:\n  db:\n    steps:\n      - uses: docker://postgres:16\n",
     /// A max of zero.
     ZeroMax => "max: 0\n",
     /// An unclosed template.
@@ -170,24 +170,24 @@ samples! {
     /// A capability with an empty list of steps.
     EmptySteps => "capabilities:\n  x:\n    steps: []\n",
     /// A local action with a relative path.
-    RelativeAction => "capabilities:\n  db:\n    setup: ./db\n",
+    RelativeAction => "capabilities:\n  db:\n    steps:\n      - uses: ./db\n",
     /// A local action with no path.
-    BareLocal => "capabilities:\n  db:\n    setup: \"$/\"\n",
+    BareLocal => "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n",
     /// A remote action with no repository.
     NoRepository => concat!(
-        "capabilities:\n  db:\n",
-        "    setup: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
+        "capabilities:\n  db:\n    steps:\n",
+        "      - uses: a@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
     ),
-    /// A setup that is not text.
-    NumberSetup => "capabilities:\n  db:\n    setup: 5\n",
+    /// An action that is not text.
+    NumberAction => "capabilities:\n  db:\n    steps:\n      - uses: 5\n",
     /// No tasks to run.
     NoTasks => VALID_POOL,
     /// Two unknown pools, reported together.
     TwoProblems => TWO_PROBLEMS,
     /// A config with no version.
     NoVersion => VALID_POOL,
-    /// A setup map with a key it doesn't have.
-    UnknownSetupKey => SETUP_BOGUS,
-    /// A setup input that is a list, not a scalar.
-    ListInput => SETUP_LIST,
+    /// A step with a key it doesn't have.
+    UnknownStepKey => STEP_BOGUS,
+    /// A step input that is a list, not a scalar.
+    ListInput => STEP_LIST,
 }

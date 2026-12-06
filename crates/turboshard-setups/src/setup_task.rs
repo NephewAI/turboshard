@@ -12,7 +12,7 @@ use super::run_error::RunError;
 use super::run_log::RunLog;
 use super::runner::{SetupRun, SharedSetupState, StepFrame};
 use super::settled_setup::{SettledSetup, SetupFuture};
-use super::setup_recipe::{SetupBody, SetupRecipe};
+use super::setup_recipe::SetupRecipe;
 use super::setup_timing::SetupTiming;
 use super::step_spec::StepSpec;
 use crate::failed_setup_error::FailedSetupError;
@@ -103,16 +103,10 @@ impl SetupTask {
         run: &mut SetupRun,
     ) -> Result<(), RunError> {
         let unsupported = |reason| InvalidSetupError::Unsupported { reason };
-        let (specs, post) = match &self.setup.body {
-            SetupBody::Action(used) => (
-                vec![StepSpec::build_action_step(&self.capability, used)],
-                Vec::new(),
-            ),
-            SetupBody::Steps { steps, post } => (
-                StepSpec::from_job_steps(steps).map_err(unsupported)?,
-                StepSpec::from_job_steps(post).map_err(unsupported)?,
-            ),
-        };
+        let specs =
+            StepSpec::from_job_steps(&self.setup.steps).map_err(unsupported)?;
+        let post =
+            StepSpec::from_job_steps(&self.setup.post).map_err(unsupported)?;
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));
         let result = run
             .run_steps(&specs, &frame, ConditionStatus::Success)

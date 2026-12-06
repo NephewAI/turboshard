@@ -52,7 +52,7 @@ pub(crate) fn build_base_config() -> Value {
         },
         "profiles": { "p": ["a"] },
         "capabilities": {
-            "c": { "setup": "$/x" },
+            "c": { "steps": [{ "uses": "$/x" }] },
             "s": { "steps": [{ "run": "echo" }] }
         }
     })

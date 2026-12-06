@@ -7,10 +7,10 @@ use super::check_place::CheckPlace;
 use super::invalid_setup_error::InvalidSetupError;
 use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
-use crate::setup_recipe::{ActionTarget, SetupBody, SetupRecipe};
+use crate::setup_recipe::{ActionTarget, SetupRecipe};
 use crate::step_spec::{StepSpec, StepWork};
 use gix_hash::ObjectId;
-use turboshard_config::{ActionRef, ActionRefError};
+use turboshard_config::ActionRefError;
 
 impl SetupChecker<'_> {
     /// Checks one setup, returning the ids its expressions read.
@@ -19,33 +19,11 @@ impl SetupChecker<'_> {
         setup: &SetupRecipe,
     ) -> BTreeSet<StepId> {
         let at = CheckPlace::from(setup.capability.clone());
-        match &setup.body {
-            SetupBody::Action(used) => {
-                let mut scan = StepScan::default();
-                let with = used.with.values().map(AsRef::<str>::as_ref);
-                let env = used.env.values().map(AsRef::<str>::as_ref);
-                with.chain(env)
-                    .for_each(|text| scan.scan_text(text, ScanScope::Config));
-                if let ActionRef::Local(path) = &used.uses {
-                    self.check_local_action(&at, path);
-                }
-                scan.problems
-                    .into_iter()
-                    .for_each(|p| self.report_problem(&at, p));
-                scan.reads
-            }
-            SetupBody::Steps { steps, post } => {
-                let specs = steps.iter().map(StepSpec::from_job);
-                let mut reads = self.check_steps(&at, specs, ScanScope::Config);
-                let post_specs = post.iter().map(StepSpec::from_job);
-                reads.extend(self.check_steps(
-                    &at,
-                    post_specs,
-                    ScanScope::Config,
-                ));
-                reads
-            }
-        }
+        let specs = setup.steps.iter().map(StepSpec::from_job);
+        let mut reads = self.check_steps(&at, specs, ScanScope::Config);
+        let post_specs = setup.post.iter().map(StepSpec::from_job);
+        reads.extend(self.check_steps(&at, post_specs, ScanScope::Config));
+        reads
     }
 
     /// Checks steps in order, returning the ids their expressions read.

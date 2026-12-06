@@ -1,10 +1,10 @@
-//! The timing keys that a setup and a steps capability share.
+//! The timing keys that a steps capability takes.
 
 use std::time::Duration;
 
 use turboshard_plan::CapName;
 
-use super::{CapabilityDefinition, CapabilityError, CapabilitySetup};
+use super::{CapabilityDefinition, CapabilityError};
 use crate::setup_step::SetupStep;
 
 /// The `after` and `setup-seconds` keys, as written.
@@ -29,18 +29,6 @@ impl SetupTiming {
             Ok(CapabilityDefinition::Host)
         } else {
             Err(CapabilityError::HostWithSetupKeys)
-        }
-    }
-
-    /// A capability set up by one action.
-    pub(super) fn into_action_capability(
-        self,
-        setup: CapabilitySetup,
-    ) -> CapabilityDefinition {
-        CapabilityDefinition::Action {
-            setup,
-            after: self.after,
-            setup_seconds: self.seconds.unwrap_or_default(),
         }
     }
 

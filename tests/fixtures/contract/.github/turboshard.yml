@@ -3,22 +3,24 @@ turbo:
   tasks: [contract]
 capabilities:
   composite:
-    setup:
-      uses: $/.github/actions/contract/composite
-      with: { who: contract }
+    steps:
+      - id: composite
+        uses: $/.github/actions/contract/composite
+        with: { who: contract }
   js:
-    setup:
-      uses: $/.github/actions/contract/js
-      with: { who: contract }
+    steps:
+      - id: js
+        uses: $/.github/actions/contract/js
+        with: { who: contract }
   report:
-    setup:
-      uses: $/.github/actions/contract/report
-      with:
-        composite: ${{ steps.composite.outputs.result }}
-        js: ${{ steps.js.outputs.result }}
-        dot: ${{ hashFiles('.contract-hash/.hidden') }}
-        negated: ${{ hashFiles('.contract-hash/**', '!.contract-hash/skip.log') }}
-        glob: ${{ hashFiles('.contract-hash/**/*.txt') }}
+    steps:
+      - uses: $/.github/actions/contract/report
+        with:
+          composite: ${{ steps.composite.outputs.result }}
+          js: ${{ steps.js.outputs.result }}
+          dot: ${{ hashFiles('.contract-hash/.hidden') }}
+          negated: ${{ hashFiles('.contract-hash/**', '!.contract-hash/skip.log') }}
+          glob: ${{ hashFiles('.contract-hash/**/*.txt') }}
 pools:
   linux:
     runs-on: starsling-ubuntu-26.04

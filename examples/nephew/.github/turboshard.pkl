@@ -17,16 +17,25 @@ capabilities {
   ["kvm"] { host = true }
   ["persistent"] { host = true } // the box keeps node_modules between runs
   ["browser"] {
-    setup = "$/.github/actions/playwright" // its post step checks for crashes
     `setup-seconds` = 40
+    steps { // the action's post step checks for crashes
+      new {
+        id = "browser"
+        uses = "$/.github/actions/playwright"
+      }
+    }
   }
   ["postgres"] {
-    setup = "$/.github/actions/postgres" // its post step stops the server
     `setup-seconds` = 3
+    steps { // the action's post step stops the server
+      new { uses = "$/.github/actions/postgres" }
+    }
   }
   ["native-linters"] {
-    setup = "$/.github/actions/native-linters"
     `setup-seconds` = 15
+    steps {
+      new { uses = "$/.github/actions/native-linters" }
+    }
   }
   ["vitest-cache"] {
     `setup-seconds` = 5
@@ -75,8 +84,10 @@ capabilities {
     }
   }
   ["ios-caches"] {
-    setup = "$/.github/actions/ios-caches"
     `setup-seconds` = 20
+    steps {
+      new { uses = "$/.github/actions/ios-caches" }
+    }
   }
   ["ios-simulator"] {
     `setup-seconds` = 30

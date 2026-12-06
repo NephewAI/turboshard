@@ -8,10 +8,10 @@ use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::CapName;
 
 use super::setup_timing::SetupTiming;
-use super::{CapabilityDefinition, CapabilityError, CapabilitySetup};
+use super::{CapabilityDefinition, CapabilityError};
 use crate::setup_step::SetupStep;
 
-/// What a task can need: exactly one of `host: true`, `setup` and `steps`.
+/// What a task can need: exactly one of `host: true` and `steps`.
 #[serde_as]
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
@@ -19,9 +19,6 @@ pub(super) struct RawCapability {
     /// `host: true`.
     #[serde(skip_serializing_if = "Option::is_none")]
     host: Option<bool>,
-    /// One action.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    setup: Option<CapabilitySetup>,
     /// Workflow steps.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[schemars(length(min = 1))]
@@ -50,16 +47,13 @@ impl TryFrom<RawCapability> for CapabilityDefinition {
             after: raw.after,
             seconds: raw.setup_seconds,
         };
-        match (host, raw.setup, raw.steps) {
-            (false, None, None) => Err(CapabilityError::NoKind),
-            (true, None, None) => timing.into_host_capability(),
-            (false, Some(setup), None) => {
-                Ok(timing.into_action_capability(setup))
-            }
-            (false, None, Some(steps)) => {
+        match (host, raw.steps) {
+            (false, None) => Err(CapabilityError::NoKind),
+            (true, None) => timing.into_host_capability(),
+            (false, Some(steps)) => {
                 timing.into_steps_capability(steps, raw.post)
             }
-            _ => Err(CapabilityError::SeveralKinds),
+            (true, Some(_)) => Err(CapabilityError::SeveralKinds),
         }
     }
 }
@@ -69,16 +63,6 @@ impl From<CapabilityDefinition> for RawCapability {
         match capability {
             CapabilityDefinition::Host => Self {
                 host: Some(true),
-                ..Self::default()
-            },
-            CapabilityDefinition::Action {
-                setup,
-                after,
-                setup_seconds,
-            } => Self {
-                setup: Some(setup),
-                after,
-                setup_seconds: Some(setup_seconds),
                 ..Self::default()
             },
             CapabilityDefinition::Steps {

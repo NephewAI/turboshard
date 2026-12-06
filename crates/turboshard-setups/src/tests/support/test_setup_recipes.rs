@@ -1,13 +1,12 @@
 //! Building setups for the scenarios.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::io;
-use turboshard_config::StepInput;
 
 use github_actions_models::workflow::job::Step;
-use turboshard_plan::{CapName, EnvVar};
+use turboshard_plan::CapName;
 
-use crate::{ActionUse, SetupBody, SetupRecipe};
+use crate::SetupRecipe;
 
 impl SetupRecipe {
     /// A setup running a local action with inputs.
@@ -25,17 +24,23 @@ impl SetupRecipe {
         text: &str,
         with: &[(&str, &str)],
     ) -> io::Result<Self> {
-        let used = ActionUse {
-            uses: text.parse().map_err(io::Error::other)?,
-            with: with
-                .iter()
-                .map(|(k, v)| (StepInput::from(*k), String::from(*v)))
-                .collect(),
-            env: BTreeMap::<EnvVar, String>::new(),
+        let uses = text.replacen("$/", "./", 1);
+        let inputs: String = with
+            .iter()
+            .map(|(key, value)| format!("    {key}: {value:?}\n"))
+            .collect();
+        let with = if inputs.is_empty() {
+            String::new()
+        } else {
+            format!("  with:\n{inputs}")
         };
+        let step = format!("- id: {name}\n  uses: {uses}\n{with}");
+        let steps: Vec<Step> =
+            serde_yaml_ng::from_str(&step).map_err(io::Error::other)?;
         Ok(Self {
             capability: CapName::from(name),
-            body: SetupBody::Action(used),
+            steps,
+            post: Vec::new(),
             after: BTreeSet::new(),
         })
     }
@@ -46,20 +51,15 @@ impl SetupRecipe {
             serde_yaml_ng::from_str(yaml).unwrap_or_default();
         Self {
             capability: CapName::from(name),
-            body: SetupBody::Steps {
-                steps,
-                post: Vec::new(),
-            },
+            steps,
+            post: Vec::new(),
             after: BTreeSet::new(),
         }
     }
 
     /// The same setup, with inline post steps written as YAML.
     pub(in super::super) fn with_post_yaml(mut self, yaml: &str) -> Self {
-        let post: Vec<Step> = serde_yaml_ng::from_str(yaml).unwrap_or_default();
-        if let SetupBody::Steps { post: written, .. } = &mut self.body {
-            *written = post;
-        }
+        self.post = serde_yaml_ng::from_str(yaml).unwrap_or_default();
         self
     }
 

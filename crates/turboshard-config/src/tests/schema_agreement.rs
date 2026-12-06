@@ -17,7 +17,10 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
 
 /// Each change to the valid config: where it lands and what it puts there.
 const EDITS: [(&str, &str); 11] = [
-    ("/capabilities/c", r#"{ "setup": "actions/cache@v4" }"#),
+    (
+        "/capabilities/c",
+        r#"{ "steps": [{ "uses": "actions/cache@v4" }] }"#,
+    ),
     (
         "/capabilities/s/steps/0",
         r#"{ "uses": "$/y", "with": { "a": ["b"] } }"#,
@@ -26,10 +29,13 @@ const EDITS: [(&str, &str); 11] = [
     ("/pools", "{}"),
     ("/profiles/p", "[]"),
     ("/capabilities/s", r#"{ "steps": [] }"#),
-    ("/capabilities/c", r#"{ "host": false, "setup": "$/x" }"#),
     (
         "/capabilities/c",
-        r#"{ "setup": "$/x", "after": ["s"], "setup-seconds": 3 }"#,
+        r#"{ "host": false, "steps": [{ "uses": "$/x" }] }"#,
+    ),
+    (
+        "/capabilities/c",
+        r#"{ "steps": [{ "uses": "$/x" }], "after": ["s"], "setup-seconds": 3 }"#,
     ),
     (
         "/capabilities/c",
@@ -43,7 +49,7 @@ const EDITS: [(&str, &str); 11] = [
 ];
 
 /// Edits the schema allows and loading refuses: exactly-one-of and not-both.
-const LEFT_TO_LOADING: [(&str, &str); 11] = [
+const LEFT_TO_LOADING: [(&str, &str); 10] = [
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",
@@ -57,17 +63,13 @@ const LEFT_TO_LOADING: [(&str, &str); 11] = [
         "/capabilities/s/steps/0",
         r#"{ "run": "x", "with": { "a": "b" } }"#,
     ),
-    ("/capabilities/c", r#"{ "host": true, "setup": "$/x" }"#),
+    (
+        "/capabilities/c",
+        r#"{ "host": true, "steps": [{ "uses": "$/x" }] }"#,
+    ),
     ("/capabilities/c", r#"{ "host": false }"#),
     ("/capabilities/c", r#"{ "host": true, "after": ["s"] }"#),
-    (
-        "/capabilities/c",
-        r#"{ "setup": "$/x", "steps": [{ "run": "x" }] }"#,
-    ),
-    (
-        "/capabilities/c",
-        r#"{ "setup": "$/x", "post": [{ "run": "x" }] }"#,
-    ),
+    ("/capabilities/c", r#"{ "post": [{ "run": "x" }] }"#),
     (
         "/pools/a/capacity",
         r#"{ "runner-group": "g", "repo-runners": true }"#,

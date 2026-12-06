@@ -1,14 +1,11 @@
-//! What the config says about a setup: the action to run, or the steps.
+//! What the config says about a setup: its steps and post steps.
 
 mod action_target;
 
-use std::collections::{BTreeMap, BTreeSet};
-use turboshard_config::StepInput;
+use std::collections::BTreeSet;
 
 use github_actions_models::workflow::job::Step;
-use turboshard_plan::{CapName, EnvVar};
-
-use turboshard_config::ActionRef;
+use turboshard_plan::CapName;
 
 pub(crate) use action_target::ActionTarget;
 
@@ -17,33 +14,10 @@ pub(crate) use action_target::ActionTarget;
 pub struct SetupRecipe {
     /// The capability this sets up.
     pub capability: CapName,
-    /// What runs.
-    pub body: SetupBody,
+    /// Steps as a job holds them.
+    pub steps: Vec<Step>,
+    /// The `post:` steps, run at the shard's end.
+    pub post: Vec<Step>,
     /// Setups that start before this one, beyond those whose outputs it reads.
     pub after: BTreeSet<CapName>,
-}
-
-/// What a setup runs.
-#[derive(Debug)]
-pub enum SetupBody {
-    /// One action, run as a step whose id is the capability's name.
-    Action(ActionUse),
-    /// Steps as a job holds them, and the `post:` steps run at the end.
-    Steps {
-        /// The steps.
-        steps: Vec<Step>,
-        /// The post steps.
-        post: Vec<Step>,
-    },
-}
-
-/// An action to run, with its inputs and env.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ActionUse {
-    /// Which action.
-    pub uses: ActionRef,
-    /// Its inputs; values may hold `${{ }}`.
-    pub with: BTreeMap<StepInput, String>,
-    /// Env for the step; values may hold `${{ }}`.
-    pub env: BTreeMap<EnvVar, String>,
 }

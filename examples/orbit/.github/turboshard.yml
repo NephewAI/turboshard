@@ -12,8 +12,9 @@ capabilities:
     steps: # workflow steps, as a job would hold them
       - run: pnpm --filter @orbit/e2e exec playwright install chromium
   postgres:
-    setup: $/.github/actions/postgres # an ordinary composite action, below
     setup-seconds: 5
+    steps:
+      - uses: $/.github/actions/postgres # an ordinary composite action, below
 
 weights:
   fallback:

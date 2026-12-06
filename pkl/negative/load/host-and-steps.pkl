@@ -1,4 +1,4 @@
-// A capability that is both a host trait and a setup.
+// A capability that is both a host trait and steps.
 amends "../../TurboShard.pkl"
 
 turbo { tasks { "test" } }
@@ -6,7 +6,7 @@ turbo { tasks { "test" } }
 capabilities {
   ["browser"] {
     host = true
-    setup = "$/.github/actions/browser"
+    steps { new { run = "echo" } }
   }
 }
 

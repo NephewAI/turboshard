@@ -42,10 +42,16 @@ impl RefusedSetup {
                 "        run: echo ${{ secrets.T }}\n"
             ),
             Self::MissingAction => {
-                "capabilities:\n  s:\n    setup: $/.github/actions/ghost\n"
+                concat!(
+                    "capabilities:\n  s:\n    steps:\n",
+                    "      - uses: $/.github/actions/ghost\n"
+                )
             }
             Self::BadLocalAction => {
-                "capabilities:\n  s:\n    setup: $/.github/actions/bad\n"
+                concat!(
+                    "capabilities:\n  s:\n    steps:\n",
+                    "      - uses: $/.github/actions/bad\n"
+                )
             }
         }
     }
@@ -56,7 +62,7 @@ impl RefusedSetup {
     const fn marker_text(self) -> &'static str {
         match self {
             Self::StepWithId => "- id: boom",
-            Self::MissingAction | Self::BadLocalAction => "setup:",
+            Self::MissingAction | Self::BadLocalAction => "steps:",
         }
     }
 }

@@ -6,19 +6,15 @@ use turboshard_config::{
 };
 use turboshard_setups::CheckError;
 
-/// Where the error's setup sits: its step, or its `setup`, `steps` or name.
+/// Where the error's setup sits: its step, or its `steps` or name.
 pub(super) fn find_error_place(
     loaded: &LoadedConfig,
     error: &CheckError,
 ) -> SourceSpan {
     let capabilities = KeyPath::from_root().with_key("capabilities");
     let capability = capabilities.with_key(error.capability.to_string());
-    let setup_key = match loaded.config.capabilities.get(&error.capability) {
-        Some(CapabilityDefinition::Action { .. }) => "setup",
-        _ => "steps",
-    };
     let path = find_step_index(loaded, error).map_or_else(
-        || capability.with_key(setup_key),
+        || capability.with_key("steps"),
         |at| capability.with_key("steps").with_key(at.to_string()),
     );
     loaded.source.key_span_at(&path)

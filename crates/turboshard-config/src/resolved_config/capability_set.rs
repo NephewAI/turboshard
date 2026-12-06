@@ -1,4 +1,4 @@
-//! How the planner sees the config's capabilities.
+//!How the planner sees the config's capabilities.
 
 use turboshard_plan::{CapabilityKind, CapabilitySet};
 
@@ -9,8 +9,7 @@ impl From<&CapabilityDefinition> for CapabilityKind {
     fn from(definition: &CapabilityDefinition) -> Self {
         match definition {
             CapabilityDefinition::Host => Self::Host,
-            CapabilityDefinition::Action { setup_seconds, .. }
-            | CapabilityDefinition::Steps { setup_seconds, .. } => {
+            CapabilityDefinition::Steps { setup_seconds, .. } => {
                 Self::Setup(*setup_seconds)
             }
         }

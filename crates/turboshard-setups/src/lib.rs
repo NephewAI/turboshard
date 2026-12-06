@@ -49,7 +49,7 @@ pub use setup_contexts::{
     RunnerValueError, SecretValue, SetupContexts,
 };
 pub use setup_exports::SetupExports;
-pub use setup_recipe::{ActionUse, SetupBody, SetupRecipe};
+pub use setup_recipe::SetupRecipe;
 pub use setup_timing::SetupTiming;
 pub use step_output::StepOutput;
 

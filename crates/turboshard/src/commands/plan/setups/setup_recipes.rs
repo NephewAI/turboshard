@@ -1,76 +1,40 @@
 //! Each capability's setup, as the runner takes it.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use github_actions_models::workflow::job::Step as JobStep;
 use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
-use turboshard_config::{
-    CapabilityDefinition, CapabilitySetup as ConfigSetup,
-    SetupStep as ConfigStep,
-};
-use turboshard_setups::{
-    ActionUse, CheckError, InvalidSetupError, SetupBody, SetupRecipe,
-};
+use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
+use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
 /// One capability's setup; none for a host trait.
 pub(super) fn build_setup_recipe(
     name: &CapName,
     capability: &CapabilityDefinition,
 ) -> Result<Option<SetupRecipe>, CheckError> {
-    let (body, after) = match capability {
-        CapabilityDefinition::Host => return Ok(None),
-        CapabilityDefinition::Action { setup, after, .. } => {
-            (Ok(read_action_setup(setup)), after)
-        }
+    match capability {
+        CapabilityDefinition::Host => Ok(None),
         CapabilityDefinition::Steps {
             steps, post, after, ..
-        } => (read_job_steps(steps, post), after),
-    };
-    let body = body.map_err(|reason| refuse_setup_as_written(name, &reason))?;
-    Ok(Some(SetupRecipe {
-        capability: name.clone(),
-        body,
-        after: after.iter().cloned().collect::<BTreeSet<_>>(),
-    }))
-}
-
-/// The action a setup runs, with its inputs and environment.
-fn read_action_setup(setup: &ConfigSetup) -> SetupBody {
-    let none = (BTreeMap::new(), BTreeMap::new());
-    let (uses, (with, env)) = match setup {
-        ConfigSetup::Bare(uses) => (uses, none),
-        ConfigSetup::WithInputs(map) => {
-            (&map.uses, (map.with.clone(), map.env.clone()))
+        } => {
+            let read = |list: &[ConfigStep]| {
+                list.iter()
+                    .map(|step| {
+                        read_job_step(step).map_err(|error| format!("{error}"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+                    .map_err(|reason| refuse_setup_as_written(name, &reason))
+            };
+            Ok(Some(SetupRecipe {
+                capability: name.clone(),
+                steps: read(steps)?,
+                post: read(post)?,
+                after: after.iter().cloned().collect::<BTreeSet<_>>(),
+            }))
         }
-    };
-    let with = with
-        .into_iter()
-        .map(|(name, text)| (name, text.0))
-        .collect();
-    let env = env.into_iter().map(|(name, text)| (name, text.0)).collect();
-    SetupBody::Action(ActionUse {
-        uses: uses.clone(),
-        with,
-        env,
-    })
-}
-
-/// The workflow steps a setup runs, and its post steps.
-fn read_job_steps(
-    steps: &[ConfigStep],
-    post: &[ConfigStep],
-) -> Result<SetupBody, String> {
-    let read = |list: &[ConfigStep]| {
-        list.iter()
-            .map(|step| read_job_step(step).map_err(|error| format!("{error}")))
-            .collect::<Result<Vec<_>, _>>()
-    };
-    Ok(SetupBody::Steps {
-        steps: read(steps)?,
-        post: read(post)?,
-    })
+    }
 }
 
 /// A config step as a workflow's job holds it.

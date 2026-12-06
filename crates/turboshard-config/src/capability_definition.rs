@@ -1,4 +1,4 @@
-//! What a task can need: a host trait, or a setup the shard runs.
+//! What a task can need: a host trait, or steps the shard runs.
 
 use std::time::Duration;
 
@@ -11,14 +11,12 @@ use super::setup_step::SetupStep;
 use raw_capability::RawCapability;
 
 mod capability_error;
-mod capability_setup;
 mod raw_capability;
 mod setup_timing;
 
 pub use capability_error::CapabilityError;
-pub use capability_setup::{ActionWithInputs, CapabilitySetup};
 
-/// A capability: exactly one of a host trait, one action, or steps.
+/// A capability: exactly one of a host trait or steps.
 ///
 /// # Examples
 ///
@@ -48,17 +46,6 @@ pub use capability_setup::{ActionWithInputs, CapabilitySetup};
 pub enum CapabilityDefinition {
     /// The runner has it already: `host: true`.
     Host,
-    /// A shard sets it up with one action.
-    Action {
-        /// The action.
-        setup: CapabilitySetup,
-        /// Setups this one starts after.
-        #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
-        after: Vec<CapName>,
-        /// What the setup takes, for planning.
-        #[generator((0..3_600u64).map_gen(Duration::from_secs))]
-        setup_seconds: Duration,
-    },
     /// A shard sets it up with workflow steps.
     Steps {
         /// The steps.

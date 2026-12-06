@@ -8,7 +8,6 @@ use crate::CapabilityDefinition;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 enum CapabilityKey {
     Host,
-    Setup,
     Steps,
     After,
     Seconds,
@@ -19,7 +18,6 @@ impl CapabilityKey {
     fn expected_line(self) -> &'static str {
         match self {
             Self::Host => "host: true",
-            Self::Setup => "setup: $/a",
             Self::Steps => "steps: [{ run: x }]",
             Self::After => "after: [a]",
             Self::Seconds => "setup-seconds: 3",
@@ -29,7 +27,7 @@ impl CapabilityKey {
 }
 
 #[test]
-fn a_capability_is_exactly_one_of_host_setup_and_steps() {
+fn a_capability_is_exactly_one_of_host_and_steps() {
     check!()
         .with_type::<BTreeSet<CapabilityKey>>()
         .for_each(|keys| {
@@ -38,14 +36,10 @@ fn a_capability_is_exactly_one_of_host_setup_and_steps() {
             let parsed = serde_yaml_ng::from_str::<CapabilityDefinition>(
                 &yaml.join("\n"),
             );
-            let kinds = [
-                CapabilityKey::Host,
-                CapabilityKey::Setup,
-                CapabilityKey::Steps,
-            ]
-            .iter()
-            .filter(|kind| keys.contains(kind))
-            .count();
+            let kinds = [CapabilityKey::Host, CapabilityKey::Steps]
+                .iter()
+                .filter(|kind| keys.contains(kind))
+                .count();
             let host_extras = keys.contains(&CapabilityKey::Host)
                 && (keys.contains(&CapabilityKey::After)
                     || keys.contains(&CapabilityKey::Seconds));
