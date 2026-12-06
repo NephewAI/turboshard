@@ -25337,6 +25337,10 @@ rec {
             features = [ "alloc" "arbitrary" ];
           }
           {
+            name = "gix-hash";
+            packageId = "gix-hash";
+          }
+          {
             name = "indexmap";
             packageId = "indexmap 2.14.2";
             features = [ "serde" ];
@@ -25570,6 +25574,10 @@ rec {
           {
             name = "github-actions-models";
             packageId = "github-actions-models";
+          }
+          {
+            name = "gix-hash";
+            packageId = "gix-hash";
           }
           {
             name = "percent-encoding";

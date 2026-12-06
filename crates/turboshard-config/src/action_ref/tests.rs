@@ -1,9 +1,10 @@
 //! Local action refs stay in the repository; remote ones must be pinned.
 
 use bolero::check;
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use gix_hash::ObjectId;
 
-use super::{ActionRef, ActionRefError, CommitSha};
+use super::{ActionRef, ActionRefError};
 
 /// One part of a path a test writes.
 #[derive(Debug, TypeGenerator)]
@@ -77,13 +78,14 @@ struct RemoteCase {
     #[generator(produce::<String>().with().chars('a'..='c').len(0usize..=2))]
     repo: String,
     /// The commit it is pinned to.
-    sha: CommitSha,
+    #[generator(produce::<[u8; 20]>().map_gen(ObjectId::from))]
+    sha: ObjectId,
 }
 
 #[test]
 fn a_remote_action_needs_a_named_owner_and_repo_and_a_sha() {
     check!().with_type::<RemoteCase>().for_each(|case| {
-        let text = format!("{}/{}@{}", case.owner, case.repo, case.sha.0);
+        let text = format!("{}/{}@{}", case.owner, case.repo, case.sha);
         let named = !case.owner.is_empty() && !case.repo.is_empty();
         assert_eq!(text.parse::<ActionRef>().is_ok(), named, "{text}");
     });
@@ -98,7 +100,7 @@ fn a_sha_is_forty_hex_digits_and_nothing_else() {
             let fill = if *hex { 'a' } else { 'g' };
             let text: String = std::iter::repeat_n(fill, *len).collect();
             let want = *hex && *len == 40;
-            assert_eq!(text.parse::<CommitSha>().is_ok(), want, "{text}");
+            assert_eq!(text.parse::<ObjectId>().is_ok(), want, "{text}");
         });
 }
 
@@ -108,7 +110,7 @@ fn an_action_reads_back_as_written_and_a_tag_is_refused() {
         let written = action.to_string();
         assert_eq!(&written.parse::<ActionRef>()?, action);
         if let ActionRef::Remote { sha, .. } = action {
-            let tagged = written.replace(&sha.0, "v4");
+            let tagged = written.replace(&sha.to_string(), "v4");
             assert!(tagged.parse::<ActionRef>().is_err(), "{tagged}");
         }
         Ok::<(), ActionRefError>(())

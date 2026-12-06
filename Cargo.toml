@@ -76,6 +76,7 @@ octocrab = "0.53"
 percent-encoding = "2"
 saphyr-parser = "0.0.6"
 secrecy = "0.10"
+gix-hash = "0.22"
 itertools = "0.14"
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }

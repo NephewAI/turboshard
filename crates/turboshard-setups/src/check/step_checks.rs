@@ -9,7 +9,8 @@ use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
 use crate::setup_recipe::{ActionTarget, SetupBody, SetupRecipe};
 use crate::step_spec::{StepSpec, StepWork};
-use turboshard_config::{ActionRef, ActionRefError, CommitSha};
+use gix_hash::ObjectId;
+use turboshard_config::{ActionRef, ActionRefError};
 
 impl SetupChecker<'_> {
     /// Checks one setup, returning the ids its expressions read.
@@ -103,7 +104,7 @@ impl SetupChecker<'_> {
             }
             Ok(ActionTarget::Local(path)) => self.check_local_action(at, &path),
             Ok(ActionTarget::Remote { at: git_ref, .. }) => {
-                let pinned = git_ref.parse::<CommitSha>().is_ok();
+                let pinned = git_ref.parse::<ObjectId>().is_ok();
                 if !pinned && scope == ScanScope::Config {
                     let given = uses.to_owned();
                     let pin = git_ref;

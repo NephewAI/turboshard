@@ -17,7 +17,7 @@ mod source_place;
 mod source_text;
 mod span;
 
-pub use action_ref::{ActionRef, ActionRefError, CommitSha, CommitShaError};
+pub use action_ref::{ActionRef, ActionRefError};
 pub use capability_definition::{
     ActionWithInputs, CapabilityDefinition, CapabilityError, CapabilitySetup,
 };

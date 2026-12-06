@@ -64,6 +64,7 @@ _: {
       "futures"
       "github-actions-expressions"
       "github-actions-models"
+      "gix-hash"
       "percent-encoding"
       "serde"
       "serde_json"
@@ -115,6 +116,7 @@ _: {
     crateDependencies.turboshard-config = [
       "bolero"
       "bolero-generator"
+      "gix-hash"
       "indexmap"
       "insta"
       "itertools"

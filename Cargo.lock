@@ -7547,6 +7547,7 @@ version = "1.0.0"
 dependencies = [
  "bolero",
  "bolero-generator",
+ "gix-hash",
  "indexmap 2.14.2",
  "insta",
  "itertools 0.14.0",
@@ -7608,6 +7609,7 @@ dependencies = [
  "futures",
  "github-actions-expressions",
  "github-actions-models",
+ "gix-hash",
  "percent-encoding",
  "serde",
  "serde_json",

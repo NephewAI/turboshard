@@ -5,14 +5,13 @@ use std::str::FromStr;
 
 use std::path::{Component, Path};
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
+use gix_hash::ObjectId;
 
 mod action_ref_error;
 mod action_ref_serde;
-mod commit_sha;
 
 pub use action_ref_error::ActionRefError;
-pub use commit_sha::{CommitSha, CommitShaError};
 
 /// A local action, or a remote one pinned to a full commit SHA.
 ///
@@ -42,7 +41,8 @@ pub enum ActionRef {
         #[generator(crate::generate_optional_text())]
         path: Option<String>,
         /// The commit.
-        sha: CommitSha,
+        #[generator(produce::<[u8; 20]>().map_gen(ObjectId::from))]
+        sha: ObjectId,
     },
 }
 
@@ -95,7 +95,7 @@ impl ActionRef {
             .split_once('@')
             .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
         let sha =
-            pin.parse::<CommitSha>()
+            pin.parse::<ObjectId>()
                 .map_err(|_| ActionRefError::NotASha {
                     given: given(),
                     pin: pin.to_owned(),
@@ -132,7 +132,7 @@ impl fmt::Display for ActionRef {
                 if let Some(path) = path {
                     write!(f, "/{path}")?;
                 }
-                write!(f, "@{}", sha.0)
+                write!(f, "@{sha}")
             }
         }
     }
