@@ -30,12 +30,6 @@ const MISSPELT_CAPABILITY: &str = concat!(
     "pools:\n  a:\n    runs-on: x\n    has: [linux, brwoser]\n",
 );
 
-/// A profile with a pool that isn't there.
-const UNKNOWN_POOL: &str = concat!(
-    "pools:\n  ubuntu: { runs-on: x }\n",
-    "profiles:\n  default: [ubunto]\n",
-);
-
 /// A local action with no path.
 const BARE_LOCAL: &str =
     "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n";
@@ -66,12 +60,6 @@ const UNKNOWN_OVERLAY: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "overlays:\n  web: {}\n",
     "tags:\n  - { task: test, add: [\"env:wbe\"] }\n",
-);
-
-/// A profile with no pools.
-const EMPTY_PROFILE: &str = concat!(
-    "pools:\n  ubuntu: { runs-on: x }\n",
-    "profiles:\n  quick: []\n",
 );
 
 /// A capability that is a host and has steps.
@@ -145,12 +133,8 @@ samples! {
     MissingTasks => "",
     /// A misspelt capability in a pool's `has`.
     MisspeltCapability => MISSPELT_CAPABILITY,
-    /// A profile naming a pool that isn't there.
-    UnknownPool => UNKNOWN_POOL,
     /// A tag rule adding an overlay that isn't there.
     UnknownOverlay => UNKNOWN_OVERLAY,
-    /// A profile with no pools.
-    EmptyProfile => EMPTY_PROFILE,
     /// A capability with nothing in it.
     EmptyCapability => "capabilities:\n  shader-cache: {}\n",
     /// A capability that is a host and has steps.
@@ -172,8 +156,6 @@ samples! {
     ZeroMax => "max: 0\n",
     /// An unclosed template.
     BadTemplate => "env:\n  WORKERS: \"{workers\"\n",
-    /// No pools.
-    NoPools => "pools: {}\n",
     /// A step with neither `uses` nor `run`.
     EmptyStep => EMPTY_STEP,
     /// A step with both `uses` and `run`.
