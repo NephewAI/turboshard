@@ -9,6 +9,8 @@ pub struct ShardSignals(#[debug(skip)] pub(crate) SignalHandler);
 impl ShardSignals {
     /// Listens for the process's Ctrl-C and termination signals.
     ///
+    /// # Examples
+    ///
     /// ```
     /// use turboshard_turbo::shard::ShardSignals;
     ///

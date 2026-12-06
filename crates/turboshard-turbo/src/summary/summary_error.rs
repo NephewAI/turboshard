@@ -7,9 +7,9 @@ pub enum SummaryError {
     #[error("turbo wrote no run summary under .turbo/runs")]
     Missing,
     /// The directory or file could not be read.
-    #[error("couldn't read the run summary: {0}")]
+    #[error("couldn't read the run summary")]
     Io(#[from] std::io::Error),
     /// The file is not a summary.
-    #[error("the run summary doesn't parse: {0}")]
+    #[error("the run summary doesn't parse")]
     Parse(#[from] serde_json::Error),
 }

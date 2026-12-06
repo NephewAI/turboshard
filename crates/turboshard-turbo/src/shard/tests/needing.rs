@@ -56,7 +56,7 @@ impl TaskGraph {
         seen
     }
 
-    /// What each gate asks: every scripted task and what it waits on, no-ops too.
+    /// What each gate asks: scripted tasks and what they wait on, no-ops too.
     fn find_expected_gates(
         &self,
         listed: &BTreeSet<TaskKey>,

@@ -41,12 +41,15 @@ impl RemoteCache {
 
     /// Builds the cache from the `TURBO_*` values alone, in a tokio runtime.
     ///
+    /// # Examples
+    ///
     /// ```
     /// use turboshard_turbo::cache::{CacheError, RemoteCache};
     /// use turboshard_turbo::settings::TurboSettings;
     ///
     /// let staging = "relative".into();
-    /// let made = RemoteCache::connect_remote_cache(&TurboSettings::default(), staging);
+    /// let settings = TurboSettings::default();
+    /// let made = RemoteCache::connect_remote_cache(&settings, staging);
     /// assert!(matches!(made, Err(CacheError::Setup(_))));
     /// ```
     pub fn connect_remote_cache(

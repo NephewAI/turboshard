@@ -20,6 +20,8 @@ impl Default for TerminalLogger {
 impl TerminalLogger {
     /// Registers this logger with turbo; only the first registration takes.
     ///
+    /// # Examples
+    ///
     /// ```
     /// use turboshard_turbo::terminal_logger::TerminalLogger;
     ///

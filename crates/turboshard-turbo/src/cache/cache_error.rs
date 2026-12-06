@@ -10,10 +10,10 @@ pub enum CacheError {
     #[error("the remote cache failed: {0}")]
     Cache(String),
     /// The staged file could not be written or read.
-    #[error("couldn't stage the value: {0}")]
+    #[error("couldn't stage the value")]
     Stage(#[from] std::io::Error),
     /// The value is not the JSON this build writes.
-    #[error("the stored value doesn't parse: {0}")]
+    #[error("the stored value doesn't parse")]
     Value(#[from] serde_json::Error),
 }
 
