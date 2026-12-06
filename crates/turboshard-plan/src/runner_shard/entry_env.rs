@@ -6,7 +6,7 @@ use super::ShardRenderer;
 use crate::env_overlay::EnvOverlay;
 use crate::names::{EnvVar, Rendered};
 use crate::plan_error::PlanError;
-use crate::shard_template::{OverlayCondition, ShardTemplate};
+use crate::shard_template::ShardTemplate;
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;
 use crate::template_context::TemplateContext;
@@ -42,9 +42,7 @@ impl ShardRenderer<'_, '_> {
         named
             .filter(|overlay| !overlay.except.contains(id))
             .map(|overlay| {
-                if Self::can_apply_overlay(overlay, ctx)?
-                    == OverlayCondition::Applies
-                {
+                if Self::can_apply_overlay(overlay, ctx)? {
                     Self::render_templates(overlay.set.iter(), ctx)
                 } else {
                     Ok(RenderedEnv::new())
@@ -60,10 +58,8 @@ impl ShardRenderer<'_, '_> {
     fn can_apply_overlay(
         overlay: &EnvOverlay,
         ctx: &TemplateContext<'_>,
-    ) -> Result<OverlayCondition, PlanError> {
+    ) -> Result<bool, PlanError> {
         let when = overlay.when.as_ref();
-        when.map_or(Ok(OverlayCondition::Applies), |when| {
-            Ok(OverlayCondition::from(&when.render_shard(ctx)?))
-        })
+        when.map_or(Ok(true), |when| Ok(when.render_shard(ctx)?.is_truthy()))
     }
 }

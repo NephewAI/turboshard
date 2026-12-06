@@ -17,12 +17,7 @@ fn only_empty_and_false_skip_an_overlay() {
                 3 => ("False".to_owned(), false),
                 _ => (format!("{}x", other.0), false),
             };
-            let want = if skipped {
-                OverlayCondition::Skipped
-            } else {
-                OverlayCondition::Applies
-            };
-            assert_eq!(OverlayCondition::from(&Rendered(text)), want);
+            assert_eq!(Rendered(text).is_truthy(), !skipped);
         });
 }
 

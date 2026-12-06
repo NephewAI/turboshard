@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use super::template_var::is_variable_name;
 use super::{ShardTemplate, TemplateError, TemplatePart, TemplateVar};
-use crate::names::{InputText, ReasonText, TemplateText};
+use crate::names::{InputText, ReasonText};
 
 /// Reads a template's characters into parts.
 struct TemplateReader<'a> {
@@ -34,7 +34,7 @@ impl<'a> TemplateReader<'a> {
     fn flush_literal(&mut self) {
         if !self.text.is_empty() {
             let text = std::mem::take(&mut self.text);
-            self.parts.push(TemplatePart::Text(TemplateText(text)));
+            self.parts.push(TemplatePart::Text(text));
         }
     }
 
