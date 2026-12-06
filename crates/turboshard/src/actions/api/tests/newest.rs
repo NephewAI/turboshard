@@ -8,7 +8,8 @@ use super::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
-use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{NewestRuns, RunQuery};
 
 /// The newest runs a read asks for, out of three pages of a hundred.
 struct NewestCase(u8);
@@ -41,7 +42,7 @@ impl NewestCase {
         let case = ApiCase::open_case()?;
         let served = Self::serve_three_pages(&case).await;
         let query = RunQuery {
-            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            workflow: Utf8PathBuf::from(BUILD_FILE),
             newest: Some(NewestRuns(self.0)),
             ..RunQuery::default()
         };

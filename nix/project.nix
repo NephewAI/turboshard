@@ -22,6 +22,7 @@ _: {
       "assert_cmd"
       "bolero"
       "bolero-generator"
+      "camino"
       "color-eyre"
       "envy"
       "eyre"

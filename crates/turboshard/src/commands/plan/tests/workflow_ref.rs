@@ -40,7 +40,7 @@ fn a_workflow_ref_is_stripped_to_its_path_in_this_repository() {
             let found = WorkflowHub::workflow_path(&given, &repository);
             let expected = format!(".github/workflows/{file}.yml");
             assert_eq!(
-                found.map(|path| path.0),
+                found.map(String::from),
                 (!foreign).then_some(expected)
             );
         });

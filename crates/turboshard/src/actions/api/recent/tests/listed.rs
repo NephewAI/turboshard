@@ -11,7 +11,7 @@ use jiff::Timestamp;
 use serde_json::Value;
 
 use super::{RUNS, WORKFLOW};
-use crate::actions::api::WorkflowPath;
+use camino::Utf8PathBuf;
 use crate::actions::api::recent::RunRef;
 use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
@@ -118,7 +118,7 @@ impl ListedRun {
         let github = case.github_client(support::TOKEN)?;
         let found = github
             .recent_runs(
-                &WorkflowPath(WORKFLOW.to_owned()),
+                &Utf8PathBuf::from(WORKFLOW),
                 "main",
                 Duration::from_secs(10),
             )

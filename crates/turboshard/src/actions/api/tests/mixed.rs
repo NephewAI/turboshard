@@ -10,7 +10,8 @@ use super::support::{
     set_example_fields, set_head_repository,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
-use crate::actions::api::{RunQuery, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{RunQuery};
 
 /// Where a listed run's code came from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -65,7 +66,7 @@ impl MixedRuns {
         let body = make_list_answer("workflow_runs", &runs, runs.len());
         case.serve_body(&case.repo_path(BUILD_RUNS), body).await;
         let query = RunQuery {
-            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            workflow: Utf8PathBuf::from(BUILD_FILE),
             ..RunQuery::default()
         };
         let found = case

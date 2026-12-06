@@ -36,7 +36,7 @@ impl GitHubClient {
         let want = query.newest.map_or(PageGoal::All, |newest| {
             PageGoal::AtLeast(usize::from(newest.0))
         });
-        let workflow = PathSegment(&query.workflow.0);
+        let workflow = PathSegment(query.workflow.as_str());
         let path =
             format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
         let path = &path;

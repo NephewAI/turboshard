@@ -1,5 +1,6 @@
 [dependencies]
 actions-rs = { workspace = true }
+camino = { workspace = true }
 askama = { workspace = true }
 jiff = { workspace = true }
 http = { workspace = true }

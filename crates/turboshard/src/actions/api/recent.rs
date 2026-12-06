@@ -1,5 +1,6 @@
 //! The newest finished runs of this workflow, whose plans may still be cached.
 
+use camino::Utf8PathBuf;
 use std::cmp::Reverse;
 use std::time::Duration;
 
@@ -7,7 +8,7 @@ use turboshard_plan::{RunAttempt, RunId};
 
 use super::deadline::run_with_deadline;
 use super::{
-    GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus, WorkflowPath,
+    GitHubClient, GitHubError, NewestRuns, RunQuery, RunStatus,
     WorkflowRun,
 };
 
@@ -36,7 +37,7 @@ impl GitHubClient {
     /// The three newest completed default-branch pushes and merge-queue runs.
     pub async fn recent_runs(
         &self,
-        workflow: &WorkflowPath,
+        workflow: &Utf8PathBuf,
         default_branch: &str,
         budget: Duration,
     ) -> Result<Vec<RunRef>, GitHubError> {
@@ -62,7 +63,7 @@ impl GitHubClient {
     /// The newest finished runs an `event` started, warning when it fails.
     async fn list_finished(
         &self,
-        workflow: &WorkflowPath,
+        workflow: &Utf8PathBuf,
         branch: Option<String>,
         event: &str,
         budget: Duration,

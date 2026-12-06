@@ -2,7 +2,8 @@
 
 use super::event_file::EventFile;
 use crate::actions::api::recent::RunRef;
-use crate::actions::api::{GitHubClient, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{GitHubClient};
 use crate::commands::GitHubUnavailableError;
 use crate::environment::ProcessEnvironment;
 use turboshard_turbo::cache::RunKey;
@@ -13,7 +14,7 @@ pub(in crate::commands::plan) struct WorkflowHub {
     /// The REST client, signed in with the run's token.
     pub(in crate::commands::plan) client: GitHubClient,
     /// The workflow file that is running.
-    pub(in crate::commands::plan) workflow: WorkflowPath,
+    pub(in crate::commands::plan) workflow: Utf8PathBuf,
     /// The default branch, where recent plans come from.
     pub(in crate::commands::plan) default_branch: String,
     /// The repository, for plan keys.
@@ -48,11 +49,11 @@ impl WorkflowHub {
     pub(in crate::commands::plan) fn workflow_path(
         given: &str,
         repository: &str,
-    ) -> Option<WorkflowPath> {
+    ) -> Option<Utf8PathBuf> {
         let text = given;
         let (path, _) = text.split_once('@').unwrap_or((text, ""));
         let path = path.strip_prefix(&format!("{repository}/"))?;
-        Some(WorkflowPath(path.to_owned()))
+        Some(Utf8PathBuf::from(path))
     }
 
     /// The key a run attempt's plan is stored under.

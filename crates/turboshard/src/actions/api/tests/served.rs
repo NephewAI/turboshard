@@ -9,7 +9,8 @@ use super::support::{
     set_head_repository, take_first_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
-use crate::actions::api::{RunQuery, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{RunQuery};
 
 impl ExampleListing {
     /// Serves every example under the case's own paths.
@@ -47,7 +48,7 @@ impl ExampleListing {
         let github = case.github_client(support::TOKEN)?;
         let group = "Default".to_owned();
         let query = RunQuery {
-            workflow: WorkflowPath(BUILD_FILE.to_owned()),
+            workflow: Utf8PathBuf::from(BUILD_FILE),
             ..RunQuery::default()
         };
         let org = case.repo_slug().owner;

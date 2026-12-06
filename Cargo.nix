@@ -25161,6 +25161,10 @@ rec {
             features = [ "alloc" "arbitrary" ];
           }
           {
+            name = "camino";
+            packageId = "camino";
+          }
+          {
             name = "color-eyre";
             packageId = "color-eyre";
           }

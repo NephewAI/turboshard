@@ -1,7 +1,8 @@
 //! This run, and the query for the runs of its workflow, event and branch.
 
 use super::RunError;
-use crate::actions::api::{NewestRuns, RunQuery, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{NewestRuns, RunQuery};
 use turboshard_plan::RunId;
 use turboshard_setups::RunContext;
 
@@ -49,7 +50,7 @@ impl TryFrom<&RunContext> for SameWorkflow {
         let file = workflow.as_str().split('@').next().unwrap_or_default();
         let file = file.rsplit('/').next().unwrap_or_default();
         let query = RunQuery {
-            workflow: WorkflowPath(file.to_owned()),
+            workflow: Utf8PathBuf::from(file),
             branch: Some(branch),
             event: Some(event.clone()),
             newest: Some(NEWEST),

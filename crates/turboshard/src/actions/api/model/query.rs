@@ -1,13 +1,14 @@
 //! Which workflow runs to list.
 
 use super::RunStatus;
-use crate::actions::api::{NewestRuns, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{NewestRuns};
 
 /// Which workflow runs to list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunQuery {
     /// Only runs of this workflow file.
-    pub workflow: WorkflowPath,
+    pub workflow: Utf8PathBuf,
     /// Only runs on this branch.
     pub branch: Option<String>,
     /// Only runs an event started.

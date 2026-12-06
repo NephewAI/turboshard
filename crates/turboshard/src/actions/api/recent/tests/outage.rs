@@ -13,7 +13,8 @@ use crate::actions::api::tests::support::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
-use crate::actions::api::{GitHubError, WorkflowPath};
+use camino::Utf8PathBuf;
+use crate::actions::api::{GitHubError};
 
 /// What one of the two listings does.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -99,7 +100,7 @@ impl OutageCase {
         self.serve_listing(self.pushed, 1, &case, false).await;
         self.serve_listing(self.queued, 3, &case, true).await;
         let github = case.github_client(support::TOKEN)?;
-        let workflow = WorkflowPath(WORKFLOW.to_owned());
+        let workflow = Utf8PathBuf::from(WORKFLOW);
         let main = "main".to_owned();
         let found = github.recent_runs(&workflow, &main, BUDGET).await;
         match found {
