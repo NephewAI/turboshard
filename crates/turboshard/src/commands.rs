@@ -29,7 +29,6 @@ pub use self::run::{
 };
 pub use self::run_key::MissingRunVariableError;
 pub use self::stored_plan::{PlannedHash, StoredPlan};
-use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::{ActionInputs, EnvironmentError, ProcessEnvironment};
 use turboshard_config::StepInput;
 use turboshard_setups::protocol::ActionOutput;
@@ -120,13 +119,7 @@ impl ChosenCommand {
         match self {
             Self::Plan(inputs) => inputs.run_live(environment).await,
             Self::Run(inputs) => {
-                let shard =
-                    ShardRun::new(&inputs, environment).map_err(|error| {
-                        DiagnosticReport::build_failure_report(
-                            error,
-                            environment.no_color,
-                        )
-                    })?;
+                let shard = ShardRun::new(&inputs, environment)?;
                 shard.execute_shard().await
             }
             Self::Gate(inputs) => inputs.judge_run(environment).await,

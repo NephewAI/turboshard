@@ -36,9 +36,9 @@ pub(super) struct TagSite {
 
 /// The problem a failure holds, when it is a tag's.
 pub(super) fn find_tag_problem(
-    failure: eyre::Report,
+    failure: Result<RefusedTagError, PlanError>,
 ) -> Option<RefusedTagError> {
-    failure.downcast().ok()
+    failure.ok()
 }
 
 impl TagSite {

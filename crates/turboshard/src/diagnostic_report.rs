@@ -5,10 +5,7 @@ use miette::{
 };
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
-use turboshard_config::ConfigError;
-
-use crate::commands::{LocatedCheckErrors, RefusedTagError};
-use crate::environment::NoColor;
+use crate::environment::{NoColor, ProcessEnvironment};
 use crate::logging::ANNOTATION_TARGET;
 
 /// A diagnostic, drawn for the step log and annotated for the run page.
@@ -16,31 +13,13 @@ use crate::logging::ANNOTATION_TARGET;
 pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 
 impl DiagnosticReport<'_> {
-    /// A failed command's report: a located failure has its annotations
-    /// raised and is drawn once; any other is left as it is.
+    /// A failed command's report: annotations raised, the report drawn once.
     pub(crate) fn build_failure_report(
-        report: eyre::Report,
+        error: &dyn Diagnostic,
         no_color: NoColor,
     ) -> eyre::Report {
-        let drawn = Self::find_located(&report).map(|found| {
-            found.raise_annotations();
-            found.render_report(no_color)
-        });
-        drawn.map_or(report, eyre::Report::msg)
-    }
-
-    /// The diagnostic with source spans that a report was made from.
-    pub(crate) fn find_located(
-        report: &eyre::Report,
-    ) -> Option<DiagnosticReport<'_>> {
-        let config = report.downcast_ref::<ConfigError>();
-        let setups = report.downcast_ref::<LocatedCheckErrors>();
-        let tag = report.downcast_ref::<RefusedTagError>();
-        let found: Option<&dyn Diagnostic> = config
-            .map(|error| error as &dyn Diagnostic)
-            .or_else(|| setups.map(|error| error as &dyn Diagnostic))
-            .or_else(|| tag.map(|error| error as &dyn Diagnostic));
-        found.map(DiagnosticReport)
+        DiagnosticReport(error).raise_annotations();
+        eyre::Report::msg(DiagnosticReport(error).render_report(no_color))
     }
 
     /// The report with its source snippets, in color unless `NO_COLOR` asks.
@@ -112,6 +91,13 @@ impl DiagnosticReport<'_> {
                 help.unwrap_or_default()
             ))
         })
+    }
+}
+
+impl ProcessEnvironment {
+    /// A located failure as the report the run page and the log show.
+    pub(crate) fn draw_located(&self, error: &dyn Diagnostic) -> eyre::Report {
+        DiagnosticReport::build_failure_report(error, self.no_color)
     }
 }
 

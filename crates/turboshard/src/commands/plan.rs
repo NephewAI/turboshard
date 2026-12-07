@@ -13,7 +13,7 @@ mod tag_sites;
 
 use std::io::{self, Write};
 
-use self::config_options::{load_options, read_config};
+use self::config_options::{load_options, pick_profile, read_config};
 use self::github::EventFile;
 use self::github_view::hash_and_look_up;
 use self::plan_file::store_plan_in_cache;
@@ -24,7 +24,6 @@ pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
 use self::tag_sites::TagSites;
 use super::CheckoutWorkspace;
 use super::command_inputs::{PlanInputs, VerifyWalks};
-use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
@@ -45,14 +44,7 @@ impl PlanInputs {
             .open_protocol()
             .wrap_err("couldn't open the runner's files")?;
         let mut log = io::stdout();
-        self.run_plan(environment, &mut protocol, &mut log)
-            .await
-            .map_err(|error| {
-                DiagnosticReport::build_failure_report(
-                    error,
-                    environment.no_color,
-                )
-            })
+        self.run_plan(environment, &mut protocol, &mut log).await
     }
 
     /// Hashes with turbo's stock walk too when `verify` is on, and logs a pass.
@@ -79,13 +71,13 @@ impl PlanInputs {
         log: &mut impl Write,
     ) -> eyre::Result<()> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
-        let loaded = read_config(self, &workspace)?;
+        let loaded = read_config(self, &workspace, environment)?;
         let event =
             EventFile::read_event_file(environment.run.event_path.as_deref());
         let run = self.scope.unwrap_or(loaded.config.select.run);
         let staging = workspace.temp.clone();
         let options = load_options(&loaded, &event, environment, run, staging);
-        let selected = loaded.config.select_profile(&self.profile, self.max)?;
+        let selected = pick_profile(self, &loaded, environment)?;
         let probes = &selected.probes;
         let hashing =
             hash_and_look_up(environment, &workspace, &options, &event, probes);
@@ -97,7 +89,7 @@ impl PlanInputs {
         let request =
             build_request(self, &selected, workflow, &graph.graph, observed)?;
         let sites = TagSites::new(&workspace.root, &graph.packages);
-        let plan = sites.plan_or_blame_tag(&request)?;
+        let plan = sites.plan_or_blame_tag(&request, environment)?;
         PlanReport {
             plan: &plan,
             defer_to: self.defer_to,

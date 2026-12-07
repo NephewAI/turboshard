@@ -15,6 +15,7 @@ use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 use self::tag_literal::TagLiteral;
 use self::tag_refusal::TagRefusal;
 use super::RefusedTagError;
+use crate::environment::ProcessEnvironment;
 
 /// The turbo.json names turbo reads, in the order it prefers.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];
@@ -52,28 +53,33 @@ impl<'a> TagSites<'a> {
     pub(super) fn plan_or_blame_tag(
         &self,
         request: &PlanRequest,
+        environment: &ProcessEnvironment,
     ) -> eyre::Result<ShardPlan> {
         let planned = tracing::debug_span!("plan_shards")
             .in_scope(|| request.plan_shards());
-        planned.map_err(|error| self.blame_error_on_tag(error))
+        planned.map_err(|error| {
+            self.blame_error_on_tag(error)
+                .map_or_else(eyre::Report::new, |refused| {
+                    environment.draw_located(&refused)
+                })
+        })
     }
 
-    /// The failure for `error`, with its tag's place when it refuses a tag.
-    fn blame_error_on_tag(&self, error: PlanError) -> eyre::Report {
-        match TagRefusal::from_plan_error(&error) {
-            Some(refused) => {
-                let (src, at) = self.locate_tag_place(&refused).unzip();
-                eyre::Report::new(RefusedTagError {
-                    src,
-                    at,
-                    help: refused
-                        .near
-                        .map(|near| format!("did you mean `{near}`?")),
-                    error,
-                })
-            }
-            None => eyre::Report::new(error),
-        }
+    /// The tag `error` refuses with its place, else the error as it was.
+    fn blame_error_on_tag(
+        &self,
+        error: PlanError,
+    ) -> Result<RefusedTagError, PlanError> {
+        let Some(refused) = TagRefusal::from_plan_error(&error) else {
+            return Err(error);
+        };
+        let (src, at) = self.locate_tag_place(&refused).unzip();
+        Ok(RefusedTagError {
+            src,
+            at,
+            help: refused.near.map(|near| format!("did you mean `{near}`?")),
+            error,
+        })
     }
 
     /// The best place for the tag: the package's file, then the root's.

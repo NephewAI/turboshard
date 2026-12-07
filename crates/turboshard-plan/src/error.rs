@@ -105,10 +105,7 @@ pub enum PlanError {
         name: CapName,
     },
     /// A word of a rendered `except` that is no task id.
-    #[error(
-        "`{word}` in the rendering of `{template}` is not a task id; \
-         write `package#task`"
-    )]
+    #[error("`{word}` in `{template}` is no task id; write `package#task`")]
     BadTaskId {
         /// The template as written.
         template: InputText,
@@ -116,16 +113,10 @@ pub enum PlanError {
         word: InputText,
     },
     /// The keys don't ascend, so a position isn't the key's rank.
-    #[error(
-        "task {0} is not after the task before it in key order; \
-         sort the tasks by key"
-    )]
+    #[error("task {0} is not after the task before it in key order")]
     UnorderedTasks(TaskKey),
     /// A dependency points past the last task.
-    #[error(
-        "task {task} depends on position {index:?}, past the last task; \
-         list only tasks that are in the request"
-    )]
+    #[error("task {task} depends on position {index:?}, past the last task")]
     DependencyOutOfRange {
         /// The task that lists it.
         task: TaskKey,
@@ -137,10 +128,8 @@ pub enum PlanError {
     SelfDependency(TaskKey),
     /// Tasks need what no eligible pool offers.
     #[error(
-        "{} task(s) have no eligible pool: {}. \
-         add the missing host capabilities to a pool's `has`, \
-         remove a refusal, or add a pool to the profile",
-        .tasks.len(),
+        "no eligible pool for {}. Add the missing host capabilities to a \
+         pool's `has`, remove a refusal, or add a pool to the profile",
         .tasks.iter().join(", ")
     )]
     NoEligiblePool {

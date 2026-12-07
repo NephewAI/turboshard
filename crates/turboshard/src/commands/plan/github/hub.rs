@@ -38,7 +38,7 @@ impl WorkflowHub {
             .as_ref()
             .and_then(|given| Self::workflow_path(given, &repository))
             .ok_or_else(|| {
-                eyre!("GITHUB_WORKFLOW_REF doesn't name a workflow of this repository")
+                eyre!("GITHUB_WORKFLOW_REF is no workflow of this repo")
             })?;
         Ok(Self {
             client,

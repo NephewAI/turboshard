@@ -39,7 +39,7 @@ fn any_other_command_text_is_an_input_error_naming_it() {
         match (parsed, run.command.as_deref()) {
             (Err(EnvironmentError::NoCommand), None) => {}
             (Err(EnvironmentError::NoCommand), Some(t)) => {
-                assert!(t.is_empty())
+                assert!(t.is_empty());
             }
             (Err(EnvironmentError::UnknownCommand { given }), Some(text)) => {
                 assert!(!valid && given.as_str() == text);

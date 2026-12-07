@@ -10,7 +10,7 @@ use super::github::EventFile;
 use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
-use turboshard_config::LoadedConfig;
+use turboshard_config::{LoadedConfig, SelectedProfile};
 use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
 use turboshard_turbo::settings::TurboSettings;
 use turboshard_turbo::version::PinnedVersion;
@@ -29,9 +29,11 @@ pub(super) fn pick_affected_base(
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
+    environment: &ProcessEnvironment,
 ) -> eyre::Result<LoadedConfig> {
     let name = inputs.config.clone();
-    let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
+    let loaded = LoadedConfig::read_in(&workspace.root, &name)
+        .map_err(|error| environment.draw_located(&error))?;
     let wanted = loaded.config.user_variables().into_iter();
     let names: Vec<_> = wanted
         .filter(|name| !inputs.vars.0.contains_key(name))
@@ -44,8 +46,19 @@ pub(super) fn read_config(
     );
     PinnedVersion::read_from_repository(&workspace.turbo_root)?
         .ensure_is_linked()?;
-    LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;
+    LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)
+        .map_err(|error| environment.draw_located(&error))?;
     Ok(loaded)
+}
+
+/// The profile the inputs pick; one the config lacks is drawn with its names.
+pub(super) fn pick_profile<'a>(
+    inputs: &PlanInputs,
+    loaded: &'a LoadedConfig,
+    environment: &ProcessEnvironment,
+) -> eyre::Result<SelectedProfile<'a>> {
+    let picked = loaded.config.select_profile(&inputs.profile, inputs.max);
+    picked.map_err(|error| environment.draw_located(&error))
 }
 
 /// What turbo builds for the config's tasks, diffed for the run's scope.

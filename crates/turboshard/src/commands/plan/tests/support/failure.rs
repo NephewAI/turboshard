@@ -1,17 +1,27 @@
 //! What fails a case before its assertions run.
 
-use crate::diagnostic_report::DiagnosticReport;
 pub(crate) use crate::tests::support::CaseError as Failure;
-use turboshard_setups::protocol::RunAnnotation;
+use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
-/// Where the failure points into a file, if it does: its first annotation.
+/// Where the failure points into a file, if it does: its first snippet header.
 pub(crate) fn find_failure_place(
     failure: &eyre::Report,
 ) -> Option<RunAnnotation> {
-    DiagnosticReport::find_located(failure)?
-        .to_annotations()
-        .into_iter()
-        .next()
+    let colored = failure.to_string();
+    let mut pieces = colored.split('\u{1b}');
+    let first = pieces.next().unwrap_or_default();
+    let rest = pieces.filter_map(|piece| piece.split_once('m').map(|p| p.1));
+    let text = std::iter::once(first).chain(rest).collect::<String>();
+    let header = text.split("╭─[").nth(1)?.split(']').next()?;
+    let mut parts = header.rsplitn(3, ':');
+    let col = parts.next()?.trim().parse::<u32>().ok()?;
+    let line = parts.next()?.trim().parse::<u32>().ok()?;
+    Some(RunAnnotation {
+        file: parts.next().map(str::to_owned),
+        line: Some(SourceLine(line)),
+        col: Some(SourceColumn(col)),
+        ..RunAnnotation::new(String::new())
+    })
 }
 
 /// A plan's own failure inside, the harness's outside.
