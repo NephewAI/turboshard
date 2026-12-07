@@ -24,6 +24,9 @@ fn after_running_every_task_a_plan_plans_nothing_unless_forced_and_verified() {
             let hits = second.file.pointer("/skipped/cache_hits");
             let scripted = workspace.scripted_tasks(case.id);
             assert_eq!(hits, Some(&Value::from(scripted.len())));
+            let everything = PlanSetup::for_run(4).with_input("scope", "all");
+            let all = case.plan_with(&everything)?;
+            assert_eq!(all.planned_task_ids(), scripted);
             let setup = PlanSetup::for_run(3)
                 .with_input("force", "true")
                 .with_input("verify", "true");

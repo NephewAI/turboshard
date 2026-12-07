@@ -3,11 +3,13 @@
 mod support;
 
 use bolero::check;
-use turboshard_plan::ShardName;
+use turboshard_plan::{ShardName, TaskKey};
 use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{EntryName, ProtocolError};
+use turboshard_turbo::summary::{SummaryTask, TaskExecution, TaskExitCode};
 
 use self::support::{GeneratedFindings, read_back_outputs};
+use super::ShardReport;
 
 #[test]
 fn each_failed_task_and_setup_is_one_annotation_one_row_and_one_failed_output()
@@ -35,5 +37,36 @@ fn each_step_output_follows_the_failed_output_under_its_own_name() {
                     .chain(outputs.into_iter().map(|o| (o.name, o.value)));
             assert_eq!(read, expected.collect::<Vec<_>>());
             Ok::<(), ProtocolError>(())
+        });
+}
+
+#[test]
+fn a_failure_is_described_by_its_error_else_its_exit_code_else_failed() {
+    check!()
+        .with_type::<(TaskKey, Option<(Option<TaskExitCode>, Option<String>)>)>(
+        )
+        .for_each(|(id, execution)| {
+            let task = SummaryTask {
+                task_id: id.clone(),
+                hash: None,
+                execution: execution.as_ref().map(|(exit_code, error)| {
+                    TaskExecution {
+                        exit_code: *exit_code,
+                        error: error.clone(),
+                    }
+                }),
+            };
+            let error = execution
+                .as_ref()
+                .and_then(|(_, error)| error.clone())
+                .filter(|error| !error.is_empty());
+            let exit = execution.as_ref().and_then(|(code, _)| *code);
+            let wanted = error.unwrap_or_else(|| {
+                exit.map_or_else(
+                    || String::from("failed"),
+                    |code| format!("exit {}", code.0),
+                )
+            });
+            assert_eq!(ShardReport::describe_failure(&task), wanted);
         });
 }

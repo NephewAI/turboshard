@@ -97,3 +97,6 @@ impl<'de> Deserialize<'de> for TaskIds {
         ids.map(Self).map_err(de::Error::custom)
     }
 }
+
+#[cfg(test)]
+mod tests;
