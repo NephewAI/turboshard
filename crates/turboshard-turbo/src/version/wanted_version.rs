@@ -2,7 +2,7 @@
 
 use turborepo_repository::package_json::PackageJson;
 
-use super::VersionError;
+use crate::TurboError;
 use super::pin_source::PinSource;
 
 /// The turbo dependency a package.json asks for.
@@ -14,7 +14,7 @@ pub(super) struct WantedVersion {
 }
 
 impl TryFrom<&PackageJson> for WantedVersion {
-    type Error = VersionError;
+    type Error = TurboError;
 
     /// The root package.json's turbo dependency, dev before prod.
     fn try_from(package_json: &PackageJson) -> Result<Self, Self::Error> {
@@ -29,7 +29,7 @@ impl TryFrom<&PackageJson> for WantedVersion {
             let spec = list?.get("turbo")?.clone();
             Some(Self { spec, source })
         });
-        found.ok_or(VersionError::NoTurbo)
+        found.ok_or(TurboError::NoTurbo)
     }
 }
 

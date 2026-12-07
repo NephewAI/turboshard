@@ -3,7 +3,8 @@
 use bolero::check;
 use turboshard_plan::{TaskHash, TaskList};
 
-use crate::graph::{GraphError, GraphWalk, TaskGraph};
+use crate::TurboError;
+use crate::graph::{GraphWalk, TaskGraph};
 
 #[test]
 fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
@@ -27,7 +28,7 @@ fn graphs_agree_until_hashes_differ_and_name_at_most_five() {
                 .ensure_hashes_match(&TaskGraph { tasks })
                 .err()
                 .map(|error| match error {
-                    GraphError::WalksDisagree { first, total } => {
+                    TurboError::WalksDisagree { first, total } => {
                         (first.len(), usize::try_from(total.0).ok())
                     }
                     _ => (usize::MAX, None),

@@ -3,7 +3,7 @@
 use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::hash_mismatch::HashMismatch;
-use super::shard_error::ShardError;
+use crate::TurboError;
 use super::shard_exit::ShardExit;
 use crate::cache::FailedRecord;
 use crate::summary::{RunSummary, SummaryTask};
@@ -41,13 +41,13 @@ impl ShardOutcome {
 
     /// The error a mismatch makes, returned after reporting failed tasks.
     #[must_use]
-    pub fn mismatch_error(&self) -> Option<ShardError> {
+    pub fn mismatch_error(&self) -> Option<TurboError> {
         let HashMismatch { task, plan, turbo } = self.mismatch.as_ref()?;
         let short = |hash: &TaskHash| {
             let head: String = hash.to_string().chars().take(6).collect();
             format!("{head}…")
         };
-        Some(ShardError::HashMismatch {
+        Some(TurboError::HashMismatch {
             task: task.clone(),
             plan: short(plan),
             turbo: short(turbo),

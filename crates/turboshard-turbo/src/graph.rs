@@ -3,7 +3,6 @@
 use turborepo_query_api::QueryTaskId;
 use turboshard_plan::{PackageName, TaskKey, TaskName};
 
-mod graph_error;
 mod graph_walk;
 mod load_options;
 mod loaded_graph;
@@ -12,7 +11,6 @@ mod run_reader;
 mod run_scope;
 mod task_graph;
 
-pub use self::graph_error::GraphError;
 pub use self::graph_walk::GraphWalk;
 pub use self::load_options::LoadOptions;
 pub use self::loaded_graph::LoadedGraph;

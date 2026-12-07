@@ -10,7 +10,7 @@ use turborepo_types::UIMode;
 use turborepo_ui::ColorConfig;
 
 use super::TurboSettings;
-use crate::graph::GraphError;
+use crate::TurboError;
 use crate::version::LINKED_VERSION;
 
 /// How a run is built: what turbo's `turbo run` flags would say.
@@ -46,7 +46,7 @@ impl RunSetup {
     }
 
     /// The builder input for a plain run.
-    pub(crate) fn builder_input(&self) -> Result<RunBuilderInput, GraphError> {
+    pub(crate) fn builder_input(&self) -> Result<RunBuilderInput, TurboError> {
         self.builder_input_for(&RunSelector::default())
     }
 
@@ -54,7 +54,7 @@ impl RunSetup {
     pub(crate) fn builder_input_for(
         &self,
         run_selector: &RunSelector,
-    ) -> Result<RunBuilderInput, GraphError> {
+    ) -> Result<RunBuilderInput, TurboError> {
         let files = ConfigurationFileInputs {
             global_config_path: self.root.join_component(".no-global-config"),
             global_auth_path: self.root.join_component(".no-global-auth"),

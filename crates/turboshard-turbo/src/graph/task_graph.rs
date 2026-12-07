@@ -12,8 +12,9 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{ReportCount, TaskHash, TaskKey, TaskList};
 
 use super::run_reader::RunReader;
-use super::{GraphError, LoadOptions, LoadedGraph};
+use super::{LoadOptions, LoadedGraph};
 use crate::cache::RemoteCache;
+use crate::TurboError;
 
 /// Differing tasks a walk disagreement names.
 const FIRST_DIFFERING: usize = 5;
@@ -30,13 +31,13 @@ impl TaskGraph {
     pub async fn load_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
-    ) -> Result<LoadedGraph, GraphError> {
+    ) -> Result<LoadedGraph, TurboError> {
         let handle = tokio::runtime::Handle::current();
         tokio::task::spawn_blocking(move || {
             handle.block_on(Self::build_run_graph(root, options))
         })
         .await
-        .map_err(|error| GraphError::Join(error.to_string()))?
+        .map_err(|error| TurboError::GraphThread(error.to_string()))?
     }
 
     /// Hashes with the other walk too, and fails on any difference.
@@ -44,7 +45,7 @@ impl TaskGraph {
         &self,
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
-    ) -> Result<(), GraphError> {
+    ) -> Result<(), TurboError> {
         let other = Self::load_graph(root, options.with_other_walk()).await?;
         self.ensure_hashes_match(&other.graph)
     }
@@ -53,14 +54,14 @@ impl TaskGraph {
     pub(super) fn ensure_hashes_match(
         &self,
         other: &Self,
-    ) -> Result<(), GraphError> {
+    ) -> Result<(), TurboError> {
         let differing = self.differing_keys(other);
         if differing.is_empty() {
             return Ok(());
         }
         let total = ReportCount::from(differing.len());
         let first = differing.into_iter().take(FIRST_DIFFERING).collect();
-        Err(GraphError::WalksDisagree { first, total })
+        Err(TurboError::WalksDisagree { first, total })
     }
 
     /// The tasks the two graphs hash differently, or hold in one only.
@@ -87,7 +88,7 @@ impl TaskGraph {
     async fn build_run_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
-    ) -> Result<LoadedGraph, GraphError> {
+    ) -> Result<LoadedGraph, TurboError> {
         let cache_root = root.clone();
         let setup = options.build_run_setup(root);
         let selector = RunSelector {

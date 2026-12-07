@@ -7,15 +7,9 @@ pub(crate) enum TestFailure {
     /// A path was not absolute.
     #[error(transparent)]
     Path(#[from] turbopath::PathError),
-    /// Turbo's graph failed.
+    /// Turbo failed.
     #[error(transparent)]
-    Graph(#[from] crate::graph::GraphError),
-    /// A shard failed to run.
-    #[error(transparent)]
-    Shard(#[from] crate::shard::ShardError),
-    /// The cache failed.
-    #[error(transparent)]
-    Cache(#[from] crate::cache::CacheError),
+    Turbo(#[from] crate::TurboError),
     /// A command exited unsuccessfully.
     #[error("`{0}` failed")]
     Command(String),

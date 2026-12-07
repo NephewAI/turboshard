@@ -3,7 +3,8 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use crate::graph::{GraphError, GraphWalk, TaskGraph};
+use crate::TurboError;
+use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{FixtureWorkspace, TestFailure, block_on_case};
 
 /// What breaks the load.
@@ -41,13 +42,13 @@ impl GraphFault {
     }
 
     /// Whether `error` is the one this fault causes.
-    const fn is_reported_as(self, error: &GraphError) -> bool {
+    const fn is_reported_as(self, error: &TurboError) -> bool {
         matches!(
             (self, error),
-            (Self::BadConfig, GraphError::Config(_))
-                | (Self::BadConcurrency, GraphError::Opts(_))
-                | (Self::BadGlob, GraphError::Query(_))
-                | (Self::UnknownTask | Self::BadBase, GraphError::Run(_))
+            (Self::BadConfig, TurboError::TurboConfig(_))
+                | (Self::BadConcurrency, TurboError::TurboOptions(_))
+                | (Self::BadGlob, TurboError::TurboQuery(_))
+                | (Self::UnknownTask | Self::BadBase, TurboError::TurboRun(_))
         )
     }
 }
@@ -56,7 +57,7 @@ impl BrokenWorkspace {
     /// Loads the broken workspace and names the error.
     async fn load_graph_error(
         &self,
-    ) -> Result<Option<GraphError>, TestFailure> {
+    ) -> Result<Option<TurboError>, TestFailure> {
         let Self(fixture, fault) = self;
         let written = fixture.write_workspace()?;
         let mut options = written.load_options(GraphWalk::Shared);

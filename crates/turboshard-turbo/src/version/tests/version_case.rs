@@ -10,7 +10,8 @@ use turbopath::AbsoluteSystemPathBuf;
 
 use self::version_kinds::{LockfileKind, NamedVersion, SectionKind, SpecKind};
 use crate::tests::support::TestFailure;
-use crate::version::{PinSource, PinnedVersion, VersionError};
+use crate::TurboError;
+use crate::version::{PinSource, PinnedVersion};
 
 /// A repository root with a package.json and maybe a lockfile.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
@@ -32,7 +33,7 @@ pub(super) struct WrittenRoot {
 
 impl WrittenRoot {
     /// Reads the repository's pinned turbo.
-    pub(super) fn read_pin(&self) -> Result<PinnedVersion, VersionError> {
+    pub(super) fn read_pin(&self) -> Result<PinnedVersion, TurboError> {
         PinnedVersion::read_from_repository(&self.root)
     }
 }
@@ -63,7 +64,7 @@ impl VersionCase {
     /// Whether `pinned` is what the case's files say.
     pub(super) fn agrees_with_pin(
         self,
-        pinned: &Result<PinnedVersion, VersionError>,
+        pinned: &Result<PinnedVersion, TurboError>,
     ) -> bool {
         use LockfileKind::{Absent, Lacks, Resolves};
         let (_, direct) = self.section.section_key();
@@ -79,9 +80,9 @@ impl VersionCase {
                     && semver::Version::parse(which.version_text())
                         .is_ok_and(|version| found.version == version)
             }
-            (SectionKind::Neither, _, Err(VersionError::NoTurbo))
+            (SectionKind::Neither, _, Err(TurboError::NoTurbo))
             | (_, SpecKind::Range(Lacks), Err(_))
-            | (_, SpecKind::Range(Absent), Err(VersionError::Lockfile(_))) => {
+            | (_, SpecKind::Range(Absent), Err(TurboError::Lockfile(_))) => {
                 true
             }
             _ => false,

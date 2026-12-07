@@ -4,7 +4,7 @@ use turbopath::AbsoluteSystemPath;
 use turborepo_repository::package_json::PackageJson;
 use turborepo_repository::package_manager::PackageManager;
 
-use super::VersionError;
+use crate::TurboError;
 use super::pin_source::PinSource;
 use super::wanted_version::WantedVersion;
 
@@ -24,20 +24,21 @@ impl PinnedVersion {
     ///
     /// ```
     /// use turbopath::AbsoluteSystemPathBuf;
-    /// use turboshard_turbo::version::{PinnedVersion, VersionError};
+    /// use turboshard_turbo::TurboError;
+    /// use turboshard_turbo::version::PinnedVersion;
     ///
     /// let path = std::path::Path::new("/no/such/repo");
     /// let root = AbsoluteSystemPathBuf::try_from(path)?;
     /// let read = PinnedVersion::read_from_repository(&root);
-    /// assert!(matches!(read, Err(VersionError::PackageJson(_))));
+    /// assert!(matches!(read, Err(TurboError::PackageJson(_))));
     /// # Ok::<(), turbopath::PathError>(())
     /// ```
     pub fn read_from_repository(
         root: &AbsoluteSystemPath,
-    ) -> Result<Self, VersionError> {
+    ) -> Result<Self, TurboError> {
         let path = root.join_component("package.json");
         let package_json = PackageJson::load(&path)
-            .map_err(|error| VersionError::PackageJson(error.to_string()))?;
+            .map_err(|error| TurboError::PackageJson(error.to_string()))?;
         let wanted = WantedVersion::try_from(&package_json)?;
         let exact = wanted.parse_exact();
         let WantedVersion { spec, source } = wanted;
@@ -59,12 +60,12 @@ impl PinnedVersion {
     }
 
     /// Fails unless the pin is the turbo version this build links.
-    pub fn ensure_is_linked(&self) -> Result<(), VersionError> {
+    pub fn ensure_is_linked(&self) -> Result<(), TurboError> {
         let linked = Self::read_linked();
         if self.version == linked {
             return Ok(());
         }
-        Err(VersionError::Mismatch {
+        Err(TurboError::VersionMismatch {
             repo: self.version.clone(),
             pin: self.source.clone(),
             linked,
@@ -76,10 +77,10 @@ impl PinnedVersion {
         root: &AbsoluteSystemPath,
         package_json: &PackageJson,
         spec: String,
-    ) -> Result<Self, VersionError> {
+    ) -> Result<Self, TurboError> {
         let lockfile_error =
             |error: turborepo_repository::package_manager::Error| {
-                VersionError::Lockfile(error.to_string())
+                TurboError::Lockfile(error.to_string())
             };
         let manager =
             PackageManager::read_or_detect_package_manager(package_json, root)
@@ -89,12 +90,12 @@ impl PinnedVersion {
             .map_err(lockfile_error)?;
         let resolved = lockfile
             .resolve_package("", "turbo", &spec)
-            .map_err(|error| VersionError::Lockfile(error.to_string()))?;
+            .map_err(|error| TurboError::Lockfile(error.to_string()))?;
         let range = spec;
-        let resolved = resolved.ok_or(VersionError::Unresolved { range })?;
+        let resolved = resolved.ok_or(TurboError::UnresolvedTurbo { range })?;
         Ok(Self {
             version: semver::Version::parse(&resolved.version)
-                .map_err(|error| VersionError::Lockfile(error.to_string()))?,
+                .map_err(|error| TurboError::Lockfile(error.to_string()))?,
             source: PinSource::Lockfile(String::from(manager.lockfile_name())),
         })
     }

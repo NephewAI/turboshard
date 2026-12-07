@@ -8,8 +8,7 @@ use turborepo_api_client::APIClient;
 use turborepo_cache::{AsyncCache, LazyScmState};
 use turborepo_run_opts::ExecutionSelector;
 
-use super::CacheError;
-use crate::graph::GraphError;
+use crate::TurboError;
 use crate::settings::{RunSetup, TurboSettings};
 use crate::version::LINKED_VERSION;
 
@@ -44,25 +43,25 @@ impl RemoteCache {
     /// # Examples
     ///
     /// ```
-    /// use turboshard_turbo::cache::{CacheError, RemoteCache};
+    /// use turboshard_turbo::{RemoteCache, TurboError};
     /// use turboshard_turbo::settings::TurboSettings;
     ///
     /// let staging = "relative".into();
     /// let settings = TurboSettings::default();
     /// let made = RemoteCache::connect_remote_cache(&settings, staging);
-    /// assert!(matches!(made, Err(CacheError::Setup(_))));
+    /// assert!(matches!(made, Err(TurboError::CacheSetup(_))));
     /// ```
     pub fn connect_remote_cache(
         settings: &TurboSettings,
         staging: PathBuf,
-    ) -> Result<Self, CacheError> {
+    ) -> Result<Self, TurboError> {
         let root = AbsoluteSystemPathBuf::try_from(staging.as_path())
-            .map_err(|error| CacheError::from_setup(&error))?;
+            .map_err(|error| TurboError::from_setup(&error))?;
         let selector = ExecutionSelector::default();
         let setup = RunSetup::new(root.clone(), settings.clone(), selector);
         let input = setup
             .builder_input()
-            .map_err(|error: GraphError| CacheError::from_setup(&error))?;
+            .map_err(|error: TurboError| TurboError::from_setup(&error))?;
         let client = build_api_client(&input.opts.api_client_opts)?;
         let cache = AsyncCache::new(
             &input.opts.cache_opts,
@@ -72,12 +71,12 @@ impl RemoteCache {
             None,
             LazyScmState::resolved(None),
         )
-        .map_err(|error| CacheError::from_setup(&error))?;
+        .map_err(|error| TurboError::from_setup(&error))?;
         Ok(Self::from_async_cache(cache, root, staging))
     }
 
     /// Waits for every upload turbo started, before the process exits.
-    pub async fn finish_uploads(&self) -> Result<(), CacheError> {
+    pub async fn finish_uploads(&self) -> Result<(), TurboError> {
         Ok(self.cache.shutdown().await?)
     }
 }
@@ -85,7 +84,7 @@ impl RemoteCache {
 /// The API client turbo's options describe, with zero timeouts as none.
 fn build_api_client(
     opts: &turborepo_types::APIClientOpts,
-) -> Result<APIClient, CacheError> {
+) -> Result<APIClient, TurboError> {
     let seconds = |seconds: u64| {
         Some(Duration::from_secs(seconds)).filter(|limit| !limit.is_zero())
     };
@@ -96,5 +95,5 @@ fn build_api_client(
         LINKED_VERSION,
         opts.preflight,
     )
-    .map_err(|error| CacheError::from_setup(&error))
+    .map_err(|error| TurboError::from_setup(&error))
 }

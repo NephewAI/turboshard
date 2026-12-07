@@ -1,5 +1,6 @@
 //! Turbo's graph, cache and shard run: the only crate that names its crates.
 
+mod error;
 pub mod cache;
 pub mod graph;
 #[cfg(feature = "mock")]
@@ -17,6 +18,7 @@ pub mod version;
 mod tests;
 
 pub use cache::RemoteCache;
+pub use error::TurboError;
 pub use graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 pub use settings::TurboSettings;
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};

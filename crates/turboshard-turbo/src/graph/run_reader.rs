@@ -15,7 +15,8 @@ use turboshard_plan::{
 
 use super::run_scope::RunScope;
 use super::to_task_key;
-use super::{GraphError, LoadOptions, TaskGraph};
+use super::{LoadOptions, TaskGraph};
+use crate::TurboError;
 
 /// Reads a built run's tasks.
 pub(super) struct RunReader<'a> {
@@ -32,7 +33,7 @@ impl<'a> RunReader<'a> {
     pub(super) async fn new(
         run: &'a Run,
         options: &LoadOptions,
-    ) -> Result<Self, GraphError> {
+    ) -> Result<Self, TurboError> {
         Ok(Self {
             run,
             hashes: run.task_hashes().await?,
@@ -41,7 +42,7 @@ impl<'a> RunReader<'a> {
     }
 
     /// The graph of every task in the run.
-    pub(super) fn read_graph(&self) -> Result<TaskGraph, GraphError> {
+    pub(super) fn read_graph(&self) -> Result<TaskGraph, TurboError> {
         let mut ids: Vec<(TaskKey, QueryTaskId)> = self
             .run
             .task_ids()
@@ -53,7 +54,7 @@ impl<'a> RunReader<'a> {
         let tasks = ids
             .iter()
             .map(|(key, id)| Ok((key.clone(), self.read_task(key, id, &keys)?)))
-            .collect::<Result<_, GraphError>>()?;
+            .collect::<Result<_, TurboError>>()?;
         Ok(TaskGraph {
             tasks: TaskList::new(tasks)?,
         })
@@ -65,11 +66,11 @@ impl<'a> RunReader<'a> {
         key: &TaskKey,
         id: &QueryTaskId,
         keys: &[&TaskKey],
-    ) -> Result<TurboTask, GraphError> {
+    ) -> Result<TurboTask, TurboError> {
         let definition = self
             .run
             .task_definition(id)
-            .ok_or_else(|| GraphError::MissingDefinition(key.clone()))?;
+            .ok_or_else(|| TurboError::MissingDefinition(key.clone()))?;
         let cacheable = if definition.cache {
             CachePolicy::Cached
         } else {

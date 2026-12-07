@@ -4,7 +4,8 @@ use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
 use super::artifact_file::ArtifactFile;
-use super::{CacheError, FailedRecord, RemoteCache, RunKey};
+use super::{FailedRecord, RemoteCache, RunKey};
+use crate::TurboError;
 
 /// The value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
@@ -18,7 +19,7 @@ impl RemoteCache {
         &self,
         at: &RunKey,
         plan: &Plan,
-    ) -> Result<(), CacheError> {
+    ) -> Result<(), TurboError> {
         self.put_value(at.derive_plan_hash(), PLAN_FILE, plan).await
     }
 
@@ -26,7 +27,7 @@ impl RemoteCache {
     pub async fn read_plan<Plan: DeserializeOwned>(
         &self,
         at: &RunKey,
-    ) -> Result<Option<Plan>, CacheError> {
+    ) -> Result<Option<Plan>, TurboError> {
         self.read_value(at.derive_plan_hash(), PLAN_FILE).await
     }
 
@@ -36,7 +37,7 @@ impl RemoteCache {
         at: &RunKey,
         shard: &ShardName,
         failed: &[FailedRecord],
-    ) -> Result<(), CacheError> {
+    ) -> Result<(), TurboError> {
         self.put_value(at.derive_failed_hash(shard), FAILED_FILE, failed)
             .await
     }
@@ -46,7 +47,7 @@ impl RemoteCache {
         &self,
         at: &RunKey,
         shard: &ShardName,
-    ) -> Result<Option<Vec<FailedRecord>>, CacheError> {
+    ) -> Result<Option<Vec<FailedRecord>>, TurboError> {
         self.read_value(at.derive_failed_hash(shard), FAILED_FILE)
             .await
     }
@@ -57,7 +58,7 @@ impl RemoteCache {
         hash: String,
         file: &'static str,
         value: &Value,
-    ) -> Result<(), CacheError> {
+    ) -> Result<(), TurboError> {
         let text = serde_json::to_string(value)?;
         ArtifactFile::new(self, hash, file).store_text(&text).await
     }
@@ -67,7 +68,7 @@ impl RemoteCache {
         &self,
         hash: String,
         file: &'static str,
-    ) -> Result<Option<Value>, CacheError> {
+    ) -> Result<Option<Value>, TurboError> {
         ArtifactFile::new(self, hash, file)
             .load_text()
             .await?

@@ -14,7 +14,8 @@ use super::run_quietly;
 use super::test_failure::TestFailure;
 use super::workspace_edit::WorkspaceEdit;
 use super::written_workspace::WrittenWorkspace;
-use crate::shard::{ShardError, ShardExit, ShardOutcome, ShardSignals};
+use crate::TurboError;
+use crate::shard::{ShardExit, ShardOutcome, ShardSignals};
 use crate::summary::SummaryTask;
 
 impl FixtureWorkspace {
@@ -107,7 +108,7 @@ impl FixtureWorkspace {
         let signals = ShardSignals::with_in_process_signals();
         let ran = written.run_in_clone(&entry, &signals).await;
         let refused =
-            matches!(ran, Err(TestFailure::Shard(ShardError::Run(_))));
+            matches!(ran, Err(TestFailure::Turbo(TurboError::TurboRun(_))));
         assert!(refused, "{ran:?}");
         Ok(())
     }

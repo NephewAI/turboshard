@@ -6,7 +6,8 @@ use turborepo_query_api::{QueryRun, QueryTaskId};
 use turborepo_run::Run;
 use turboshard_plan::{AffectedScope, ListingStatus};
 
-use super::{GraphError, LoadOptions};
+use super::LoadOptions;
+use crate::TurboError;
 
 /// What the config and the diff say about which tasks belong.
 pub(super) struct RunScope {
@@ -21,7 +22,7 @@ impl RunScope {
     pub(super) fn from_selection(
         run: &Run,
         options: &LoadOptions,
-    ) -> Result<Self, GraphError> {
+    ) -> Result<Self, TurboError> {
         let affected = options
             .affected_base
             .as_ref()

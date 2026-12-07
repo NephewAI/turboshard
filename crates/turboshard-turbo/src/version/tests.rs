@@ -5,7 +5,8 @@ mod version_case;
 use bolero::check;
 
 use self::version_case::VersionCase;
-use super::{PinSource, VersionError};
+use super::PinSource;
+use crate::TurboError;
 
 #[test]
 fn a_pin_is_what_the_files_say_and_refused_exactly_when_not_linked() {
@@ -23,7 +24,7 @@ fn a_pin_is_what_the_files_say_and_refused_exactly_when_not_linked() {
         let said = source.map(ToString::to_string);
         assert!(said.is_none_or(|said| said.contains(file)), "{read:?}");
         let checked = read.and_then(|pin| pin.ensure_is_linked());
-        let refused = matches!(checked, Err(VersionError::Mismatch { .. }));
+        let refused = matches!(checked, Err(TurboError::VersionMismatch { .. }));
         assert_eq!(refused, case.has_mismatch(), "{case:?}");
     });
 }

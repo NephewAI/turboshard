@@ -3,7 +3,8 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::{SummaryError, SummaryPaths, SummaryTask, TaskExitCode};
+use super::{SummaryPaths, SummaryTask, TaskExitCode};
+use crate::TurboError;
 
 /// What turbo left under `.turbo/runs` during the run.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -21,7 +22,7 @@ impl SummarySource {
     fn read_summary_back(
         &self,
         root: &std::path::Path,
-    ) -> Result<(), SummaryError> {
+    ) -> Result<(), TurboError> {
         let before = SummaryPaths::list_summary_paths(root)?;
         let runs = root.join(".turbo").join("runs");
         std::fs::create_dir_all(&runs).ok();
@@ -50,9 +51,9 @@ fn a_summary_that_is_missing_unreadable_or_not_json_says_which() {
         let outcome = root.map(|root| left.read_summary_back(root));
         let matched = matches!(
             (left, outcome),
-            (SummarySource::Nothing, Some(Err(SummaryError::Missing)))
-                | (SummarySource::Directory, Some(Err(SummaryError::Io(_))))
-                | (SummarySource::Junk(_), Some(Err(SummaryError::Parse(_)))),
+            (SummarySource::Nothing, Some(Err(TurboError::SummaryMissing)))
+                | (SummarySource::Directory, Some(Err(TurboError::Io(_))))
+                | (SummarySource::Junk(_), Some(Err(TurboError::Json(_)))),
         );
         assert!(matched, "{left:?}");
     });

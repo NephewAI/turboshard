@@ -2,7 +2,8 @@
 
 use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
-use super::{CacheError, RemoteCache};
+use super::RemoteCache;
+use crate::TurboError;
 
 /// A value file inside the artifact stored under a hash.
 pub(super) struct ArtifactFile<'a> {
@@ -33,7 +34,7 @@ impl<'a> ArtifactFile<'a> {
     pub(super) async fn store_text(
         &self,
         text: &str,
-    ) -> Result<(), CacheError> {
+    ) -> Result<(), TurboError> {
         let staging = &self.cache.staging;
         let anchor = AbsoluteSystemPathBuf::try_from(staging.as_path())?;
         let relative = format!("{}/{}", self.artifact_directory(), self.file);
@@ -49,7 +50,7 @@ impl<'a> ArtifactFile<'a> {
     }
 
     /// The text of the file, read from below the root.
-    pub(super) async fn load_text(&self) -> Result<Option<String>, CacheError> {
+    pub(super) async fn load_text(&self) -> Result<Option<String>, TurboError> {
         let root = &self.cache.root;
         let fetched = self.cache.cache.fetch(root, self.hash.as_ref()).await?;
         if fetched.is_none() {
@@ -58,7 +59,7 @@ impl<'a> ArtifactFile<'a> {
         let directory = root.as_std_path().join(self.artifact_directory());
         let text = tokio::fs::read_to_string(directory.join(self.file))
             .await
-            .map_err(CacheError::from);
+            .map_err(TurboError::from);
         tokio::fs::remove_dir_all(directory).await.ok();
         text.map(Some)
     }

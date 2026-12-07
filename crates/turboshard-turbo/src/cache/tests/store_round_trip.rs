@@ -3,7 +3,8 @@
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::ShardName;
 
-use crate::cache::{CacheError, FailedRecord, RemoteCache, RunKey};
+use crate::TurboError;
+use crate::cache::{FailedRecord, RemoteCache, RunKey};
 use crate::tests::support::{TestFailure, WrittenWorkspace};
 use turboshard_plan::RunAttempt;
 
@@ -51,7 +52,7 @@ impl StoreRoundTrip {
         let late = first.put_plan(key, &self.plan).await;
         let again = first.finish_uploads().await;
         let refused =
-            matches!((&late, &again), (Err(_), Err(CacheError::Cache(_))));
+            matches!((&late, &again), (Err(_), Err(TurboError::Cache(_))));
         assert!(refused, "{late:?} {again:?}");
         Ok(())
     }
@@ -78,7 +79,7 @@ impl StoreRoundTrip {
         );
         let stored = (Some(self.plan.clone()), Some(self.failed.clone()));
         assert_eq!(((plan, failed), absent), (stored, (None, None)));
-        assert!(matches!(wrong, Err(CacheError::Value(_))), "{wrong:?}");
+        assert!(matches!(wrong, Err(TurboError::Json(_))), "{wrong:?}");
         Ok(second.finish_uploads().await?)
     }
 }

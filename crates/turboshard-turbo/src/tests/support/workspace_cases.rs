@@ -10,7 +10,8 @@ use super::git_clone::GitClone;
 use super::matrix_entries::build_package_entries;
 use super::test_failure::TestFailure;
 use crate::cache::CacheLookup;
-use crate::graph::{GraphError, GraphWalk, PackageManagerCheck, TaskGraph};
+use crate::TurboError;
+use crate::graph::{GraphWalk, PackageManagerCheck, TaskGraph};
 use crate::readiness::CapabilityReadiness;
 use crate::shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
@@ -56,7 +57,7 @@ impl FixtureWorkspace {
         let empty = TaskGraph::default();
         let outcome = empty.verify_walks(written.turbo_root()?, options).await;
         let disagrees =
-            matches!(outcome, Err(GraphError::WalksDisagree { .. }));
+            matches!(outcome, Err(TurboError::WalksDisagree { .. }));
         assert_eq!(disagrees, shared.graph.tasks.iter().next().is_some());
         Ok(())
     }

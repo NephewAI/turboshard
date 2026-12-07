@@ -10,7 +10,7 @@ use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::ContinueMode;
 use turboshard_plan::{CacheForce, MatrixEntry};
 
-use super::shard_error::ShardError;
+use crate::TurboError;
 use super::shard_exit::ShardExit;
 use super::shard_options::ShardOptions;
 use super::shard_outcome::ShardOutcome;
@@ -59,7 +59,7 @@ impl<'a> ShardTurboRun<'a> {
     pub async fn execute_tasks(
         self,
         signals: &ShardSignals,
-    ) -> Result<ShardOutcome, ShardError> {
+    ) -> Result<ShardOutcome, TurboError> {
         let before = SummaryPaths::list_summary_paths(self.root.as_std_path())?;
         let run = Box::pin(self.build_turbo_run(&signals.0)).await?;
         let rules = &self.options.tag_rules;
@@ -78,7 +78,7 @@ impl<'a> ShardTurboRun<'a> {
     async fn build_turbo_run(
         &self,
         signals: &SignalHandler,
-    ) -> Result<Run, ShardError> {
+    ) -> Result<Run, TurboError> {
         let selector = ExecutionSelector {
             tasks: self
                 .entry
@@ -100,7 +100,7 @@ impl<'a> ShardTurboRun<'a> {
         setup.layer.force =
             (self.options.force == CacheForce::On).then_some(true);
         let builder = RunBuilder::new(setup.builder_input()?, None)
-            .map_err(ShardError::from)?
+            .map_err(TurboError::from)?
             .with_scheduler(self.scheduler.clone());
         let building = builder.build(signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;
@@ -112,7 +112,7 @@ impl<'a> ShardTurboRun<'a> {
 async fn run_turbo_to_exit(
     run: &Run,
     signals: &SignalHandler,
-) -> Result<ShardExit, ShardError> {
+) -> Result<ShardExit, TurboError> {
     let code = run.run(None, false).await?;
     signals.close().await;
     let signalled = signals.shutdown_reason() == Some(ShutdownReason::Signal);
