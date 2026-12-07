@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::RunnerShard;
 use super::shard_draft::ShardDraft;
 use crate::names::JobGroup;
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::prepared_request::PreparedRequest;
 use crate::task_weight::TaskWeight;
 use crate::template_context::ShardIndex;

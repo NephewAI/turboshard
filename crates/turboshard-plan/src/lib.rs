@@ -11,7 +11,7 @@ mod max_runners;
 mod names;
 mod no_strays;
 mod placed_runners;
-mod plan_error;
+mod error;
 mod plan_layout;
 mod plan_note;
 mod plan_request;
@@ -52,7 +52,7 @@ pub use free_fleet::{
 pub use matrix_entry::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
 pub use max_runners::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
-pub use plan_error::{PlanError, UnservedTask};
+pub use error::{PlanError, UnservedTask};
 pub use plan_note::PlanNote;
 pub use task_explanation::{PlanStep, StepReason, TaskExplanation};
 pub use template_context::{
@@ -80,13 +80,13 @@ pub use shard_profile::{
     TaskConcurrency, TaskWorkers,
 };
 pub use shard_template::{
-    ShardTemplate, TemplateError, TemplatePart, TemplateVar,
+    ShardTemplate, TemplatePart, TemplateVar,
 };
 pub use shard_unit::{ShardUnit, UnitIndex};
 pub use tag_rules::{TagRule, TagRules};
 pub use task::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
-    TaskKey, TaskKeyError, TaskList, TaskListError, TurboTask,
+    TaskKey, TaskKeyError, TaskList, TurboTask,
 };
 pub use task_tag::TaskTag;
 pub use task_weight::{RuleIndex, TaskWeight, WeightSource};

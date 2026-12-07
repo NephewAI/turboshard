@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::names::CapName;
 use crate::placed_runners::PlacedRunners;
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::plan_rules::{PlanRules, group_pairs};
 use crate::prepared_request::PreparedRequest;
 use crate::routing_class::RoutingClass;

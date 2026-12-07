@@ -1,6 +1,5 @@
 //! Templates: `{name}` variables, `{{` and `}}` escapes.
 
-mod template_error;
 mod template_reader;
 mod template_schema;
 mod template_var;
@@ -11,10 +10,10 @@ use std::fmt;
 use bolero_generator::{TypeGenerator, produce};
 use serde_with::{DeserializeFromStr, SerializeDisplay};
 
+use crate::error::PlanError;
 use crate::names::{InputText, Rendered, TemplateVariable};
 use crate::template_context::TemplateContext;
 
-pub use template_error::TemplateError;
 pub use template_var::TemplateVar;
 
 /// One piece of a template.
@@ -71,13 +70,13 @@ impl ShardTemplate {
     pub fn render_shard(
         &self,
         ctx: &TemplateContext<'_>,
-    ) -> Result<Rendered, TemplateError> {
+    ) -> Result<Rendered, PlanError> {
         let pieces = self.parts.iter().map(|part| match part {
             TemplatePart::Text(text) => Ok(Cow::Borrowed(text.as_str())),
             TemplatePart::Var(var) => var
                 .shard_value(ctx)
                 .map(Cow::Owned)
-                .ok_or_else(|| TemplateError::Unknown {
+                .ok_or_else(|| PlanError::UnknownVariable {
                     template: InputText(self.to_string()),
                     name: TemplateVariable::from(var.to_string()),
                 }),

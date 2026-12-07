@@ -74,7 +74,7 @@ fn a_variable_missing_from_the_vars_input_fails_to_render() {
             let raw = format!("x{{{name}}}");
             let rendered =
                 raw.parse::<ShardTemplate>().map(|t| t.render_shard(&ctx));
-            let unknown = TemplateError::Unknown {
+            let unknown = PlanError::UnknownVariable {
                 template: InputText(raw),
                 name: name.clone(),
             };

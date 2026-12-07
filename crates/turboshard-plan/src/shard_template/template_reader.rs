@@ -4,7 +4,8 @@ use std::ops::ControlFlow;
 use std::str::FromStr;
 
 use super::template_var::is_variable_name;
-use super::{ShardTemplate, TemplateError, TemplatePart, TemplateVar};
+use super::{ShardTemplate, TemplatePart, TemplateVar};
+use crate::error::PlanError;
 use crate::names::{InputText, ReasonText};
 
 /// Reads a template's characters into parts.
@@ -39,15 +40,15 @@ impl<'a> TemplateReader<'a> {
     }
 
     /// The error for this template, with what is wrong with it.
-    fn report_malformed(&self, reason: &str) -> TemplateError {
-        TemplateError::Malformed {
+    fn report_malformed(&self, reason: &str) -> PlanError {
+        PlanError::MalformedTemplate {
             template: InputText::from(self.raw),
             reason: ReasonText::from(reason),
         }
     }
 
     /// Reads a variable name after `{`, through its `}`.
-    fn read_variable(&mut self) -> Result<(), TemplateError> {
+    fn read_variable(&mut self) -> Result<(), PlanError> {
         let closed =
             self.chars.by_ref().try_fold(String::new(), |mut name, c| {
                 if c == '}' {
@@ -76,7 +77,7 @@ impl<'a> TemplateReader<'a> {
     }
 
     /// Reads one character, or one variable.
-    fn read_char(&mut self, c: char) -> Result<(), TemplateError> {
+    fn read_char(&mut self, c: char) -> Result<(), PlanError> {
         let next = self.chars.peek().copied();
         match (c, next) {
             ('{', Some('{')) | ('}', Some('}')) => {
@@ -97,7 +98,7 @@ impl<'a> TemplateReader<'a> {
 }
 
 impl FromStr for ShardTemplate {
-    type Err = TemplateError;
+    type Err = PlanError;
 
     fn from_str(raw: &str) -> Result<Self, Self::Err> {
         let mut reader = TemplateReader::new(raw);

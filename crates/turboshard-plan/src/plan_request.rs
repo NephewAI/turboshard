@@ -10,7 +10,7 @@ use crate::env_overlay::{EnvTemplates, OverlayMap};
 use crate::free_fleet::FreeRunners;
 use crate::max_runners::MaxRunners;
 use crate::names::{JobGroup, PoolName, TaskHash};
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::plan_layout::PlanLayout;
 use crate::plan_rules::DeferLayer;
 use crate::prepared_request::PreparedRequest;

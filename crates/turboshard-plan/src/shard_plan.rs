@@ -10,7 +10,7 @@ use serde::Serialize;
 
 use crate::matrix_entry::{GroupMatrices, MatrixEntry};
 use crate::names::{JobGroup, TaskHash};
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::plan_note::PlanNote;
 use crate::runner_shard::RunnerShard;
 use crate::shard_unit::ShardUnit;
@@ -83,7 +83,9 @@ impl ShardPlan {
                     .map(|shard| &shard.entry)
                     .filter(|entry| entry.group == *group)
                     .collect();
-                let size = serde_json::to_vec(&entries)?.len();
+                let size = serde_json::to_vec(&entries)
+                    .map_err(|error| PlanError::Json(error.to_string()))?
+                    .len();
                 let entries = if size > limit.0 {
                     entries
                         .into_iter()

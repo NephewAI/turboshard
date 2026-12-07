@@ -1,10 +1,10 @@
 //! Checks that every variable and capability a template names is defined.
 
 use crate::names::InputText;
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::prepared_request::PreparedRequest;
 use crate::runner_pool::RunsOn;
-use crate::shard_template::{ShardTemplate, TemplateError, TemplateVar};
+use crate::shard_template::{ShardTemplate, TemplateVar};
 
 impl PreparedRequest<'_> {
     /// Every template the config holds: env, overlays and pool labels.
@@ -30,7 +30,7 @@ impl PreparedRequest<'_> {
                 template.named_variables().map(move |var| (template, var))
             })
             .find_map(|(template, var)| self.find_unknown(template, var))
-            .map_or(Ok(()), |error| Err(error.into()))
+            .map_or(Ok(()), Err)
     }
 
     /// The error for a variable the config does not define, if it is one.
@@ -38,11 +38,11 @@ impl PreparedRequest<'_> {
         &self,
         template: &ShardTemplate,
         var: &TemplateVar,
-    ) -> Option<TemplateError> {
+    ) -> Option<PlanError> {
         let vars = &self.request.vars;
         match var {
             TemplateVar::User(name) if !vars.contains_key(name) => {
-                Some(TemplateError::Unknown {
+                Some(PlanError::UnknownVariable {
                     template: InputText(template.to_string()),
                     name: name.clone(),
                 })
@@ -54,7 +54,7 @@ impl PreparedRequest<'_> {
                     .capability_kind(name)
                     .is_none() =>
             {
-                Some(TemplateError::UnknownCapability {
+                Some(PlanError::UnknownTemplateCapability {
                     template: InputText(template.to_string()),
                     name: name.clone(),
                 })

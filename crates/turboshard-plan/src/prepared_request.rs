@@ -3,7 +3,7 @@
 mod request_check;
 
 use crate::cache::CacheState;
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::plan_request::PlanRequest;
 use crate::task::{CachePolicy, TaskKey, TurboTask};
 use crate::task_tag::TaskTag;

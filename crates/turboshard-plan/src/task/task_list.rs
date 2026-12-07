@@ -6,25 +6,8 @@ use std::ops::Deref;
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use super::{TaskIndex, TaskKey, TurboTask};
+use crate::error::PlanError;
 
-/// What stops a list of tasks from holding its dependencies as positions.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-pub enum TaskListError {
-    /// The keys don't ascend, so a position isn't the key's rank.
-    #[error("task {0} is not after the task before it in key order")]
-    Unordered(TaskKey),
-    /// A dependency points past the last task.
-    #[error("task {task} depends on position {index:?}, past the last task")]
-    OutOfRange {
-        /// The task that lists it.
-        task: TaskKey,
-        /// The position it names.
-        index: TaskIndex,
-    },
-    /// A task depends on itself.
-    #[error("task {0} depends on itself")]
-    SelfDependency(TaskKey),
-}
 
 /// The tasks ordered by key, each dependency another task's position.
 ///
@@ -69,18 +52,18 @@ impl TaskList {
     /// The tasks, when their keys ascend and every dependency is another task.
     pub fn new(
         tasks: Vec<(TaskKey, TurboTask)>,
-    ) -> Result<Self, TaskListError> {
+    ) -> Result<Self, PlanError> {
         let len = tasks.len();
         let pairs = tasks.iter().zip(tasks.iter().skip(1));
         let unordered = pairs
             .filter(|(before, after)| before.0 >= after.0)
-            .map(|(_, after)| TaskListError::Unordered(after.0.clone()));
+            .map(|(_, after)| PlanError::UnorderedTasks(after.0.clone()));
         let fault = |at: usize, key: &TaskKey, dep: &TaskIndex| {
             let task = key.clone();
             match (dep.0 == at, dep.0 >= len) {
-                (true, _) => Some(TaskListError::SelfDependency(task)),
+                (true, _) => Some(PlanError::SelfDependency(task)),
                 (_, true) => {
-                    Some(TaskListError::OutOfRange { task, index: *dep })
+                    Some(PlanError::DependencyOutOfRange { task, index: *dep })
                 }
                 _ => None,
             }

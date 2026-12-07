@@ -11,7 +11,7 @@ use crate::names::{EnvVar, HashReason, TaskHash};
 use crate::task_tag::TaskTag;
 
 pub use task_key::{TaskKey, TaskKeyError};
-pub use task_list::{TaskList, TaskListError};
+pub use task_list::TaskList;
 
 /// A task's position in the request's task map, which is sorted by id.
 #[derive(

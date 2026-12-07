@@ -7,7 +7,6 @@ use crate::capability_set::CapabilitySet;
 use crate::env_overlay::EnvTemplates;
 use crate::names::EnvVar;
 use crate::prepared_request::PreparedRequest;
-use crate::shard_template::TemplateError;
 
 #[test]
 fn a_needs_or_has_name_the_config_lacks_fails_the_prepare_step() {
@@ -27,9 +26,7 @@ fn a_needs_or_has_name_the_config_lacks_fails_the_prepare_step() {
             let failed = PreparedRequest::try_from(&request).err();
             let unknown = matches!(
                 failed,
-                Some(PlanError::Template(
-                    TemplateError::UnknownCapability { .. }
-                ))
+                Some(PlanError::UnknownTemplateCapability { .. })
             );
             assert_eq!(known, !unknown);
         });

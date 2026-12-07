@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use super::ShardRenderer;
 use crate::env_overlay::EnvOverlay;
 use crate::names::{EnvVar, Rendered};
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::shard_template::ShardTemplate;
 use crate::task::{TaskKey, TurboTask};
 use crate::task_tag::TaskTag;

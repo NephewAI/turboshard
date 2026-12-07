@@ -2,7 +2,7 @@
 
 use crate::matrix_entry::GroupMatrices;
 use crate::names::JobGroup;
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::shard_plan::{MatrixBytes, ShardPlan};
 
 impl ShardPlan {

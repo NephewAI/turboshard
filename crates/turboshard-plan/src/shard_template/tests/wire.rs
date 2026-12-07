@@ -28,7 +28,7 @@ fn a_stray_brace_or_a_bad_name_fails_naming_the_template() {
         let malformed = |tail: &str| {
             let raw = format!("{text}{tail}");
             match raw.parse::<ShardTemplate>() {
-                Err(TemplateError::Malformed { template, .. }) => {
+                Err(PlanError::MalformedTemplate { template, .. }) => {
                     template == InputText::from(raw.as_str())
                 }
                 _ => false,

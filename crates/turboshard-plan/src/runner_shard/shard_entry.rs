@@ -8,7 +8,7 @@ use super::shard_renderer::ShardRenderer;
 use crate::duration::{round_up_seconds, sum_saturating};
 use crate::matrix_entry::{CapFlag, MatrixEntry, MatrixTask};
 use crate::names::{CapName, JobGroup, ShardName};
-use crate::plan_error::PlanError;
+use crate::error::PlanError;
 use crate::runner_pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::template_context::{ShardIndex, TemplateContext};
 

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use crate::duration::sum_saturating;
 use crate::names::{CapName, JobGroup};
-use crate::plan_error::{PlanError, UnservedTask};
+use crate::error::{PlanError, UnservedTask};
 use crate::prepared_request::PreparedRequest;
 use crate::shard_unit::ShardUnit;
 
