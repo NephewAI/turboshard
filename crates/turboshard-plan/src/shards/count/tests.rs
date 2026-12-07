@@ -1,4 +1,4 @@
-//! Properties of the shard count's text.
+//! Property tests for the shard count's text.
 
 use bolero::check;
 

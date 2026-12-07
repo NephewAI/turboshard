@@ -1,4 +1,4 @@
-//! Reading a request's task graph the way the properties need.
+//! Helpers that read a request's task graph the way the property tests need.
 
 use std::collections::BTreeSet;
 
@@ -8,7 +8,8 @@ use crate::tasks::input::{ListingStatus, ScriptPresence, TaskKey, TurboTask};
 use crate::tasks::tag::TaskTag;
 
 impl PlanRequest {
-    /// The tasks planning reaches: listed, scripted, or via scriptless ones.
+    /// Returns the tasks that planning reaches, which are the listed and
+    /// scripted ones and those found through scriptless ones.
     pub(in super::super) fn planned_ids(&self) -> BTreeSet<TaskKey> {
         let mut stack: Vec<&TaskKey> = self
             .tasks
@@ -37,7 +38,8 @@ impl PlanRequest {
         planned
     }
 
-    /// The capabilities a task needs by the tags of its missed prerequisites.
+    /// Returns the capabilities that a task needs by the tags of its missed
+    /// prerequisites.
     pub(in super::super) fn tagged_needs(
         &self,
         id: &TaskKey,
@@ -50,7 +52,7 @@ impl PlanRequest {
         needs.collect()
     }
 
-    /// The tags of a task and of every missed prerequisite.
+    /// Returns the tags of a task and of every missed prerequisite.
     fn waited_tags<'a>(
         &'a self,
         id: &'a TaskKey,
@@ -60,7 +62,8 @@ impl PlanRequest {
         tasks.flat_map(TurboTask::all_tags)
     }
 
-    /// The pins the tags of a task and its missed prerequisites name.
+    /// Returns the pins that the tags of a task and its missed prerequisites
+    /// name.
     pub(in super::super) fn pins_of<'a>(
         &'a self,
         id: &'a TaskKey,

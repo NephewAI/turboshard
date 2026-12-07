@@ -1,4 +1,4 @@
-//! Reading a template's text into parts.
+//! The parser that reads a template's text into literal parts and variables.
 
 use std::ops::ControlFlow;
 use std::str::FromStr;
@@ -12,16 +12,16 @@ use crate::names::{InputText, ReasonText};
 struct TemplateReader<'a> {
     /// The template as written.
     raw: &'a str,
-    /// Characters not yet read.
+    /// The characters that the reader has not read yet.
     chars: std::iter::Peekable<std::str::Chars<'a>>,
-    /// Literal text since the last variable.
+    /// The literal text collected since the last variable.
     text: String,
-    /// Parts read so far.
+    /// The parts read so far.
     parts: Vec<TemplatePart>,
 }
 
 impl<'a> TemplateReader<'a> {
-    /// Starts at the beginning of `raw`.
+    /// Starts a reader at the beginning of `raw`.
     fn new(raw: &'a str) -> Self {
         Self {
             raw,
@@ -31,7 +31,7 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
-    /// Moves the literal text into a part.
+    /// Moves the collected literal text into a part.
     fn flush_literal(&mut self) {
         if !self.text.is_empty() {
             let text = std::mem::take(&mut self.text);
@@ -39,7 +39,8 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
-    /// The error for this template, with what is wrong with it.
+    /// Builds the error for this template, with a reason that says what is
+    /// wrong with it.
     fn report_malformed(&self, reason: &str) -> PlanError {
         PlanError::MalformedTemplate {
             template: InputText::from(self.raw),
@@ -47,7 +48,7 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
-    /// Reads a variable name after `{`, through its `}`.
+    /// Reads a variable name after `{`, through its closing `}`.
     fn read_variable(&mut self) -> Result<(), PlanError> {
         let closed =
             self.chars.by_ref().try_fold(String::new(), |mut name, c| {
@@ -76,7 +77,7 @@ impl<'a> TemplateReader<'a> {
         }
     }
 
-    /// Reads one character, or one variable.
+    /// Reads one character, or one variable when the character opens one.
     fn read_char(&mut self, c: char) -> Result<(), PlanError> {
         let next = self.chars.peek().copied();
         match (c, next) {

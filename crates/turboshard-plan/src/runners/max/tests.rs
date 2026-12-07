@@ -1,4 +1,4 @@
-//! Properties of the max.
+//! Property tests for the max.
 
 use bolero::check;
 

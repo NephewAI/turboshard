@@ -1,4 +1,4 @@
-//! Properties of the summary's counts.
+//! Property tests for the summary's counts.
 
 use bolero::check;
 

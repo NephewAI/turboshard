@@ -1,15 +1,21 @@
-//! A pool's relative speed, checked to be a finite number above zero.
+//! The [`RunnerSpeed`] type, which is a relative speed checked to be finite and
+//! above zero.
 
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// A profile speed that must be a finite number above zero.
+/// # Invalid Speed Error
+///
+/// The error for a profile speed that is not a finite number above zero.
 #[derive(Debug, Clone, PartialEq, thiserror::Error)]
 #[error("speed must be a finite number above zero, got {0}")]
 pub struct BadSpeedError(pub f64);
 
-/// Relative speed: 2.0 plans the pool's work at half the time.
+/// # Runner Speed
+///
+/// The relative speed of a pool's runners. A speed of 2.0 plans the pool's work
+/// at half the time. It must be a finite number above zero.
 #[derive(
     Debug,
     Clone,
@@ -34,7 +40,7 @@ pub struct RunnerSpeed(
 );
 
 impl RunnerSpeed {
-    /// Normal speed.
+    /// The normal speed, which is 1.0.
     pub const ONE: Self = Self(1.0);
 }
 

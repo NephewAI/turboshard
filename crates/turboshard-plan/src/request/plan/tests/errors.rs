@@ -1,4 +1,4 @@
-//! Properties of the errors a request can fail with.
+//! Property tests for the errors a request can fail with.
 
 use bolero::check;
 

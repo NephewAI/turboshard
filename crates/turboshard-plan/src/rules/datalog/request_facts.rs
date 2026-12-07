@@ -1,4 +1,5 @@
-//! The program's input facts, read off a prepared request.
+//! The conversion from a prepared request into the Datalog program's input
+//! facts.
 
 mod tag_pool_facts;
 
@@ -11,7 +12,7 @@ use crate::tasks::input::{
 use crate::tasks::weight::RuleIndex;
 
 impl From<&PreparedRequest<'_>> for PlanRules {
-    /// The facts a prepared request starts the program from.
+    /// Builds the program's starting facts from a prepared request.
     fn from(prepared: &PreparedRequest<'_>) -> Self {
         Self::default()
             .with_tasks(prepared)
@@ -23,7 +24,8 @@ impl From<&PreparedRequest<'_>> for PlanRules {
 }
 
 impl PlanRules {
-    /// The tasks, their dependencies, packages and names.
+    /// Adds facts for the tasks, their dependencies, their packages and their
+    /// names.
     fn with_tasks(self, prepared: &PreparedRequest<'_>) -> Self {
         let tasks = || prepared.tasks.iter().enumerate();
         Self {
@@ -46,7 +48,7 @@ impl PlanRules {
         }
     }
 
-    /// What selection and the defer split judge each task by.
+    /// Adds the facts that selection and the defer split judge each task by.
     fn with_selection(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
         let tasks = prepared.tasks.iter().enumerate();
@@ -79,7 +81,8 @@ impl PlanRules {
         }
     }
 
-    /// The recordings, the matching fallback rules and the default.
+    /// Adds the recorded durations, the fallback rules that match each task and
+    /// the default weight.
     fn with_weights(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
         let tasks = || prepared.tasks.iter().enumerate();

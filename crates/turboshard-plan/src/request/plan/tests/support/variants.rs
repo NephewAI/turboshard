@@ -1,4 +1,4 @@
-//! Requests reshaped so that the properties can rely on them.
+//! Reshapes generated requests so that the property tests can rely on them.
 
 use crate::request::cache::CacheState;
 use crate::request::plan::PlanRequest;
@@ -8,7 +8,7 @@ use crate::shards::plan::ShardPlan;
 use crate::tasks::tag::TaskTag;
 
 impl PlanRequest {
-    /// A repaired request that always plans.
+    /// Returns a repaired request that always plans.
     pub(in super::super) fn into_plannable(self) -> Self {
         let mut request = self.into_repaired();
         let capabilities = request.capabilities.clone();
@@ -32,7 +32,8 @@ impl PlanRequest {
         request
     }
 
-    /// The request whose cache answers each hashed task by `answers`, in turn.
+    /// Returns the request whose cache answers each hashed task from `answers`,
+    /// in turn.
     pub(in super::super) fn with_cache_answers(
         &self,
         answers: &[CacheState],
@@ -45,7 +46,8 @@ impl PlanRequest {
         }
     }
 
-    /// The plannable request, explaining every task, and its plan.
+    /// Returns the plannable request, which explains every task, together with
+    /// its plan.
     pub(in super::super) fn explain_every_task(
         &self,
     ) -> Option<(Self, ShardPlan)> {

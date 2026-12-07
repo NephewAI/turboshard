@@ -1,4 +1,5 @@
-//! Notes: what the plan warns about without failing.
+//! The [`PlanNote`] type, which holds warnings the plan carries without
+//! failing.
 
 use std::fmt;
 use std::time::Duration;
@@ -10,27 +11,32 @@ use serde_with::{DurationSeconds, serde_as};
 use crate::names::{JobGroup, PoolName};
 use crate::runners::count::RunnerCount;
 
-/// A warning the plan carries.
+/// # Plan Warning
+///
+/// A warning the plan reports to the user. The plan is still valid, but the
+/// note says that it differs from what the formula or the fleet would have
+/// given.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(tag = "note", rename_all = "kebab-case")]
 pub enum PlanNote {
-    /// The formula wanted more runners than GitHub's matrix holds.
+    /// The formula wanted more runners than the 256 jobs that GitHub's matrix
+    /// allows.
     MatrixFull {
-        /// The job group.
+        /// The job group that was capped.
         group: JobGroup,
-        /// What the formula wanted.
+        /// The number of runners the formula wanted.
         wanted: RunnerCount,
-        /// The group's planned seconds.
+        /// The group's total planned time, in whole seconds.
         #[serde_as(as = "DurationSeconds")]
         #[generator((0..3_600u64).map_gen(Duration::from_secs))]
         planned: Duration,
     },
-    /// A class's shards wait on a fixed fleet with nothing free.
+    /// A class's shards wait on a fixed fleet that has no free runner.
     Queued {
-        /// The full pool.
+        /// The fixed-fleet pool with no free runner.
         pool: PoolName,
-        /// The job group.
+        /// The job group whose shards queue.
         group: JobGroup,
     },
 }

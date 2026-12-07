@@ -1,4 +1,5 @@
-//! Cache answers and recorded durations, which the binary looks up.
+//! Types for the remote cache's answers, recorded durations, the deferred plan
+//! and cache forcing.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -11,53 +12,68 @@ use crate::names::TaskHash;
 use crate::shards::context::RunId;
 use crate::tasks::input::TaskKey;
 
-/// What the remote cache said about a hash.
+/// # Remote Cache Answer
+///
+/// What turbo's remote cache reports for a task hash. Only a `Hit` lets the
+/// planner skip a task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 pub enum CacheState {
-    /// The artifact exists.
+    /// The cached artifact exists, so the task need not run.
     Hit,
-    /// It doesn't.
+    /// The cached artifact does not exist, so the task must run.
     Miss,
-    /// The cache couldn't say.
+    /// The cache could not answer, for example because it was unreachable.
     Unknown,
 }
 
-/// A duration the remote cache recorded for an older hash of a task.
+/// # Recorded Task Duration
+///
+/// A duration that the remote cache recorded for an older hash of a task. The
+/// planner uses it as the task's weight when turbo has no duration for the
+/// current hash.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TypeGenerator)]
 pub struct RecordedDuration {
-    /// How long the task took.
+    /// How long the task took, in milliseconds on the wire.
     #[serde_as(as = "DurationMilliSeconds")]
     #[generator((0..600_000u64).map_gen(Duration::from_millis))]
     pub duration: Duration,
-    /// The hash the duration is for.
+    /// The older task hash that the duration belongs to.
     pub hash: TaskHash,
-    /// The run that produced it.
+    /// The run that recorded the duration.
     pub run: RunId,
 }
 
-/// The other run's plan, for `defer-to`: the tasks it runs, by id and hash.
+/// # Deferred Run Plan
+///
+/// The plan of another run, which a `defer-to` rule consults. It lists the
+/// tasks that run executes, each with its hash, so this run can leave the same
+/// tasks to it.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct OtherPlan {
-    /// Each task the other plan runs, with its hash.
+    /// Each task the other run executes, keyed by task, with the hash it runs
+    /// under.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
     pub runs: BTreeMap<TaskKey, TaskHash>,
 }
 
-/// Whether the run is forced past the cache.
+/// # Cache Force Mode
+///
+/// Whether the run bypasses the remote cache. It deserializes from the `force`
+/// boolean input.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Deserialize)]
 #[serde(from = "bool")]
 #[derive(TypeGenerator)]
 pub enum CacheForce {
-    /// Trust the cache.
+    /// Trust the remote cache and skip tasks that hit.
     #[default]
     Off,
-    /// Plan and run everything; shards pass `--force`.
+    /// Plan and run every task, and pass `--force` to turbo in each shard.
     On,
 }
 
-/// A set flag forces the run; a clear one trusts the cache.
+/// Converts the `force` input: `true` forces the run, `false` trusts the cache.
 ///
 /// # Examples
 ///

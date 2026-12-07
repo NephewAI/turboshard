@@ -1,4 +1,4 @@
-//! The planner's one error type.
+//! The error type the planner returns when a request cannot be planned.
 
 use itertools::Itertools;
 
@@ -14,10 +14,14 @@ use crate::tasks::input::{TaskIndex, TaskKey};
 
 pub use counts::UnservedTask;
 
-/// Why a request can't be planned.
+/// # Plan Error
+///
+/// The reason a [`PlanRequest`](crate::PlanRequest) cannot be planned. Each
+/// variant carries the names and tasks involved, and its message tells the user
+/// how to fix the input.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum PlanError {
-    /// A `needs:` tag names no capability.
+    /// A `needs:` tag names a capability that the config does not define.
     #[error(
         "unknown capability `{name}` in tag `needs:{name}` on {task}; \
          known capabilities: {}. \
@@ -25,14 +29,14 @@ pub enum PlanError {
         .known.iter().join(", ")
     )]
     UnknownCapability {
-        /// The name in the tag.
+        /// The capability name written in the tag.
         name: CapName,
-        /// The task whose tags carry it.
+        /// The task whose tags contain the unknown name.
         task: TaskKey,
-        /// Every capability the config knows.
+        /// Every capability name the config defines.
         known: Vec<CapName>,
     },
-    /// A `pool:` tag names no pool of the profile.
+    /// A `pool:` tag names a pool that the profile does not contain.
     #[error(
         "unknown pool `{name}` in tag `pool:{name}` on {task}; \
          the profile's pools are {}. \
@@ -40,25 +44,26 @@ pub enum PlanError {
         .pools.iter().join(", ")
     )]
     UnknownPool {
-        /// The name in the tag.
+        /// The pool name written in the tag.
         name: PoolName,
-        /// The task whose tags carry it.
+        /// The task whose tags contain the unknown name.
         task: TaskKey,
-        /// The pools the plan may use.
+        /// The pools that the plan may use.
         pools: Vec<PoolName>,
     },
-    /// An `env:` tag names no overlay.
+    /// An `env:` tag names an overlay that the config does not define.
     #[error(
         "unknown overlay `{name}` in tag `env:{name}` on {task}. \
          Fix the tag, or add it under `overlays`"
     )]
     UnknownOverlay {
-        /// The name in the tag.
+        /// The overlay name written in the tag.
         name: OverlayName,
-        /// The task whose tags carry it.
+        /// The task whose tags contain the unknown name.
         task: TaskKey,
     },
-    /// An overlay sets a variable the task doesn't pass through.
+    /// An overlay sets a variable that the task does not list in its
+    /// `passThroughEnv`.
     #[error(
         "overlay `{overlay}` sets `{variable}` for {task}, \
          which doesn't list it in passThroughEnv. \
@@ -66,93 +71,100 @@ pub enum PlanError {
          or drop it from the overlay"
     )]
     OverlayOutsidePassThrough {
-        /// The overlay.
+        /// The overlay that sets the variable.
         overlay: OverlayName,
-        /// The variable it sets.
+        /// The environment variable the overlay sets.
         variable: EnvVar,
-        /// The tagged task.
+        /// The task that carries the overlay's `env:` tag.
         task: TaskKey,
     },
-    /// A template with a stray brace or a bad variable name.
+    /// A template contains a stray brace or a variable name that is not valid.
     #[error("template `{template}` is malformed: {reason}")]
     MalformedTemplate {
-        /// The template as written.
+        /// The template exactly as the user wrote it.
         template: InputText,
-        /// What is wrong with it, and how to write it.
+        /// What is wrong with the template and how to write it correctly.
         reason: ReasonText,
     },
-    /// A variable that is neither built in nor in the `vars` input.
+    /// A template names a variable that is neither built in nor set in the
+    /// `vars` input.
     #[error(
         "unknown variable `{name}` in template `{template}`; \
          set it in the vars input, or use one of run_id, run_attempt, sha, \
          event, group, pool, index, cpus, ram, concurrency, workers"
     )]
     UnknownVariable {
-        /// The template as written.
+        /// The template exactly as the user wrote it.
         template: InputText,
-        /// The variable.
+        /// The unknown variable name.
         name: TemplateVariable,
     },
-    /// A `needs.` or `has.` variable naming no capability the config has.
+    /// A `needs.` or `has.` template variable names a capability that the
+    /// config does not define.
     #[error(
         "unknown capability `{name}` in template `{template}`; \
          define it under capabilities"
     )]
     UnknownTemplateCapability {
-        /// The template as written.
+        /// The template exactly as the user wrote it.
         template: InputText,
-        /// The capability.
+        /// The unknown capability name.
         name: CapName,
     },
-    /// A word of a rendered `except` that is no task id.
+    /// A word in a rendered `except` template is not a `package#task`
+    /// identifier.
     #[error("`{word}` in `{template}` is no task id; write `package#task`")]
     BadTaskId {
-        /// The template as written.
+        /// The template exactly as the user wrote it.
         template: InputText,
-        /// The word.
+        /// The word that is not a task identifier.
         word: InputText,
     },
-    /// The keys don't ascend, so a position isn't the key's rank.
+    /// The task list is not sorted by key, so a task's position is not its rank
+    /// by key.
     #[error("task {0} is not after the task before it in key order")]
     UnorderedTasks(TaskKey),
-    /// A dependency points past the last task.
+    /// A task depends on a position beyond the end of the task list.
     #[error("task {task} depends on position {index:?}, past the last task")]
     DependencyOutOfRange {
-        /// The task that lists it.
+        /// The task that lists the dependency.
         task: TaskKey,
-        /// The position it names.
+        /// The out-of-range position the dependency names.
         index: TaskIndex,
     },
-    /// A task depends on itself.
+    /// A task lists its own position among its dependencies.
     #[error("task {0} depends on itself; remove it from its own dependencies")]
     SelfDependency(TaskKey),
-    /// Tasks need what no eligible pool offers.
+    /// Some tasks need capabilities that no eligible pool offers.
     #[error(
         "no eligible pool for {}. Add the missing host capabilities to a \
          pool's `has`, remove a refusal, or add a pool to the profile",
         .tasks.iter().join(", ")
     )]
     NoEligiblePool {
-        /// The tasks and their needs.
+        /// The tasks that no pool can take, each with the capabilities it
+        /// needs.
         tasks: Vec<UnservedTask>,
     },
-    /// The plan couldn't be written as JSON.
+    /// The plan could not be serialized as JSON.
     #[error("couldn't write the plan as JSON: {0}")]
     Json(String),
-    /// A group has more classes than its cap has runners.
+    /// A job group has more task classes than its runner cap allows, and
+    /// classes never share a runner.
     #[error(
         "max is {max}, below the {classes} classes in group `{group}`, \
          and classes never share a runner. Raise max to at least {classes}"
     )]
     CapBelowClasses {
-        /// The job group.
+        /// The job group that is over its cap.
         group: JobGroup,
-        /// How many classes it has.
+        /// The number of task classes in the group.
         classes: ReportCount,
-        /// The cap.
+        /// The maximum number of runners the group may start.
         max: MaxRunners,
     },
-    /// A class's only pools are full fixed fleets, under `on-full: fail`.
+    /// Every eligible pool for a class is a full fixed fleet, and the profile
+    /// sets `on-full: fail`.
     #[error(
         "every eligible pool for group `{group}` is a full fixed fleet \
          ({}) and on-full is fail. \
@@ -160,9 +172,9 @@ pub enum PlanError {
         .pools.iter().join(", ")
     )]
     AllFleetsFull {
-        /// The job group.
+        /// The job group whose pools are all full.
         group: JobGroup,
-        /// The full pools.
+        /// The fixed-fleet pools that have no free runner.
         pools: Vec<PoolName>,
     },
 }

@@ -1,4 +1,5 @@
-//! Shards: units packed onto runners, rendered and assembled into the plan.
+//! Module tree for shards: units packed onto runners, rendered, and assembled
+//! into the plan.
 
 pub(crate) mod assemble;
 pub(crate) mod context;

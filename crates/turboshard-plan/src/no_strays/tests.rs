@@ -5,13 +5,14 @@ use serde::Deserialize;
 
 use super::NoStrays;
 
-/// An object with one known key, and whatever else is flattened.
+/// An object with one known key, plus whatever other keys the flattened guard
+/// refuses.
 #[derive(Debug, Deserialize)]
 struct Known {
-    /// The known key.
+    /// The one key that the object accepts.
     #[serde(rename = "known")]
     _known: u8,
-    /// Everything else.
+    /// The flattened guard, which refuses every other key.
     #[serde(flatten)]
     _strays: NoStrays,
 }

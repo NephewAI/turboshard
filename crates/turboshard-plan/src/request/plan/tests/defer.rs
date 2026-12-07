@@ -1,4 +1,4 @@
-//! Properties of deferring to another run.
+//! Property tests for deferring to another run.
 
 use std::collections::BTreeSet;
 

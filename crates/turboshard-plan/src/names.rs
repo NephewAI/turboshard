@@ -1,4 +1,5 @@
-//! Name newtypes shared by the config and the plan.
+//! String newtypes for the names, labels and text that the config and the plan
+//! share.
 
 use std::fmt;
 
@@ -6,7 +7,8 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Defines a string newtype with a small alphabet for its generator.
+/// Defines a string newtype that serializes transparently and generates short
+/// test values.
 macro_rules! name {
     ($(#[$doc:meta])* $ty:ident, $chars:expr, $len:expr) => {
         $(#[$doc])*
@@ -56,98 +58,147 @@ macro_rules! name {
 }
 
 name!(
-    /// A capability's name: `browser`, `macos`.
+    /// # Capability Name
+    ///
+    /// The name of a runner capability, such as `browser` or `macos`.
     CapName, 'a'..='b', 1usize..=1
 );
 name!(
-    /// A pool's key in the config.
+    /// # Pool Name
+    ///
+    /// The key of a runner pool in the config.
     PoolName, 'a'..='b', 1usize..=1
 );
 name!(
-    /// A job group: the key of one matrix in the matrices output.
+    /// # Job Group Name
+    ///
+    /// The key of one matrix in the matrices output, which names a group of
+    /// shards.
     JobGroup, 'a'..='b', 1usize..=1
 );
 name!(
-    /// A profile's key in the config.
+    /// # Profile Name
+    ///
+    /// The key of a runner profile in the config.
     ProfileName, 'a'..='b', 1usize..=1
 );
 name!(
-    /// An overlay's key in the config, from a task's `env:` tag.
+    /// # Overlay Name
+    ///
+    /// The key of an environment overlay in the config, which a task selects
+    /// with an `env:` tag.
     OverlayName, 'a'..='b', 1usize..=1
 );
 name!(
-    /// An environment variable's name.
+    /// # Environment Variable Name
+    ///
+    /// The name of an environment variable, such as `CI` or `NODE_OPTIONS`.
     EnvVar, 'A'..='B', 1usize..=1
 );
 name!(
-    /// A task hash, as turbo prints it.
+    /// # Task Hash
+    ///
+    /// The hash of a task as turbo prints it in a dry run.
     TaskHash, 'a'..='d', 1usize..=2
 );
 name!(
-    /// A workspace package's name, `//` for the root.
+    /// # Workspace Package Name
+    ///
+    /// The name of a workspace package, or `//` for the repository root.
     PackageName, 'a'..='c', 1usize..=1
 );
 name!(
-    /// A task's name inside its package: `test:web`.
+    /// # Package Task Name
+    ///
+    /// The name of a task inside its package, such as `test:web`.
     TaskName, 'a'..='c', 1usize..=1
 );
 name!(
-    /// A key of the plan's `vars` input.
+    /// # Template Variable Name
+    ///
+    /// A key of the `vars` input that templates can reference.
     TemplateVariable, 'a'..='c', 1usize..=1
 );
 name!(
-    /// A runner label.
+    /// # Runner Label
+    ///
+    /// A GitHub runner label that a pool places in `runs-on`.
     Label, 'a'..='c', 1usize..=1
 );
 name!(
-    /// A tag with no `needs:`, `pool:` or `env:` prefix.
+    /// # Plain Task Tag
+    ///
+    /// A task tag that has no `needs:`, `pool:` or `env:` prefix.
     TagText, 'a'..='c', 1usize..=1
 );
 name!(
-    /// A commit sha.
+    /// # Commit SHA
+    ///
+    /// The commit hash of the run, as GitHub reports it.
     Sha, 'a'..='f', 0usize..=4
 );
 name!(
-    /// The event that triggered the run.
+    /// # Trigger Event Name
+    ///
+    /// The name of the GitHub event that triggered the run, such as `push` or
+    /// `pull_request`.
     Event, 'a'..='f', 0usize..=4
 );
 name!(
-    /// Input text an error quotes, such as a template that failed to parse.
+    /// # Quoted Input Text
+    ///
+    /// Input text that an error quotes back to the user, such as a template
+    /// that failed to parse.
     InputText, 'a'..='z', 0usize..=6
 );
 name!(
-    /// The text of a reason in an explanation or a note.
+    /// # Reason Text
+    ///
+    /// The text of a reason that an explanation or a note gives.
     ReasonText, 'a'..='z', 0usize..=6
 );
 
 name!(
-    /// A value of the plan's `vars` input.
+    /// # Template Variable Value
+    ///
+    /// A value in the `vars` input that templates substitute.
     VarValue, 'a'..='c', 0usize..=2
 );
 name!(
-    /// What a template renders to.
+    /// # Rendered Template
+    ///
+    /// The text a template produces after variable substitution.
     Rendered, 'a'..='c', 0usize..=2
 );
 
 name!(
-    /// Why turbo has no hash for a task yet.
+    /// # Missing Hash Reason
+    ///
+    /// The reason turbo gives for having no hash for a task yet.
     HashReason, 'a'..='c', 0usize..=2
 );
 
 name!(
-    /// A shard's name: `linux 3/33 · trx`.
+    /// # Shard Name
+    ///
+    /// The display name of a shard, such as `linux 3/33 · trx`.
     ShardName, 'a'..='c', 1usize..=1
 );
 
 name!(
-    /// A setup step id, which later steps read outputs by.
+    /// # Setup Step Id
+    ///
+    /// The id of a setup step, which later steps use to read its outputs.
     StepId, 'a'..='c', 1usize..=1
 );
 name!(
-    /// The name of one of an action input.
+    /// # Setup Step Input Name
+    ///
+    /// The name of one input of a setup step's action.
     StepInput, 'a'..='c', 1usize..=1
 );
 
-/// The capabilities every config has, as host capabilities.
+/// The host capabilities every config has: three operating systems and two
+/// architectures.
 pub(crate) const BUILTIN_HOSTS: [&str; 5] =
     ["linux", "macos", "windows", "x64", "arm64"];

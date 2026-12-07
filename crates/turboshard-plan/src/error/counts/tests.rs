@@ -1,4 +1,4 @@
-//! Properties of how an unserved task prints.
+//! Property tests for how an unserved task prints.
 
 use bolero::check;
 

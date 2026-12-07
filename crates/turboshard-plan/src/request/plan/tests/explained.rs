@@ -1,4 +1,4 @@
-//! Properties of what explanations say.
+//! Property tests for what explanations say.
 
 use bolero::check;
 

@@ -1,4 +1,5 @@
-//! Assembling the plan from its layouts.
+//! Assembly of the final [`ShardPlan`] from the main layout, the left layout
+//! and the explanations.
 
 use std::collections::BTreeMap;
 
@@ -13,7 +14,8 @@ use crate::tasks::input::TaskKey;
 use crate::tasks::selected::SelectedTasks;
 
 impl ShardPlan {
-    /// Puts the main layout, the left layout and the explanations together.
+    /// Builds the plan from the main layout, the optional left layout and the
+    /// explanations.
     pub(crate) fn assemble_plan(
         prepared: &PreparedRequest<'_>,
         selected: &SelectedTasks,
@@ -42,7 +44,8 @@ impl ShardPlan {
         }
     }
 
-    /// Every task's hash in the graph, hit or miss.
+    /// Collects the hash of every task in the graph, whether it hit the cache
+    /// or missed.
     fn collect_graph_hashes(
         prepared: &PreparedRequest<'_>,
     ) -> BTreeMap<TaskKey, TaskHash> {
@@ -52,7 +55,7 @@ impl ShardPlan {
             .collect()
     }
 
-    /// Each pool's free runners and shards.
+    /// Summarizes each pool's free runners and shards.
     fn summarize_pool_use(
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,
@@ -62,7 +65,7 @@ impl ShardPlan {
         used.collect()
     }
 
-    /// Each job group's totals, empty groups included.
+    /// Summarizes each job group's totals, including groups with no shards.
     fn summarize_groups(
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,

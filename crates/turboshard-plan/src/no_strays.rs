@@ -1,4 +1,5 @@
-//! A flattened field that refuses any key nothing else took.
+//! The [`NoStrays`] marker that rejects unknown keys in a flattened serde
+//! struct.
 
 use std::fmt;
 
@@ -6,7 +7,11 @@ use bolero_generator::TypeGenerator;
 use serde::de::{self, MapAccess, Visitor};
 use serde::{Deserialize, Deserializer};
 
-/// Flatten it into an object whose keys come from other flattened fields.
+/// # Unknown Key Guard
+///
+/// A field to flatten into an object whose other keys come from other flattened
+/// fields. Deserializing fails with an `unknown field` error when any key
+/// remains that nothing else took.
 ///
 /// # Examples
 ///
@@ -27,7 +32,7 @@ use serde::{Deserialize, Deserializer};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, TypeGenerator)]
 pub struct NoStrays;
 
-/// Reads an empty map, and refuses the first key.
+/// A serde visitor that reads an empty map and fails on the first key.
 struct StrayVisitor;
 
 impl<'de> Visitor<'de> for StrayVisitor {

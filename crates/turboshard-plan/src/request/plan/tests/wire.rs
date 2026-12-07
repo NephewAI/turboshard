@@ -1,4 +1,4 @@
-//! Properties of a shard entry as plan.json and the shard job read it.
+//! Property tests for a shard entry as plan.json and the shard job read it.
 
 use bolero::check;
 

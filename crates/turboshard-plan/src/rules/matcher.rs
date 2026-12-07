@@ -1,4 +1,5 @@
-//! The matcher the weight rules and the tag rules share.
+//! The [`RuleMatcher`] type that the weight rules and the tag rules use to pick
+//! tasks.
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
@@ -8,7 +9,10 @@ use crate::names::{PackageName, TaskName};
 use crate::tasks::input::TaskKey;
 use crate::tasks::tag::TaskTag;
 
-/// What a rule matches on: one of `id`, `task`, `package` and `tag`.
+/// # Task Rule Matcher
+///
+/// Picks tasks for a config rule. A rule sets exactly one of the `id`, `task`,
+/// `package` or `tag` keys, and the key decides which tasks match.
 #[derive(
     Debug,
     Clone,
@@ -21,18 +25,21 @@ use crate::tasks::tag::TaskTag;
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum RuleMatcher {
-    /// One task, by its full id.
+    /// Matches one task by its full `package#task` id.
     Id(TaskKey),
-    /// Every task of this name.
+    /// Matches every task with this name, in any package.
     Task(TaskName),
-    /// Every task of this package.
+    /// Matches every task in this package.
     Package(PackageName),
-    /// Every task carrying this tag, its own or its package's.
+    /// Matches every task that carries this tag, either on the task itself or
+    /// on its package.
     Tag(TaskTag),
 }
 
 impl RuleMatcher {
-    /// Whether the matcher picks the task with this id and these tags.
+    /// # Matcher Test
+    ///
+    /// Returns whether the matcher picks the task with this id and these tags.
     pub fn matches_tags<'a>(
         &self,
         id: &TaskKey,

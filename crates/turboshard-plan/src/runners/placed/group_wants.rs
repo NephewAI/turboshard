@@ -1,4 +1,5 @@
-//! How many runners each job group wants.
+//! The number of runners that each job group wants, from the formula, the cap
+//! and the shard count.
 
 use std::cmp::Ordering;
 use std::collections::BTreeMap;
@@ -16,21 +17,21 @@ use crate::runners::routing::RoutingClass;
 use crate::shards::count::ShardCount;
 use crate::shards::plan::ReportCount;
 
-/// The runners each group wants.
+/// The number of runners each job group wants.
 pub(super) type GroupWants = BTreeMap<JobGroup, usize>;
 
-/// A group's planned time, classes and units.
+/// The planned time, the class count and the unit count of one job group.
 struct GroupLoad {
-    /// The classes' planned time.
+    /// The total planned time of the group's classes.
     time: Duration,
-    /// How many classes the group has.
+    /// The number of classes in the group.
     classes: usize,
-    /// How many units the group's classes hold.
+    /// The number of units across the group's classes.
     units: usize,
 }
 
 impl GroupLoad {
-    /// The load of each group.
+    /// Sums the load of each group across its classes.
     fn sum_group_loads(classes: &[RoutingClass]) -> BTreeMap<&JobGroup, Self> {
         classes.iter().fold(BTreeMap::new(), |mut loads, class| {
             let load = loads.entry(&class.group).or_insert(Self {
@@ -63,7 +64,8 @@ impl GroupLoad {
 }
 
 impl ShardPlacer<'_> {
-    /// The pool at the front of the group: the best any of its classes may use.
+    /// Returns the best pool for the group, which is the highest-precedence
+    /// pool any of its classes may use.
     fn best_pool(&self, group: &JobGroup) -> Option<&RunnerPool> {
         let own = self.classes.iter().filter(|class| class.group == *group);
         let order = |a: &usize, b: &usize| {
@@ -75,7 +77,8 @@ impl ShardPlacer<'_> {
         best.and_then(|at| self.pools.get(at))
     }
 
-    /// Each group's runners: the chosen count, within the cap.
+    /// Decides how many runners each group wants, within the cap, and warns
+    /// when the matrix is full.
     pub(super) fn group_wants(
         &mut self,
         cap: Option<MaxRunners>,

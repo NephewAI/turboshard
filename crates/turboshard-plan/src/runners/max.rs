@@ -1,4 +1,4 @@
-//! The most runners one run may start in a job group.
+//! The [`MaxRunners`] cap on how many runners one run may start in a job group.
 
 use std::fmt;
 use std::num::NonZeroU16;
@@ -10,11 +10,14 @@ use serde::{Deserialize, Deserializer, Serialize, de};
 
 use crate::names::InputText;
 
-/// GitHub's matrix limit, and the highest max.
+/// The most runners a matrix can hold, which is also the highest allowed max.
 pub const MATRIX_LIMIT: MaxRunners =
     MaxRunners(NonZeroU16::MIN.saturating_add(255));
 
-/// The most runners one run may start in a job group, from 1 to 256.
+/// # Runner Cap
+///
+/// The most runners one run may start in a job group, from 1 to 256. It comes
+/// from the `max` action input or the config.
 ///
 /// # Examples
 ///
@@ -51,16 +54,18 @@ pub struct MaxRunners(
     NonZeroU16,
 );
 
-/// A max that isn't a whole number from 1 to 256.
+/// # Invalid Runner Cap Error
+///
+/// The error for a max that is not a whole number from 1 to 256.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("max must be a whole number from 1 to 256, got {raw}")]
 pub struct MaxError {
-    /// What was written.
+    /// The text that the user wrote.
     pub raw: InputText,
 }
 
 impl MaxRunners {
-    /// The lowest max, one runner.
+    /// The lowest cap, which is one runner.
     pub const MIN: Self = Self(NonZeroU16::MIN);
 }
 

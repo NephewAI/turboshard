@@ -1,4 +1,4 @@
-//! Properties of how many runners each pool gives.
+//! Property tests for how many runners each pool gives.
 
 use std::time::Duration;
 

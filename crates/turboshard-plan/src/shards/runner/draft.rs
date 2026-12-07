@@ -1,4 +1,5 @@
-//! A runner's units before they are numbered and rendered.
+//! The [`ShardDraft`] type: a runner's units before they are numbered and
+//! rendered.
 
 use std::cmp::Ordering;
 use std::collections::BTreeSet;
@@ -8,30 +9,33 @@ use crate::names::CapName;
 use crate::runners::pool::RunnerPool;
 use crate::tasks::input::TaskKey;
 
-/// A runner's units, before it is numbered and rendered.
+/// A runner's units and capabilities before the runner is numbered and rendered
+/// as a shard.
 pub(crate) struct ShardDraft<'p> {
-    /// The pool's position.
+    /// The position of the pool in the profile.
     pub(crate) at: usize,
-    /// The pool.
+    /// The pool that the runner belongs to.
     pub(crate) pool: &'p RunnerPool,
-    /// The units' positions.
+    /// The positions of the units on the runner.
     pub(crate) units: Vec<usize>,
-    /// Their task time.
+    /// The total task time on the runner.
     pub(crate) load: Duration,
-    /// The setups the shard runs, not counting those its pool has.
+    /// The setups that the shard runs, not counting those that its pool already
+    /// has.
     pub(crate) setup: BTreeSet<CapName>,
-    /// Every capability its units need, host and setup alike.
+    /// Every capability that the runner's units need, both host and setup.
     pub(crate) needs: BTreeSet<CapName>,
-    /// The time spent on those setups.
+    /// The time that those setups take.
     pub(crate) setup_time: Duration,
-    /// Positions of every task that runs, prerequisites included.
+    /// The positions of every task that runs on the runner, prerequisites
+    /// included.
     pub(crate) runs: BTreeSet<usize>,
-    /// The planned tasks.
+    /// The planned tasks on the runner.
     pub(crate) planned: BTreeSet<TaskKey>,
 }
 
 impl<'p> ShardDraft<'p> {
-    /// A runner of this pool with nothing on it.
+    /// Creates a draft for a runner of this pool, with nothing on it.
     pub(crate) fn new(at: usize, pool: &'p RunnerPool) -> Self {
         Self {
             at,
@@ -48,7 +52,8 @@ impl<'p> ShardDraft<'p> {
 }
 
 impl ShardDraft<'_> {
-    /// Orders drafts by pool precedence, config position, then first task.
+    /// Orders drafts by pool precedence, then by config position, then by first
+    /// task.
     pub(crate) fn compare_precedence(&self, other: &Self) -> Ordering {
         let pools = self
             .pool

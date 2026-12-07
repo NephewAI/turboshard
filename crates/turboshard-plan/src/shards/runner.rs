@@ -1,4 +1,4 @@
-//! Shards: a runner's units, rendered as a matrix entry.
+//! The [`RunnerShard`] type: one runner's units, rendered as a matrix entry.
 
 mod draft;
 mod entry;
@@ -16,25 +16,29 @@ use crate::tasks::input::TaskKey;
 pub(crate) use draft::ShardDraft;
 pub(crate) use renderer::ShardRenderer;
 
-/// One runner of the plan.
+/// # Runner Shard
+///
+/// One runner of the plan: its matrix entry together with the units, tasks and
+/// capabilities on it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RunnerShard {
-    /// What the workflow reads.
+    /// The matrix entry that the workflow reads.
     #[serde(flatten)]
     pub entry: MatrixEntry,
-    /// The pool it runs on.
+    /// The index of the pool that the shard runs on.
     #[serde(skip)]
     pub(crate) pool: usize,
-    /// The units on it.
+    /// The positions of the units on the shard.
     #[serde(skip)]
     pub(crate) units: Vec<usize>,
-    /// The planned tasks on it, sorted by id; prerequisites aren't listed.
+    /// The planned tasks on the shard, sorted by id. Prerequisite tasks are not
+    /// listed.
     #[serde(skip)]
     pub planned: Vec<TaskKey>,
-    /// The setup capabilities its tasks need.
+    /// The setup capabilities that the shard's tasks need.
     #[serde(skip)]
     pub setup: BTreeSet<CapName>,
-    /// Every capability its units need, host and setup alike.
+    /// Every capability that the shard's units need, both host and setup.
     #[serde(skip)]
     pub needs: BTreeSet<CapName>,
 }

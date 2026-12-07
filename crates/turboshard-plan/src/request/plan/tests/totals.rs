@@ -1,4 +1,4 @@
-//! Properties of the totals a plan reports.
+//! Property tests for the totals a plan reports.
 
 use std::collections::BTreeSet;
 

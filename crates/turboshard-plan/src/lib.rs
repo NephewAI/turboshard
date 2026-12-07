@@ -1,4 +1,9 @@
-//! Plans Turborepo tasks into shards, with no I/O, clock or randomness.
+//! The turboshard planner: turns Turborepo tasks, runner pools and rules into
+//! shards.
+//!
+//! The crate does no I/O, reads no clock and uses no randomness, so the same
+//! request always yields the same plan. The binary crate supplies every input
+//! and consumes the resulting plan.
 
 mod duration;
 mod error;

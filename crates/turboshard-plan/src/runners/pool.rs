@@ -1,4 +1,5 @@
-//! Pools as the planner sees them.
+//! The [`RunnerPool`] type and its ordering, fleet kind, priority and cost
+//! fields.
 
 mod runs_on;
 
@@ -13,7 +14,10 @@ use crate::runners::profile::ShardProfile;
 
 pub use runs_on::{RenderedRunsOn, RunsOn};
 
-/// Where a shard waits when its pool's fleet has nothing free.
+/// # Full Fleet Behavior
+///
+/// What the plan does when a fixed fleet has no free runner. It is the pool's
+/// `on-full` key.
 #[derive(
     Debug,
     Clone,
@@ -28,14 +32,17 @@ pub use runs_on::{RenderedRunsOn, RunsOn};
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum OnFull {
-    /// Send the shards anyway; they wait for a runner.
+    /// Send the shards anyway, so they wait for a runner.
     #[default]
     Queue,
-    /// Stop the plan.
+    /// Stop the plan with an error.
     Fail,
 }
 
-/// Higher priority fills first.
+/// # Pool Priority
+///
+/// The priority of a pool. A pool with a higher priority fills first. The
+/// default is zero.
 #[derive(
     Debug,
     Clone,
@@ -54,7 +61,10 @@ pub enum OnFull {
 #[serde(transparent)]
 pub struct PoolPriority(#[generator(-2..=2i32)] pub i32);
 
-/// Relative cost per runner-minute; breaks priority ties.
+/// # Runner Cost
+///
+/// The relative cost of one runner-minute in a pool. It breaks ties between
+/// pools of equal priority, and the default is 1.0.
 ///
 /// # Examples
 ///
@@ -90,44 +100,56 @@ impl Default for RunnerCost {
     }
 }
 
-/// Whether a pool has a limit.
+/// # Fleet Kind
+///
+/// Whether a pool has a limit on how many shards it can take.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum FleetKind {
-    /// `StarSling`, `RunsOn` or GitHub-hosted: takes every shard sent to it.
+    /// A hosted or autoscaled pool, such as `StarSling`, `RunsOn` or
+    /// GitHub-hosted, takes every shard sent to it.
     Unlimited,
-    /// Runners every run shares; only the free ones can take shards.
+    /// A fixed set of runners that every run shares, where only the free
+    /// runners can take shards.
     Fixed,
 }
 
-/// A pool of interchangeable runners behind one `runs-on`.
+/// # Runner Pool Definition
+///
+/// A pool of interchangeable runners behind one `runs-on`, as the planner sees
+/// it. It comes from one entry of the profile's `pools` in the config.
 #[derive(Debug, Clone, PartialEq, TypeGenerator)]
 pub struct RunnerPool {
     /// The pool's key in the config.
     pub name: PoolName,
-    /// The job group whose matrix its shards go in.
+    /// The job group whose matrix receives the pool's shards.
     pub group: JobGroup,
-    /// Where its shards run.
+    /// Where the pool's shards run.
     pub runs_on: RunsOn,
-    /// Capabilities the pool has: hosts, or setups it already provides.
+    /// The capabilities that the pool has, either as host capabilities or as
+    /// setups it already provides.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub has: Vec<CapName>,
-    /// Setup capabilities it never takes.
+    /// The setup capabilities that the pool never takes, so tasks that need
+    /// them go elsewhere.
     #[generator(produce::<Vec<_>>().with().len(0usize..=1))]
     pub refuses: Vec<CapName>,
-    /// Whether it has a limit.
+    /// Whether the pool has a limit on its runners.
     pub fleet: FleetKind,
-    /// What happens when a fixed fleet has nothing free.
+    /// What happens when a fixed fleet has no free runner.
     pub on_full: OnFull,
-    /// Higher fills first.
+    /// The pool's priority, where a higher value fills first.
     pub priority: PoolPriority,
-    /// Cost per runner-minute.
+    /// The relative cost of one runner-minute in the pool.
     pub cost: RunnerCost,
-    /// The size and speed of one of its runners.
+    /// The size and speed of one of the pool's runners.
     pub shard: ShardProfile,
 }
 
 impl RunnerPool {
-    /// Orders pools: priority descending, then cost ascending.
+    /// # Pool Precedence Order
+    ///
+    /// Orders pools by priority descending, then by cost ascending. The better
+    /// pool sorts first.
     #[must_use]
     pub fn compare_precedence(&self, other: &Self) -> Ordering {
         other

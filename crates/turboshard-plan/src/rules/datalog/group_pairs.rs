@@ -1,8 +1,8 @@
-//! Reading relations as maps.
+//! A helper that turns a relation of pairs into a map of sorted sets.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Groups pairs by their first element into sorted sets.
+/// Groups pairs by their first element into sorted sets of second elements.
 pub(crate) fn group_pairs<A: Ord, B: Ord>(
     pairs: impl Iterator<Item = (A, B)>,
 ) -> BTreeMap<A, BTreeSet<B>> {

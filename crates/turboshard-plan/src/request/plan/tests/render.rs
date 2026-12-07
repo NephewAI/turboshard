@@ -1,4 +1,4 @@
-//! Properties of what a shard renders and explains.
+//! Property tests for what a shard renders and explains.
 
 use std::collections::BTreeMap;
 

@@ -1,4 +1,5 @@
-//! Packing helpers: plain runners, units that ask for time, and a fill.
+//! Helpers for the packing tests: plain runners, units that ask for time, and a
+//! fill.
 
 use std::time::Duration;
 
@@ -10,14 +11,14 @@ use crate::runners::routing::RoutingClass;
 use crate::shards::runner::ShardDraft;
 use crate::shards::unit::ShardUnit;
 
-/// A runner's speed and how many tasks it runs at once.
+/// A runner's speed and the number of tasks that it runs at once.
 pub(super) type RunnerLane = (RunnerSpeed, TaskConcurrency);
 
 /// One task at a time, at normal speed.
 pub(super) const PLAIN: RunnerLane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
 
 impl ShardUnit {
-    /// A unit that takes this long and needs these setups.
+    /// Builds a unit that takes this long and needs these setups.
     pub(super) fn from_duration_and_setups(
         duration: Duration,
         setup: &[CapName],
@@ -31,7 +32,7 @@ impl ShardUnit {
     }
 }
 
-/// Copies of a pool, one per lane, each with that lane's speed.
+/// Builds copies of a pool, one per lane, each with that lane's speed.
 pub(super) fn pools_of(
     pool: &RunnerPool,
     lanes: &[RunnerLane],
@@ -47,7 +48,7 @@ pub(super) fn pools_of(
     lanes.iter().map(with).collect()
 }
 
-/// Empty runners on these pools, then every unit dealt onto them.
+/// Builds empty runners on these pools and then deals every unit onto them.
 pub(super) fn fill_plain<'p>(
     units: &[ShardUnit],
     pools: &'p [RunnerPool],
@@ -66,7 +67,7 @@ pub(super) fn fill_plain<'p>(
     drafts
 }
 
-/// Units that take these times and need nothing set up.
+/// Builds units that take these times and need nothing set up.
 pub(super) fn timed_units(times: &[u16]) -> Vec<ShardUnit> {
     times
         .iter()
@@ -74,7 +75,8 @@ pub(super) fn timed_units(times: &[u16]) -> Vec<ShardUnit> {
         .collect()
 }
 
-/// A one-setup config and units that take these times, some needing it.
+/// Builds a one-setup config and units that take these times, some of which
+/// need it.
 pub(super) fn build_demanding_units(
     demands: &[(u16, bool)],
 ) -> (CapabilitySet, Vec<ShardUnit>) {
@@ -92,12 +94,12 @@ pub(super) fn build_demanding_units(
     (caps, demands.iter().map(unit).collect())
 }
 
-/// A time of this many milliseconds.
+/// Builds a time of this many milliseconds.
 pub(super) fn to_millis(millis: u16) -> Duration {
     Duration::from_millis(u64::from(millis))
 }
 
-/// A copy of a pool with these capabilities.
+/// Builds a copy of a pool with these capabilities.
 pub(super) fn pool_having(pool: &RunnerPool, has: Vec<CapName>) -> RunnerPool {
     RunnerPool {
         has,

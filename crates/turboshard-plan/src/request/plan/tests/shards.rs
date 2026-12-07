@@ -1,4 +1,4 @@
-//! Properties of what a shard holds.
+//! Property tests for what a shard holds.
 
 use std::collections::BTreeSet;
 

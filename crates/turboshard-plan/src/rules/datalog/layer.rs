@@ -1,18 +1,20 @@
-//! The defer split: which kept tasks this plan runs and which it leaves out.
+//! The defer layer type and the Datalog rules that split kept tasks between
+//! this run and another.
 
 use ascent::ascent_source;
 
-/// Whether a kept task stays in this plan or is left to the other run.
+/// Whether a kept task stays in this plan or is left to the other run, which
+/// `defer-to` names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) enum DeferLayer {
-    /// This plan runs it.
+    /// This plan runs the task.
     Stay,
-    /// The other run runs it.
+    /// The other run runs the task.
     Left,
 }
 
 ascent_source! {
-    /// The defer rules.
+/// The Datalog rules that assign each kept task to a defer layer.
     layers:
     relation hashed_task(usize, TaskKey, TaskHash);
     relation deferred_to(TaskKey, TaskHash);

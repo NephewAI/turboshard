@@ -1,4 +1,5 @@
-//! The explainer: a reason at each step for one task.
+//! The explainer, which builds a reason at each step for each task the
+//! `explain` input names.
 
 use std::collections::BTreeSet;
 
@@ -11,15 +12,16 @@ use crate::shards::plan::PlannedTask;
 use crate::tasks::input::{TaskKey, TurboTask};
 use crate::tasks::selected::SelectedTasks;
 
-/// What explanations are drawn from.
+/// The sources that explanations are drawn from: the request, the verdicts and
+/// the layout.
 pub(crate) struct TaskExplainer<'p, 'a> {
     /// The prepared request.
     pub(crate) prepared: &'p PreparedRequest<'a>,
-    /// Selection's verdicts.
+    /// The verdicts that selection gave each task.
     pub(crate) selected: &'p SelectedTasks,
-    /// The layout of the tasks that stay.
+    /// The layout of the tasks that stay in this plan.
     pub(crate) layout: &'p PlanLayout,
-    /// Positions of the tasks `defer-to` left out.
+    /// The positions of the tasks that `defer-to` left out.
     pub(crate) left: &'p [usize],
 }
 
@@ -30,7 +32,8 @@ impl TaskExplainer<'_, '_> {
         asked.map(|task| self.explain_task(task)).collect()
     }
 
-    /// Reasons for one task.
+    /// Builds the reasons for one task, including a task that is not in the
+    /// graph.
     fn explain_task(&self, id: &TaskKey) -> TaskExplanation {
         let tasks = self.prepared.tasks.iter().enumerate();
         let found = tasks.into_iter().find(|(_, (own, _))| own == id);
@@ -46,7 +49,7 @@ impl TaskExplainer<'_, '_> {
         }
     }
 
-    /// The reasons for a task in the graph.
+    /// Builds the reasons for a task that is in the graph.
     fn list_node_reasons(
         &self,
         at: usize,
@@ -68,7 +71,7 @@ impl TaskExplainer<'_, '_> {
         }
     }
 
-    /// The reasons for a task that was planned and placed.
+    /// Builds the reasons for a task that the plan placed on a shard.
     fn list_placed_reasons(&self, planned: &PlannedTask) -> Vec<StepReason> {
         let join = |items: Vec<String>| items.join(", ");
         let tags = join(planned.tags.iter().map(ToString::to_string).collect());
@@ -97,7 +100,7 @@ impl TaskExplainer<'_, '_> {
         .collect()
     }
 
-    /// Why selection kept or dropped the task.
+    /// Describes why selection kept or dropped the task.
     fn describe_selection(&self, at: usize, task: &TurboTask) -> String {
         let hash = task.hash.as_ref();
         let hash = hash.map_or("no hash".to_owned(), ToString::to_string);
@@ -121,7 +124,7 @@ impl TaskExplainer<'_, '_> {
         format!("hash {hash}, cache {cache}; {what}")
     }
 
-    /// Pool names for positions.
+    /// Lists the names of the pools at these positions, separated by spaces.
     fn list_pool_names(&self, eligible: &BTreeSet<usize>) -> String {
         let pools = &self.prepared.request.pools;
         let listed = eligible.iter().filter_map(|at| pools.get(*at));
@@ -130,7 +133,8 @@ impl TaskExplainer<'_, '_> {
         names.join(" ")
     }
 
-    /// How many runners the group's classes took.
+    /// Describes how many runners the group's classes took out of the number it
+    /// wanted.
     fn describe_runners(&self, group: &JobGroup) -> String {
         let layout = self.layout;
         let took = layout.placed.count_group_runners(&layout.classes, group);

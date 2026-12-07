@@ -1,4 +1,5 @@
-//! Templates: `{name}` variables, `{{` and `}}` escapes.
+//! The [`ShardTemplate`] type: text with `{name}` variables and `{{` and `}}`
+//! escapes.
 
 mod reader;
 mod var;
@@ -16,21 +17,26 @@ use crate::shards::context::TemplateContext;
 
 pub use var::TemplateVar;
 
-/// One piece of a template.
+/// # Template Part
+///
+/// One piece of a parsed template, which is either literal text or a variable.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum TemplatePart {
-    /// Text copied as written.
+    /// Text that rendering copies as written.
     Text(
         #[generator(
             produce::<String>().with().chars('{'..='}').len(1usize..=3)
         )]
         String,
     ),
-    /// A variable replaced when rendering.
+    /// A variable that rendering replaces with its value.
     Var(TemplateVar),
 }
 
-/// Text with `{name}` variables, parsed as it loads.
+/// # Shard Template
+///
+/// Text with `{name}` variables that the planner fills in for each shard. It is
+/// parsed when it loads, so a stray brace or a bad variable name fails early.
 ///
 /// # Examples
 ///
@@ -43,13 +49,13 @@ pub enum TemplatePart {
 /// ```
 #[derive(Debug, Clone, TypeGenerator, SerializeDisplay, DeserializeFromStr)]
 pub struct ShardTemplate {
-    /// The pieces in order.
+    /// The pieces of the template, in order.
     #[generator(produce::<Vec<_>>().with().len(0usize..=4))]
     pub parts: Vec<TemplatePart>,
 }
 
 impl PartialEq for ShardTemplate {
-    /// Templates are equal when they write the same text.
+    /// Returns whether two templates write the same text.
     fn eq(&self, other: &Self) -> bool {
         self.to_string() == other.to_string()
     }
@@ -58,7 +64,9 @@ impl PartialEq for ShardTemplate {
 impl Eq for ShardTemplate {}
 
 impl ShardTemplate {
-    /// The variables the template names, in order.
+    /// # Template Variable Names
+    ///
+    /// Returns the variables that the template names, in order.
     pub fn named_variables(&self) -> impl Iterator<Item = &TemplateVar> {
         self.parts.iter().filter_map(|part| match part {
             TemplatePart::Var(var) => Some(var),
@@ -66,7 +74,10 @@ impl ShardTemplate {
         })
     }
 
-    /// Fills the variables in for one shard.
+    /// # Render For Shard
+    ///
+    /// Fills in the variables for one shard, and fails when a variable has no
+    /// value.
     pub fn render_shard(
         &self,
         ctx: &TemplateContext<'_>,
@@ -98,7 +109,8 @@ impl fmt::Display for ShardTemplate {
 }
 
 impl Rendered {
-    /// Whether a rendered `when` lets its overlay apply: not empty or `false`.
+    /// Returns whether a rendered `when` lets its overlay apply, which means it
+    /// is neither empty nor `false`.
     pub(crate) fn is_truthy(&self) -> bool {
         let text = self.0.trim();
         !text.is_empty() && text.parse::<bool>() != Ok(false)

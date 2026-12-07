@@ -1,4 +1,5 @@
-//! The plan: what the planner decided, ready for matrices and plan.json.
+//! The [`ShardPlan`] type: what the planner decided, ready for the matrices and
+//! `plan.json`.
 
 mod planned;
 mod summary;
@@ -24,51 +25,64 @@ pub use summary::{GroupSummary, PoolUse, ReportCount, SkippedTasks};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MatrixBytes(pub usize);
 
-/// What the planner decided for one request.
+/// # Shard Plan
+///
+/// The planner's output for one request: the planned tasks, the units, the
+/// shards and a summary of what the plan left out. The binary writes it as
+/// `plan.json` and derives the matrices from it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct ShardPlan {
-    /// Each pool's use.
+    /// How much each pool was used.
     pub pools: Vec<PoolUse>,
-    /// Each job group's totals.
+    /// The totals of each job group, in config order.
     pub groups: IndexMap<JobGroup, GroupSummary>,
     /// The planned tasks, sorted by id.
     pub tasks: Vec<PlannedTask>,
-    /// What was left out.
+    /// The tasks that the plan left out.
     pub skipped: SkippedTasks,
-    /// Every task's hash in the graph, hit or miss.
+    /// The hash of every task in the graph, whether it hit the cache or missed.
     pub hashes: BTreeMap<TaskKey, TaskHash>,
-    /// The units.
+    /// The units that hold the planned tasks.
     pub units: Vec<ShardUnit>,
-    /// The shards, by group and position.
+    /// The shards, ordered by group and then by position.
     pub shards: Vec<RunnerShard>,
-    /// With `defer-to`: the shards to run if the other run fails.
+    /// With `defer-to`, the shards to run if the other run fails. Empty means
+    /// that no tasks are deferred.
     pub left: Vec<RunnerShard>,
-    /// With `defer-to`: the tasks left out.
+    /// With `defer-to`, the tasks that this plan leaves to the other run.
     pub deferred: Vec<TaskKey>,
-    /// Warnings.
+    /// The warnings that the plan carries.
     pub notes: Vec<PlanNote>,
-    /// Reasons for the tasks the `explain` input named.
+    /// The reasons for the tasks that the `explain` input named.
     pub explanations: Vec<TaskExplanation>,
 }
 
 impl MatrixBytes {
-    /// GitHub's job output limit is 1 MB; this leaves room for the rest.
+    /// The matrix output limit in bytes: GitHub allows 1 MB per job output, and
+    /// this leaves room for the rest.
     pub const OUTPUT: Self = Self(900_000);
 }
 
 impl ShardPlan {
-    /// One matrix per job group, under the output limit by dropping hashes.
+    /// # Bounded Matrices
+    ///
+    /// Returns one matrix per job group. A group's entries lose their hashes
+    /// when they exceed the output limit.
     pub fn bounded_matrices(&self) -> Result<GroupMatrices, PlanError> {
         self.fit_matrices(&self.shards, MatrixBytes::OUTPUT, JobGroup::clone)
     }
 
-    /// The same for the shards to run if the other run fails: `left-<group>`.
+    /// # Left Matrices
+    ///
+    /// Returns the same matrices for the shards to run if the other run fails.
+    /// Each group is named `left-<group>`.
     pub fn left_matrices(&self) -> Result<GroupMatrices, PlanError> {
         let name = |group: &JobGroup| JobGroup(format!("left-{group}"));
         self.fit_matrices(&self.left, MatrixBytes::OUTPUT, name)
     }
 
-    /// Collects each group's entries, dropping the hashes of one over limit.
+    /// Collects each group's entries into a matrix, dropping the hashes of a
+    /// group that is over the limit.
     pub(crate) fn fit_matrices(
         &self,
         shards: &[RunnerShard],

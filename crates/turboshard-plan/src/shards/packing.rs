@@ -1,4 +1,5 @@
-//! Packing: each unit, heaviest first, onto the runner that finishes first.
+//! Packing of units onto shard drafts, heaviest unit first, onto the runner
+//! that finishes first.
 
 use std::cmp::Reverse;
 use std::time::Duration;
@@ -11,7 +12,8 @@ use crate::shards::runner::ShardDraft;
 use crate::shards::unit::ShardUnit;
 
 impl ShardDraft<'_> {
-    /// The time to set up what the unit needs and this runner lacks.
+    /// Sums the setup time of the capabilities that the unit needs and this
+    /// runner lacks.
     fn sum_unpaid_setup_time(
         &self,
         unit: &ShardUnit,
@@ -26,7 +28,8 @@ impl ShardDraft<'_> {
         sum_saturating(unpaid.map(|(_, seconds)| seconds))
     }
 
-    /// When the runner would finish if it took the unit too, in seconds.
+    /// Estimates when the runner would finish if it took the unit too, in
+    /// seconds.
     fn estimate_finish_time(
         &self,
         unit: &ShardUnit,
@@ -42,7 +45,8 @@ impl ShardDraft<'_> {
         setup.as_secs_f64() + work
     }
 
-    /// Puts the unit on the runner.
+    /// Puts the unit on the runner and updates the runner's load, setups and
+    /// needs.
     fn take_unit(&mut self, at: usize, unit: &ShardUnit, caps: &CapabilitySet) {
         self.setup_time = self
             .setup_time
@@ -60,7 +64,8 @@ impl ShardDraft<'_> {
 }
 
 impl RoutingClass {
-    /// Deals the class's units onto drafts, heaviest first, to the earliest.
+    /// Deals the class's units onto the drafts, heaviest first, each onto the
+    /// draft that finishes earliest.
     pub(crate) fn pack_units(
         &self,
         units: &[ShardUnit],

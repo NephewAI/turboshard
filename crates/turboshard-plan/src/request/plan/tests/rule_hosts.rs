@@ -1,4 +1,4 @@
-//! Properties of which host needs let tasks share a unit.
+//! Property tests for which host needs let tasks share a unit.
 
 use std::time::Duration;
 
@@ -7,17 +7,17 @@ use bolero_generator::TypeGenerator;
 
 use super::*;
 
-/// A built-in host a task may need.
+/// A built-in host capability that a task may need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum RuleHost {
-    /// Linux runners.
+    /// The Linux host.
     Linux,
-    /// macOS runners.
+    /// The macOS host.
     Macos,
 }
 
 impl From<RuleHost> for TaskTag {
-    /// The tag that needs this host.
+    /// Returns the tag that needs this host.
     fn from(host: RuleHost) -> Self {
         let name = match host {
             RuleHost::Linux => "linux",

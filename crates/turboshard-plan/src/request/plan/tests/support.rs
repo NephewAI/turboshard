@@ -1,4 +1,4 @@
-//! Helpers the whole-plan properties share.
+//! Helper functions that the whole-plan property tests share.
 
 mod builders;
 mod fits;

@@ -1,4 +1,4 @@
-//! Properties of whole plans, over generated graphs, pools and caches.
+//! Property tests for whole plans, over generated graphs, pools and caches.
 
 mod defer;
 mod errors;

@@ -1,4 +1,4 @@
-//! Properties of packing.
+//! Property tests for packing.
 
 mod choice;
 mod owned;

@@ -1,9 +1,9 @@
-//! Reading a weight source the way the properties need.
+//! A helper that reads the text a weight source must give in an explanation.
 
 use crate::tasks::weight::WeightSource;
 
 impl WeightSource {
-    /// The part of the source an explanation must name.
+    /// Returns the part of the source that an explanation must name.
     pub(in super::super) fn describe_origin(&self) -> String {
         match self {
             Self::Cache { hash, .. } => hash.to_string(),

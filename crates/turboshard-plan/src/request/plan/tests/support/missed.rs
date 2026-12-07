@@ -1,4 +1,4 @@
-//! Which tasks a task waits for, read off a request.
+//! Helpers that find which tasks a task waits for, read off a request.
 
 use std::collections::BTreeSet;
 
@@ -7,7 +7,8 @@ use crate::request::plan::PlanRequest;
 use crate::tasks::input::{CachePolicy, ScriptPresence, TaskKey, TurboTask};
 
 impl PlanRequest {
-    /// Whether a task has to run: it misses, or all do.
+    /// Returns whether a task has to run, which holds when it misses the cache
+    /// or when all tasks do.
     pub(in super::super) fn is_missed(&self, id: &TaskKey) -> bool {
         let Some(task) = self.tasks.find_task(id) else {
             return false;
@@ -18,18 +19,18 @@ impl PlanRequest {
         self.force == CacheForce::On || !hit
     }
 
-    /// Whether a task has a script.
+    /// Returns whether a task has a script.
     pub(in super::super) fn is_scripted(&self, id: &TaskKey) -> bool {
         let script = self.tasks.find_task(id).map(|task| task.script);
         script == Some(ScriptPresence::Present)
     }
 
-    /// Whether a task has a script and has to run.
+    /// Returns whether a task has a script and has to run.
     pub(in super::super) fn is_missed_script(&self, id: &TaskKey) -> bool {
         self.is_scripted(id) && self.is_missed(id)
     }
 
-    /// The scripted dependencies of a task that have to run.
+    /// Returns the scripted dependencies of a task that have to run.
     pub(in super::super) fn missed_scripts_of(
         &self,
         id: &TaskKey,
@@ -39,7 +40,8 @@ impl PlanRequest {
         deps.filter(|dep| self.is_missed_script(dep)).collect()
     }
 
-    /// The task and every task it waits for through missed prerequisites.
+    /// Returns the task and every task that it waits for through missed
+    /// prerequisites.
     pub(in super::super) fn waited_ids<'a>(
         &'a self,
         id: &'a TaskKey,
@@ -55,7 +57,7 @@ impl PlanRequest {
         seen
     }
 
-    /// The ids of the dependencies of a task that the request holds.
+    /// Returns the ids of the dependencies of a task that the request holds.
     pub(in super::super) fn dependency_ids(
         &self,
         task: &TurboTask,

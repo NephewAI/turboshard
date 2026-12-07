@@ -1,4 +1,5 @@
-//! The request's tasks, ordered by key, so a dependency is an index.
+//! The [`TaskList`] type: the request's tasks ordered by key, so that a
+//! dependency is an index.
 
 use std::collections::BTreeMap;
 use std::ops::Deref;
@@ -8,7 +9,10 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use super::{TaskIndex, TaskKey, TurboTask};
 use crate::error::PlanError;
 
-/// The tasks ordered by key, each dependency another task's position.
+/// # Ordered Task List
+///
+/// The request's tasks, ordered by key. Each dependency is the position of
+/// another task in the list.
 ///
 /// # Examples
 ///
@@ -28,7 +32,8 @@ pub struct TaskList(
     Vec<(TaskKey, TurboTask)>,
 );
 
-/// Sorted tasks with each dependency moved to another task's position.
+/// Sorts the tasks and moves each dependency to the position of another task,
+/// for generated input.
 fn list_in_range(
     map: BTreeMap<TaskKey, TurboTask>,
 ) -> Vec<(TaskKey, TurboTask)> {
@@ -48,7 +53,10 @@ fn list_in_range(
 }
 
 impl TaskList {
-    /// The tasks, when their keys ascend and every dependency is another task.
+    /// # Task List Constructor
+    ///
+    /// Builds the list, and fails unless the keys ascend and every dependency
+    /// is another task.
     pub fn new(tasks: Vec<(TaskKey, TurboTask)>) -> Result<Self, PlanError> {
         let len = tasks.len();
         let pairs = tasks.iter().zip(tasks.iter().skip(1));
@@ -73,7 +81,10 @@ impl TaskList {
         first.map_or(Ok(Self(tasks)), Err)
     }
 
-    /// The task with this key.
+    /// # Task Lookup
+    ///
+    /// Returns the task with this key, or `None` when the list has no such
+    /// task.
     #[must_use]
     pub fn find_task(&self, key: &TaskKey) -> Option<&TurboTask> {
         let found = self.0.binary_search_by(|(other, _)| other.cmp(key));
@@ -83,7 +94,9 @@ impl TaskList {
             .map(|(_, task)| task)
     }
 
-    /// The list with each task replaced by what `change` makes of it.
+    /// # Task Mapping
+    ///
+    /// Returns the list with each task replaced by what `change` makes of it.
     #[must_use]
     pub fn map_tasks(
         self,

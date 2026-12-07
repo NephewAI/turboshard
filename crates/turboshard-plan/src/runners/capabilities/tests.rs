@@ -1,4 +1,4 @@
-//! Properties of the capabilities a config defines.
+//! Property tests for the capabilities a config defines.
 
 use std::time::Duration;
 

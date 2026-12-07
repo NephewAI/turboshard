@@ -1,4 +1,5 @@
-//! The `shards` input: the formula, a fixed count, or one runner per unit.
+//! The [`ShardCount`] type for the `shards` input: the formula, a fixed count
+//! or one runner per unit.
 
 use std::fmt;
 use std::str::FromStr;
@@ -10,7 +11,9 @@ use crate::names::InputText;
 use crate::runners::count::RunnerCount;
 use crate::runners::max::MaxRunners;
 
-/// How many runners each job group gets.
+/// # Shard Count Setting
+///
+/// How many runners each job group gets, as the `shards` input sets it.
 ///
 /// # Examples
 ///
@@ -32,27 +35,31 @@ use crate::runners::max::MaxRunners;
     DeserializeFromStr,
 )]
 pub enum ShardCount {
-    /// The planner's formula.
+    /// The planner's duration formula decides the count.
     #[default]
     Auto,
-    /// This many runners, from 1 to 256.
+    /// Exactly this many runners, from 1 to 256.
     Fixed(MaxRunners),
-    /// One runner per unit: one task, unless tasks must share a shard.
+    /// One runner per unit, which is one task unless tasks must share a shard.
     PerTask,
 }
 
-/// A shard count that is not auto, per-task or a count from 1 to 256.
+/// # Invalid Shard Count Error
+///
+/// The error for a shard count that is not `auto`, `per-task` or a whole number
+/// from 1 to 256.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
     "shards must be auto, per-task or a whole number from 1 to 256, got {raw}"
 )]
 pub struct ShardCountError {
-    /// What was written.
+    /// The text that the user wrote.
     pub raw: InputText,
 }
 
 impl ShardCount {
-    /// Runners a group wants, or none when auto has no formula.
+    /// Returns the number of runners that a group wants, or `None` when `auto`
+    /// has no formula.
     pub(crate) fn want_runners(
         self,
         formula: Option<RunnerCount>,

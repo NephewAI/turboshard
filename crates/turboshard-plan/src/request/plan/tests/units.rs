@@ -1,4 +1,4 @@
-//! Properties of the units and what they need.
+//! Property tests for the units and what they need.
 
 use std::collections::BTreeSet;
 

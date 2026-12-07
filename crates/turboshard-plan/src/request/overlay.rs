@@ -1,4 +1,5 @@
-//! Overlays: extra environment for tasks tagged `env:<name>`.
+//! The environment overlay type and the maps that hold overlays and environment
+//! templates.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +11,11 @@ use crate::names::{EnvVar, OverlayName};
 use crate::shards::template::ShardTemplate;
 use crate::tasks::input::TaskKey;
 
-/// Extra environment for the tasks that ask for it.
+/// # Environment Overlay
+///
+/// Extra environment variables for tasks that carry a matching `env:<name>`
+/// tag. A task can only receive a variable that it lists in its
+/// `passThroughEnv` in `turbo.json`.
 ///
 /// # Examples
 ///
@@ -35,21 +40,29 @@ use crate::tasks::input::TaskKey;
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields)]
 pub struct EnvOverlay {
-    /// Applies when this renders to more than empty or `false`; else always.
+    /// A template that decides whether the overlay applies. It applies when the
+    /// template renders to something other than empty or `false`, and always
+    /// applies when `None`.
     #[serde(default)]
     pub when: Option<ShardTemplate>,
-    /// Task ids the overlay skips.
+    /// Task ids that the overlay skips. Empty means that it skips none.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub except: Vec<TaskKey>,
-    /// Variables it sets; each must be in the task's `passThroughEnv`.
+    /// The variables the overlay sets, each as a template that renders to the
+    /// value.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub set: BTreeMap<EnvVar, ShardTemplate>,
 }
 
-/// The config's overlays, by name.
+/// # Overlay Map
+///
+/// The config's overlays, keyed by the name a task's `env:` tag uses.
 pub type OverlayMap = BTreeMap<OverlayName, EnvOverlay>;
 
-/// Environment set for every task in a shard, as templates.
+/// # Environment Templates
+///
+/// Environment variables that every task in a shard receives, as templates
+/// keyed by variable name.
 pub type EnvTemplates = BTreeMap<EnvVar, ShardTemplate>;

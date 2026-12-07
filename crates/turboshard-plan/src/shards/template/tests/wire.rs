@@ -1,4 +1,4 @@
-//! Properties of templates read from text and written back.
+//! Property tests for templates read from text and written back.
 
 use bolero::check;
 use schemars::JsonSchema;

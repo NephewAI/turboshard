@@ -1,4 +1,5 @@
-//! Task weights: what a task is planned at when the cache has no duration.
+//! The config's `weights` section: what a task is planned at when the cache has
+//! no duration.
 
 use std::time::Duration;
 
@@ -11,7 +12,10 @@ use crate::no_strays::NoStrays;
 use crate::rules::matcher::RuleMatcher;
 use crate::tasks::input::{TaskKey, TurboTask};
 
-/// A weight for the tasks a matcher picks.
+/// # Fallback Weight Rule
+///
+/// Gives a fixed weight to the tasks that its matcher picks, when the cache has
+/// no duration.
 #[serde_as]
 #[derive(
     Debug,
@@ -25,28 +29,34 @@ use crate::tasks::input::{TaskKey, TurboTask};
 )]
 #[serde(rename_all = "kebab-case")]
 pub struct FallbackRule {
-    /// Which tasks the rule weighs.
+    /// The tasks that the rule weighs.
     #[serde(flatten)]
     pub matcher: RuleMatcher,
-    /// Their planned seconds.
+    /// The planned time of each matched task, in whole seconds.
     #[serde_as(as = "DurationSeconds")]
     #[generator((0..3_600u64).map_gen(Duration::from_secs))]
     pub seconds: Duration,
-    /// Refuses any other key.
+    /// Rejects any other key, so a typo in the config is an error.
     #[serde(flatten, skip_serializing)]
     #[schemars(skip)]
     strays: NoStrays,
 }
 
 impl FallbackRule {
-    /// Whether the rule weighs this task.
+    /// # Fallback Rule Match
+    ///
+    /// Returns whether the rule weighs this task.
     #[must_use]
     pub fn matches_task(&self, id: &TaskKey, task: &TurboTask) -> bool {
         self.matcher.matches_tags(id, task.all_tags())
     }
 }
 
-/// Weights for tasks the remote cache has no duration for.
+/// # Weight Rules
+///
+/// The weights for tasks that the remote cache has no duration for. The first
+/// matching fallback rule decides a task's weight, and the default applies when
+/// none matches.
 ///
 /// # Examples
 ///
@@ -75,10 +85,11 @@ impl FallbackRule {
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct WeightRules {
-    /// Rules in order; the first match wins.
+    /// The fallback rules, in order. The first rule that matches a task wins.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub fallback: Vec<FallbackRule>,
-    /// Seconds for a task no rule matches.
+    /// The planned time, in whole seconds, of a task that no fallback rule
+    /// matches.
     #[serde_as(as = "DurationSeconds")]
     #[generator((0..3_600u64).map_gen(Duration::from_secs))]
     pub default_seconds: Duration,

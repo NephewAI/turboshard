@@ -1,4 +1,4 @@
-//! Properties of the cache types.
+//! Property tests for the cache types.
 
 use bolero::check;
 

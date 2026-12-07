@@ -1,4 +1,5 @@
-//! Filling the runners round by round.
+//! The two rounds that give runners to classes: one runner each first, then the
+//! rest by need.
 
 use super::ShardPlacer;
 use super::group_wants::GroupWants;
@@ -7,14 +8,14 @@ use crate::names::JobGroup;
 use crate::runners::routing::RoutingClass;
 
 impl ShardPlacer<'_> {
-    /// The runners a group has so far.
+    /// Counts the runners that a group has received so far.
     fn count_group_runners(&self, group: &JobGroup) -> usize {
         let own = self.classes.iter().zip(&self.given);
         let own = own.filter(|(class, _)| class.group == *group);
         own.map(|(_, runners)| runners.len()).sum()
     }
 
-    /// Gives the class at `at` a runner from `pool`.
+    /// Gives the class at index `at` a runner from the pool at index `pool`.
     fn give_runner(&mut self, at: usize, pool: usize) {
         self.given
             .get_mut(at)
@@ -33,7 +34,8 @@ impl ShardPlacer<'_> {
         })
     }
 
-    /// Whether a class can take another runner.
+    /// Returns whether a class can take another runner within its units, its
+    /// group's want and its pools' room.
     fn can_take_more(
         &self,
         at: usize,
@@ -47,14 +49,16 @@ impl ShardPlacer<'_> {
             && class.pools.iter().any(|at| self.has_room(*at))
     }
 
-    /// Planned time per runner of a class so far.
+    /// Estimates the planned time per runner of a class, in seconds, with the
+    /// runners it has so far.
     fn estimate_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
         let have = self.given.get(at).map_or(1, Vec::len).max(1);
         class.duration.as_secs_f64()
             / f64::from(u32::try_from(have).unwrap_or(1))
     }
 
-    /// Round two: each further runner goes to the class with most time each.
+    /// Round two: each further runner goes to the class with the most planned
+    /// time per runner.
     pub(super) fn give_more_runners(&mut self, want: &GroupWants) {
         let classes = self.classes;
         let rounds: usize = classes.iter().map(|class| class.units.len()).sum();

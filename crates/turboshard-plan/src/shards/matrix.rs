@@ -1,4 +1,5 @@
-//! Matrix entries: what a workflow's shard job reads.
+//! The matrix types that a workflow's shard job reads: entries, tasks and
+//! capability flags.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -17,13 +18,16 @@ use crate::runners::profile::{
 use crate::shards::context::ShardIndex;
 use crate::tasks::input::TaskKey;
 
-/// A boolean in a matrix entry: whether a shard needs or has a capability.
+/// # Capability Flag
+///
+/// A boolean in a matrix entry that says whether a shard needs or has a
+/// capability.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "bool", into = "bool")]
 pub enum CapFlag {
-    /// False.
+    /// The shard does not need or have the capability.
     Off,
-    /// True.
+    /// The shard needs or has the capability.
     On,
 }
 
@@ -39,65 +43,79 @@ impl From<CapFlag> for bool {
     }
 }
 
-/// One task of a shard: its id, planned seconds, hash and overlay environment.
+/// # Matrix Task
+///
+/// One task of a shard, with its id, planned time, hash and overlay
+/// environment.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
-    /// The task's id, `package#task`.
+    /// The task's id in `package#task` form.
     pub id: TaskKey,
-    /// The planned seconds.
+    /// The planned time of the task, in whole seconds.
     #[serde_as(as = "DurationSeconds")]
     pub seconds: Duration,
-    /// The plan's hash for the task, if it has one and the matrix is small.
+    /// The plan's hash for the task. It is `None` when the task has no hash or
+    /// the matrix is too large.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
-    /// Overlay environment, for this task only.
+    /// Overlay environment variables for this task only. Empty means that no
+    /// overlay applies.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
 }
 
-/// One shard, as a matrix job reads it.
+/// # Matrix Entry
+///
+/// One shard as a matrix job reads it: its name, its runner, its capabilities,
+/// its environment and its tasks.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixEntry {
-    /// `linux 3/33 · trx`.
+    /// The shard's display name, such as `linux 3/33 · trx`.
     pub name: ShardName,
-    /// The job group.
+    /// The job group whose matrix holds the shard.
     pub group: JobGroup,
-    /// Position in the group, from 1.
+    /// The position of the shard in its group, counting from 1.
     pub index: ShardIndex,
-    /// The pool.
+    /// The pool that the shard runs on.
     pub pool: PoolName,
     /// The job's `runs-on`, rendered for this shard.
     #[serde(rename = "runs-on")]
     pub runs_on: RenderedRunsOn,
-    /// Vcpus.
+    /// The vcpus of the shard's runner.
     pub cpus: CpuCount,
-    /// Gigabytes of memory.
+    /// The memory of the shard's runner, in gigabytes.
     pub ram: RunnerRam,
-    /// Tasks at once.
+    /// The number of tasks that the runner runs at once.
     pub concurrency: TaskConcurrency,
-    /// Test-runner workers per task.
+    /// The number of test-runner workers that each task gets.
     pub workers: TaskWorkers,
-    /// The shard's planned seconds.
+    /// The shard's total planned time, in whole seconds.
     #[serde_as(as = "DurationSeconds")]
     pub seconds: Duration,
-    /// A flag per setup capability: whether the shard needs it.
+    /// One flag per setup capability, which says whether the shard needs it.
     pub needs: BTreeMap<CapName, CapFlag>,
-    /// The pool's capabilities: hosts, and setups it already provides.
+    /// One flag per capability that the pool has, either as a host or as a
+    /// setup it already provides.
     pub has: BTreeMap<CapName, CapFlag>,
-    /// The config's run-wide `env`, rendered for this shard.
+    /// The config's run-wide `env`, rendered for this shard. Empty means that
+    /// it sets none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
     /// The shard's tasks, shortest first.
     pub tasks: Vec<MatrixTask>,
 }
 
-/// One matrix per job group.
+/// # Group Matrices
+///
+/// One matrix, which is a list of entries, for each job group.
 pub type GroupMatrices = IndexMap<JobGroup, Vec<MatrixEntry>>;
 
 impl MatrixEntry {
-    /// The entry without the plan's hashes.
+    /// # Matrix Entry Without Hashes
+    ///
+    /// Returns the entry with the plan's task hashes removed.
     #[must_use]
     pub fn without_hashes(&self) -> Self {
         let mut entry = self.clone();

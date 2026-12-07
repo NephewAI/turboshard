@@ -1,4 +1,4 @@
-//! Properties of the matrix flags.
+//! Property tests for the matrix flags.
 
 use bolero::check;
 

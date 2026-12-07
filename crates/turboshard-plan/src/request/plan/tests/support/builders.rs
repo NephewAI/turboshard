@@ -1,4 +1,5 @@
-//! Variations on a request: other selection, deferral, weights and overlays.
+//! Builders that vary a request: other selection, deferral, weights and
+//! overlays.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -15,7 +16,8 @@ use crate::tasks::input::{ListingStatus, TaskKey, TurboTask};
 use crate::tasks::tag::TaskTag;
 
 impl PlanRequest {
-    /// The request with one selection rule, no force, sampling or deferral.
+    /// Returns the request with one selection rule and with no force, sampling
+    /// or deferral.
     pub(in super::super) fn with_selection(
         &self,
         run: SelectRun,
@@ -34,7 +36,7 @@ impl PlanRequest {
         }
     }
 
-    /// The request with every task listed and every planned task kept.
+    /// Returns the request with every task listed and every planned task kept.
     pub(in super::super) fn keeping_every_task(&self) -> Self {
         let listed = |_: &TaskKey, task| TurboTask {
             listing: ListingStatus::Listed,
@@ -46,7 +48,8 @@ impl PlanRequest {
         }
     }
 
-    /// A copy that defers to a run with the plan's tasks that `picks` choose.
+    /// Returns a copy that defers to a run with the plan's tasks that `picks`
+    /// chooses.
     pub(in super::super) fn with_deferral(
         &self,
         before: &ShardPlan,
@@ -67,7 +70,7 @@ impl PlanRequest {
         )
     }
 
-    /// The request without `defer-to`.
+    /// Returns the request without `defer-to`.
     pub(in super::super) fn without_defer(&self) -> Self {
         Self {
             defer_to: None,
@@ -75,7 +78,8 @@ impl PlanRequest {
         }
     }
 
-    /// The request with default weights at `seconds`, no recordings or max.
+    /// Returns the request with default weights at `seconds` and with no
+    /// recordings or max.
     pub(in super::super) fn weigh_all_at(&self, seconds: Duration) -> Self {
         let weights = WeightRules {
             fallback: Vec::new(),
@@ -89,7 +93,8 @@ impl PlanRequest {
         }
     }
 
-    /// The request with a task of one `env:` tag, and no overlay by that name.
+    /// Returns the request with a task that has one `env:` tag and with no
+    /// overlay of that name.
     pub(in super::super) fn tagged_env(&self, overlay: &OverlayName) -> Self {
         let tags = vec![TaskTag::Env(overlay.clone())];
         let tagged = |_: &TaskKey, task| TurboTask {
@@ -106,7 +111,7 @@ impl PlanRequest {
         request
     }
 
-    /// The request with an overlay of this name.
+    /// Returns the request with an overlay of this name.
     pub(in super::super) fn with_overlay(
         &self,
         name: &OverlayName,

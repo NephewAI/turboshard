@@ -1,4 +1,4 @@
-//! Properties of which tasks share a unit and what a unit costs.
+//! Property tests for which tasks share a unit and what a unit costs.
 
 use std::collections::BTreeSet;
 use std::time::Duration;

@@ -1,4 +1,4 @@
-//! The numbers of a shard profile, each checked to be above zero.
+//! Number newtypes of a shard profile, each checked to be above zero.
 
 use std::num::{NonZeroU8, NonZeroU16};
 
@@ -6,7 +6,10 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Vcpus of one runner of the pool, from 1 to 64 when generated.
+/// # Runner Vcpu Count
+///
+/// The vcpus of one runner of the pool. It must be above zero, and generated
+/// values run from 1 to 64.
 #[derive(
     Debug,
     Clone,
@@ -32,7 +35,10 @@ pub struct CpuCount(
     NonZeroU16,
 );
 
-/// Gigabytes of memory per vcpu, from 1 to 16 when generated.
+/// # Memory Per Vcpu
+///
+/// The gigabytes of memory per vcpu. It must be above zero, and generated
+/// values run from 1 to 16.
 #[derive(
     Debug,
     Clone,
@@ -58,7 +64,10 @@ pub struct RamPerCpu(
     NonZeroU16,
 );
 
-/// Tasks one runner runs at once: turbo's `--concurrency`.
+/// # Task Concurrency
+///
+/// The number of tasks that one runner runs at once, which is turbo's
+/// `--concurrency`. It must be above zero.
 #[derive(
     Debug,
     Clone,
@@ -84,7 +93,8 @@ pub struct TaskConcurrency(
     NonZeroU8,
 );
 
-/// Implements what a number above zero needs: its checks, default and value.
+/// Implements the default, the conversions and the value access that a number
+/// above zero needs.
 macro_rules! positive {
     ($ty:ident, $int:ty, $nonzero:ty, $default:expr) => {
         impl Default for $ty {
@@ -108,7 +118,7 @@ macro_rules! positive {
 }
 
 impl TaskConcurrency {
-    /// One task at a time.
+    /// A concurrency of one task at a time.
     pub const ONE: Self = Self(NonZeroU8::MIN);
 }
 

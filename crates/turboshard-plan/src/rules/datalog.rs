@@ -1,4 +1,5 @@
-//! The planner's relational logic as one Datalog program, run in two passes.
+//! The planner's relational logic as one Datalog program, which the planner
+//! runs in two passes.
 
 mod group_pairs;
 mod layer;
@@ -27,7 +28,8 @@ pub(crate) use group_pairs::group_pairs;
 pub(crate) use layer::DeferLayer;
 
 ascent! {
-    /// The planner's rules over one request's facts.
+/// The planner's Datalog program, holding one request's facts and the relations
+/// derived from them.
     pub(crate) struct PlanRules;
 
     relation all_tasks(usize);
@@ -53,20 +55,20 @@ ascent! {
 }
 
 impl PlanRules {
-    /// Runs the rules to a fixed point over everything inserted so far.
+    /// Runs the rules to a fixed point over every fact inserted so far.
     pub(crate) fn run_to_fixpoint(mut self) -> Self {
         self.run();
         self
     }
 
-    /// The positions of the tasks in a layer, in order.
+    /// Lists the positions of the tasks in one defer layer, in ascending order.
     pub(crate) fn list_layer_tasks(&self, side: DeferLayer) -> Vec<usize> {
         let layered = self.task_layer.iter().filter(|(_, own)| *own == side);
         let tasks: BTreeSet<usize> = layered.map(|(at, _)| *at).collect();
         tasks.into_iter().collect()
     }
 
-    /// Every task's weight, by position.
+    /// Returns every task's weight, ordered by task position.
     pub(crate) fn task_weights(&self) -> Vec<TaskWeight> {
         let by_task: BTreeMap<usize, TaskWeight> = self
             .task_weight
@@ -84,7 +86,8 @@ impl PlanRules {
         by_task.into_values().collect()
     }
 
-    /// The same facts plus the tasks the plan keeps.
+    /// Returns the same program with the kept-task facts set to these
+    /// positions.
     pub(crate) fn with_kept(mut self, kept: &[usize]) -> Self {
         self.kept_task = kept.iter().map(|at| (*at,)).collect();
         self

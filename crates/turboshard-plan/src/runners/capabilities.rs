@@ -1,4 +1,4 @@
-//! Capabilities: what a task needs and a pool has or sets up.
+//! Capabilities: what a task needs and what a pool either has or sets up.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -7,16 +7,23 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use crate::names::{BUILTIN_HOSTS, CapName};
 
-/// How a shard gets a capability.
+/// # Capability Kind
+///
+/// How a shard gets a capability, either from its host runner or through a
+/// setup step.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum CapabilityKind {
-    /// The runner must already have it.
+    /// The runner must already have the capability, so only a pool that lists
+    /// it in `has` can serve it.
     Host,
-    /// The shard sets it up, which takes this long.
+    /// The shard sets the capability up, which takes this long.
     Setup(#[generator((0..3_600u64).map_gen(Duration::from_secs))] Duration),
 }
 
-/// The config's capabilities, with the built-in hosts understood.
+/// # Capability Set
+///
+/// The capabilities that the config defines, together with the built-in host
+/// capabilities `linux`, `macos`, `windows`, `x64` and `arm64`.
 ///
 /// # Examples
 ///
@@ -30,13 +37,17 @@ pub enum CapabilityKind {
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct CapabilitySet {
-    /// Capabilities the config defines; a built-in's entry replaces it.
+    /// The capabilities that the config defines. An entry here overrides a
+    /// built-in of the same name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
     pub defined: BTreeMap<CapName, CapabilityKind>,
 }
 
 impl CapabilitySet {
-    /// What a name is, or none when no capability has it.
+    /// # Capability Lookup
+    ///
+    /// Returns the kind of the named capability, or `None` when no capability
+    /// has that name.
     #[must_use]
     pub fn capability_kind(&self, name: &CapName) -> Option<CapabilityKind> {
         let builtin = BUILTIN_HOSTS.contains(&name.0.as_str());
@@ -44,13 +55,17 @@ impl CapabilitySet {
         self.defined.get(name).copied().or(host)
     }
 
-    /// Whether a name is a host capability.
+    /// # Host Capability Check
+    ///
+    /// Returns whether the named capability is a host capability.
     #[must_use]
     pub fn is_host(&self, name: &CapName) -> bool {
         self.capability_kind(name) == Some(CapabilityKind::Host)
     }
 
-    /// Every capability name, sorted.
+    /// # Capability Names
+    ///
+    /// Returns every capability name, built-in and defined, in sorted order.
     #[must_use]
     pub fn capability_names(&self) -> Vec<CapName> {
         let builtin = BUILTIN_HOSTS.iter().map(|host| CapName::from(*host));
@@ -59,7 +74,9 @@ impl CapabilitySet {
         names.into_iter().collect()
     }
 
-    /// The setup capabilities, with their setup time.
+    /// # Setup Capabilities
+    ///
+    /// Returns each setup capability with the time its setup takes.
     pub fn setup_capabilities(
         &self,
     ) -> impl Iterator<Item = (&CapName, Duration)> {

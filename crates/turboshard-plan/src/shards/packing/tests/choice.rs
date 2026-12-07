@@ -1,4 +1,4 @@
-//! Properties of where packing puts each unit.
+//! Property tests for where packing puts each unit.
 
 use std::time::Duration;
 

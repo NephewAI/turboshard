@@ -1,4 +1,4 @@
-//! Properties of requests that can always be planned.
+//! Property tests for requests that can always be planned.
 
 use bolero::check;
 

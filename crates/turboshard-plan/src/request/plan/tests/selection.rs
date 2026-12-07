@@ -1,4 +1,4 @@
-//! Properties of which tasks the plan keeps.
+//! Property tests for which tasks the plan keeps.
 
 use std::collections::BTreeSet;
 

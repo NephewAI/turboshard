@@ -1,4 +1,5 @@
-//! A layout: kept tasks turned into units, classes, runners and shards.
+//! The [`PlanLayout`] type: kept tasks turned into units, classes, runners and
+//! shards.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,25 +15,27 @@ use crate::shards::unit::{ShardUnit, UnitIndex};
 use crate::tasks::input::TaskKey;
 use crate::tasks::weight::TaskWeight;
 
-/// Each planned task's unit and shard.
+/// Maps each planned task to its unit and its shard.
 type TaskPlaces = BTreeMap<TaskKey, (UnitIndex, ShardRef)>;
 
-/// The planner's steps from kept tasks to shards, and what explain needs.
+/// The result of the planner's steps from kept tasks to shards, which also
+/// feeds the explanations.
 pub(crate) struct PlanLayout {
     /// The units, in order.
     pub(crate) units: Vec<ShardUnit>,
     /// The routing classes.
     pub(crate) classes: Vec<RoutingClass>,
-    /// Where each class's runners come from.
+    /// The pool that each class's runners come from.
     pub(crate) placed: PlacedRunners,
-    /// The shards, by group in config order, then position.
+    /// The shards, ordered by group in config order and then by position.
     pub(crate) shards: Vec<RunnerShard>,
     /// The planned tasks, sorted by id.
     pub(crate) tasks: Vec<PlannedTask>,
 }
 
 impl PlanLayout {
-    /// Runs the steps from the units to the rendered shards.
+    /// Runs the steps from the kept tasks through units, classes and runners to
+    /// the rendered shards.
     pub(crate) fn build_layout(
         prepared: &PreparedRequest<'_>,
         rules: &PlanRules,
@@ -71,7 +74,8 @@ impl PlanLayout {
         })
     }
 
-    /// Deals each class's units onto its runners, dropping the empty ones.
+    /// Deals each class's units onto its runners and drops the shards left
+    /// empty.
     fn deal_drafts<'p>(
         prepared: &'p PreparedRequest<'_>,
         units: &[ShardUnit],
@@ -112,7 +116,8 @@ impl PlanLayout {
             .collect()
     }
 
-    /// One kept task with its unit and shard.
+    /// Builds one planned task with its unit and shard, or `None` when the task
+    /// is not placed.
     fn build_planned_task(
         prepared: &PreparedRequest<'_>,
         weights: &[TaskWeight],

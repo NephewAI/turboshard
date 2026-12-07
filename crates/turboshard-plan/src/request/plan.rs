@@ -1,4 +1,5 @@
-//! The planner's input, and the entry point.
+//! The [`PlanRequest`] input type and the `plan_shards` entry point that turns
+//! it into a plan.
 
 use std::collections::BTreeMap;
 
@@ -26,7 +27,11 @@ use crate::tasks::explanation::TaskExplainer;
 use crate::tasks::input::{TaskKey, TaskList};
 use crate::tasks::selected::SelectedTasks;
 
-/// Everything the planner decides with, owned.
+/// # Planner Input
+///
+/// Everything the planner needs to build a plan: the task graph, the runner
+/// pools, the rules, the cache answers and the run's context. The binary builds
+/// it from the action inputs, the config, turbo and GitHub.
 ///
 /// # Examples
 ///
@@ -38,59 +43,64 @@ use crate::tasks::selected::SelectedTasks;
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, TypeGenerator)]
 pub struct PlanRequest {
-    /// The task graph, ordered by id.
+    /// The tasks that turbo reports, ordered by task id.
     pub tasks: TaskList,
-    /// The profile's pools, in config order.
+    /// The pools of the chosen runner profile, in config order.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     pub pools: Vec<RunnerPool>,
-    /// The config's capabilities.
+    /// The capabilities that the config defines.
     pub capabilities: CapabilitySet,
-    /// Which planned tasks stay.
+    /// The rules that decide which planned tasks stay in this run.
     pub selection: SelectSettings,
-    /// Fallback weights.
+    /// The rules that give weights to tasks that turbo has no recorded duration
+    /// for.
     pub weights: WeightRules,
-    /// Which tasks share a shard.
+    /// The rules that decide which tasks share a shard.
     pub units: crate::rules::units::UnitRules,
-    /// The config's run-wide `env`.
+    /// The run-wide `env` from the config, as templates keyed by variable name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub env: EnvTemplates,
-    /// The config's overlays.
+    /// The config's environment overlays, keyed by overlay name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub overlays: OverlayMap,
-    /// The most runners a group may start, from the input or the config.
+    /// The most runners a group may start, from the action input or the config.
+    /// `None` means no cap.
     pub max: Option<MaxRunners>,
-    /// Runners each group wants: the formula, a fixed count or per unit.
+    /// How many runners each group wants: the duration formula, a fixed count
+    /// or one per unit.
     pub shards: ShardCount,
-    /// The remote cache's answers, by hash.
+    /// The remote cache's answer for each task hash.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
     pub cache: BTreeMap<TaskHash, CacheState>,
-    /// Durations recorded for older hashes of tasks, by task.
+    /// Durations recorded for older hashes of a task, keyed by task.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
     pub durations: BTreeMap<TaskKey, RecordedDuration>,
-    /// Free runners of each fixed fleet.
+    /// The number of free runners in each fixed-fleet pool, keyed by pool name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub free: BTreeMap<PoolName, FreeRunners>,
-    /// The `vars` input.
+    /// The `vars` action input, which templates can reference.
     #[generator(produce::<TemplateVars>().with().len(0usize..=3))]
     pub vars: TemplateVars,
-    /// The run being planned.
+    /// The GitHub run that is being planned.
     pub run: RunContext,
-    /// Whether the run is forced past the cache.
+    /// Whether the run bypasses the remote cache.
     pub force: CacheForce,
-    /// The other run's plan, for `defer-to`.
+    /// The plan of the other run that a `defer-to` rule defers tasks to. `None`
+    /// means no deferral.
     pub defer_to: Option<OtherPlan>,
-    /// Tasks to explain.
+    /// The tasks to explain in the plan, as if asked with the `explain` input.
+    /// Empty explains none.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub explain: Vec<TaskKey>,
 }
 
 impl PlanRequest {
-    /// The position of a pool name.
+    /// Returns the position of the pool with this name, if the profile has one.
     pub(crate) fn pool_index(&self, name: &PoolName) -> Option<usize> {
         self.pools.iter().position(|pool| pool.name == *name)
     }
 
-    /// The job groups of the pools, in order of first appearance.
+    /// Returns the job groups of the pools, in order of first appearance.
     pub(crate) fn job_groups(&self) -> Vec<JobGroup> {
         let pools = &self.pools;
         let first = |at: &usize, pool: &RunnerPool| {
@@ -102,7 +112,12 @@ impl PlanRequest {
         firsts.map(|(_, pool)| pool.group.clone()).collect()
     }
 
-    /// Plans the request: select, weigh, units, routing, pack, place, output.
+    /// # Plan Shards
+    ///
+    /// Plans the request in order: it selects tasks, weighs them, forms units,
+    /// routes them to pools, packs them into shards, places the shards on
+    /// runners and builds the output. It fails with a [`PlanError`] when a tag,
+    /// template or pool is invalid or when no pool can serve a task.
     pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
         let prepared = PreparedRequest::try_from(self)?;
         let (selected, rules) = SelectedTasks::solve_selection(&prepared);

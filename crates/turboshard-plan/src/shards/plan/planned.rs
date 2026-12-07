@@ -1,4 +1,4 @@
-//! A planned task and its shard's place in plan.json.
+//! The planned-task and shard-reference types of `plan.json`.
 
 use std::fmt;
 
@@ -13,36 +13,43 @@ use crate::tasks::input::TaskKey;
 use crate::tasks::tag::TaskTag;
 use crate::tasks::weight::TaskWeight;
 
-/// A shard's place in plan.json: `linux/31`.
+/// # Shard Reference
+///
+/// A shard's place in `plan.json`, written as the job group and the index, such
+/// as `linux/31`.
 #[derive(Debug, Clone, PartialEq, Eq, SerializeDisplay)]
 pub struct ShardRef {
-    /// The job group.
+    /// The job group of the shard.
     pub group: JobGroup,
-    /// The position in the group.
+    /// The position of the shard in its group, counting from 1.
     pub index: ShardIndex,
 }
 
-/// A task that was planned, and where it went.
+/// # Planned Task
+///
+/// A task that the plan runs, with its hash, cache state, weight, unit and
+/// shard.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PlannedTask {
     /// The task's id.
     pub id: TaskKey,
-    /// Turbo's hash, when it has one.
+    /// The hash that turbo computed for the task. `None` means that turbo has
+    /// no hash yet.
     pub hash: Option<TaskHash>,
-    /// Why turbo has none.
+    /// The reason why turbo has no hash for the task.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub hash_reason: Option<HashReason>,
-    /// How it stood with the remote cache.
+    /// What the remote cache said about the task's hash.
     pub cache: CacheState,
-    /// Its tags and its package's.
+    /// The tags of the task and of its package.
     pub tags: Vec<TaskTag>,
-    /// The capabilities it needs.
+    /// The capabilities that the task needs.
     pub needs: Vec<CapName>,
-    /// What it is planned at.
+    /// The weight that the plan gives the task, and where it came from.
     pub weight: TaskWeight,
-    /// Its unit.
+    /// The unit that holds the task.
     pub unit: UnitIndex,
-    /// Its shard.
+    /// The shard that runs the task.
     pub shard: ShardRef,
 }
 

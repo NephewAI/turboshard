@@ -1,4 +1,4 @@
-//! Properties of the weights a plan gives its tasks.
+//! Property tests for the weights a plan gives its tasks.
 
 use bolero::check;
 

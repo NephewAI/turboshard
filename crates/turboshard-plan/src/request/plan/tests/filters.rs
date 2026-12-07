@@ -1,4 +1,4 @@
-//! Properties of the rules that drop tasks the run would keep.
+//! Property tests for the rules that drop tasks the run would keep.
 
 use bolero::check;
 

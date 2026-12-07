@@ -1,28 +1,35 @@
-//! Why a planned task stays or goes.
+//! The [`TaskVerdict`] type: why selection keeps or drops a planned task.
 
-/// Why a planned task stays or goes.
+/// # Selection Verdict
+///
+/// The reason why selection keeps or drops a planned task. The variants say
+/// which rule decided.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum TaskVerdict {
-    /// Kept: it missed the cache.
+    /// Kept because the task missed the remote cache.
     Missed,
-    /// Kept: it is in the affected scope.
+    /// Kept because the task is in the affected scope.
     Affected,
-    /// Kept: the run takes everything.
+    /// Kept because the run takes every planned task.
     Everything,
-    /// Kept: the run is forced.
+    /// Kept because the run is forced past the cache.
     Forced,
-    /// Kept: a `cache: false` task the rules keep.
+    /// Kept because the task has `cache: false` and the `uncacheable` rule
+    /// keeps it.
     Uncached,
-    /// Dropped: it hit the cache.
+    /// Dropped because the task hit the remote cache.
     Hit,
-    /// Dropped: it isn't affected.
+    /// Dropped because the task is not in the affected scope.
     Unaffected,
-    /// Dropped: `uncacheable: never`.
+    /// Dropped because the task has `cache: false` and `uncacheable` is
+    /// `never`.
     NeverUncached,
 }
 
 impl TaskVerdict {
-    /// Whether the task stays.
+    /// # Task Kept Check
+    ///
+    /// Returns whether the verdict keeps the task in the plan.
     #[must_use]
     pub fn is_kept(self) -> bool {
         match self {

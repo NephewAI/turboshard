@@ -1,4 +1,4 @@
-//! Properties of pools.
+//! Property tests for pools.
 
 use std::cmp::Ordering;
 

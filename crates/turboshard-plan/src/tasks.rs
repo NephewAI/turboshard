@@ -1,4 +1,5 @@
-//! Tasks: what turbo reports, their tags and weights, selection, explanation.
+//! Module tree for tasks: turbo's task input, tags, weights, selection verdicts
+//! and explanations.
 
 pub(crate) mod explanation;
 pub(crate) mod input;

@@ -1,4 +1,4 @@
-//! Properties of tags.
+//! Property tests for tags.
 
 use bolero::check;
 

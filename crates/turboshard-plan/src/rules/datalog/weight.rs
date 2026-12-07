@@ -1,9 +1,11 @@
-//! Weights: a recorded duration, the name's mean, a fallback, the default.
+//! Datalog rules for task weights: a recorded duration, a name mean, a fallback
+//! rule or the default.
 
 use ascent::ascent_source;
 
 ascent_source! {
-    /// The weight rules.
+/// The Datalog rules that give each task a weight and record where the weight
+/// came from.
     weights:
     relation task_name(usize, TaskName);
     relation recorded_duration(usize, RecordedDuration);

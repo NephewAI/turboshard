@@ -1,4 +1,5 @@
-//! The config's rules and the Datalog program that applies them.
+//! Module tree for the config's rules and the Datalog program that applies them
+//! to a request.
 
 pub(crate) mod datalog;
 pub(crate) mod matcher;

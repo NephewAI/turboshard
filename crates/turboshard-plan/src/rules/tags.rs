@@ -1,4 +1,5 @@
-//! Tags the config attaches to tasks by name, beside the ones in turbo.json.
+//! The config's `tags` rules, which attach tags to tasks by name beside the
+//! tags in `turbo.json`.
 
 use std::collections::BTreeSet;
 
@@ -11,7 +12,10 @@ use crate::rules::matcher::RuleMatcher;
 use crate::tasks::input::{TaskKey, TaskList, TurboTask};
 use crate::tasks::tag::TaskTag;
 
-/// Tags added to the tasks a matcher picks.
+/// # Tag Rule
+///
+/// One entry of the config's `tags` rules. It adds tags to every task that its
+/// matcher picks.
 #[derive(
     Debug,
     Clone,
@@ -24,19 +28,22 @@ use crate::tasks::tag::TaskTag;
 )]
 #[serde(rename_all = "kebab-case")]
 pub struct TagRule {
-    /// Which tasks the rule tags.
+    /// The tasks that the rule tags.
     #[serde(flatten)]
     pub matcher: RuleMatcher,
-    /// The tags they get.
+    /// The tags that the matched tasks receive. Empty adds none.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub add: Vec<TaskTag>,
-    /// Refuses any other key.
+    /// Rejects any other key, so a typo in the config is an error.
     #[serde(flatten, skip_serializing)]
     #[schemars(skip)]
     strays: NoStrays,
 }
 
-/// The config's `tags` rules, the one place a task's added tags come from.
+/// # Tag Rules
+///
+/// The config's `tags` rules, which are the only source of tags added to a task
+/// beyond those in `turbo.json`.
 ///
 /// # Examples
 ///
@@ -68,7 +75,10 @@ pub struct TagRules(
 );
 
 impl TagRules {
-    /// The tags the rules add to a task that already holds `held`.
+    /// # Added Tags
+    ///
+    /// Returns the tags that the rules add to a task that already holds `held`,
+    /// without repeats.
     pub fn find_added_tags<'a>(
         &self,
         id: &TaskKey,
@@ -86,7 +96,9 @@ impl TagRules {
             .collect()
     }
 
-    /// The tasks, each with the tags the rules add to its own.
+    /// # Tag Tasks
+    ///
+    /// Returns the tasks, each with the tags that the rules add to its own.
     #[must_use]
     pub fn tag_tasks(&self, tasks: TaskList) -> TaskList {
         tasks.map_tasks(|id, task| {

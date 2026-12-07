@@ -1,4 +1,4 @@
-//! The environment templates of one shard entry, rendered.
+//! The rendering of a shard's environment templates and task overlays.
 
 use std::collections::BTreeMap;
 
@@ -27,7 +27,8 @@ impl ShardRenderer<'_, '_> {
             .collect()
     }
 
-    /// The environment the task's `env:` overlays set, for this shard.
+    /// Renders the environment that the task's `env:` overlays set for this
+    /// shard.
     pub(super) fn render_overlaid(
         &self,
         id: &TaskKey,
@@ -54,7 +55,8 @@ impl ShardRenderer<'_, '_> {
             })
     }
 
-    /// Whether the overlay's `when` lets it apply to this shard.
+    /// Returns whether the overlay's `when` template lets it apply to this
+    /// shard.
     fn can_apply_overlay(
         overlay: &EnvOverlay,
         ctx: &TemplateContext<'_>,

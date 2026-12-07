@@ -1,4 +1,4 @@
-//! Checks that every variable and capability a template names is defined.
+//! Validation that every variable and capability a template names is defined.
 
 use crate::error::PlanError;
 use crate::names::InputText;
@@ -7,7 +7,8 @@ use crate::runners::pool::RunsOn;
 use crate::shards::template::{ShardTemplate, TemplateVar};
 
 impl PreparedRequest<'_> {
-    /// Every template the config holds: env, overlays and pool labels.
+    /// Lists every template in the config: the run-wide env, the overlays and
+    /// the pool labels.
     fn list_templates(&self) -> impl Iterator<Item = &ShardTemplate> {
         let request = self.request;
         let overlays = request.overlays.values();
@@ -21,7 +22,8 @@ impl PreparedRequest<'_> {
         request.env.values().chain(overlays).chain(labels)
     }
 
-    /// Fails when a template names a variable or capability nothing defines.
+    /// Fails when a template names a variable or a capability that nothing
+    /// defines.
     pub(in crate::request::prepared) fn check_variables(
         &self,
     ) -> Result<(), PlanError> {
@@ -33,7 +35,8 @@ impl PreparedRequest<'_> {
             .map_or(Ok(()), Err)
     }
 
-    /// The error for a variable the config does not define, if it is one.
+    /// Returns the error for a variable that the config does not define, or
+    /// `None` when it does.
     fn find_unknown(
         &self,
         template: &ShardTemplate,

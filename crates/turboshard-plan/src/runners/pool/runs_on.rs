@@ -1,4 +1,5 @@
-//! A pool's `runs-on`, as written and as rendered for a matrix entry.
+//! The `runs-on` types: as the user writes it for a pool and as it renders for
+//! a matrix entry.
 
 use std::fmt;
 
@@ -9,7 +10,10 @@ use serde::{Deserialize, Serialize};
 use crate::names::{Label, Rendered};
 use crate::shards::template::ShardTemplate;
 
-/// The `runs-on` of a pool: a label, labels, or a runner group.
+/// # Runs-On Setting
+///
+/// The `runs-on` of a pool as the user writes it in the config: one label or
+/// template, a list of labels, or a runner group with labels.
 #[derive(
     Debug,
     Clone,
@@ -22,15 +26,17 @@ use crate::shards::template::ShardTemplate;
 )]
 #[serde(untagged)]
 pub enum RunsOn {
-    /// One label, or a template filled per shard.
+    /// One label, or a template that the planner fills in for each shard.
     Label(ShardTemplate),
-    /// Several labels.
+    /// Several labels that a runner must carry.
     Labels(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<Label>),
-    /// A runner group and labels within it.
+    /// A runner group and the labels that a runner in it carries.
     Group(RunsOnGroup),
 }
 
-/// A runner group and the labels a runner in it carries.
+/// # Runs-On Group
+///
+/// A runner group together with the labels that a runner in the group carries.
 #[derive(
     Debug,
     Clone,
@@ -42,15 +48,19 @@ pub enum RunsOn {
     TypeGenerator,
 )]
 pub struct RunsOnGroup {
-    /// The group's name.
+    /// The runner group's name.
     pub group: Label,
-    /// Labels a runner in the group carries.
+    /// The labels that a runner in the group carries. Empty means that any
+    /// runner in the group fits.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub labels: Vec<Label>,
 }
 
-/// A `runs-on` ready for a matrix entry.
+/// # Rendered Runs-On
+///
+/// A `runs-on` value after template rendering, ready to write into a matrix
+/// entry.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum RenderedRunsOn {
@@ -58,17 +68,18 @@ pub enum RenderedRunsOn {
     Label(Rendered),
     /// Several labels.
     Labels(Vec<Label>),
-    /// A runner group and labels.
+    /// A runner group and the labels within it.
     Group {
-        /// The group's name.
+        /// The runner group's name.
         group: Label,
-        /// The labels.
+        /// The labels that a runner in the group carries.
         labels: Vec<Label>,
     },
 }
 
 impl fmt::Display for RenderedRunsOn {
-    /// Reads as one line: the label, the labels, or the group and its labels.
+    /// Formats the value as one line: the label, the comma-separated labels, or
+    /// the group and its labels.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Label(label) => label.fmt(f),
@@ -80,7 +91,7 @@ impl fmt::Display for RenderedRunsOn {
     }
 }
 
-/// Labels, comma-separated.
+/// Joins labels into one comma-separated string.
 fn join_labels(labels: &[Label]) -> String {
     let labels: Vec<String> = labels.iter().map(ToString::to_string).collect();
     labels.join(", ")

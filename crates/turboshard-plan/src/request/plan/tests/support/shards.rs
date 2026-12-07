@@ -1,4 +1,4 @@
-//! A solved request, and what its shards should render.
+//! Helpers that solve a request and compute what its shards should render.
 
 use std::collections::BTreeMap;
 
@@ -13,14 +13,14 @@ use crate::tasks::input::{TaskKey, TurboTask};
 use crate::tasks::tag::TaskTag;
 
 impl PlanRequest {
-    /// The repaired request and its plan, when it plans.
+    /// Returns the repaired request and its plan, when it plans.
     pub(in super::super) fn solve_repaired(&self) -> Option<(Self, ShardPlan)> {
         let repaired = self.clone().into_repaired();
         let plan = repaired.plan_shards().ok()?;
         Some((repaired, plan))
     }
 
-    /// The pool a shard runs on.
+    /// Returns the pool that a shard runs on.
     pub(in super::super) fn pool_of(
         &self,
         shard: &RunnerShard,
@@ -28,7 +28,7 @@ impl PlanRequest {
         self.pools.get(shard.pool)
     }
 
-    /// The templates' context for a shard.
+    /// Returns the template context for a shard.
     pub(in super::super) fn context_of<'a>(
         &'a self,
         shard: &'a RunnerShard,
@@ -46,7 +46,8 @@ impl PlanRequest {
         })
     }
 
-    /// The environment a task's overlays give it in a shard, from the config.
+    /// Returns the environment that a task's overlays give it in a shard, from
+    /// the config.
     pub(in super::super) fn expected_env(
         &self,
         id: &TaskKey,
@@ -74,7 +75,7 @@ impl PlanRequest {
 }
 
 impl EnvOverlay {
-    /// Whether the overlay's `when` lets it apply in this context.
+    /// Returns whether the overlay's `when` lets it apply in this context.
     fn overlay_applies(&self, ctx: &TemplateContext<'_>) -> bool {
         self.when.as_ref().is_none_or(|when| {
             when.render_shard(ctx).is_ok_and(|text| text.is_truthy())
@@ -83,7 +84,7 @@ impl EnvOverlay {
 }
 
 impl ShardPlan {
-    /// The planned tasks of one shard.
+    /// Returns the planned tasks of one shard.
     pub(in super::super) fn tasks_of<'a>(
         &'a self,
         shard: &'a RunnerShard,

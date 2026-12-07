@@ -1,4 +1,4 @@
-//! Properties of pins, hosts and caps over two pools of one group.
+//! Property tests for pins, hosts and caps over two pools of one group.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -8,25 +8,25 @@ use super::*;
 /// Which of the two pools a task is pinned to, if any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum Pin {
-    /// Pinned to nothing.
+    /// The task is pinned to no pool.
     Free,
-    /// Pinned to pool `p`.
+    /// The task is pinned to pool `p`.
     ToFirst,
-    /// Pinned to pool `q`.
+    /// The task is pinned to pool `q`.
     ToSecond,
 }
 
 /// A task's pin and whether it needs the `linux` host.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct TaskWish {
-    /// The pool it is pinned to.
+    /// The pool that the task is pinned to.
     pin: Pin,
-    /// Whether it needs a host.
+    /// Whether the task needs a host.
     hosted: bool,
 }
 
 impl TaskWish {
-    /// The tags the wish asks for.
+    /// Returns the tags that the wish asks for.
     fn asked_tags(self) -> Vec<TaskTag> {
         let pin = match self.pin {
             Pin::Free => None,
@@ -38,7 +38,7 @@ impl TaskWish {
         pin.chain(host.map(TaskTag::Needs)).collect()
     }
 
-    /// Whether the pool at `at`, hosting or not, suits the wish.
+    /// Returns whether the pool at `at`, hosting or not, suits the wish.
     fn suits_pool(self, at: usize, hosting: bool) -> bool {
         let pinned = match self.pin {
             Pin::Free => true,
@@ -52,7 +52,7 @@ impl TaskWish {
 /// Two tasks with wishes, two pools that host or not, and a cap or none.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct PinCase {
-    /// Each task's wish.
+    /// The wish of each task.
     wishes: [TaskWish; 2],
     /// Whether each pool has the host.
     hosting: [bool; 2],
@@ -61,12 +61,12 @@ struct PinCase {
 }
 
 impl PinCase {
-    /// The task keys, in order.
+    /// Returns the task keys, in order.
     fn task_keys() -> [TaskKey; 2] {
         ["x", "y"].map(|name| TaskKey::from_str_parts(name, "t"))
     }
 
-    /// The pools that suit each task.
+    /// Returns the pools that suit each task.
     fn suited_pools(self) -> Vec<Vec<usize>> {
         let hosting = self.hosting.iter().enumerate();
         let suits = |wish: &TaskWish| {
@@ -79,7 +79,7 @@ impl PinCase {
 }
 
 impl From<PinCase> for PlanRequest {
-    /// The request the case describes.
+    /// Builds the request that the case describes.
     fn from(case: PinCase) -> Self {
         let pool = |at: usize, name: &str| RunnerPool {
             name: PoolName::from(name),

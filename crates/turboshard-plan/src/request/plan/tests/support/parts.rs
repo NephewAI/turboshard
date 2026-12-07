@@ -20,11 +20,11 @@ use crate::tasks::input::{
 };
 use std::time::Duration;
 
-/// The tasks another run runs, with their hashes.
+/// The tasks that another run runs, with their hashes.
 pub(in super::super) type Runs = BTreeMap<TaskKey, TaskHash>;
 
 impl TurboTask {
-    /// A scripted task with no hash, tags or env.
+    /// Builds a scripted task with no hash, tags or environment.
     pub(crate) fn plain_task(
         deps: Vec<TaskIndex>,
         listing: ListingStatus,
@@ -45,7 +45,7 @@ impl TurboTask {
 }
 
 impl RunnerPool {
-    /// An unlimited pool in group `g` with the default profile.
+    /// Builds an unlimited pool in group `g` with the default profile.
     pub(crate) fn plain_pool() -> Self {
         Self {
             name: PoolName::from("p"),
@@ -63,7 +63,7 @@ impl RunnerPool {
 }
 
 impl TaskKey {
-    /// An id from its two parts.
+    /// Builds an id from its package and its task name.
     pub(in super::super) fn from_str_parts(package: &str, task: &str) -> Self {
         Self {
             package: PackageName::from(package),
@@ -73,7 +73,7 @@ impl TaskKey {
 }
 
 impl EnvOverlay {
-    /// An overlay that sets the variable `Z`, and skips these tasks.
+    /// Builds an overlay that sets the variable `Z` and skips these tasks.
     pub(in super::super) fn setting_z(except: Vec<TaskKey>) -> Self {
         let set = BTreeMap::from([(
             EnvVar::from("Z"),
@@ -88,7 +88,8 @@ impl EnvOverlay {
 }
 
 impl PlanRequest {
-    /// Two listed tasks of different packages that share one prerequisite.
+    /// Builds a request with two listed tasks of different packages that share
+    /// one prerequisite.
     pub(in super::super) fn sharing_a_prerequisite(
         weight: Duration,
         limit: Duration,

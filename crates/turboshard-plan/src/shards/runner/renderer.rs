@@ -1,4 +1,5 @@
-//! Numbering drafts and rendering them as shards.
+//! The [`ShardRenderer`] type, which numbers drafts within their groups and
+//! renders them as shards.
 
 use std::collections::BTreeMap;
 
@@ -10,16 +11,17 @@ use crate::request::prepared::PreparedRequest;
 use crate::shards::context::ShardIndex;
 use crate::tasks::weight::TaskWeight;
 
-/// Renders drafts as shards.
+/// Renders shard drafts as shards, using the prepared request and the task
+/// weights.
 pub(crate) struct ShardRenderer<'p, 'a> {
     /// The prepared request.
     pub(crate) prepared: &'p PreparedRequest<'a>,
-    /// Every task's weight, by position.
+    /// The weight of every task, by task position.
     pub(crate) weights: &'p [TaskWeight],
 }
 
 impl ShardRenderer<'_, '_> {
-    /// Orders drafts within their groups, numbers them and renders them.
+    /// Orders the drafts within their groups, numbers them and renders them.
     pub(crate) fn render_shards(
         &self,
         drafts: Vec<ShardDraft<'_>>,
@@ -48,7 +50,7 @@ impl ShardRenderer<'_, '_> {
             .collect()
     }
 
-    /// Renders one draft as shard `index` of `total` in its group.
+    /// Renders one draft as shard number `index` of `total` in its group.
     fn render_draft(
         &self,
         group: &JobGroup,

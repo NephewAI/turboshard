@@ -1,4 +1,4 @@
-//! Properties of the runs the examples share.
+//! Property tests for the runs the examples share.
 
 mod support;
 use bolero::check;

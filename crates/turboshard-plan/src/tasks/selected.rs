@@ -1,4 +1,5 @@
-//! Selection: the program's verdicts.
+//! The [`SelectedTasks`] type: the verdicts that selection gives and the tasks
+//! that stay.
 
 mod task_verdict;
 
@@ -9,16 +10,18 @@ use crate::rules::datalog::PlanRules;
 
 pub use task_verdict::TaskVerdict;
 
-/// What selection decided.
+/// The outcome of selection: a verdict for each planned task and the positions
+/// of the kept tasks.
 pub(crate) struct SelectedTasks {
-    /// Each planned task's verdict, in order of position.
+    /// The verdict of each planned task, ordered by task position.
     pub(crate) verdicts: Vec<(usize, TaskVerdict)>,
-    /// Positions of the tasks that stay.
+    /// The positions of the tasks that stay in the plan.
     pub(crate) kept: Vec<usize>,
 }
 
 impl SelectedTasks {
-    /// Runs the program, reads its verdicts, then runs it on what is kept.
+    /// Runs the program, reads its verdicts, then runs it again with the kept
+    /// tasks.
     pub(crate) fn solve_selection(
         prepared: &PreparedRequest<'_>,
     ) -> (Self, PlanRules) {
@@ -30,7 +33,7 @@ impl SelectedTasks {
 }
 
 impl From<&PlanRules> for SelectedTasks {
-    /// The program's verdicts, ordered by task id.
+    /// Reads the program's verdicts, ordered by task position.
     fn from(rules: &PlanRules) -> Self {
         let ordered: BTreeMap<usize, TaskVerdict> =
             rules.task_verdict.iter().copied().collect();

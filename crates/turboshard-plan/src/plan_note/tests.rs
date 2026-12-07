@@ -1,4 +1,4 @@
-//! Properties of notes.
+//! Property tests for notes.
 
 use bolero::check;
 

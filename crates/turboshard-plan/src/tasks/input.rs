@@ -1,4 +1,5 @@
-//! The planner's task input, which `turbo/` fills from turbo's graph.
+//! The planner's task input types, which the turbo crate fills from turbo's
+//! task graph.
 
 mod task_key;
 mod task_list;
@@ -13,13 +14,19 @@ use crate::tasks::tag::TaskTag;
 pub use task_key::TaskKey;
 pub use task_list::TaskList;
 
-/// A task's position in the request's task map, which is sorted by id.
+/// # Task Index
+///
+/// The position of a task in the request's task list, which is sorted by task
+/// id.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, TypeGenerator,
 )]
 pub struct TaskIndex(#[generator(0..8usize)] pub usize);
 
-/// Whether turbo can cache a task.
+/// # Cache Policy
+///
+/// Whether turbo can cache a task, which comes from the task's `cache` setting
+/// in `turbo.json`.
 #[derive(
     Debug,
     Clone,
@@ -35,11 +42,13 @@ pub struct TaskIndex(#[generator(0..8usize)] pub usize);
 pub enum CachePolicy {
     /// The task's outputs go to the cache.
     Cached,
-    /// `cache: false`: the task always runs.
+    /// The task has `cache: false`, so it always runs.
     Uncached,
 }
 
-/// Whether the task has a script to run.
+/// # Script Presence
+///
+/// Whether a task has a script to run.
 #[derive(
     Debug,
     Clone,
@@ -53,13 +62,15 @@ pub enum CachePolicy {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum ScriptPresence {
-    /// A script: the task is planned.
+    /// The task has a script, so the planner plans it.
     Present,
-    /// No script: a group, looked through.
+    /// The task has no script, so it is a group that the planner looks through.
     Absent,
 }
 
-/// Whether `turbo.tasks` names the task directly.
+/// # Listing Status
+///
+/// Whether the `tasks` of `turbo.json` name the task directly.
 #[derive(
     Debug,
     Clone,
@@ -73,12 +84,14 @@ pub enum ScriptPresence {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum ListingStatus {
-    /// Listed: planning starts here.
+    /// The task is listed, so planning starts there.
     Listed,
-    /// Reached only as a dependency.
+    /// The task is reached only as a dependency.
     Unlisted,
 }
 
+/// # Affected Scope
+///
 /// Whether the task is in the file-based affected scope.
 #[derive(
     Debug,
@@ -93,20 +106,24 @@ pub enum ListingStatus {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum AffectedScope {
-    /// Inputs changed since the base.
+    /// The task's inputs changed since the base.
     Affected,
-    /// Untouched.
+    /// The task's inputs did not change.
     Unaffected,
 }
 
-/// A task of turbo's graph with what the planner reads; its id is its key.
+/// # Turbo Task
+///
+/// A task of turbo's graph with the fields that the planner reads. Its id is
+/// its key in the task list.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct TurboTask {
-    /// Turbo's hash; none when turbo defers it to run time.
+    /// The hash that turbo computed for the task. `None` means that turbo
+    /// defers the hash to run time.
     pub hash: Option<TaskHash>,
-    /// Why turbo has no hash.
+    /// The reason why turbo has no hash for the task.
     pub hash_reason: Option<HashReason>,
-    /// The dependencies, by position in the task list.
+    /// The task's dependencies, as positions in the task list.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub deps: Vec<TaskIndex>,
     /// The task's own tags.
@@ -115,21 +132,25 @@ pub struct TurboTask {
     /// The tags of the task's package.
     #[generator(produce::<Vec<_>>().with().len(0usize..=1))]
     pub package_tags: Vec<TaskTag>,
-    /// Whether turbo caches it.
+    /// Whether turbo caches the task.
     pub cacheable: CachePolicy,
-    /// Whether it has a script.
+    /// Whether the task has a script.
     pub script: ScriptPresence,
-    /// Whether `turbo.tasks` lists it.
+    /// Whether `turbo.json` lists the task.
     pub listing: ListingStatus,
-    /// Whether it is in the affected scope.
+    /// Whether the task is in the affected scope.
     pub scope: AffectedScope,
-    /// The variables it passes through: all an overlay may set.
+    /// The variables that the task passes through, which are the only ones an
+    /// overlay may set.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub pass_through_env: Vec<EnvVar>,
 }
 
 impl TurboTask {
-    /// Every tag that applies to the task: its own, then its package's.
+    /// # Task Tags
+    ///
+    /// Returns every tag that applies to the task: its own first, then its
+    /// package's.
     pub fn all_tags(&self) -> impl Iterator<Item = &TaskTag> {
         self.tags.iter().chain(&self.package_tags)
     }

@@ -1,4 +1,4 @@
-//! The values a template renders against, shard by shard.
+//! The run, shard and template-context types that a template renders against.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -11,7 +11,9 @@ use crate::names::{
 };
 use crate::runners::profile::ShardProfile;
 
-/// A workflow run's id.
+/// # Workflow Run Id
+///
+/// The id of the GitHub workflow run that is being planned.
 #[derive(
     Debug,
     Clone,
@@ -30,7 +32,9 @@ use crate::runners::profile::ShardProfile;
 #[serde(transparent)]
 pub struct RunId(pub u64);
 
-/// A workflow run's attempt, from 1.
+/// # Workflow Run Attempt
+///
+/// The attempt number of the workflow run, counting from 1.
 #[derive(
     Debug,
     Clone,
@@ -48,7 +52,9 @@ pub struct RunId(pub u64);
 #[serde(transparent)]
 pub struct RunAttempt(pub u32);
 
-/// A shard's position in its job group, from 1.
+/// # Shard Index
+///
+/// The position of a shard in its job group, counting from 1.
 #[derive(
     Debug,
     Clone,
@@ -66,7 +72,10 @@ pub struct RunAttempt(pub u32);
 #[serde(transparent)]
 pub struct ShardIndex(pub u16);
 
-/// What identifies the workflow run being planned.
+/// # Run Context
+///
+/// The values that identify the workflow run being planned: its id, its
+/// attempt, its commit and the event that triggered it. They come from GitHub.
 #[derive(
     Debug,
     Clone,
@@ -79,13 +88,13 @@ pub struct ShardIndex(pub u16);
     TypeGenerator,
 )]
 pub struct RunContext {
-    /// The run's id.
+    /// The id of the workflow run.
     pub run_id: RunId,
-    /// The run's attempt.
+    /// The attempt number of the workflow run.
     pub run_attempt: RunAttempt,
-    /// The commit.
+    /// The commit that the run builds.
     pub sha: Sha,
-    /// The triggering event.
+    /// The event that triggered the run.
     pub event: Event,
 }
 
@@ -95,26 +104,31 @@ impl Default for RunAttempt {
     }
 }
 
-/// The plan's `vars` input: `{key}` in a template reads a key.
+/// # Template Variables
+///
+/// The `vars` input of the action. A `{key}` in a template reads the value of a
+/// key.
 pub type TemplateVars = BTreeMap<TemplateVariable, VarValue>;
 
-/// Everything a template can name, for one shard.
+/// # Template Context
+///
+/// Everything that a template can name when it renders for one shard.
 #[derive(Debug, Clone, Copy)]
 pub struct TemplateContext<'a> {
-    /// The run's identity.
+    /// The identity of the workflow run.
     pub run: &'a RunContext,
-    /// The plan's `vars` input.
+    /// The `vars` input of the action.
     pub vars: &'a TemplateVars,
-    /// The shard's job group.
+    /// The job group of the shard.
     pub group: &'a JobGroup,
-    /// The shard's pool.
+    /// The pool that the shard runs on.
     pub pool: &'a PoolName,
-    /// The shard's position in its group.
+    /// The position of the shard in its group, counting from 1.
     pub index: ShardIndex,
-    /// The pool's shard profile.
+    /// The shard profile of the pool.
     pub profile: &'a ShardProfile,
-    /// The capabilities the shard's units need, host and setup alike.
+    /// The capabilities that the shard's units need, both host and setup.
     pub needs: &'a BTreeSet<CapName>,
-    /// The pool's host capabilities.
+    /// The host capabilities of the pool.
     pub has: &'a [CapName],
 }

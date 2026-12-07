@@ -1,11 +1,11 @@
-//! Properties of the overlays a shard applies.
+//! Property tests for the overlays a shard applies.
 
 use bolero::check;
 use bolero::generator::TypeGenerator;
 
 use super::*;
 
-/// What an overlay's `when` is written as.
+/// The way that an overlay's `when` is written.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum WhenText {
     Absent,
@@ -18,7 +18,7 @@ enum WhenText {
 }
 
 impl WhenText {
-    /// The template text, none when the overlay has no `when`.
+    /// Returns the template text, or `None` when the overlay has no `when`.
     fn as_text(self) -> Option<&'static str> {
         match self {
             Self::Absent => None,
@@ -31,7 +31,7 @@ impl WhenText {
         }
     }
 
-    /// Whether an overlay with this `when` applies.
+    /// Returns whether an overlay with this `when` applies.
     fn is_applying(self) -> bool {
         matches!(self, Self::Absent | Self::True | Self::Word)
     }

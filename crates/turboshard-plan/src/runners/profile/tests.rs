@@ -1,4 +1,4 @@
-//! Properties of the shard profile.
+//! Property tests for the shard profile.
 
 use bolero::check;
 

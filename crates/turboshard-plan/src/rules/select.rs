@@ -1,10 +1,13 @@
-//! The config's `select` rules: which planned tasks stay.
+//! The config's `select` section: which planned tasks a run keeps.
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Which planned tasks a run keeps.
+/// # Task Selection Mode
+///
+/// Decides which planned tasks a run keeps. It is the `run` key of the config's
+/// `select` section.
 #[derive(
     Debug,
     Clone,
@@ -19,15 +22,19 @@ use serde::{Deserialize, Serialize};
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum SelectRun {
-    /// Tasks that missed the remote cache.
+    /// Keeps the tasks that missed the remote cache.
     Misses,
-    /// Tasks in the file-based affected scope.
+    /// Keeps the tasks in the file-based affected scope, which `turbo` computes
+    /// from changed files.
     Affected,
-    /// Every planned task.
+    /// Keeps every planned task.
     All,
 }
 
-/// What to do with `cache: false` tasks, which never reach the cache.
+/// # Uncacheable Task Rule
+///
+/// Decides what happens to tasks with `cache: false`, which never reach the
+/// remote cache. It is the `uncacheable` key of the config's `select` section.
 #[derive(
     Debug,
     Clone,
@@ -42,15 +49,18 @@ pub enum SelectRun {
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum UncacheableRule {
-    /// Keep them only when affected.
+    /// Keeps an uncacheable task only when it is in the affected scope.
     Affected,
-    /// Always keep them.
+    /// Always keeps an uncacheable task.
     Always,
-    /// Never keep them.
+    /// Never keeps an uncacheable task.
     Never,
 }
 
-/// The planner's half of the config's `select` section.
+/// # Selection Settings
+///
+/// The planner's half of the config's `select` section. It defaults to keeping
+/// cache misses, and to keeping uncacheable tasks only when they are affected.
 ///
 /// # Examples
 ///
@@ -75,9 +85,9 @@ pub enum UncacheableRule {
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct SelectSettings {
-    /// Which tasks stay.
+    /// Which planned tasks the run keeps.
     pub run: SelectRun,
-    /// What happens to `cache: false` tasks.
+    /// What happens to tasks with `cache: false`.
     pub uncacheable: UncacheableRule,
 }
 

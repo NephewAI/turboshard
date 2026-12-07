@@ -1,4 +1,4 @@
-//! Properties of the matrices of plans that can always be planned.
+//! Property tests for the matrices of plans that can always be planned.
 
 use bolero::check;
 

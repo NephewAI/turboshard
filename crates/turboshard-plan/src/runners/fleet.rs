@@ -1,4 +1,5 @@
-//! Free runners of a fixed fleet, counted from a probe's answer.
+//! Free-runner counts for a fixed fleet, computed from the answer of a GitHub
+//! runner probe.
 
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
@@ -6,7 +7,9 @@ use serde::{Deserialize, Serialize};
 
 use crate::names::{Label, PoolName};
 
-/// Idle runners of a fixed fleet.
+/// # Free Runner Count
+///
+/// The number of idle runners in a fixed fleet that a run may claim.
 #[derive(
     Debug,
     Clone,
@@ -22,7 +25,10 @@ use crate::names::{Label, PoolName};
 #[serde(transparent)]
 pub struct FreeRunners(#[generator(0..20u16)] pub u16);
 
-/// Runners a fixed fleet keeps unclaimed.
+/// # Runner Reserve
+///
+/// The number of runners a fixed fleet keeps unclaimed for other work. It is
+/// the `reserve` key of a fixed-fleet pool.
 #[derive(
     Debug,
     Clone,
@@ -40,61 +46,74 @@ pub struct FreeRunners(#[generator(0..20u16)] pub u16);
 #[serde(transparent)]
 pub struct RunnerReserve(#[generator(0..5u16)] pub u16);
 
-/// Whether a runner is connected.
+/// # Runner Connection
+///
+/// Whether a runner is connected to GitHub.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerConnection {
-    /// Connected.
+    /// The runner is connected.
     Online,
-    /// Not connected.
+    /// The runner is not connected.
     Offline,
 }
 
+/// # Runner Job State
+///
 /// Whether a runner is running a job.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerJobState {
-    /// Running a job.
+    /// The runner is running a job.
     Busy,
-    /// Free.
+    /// The runner is free to take a job.
     Idle,
 }
 
+/// # Runner Status
+///
 /// One runner as GitHub's API reports it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct RunnerState {
-    /// Connected or not.
+    /// Whether the runner is connected to GitHub.
     pub presence: RunnerConnection,
-    /// Busy or not.
+    /// Whether the runner is running a job.
     pub activity: RunnerJobState,
-    /// The labels it carries.
+    /// The labels that the runner carries.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub labels: Vec<Label>,
 }
 
-/// What a fleet probe came back with.
+/// # Fleet Probe Result
+///
+/// What GitHub returned when the binary probed a fixed fleet's runners.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum ProbeResult {
-    /// The fleet's runners.
+    /// The runners of the fleet that the probe listed.
     Runners(
         #[generator(produce::<Vec<_>>().with().len(0usize..=6))]
         Vec<RunnerState>,
     ),
-    /// The call failed.
+    /// The probe call failed.
     Failed,
-    /// The call ran out of time.
+    /// The probe call ran out of time.
     TimedOut,
 }
 
-/// A fixed fleet and how many of its runners are free.
+/// # Free Fleet
+///
+/// A fixed fleet and the number of its runners that are free to claim.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FreeFleet {
-    /// The pool.
+    /// The fixed-fleet pool.
     pub pool: PoolName,
-    /// Idle online runners with every label, less the reserve.
+    /// The idle, online runners that carry every label, less the reserve.
     pub runners: FreeRunners,
 }
 
 impl FreeFleet {
-    /// Idle runners with every label, less the reserve; none if probing failed.
+    /// # Free Runner Counting
+    ///
+    /// Counts the idle, online runners that carry every label, less the
+    /// reserve. A failed or timed-out probe yields none.
     ///
     /// # Examples
     ///

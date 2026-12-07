@@ -1,10 +1,11 @@
-//! Runner count helpers: the formula as the ADR writes it.
+//! Helpers that compute the runner count formula independently of the code
+//! under test.
 
 use std::time::Duration;
 
 use bolero::ValueGenerator;
 
-/// The planned time in slots, and the slots `runners` runners hold, by the ADR.
+/// Returns the planned time in slots and the slots that `runners` runners hold.
 pub(super) fn slot_capacity(
     planned: Duration,
     concurrency: u8,
@@ -19,7 +20,7 @@ pub(super) fn slot_capacity(
     (fit, f64::from(runners) * widen)
 }
 
-/// Planned times up to what a large run holds.
+/// Generates planned times up to what a large run holds.
 pub(super) fn planned_millis() -> impl ValueGenerator<Output = Duration> {
     (0..200_000_000u64).map_gen(Duration::from_millis)
 }

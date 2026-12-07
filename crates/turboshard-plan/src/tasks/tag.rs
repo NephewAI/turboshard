@@ -1,4 +1,5 @@
-//! Turborepo tags, read for their `needs:`, `pool:` and `env:` prefixes.
+//! The [`TaskTag`] type: a turbo tag read for its `needs:`, `pool:` and `env:`
+//! prefixes.
 
 use std::fmt;
 use std::str::FromStr;
@@ -9,7 +10,11 @@ use serde_with::{DeserializeFromStr, SerializeDisplay};
 
 use crate::names::{CapName, OverlayName, PoolName, TagText};
 
-/// A task or package tag.
+/// # Task Tag
+///
+/// A tag on a task or on its package in `turbo.json`. The prefixes `needs:`,
+/// `pool:` and `env:` carry meaning for the planner, and any other tag is kept
+/// as plain text.
 ///
 /// # Examples
 ///
@@ -35,13 +40,13 @@ use crate::names::{CapName, OverlayName, PoolName, TagText};
 )]
 #[schemars(with = "String")]
 pub enum TaskTag {
-    /// `needs:<capability>`: the task needs a capability.
+    /// A `needs:<capability>` tag, which says the task needs a capability.
     Needs(CapName),
-    /// `pool:<name>`: the task is pinned to a pool.
+    /// A `pool:<name>` tag, which pins the task to a pool.
     Pool(PoolName),
-    /// `env:<overlay>`: the task gets an overlay's environment.
+    /// An `env:<overlay>` tag, which gives the task an overlay's environment.
     Env(OverlayName),
-    /// Any other tag.
+    /// A tag with none of those prefixes.
     Other(TagText),
 }
 

@@ -1,4 +1,5 @@
-//! Checks of a request's tags and templates.
+//! Validation of the tags in a request against the config's capabilities, pools
+//! and overlays.
 
 mod variable;
 
@@ -9,7 +10,8 @@ use crate::tasks::input::{TaskKey, TurboTask};
 use crate::tasks::tag::TaskTag;
 
 impl PreparedRequest<'_> {
-    /// Fails on a tag that names no capability, pool or overlay.
+    /// Fails on the first tag that names a capability, pool or overlay that
+    /// does not exist.
     pub(super) fn check_tags(&self) -> Result<(), PlanError> {
         let tasks = self.tasks.iter();
         tasks
@@ -19,7 +21,7 @@ impl PreparedRequest<'_> {
             .try_for_each(|(task, tag)| self.check_tag(task, tag))
     }
 
-    /// Fails when one tag names nothing the config has.
+    /// Fails when one tag names something that the config does not have.
     fn check_tag(
         &self,
         (id, own): (&TaskKey, &TurboTask),
@@ -55,7 +57,8 @@ impl PreparedRequest<'_> {
         }
     }
 
-    /// Fails when an overlay is missing, or sets what the task keeps out.
+    /// Fails when an overlay does not exist or sets a variable that the task
+    /// does not pass through.
     fn check_overlay(
         &self,
         id: &TaskKey,

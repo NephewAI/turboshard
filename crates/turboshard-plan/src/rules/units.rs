@@ -1,4 +1,4 @@
-//! The config's rules for tasks that must share a shard.
+//! The config's `units` section: the rules for tasks that must share a shard.
 
 use std::time::Duration;
 
@@ -7,7 +7,10 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 
-/// Whether a task shares a shard with its planned in-package dependencies.
+/// # Same-Package Rule
+///
+/// Whether a task shares a shard with the planned dependencies in its own
+/// package. It reads and writes as a boolean in the config.
 #[derive(
     Debug,
     Clone,
@@ -25,9 +28,10 @@ use serde_with::{DurationSeconds, serde_as};
 #[serde(from = "bool", into = "bool")]
 #[schemars(with = "bool")]
 pub enum SamePackage {
-    /// `true`: they share.
+    /// The config value `true`: the task shares a shard with those
+    /// dependencies.
     Join,
-    /// `false`: they may split.
+    /// The config value `false`: the task may land on a different shard.
     Separate,
 }
 
@@ -43,7 +47,10 @@ impl From<SamePackage> for bool {
     }
 }
 
-/// Which tasks must share a shard.
+/// # Unit Rules
+///
+/// The config's rules for which tasks must share a shard. Together the tasks
+/// that share a shard form one unit, which the planner never splits.
 ///
 /// # Examples
 ///
@@ -69,9 +76,11 @@ impl From<SamePackage> for bool {
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct UnitRules {
-    /// A task shares a shard with its planned in-package dependency.
+    /// Whether a task shares a shard with its planned dependency in the same
+    /// package.
     pub same_package: SamePackage,
-    /// Tasks sharing a missed prerequisite heavier than this share a shard.
+    /// Tasks that share a missed prerequisite heavier than this many seconds
+    /// share a shard. Zero turns the rule off.
     #[serde_as(as = "DurationSeconds")]
     #[generator((0..3_600u64).map_gen(Duration::from_secs))]
     pub shared_prerequisite_seconds: Duration,

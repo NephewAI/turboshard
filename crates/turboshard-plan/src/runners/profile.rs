@@ -1,4 +1,5 @@
-//! A pool's shard profile: how big a runner is and how fast it works.
+//! The [`ShardProfile`] type, which describes how big one runner of a pool is
+//! and how fast it works.
 
 mod positive_numbers;
 mod runner_speed;
@@ -12,7 +13,11 @@ use serde::{Deserialize, Serialize};
 pub use positive_numbers::{CpuCount, RamPerCpu, TaskConcurrency};
 pub use runner_speed::RunnerSpeed;
 
-/// The size and speed of one runner of a pool.
+/// # Shard Profile
+///
+/// The size and speed of one runner of a pool: its vcpus, its memory per vcpu,
+/// how many tasks it runs at once and its relative speed. Every key is optional
+/// and falls back to its default.
 ///
 /// # Examples
 ///
@@ -37,28 +42,38 @@ pub use runner_speed::RunnerSpeed;
 )]
 #[serde(rename_all = "kebab-case", deny_unknown_fields, default)]
 pub struct ShardProfile {
-    /// Vcpus of a runner; 2 by default.
+    /// The vcpus of one runner. The default is 2.
     pub cpus: CpuCount,
-    /// Gigabytes of memory per vcpu; 4 by default.
+    /// The gigabytes of memory per vcpu. The default is 4.
     pub ram_per_cpu: RamPerCpu,
-    /// Tasks a runner runs at once; 2 by default.
+    /// The number of tasks that a runner runs at once, which is turbo's
+    /// `--concurrency`. The default is 2.
     pub concurrency: TaskConcurrency,
-    /// Relative speed; 1.0 by default.
+    /// The relative speed of the runner, where 2.0 plans its work at half the
+    /// time. The default is 1.0.
     pub speed: RunnerSpeed,
 }
 
-/// Gigabytes of memory of one runner: cpus times ram-per-cpu.
+/// # Runner Memory
+///
+/// The memory of one runner in gigabytes, which is its vcpus times its memory
+/// per vcpu.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct RunnerRam(pub u32);
 
-/// Test-runner workers per task: cpus over concurrency, at least one.
+/// # Task Workers
+///
+/// The number of test-runner workers that each task gets, which is the vcpus
+/// divided by the concurrency, and at least one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct TaskWorkers(pub u16);
 
 impl ShardProfile {
-    /// Memory of one runner.
+    /// # Runner Memory Size
+    ///
+    /// Returns the memory of one runner in gigabytes.
     #[must_use]
     pub fn runner_ram(&self) -> RunnerRam {
         RunnerRam(
@@ -67,7 +82,9 @@ impl ShardProfile {
         )
     }
 
-    /// Workers per task: cpus divided by concurrency, at least one.
+    /// # Workers Per Task
+    ///
+    /// Returns the vcpus divided by the concurrency, and at least one.
     #[must_use]
     pub fn task_workers(&self) -> TaskWorkers {
         let each = u16::from(self.cpus)

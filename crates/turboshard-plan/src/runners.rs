@@ -1,4 +1,5 @@
-//! Runners: pools, fleets, capabilities, profiles and where runners are placed.
+//! Module tree for runner pools, fleets, capabilities, profiles, counts and
+//! runner placement.
 
 pub(crate) mod capabilities;
 pub(crate) mod count;

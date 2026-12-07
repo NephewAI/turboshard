@@ -1,4 +1,4 @@
-//! Properties of the runner count.
+//! Property tests for the runner count.
 
 use bolero::{check, produce};
 
@@ -7,7 +7,7 @@ mod support;
 use super::*;
 use support::{planned_millis, slot_capacity};
 
-/// The most milliseconds a property adds to a planned time.
+/// The most milliseconds that a property adds to a planned time.
 const EXTRA_LIMIT: u64 = 20_000_000;
 
 #[test]

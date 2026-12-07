@@ -1,4 +1,4 @@
-//! Requests of one-task units that the properties share.
+//! Requests of one-task units that the property tests share.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -35,7 +35,7 @@ fn build_example_pool(
     }
 }
 
-/// `count` tasks named after `prefix`, each pinned to `pin` when given.
+/// Builds `count` tasks named after `prefix`, each pinned to `pin` when given.
 fn build_example_tasks(
     prefix: &str,
     count: ReportCount,
@@ -56,7 +56,8 @@ fn build_example_tasks(
     })
 }
 
-/// A request for these pools and tasks, every task at the same weight.
+/// Builds a request for these pools and tasks, with every task at the same
+/// weight.
 fn build_example_request(
     pools: Vec<RunnerPool>,
     tasks: BTreeMap<TaskKey, TurboTask>,
@@ -77,14 +78,15 @@ fn build_example_request(
 }
 
 impl PlanRequest {
-    /// One pool with no limit, and this many tasks.
+    /// Builds one pool with no limit and this many tasks.
     pub(crate) fn from_unlimited_pool(count: ReportCount) -> PlanRequest {
         let pool = build_example_pool("ubuntu", FleetKind::Unlimited, 0);
         let tasks = build_example_tasks("p", count, None);
         build_example_request(vec![pool], tasks.collect(), &[])
     }
 
-    /// nephew's pools: trx, a fixed fleet with some free, then `StarSling`.
+    /// Builds the nephew pools: trx as a fixed fleet with some free runners,
+    /// then `StarSling`.
     pub(crate) fn from_nephew_pools(
         count: ReportCount,
         trx_free: FreeRunners,
@@ -97,7 +99,8 @@ impl PlanRequest {
         build_example_request(vec![trx, starsling], tasks.collect(), &free)
     }
 
-    /// A big class pinned to a box, and a small one to a trx, each with free.
+    /// Builds a big class pinned to a box and a small class pinned to a trx,
+    /// each with free runners.
     pub(crate) fn from_pinned_classes(
         big: ReportCount,
         small: ReportCount,

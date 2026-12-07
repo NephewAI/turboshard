@@ -1,4 +1,4 @@
-//! Properties of the config's weights.
+//! Property tests for the config's weights.
 
 use bolero::check;
 

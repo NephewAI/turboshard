@@ -1,4 +1,4 @@
-//! Properties of setups a pool already has.
+//! Property tests for setups a pool already has.
 
 use std::time::Duration;
 

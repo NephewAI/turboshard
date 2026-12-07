@@ -1,9 +1,11 @@
-//! Units: kept tasks that share a shard, and what each one asks for.
+//! Datalog rules for units: the kept tasks that share a shard, and the needs of
+//! each unit.
 
 use ascent::ascent_source;
 
 ascent_source! {
-    /// The unit rules.
+/// The Datalog rules that join tasks into units and derive each unit's weight
+/// and needs.
     units:
     relation shared_threshold(Duration);
     relation package_rule(SamePackage);

@@ -1,4 +1,5 @@
-//! What a plan came to: counts per group, per pool, and what it skipped.
+//! The summary types of a plan: counts per group and per pool, and the tasks
+//! the plan skipped.
 
 use std::time::Duration;
 
@@ -15,7 +16,10 @@ use crate::runners::pool::{FleetKind, RunnerPool};
 use crate::shards::layout::PlanLayout;
 use crate::tasks::selected::{SelectedTasks, TaskVerdict};
 
-/// A count in a plan summary or an error: tasks, units, shards or classes.
+/// # Report Count
+///
+/// A count in a plan summary or in an error, such as a number of tasks, units,
+/// shards or classes.
 #[derive(
     Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, TypeGenerator,
 )]
@@ -28,50 +32,58 @@ impl std::fmt::Display for ReportCount {
     }
 }
 
-/// What a job group came to.
+/// # Group Summary
+///
+/// The totals of one job group: its units, its planned time and its runners.
 #[serde_as]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct GroupSummary {
-    /// Units in the group.
+    /// The number of units in the group.
     pub units: ReportCount,
-    /// Planned seconds in the group.
+    /// The planned time of the group, in whole seconds.
     #[serde_as(as = "DurationSeconds")]
     pub planned_seconds: Duration,
-    /// Runners the formula wanted.
+    /// The number of runners that the formula wanted for the group.
     pub wanted: RunnerCount,
-    /// Shards the group got.
+    /// The number of shards that the group received.
     pub shards: RunnerCount,
 }
 
-/// How much one pool was used.
+/// # Pool Use
+///
+/// How much one pool was used in the plan.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct PoolUse {
-    /// The pool.
+    /// The pool's name.
     pub name: PoolName,
-    /// A fixed fleet's free runners; none for a pool with no limit.
+    /// The number of free runners in a fixed fleet, or `None` for a pool with
+    /// no limit.
     pub free: Option<FreeRunners>,
-    /// Shards sent to it.
+    /// The number of shards sent to the pool.
     pub shards: RunnerCount,
 }
 
-/// Tasks the plan left out.
+/// # Skipped Tasks
+///
+/// The tasks that the plan left out and the reason it left them out.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize)]
 pub struct SkippedTasks {
-    /// Planned tasks that hit the remote cache.
+    /// The number of planned tasks that hit the remote cache.
     pub cache_hits: ReportCount,
-    /// Tasks `defer-to` left out.
+    /// The number of tasks that `defer-to` left out.
     pub deferred: ReportCount,
 }
 
 impl From<usize> for ReportCount {
-    /// A count of items, held to what the type holds.
+    /// Converts a count of items, capped at the largest value the type holds.
     fn from(total: usize) -> Self {
         Self(u32::try_from(total).unwrap_or(u32::MAX))
     }
 }
 
 impl SkippedTasks {
-    /// Planned tasks that hit the cache, and tasks `defer-to` left out.
+    /// Counts the planned tasks that hit the cache, and takes the number of
+    /// tasks that `defer-to` left out.
     pub(crate) fn from_selection(
         selected: &SelectedTasks,
         deferred: usize,
@@ -86,7 +98,7 @@ impl SkippedTasks {
 }
 
 impl PoolUse {
-    /// One pool's free runners and shards.
+    /// Builds the use of one pool: its free runners and the shards sent to it.
     pub(crate) fn from_pool(
         prepared: &PreparedRequest<'_>,
         layout: &PlanLayout,
@@ -110,7 +122,7 @@ impl PoolUse {
 }
 
 impl GroupSummary {
-    /// One job group's totals.
+    /// Builds the totals of one job group from the layout.
     pub(crate) fn from_layout(layout: &PlanLayout, group: &JobGroup) -> Self {
         let classes = layout.classes.iter().filter(|c| c.group == *group);
         let (units, time) =

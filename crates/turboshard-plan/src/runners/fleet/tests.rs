@@ -1,4 +1,4 @@
-//! Properties of free runners.
+//! Property tests for free runners.
 
 use bolero::check;
 

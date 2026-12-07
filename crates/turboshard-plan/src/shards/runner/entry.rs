@@ -1,4 +1,4 @@
-//! The matrix entry of a draft.
+//! The rendering of a shard draft into its matrix entry.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -12,11 +12,11 @@ use crate::runners::pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::shards::context::{ShardIndex, TemplateContext};
 use crate::shards::matrix::{CapFlag, MatrixEntry, MatrixTask};
 
-/// A shard's tasks, shortest first, and their total seconds.
+/// A shard's tasks, shortest first, with their total planned time in seconds.
 type ListedTasks = (Vec<MatrixTask>, Duration);
 
 impl ShardRenderer<'_, '_> {
-    /// The matrix entry of a draft.
+    /// Renders the matrix entry of a draft.
     pub(super) fn render_entry(
         &self,
         group: &JobGroup,
@@ -47,7 +47,7 @@ impl ShardRenderer<'_, '_> {
         })
     }
 
-    /// What a template can name for this shard.
+    /// Builds what a template can name for this shard.
     fn build_template_context<'c>(
         &'c self,
         group: &'c JobGroup,
@@ -67,7 +67,8 @@ impl ShardRenderer<'_, '_> {
         }
     }
 
-    /// A flag for every setup capability: whether the shard needs it.
+    /// Builds a flag for every setup capability that says whether the shard
+    /// needs it.
     fn flag_setups(
         &self,
         setup: &BTreeSet<CapName>,
@@ -80,7 +81,7 @@ impl ShardRenderer<'_, '_> {
             .collect()
     }
 
-    /// The pool's `runs-on`, with a label template filled in.
+    /// Renders the pool's `runs-on`, filling in a label template.
     fn render_runs_on(
         pool: &RunnerPool,
         ctx: &TemplateContext<'_>,
@@ -97,7 +98,7 @@ impl ShardRenderer<'_, '_> {
         })
     }
 
-    /// The shard's tasks, shortest first, and their total seconds.
+    /// Lists the shard's tasks, shortest first, with their total planned time.
     fn list_tasks(
         &self,
         runs: &BTreeSet<usize>,

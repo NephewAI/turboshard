@@ -1,4 +1,4 @@
-//! Properties of the `needs.` and `has.` variables.
+//! Property tests for the `needs.` and `has.` variables.
 
 use bolero::check;
 

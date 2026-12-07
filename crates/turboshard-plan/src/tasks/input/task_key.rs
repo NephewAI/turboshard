@@ -1,4 +1,4 @@
-//! A task's identity: its package and its name.
+//! The [`TaskKey`] type: a task's identity as its package and its name.
 
 use std::fmt;
 use std::str::FromStr;
@@ -10,7 +10,10 @@ use turborepo_task_id::TaskId;
 
 use crate::names::{InputText, PackageName, TaskName};
 
-/// A task's identity: its package and its name, as `package#task`.
+/// # Turbo Task Identifier
+///
+/// A task's identity, which is its package and its name written as
+/// `package#task`.
 ///
 /// # Examples
 ///
@@ -37,13 +40,15 @@ use crate::names::{InputText, PackageName, TaskName};
 )]
 #[schemars(with = "String")]
 pub struct TaskKey {
-    /// The workspace package, `//` for the root.
+    /// The workspace package, or `//` for the root.
     pub package: PackageName,
-    /// The task's name in that package.
+    /// The task's name inside that package.
     pub task: TaskName,
 }
 
-/// A task id with no `#` between its package and its name.
+/// # Invalid Task Identifier Error
+///
+/// The error for a task id that has no `#` between its package and its name.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
     "task id `{0}` has no `package#task` shape; \

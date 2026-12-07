@@ -1,4 +1,4 @@
-//! Properties of the unit rules.
+//! Property tests for the unit rules.
 
 use bolero::check;
 

@@ -1,4 +1,4 @@
-//! Repairing a generated request so that every name it uses is defined.
+//! Repairs a generated request so that every name it uses is defined.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -14,7 +14,8 @@ use crate::shards::template::{ShardTemplate, TemplateVar};
 use crate::tasks::tag::TaskTag;
 
 impl PlanRequest {
-    /// The request with every name its tags and templates use defined.
+    /// Returns the request with every name that its tags and templates use
+    /// defined.
     pub(in super::super) fn into_repaired(self) -> Self {
         let tags: Vec<TaskTag> = self
             .tasks
@@ -36,7 +37,7 @@ impl PlanRequest {
             .with_variables_defined()
     }
 
-    /// Defines a capability: `a` is a host, any other name a setup.
+    /// Defines a capability, where `a` is a host and any other name is a setup.
     fn define_capability(&mut self, name: &CapName) {
         let kind = if name.0 == "a" {
             CapabilityKind::Host
@@ -49,7 +50,7 @@ impl PlanRequest {
             .or_insert(kind);
     }
 
-    /// Defines the name a tag uses.
+    /// Defines the name that a tag uses.
     fn with_tag_defined(mut self, tag: &TaskTag) -> Self {
         match tag {
             TaskTag::Needs(name) => self.define_capability(name),
@@ -62,7 +63,7 @@ impl PlanRequest {
         self
     }
 
-    /// Adds a pool of this name, a copy of the first.
+    /// Adds a pool of this name as a copy of the first pool.
     fn define_pool(&mut self, name: &PoolName) {
         let missing = self.pools.iter().all(|pool| pool.name != *name);
         let first = self.pools.first().cloned().filter(|_| missing);
@@ -74,7 +75,7 @@ impl PlanRequest {
         }
     }
 
-    /// Lets every task pass through what its overlays set.
+    /// Lets every task pass through the variables that its overlays set.
     fn with_overlay_variables_passed_through(self) -> Self {
         let overlays = self.overlays.clone();
         let tasks = self.tasks.clone().map_tasks(|id, mut task| {
@@ -96,7 +97,7 @@ impl PlanRequest {
         Self { tasks, ..self }
     }
 
-    /// Gives every user variable a template names a value.
+    /// Gives every user variable that a template names a value.
     fn with_variables_defined(self) -> Self {
         let named: BTreeSet<TemplateVariable> = list_named_variables(&self)
             .filter_map(|var| match var {
@@ -112,7 +113,7 @@ impl PlanRequest {
     }
 }
 
-/// Every variable a request's templates name.
+/// Lists every variable that a request's templates name.
 fn list_named_variables(
     request: &PlanRequest,
 ) -> impl Iterator<Item = &TemplateVar> {

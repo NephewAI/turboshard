@@ -1,4 +1,4 @@
-//! Properties of the matrices a plan writes.
+//! Property tests for the matrices a plan writes.
 
 use bolero::check;
 

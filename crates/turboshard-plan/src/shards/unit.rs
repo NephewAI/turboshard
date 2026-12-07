@@ -1,4 +1,5 @@
-//! Units: tasks that must share a shard.
+//! The [`ShardUnit`] type: tasks that must share a shard, with what they ask of
+//! it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -11,56 +12,63 @@ use crate::request::prepared::PreparedRequest;
 use crate::rules::datalog::{PlanRules, group_pairs};
 use crate::tasks::input::TaskKey;
 
-/// A unit's position in the plan.
+/// # Unit Index
+///
+/// The position of a unit in the plan's list of units.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize,
 )]
 #[serde(transparent)]
 pub struct UnitIndex(pub usize);
 
-/// Tasks that share a shard, with what they ask of it.
+/// # Shard Unit
+///
+/// A set of tasks that must share a shard, together with the capabilities and
+/// pools that they need or are pinned to.
 #[serde_as]
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize)]
 pub struct ShardUnit {
-    /// The tasks, sorted by id.
+    /// The tasks in the unit, sorted by id.
     pub tasks: Vec<TaskKey>,
-    /// Their planned time, each missed prerequisite counted once.
+    /// The unit's planned time, counting each missed prerequisite once.
     #[serde_as(as = "DurationMilliSeconds")]
     pub duration: Duration,
-    /// Host capabilities the unit needs.
+    /// The host capabilities that the unit needs.
     pub host: BTreeSet<CapName>,
-    /// Setup capabilities it needs.
+    /// The setup capabilities that the unit needs.
     pub setup: BTreeSet<CapName>,
-    /// Pools its tasks are pinned to.
+    /// The pools that the unit's tasks are pinned to with `pool:` tags.
     pub pins: BTreeSet<PoolName>,
-    /// Positions of every scripted task that runs for the unit.
+    /// The positions of every scripted task that runs for the unit.
     #[serde(skip)]
     pub(crate) runs: BTreeSet<usize>,
-    /// Pools every member may run on, as positions.
+    /// The positions of the pools that every member may run on.
     #[serde(skip)]
     pub(crate) eligible: BTreeSet<usize>,
 }
 
-/// What the program concluded about each unit, by the unit's first task.
+/// What the Datalog program concluded about each unit, keyed by the position of
+/// the unit's first task.
 struct UnitFacts {
-    /// Each unit's tasks.
+    /// The tasks of each unit.
     tasks: BTreeMap<usize, BTreeSet<usize>>,
-    /// Each unit's running tasks.
+    /// The running tasks of each unit.
     runs: BTreeMap<usize, BTreeSet<usize>>,
-    /// Each unit's eligible pools.
+    /// The eligible pools of each unit.
     eligible: BTreeMap<usize, BTreeSet<usize>>,
-    /// Each unit's pins.
+    /// The pins of each unit.
     pins: BTreeMap<usize, BTreeSet<usize>>,
-    /// Each unit's host needs.
+    /// The host needs of each unit.
     host: BTreeMap<usize, BTreeSet<CapName>>,
-    /// Each unit's setup needs.
+    /// The setup needs of each unit.
     setup: BTreeMap<usize, BTreeSet<CapName>>,
-    /// Each unit's planned time.
+    /// The planned time of each unit.
     time: BTreeMap<usize, Duration>,
 }
 
 impl ShardUnit {
-    /// The units of the given kept tasks, in the order of their first task.
+    /// Builds the units of the given kept tasks, in the order of their first
+    /// task.
     pub(crate) fn form_units(
         prepared: &PreparedRequest<'_>,
         rules: &PlanRules,
@@ -88,7 +96,7 @@ impl ShardUnit {
 }
 
 impl UnitFacts {
-    /// The unit whose first task is `head`.
+    /// Builds the unit whose first task is at position `head`.
     fn build_unit(
         &self,
         prepared: &PreparedRequest<'_>,

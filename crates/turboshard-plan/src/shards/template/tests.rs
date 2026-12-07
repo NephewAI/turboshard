@@ -1,4 +1,4 @@
-//! Properties of rendering templates.
+//! Property tests for rendering templates.
 
 mod capability;
 mod support;

@@ -1,4 +1,4 @@
-//! The facts needs, pins and eligibility read: tags, pools and unit rules.
+//! Datalog facts read from task tags, runner pools and the unit rules.
 
 use std::time::Duration;
 
@@ -8,11 +8,13 @@ use crate::rules::datalog::PlanRules;
 use crate::runners::pool::RunnerPool;
 use crate::tasks::tag::TaskTag;
 
-/// Which of a pool's capability lists to read.
+/// Selects which of a pool's capability lists to read, such as `has` or
+/// `refuses`.
 type CapList = fn(&RunnerPool) -> &[CapName];
 
 impl PlanRules {
-    /// The tags that name needs and pins, and the unit rules.
+    /// Adds facts for the tags that name needs and pins, and for the unit
+    /// rules.
     pub(super) fn with_tags(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
         let tags = prepared.list_positioned_tags();
@@ -43,7 +45,8 @@ impl PlanRules {
         }
     }
 
-    /// The pools, the hosts among the capabilities, and what pools offer.
+    /// Adds facts for the pools, for the host capabilities and for what each
+    /// pool offers or refuses.
     pub(super) fn with_pools(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
         let pools = || request.pools.iter().enumerate();

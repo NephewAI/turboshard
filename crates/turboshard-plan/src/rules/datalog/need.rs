@@ -1,9 +1,10 @@
-//! Needs, pins and the pools each kept task may run on.
+//! Datalog rules for the capabilities each task needs, its pool pins and its
+//! eligible pools.
 
 use ascent::ascent_source;
 
 ascent_source! {
-    /// The needs and eligibility rules.
+/// The Datalog rules that derive each task's needs, pins and eligible pools.
     needing:
     relation need_tag(usize, CapName);
     relation requested_pin(usize, usize);

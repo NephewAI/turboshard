@@ -1,4 +1,5 @@
-//! How many runners a job group wants, from plan.jq's formula.
+//! The runner-count formula that turns a group's planned time into the number
+//! of runners it wants.
 
 use std::ops::RangeInclusive;
 use std::time::Duration;
@@ -9,7 +10,10 @@ use serde::Serialize;
 use crate::runners::max::MATRIX_LIMIT;
 use crate::runners::profile::TaskConcurrency;
 
-/// Runners a job group wants.
+/// # Wanted Runner Count
+///
+/// The number of runners that a job group wants. It can exceed GitHub's matrix
+/// limit, and the planner then caps it.
 #[derive(
     Debug,
     Clone,
@@ -25,14 +29,20 @@ use crate::runners::profile::TaskConcurrency;
 #[serde(transparent)]
 pub struct RunnerCount(#[generator(0..300u16)] pub u16);
 
-/// The slot one runner fills, in milliseconds, before widening (ADR 0222).
+/// The time one concurrent task fills as a slot, in milliseconds, before the
+/// count widens.
 const SLOT_MILLISECONDS: u128 = 120_000;
 
-/// Widening is `(32 + slots) / 40`, held from 40 to 54: 1 to 1.35.
+/// The widening percentage `(32 + slots) / 40` held between 40 and 54, which is
+/// 1 to 1.35 times.
 const WIDEN: RangeInclusive<u128> = 40..=54;
 
 impl RunnerCount {
-    /// Fits the planned time into slots, then widens past eight (ADR 0228).
+    /// # Runner Count Formula
+    ///
+    /// Fits the planned time into slots of two minutes per concurrent task,
+    /// then widens the count once there are more than eight slots. The result
+    /// is at least one runner.
     ///
     /// # Examples
     ///
@@ -79,13 +89,14 @@ impl RunnerCount {
         Self(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
-    /// Whether this is more runners than GitHub's matrix holds.
+    /// Returns whether this is more runners than GitHub's matrix holds.
     #[must_use]
     pub(crate) fn exceeds_matrix(self) -> bool {
         self.0 > u16::from(MATRIX_LIMIT)
     }
 
-    /// One runner's slot in milliseconds; two shared tasks count at 0.7.
+    /// Returns one runner's slot in milliseconds, which is 70 percent of the
+    /// full slot for two tasks.
     fn measure_slot_millis(concurrency: TaskConcurrency) -> u128 {
         let each =
             SLOT_MILLISECONDS.saturating_mul(u128::from(u8::from(concurrency)));
@@ -98,7 +109,7 @@ impl RunnerCount {
 }
 
 impl From<usize> for RunnerCount {
-    /// A count of shards, held to what the type holds.
+    /// Converts a number of shards, capped at the largest value the type holds.
     fn from(total: usize) -> Self {
         Self(u16::try_from(total).unwrap_or(u16::MAX))
     }

@@ -1,4 +1,4 @@
-//! Routing classes: units that share one list of eligible pools.
+//! Routing classes, which group units that share one list of eligible pools.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -9,32 +9,34 @@ use crate::names::{CapName, JobGroup};
 use crate::request::prepared::PreparedRequest;
 use crate::shards::unit::ShardUnit;
 
-/// Units that share one list of eligible pools, in one job group.
+/// A set of units in one job group that share the same list of eligible pools.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RoutingClass {
-    /// The job group of the pools.
+    /// The job group of the eligible pools.
     pub(crate) group: JobGroup,
-    /// The units' positions, which fill only this class's shards.
+    /// The positions of the units, which fill only this class's shards.
     pub(crate) units: Vec<usize>,
-    /// The eligible pools' positions, best first.
+    /// The positions of the eligible pools, best first.
     pub(crate) pools: Vec<usize>,
-    /// Their planned time.
+    /// The total planned time of the units.
     pub(crate) duration: Duration,
 }
 
-/// What units share to be one class; orders classes by fewest pools first.
+/// The properties that units share to form one class, ordered so that classes
+/// with fewer pools come first.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 struct ClassKey {
-    /// How many pools are eligible.
+    /// The number of eligible pools.
     pool_count: usize,
-    /// The job group of the pools.
+    /// The job group of the eligible pools.
     group: JobGroup,
-    /// The eligible pools' positions, best first.
+    /// The positions of the eligible pools, best first.
     pools: Vec<usize>,
 }
 
 impl RoutingClass {
-    /// Groups the units into classes, fewest eligible pools first.
+    /// Groups the units into classes, fewest eligible pools first, or fails
+    /// when a unit has no eligible pool.
     pub(crate) fn form_classes(
         prepared: &PreparedRequest<'_>,
         units: &[ShardUnit],
@@ -59,7 +61,8 @@ impl RoutingClass {
         }
     }
 
-    /// The unit's class key: its eligible pools in its best pool's group.
+    /// Returns the unit's class key, which holds its eligible pools in the job
+    /// group of its best pool.
     fn derive_class_key(
         prepared: &PreparedRequest<'_>,
         unit: &ShardUnit,
@@ -84,7 +87,7 @@ impl RoutingClass {
         })
     }
 
-    /// The class of the units at these positions.
+    /// Builds the class of the units at these positions.
     fn from_members(
         units: &[ShardUnit],
         key: ClassKey,
@@ -100,7 +103,7 @@ impl RoutingClass {
         }
     }
 
-    /// A unit's tasks, each with the capabilities it needs.
+    /// Lists a unit's tasks, each with the capabilities that it needs.
     fn list_unserved_tasks(unit: &ShardUnit) -> Vec<UnservedTask> {
         let needs: Vec<CapName> =
             unit.host.iter().chain(&unit.setup).cloned().collect();

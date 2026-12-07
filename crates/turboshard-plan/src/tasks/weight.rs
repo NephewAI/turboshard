@@ -1,4 +1,5 @@
-//! A task's weight and where it came from.
+//! The [`TaskWeight`] type: a task's planned time and where that time came
+//! from.
 
 use std::fmt;
 use std::time::Duration;
@@ -11,7 +12,9 @@ use crate::duration::round_up_seconds;
 use crate::names::{TaskHash, TaskName};
 use crate::shards::context::RunId;
 
-/// The position of a fallback rule in the config.
+/// # Fallback Rule Index
+///
+/// The position of a fallback rule in the config's `weights` rules.
 #[derive(
     Debug,
     Clone,
@@ -27,48 +30,53 @@ use crate::shards::context::RunId;
 #[serde(transparent)]
 pub struct RuleIndex(pub u16);
 
-/// Where a task's weight came from.
+/// # Weight Source
+///
+/// Where a task's weight came from. It is written in `plan.json` under the
+/// `source` key.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, TypeGenerator)]
 #[serde(tag = "source", rename_all = "kebab-case")]
 pub enum WeightSource {
     /// The remote cache's duration for an older hash of the task.
     Cache {
-        /// The hash the duration is for.
+        /// The older hash that the duration is for.
         hash: TaskHash,
-        /// The run that recorded it.
+        /// The run that recorded the duration.
         run: RunId,
     },
-    /// The mean of the recorded durations of tasks with this name.
+    /// The mean of the recorded durations of the tasks with this name.
     NameMean {
-        /// The task name.
+        /// The task name that the mean is for.
         task: TaskName,
     },
-    /// A fallback rule.
+    /// A fallback rule from the config.
     Fallback {
-        /// The first matching rule.
+        /// The first rule that matched the task.
         rule: RuleIndex,
     },
-    /// `default-seconds`.
+    /// The `default-seconds` value, which applies when nothing else does.
     Default,
 }
 
-/// What a task is planned at, and why.
+/// # Task Weight
+///
+/// The time that a task is planned at, together with the source of that time.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskWeight {
     /// The planned duration.
     pub duration: Duration,
-    /// Where it came from.
+    /// Where the duration came from.
     pub source: WeightSource,
 }
 
-/// A weight as plan.json writes it: whole seconds, then the source.
+/// A weight as `plan.json` writes it: whole seconds, then the source.
 #[serde_as]
 #[derive(Serialize)]
 struct WeightJson<'a> {
-    /// The planned seconds.
+    /// The planned time, in whole seconds.
     #[serde_as(as = "DurationSeconds")]
     seconds: Duration,
-    /// Where they came from.
+    /// Where the time came from.
     #[serde(flatten)]
     source: &'a WeightSource,
 }
@@ -87,7 +95,7 @@ impl Serialize for TaskWeight {
 }
 
 impl fmt::Display for WeightSource {
-    /// Where the weight came from, in words.
+    /// Writes where the weight came from, in words.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Cache { hash, run } => {
@@ -107,7 +115,7 @@ impl fmt::Display for WeightSource {
 }
 
 impl fmt::Display for TaskWeight {
-    /// The planned milliseconds and where they came from, in words.
+    /// Writes the planned milliseconds and where they came from, in words.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{} ms, from {}", self.duration.as_millis(), self.source)
     }

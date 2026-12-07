@@ -1,4 +1,4 @@
-//! Matrices under a limit of the test's own.
+//! A matrix builder that applies a size limit chosen by the test.
 
 use crate::error::PlanError;
 use crate::names::JobGroup;
@@ -6,7 +6,8 @@ use crate::shards::matrix::GroupMatrices;
 use crate::shards::plan::{MatrixBytes, ShardPlan};
 
 impl ShardPlan {
-    /// One matrix per group, dropping hashes from any over the limit.
+    /// Builds one matrix per group and drops the hashes from any matrix over
+    /// the limit.
     pub(in super::super) fn fit_within(
         &self,
         limit: MatrixBytes,

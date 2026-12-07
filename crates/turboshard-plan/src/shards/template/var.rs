@@ -1,4 +1,4 @@
-//! The variables a template can name.
+//! The [`TemplateVar`] type: the variables that a template can name.
 
 use std::fmt;
 use std::str::FromStr;
@@ -8,26 +8,33 @@ use bolero_generator::TypeGenerator;
 use crate::names::{CapName, TemplateVariable};
 use crate::shards::context::TemplateContext;
 
-/// Declares the built-in variables: each one's name and where its value is.
+/// Declares the built-in variables, each with its name and the place its value
+/// comes from.
 macro_rules! builtins {
     (
         $ctx:ident;
         $($(#[$doc:meta])* $variant:ident = $name:literal, $value:expr;)*
     ) => {
-        /// A variable a template can name.
+        /// # Template Variable
+        ///
+        /// A variable that a template can name: a built-in, a key of the `vars`
+        /// input, or a `needs.` or `has.` capability check.
         #[derive(Debug, Clone, PartialEq, Eq, Hash, TypeGenerator)]
         pub enum TemplateVar {
             $($(#[$doc])* $variant,)*
-            /// A key of the plan's `vars` input.
+            /// A key of the `vars` input.
             User(TemplateVariable),
-            /// Whether the shard needs a capability: `true` or `false`.
+            /// Whether the shard needs a capability, which renders as `true` or
+            /// `false`.
             Needs(CapName),
-            /// Whether the shard's pool has a capability: `true` or `false`.
+            /// Whether the shard's pool has a capability, which renders as
+            /// `true` or `false`.
             Has(CapName),
         }
 
         impl TemplateVar {
-            /// The value for one shard, or none when `vars` lacks it.
+            /// Returns the value for one shard, or `None` when the `vars` input
+            /// lacks the key.
             pub(super) fn shard_value(
                 &self,
                 $ctx: &TemplateContext<'_>,
@@ -44,7 +51,7 @@ macro_rules! builtins {
         }
 
         impl fmt::Display for TemplateVar {
-            /// The name a template writes.
+            /// Writes the name that a template uses for the variable.
             fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
                 match self {
                     $(Self::$variant => f.write_str($name),)*
@@ -70,7 +77,8 @@ macro_rules! builtins {
     };
 }
 
-/// Whether a `{...}` name is plain, or `needs.` or `has.` and a plain name.
+/// Returns whether a `{...}` name is plain, or is `needs.` or `has.` followed
+/// by a plain name.
 pub(super) fn is_variable_name(name: &str) -> bool {
     let plain = |text: &str| {
         !text.is_empty()
@@ -84,7 +92,8 @@ pub(super) fn is_variable_name(name: &str) -> bool {
     cap.map_or_else(|| plain(name), plain)
 }
 
-/// The `needs.<cap>` or `has.<cap>` variable a name spells, if it does.
+/// Returns the `needs.<cap>` or `has.<cap>` variable that the name spells, or
+/// `None` when it spells neither.
 fn parse_capability_var(name: &str) -> Option<TemplateVar> {
     let needs = name
         .strip_prefix("needs.")
@@ -97,27 +106,27 @@ fn parse_capability_var(name: &str) -> Option<TemplateVar> {
 
 builtins! {
     ctx;
-    /// The workflow run's id.
+    /// The id of the workflow run.
     RunId = "run_id", ctx.run.run_id.0.to_string();
-    /// The workflow run's attempt.
+    /// The attempt number of the workflow run.
     RunAttempt = "run_attempt", ctx.run.run_attempt.0.to_string();
-    /// The commit.
+    /// The commit that the run builds.
     Sha = "sha", ctx.run.sha.0.clone();
-    /// The triggering event.
+    /// The event that triggered the run.
     Event = "event", ctx.run.event.0.clone();
-    /// The shard's job group.
+    /// The job group of the shard.
     Group = "group", ctx.group.0.clone();
-    /// The shard's pool.
+    /// The pool that the shard runs on.
     Pool = "pool", ctx.pool.0.clone();
-    /// The shard's position in its group, from 1.
+    /// The position of the shard in its group, counting from 1.
     Index = "index", ctx.index.0.to_string();
-    /// The pool's vcpus.
+    /// The vcpus of the pool's runners.
     Cpus = "cpus", u16::from(ctx.profile.cpus).to_string();
-    /// The pool's memory in gigabytes.
+    /// The memory of the pool's runners, in gigabytes.
     Ram = "ram", ctx.profile.runner_ram().0.to_string();
-    /// The pool's concurrency.
+    /// The number of tasks that a runner runs at once.
     Concurrency = "concurrency",
         u8::from(ctx.profile.concurrency).to_string();
-    /// Test-runner workers per task.
+    /// The number of test-runner workers that each task gets.
     Workers = "workers", ctx.profile.task_workers().0.to_string();
 }

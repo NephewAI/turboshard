@@ -1,8 +1,9 @@
-//! Rounding and sums of `std::time::Duration`, for the planner.
+//! Rounding, summing and averaging helpers for `std::time::Duration`.
 
 use std::time::Duration;
 
-/// This time rounded up to whole seconds, so any time plans as a second.
+/// Rounds a time up to whole seconds, so any non-zero time plans as at least
+/// one second.
 pub(crate) fn round_up_seconds(time: Duration) -> Duration {
     Duration::from_secs(
         time.as_secs()
@@ -10,14 +11,16 @@ pub(crate) fn round_up_seconds(time: Duration) -> Duration {
     )
 }
 
-/// The sum of the times, held to what a `Duration` holds.
+/// Sums the times, stopping at the largest value a `Duration` can hold instead
+/// of overflowing.
 pub(crate) fn sum_saturating(
     times: impl Iterator<Item = Duration>,
 ) -> Duration {
     times.fold(Duration::ZERO, Duration::saturating_add)
 }
 
-/// The mean of `count` times, in rounded whole milliseconds; zero over none.
+/// Averages `count` times in whole milliseconds, rounded to nearest, and
+/// returns zero for no times.
 pub(crate) fn average_over(total: Duration, count: usize) -> Duration {
     let count = u128::try_from(count).unwrap_or(u128::MAX);
     let half = count.checked_div(2).unwrap_or(0);
@@ -26,7 +29,8 @@ pub(crate) fn average_over(total: Duration, count: usize) -> Duration {
     Duration::from_millis(u64::try_from(mean).unwrap_or(u64::MAX))
 }
 
-/// Ascent's `sum` over times, held to what a `Duration` holds.
+/// Sums the times for an Ascent aggregate, stopping at the largest value a
+/// `Duration` can hold.
 pub(crate) fn sum_durations<'a>(
     times: impl Iterator<Item = (&'a Duration,)>,
 ) -> impl Iterator<Item = Duration> {

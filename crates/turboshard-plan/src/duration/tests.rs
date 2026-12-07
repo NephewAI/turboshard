@@ -1,4 +1,4 @@
-//! Properties of the planner's views of `Duration`.
+//! Property tests for the planner's views of `Duration`.
 
 use bolero::check;
 

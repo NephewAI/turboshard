@@ -1,4 +1,4 @@
-//! A shard's facts to render a template against.
+//! A shard's facts for the template tests to render against.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +10,7 @@ use crate::shards::context::{
     RunContext, ShardIndex, TemplateContext, TemplateVars,
 };
 
-/// A shard's facts, to render against.
+/// A shard's facts, which a template renders against.
 #[derive(Debug, TypeGenerator)]
 pub(super) struct ShardFacts {
     pub(super) run: RunContext,

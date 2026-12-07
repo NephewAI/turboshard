@@ -1,4 +1,4 @@
-//! Properties of the tag rules.
+//! Property tests for the tag rules.
 
 use std::collections::BTreeSet;
 

@@ -1,9 +1,11 @@
-//! Selection: which tasks planning reaches, and each one's verdict.
+//! Datalog rules for selection: which tasks planning reaches and the verdict on
+//! each one.
 
 use ascent::ascent_source;
 
 ascent_source! {
-    /// The selection rules.
+/// The Datalog rules that derive the reached, planned and judged tasks and each
+/// task's verdict.
     selection:
     relation listed_task(usize);
     relation uncached_task(usize);

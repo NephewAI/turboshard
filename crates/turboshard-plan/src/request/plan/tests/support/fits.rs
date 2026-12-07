@@ -1,4 +1,4 @@
-//! What a pool fits and what a unit holds, read off a plan.
+//! Helpers that report what a pool fits and what a unit holds, read off a plan.
 
 use std::collections::BTreeSet;
 
@@ -7,7 +7,8 @@ use crate::request::plan::PlanRequest;
 use crate::shards::plan::{PlannedTask, ShardPlan};
 
 impl PlanRequest {
-    /// Whether the pool at a position fits every task: hosts, refusals, pins.
+    /// Returns whether the pool at a position fits every task, by hosts,
+    /// refusals and pins.
     pub(in super::super) fn pool_fits(
         &self,
         at: usize,
@@ -25,7 +26,7 @@ impl PlanRequest {
         })
     }
 
-    /// The host needs among a planned task's needs.
+    /// Returns the host needs among a planned task's needs.
     pub(in super::super) fn host_needs(
         &self,
         task: &PlannedTask,
@@ -39,7 +40,7 @@ impl PlanRequest {
 }
 
 impl ShardPlan {
-    /// The planned tasks of the unit a task is in.
+    /// Returns the planned tasks of the unit that a task is in.
     pub(in super::super) fn unit_members(
         &self,
         task: &PlannedTask,

@@ -1,4 +1,4 @@
-//! Properties of the validated task list.
+//! Property tests for the validated task list.
 
 use bolero::check;
 use bolero_generator::produce;

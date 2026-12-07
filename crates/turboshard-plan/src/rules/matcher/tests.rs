@@ -1,4 +1,4 @@
-//! Properties of what a matcher picks.
+//! Property tests for what a matcher picks.
 
 use bolero::check;
 

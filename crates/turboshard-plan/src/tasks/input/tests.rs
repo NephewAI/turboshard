@@ -1,4 +1,4 @@
-//! Properties of task ids and tasks.
+//! Property tests for task ids and tasks.
 
 use bolero::check;
 
