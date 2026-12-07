@@ -13,7 +13,7 @@ use crate::commands::CheckoutWorkspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::graph::{LoadOptions, LoadedGraph, TaskGraph};
+use turboshard_turbo::{LoadOptions, LoadedGraph, TaskGraph};
 
 /// What GitHub said while turbo hashed, and the client to ask it more.
 pub(super) struct GitHubView {

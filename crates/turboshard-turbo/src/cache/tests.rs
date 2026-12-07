@@ -13,7 +13,7 @@ use turboshard_plan::ShardName;
 
 use self::lookup_cases::LookupCases;
 use self::store_round_trip::StoreRoundTrip;
-use super::batched_lookup::is_total_miss;
+use super::batched::is_total_miss;
 use super::{CacheLookup, RunKey};
 use crate::tests::support::block_on_case;
 use turboshard_plan::{CacheState, RunAttempt, RunId};

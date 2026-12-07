@@ -8,7 +8,7 @@ use turboshard_plan::{
 };
 
 use crate::commands::tests::support::entry::build_matrix_entry;
-use turboshard_turbo::cache::FailedRecord;
+use turboshard_turbo::FailedRecord;
 
 /// How a shard's `runs-on` is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

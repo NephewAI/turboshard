@@ -5,7 +5,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use crate::tests::support::MOCK_SERVER;
 use httpmock::MockServer;
-use turboshard_turbo::mock::CacheMock;
+use turboshard_turbo::CacheMock;
 
 /// How many cases have opened.
 static OPENED: AtomicUsize = AtomicUsize::new(0);

@@ -1,6 +1,6 @@
 //! Where failed tasks go: the remote cache.
 
-use turboshard_turbo::shard::ShardOutcome;
+use turboshard_turbo::ShardOutcome;
 
 use super::shard_run::ShardRun;
 

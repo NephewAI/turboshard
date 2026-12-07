@@ -2,8 +2,8 @@
 
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_turbo::{
-    LoadOptions, LoadedGraph, TaskGraph, TurboSettings,
-    graph::{GraphWalk, PackageManagerCheck},
+    GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
+    TurboSettings,
 };
 
 use crate::error::ParityError;

@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run_opts::ExecutionSelector;
 
-use super::{GraphWalk, PackageManagerCheck};
+use super::GraphWalk;
 use crate::settings::{RunSetup, TurboSettings};
 
 /// What to load: the tasks, the walk, the affected base and the settings.
@@ -52,4 +52,14 @@ impl LoadOptions {
         setup.layer.allow_no_package_manager = skipped.then_some(true);
         setup
     }
+}
+
+/// Whether turbo insists on a recognised package manager and its lockfile.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum PackageManagerCheck {
+    /// As `turbo run` does.
+    #[default]
+    Required,
+    /// `--dangerously-disable-package-manager-check`, for the parity corpus.
+    Skipped,
 }

@@ -3,9 +3,9 @@
 use std::collections::HashMap;
 use std::ffi::OsString;
 
-mod run_setup;
+mod setup;
 
-pub(crate) use self::run_setup::RunSetup;
+pub(crate) use self::setup::RunSetup;
 
 /// The `TURBO_*` values turbo's config resolves its remote cache from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

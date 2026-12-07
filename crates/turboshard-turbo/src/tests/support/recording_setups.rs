@@ -3,7 +3,7 @@ use std::sync::Mutex;
 
 use turboshard_plan::CapName;
 
-use crate::readiness::{CapabilityReadiness, ExportsFuture, SetupExports};
+use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 
 /// A readiness that records every wait.
 #[derive(Default)]

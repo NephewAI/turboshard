@@ -4,10 +4,10 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use turbopath::AbsoluteSystemPathBuf;
 
 use super::test_failure::TestFailure;
+use crate::cache::CacheMock;
 use crate::graph::{
     GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
 };
-use crate::mock::CacheMock;
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
 

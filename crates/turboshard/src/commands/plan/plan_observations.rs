@@ -12,8 +12,8 @@ use super::github::FoundRecentPlan;
 use super::github_view::GitHubView;
 use crate::commands::StoredPlan;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::cache::CacheLookup;
-use turboshard_turbo::graph::{LoadedGraph, TaskGraph};
+use turboshard_turbo::CacheLookup;
+use turboshard_turbo::{LoadedGraph, TaskGraph};
 
 /// What the cache, GitHub and the fleets say, as the planner takes it.
 pub(super) struct PlanObservations {

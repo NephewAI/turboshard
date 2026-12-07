@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use turboshard_plan::{MatrixEntry, TaskHash, TaskKey};
 
-use crate::summary::RunSummary;
+use crate::shard::RunSummary;
 
 /// The first task, by id, whose hash differs from the plan's.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -8,8 +8,8 @@ use turboshard_setups::StepOutput;
 use super::super::ShardReport;
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::protocol::{EntryFile, NameComparison, RunnerProtocol};
-use turboshard_turbo::summary::TaskExitCode;
-use turboshard_turbo::summary::{SummaryTask, TaskExecution};
+use turboshard_turbo::TaskExitCode;
+use turboshard_turbo::{SummaryTask, TaskExecution};
 
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]

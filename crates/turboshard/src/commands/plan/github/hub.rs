@@ -7,7 +7,7 @@ use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
 use camino::Utf8PathBuf;
 use eyre::eyre;
-use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::RunKey;
 
 /// GitHub, for one repository and workflow.
 #[derive(Debug, Clone)]

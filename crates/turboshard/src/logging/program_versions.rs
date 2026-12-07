@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Display};
 
-use turboshard_turbo::version::PinnedVersion;
+use turboshard_turbo::PinnedVersion;
 
 /// The versions in the first line of every log.
 #[derive(Debug, Clone, PartialEq, Eq)]

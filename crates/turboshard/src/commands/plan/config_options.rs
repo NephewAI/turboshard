@@ -11,9 +11,9 @@ use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
-use turboshard_turbo::graph::{GraphWalk, LoadOptions, PackageManagerCheck};
-use turboshard_turbo::settings::TurboSettings;
-use turboshard_turbo::version::PinnedVersion;
+use turboshard_turbo::{GraphWalk, LoadOptions, PackageManagerCheck};
+use turboshard_turbo::TurboSettings;
+use turboshard_turbo::PinnedVersion;
 
 /// The affected base: `TURBO_SCM_BASE`, else the config's, else the event's.
 pub(super) fn pick_affected_base(

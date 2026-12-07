@@ -5,8 +5,8 @@ use turboshard_turbo::TurboError;
 
 use secrecy::ExposeSecret;
 
-use turboshard_turbo::cache::RemoteCache;
-use turboshard_turbo::settings::TurboSettings;
+use turboshard_turbo::RemoteCache;
+use turboshard_turbo::TurboSettings;
 
 use super::ProcessEnvironment;
 

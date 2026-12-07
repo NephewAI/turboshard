@@ -3,7 +3,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use turboshard_plan::ShardName;
 
-use super::artifact_file::ArtifactFile;
+use super::artifact::ArtifactFile;
 use super::{FailedRecord, RemoteCache, RunKey};
 use crate::TurboError;
 

@@ -4,8 +4,8 @@ use turbopath::AbsoluteSystemPath;
 use turborepo_repository::package_json::PackageJson;
 use turborepo_repository::package_manager::PackageManager;
 
-use super::pin_source::PinSource;
-use super::wanted_version::WantedVersion;
+use super::source::PinSource;
+use super::wanted::WantedVersion;
 use crate::TurboError;
 
 /// The turbo version a repository pins, and where that came from.

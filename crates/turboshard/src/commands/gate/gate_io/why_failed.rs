@@ -9,7 +9,7 @@ use super::TaskFailure;
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_plan::MatrixEntry;
 use turboshard_setups::protocol::RunnerProtocol;
-use turboshard_turbo::cache::FailedRecord;
+use turboshard_turbo::FailedRecord;
 
 /// The "Why this run failed" page: a table of failures, or why there is none.
 #[derive(Template)]

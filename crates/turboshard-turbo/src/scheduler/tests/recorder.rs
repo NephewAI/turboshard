@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use turboshard_plan::{CapName, EnvVar};
 
-use crate::readiness::{CapabilityReadiness, ExportsFuture, SetupExports};
+use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 
 /// Records what each gate asked for, and exports one variable and a directory.
 #[derive(Default)]

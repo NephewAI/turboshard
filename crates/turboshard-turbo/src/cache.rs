@@ -1,18 +1,22 @@
 //! The remote cache turbo's run builder set up, and what turboshard stores.
 
-mod artifact_file;
-mod artifact_hash;
-mod batched_lookup;
-mod cache_lookup;
-mod failed_record;
-mod remote_cache;
-mod run_key;
-mod stored_values;
+mod artifact;
+mod batched;
+mod failed;
+mod hash;
+mod key;
+mod lookup;
+#[cfg(feature = "mock")]
+mod mock;
+mod remote;
+mod stored;
 
-pub use cache_lookup::CacheLookup;
-pub use failed_record::FailedRecord;
-pub use remote_cache::RemoteCache;
-pub use run_key::RunKey;
+pub use failed::FailedRecord;
+pub use key::RunKey;
+pub use lookup::CacheLookup;
+#[cfg(feature = "mock")]
+pub use mock::CacheMock;
+pub use remote::RemoteCache;
 
 #[cfg(test)]
 mod tests;

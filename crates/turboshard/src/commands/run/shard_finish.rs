@@ -9,7 +9,7 @@ use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
 use super::{RunLog, SHARD_FAILED, ShardReport};
 use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
-use turboshard_turbo::shard::{ShardExit, ShardOutcome};
+use turboshard_turbo::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
     /// Reports, stores the failed list, cancels if asked, and judges it.

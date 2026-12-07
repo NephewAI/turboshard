@@ -12,7 +12,7 @@ use super::setup_gate::SetupGate;
 use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
 use turboshard_setups::RunningSetups;
-use turboshard_turbo::shard::{
+use turboshard_turbo::{
     ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
 

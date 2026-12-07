@@ -3,7 +3,7 @@
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
 
-use super::artifact_hash::hash_parts;
+use super::hash::hash_parts;
 
 /// One run attempt of a repository.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]

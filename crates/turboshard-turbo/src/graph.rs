@@ -3,19 +3,17 @@
 use turborepo_query_api::QueryTaskId;
 use turboshard_plan::{PackageName, TaskKey, TaskName};
 
-mod graph_walk;
-mod load_options;
-mod loaded_graph;
-mod package_manager_check;
-mod run_reader;
-mod run_scope;
-mod task_graph;
+mod loaded;
+mod options;
+mod reader;
+mod scope;
+mod task;
+mod walk;
 
-pub use self::graph_walk::GraphWalk;
-pub use self::load_options::LoadOptions;
-pub use self::loaded_graph::LoadedGraph;
-pub use self::package_manager_check::PackageManagerCheck;
-pub use self::task_graph::TaskGraph;
+pub use self::loaded::LoadedGraph;
+pub use self::options::{LoadOptions, PackageManagerCheck};
+pub use self::task::TaskGraph;
+pub use self::walk::GraphWalk;
 
 #[cfg(test)]
 mod tests;

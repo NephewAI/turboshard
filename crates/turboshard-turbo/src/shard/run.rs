@@ -10,16 +10,16 @@ use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::ContinueMode;
 use turboshard_plan::{CacheForce, MatrixEntry};
 
-use super::shard_exit::ShardExit;
-use super::shard_options::ShardOptions;
-use super::shard_outcome::ShardOutcome;
-use super::shard_signals::ShardSignals;
+use super::options::ShardOptions;
+use super::outcome::ShardExit;
+use super::outcome::ShardOutcome;
+use super::signals::ShardSignals;
 use crate::TurboError;
-use crate::need_derivation::NeedDerivation;
-use crate::readiness::CapabilityReadiness;
+use crate::scheduler::CapabilityReadiness;
+use crate::scheduler::NeedDerivation;
 use crate::scheduler::ShardScheduler;
 use crate::settings::RunSetup;
-use crate::summary::SummaryPaths;
+use crate::shard::SummaryPaths;
 
 /// One matrix entry, run as a single turbo run of exactly its tasks.
 #[derive(Debug)]

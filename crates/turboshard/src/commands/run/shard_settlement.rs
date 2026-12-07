@@ -7,7 +7,7 @@ use turboshard_plan::CapName;
 
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::{ConditionStatus, RunningSetups};
-use turboshard_turbo::shard::{ShardExit, ShardOutcome};
+use turboshard_turbo::{ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
 pub(super) struct ShardSettlement {

@@ -1,6 +1,6 @@
 //! The key a run's records are stored under, from the runner's variables.
 
-use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::RunKey;
 
 use crate::environment::ProcessEnvironment;
 

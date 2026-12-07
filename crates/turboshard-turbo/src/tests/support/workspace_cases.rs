@@ -12,7 +12,7 @@ use super::test_failure::TestFailure;
 use crate::TurboError;
 use crate::cache::CacheLookup;
 use crate::graph::{GraphWalk, PackageManagerCheck, TaskGraph};
-use crate::readiness::CapabilityReadiness;
+use crate::scheduler::CapabilityReadiness;
 use crate::shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };

@@ -11,7 +11,7 @@ use turborepo_telemetry::events::command::CommandEventBuilder;
 use turborepo_types::DryRunMode;
 use turboshard_plan::{ReportCount, TaskHash, TaskKey, TaskList};
 
-use super::run_reader::RunReader;
+use super::reader::RunReader;
 use super::{LoadOptions, LoadedGraph};
 use crate::TurboError;
 use crate::cache::RemoteCache;

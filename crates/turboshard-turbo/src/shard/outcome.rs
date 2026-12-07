@@ -3,10 +3,9 @@
 use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::hash_mismatch::HashMismatch;
-use super::shard_exit::ShardExit;
 use crate::TurboError;
 use crate::cache::FailedRecord;
-use crate::summary::{RunSummary, SummaryTask};
+use crate::shard::{RunSummary, SummaryTask};
 
 /// What a shard run found.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -65,4 +64,17 @@ impl ShardOutcome {
             })
             .collect()
     }
+}
+
+/// How the shard ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ShardExit {
+    /// Every task passed, or was a cache hit.
+    Passed,
+    /// A task or a setup failed.
+    TaskFailed,
+    /// A signal stopped the run.
+    Interrupted,
+    /// The plan's hashes are not turbo's.
+    HashMismatch,
 }

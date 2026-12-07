@@ -15,8 +15,8 @@ use super::test_failure::TestFailure;
 use super::workspace_edit::WorkspaceEdit;
 use super::written_workspace::WrittenWorkspace;
 use crate::TurboError;
+use crate::shard::SummaryTask;
 use crate::shard::{ShardExit, ShardOutcome, ShardSignals};
-use crate::summary::SummaryTask;
 
 impl FixtureWorkspace {
     /// Runs every task as one shard; exactly the expected tasks fail.

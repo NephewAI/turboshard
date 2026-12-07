@@ -1,11 +1,11 @@
 //! The turbo version a repository pins, against the one this build links.
 
-mod pin_source;
-mod pinned_version;
-mod wanted_version;
+mod pinned;
+mod source;
+mod wanted;
 
-pub use pin_source::PinSource;
-pub use pinned_version::PinnedVersion;
+pub use pinned::PinnedVersion;
+pub use source::PinSource;
 
 /// The turbo version this build links, stamped by build.rs.
 pub const LINKED_VERSION: &str = env!("TURBOSHARD_TURBO_VERSION");

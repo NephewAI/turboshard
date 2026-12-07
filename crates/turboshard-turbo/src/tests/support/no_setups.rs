@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use crate::readiness::{CapabilityReadiness, ExportsFuture, SetupExports};
+use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 
 /// A shard with no setups: every capability is ready at once.
 pub(crate) struct NoSetups;

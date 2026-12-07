@@ -6,8 +6,8 @@ use turborepo_engine::{Gate, GateFailure, Scheduler};
 use turborepo_task_id::TaskId;
 use turboshard_plan::TaskKey;
 
-use super::shard_scheduler::ShardScheduler;
-use crate::readiness::SetupExports;
+use super::shard::ShardScheduler;
+use crate::scheduler::SetupExports;
 
 impl ShardScheduler {
     /// The `PATH` with the exported directories first, when any were.

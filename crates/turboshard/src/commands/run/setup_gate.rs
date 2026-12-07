@@ -4,7 +4,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 use turboshard_setups::RunningSetups;
-use turboshard_turbo::readiness::{
+use turboshard_turbo::{
     CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
 };
 

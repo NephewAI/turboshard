@@ -11,7 +11,7 @@ use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::{RunAttempt, RunId};
-use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::RunKey;
 use turboshard_turbo::{RemoteCache, TurboSettings};
 
 /// Whether the cache has already shut down when the plan is stored.

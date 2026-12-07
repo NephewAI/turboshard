@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
-use turboshard_turbo::summary::SummaryTask;
+use turboshard_turbo::SummaryTask;
 
 /// The run's log, whose lines are written with commands stopped.
 #[derive(Debug)]

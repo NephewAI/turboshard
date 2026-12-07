@@ -3,7 +3,7 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use super::run_summary::RunSummary;
+use super::run::RunSummary;
 use crate::TurboError;
 
 /// The run summaries under `.turbo/runs`.

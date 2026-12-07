@@ -7,7 +7,7 @@ use crate::commands::tests::support::entry::build_matrix_entry;
 use turboshard_plan::{
     MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey,
 };
-use turboshard_turbo::graph::TaskGraph;
+use turboshard_turbo::TaskGraph;
 
 /// The entry of shard `name` listing `keys`, `concurrency` tasks at once.
 pub(crate) fn list_shard_entry(

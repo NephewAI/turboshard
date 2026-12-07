@@ -5,7 +5,7 @@ use std::sync::{Mutex, MutexGuard, PoisonError};
 
 use turboshard_plan::TaskKey;
 
-use crate::readiness::SetupExports;
+use crate::scheduler::SetupExports;
 
 /// What each task's setups exported, once its gate opened.
 #[derive(Debug, Default)]

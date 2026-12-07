@@ -13,7 +13,7 @@ use turboshard_plan::{
     TaskIndex, TaskKey, TaskList, TaskTag, TurboTask,
 };
 
-use super::run_scope::RunScope;
+use super::scope::RunScope;
 use super::to_task_key;
 use super::{LoadOptions, TaskGraph};
 use crate::TurboError;

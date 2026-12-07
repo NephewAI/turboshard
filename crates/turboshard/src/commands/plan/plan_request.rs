@@ -6,7 +6,7 @@ use super::plan_observations::PlanObservations;
 use crate::commands::PlanInputs;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
-use turboshard_turbo::graph::TaskGraph;
+use turboshard_turbo::TaskGraph;
 
 /// The request, with each input where the planner reads it.
 pub(super) fn build_request(

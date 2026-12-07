@@ -7,9 +7,9 @@ use turboshard_plan::{
     CapFlag, CapName, EnvVar, MatrixEntry, MatrixTask, Rendered, TaskKey,
 };
 
-use super::export_store::ExportStore;
-use super::task_needs::TaskNeeds;
-use crate::readiness::CapabilityReadiness;
+use super::exports::ExportStore;
+use super::needs::TaskNeeds;
+use crate::scheduler::CapabilityReadiness;
 
 /// Orders ready tasks by planned seconds, gates them on setups, adds env.
 #[derive(derive_more::Debug)]

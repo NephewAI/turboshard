@@ -27,7 +27,7 @@ use super::command_inputs::{PlanInputs, VerifyWalks};
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
-use turboshard_turbo::graph::{LoadOptions, LoadedGraph};
+use turboshard_turbo::{LoadOptions, LoadedGraph};
 
 /// What `verify` logs when turbo's stock walk hashes every task alike.
 const WALKS_AGREE: &str =

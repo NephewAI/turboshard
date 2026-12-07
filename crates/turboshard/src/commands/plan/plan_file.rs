@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::RunKey;
 
 /// Stores `plan` under `key` and waits for the uploads; a failure warns.
 pub(super) async fn store_plan_in_cache<Plan: Serialize + Sync>(

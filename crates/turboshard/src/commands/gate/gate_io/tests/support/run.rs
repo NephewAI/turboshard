@@ -9,8 +9,8 @@ use crate::commands::StoredPlan;
 use crate::commands::run::TableCell;
 use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use turboshard_setups::protocol::{EntryFile, NameComparison};
-use turboshard_turbo::cache::{RemoteCache, RunKey};
-use turboshard_turbo::settings::TurboSettings;
+use turboshard_turbo::{RemoteCache, RunKey};
+use turboshard_turbo::TurboSettings;
 
 /// A run's stored state: the plan, if it got that far, and each shard's list.
 #[derive(Debug, Clone, TypeGenerator)]

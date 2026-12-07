@@ -11,7 +11,7 @@ use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
-use turboshard_turbo::cache::RunKey;
+use turboshard_turbo::RunKey;
 
 /// How many runs this process stored.
 static RUNS: AtomicU64 = AtomicU64::new(1);

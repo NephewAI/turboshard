@@ -4,7 +4,7 @@ use std::io::{self, Write};
 
 use actions_rs::log::stop_commands_to;
 use eyre::WrapErr as _;
-use turboshard_turbo::terminal_logger::TerminalLogger;
+use turboshard_turbo::TerminalLogger;
 
 use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;

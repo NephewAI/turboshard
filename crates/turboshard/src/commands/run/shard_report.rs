@@ -15,7 +15,7 @@ use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{
     AnnotationLevel, RunAnnotation, RunnerProtocol,
 };
-use turboshard_turbo::summary::SummaryTask;
+use turboshard_turbo::SummaryTask;
 
 /// The runner summary of one shard: failures, a failed setup and setup times.
 #[derive(Template)]

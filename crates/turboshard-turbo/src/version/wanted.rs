@@ -2,7 +2,7 @@
 
 use turborepo_repository::package_json::PackageJson;
 
-use super::pin_source::PinSource;
+use super::source::PinSource;
 use crate::TurboError;
 
 /// The turbo dependency a package.json asks for.
