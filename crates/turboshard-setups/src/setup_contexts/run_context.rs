@@ -105,3 +105,6 @@ impl RunContext {
         Ok(json)
     }
 }
+
+#[cfg(test)]
+mod tests;
