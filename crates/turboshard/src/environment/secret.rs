@@ -1,7 +1,10 @@
-//! The values of the environment that must not print.
+//! Secrets from the environment, and the turbo cache built from them.
 
-use secrecy::SecretString;
+use std::path::PathBuf;
+
+use secrecy::{ExposeSecret, SecretString};
 use turboshard_config::StepInput;
+use turboshard_turbo::{RemoteCache, TurboError, TurboSettings};
 
 use super::ProcessEnvironment;
 
@@ -19,6 +22,25 @@ impl ProcessEnvironment {
     pub fn github_token(&self) -> Option<SecretString> {
         let token = self.inputs.get_input(&StepInput::from("github-token"))?;
         Some(SecretString::from(token.clone()))
+    }
+
+    /// The `TURBO_*` variables turbo's config reads that are set.
+    #[must_use]
+    pub fn turbo_settings(&self) -> TurboSettings {
+        let given = TurboSettings::FORWARDED_NAMES.iter().filter_map(|name| {
+            let name = String::from(*name);
+            let value = self.read_secret(&name)?;
+            Some((name, String::from(value.expose_secret())))
+        });
+        given.into_iter().collect::<TurboSettings>()
+    }
+
+    /// The cache the `TURBO_*` variables name, staged in `staging`.
+    pub fn connect_cache(
+        &self,
+        staging: PathBuf,
+    ) -> Result<RemoteCache, TurboError> {
+        RemoteCache::connect_remote_cache(&self.turbo_settings(), staging)
     }
 }
 

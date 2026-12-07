@@ -6,8 +6,8 @@ use std::time::Duration;
 use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
 
 use super::hub::WorkflowHub;
-use crate::actions::api::fleet::{FleetSource, RunnerFleet};
 use crate::environment::ProcessEnvironment;
+use crate::github::fleet::{FleetSource, RunnerFleet};
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 
 /// The most time one fleet probe gets.

@@ -1,10 +1,10 @@
 //! GitHub for one repository and workflow.
 
 use super::event_file::EventFile;
-use crate::actions::api::GitHubClient;
-use crate::actions::api::recent::RunRef;
 use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
+use crate::github::GitHubClient;
+use crate::github::recent::RunRef;
 use camino::Utf8PathBuf;
 use eyre::eyre;
 use turboshard_turbo::RunKey;

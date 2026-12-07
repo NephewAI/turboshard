@@ -2,8 +2,8 @@
 
 use bolero_generator::TypeGenerator;
 
-use super::captured_vars::CapturedVars;
-use super::known_var::KnownVar;
+use super::captured::CapturedVars;
+use super::known::KnownVar;
 
 /// Whether `NO_COLOR` asks for plain text.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

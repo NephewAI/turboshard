@@ -1,29 +1,26 @@
 //! `command: plan`: hash, ask the cache, plan the shards and report them.
 
-mod config_options;
+mod file;
 mod github;
-mod github_view;
-mod plan_file;
-mod plan_observations;
-mod plan_report;
-mod plan_request;
-mod refused_tag_error;
+mod observations;
+mod options;
+mod report;
+mod request;
 pub(super) mod setups;
 mod tag_sites;
 
 use std::io::{self, Write};
 
-use self::config_options::{load_options, pick_profile, read_config};
+use self::file::store_plan_in_cache;
 use self::github::EventFile;
-use self::github_view::hash_and_look_up;
-use self::plan_file::store_plan_in_cache;
-use self::plan_report::PlanReport;
-use self::plan_request::build_request;
-pub use self::refused_tag_error::RefusedTagError;
-pub use self::setups::{LocatedCheckError, LocatedCheckErrors};
+use self::github::hash_and_look_up;
+use self::options::{load_options, pick_profile, read_config};
+use self::report::PlanReport;
+use self::request::build_request;
+pub use self::setups::LocatedCheckErrors;
 use self::tag_sites::TagSites;
 use super::CheckoutWorkspace;
-use super::command_inputs::{PlanInputs, VerifyWalks};
+use super::inputs::{PlanInputs, VerifyWalks};
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;

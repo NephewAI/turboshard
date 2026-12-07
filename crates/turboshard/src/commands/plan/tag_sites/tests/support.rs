@@ -7,7 +7,7 @@ use turboshard_plan::{
     TaskName,
 };
 
-use crate::commands::plan::RefusedTagError;
+use crate::commands::plan::tag_sites::RefusedTagError;
 
 mod kinds;
 mod layout;

@@ -2,9 +2,9 @@
 
 use bolero_generator::TypeGenerator;
 
-use crate::commands::gate::{
-    GateInputs, GateVerdict, JobCount, JobResult, JobResults, NewerRun,
-};
+use crate::commands::gate::GateInputs;
+use crate::commands::gate::job_results::{JobCount, JobResult, JobResults};
+use crate::commands::gate::verdict::{GateVerdict, NewerRun};
 use crate::commands::tests::support::CaseError;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::environment::{ActionInputs, JsonInput};

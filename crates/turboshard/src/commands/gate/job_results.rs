@@ -56,7 +56,7 @@ impl Display for JobCount {
     /// # Examples
     ///
     /// ```
-    /// use turboshard::commands::JobCount;
+    /// use turboshard::JobCount;
     ///
     /// assert_eq!(JobCount(1).to_string(), "1 job");
     /// assert_eq!(JobCount(2).to_string(), "2 jobs");

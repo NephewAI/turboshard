@@ -5,7 +5,7 @@ pub mod support;
 use bolero::check;
 
 use self::support::{GateCase, decide_with_no_newer_run};
-use super::VerdictOutcome;
+use super::verdict::VerdictOutcome;
 use crate::commands::tests::support::CaseError;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::environment::ProcessEnvironment;

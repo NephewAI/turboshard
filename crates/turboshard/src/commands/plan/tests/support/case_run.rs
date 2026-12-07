@@ -17,9 +17,7 @@ use crate::commands::{ChosenCommand, PlanInputs};
 use turboshard_setups::protocol::{EntryFile, NameComparison, RunnerProtocol};
 
 use turboshard_turbo::TurboSettings;
-use turboshard_turbo::{
-    ShardExit, ShardOptions, ShardSignals, ShardTurboRun,
-};
+use turboshard_turbo::{ShardExit, ShardOptions, ShardSignals, ShardTurboRun};
 
 impl PlanCase {
     /// Plans with `setup`, and reads what it wrote.

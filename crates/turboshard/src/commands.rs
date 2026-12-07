@@ -1,9 +1,9 @@
 //! The action's commands, chosen by its `command` input.
 
 mod checkout_workspace;
-mod command_inputs;
-mod gate;
+pub(crate) mod gate;
 mod github_client;
+mod inputs;
 mod plan;
 mod run;
 mod run_key;
@@ -15,20 +15,12 @@ use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
 pub use self::checkout_workspace::CheckoutWorkspace;
-pub use self::command_inputs::{
-    PlanInputs, RunInputs, TaskIds, VarLines, VarsError, VerifyWalks,
-};
-pub use self::gate::{
-    GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,
-    NewerRun, TaskFailure, VerdictOutcome, WhyFailed,
-};
-pub use self::plan::{LocatedCheckError, LocatedCheckErrors, RefusedTagError};
+pub use self::gate::{GateInputs, JobCount};
+pub use self::inputs::{PlanInputs, RunInputs, VarLines};
+pub use self::plan::LocatedCheckErrors;
 use self::run::ShardRun;
-pub use self::run::{
-    FailedTasks, MarkdownTable, RunLog, ShardReport, TableCell,
-};
 pub use self::run_key::MissingRunVariableError;
-pub use self::stored_plan::{PlannedHash, StoredPlan};
+pub use self::stored_plan::StoredPlan;
 use crate::environment::{ActionInputs, EnvironmentError, ProcessEnvironment};
 use turboshard_config::StepInput;
 use turboshard_setups::protocol::ActionOutput;

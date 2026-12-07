@@ -8,10 +8,10 @@ use super::shard::hash_planned_tasks;
 use super::{CaseError, GeneratedRepo};
 use crate::commands::tests::support::entry::build_matrix_entry;
 use crate::commands::tests::support::mock::{MockCase, run_case_on_runtime};
+use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{
     GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
 };
-use turboshard_turbo::TurboSettings;
 
 /// A workspace written to disk and committed.
 pub(crate) struct WrittenWorkspace {

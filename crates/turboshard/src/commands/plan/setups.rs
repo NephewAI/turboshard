@@ -10,7 +10,7 @@ use std::path::Path;
 use itertools::Itertools as _;
 use turboshard_plan::CapName;
 
-pub use self::located_check_errors::{LocatedCheckError, LocatedCheckErrors};
+pub use self::located_check_errors::LocatedCheckErrors;
 use turboshard_config::{CapabilityDefinition, LoadedConfig};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 

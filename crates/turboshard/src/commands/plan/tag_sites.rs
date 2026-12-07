@@ -1,7 +1,10 @@
 //! Finds a refused tag in a package's turbo.json, or the root's.
 
+mod refused;
 mod tag_literal;
 mod tag_refusal;
+
+pub use refused::RefusedTagError;
 
 use std::collections::BTreeMap;
 use std::fs;
@@ -14,7 +17,7 @@ use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 
 use self::tag_literal::TagLiteral;
 use self::tag_refusal::TagRefusal;
-use super::RefusedTagError;
+
 use crate::environment::ProcessEnvironment;
 
 /// The turbo.json names turbo reads, in the order it prefers.

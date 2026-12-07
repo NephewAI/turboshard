@@ -1,16 +1,14 @@
 //! The gate: the run's verdict from every job's result, as pure rules.
 
-mod gate_error;
-mod gate_inputs;
-mod gate_io;
-mod gate_verdict;
+pub(crate) mod error;
+mod inputs;
+mod io;
 mod job_results;
+mod verdict;
 
-pub use self::gate_error::GateError;
-pub use self::gate_inputs::GateInputs;
-pub use self::gate_io::{TaskFailure, WhyFailed};
-pub use self::gate_verdict::{GateVerdict, NewerRun, VerdictOutcome};
-pub use self::job_results::{JobCount, JobResult, JobResults};
+pub use self::inputs::GateInputs;
+pub use self::job_results::JobCount;
+pub use self::verdict::NewerRun;
 
 #[cfg(test)]
 mod tests;

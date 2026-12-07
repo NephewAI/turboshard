@@ -5,8 +5,8 @@ use std::time::Duration;
 use tokio::time::timeout;
 
 use super::hub::WorkflowHub;
-use crate::actions::api::recent::RunRef;
 use crate::commands::StoredPlan;
+use crate::github::recent::RunRef;
 use turboshard_turbo::RemoteCache;
 
 /// A plan found for a recent run.

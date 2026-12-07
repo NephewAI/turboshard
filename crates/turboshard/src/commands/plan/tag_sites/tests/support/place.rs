@@ -1,6 +1,6 @@
 //! Where a layout puts a tag, and where a report says it is.
 
-use crate::commands::plan::RefusedTagError;
+use crate::commands::plan::tag_sites::RefusedTagError;
 use crate::diagnostic_report::DiagnosticReport;
 use turboshard_setups::protocol::{SourceColumn, SourceLine};
 

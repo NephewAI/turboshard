@@ -5,7 +5,7 @@ use serde_json::Value;
 
 use super::Failure;
 use super::PlanCase;
-use crate::commands::plan::plan_file::store_plan_in_cache;
+use crate::commands::plan::file::store_plan_in_cache;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};

@@ -11,12 +11,11 @@ use super::PlanCase;
 use crate::tests::support::MOCK_SERVER;
 
 /// The runners of a repository, as GitHub recorded them.
-const RUNNERS: &str =
-    include_str!("../../../../actions/api/fixtures/runners.json");
+const RUNNERS: &str = include_str!("../../../../github/fixtures/runners.json");
 
 /// The org's runner groups, as GitHub recorded them.
 const GROUPS: &str =
-    include_str!("../../../../actions/api/fixtures/runner-groups.json");
+    include_str!("../../../../github/fixtures/runner-groups.json");
 
 /// The token the run itself carries.
 pub(crate) const RUN_TOKEN: &str = "run-token";

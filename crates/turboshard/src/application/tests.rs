@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::*;
-use crate::commands::GateError;
+use crate::commands::gate::error::GateError;
 use crate::environment::EnvironmentError;
 use crate::logging::LoggingSetup;
 use crate::tests::support::hosted_step_variables;

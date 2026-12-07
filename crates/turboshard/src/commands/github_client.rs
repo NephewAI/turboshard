@@ -3,9 +3,10 @@
 use eyre::WrapErr as _;
 use secrecy::SecretString;
 
-use crate::actions::api::{ApiUrl, GitHubClient, RepoSlug};
 use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
+use crate::github::{ApiUrl, GitHubClient};
+use turboshard_setups::RepoSlug;
 
 impl TryFrom<&ProcessEnvironment> for GitHubClient {
     type Error = eyre::Report;

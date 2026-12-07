@@ -4,9 +4,7 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use turboshard_turbo::{
-    CapabilityReadiness, ExportsFuture, SetupExports,
-};
+use turboshard_turbo::{CapabilityReadiness, ExportsFuture, SetupExports};
 
 /// Every capability is ready at once.
 pub(super) struct NoSetups;

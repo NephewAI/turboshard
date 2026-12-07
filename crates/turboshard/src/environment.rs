@@ -3,26 +3,23 @@
 #[macro_use]
 mod declare;
 mod action;
-mod action_inputs;
-mod captured_vars;
+mod captured;
 mod contexts;
-mod environment_error;
-mod known_var;
+mod error;
+mod inputs;
+mod known;
 mod no_color;
-mod process_environment;
-mod reading;
+mod process;
 mod runner_files;
 mod secret;
-mod turbo;
 
 use std::ffi::OsString;
 use std::path::PathBuf;
 
-pub use self::action::DeclaredAction;
-pub use self::action_inputs::{ActionInputs, JsonInput};
-pub use self::environment_error::EnvironmentError;
+pub use self::error::EnvironmentError;
+pub use self::inputs::{ActionInputs, JsonInput};
 pub use self::no_color::NoColor;
-pub use self::process_environment::ProcessEnvironment;
+pub use self::process::ProcessEnvironment;
 pub use self::runner_files::RunnerFiles;
 
 impl ProcessEnvironment {
