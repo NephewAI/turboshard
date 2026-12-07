@@ -32,7 +32,7 @@ impl<'r> SceneBuilder<'r> {
     /// Creates a Linux runner with a tool cache and a run that knows nothing.
     pub(in super::super) fn from_repo(repo: &'r TestRepo) -> Self {
         let run = RunContext {
-            workspace: Some(repo.work_dir()),
+            workspace: repo.work_dir(),
             ..RunContext::default()
         };
         Self {

@@ -36,6 +36,8 @@ enum PlanFault {
     UnknownNeeds,
     /// The checkout path is relative instead of absolute.
     RelativeWorkspace,
+    /// The running workflow belongs to another repository.
+    ForeignWorkflow,
     /// The runner's files refuse every write.
     UnwritableOutputs,
     /// The runner's temp directory holds a `turbo.json` that is not valid JSON;
@@ -51,7 +53,7 @@ impl PlanFault {
 
     /// Whether the plan still succeeds.
     const fn is_degraded(self) -> bool {
-        matches!(self, Self::BadTemp)
+        matches!(self, Self::BadTemp | Self::ForeignWorkflow)
     }
 
     /// The `turbo.json` content that tags every task.
@@ -100,6 +102,10 @@ impl PlanFault {
             Self::RelativeWorkspace => {
                 setup.with_variable("GITHUB_WORKSPACE", "relative/checkout")
             }
+            Self::ForeignWorkflow => setup.with_variable(
+                "GITHUB_WORKFLOW_REF",
+                "other/repo/.github/workflows/ci.yml@refs/heads/main",
+            ),
             _ => setup,
         }
     }
@@ -113,7 +119,7 @@ impl PlanFault {
         self.fault_files()
             .into_iter()
             .try_for_each(|(path, text)| case.write(path, &text))?;
-        if self.is_degraded() {
+        if matches!(self, Self::BadTemp) {
             case.write_temp("turbo.json", "{")?;
         }
         let setup = self.fault_setup();

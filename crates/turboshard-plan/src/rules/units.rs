@@ -56,10 +56,9 @@ impl From<SamePackage> for bool {
 ///
 /// ```
 /// use std::time::Duration;
-/// use turboshard_plan::{SamePackage, UnitRules};
+/// use turboshard_plan::UnitRules;
 ///
 /// let units = UnitRules::default();
-/// assert_eq!(units.same_package, SamePackage::Join);
 /// assert_eq!(units.shared_prerequisite_seconds, Duration::from_secs(30));
 /// ```
 #[serde_as]

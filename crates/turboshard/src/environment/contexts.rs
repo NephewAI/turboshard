@@ -35,7 +35,7 @@ impl CapturedVars {
             git_ref: self.read_text(KnownVar::REF),
             ref_name: self.read_text(KnownVar::REF_NAME),
             head_ref: self.read_text(KnownVar::HEAD_REF),
-            workspace: self.read_path(KnownVar::WORKSPACE),
+            workspace: self.read_path(KnownVar::WORKSPACE).unwrap_or_default(),
         })
     }
 

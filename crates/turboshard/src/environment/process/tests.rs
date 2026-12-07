@@ -85,7 +85,7 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
             environment.files.state,
             Some(PathBuf::from("/runner/state"))
         );
-        assert_eq!(environment.run.workspace, Some(PathBuf::from("/work")));
+        assert_eq!(environment.run.workspace, PathBuf::from("/work"));
         let repository = environment.run.repository;
         assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
         Ok::<(), EnvironmentError>(())

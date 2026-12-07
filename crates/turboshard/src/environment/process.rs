@@ -69,11 +69,11 @@ impl ProcessEnvironment {
 
     /// # Workspace Path
     ///
-    /// Returns the checkout directory from `GITHUB_WORKSPACE`, or `None` when
-    /// it is unset.
+    /// Returns the checkout directory from `GITHUB_WORKSPACE`, which every
+    /// environment has because the runner always sets it.
     #[must_use]
-    pub fn workspace_path(&self) -> Option<&Path> {
-        self.run.workspace.as_deref()
+    pub fn workspace_path(&self) -> &Path {
+        &self.run.workspace
     }
 
     /// # Environment From Variables

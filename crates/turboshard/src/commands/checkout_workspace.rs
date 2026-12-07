@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use eyre::{WrapErr as _, eyre};
+use eyre::WrapErr as _;
 use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use crate::environment::ProcessEnvironment;
@@ -28,13 +28,7 @@ impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
     /// Reads the checkout from `GITHUB_WORKSPACE` and creates the scratch
     /// directory if it is missing.
     fn try_from(environment: &ProcessEnvironment) -> eyre::Result<Self> {
-        let root = environment.workspace_path().ok_or_else(|| {
-            eyre!(
-                "there is no checkout to run in: set `GITHUB_WORKSPACE`, in a \
-                 step after the checkout"
-            )
-        })?;
-        let root = root.to_path_buf();
+        let root = environment.workspace_path().to_path_buf();
         let turbo_root = AbsoluteSystemPathBuf::try_from(root.as_path())
             .wrap_err_with(|| {
                 format!(

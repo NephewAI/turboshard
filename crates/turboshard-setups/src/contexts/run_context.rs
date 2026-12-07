@@ -62,7 +62,7 @@ pub struct RunContext {
     pub head_ref: Option<String>,
     /// The `GITHUB_WORKSPACE` variable, the directory where the repository is
     /// checked out.
-    pub workspace: Option<PathBuf>,
+    pub workspace: PathBuf,
 }
 
 impl From<&RunContext> for turboshard_plan::RunContext {

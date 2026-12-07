@@ -49,7 +49,7 @@ impl SetupContexts {
             "sha": run.sha,
             "token": self.token.as_ref().map(ExposeSecret::expose_secret),
             "workflow_ref": run.workflow_ref,
-            "workspace": shown(&run.workspace),
+            "workspace": run.workspace.display().to_string(),
         })
     }
 
