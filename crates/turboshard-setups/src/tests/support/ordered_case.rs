@@ -1,4 +1,4 @@
-//! Two setups, one after the other.
+//! This module holds two setups, one after the other.
 
 use std::io;
 
@@ -8,17 +8,20 @@ use crate::{ConditionStatus, SetupRecipe};
 
 /// Two setups, one after the other.
 pub(in super::super) struct OrderedCase {
-    /// Whether the second reads the first's output or only comes after it.
+    /// Whether the second setup reads the output of the first or only comes
+    /// after it.
     reads: bool,
 }
 
 impl OrderedCase {
-    /// A pair that reads output if `reads`, else is only after.
+    /// Creates a pair that reads the output when `reads` is true and otherwise
+    /// only comes after.
     pub(in super::super) fn new(pick: u8) -> Self {
         Self { reads: pick == 0 }
     }
 
-    /// The slow first setup writing an output; the second reads or follows it.
+    /// Builds the slow first setup, which writes an output, and the second
+    /// setup, which reads or follows it.
     fn build_slow_first_setups(&self) -> Vec<SetupRecipe> {
         let first = SetupRecipe::from_steps_yaml(
             "first",
@@ -43,7 +46,8 @@ impl OrderedCase {
         vec![first, second]
     }
 
-    /// Runs both and checks that the second started after the first was ready.
+    /// Runs both setups and checks that the second started after the first was
+    /// ready.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let running =

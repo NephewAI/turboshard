@@ -1,4 +1,4 @@
-//! Building setups for the scenarios.
+//! This module builds the setups for the test scenarios.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -9,7 +9,7 @@ use turboshard_plan::CapName;
 use crate::SetupRecipe;
 
 impl SetupRecipe {
-    /// A setup running a local action with inputs.
+    /// Builds a setup that runs a local action with inputs.
     pub(in super::super) fn from_local_action(
         name: &str,
         path: &str,
@@ -18,7 +18,8 @@ impl SetupRecipe {
         Self::from_remote_action(name, &format!("$/{path}"), with)
     }
 
-    /// A setup running an action written as in the config, with inputs.
+    /// Builds a setup that runs an action written as in the config, with
+    /// inputs.
     pub(in super::super) fn from_remote_action(
         name: &str,
         text: &str,
@@ -42,7 +43,7 @@ impl SetupRecipe {
         })
     }
 
-    /// A setup of workflow steps written as YAML.
+    /// Builds a setup of workflow steps written as YAML.
     pub(in super::super) fn from_steps_yaml(name: &str, yaml: &str) -> Self {
         let steps: Vec<Step> =
             serde_yaml_ng::from_str(yaml).unwrap_or_default();
@@ -54,13 +55,13 @@ impl SetupRecipe {
         }
     }
 
-    /// The same setup, with inline post steps written as YAML.
+    /// Returns the same setup with inline post steps written as YAML.
     pub(in super::super) fn with_post_yaml(mut self, yaml: &str) -> Self {
         self.post = serde_yaml_ng::from_str(yaml).unwrap_or_default();
         self
     }
 
-    /// The same setup, started after others.
+    /// Returns the same setup, started after others.
     pub(in super::super) fn with_waits_after(
         mut self,
         others: &[&str],

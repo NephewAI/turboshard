@@ -1,4 +1,5 @@
-//! A step from the config or from a composite action, in one shape.
+//! This module holds a step from the config or from a composite action, in one
+//! common shape.
 
 mod composite;
 mod job;
@@ -9,52 +10,57 @@ use turboshard_plan::EnvVar;
 
 use crate::check::recipe::ActionTarget;
 
-/// A step's work.
+/// The work that a step does.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum StepWork {
-    /// A script for a shell.
+    /// A script that a shell runs.
     Run {
-        /// The script.
+        /// The script text.
         script: String,
-        /// The shell, by name or as a command with `{0}`.
+        /// The shell, given by name or as a command with `{0}`, or `None` for
+        /// the default.
         shell: Option<String>,
-        /// Where it runs, relative to the workspace.
+        /// The directory where the script runs, relative to the workspace, or
+        /// `None` for the workspace.
         directory: Option<String>,
     },
     /// An action.
     Uses {
-        /// What its `uses` points at.
+        /// What the `uses` points at.
         uses: ActionTarget,
-        /// Its inputs.
+        /// The inputs that the step gives, as names with texts.
         with: Vec<(String, String)>,
     },
 }
 
-/// A step to run: from `steps:` in the config or from a composite action.
+/// A step to run, from `steps:` in the config or from a composite action.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct StepSpec {
-    /// Its id, which `steps.<id>` reads.
+    /// The id that `steps.<id>` reads, or `None` when the step has none.
     pub(crate) id: Option<StepId>,
-    /// Its name, for the log.
+    /// The name of the step for the log, or `None` when it has none.
     pub(crate) name: Option<String>,
-    /// Its `if`, bare or wrapped.
+    /// The `if` condition, bare or wrapped in `${{ }}`, or `None` when it has
+    /// none.
     pub(crate) condition: Option<String>,
-    /// Its env.
+    /// The env of the step, with its texts.
     pub(crate) env: Vec<(EnvVar, String)>,
-    /// Its `continue-on-error`.
+    /// The `continue-on-error` text, or `None` when the step is not tolerant of
+    /// failure.
     pub(crate) tolerate: Option<String>,
-    /// What it does.
+    /// The work that the step does.
     pub(crate) work: StepWork,
 }
 
 impl StepSpec {
-    /// Makes an absent `if` mean `always()`, as a post step's does.
+    /// Makes an absent `if` mean `always()`, as it does for a post step.
     pub(crate) fn with_always_default(mut self) -> Self {
         self.condition.get_or_insert_with(|| "always()".to_owned());
         self
     }
 
-    /// What to call the step in messages: its id, its name, or its place.
+    /// Returns what to call the step in messages: its id, its name or its
+    /// place.
     pub(crate) fn step_label(&self, index: usize) -> String {
         let named = self
             .id
@@ -63,7 +69,8 @@ impl StepSpec {
         named.map_or_else(|| format!("#{}", index.saturating_add(1)), |id| id.0)
     }
 
-    /// Every text but the `if` that may hold expressions.
+    /// Returns every text of the step, other than the `if`, that may hold
+    /// expressions.
     pub(crate) fn step_texts(&self) -> Vec<&String> {
         let own = self
             .name

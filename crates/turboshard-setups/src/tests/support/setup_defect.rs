@@ -1,28 +1,28 @@
-//! One way a setup can be wrong, or none.
+//! This module holds one way in which a setup can be wrong, or none.
 
 mod explains;
 mod setups;
 mod steps;
 mod verify;
 
-/// One way a setup can be wrong, or none.
+/// One way in which a setup can be wrong, or none.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in super::super) enum SetupDefect {
     /// Nothing is wrong.
     Valid,
-    /// `${{ 1 + }}`.
+    /// The expression `${{ 1 + }}`.
     BadSyntax,
-    /// `${{ github.sha`.
+    /// The unclosed expression `${{ github.sha`.
     Unclosed,
-    /// Reads `secrets`.
+    /// The setup reads `secrets`.
     Secrets,
-    /// Reads `vars`.
+    /// The setup reads `vars`.
     Vars,
-    /// Reads `needs`.
+    /// The setup reads `needs`.
     Needs,
-    /// Reads `inputs` outside an action.
+    /// The setup reads `inputs` outside an action.
     ActionInputs,
-    /// A step id another setup has.
+    /// A step id that another setup has.
     DuplicateId,
     /// A local action with no `action.yml`.
     MissingAction,
@@ -38,9 +38,9 @@ pub(in super::super) enum SetupDefect {
     DockerImage,
     /// An `after` with no setup.
     UnknownAfter,
-    /// Two setups after each other.
+    /// Two setups that come after each other.
     SetupCycle,
-    /// Reads the output of a step nobody has.
+    /// A read of the output of a step that nobody has.
     UnknownRead,
     /// Two setups for one capability.
     DuplicateCapability,
@@ -48,14 +48,14 @@ pub(in super::super) enum SetupDefect {
     Foreign,
     /// An `env` written as one expression.
     EnvExpression,
-    /// Reads `secrets` in one step and `vars` in another.
+    /// A read of `secrets` in one step and of `vars` in another.
     Several,
-    /// Reads `secrets` in an `if`.
+    /// A read of `secrets` in an `if`.
     SecretCondition,
 }
 
 impl SetupDefect {
-    /// Every defect.
+    /// Lists every defect.
     pub(in super::super) const ALL: [Self; 22] = [
         Self::Valid,
         Self::BadSyntax,

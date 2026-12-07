@@ -1,25 +1,27 @@
-//! A setup's held-back output, printed as one group when it finishes.
+//! This module holds the output that a setup holds back and prints as one group
+//! when it finishes.
 
 use std::time::Duration;
 
-/// The line that closes a group.
+/// The line that closes a group of log lines.
 const END_GROUP: &str = "::endgroup::";
 
-/// The text a setup printed so far.
+/// The text that a setup has printed so far.
 #[derive(Debug, Default)]
 pub(crate) struct RunLog {
-    /// Everything, in order.
+    /// Everything printed, in order.
     text: String,
 }
 
 impl RunLog {
-    /// Adds a line of our own.
+    /// Adds a line of the runner's own.
     pub(crate) fn push_note(&mut self, line: &str) {
         self.text.push_str(line);
         self.text.push('\n');
     }
 
-    /// Adds output as a step printed it.
+    /// Adds the output of a step as the step printed it, ending it with a line
+    /// break.
     pub(crate) fn push_raw_output(&mut self, output: &str) {
         self.text.push_str(output);
         if !output.is_empty() && !output.ends_with('\n') {
@@ -27,7 +29,8 @@ impl RunLog {
         }
     }
 
-    /// The group: a timed header, the lines, the end; inner groups print plain.
+    /// Formats the group as a timed header, the lines and the end line. Groups
+    /// inside the text print as plain lines.
     pub(crate) fn format_group(&self, title: &str, took: Duration) -> String {
         let body: String = (self.text.lines())
             .filter(|line| *line != END_GROUP)

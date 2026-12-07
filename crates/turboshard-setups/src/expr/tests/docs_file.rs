@@ -1,4 +1,5 @@
-//! The docs' examples (docs.github.com expressions page) and their contexts.
+//! This module holds the examples from the GitHub docs expressions page, with
+//! the contexts that they read.
 
 use serde::Deserialize;
 use serde_json::Value;
@@ -7,20 +8,22 @@ use crate::InvalidSetupError;
 use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprContext};
 
-/// One documented example.
+/// One example from the docs.
 #[derive(Debug, Deserialize)]
 pub(super) struct DocsCase {
-    /// The expression.
+    /// The expression to evaluate.
     pub(super) expr: String,
-    /// What the docs say it gives.
+    /// The result that the docs give for the expression.
     pub(super) result: Value,
-    /// What `success()` and friends judge.
+    /// The job status that `success()` and similar functions judge, which
+    /// defaults to success.
     #[serde(default = "DocsCase::assume_success")]
     pub(super) status: ConditionStatus,
     /// How the expression is read.
     #[serde(default)]
     pub(super) mode: CaseMode,
-    /// Where the library's answer differs from GitHub's runner.
+    /// A note on where the library's answer differs from the GitHub runner's,
+    /// if it does.
     pub(super) note: Option<String>,
 }
 
@@ -28,18 +31,18 @@ pub(super) struct DocsCase {
 #[derive(Debug, Clone, Copy, Default, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(super) enum CaseMode {
-    /// Evaluated; an error gives null.
+    /// The expression is evaluated, and an error gives null.
     #[default]
     Evaluate,
-    /// Whether evaluating is an error.
+    /// The case checks whether evaluating the expression is an error.
     Fails,
-    /// A step's `if`, as a bool.
+    /// The expression is a step's `if`, which evaluates to a bool.
     Condition,
-    /// Text with `${{ }}` replaced.
+    /// The text is a template in which every `${{ }}` is replaced.
     Interpolate,
 }
 
-/// The docs' examples with the contexts they read.
+/// The examples of the docs with the contexts that they read.
 #[derive(Debug, Deserialize)]
 pub(super) struct DocsFile {
     /// The contexts, by name.
@@ -49,21 +52,22 @@ pub(super) struct DocsFile {
 }
 
 impl DocsCase {
-    /// The status of a case that doesn't name one.
+    /// Returns the status of a case that does not name one.
     const fn assume_success() -> ConditionStatus {
         ConditionStatus::Success
     }
 }
 
 impl DocsFile {
-    /// The docs' examples and contexts.
+    /// Reads the examples and contexts that are bundled with the tests.
     pub(super) fn read_bundled_docs() -> serde_json::Result<Self> {
         serde_json::from_str(include_str!("../fixtures/docs.json"))
     }
 }
 
 impl DocsCase {
-    /// What the case gives under `base`, or none when it errors.
+    /// Evaluates the case under `base` and returns its value, or `None` when it
+    /// errors.
     pub(super) async fn answer_under(
         &self,
         base: &ExprContext,

@@ -1,4 +1,4 @@
-//! Remote action references and the tool cache.
+//! This module checks remote action references and the tool cache.
 
 use bolero::check;
 use std::fmt::Write as _;

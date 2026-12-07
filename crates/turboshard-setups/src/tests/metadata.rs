@@ -1,4 +1,4 @@
-//! An action's metadata file, valid or not.
+//! This module checks the metadata file of an action, valid or not.
 
 use bolero::check;
 

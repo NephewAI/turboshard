@@ -1,4 +1,5 @@
-//! Post steps: last registered first, each by its post-if.
+//! This module checks that post steps run with the last registered first, each
+//! judged by its `post-if`.
 
 use bolero::check;
 

@@ -1,4 +1,4 @@
-//! Properties of a step's files.
+//! This module holds the properties of the files of a step.
 
 use std::collections::BTreeSet;
 use std::os::unix::fs::PermissionsExt;

@@ -1,4 +1,5 @@
-//! Properties of the Node versions an action may name.
+//! This module holds the properties of the Node versions that an action may
+//! name.
 
 use bolero::check;
 

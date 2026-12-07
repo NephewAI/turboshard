@@ -1,4 +1,5 @@
-//! Archives held in memory, served the way a GitHub client serves them.
+//! This module holds archives in memory and serves them the way a GitHub client
+//! does.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -7,14 +8,14 @@ use futures::future::BoxFuture;
 
 use crate::{DownloadError, RepoSlug, RepoZipball, ZipballSource};
 
-/// An archive, counting how often it was fetched.
+/// An archive that counts how often it was fetched.
 #[derive(Debug)]
 struct HeldArchive {
-    /// `owner/repo/ref`.
+    /// The key of the archive, written `owner/repo/ref`.
     key: String,
-    /// The zip file.
+    /// The bytes of the zip file.
     body: Vec<u8>,
-    /// Fetches so far.
+    /// The number of fetches so far.
     fetched: AtomicUsize,
 }
 
@@ -23,7 +24,7 @@ struct HeldArchive {
 pub(in super::super) struct ServedArchives(Vec<HeldArchive>);
 
 impl ServedArchives {
-    /// This source with one more archive.
+    /// Returns this source with one more archive.
     pub(in super::super) fn with_zipball(
         mut self,
         repo: &str,
@@ -38,12 +39,12 @@ impl ServedArchives {
         self
     }
 
-    /// The archive held under a key.
+    /// Finds the archive held under a key.
     fn find_held_archive(&self, key: &str) -> Option<&HeldArchive> {
         self.0.iter().find(|held| held.key == key)
     }
 
-    /// How often an archive was fetched.
+    /// Returns how often an archive was fetched.
     pub(in super::super) fn fetch_count(&self, repo: &str, sha: &str) -> usize {
         let held = self.find_held_archive(&format!("{repo}/{sha}"));
         held.map_or(0, |held| held.fetched.load(Ordering::Relaxed))

@@ -1,4 +1,5 @@
-//! The shapes Debug prints for the types that hold secrets or machinery.
+//! This module holds the debug output of the types that hold secrets or
+//! machinery.
 
 use std::io;
 
@@ -10,12 +11,13 @@ use crate::{BaseEnv, LogSink};
 pub(in super::super) struct DebugVars(Vec<(String, String)>);
 
 impl DebugVars {
-    /// An env of these variables.
+    /// Creates an env of these variables.
     pub(in super::super) fn new(vars: &[(String, String)]) -> Self {
         Self(vars.to_vec())
     }
 
-    /// Formats the env, the sink, the contexts and the started setups.
+    /// Formats the env, the sink, the contexts and the started setups with
+    /// `Debug`.
     pub(in super::super) fn run_case(&self) -> io::Result<()> {
         let env: BaseEnv = self
             .0

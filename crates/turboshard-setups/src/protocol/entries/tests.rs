@@ -1,4 +1,4 @@
-//! Properties of entries.
+//! This module holds the properties of the entries of a file command's file.
 
 use bolero::check;
 use uuid::Uuid;

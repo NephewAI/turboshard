@@ -1,4 +1,5 @@
-//! `hashFiles`, checked against GitHub's algorithm written out in support.
+//! This module checks `hashFiles` against GitHub's algorithm, which the support
+//! module writes out.
 
 use bolero::check;
 use sha2::{Digest, Sha256};

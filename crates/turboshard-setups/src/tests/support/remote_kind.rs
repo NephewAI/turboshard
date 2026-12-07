@@ -1,9 +1,10 @@
-//! The files of the remote repositories the fetch scenarios serve.
+//! This module holds the files of the remote repositories that the fetch
+//! scenarios serve.
 
-/// What a scenario's remote action is, and what happens to it.
+/// What the remote action of a scenario is and what happens to it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum RemoteKind {
-    /// A composite that uses a node action of another repository.
+    /// A composite action that uses a node action of another repository.
     Composite,
     /// A Docker action.
     Docker,
@@ -11,13 +12,13 @@ pub(super) enum RemoteKind {
     Python,
     /// A composite step whose action leaves the repository.
     Escaping,
-    /// An `action.yml` that isn't YAML.
+    /// An `action.yml` that is not YAML.
     Garbled,
     /// No `action.yml` at all.
     Absent,
-    /// Nothing is served for it.
+    /// Nothing is served for the action.
     Unserved,
-    /// The archive isn't a zip.
+    /// The archive is not a zip.
     NotZip,
     /// The run has no GitHub client.
     NoClient,
@@ -29,7 +30,7 @@ pub(super) enum RemoteKind {
 pub(super) type RemoteScenario = (RemoteKind, Option<&'static str>);
 
 impl RemoteKind {
-    /// Every scenario, with the text its failure holds.
+    /// Lists every scenario with the text that its failure holds.
     pub(super) const ALL: [RemoteScenario; 10] = [
         (Self::Composite, None),
         (Self::Docker, Some("is a Docker action")),
@@ -43,7 +44,7 @@ impl RemoteKind {
         (Self::NoCache, Some("RUNNER_TOOL_CACHE")),
     ];
 
-    /// The text of the action's metadata, when it has any.
+    /// Builds the text of the action's metadata, when it has any.
     fn build_metadata_yaml(self, owner: &str, sha: &str) -> Option<String> {
         let using = |runs: &str| format!("name: x\nruns:\n  using: {runs}\n");
         match self {
@@ -58,7 +59,8 @@ impl RemoteKind {
         }
     }
 
-    /// The outer action: a composite with an output and a nested remote.
+    /// Builds the outer action: a composite with an output and a nested remote
+    /// action.
     fn build_outer_action_yaml(owner: &str, sha: &str) -> String {
         let say = concat!(
             "    - id: say\n      shell: bash\n      working-directory: sub\n",
@@ -91,7 +93,7 @@ impl RemoteKind {
         )
     }
 
-    /// The files of the repository `owner/outer`.
+    /// Returns the files of the repository `owner/outer`.
     pub(super) fn outer_files(
         self,
         owner: &str,
@@ -104,7 +106,8 @@ impl RemoteKind {
         files
     }
 
-    /// The files of the repository `owner/inner`: a node action with hooks.
+    /// Returns the files of the repository `owner/inner`, which holds a node
+    /// action with hooks.
     pub(super) fn inner_files() -> Vec<(&'static str, String)> {
         let action = concat!(
             "name: i\ninputs:\n  who:\n    default: nobody\nruns:\n",
@@ -134,7 +137,7 @@ impl RemoteKind {
         ]
     }
 
-    /// How many archives a run of the scenario fetches.
+    /// Returns how many archives a run of the scenario fetches.
     pub(super) fn fetch_count(self) -> usize {
         match self {
             Self::NotZip => 2,

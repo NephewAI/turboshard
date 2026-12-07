@@ -1,4 +1,4 @@
-//! An action's directory and its `action.yml`.
+//! This module holds an action's directory and the metadata file inside it.
 
 use std::path::{Path, PathBuf};
 
@@ -6,17 +6,18 @@ use github_actions_models::action::Action;
 
 use crate::InvalidSetupError;
 
-/// An action's directory with its metadata.
+/// An action's directory together with its parsed metadata.
 #[derive(Debug)]
 pub(crate) struct ActionDir {
-    /// Where the action's files are.
+    /// The directory that holds the action's files.
     pub(crate) dir: PathBuf,
-    /// Its `action.yml`.
+    /// The parsed `action.yml` or `action.yaml` file.
     pub(crate) action: Action,
 }
 
 impl ActionDir {
-    /// Reads the metadata file of the action in `dir`.
+    /// Reads the metadata file of the action in `dir`, preferring `action.yml`
+    /// over `action.yaml`.
     pub(crate) fn read_action_file(
         dir: &Path,
     ) -> Result<Self, InvalidSetupError> {

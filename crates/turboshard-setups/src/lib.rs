@@ -1,4 +1,6 @@
-//! A shard's setups: static checks, the action runner and its expressions.
+//! This crate runs the setups of a shard. It holds the static checks of the
+//! setups, the runner of their actions and steps, and the expressions that they
+//! evaluate.
 
 mod check;
 mod contexts;

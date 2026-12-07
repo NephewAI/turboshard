@@ -1,13 +1,16 @@
-//! The directories of a `GITHUB_PATH` file.
+//! This module holds the directories of a `GITHUB_PATH` file.
 
 use std::path::PathBuf;
 
-/// The directories of a `GITHUB_PATH` file, in order.
+/// # Path File Directories
+///
+/// The directories of a `GITHUB_PATH` file, in order and without repeats.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct PathFile(Vec<PathBuf>);
 
 impl From<&str> for PathFile {
-    /// Reads directories as `ReadAllLines` does; a repeat moves to the end.
+    /// Reads directories the way `ReadAllLines` does. A repeated directory
+    /// moves to the end.
     fn from(text: &str) -> Self {
         let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut directories: Vec<PathBuf> = Vec::new();
@@ -20,7 +23,9 @@ impl From<&str> for PathFile {
 }
 
 impl PathFile {
-    /// Every directory, in the order written.
+    /// # Path Directories
+    ///
+    /// Returns every directory, in the order written.
     #[must_use]
     pub fn directory_paths(&self) -> &[PathBuf] {
         &self.0

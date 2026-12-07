@@ -1,4 +1,5 @@
-//! What a setup's texts hold: expression problems and step reads.
+//! This module scans the texts of a setup for expression problems and for reads
+//! of other steps' outputs.
 
 use std::collections::BTreeSet;
 use turboshard_config::StepId;
@@ -9,31 +10,34 @@ use crate::InvalidSetupError;
 use crate::expr::{ContextName, TemplatePiece};
 use crate::runner::spec::StepSpec;
 
-/// Which `${{ }}` contexts are in scope.
+/// Which `${{ }}` contexts are in scope for the text being scanned.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum ScanScope {
-    /// The config's own steps: no `inputs`.
+    /// The config's own steps, where the `inputs` context does not exist.
     Config,
-    /// A composite action's steps.
+    /// The steps of a composite action, where `inputs` exists.
     Composite,
 }
 
-/// What a setup's texts hold.
+/// Collects what the texts of a setup hold: the problems and the step ids that
+/// expressions read.
 #[derive(Default)]
 pub(super) struct StepScan {
-    /// What is wrong.
+    /// The problems found in the scanned texts.
     pub(super) problems: Vec<InvalidSetupError>,
-    /// The ids `steps.<id>` reads.
+    /// The ids that `steps.<id>` expressions read.
     pub(super) reads: BTreeSet<StepId>,
 }
 
 impl StepScan {
-    /// Reads every expression in `text` for problems and `steps.<id>` reads.
+    /// Reads every expression in `text`, recording problems and `steps.<id>`
+    /// reads.
     pub(super) fn scan_text(&mut self, text: &str, scope: ScanScope) {
         self.scan_pieces(TemplatePiece::split_template(text), scope);
     }
 
-    /// Reads an `if`, which is an expression as it stands unless it has `${{`.
+    /// Reads an `if` condition, which is an expression as written unless it
+    /// contains `${{`.
     pub(super) fn scan_condition(&mut self, text: &str, scope: ScanScope) {
         let pieces = if text.contains("${{") {
             TemplatePiece::split_template(text)
@@ -43,7 +47,7 @@ impl StepScan {
         self.scan_pieces(pieces, scope);
     }
 
-    /// Checks the expressions among some pieces.
+    /// Checks the expressions among the pieces of a split text.
     fn scan_pieces(
         &mut self,
         pieces: Result<Vec<TemplatePiece<'_>>, InvalidSetupError>,
@@ -61,7 +65,7 @@ impl StepScan {
         }
     }
 
-    /// Parses one expression and checks the contexts it reads.
+    /// Parses one expression and checks the contexts that it reads.
     fn scan_body(&mut self, body: &str, scope: ScanScope) {
         let parsed = match Expr::parse(body) {
             Ok(parsed) => parsed,
@@ -108,7 +112,7 @@ impl StepScan {
         }
     }
 
-    /// Reads a step's texts.
+    /// Reads the texts of a step and its `if` condition.
     pub(super) fn scan_step(&mut self, step: &StepSpec, scope: ScanScope) {
         for text in step.step_texts() {
             self.scan_text(text.as_ref(), scope);

@@ -1,4 +1,5 @@
-//! What a step writes to its file commands reads back unchanged.
+//! This module checks that what a step writes to its file commands reads back
+//! unchanged.
 
 use bolero::check;
 

@@ -1,4 +1,4 @@
-//! Which of the runner's files a case provides.
+//! This module holds which of the runner's files a test case provides.
 
 use std::path::Path;
 
@@ -7,38 +7,46 @@ use bolero_generator::TypeGenerator;
 use crate::protocol::RunnerFile;
 use std::path::PathBuf;
 
+/// # File Presence
+///
 /// Whether the runner named a file.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum FilePresence {
-    /// The file is named.
+    /// The runner named the file.
     Named,
-    /// The file is not.
+    /// The runner did not name the file.
     Unnamed,
 }
 
-/// Which of the three files the runner named.
+/// # Runner Layout
+///
+/// Which of the three runner files the runner named.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub struct RunnerLayout {
-    /// `GITHUB_OUTPUT`.
+    /// Whether the `GITHUB_OUTPUT` file is named.
     output: FilePresence,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// Whether the `GITHUB_STEP_SUMMARY` file is named.
     summary: FilePresence,
-    /// `GITHUB_PATH`.
+    /// Whether the `GITHUB_PATH` file is named.
     path: FilePresence,
 }
 
-/// The paths of the runner's files a case names.
+/// # Runner Paths
+///
+/// The paths of the runner's files that a case names, or `None` for a file that
+/// it does not name.
 pub struct RunnerPaths {
-    /// `GITHUB_OUTPUT`.
+    /// The `GITHUB_OUTPUT` path.
     pub output: Option<PathBuf>,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// The `GITHUB_STEP_SUMMARY` path.
     pub summary: Option<PathBuf>,
-    /// `GITHUB_PATH`.
+    /// The `GITHUB_PATH` path.
     pub path: Option<PathBuf>,
 }
 
 impl FilePresence {
-    /// The path of a file in a directory, when the runner named it.
+    /// Returns the path of a file in a directory, when the runner named the
+    /// file.
     fn locate_in_directory(
         self,
         directory: &Path,
@@ -49,7 +57,10 @@ impl FilePresence {
 }
 
 impl RunnerLayout {
-    /// The output, summary and path files in a directory, when named.
+    /// # Locate Runner Files
+    ///
+    /// Returns the output, summary and path files in a directory, for the files
+    /// that the layout names.
     pub fn locate_files(self, directory: &Path) -> RunnerPaths {
         RunnerPaths {
             output: self.output.locate_in_directory(directory, "output"),
@@ -58,7 +69,10 @@ impl RunnerLayout {
         }
     }
 
-    /// The first file the runner did not name, in the order `live` opens.
+    /// # First Missing File
+    ///
+    /// Returns the first file that the runner did not name, in the order in
+    /// which the live protocol opens them, with its variable name.
     pub fn missing_file(self) -> Option<(RunnerFile, &'static str)> {
         [
             (self.output, RunnerFile::Output, "GITHUB_OUTPUT"),

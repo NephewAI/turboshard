@@ -1,4 +1,5 @@
-//! What the config says about a setup: its steps and post steps.
+//! This module holds the setup recipe, which is what the config says about one
+//! setup.
 
 mod target;
 
@@ -9,15 +10,19 @@ use turboshard_plan::CapName;
 
 pub(crate) use target::ActionTarget;
 
-/// A setup capability's recipe, as the config holds it.
+/// # Setup Recipe
+///
+/// The steps and post steps that provide one capability, as the config holds
+/// them.
 #[derive(Debug)]
 pub struct SetupRecipe {
-    /// The capability this sets up.
+    /// The capability that this recipe sets up.
     pub capability: CapName,
-    /// Steps as a job holds them.
+    /// The steps of the setup, in the form that a workflow job holds them.
     pub steps: Vec<Step>,
-    /// The `post:` steps, run at the shard's end.
+    /// The `post:` steps, which run at the end of the shard.
     pub post: Vec<Step>,
-    /// Setups that start before this one, beyond those whose outputs it reads.
+    /// Capabilities whose setups start before this one, in addition to those
+    /// whose outputs this setup reads.
     pub after: BTreeSet<CapName>,
 }

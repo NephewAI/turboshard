@@ -1,4 +1,4 @@
-//! A setup's steps, and the actions they use.
+//! This module checks the steps of a setup and the actions that they use.
 
 use std::collections::BTreeSet;
 use turboshard_config::StepId;
@@ -12,7 +12,7 @@ use crate::runner::spec::{StepSpec, StepWork};
 use turboshard_config::ActionRef;
 
 impl SetupChecker<'_> {
-    /// Checks one setup, returning the ids its expressions read.
+    /// Checks one setup and returns the step ids that its expressions read.
     pub(super) fn check_setup(
         &mut self,
         setup: &SetupRecipe,
@@ -25,7 +25,8 @@ impl SetupChecker<'_> {
         reads
     }
 
-    /// Checks steps in order, returning the ids their expressions read.
+    /// Checks steps in order and returns the step ids that their expressions
+    /// read.
     pub(super) fn check_steps(
         &mut self,
         at: &CheckPlace,
@@ -50,7 +51,7 @@ impl SetupChecker<'_> {
         reads
     }
 
-    /// Checks one step's texts and the action it uses.
+    /// Checks the texts of one step and the action that it uses.
     fn check_step(
         &mut self,
         at: &CheckPlace,
@@ -68,7 +69,8 @@ impl SetupChecker<'_> {
         scan.reads
     }
 
-    /// Checks a `uses`: a local action exists, a config's remote one is pinned.
+    /// Checks a `uses` target: a local action must exist and a remote action in
+    /// the config must be pinned.
     fn check_uses(
         &mut self,
         at: &CheckPlace,

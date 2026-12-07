@@ -1,4 +1,4 @@
-//! A file command's file, read.
+//! This module holds a file command's file after it is read into entries.
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -8,14 +8,19 @@ use super::{FileEntry, NameComparison};
 use crate::SetupError;
 use crate::protocol::entry_name::EntryName;
 
-/// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file.
+/// # File Command Entries
+///
+/// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file, in
+/// the order written.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EntryFile(Vec<FileEntry>);
 
 impl FromStr for EntryFile {
     type Err = SetupError;
 
-    /// Reads `name=value` lines and `name<<DELIMITER` heredocs.
+    /// # File Command Parser
+    ///
+    /// Reads `name=value` lines and `name<<DELIMITER` heredocs into entries.
     ///
     /// # Examples
     ///
@@ -34,13 +39,18 @@ impl FromStr for EntryFile {
 }
 
 impl EntryFile {
-    /// Every entry, in the order written.
+    /// # All File Entries
+    ///
+    /// Returns every entry, in the order written.
     #[must_use]
     pub fn file_entries(&self) -> &[FileEntry] {
         &self.0
     }
 
-    /// Each name's value, the last write winning, under its first spelling.
+    /// # Latest File Values
+    ///
+    /// Returns each name's last written value, keyed by the first spelling of
+    /// the name that the file used.
     #[must_use]
     pub fn latest_values(
         &self,

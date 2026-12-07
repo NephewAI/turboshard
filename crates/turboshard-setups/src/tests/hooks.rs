@@ -1,4 +1,5 @@
-//! A node action's `pre` and `post` steps, by their conditions and failures.
+//! This module checks the `pre` and `post` steps of a node action, by their
+//! conditions and failures.
 
 use bolero::check;
 

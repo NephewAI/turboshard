@@ -1,4 +1,4 @@
-//! The setups and local actions a defect is built from.
+//! This module builds the setups and local actions that a defect is made of.
 
 use std::io;
 
@@ -23,7 +23,7 @@ const RUNTIME_ACTIONS: [(&str, &str); 3] = [
 ];
 
 impl SetupDefect {
-    /// The repository's local actions and the setups `good` and `bad`.
+    /// Writes the repository's local actions and the setups `good` and `bad`.
     pub(in super::super::super) fn write_setup_recipes(
         self,
         repo: &TestRepo,

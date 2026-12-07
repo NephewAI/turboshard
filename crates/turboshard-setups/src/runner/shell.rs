@@ -1,21 +1,21 @@
-//! The shells a `run` step can name.
+//! This module holds the shells that a `run` step can name.
 
 use std::convert::Infallible;
 use std::path::Path;
 use std::str::FromStr;
 
-/// A step's `shell`.
+/// The `shell` of a step.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ScriptShell {
-    /// No `shell:`: `bash -e {0}`.
+    /// No `shell:` was given, so the script runs as `bash -e {0}`.
     Default,
-    /// `bash --noprofile --norc -eo pipefail {0}`.
+    /// The `bash --noprofile --norc -eo pipefail {0}` command.
     Bash,
-    /// `sh -e {0}`.
+    /// The `sh -e {0}` command.
     Sh,
-    /// `python {0}`.
+    /// The `python {0}` command.
     Python,
-    /// A command with `{0}` for the script's path.
+    /// A command that uses `{0}` for the path of the script.
     Custom(String),
 }
 
@@ -34,7 +34,7 @@ impl FromStr for ScriptShell {
 }
 
 impl ScriptShell {
-    /// The script file's extension.
+    /// Returns the extension of the script file.
     pub(crate) const fn script_extension(&self) -> &'static str {
         match self {
             Self::Python => "py",
@@ -42,7 +42,7 @@ impl ScriptShell {
         }
     }
 
-    /// The command template, with `{0}` for the script.
+    /// Returns the command template, with `{0}` standing for the script.
     fn script_template(&self) -> &str {
         match self {
             Self::Default => "bash -e {0}",
@@ -53,7 +53,7 @@ impl ScriptShell {
         }
     }
 
-    /// The program and its arguments that run the script at `script`.
+    /// Builds the program and arguments that run the script at `script`.
     pub(crate) fn build_argv(&self, script: &Path) -> Vec<String> {
         let file = script.display().to_string();
         let template = self.script_template();

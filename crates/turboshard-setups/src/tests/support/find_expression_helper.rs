@@ -1,10 +1,10 @@
-//! Where the tests find the expression helper.
+//! This module finds the expression helper for the tests.
 
 use std::path::Path;
 
 use crate::ExpressionHelper;
 
-/// The `node` on `PATH` and the helper script next to its `node_modules`.
+/// Finds the `node` on `PATH` and the helper script next to its `node_modules`.
 pub(crate) fn find_expression_helper() -> ExpressionHelper {
     ExpressionHelper {
         node: "node".into(),

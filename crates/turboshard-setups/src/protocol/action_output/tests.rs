@@ -1,4 +1,4 @@
-//! Properties of the declared outputs.
+//! This module holds the properties of the declared outputs.
 
 use bolero::check;
 

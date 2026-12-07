@@ -1,4 +1,4 @@
-//! A step's result, as `steps.<id>` shows it.
+//! This module holds the result of a step as `steps.<id>` shows it.
 
 use std::collections::BTreeMap;
 
@@ -17,24 +17,25 @@ use turboshard_config::StepId;
 )]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum StepOutcome {
-    /// It passed.
+    /// The step passed.
     Success,
-    /// It failed.
+    /// The step failed.
     Failure,
-    /// Its `if` was false.
+    /// The `if` of the step was false, so it did not run.
     Skipped,
 }
 
-/// A step's result, as `steps.<id>` shows it.
+/// The result of a step, as `steps.<id>` shows it.
 #[derive(Debug, Clone, serde::Serialize, ::bolero_generator::TypeGenerator)]
 pub(crate) struct StepRecord {
-    /// What it wrote to `GITHUB_OUTPUT`, or the composite's outputs.
+    /// What the step wrote to `GITHUB_OUTPUT`, or the outputs of a composite
+    /// action.
     pub(crate) outputs: BTreeMap<EntryName, String>,
-    /// How it ended before `continue-on-error`.
+    /// How the step ended before `continue-on-error` applied.
     pub(crate) outcome: StepOutcome,
-    /// How it ended after.
+    /// How the step ended after `continue-on-error` applied.
     pub(crate) conclusion: StepOutcome,
 }
 
-/// Step results by id.
+/// The results of steps, by step id.
 pub(crate) type StepMap = BTreeMap<StepId, StepRecord>;

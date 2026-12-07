@@ -1,4 +1,5 @@
-//! The run a repository's setups see: a runner and its workspace.
+//! This module builds the run that a repository's setups see: a runner and its
+//! workspace.
 
 use crate::tests::support::find_expression_helper;
 use secrecy::SecretString;
@@ -11,24 +12,24 @@ use crate::{RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs};
 
 /// A repository seen as a runner and a run.
 pub(in super::super) struct SceneBuilder<'r> {
-    /// The checkout, temp and tools.
+    /// The checkout, temp and tool directories.
     repo: &'r TestRepo,
-    /// The runner's system.
+    /// The system of the runner.
     os: RunnerOs,
-    /// The runner's architecture.
+    /// The architecture of the runner.
     arch: RunnerArch,
     /// Whether the runner has a tool cache.
     tools: bool,
     /// The run, whose workspace is the checkout.
     run: RunContext,
-    /// The run step's `github-token`, if any.
+    /// The `github-token` of the run step, if any.
     token: Option<SecretString>,
-    /// Variables the run step started with, besides `PATH`.
+    /// The variables that the run step started with, besides `PATH`.
     env: BaseEnv,
 }
 
 impl<'r> SceneBuilder<'r> {
-    /// A Linux runner with a tool cache and a run that knows nothing.
+    /// Creates a Linux runner with a tool cache and a run that knows nothing.
     pub(in super::super) fn from_repo(repo: &'r TestRepo) -> Self {
         let run = RunContext {
             workspace: Some(repo.work_dir()),
@@ -45,7 +46,8 @@ impl<'r> SceneBuilder<'r> {
         }
     }
 
-    /// The same run on another kind of runner, with or without a tool cache.
+    /// Returns the same run on another kind of runner, with or without a tool
+    /// cache.
     pub(in super::super) fn with_runner(
         self,
         os: RunnerOs,
@@ -60,7 +62,7 @@ impl<'r> SceneBuilder<'r> {
         }
     }
 
-    /// The same run with an event file.
+    /// Returns the same run with an event file.
     pub(in super::super) fn with_event(self, event: PathBuf) -> Self {
         let run = RunContext {
             event_path: Some(event),
@@ -69,7 +71,7 @@ impl<'r> SceneBuilder<'r> {
         Self { run, ..self }
     }
 
-    /// The same run with `edit` applied to it.
+    /// Returns the same run with `edit` applied to it.
     pub(in super::super) fn with_run(
         mut self,
         edit: impl FnOnce(&mut RunContext),
@@ -78,12 +80,12 @@ impl<'r> SceneBuilder<'r> {
         self
     }
 
-    /// The same run with these variables in its environment.
+    /// Returns the same run with these variables in its environment.
     pub(in super::super) fn with_env(self, env: BaseEnv) -> Self {
         Self { env, ..self }
     }
 
-    /// The same run with a `github-token`.
+    /// Returns the same run with a `github-token`.
     pub(in super::super) fn with_token(self, token: SecretString) -> Self {
         Self {
             token: Some(token),
@@ -91,7 +93,7 @@ impl<'r> SceneBuilder<'r> {
         }
     }
 
-    /// The contexts: a runner whose env is this build's `PATH`.
+    /// Builds the contexts, with a runner whose env is this build's `PATH`.
     pub(in super::super) fn build_contexts(&self) -> io::Result<SetupContexts> {
         let dir = self.repo.dir.path();
         let runner = RunnerContext {

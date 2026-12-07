@@ -1,6 +1,7 @@
-//! A port of the runner's path-file parsing.
+//! This module ports the runner's parsing of a path file.
 
-/// The directories the runner prepends: blanks skipped, repeats last.
+/// Parses the directories the way the runner does: blank lines are skipped and
+/// a repeated directory moves last.
 pub(super) fn parse_directories(text: &str) -> Vec<String> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = Vec::new();

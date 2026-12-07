@@ -1,4 +1,5 @@
-//! Properties of the run the planner is given.
+//! This module holds the properties of the conversion of the run into the one
+//! that the planner is given.
 
 use bolero::check;
 

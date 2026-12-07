@@ -1,4 +1,4 @@
-//! Post steps that wait for the end of the shard.
+//! This module holds the post steps that wait for the end of the shard.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -12,26 +12,26 @@ use crate::runner::node::{PostOutcome, PostResult, PostStep};
 use crate::runner::scope::ScopeCell;
 use crate::runner::spec::StepSpec;
 
-/// A post step waiting for the end of the shard.
+/// A post step that waits for the end of the shard.
 pub(crate) enum QueuedPost {
-    /// A JavaScript action's `post` file.
+    /// The `post` file of a JavaScript action.
     Node(Box<PostStep>),
-    /// A setup's `post:` steps.
+    /// The `post:` steps of a setup.
     Steps(StepsPost),
 }
 
-/// A setup's `post:` steps, run as one group.
+/// The `post:` steps of a setup, which run as one group.
 pub(crate) struct StepsPost {
-    /// The capability they belong to.
+    /// The capability that the steps belong to.
     capability: CapName,
-    /// The steps, each with an absent `if` meaning `always()`.
+    /// The steps, where an absent `if` means `always()`.
     steps: Vec<StepSpec>,
-    /// The capability's env and path.
+    /// The env and path of the capability.
     scope: ScopeCell,
 }
 
 impl QueuedPost {
-    /// The capability the post step belongs to.
+    /// Returns the capability that the post step belongs to.
     pub(crate) fn post_capability(&self) -> &CapName {
         match self {
             Self::Node(post) => &post.capability,
@@ -39,7 +39,7 @@ impl QueuedPost {
         }
     }
 
-    /// Runs the post step, judging its `if` by the shard's `status`.
+    /// Runs the post step and judges its `if` by the status of the shard.
     pub(crate) async fn run_post(
         self,
         shared: Arc<SharedSetupState>,
@@ -53,7 +53,7 @@ impl QueuedPost {
 }
 
 impl StepsPost {
-    /// Runs the steps from `status` and reports how they went.
+    /// Runs the steps with the given status and reports how they went.
     async fn run_steps_post(
         self,
         shared: Arc<SharedSetupState>,
@@ -85,7 +85,8 @@ impl StepsPost {
 }
 
 impl SetupRun {
-    /// Queues the setup's `post:` steps for the shard's end, if any.
+    /// Queues the setup's `post:` steps for the end of the shard, if there are
+    /// any.
     pub(crate) fn queue_steps_post(&self, steps: Vec<StepSpec>) {
         if !steps.is_empty() {
             let steps = steps.into_iter().map(StepSpec::with_always_default);

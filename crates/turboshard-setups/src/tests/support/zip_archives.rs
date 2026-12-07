@@ -1,20 +1,21 @@
-//! Zip archives as GitHub serves them.
+//! This module builds zip archives as GitHub serves them.
 
 use std::collections::BTreeMap;
 use std::io::{self, Write};
 
 use crate::RepoZipball;
 
-/// Numbered files' contents.
+/// The contents of numbered files.
 pub(in super::super) type NumberedFile = (u8, Vec<u8>);
 
-/// A file name and its bytes.
+/// A file name paired with its bytes.
 type NamedContents = (String, Vec<u8>);
 
-/// A file's path in the repository, its bytes and its Unix mode.
+/// The path of a file in the repository, with its bytes and its Unix mode.
 pub(in super::super) type ModedFile = (String, Vec<u8>, u32);
 
-/// The archive of `files` under the top directory `root`, directories too.
+/// Builds the archive of `files` under the top directory `root`, with
+/// directories too.
 pub(in super::super) fn build_archive(
     root: &str,
     files: &[ModedFile],
@@ -38,7 +39,8 @@ pub(in super::super) fn build_archive(
         .unwrap_or_default()
 }
 
-/// The archive: one top directory holding `f<n>`, the last write winning.
+/// Builds the archive with one top directory that holds `f<n>`, where the last
+/// write wins.
 pub(in super::super) fn build_numbered_zipball(
     files: &[NumberedFile],
 ) -> RepoZipball {
@@ -49,7 +51,8 @@ pub(in super::super) fn build_numbered_zipball(
     RepoZipball(bytes::Bytes::from(build_archive("o-r-abc", &moded)))
 }
 
-/// The archive of a repository holding these text files, directories too.
+/// Builds the archive of a repository that holds these text files, with
+/// directories too.
 pub(in super::super) fn build_tree(files: &[(&str, String)]) -> Vec<u8> {
     let moded: Vec<ModedFile> = files
         .iter()
@@ -60,7 +63,7 @@ pub(in super::super) fn build_tree(files: &[(&str, String)]) -> Vec<u8> {
     build_archive("top", &moded)
 }
 
-/// What unpacking should leave: name and bytes.
+/// Lists what unpacking should leave, as names with bytes.
 pub(in super::super) fn list_expected_entries(
     files: &[NumberedFile],
 ) -> Vec<NamedContents> {

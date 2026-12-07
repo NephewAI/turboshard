@@ -1,4 +1,5 @@
-//! The checks over every setup, filling one list of errors.
+//! This module holds the checker that walks every setup and collects the errors
+//! it finds.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -13,22 +14,24 @@ use crate::check::recipe::SetupRecipe;
 use crate::check::waits::SetupWaits;
 use turboshard_config::StepId;
 
-/// The checks over every setup.
+/// Walks every setup of a plan and collects the problems it finds into one
+/// list.
 pub(super) struct SetupChecker<'r> {
-    /// The repository's root, where local actions live.
+    /// The repository root, under which local actions live.
     pub(super) root: &'r Path,
-    /// What has been found.
+    /// The problems found so far.
     pub(super) errors: Vec<CheckError>,
-    /// Which capability's step owns each id.
+    /// The capability that owns each step id.
     pub(super) owners: BTreeMap<StepId, CapName>,
-    /// The capabilities that have setups.
+    /// The capabilities that have a setup.
     pub(super) capabilities: BTreeSet<CapName>,
-    /// Local actions already checked.
+    /// The local action directories that were already checked, so each is
+    /// checked once.
     pub(super) seen: BTreeSet<PathBuf>,
 }
 
 impl<'r> SetupChecker<'r> {
-    /// A checker for setups whose local actions live under `root`.
+    /// Creates a checker for setups whose local actions live under `root`.
     pub(super) fn new(root: &'r Path) -> Self {
         Self {
             root,
@@ -39,7 +42,7 @@ impl<'r> SetupChecker<'r> {
         }
     }
 
-    /// Records a problem at a place.
+    /// Records a problem found at a place in a setup.
     pub(super) fn report_problem(
         &mut self,
         at: &CheckPlace,
@@ -52,7 +55,8 @@ impl<'r> SetupChecker<'r> {
         });
     }
 
-    /// Checks every setup: its waits and the order, or every error found.
+    /// Checks every setup, returning the plan with its wait order or every
+    /// error found.
     pub(super) fn run_checks(
         mut self,
         setups: Vec<SetupRecipe>,

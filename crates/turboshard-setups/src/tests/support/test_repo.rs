@@ -1,4 +1,5 @@
-//! A scratch repository to run setups in, with real `bash` and `node`.
+//! This module holds a scratch repository in which tests run setups, with real
+//! `bash` and `node`.
 
 use std::io;
 use std::path::PathBuf;
@@ -6,16 +7,17 @@ use std::path::PathBuf;
 use super::output_capture::OutputCapture;
 use crate::BaseEnv;
 
-/// A temporary repository with a runner's temp and tool cache beside it.
+/// A temporary repository with a runner's temp and tool cache directories
+/// beside it.
 pub(in super::super) struct TestRepo {
-    /// Holds everything, removed on drop.
+    /// The directory that holds everything, which is removed on drop.
     pub(super) dir: tempfile::TempDir,
-    /// What setups print.
+    /// What the setups print.
     pub(super) log: OutputCapture,
 }
 
 impl TestRepo {
-    /// An empty repository.
+    /// Creates an empty repository.
     pub(in super::super) fn new() -> io::Result<Self> {
         let repo = Self {
             dir: tempfile::tempdir()?,
@@ -27,12 +29,12 @@ impl TestRepo {
         Ok(repo)
     }
 
-    /// The checkout.
+    /// Returns the checkout directory.
     pub(in super::super) fn work_dir(&self) -> PathBuf {
         self.dir.path().join("work")
     }
 
-    /// Writes a file in the checkout, making directories.
+    /// Writes a file in the checkout and makes its directories.
     pub(in super::super) fn write_file(
         &self,
         relative: &str,
@@ -51,14 +53,15 @@ impl TestRepo {
             .unwrap_or_default()
     }
 
-    /// Everything the setups printed.
+    /// Returns everything that the setups printed.
     pub(in super::super) fn printed_output(&self) -> String {
         self.log.read_contents()
     }
 }
 
 impl TestRepo {
-    /// The variables a run step starts with: `PATH`, temp and work.
+    /// Returns the variables that a run step starts with: `PATH`, temp and
+    /// work.
     pub(in super::super) fn runner_env(&self) -> BaseEnv {
         let dir = self.dir.path();
         let path = option_env!("PATH").unwrap_or("/usr/bin:/bin");

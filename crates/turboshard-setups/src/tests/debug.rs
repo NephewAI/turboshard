@@ -1,4 +1,5 @@
-//! Debug output names the type and hides what it holds.
+//! This module checks that debug output names the type and hides what the type
+//! holds.
 
 use bolero::check;
 

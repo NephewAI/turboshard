@@ -1,15 +1,17 @@
-//! An action directory holding whatever bytes an `action.yml` may.
+//! This module holds an action directory whose metadata file has arbitrary
+//! bytes.
 
 use std::io;
 
 use crate::InvalidSetupError;
 use crate::runner::dir::ActionDir;
 
-/// An action directory whose metadata file is these bytes.
+/// An action directory whose metadata file holds these bytes.
 pub(in super::super) struct ActionMetadata<'a>(pub(in super::super) &'a [u8]);
 
 impl ActionMetadata<'_> {
-    /// Reads the directory; the error says what is wrong with the bytes.
+    /// Reads the directory and returns the error that describes what is wrong
+    /// with the bytes.
     pub(in super::super) fn check_action_directory(
         &self,
         yaml: bool,

@@ -1,11 +1,13 @@
-//! The names that become path segments, checked when they are built.
+//! This module holds the repository owner, name and slug types, which are
+//! checked when they are built so they are safe as path segments.
 
 use std::fmt;
 use std::str::FromStr;
 
 use thiserror::Error;
 
-/// Declares names GitHub allows: letters, digits, `-`, `_` and `.`.
+/// Declares name types that accept what GitHub allows: letters, digits, `-`,
+/// `_` and `.`.
 macro_rules! checked_names {
     ($($(#[$meta:meta])* $name:ident;)*) => {$(
         $(#[$meta])*
@@ -35,18 +37,27 @@ macro_rules! checked_names {
 }
 
 checked_names! {
-    /// A user or organization that owns repositories and runner groups.
+    /// # Repository Owner Name
+    ///
+    /// A user or organization that owns repositories, such as `nephewai`.
     RepoOwner;
-    /// A repository's name, without its owner.
+    /// # Repository Name
+    ///
+    /// The name of a repository without its owner, such as `turboshard`.
     RepoName;
 }
 
-/// What an owner or repository name failed to parse as.
+/// # Invalid GitHub Name Error
+///
+/// An owner or repository name that is empty, only dots, or holds a character
+/// that GitHub does not allow.
 #[derive(Debug, Error, PartialEq, Eq)]
 #[error("`{0}` isn't a GitHub name: use letters, digits, `-`, `_` and `.`")]
 pub struct NameError(String);
 
-/// A repository's owner and name.
+/// # Repository Slug
+///
+/// The owner and name of a repository, written as `owner/name`.
 ///
 /// # Examples
 ///
@@ -59,14 +70,17 @@ pub struct NameError(String);
 /// assert!("turboshard".parse::<RepoSlug>().is_err());
 /// ```
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
+/// The owner of the repository.
 pub struct RepoSlug {
     /// Who owns the repository.
     pub owner: RepoOwner,
-    /// The repository's own name.
+    /// The name of the repository, without its owner.
     pub name: RepoName,
 }
 
-/// What `owner/name` failed to parse as.
+/// # Invalid Repository Slug Error
+///
+/// Text that does not read as `owner/name`.
 #[derive(Debug, Error, PartialEq, Eq)]
 #[error("a repository is `owner/name`, not `{0}`")]
 pub struct SlugError(String);

@@ -1,18 +1,22 @@
-//! The step outputs a run passes on to the job, named `<step-id>-<name>`.
+//! This module holds the step outputs that a run passes on to the job, named
+//! `<step-id>-<name>`.
 
 use crate::runner::record::StepMap;
 
-/// One output of a setup's step, named for the job.
+/// # Setup Step Output
+///
+/// One output of a setup's step, named so that the job can read it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct StepOutput {
-    /// `<step-id>-<name>`, as the job reads it.
+    /// The name as the job reads it, written `<step-id>-<name>`.
     pub name: String,
-    /// The value the step wrote.
+    /// The value that the step wrote.
     pub value: String,
 }
 
 impl StepOutput {
-    /// Every step's outputs, in step-id then output-name order.
+    /// Returns the outputs of every step, ordered by step id and then by output
+    /// name.
     pub(crate) fn from_steps(steps: &StepMap) -> Vec<Self> {
         steps
             .iter()

@@ -1,4 +1,4 @@
-//! Files in a zipball, unpacked and reused.
+//! This module checks files in a zipball that are unpacked and reused.
 
 use std::io;
 use std::os::unix::fs::PermissionsExt;
@@ -21,7 +21,8 @@ fn unpack_and_check(files: &[NumberedFile], target: &Path) -> io::Result<()> {
         })
 }
 
-/// Unpacks a zipball of `files`, reads each back, and ensures it again.
+/// Unpacks a zipball of `files`, reads each file back and ensures the checkout
+/// again.
 pub(in super::super) async fn check_unpack_and_reuse(
     files: &[NumberedFile],
 ) -> io::Result<()> {
@@ -49,7 +50,7 @@ pub(in super::super) async fn check_unpack_and_reuse(
     Ok(())
 }
 
-/// Unpacks on every thread; all succeed and leave one intact tree.
+/// Unpacks on every thread, where all succeed and leave one intact tree.
 pub(in super::super) fn check_concurrent_unpacks(
     files: &[Vec<u8>],
     threads: u8,
@@ -79,7 +80,7 @@ pub(in super::super) fn check_concurrent_unpacks(
     Ok(())
 }
 
-/// Unpacked files keep only their permission bits.
+/// Checks that unpacked files keep only their permission bits.
 pub(in super::super) fn check_keeps_mode_bits(mode: u16) -> io::Result<()> {
     let dir = tempfile::tempdir()?;
     let target = dir.path().join("action");
@@ -91,7 +92,7 @@ pub(in super::super) fn check_keeps_mode_bits(mode: u16) -> io::Result<()> {
     Ok(())
 }
 
-/// Unpacking onto a file fails and leaves the file alone.
+/// Checks that unpacking onto a file fails and leaves the file alone.
 pub(in super::super) fn check_unpack_onto_file(
     files: &[NumberedFile],
 ) -> io::Result<()> {

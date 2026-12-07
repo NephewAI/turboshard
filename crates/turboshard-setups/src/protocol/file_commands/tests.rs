@@ -1,4 +1,5 @@
-//! Properties of the file commands.
+//! This module holds the properties of the file commands that a protocol
+//! writes.
 
 use std::path::{Path, PathBuf};
 

@@ -1,6 +1,10 @@
-//! The text newtypes of the protocols.
+//! This module holds the name of a file command's entry, which is checked when
+//! it is built.
 
-/// A file command's entry name: not empty, no `=`, `<`, NUL or line break.
+/// # File Command Entry Name
+///
+/// The name of a file command's entry. It is not empty and holds no `=`, `<`,
+/// NUL or line break.
 #[derive(
     Debug,
     Clone,
@@ -31,7 +35,10 @@ pub struct EntryName(
     String,
 );
 
-/// What text failed to be an entry's name.
+/// # Entry Name Error
+///
+/// Text that cannot be the name of an entry because it is empty or holds `=`,
+/// `<`, a NUL or a line break.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
     "`{0}` can't name an entry: it is empty or holds `=`, `<`, a NUL or a \
@@ -60,7 +67,8 @@ impl std::str::FromStr for EntryName {
 }
 
 impl EntryName {
-    /// The name upper-cased one character for one, as .NET's ordinal compare.
+    /// Returns the name upper-cased one character at a time, as the .NET
+    /// ordinal comparison does.
     pub(super) fn uppercase_per_character(&self) -> Self {
         let upper = |character: char| {
             let mut upper = character.to_uppercase();

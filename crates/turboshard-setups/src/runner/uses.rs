@@ -1,4 +1,5 @@
-//! A `uses:` step: find the action, then run it by its kind.
+//! This module runs a `uses:` step by finding the action and running it by its
+//! kind.
 
 use std::path::PathBuf;
 use turboshard_config::StepId;
@@ -19,18 +20,18 @@ use crate::runner::node::NodeRuntime;
 
 /// A `uses:` step.
 pub(super) struct UsesStep<'a> {
-    /// The step being run.
+    /// The step that is being run.
     pub(super) step: &'a SetupStep<'a>,
-    /// Its id, when it has one.
+    /// The id of the step, or `None` when it has none.
     pub(super) id: Option<&'a StepId>,
-    /// What its `uses` points at.
+    /// What the `uses` points at.
     pub(super) target: &'a ActionTarget,
-    /// The inputs it gives.
+    /// The inputs that the step gives, as names with texts.
     pub(super) with: &'a [(String, String)],
 }
 
 impl UsesStep<'_> {
-    /// Finds the action, then runs it by kind.
+    /// Finds the action and runs it by its kind.
     pub(super) async fn run_uses(
         &self,
         run: &mut SetupRun,
@@ -43,7 +44,8 @@ impl UsesStep<'_> {
         self.dispatch_action(run, &action, &info, inputs).await
     }
 
-    /// The inputs an action sees: its defaults, then what `with` gave.
+    /// Collects the inputs that the action sees, which are its defaults
+    /// followed by what `with` gave.
     async fn collect_action_inputs(
         &self,
         action: &ActionDir,
@@ -71,7 +73,7 @@ impl UsesStep<'_> {
             .collect())
     }
 
-    /// Where an action's files are, downloading it if need be.
+    /// Finds where the action's files are, downloading the action if need be.
     async fn locate_action(
         run: &SetupRun,
         target: &ActionTarget,
@@ -100,7 +102,7 @@ impl UsesStep<'_> {
         })
     }
 
-    /// Runs an action by its kind.
+    /// Runs an action by its kind: composite, JavaScript or Docker.
     async fn dispatch_action(
         &self,
         run: &mut SetupRun,

@@ -1,4 +1,4 @@
-//! The protocol on the runner's real files.
+//! This module opens the protocol on the runner's real files.
 
 use std::fs::{File, OpenOptions};
 use std::io;
@@ -8,11 +8,16 @@ use super::RunnerFile;
 use super::RunnerProtocol;
 use crate::SetupError;
 
+/// # Live Runner Protocol
+///
 /// The protocol on stdout and the runner's real files.
 pub type LiveProtocol = RunnerProtocol<io::Stdout, File>;
 
 impl RunnerProtocol<io::Stdout, File> {
-    /// The protocol on stdout and the files the runner named.
+    /// # Open Live Protocol
+    ///
+    /// Opens the protocol on stdout and on the files that the runner named.
+    /// Each file path is `None` when the runner did not set its variable.
     pub fn open_live(
         output: Option<&Path>,
         summary: Option<&Path>,

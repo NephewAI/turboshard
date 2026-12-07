@@ -1,4 +1,5 @@
-//! Properties of the entry reader against a port of the runner's.
+//! This module holds the properties of the entry reader, checked against a port
+//! of the runner's reader.
 
 mod support;
 

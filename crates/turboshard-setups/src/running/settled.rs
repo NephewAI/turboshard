@@ -1,4 +1,5 @@
-//! A setup's result, as other setups and tasks wait for it.
+//! This module holds the result of a setup as the other setups and tasks wait
+//! for it.
 
 use std::future::Future;
 
@@ -11,20 +12,20 @@ use crate::error::FailedSetupError;
 use crate::running::exports::SetupExports;
 use crate::running::timing::SetupTiming;
 
-/// How a setup ended: when it ran, and its exports or failure.
+/// How a setup ended: when it ran, and its exports or its failure.
 #[derive(Clone)]
 pub(super) struct SettledSetup {
-    /// When it ran; none when it never started.
+    /// When the setup ran, or `None` when it never started.
     pub(super) timing: Option<SetupTiming>,
-    /// What it exported, or why it failed.
+    /// What the setup exported, or why it failed.
     pub(super) result: Result<SetupExports, FailedSetupError>,
 }
 
-/// A setup running, which every clone waits on.
+/// A running setup, which every clone waits on.
 pub(super) type SetupFuture = Shared<BoxFuture<'static, SettledSetup>>;
 
 impl SettledSetup {
-    /// What a task that was stopped before it finished left.
+    /// Creates the result of a task that was stopped before it finished.
     fn from_stop(capability: CapName) -> Self {
         Self {
             timing: None,
@@ -35,7 +36,8 @@ impl SettledSetup {
         }
     }
 
-    /// Runs `task` on its own tokio task, giving what waits on it and stops it.
+    /// Runs `task` on its own tokio task and returns the future that waits on
+    /// it with the handle that stops it.
     pub(super) fn spawn_task(
         capability: CapName,
         task: impl Future<Output = Self> + Send + 'static,

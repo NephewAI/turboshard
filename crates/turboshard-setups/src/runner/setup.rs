@@ -1,4 +1,5 @@
-//! One setup's run: what its expressions read and how processes run.
+//! This module holds the run of one setup: the contexts its expressions read
+//! and how its processes run.
 
 use std::sync::Arc;
 
@@ -14,20 +15,21 @@ use crate::runner::log::RunLog;
 use crate::runner::scope::ScopeCell;
 use serde_json::json;
 
-/// One setup's run.
+/// The run of one setup.
 pub(crate) struct SetupRun {
-    /// What the shard shares.
+    /// The state that every setup of the shard shares.
     pub(crate) shared: Arc<SharedSetupState>,
-    /// The capability.
+    /// The capability that the setup provides.
     pub(crate) capability: CapName,
-    /// Its env and path.
+    /// The env and path of the capability.
     pub(crate) scope: ScopeCell,
-    /// Its output so far.
+    /// The output that the setup has produced so far.
     pub(crate) log: RunLog,
 }
 
 impl SetupRun {
-    /// What expressions at `frame` read, judging `success()` by `status`.
+    /// Builds what the expressions at `frame` read, judging `success()` by
+    /// `status`.
     pub(crate) fn build_expr_context(
         &self,
         frame: &StepFrame,
@@ -59,7 +61,8 @@ impl SetupRun {
         }
     }
 
-    /// The environment of a process: the run's, the setups', then the step's.
+    /// Builds the environment of a process from the run's variables, the
+    /// setups' exports and then the step's own.
     pub(crate) fn build_process_env(
         &self,
         frame: &StepFrame,
@@ -81,7 +84,7 @@ impl SetupRun {
         env
     }
 
-    /// Runs a process, folding what it printed and wrote into the setup.
+    /// Runs a process and folds what it printed and wrote into the setup.
     pub(crate) async fn run_process(
         &mut self,
         files: StepFiles,
@@ -102,7 +105,8 @@ impl SetupRun {
             })
     }
 
-    /// Adds a step's env and path to the setup's, its summary to the real one.
+    /// Adds the env and path of a step to the setup's and appends its summary
+    /// to the real step summary.
     async fn absorb_effects(&self, read: &StepEffects) {
         SharedSetupState::lock_cell(&self.scope)
             .own

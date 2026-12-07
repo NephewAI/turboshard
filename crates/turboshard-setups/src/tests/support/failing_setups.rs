@@ -1,4 +1,4 @@
-//! Which setups fail and which a task needs.
+//! This module holds which setups fail and which setups a task needs.
 
 use std::io;
 
@@ -6,31 +6,33 @@ use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
-/// Which setups fail and which a task needs.
+/// Which setups fail and which setups a task needs.
 pub(in super::super) struct FailingSetups {
-    /// Bits of `a`, `b` and `c` that fail.
+    /// The bits of `a`, `b` and `c` that fail.
     failing: u8,
-    /// Bits of `a`, `b`, `c` and `d` that are needed.
+    /// The bits of `a`, `b`, `c` and `d` that a task needs.
     needed: u8,
 }
 
 impl FailingSetups {
-    /// Which of `a`, `b`, `c` fail, and which of `a`, `b`, `c`, `d` are needed.
+    /// Creates the case from the failing `a`, `b` and `c` bits and the needed
+    /// `a`, `b`, `c` and `d` bits.
     pub(in super::super) fn new(failing: u8, needed: u8) -> Self {
         Self { failing, needed }
     }
 
-    /// Whether setup `n` fails by itself; `d` never does.
+    /// Returns whether setup `n` fails by itself. Setup `d` never does.
     fn fails_by_itself(&self, n: usize) -> bool {
         n < 3 && self.failing & (1_u8 << n) != 0
     }
 
-    /// Whether setup `n` ends failed: by itself, or `d` after a failed `a`.
+    /// Returns whether setup `n` ends failed, either by itself or as `d` after
+    /// a failed `a`.
     fn ends_failed(&self, n: usize) -> bool {
         self.fails_by_itself(n) || (n == 3 && self.fails_by_itself(0))
     }
 
-    /// The setups, `d` after `a`.
+    /// Builds the setups, with `d` after `a`.
     fn build_failing_setups(&self) -> Vec<SetupRecipe> {
         ["a", "b", "c", "d"]
             .iter()
@@ -54,7 +56,7 @@ impl FailingSetups {
             .collect()
     }
 
-    /// The needed setups' names.
+    /// Returns the names of the needed setups.
     fn needed_setup_names(&self) -> Vec<&'static str> {
         let names = ["a", "b", "c", "d"];
         let picked = names.iter().enumerate();
@@ -64,7 +66,8 @@ impl FailingSetups {
             .collect()
     }
 
-    /// Waits for the needed setups; the wait fails when one needed is broken.
+    /// Waits for the needed setups. The wait fails when a needed setup is
+    /// broken.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let wanted = self.needed_setup_names();

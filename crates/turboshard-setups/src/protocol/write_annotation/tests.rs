@@ -1,4 +1,4 @@
-//! Properties of the log commands.
+//! This module holds the properties of the log commands that annotations write.
 
 use bolero::check;
 

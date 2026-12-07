@@ -1,17 +1,19 @@
-//! The runner's files that file commands go to.
+//! This module names the runner's files that file commands write to.
 
 use std::fmt::{self, Display};
 
 use bolero_generator::TypeGenerator;
 
+/// # Runner File Kind
+///
 /// One of the runner's files that file commands go to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerFile {
-    /// `GITHUB_OUTPUT`.
+    /// The `GITHUB_OUTPUT` file.
     Output,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// The `GITHUB_STEP_SUMMARY` file.
     Summary,
-    /// `GITHUB_PATH`.
+    /// The `GITHUB_PATH` file.
     Path,
 }
 

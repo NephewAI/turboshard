@@ -1,4 +1,4 @@
-//! A step from the config's `steps:`.
+//! This module builds a step spec from the config's `steps:`.
 
 use crate::expr::write_condition_text;
 use github_actions_models::workflow::job::{
@@ -14,7 +14,8 @@ use crate::InvalidSetupError;
 use crate::check::recipe::ActionTarget;
 
 impl StepSpec {
-    /// The step from a config's `steps:`; a workflow-only step has no spec.
+    /// Builds the step spec from a step of the config's `steps:`. A step that
+    /// only a workflow can run has no spec.
     pub(crate) fn from_job(step: &JobStep) -> Result<Self, InvalidSetupError> {
         match step {
             JobStep::Run(run) => Self::from_run(run),
@@ -27,7 +28,7 @@ impl StepSpec {
         }
     }
 
-    /// A job step that runs a script.
+    /// Builds the step spec of a job step that runs a script.
     fn from_run(run: &RunStep) -> Result<Self, InvalidSetupError> {
         Self::with_shared_fields(
             &run.shared,
@@ -39,7 +40,7 @@ impl StepSpec {
         )
     }
 
-    /// A job step that uses an action.
+    /// Builds the step spec of a job step that uses an action.
     fn from_uses(step: &UsesStep) -> Result<Self, InvalidSetupError> {
         let with = write_keyed_texts::<String>(&step.with)?;
         Self::with_shared_fields(
@@ -51,7 +52,8 @@ impl StepSpec {
         )
     }
 
-    /// The fields every job step has, around its work.
+    /// Builds the step spec from the fields that every job step has, around its
+    /// work.
     fn with_shared_fields(
         shared: &SharedStepFields,
         work: StepWork,
@@ -68,7 +70,8 @@ impl StepSpec {
 }
 
 impl StepSpec {
-    /// The specs of a config's `steps:`, or why one can't run in a setup.
+    /// Builds the specs of a config's `steps:`, or reports the first step that
+    /// cannot run in a setup.
     pub(crate) fn from_job_steps(
         steps: &[JobStep],
     ) -> Result<Vec<Self>, InvalidSetupError> {

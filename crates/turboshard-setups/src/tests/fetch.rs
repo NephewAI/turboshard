@@ -1,4 +1,5 @@
-//! Remote actions: fetched once from the mock server, then reused.
+//! This module checks that remote actions are fetched once from the mock server
+//! and then reused.
 
 use bolero::check;
 

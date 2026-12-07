@@ -1,4 +1,5 @@
-//! One setup's task: wait for what it inherits, run, report.
+//! This module holds the task of one setup, which waits for what it inherits,
+//! runs and reports.
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -17,20 +18,20 @@ use crate::running::exports::SetupExports;
 use crate::running::settled::{SettledSetup, SetupFuture};
 use crate::running::timing::SetupTiming;
 
-/// One setup's task.
+/// The task of one setup.
 pub(super) struct SetupTask {
-    /// The capability.
+    /// The capability that the setup provides.
     pub(super) capability: CapName,
-    /// Its recipe.
+    /// The recipe of the setup.
     pub(super) setup: Arc<SetupRecipe>,
-    /// The setups it inherits from, in merge order.
+    /// The setups that this one inherits from, in merge order.
     pub(super) waits: Vec<(CapName, SetupFuture)>,
-    /// What the shard shares.
+    /// The state that the shard shares.
     pub(super) shared: Arc<SharedSetupState>,
 }
 
 impl SetupTask {
-    /// Waits for the setups it inherits from, runs, and says how it went.
+    /// Waits for the setups that it inherits from, runs, and says how it went.
     pub(super) async fn run_task(self) -> SettledSetup {
         match self.inherit_waited_exports().await {
             Ok(inherited) => self.execute_and_report(inherited).await,
@@ -41,7 +42,8 @@ impl SetupTask {
         }
     }
 
-    /// What the setups it waited for left, or why it can't start.
+    /// Collects what the waited-for setups left, or reports why this setup
+    /// cannot start.
     async fn inherit_waited_exports(
         &self,
     ) -> Result<SetupExports, FailedSetupError> {
@@ -65,7 +67,8 @@ impl SetupTask {
         Ok(inherited)
     }
 
-    /// Runs the steps and prints the group; says what they exported and when.
+    /// Runs the steps, prints the group, and returns what the setup exported
+    /// and when it ran.
     async fn execute_and_report(
         &self,
         inherited: SetupExports,
@@ -96,7 +99,8 @@ impl SetupTask {
         }
     }
 
-    /// Runs the setup's steps, then queues its post steps for the shard's end.
+    /// Runs the setup's steps and then queues its post steps for the end of the
+    /// shard.
     async fn run_setup_steps(
         &self,
         run: &mut SetupRun,
@@ -111,7 +115,7 @@ impl SetupTask {
         result
     }
 
-    /// When the setup started and, now, finished.
+    /// Builds the timing of the setup, from its start to now.
     fn measure_timing(&self, started: Duration) -> SetupTiming {
         SetupTiming {
             capability: self.capability.clone(),

@@ -1,4 +1,5 @@
-//! What setups write to the log and to the real step summary.
+//! This module checks what setups write to the log and to the real step
+//! summary.
 
 use bolero::check;
 

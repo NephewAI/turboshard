@@ -1,4 +1,4 @@
-//! A file command round trip of three values.
+//! This module holds a round trip of three values through the file commands.
 
 use std::io;
 
@@ -6,7 +6,7 @@ use super::capability_picks::{pick_caps, pick_env_of};
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
-/// The script that writes each value to output and env.
+/// The script that writes each value to the output and env files.
 const WRITE_VALUES: &str = concat!(
     "for i in 0 1 2; do\n",
     "  d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
@@ -24,21 +24,22 @@ const READ_VALUES: &str = concat!(
     "> env$i.txt\"; done\n"
 );
 
-/// A file command round trip of three values.
+/// A round trip of three values through the file commands.
 pub(in super::super) struct FileCommands {
-    /// The values, without NULs.
+    /// The values, which hold no NUL.
     values: Vec<String>,
 }
 
 impl FileCommands {
-    /// Three values; NULs can't be in an environment.
+    /// Creates the case from three values. A NUL cannot be in an environment,
+    /// so the values hold none.
     pub(in super::super) fn new(values: &[String; 3]) -> Self {
         Self {
             values: values.iter().map(|v| v.replace('\0', "")).collect(),
         }
     }
 
-    /// Text indented four spaces, for a YAML block.
+    /// Indents text by four spaces, for a YAML block.
     fn indent_yaml_block(text: &str) -> String {
         let lines = text.lines();
         lines.fold(String::new(), |mut out, line| {
@@ -49,7 +50,8 @@ impl FileCommands {
         })
     }
 
-    /// The step that writes each value to output and env, then reads them back.
+    /// Builds the step that writes each value to output and env and then reads
+    /// them back.
     fn build_round_trip_yaml() -> String {
         let env = (0..3).fold(String::new(), |mut out, n| {
             let line = format!(
@@ -75,7 +77,7 @@ impl FileCommands {
         )
     }
 
-    /// Writes the values, runs the steps, and compares what came back.
+    /// Writes the values, runs the steps and compares what came back.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         for (n, value) in self.values.iter().enumerate() {

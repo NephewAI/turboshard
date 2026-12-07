@@ -1,4 +1,5 @@
-//! A context served by a real helper, and the files `hashFiles` reads.
+//! This module holds a context that a real helper serves and the files that
+//! `hashFiles` reads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io;
@@ -13,14 +14,14 @@ use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 
-/// A file name with its bytes.
+/// A file name paired with its bytes.
 type NamedFile = (String, Vec<u8>);
 
-/// A file number with its bytes.
+/// A file number paired with its bytes.
 pub(super) type WrittenFile = (u8, Vec<u8>);
 
 impl ExprContext {
-    /// A context over `contexts`, served by a fresh Node helper.
+    /// Builds a context over `contexts` that a fresh Node helper serves.
     pub(super) fn build_served(contexts: Value) -> Self {
         Self {
             contexts,
@@ -31,16 +32,18 @@ impl ExprContext {
     }
 }
 
-/// A workspace with an outside file beside it, and what its hash should be.
+/// A workspace with a file outside it, and the hash that `hashFiles` should
+/// return for it.
 pub(super) struct HashWorkspace {
-    /// Holds the workspace and the outside file.
+    /// The directory that holds the workspace and the outside file.
     pub(super) root: tempfile::TempDir,
-    /// The files written, by name.
+    /// The files that were written, by name.
     names: BTreeSet<NamedFile>,
 }
 
 impl HashWorkspace {
-    /// Writes `written` as `<n>.txt` files, the last of a repeated `n` winning.
+    /// Writes `written` as `<n>.txt` files, where the last write of a repeated
+    /// `n` wins.
     pub(super) fn write_files(written: &[WrittenFile]) -> io::Result<Self> {
         let root = tempfile::tempdir()?;
         std::fs::create_dir(root.path().join("work"))?;
@@ -57,7 +60,7 @@ impl HashWorkspace {
         Ok(Self { root, names })
     }
 
-    /// A SHA-256 of each file in name order, then of those digests.
+    /// Returns the SHA-256 of each file in name order, then of those digests.
     pub(super) fn expected_hash(&self) -> String {
         let digests = self.names.iter().map(|(_, bytes)| Sha256::digest(bytes));
         let all = digests.fold(Sha256::new(), Digest::chain_update);
@@ -73,7 +76,7 @@ impl HashWorkspace {
         std::fs::write(self.root.path().join("work/.dot"), bytes)
     }
 
-    /// A context whose `hashFiles` looks in the workspace.
+    /// Builds a context whose `hashFiles` looks in the workspace.
     pub(super) fn workspace_context(&self) -> ExprContext {
         ExprContext {
             workspace: self.root.path().join("work"),
@@ -83,7 +86,7 @@ impl HashWorkspace {
 }
 
 impl ExprContext {
-    /// An expression's value, read back through `toJSON`.
+    /// Evaluates an expression and reads its value back through `toJSON`.
     pub(super) async fn evaluate_value<T: DeserializeOwned>(
         &self,
         expr: &str,

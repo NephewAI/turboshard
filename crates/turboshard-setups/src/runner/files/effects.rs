@@ -1,4 +1,4 @@
-//! What a step wrote to its file commands.
+//! This module holds what a step wrote to its file commands.
 
 use std::collections::BTreeMap;
 use std::str::FromStr;
@@ -9,34 +9,34 @@ use crate::SetupError;
 use crate::protocol::{EntryFile, EntryName, NameComparison, PathFile};
 use crate::running::exports::SetupExports;
 
-/// What a step wrote to its file commands.
+/// What a step wrote to its file commands and its log.
 #[derive(Debug, Default)]
 pub(crate) struct StepEffects {
-    /// `GITHUB_OUTPUT`, the last write of each name.
+    /// The `GITHUB_OUTPUT` entries, with the last write of each name.
     pub(crate) outputs: BTreeMap<EntryName, String>,
-    /// `GITHUB_ENV` and `GITHUB_PATH`.
+    /// The `GITHUB_ENV` and `GITHUB_PATH` entries, which later steps inherit.
     pub(crate) exports: SetupExports,
-    /// `GITHUB_STATE`, the last write of each name.
+    /// The `GITHUB_STATE` entries, with the last write of each name.
     pub(crate) state: BTreeMap<EntryName, String>,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// The `GITHUB_STEP_SUMMARY` text.
     pub(crate) summary: String,
-    /// What the process printed.
+    /// What the process printed to its stdout and stderr.
     pub(crate) printed: String,
 }
 
-/// The text of each file a step wrote.
+/// The text of each file that a step wrote.
 pub(super) struct StepFileTexts {
-    /// `GITHUB_OUTPUT`.
+    /// The text of the `GITHUB_OUTPUT` file.
     pub(super) output: String,
-    /// `GITHUB_ENV`.
+    /// The text of the `GITHUB_ENV` file.
     pub(super) env: String,
-    /// `GITHUB_PATH`.
+    /// The text of the `GITHUB_PATH` file.
     pub(super) path: String,
-    /// `GITHUB_STATE`.
+    /// The text of the `GITHUB_STATE` file.
     pub(super) state: String,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// The text of the `GITHUB_STEP_SUMMARY` file.
     pub(super) summary: String,
-    /// What the process printed.
+    /// What the process printed to its stdout and stderr.
     pub(super) log: String,
 }
 

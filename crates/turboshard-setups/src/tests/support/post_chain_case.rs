@@ -1,4 +1,4 @@
-//! Post steps of every `post-if`, registered in a chain.
+//! This module holds post steps of every `post-if` kind, registered in a chain.
 
 use std::io;
 
@@ -7,14 +7,14 @@ use super::post_if::PostIf;
 use super::test_repo::TestRepo;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
 
-/// Post steps of every `post-if`, registered in a chain.
+/// Post steps of every `post-if` kind, registered in a chain.
 pub(in super::super) struct PostChainCase {
-    /// How the shard ends.
+    /// The status in which the shard ends.
     status: ConditionStatus,
 }
 
 impl PostChainCase {
-    /// A chain ending in the status picked by `pick`.
+    /// Creates a chain that ends in the status that `pick` picks.
     pub(in super::super) fn new(pick: u8) -> Self {
         let statuses = [
             ConditionStatus::Success,
@@ -27,7 +27,7 @@ impl PostChainCase {
         }
     }
 
-    /// One post setup per kind, each after the one before.
+    /// Builds one post setup per kind, each after the one before.
     fn build_chain_setups(repo: &TestRepo) -> io::Result<Vec<SetupRecipe>> {
         let mut setups: Vec<SetupRecipe> = Vec::new();
         for (n, kind) in PostIf::ALL.iter().enumerate() {
@@ -45,7 +45,8 @@ impl PostChainCase {
         Ok(setups)
     }
 
-    /// The `POST` lines the post steps should print, last registered first.
+    /// Returns the `POST` lines that the post steps should print, with the last
+    /// registered first.
     fn build_expected_post_lines(&self) -> Vec<String> {
         let kinds = PostIf::ALL.iter().enumerate().rev();
         let held =
@@ -53,7 +54,8 @@ impl PostChainCase {
         held.map(|(n, _)| format!("POST s{n}")).collect()
     }
 
-    /// Runs the chain, finishes with the status, checks the order and skips.
+    /// Runs the chain, finishes with the status and checks the order and the
+    /// skips.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let last = format!("s{}", PostIf::ALL.len().saturating_sub(1));

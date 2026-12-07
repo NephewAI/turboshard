@@ -1,4 +1,5 @@
-//! What expressions read: the contexts and the job's status.
+//! This module holds what expressions read: the contexts and the status of the
+//! job.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -10,21 +11,23 @@ use super::ExprClient;
 use super::client::{HelperMode, HelperRequest};
 use crate::InvalidSetupError;
 
-/// What expressions read: the contexts as JSON, and the job's status.
+/// Everything that an expression reads, which is the contexts as JSON and the
+/// status of the job.
 #[derive(Clone)]
 pub(crate) struct ExprContext {
-    /// The contexts, by name: `github`, `runner`, `env`, `matrix`, `steps`.
+    /// The contexts by name, such as `github`, `runner`, `env`, `matrix` and
+    /// `steps`.
     pub(crate) contexts: Value,
-    /// What `success()` and `failure()` judge.
+    /// The status that `success()` and `failure()` judge.
     pub(crate) status: ConditionStatus,
-    /// Where `hashFiles` looks.
+    /// The directory where `hashFiles` looks.
     pub(crate) workspace: PathBuf,
-    /// The shard's helper.
+    /// The helper client of the shard.
     pub(crate) client: Arc<ExprClient>,
 }
 
 impl ExprContext {
-    /// Sends `text` to the helper in `mode`.
+    /// Sends `text` to the helper in the given mode and decodes the reply.
     pub(crate) async fn ask_helper<T: serde::de::DeserializeOwned>(
         &self,
         mode: HelperMode,
@@ -41,7 +44,7 @@ impl ExprContext {
             .await
     }
 
-    /// Text with every `${{ }}` replaced by its value.
+    /// Returns the text with every `${{ }}` replaced by its value.
     pub(crate) async fn interpolate_text(
         &self,
         text: &str,
@@ -49,7 +52,8 @@ impl ExprContext {
         self.ask_helper(HelperMode::Interpolate, text).await
     }
 
-    /// A step's `if`: bare or wrapped in `${{ }}`, true when it holds.
+    /// Evaluates a step's `if`, written bare or wrapped in `${{ }}`, to true
+    /// when it holds.
     pub(crate) async fn evaluate_condition(
         &self,
         text: &str,
@@ -58,7 +62,10 @@ impl ExprContext {
     }
 }
 
-/// How the shard or the steps so far are doing, for `success()` and friends.
+/// # Condition Status
+///
+/// How the shard or its steps so far are doing, which `success()` and similar
+/// functions judge.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize,
 )]
@@ -66,7 +73,7 @@ impl ExprContext {
 pub enum ConditionStatus {
     /// Nothing has failed.
     Success,
-    /// Something failed.
+    /// Something has failed.
     Failure,
     /// The run was cancelled.
     Cancelled,

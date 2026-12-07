@@ -1,4 +1,5 @@
-//! Properties of the protocol over the runner's real files.
+//! This module holds the properties of the protocol over the runner's real
+//! files.
 
 mod support;
 
@@ -8,13 +9,13 @@ use self::support::RunnerLayout;
 use super::{ActionOutput, EntryFile, RunnerProtocol};
 use crate::SetupError;
 
-/// Why a property's setup went wrong.
+/// Why the setup of a property went wrong.
 #[derive(Debug, thiserror::Error)]
 enum CaseError {
     /// The protocol failed.
     #[error(transparent)]
     RunnerProtocol(#[from] SetupError),
-    /// A file couldn't be made.
+    /// A file could not be made.
     #[error(transparent)]
     Io(#[from] std::io::Error),
 }

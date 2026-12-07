@@ -1,14 +1,15 @@
-//! The order setups wait in: no cycles, and one order to merge exports in.
+//! This module holds the waits between setups, which must not form a cycle, and
+//! the single order in which exports merge.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::CapName;
 
-/// For each setup, the setups it waits for.
+/// For each setup, the setups that it waits for.
 #[derive(Debug, Default)]
 pub(crate) struct SetupWaits(BTreeMap<CapName, BTreeSet<CapName>>);
 
-/// A cycle among setups, in the order its members wait.
+/// A cycle among setups, listed in the order in which its members wait.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct SetupCycle(pub(crate) Vec<CapName>);
 
@@ -21,7 +22,8 @@ impl FromIterator<(CapName, BTreeSet<CapName>)> for SetupWaits {
 }
 
 impl SetupWaits {
-    /// The setups `capability` waits for, if it has a setup.
+    /// Returns the setups that `capability` waits for, or `None` when it has no
+    /// setup.
     pub(crate) fn waits_of(
         &self,
         capability: &CapName,
@@ -29,7 +31,8 @@ impl SetupWaits {
         self.0.get(capability)
     }
 
-    /// The `starts` and every setup they wait for, leaving out the `skip` ones.
+    /// Returns the `starts` and every setup that they wait for, leaving out the
+    /// `skip` ones.
     pub(crate) fn collect_waited_setups(
         &self,
         starts: impl IntoIterator<Item = CapName>,
@@ -47,7 +50,8 @@ impl SetupWaits {
         all
     }
 
-    /// The setups ordered so each follows those it waits for; ties by name.
+    /// Orders the setups so that each follows the setups it waits for, breaking
+    /// ties by name.
     pub(crate) fn order_setups(&self) -> Result<Vec<CapName>, SetupCycle> {
         let mut left: BTreeSet<&CapName> = self.0.keys().collect();
         let mut order = Vec::new();
@@ -69,7 +73,7 @@ impl SetupWaits {
         }
     }
 
-    /// A cycle among the setups that couldn't be ordered.
+    /// Finds a cycle among the setups that could not be ordered.
     fn find_cycle(&self, stuck: &BTreeSet<&CapName>) -> SetupCycle {
         let mut path: Vec<&CapName> = Vec::new();
         let mut at = stuck.iter().next().copied();

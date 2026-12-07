@@ -1,4 +1,4 @@
-//! Starting a repository's setups.
+//! This module starts a repository's setups.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -10,7 +10,7 @@ use super::test_repo::TestRepo;
 use crate::{RunningSetups, SetupContexts, SetupPlan, SetupRecipe};
 
 impl TestRepo {
-    /// Checks the setups and starts those `needs` names on a Linux runner.
+    /// Checks the setups and starts those that `needs` names on a Linux runner.
     pub(in super::super) fn start_setups(
         &self,
         setups: Vec<SetupRecipe>,
@@ -23,7 +23,7 @@ impl TestRepo {
         )
     }
 
-    /// Checks the setups and starts those `needs` names in `contexts`.
+    /// Checks the setups and starts those that `needs` names in `contexts`.
     pub(in super::super) fn start_setups_with(
         &self,
         setups: Vec<SetupRecipe>,

@@ -1,4 +1,5 @@
-//! A step reading the `runner` context on every kind of runner.
+//! This module holds a step that reads the `runner` context on every kind of
+//! runner.
 
 use std::io;
 
@@ -8,7 +9,7 @@ use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 use crate::{RunnerArch, RunnerOs};
 
-/// A runner of one system and architecture.
+/// A runner of one system and one architecture.
 pub(in super::super) struct RunnerMatrix {
     /// The system and how GitHub spells it.
     os: (RunnerOs, &'static str),
@@ -17,7 +18,7 @@ pub(in super::super) struct RunnerMatrix {
 }
 
 impl RunnerMatrix {
-    /// The runner picked by two indexes.
+    /// Creates the runner that two indexes pick.
     pub(in super::super) fn new(os: usize, arch: usize) -> Self {
         let systems = [
             (RunnerOs::Linux, "Linux"),
@@ -39,7 +40,7 @@ impl RunnerMatrix {
         }
     }
 
-    /// Runs a step that prints the runner context, and compares.
+    /// Runs a step that prints the runner context and compares it.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let yaml = concat!(

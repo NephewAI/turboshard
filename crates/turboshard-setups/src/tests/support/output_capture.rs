@@ -1,14 +1,14 @@
-//! What setups print, captured.
+//! This module captures what setups print.
 
 use std::io::{self, Write};
 use std::sync::{Arc, Mutex, PoisonError};
 
-/// A writer whose clones share one buffer, for what setups print.
+/// A writer whose clones share one buffer, which holds what setups print.
 #[derive(Debug, Clone, Default)]
 pub(super) struct OutputCapture(Arc<Mutex<Vec<u8>>>);
 
 impl OutputCapture {
-    /// Everything written so far, as text.
+    /// Returns everything written so far, as text.
     pub(super) fn read_contents(&self) -> String {
         let buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         String::from_utf8_lossy(&buffer).into_owned()

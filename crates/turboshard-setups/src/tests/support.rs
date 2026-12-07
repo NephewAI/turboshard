@@ -1,4 +1,5 @@
-//! A scratch repository to run setups in, with real `bash` and `node`.
+//! This module holds the scratch repository that the tests run setups in, with
+//! real `bash` and `node`.
 
 mod action_metadata;
 mod block_on_future;

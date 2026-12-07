@@ -1,4 +1,5 @@
-//! A shard's running setups: started, waited on, and finished.
+//! This module holds a shard's running setups, which are started, waited on and
+//! finished here.
 
 pub(crate) mod exports;
 mod launch;
@@ -25,10 +26,13 @@ use crate::expr::ConditionStatus;
 use crate::runner::SharedSetupState;
 use crate::runner::node::PostOutcome;
 
-/// A shard's setups, running; cheap to clone.
+/// # Running Setups
+///
+/// The setups of a shard while they run. It is cheap to clone, and every clone
+/// shares the same running setups.
 #[derive(Debug, Clone)]
 pub struct RunningSetups {
-    /// The shared state.
+    /// The state that all clones share.
     inner: Arc<RunningSetupsInner>,
 }
 
@@ -36,11 +40,12 @@ pub struct RunningSetups {
 struct RunningSetupsInner {
     /// What the setups share while they run.
     shared: Arc<SharedSetupState>,
-    /// Each started setup's result, once it has one.
+    /// The result of each started setup, once it has one.
     ready: BTreeMap<CapName, SetupFuture>,
-    /// The order exports merge in.
+    /// The order in which the exports of the setups merge.
     order: Vec<CapName>,
-    /// The tasks running the setups.
+    /// The handles of the tokio tasks that run the setups, which a cancel
+    /// aborts.
     handles: Vec<AbortHandle>,
 }
 
@@ -53,7 +58,10 @@ impl std::fmt::Debug for RunningSetupsInner {
 }
 
 impl RunningSetups {
-    /// Starts needed setups, skipping `provided`; needs a tokio runtime.
+    /// # Start Needed Setups
+    ///
+    /// Starts the needed setups and skips the `provided` ones. It must run
+    /// inside a tokio runtime.
     #[must_use]
     pub fn start_needed(
         plan: &SetupPlan,
@@ -70,20 +78,28 @@ impl RunningSetups {
         }
     }
 
-    /// When each setup started and finished; waits for the setups to settle.
+    /// # Setup Timings
+    ///
+    /// Returns when each setup started and finished, after waiting for the
+    /// setups to settle.
     pub async fn setup_timings(&self) -> Vec<SetupTiming> {
         let settled = join_all(self.inner.ready.values().cloned()).await;
         settled.into_iter().filter_map(|one| one.timing).collect()
     }
 
-    /// Every setup step's outputs, once the setups have settled.
+    /// # Setup Step Outputs
+    ///
+    /// Returns the outputs of every setup step, after the setups have settled.
     pub async fn step_outputs(&self) -> Vec<StepOutput> {
         join_all(self.inner.ready.values().cloned()).await;
         let steps = SharedSetupState::lock_cell(&self.inner.shared.steps);
         StepOutput::from_steps(&steps)
     }
 
-    /// Runs the post steps, last setup first; a cancel stops setups.
+    /// # Finish Post Steps
+    ///
+    /// Runs the post steps with the last setup first, and returns what became
+    /// of each. A cancelled status aborts the setups that still run.
     pub async fn finish_posts(
         &self,
         status: ConditionStatus,

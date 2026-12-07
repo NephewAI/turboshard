@@ -1,4 +1,5 @@
-//! Remote actions: downloaded at their commit into the tool cache, once.
+//! This module downloads remote actions at their commit into the tool cache,
+//! once, and re-exports the types that name them.
 
 mod slug;
 mod unpack;
@@ -21,18 +22,19 @@ mod tests;
 /// Where a remote action lives and how to get it.
 #[derive(Debug)]
 pub(crate) struct RemoteAction<'a> {
-    /// The repository.
+    /// The repository that holds the action.
     pub(crate) slug: RepoSlug,
-    /// The commit, tag or branch.
+    /// The commit, tag or branch of the action.
     pub(crate) at: String,
-    /// Where archives come from, if the run has a source.
+    /// Where archives come from, or `None` when the run has no source.
     pub(crate) zipballs: Option<&'a dyn ZipballSource>,
-    /// The tool cache, if the runner has one.
+    /// The directory of the runner's tool cache, or `None` when the runner has
+    /// none.
     pub(crate) tool_cache: Option<&'a Path>,
 }
 
 impl RemoteAction<'_> {
-    /// The directory for `owner/repo` at a ref under the tool cache.
+    /// Returns the directory for `owner/repo` at a ref under the tool cache.
     pub(crate) fn cache_dir(
         cache: &Path,
         owner: &RepoOwner,
@@ -47,7 +49,8 @@ impl RemoteAction<'_> {
             .join(at)
     }
 
-    /// The downloaded repository's root, downloading it when it isn't there.
+    /// Returns the root of the downloaded repository, downloading and unpacking
+    /// it when it is not in the cache.
     pub(crate) async fn ensure_checkout(&self) -> Result<PathBuf, SetupError> {
         let cache = self.tool_cache.ok_or_else(|| SetupError::NoToolCache {
             slug: self.slug.clone(),
@@ -74,7 +77,7 @@ impl RemoteAction<'_> {
         Ok(dir)
     }
 
-    /// The repository's archive at the ref.
+    /// Downloads the archive of the repository at the ref.
     async fn download_zipball(&self) -> Result<RepoZipball, SetupError> {
         let source = self.zipballs.ok_or_else(|| SetupError::NoClient {
             slug: self.slug.clone(),
@@ -88,7 +91,7 @@ impl RemoteAction<'_> {
         })
     }
 
-    /// Unpacks a zipball into `dir`, dropping its one top directory.
+    /// Unpacks a zipball into `dir`, dropping the archive's one top directory.
     pub(crate) fn unpack_zipball(
         zip: &RepoZipball,
         dir: &Path,

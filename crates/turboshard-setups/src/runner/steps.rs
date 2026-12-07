@@ -1,4 +1,4 @@
-//! Running a setup's steps in order.
+//! This module runs a setup's steps in order.
 
 use futures::future::BoxFuture;
 
@@ -11,7 +11,8 @@ use crate::expr::{ConditionStatus, ExprContext};
 use crate::runner::spec::{StepSpec, StepWork};
 
 impl SetupRun {
-    /// Runs `specs` from `start`; later steps run if their `if` says so.
+    /// Runs `specs` in order from the `start` status. A later step runs only if
+    /// its `if` says so.
     pub(crate) fn run_steps<'a>(
         &'a mut self,
         specs: &'a [StepSpec],
@@ -33,7 +34,7 @@ impl SetupRun {
         })
     }
 
-    /// Runs one step, recording its result.
+    /// Runs one step and records its result.
     async fn run_step(
         &mut self,
         spec: &StepSpec,
@@ -70,7 +71,8 @@ impl SetupRun {
         }
     }
 
-    /// Does what a step says.
+    /// Does the work that a step names, either running a script or using an
+    /// action.
     async fn perform_step_work(
         &mut self,
         spec: &StepSpec,

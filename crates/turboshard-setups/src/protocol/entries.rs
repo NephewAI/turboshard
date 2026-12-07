@@ -1,4 +1,5 @@
-//! The entries of a file command's file.
+//! This module holds the entries of a file command's file and how they are read
+//! and rendered.
 
 mod comparison;
 mod file;
@@ -11,17 +12,20 @@ pub use self::file::EntryFile;
 use super::entry_name::EntryName;
 use uuid::Uuid;
 
+/// # File Entry
+///
 /// One name and value of a file command's file.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct FileEntry {
-    /// The key.
+    /// The name of the entry, which is its key.
     pub name: EntryName,
-    /// The value, which may span lines.
+    /// The value of the entry, which may span several lines.
     pub value: String,
 }
 
 impl FileEntry {
-    /// A name and value as a heredoc, without copying them into an entry.
+    /// Renders a name and a value as a heredoc without copying them into an
+    /// entry.
     pub(super) fn render_heredoc(
         name: &str,
         value: &str,

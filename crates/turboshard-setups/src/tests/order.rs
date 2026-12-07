@@ -1,4 +1,5 @@
-//! A setup that reads another's output starts after it.
+//! This module checks that a setup that reads another setup's output starts
+//! after it.
 
 use bolero::check;
 

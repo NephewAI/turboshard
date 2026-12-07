@@ -1,4 +1,5 @@
-//! A run step and a node action seeing the environment they were started with.
+//! This module holds a run step and a node action that see the environment they
+//! were started with.
 
 use std::io;
 
@@ -7,14 +8,15 @@ use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
 use crate::{BaseEnv, SetupRecipe};
 
-/// An environment given to the setups, and the two processes that dump it.
+/// An environment given to the setups and the two processes that dump it.
 pub(in super::super) struct PassthroughCase {
-    /// What the setups start with.
+    /// The environment that the setups start with.
     env: BaseEnv,
 }
 
 impl PassthroughCase {
-    /// The runtime token, the repository and some more variables, as given.
+    /// Creates the case from the runtime token, the repository and some more
+    /// variables, as given.
     pub(in super::super) fn new(
         (token, repository): (&str, &str),
         more: &[(String, String)],
@@ -31,7 +33,7 @@ impl PassthroughCase {
         Self { env }
     }
 
-    /// The dumps as `NAME=value` entries.
+    /// Parses the dumps into `NAME=value` entries.
     fn parse_dump_entries(dump: &str) -> BaseEnv {
         dump.split('\0')
             .filter_map(|entry| entry.split_once('='))
@@ -55,7 +57,7 @@ impl PassthroughCase {
         )
     }
 
-    /// Runs both and checks each saw every variable unchanged.
+    /// Runs both processes and checks that each saw every variable unchanged.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         Self::write_env_dump_action(&repo)?;

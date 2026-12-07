@@ -1,4 +1,5 @@
-//! Properties of the `uses` targets the checks refuse.
+//! This module holds the properties of the `uses` targets that the checks
+//! refuse.
 
 use bolero::{check, one_value_of};
 use github_actions_models::common::Uses;

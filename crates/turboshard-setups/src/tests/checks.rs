@@ -1,4 +1,4 @@
-//! The static checks reject exactly the bad cases.
+//! This module checks that the static checks reject exactly the bad cases.
 
 use bolero::check;
 

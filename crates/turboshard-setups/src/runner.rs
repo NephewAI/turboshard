@@ -1,4 +1,5 @@
-//! Running a setup's steps: scripts, actions, and what they leave behind.
+//! This module runs a setup's steps: scripts, actions and the files and logs
+//! that they leave behind.
 
 mod action;
 mod composite;
@@ -30,8 +31,8 @@ pub(crate) use shared::SharedSetupState;
 
 use crate::protocol::EntryName;
 
-/// An action's inputs by name.
+/// The inputs of an action, by input name.
 pub(crate) type ActionInputs = BTreeMap<StepInput, String>;
 
-/// What a step or action wrote to its outputs.
+/// The outputs that a step or an action wrote, by output name.
 pub(crate) type StepOutputs = BTreeMap<EntryName, String>;

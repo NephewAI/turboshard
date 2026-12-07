@@ -1,39 +1,42 @@
-//! The contexts an expression can name.
+//! This module holds the names of the contexts that an expression can read.
 
 use std::fmt;
 use std::str::FromStr;
 
-/// A context an expression can read.
+/// # Expression Context Name
+///
+/// A context that an expression can read, such as `github` or `steps`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ContextName {
-    /// The run, from the `GITHUB_*` variables and the event.
+    /// The `github` context, from the `GITHUB_*` variables and the event.
     Github,
-    /// The runner.
+    /// The `runner` context.
     Runner,
-    /// The environment variables.
+    /// The `env` context, which holds the environment variables.
     Env,
-    /// The shard's matrix entry.
+    /// The `matrix` context, which holds the matrix entry of the shard.
     Matrix,
-    /// The steps that ran, by id.
+    /// The `steps` context, which holds the steps that ran by id.
     Steps,
-    /// The job's status.
+    /// The `job` context, which holds the status of the job.
     Job,
-    /// A composite action's inputs.
+    /// The `inputs` context, which holds the inputs of a composite action.
     Inputs,
-    /// Secrets, which `run` never supplies.
+    /// The `secrets` context, which `run` never supplies.
     Secrets,
-    /// Variables, which `run` never supplies.
+    /// The `vars` context, which `run` never supplies.
     Vars,
-    /// Other jobs' outputs, which `run` never supplies.
+    /// The `needs` context, which holds other jobs' outputs and which `run`
+    /// never supplies.
     Needs,
-    /// A matrix strategy's own values, which a shard job doesn't have.
+    /// The `strategy` context, which a shard job does not have.
     Strategy,
-    /// A context `run` doesn't know.
+    /// A context that `run` does not know.
     Unknown,
 }
 
 impl ContextName {
-    /// Every named context with the word that spells it.
+    /// Lists every named context with the word that spells it.
     const SPELLINGS: [(Self, &'static str); 11] = [
         (Self::Github, "github"),
         (Self::Runner, "runner"),
@@ -52,7 +55,10 @@ impl ContextName {
 impl FromStr for ContextName {
     type Err = std::convert::Infallible;
 
-    /// Reads a context's name without regard to case.
+    /// # Context Name Parser
+    ///
+    /// Reads the name of a context without regard to case. An unrecognized name
+    /// is `Unknown`.
     ///
     /// # Examples
     ///

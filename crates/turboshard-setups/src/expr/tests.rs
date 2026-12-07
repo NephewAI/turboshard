@@ -1,4 +1,5 @@
-//! Properties of expression evaluation by the Node helper.
+//! This module holds the properties of expression evaluation by the Node
+//! helper.
 
 use std::panic::AssertUnwindSafe;
 use std::sync::Arc;

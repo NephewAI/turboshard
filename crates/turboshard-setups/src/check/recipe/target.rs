@@ -1,4 +1,4 @@
-//! Where a `uses` points, whatever its ref.
+//! This module holds the place that a step's `uses` points at, local or remote.
 
 use std::fmt;
 
@@ -7,20 +7,21 @@ use github_actions_models::common::{LocalUses, RepositoryUses, Uses};
 use crate::fetch::{RepoName, RepoOwner};
 use turboshard_config::{ActionRef, ActionRefError};
 
-/// Where a `uses` points, whatever its ref.
+/// The place a `uses` points at, whatever its ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ActionTarget {
     /// A directory of the repository.
     Local(String),
-    /// A repository's directory at a ref.
+    /// A directory of a remote repository, at a ref.
     Remote {
-        /// Who owns it.
+        /// The owner of the repository.
         owner: RepoOwner,
-        /// Its name.
+        /// The name of the repository.
         repo: RepoName,
-        /// The action's directory.
+        /// The directory of the action inside the repository, or `None` for the
+        /// repository root.
         path: Option<String>,
-        /// The commit, tag or branch.
+        /// The commit, tag or branch to use.
         at: String,
     },
 }
@@ -40,7 +41,7 @@ impl TryFrom<&Uses> for ActionTarget {
 }
 
 impl ActionTarget {
-    /// The directory of the repository, which must be inside it.
+    /// Reads a local action path, which must stay inside the repository.
     fn read_local(local: &LocalUses) -> Result<Self, ActionRefError> {
         let given = || local.raw().to_owned();
         local
@@ -56,7 +57,8 @@ impl ActionTarget {
             })
     }
 
-    /// The repository action, whose names and ref must be there.
+    /// Reads a repository action, whose owner, name and ref must all be
+    /// present.
     fn read_remote(remote: &RepositoryUses) -> Result<Self, ActionRefError> {
         let given = || remote.raw().to_owned();
         let shape = || ActionRefError::Shape { given: given() };

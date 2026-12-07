@@ -1,4 +1,4 @@
-//! A composite action's steps and outputs.
+//! This module runs the steps of a composite action and reads its outputs.
 
 use std::sync::{Arc, Mutex};
 
@@ -16,20 +16,21 @@ use crate::runner::record::StepMap;
 use crate::runner::spec::StepSpec;
 use serde_json::json;
 
-/// A composite action being run by a `uses:` step.
+/// A composite action that a `uses:` step runs.
 pub(super) struct CompositeAction<'a> {
-    /// The step that uses it.
+    /// The step that uses the action.
     pub(super) step: &'a SetupStep<'a>,
-    /// Where it is.
+    /// The directory and metadata of the action.
     pub(super) action: &'a ActionDir,
-    /// How the runner names it.
+    /// How the runner names the action.
     pub(super) info: &'a ActionInfo,
-    /// Its steps.
+    /// The steps of the action.
     pub(super) composite: &'a Composite,
 }
 
 impl CompositeAction<'_> {
-    /// The level its steps run at: its inputs, path and the env around it.
+    /// Builds the level that the steps run at, from the action's inputs, its
+    /// path and the env around it.
     fn build_frame(&self, inputs: &ActionInputs) -> StepFrame {
         StepFrame {
             steps: Arc::new(Mutex::new(StepMap::new())),
@@ -46,7 +47,7 @@ impl CompositeAction<'_> {
         }
     }
 
-    /// Runs the steps, then reads the action's outputs.
+    /// Runs the steps of the action, then reads the action's outputs.
     pub(super) async fn run_composite(
         &self,
         run: &mut SetupRun,

@@ -1,4 +1,5 @@
-//! Steps that are skipped, fail or are let through.
+//! This module checks steps that are skipped, that fail or that are let
+//! through.
 
 use bolero::check;
 

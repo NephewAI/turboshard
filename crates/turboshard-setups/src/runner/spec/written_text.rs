@@ -1,14 +1,15 @@
-//! Step fields from the workflow models, as the text they were written in.
+//! This module turns step fields from the workflow models back into the text in
+//! which they were written.
 
 use github_actions_models::common::Env;
 use github_actions_models::common::expr::LoE;
 
 use crate::InvalidSetupError;
 
-/// Names with their texts.
+/// Names paired with their texts.
 pub(super) type KeyedPairs<K> = Vec<(K, String)>;
 
-/// A literal-or-expression string as text.
+/// Writes a literal-or-expression string as text.
 pub(super) fn write_string_text(value: &LoE<String>) -> String {
     match value {
         LoE::Expr(expr) => String::from(expr.as_curly()),
@@ -16,7 +17,8 @@ pub(super) fn write_string_text(value: &LoE<String>) -> String {
     }
 }
 
-/// A `continue-on-error` as text, none when it is a plain `false`.
+/// Writes a `continue-on-error` value as text, or `None` when it is a plain
+/// `false`.
 pub(super) fn write_tolerate_text(value: &LoE<bool>) -> Option<String> {
     match value {
         LoE::Expr(expr) => Some(String::from(expr.as_curly())),
@@ -25,7 +27,8 @@ pub(super) fn write_tolerate_text(value: &LoE<bool>) -> Option<String> {
     }
 }
 
-/// A map of values as keyed texts, or why it isn't one.
+/// Writes a map of values as keyed texts, or reports that the map is a single
+/// expression.
 pub(super) fn write_keyed_texts<K: From<String>>(
     map: &LoE<Env>,
 ) -> Result<KeyedPairs<K>, InvalidSetupError> {

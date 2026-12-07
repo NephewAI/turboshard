@@ -1,4 +1,4 @@
-//! Properties of key comparison.
+//! This module holds the properties of how entry names compare.
 
 use bolero::{check, one_value_of, produce};
 

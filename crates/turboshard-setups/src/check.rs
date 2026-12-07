@@ -1,4 +1,5 @@
-//! The checks a plan makes before any shard runs.
+//! This module holds the static checks that run on a plan's setups before any
+//! shard starts.
 
 mod actions;
 mod checker;

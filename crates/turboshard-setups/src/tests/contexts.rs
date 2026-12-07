@@ -1,4 +1,5 @@
-//! The contexts setups read: the runner, the matrix and the event.
+//! This module checks the contexts that setups read: the runner, the matrix and
+//! the event.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;

@@ -1,4 +1,4 @@
-//! Checking a defect's setups against the static checks.
+//! This module checks a defect's setups against the static checks.
 
 use std::io;
 
@@ -7,7 +7,8 @@ use crate::tests::support::test_repo::TestRepo;
 use crate::{CheckErrors, SetupPlan};
 
 impl SetupDefect {
-    /// Accepts a valid setup; else every problem is the defect's.
+    /// Accepts a valid setup, and otherwise requires that every problem is the
+    /// defect's.
     pub(in super::super::super) fn verify_defect_is_reported(
         self,
     ) -> io::Result<()> {
@@ -29,7 +30,8 @@ impl SetupDefect {
         }
     }
 
-    /// Every error is the defect's, named and printed in turn.
+    /// Asserts that every error is the defect's, naming it and printing it in
+    /// turn.
     fn assert_errors_name_defect(self, errors: &CheckErrors) {
         assert!(!errors.0.is_empty());
         let lines: Vec<String> =

@@ -1,4 +1,4 @@
-//! Which problem a defect should cause.
+//! This module holds which problem a defect should cause.
 
 use super::SetupDefect;
 use crate::InvalidSetupError as Problem;
@@ -6,7 +6,7 @@ use crate::{ContextName, InvalidSetupError};
 use turboshard_config::ActionRefError::{Docker, NotASha};
 
 impl SetupDefect {
-    /// Whether a problem is the one this defect should cause.
+    /// Returns whether a problem is the one that this defect should cause.
     pub(super) fn explains_problem(self, problem: &InvalidSetupError) -> bool {
         match (self, problem) {
             (
@@ -40,7 +40,7 @@ impl SetupDefect {
         }
     }
 
-    /// Whether this defect reads the context, which setups can't.
+    /// Returns whether this defect reads the context, which setups cannot do.
     fn reads_context(self, context: ContextName) -> bool {
         match self {
             Self::Secrets | Self::SecretCondition => {
@@ -55,7 +55,8 @@ impl SetupDefect {
         }
     }
 
-    /// What every message for this defect holds, when it names something.
+    /// Returns what every message for this defect holds, when it names
+    /// something.
     pub(in super::super::super) fn names_in_messages(
         self,
     ) -> Option<&'static str> {
@@ -73,7 +74,8 @@ impl SetupDefect {
 }
 
 impl SetupDefect {
-    /// How every message for this defect names its step; none when it has none.
+    /// Returns how every message for this defect names its step, or `None` when
+    /// it names none.
     pub(in super::super::super) fn names_step(self) -> Option<&'static str> {
         match self {
             Self::UnknownAfter

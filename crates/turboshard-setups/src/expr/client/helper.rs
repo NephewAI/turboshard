@@ -1,4 +1,5 @@
-//! A running helper: its process and the two ends of its pipes.
+//! This module holds a running expression helper: its Node process and the two
+//! ends of its pipes.
 
 use std::process::Stdio;
 
@@ -16,24 +17,24 @@ use crate::contexts::ExpressionHelper;
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum HelperReply<T> {
-    /// What the request evaluated to.
+    /// The value that the request evaluated to.
     Ok(T),
-    /// Why it didn't.
+    /// The reason that the helper could not evaluate the request.
     Error(String),
 }
 
-/// A running helper: its process and the two ends of its pipes.
+/// A running helper, made of its process and the two ends of its pipes.
 pub(super) struct HelperSession {
-    /// Killed when the session drops.
+    /// The Node process, which is killed when the session drops.
     _process: Child,
-    /// Requests, a line each.
+    /// The writer of requests, one JSON line each.
     requests: FramedWrite<ChildStdin, LinesCodec>,
-    /// Replies, a line each.
+    /// The reader of replies, one JSON line each.
     replies: FramedRead<ChildStdout, LinesCodec>,
 }
 
 impl HelperSession {
-    /// Starts the helper's Node process.
+    /// Starts the Node process of the helper and connects its pipes.
     pub(super) fn spawn_helper(
         helper: &ExpressionHelper,
     ) -> Result<Self, InvalidSetupError> {
@@ -65,7 +66,7 @@ impl HelperSession {
         self.receive_reply().await
     }
 
-    /// Writes a request as one line.
+    /// Writes a request as one JSON line.
     async fn send_request(
         &mut self,
         request: &HelperRequest<'_>,
@@ -78,7 +79,7 @@ impl HelperSession {
             .map_err(|error| InvalidSetupError::from_helper_failure(&error))
     }
 
-    /// Reads one reply line.
+    /// Reads one reply line and decodes it.
     async fn receive_reply<T: DeserializeOwned>(
         &mut self,
     ) -> Result<T, InvalidSetupError> {
@@ -95,7 +96,7 @@ impl HelperSession {
 }
 
 impl<T> HelperReply<T> {
-    /// The value, or the helper's reason for refusing.
+    /// Returns the value, or the reason that the helper gave for refusing.
     fn into_result(self) -> Result<T, InvalidSetupError> {
         match self {
             Self::Ok(value) => Ok(value),

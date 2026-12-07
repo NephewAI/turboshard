@@ -1,18 +1,18 @@
-//! Splitting text at its `${{ }}` expressions.
+//! This module splits text at its `${{ }}` expressions.
 
 use crate::InvalidSetupError;
 
-/// A piece of text: plain, or an expression's body.
+/// A piece of a text, which is either plain text or the body of an expression.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum TemplatePiece<'a> {
     /// Text outside any `${{ }}`.
     Plain(&'a str),
-    /// What lies between `${{` and `}}`.
+    /// The text between `${{` and `}}`.
     Expression(&'a str),
 }
 
 impl TemplatePiece<'_> {
-    /// The pieces of `text` in order.
+    /// Splits `text` into its plain and expression pieces, in order.
     pub(crate) fn split_template(
         text: &str,
     ) -> Result<Vec<TemplatePiece<'_>>, InvalidSetupError> {
@@ -37,7 +37,8 @@ impl TemplatePiece<'_> {
         Ok(pieces)
     }
 
-    /// Where the `}}` closing an expression starts, past any quoted `}}`.
+    /// Finds where the `}}` that closes an expression starts, skipping any `}}`
+    /// inside quotes.
     fn find_expression_end(text: &str) -> Option<usize> {
         let mut quoted = false;
         let mut chars = text.char_indices().peekable();

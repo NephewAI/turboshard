@@ -1,4 +1,4 @@
-//! The local actions a setup uses: they exist, run, and hold sound expressions.
+//! This module checks the local actions that a setup uses.
 
 use github_actions_models::action::Runs;
 use github_actions_models::common::If;
@@ -12,7 +12,8 @@ use crate::runner::node::NodeRuntime;
 use crate::runner::spec::StepSpec;
 
 impl SetupChecker<'_> {
-    /// Checks a local action once: it exists, runs and has sound expressions.
+    /// Checks a local action once, confirming that it exists, has a supported
+    /// runtime and holds sound expressions.
     pub(super) fn check_local_action(&mut self, at: &CheckPlace, path: &str) {
         let dir = self.root.join(path);
         if !self.seen.insert(dir.clone()) {
@@ -36,7 +37,8 @@ impl SetupChecker<'_> {
             .for_each(|p| self.report_problem(&at, p));
     }
 
-    /// Checks what an action runs: the kind, and the expressions in it.
+    /// Checks the kind of an action's `runs` section and the expressions inside
+    /// it.
     fn check_runs(
         &mut self,
         at: &CheckPlace,

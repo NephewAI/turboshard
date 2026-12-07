@@ -1,4 +1,4 @@
-//! Picking names and values out of what a run produced.
+//! This module picks names and values out of what a run produced.
 
 use std::collections::BTreeSet;
 
@@ -6,12 +6,12 @@ use turboshard_plan::CapName;
 
 use crate::SetupExports;
 
-/// Capability names as a set.
+/// Builds a set of capability names from strings.
 pub(in super::super) fn pick_caps(names: &[&str]) -> BTreeSet<CapName> {
     names.iter().map(|n| CapName::from(*n)).collect()
 }
 
-/// The value an export set has for a variable.
+/// Returns the value that an export set has for a variable.
 pub(in super::super) fn pick_env_of(
     exports: &SetupExports,
     name: &str,

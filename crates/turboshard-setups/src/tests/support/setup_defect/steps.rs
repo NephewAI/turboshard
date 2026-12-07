@@ -1,9 +1,10 @@
-//! The step YAML of the setup a defect makes bad.
+//! This module renders the step YAML of the setup that a defect makes bad.
 
 use super::SetupDefect;
 
 impl SetupDefect {
-    /// The script of a `run` step that has this defect, if it is one.
+    /// Returns the script of a `run` step that has this defect, if the defect
+    /// is one.
     fn render_run_script(self) -> Option<&'static str> {
         match self {
             Self::BadSyntax => Some("echo ${{ 1 + }}"),
@@ -20,7 +21,8 @@ impl SetupDefect {
         }
     }
 
-    /// The action a `uses` step that has this defect names, if it is one.
+    /// Returns the action that a `uses` step with this defect names, if the
+    /// defect is one.
     fn named_action(self) -> Option<&'static str> {
         match self {
             Self::MissingAction => Some("$/.github/actions/nope"),
@@ -33,7 +35,8 @@ impl SetupDefect {
         }
     }
 
-    /// The step YAML of a defect that is neither a script nor an action.
+    /// Returns the step YAML of a defect that is neither a script nor an
+    /// action.
     fn render_unusual_step_yaml(self) -> Option<&'static str> {
         match self {
             Self::DuplicateId => {
@@ -55,7 +58,7 @@ impl SetupDefect {
         }
     }
 
-    /// The step YAML of the setup `bad`.
+    /// Renders the step YAML of the setup `bad`.
     pub(super) fn render_step_yaml(self) -> String {
         if let Some(script) = self.render_run_script() {
             return format!("- shell: bash\n  run: {script}\n");

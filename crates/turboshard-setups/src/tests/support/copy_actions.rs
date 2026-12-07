@@ -1,4 +1,4 @@
-//! Copies of this repository's own actions into a scratch checkout.
+//! This module copies this repository's own actions into a scratch checkout.
 
 use std::io;
 use std::path::Path;

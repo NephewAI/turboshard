@@ -1,21 +1,22 @@
-//! The Node versions a JavaScript action may name in `runs.using`.
+//! This module holds the Node versions that a JavaScript action may name in
+//! `runs.using`.
 
 use std::str::FromStr;
 
-/// A Node version `runs.using` names.
+/// A Node version that `runs.using` names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum NodeRuntime {
-    /// `node20`.
+    /// The `node20` runtime.
     Node20,
-    /// `node24`.
+    /// The `node24` runtime.
     Node24,
 }
 
-/// A `runs.using` that names no Node version `run` can use.
+/// A `runs.using` value that names no Node version that `run` can use.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("`{using}` isn't `node20` or `node24`")]
 pub(crate) struct NodeRuntimeError {
-    /// What `using` said.
+    /// The value of `using` as written in the action.
     pub(crate) using: String,
 }
 

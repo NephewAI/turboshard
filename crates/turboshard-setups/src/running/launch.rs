@@ -1,4 +1,5 @@
-//! Starting the setups of a shard, each waiting on what it inherits from.
+//! This module starts the setups of a shard, each waiting on the setups it
+//! inherits from.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
@@ -13,7 +14,8 @@ use crate::running::settled::SettledSetup;
 use crate::running::task::SetupTask;
 
 impl RunningSetupsInner {
-    /// Starts every wanted setup in merge order, after what it waits on.
+    /// Starts every wanted setup in merge order, each after the setups it waits
+    /// on.
     pub(super) fn start_setups(
         plan: &SetupPlan,
         wanted: &BTreeSet<CapName>,
@@ -35,7 +37,7 @@ impl RunningSetupsInner {
         started
     }
 
-    /// Starts the task for `cap`, waiting on what it inherits from.
+    /// Starts the task for `cap`, which waits on the setups it inherits from.
     fn spawn_setup(
         &mut self,
         plan: &SetupPlan,

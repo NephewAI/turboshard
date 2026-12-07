@@ -1,4 +1,5 @@
-//! The `github` and `env` contexts and a process's env.
+//! This module builds the `github` and `env` context values and the environment
+//! of a process.
 
 use super::{ProcessEnv, RunContext, SetupContexts};
 use crate::running::exports::SetupExports;
@@ -7,7 +8,8 @@ use serde_json::{Value, json};
 use turboshard_plan::EnvVar;
 
 impl RunContext {
-    /// The `github` members that say who and which.
+    /// Returns the `github` members that say who ran the workflow and which run
+    /// it is.
     fn identity_members(&self) -> Value {
         json!({
             "actor": self.actor,
@@ -24,7 +26,7 @@ impl RunContext {
 }
 
 impl SetupContexts {
-    /// The `github` members for the trigger, the token and the action.
+    /// Returns the `github` members for the trigger, the token and the action.
     fn trigger_members(&self) -> Value {
         let run = &self.run;
         let shown = |path: &Option<std::path::PathBuf>| {
@@ -51,14 +53,15 @@ impl SetupContexts {
         })
     }
 
-    /// The `github` context.
+    /// Builds the `github` context.
     pub(in super::super) fn github_value(&self) -> Value {
         let parts = [self.run.identity_members(), self.trigger_members()];
         let members = parts.iter().filter_map(Value::as_object).flatten();
         Value::Object(members.map(|(k, v)| (k.clone(), v.clone())).collect())
     }
 
-    /// The `env` context: the run's variables, then what setups exported.
+    /// Builds the `env` context from the run's variables, then what the setups
+    /// exported.
     pub(in super::super) fn env_value(&self, exports: &SetupExports) -> Value {
         let given = self.env.0.iter().chain(&exports.env);
         Value::Object(
@@ -68,7 +71,8 @@ impl SetupContexts {
         )
     }
 
-    /// A process's env before a step adds its own: the run's, then the setups'.
+    /// Builds the environment of a process before a step adds its own, from the
+    /// run's variables then the setups' exports.
     pub(in super::super) fn process_env(
         &self,
         exports: &SetupExports,

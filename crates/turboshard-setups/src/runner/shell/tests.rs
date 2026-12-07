@@ -1,4 +1,4 @@
-//! Properties of the shells a step names.
+//! This module holds the properties of the shells that a step names.
 
 use std::path::PathBuf;
 
@@ -6,17 +6,18 @@ use bolero::check;
 
 use super::ScriptShell;
 
-/// A shell the runner knows by name: its program and script extension.
+/// A shell that the runner knows by name, with its program and script
+/// extension.
 struct KnownShell {
     /// What `shell:` says.
     name: &'static str,
     /// The program that runs the script.
     program: &'static str,
-    /// The script file's extension.
+    /// The extension of the script file.
     extension: &'static str,
 }
 
-/// Each shell the runner knows by name.
+/// Each shell that the runner knows by name.
 const KNOWN: [KnownShell; 4] = [
     KnownShell {
         name: "",

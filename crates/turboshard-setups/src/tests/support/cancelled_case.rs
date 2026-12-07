@@ -1,4 +1,5 @@
-//! Setups cancelled while the one they wait for is still running.
+//! This module holds the case in which setups are cancelled while the setup
+//! that they wait for still runs.
 
 use std::io;
 
@@ -6,18 +7,19 @@ use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
 use crate::{ConditionStatus, SetupRecipe};
 
-/// A slow setup, and two that wait for it in turn.
+/// A slow setup and two setups that wait for it in turn.
 pub(in super::super) struct CancelledCase(&'static str);
 
 impl CancelledCase {
-    /// The setup picked of the three to wait for, wrapping.
+    /// Creates the case that picks one of the three setups to wait for,
+    /// wrapping around.
     pub(in super::super) fn new(pick: usize) -> Self {
         let names = ["slow", "next", "last"];
         let at = pick.checked_rem(names.len()).unwrap_or(0);
         Self(names.get(at).copied().unwrap_or("slow"))
     }
 
-    /// Cancels the shard at once; what waited for the slow setup stops.
+    /// Cancels the shard at once, which stops what waited for the slow setup.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let slow = "- shell: bash\n  run: sleep 1\n";

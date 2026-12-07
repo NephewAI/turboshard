@@ -1,4 +1,5 @@
-//! Properties of reading a path file against a port of the runner's.
+//! This module holds the properties of reading a path file, checked against a
+//! port of the runner's reader.
 
 mod support;
 

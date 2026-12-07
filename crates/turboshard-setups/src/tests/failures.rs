@@ -1,4 +1,5 @@
-//! A failed setup fails only the readiness that includes it.
+//! This module checks that a failed setup fails only the readiness that
+//! includes it.
 
 use bolero::check;
 

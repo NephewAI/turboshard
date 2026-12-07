@@ -1,4 +1,4 @@
-//! The contract fixture actions, run end to end.
+//! This module runs the contract fixture actions end to end.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -10,24 +10,24 @@ use super::test_repo::TestRepo;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
 use secrecy::SecretString;
 
-/// The job token the run step was given.
+/// The job token that the run step was given.
 const TOKEN: &str = "contract-token";
 
-/// The contract fixture actions with one `who`.
+/// The contract fixture actions run with one `who` input.
 pub(in super::super) struct ContractCase {
-    /// The input written into every effect.
+    /// The input that every effect writes.
     who: String,
 }
 
 impl ContractCase {
-    /// A contract run for number `n`.
+    /// Creates the contract run for number `n`.
     pub(in super::super) fn new(n: u8) -> Self {
         Self {
             who: format!("who{n}"),
         }
     }
 
-    /// The setups: both actions, and a report that reads what they left.
+    /// Builds the setups: both actions and a report that reads what they left.
     fn build_contract_setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let who = [("who", self.who.as_str())];
         let report = concat!(
@@ -56,13 +56,13 @@ impl ContractCase {
         ])
     }
 
-    /// The `CONTRACT` lines of some output.
+    /// Parses the `CONTRACT` lines out of some output.
     fn parse_contract_lines(text: &str) -> BTreeSet<String> {
         let marked = text.lines().filter(|l| l.starts_with("CONTRACT "));
         marked.map(str::to_owned).collect()
     }
 
-    /// What the main steps print, as the runner documents.
+    /// Returns what the main steps print, as the runner documents it.
     fn main_lines(&self) -> BTreeSet<String> {
         let who = &self.who;
         [
@@ -80,7 +80,7 @@ impl ContractCase {
         .into()
     }
 
-    /// What the post steps print.
+    /// Returns what the post steps print.
     fn post_lines(&self) -> BTreeSet<String> {
         let who = &self.who;
         [
@@ -90,7 +90,7 @@ impl ContractCase {
         .into()
     }
 
-    /// Runs the setups and checks every effect, then the post steps.
+    /// Runs the setups, checks every effect and then checks the post steps.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         copy_actions(&repo, "contract")?;

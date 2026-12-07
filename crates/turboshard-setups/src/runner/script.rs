@@ -1,4 +1,4 @@
-//! A `run:` step: its script, shell and working directory.
+//! This module runs a `run:` step with its script, shell and working directory.
 
 use std::path::PathBuf;
 
@@ -9,18 +9,18 @@ use crate::runner::shell::ScriptShell;
 
 /// A `run:` step.
 pub(super) struct ScriptStep<'a> {
-    /// The step being run.
+    /// The step that is being run.
     pub(super) step: &'a SetupStep<'a>,
-    /// What to run.
+    /// The script text to run.
     pub(super) source: &'a String,
-    /// The shell it names, if any.
+    /// The shell that the step names, or `None` for the default.
     pub(super) shell: Option<&'a String>,
-    /// Its `working-directory`, if any.
+    /// The `working-directory` of the step, or `None` for the workspace.
     pub(super) directory: Option<&'a String>,
 }
 
 impl ScriptStep<'_> {
-    /// The shell the step names, or the default.
+    /// Resolves the shell that the step names, or the default shell.
     async fn resolve_shell(&self) -> Result<ScriptShell, SetupError> {
         Ok(match self.shell {
             Some(shell) => {
@@ -33,7 +33,8 @@ impl ScriptStep<'_> {
         })
     }
 
-    /// Where the step runs: its `working-directory` in the workspace.
+    /// Resolves the directory where the step runs, which is its
+    /// `working-directory` inside the workspace.
     async fn resolve_directory(
         &self,
         run: &SetupRun,

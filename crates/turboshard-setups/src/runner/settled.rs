@@ -1,4 +1,5 @@
-//! How a step ended, and whether the failure counts.
+//! This module holds how a step ended and whether its failure counts against
+//! the setup.
 
 use super::{StepFrame, StepOutputs};
 use crate::SetupError;
@@ -6,18 +7,18 @@ use crate::runner::log::RunLog;
 use crate::runner::record::{StepOutcome, StepRecord};
 use crate::runner::spec::StepSpec;
 
-/// A step's result, and the failure that may count against the setup.
+/// The result of a step and the failure that may count against the setup.
 pub(super) struct SettledStep {
-    /// What `steps.<id>` reads.
+    /// The result that `steps.<id>` reads.
     record: StepRecord,
-    /// What failed, if anything.
+    /// The failure, or `None` when the step did not fail.
     error: Option<SetupError>,
     /// Whether `continue-on-error` lets the failure pass.
     tolerated: bool,
 }
 
 impl SettledStep {
-    /// A step that didn't run.
+    /// Creates the result of a step that did not run.
     pub(super) fn build_skipped() -> Self {
         Self {
             record: StepRecord {
@@ -30,7 +31,7 @@ impl SettledStep {
         }
     }
 
-    /// A step that ran: its outputs, or its failure.
+    /// Creates the result of a step that ran, from its outputs or its failure.
     pub(super) fn from_result(
         result: Result<StepOutputs, SetupError>,
         tolerated: bool,
@@ -57,7 +58,8 @@ impl SettledStep {
         }
     }
 
-    /// Files the result under the step's id, and decides if the failure counts.
+    /// Files the result under the step's id and decides whether the failure
+    /// counts.
     pub(super) fn conclude_step(
         self,
         frame: &StepFrame,

@@ -1,4 +1,5 @@
-//! Properties of where remote actions land and how they unpack.
+//! This module holds the properties of where remote actions land and how they
+//! unpack.
 
 mod support;
 

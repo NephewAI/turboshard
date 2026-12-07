@@ -1,4 +1,4 @@
-//! A message the runner shows on the run page.
+//! This module holds a message that the runner shows on the run page.
 
 use actions_rs::WorkflowCommand;
 use actions_rs::annotation::Annotation as Placed;
@@ -7,27 +7,33 @@ use bolero_generator::TypeGenerator;
 use super::annotation_level::AnnotationLevel;
 use super::source_position::{SourceColumn, SourceLine};
 
-/// A message the runner shows on the run page, on a file's line if it has one.
+/// # Run Annotation
+///
+/// A message that the runner shows on the run page, attached to a line of a
+/// file when it has a position.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct RunAnnotation {
     /// A heading above the message.
     pub title: Option<String>,
-    /// The text.
+    /// The text of the message.
     pub message: String,
-    /// The file it is about.
+    /// The path of the file that the message is about.
     pub file: Option<String>,
-    /// The first line it is about.
+    /// The first line that the message is about.
     pub line: Option<SourceLine>,
-    /// The first column it is about.
+    /// The first column that the message is about.
     pub col: Option<SourceColumn>,
-    /// The last line it is about.
+    /// The last line that the message is about.
     pub end_line: Option<SourceLine>,
-    /// The last column it is about, which `actions-rs` writes with a column.
+    /// The last column that the message is about. `actions-rs` writes it only
+    /// together with a column.
     pub end_column: Option<SourceColumn>,
 }
 
 impl RunAnnotation {
-    /// An annotation with a message and nothing else.
+    /// # Run Annotation Constructor
+    ///
+    /// Creates an annotation that has a message and nothing else.
     #[must_use]
     pub const fn new(message: String) -> Self {
         Self {
@@ -41,7 +47,9 @@ impl RunAnnotation {
         }
     }
 
-    /// The same annotation under a heading.
+    /// # Annotation Title Setter
+    ///
+    /// Returns the same annotation under a heading.
     ///
     /// # Examples
     ///
@@ -58,7 +66,10 @@ impl RunAnnotation {
         self
     }
 
-    /// The command `actions-rs` writes for this annotation at a level.
+    /// # Annotation Command Renderer
+    ///
+    /// Renders the command that `actions-rs` writes for this annotation at a
+    /// level.
     #[must_use]
     pub fn render_command(&self, level: AnnotationLevel) -> WorkflowCommand {
         let placed = self

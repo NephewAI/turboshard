@@ -1,3 +1,4 @@
+//! This module holds the properties of line and column numbers.
 use bolero::check;
 
 use super::{SourceColumn, SourceLine};

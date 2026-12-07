@@ -1,4 +1,5 @@
-//! A step that prints a log group of its own, without a final newline.
+//! This module holds a step that prints a log group of its own, without a final
+//! newline.
 
 use std::io;
 
@@ -6,17 +7,18 @@ use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
-/// The title of a group a step prints itself.
+/// The title of a group that a step prints itself.
 pub(in super::super) struct GroupedLog(String);
 
 impl GroupedLog {
-    /// A group titled by the letters and digits of `title`.
+    /// Creates a group titled by the letters and digits of `title`.
     pub(in super::super) fn new(title: &str) -> Self {
         let kept = title.chars().filter(char::is_ascii_alphanumeric);
         Self(format!("t{}", kept.collect::<String>()))
     }
 
-    /// Runs the step and checks the setup's group holds the inner one plain.
+    /// Runs the step and checks that the setup's group holds the inner group as
+    /// plain lines.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let text = format!("::group::{0}\nbody {0}\n::endgroup::", self.0);

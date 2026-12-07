@@ -1,11 +1,14 @@
-//! A line or a column in a file or a log, counted from 1.
+//! This module holds a line number and a column number of a file or a log, both
+//! counted from 1.
 
 use std::fmt::{self, Display};
 
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
-/// A line number, from 1.
+/// # Source Line Number
+///
+/// A line number, counted from 1.
 #[derive(
     Debug,
     Clone,
@@ -20,7 +23,9 @@ use serde::{Deserialize, Serialize};
 )]
 pub struct SourceLine(pub u32);
 
-/// A column number, from 1.
+/// # Source Column Number
+///
+/// A column number, counted from 1.
 #[derive(
     Debug,
     Clone,
@@ -36,14 +41,16 @@ pub struct SourceLine(pub u32);
 pub struct SourceColumn(pub u32);
 
 impl From<usize> for SourceLine {
-    /// The line after this many whole lines, saturating.
+    /// Converts a count of whole lines before the line into the line number,
+    /// saturating at the maximum.
     fn from(count: usize) -> Self {
         Self(u32::try_from(count).unwrap_or(u32::MAX).saturating_add(1))
     }
 }
 
 impl From<usize> for SourceColumn {
-    /// The column after this many chars, saturating.
+    /// Converts a count of characters before the column into the column number,
+    /// saturating at the maximum.
     fn from(count: usize) -> Self {
         Self(u32::try_from(count).unwrap_or(u32::MAX).saturating_add(1))
     }

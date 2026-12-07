@@ -1,4 +1,5 @@
-//! Remote actions served from memory: fetched once, then reused.
+//! This module holds the remote actions that tests serve from memory, fetched
+//! once and then reused.
 
 use std::collections::BTreeSet;
 use std::io;
@@ -16,14 +17,14 @@ use crate::{ConditionStatus, RunnerArch, RunnerOs, SetupRecipe};
 pub(in super::super) struct FetchedCase {
     /// What the action is.
     remote: RemoteKind,
-    /// What its failure says, when it fails.
+    /// What its failure says, or `None` when the action does not fail.
     failure: Option<&'static str>,
-    /// The owner every archive of the case is served under.
+    /// The owner under which every archive of the case is served.
     owner: String,
 }
 
 impl FetchedCase {
-    /// Scenario `n`, wrapping.
+    /// Creates scenario `n`, wrapping around.
     pub(in super::super) fn new(n: usize) -> Self {
         let at = n.checked_rem(RemoteKind::ALL.len()).unwrap_or(0);
         let (remote, failure) = RemoteKind::ALL
@@ -37,7 +38,7 @@ impl FetchedCase {
         }
     }
 
-    /// The setups: the remote action, and one that reads its output.
+    /// Builds the setups: the remote action and one that reads its output.
     fn build_remote_setups(&self) -> io::Result<Vec<SetupRecipe>> {
         let uses = format!("{}/outer/act@{}", self.owner, "a".repeat(40));
         let report = concat!(
@@ -50,7 +51,7 @@ impl FetchedCase {
         ])
     }
 
-    /// Serves the archives of the outer and the inner repository.
+    /// Builds the archives of the outer and the inner repository for serving.
     fn build_served_archives(&self) -> ServedArchives {
         let (outer, inner) = ("a".repeat(40), "b".repeat(40));
         let files = self.remote.outer_files(&self.owner, &inner);
@@ -68,7 +69,7 @@ impl FetchedCase {
             .with_zipball(&format!("{}/inner", self.owner), &inner, second)
     }
 
-    /// One start of the setups over the repository's tool cache.
+    /// Starts the setups once over the repository's tool cache.
     async fn run_setups_once(
         &self,
         repo: &TestRepo,
@@ -94,7 +95,7 @@ impl FetchedCase {
         Ok(())
     }
 
-    /// Runs the setups twice over one tool cache, checking what each did.
+    /// Runs the setups twice over one tool cache and checks what each run did.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         repo.write_file("sub/mark.txt", "m")?;
@@ -105,7 +106,8 @@ impl FetchedCase {
         Ok(())
     }
 
-    /// What the scenario prints, which names the actions as the runner does.
+    /// Builds the lines that the scenario prints, which name the actions as the
+    /// runner does.
     fn build_expected_lines(&self) -> BTreeSet<String> {
         let owner = &self.owner;
         let inner = "b".repeat(40);

@@ -1,4 +1,5 @@
-//! The setups, checked, with the order they wait in.
+//! This module holds the checked setups together with the order in which they
+//! wait on each other.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -11,29 +12,24 @@ use super::error::CheckErrors;
 use crate::check::recipe::SetupRecipe;
 use crate::check::waits::SetupWaits;
 
-/// The setups, checked, with the order they wait in.
+/// # Checked Setup Plan
+///
+/// The setups of a run after the static checks passed, with each setup's waits
+/// and the order in which their exports merge.
 #[derive(Debug)]
 pub struct SetupPlan {
-    /// The setups by capability.
+    /// The setups by the capability they provide.
     setups: BTreeMap<CapName, Arc<SetupRecipe>>,
-    /// Each setup's waits.
+    /// The capabilities that each setup waits for.
     waits: SetupWaits,
-    /// The order to merge exports in.
+    /// The capabilities that have setups, in the order in which their exports
+    /// merge.
     order: Vec<CapName>,
 }
 
 impl SetupPlan {
-    /// Checks every setup against the repository at `root`; no shard has run.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use turboshard_setups::SetupPlan;
-    ///
-    /// let root = std::path::Path::new(".");
-    /// let plan = SetupPlan::check_setups(Vec::new(), root);
-    /// assert!(plan.is_ok());
-    /// ```
+    /// Checks every setup against the repository at `root` before any shard
+    /// runs.
     pub fn check_setups(
         setups: Vec<SetupRecipe>,
         root: &Path,
@@ -41,7 +37,8 @@ impl SetupPlan {
         SetupChecker::new(root).run_checks(setups)
     }
 
-    /// A plan of setups the checks passed, with their waits and merge order.
+    /// Creates a plan from setups that passed the checks, with their waits and
+    /// merge order.
     pub(super) fn new(
         setups: Vec<SetupRecipe>,
         waits: SetupWaits,
@@ -58,7 +55,8 @@ impl SetupPlan {
         }
     }
 
-    /// The setup for a capability, if it has one.
+    /// Returns the setup for a capability, or `None` when the capability has no
+    /// setup.
     pub(crate) fn setup_for(
         &self,
         capability: &CapName,
@@ -66,12 +64,14 @@ impl SetupPlan {
         self.setups.get(capability)
     }
 
-    /// The capabilities that have setups, in the order exports merge.
+    /// Returns the capabilities that have setups, in the order in which their
+    /// exports merge.
     pub(crate) fn merge_order(&self) -> &[CapName] {
         &self.order
     }
 
-    /// The needed setups and their waits, less the `provided` ones.
+    /// Returns the needed setups and everything they wait for, leaving out the
+    /// `provided` ones.
     pub(crate) fn resolve_needed_setups(
         &self,
         needs: &BTreeSet<CapName>,
@@ -81,7 +81,8 @@ impl SetupPlan {
         self.waits.collect_waited_setups(known.cloned(), provided)
     }
 
-    /// Every setup `capability` waits for, directly or not, in merge order.
+    /// Returns every setup that `capability` waits for, directly or not, in
+    /// merge order.
     pub(crate) fn collect_transitive_waits(
         &self,
         capability: &CapName,

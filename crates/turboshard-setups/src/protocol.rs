@@ -1,4 +1,5 @@
-//! The runner's file and log protocols, written and read.
+//! This module holds the protocols of the runner's files and log, in both the
+//! written and the read direction.
 
 mod action_output;
 mod annotation;
@@ -22,21 +23,26 @@ pub use self::path_file::PathFile;
 pub use self::runner_file::RunnerFile;
 pub use self::source_position::{SourceColumn, SourceLine};
 
-/// The runner's protocol over a log and its file commands.
+/// # Runner Protocol
+///
+/// The runner's protocol over a log and its file commands. The type parameters
+/// are the log and the file types.
 #[derive(Debug)]
 pub struct RunnerProtocol<L, F> {
-    /// Stdout, where workflow commands go.
+    /// The stdout log, where workflow commands go.
     pub log: L,
-    /// `GITHUB_OUTPUT`.
+    /// The `GITHUB_OUTPUT` file.
     pub outputs: F,
-    /// `GITHUB_STEP_SUMMARY`.
+    /// The `GITHUB_STEP_SUMMARY` file.
     pub summary: F,
-    /// `GITHUB_PATH`.
+    /// The `GITHUB_PATH` file.
     pub path: F,
 }
 
 impl<L, F> RunnerProtocol<L, F> {
-    /// A protocol over a log and the three files, whatever they are.
+    /// # Runner Protocol Constructor
+    ///
+    /// Creates a protocol over a log and the three files, whatever they are.
     pub const fn new(log: L, outputs: F, summary: F, path: F) -> Self {
         Self {
             log,

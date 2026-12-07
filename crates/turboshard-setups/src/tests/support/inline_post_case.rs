@@ -1,4 +1,5 @@
-//! Inline `post:` steps: judged by the shard's status, last setup first.
+//! This module holds inline `post:` steps, which the shard's status judges,
+//! with the last setup first.
 
 use std::io;
 
@@ -7,16 +8,17 @@ use super::post_if::PostIf;
 use super::test_repo::TestRepo;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
 
-/// A setup's post step, with one `if`, and the status the shard ends in.
+/// The post step of a setup, with one `if`, and the status in which the shard
+/// ends.
 pub(in super::super) struct InlinePostCase {
-    /// How the shard ends.
+    /// The status in which the shard ends.
     status: ConditionStatus,
-    /// The post step's `if`.
+    /// The `if` of the post step.
     kind: PostIf,
 }
 
 impl InlinePostCase {
-    /// The case picked by a status index and an `if` index.
+    /// Creates the case from a status index and an `if` index.
     pub(in super::super) fn new(status: usize, kind: usize) -> Self {
         let statuses = [
             ConditionStatus::Success,
@@ -32,7 +34,8 @@ impl InlinePostCase {
         }
     }
 
-    /// Runs one setup with a step and an inline post step, then finishes.
+    /// Runs one setup with a step and an inline post step, then finishes the
+    /// shard.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let name = self.kind.safe_dir_name();
@@ -64,17 +67,17 @@ impl InlinePostCase {
 
 /// Two setups, the first slower, whose post steps print what the first wrote.
 pub(in super::super) struct PostOrderCase {
-    /// The value the first setup's step writes to its outputs.
+    /// The value that the step of the first setup writes to its outputs.
     value: u8,
 }
 
 impl PostOrderCase {
-    /// A case whose output is `v<value>`.
+    /// Creates a case whose output is `v<value>`.
     pub(in super::super) fn new(value: u8) -> Self {
         Self { value }
     }
 
-    /// Runs both setups, finishes a passing shard, and checks the reads.
+    /// Runs both setups, finishes a passing shard and checks the reads.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let value = format!("v{}", self.value);
@@ -106,7 +109,7 @@ impl PostOrderCase {
     }
 }
 
-/// The lines the post steps printed.
+/// Returns the lines that the post steps printed.
 fn post_lines(repo: &TestRepo) -> Vec<String> {
     repo.printed_output()
         .lines()

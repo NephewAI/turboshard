@@ -1,4 +1,5 @@
-//! A step's file commands and process.
+//! This module holds the files and the process of one step, where its file
+//! commands are written.
 
 mod effects;
 mod process;
@@ -15,15 +16,16 @@ use effects::StepFileTexts;
 pub(crate) use effects::StepEffects;
 pub(crate) use process::ProcessSpec;
 
-/// The files one step's commands write to.
+/// The files that the commands of one step write to.
 #[derive(Debug)]
 pub(crate) struct StepFiles {
-    /// The directory holding them, private to the user and removed on drop.
+    /// The directory that holds the files. It is private to the user and
+    /// removed when dropped.
     dir: tempfile::TempDir,
 }
 
 impl StepFiles {
-    /// Fresh, empty files in a new directory under `temp`.
+    /// Creates empty files in a new directory under `temp`.
     pub(crate) async fn create_in_temp(
         temp: &Path,
     ) -> Result<Self, SetupError> {
@@ -51,17 +53,17 @@ impl StepFiles {
         Ok(files)
     }
 
-    /// A file in the step's directory.
+    /// Returns the path of a file in the step's directory.
     fn file_in_dir(&self, name: &str) -> PathBuf {
         self.dir.path().join(name)
     }
 
-    /// Where the step's script goes.
+    /// Returns the path where the step's script is written.
     pub(crate) fn script_path(&self, extension: &str) -> PathBuf {
         self.file_in_dir(&format!("script.{extension}"))
     }
 
-    /// The variables that point a step at its files.
+    /// Returns the variables that point a step at its files.
     pub(crate) fn step_variables(&self) -> [(&'static str, String); 5] {
         let shown = |name: &str| self.file_in_dir(name).display().to_string();
         [
@@ -98,7 +100,7 @@ impl StepFiles {
             .map_err(SetupError::from_io_context(format!("start `{what}`")))
     }
 
-    /// The text of one of the files.
+    /// Reads the text of one of the files.
     async fn read_text_file(&self, name: &str) -> Result<String, SetupError> {
         let path = self.file_in_dir(name);
         let bytes = tokio::fs::read(&path).await.map_err(

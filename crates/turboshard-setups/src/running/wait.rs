@@ -1,4 +1,4 @@
-//! Waiting for the setups a task or shard needs.
+//! This module waits for the setups that a task or shard needs.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +10,10 @@ use crate::error::FailedSetupError;
 use crate::running::exports::SetupExports;
 
 impl RunningSetups {
-    /// Waits for every needed setup; one with no setup is ready.
+    /// # Wait For Setups
+    ///
+    /// Waits for every needed setup and merges their exports. A capability with
+    /// no setup counts as ready.
     pub async fn wait_for(
         &self,
         needs: &BTreeSet<CapName>,

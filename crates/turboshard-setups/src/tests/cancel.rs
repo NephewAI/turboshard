@@ -1,4 +1,5 @@
-//! A cancelled shard stops its setups, and what waits on them says so.
+//! This module checks that a cancelled shard stops its setups and that whatever
+//! waits on them says so.
 
 use bolero::check;
 

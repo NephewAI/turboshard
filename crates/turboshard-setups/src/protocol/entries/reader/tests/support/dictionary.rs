@@ -1,8 +1,9 @@
-//! The runner's ordinal ignore-case dictionary.
+//! This module ports the runner's dictionary, which compares names ordinally
+//! and ignores case.
 
 use super::EntryPairs;
 
-/// The entries as the runner's dictionary keeps them, sorted.
+/// Builds the entries as the runner's dictionary keeps them, sorted.
 pub(in super::super) fn build_dictionary(
     entries: &[(String, String)],
     ignore_case: bool,
@@ -25,7 +26,7 @@ pub(in super::super) fn build_dictionary(
     kept
 }
 
-/// A character upper-cased when that is one character.
+/// Upper-cases a character when the result is one character.
 fn uppercase_character(character: char) -> char {
     let mut upper = character.to_uppercase();
     match (upper.next(), upper.next()) {

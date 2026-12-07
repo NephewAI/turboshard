@@ -1,4 +1,5 @@
-//! Post steps: queued by `main`, run at the end of the shard.
+//! This module holds the post steps that `main` queues and the shard runs at
+//! its end.
 
 use std::sync::Arc;
 use std::time::Instant;
@@ -12,41 +13,45 @@ use crate::runner::log::RunLog;
 use crate::runner::scope::ScopeCell;
 use crate::runner::{QueuedPost, SetupRun, SharedSetupState};
 
-/// A post step waiting for the end of the shard.
+/// A post step of a JavaScript action that waits for the end of the shard.
 pub(crate) struct PostStep {
-    /// The capability it belongs to.
+    /// The capability that the post step belongs to.
     pub(crate) capability: CapName,
-    /// The action.
+    /// The action that queued the post step.
     action: NodeAction,
-    /// Its `post` file.
+    /// The `post` file of the action.
     file: String,
-    /// Its `post-if`.
+    /// The `post-if` condition text, or `None` when it is absent.
     condition: Option<String>,
-    /// What the earlier phases saved.
+    /// The state that the earlier phases saved.
     state: StateValues,
-    /// The capability's env and path.
+    /// The env and path of the capability.
     scope: ScopeCell,
 }
 
-/// What became of a post step.
+/// # Post Step Result
+///
+/// What became of a post step: it passed, was skipped or failed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PostResult {
-    /// It ran and passed.
+    /// The post step ran and passed.
     Succeeded,
-    /// Its `post-if` was false.
+    /// The `post-if` condition of the post step was false, so it did not run.
     Skipped,
-    /// It ran and failed.
+    /// The post step ran and failed, with the reason.
     Failed(String),
 }
 
+/// # Post Step Outcome
+///
 /// A post step and what became of it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PostOutcome {
-    /// The capability it belongs to.
+    /// The capability that the post step belongs to.
     pub capability: CapName,
     /// The action as `uses` named it, or `steps` for a `post:` group.
     pub action: String,
-    /// What became of it.
+    /// What became of the post step.
     pub result: PostResult,
 }
 
@@ -74,7 +79,7 @@ impl SetupRun {
 }
 
 impl PostStep {
-    /// Runs the post step if its `post-if` holds for the shard's `status`.
+    /// Runs the post step if its `post-if` holds for the status of the shard.
     pub(crate) async fn run_post_step(
         mut self,
         shared: Arc<SharedSetupState>,
@@ -100,7 +105,7 @@ impl PostStep {
         }
     }
 
-    /// Judges the `post-if`, then runs the `post` file.
+    /// Judges the `post-if` condition and then runs the `post` file.
     async fn run_post_file(
         &mut self,
         run: &mut SetupRun,

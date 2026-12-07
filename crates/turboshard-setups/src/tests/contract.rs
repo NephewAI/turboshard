@@ -1,4 +1,4 @@
-//! The repository's contract fixture actions, run through setups.
+//! This module runs the repository's contract fixture actions through setups.
 
 use bolero::check;
 

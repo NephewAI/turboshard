@@ -1,4 +1,5 @@
-//! A failing step with an `if` and a `continue-on-error`, and what follows.
+//! This module holds a failing step with an `if` and a `continue-on-error`, and
+//! the step that follows.
 
 use std::io;
 
@@ -6,31 +7,33 @@ use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
-/// A failing step written with one of several `if`s and tolerances.
+/// A failing step written with one of several `if` values and tolerances.
 pub(in super::super) struct TolerantSetup {
-    /// Which `if`: none, `false`, an expression that holds, one that doesn't.
+    /// Which `if` is written: none, `false`, an expression that holds or one
+    /// that does not.
     when: usize,
-    /// Which `continue-on-error`: none, `true`, an expression, `false`.
+    /// Which `continue-on-error` is written: none, `true`, an expression or
+    /// `false`.
     tolerate: usize,
 }
 
 impl TolerantSetup {
-    /// The failing step written by two indexes.
+    /// Creates the failing step from two indexes.
     pub(in super::super) fn new(when: usize, tolerate: usize) -> Self {
         Self { when, tolerate }
     }
 
-    /// Whether the failing step runs.
+    /// Returns whether the failing step runs.
     fn is_failing_step_run(&self) -> bool {
         self.when == 0 || self.when == 2
     }
 
-    /// Whether its failure is let through.
+    /// Returns whether the failure of the step is let through.
     fn is_failure_tolerated(&self) -> bool {
         self.tolerate == 1 || self.tolerate == 2
     }
 
-    /// The steps: the failing one, then one that reports on it.
+    /// Builds the steps: the failing one and then one that reports on it.
     fn build_steps_yaml(&self) -> String {
         let when = [
             "",
@@ -58,7 +61,7 @@ impl TolerantSetup {
         )
     }
 
-    /// Runs the steps and checks how the failing one is recorded and judged.
+    /// Runs the steps and checks how the failing step is recorded and judged.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         repo.write_file("sub/mark.txt", "m")?;

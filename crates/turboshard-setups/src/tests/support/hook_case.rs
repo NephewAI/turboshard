@@ -1,4 +1,5 @@
-//! A node action with a `pre-if`, a `post-if` and a phase that may fail.
+//! This module holds a node action with a `pre-if`, a `post-if` and a phase
+//! that may fail.
 
 use std::io;
 
@@ -6,7 +7,7 @@ use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
 use crate::{ConditionStatus, PostResult, SetupRecipe};
 
-/// The `pre-if` lines: none, `true`, `false`, `success()`.
+/// The `pre-if` lines: none, `true`, `false` and `success()`.
 const PRE: [&str; 4] = [
     "",
     "  pre-if: true\n",
@@ -14,7 +15,7 @@ const PRE: [&str; 4] = [
     "  pre-if: success()\n",
 ];
 
-/// The `post-if` lines: none, `true`, `false`, one that fails when read.
+/// The `post-if` lines: none, `true`, `false` and one that fails when read.
 const POST: [&str; 4] = [
     "",
     "  post-if: true\n",
@@ -22,18 +23,19 @@ const POST: [&str; 4] = [
     "  post-if: fromJSON('{')\n",
 ];
 
-/// A node action's hooks: its two conditions and which phase fails.
+/// The hooks of a node action: its two conditions and which phase fails.
 pub(in super::super) struct HookCase {
-    /// Which `pre-if` is written: none, `true`, `false`, `success()`.
+    /// Which `pre-if` is written: none, `true`, `false` or `success()`.
     pre_if: usize,
-    /// Which `post-if`: none, `true`, `false`, one that fails when read.
+    /// Which `post-if` is written: none, `true`, `false` or one that fails when
+    /// read.
     post_if: usize,
-    /// Which phase exits 1: none, `pre`, `post`.
+    /// Which phase exits with 1: none, `pre` or `post`.
     fail: usize,
 }
 
 impl HookCase {
-    /// The hooks picked by three indexes.
+    /// Creates the hooks picked by three indexes.
     pub(in super::super) fn new(
         pre_if: usize,
         post_if: usize,
@@ -72,17 +74,19 @@ impl HookCase {
         Ok(())
     }
 
-    /// Whether `pre` runs: unless its `pre-if` is false.
+    /// Returns whether `pre` runs, which is the case unless its `pre-if` is
+    /// false.
     fn is_pre_run(&self) -> bool {
         self.pre_if != 2
     }
 
-    /// Whether the setup fails: a `pre` that runs and fails.
+    /// Returns whether the setup fails, which is the case when `pre` runs and
+    /// fails.
     fn fails_in_pre(&self) -> bool {
         self.is_pre_run() && self.fail == 1
     }
 
-    /// What the post step ends as, when one is registered.
+    /// Returns what the post step ends as, when one is registered.
     fn post_result(&self) -> Option<PostResult> {
         let failed = |text: &str| PostResult::Failed(text.into());
         Some(match (self.post_if, self.fail) {
@@ -94,7 +98,7 @@ impl HookCase {
         })
     }
 
-    /// Runs the action, finishes the shard, and checks every phase.
+    /// Runs the action, finishes the shard and checks every phase.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         self.write_hook_action(&repo)?;

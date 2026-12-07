@@ -1,4 +1,5 @@
-//! The action a level of steps runs, as the runner names it.
+//! This module holds how the runner names the action that a level of steps
+//! runs.
 
 use std::path::{Path, PathBuf};
 use turboshard_config::StepId;
@@ -6,19 +7,23 @@ use turboshard_config::StepId;
 use crate::check::recipe::ActionTarget;
 use serde_json::{Value, json};
 
-/// The action a level runs, as `github.action*` and `GITHUB_ACTION*` say.
+/// The action that a level runs, as the `github.action*` context members and
+/// the `GITHUB_ACTION*` variables describe it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct ActionInfo {
-    /// `github.action`: the step's id, else a name made from the action's.
+    /// The `github.action` value, which is the step's id or else a name made
+    /// from the action's location.
     name: String,
-    /// Where its files are.
+    /// The directory that holds the action's files.
     path: PathBuf,
-    /// `owner/repo` and the ref of a remote action.
+    /// The `owner/repo` and the ref of a remote action, or `None` for a local
+    /// action.
     origin: Option<(String, String)>,
 }
 
 impl ActionInfo {
-    /// The action a step with this id uses, found at `path`.
+    /// Creates the info of the action that a step with this id uses, found at
+    /// `path`.
     pub(crate) fn from_uses(
         id: Option<&StepId>,
         target: &ActionTarget,
@@ -47,12 +52,12 @@ impl ActionInfo {
         }
     }
 
-    /// Where the action's files are.
+    /// Returns the directory that holds the action's files.
     pub(crate) fn action_path(&self) -> &Path {
         &self.path
     }
 
-    /// The `github` context with this action's members set.
+    /// Returns the `github` context with this action's members set.
     pub(crate) fn github_context(&self, base: &Value) -> Value {
         let (repository, git_ref) = (self.origin.as_ref())
             .map_or((None, None), |(repository, git_ref)| {
@@ -73,7 +78,8 @@ impl ActionInfo {
         )
     }
 
-    /// The `GITHUB_ACTION*` variables a step of this action starts with.
+    /// Returns the `GITHUB_ACTION*` variables that a step of this action starts
+    /// with.
     pub(crate) fn env_variables(&self) -> Vec<(String, String)> {
         let set =
             |name: &str, value: &str| (String::from(name), String::from(value));

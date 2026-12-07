@@ -1,11 +1,12 @@
-//! Properties of splitting text at its expressions.
+//! This module holds the properties of splitting text at its `${{ }}`
+//! expressions.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::TemplatePiece;
 
-/// A part of an expression's body.
+/// A part of the body of an expression.
 #[derive(Debug, TypeGenerator)]
 enum BodyPart {
     /// Text with no quote and no brace.
@@ -15,7 +16,7 @@ enum BodyPart {
 }
 
 impl BodyPart {
-    /// The part as written in an expression.
+    /// Renders the part as it is written in an expression.
     fn render_part(&self) -> String {
         match self {
             Self::Bare(text) => {
@@ -29,17 +30,17 @@ impl BodyPart {
     }
 }
 
-/// Plain text, then an expression.
+/// Plain text followed by an expression.
 #[derive(Debug, TypeGenerator)]
 struct TextBeforeExpression {
     /// The text before the expression.
     before: String,
-    /// The expression's body.
+    /// The parts of the body of the expression.
     parts: Vec<BodyPart>,
 }
 
 impl TextBeforeExpression {
-    /// The plain text, which holds no `$`, and the body.
+    /// Renders the plain text, which holds no `$`, and the expression body.
     fn render_text_and_body(&self) -> (String, String) {
         let body = self.parts.iter().map(BodyPart::render_part).collect();
         (self.before.replace('$', ""), body)

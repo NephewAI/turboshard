@@ -1,4 +1,5 @@
-//! What a shard's setups read from the run: contexts and output targets.
+//! This module holds what a shard's setups read from the run: the contexts, the
+//! log sink and the output targets.
 
 mod base_env;
 mod context_values;
@@ -26,32 +27,36 @@ pub use runner_context::{
 
 pub(super) use base_env::ProcessEnv;
 
-/// What a shard's setups read from the run, and where their output goes.
+/// # Setup Contexts
+///
+/// Everything that a shard's setups read from the run, and the places where
+/// their output goes. Build it with [`SetupContexts::new`] and the `with_*`
+/// methods.
 #[derive(Clone)]
 pub struct SetupContexts {
     /// The run's `GITHUB_*` values.
     pub(super) run: RunContext,
     /// The runner's `RUNNER_*` values.
     pub(super) runner: RunnerContext,
-    /// The environment steps start from.
+    /// The environment that steps start from.
     pub(super) env: BaseEnv,
-    /// The matrix entry.
+    /// The matrix entry of the shard, as JSON.
     pub(super) matrix: Value,
-    /// The event payload.
+    /// The event payload, or `null` when the run has none.
     pub(super) event: Value,
-    /// The real step summary.
+    /// The file that receives each step's `GITHUB_STEP_SUMMARY`, if any.
     pub(super) summary: Option<PathBuf>,
-    /// For downloading remote actions.
+    /// The source that downloads remote actions, if any.
     pub(super) zipballs: Option<Arc<dyn ZipballSource>>,
-    /// Where logs go.
+    /// Where the log lines of the setups go.
     pub(super) sink: LogSink,
-    /// The run step's `github-token`, which `github.token` reads.
+    /// The `github-token` of the run step, which `github.token` reads.
     pub(super) token: Option<SecretString>,
-    /// Where steps run.
+    /// The directory where steps run.
     pub(super) workspace: PathBuf,
-    /// Where steps keep their files.
+    /// The directory where steps keep their files.
     pub(super) temp: PathBuf,
-    /// The Node helper that evaluates expressions.
+    /// The Node helper that evaluates expressions, if any.
     pub(super) expressions: Option<ExpressionHelper>,
 }
 
@@ -64,7 +69,10 @@ impl fmt::Debug for SetupContexts {
 }
 
 impl SetupContexts {
-    /// The contexts for a shard from the run step's env; reads the event file.
+    /// # Setup Contexts Constructor
+    ///
+    /// Creates the contexts of a shard from the environment of the run step. It
+    /// reads the event file named by the run, when there is one.
     pub fn new(
         run: RunContext,
         runner: RunnerContext,
@@ -93,13 +101,17 @@ impl SetupContexts {
         })
     }
 
-    /// Makes `github.token` this token, which the log never shows.
+    /// # Github Token Setter
+    ///
+    /// Makes `github.token` this token. The log never shows it.
     #[must_use]
     pub fn with_token(mut self, token: SecretString) -> Self {
         self.token = Some(token);
         self
     }
 
+    /// # Zipball Source Setter
+    ///
     /// Downloads remote actions from this source.
     #[must_use]
     pub fn with_zipballs(mut self, zipballs: Arc<dyn ZipballSource>) -> Self {
@@ -107,6 +119,8 @@ impl SetupContexts {
         self
     }
 
+    /// # Step Summary Setter
+    ///
     /// Appends each step's `GITHUB_STEP_SUMMARY` to this file.
     #[must_use]
     pub fn with_summary(mut self, summary: PathBuf) -> Self {
@@ -114,13 +128,17 @@ impl SetupContexts {
         self
     }
 
-    /// Prints logs to this sink.
+    /// # Log Sink Setter
+    ///
+    /// Prints the logs to this sink.
     #[must_use]
     pub fn with_sink(mut self, sink: LogSink) -> Self {
         self.sink = sink;
         self
     }
 
+    /// # Expression Helper Setter
+    ///
     /// Evaluates expressions with this helper.
     #[must_use]
     pub fn with_expressions(mut self, helper: ExpressionHelper) -> Self {

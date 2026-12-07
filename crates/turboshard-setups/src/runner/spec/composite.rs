@@ -1,4 +1,4 @@
-//! A step from a composite action's `steps:`.
+//! This module builds a step spec from a composite action's `steps:`.
 
 use crate::expr::write_condition_text;
 use github_actions_models::action::{
@@ -14,7 +14,7 @@ use crate::InvalidSetupError;
 use crate::check::recipe::ActionTarget;
 
 impl StepSpec {
-    /// The step from a composite action's `steps:`.
+    /// Builds the step spec from a step of a composite action's `steps:`.
     pub(crate) fn from_action(
         step: &ActionStep,
     ) -> Result<Self, InvalidSetupError> {

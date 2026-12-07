@@ -1,14 +1,17 @@
-//! The environment setups inherit.
+//! This module holds the environment that setups inherit from the run step.
 
 use std::collections::BTreeMap;
 use std::fmt;
 use turboshard_plan::EnvVar;
 
-/// The environment setups inherit: the run step's own, every variable.
+/// # Inherited Environment
+///
+/// The environment that setups inherit, which is every variable of the run
+/// step's own environment.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct BaseEnv(pub BTreeMap<EnvVar, String>);
 
-/// The environment a process starts with.
+/// The environment that a process starts with, by variable name.
 pub(in super::super) type ProcessEnv = BTreeMap<EnvVar, String>;
 
 impl fmt::Debug for BaseEnv {

@@ -1,4 +1,5 @@
-//! The file commands a protocol writes.
+//! This module writes the file commands of a protocol: outputs, the step
+//! summary and the path.
 
 use std::io::Write;
 use std::path::Path;
@@ -12,7 +13,10 @@ use crate::SetupError;
 use uuid::Uuid;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
-    /// Sets an output, in heredoc form so no value can end its entry early.
+    /// # Set Output
+    ///
+    /// Sets an output in heredoc form, so that no value can end its entry
+    /// early.
     ///
     /// # Examples
     ///
@@ -37,7 +41,9 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         self.set_named_output(output.output_name(), value)
     }
 
-    /// Sets an output by any name, in heredoc form like `set_output`.
+    /// # Set Named Output
+    ///
+    /// Sets an output by any name, in the heredoc form that `set_output` uses.
     pub fn set_named_output(
         &mut self,
         name: &str,
@@ -47,7 +53,10 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         Ok(self.outputs.write_all(entry.as_bytes())?)
     }
 
-    /// Sets an output to a value's single-line JSON, which `fromJSON` reads.
+    /// # Set JSON Output
+    ///
+    /// Sets an output to the single-line JSON of a value, which `fromJSON`
+    /// reads.
     pub fn set_json<T: Serialize>(
         &mut self,
         output: ActionOutput,
@@ -56,7 +65,9 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         self.set_output(output, &serde_json::to_string(value)?)
     }
 
-    /// Appends Markdown to the step summary, ending it with a line break.
+    /// # Append Summary
+    ///
+    /// Appends Markdown to the step summary and ends it with a line break.
     pub fn append_summary(&mut self, markdown: &str) -> Result<(), SetupError> {
         let text = markdown;
         let ending = if text.ends_with('\n') { "" } else { "\n" };
@@ -65,7 +76,10 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
             .write_all(format!("{text}{ending}").as_bytes())?)
     }
 
-    /// Puts a directory on the `PATH` of the steps that follow.
+    /// # Add Path Directory
+    ///
+    /// Puts a directory on the `PATH` of the steps that follow. The directory
+    /// must be non-empty text without line breaks.
     pub fn add_path(&mut self, directory: &Path) -> Result<(), SetupError> {
         let text = directory
             .to_str()

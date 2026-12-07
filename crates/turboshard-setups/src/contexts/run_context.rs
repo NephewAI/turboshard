@@ -1,4 +1,4 @@
-//! The workflow run, as the `github` context reads it.
+//! This module holds the workflow run as the `github` context reads it.
 
 use std::path::PathBuf;
 
@@ -8,57 +8,66 @@ use turboshard_plan::{Event, RunAttempt, RunId, Sha};
 
 use crate::SetupError;
 
-/// The run's number in its workflow, from 1.
+/// # Run Number
+///
+/// The number of the run in its workflow, counting from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub struct RunNumber(pub u64);
 
-/// The workflow run, from the `GITHUB_*` variables.
+/// # Workflow Run Context
+///
+/// The workflow run, as read from the `GITHUB_*` variables. A field is `None`
+/// when its variable is not set.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunContext {
-    /// `GITHUB_REPOSITORY`.
+    /// The `GITHUB_REPOSITORY` variable, as `owner/name`.
     pub repository: Option<String>,
-    /// `GITHUB_REPOSITORY_OWNER`.
+    /// The `GITHUB_REPOSITORY_OWNER` variable.
     pub repository_owner: Option<String>,
-    /// `GITHUB_ACTOR`.
+    /// The `GITHUB_ACTOR` variable, the user that started the run.
     pub actor: Option<String>,
-    /// `GITHUB_TRIGGERING_ACTOR`.
+    /// The `GITHUB_TRIGGERING_ACTOR` variable, the user that started this
+    /// attempt.
     pub triggering_actor: Option<String>,
-    /// `GITHUB_JOB`.
+    /// The `GITHUB_JOB` variable, the ID of the current job.
     pub job: Option<String>,
-    /// `GITHUB_WORKFLOW`.
+    /// The `GITHUB_WORKFLOW` variable, the workflow's name.
     pub workflow: Option<String>,
-    /// `GITHUB_RUN_NUMBER`.
+    /// The `GITHUB_RUN_NUMBER` variable.
     pub run_number: Option<RunNumber>,
-    /// `GITHUB_BASE_REF`, set on pull requests only.
+    /// The `GITHUB_BASE_REF` variable, set on pull requests only.
     pub base_ref: Option<String>,
-    /// `GITHUB_API_URL`.
+    /// The `GITHUB_API_URL` variable, the URL of the GitHub API.
     pub api_url: Option<String>,
-    /// `GITHUB_SERVER_URL`.
+    /// The `GITHUB_SERVER_URL` variable, the URL of the GitHub server.
     pub server_url: Option<String>,
-    /// `GITHUB_RUN_ID`.
+    /// The `GITHUB_RUN_ID` variable.
     pub run_id: Option<RunId>,
-    /// `GITHUB_RUN_ATTEMPT`.
+    /// The `GITHUB_RUN_ATTEMPT` variable.
     pub run_attempt: Option<RunAttempt>,
-    /// `GITHUB_WORKFLOW_REF`.
+    /// The `GITHUB_WORKFLOW_REF` variable.
     pub workflow_ref: Option<String>,
-    /// `GITHUB_EVENT_NAME`.
+    /// The `GITHUB_EVENT_NAME` variable.
     pub event_name: Option<String>,
-    /// `GITHUB_EVENT_PATH`, the file holding the event's payload.
+    /// The `GITHUB_EVENT_PATH` variable, the file that holds the event's
+    /// payload.
     pub event_path: Option<PathBuf>,
-    /// `GITHUB_SHA`.
+    /// The `GITHUB_SHA` variable, the commit that triggered the run.
     pub sha: Option<String>,
-    /// `GITHUB_REF`.
+    /// The `GITHUB_REF` variable, the full ref that triggered the run.
     pub git_ref: Option<String>,
-    /// `GITHUB_REF_NAME`.
+    /// The `GITHUB_REF_NAME` variable, the short name of the ref.
     pub ref_name: Option<String>,
-    /// `GITHUB_HEAD_REF`, set on pull requests only.
+    /// The `GITHUB_HEAD_REF` variable, set on pull requests only.
     pub head_ref: Option<String>,
-    /// `GITHUB_WORKSPACE`, where the repository is checked out.
+    /// The `GITHUB_WORKSPACE` variable, the directory where the repository is
+    /// checked out.
     pub workspace: Option<PathBuf>,
 }
 
 impl From<&RunContext> for turboshard_plan::RunContext {
-    /// The run the planner knows; a local run gets zeros and empty text.
+    /// Converts the run into the one the planner knows. A missing value becomes
+    /// zero or empty text.
     ///
     /// # Examples
     ///
@@ -91,7 +100,8 @@ impl From<&RunContext> for turboshard_plan::RunContext {
 }
 
 impl RunContext {
-    /// The event payload, `null` when the run has none.
+    /// Reads the event payload from the event file, or returns `null` when the
+    /// run has none.
     pub(super) fn read_event(&self) -> Result<Value, SetupError> {
         let Some(path) = self.event_path.as_ref().filter(|path| path.is_file())
         else {

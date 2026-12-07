@@ -1,4 +1,5 @@
-//! Properties of setups: real actions, ordering, failure and the checks.
+//! This module holds the properties of setups: real actions, ordering, failure
+//! and the checks.
 
 mod cancel;
 mod checks;

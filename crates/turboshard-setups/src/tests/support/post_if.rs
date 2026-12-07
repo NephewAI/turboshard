@@ -1,27 +1,28 @@
-//! A post action's `post-if`, and the action that has one.
+//! This module holds the `post-if` of a post action and the action that has
+//! one.
 
 use std::io;
 
 use super::test_repo::TestRepo;
 use crate::ConditionStatus;
 
-/// A post action's `post-if`.
+/// The `post-if` of a post action.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(in super::super) enum PostIf {
-    /// `success()`.
+    /// The `success()` condition.
     Success,
-    /// `failure()`.
+    /// The `failure()` condition.
     Failure,
-    /// `always()`.
+    /// The `always()` condition.
     Always,
-    /// `cancelled()`.
+    /// The `cancelled()` condition.
     Cancelled,
-    /// None written, so `always()`.
+    /// No condition is written, so the default `always()` applies.
     Default,
 }
 
 impl PostIf {
-    /// Every kind.
+    /// Lists every kind.
     pub(in super::super) const ALL: [Self; 5] = [
         Self::Success,
         Self::Failure,
@@ -30,7 +31,7 @@ impl PostIf {
         Self::Default,
     ];
 
-    /// A directory-safe name.
+    /// Returns a name that is safe to use as a directory.
     pub(in super::super) fn safe_dir_name(self) -> &'static str {
         match self {
             Self::Success => "success",
@@ -41,7 +42,7 @@ impl PostIf {
         }
     }
 
-    /// The `post-if` line, if any.
+    /// Returns the `post-if` line, if there is one.
     fn render_post_if_line(self) -> &'static str {
         match self {
             Self::Success => "  post-if: success()\n",
@@ -52,7 +53,8 @@ impl PostIf {
         }
     }
 
-    /// The `if` a steps `post:` entry writes for this kind, if any.
+    /// Returns the `if` that an entry of a steps `post:` writes for this kind,
+    /// if there is one.
     pub(in super::super) fn write_condition_text(self) -> Option<&'static str> {
         match self {
             Self::Success => Some("success()"),
@@ -63,7 +65,7 @@ impl PostIf {
         }
     }
 
-    /// Whether the post step runs when the shard ends with `status`.
+    /// Returns whether the post step runs when the shard ends with `status`.
     pub(in super::super) fn runs_when_shard_ends(
         self,
         status: ConditionStatus,
@@ -76,7 +78,7 @@ impl PostIf {
         }
     }
 
-    /// Writes a JavaScript action whose post prints `POST <tag>`.
+    /// Writes a JavaScript action whose post step prints `POST <tag>`.
     pub(in super::super) fn write_post_action(
         self,
         repo: &TestRepo,

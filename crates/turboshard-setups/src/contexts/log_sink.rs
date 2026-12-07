@@ -1,4 +1,4 @@
-//! Where a setup's log lines go.
+//! This module holds the sink that receives the log lines of the setups.
 
 use std::fmt;
 use std::io::Write;
@@ -7,11 +7,14 @@ use std::sync::{Arc, Mutex, PoisonError};
 use actions_rs::WorkflowCommand;
 use secrecy::{ExposeSecret, SecretString};
 
-/// Where a setup's group of log lines goes, whole, so groups never interleave.
+/// # Log Sink
+///
+/// Receives the groups of log lines of the setups. Each group is written whole,
+/// so groups never interleave.
 #[derive(Clone)]
 pub struct LogSink(Arc<Mutex<LogWriter>>);
 
-/// Anything logs can be written to.
+/// Any writer that logs can be written to.
 type LogWriter = Box<dyn Write + Send>;
 
 impl fmt::Debug for LogSink {
@@ -21,7 +24,8 @@ impl fmt::Debug for LogSink {
 }
 
 impl<W: Write + Send + 'static> From<W> for LogSink {
-    /// Writes to the writer, such as stdout where the runner reads commands.
+    /// Writes to the given writer, such as the stdout that the runner reads
+    /// commands from.
     fn from(writer: W) -> Self {
         Self(Arc::new(Mutex::new(Box::new(writer))))
     }
@@ -40,7 +44,7 @@ impl LogSink {
         });
     }
 
-    /// Writes the text as one piece.
+    /// Writes the text as one piece, without another write in between.
     pub(in super::super) fn write_piece(&self, text: &str) {
         let mut writer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         writer.write_all(text.as_bytes()).ok();

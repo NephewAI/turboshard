@@ -1,4 +1,5 @@
-//! Unpacking a zipball through a staging directory.
+//! This module unpacks a zipball into a staging directory and moves it into
+//! place.
 
 use std::io;
 use std::path::Path;
@@ -7,11 +8,12 @@ use zip::read::root_dir_common_filter;
 
 use super::zipball::RepoZipball;
 
-/// A directory an archive is unpacked into before it takes its place.
+/// A directory that an archive is unpacked into before it takes its place.
 pub(super) struct UnpackStaging(tempfile::TempDir);
 
 impl UnpackStaging {
-    /// A new staging directory next to `dir`, removed unless published.
+    /// Creates a staging directory next to `dir`, which is removed unless it is
+    /// published.
     pub(super) fn stage_beside(dir: &Path) -> io::Result<Self> {
         let parent = dir.parent().unwrap_or(dir);
         std::fs::create_dir_all(parent)?;
@@ -21,7 +23,8 @@ impl UnpackStaging {
             .map(Self)
     }
 
-    /// Unpacks the archive here, dropping its one top directory.
+    /// Unpacks the archive into the staging directory, dropping its one top
+    /// directory.
     pub(super) fn extract_zipball(&self, zip: &RepoZipball) -> io::Result<()> {
         zip::ZipArchive::new(io::Cursor::new(zip.0.clone()))
             .and_then(|mut archive| {

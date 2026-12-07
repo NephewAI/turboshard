@@ -1,4 +1,5 @@
-//! JavaScript actions: `node` on `pre`, `main` and `post`.
+//! This module runs JavaScript actions with `node` through their `pre`, `main`
+//! and `post` files.
 
 mod post;
 mod runtime;
@@ -23,26 +24,27 @@ pub use post::{PostOutcome, PostResult};
 pub(crate) use post::PostStep;
 pub(crate) use runtime::NodeRuntime;
 
-/// The values `STATE_*` carry from one phase of an action to the next.
+/// The values that `STATE_*` variables carry from one phase of an action to the
+/// next, by name.
 type StateValues = BTreeMap<EntryName, String>;
 
-/// A JavaScript action's pieces that every phase shares.
+/// The pieces of a JavaScript action that every phase shares.
 #[derive(Clone)]
 pub(crate) struct NodeAction {
-    /// The action's directory.
+    /// The directory of the action.
     dir: PathBuf,
-    /// Its `INPUT_*` variables.
+    /// The `INPUT_*` variables of the action, by input name.
     inputs: ActionInputs,
-    /// The level it ran at.
+    /// The level of steps that the action runs at.
     frame: StepFrame,
-    /// The env of the step that used it.
+    /// The env of the step that used the action.
     env: Vec<(EnvVar, String)>,
-    /// What to call it.
+    /// The label that names the action in logs and errors.
     label: String,
 }
 
 impl NodeAction {
-    /// The `INPUT_*` variable for each input.
+    /// Returns the `INPUT_*` variable for each input.
     fn input_env(&self) -> impl Iterator<Item = (String, String)> + '_ {
         self.inputs.iter().map(|(name, value)| {
             let upper = name.0.replace(' ', "_").to_uppercase();
@@ -52,7 +54,8 @@ impl NodeAction {
 }
 
 impl SetupRun {
-    /// Runs a JavaScript action: `pre`, `main`, and registers `post`.
+    /// Runs a JavaScript action by running its `pre` file, its `main` file and
+    /// then queueing its `post` file.
     pub(crate) async fn run_node(
         &mut self,
         step: &SetupStep<'_>,
@@ -90,7 +93,8 @@ impl SetupRun {
         Ok(main?.outputs)
     }
 
-    /// Whether a `pre-if` or `post-if` holds; absent means `always()`.
+    /// Judges a `pre-if` or `post-if` condition, where an absent condition
+    /// means `always()`.
     async fn condition_holds(
         &self,
         action: &NodeAction,
@@ -105,7 +109,7 @@ impl SetupRun {
             .await?)
     }
 
-    /// Runs one `node` file of the action, keeping the state it saves.
+    /// Runs one `node` file of the action and keeps the state that it saves.
     async fn run_phase(
         &mut self,
         action: &NodeAction,

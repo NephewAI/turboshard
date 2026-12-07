@@ -1,4 +1,5 @@
-//! The Node helper that evaluates expressions, one per shard.
+//! This module holds the client of the Node helper that evaluates expressions,
+//! with one helper per shard.
 
 use std::path::Path;
 
@@ -15,41 +16,42 @@ use super::ConditionStatus;
 use crate::InvalidSetupError;
 use crate::contexts::ExpressionHelper;
 
-/// How the helper reads a request's text.
+/// How the helper reads the text of a request.
 #[derive(Debug, Clone, Copy, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum HelperMode {
-    /// A step's `if`, as a bool.
+    /// The text is a step's `if`, which the helper evaluates to a bool.
     Condition,
-    /// Text with every `${{ }}` replaced.
+    /// The text is a template in which the helper replaces every `${{ }}`.
     Interpolate,
 }
 
-/// One request line to the helper.
+/// One request line that is sent to the helper.
 #[derive(Debug, Serialize)]
 pub(crate) struct HelperRequest<'a> {
-    /// The expression or text.
+    /// The expression or the template text.
     pub(super) text: &'a str,
-    /// How to read it.
+    /// How the helper reads the text.
     pub(super) mode: HelperMode,
-    /// What `success()` and friends judge.
+    /// The job status that `success()` and similar functions judge.
     pub(super) status: ConditionStatus,
-    /// Where `hashFiles` looks.
+    /// The directory where `hashFiles` looks.
     pub(super) workspace: &'a Path,
-    /// The contexts, by name.
+    /// The contexts that the expression can read, by name.
     pub(super) contexts: &'a Value,
 }
 
-/// The helper of a shard, started by its first request.
+/// The helper of a shard, which the first request starts.
 pub(crate) struct ExprClient {
-    /// Where to find Node and the script, when the launcher said.
+    /// The locations of Node and of the script, or `None` when the launcher did
+    /// not set them.
     helper: Option<ExpressionHelper>,
-    /// The session, once started.
+    /// The running helper session, once it has started.
     session: OnceCell<Mutex<HelperSession>>,
 }
 
 impl ExprClient {
-    /// A client that starts `helper` when first asked.
+    /// Creates a client that starts `helper` when it is first asked.
     pub(crate) const fn new(helper: Option<ExpressionHelper>) -> Self {
         Self {
             helper,
@@ -57,7 +59,7 @@ impl ExprClient {
         }
     }
 
-    /// Sends a request and reads its reply.
+    /// Sends a request to the helper and reads its reply.
     pub(super) async fn ask_session<T: DeserializeOwned>(
         &self,
         request: &HelperRequest<'_>,
@@ -69,7 +71,7 @@ impl ExprClient {
         session.lock().await.exchange_request(request).await
     }
 
-    /// Starts the helper's Node process.
+    /// Starts the Node process of the helper.
     fn start_session(&self) -> Result<Mutex<HelperSession>, InvalidSetupError> {
         let helper = self.helper.as_ref().ok_or_else(|| {
             InvalidSetupError::from_helper_failure(

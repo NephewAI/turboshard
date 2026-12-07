@@ -1,4 +1,5 @@
-//! A step reading the run's identity from the `github` context.
+//! This module holds a step that reads the identity of the run from the
+//! `github` context.
 
 use std::io;
 
@@ -9,7 +10,7 @@ use crate::SetupRecipe;
 use crate::{RunContext, RunNumber};
 use secrecy::SecretString;
 
-/// A step that prints the members it reads from the `github` context.
+/// A step that prints the members that it reads from the `github` context.
 const STEP: &str = concat!(
     "- shell: bash\n  env:\n",
     "    OWNER: ${{ github.repository_owner }}\n",
@@ -27,18 +28,19 @@ const STEP: &str = concat!(
     "    do echo \"IDENT $name=${!name}\"; done\n"
 );
 
-/// The run's identity: made of letters and digits so one line holds each.
+/// The identity of the run, made of letters and digits so that one line holds
+/// each member.
 pub(in super::super) struct IdentityCase {
-    /// Owner, actor, triggering actor, job, workflow, base ref and token.
+    /// The owner, actor, triggering actor, job, workflow, base ref and token.
     words: [String; 7],
-    /// The run's number.
+    /// The number of the run.
     number: u64,
     /// Whether the run step had a `github-token`.
     token: bool,
 }
 
 impl IdentityCase {
-    /// An identity from any texts, keeping their letters and digits.
+    /// Creates an identity from any texts, keeping their letters and digits.
     pub(in super::super) fn new(
         words: &[String; 7],
         number: u64,
@@ -55,7 +57,7 @@ impl IdentityCase {
         }
     }
 
-    /// Sets the identity these words and number describe.
+    /// Sets the identity that these words and this number describe.
     fn set_identity_on_run(&self, run: &mut RunContext) {
         let [owner, actor, trigger, job, workflow, base, _] = &self.words;
         run.repository_owner = Some(String::from(owner.as_str()));
@@ -67,7 +69,7 @@ impl IdentityCase {
         run.run_number = Some(RunNumber(self.number));
     }
 
-    /// Runs a step that prints the context's identity members.
+    /// Runs a step that prints the identity members of the context.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         let mut scene = SceneBuilder::from_repo(&repo)
@@ -89,7 +91,7 @@ impl IdentityCase {
         Ok(())
     }
 
-    /// Checks each printed member, and that the token was masked first.
+    /// Checks each printed member and that the token was masked first.
     fn verify_printed_members(&self, printed: &str) {
         let [owner, actor, trigger, job, workflow, base, token] = &self.words;
         let shown = if self.token { token.as_str() } else { "" };

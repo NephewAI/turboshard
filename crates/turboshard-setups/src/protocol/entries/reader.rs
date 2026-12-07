@@ -1,4 +1,4 @@
-//! A file command's file read entry by entry.
+//! This module reads a file command's file entry by entry.
 
 use super::FileEntry;
 use crate::SetupError;
@@ -7,24 +7,25 @@ use crate::protocol::entry_name::EntryName;
 
 /// Reads a file command's file entry by entry, the way the runner does.
 pub(super) struct EntryReader<'a> {
-    /// The lines with their numbers from 1.
+    /// The lines of the file, paired with their zero-based index.
     lines: std::iter::Enumerate<std::str::Split<'a, char>>,
 }
 
 impl<'a> EntryReader<'a> {
-    /// A reader over a file's text, whose last line break ends the last line.
+    /// Creates a reader over the text of a file, where the last line break ends
+    /// the last line.
     pub(super) fn new(text: &'a str) -> Self {
         Self {
             lines: text.split('\n').enumerate(),
         }
     }
 
-    /// The line number, from 1, as a `SourceLine`.
+    /// Returns the one-based line number for a zero-based line index.
     fn number_line(index: usize) -> SourceLine {
         SourceLine::from(index)
     }
 
-    /// The entry of a `name=value` line.
+    /// Reads the entry of a `name=value` line.
     fn parse_pair(index: usize, line: &str) -> Result<FileEntry, SetupError> {
         let bad = || SetupError::BadEntry {
             line: Self::number_line(index),
@@ -37,7 +38,8 @@ impl<'a> EntryReader<'a> {
         })
     }
 
-    /// The entry of a `name<<DELIMITER` line and the lines up to the delimiter.
+    /// Reads the entry of a `name<<DELIMITER` line and the lines up to the
+    /// delimiter.
     fn parse_heredoc(
         &mut self,
         index: usize,

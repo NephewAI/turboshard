@@ -1,4 +1,5 @@
-//! A pool's provided setups are never resolved, even when a needed one waits.
+//! This module checks that the setups a pool provides are never resolved, even
+//! when a needed setup waits on one.
 
 use std::collections::BTreeSet;
 use std::io;

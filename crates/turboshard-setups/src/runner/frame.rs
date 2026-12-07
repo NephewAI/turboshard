@@ -1,4 +1,4 @@
-//! One level of steps, and the step being run at it.
+//! This module holds one level of steps and the step being run at that level.
 
 use std::sync::{Arc, Mutex};
 
@@ -12,33 +12,34 @@ use crate::runner::record::StepMap;
 use crate::runner::spec::StepSpec;
 use serde_json::Value;
 
-/// One level of steps: the top of a setup, or a composite action's body.
+/// One level of steps, which is either the top of a setup or the body of a
+/// composite action.
 #[derive(Clone)]
 pub(crate) struct StepFrame {
-    /// The results `steps.<id>` reads at this level.
+    /// The results that `steps.<id>` reads at this level.
     pub(crate) steps: Arc<Mutex<StepMap>>,
-    /// A composite action's inputs.
+    /// The inputs of the composite action, or `None` at the top of a setup.
     pub(crate) inputs: Option<Value>,
-    /// The running action.
+    /// The action that is running, or `None` at the top of a setup.
     pub(crate) action: Option<ActionInfo>,
     /// The env of the `uses` steps around this level.
     pub(crate) env: Vec<(EnvVar, String)>,
 }
 
-/// A step being run, with what its expressions read.
+/// A step that is being run, with what its expressions read.
 pub(crate) struct SetupStep<'a> {
-    /// What to call it.
+    /// The label that names the step in logs and errors.
     pub(crate) label: &'a String,
-    /// Its level.
+    /// The level that the step belongs to.
     pub(crate) frame: &'a StepFrame,
-    /// What its expressions read.
+    /// The context that the step's expressions read.
     pub(crate) cx: &'a ExprContext,
-    /// Its env, evaluated.
+    /// The env of the step, with its expressions evaluated.
     pub(crate) env: Vec<(EnvVar, String)>,
 }
 
 impl From<Arc<Mutex<StepMap>>> for StepFrame {
-    /// A level with no results yet, reading `steps.<id>` from these.
+    /// Creates a level with no results yet, reading `steps.<id>` from these.
     fn from(steps: Arc<Mutex<StepMap>>) -> Self {
         Self {
             steps,
@@ -50,7 +51,7 @@ impl From<Arc<Mutex<StepMap>>> for StepFrame {
 }
 
 impl<'a> SetupStep<'a> {
-    /// A step of `spec` at `frame`, with its env evaluated.
+    /// Creates a step of `spec` at `frame` and evaluates its env.
     pub(crate) async fn evaluate_env(
         spec: &StepSpec,
         label: &'a String,

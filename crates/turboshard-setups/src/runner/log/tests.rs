@@ -1,4 +1,4 @@
-//! Properties of the held-back log.
+//! This module holds the properties of the log that a setup holds back.
 
 use bolero::check;
 

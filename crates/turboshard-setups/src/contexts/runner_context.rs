@@ -1,4 +1,4 @@
-//! The runner, as the `runner` context reads it.
+//! This module holds the runner as the `runner` context reads it.
 
 use std::fmt;
 use std::path::PathBuf;
@@ -7,58 +7,69 @@ use std::str::FromStr;
 use bolero_generator::TypeGenerator;
 use serde_json::{Value, json};
 
-/// A runner value that is none of the ones GitHub sets.
+/// # Runner Value Error
+///
+/// A runner variable whose value is none of the ones that GitHub sets.
 #[derive(Debug, thiserror::Error)]
 #[error("expected {0}")]
 pub struct RunnerValueError(&'static str);
 
+/// # Runner Debug Flag
+///
 /// Whether the job was re-run with debug logging.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerDebug {
-    /// `RUNNER_DEBUG` is `1`.
+    /// The `RUNNER_DEBUG` variable is `1`.
     On,
-    /// Anything else.
+    /// The `RUNNER_DEBUG` variable is anything else or not set.
     Off,
 }
 
-/// The runner's operating system, from `RUNNER_OS`.
+/// # Runner Operating System
+///
+/// The operating system of the runner, from the `RUNNER_OS` variable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerOs {
-    /// `Linux`.
+    /// The `Linux` value.
     Linux,
-    /// `Windows`.
+    /// The `Windows` value.
     Windows,
-    /// `macOS`.
+    /// The `macOS` value.
     MacOs,
 }
 
-/// The runner's architecture, from `RUNNER_ARCH`.
+/// # Runner Architecture
+///
+/// The architecture of the runner, from the `RUNNER_ARCH` variable.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RunnerArch {
-    /// `X86`.
+    /// The `X86` value.
     X86,
-    /// `X64`.
+    /// The `X64` value.
     X64,
-    /// `ARM`.
+    /// The `ARM` value.
     Arm,
-    /// `ARM64`.
+    /// The `ARM64` value.
     Arm64,
 }
 
-/// The runner, from the `RUNNER_*` variables.
+/// # Runner Context
+///
+/// The runner, as read from the `RUNNER_*` variables. A field is `None` when
+/// its variable is not set.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RunnerContext {
-    /// `RUNNER_OS`.
+    /// The `RUNNER_OS` variable.
     pub os: Option<RunnerOs>,
-    /// `RUNNER_ARCH`.
+    /// The `RUNNER_ARCH` variable.
     pub arch: Option<RunnerArch>,
-    /// `RUNNER_TEMP`.
+    /// The `RUNNER_TEMP` variable, the directory for temporary files.
     pub temp: Option<PathBuf>,
-    /// `RUNNER_TOOL_CACHE`.
+    /// The `RUNNER_TOOL_CACHE` variable, the directory of the tool cache.
     pub tool_cache: Option<PathBuf>,
-    /// `RUNNER_NAME`.
+    /// The `RUNNER_NAME` variable.
     pub name: Option<String>,
-    /// `RUNNER_DEBUG`.
+    /// The `RUNNER_DEBUG` variable.
     pub debug: RunnerDebug,
 }
 
@@ -111,7 +122,7 @@ impl FromStr for RunnerArch {
 }
 
 impl From<&RunnerContext> for Value {
-    /// The `runner` context.
+    /// Builds the `runner` context value.
     fn from(runner: &RunnerContext) -> Self {
         let shown = |path: &Option<PathBuf>| {
             path.as_ref().map(|p| p.display().to_string())

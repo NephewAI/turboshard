@@ -1,4 +1,5 @@
-//! Which capability's step owns each id, and who waits for whom.
+//! This module records which capability owns each step id and works out which
+//! setups wait for which.
 
 use std::collections::BTreeSet;
 
@@ -12,7 +13,7 @@ use crate::runner::spec::StepSpec;
 use turboshard_config::StepId;
 
 impl SetupChecker<'_> {
-    /// The ids a setup's steps own.
+    /// Lists the step ids that a setup's steps and post steps declare.
     fn collect_owned_ids(setup: &SetupRecipe) -> Vec<StepId> {
         setup
             .steps
@@ -22,7 +23,8 @@ impl SetupChecker<'_> {
             .collect()
     }
 
-    /// Fills the owners, reporting a capability or an id two setups share.
+    /// Fills the id owners, reporting a capability or a step id that two setups
+    /// share.
     pub(super) fn record_owners(&mut self, setups: &[SetupRecipe]) {
         for setup in setups {
             let at = CheckPlace::from(setup.capability.clone());
@@ -49,7 +51,8 @@ impl SetupChecker<'_> {
         }
     }
 
-    /// What a setup waits for: its `after`, and who owns the steps it reads.
+    /// Returns the capabilities that a setup waits for, from its `after` list
+    /// and from the owners of the step outputs it reads.
     pub(super) fn collect_setup_waits(
         &mut self,
         setup: &SetupRecipe,

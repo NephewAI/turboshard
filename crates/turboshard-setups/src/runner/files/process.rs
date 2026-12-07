@@ -1,4 +1,4 @@
-//! A process to run for a step.
+//! This module holds the description of a process that runs for a step.
 
 use std::path::PathBuf;
 
@@ -9,16 +9,17 @@ use crate::contexts::ProcessEnv;
 /// A process to run for a step.
 #[derive(Debug)]
 pub(crate) struct ProcessSpec {
-    /// The program and its arguments.
+    /// The program followed by its arguments.
     pub(crate) argv: Vec<String>,
-    /// Where it runs.
+    /// The directory where the process runs.
     pub(crate) directory: PathBuf,
-    /// Its whole environment.
+    /// The whole environment of the process.
     pub(crate) env: ProcessEnv,
 }
 
 impl From<&ProcessSpec> for Command {
-    /// The command, with only the environment given.
+    /// Builds the command, which gets only the environment given and nothing
+    /// inherited.
     fn from(process: &ProcessSpec) -> Self {
         let program = process.argv.first().map_or("", String::as_str);
         let mut command = Self::new(program);

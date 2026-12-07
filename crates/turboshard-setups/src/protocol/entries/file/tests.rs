@@ -1,4 +1,4 @@
-//! Properties of reading a file command's file.
+//! This module holds the properties of reading a file command's file.
 
 use std::collections::BTreeMap;
 

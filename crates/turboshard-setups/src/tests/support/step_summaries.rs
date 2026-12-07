@@ -1,4 +1,4 @@
-//! A step summary appended to the run's real one.
+//! This module holds a step summary that is appended to the run's real one.
 
 use std::io;
 use std::path::PathBuf;
@@ -8,11 +8,11 @@ use super::scene_builder::SceneBuilder;
 use super::test_repo::TestRepo;
 use crate::SetupRecipe;
 
-/// A text a step adds to its summary, and a step that adds nothing.
+/// The text that a step adds to its summary, and a step that adds nothing.
 pub(in super::super) struct StepSummaries(String);
 
 impl StepSummaries {
-    /// A summary of this text, without NULs.
+    /// Creates the case from this text, which holds no NUL.
     pub(in super::super) fn new(text: &str) -> Self {
         Self(text.replace('\0', ""))
     }
@@ -36,7 +36,8 @@ impl StepSummaries {
         waited.map(drop).map_err(io::Error::other)
     }
 
-    /// Reads the real summary back, and survives one that can't be opened.
+    /// Reads the real summary back, and survives a summary that cannot be
+    /// opened.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         repo.write_file("text.md", &self.0)?;
