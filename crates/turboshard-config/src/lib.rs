@@ -18,7 +18,7 @@ mod setup_step;
 pub use action_ref::ActionRef;
 pub use capability_definition::CapabilityDefinition;
 pub use config_source::{ConfigSource, KeyPath};
-pub use error::{ConfigError, NameKind, UnknownNameError};
+pub use error::{ActionRefError, ConfigError, NameKind, UnknownNameError};
 pub(crate) use generated_text::{
     generate_commit_sha, generate_optional_text, generate_text,
 };

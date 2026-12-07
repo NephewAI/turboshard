@@ -8,7 +8,7 @@ use std::path::{Component, Path};
 use bolero_generator::TypeGenerator;
 use gix_hash::ObjectId;
 
-use crate::ConfigError;
+use crate::ActionRefError;
 
 mod action_ref_schema;
 
@@ -55,24 +55,24 @@ pub enum ActionRef {
 }
 
 impl FromStr for ActionRef {
-    type Err = ConfigError;
+    type Err = ActionRefError;
 
-    fn from_str(text: &str) -> Result<Self, ConfigError> {
+    fn from_str(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         if let Some(path) = text.strip_prefix("$/") {
             return Self::parse_local_path(path).ok_or_else(|| {
                 if path.is_empty() {
-                    ConfigError::MalformedAction { given: given() }
+                    ActionRefError::Shape { given: given() }
                 } else {
-                    ConfigError::EscapingAction { given: given() }
+                    ActionRefError::Escapes { given: given() }
                 }
             });
         }
         if text.starts_with("docker://") {
-            return Err(ConfigError::DockerAction { given: given() });
+            return Err(ActionRefError::Docker { given: given() });
         }
         if let Some(rest) = text.strip_prefix("./") {
-            return Err(ConfigError::RelativeAction {
+            return Err(ActionRefError::Relative {
                 given: given(),
                 rest: rest.to_owned(),
             });
@@ -97,14 +97,14 @@ impl ActionRef {
     }
 
     /// `owner/repo[/path]@sha`.
-    fn parse_remote_ref(text: &str) -> Result<Self, ConfigError> {
+    fn parse_remote_ref(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         let (name, pin) = text
             .split_once('@')
-            .ok_or_else(|| ConfigError::UnpinnedAction { given: given() })?;
+            .ok_or_else(|| ActionRefError::Unpinned { given: given() })?;
         let sha =
             pin.parse::<ObjectId>()
-                .map_err(|_| ConfigError::PinNotSha {
+                .map_err(|_| ActionRefError::NotASha {
                     given: given(),
                     pin: pin.to_owned(),
                 })?;
@@ -121,7 +121,7 @@ impl ActionRef {
                     sha,
                 })
             }
-            _ => Err(ConfigError::MalformedAction { given: given() }),
+            _ => Err(ActionRefError::Shape { given: given() }),
         }
     }
 }

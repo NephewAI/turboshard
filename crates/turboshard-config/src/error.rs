@@ -56,61 +56,6 @@ pub enum ConfigError {
         #[help]
         help: String,
     },
-    /// A Docker image.
-    #[error(
-        "`{given}` is a Docker action, which turboshard can't run; \
-         use a composite or JavaScript action"
-    )]
-    DockerAction {
-        /// What was written.
-        given: String,
-    },
-    /// A path relative to the workspace.
-    #[error(
-        "`{given}` is a path, but local actions are written from the \
-         repository root; write `$/{rest}`"
-    )]
-    RelativeAction {
-        /// What was written.
-        given: String,
-        /// The path without its dot.
-        rest: String,
-    },
-    /// A local path that climbs out of the repository.
-    #[error(
-        "`{given}` leaves the repository; \
-         write a path inside it, such as `$/.github/actions/x`"
-    )]
-    EscapingAction {
-        /// What was written.
-        given: String,
-    },
-    /// No `@`.
-    #[error(
-        "`{given}` has no `@<sha>`; \
-         pin the action to a full 40-digit commit SHA"
-    )]
-    UnpinnedAction {
-        /// What was written.
-        given: String,
-    },
-    /// A ref that isn't a SHA.
-    #[error(
-        "`{given}` is pinned to `{pin}`, not a full 40-digit commit SHA; \
-         a tag or branch can move"
-    )]
-    PinNotSha {
-        /// What was written.
-        given: String,
-        /// What follows the `@`.
-        pin: String,
-    },
-    /// Not `owner/repo`.
-    #[error("`{given}` isn't `$/path` or `owner/repo[/path]@<sha>`")]
-    MalformedAction {
-        /// What was written.
-        given: String,
-    },
     /// A capability with neither `host` nor `steps`.
     #[error(
         "a capability needs `host: true` or `steps`, and has neither; \
@@ -149,6 +94,68 @@ pub enum ConfigError {
     /// `shell` on an action.
     #[error("`shell` belongs to a `run` step; remove it")]
     ShellOnUses,
+}
+
+/// A `uses` that isn't a local action or a pinned remote one.
+///
+/// Apart from [`ConfigError`] because it is plain data that setups match on.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum ActionRefError {
+    /// A Docker image.
+    #[error(
+        "`{given}` is a Docker action, which turboshard can't run; \
+         use a composite or JavaScript action"
+    )]
+    Docker {
+        /// What was written.
+        given: String,
+    },
+    /// A path relative to the workspace.
+    #[error(
+        "`{given}` is a path, but local actions are written from the \
+         repository root; write `$/{rest}`"
+    )]
+    Relative {
+        /// What was written.
+        given: String,
+        /// The path without its dot.
+        rest: String,
+    },
+    /// A local path that climbs out of the repository.
+    #[error(
+        "`{given}` leaves the repository; \
+         write a path inside it, such as `$/.github/actions/x`"
+    )]
+    Escapes {
+        /// What was written.
+        given: String,
+    },
+    /// No `@`.
+    #[error(
+        "`{given}` has no `@<sha>`; \
+         pin the action to a full 40-digit commit SHA"
+    )]
+    Unpinned {
+        /// What was written.
+        given: String,
+    },
+    /// A ref that isn't a SHA.
+    #[error(
+        "`{given}` is pinned to `{pin}`, not a full 40-digit commit SHA; \
+         a tag or branch can move"
+    )]
+    NotASha {
+        /// What was written.
+        given: String,
+        /// What follows the `@`.
+        pin: String,
+    },
+    /// Not `owner/repo`.
+    #[error("`{given}` isn't `$/path` or `owner/repo[/path]@<sha>`")]
+    Shape {
+        /// What was written.
+        given: String,
+    },
 }
 
 /// The header over the names that point at nothing, counted right.
