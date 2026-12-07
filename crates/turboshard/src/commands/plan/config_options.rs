@@ -2,9 +2,10 @@
 
 use std::path::PathBuf;
 
+use eyre::ensure;
+use itertools::Itertools;
 use turboshard_plan::SelectRun;
 
-use super::command_error::PlanCommandError;
 use super::github::EventFile;
 use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
@@ -28,16 +29,19 @@ pub(super) fn pick_affected_base(
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
-) -> Result<LoadedConfig, PlanCommandError> {
+) -> eyre::Result<LoadedConfig> {
     let name = inputs.config.clone();
     let loaded = LoadedConfig::read_in(&workspace.root, &name)?;
     let wanted = loaded.config.user_variables().into_iter();
     let names: Vec<_> = wanted
         .filter(|name| !inputs.vars.0.contains_key(name))
         .collect();
-    let unset = (!names.is_empty()).then_some(names);
-    unset
-        .map_or(Ok(()), |names| Err(PlanCommandError::MissingVars { names }))?;
+    ensure!(
+        names.is_empty(),
+        "the config's templates read {}, which `vars` doesn't set; add a \
+         `name=value` line for each",
+        names.iter().join(", ")
+    );
     PinnedVersion::read_from_repository(&workspace.turbo_root)?
         .ensure_is_linked()?;
     LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)?;

@@ -6,7 +6,6 @@ use bolero_generator::TypeGenerator;
 use super::support::{
     CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
 };
-use crate::commands::PlanCommandError;
 
 /// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
@@ -108,7 +107,7 @@ impl PlanFault {
     fn plan_in_case(
         self,
         case: &PlanCase,
-    ) -> Result<Option<PlanCommandError>, Failure> {
+    ) -> Result<Option<eyre::Report>, Failure> {
         self.fault_files()
             .into_iter()
             .try_for_each(|(path, text)| case.write(path, &text))?;

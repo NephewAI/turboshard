@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry, TagRules};
 
-use super::RunError;
 use crate::actions::api::GitHubClient;
 use crate::commands::{
     CheckoutWorkspace, LocatedCheckErrors, PlanInputs, RunInputs,
@@ -36,7 +35,7 @@ impl<'a> ShardRun<'a> {
     pub(in crate::commands) fn new(
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
-    ) -> Result<Self, RunError> {
+    ) -> eyre::Result<Self> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
         let root = &workspace.root;
         let name = inputs.config.clone();
@@ -73,7 +72,7 @@ impl<'a> ShardRun<'a> {
     }
 
     /// What the setups read from the run.
-    pub(super) fn make_contexts(&self) -> Result<SetupContexts, RunError> {
+    pub(super) fn make_contexts(&self) -> eyre::Result<SetupContexts> {
         let environment = self.environment;
         let mut contexts = SetupContexts::new(
             environment.run.clone(),

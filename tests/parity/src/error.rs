@@ -14,7 +14,7 @@ pub enum ParityError {
     Path(#[from] turbopath::PathError),
     /// Turbo's run could not be built.
     #[error("turbo")]
-    Turbo(#[from] turboshard_turbo::graph::GraphError),
+    Turbo(#[from] turboshard_turbo::TurboError),
     /// A glob or the runtime could not be set up.
     #[error("setup")]
     Setup(String),

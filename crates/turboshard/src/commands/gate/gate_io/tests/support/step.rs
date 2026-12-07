@@ -81,5 +81,6 @@ pub(crate) fn judge_cancelled_jobs(
     let results = JobResults(vec![JobResult::Cancelled; 2]);
     let lookup = async || environment.find_newer_run().await;
     let judged = GateVerdict::judge_jobs(&results, JobResult::Success, lookup);
-    Ok(run_case_on_runtime(judged)??)
+    run_case_on_runtime(judged)?
+        .map_err(|error| CaseError::msg(format!("{error:?}")))
 }

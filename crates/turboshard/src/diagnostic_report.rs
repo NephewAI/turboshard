@@ -5,6 +5,9 @@ use miette::{
 };
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
+use turboshard_config::ConfigError;
+
+use crate::commands::{LocatedCheckErrors, RefusedTagError};
 use crate::environment::NoColor;
 use crate::logging::ANNOTATION_TARGET;
 
@@ -13,13 +16,29 @@ use crate::logging::ANNOTATION_TARGET;
 pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 
 impl DiagnosticReport<'_> {
-    /// A failed command's report: annotations raised, the report drawn once.
+    /// A failed command's report: a located failure has its annotations
+    /// raised and is drawn once; any other is left as it is.
     pub(crate) fn build_failure_report(
-        error: &dyn Diagnostic,
+        report: eyre::Report,
         no_color: NoColor,
     ) -> eyre::Report {
-        DiagnosticReport(error).raise_annotations();
-        eyre::Report::msg(DiagnosticReport(error).render_report(no_color))
+        let drawn = Self::find_located(&report).map(|found| {
+            found.raise_annotations();
+            found.render_report(no_color)
+        });
+        drawn.map_or(report, eyre::Report::msg)
+    }
+
+    /// The diagnostic with source spans that a report was made from.
+    pub(crate) fn find_located(report: &eyre::Report) -> Option<DiagnosticReport<'_>> {
+        let config = report.downcast_ref::<ConfigError>();
+        let setups = report.downcast_ref::<LocatedCheckErrors>();
+        let tag = report.downcast_ref::<RefusedTagError>();
+        let found: Option<&dyn Diagnostic> = config
+            .map(|error| error as &dyn Diagnostic)
+            .or_else(|| setups.map(|error| error as &dyn Diagnostic))
+            .or_else(|| tag.map(|error| error as &dyn Diagnostic));
+        found.map(DiagnosticReport)
     }
 
     /// The report with its source snippets, in color unless `NO_COLOR` asks.

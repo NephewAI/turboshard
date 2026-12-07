@@ -114,7 +114,7 @@ impl OutageCase {
                 assert!(matches!(
                     (self.pushed, error),
                     (ListingFate::Stalls, GitHubError::TimedOut(_))
-                        | (ListingFate::Fails, GitHubError::TestClient(_))
+                        | (ListingFate::Fails, GitHubError::Call(_))
                 ));
             }
         }

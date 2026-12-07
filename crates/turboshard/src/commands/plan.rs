@@ -1,6 +1,6 @@
 //! `command: plan`: hash, ask the cache, plan the shards and report them.
 
-mod command_error;
+mod refused_tag_error;
 mod config_options;
 mod github;
 mod github_view;
@@ -13,7 +13,7 @@ mod tag_sites;
 
 use std::io::{self, Write};
 
-pub use self::command_error::PlanCommandError;
+pub use self::refused_tag_error::RefusedTagError;
 use self::config_options::{load_options, read_config};
 use self::github::EventFile;
 use self::github_view::hash_and_look_up;
@@ -28,7 +28,7 @@ use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
-use turboshard_turbo::graph::{GraphError, LoadOptions, LoadedGraph};
+use turboshard_turbo::graph::{LoadOptions, LoadedGraph};
 
 /// What `verify` logs when turbo's stock walk hashes every task alike.
 const WALKS_AGREE: &str =
@@ -49,7 +49,7 @@ impl PlanInputs {
             .await
             .map_err(|error| {
                 DiagnosticReport::build_failure_report(
-                    &error,
+                    error,
                     environment.no_color,
                 )
             })
@@ -62,7 +62,7 @@ impl PlanInputs {
         workspace: &CheckoutWorkspace,
         options: LoadOptions,
         log: &mut impl Write,
-    ) -> Result<(), GraphError> {
+    ) -> eyre::Result<()> {
         if self.verify == VerifyWalks::Check {
             let root = workspace.turbo_root.clone();
             graph.graph.verify_walks(root, options).await?;
@@ -77,7 +77,7 @@ impl PlanInputs {
         environment: &ProcessEnvironment,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
-    ) -> Result<(), PlanCommandError> {
+    ) -> eyre::Result<()> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
         let loaded = read_config(self, &workspace)?;
         let event =

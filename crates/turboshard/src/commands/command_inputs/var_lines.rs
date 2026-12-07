@@ -25,7 +25,7 @@ pub struct TaskIds(
 /// A `vars` line that isn't `key=value`.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
-    "line {line} of `vars` is `{text}`, which isn't `key=value`; \\
+    "line {line} of `vars` is `{text}`, which isn't `key=value`; \
      write one variable per line, as `spot=on`"
 )]
 pub struct VarsError {

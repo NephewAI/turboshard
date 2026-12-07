@@ -6,7 +6,6 @@ use indexmap::IndexMap;
 use turboshard_plan::{JobGroup, RunnerCount};
 
 use super::PlanReport;
-use crate::commands::plan::command_error::PlanCommandError;
 use turboshard_setups::protocol::{ActionOutput, RunnerProtocol};
 
 impl PlanReport<'_> {
@@ -14,7 +13,7 @@ impl PlanReport<'_> {
     pub(super) fn set_protocol_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
-    ) -> Result<(), PlanCommandError> {
+    ) -> eyre::Result<()> {
         let plan = self.plan;
         protocol.set_json(ActionOutput::Matrices, &plan.bounded_matrices()?)?;
         protocol
@@ -30,7 +29,7 @@ impl PlanReport<'_> {
     fn set_total_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
-    ) -> Result<(), PlanCommandError> {
+    ) -> eyre::Result<()> {
         let tasks = self.plan.tasks.len();
         let empty = (tasks == 0).to_string();
         let mut set = |output, text: String| protocol.set_output(output, &text);

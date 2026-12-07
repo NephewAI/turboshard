@@ -3,13 +3,13 @@
 mod annotation_layer;
 mod event_fields;
 mod field_name;
-mod logging_error;
 mod program_versions;
 mod stopping_make_writer;
 
 use std::io;
 
 use color_eyre::config::{HookBuilder, Theme};
+use eyre::WrapErr as _;
 use tracing::Subscriber;
 use tracing_error::ErrorLayer;
 use tracing_subscriber::Layer;
@@ -21,7 +21,6 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotation_layer::AnnotationLayer;
-pub use self::logging_error::LoggingError;
 pub use self::program_versions::ProgramVersions;
 pub use self::stopping_make_writer::StoppingMakeWriter;
 use crate::environment::{NoColor, ProcessEnvironment};
@@ -95,15 +94,19 @@ impl LoggingSetup {
     }
 
     /// Installs reports and the subscriber, once, in main.
-    pub fn install_logging(self) -> Result<(), LoggingError> {
+    pub fn install_logging(self) -> eyre::Result<()> {
         let theme = self.report_theme();
         let (_, reports) = HookBuilder::default()
             .theme(theme)
             .display_location_section(false)
             .display_env_section(false)
             .into_hooks();
-        reports.install()?;
-        self.build_subscriber(io::stderr).try_init()?;
+        reports
+            .install()
+            .wrap_err("an error report hook is already installed")?;
+        self.build_subscriber(io::stderr)
+            .try_init()
+            .wrap_err("a tracing subscriber is already installed")?;
         Ok(())
     }
 

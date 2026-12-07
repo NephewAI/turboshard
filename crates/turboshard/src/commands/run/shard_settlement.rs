@@ -1,12 +1,13 @@
 //! How the shard and its setups ended.
 
+use turboshard_turbo::TurboError;
 use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::{ConditionStatus, RunningSetups};
-use turboshard_turbo::shard::{ShardError, ShardExit, ShardOutcome};
+use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
 /// How the shard and its setups ended.
 pub(super) struct ShardSettlement {
@@ -19,7 +20,7 @@ pub(super) struct ShardSettlement {
 impl ShardSettlement {
     /// Waits for every setup unless interrupted, and picks the status.
     pub(super) async fn settle_shard(
-        ran: &Result<ShardOutcome, ShardError>,
+        ran: &Result<ShardOutcome, TurboError>,
         setups: &RunningSetups,
         on: &BTreeSet<CapName>,
     ) -> Self {

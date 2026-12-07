@@ -1,10 +1,11 @@
 //! What turbo's cache reads from the environment.
 
+use turboshard_turbo::TurboError;
 use std::path::PathBuf;
 
 use secrecy::ExposeSecret;
 
-use turboshard_turbo::cache::{CacheError, RemoteCache};
+use turboshard_turbo::cache::RemoteCache;
 use turboshard_turbo::settings::TurboSettings;
 
 use super::ProcessEnvironment;
@@ -25,7 +26,7 @@ impl ProcessEnvironment {
     pub fn connect_cache(
         &self,
         staging: PathBuf,
-    ) -> Result<RemoteCache, CacheError> {
+    ) -> Result<RemoteCache, TurboError> {
         RemoteCache::connect_remote_cache(&self.turbo_settings(), staging)
     }
 }

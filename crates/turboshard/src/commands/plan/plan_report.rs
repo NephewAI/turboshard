@@ -7,7 +7,6 @@ use std::io::Write;
 
 use turboshard_plan::{RunId, ShardPlan};
 
-use super::command_error::PlanCommandError;
 use turboshard_setups::protocol::RunnerProtocol;
 
 /// A plan, to report.
@@ -24,7 +23,7 @@ impl PlanReport<'_> {
         &self,
         protocol: &mut RunnerProtocol<L, F>,
         log: &mut impl Write,
-    ) -> Result<(), PlanCommandError> {
+    ) -> eyre::Result<()> {
         self.log_explanations(log);
         self.plan
             .notes

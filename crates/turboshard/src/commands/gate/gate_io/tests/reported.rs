@@ -1,5 +1,6 @@
 //! What the gate reports of a failed run, and what it needs to.
 
+use turboshard_setups::SetupError;
 use bolero::check;
 
 use super::support::{CaseError, FailingTask, RunFacts};
@@ -7,7 +8,7 @@ use crate::actions::api::NewestRuns;
 use crate::commands::gate::WhyFailed;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
-use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
+use turboshard_setups::protocol::{RunnerProtocol};
 
 #[test]
 fn every_failed_task_is_one_annotation_naming_it_and_its_first_error() {
@@ -23,7 +24,7 @@ fn every_failed_task_is_one_annotation_naming_it_and_its_first_error() {
         let expected: String =
             failed.iter().map(FailingTask::error_line).collect();
         assert_eq!(String::from_utf8_lossy(&log), expected);
-        Ok::<(), ProtocolError>(())
+        Ok::<(), SetupError>(())
     });
 }
 

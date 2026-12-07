@@ -1,6 +1,5 @@
 //! This run, and the query for the runs of its workflow, event and branch.
 
-use super::RunError;
 use crate::actions::api::{NewestRuns, RunQuery};
 use crate::commands::MissingRunVariableError;
 use camino::Utf8PathBuf;
@@ -27,10 +26,10 @@ fn require_field<T: Clone>(
 }
 
 impl TryFrom<&RunContext> for SameWorkflow {
-    type Error = RunError;
+    type Error = eyre::Report;
 
     /// The query from the run's own workflow, event and branch.
-    fn try_from(run: &RunContext) -> Result<Self, RunError> {
+    fn try_from(run: &RunContext) -> eyre::Result<Self> {
         let this = require_field(run.run_id.as_ref(), "GITHUB_RUN_ID")?;
         let workflow =
             require_field(run.workflow_ref.as_ref(), "GITHUB_WORKFLOW_REF")?;

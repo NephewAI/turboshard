@@ -11,13 +11,12 @@ pub use self::task_failure::TaskFailure;
 pub use self::why_failed::WhyFailed;
 use super::NewerRun;
 use crate::actions::api::GitHubClient;
-use crate::commands::run::RunError;
 use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::environment::ProcessEnvironment;
 
 impl ProcessEnvironment {
     /// Reads this attempt's plan and failed lists, and writes what they say.
-    pub async fn explain_failed_run(&self) -> Result<WhyFailed, RunError> {
+    pub async fn explain_failed_run(&self) -> eyre::Result<WhyFailed> {
         let key = self.run_key()?;
         let staging = CheckoutWorkspace::try_from(self)?.temp;
         let cache = self.connect_cache(staging)?;
@@ -35,7 +34,7 @@ impl ProcessEnvironment {
     }
 
     /// Whether a run of the same workflow, event and branch is newer.
-    pub async fn find_newer_run(&self) -> Result<NewerRun, RunError> {
+    pub async fn find_newer_run(&self) -> eyre::Result<NewerRun> {
         let github = GitHubClient::try_from(self)?;
         let same = SameWorkflow::try_from(&self.run)?;
         let runs = github.workflow_runs(&same.query).await?;

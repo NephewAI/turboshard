@@ -1,5 +1,6 @@
 //! The "Why this run failed" summary.
 
+use turboshard_setups::SetupError;
 use std::io::Write;
 
 use askama::Template;
@@ -7,7 +8,7 @@ use askama::Template;
 use super::TaskFailure;
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_plan::MatrixEntry;
-use turboshard_setups::protocol::{ProtocolError, RunnerProtocol};
+use turboshard_setups::protocol::{RunnerProtocol};
 use turboshard_turbo::cache::FailedRecord;
 
 /// The "Why this run failed" page: a table of failures, or why there is none.
@@ -75,7 +76,7 @@ impl WhyFailed {
     pub fn publish_summary<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         let tasks = self.0.iter();
         let tasks = tasks.map(|why| (why.task.to_string(), why.error.clone()));
         let failed = FailedTasks(tasks.collect());

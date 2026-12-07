@@ -5,7 +5,6 @@ use serde::Deserialize;
 use super::gate_error::GateError;
 use super::gate_verdict::{GateVerdict, NewerRun, VerdictOutcome};
 use super::job_results::{JobResult, JobResults};
-use crate::commands::run::RunError;
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// Inputs of `command: gate`.
@@ -48,8 +47,8 @@ impl GateInputs {
     /// Fail, pass, all green, a failed job, then a cancelled job asks `newer`.
     pub async fn decide_verdict(
         &self,
-        newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
-    ) -> Result<GateVerdict, GateError> {
+        newer: impl AsyncFnOnce() -> eyre::Result<NewerRun>,
+    ) -> eyre::Result<GateVerdict> {
         let requested = |outcome, message: &String| {
             Ok(GateVerdict::Requested(outcome, message.clone()))
         };
@@ -59,10 +58,10 @@ impl GateInputs {
                 requested(VerdictOutcome::Pass, message)
             }
             (None, None, Some(results), Some(plan)) => {
-                Ok(GateVerdict::judge_jobs(&results.0, plan, newer).await?)
+                GateVerdict::judge_jobs(&results.0, plan, newer).await
             }
-            (None, None, Some(_), None) => Err(GateError::NoPlanResult),
-            (None, None, None, _) => Err(GateError::NothingToJudge),
+            (None, None, Some(_), None) => Err(GateError::NoPlanResult.into()),
+            (None, None, None, _) => Err(GateError::NothingToJudge.into()),
         }
     }
 }

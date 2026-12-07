@@ -7,7 +7,7 @@ use eyre::WrapErr as _;
 use super::run_cancellation::cancel_listed_run;
 use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
-use super::{RunError, RunLog, ShardReport};
+use super::{RunLog, SHARD_FAILED, ShardReport};
 use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::shard::{ShardExit, ShardOutcome};
 
@@ -46,7 +46,7 @@ impl ShardRun<'_> {
         settled: &ShardSettlement,
         timings: &[SetupTiming],
         outputs: &[StepOutput],
-    ) -> Result<(), RunError> {
+    ) -> eyre::Result<()> {
         let report = ShardReport {
             shard: &self.shard_entry().name,
             failed: &outcome.failed,
@@ -67,6 +67,6 @@ impl ShardRun<'_> {
             return Err(mismatch.into());
         }
         let passed = failures == 0 && outcome.exit == ShardExit::Passed;
-        passed.then_some(()).ok_or(RunError::ShardFailed.into())
+        passed.then_some(()).ok_or_else(|| eyre::Report::msg(SHARD_FAILED))
     }
 }

@@ -5,7 +5,8 @@ mod support;
 use bolero::check;
 use turboshard_plan::{ShardName, TaskKey};
 use turboshard_setups::StepOutput;
-use turboshard_setups::protocol::{EntryName, ProtocolError};
+use turboshard_setups::SetupError;
+use turboshard_setups::protocol::EntryName;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution, TaskExitCode};
 
 use self::support::{GeneratedFindings, read_back_outputs};
@@ -36,7 +37,7 @@ fn each_step_output_follows_the_failed_output_under_its_own_name() {
                 std::iter::once((String::from("failed"), String::new()))
                     .chain(outputs.into_iter().map(|o| (o.name, o.value)));
             assert_eq!(read, expected.collect::<Vec<_>>());
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         });
 }
 

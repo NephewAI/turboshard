@@ -84,7 +84,8 @@ impl RunFixture {
             step.dir.path().to_path_buf(),
         )?;
         let environment = step.build_step_environment(&[])?;
-        let why = run_case_on_runtime(environment.explain_failed_run())??;
+        let why = run_case_on_runtime(environment.explain_failed_run())?
+            .map_err(|error| CaseError::msg(format!("{error:?}")))?;
         assert_eq!(why.0.len(), self.expected_failures().len());
         let text = step.read_written_file("summary");
         let mut named = FailureSummary(&text).first_cells();

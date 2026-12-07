@@ -2,10 +2,10 @@
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
+use turboshard_plan::PlanError;
 use std::collections::BTreeMap;
 
 use super::support::{TagHome, TagPlace, TagSite, find_tag_problem};
-use crate::commands::plan::PlanCommandError;
 use crate::commands::plan::tag_sites::TagSites;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::NoColor;
@@ -88,7 +88,7 @@ fn an_error_that_refuses_no_tag_is_left_alone() {
         let dirs = TagSite::package_dirs();
         let failure = TagSites::new(dir.path(), &dirs)
             .blame_error_on_tag(site.untagged_plan_error());
-        assert!(matches!(failure, PlanCommandError::Plan(_)), "{failure:?}");
+        assert!(failure.downcast_ref::<PlanError>().is_some(), "{failure:?}");
         Ok::<(), std::io::Error>(())
     });
 }

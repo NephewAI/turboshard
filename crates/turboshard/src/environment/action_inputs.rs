@@ -1,13 +1,13 @@
 //! The action's `INPUT_*` variables, parsed into each command's inputs.
 
-mod input_error;
 mod json_input;
 
 use std::collections::BTreeMap;
 
 use serde::de::DeserializeOwned;
 
-pub use self::input_error::InputError;
+use super::EnvironmentError;
+
 pub use self::json_input::JsonInput;
 use turboshard_config::StepInput;
 
@@ -56,7 +56,7 @@ impl ActionInputs {
     /// assert_eq!(example.defer_to, Some(45));
     /// assert!(example.force);
     /// ```
-    pub fn parse_into<T: DeserializeOwned>(&self) -> Result<T, InputError> {
+    pub fn parse_into<T: DeserializeOwned>(&self) -> Result<T, EnvironmentError> {
         let given = self
             .0
             .iter()

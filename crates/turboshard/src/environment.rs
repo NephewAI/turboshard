@@ -19,7 +19,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub use self::action::DeclaredAction;
-pub use self::action_inputs::{ActionInputs, InputError, JsonInput};
+pub use self::action_inputs::{ActionInputs, JsonInput};
 pub use self::environment_error::EnvironmentError;
 pub use self::no_color::NoColor;
 pub use self::process_environment::ProcessEnvironment;

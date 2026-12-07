@@ -1,5 +1,6 @@
 //! Shared by the report's properties.
 
+use turboshard_setups::SetupError;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 use turboshard_setups::StepOutput;
@@ -7,7 +8,7 @@ use turboshard_setups::StepOutput;
 use super::super::ShardReport;
 use turboshard_setups::FailedSetupError;
 use turboshard_setups::protocol::{
-    EntryFile, NameComparison, ProtocolError, RunnerProtocol,
+    EntryFile, NameComparison, RunnerProtocol,
 };
 use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
@@ -91,7 +92,7 @@ pub(super) type EntryPairs = Vec<(String, String)>;
 pub(super) fn read_back_outputs(
     shard: &ShardName,
     outputs: &[StepOutput],
-) -> Result<EntryPairs, ProtocolError> {
+) -> Result<EntryPairs, SetupError> {
     let report = ShardReport {
         shard,
         failed: &[],

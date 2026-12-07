@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use turboshard_plan::{Event, RunId};
 
-use super::RunError;
 use crate::actions::api::GitHubClient;
 use crate::environment::ProcessEnvironment;
 
@@ -31,7 +30,7 @@ pub(super) async fn cancel_listed_run(
 async fn ask_github_to_cancel(
     environment: &ProcessEnvironment,
     run: RunId,
-) -> Result<(), RunError> {
+) -> eyre::Result<()> {
     let github = GitHubClient::try_from(environment)?;
     Ok(github.cancel_run(run, LIMIT).await?)
 }

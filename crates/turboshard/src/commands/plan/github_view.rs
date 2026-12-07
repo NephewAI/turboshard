@@ -1,5 +1,6 @@
 //! The steps that run while turbo hashes: graph, recent plan, fleet probes.
 
+use turboshard_turbo::TurboError;
 use std::collections::BTreeMap;
 
 use tracing::Instrument as _;
@@ -13,7 +14,7 @@ use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::graph::{
-    GraphError, LoadOptions, LoadedGraph, TaskGraph,
+    LoadOptions, LoadedGraph, TaskGraph,
 };
 
 /// What GitHub said while turbo hashed, and the client to ask it more.
@@ -33,7 +34,7 @@ pub(super) async fn hash_and_look_up(
     options: &LoadOptions,
     event: &EventFile,
     probes: &[FleetProbe<'_>],
-) -> Result<(LoadedGraph, GitHubView), GraphError> {
+) -> Result<(LoadedGraph, GitHubView), TurboError> {
     let hub = connect_hub(environment, event);
     let lookup = open_lookup(environment, workspace);
     let hashing =

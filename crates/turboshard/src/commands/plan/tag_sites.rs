@@ -14,7 +14,7 @@ use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 
 use self::tag_literal::TagLiteral;
 use self::tag_refusal::TagRefusal;
-use super::command_error::{PlanCommandError, RefusedTagError};
+use super::RefusedTagError;
 
 /// The turbo.json names turbo reads, in the order it prefers.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];
@@ -52,18 +52,18 @@ impl<'a> TagSites<'a> {
     pub(super) fn plan_or_blame_tag(
         &self,
         request: &PlanRequest,
-    ) -> Result<ShardPlan, PlanCommandError> {
+    ) -> eyre::Result<ShardPlan> {
         let planned = tracing::debug_span!("plan_shards")
             .in_scope(|| request.plan_shards());
         planned.map_err(|error| self.blame_error_on_tag(error))
     }
 
     /// The failure for `error`, with its tag's place when it refuses a tag.
-    fn blame_error_on_tag(&self, error: PlanError) -> PlanCommandError {
+    fn blame_error_on_tag(&self, error: PlanError) -> eyre::Report {
         match TagRefusal::from_plan_error(&error) {
             Some(refused) => {
                 let (src, at) = self.locate_tag_place(&refused).unzip();
-                PlanCommandError::Tagged(RefusedTagError {
+                eyre::Report::new(RefusedTagError {
                     src,
                     at,
                     help: refused
@@ -72,7 +72,7 @@ impl<'a> TagSites<'a> {
                     error,
                 })
             }
-            None => PlanCommandError::Plan(error),
+            None => eyre::Report::new(error),
         }
     }
 

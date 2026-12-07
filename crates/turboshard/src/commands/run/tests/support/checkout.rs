@@ -10,7 +10,8 @@ use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
 use crate::commands::tests::support::git::clone_repository;
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use crate::commands::{ChosenCommand, PlanInputs, RunError, RunInputs};
+use crate::commands::run::SHARD_FAILED;
+use crate::commands::{ChosenCommand, PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// What the command returns.
@@ -102,7 +103,7 @@ impl WorkspaceClone {
 
 /// Whether the shard passed; any error but a failed shard is the case's.
 pub(crate) fn has_shard_passed(ran: RunOutcome) -> Result<bool, CaseError> {
-    let failed = RunError::ShardFailed.to_string();
+    let failed = SHARD_FAILED;
     ran.map(|()| true).or_else(|report| {
         (report.to_string() == failed)
             .then_some(false)

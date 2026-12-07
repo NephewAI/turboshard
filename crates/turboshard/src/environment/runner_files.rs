@@ -1,9 +1,10 @@
 //! Where the runner collects a step's file commands.
 
+use turboshard_setups::SetupError;
 use std::path::PathBuf;
 
 use turboshard_setups::protocol::{
-    LiveProtocol, ProtocolError, RunnerProtocol,
+    LiveProtocol, RunnerProtocol,
 };
 
 use super::captured_vars::CapturedVars;
@@ -26,7 +27,7 @@ pub struct RunnerFiles {
 
 impl RunnerFiles {
     /// The protocol on stdout and the files the runner named.
-    pub fn open_protocol(&self) -> Result<LiveProtocol, ProtocolError> {
+    pub fn open_protocol(&self) -> Result<LiveProtocol, SetupError> {
         RunnerProtocol::open_live(
             self.output.as_deref(),
             self.summary.as_deref(),

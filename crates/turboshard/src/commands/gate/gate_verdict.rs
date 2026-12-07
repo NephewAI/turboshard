@@ -6,7 +6,6 @@ use bolero_generator::TypeGenerator;
 
 use super::gate_error::GateError;
 use super::job_results::{JobCount, JobResult, JobResults};
-use crate::commands::run::RunError;
 use crate::logging::NOTICE_TARGET;
 
 /// Whether the run passes.
@@ -49,8 +48,8 @@ impl GateVerdict {
     pub async fn judge_jobs(
         results: &JobResults,
         plan: JobResult,
-        newer: impl AsyncFnOnce() -> Result<NewerRun, RunError>,
-    ) -> Result<Self, RunError> {
+        newer: impl AsyncFnOnce() -> eyre::Result<NewerRun>,
+    ) -> eyre::Result<Self> {
         let (failed, cancelled) = (
             results.count_jobs_ended_with(JobResult::Failure),
             results.count_jobs_ended_with(JobResult::Cancelled),

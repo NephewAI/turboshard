@@ -101,5 +101,5 @@ pub(crate) fn decide_with_no_newer_run(
     inputs: &GateInputs,
 ) -> Result<GateVerdict, CaseError> {
     let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
-    Ok(run_case_on_runtime(decided)??)
+    run_case_on_runtime(decided)?.map_err(|error| CaseError::msg(format!("{error:?}")))
 }

@@ -9,8 +9,8 @@ use thiserror::Error;
 #[derive(Debug, Error)]
 pub enum GitHubError {
     /// The client could not be built, or the call failed or was refused.
-    #[error("the GitHub call failed")]
-    TestClient(#[from] octocrab::Error),
+    #[error("the GitHub call failed; check the token and its permissions")]
+    Call(#[from] octocrab::Error),
     /// The organization has no runner group by this name.
     #[error("no runner group named {0}")]
     NoSuchRunnerGroup(String),
@@ -24,7 +24,7 @@ impl GitHubError {
     #[must_use]
     pub fn status_code(&self) -> Option<StatusCode> {
         match self {
-            Self::TestClient(octocrab::Error::GitHub { source, .. }) => {
+            Self::Call(octocrab::Error::GitHub { source, .. }) => {
                 Some(source.status_code)
             }
             _ => None,

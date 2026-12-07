@@ -2,7 +2,6 @@
 
 use turboshard_turbo::shard::ShardOutcome;
 
-use super::RunError;
 use super::shard_run::ShardRun;
 
 impl ShardRun<'_> {
@@ -10,7 +9,7 @@ impl ShardRun<'_> {
     pub(super) async fn store_failed(
         &self,
         outcome: &ShardOutcome,
-    ) -> Result<(), RunError> {
+    ) -> eyre::Result<()> {
         let entry = self.shard_entry();
         let list = outcome.failed_records();
         if list.is_empty() {

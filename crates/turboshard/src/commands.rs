@@ -3,7 +3,7 @@
 mod checkout_workspace;
 mod command_inputs;
 mod gate;
-mod github_unavailable_error;
+mod github_client;
 mod plan;
 mod run;
 mod run_key;
@@ -14,7 +14,7 @@ use eyre::{WrapErr as _, eyre};
 use serde::Deserialize as _;
 use serde::de::IntoDeserializer;
 
-pub use self::checkout_workspace::{CheckoutWorkspace, WorkspaceError};
+pub use self::checkout_workspace::CheckoutWorkspace;
 pub use self::command_inputs::{
     PlanInputs, RunInputs, TaskIds, VarLines, VarsError, VerifyWalks,
 };
@@ -22,16 +22,15 @@ pub use self::gate::{
     GateError, GateInputs, GateVerdict, JobCount, JobResult, JobResults,
     NewerRun, TaskFailure, VerdictOutcome, WhyFailed,
 };
-pub use self::github_unavailable_error::GitHubUnavailableError;
-pub use self::plan::{LocatedCheckError, LocatedCheckErrors, PlanCommandError};
+pub use self::plan::{LocatedCheckError, LocatedCheckErrors, RefusedTagError};
 use self::run::ShardRun;
 pub use self::run::{
-    FailedTasks, MarkdownTable, RunError, RunLog, ShardReport, TableCell,
+    FailedTasks, MarkdownTable, RunLog, ShardReport, TableCell,
 };
 pub use self::run_key::MissingRunVariableError;
 pub use self::stored_plan::{PlannedHash, StoredPlan};
 use crate::diagnostic_report::DiagnosticReport;
-use crate::environment::{ActionInputs, InputError, ProcessEnvironment};
+use crate::environment::{ActionInputs, EnvironmentError, ProcessEnvironment};
 use turboshard_config::StepInput;
 use turboshard_setups::protocol::ActionOutput;
 
@@ -65,17 +64,17 @@ pub enum ChosenCommand {
 }
 
 impl TryFrom<&ActionInputs> for CommandName {
-    type Error = InputError;
+    type Error = EnvironmentError;
 
     /// The command the inputs name.
-    fn try_from(inputs: &ActionInputs) -> Result<Self, InputError> {
+    fn try_from(inputs: &ActionInputs) -> Result<Self, EnvironmentError> {
         let given = inputs
             .get_input(&StepInput::from("command"))
             .filter(|given| !given.is_empty());
-        let given = given.ok_or(InputError::NoCommand)?;
+        let given = given.ok_or(EnvironmentError::NoCommand)?;
         let name = given.trim().into_deserializer();
         Self::deserialize(name).map_err(|_: serde::de::value::Error| {
-            InputError::UnknownCommand {
+            EnvironmentError::UnknownCommand {
                 given: given.clone(),
             }
         })
@@ -83,10 +82,10 @@ impl TryFrom<&ActionInputs> for CommandName {
 }
 
 impl TryFrom<&ProcessEnvironment> for ChosenCommand {
-    type Error = InputError;
+    type Error = EnvironmentError;
 
     /// The command and its inputs, from the runner's `INPUT_*` variables.
-    fn try_from(environment: &ProcessEnvironment) -> Result<Self, InputError> {
+    fn try_from(environment: &ProcessEnvironment) -> Result<Self, EnvironmentError> {
         let inputs = &environment.inputs;
         match CommandName::try_from(inputs)? {
             CommandName::Plan => inputs.parse_into().map(Self::Plan),
@@ -122,7 +121,7 @@ impl ChosenCommand {
                 let shard =
                     ShardRun::new(&inputs, environment).map_err(|error| {
                         DiagnosticReport::build_failure_report(
-                            &error,
+                            error,
                             environment.no_color,
                         )
                     })?;

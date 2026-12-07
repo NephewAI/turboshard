@@ -3,9 +3,10 @@
 use super::event_file::EventFile;
 use crate::actions::api::GitHubClient;
 use crate::actions::api::recent::RunRef;
-use crate::commands::{GitHubUnavailableError, MissingRunVariableError};
+use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
 use camino::Utf8PathBuf;
+use eyre::eyre;
 use turboshard_turbo::cache::RunKey;
 
 /// GitHub, for one repository and workflow.
@@ -26,7 +27,7 @@ impl WorkflowHub {
     pub(in crate::commands::plan) fn connect_to_github(
         environment: &ProcessEnvironment,
         event: &EventFile,
-    ) -> Result<Self, GitHubUnavailableError> {
+    ) -> eyre::Result<Self> {
         let run = &environment.run;
         let client = GitHubClient::try_from(environment)?;
         let repository = run.repository.clone();
@@ -36,7 +37,9 @@ impl WorkflowHub {
             .workflow_ref
             .as_ref()
             .and_then(|given| Self::workflow_path(given, &repository))
-            .ok_or(GitHubUnavailableError::NoWorkflow)?;
+            .ok_or_else(|| {
+                eyre!("GITHUB_WORKFLOW_REF doesn't name a workflow of this repository")
+            })?;
         Ok(Self {
             client,
             workflow,

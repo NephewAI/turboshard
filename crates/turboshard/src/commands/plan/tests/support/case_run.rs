@@ -27,7 +27,8 @@ impl PlanCase {
         &self,
         setup: &PlanSetup,
     ) -> Result<PlanOutcome, Failure> {
-        Ok(self.attempt_plan(setup)??)
+        self.attempt_plan(setup)?
+            .map_err(|error| Failure::msg(format!("{error:?}")))
     }
 
     /// Plans with `setup`: the plan's own failure inside, the harness's out.

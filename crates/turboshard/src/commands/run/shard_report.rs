@@ -1,5 +1,6 @@
 //! What a shard tells the runner: annotations, summary and output.
 
+use turboshard_setups::SetupError;
 use std::io::Write;
 
 use askama::Template;
@@ -12,7 +13,7 @@ use turboshard_setups::FailedSetupError;
 use turboshard_setups::SetupTiming;
 use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::{
-    AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
+    AnnotationLevel, RunAnnotation, RunnerProtocol,
 };
 use turboshard_turbo::summary::SummaryTask;
 
@@ -50,7 +51,7 @@ impl ShardReport<'_> {
     pub fn write_failure_report<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         let failed = self.failed_tasks();
         failed.annotate_failed_tasks(protocol)?;
         if let Some(setup) = self.setup {

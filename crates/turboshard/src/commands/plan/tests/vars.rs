@@ -3,7 +3,6 @@
 use bolero::check;
 
 use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
-use crate::commands::PlanCommandError;
 
 #[test]
 fn a_template_variable_the_vars_input_lacks_fails_the_plan_as_missing() {
@@ -15,10 +14,8 @@ fn a_template_variable_the_vars_input_lacks_fails_the_plan_as_missing() {
         let failure = case
             .attempt_plan(&PlanSetup::for_run(1).with_input("vars", vars))?
             .err();
-        let missing =
-            matches!(failure, Some(PlanCommandError::MissingVars { .. }));
-        assert_eq!(missing, !*given, "{failure:?}");
-        assert_eq!(failure.is_none(), *given, "{failure:?}");
+        assert_eq!(failure.is_some(), !*given, "{failure:?}");
+        assert!(failure.iter().all(|report| report.to_string().contains("spot")));
         Ok::<(), Failure>(())
     });
 }

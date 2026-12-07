@@ -7,8 +7,7 @@ use turboshard_plan::{
     TaskName,
 };
 
-use crate::commands::plan::PlanCommandError;
-use crate::commands::plan::command_error::RefusedTagError;
+use crate::commands::plan::RefusedTagError;
 
 mod kinds;
 mod layout;
@@ -37,12 +36,9 @@ pub(super) struct TagSite {
 
 /// The problem a failure holds, when it is a tag's.
 pub(super) fn find_tag_problem(
-    failure: PlanCommandError,
+    failure: eyre::Report,
 ) -> Option<RefusedTagError> {
-    match failure {
-        PlanCommandError::Tagged(problem) => Some(problem),
-        _ => None,
-    }
+    failure.downcast().ok()
 }
 
 impl TagSite {

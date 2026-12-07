@@ -1,5 +1,6 @@
 //! The shard's setups and tasks, started, run and finished.
 
+use turboshard_turbo::TurboError;
 use std::io;
 use std::sync::Arc;
 
@@ -12,7 +13,7 @@ use super::shard_run::ShardRun;
 use super::shard_settlement::ShardSettlement;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::shard::{
-    ShardError, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
+    ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
 
 /// The variable every task gets: the shard's name.
@@ -48,7 +49,7 @@ impl ShardRun<'_> {
         &self,
         setups: &RunningSetups,
         signals: &ShardSignals,
-    ) -> Result<ShardOutcome, ShardError> {
+    ) -> Result<ShardOutcome, TurboError> {
         let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());
         entry.env.insert(EnvVar::from(SHARD_VARIABLE), name);
