@@ -9,7 +9,7 @@ pub(super) fn find_error_place(
     loaded: &LoadedConfig,
     error: &CheckError,
 ) -> SourceSpan {
-    let capabilities = KeyPath::from_root().with_key("capabilities");
+    let capabilities = KeyPath::default().with_key("capabilities");
     let capability = capabilities.with_key(error.capability.to_string());
     let path = find_step_index(loaded, error).map_or_else(
         || capability.with_key("steps"),
