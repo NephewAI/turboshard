@@ -1,4 +1,5 @@
-//! Properties of the rule that every template variable must come from the `vars` input.
+//! Properties of the rule that every template variable must come from the
+//! `vars` input.
 
 use bolero::check;
 

@@ -21,7 +21,8 @@ struct GroupRow {
     seconds: u64,
 }
 
-/// The template of the step summary: a table of groups, then the counts and the notes.
+/// The template of the step summary: a table of groups, then the counts and the
+/// notes.
 #[derive(Template)]
 #[template(path = "plan_summary.md.askama", escape = "none")]
 struct PlanSummary<'a> {
@@ -38,7 +39,8 @@ struct PlanSummary<'a> {
 }
 
 impl PlanReport<'_> {
-    /// Lists the pools that the group's shards went to, with the shard count of each.
+    /// Lists the pools that the group's shards went to, with the shard count of
+    /// each.
     fn render_group_pools(&self, group: &JobGroup) -> String {
         self.plan
             .shards
@@ -51,7 +53,8 @@ impl PlanReport<'_> {
             .join(", ")
     }
 
-    /// Renders the step summary: a table of groups, then the counts and the notes.
+    /// Renders the step summary: a table of groups, then the counts and the
+    /// notes.
     pub(super) fn render_step_summary(&self) -> String {
         let plan = self.plan;
         let rows = plan.groups.iter().map(|(group, sum)| GroupRow {
@@ -70,7 +73,8 @@ impl PlanReport<'_> {
         .to_string()
     }
 
-    /// Writes the reasons for each task named by the `explain` input as log lines.
+    /// Writes the reasons for each task named by the `explain` input as log
+    /// lines.
     pub(in crate::commands::plan) fn log_explanations(
         &self,
         log: &mut impl Write,

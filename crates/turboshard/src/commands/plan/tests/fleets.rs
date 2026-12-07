@@ -1,4 +1,5 @@
-//! Properties of fixed fleets: the free runners that GitHub reports for each fleet and its token.
+//! Properties of fixed fleets: the free runners that GitHub reports for each
+//! fleet and its token.
 
 mod kinds;
 
@@ -76,7 +77,8 @@ impl FleetScenario {
         )
     }
 
-    /// Checks that the plan waited for a slow fleet and holds the free count of each fleet.
+    /// Checks that the plan waited for a slow fleet and holds the free count of
+    /// each fleet.
     fn assert_plan_holds(&self, file: &Value, waited: Duration) {
         let slow = self.fleets.iter().any(|each| {
             matches!(each.find_heard_reply(&self.run), FleetReply::Slow)

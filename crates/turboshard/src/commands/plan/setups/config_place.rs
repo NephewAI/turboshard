@@ -4,7 +4,8 @@ use miette::SourceSpan;
 use turboshard_config::{KeyPath, LoadedConfig, SetupStep as ConfigStep};
 use turboshard_setups::CheckError;
 
-/// Finds the span in the config file of the failing step, or of the capability's `steps` key when no step is named.
+/// Finds the span in the config file of the failing step, or of the
+/// capability's `steps` key when no step is named.
 pub(super) fn find_error_place(
     loaded: &LoadedConfig,
     error: &CheckError,

@@ -38,7 +38,8 @@ enum PlanFault {
     RelativeWorkspace,
     /// The runner's files refuse every write.
     UnwritableOutputs,
-    /// The runner's temp directory holds a `turbo.json` that is not valid JSON; the plan still succeeds.
+    /// The runner's temp directory holds a `turbo.json` that is not valid JSON;
+    /// the plan still succeeds.
     BadTemp,
 }
 
@@ -103,7 +104,8 @@ impl PlanFault {
         }
     }
 
-    /// Breaks `case` this way and plans, returning the plan's failure when it fails.
+    /// Breaks `case` this way and plans, returning the plan's failure when it
+    /// fails.
     fn plan_in_case(
         self,
         case: &PlanCase,

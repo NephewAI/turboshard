@@ -19,7 +19,8 @@ pub(crate) enum ScriptPresence {
 /// One package of a generated workspace.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct WorkspacePackage {
-    /// Bit `n` is set when this package depends on package `n`, which comes earlier.
+    /// Bit `n` is set when this package depends on package `n`, which comes
+    /// earlier.
     #[generator(0..8u8)]
     pub(super) links: u8,
     /// Whether the package defines a `build` script.

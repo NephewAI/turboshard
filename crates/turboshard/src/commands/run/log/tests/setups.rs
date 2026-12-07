@@ -72,7 +72,8 @@ impl GeneratedSetups {
         [each, self.timed.len(), each].iter().sum()
     }
 
-    /// Tells whether a line is a time stamp followed by `label` and the setups' names, if any.
+    /// Tells whether a line is a time stamp followed by `label` and the setups'
+    /// names, if any.
     fn lists_names(&self, line: Option<&&str>, label: &str) -> bool {
         let names: Vec<String> =
             self.on.iter().map(ToString::to_string).collect();

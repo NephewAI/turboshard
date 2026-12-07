@@ -1,4 +1,5 @@
-//! The GitHub lookups of the plan: the event file, recent plans, the workflow hub and fixed-fleet capacity.
+//! The GitHub lookups of the plan: the event file, recent plans, the workflow
+//! hub and fixed-fleet capacity.
 
 mod event_file;
 mod fixed_fleets;

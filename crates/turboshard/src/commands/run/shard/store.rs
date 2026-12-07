@@ -5,7 +5,8 @@ use turboshard_turbo::ShardOutcome;
 use super::run::ShardRun;
 
 impl ShardRun<'_> {
-    /// Stores the failed list in the cache for the gate to read; an empty list is not stored.
+    /// Stores the failed list in the cache for the gate to read; an empty list
+    /// is not stored.
     pub(super) async fn store_failed(
         &self,
         outcome: &ShardOutcome,

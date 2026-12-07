@@ -9,21 +9,24 @@ use crate::environment::ProcessEnvironment;
 
 /// # Checkout Workspace
 ///
-/// The repository checkout a command works on, plus the scratch directory where it keeps its files.
+/// The repository checkout a command works on, plus the scratch directory where
+/// it keeps its files.
 #[derive(Debug, Clone)]
 pub struct CheckoutWorkspace {
     /// The root of the repository checkout, taken from `GITHUB_WORKSPACE`.
     pub root: PathBuf,
     /// The same root as an absolute path in the form turbo requires.
     pub turbo_root: AbsoluteSystemPathBuf,
-    /// The scratch directory, which is `RUNNER_TEMP` or else `.turboshard/tmp` inside the checkout.
+    /// The scratch directory, which is `RUNNER_TEMP` or else `.turboshard/tmp`
+    /// inside the checkout.
     pub temp: PathBuf,
 }
 
 impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
     type Error = eyre::Report;
 
-    /// Reads the checkout from `GITHUB_WORKSPACE` and creates the scratch directory if it is missing.
+    /// Reads the checkout from `GITHUB_WORKSPACE` and creates the scratch
+    /// directory if it is missing.
     fn try_from(environment: &ProcessEnvironment) -> eyre::Result<Self> {
         let root = environment.workspace_path().ok_or_else(|| {
             eyre!(

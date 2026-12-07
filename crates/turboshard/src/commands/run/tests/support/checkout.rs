@@ -56,7 +56,8 @@ impl WorkspaceClone {
         Ok(fs::write(file, text)?)
     }
 
-    /// Runs `entry` here as a GitHub step of the case's run, with an event that the config does not list.
+    /// Runs `entry` here as a GitHub step of the case's run, with an event that
+    /// the config does not list.
     pub(crate) fn run_entry(
         &self,
         written: &WrittenWorkspace,
@@ -101,7 +102,8 @@ impl WorkspaceClone {
     }
 }
 
-/// Tells whether the shard passed; any error other than a failed shard belongs to the case.
+/// Tells whether the shard passed; any error other than a failed shard belongs
+/// to the case.
 pub(crate) fn has_shard_passed(ran: RunOutcome) -> Result<bool, CaseError> {
     let failed = SHARD_FAILED;
     ran.map(|()| true).or_else(|report| {

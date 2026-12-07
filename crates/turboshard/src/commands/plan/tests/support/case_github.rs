@@ -59,7 +59,8 @@ impl PlanCase {
 }
 
 impl PlanCase {
-    /// Answers every listing of the case's recent runs with the failure `trouble`.
+    /// Answers every listing of the case's recent runs with the failure
+    /// `trouble`.
     pub(crate) fn serve_recent_trouble(&self, trouble: Duration, status: u16) {
         let path = format!(
             "/repos/{}/repo/actions/workflows/\
@@ -74,7 +75,8 @@ impl PlanCase {
 }
 
 impl PlanCase {
-    /// Serves the case's artifact reads after `wait` and gives the URL of the API.
+    /// Serves the case's artifact reads after `wait` and gives the URL of the
+    /// API.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
         let team = self.mock_case().team_id();
         MOCK_SERVER.mock(|when, then| {

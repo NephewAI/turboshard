@@ -1,4 +1,5 @@
-//! The input struct of the `gate` command and the rules that pick its verdict from them.
+//! The input struct of the `gate` command and the rules that pick its verdict
+//! from them.
 
 use serde::Deserialize;
 
@@ -9,11 +10,13 @@ use crate::environment::{JsonInput, ProcessEnvironment};
 
 /// # Gate Command Inputs
 ///
-/// The inputs of `command: gate`, which judges the whole run once the other jobs have finished.
+/// The inputs of `command: gate`, which judges the whole run once the other
+/// jobs have finished.
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct GateInputs {
-    /// The result of every job the gate needs, passed as `toJSON(needs.*.result)`; `None` when unset.
+    /// The result of every job the gate needs, passed as
+    /// `toJSON(needs.*.result)`; `None` when unset.
     #[serde(default)]
     pub results: Option<JsonInput<JobResults>>,
     /// The plan job's result, passed as `needs.plan.result`; `None` when unset.
@@ -30,8 +33,9 @@ pub struct GateInputs {
 impl GateInputs {
     /// # Judge Run
     ///
-    /// Decides the run's verdict, asking the cache or GitHub when the verdict needs it.
-    /// It explains any failed job in the log and returns an error unless the verdict passes.
+    /// Decides the run's verdict, asking the cache or GitHub when the verdict
+    /// needs it. It explains any failed job in the log and returns an error
+    /// unless the verdict passes.
     pub async fn judge_run(
         &self,
         environment: &ProcessEnvironment,
@@ -51,8 +55,9 @@ impl GateInputs {
 
     /// # Decide Gate Verdict
     ///
-    /// Picks the verdict from the inputs in order: `fail`, `pass`, then the job results.
-    /// A cancelled job calls `newer` to learn whether a newer run replaced this one.
+    /// Picks the verdict from the inputs in order: `fail`, `pass`, then the job
+    /// results. A cancelled job calls `newer` to learn whether a newer run
+    /// replaced this one.
     pub async fn decide_verdict(
         &self,
         newer: impl AsyncFnOnce() -> eyre::Result<NewerRun>,

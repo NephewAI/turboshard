@@ -4,7 +4,8 @@ use turboshard_plan::{PlanError, TaskKey};
 
 use turboshard_config::MisspeltName;
 
-/// A tag the planner refused, with the task that carries it and a spelling suggestion.
+/// A tag the planner refused, with the task that carries it and a spelling
+/// suggestion.
 pub(super) struct TagRefusal {
     /// The task whose tags carry the refused tag.
     pub(super) task: TaskKey,
@@ -15,7 +16,8 @@ pub(super) struct TagRefusal {
 }
 
 impl TagRefusal {
-    /// Reads the refused tag from `error`, or returns `None` when the error is not about a tag.
+    /// Reads the refused tag from `error`, or returns `None` when the error is
+    /// not about a tag.
     pub(super) fn from_plan_error(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {
             PlanError::UnknownCapability { name, task, known } => {

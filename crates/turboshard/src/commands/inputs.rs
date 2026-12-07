@@ -1,4 +1,5 @@
-//! The input structs of the `plan` and `run` commands, read from the runner's `INPUT_*` variables.
+//! The input structs of the `plan` and `run` commands, read from the runner's
+//! `INPUT_*` variables.
 
 mod var_lines;
 mod verify_walks;
@@ -35,7 +36,8 @@ use crate::environment::JsonInput;
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 pub struct PlanInputs {
-    /// Path of the YAML config file, relative to the checkout; the Pkl package can render one.
+    /// Path of the YAML config file, relative to the checkout; the Pkl package
+    /// can render one.
     #[serde(default = "PlanInputs::default_config")]
     #[generator(
         <String as ::bolero_generator::TypeGeneratorWithParams>::gen_with()
@@ -43,13 +45,16 @@ pub struct PlanInputs {
             .len(1usize..=3)
     )]
     pub config: String,
-    /// Key of the config's `profiles` that names the runner pools this run may use.
+    /// Key of the config's `profiles` that names the runner pools this run may
+    /// use.
     #[serde(default = "PlanInputs::default_profile")]
     pub profile: ProfileName,
-    /// Replaces the config's `max` runner count for this run, from 1 to 256; `None` keeps the config value.
+    /// Replaces the config's `max` runner count for this run, from 1 to 256;
+    /// `None` keeps the config value.
     #[serde(default)]
     pub max: Option<MaxRunners>,
-    /// Selects which tasks run, `all` or `affected`; `None` keeps the config's `select.run`.
+    /// Selects which tasks run, `all` or `affected`; `None` keeps the config's
+    /// `select.run`.
     #[serde(default)]
     pub scope: Option<SelectRun>,
     /// Runners per job group: `auto`, a count from 1 to 256, or `per-task`.
@@ -61,10 +66,12 @@ pub struct PlanInputs {
     /// Plans and runs every task, bypassing the remote cache.
     #[serde(default)]
     pub force: CacheForce,
-    /// Run id of an in-flight run; tasks with identical hashes in that run are left out of this plan.
+    /// Run id of an in-flight run; tasks with identical hashes in that run are
+    /// left out of this plan.
     #[serde(default)]
     pub defer_to: Option<RunId>,
-    /// Also hashes with the stock turbo walk and fails on any difference from the planner hashes.
+    /// Also hashes with the stock turbo walk and fails on any difference from
+    /// the planner hashes.
     #[serde(default)]
     pub verify: VerifyWalks,
     /// Space-separated task ids whose placement the log explains.
@@ -78,7 +85,8 @@ pub struct PlanInputs {
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub struct RunInputs {
-    /// Path of the YAML config file, read for its setups; `None` uses the default path.
+    /// Path of the YAML config file, read for its setups; `None` uses the
+    /// default path.
     #[serde(default)]
     pub config: Option<String>,
     /// Whether to bypass the remote cache as the plan did; `None` means false.
@@ -91,7 +99,8 @@ pub struct RunInputs {
 impl PlanInputs {
     /// # Default Config Path
     ///
-    /// Gives the config path used when the `config` input is unset, `.github/turboshard.yml`.
+    /// Gives the config path used when the `config` input is unset,
+    /// `.github/turboshard.yml`.
     #[must_use]
     pub fn default_config() -> String {
         String::from(".github/turboshard.yml")

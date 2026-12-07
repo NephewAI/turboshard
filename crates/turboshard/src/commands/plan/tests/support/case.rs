@@ -1,4 +1,5 @@
-//! Test code for a committed workspace with its own cache team and GitHub owner.
+//! Test code for a committed workspace with its own cache team and GitHub
+//! owner.
 
 use std::fs;
 use std::path::PathBuf;
@@ -10,9 +11,11 @@ use crate::commands::tests::support::mock::MockCase;
 
 /// A workspace that is written to disk.
 pub(crate) struct PlanCase {
-    /// The temporary directory that holds the checkout and the runner's temp directory.
+    /// The temporary directory that holds the checkout and the runner's temp
+    /// directory.
     pub(super) dir: tempfile::TempDir,
-    /// The number of this case, which appears in every package name, team and owner.
+    /// The number of this case, which appears in every package name, team and
+    /// owner.
     pub(crate) id: usize,
 }
 
@@ -48,7 +51,8 @@ impl PlanCase {
         commit_all(&self.checkout_root())
     }
 
-    /// Writes a file in the runner's temp directory, where values are staged, and gives its path.
+    /// Writes a file in the runner's temp directory, where values are staged,
+    /// and gives its path.
     pub(crate) fn write_temp(
         &self,
         name: &str,

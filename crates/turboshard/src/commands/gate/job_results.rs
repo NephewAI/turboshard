@@ -25,7 +25,8 @@ pub enum JobResult {
 
 /// # Job Result List
 ///
-/// The results of every job the gate needs, in the order `toJSON(needs.*.result)` lists them.
+/// The results of every job the gate needs, in the order
+/// `toJSON(needs.*.result)` lists them.
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
@@ -39,7 +40,8 @@ pub struct JobResults(pub Vec<JobResult>);
 pub struct JobCount(pub usize);
 
 impl JobResult {
-    /// Whether the result keeps a run green, which holds for success and skipped.
+    /// Whether the result keeps a run green, which holds for success and
+    /// skipped.
     pub(super) const fn keeps_green(self) -> bool {
         matches!(self, Self::Success | Self::Skipped)
     }

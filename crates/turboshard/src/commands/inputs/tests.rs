@@ -1,4 +1,5 @@
-//! Properties of the `plan` and `run` input structs when they are read from the runner's variables.
+//! Properties of the `plan` and `run` input structs when they are read from the
+//! runner's variables.
 
 pub(crate) mod support;
 

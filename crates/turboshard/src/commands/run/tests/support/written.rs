@@ -47,7 +47,8 @@ impl WrittenWorkspace {
         packages.map(|at| self.package_task(at)).collect()
     }
 
-    /// Builds a matrix entry with the hashes that turbo gives the committed workspace.
+    /// Builds a matrix entry with the hashes that turbo gives the committed
+    /// workspace.
     pub(crate) fn shard_entry(
         &self,
         needs: &[(&str, CapFlag)],

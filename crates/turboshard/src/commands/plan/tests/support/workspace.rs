@@ -62,7 +62,8 @@ impl PlanWorkspace {
             .collect()
     }
 
-    /// Gives the indexes of the packages that package `at` depends on, directly or indirectly.
+    /// Gives the indexes of the packages that package `at` depends on, directly
+    /// or indirectly.
     pub(crate) fn reach_from(&self, at: usize) -> BTreeSet<usize> {
         let mut seen = BTreeSet::new();
         let mut todo = vec![at];

@@ -1,4 +1,5 @@
-//! Properties of the setups that the plan refuses at their config position and of those it accepts.
+//! Properties of the setups that the plan refuses at their config position and
+//! of those it accepts.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;

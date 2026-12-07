@@ -17,7 +17,8 @@ impl PlanOutcome {
         self.collect_ids("deferred", false)
     }
 
-    /// Reads the ids in a list of `plan.json`, which are its strings or the `id` of its objects.
+    /// Reads the ids in a list of `plan.json`, which are its strings or the
+    /// `id` of its objects.
     fn collect_ids(&self, list: &str, objects: bool) -> BTreeSet<String> {
         let items = self.file.get(list).and_then(Value::as_array);
         let items = items.into_iter().flatten();
@@ -28,7 +29,8 @@ impl PlanOutcome {
         items.filter_map(id).collect()
     }
 
-    /// Tells whether every task weighs what `earlier` stored for its hash in `run`.
+    /// Tells whether every task weighs what `earlier` stored for its hash in
+    /// `run`.
     pub(crate) fn weighed_from(&self, earlier: &Self, run: u64) -> bool {
         let tasks = self.file.get("tasks").and_then(Value::as_array);
         let weighed = |task: &Value| {

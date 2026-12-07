@@ -1,4 +1,5 @@
-//! The error type for runs that the gate cannot judge or that it judged a failure.
+//! The error type for runs that the gate cannot judge or that it judged a
+//! failure.
 
 use super::verdict::GateVerdict;
 

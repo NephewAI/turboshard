@@ -1,4 +1,5 @@
-//! Properties of how the event payload gives the default branch and the base commit.
+//! Properties of how the event payload gives the default branch and the base
+//! commit.
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
@@ -44,7 +45,8 @@ impl EventPayload {
         Value::Object(named.collect())
     }
 
-    /// Gives the base commit the event should supply: the pull request's, else the merge queue's.
+    /// Gives the base commit the event should supply: the pull request's, else
+    /// the merge queue's.
     fn base_name(&self) -> Option<&'static str> {
         if self.0.contains(&EventPart::Pull) {
             Some("aaa")

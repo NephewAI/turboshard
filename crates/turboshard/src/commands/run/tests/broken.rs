@@ -1,4 +1,5 @@
-//! Properties of the run command when it cannot finish, and the exit each failure takes.
+//! Properties of the run command when it cannot finish, and the exit each
+//! failure takes.
 
 use bolero::check;
 

@@ -12,7 +12,8 @@ use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{RemoteCache, RunKey};
 
-/// The stored state of a run: the plan, if the run got that far, and the failed list of each shard.
+/// The stored state of a run: the plan, if the run got that far, and the failed
+/// list of each shard.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct RunFixture {
     /// Whether the plan was stored.

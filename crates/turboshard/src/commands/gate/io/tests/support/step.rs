@@ -75,7 +75,8 @@ impl StepFixture {
     }
 }
 
-/// Gives the verdict for two cancelled jobs, asking `environment` for a newer run.
+/// Gives the verdict for two cancelled jobs, asking `environment` for a newer
+/// run.
 pub(crate) fn judge_cancelled_jobs(
     environment: &ProcessEnvironment,
 ) -> Result<GateVerdict, CaseError> {

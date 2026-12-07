@@ -1,4 +1,5 @@
-//! Properties of plans made after earlier runs, using the cache hits and recorded durations.
+//! Properties of plans made after earlier runs, using the cache hits and
+//! recorded durations.
 
 use bolero::check;
 use serde_json::Value;

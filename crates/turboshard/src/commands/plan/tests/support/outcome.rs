@@ -1,4 +1,5 @@
-//! Test code that holds what a plan wrote: outputs, summary, log and `plan.json`.
+//! Test code that holds what a plan wrote: outputs, summary, log and
+//! `plan.json`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -40,7 +41,8 @@ impl PlanOutcome {
         seconds.and_then(Value::as_u64).unwrap_or(0)
     }
 
-    /// Tells whether the summary has the row of `group`, for `shards` shards in `box`.
+    /// Tells whether the summary has the row of `group`, for `shards` shards in
+    /// `box`.
     pub(crate) fn has_summary_row(
         &self,
         group: &JobGroup,

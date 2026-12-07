@@ -1,4 +1,5 @@
-//! Test code that stores plans in the case's cache team for runs of its repository.
+//! Test code that stores plans in the case's cache team for runs of its
+//! repository.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -37,7 +38,8 @@ impl PlanCase {
         })?
     }
 
-    /// Reads the plan that the first attempt of run `id` stored, or null when it stored none.
+    /// Reads the plan that the first attempt of run `id` stored, or null when
+    /// it stored none.
     pub(crate) fn read_stored_plan(&self, id: u64) -> Result<Value, Failure> {
         let stored = run_case_on_runtime(async {
             let cache = self.stored_cache()?;
@@ -80,7 +82,8 @@ impl PlanCase {
         }
     }
 
-    /// Opens a cache on the case's team, staged in its directory, and needs an async runtime.
+    /// Opens a cache on the case's team, staged in its directory, and needs an
+    /// async runtime.
     fn stored_cache(&self) -> Result<RemoteCache, Failure> {
         let pairs = self.mock_case().turbo_team_values();
         let staging = self.dir.path().join("stored");

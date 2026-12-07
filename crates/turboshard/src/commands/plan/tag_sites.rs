@@ -1,4 +1,5 @@
-//! The search for the `turbo.json` position of a tag that the planner refused, in the package or at the root.
+//! The search for the `turbo.json` position of a tag that the planner refused,
+//! in the package or at the root.
 
 mod refused;
 mod tag_literal;
@@ -23,7 +24,8 @@ use crate::environment::ProcessEnvironment;
 /// The `turbo.json` file names turbo reads, in the order it prefers them.
 const FILES: [&str; 2] = ["turbo.json", "turbo.jsonc"];
 
-/// The places where tags are written: the checkout and the directory of each package.
+/// The places where tags are written: the checkout and the directory of each
+/// package.
 pub(super) struct TagSites<'a> {
     /// The root directory of the checkout.
     workspace: &'a Path,
@@ -31,10 +33,12 @@ pub(super) struct TagSites<'a> {
     dirs: &'a BTreeMap<PackageName, String>,
 }
 
-/// The `turbo.json` file that holds a tag literal, together with the literal's span in it.
+/// The `turbo.json` file that holds a tag literal, together with the literal's
+/// span in it.
 type TagSpot = (NamedSource<Arc<str>>, SourceSpan);
 
-/// How well a tag literal fits the task definition that it should sit in; a lower rank fits better.
+/// How well a tag literal fits the task definition that it should sit in; a
+/// lower rank fits better.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum TagLiteralRank {
     /// The literal is in the refused task's own `tags`.
@@ -52,7 +56,8 @@ impl<'a> TagSites<'a> {
         Self { workspace, dirs }
     }
 
-    /// Plans `request`; when the planner refuses a tag, the error points at the tag's place in `turbo.json`.
+    /// Plans `request`; when the planner refuses a tag, the error points at the
+    /// tag's place in `turbo.json`.
     pub(super) fn plan_or_blame_tag(
         &self,
         request: &PlanRequest,
@@ -68,7 +73,8 @@ impl<'a> TagSites<'a> {
         })
     }
 
-    /// Turns a plan error that refuses a tag into an error with the tag's place, or returns the error unchanged.
+    /// Turns a plan error that refuses a tag into an error with the tag's
+    /// place, or returns the error unchanged.
     fn blame_error_on_tag(
         &self,
         error: PlanError,
@@ -85,7 +91,8 @@ impl<'a> TagSites<'a> {
         })
     }
 
-    /// Finds the best place for the tag, preferring the package's `turbo.json` over the root's.
+    /// Finds the best place for the tag, preferring the package's `turbo.json`
+    /// over the root's.
     fn locate_tag_place(&self, refused: &TagRefusal) -> Option<TagSpot> {
         let package = self.dirs.get(&refused.task.package)?;
         let own: &str = package.as_ref();
@@ -102,7 +109,8 @@ impl<'a> TagSites<'a> {
             .map(|(_, location)| location)
     }
 
-    /// Finds the tag literals in one directory's `turbo.json` and ranks how well each fits.
+    /// Finds the tag literals in one directory's `turbo.json` and ranks how
+    /// well each fits.
     fn find_literals_in_directory(
         &self,
         dir: &str,
@@ -125,7 +133,8 @@ impl<'a> TagSites<'a> {
             .unwrap_or_default()
     }
 
-    /// Finds the spans of the tag among the `tags` of the file's tasks, ranked by fit.
+    /// Finds the spans of the tag among the `tags` of the file's tasks, ranked
+    /// by fit.
     fn find_tag_spans<'t>(
         text: &str,
         refused: &'t TagRefusal,

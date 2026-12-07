@@ -18,7 +18,8 @@ pub(super) struct ShardSettlement {
 }
 
 impl ShardSettlement {
-    /// Waits for every setup unless the shard was interrupted, then picks the status.
+    /// Waits for every setup unless the shard was interrupted, then picks the
+    /// status.
     pub(super) async fn settle_shard(
         ran: &Result<ShardOutcome, TurboError>,
         setups: &RunningSetups,
@@ -32,7 +33,8 @@ impl ShardSettlement {
         Self::new(exit, setup)
     }
 
-    /// Picks the status from the shard's exit and the failed setup: cancelled, success or failure.
+    /// Picks the status from the shard's exit and the failed setup: cancelled,
+    /// success or failure.
     fn new(exit: Option<ShardExit>, setup: Option<FailedSetupError>) -> Self {
         let status = match (exit, &setup) {
             (Some(ShardExit::Interrupted), _) => ConditionStatus::Cancelled,

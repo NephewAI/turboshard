@@ -1,4 +1,5 @@
-//! Test code for one package of a workspace: how its script ends and what its tasks need.
+//! Test code for one package of a workspace: how its script ends and what its
+//! tasks need.
 
 use std::fs;
 use std::path::Path;
@@ -102,7 +103,8 @@ pub(crate) struct FileEdit {
 }
 
 impl FileEdit {
-    /// Gives the index of the package that the edit lands in, among `count` packages.
+    /// Gives the index of the package that the edit lands in, among `count`
+    /// packages.
     pub(crate) fn pick_package(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
     }

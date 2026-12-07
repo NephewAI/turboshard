@@ -1,15 +1,18 @@
-//! The event payload file that the runner writes, read for the fields the plan needs.
+//! The event payload file that the runner writes, read for the fields the plan
+//! needs.
 
 use std::path::Path;
 
 use serde_json::Value;
 
-/// The JSON payload of the triggering event, read for the default branch and the base commit.
+/// The JSON payload of the triggering event, read for the default branch and
+/// the base commit.
 #[derive(Debug, Clone, Default)]
 pub(in crate::commands::plan) struct EventFile(Value);
 
 impl EventFile {
-    /// Reads the event file at `path`; a missing or malformed file gives an empty payload.
+    /// Reads the event file at `path`; a missing or malformed file gives an
+    /// empty payload.
     pub(in crate::commands::plan) fn read_event_file(
         path: Option<&Path>,
     ) -> Self {
@@ -19,19 +22,22 @@ impl EventFile {
             .unwrap_or_default()
     }
 
-    /// Finds the string at the JSON pointer in the payload, or `None` when it is absent or not a string.
+    /// Finds the string at the JSON pointer in the payload, or `None` when it
+    /// is absent or not a string.
     fn find_text(&self, pointer: &str) -> Option<String> {
         let found = self.0.pointer(pointer);
         found.and_then(Value::as_str).map(str::to_owned)
     }
 
-    /// Gives the repository's default branch, or `main` when the event does not say.
+    /// Gives the repository's default branch, or `main` when the event does not
+    /// say.
     pub(in crate::commands::plan) fn default_branch(&self) -> String {
         self.find_text("/repository/default_branch")
             .unwrap_or_else(|| "main".to_owned())
     }
 
-    /// Gives the base commit of a pull request or merge queue entry, or `None` for other events.
+    /// Gives the base commit of a pull request or merge queue entry, or `None`
+    /// for other events.
     pub(in crate::commands::plan) fn base_commit(&self) -> Option<String> {
         self.find_text("/pull_request/base/sha")
             .or_else(|| self.find_text("/merge_group/base_sha"))

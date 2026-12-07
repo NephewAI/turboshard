@@ -16,7 +16,8 @@ pub(in super::super) struct TagPlace {
 }
 
 impl TagPlace {
-    /// Gives the place where the problem's report puts its tag, if it puts it anywhere.
+    /// Gives the place where the problem's report puts its tag, if it puts it
+    /// anywhere.
     pub(in super::super) fn of_problem(
         problem: &RefusedTagError,
     ) -> Option<Self> {

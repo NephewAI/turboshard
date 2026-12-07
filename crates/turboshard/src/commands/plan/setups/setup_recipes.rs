@@ -1,4 +1,5 @@
-//! The conversion of one capability's config steps into the job steps the runner executes.
+//! The conversion of one capability's config steps into the job steps the
+//! runner executes.
 
 use std::collections::BTreeSet;
 
@@ -9,7 +10,8 @@ use turboshard_plan::CapName;
 use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
-/// Builds the setup of one capability, or `None` for a host trait that needs no setup.
+/// Builds the setup of one capability, or `None` for a host trait that needs no
+/// setup.
 pub(super) fn build_setup_recipe(
     name: &CapName,
     capability: &CapabilityDefinition,
@@ -47,7 +49,8 @@ fn read_job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
     serde_json::from_value(value)
 }
 
-/// Rewrites a config step's fields to the spelling of a job step: `$/` paths become `./` and scalar strings become typed values.
+/// Rewrites a config step's fields to the spelling of a job step: `$/` paths
+/// become `./` and scalar strings become typed values.
 fn spell_as_job_fields(map: &mut Map<String, Value>) {
     let local = map
         .get("uses")

@@ -24,6 +24,16 @@ snapshots:
       style: secondary
       start: 0
       end: 19
+  "// Parses the port.\n//\n// Falls back to the default.\nfn f() {}\n":
+    labels:
+    - source: //
+      style: primary
+      start: 20
+      end: 22
+    - source: // Parses the port.
+      style: secondary
+      start: 0
+      end: 19
   "// first\n// second\nlet value = 1;\n":
     labels:
     - source: // second

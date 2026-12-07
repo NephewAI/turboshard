@@ -17,7 +17,8 @@ pub(super) enum FleetReply {
         #[generator(produce::<Vec<_>>().with().len(0usize..=4))]
         Vec<ListedRunner>,
     ),
-    /// GitHub lists this many runners, every one online, idle and carrying the label.
+    /// GitHub lists this many runners, every one online, idle and carrying the
+    /// label.
     Idle(#[generator(1..5u8)] u8),
     /// GitHub refuses the probe.
     Refused,
@@ -51,7 +52,8 @@ impl FleetReply {
         )
     }
 
-    /// Gives the free runners of a pool after it leaves `reserve` unclaimed; a runner is free when it is online, idle and labelled.
+    /// Gives the free runners of a pool after it leaves `reserve` unclaimed; a
+    /// runner is free when it is online, idle and labelled.
     pub(super) fn count_free_slots(&self, reserve: u16) -> u16 {
         let free = |each: &&ListedRunner| {
             each.presence == RunnerConnection::Online

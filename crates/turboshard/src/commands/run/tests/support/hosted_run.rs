@@ -1,4 +1,5 @@
-//! Test code for the GitHub side of a hosted run: the cancel request and the stored failed list.
+//! Test code for the GitHub side of a hosted run: the cancel request and the
+//! stored failed list.
 
 use std::collections::BTreeSet;
 
@@ -61,7 +62,8 @@ impl GitHubRun {
 }
 
 impl GitHubRun {
-    /// Checks that the run ended, was cancelled and stored its failures as the case says.
+    /// Checks that the run ended, was cancelled and stored its failures as the
+    /// case says.
     fn verify_run_ended(
         ran: RunOutcome,
         event: RunEvent,
@@ -77,7 +79,8 @@ impl GitHubRun {
 }
 
 impl RunScenarios<'_> {
-    /// Runs on GitHub where the staging directory for the failed list cannot be written.
+    /// Runs on GitHub where the staging directory for the failed list cannot be
+    /// written.
     pub(crate) fn run_hosted_unstorable(
         &self,
         event: RunEvent,
@@ -111,7 +114,8 @@ impl RunScenarios<'_> {
         Ok(())
     }
 
-    /// Runs on GitHub with the failing scripts, and a listed event cancels the run.
+    /// Runs on GitHub with the failing scripts, and a listed event cancels the
+    /// run.
     pub(crate) fn run_hosted(
         &self,
         event: RunEvent,

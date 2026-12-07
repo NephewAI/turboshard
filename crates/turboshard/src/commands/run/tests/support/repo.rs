@@ -77,7 +77,8 @@ impl GeneratedRepo {
         Ok(WrittenWorkspace::new(dir, case, self.clone()))
     }
 
-    /// Lists the failing scripts and the tasks that need a setup the pool lacks.
+    /// Lists the failing scripts and the tasks that need a setup the pool
+    /// lacks.
     pub(crate) fn expected_failures(
         &self,
         written: &WrittenWorkspace,

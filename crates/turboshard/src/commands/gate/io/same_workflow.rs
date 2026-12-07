@@ -1,4 +1,5 @@
-//! The identity of this run and the GitHub query that lists the runs of its workflow, event and branch.
+//! The identity of this run and the GitHub query that lists the runs of its
+//! workflow, event and branch.
 
 use crate::commands::MissingRunVariableError;
 use crate::github::{NewestRuns, RunQuery};
@@ -11,7 +12,8 @@ const NEWEST: NewestRuns = NewestRuns(10);
 
 /// # Same-Workflow Run Query
 ///
-/// This run's id with the query that lists the runs of its workflow, event and branch.
+/// This run's id with the query that lists the runs of its workflow, event and
+/// branch.
 pub(super) struct SameWorkflow {
     /// The id of this run, from `GITHUB_RUN_ID`.
     pub(super) this: RunId,
@@ -19,7 +21,8 @@ pub(super) struct SameWorkflow {
     pub(super) query: RunQuery,
 }
 
-/// Returns the value the runner set, or an error naming the run variable that is missing.
+/// Returns the value the runner set, or an error naming the run variable that
+/// is missing.
 fn require_field<T: Clone>(
     value: Option<&T>,
     name: &'static str,
@@ -30,7 +33,8 @@ fn require_field<T: Clone>(
 impl TryFrom<&RunContext> for SameWorkflow {
     type Error = eyre::Report;
 
-    /// Builds the query from `GITHUB_WORKFLOW_REF`, `GITHUB_EVENT_NAME` and the pull request head or ref name.
+    /// Builds the query from `GITHUB_WORKFLOW_REF`, `GITHUB_EVENT_NAME` and the
+    /// pull request head or ref name.
     fn try_from(run: &RunContext) -> eyre::Result<Self> {
         let this = require_field(run.run_id.as_ref(), "GITHUB_RUN_ID")?;
         let workflow =

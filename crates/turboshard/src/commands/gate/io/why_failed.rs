@@ -1,4 +1,5 @@
-//! The "Why this run failed" job summary, built from the failures that shards stored.
+//! The "Why this run failed" job summary, built from the failures that shards
+//! stored.
 
 use std::io::Write;
 use turboshard_setups::SetupError;
@@ -11,7 +12,8 @@ use turboshard_plan::MatrixEntry;
 use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::FailedRecord;
 
-/// The template that renders the "Why this run failed" page: a table of failures, or the reason there is none.
+/// The template that renders the "Why this run failed" page: a table of
+/// failures, or the reason there is none.
 #[derive(Template)]
 #[template(path = "why_failed.md.askama", escape = "none")]
 struct WhyFailedPage {
@@ -21,14 +23,16 @@ struct WhyFailedPage {
 
 /// # Run Failure Summary
 ///
-/// Every failed task that the shards of this run stored, sorted by task and shard.
+/// Every failed task that the shards of this run stored, sorted by task and
+/// shard.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WhyFailed(pub Vec<TaskFailure>);
 
 impl WhyFailed {
     /// # Gather Failed Tasks
     ///
-    /// Pairs each shard with its list of failure records and returns every failure, sorted by task and shard.
+    /// Pairs each shard with its list of failure records and returns every
+    /// failure, sorted by task and shard.
     #[must_use]
     pub fn gather_failed_tasks(
         shards: &[MatrixEntry],
@@ -80,7 +84,8 @@ impl WhyFailed {
 
     /// # Publish Failure Summary
     ///
-    /// Writes an error annotation per failed task, appends the summary to the job summary and sets the `failed` output.
+    /// Writes an error annotation per failed task, appends the summary to the
+    /// job summary and sets the `failed` output.
     pub fn publish_summary<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,

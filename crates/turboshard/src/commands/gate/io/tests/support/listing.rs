@@ -28,7 +28,8 @@ impl RunListing<'_> {
         json!({ "total_count": ids.len(), "workflow_runs": runs })
     }
 
-    /// Answers the listing for the branch `feat` and the event `pull_request` only.
+    /// Answers the listing for the branch `feat` and the event `pull_request`
+    /// only.
     pub(crate) fn serve_listing(&self, ids: &[u16]) -> Mock<'static> {
         let repository = self.0.case.repository_name();
         let path = format!("/repos/{repository}/actions/workflows/ci.yml/runs");
@@ -44,7 +45,8 @@ impl RunListing<'_> {
         })
     }
 
-    /// Builds the variables of a pull request's gate step, signed in to the mock.
+    /// Builds the variables of a pull request's gate step, signed in to the
+    /// mock.
     pub(crate) fn pull_request_variables(&self) -> Vec<(&'static str, String)> {
         let repository = self.0.case.repository_name();
         let workflow =

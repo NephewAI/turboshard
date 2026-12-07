@@ -1,4 +1,5 @@
-//! Test code that runs a shard as a GitHub runner would, with the GitHub mock behind it.
+//! Test code that runs a shard as a GitHub runner would, with the GitHub mock
+//! behind it.
 
 use bolero_generator::TypeGenerator;
 
@@ -8,7 +9,8 @@ use crate::commands::tests::support::mock::MockCase;
 /// The variables of the runner's step.
 pub(super) type StepVariables = Vec<(String, String)>;
 
-/// The event that the run is for; the config lists some events in `cancel-on-failure`.
+/// The event that the run is for; the config lists some events in
+/// `cancel-on-failure`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum RunEvent {
     /// A pull request, which the config lists.

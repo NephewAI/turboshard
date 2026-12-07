@@ -9,7 +9,8 @@ use super::PlanReport;
 use turboshard_setups::protocol::{ActionOutput, RunnerProtocol};
 
 impl PlanReport<'_> {
-    /// Sets the `matrices`, `counts`, `empty`, `tasks` and `seconds` outputs, and `left` when the plan deferred to a run.
+    /// Sets the `matrices`, `counts`, `empty`, `tasks` and `seconds` outputs,
+    /// and `left` when the plan deferred to a run.
     pub(super) fn set_protocol_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,

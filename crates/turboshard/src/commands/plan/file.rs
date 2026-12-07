@@ -1,10 +1,12 @@
-//! The function that stores `plan.json`, the planner's plan, in the remote cache.
+//! The function that stores `plan.json`, the planner's plan, in the remote
+//! cache.
 
 use serde::Serialize;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::RunKey;
 
-/// Stores `plan` under `key` and waits for the uploads; a failure logs a warning instead of failing the command.
+/// Stores `plan` under `key` and waits for the uploads; a failure logs a
+/// warning instead of failing the command.
 pub(super) async fn store_plan_in_cache<Plan: Serialize + Sync>(
     cache: &RemoteCache,
     key: &RunKey,

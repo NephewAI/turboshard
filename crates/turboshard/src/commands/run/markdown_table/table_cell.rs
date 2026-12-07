@@ -4,7 +4,8 @@ use std::fmt::{self, Display};
 
 /// # Markdown Table Cell
 ///
-/// The text of one table cell, kept on a single line with its Markdown and HTML markup escaped.
+/// The text of one table cell, kept on a single line with its Markdown and HTML
+/// markup escaped.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct TableCell(String);
 

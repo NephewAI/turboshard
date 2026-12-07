@@ -11,7 +11,8 @@ use crate::environment::{ActionInputs, JsonInput};
 
 /// # Gate Case
 ///
-/// A generated case with the gate inputs and job results, before the inputs are built.
+/// A generated case with the gate inputs and job results, before the inputs are
+/// built.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct GateCase {
     /// The `fail` input, or `None` when it is unset.
@@ -66,7 +67,8 @@ impl GateCase {
 
     /// # Case Judged By Jobs
     ///
-    /// Copies the case with `fail` and `pass` unset, so that the job results decide.
+    /// Copies the case with `fail` and `pass` unset, so that the job results
+    /// decide.
     pub fn judge_case(&self) -> Self {
         Self {
             fail: None,

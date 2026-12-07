@@ -1,4 +1,5 @@
-//! The GitHub client together with the repository and workflow facts the plan needs.
+//! The GitHub client together with the repository and workflow facts the plan
+//! needs.
 
 use super::event_file::EventFile;
 use crate::commands::MissingRunVariableError;
@@ -9,7 +10,8 @@ use camino::Utf8PathBuf;
 use eyre::eyre;
 use turboshard_turbo::RunKey;
 
-/// A GitHub client bound to one repository and the workflow file that is running.
+/// A GitHub client bound to one repository and the workflow file that is
+/// running.
 #[derive(Debug, Clone)]
 pub(in crate::commands::plan) struct WorkflowHub {
     /// The REST client, signed in with the `github-token` input.
@@ -23,7 +25,8 @@ pub(in crate::commands::plan) struct WorkflowHub {
 }
 
 impl WorkflowHub {
-    /// Builds the hub from the run variables and the event file, failing when the workflow is not in this repository.
+    /// Builds the hub from the run variables and the event file, failing when
+    /// the workflow is not in this repository.
     pub(in crate::commands::plan) fn connect_to_github(
         environment: &ProcessEnvironment,
         event: &EventFile,
@@ -48,7 +51,8 @@ impl WorkflowHub {
         })
     }
 
-    /// Extracts the workflow file path from a `owner/repo/path@ref` reference, or `None` for another repository.
+    /// Extracts the workflow file path from a `owner/repo/path@ref` reference,
+    /// or `None` for another repository.
     pub(in crate::commands::plan) fn workflow_path(
         given: &str,
         repository: &str,
@@ -59,7 +63,8 @@ impl WorkflowHub {
         Some(Utf8PathBuf::from(path))
     }
 
-    /// Builds the cache key under which the plan of the given run attempt is stored.
+    /// Builds the cache key under which the plan of the given run attempt is
+    /// stored.
     pub(in crate::commands::plan) fn plan_key(&self, run: RunRef) -> RunKey {
         RunKey {
             repository: self.repository.clone(),

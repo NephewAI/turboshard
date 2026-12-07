@@ -1,4 +1,5 @@
-//! The concurrent steps that run while turbo hashes the graph: the recent-plan lookup and the fleet probes.
+//! The concurrent steps that run while turbo hashes the graph: the recent-plan
+//! lookup and the fleet probes.
 
 use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
@@ -13,9 +14,11 @@ use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::{LoadOptions, LoadedGraph, TaskGraph};
 
-/// The answers GitHub gave while turbo hashed, plus the client for further questions.
+/// The answers GitHub gave while turbo hashed, plus the client for further
+/// questions.
 pub(in crate::commands::plan) struct GitHubView {
-    /// The GitHub hub, or `None` when GitHub could not be reached or configured.
+    /// The GitHub hub, or `None` when GitHub could not be reached or
+    /// configured.
     pub(in crate::commands::plan) hub: Option<WorkflowHub>,
     /// The plan of a recent run, or `None` when none was found.
     pub(in crate::commands::plan) recent: Option<FoundRecentPlan>,
@@ -44,7 +47,8 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     Ok((graph, GitHubView { hub, recent, free }))
 }
 
-/// Connects to GitHub, or logs a warning and returns `None` when it cannot be asked.
+/// Connects to GitHub, or logs a warning and returns `None` when it cannot be
+/// asked.
 fn connect_hub(
     environment: &ProcessEnvironment,
     event: &EventFile,
@@ -59,7 +63,8 @@ fn connect_hub(
     .ok()
 }
 
-/// Opens a cache for reading a recent plan, or logs a warning and returns `None` when none is available.
+/// Opens a cache for reading a recent plan, or logs a warning and returns
+/// `None` when none is available.
 fn open_lookup(
     environment: &ProcessEnvironment,
     workspace: &CheckoutWorkspace,

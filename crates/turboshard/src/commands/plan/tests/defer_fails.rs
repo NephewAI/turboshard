@@ -1,4 +1,5 @@
-//! Properties of `defer-to` when the other run cannot be used, so that nothing is left out.
+//! Properties of `defer-to` when the other run cannot be used, so that nothing
+//! is left out.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;

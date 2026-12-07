@@ -1,4 +1,5 @@
-//! The environment methods that read the stored failures and look up newer runs on GitHub for the gate.
+//! The environment methods that read the stored failures and look up newer runs
+//! on GitHub for the gate.
 
 mod same_workflow;
 mod task_failure;
@@ -17,8 +18,9 @@ use crate::github::GitHubClient;
 impl ProcessEnvironment {
     /// # Explain Failed Run
     ///
-    /// Reads this attempt's stored plan and each shard's failed-task list from the cache.
-    /// It writes an annotation per failed task, the job summary and the `failed` output.
+    /// Reads this attempt's stored plan and each shard's failed-task list from
+    /// the cache. It writes an annotation per failed task, the job summary and
+    /// the `failed` output.
     pub async fn explain_failed_run(&self) -> eyre::Result<WhyFailed> {
         let key = self.run_key()?;
         let staging = CheckoutWorkspace::try_from(self)?.temp;
@@ -38,7 +40,8 @@ impl ProcessEnvironment {
 
     /// # Find Newer Run
     ///
-    /// Asks GitHub whether a run of the same workflow, event and branch has a higher run id than this one.
+    /// Asks GitHub whether a run of the same workflow, event and branch has a
+    /// higher run id than this one.
     pub async fn find_newer_run(&self) -> eyre::Result<NewerRun> {
         let github = GitHubClient::try_from(self)?;
         let same = SameWorkflow::try_from(&self.run)?;

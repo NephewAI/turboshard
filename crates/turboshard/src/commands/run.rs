@@ -1,4 +1,5 @@
-//! The `run` command, which runs one shard's setups and tasks and then reports to the runner and GitHub.
+//! The `run` command, which runs one shard's setups and tasks and then reports
+//! to the runner and GitHub.
 
 mod cancellation;
 mod failed;

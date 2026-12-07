@@ -1,4 +1,5 @@
-//! The `vars` and `explain` inputs, parsed from lines of text into typed values.
+//! The `vars` and `explain` inputs, parsed from lines of text into typed
+//! values.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -11,7 +12,8 @@ use turboshard_plan::{TaskKey, TemplateVariable, TemplateVars, VarValue};
 
 /// # Template Variable Lines
 ///
-/// The `vars` input: one `key=value` template variable per line, such as `spot=on`.
+/// The `vars` input: one `key=value` template variable per line, such as
+/// `spot=on`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct VarLines(
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
@@ -20,7 +22,8 @@ pub struct VarLines(
 
 /// # Explained Task Ids
 ///
-/// The `explain` input: task ids separated by white space, whose placement the log explains.
+/// The `explain` input: task ids separated by white space, whose placement the
+/// log explains.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct TaskIds(
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))] pub Vec<TaskKey>,
@@ -56,7 +59,8 @@ impl fmt::Display for LineNumber {
 impl FromStr for VarLines {
     type Err = VarsError;
 
-    /// Reads `key=value` lines; blank lines are skipped and a value may be empty.
+    /// Reads `key=value` lines; blank lines are skipped and a value may be
+    /// empty.
     ///
     /// # Examples
     ///

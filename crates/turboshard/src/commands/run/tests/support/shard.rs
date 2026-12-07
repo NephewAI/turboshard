@@ -9,7 +9,8 @@ use turboshard_plan::{
 };
 use turboshard_turbo::TaskGraph;
 
-/// Builds the entry of the shard `name` that lists `keys` and runs `concurrency` tasks at once.
+/// Builds the entry of the shard `name` that lists `keys` and runs
+/// `concurrency` tasks at once.
 pub(crate) fn list_shard_entry(
     name: ShardName,
     concurrency: TaskConcurrency,
@@ -28,7 +29,8 @@ pub(crate) fn list_shard_entry(
     }
 }
 
-/// Builds one task per key, with the hash that the graph gives it and a second planned value.
+/// Builds one task per key, with the hash that the graph gives it and a second
+/// planned value.
 pub(super) fn hash_planned_tasks(
     keys: Vec<TaskKey>,
     graph: &TaskGraph,

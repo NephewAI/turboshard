@@ -1,4 +1,5 @@
-//! The four commands of the action, how the `command` input picks one, and how each runs.
+//! The four commands of the action, how the `command` input picks one, and how
+//! each runs.
 
 mod checkout_workspace;
 pub(crate) mod gate;
@@ -25,7 +26,8 @@ use turboshard_setups::protocol::ActionOutput;
 
 /// # Action Command Name
 ///
-/// The value of the action's `command` input, written in lowercase in the workflow.
+/// The value of the action's `command` input, written in lowercase in the
+/// workflow.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, TypeGenerator, serde::Deserialize,
 )]
@@ -43,7 +45,8 @@ pub enum CommandName {
 
 /// # Selected Action Command
 ///
-/// A command together with the inputs it needs, read from the step's `INPUT_*` variables.
+/// A command together with the inputs it needs, read from the step's `INPUT_*`
+/// variables.
 #[derive(Debug, Clone)]
 pub enum ChosenCommand {
     /// The `plan` command with its inputs.
@@ -94,7 +97,8 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
 }
 
 impl ChosenCommand {
-    /// Adds the running binary's directory to `PATH` and sets its path as the `bin` output.
+    /// Adds the running binary's directory to `PATH` and sets its path as the
+    /// `bin` output.
     fn install_binary(environment: &ProcessEnvironment) -> eyre::Result<()> {
         let mut protocol = environment.files.open_protocol()?;
         let binary = environment.executable.as_deref();
@@ -107,8 +111,9 @@ impl ChosenCommand {
 
     /// # Run Chosen Command
     ///
-    /// Runs the selected command to completion, using the runner's captured environment.
-    /// Any failure returns an error that the caller prints and turns into exit code 1.
+    /// Runs the selected command to completion, using the runner's captured
+    /// environment. Any failure returns an error that the caller prints and
+    /// turns into exit code 1.
     pub async fn run_command(
         self,
         environment: &ProcessEnvironment,

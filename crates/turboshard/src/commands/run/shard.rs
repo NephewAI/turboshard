@@ -1,4 +1,5 @@
-//! The run of one shard: its tasks, their settlement, the report and the files the shard stores.
+//! The run of one shard: its tasks, their settlement, the report and the files
+//! the shard stores.
 
 mod execution;
 mod finish;

@@ -8,7 +8,8 @@ pub use self::table_cell::TableCell;
 
 /// # Markdown Table
 ///
-/// A Markdown table made of a header row and one row per entry, rendered into a step summary.
+/// A Markdown table made of a header row and one row per entry, rendered into a
+/// step summary.
 #[derive(Debug, Clone, PartialEq, Eq, Template)]
 #[template(path = "markdown_table.md.askama", escape = "none")]
 pub struct MarkdownTable {

@@ -1,4 +1,5 @@
-//! Properties of the recent-plan lookup, which picks the run whose plan supplies the weights.
+//! Properties of the recent-plan lookup, which picks the run whose plan
+//! supplies the weights.
 
 use std::time::{Duration, Instant};
 
@@ -7,7 +8,8 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
-/// How the search for the earlier run's plan, which weighs the tasks, turns out.
+/// How the search for the earlier run's plan, which weighs the tasks, turns
+/// out.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum EarlierPlanSearch {
     /// The newest run is the one that stored its plan.
@@ -29,7 +31,8 @@ enum EarlierPlanSearch {
 }
 
 impl EarlierPlanSearch {
-    /// Serves the recent-runs listing and the stored plan under the run named `stored`.
+    /// Serves the recent-runs listing and the stored plan under the run named
+    /// `stored`.
     fn serve_recent_listing(
         self,
         case: &PlanCase,

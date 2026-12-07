@@ -1,4 +1,5 @@
-//! The one turbo cache mock and one GitHub mock that every test case in the process shares.
+//! The one turbo cache mock and one GitHub mock that every test case in the
+//! process shares.
 
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -10,7 +11,8 @@ use turboshard_turbo::CacheMock;
 /// The number of cases that have opened so far.
 static OPENED: AtomicUsize = AtomicUsize::new(0);
 
-/// A case that shares the mocks with the other cases, under a number of its own.
+/// A case that shares the mocks with the other cases, under a number of its
+/// own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct MockCase(pub(crate) usize);
 
@@ -25,7 +27,8 @@ impl MockCase {
         format!("team_case_{}", self.0)
     }
 
-    /// Gives the `TURBO_*` values that make the cache mock treat the request as this case's team.
+    /// Gives the `TURBO_*` values that make the cache mock treat the request as
+    /// this case's team.
     pub(crate) fn turbo_team_values(self) -> Vec<(String, String)> {
         let vars = [
             ("TURBO_API", CacheMock::shared_instance().api_url()),
@@ -53,7 +56,8 @@ impl MockCase {
     }
 }
 
-/// Drives an async case from a synchronous bolero property, on a runtime of its own.
+/// Drives an async case from a synchronous bolero property, on a runtime of its
+/// own.
 pub(crate) fn run_case_on_runtime<Case: Future>(
     case: Case,
 ) -> Result<Case::Output, std::io::Error> {

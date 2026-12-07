@@ -1,4 +1,5 @@
-//! Properties of a profile whose only pool is a full fixed fleet, which queues or stops.
+//! Properties of a profile whose only pool is a full fixed fleet, which queues
+//! or stops.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -19,7 +20,8 @@ enum QueueFullness {
 }
 
 impl QueueFullness {
-    /// Builds the config, whose one pool is a fleet that GitHub refuses to list.
+    /// Builds the config, whose one pool is a fleet that GitHub refuses to
+    /// list.
     fn queued_config(self) -> String {
         let on_full = match self {
             Self::Queue => "queue",

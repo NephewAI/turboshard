@@ -1,4 +1,5 @@
-//! The failed tasks of a shard as the runner shows them: error annotations and the `failed` output.
+//! The failed tasks of a shard as the runner shows them: error annotations and
+//! the `failed` output.
 
 use std::io::Write;
 use turboshard_setups::SetupError;
@@ -10,12 +11,14 @@ use turboshard_setups::protocol::{
 
 /// # Failed Task List
 ///
-/// The failed tasks of a shard, each as a task id and the message to show for it, which may be empty.
+/// The failed tasks of a shard, each as a task id and the message to show for
+/// it, which may be empty.
 #[derive(Debug, Clone, Default)]
 pub struct FailedTasks(pub Vec<(String, String)>);
 
 impl FailedTasks {
-    /// Writes one error annotation per task; a task with an empty message shows only its id.
+    /// Writes one error annotation per task; a task with an empty message shows
+    /// only its id.
     pub(crate) fn annotate_failed_tasks<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,

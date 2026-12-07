@@ -53,7 +53,8 @@ impl GeneratedFindings {
         Some(FailedSetupError { capability, reason })
     }
 
-    /// Publishes the report, where each failure becomes an annotation and an id.
+    /// Publishes the report, where each failure becomes an annotation and an
+    /// id.
     pub(super) fn publish_report(&self) {
         let (failed, setup) =
             (self.build_failed_tasks(), self.build_setup_failure());
@@ -86,7 +87,8 @@ impl GeneratedFindings {
 /// A name and value for each entry.
 pub(super) type EntryPairs = Vec<(String, String)>;
 
-/// Gives the name and value of each entry that a report writes to the outputs file.
+/// Gives the name and value of each entry that a report writes to the outputs
+/// file.
 pub(super) fn read_back_outputs(
     shard: &ShardName,
     outputs: &[StepOutput],

@@ -1,4 +1,5 @@
-//! The lookups that find the stored plan of a recent run or of the run to defer to.
+//! The lookups that find the stored plan of a recent run or of the run to defer
+//! to.
 
 use std::time::Duration;
 
@@ -18,11 +19,13 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
     pub(in crate::commands::plan) plan: StoredPlan,
 }
 
-/// The longest time the recent-plan lookup may take, counting the run list and the plan read together.
+/// The longest time the recent-plan lookup may take, counting the run list and
+/// the plan read together.
 const RECENT: Duration = Duration::from_secs(2);
 
 impl WorkflowHub {
-    /// Finds the newest recent run whose plan the cache holds, and logs a warning when none is found or time runs out.
+    /// Finds the newest recent run whose plan the cache holds, and logs a
+    /// warning when none is found or time runs out.
     pub(in crate::commands::plan) async fn recent_plan(
         &self,
         cache: &RemoteCache,
@@ -40,7 +43,8 @@ impl WorkflowHub {
         found
     }
 
-    /// Walks the recent runs on the default branch, newest first, for one with a stored plan.
+    /// Walks the recent runs on the default branch, newest first, for one with
+    /// a stored plan.
     async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
         let runs = self
             .client
@@ -63,7 +67,8 @@ impl WorkflowHub {
         None
     }
 
-    /// Reads the plan of the given run's current attempt, or logs a warning and returns `None` when it cannot.
+    /// Reads the plan of the given run's current attempt, or logs a warning and
+    /// returns `None` when it cannot.
     pub(in crate::commands::plan) async fn plan_of(
         &self,
         other: turboshard_plan::RunId,

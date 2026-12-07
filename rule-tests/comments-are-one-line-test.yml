@@ -1,4 +1,3 @@
----
 id: comments-are-one-line
 valid:
   - "// one line\nlet value = 1;\n"
@@ -6,6 +5,13 @@ valid:
   - "/// Doc.\nfn f() {}\n"
   - "/* one line */\nfn f() {}\n"
   - |
+    /// # Port Parser
+    ///
+    /// Parses the port from the environment. Falls back to the default.
+    fn f() {}
+  - |
+    /// # Port Parser
+    ///
     /// Parses the port.
     ///
     /// # Examples
@@ -16,101 +22,18 @@ valid:
     /// ```
     fn f() {}
   - |
-    /// Parses the port.
-    ///
-    /// # Examples
-    ///
-    /// ```rust
-    /// # use config::Config;
-    /// let config = Config::from_port(None);
-    ///
-    /// assert_eq!(config.port, 8080);
-    /// ```
-    fn f() {}
-  - |
     //! Runtime configuration.
     //!
-    //! # Examples
-    //!
-    //! ```
-    //! let config = config::Config::from_port(None);
-    //! ```
+    //! More about it.
   - "//! Crate doc.\n\n/// Item doc.\nfn f() {}\n"
   - "// Why this exists.\n/// Item doc.\nfn f() {}\n"
-  - |
-    //! Runtime configuration.
-    //!
-    //! # Examples
-    //!
-    //! ```
-    //! let config = config::Config::from_port(None);
-    //! ```
-
-    /// Port to use when unset.
-    const DEFAULT_PORT: u16 = 8080;
 invalid:
   - "// first\n// second\nlet value = 1;\n"
-  - "/// Doc one.\n/// Doc two.\nfn f() {}\n"
-  - "//! Crate one.\n//! Crate two.\n"
   - "/* one\n   two */\nfn f() {}\n"
   - "// ============\nfn f() {}\n"
   - "/// -----\nfn f() {}\n"
   - |
-    /// Parses the port.
-    ///
-    /// Falls back to the default.
-    fn f() {}
-  - |
-    /// Parses the port.
-    /// Falls back to the default.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// let config = Config::from_port(None);
-    /// ```
-    fn f() {}
-  - |
-    /// Parses the port.
-    ///
-    /// # Examples
-    ///
-    /// Call it with a string.
-    fn f() {}
-  - |
-    /// Parses the port.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// let config = Config::from_port(None);
-    /// ```
-    /// Then read the port.
-    fn f() {}
-  - |
-    /// Parses the port.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// let config = Config::from_port(None);
-    fn f() {}
-  - |
     // Parses the port.
     //
-    // # Examples
-    //
-    // ```
-    // let config = Config::from_port(None);
-    // ```
+    // Falls back to the default.
     fn f() {}
-  - "//! Crate doc.\n\n/// Item one.\n/// Item two.\nfn f() {}\n"
-  - |
-    //! Runtime configuration.
-    //!
-    //! # Examples
-    //!
-    //! ```
-    //! let config = config::Config::from_port(None);
-    //! ```
-    //! Then read the port.

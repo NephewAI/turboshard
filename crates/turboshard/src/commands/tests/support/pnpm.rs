@@ -14,7 +14,8 @@ const ROOT: &str = concat!(
     r#""version":"^9.0.0","onFail":"ignore"}}}"#,
 );
 
-/// The root files of a workspace with `packages` packages named `packages/p<n>`.
+/// The root files of a workspace with `packages` packages named
+/// `packages/p<n>`.
 pub(crate) struct PnpmRoot<'a> {
     /// The content of `turbo.json`.
     pub(crate) turbo_json: &'a str,

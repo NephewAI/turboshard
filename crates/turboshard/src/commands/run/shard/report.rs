@@ -17,7 +17,8 @@ use turboshard_setups::protocol::{
 };
 use turboshard_turbo::SummaryTask;
 
-/// The template of one shard's job summary: failures, a failed setup and setup times.
+/// The template of one shard's job summary: failures, a failed setup and setup
+/// times.
 #[derive(Template)]
 #[template(path = "shard_summary.md.askama", escape = "none")]
 struct ShardSummary<'a> {
@@ -33,7 +34,8 @@ struct ShardSummary<'a> {
 
 /// # Shard Report
 ///
-/// What one shard found, ready to be written to the runner as annotations, a job summary and outputs.
+/// What one shard found, ready to be written to the runner as annotations, a
+/// job summary and outputs.
 #[derive(Debug, Clone, Copy)]
 pub struct ShardReport<'a> {
     /// The name of the shard.
@@ -51,7 +53,8 @@ pub struct ShardReport<'a> {
 impl ShardReport<'_> {
     /// # Write Shard Failure Report
     ///
-    /// Writes an error annotation per failed task and failed setup, appends the summary and sets the `failed` and setup step outputs.
+    /// Writes an error annotation per failed task and failed setup, appends the
+    /// summary and sets the `failed` and setup step outputs.
     pub fn write_failure_report<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
@@ -82,7 +85,8 @@ impl ShardReport<'_> {
         FailedTasks(tasks.map(said).collect())
     }
 
-    /// Describes a failure by the task's first error line, else by its exit code, else as `failed`.
+    /// Describes a failure by the task's first error line, else by its exit
+    /// code, else as `failed`.
     fn describe_failure(task: &SummaryTask) -> String {
         Some(task.error_line().clone())
             .filter(|line| !line.is_empty())
@@ -94,7 +98,8 @@ impl ShardReport<'_> {
 
     /// # Render Shard Summary
     ///
-    /// Renders the failure table and the setup times, or returns `None` when there is nothing to show.
+    /// Renders the failure table and the setup times, or returns `None` when
+    /// there is nothing to show.
     #[must_use]
     pub fn render_summary(&self) -> Option<String> {
         let summary = ShardSummary {
@@ -127,7 +132,8 @@ impl ShardReport<'_> {
         table
     }
 
-    /// Builds a table with one row per setup, showing when it started and when it was ready.
+    /// Builds a table with one row per setup, showing when it started and when
+    /// it was ready.
     fn render_setup_times(&self) -> MarkdownTable {
         let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {

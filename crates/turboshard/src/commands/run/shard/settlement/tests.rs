@@ -6,7 +6,8 @@ use turboshard_plan::CapName;
 
 use super::*;
 
-/// How a shard may have ended: with no outcome at all, or with one of its four exits.
+/// How a shard may have ended: with no outcome at all, or with one of its four
+/// exits.
 const EXITS: [Option<ShardExit>; 5] = [
     None,
     Some(ShardExit::Passed),

@@ -1,4 +1,5 @@
-//! The log of a shard run: the header, setup lines, failure lines and the closing line.
+//! The log of a shard run: the header, setup lines, failure lines and the
+//! closing line.
 
 mod setup_lines;
 
@@ -12,7 +13,8 @@ use turboshard_turbo::SummaryTask;
 
 /// # Shard Run Log
 ///
-/// The log of one shard run; every line is written with workflow commands stopped so task output cannot inject commands.
+/// The log of one shard run; every line is written with workflow commands
+/// stopped so task output cannot inject commands.
 #[derive(Debug)]
 pub struct RunLog<W: Write> {
     /// The writer that receives the log lines.
@@ -42,7 +44,8 @@ impl<W: Write> RunLog<W> {
         format_stamp(self.began.elapsed())
     }
 
-    /// Writes the lines as one block with commands stopped; a write error is ignored.
+    /// Writes the lines as one block with commands stopped; a write error is
+    /// ignored.
     fn write_stopped_lines(&mut self, lines: impl IntoIterator<Item = String>) {
         stop_commands_to(&mut self.out)
             .and_then(|mut stopped| {
@@ -68,7 +71,8 @@ impl<W: Write> RunLog<W> {
 
     /// # Write Failure Lines
     ///
-    /// Writes one `FAIL` line per failed task with its exit code, when it has one.
+    /// Writes one `FAIL` line per failed task with its exit code, when it has
+    /// one.
     pub fn write_failed_lines(&mut self, failed: &[SummaryTask]) {
         self.write_stopped_lines(failed.iter().map(|task| {
             let exit = task
@@ -78,7 +82,8 @@ impl<W: Write> RunLog<W> {
         }));
     }
 
-    /// Writes the closing line with the failure count and a note about cancelling the run, when there is one.
+    /// Writes the closing line with the failure count and a note about
+    /// cancelling the run, when there is one.
     pub(super) fn write_finished_line(
         &mut self,
         failures: usize,

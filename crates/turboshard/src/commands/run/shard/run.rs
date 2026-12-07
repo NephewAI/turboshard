@@ -1,4 +1,5 @@
-//! The shard run state, built from the inputs, the config and the checked setups.
+//! The shard run state, built from the inputs, the config and the checked
+//! setups.
 
 use std::collections::BTreeSet;
 
@@ -22,7 +23,8 @@ pub(in crate::commands) struct ShardRun<'a> {
     pub(super) environment: &'a ProcessEnvironment,
     /// The checkout and the scratch directory.
     pub(super) workspace: CheckoutWorkspace,
-    /// The events for which a failed shard cancels the whole run, from the config's `cancel-on-failure`.
+    /// The events for which a failed shard cancels the whole run, from the
+    /// config's `cancel-on-failure`.
     pub(super) cancel_on: Vec<Event>,
     /// The tag rules from the config.
     pub(super) tags: TagRules,
@@ -31,7 +33,8 @@ pub(in crate::commands) struct ShardRun<'a> {
 }
 
 impl<'a> ShardRun<'a> {
-    /// Reads the config and checks every setup, using the default config path when the input is unset.
+    /// Reads the config and checks every setup, using the default config path
+    /// when the input is unset.
     pub(in crate::commands) fn new(
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
@@ -68,12 +71,14 @@ impl<'a> ShardRun<'a> {
             .collect()
     }
 
-    /// Lists the capabilities that the entry's pool already has, for which no setup starts.
+    /// Lists the capabilities that the entry's pool already has, for which no
+    /// setup starts.
     pub(super) fn provided_setups(&self) -> BTreeSet<CapName> {
         self.shard_entry().has.keys().cloned().collect()
     }
 
-    /// Builds the contexts that the setups read from the run, such as the token and the job summary file.
+    /// Builds the contexts that the setups read from the run, such as the token
+    /// and the job summary file.
     pub(super) fn make_contexts(&self) -> eyre::Result<SetupContexts> {
         let environment = self.environment;
         let mut contexts = SetupContexts::new(

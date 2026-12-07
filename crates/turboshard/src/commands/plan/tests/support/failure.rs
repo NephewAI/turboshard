@@ -3,7 +3,8 @@
 pub(crate) use crate::tests::support::CaseError as Failure;
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
-/// Gives the place in a file that the failure points at, if it points at one: the first snippet header.
+/// Gives the place in a file that the failure points at, if it points at one:
+/// the first snippet header.
 pub(crate) fn find_failure_place(
     failure: &eyre::Report,
 ) -> Option<RunAnnotation> {

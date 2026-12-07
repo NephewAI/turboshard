@@ -1,4 +1,5 @@
-//! The gate verdict, its pass or fail outcome, and the rules that choose a verdict from job results.
+//! The gate verdict, its pass or fail outcome, and the rules that choose a
+//! verdict from job results.
 
 use std::fmt::{self, Display};
 
@@ -53,7 +54,8 @@ impl GateVerdict {
     /// # Judge Jobs
     ///
     /// Picks the verdict from the job results once `fail` and `pass` are unset.
-    /// Only a cancelled job calls `newer` to find out whether a newer run exists.
+    /// Only a cancelled job calls `newer` to find out whether a newer run
+    /// exists.
     pub async fn judge_jobs(
         results: &JobResults,
         plan: JobResult,
@@ -78,7 +80,8 @@ impl GateVerdict {
         })
     }
 
-    /// Logs a passing verdict as a notice and turns a failing verdict into an error that carries its reason.
+    /// Logs a passing verdict as a notice and turns a failing verdict into an
+    /// error that carries its reason.
     pub(super) fn conclude_gate(self) -> Result<(), GateError> {
         match VerdictOutcome::from(&self) {
             VerdictOutcome::Pass => {

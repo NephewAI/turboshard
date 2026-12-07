@@ -1,4 +1,5 @@
-//! The cancellation of the whole workflow run when a shard fails and the config lists the run's event.
+//! The cancellation of the whole workflow run when a shard fails and the config
+//! lists the run's event.
 
 use std::time::Duration;
 
@@ -10,7 +11,8 @@ use crate::github::GitHubClient;
 /// The longest time the request to cancel the run may take.
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// Cancels the run when its event is in `listed` and returns a log suffix saying so; a failed request only logs a warning.
+/// Cancels the run when its event is in `listed` and returns a log suffix
+/// saying so; a failed request only logs a warning.
 pub(super) async fn cancel_listed_run(
     environment: &ProcessEnvironment,
     listed: &[Event],

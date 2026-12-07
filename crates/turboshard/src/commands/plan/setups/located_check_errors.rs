@@ -1,4 +1,5 @@
-//! The setup check errors, each carrying the config source and the position of its setup.
+//! The setup check errors, each carrying the config source and the position of
+//! its setup.
 
 use std::sync::Arc;
 
@@ -9,7 +10,8 @@ use turboshard_setups::{CheckError, CheckErrors};
 
 /// # Located Setup Problem
 ///
-/// One setup problem together with the config source and the position of the setup inside it.
+/// One setup problem together with the config source and the position of the
+/// setup inside it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Diagnostic)]
 #[error("{error}")]
 pub struct LocatedCheckError {

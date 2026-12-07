@@ -15,7 +15,8 @@ use crate::tests::support::hosted_step_variables;
 
 /// # Command Run Case
 ///
-/// A generated case with the command name and the `fail` input that a command run uses.
+/// A generated case with the command name and the `fail` input that a command
+/// run uses.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct CommandRunCase {
     /// The value of the `command` input, or `None` when it is unset.
@@ -27,7 +28,8 @@ pub struct CommandRunCase {
 impl CommandRunCase {
     /// # Build Case Environment
     ///
-    /// Builds the process environment these inputs make, with the runner's files placed in `directory` when given.
+    /// Builds the process environment these inputs make, with the runner's
+    /// files placed in `directory` when given.
     pub fn build_environment(
         &self,
         directory: Option<&Path>,

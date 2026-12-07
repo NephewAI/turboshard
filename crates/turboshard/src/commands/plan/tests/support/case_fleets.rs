@@ -99,7 +99,8 @@ impl PlanCase {
         });
     }
 
-    /// Serves the runner groups of the organization to callers that present `token`.
+    /// Serves the runner groups of the organization to callers that present
+    /// `token`.
     fn serve_groups(&self, token: &str) {
         let path = format!("/orgs/{}/actions/runner-groups", self.owner_name());
         let bearer = format!("Bearer {token}");
@@ -111,7 +112,8 @@ impl PlanCase {
         });
     }
 
-    /// Gives the fixture's first runner once for every listed runner, each edited to match.
+    /// Gives the fixture's first runner once for every listed runner, each
+    /// edited to match.
     fn runners_json(listed: &[ListedRunner]) -> String {
         let fixture: Value = serde_json::from_str(RUNNERS).unwrap_or_default();
         let template = fixture.pointer("/runners/0").cloned();

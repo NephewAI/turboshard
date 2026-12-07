@@ -78,7 +78,8 @@ impl TagSite {
         format!("\"{prefix}:{}\"", self.name)
     }
 
-    /// Builds the error that the planner raises for the tag when it knows nothing else.
+    /// Builds the error that the planner raises for the tag when it knows
+    /// nothing else.
     pub(super) fn plan_error(&self) -> PlanError {
         let (name, task) = (self.name.0.as_str(), Self::task_key());
         match self.kind {

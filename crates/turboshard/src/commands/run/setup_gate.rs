@@ -8,7 +8,8 @@ use turboshard_turbo::{
     CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
 };
 
-/// The running setups of a shard, which turbo's tasks wait on as capabilities before they start.
+/// The running setups of a shard, which turbo's tasks wait on as capabilities
+/// before they start.
 #[derive(Debug, Clone)]
 pub(super) struct SetupGate(pub(super) RunningSetups);
 

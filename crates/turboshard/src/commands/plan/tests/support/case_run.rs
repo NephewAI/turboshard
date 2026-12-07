@@ -29,7 +29,8 @@ impl PlanCase {
             .map_err(|error| Failure::msg(format!("{error:?}")))
     }
 
-    /// Plans with `setup`, returning the plan's own failure inside and the harness's failure outside.
+    /// Plans with `setup`, returning the plan's own failure inside and the
+    /// harness's failure outside.
     pub(crate) fn attempt_plan(
         &self,
         setup: &PlanSetup,
@@ -71,7 +72,8 @@ impl PlanCase {
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
 
-    /// Runs every entry in its own clone of the checkout, and each run must pass.
+    /// Runs every entry in its own clone of the checkout, and each run must
+    /// pass.
     pub(crate) fn run_shards(
         &self,
         entries: &[MatrixEntry],

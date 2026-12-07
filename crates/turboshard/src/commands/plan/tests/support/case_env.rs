@@ -8,7 +8,8 @@ use crate::tests::support::MOCK_SERVER;
 use crate::tests::support::hosted_step_variables;
 
 impl PlanCase {
-    /// Gives a file that the runner would keep for the step, placed in the case's directory.
+    /// Gives a file that the runner would keep for the step, placed in the
+    /// case's directory.
     fn runner_file(&self, name: &str) -> String {
         self.dir.path().join(name).display().to_string()
     }
@@ -50,7 +51,8 @@ impl PlanCase {
         ]
     }
 
-    /// Builds the environment in which a plan of `setup` runs, as a GitHub step.
+    /// Builds the environment in which a plan of `setup` runs, as a GitHub
+    /// step.
     pub(super) fn build_environment(
         &self,
         setup: &PlanSetup,

@@ -1,4 +1,5 @@
-//! Test code that writes a site's `turbo.json` files and records the tag's place in them.
+//! Test code that writes a site's `turbo.json` files and records the tag's
+//! place in them.
 
 use std::fs;
 use std::path::Path;
@@ -56,7 +57,8 @@ impl TagSite {
         }
     }
 
-    /// Gives the lines among the tasks that hold the literal in the tags of another task.
+    /// Gives the lines among the tasks that hold the literal in the tags of
+    /// another task.
     fn task_decoy(&self) -> Vec<String> {
         match (self.decoy, self.placed) {
             (TagDecoy::OtherTask, PlacedTag::Task) => vec![format!(

@@ -1,4 +1,5 @@
-//! Properties of `select: affected`, which plans the tasks of packages changed since the base.
+//! Properties of `select: affected`, which plans the tasks of packages changed
+//! since the base.
 
 use std::collections::BTreeSet;
 
@@ -21,7 +22,8 @@ struct AffectedExpectation {
 enum AffectedBase {
     /// The base commit that the config sets in `select.base`.
     Config,
-    /// The base commit of the event's pull request, which here is the head commit itself.
+    /// The base commit of the event's pull request, which here is the head
+    /// commit itself.
     Event,
 }
 
@@ -50,7 +52,8 @@ impl AffectedBase {
             .with_variable("GITHUB_EVENT_PATH", &path.display().to_string()))
     }
 
-    /// Gives the tasks that a plan from this base may hold and those it must hold.
+    /// Gives the tasks that a plan from this base may hold and those it must
+    /// hold.
     fn build_expected_affected(
         self,
         case: &PlanCase,

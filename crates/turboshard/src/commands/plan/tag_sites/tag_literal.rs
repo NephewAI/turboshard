@@ -1,4 +1,5 @@
-//! The parser that lists the strings in the `tags` of every task in a `turbo.json`.
+//! The parser that lists the strings in the `tags` of every task in a
+//! `turbo.json`.
 
 use jsonc_parser::ast::{ObjectProp, Value};
 use jsonc_parser::{CollectOptions, ParseOptions, parse_to_ast};
@@ -15,7 +16,8 @@ pub(super) struct TagLiteral {
 }
 
 impl TagLiteral {
-    /// Lists every tag of every task in the `turbo.json` text; unparsable text gives an empty list.
+    /// Lists every tag of every task in the `turbo.json` text; unparsable text
+    /// gives an empty list.
     pub(super) fn list_in_tasks(text: &str) -> Vec<Self> {
         let (collect, parse) =
             (CollectOptions::default(), ParseOptions::default());

@@ -1,4 +1,5 @@
-//! The `plan` command, which hashes the graph, asks the cache and GitHub, plans the shards and reports them.
+//! The `plan` command, which hashes the graph, asks the cache and GitHub, plans
+//! the shards and reports them.
 
 mod file;
 mod github;
@@ -26,7 +27,8 @@ use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::{LoadOptions, LoadedGraph};
 
-/// The log line that `verify` writes when the stock turbo walk produces the same hash for every task.
+/// The log line that `verify` writes when the stock turbo walk produces the
+/// same hash for every task.
 const WALKS_AGREE: &str =
     "verify: turbo's stock walk agrees on every task hash";
 
@@ -46,7 +48,8 @@ impl PlanInputs {
         self.run_plan(environment, &mut protocol, &mut log).await
     }
 
-    /// Hashes with the stock turbo walk too when `verify` is on, and logs when both walks agree.
+    /// Hashes with the stock turbo walk too when `verify` is on, and logs when
+    /// both walks agree.
     async fn verify_walks_if_asked(
         &self,
         graph: &LoadedGraph,
@@ -64,8 +67,9 @@ impl PlanInputs {
 
     /// # Run Plan
     ///
-    /// Loads the config and graph, hashes tasks, asks the cache and GitHub which tasks need to run, and plans the shards.
-    /// It then writes the action outputs, the log report and `plan.json` to the cache.
+    /// Loads the config and graph, hashes tasks, asks the cache and GitHub
+    /// which tasks need to run, and plans the shards. It then writes the action
+    /// outputs, the log report and `plan.json` to the cache.
     pub async fn run_plan<L: Write, F: Write>(
         &self,
         environment: &ProcessEnvironment,

@@ -1,4 +1,5 @@
-//! Properties of the affected base, taken from `TURBO_SCM_BASE`, then the config, then the event.
+//! Properties of the affected base, taken from `TURBO_SCM_BASE`, then the
+//! config, then the event.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -7,7 +8,8 @@ use crate::commands::plan::options::pick_affected_base;
 use crate::environment::ProcessEnvironment;
 use crate::tests::support::hosted_step_variables;
 
-/// The places each base may come from; an empty `TURBO_SCM_BASE` counts as unset.
+/// The places each base may come from; an empty `TURBO_SCM_BASE` counts as
+/// unset.
 #[derive(Debug, Clone, TypeGenerator)]
 struct BaseSources {
     /// The `TURBO_SCM_BASE` value that the step sets.
