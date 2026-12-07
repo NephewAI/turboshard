@@ -5,7 +5,8 @@ use std::collections::BTreeMap;
 use serde::Deserialize;
 use turboshard_plan::EnvVar;
 
-use super::{ScalarText, SetupStep, StepAction, StepError, StepId, StepInput};
+use super::{ScalarText, SetupStep, StepAction, StepId, StepInput};
+use crate::ConfigError;
 use crate::action_ref::ActionRef;
 
 /// What a step holds: `uses` and `run` are exclusive.
@@ -38,17 +39,17 @@ pub(super) struct RawStep {
 }
 
 impl TryFrom<RawStep> for SetupStep {
-    type Error = StepError;
+    type Error = ConfigError;
 
-    fn try_from(raw: RawStep) -> Result<Self, StepError> {
+    fn try_from(raw: RawStep) -> Result<Self, ConfigError> {
         let action = match (raw.uses, raw.run) {
-            (None, None) => Err(StepError::NeitherUsesNorRun),
-            (Some(_), Some(_)) => Err(StepError::BothUsesAndRun),
+            (None, None) => Err(ConfigError::NeitherUsesNorRun),
+            (Some(_), Some(_)) => Err(ConfigError::BothUsesAndRun),
             (Some(_), None) if raw.shell.is_some() => {
-                Err(StepError::ShellOnUses)
+                Err(ConfigError::ShellOnUses)
             }
             (None, Some(_)) if !raw.with.is_empty() => {
-                Err(StepError::WithOnRun)
+                Err(ConfigError::WithOnRun)
             }
             (Some(uses), None) => Ok(StepAction::Uses {
                 uses,

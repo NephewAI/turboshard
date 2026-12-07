@@ -15,8 +15,8 @@ mod runner_capacity;
 mod selected_profile;
 mod setup_step;
 
-pub use action_ref::{ActionRef, ActionRefError};
-pub use capability_definition::{CapabilityDefinition, CapabilityError};
+pub use action_ref::ActionRef;
+pub use capability_definition::CapabilityDefinition;
 pub use config_source::{ConfigSource, KeyPath};
 pub use error::{ConfigError, NameKind, UnknownNameError};
 pub(crate) use generated_text::{

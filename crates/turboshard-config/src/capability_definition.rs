@@ -12,11 +12,9 @@ use turboshard_plan::CapName;
 use super::must_be_true::MustBeTrue;
 use super::setup_step::SetupStep;
 
-mod capability_error;
 mod raw_capability;
 mod setup_timing;
 
-pub use capability_error::CapabilityError;
 
 /// A capability: exactly one of a host trait or steps.
 ///

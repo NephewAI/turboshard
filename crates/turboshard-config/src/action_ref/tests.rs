@@ -4,7 +4,8 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use gix_hash::ObjectId;
 
-use super::{ActionRef, ActionRefError};
+use super::ActionRef;
+use crate::ConfigError;
 
 /// One part of a path a test writes.
 #[derive(Debug, TypeGenerator)]
@@ -100,6 +101,6 @@ fn an_action_reads_back_as_written_and_a_tag_is_refused() {
             let tagged = written.replace(&sha.to_string(), "v4");
             assert!(tagged.parse::<ActionRef>().is_err(), "{tagged}");
         }
-        Ok::<(), ActionRefError>(())
+        Ok::<(), ConfigError>(())
     });
 }

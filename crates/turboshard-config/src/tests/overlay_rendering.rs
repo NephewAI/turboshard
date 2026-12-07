@@ -1,7 +1,7 @@
 //! Overlays render their task ids, or fail on a word that is no id.
 
 use bolero::check;
-use turboshard_plan::{RunContext, TemplateError, TemplateVars, VarValue};
+use turboshard_plan::{RunContext, PlanError, TemplateVars, VarValue};
 
 use super::support::CaseError;
 use crate::RawConfig;
@@ -25,7 +25,7 @@ fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
         match selected.render_overlays(&vars, &RunContext::default()) {
             Ok(rendered) => assert_eq!(rendered.len(), raw.overlays.len()),
             Err(error) => {
-                assert!(matches!(error, TemplateError::BadTaskId { .. }));
+                assert!(matches!(error, PlanError::BadTaskId { .. }));
             }
         }
         Ok::<(), CaseError>(())

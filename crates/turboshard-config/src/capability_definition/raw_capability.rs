@@ -7,7 +7,8 @@ use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::CapName;
 
 use super::setup_timing::SetupTiming;
-use super::{CapabilityDefinition, CapabilityError};
+use super::CapabilityDefinition;
+use crate::ConfigError;
 use crate::must_be_true::MustBeTrue;
 use crate::setup_step::SetupStep;
 
@@ -30,23 +31,23 @@ pub(super) struct RawCapability {
 }
 
 impl TryFrom<RawCapability> for CapabilityDefinition {
-    type Error = CapabilityError;
+    type Error = ConfigError;
 
-    fn try_from(raw: RawCapability) -> Result<Self, CapabilityError> {
+    fn try_from(raw: RawCapability) -> Result<Self, ConfigError> {
         if raw.steps.is_none() && !raw.post.is_empty() {
-            return Err(CapabilityError::PostWithoutSteps);
+            return Err(ConfigError::PostWithoutSteps);
         }
         let timing = SetupTiming {
             after: raw.after,
             seconds: raw.setup_seconds,
         };
         match (raw.host, raw.steps) {
-            (None, None) => Err(CapabilityError::NoKind),
+            (None, None) => Err(ConfigError::CapabilityWithoutKind),
             (Some(host), None) => timing.into_host_capability(host),
             (None, Some(steps)) => {
                 timing.into_steps_capability(steps, raw.post)
             }
-            (Some(_), Some(_)) => Err(CapabilityError::SeveralKinds),
+            (Some(_), Some(_)) => Err(ConfigError::CapabilityWithBothKinds),
         }
     }
 }

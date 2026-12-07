@@ -6,7 +6,7 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    EnvVar, InputText, ShardTemplate, TaskKey, TemplateContext, TemplateError,
+    EnvVar, InputText, ShardTemplate, TaskKey, TemplateContext, PlanError,
 };
 
 /// Task ids an overlay skips: listed, or a template that renders to a list.
@@ -50,7 +50,7 @@ impl OverlayExcept {
     pub(crate) fn collect_task_ids(
         &self,
         context: &TemplateContext<'_>,
-    ) -> Result<Vec<TaskKey>, TemplateError> {
+    ) -> Result<Vec<TaskKey>, PlanError> {
         match self {
             Self::Ids(ids) => Ok(ids.clone()),
             Self::Template(template) => {
@@ -63,13 +63,13 @@ impl OverlayExcept {
     fn split_rendering(
         template: &ShardTemplate,
         context: &TemplateContext<'_>,
-    ) -> Result<Vec<TaskKey>, TemplateError> {
+    ) -> Result<Vec<TaskKey>, PlanError> {
         let rendered = template.render_shard(context)?;
         rendered
             .0
             .split_whitespace()
             .map(|word| {
-                word.parse().map_err(|_| TemplateError::BadTaskId {
+                word.parse().map_err(|_| PlanError::BadTaskId {
                     template: InputText(template.to_string()),
                     word: InputText::from(word),
                 })

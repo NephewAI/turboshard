@@ -12,10 +12,8 @@ use super::action_ref::ActionRef;
 
 mod raw_step;
 mod scalar_text;
-mod step_error;
 
 pub use scalar_text::ScalarText;
-pub use step_error::StepError;
 
 /// What a step does: `uses` an action or `run`s a script.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]

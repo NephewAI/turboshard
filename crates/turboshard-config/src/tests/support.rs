@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::{
-    ActionRefError, ConfigError, ConfigSource, LoadedConfig, RawConfig,
+    ConfigError, ConfigSource, LoadedConfig, RawConfig,
 };
 
 mod name_checks;
@@ -25,12 +25,9 @@ pub enum CaseError {
     /// A config that doesn't load.
     #[error(transparent)]
     Config(#[from] ConfigError),
-    /// An action that doesn't parse.
-    #[error(transparent)]
-    Action(#[from] ActionRefError),
     /// A template that doesn't render.
     #[error(transparent)]
-    Template(#[from] turboshard_plan::TemplateError),
+    Template(#[from] turboshard_plan::PlanError),
     /// A report that doesn't render.
     #[error(transparent)]
     Render(#[from] std::fmt::Error),

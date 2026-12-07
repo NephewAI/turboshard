@@ -6,7 +6,7 @@ use crate::model::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TagRules, TemplateContext, TemplateError, TemplateVars,
+    ShardProfile, TagRules, TemplateContext, PlanError, TemplateVars,
     UnitRules, WeightRules,
 };
 
@@ -64,7 +64,7 @@ impl SelectedProfile<'_> {
         &self,
         vars: &TemplateVars,
         run: &RunContext,
-    ) -> Result<OverlayMap, TemplateError> {
+    ) -> Result<OverlayMap, PlanError> {
         let group = JobGroup::default();
         let pool = PoolName::default();
         let profile = ShardProfile::default();

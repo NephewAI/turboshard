@@ -4,7 +4,8 @@ use std::time::Duration;
 
 use turboshard_plan::CapName;
 
-use super::{CapabilityDefinition, CapabilityError};
+use super::CapabilityDefinition;
+use crate::ConfigError;
 use crate::must_be_true::MustBeTrue;
 use crate::setup_step::SetupStep;
 
@@ -26,11 +27,11 @@ impl SetupTiming {
     pub(super) fn into_host_capability(
         self,
         host: MustBeTrue,
-    ) -> Result<CapabilityDefinition, CapabilityError> {
+    ) -> Result<CapabilityDefinition, ConfigError> {
         if self.is_empty() {
             Ok(CapabilityDefinition::Host { host })
         } else {
-            Err(CapabilityError::HostWithSetupKeys)
+            Err(ConfigError::HostWithSetupKeys)
         }
     }
 
@@ -39,9 +40,9 @@ impl SetupTiming {
         self,
         steps: Vec<SetupStep>,
         post: Vec<SetupStep>,
-    ) -> Result<CapabilityDefinition, CapabilityError> {
+    ) -> Result<CapabilityDefinition, ConfigError> {
         if steps.is_empty() {
-            return Err(CapabilityError::NoSteps);
+            return Err(ConfigError::NoSteps);
         }
         Ok(CapabilityDefinition::Steps {
             steps,
