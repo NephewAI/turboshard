@@ -1,6 +1,6 @@
 //! What serde said about a value of the wrong shape, without its position.
 
-use crate::misspelt_name::MisspeltName;
+use crate::error::misspelt::MisspeltName;
 
 /// A misspelt key or variant, and the ones serde expected.
 struct UnknownSpelling {

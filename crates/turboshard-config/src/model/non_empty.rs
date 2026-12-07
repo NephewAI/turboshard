@@ -8,12 +8,11 @@ use indexmap::IndexMap;
 use serde::Serialize;
 use turboshard_plan::PoolName;
 
-mod fillable_collection;
-mod index_map_fillable;
-mod non_empty_serde;
-mod vec_fillable;
+mod collections;
+mod fillable;
+mod wire;
 
-pub use fillable_collection::FillableCollection;
+pub use fillable::FillableCollection;
 
 /// The pools of a profile, at least one.
 pub type PoolNames = NonEmpty<Vec<PoolName>>;

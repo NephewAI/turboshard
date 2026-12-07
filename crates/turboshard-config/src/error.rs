@@ -6,14 +6,15 @@ use std::sync::Arc;
 use miette::{Diagnostic, NamedSource, SourceSpan};
 use turboshard_plan::ProfileName;
 
-mod action_ref_error;
+mod action_ref;
+pub(crate) mod misspelt;
 mod serde_message;
 mod unknown_name;
 
 use self::serde_message::SerdeMessage;
-use crate::config_source::{ConfigSource, KeyPath};
+use crate::resolve::source::{ConfigSource, KeyPath};
 
-pub use action_ref_error::ActionRefError;
+pub use action_ref::ActionRefError;
 pub use unknown_name::{NameKind, UnknownNameError};
 
 /// The config file couldn't be used.

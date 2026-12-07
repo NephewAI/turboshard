@@ -13,19 +13,20 @@ use turboshard_plan::{
     ProfileName, TagRules, UnitRules, WeightRules,
 };
 
-use super::capability_definition::CapabilityDefinition;
+use crate::capability::definition::CapabilityDefinition;
+use crate::model::non_empty::{NonEmpty, PoolNames};
+use crate::model::overlay::TaskOverlay;
+use crate::model::pool::PoolConfig;
+use crate::model::select::SelectConfig;
 
-mod non_empty;
+pub(crate) mod capacity;
+pub(crate) mod non_empty;
+pub(crate) mod overlay;
 mod pkl_schema_shape;
-mod pool_config;
-mod select_config;
-mod task_overlay;
+pub(crate) mod pool;
+pub(crate) mod select;
 
-pub use non_empty::{FillableCollection, NonEmpty, PoolNames};
 use pkl_schema_shape::PklSchemaShape;
-pub use pool_config::PoolConfig;
-pub use select_config::SelectConfig;
-pub use task_overlay::{OverlayExcept, TaskOverlay};
 
 /// The file as written; resolving turns it into a `ResolvedConfig`.
 #[derive(

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use miette::{Diagnostic, NamedSource, SourceSpan};
 
-use crate::misspelt_name::MisspeltName;
+use crate::error::misspelt::MisspeltName;
 
 /// What a name in the config should have named.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

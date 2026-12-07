@@ -17,19 +17,19 @@ use crate::RawConfig;
 #[derive(Debug, TypeGenerator)]
 struct UserVariableSpots {
     /// The variable in an env template.
-    #[generator(crate::generate_text())]
+    #[generator(crate::generated_text::generate_text())]
     env: String,
     /// The variable in an overlay's `when`.
-    #[generator(crate::generate_text())]
+    #[generator(crate::generated_text::generate_text())]
     when: String,
     /// The variable in an overlay's `except`.
-    #[generator(crate::generate_text())]
+    #[generator(crate::generated_text::generate_text())]
     except: String,
     /// The variable in an overlay's `set`.
-    #[generator(crate::generate_text())]
+    #[generator(crate::generated_text::generate_text())]
     set: String,
     /// The variable in a pool's `runs-on`.
-    #[generator(crate::generate_text())]
+    #[generator(crate::generated_text::generate_text())]
     runs_on: String,
 }
 
