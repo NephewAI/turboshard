@@ -6,10 +6,10 @@ use std::sync::Arc;
 use bolero::check;
 use serde_json::Value;
 
-use super::expr_client::HelperMode;
+use super::client::HelperMode;
 use super::{ExprClient, ExprContext};
 use crate::InvalidSetupError;
-use crate::setup_contexts::ExpressionHelper;
+use crate::contexts::ExpressionHelper;
 use crate::tests::support::{block_on_future, find_expression_helper};
 
 mod docs_file;

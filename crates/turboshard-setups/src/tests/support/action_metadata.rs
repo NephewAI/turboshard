@@ -3,7 +3,7 @@
 use std::io;
 
 use crate::InvalidSetupError;
-use crate::action_dir::ActionDir;
+use crate::runner::dir::ActionDir;
 
 /// An action directory whose metadata file is these bytes.
 pub(in super::super) struct ActionMetadata<'a>(pub(in super::super) &'a [u8]);

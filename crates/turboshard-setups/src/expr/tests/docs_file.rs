@@ -4,7 +4,7 @@ use serde::Deserialize;
 use serde_json::Value;
 
 use crate::InvalidSetupError;
-use crate::expr::expr_client::HelperMode;
+use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprContext};
 
 /// One documented example.

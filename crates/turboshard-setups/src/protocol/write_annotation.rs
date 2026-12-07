@@ -3,8 +3,8 @@
 use std::io::Write;
 
 use super::RunnerProtocol;
+use super::annotation::RunAnnotation;
 use super::annotation_level::AnnotationLevel;
-use super::run_annotation::RunAnnotation;
 use crate::SetupError;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {

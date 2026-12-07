@@ -1,24 +1,24 @@
 //! The runner's file and log protocols, written and read.
 
 mod action_output;
+mod annotation;
 mod annotation_level;
+mod entries;
 mod entry_name;
 mod file_commands;
-mod file_entry;
-mod live_protocol;
+mod live;
 mod path_file;
-mod run_annotation;
 mod runner_file;
 mod source_position;
 mod write_annotation;
 
 pub use self::action_output::ActionOutput;
+pub use self::annotation::RunAnnotation;
 pub use self::annotation_level::AnnotationLevel;
+pub use self::entries::{EntryFile, FileEntry, NameComparison};
 pub use self::entry_name::{EntryName, EntryNameError};
-pub use self::file_entry::{EntryFile, FileEntry, NameComparison};
-pub use self::live_protocol::LiveProtocol;
+pub use self::live::LiveProtocol;
 pub use self::path_file::PathFile;
-pub use self::run_annotation::RunAnnotation;
 pub use self::runner_file::RunnerFile;
 pub use self::source_position::{SourceColumn, SourceLine};
 

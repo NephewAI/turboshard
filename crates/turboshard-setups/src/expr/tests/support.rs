@@ -9,7 +9,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::InvalidSetupError;
-use crate::expr::expr_client::HelperMode;
+use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 

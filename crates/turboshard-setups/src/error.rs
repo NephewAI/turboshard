@@ -5,9 +5,11 @@ use std::io;
 use crate::fetch::{DownloadError, RepoSlug};
 use crate::protocol::{EntryName, EntryNameError, RunnerFile, SourceLine};
 
-mod invalid_setup_error;
+mod failed;
+mod invalid;
 
-pub use invalid_setup_error::InvalidSetupError;
+pub use failed::FailedSetupError;
+pub use invalid::InvalidSetupError;
 
 /// Why a setup or one of its steps couldn't run.
 #[derive(Debug, thiserror::Error)]

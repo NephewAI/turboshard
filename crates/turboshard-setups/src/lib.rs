@@ -1,141 +1,31 @@
 //! A shard's setups: static checks, the action runner and its expressions.
 
-mod action_dir;
-mod capability_scope;
 mod check;
+mod contexts;
 mod error;
 mod expr;
-mod failed_setup_error;
 mod fetch;
-mod launch_setups;
-mod node_action;
 pub mod protocol;
-mod run_log;
 mod runner;
-mod script_shell;
-mod settled_setup;
-mod setup_contexts;
-mod setup_exports;
-mod setup_recipe;
-mod setup_task;
-mod setup_timing;
-mod setup_waits;
-mod step_files;
-mod step_output;
-mod step_record;
-mod step_spec;
-mod wait_for_setups;
+mod running;
 
-use std::collections::{BTreeMap, BTreeSet};
-use std::sync::Arc;
+#[cfg(test)]
+mod tests;
 
-use futures::StreamExt;
-use futures::future::join_all;
-use tokio::task::AbortHandle;
-use turboshard_plan::CapName;
-
+pub use check::recipe::SetupRecipe;
 pub use check::{CheckError, CheckErrors, SetupPlan};
-pub use error::{InvalidSetupError, SetupError};
+pub use contexts::{
+    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber, RunnerArch,
+    RunnerContext, RunnerDebug, RunnerOs, RunnerValueError, SetupContexts,
+};
+pub use error::{FailedSetupError, InvalidSetupError, SetupError};
 pub use expr::{ConditionStatus, ContextName};
-pub use failed_setup_error::FailedSetupError;
 pub use fetch::{
     DownloadError, NameError, RepoName, RepoOwner, RepoSlug, RepoZipball,
     SlugError, ZipballSource,
 };
-pub use node_action::{PostOutcome, PostResult};
-pub use setup_contexts::{
-    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber, RunnerArch,
-    RunnerContext, RunnerDebug, RunnerOs, RunnerValueError, SetupContexts,
-};
-pub use setup_exports::SetupExports;
-pub use setup_recipe::SetupRecipe;
-pub use setup_timing::SetupTiming;
-pub use step_output::StepOutput;
-
-use runner::SharedSetupState;
-use settled_setup::SetupFuture;
-
-/// A shard's setups, running; cheap to clone.
-#[derive(Debug, Clone)]
-pub struct RunningSetups {
-    /// The shared state.
-    inner: Arc<RunningSetupsInner>,
-}
-
-/// What every clone of `RunningSetups` shares.
-struct RunningSetupsInner {
-    /// What the setups share while they run.
-    shared: Arc<SharedSetupState>,
-    /// Each started setup's result, once it has one.
-    ready: BTreeMap<CapName, SetupFuture>,
-    /// The order exports merge in.
-    order: Vec<CapName>,
-    /// The tasks running the setups.
-    handles: Vec<AbortHandle>,
-}
-
-impl std::fmt::Debug for RunningSetupsInner {
-    fn fmt(&self, out: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        out.debug_struct("RunningSetups")
-            .field("order", &self.order)
-            .finish_non_exhaustive()
-    }
-}
-
-impl RunningSetups {
-    /// Starts needed setups, skipping `provided`; needs a tokio runtime.
-    #[must_use]
-    pub fn start_needed(
-        plan: &SetupPlan,
-        needs: &BTreeSet<CapName>,
-        provided: &BTreeSet<CapName>,
-        contexts: SetupContexts,
-    ) -> Self {
-        let shared = Arc::new(SharedSetupState::new(contexts));
-        let wanted = plan.resolve_needed_setups(needs, provided);
-        Self {
-            inner: Arc::new(RunningSetupsInner::start_setups(
-                plan, &wanted, shared,
-            )),
-        }
-    }
-
-    /// When each setup started and finished; waits for the setups to settle.
-    pub async fn setup_timings(&self) -> Vec<SetupTiming> {
-        let settled = join_all(self.inner.ready.values().cloned()).await;
-        settled.into_iter().filter_map(|one| one.timing).collect()
-    }
-
-    /// Every setup step's outputs, once the setups have settled.
-    pub async fn step_outputs(&self) -> Vec<StepOutput> {
-        join_all(self.inner.ready.values().cloned()).await;
-        let steps = SharedSetupState::lock_cell(&self.inner.shared.steps);
-        StepOutput::from_steps(&steps)
-    }
-
-    /// Runs the post steps, last setup first; a cancel stops setups.
-    pub async fn finish_posts(
-        &self,
-        status: ConditionStatus,
-    ) -> Vec<PostOutcome> {
-        if status == ConditionStatus::Cancelled {
-            self.inner.handles.iter().for_each(AbortHandle::abort);
-        }
-        join_all(self.inner.ready.values().cloned()).await;
-        let mut posts = std::mem::take(&mut *SharedSetupState::lock_cell(
-            &self.inner.shared.posts,
-        ));
-        let order = &self.inner.order;
-        posts.sort_by_key(|post| {
-            order.iter().position(|cap| cap == post.post_capability())
-        });
-        let shared = &self.inner.shared;
-        futures::stream::iter(posts.into_iter().rev())
-            .then(|post| post.run_post(Arc::clone(shared), status))
-            .collect()
-            .await
-    }
-}
-
-#[cfg(test)]
-mod tests;
+pub use runner::node::{PostOutcome, PostResult};
+pub use running::RunningSetups;
+pub use running::exports::SetupExports;
+pub use running::output::StepOutput;
+pub use running::timing::SetupTiming;

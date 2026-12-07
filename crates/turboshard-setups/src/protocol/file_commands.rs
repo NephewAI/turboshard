@@ -7,7 +7,7 @@ use serde::Serialize;
 
 use super::RunnerProtocol;
 use super::action_output::ActionOutput;
-use super::file_entry::FileEntry;
+use super::entries::FileEntry;
 use crate::SetupError;
 use uuid::Uuid;
 

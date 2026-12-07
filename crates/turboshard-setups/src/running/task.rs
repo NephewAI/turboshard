@@ -1,0 +1,122 @@
+//! One setup's task: wait for what it inherits, run, report.
+
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use turboshard_plan::CapName;
+
+use crate::SetupError;
+use crate::check::recipe::SetupRecipe;
+use crate::error::FailedSetupError;
+use crate::expr::ConditionStatus;
+use crate::runner::log::RunLog;
+use crate::runner::scope::CapabilityScope;
+use crate::runner::spec::StepSpec;
+use crate::runner::{SetupRun, SharedSetupState, StepFrame};
+use crate::running::exports::SetupExports;
+use crate::running::settled::{SettledSetup, SetupFuture};
+use crate::running::timing::SetupTiming;
+
+/// One setup's task.
+pub(super) struct SetupTask {
+    /// The capability.
+    pub(super) capability: CapName,
+    /// Its recipe.
+    pub(super) setup: Arc<SetupRecipe>,
+    /// The setups it inherits from, in merge order.
+    pub(super) waits: Vec<(CapName, SetupFuture)>,
+    /// What the shard shares.
+    pub(super) shared: Arc<SharedSetupState>,
+}
+
+impl SetupTask {
+    /// Waits for the setups it inherits from, runs, and says how it went.
+    pub(super) async fn run_task(self) -> SettledSetup {
+        match self.inherit_waited_exports().await {
+            Ok(inherited) => self.execute_and_report(inherited).await,
+            Err(failed) => SettledSetup {
+                timing: None,
+                result: Err(failed),
+            },
+        }
+    }
+
+    /// What the setups it waited for left, or why it can't start.
+    async fn inherit_waited_exports(
+        &self,
+    ) -> Result<SetupExports, FailedSetupError> {
+        let mut inherited = SetupExports::default();
+        for (cap, ready) in &self.waits {
+            match ready.clone().await.result {
+                Ok(exports) => {
+                    inherited.overlay_later(&exports);
+                }
+                Err(failed) => {
+                    return Err(FailedSetupError {
+                        capability: self.capability.clone(),
+                        reason: format!(
+                            "`{cap}` failed first: {}",
+                            failed.reason
+                        ),
+                    });
+                }
+            }
+        }
+        Ok(inherited)
+    }
+
+    /// Runs the steps and prints the group; says what they exported and when.
+    async fn execute_and_report(
+        &self,
+        inherited: SetupExports,
+    ) -> SettledSetup {
+        let began = Instant::now();
+        let started = self.shared.began.elapsed();
+        let scope = Arc::new(Mutex::new(CapabilityScope {
+            inherited,
+            own: SetupExports::default(),
+        }));
+        let mut run = SetupRun {
+            shared: Arc::clone(&self.shared),
+            capability: self.capability.clone(),
+            scope: Arc::clone(&scope),
+            log: RunLog::default(),
+        };
+        let result = self.run_setup_steps(&mut run).await;
+        let title = self.capability.to_string();
+        let sink = &self.shared.contexts.sink;
+        sink.write_piece(&run.log.format_group(&title, began.elapsed()));
+        let own = SharedSetupState::lock_cell(&scope).own.clone();
+        SettledSetup {
+            timing: Some(self.measure_timing(started)),
+            result: result.map(|()| own).map_err(|error| FailedSetupError {
+                capability: self.capability.clone(),
+                reason: error.to_string(),
+            }),
+        }
+    }
+
+    /// Runs the setup's steps, then queues its post steps for the shard's end.
+    async fn run_setup_steps(
+        &self,
+        run: &mut SetupRun,
+    ) -> Result<(), SetupError> {
+        let specs = StepSpec::from_job_steps(&self.setup.steps)?;
+        let post = StepSpec::from_job_steps(&self.setup.post)?;
+        let frame = StepFrame::from(Arc::clone(&self.shared.steps));
+        let result = run
+            .run_steps(&specs, &frame, ConditionStatus::Success)
+            .await;
+        run.queue_steps_post(post);
+        result
+    }
+
+    /// When the setup started and, now, finished.
+    fn measure_timing(&self, started: Duration) -> SetupTiming {
+        SetupTiming {
+            capability: self.capability.clone(),
+            started,
+            ready: self.shared.began.elapsed(),
+        }
+    }
+}

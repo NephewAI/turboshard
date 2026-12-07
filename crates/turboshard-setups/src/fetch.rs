@@ -1,19 +1,19 @@
 //! Remote actions: downloaded at their commit into the tool cache, once.
 
-mod repo_slug;
-mod repo_zipball;
-mod unpack_staging;
+mod slug;
+mod unpack;
+mod zipball;
 
 use std::io;
 use std::path::{Path, PathBuf};
 
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
-use unpack_staging::UnpackStaging;
+use unpack::UnpackStaging;
 
 use crate::SetupError;
 
-pub use repo_slug::{NameError, RepoName, RepoOwner, RepoSlug, SlugError};
-pub use repo_zipball::{DownloadError, RepoZipball, ZipballSource};
+pub use slug::{NameError, RepoName, RepoOwner, RepoSlug, SlugError};
+pub use zipball::{DownloadError, RepoZipball, ZipballSource};
 
 #[cfg(test)]
 mod tests;
