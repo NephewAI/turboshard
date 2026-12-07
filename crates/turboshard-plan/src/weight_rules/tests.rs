@@ -39,3 +39,36 @@ fn a_fallback_rule_loads_exactly_when_it_has_one_matcher() {
             }
         });
 }
+
+#[test]
+fn a_fallback_rule_weighs_a_task_when_its_matcher_picks_the_id_or_a_tag() {
+    check!()
+        .with_type::<(TaskKey, TurboTask, TaskKey, TaskTag)>()
+        .for_each(|(id, task, other, tag)| {
+            let rule = |matcher| FallbackRule {
+                matcher,
+                seconds: Duration::ZERO,
+                strays: NoStrays,
+            };
+            let own = [
+                RuleMatcher::Id(id.clone()),
+                RuleMatcher::Package(id.package.clone()),
+            ]
+            .into_iter()
+            .chain(task.all_tags().cloned().map(RuleMatcher::Tag));
+            own.for_each(|matcher| {
+                assert!(rule(matcher).matches_task(id, task));
+            });
+            let others = [
+                (RuleMatcher::Id(other.clone()), other == id),
+                (
+                    RuleMatcher::Tag(tag.clone()),
+                    task.all_tags().any(|t| t == tag),
+                ),
+            ];
+            let others = others.into_iter();
+            others.for_each(|(matcher, picks)| {
+                assert_eq!(rule(matcher).matches_task(id, task), picks);
+            });
+        });
+}

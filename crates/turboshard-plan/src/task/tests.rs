@@ -24,15 +24,21 @@ fn an_id_prints_as_package_hash_task_and_matches_turbos_and_serializes() {
 
 #[test]
 fn a_string_is_an_id_exactly_when_it_has_a_package_before_the_hash() {
-    check!().with_type::<String>().for_each(|text| {
-        let parsed = text.parse::<TaskKey>();
-        let split = text.split_once('#');
-        assert_eq!(
-            parsed.is_ok(),
-            split.is_some_and(|(package, _)| !package.is_empty())
-        );
-        if let Err(error) = parsed {
-            assert!(error.to_string().contains(text.as_str()));
-        }
-    });
+    check!()
+        .with_type::<(String, String)>()
+        .for_each(|(left, right)| {
+            let texts = [left.clone(), format!("{left}#{right}")];
+            let texts = texts.iter();
+            texts.for_each(|text| {
+                let parsed = text.parse::<TaskKey>();
+                let split = text.split_once('#');
+                assert_eq!(
+                    parsed.is_ok(),
+                    split.is_some_and(|(package, _)| !package.is_empty())
+                );
+                if let Err(error) = parsed {
+                    assert!(error.to_string().contains(text.as_str()));
+                }
+            });
+        });
 }

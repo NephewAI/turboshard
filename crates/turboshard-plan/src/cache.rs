@@ -71,3 +71,6 @@ impl From<bool> for CacheForce {
         if on { Self::On } else { Self::Off }
     }
 }
+
+#[cfg(test)]
+mod tests;

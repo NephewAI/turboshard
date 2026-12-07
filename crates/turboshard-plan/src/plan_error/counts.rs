@@ -24,3 +24,6 @@ impl fmt::Display for UnservedTask {
         write!(f, "{} needs {}", self.task, self.needs.iter().join(", "))
     }
 }
+
+#[cfg(test)]
+mod tests;

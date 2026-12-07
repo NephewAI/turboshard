@@ -46,3 +46,6 @@ impl RuleMatcher {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

@@ -129,3 +129,6 @@ impl GroupSummary {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

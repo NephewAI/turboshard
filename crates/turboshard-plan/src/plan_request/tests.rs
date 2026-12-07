@@ -7,6 +7,7 @@ mod filters;
 mod joins;
 mod limits;
 mod matrices;
+mod overlays;
 mod pins;
 mod plain;
 mod render;
