@@ -6,7 +6,8 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use super::expr_client::{HelperMode, HelperRequest};
-use super::{ConditionStatus, ExprClient, ExprError};
+use super::{ConditionStatus, ExprClient};
+use crate::InvalidSetupError;
 
 /// What expressions read: the contexts as JSON, and the job's status.
 #[derive(Clone)]
@@ -27,7 +28,7 @@ impl ExprContext {
         &self,
         mode: HelperMode,
         text: &str,
-    ) -> Result<T, ExprError> {
+    ) -> Result<T, InvalidSetupError> {
         self.client
             .ask_session(&HelperRequest {
                 text,
@@ -43,7 +44,7 @@ impl ExprContext {
     pub(crate) async fn interpolate_text(
         &self,
         text: &str,
-    ) -> Result<String, ExprError> {
+    ) -> Result<String, InvalidSetupError> {
         self.ask_helper(HelperMode::Interpolate, text).await
     }
 
@@ -51,7 +52,7 @@ impl ExprContext {
     pub(crate) async fn evaluate_condition(
         &self,
         text: &str,
-    ) -> Result<bool, ExprError> {
+    ) -> Result<bool, InvalidSetupError> {
         self.ask_helper(HelperMode::Condition, text).await
     }
 }

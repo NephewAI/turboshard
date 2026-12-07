@@ -1,19 +1,26 @@
 //! Which problem a defect should cause.
 
 use super::SetupDefect;
+use crate::InvalidSetupError as Problem;
 use crate::{ContextName, InvalidSetupError};
-use turboshard_config::ActionRefError;
+use turboshard_config::ActionRefError::{Docker, NotASha};
 
 impl SetupDefect {
     /// Whether a problem is the one this defect should cause.
     pub(super) fn explains_problem(self, problem: &InvalidSetupError) -> bool {
-        use ActionRefError::{Docker, NotASha};
-        use InvalidSetupError as Problem;
         match (self, problem) {
-            (Self::BadSyntax | Self::Unclosed, Problem::Expression(_))
+            (
+                Self::BadSyntax | Self::Unclosed,
+                Problem::ExprParse { .. } | Problem::ExprUnclosed { .. },
+            )
             | (Self::ActionInputs, Problem::InputsOutsideAction)
             | (Self::DuplicateId, Problem::DuplicateId { .. })
-            | (Self::MissingAction, Problem::Action(_))
+            | (
+                Self::MissingAction,
+                Problem::ActionMissing { .. }
+                | Problem::ActionUnreadable { .. }
+                | Problem::ActionInvalid { .. },
+            )
             | (Self::DockerAction, Problem::Docker { .. })
             | (Self::BadRuntime | Self::OldNode, Problem::Runtime { .. })
             | (Self::UnpinnedRemote, Problem::Reference(NotASha { .. }))

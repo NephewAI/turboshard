@@ -5,7 +5,8 @@ use std::io;
 use std::path::Path;
 
 use super::RunnerProtocol;
-use super::protocol_error::{ProtocolError, RunnerFile};
+use super::RunnerFile;
+use crate::SetupError;
 
 /// The protocol on stdout and the runner's real files.
 pub type LiveProtocol = RunnerProtocol<io::Stdout, File>;
@@ -16,11 +17,11 @@ impl RunnerProtocol<io::Stdout, File> {
         output: Option<&Path>,
         summary: Option<&Path>,
         path: Option<&Path>,
-    ) -> Result<Self, ProtocolError> {
+    ) -> Result<Self, SetupError> {
         let open = |file: RunnerFile,
                     path: Option<&Path>|
-         -> Result<File, ProtocolError> {
-            let path = path.ok_or(ProtocolError::NoFile { file })?;
+         -> Result<File, SetupError> {
+            let path = path.ok_or(SetupError::NoFile { file })?;
             Ok(OpenOptions::new().append(true).create(true).open(path)?)
         };
         let outputs = open(RunnerFile::Output, output)?;

@@ -11,7 +11,8 @@ mod helper_session;
 
 use helper_session::HelperSession;
 
-use super::{ConditionStatus, ExprError};
+use super::ConditionStatus;
+use crate::InvalidSetupError;
 use crate::setup_contexts::ExpressionHelper;
 
 /// How the helper reads a request's text.
@@ -60,7 +61,7 @@ impl ExprClient {
     pub(super) async fn ask_session<T: DeserializeOwned>(
         &self,
         request: &HelperRequest<'_>,
-    ) -> Result<T, ExprError> {
+    ) -> Result<T, InvalidSetupError> {
         let session = self
             .session
             .get_or_try_init(|| async { self.start_session() })
@@ -69,9 +70,9 @@ impl ExprClient {
     }
 
     /// Starts the helper's Node process.
-    fn start_session(&self) -> Result<Mutex<HelperSession>, ExprError> {
+    fn start_session(&self) -> Result<Mutex<HelperSession>, InvalidSetupError> {
         let helper = self.helper.as_ref().ok_or_else(|| {
-            ExprError::from_helper_failure(
+            InvalidSetupError::from_helper_failure(
                 "TURBOSHARD_NODE and TURBOSHARD_ACTION_DIR unset",
             )
         })?;

@@ -7,7 +7,7 @@ use super::settled_step::SettledStep;
 use super::uses_step::UsesStep;
 use super::{SetupRun, SetupStep, StepFrame, StepOutputs};
 use crate::expr::{ConditionStatus, ExprContext};
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::step_spec::{StepSpec, StepWork};
 
 impl SetupRun {
@@ -17,7 +17,7 @@ impl SetupRun {
         specs: &'a [StepSpec],
         frame: &'a StepFrame,
         start: ConditionStatus,
-    ) -> BoxFuture<'a, Result<(), RunError>> {
+    ) -> BoxFuture<'a, Result<(), SetupError>> {
         Box::pin(async move {
             let mut status = start;
             let mut first = None;
@@ -40,7 +40,7 @@ impl SetupRun {
         frame: &StepFrame,
         status: ConditionStatus,
         index: usize,
-    ) -> Result<(), RunError> {
+    ) -> Result<(), SetupError> {
         let label = spec.step_label(index);
         let cx = self.build_expr_context(frame, status);
         let default = String::from("success()");
@@ -77,7 +77,7 @@ impl SetupRun {
         frame: &StepFrame,
         cx: &ExprContext,
         label: &String,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let step = SetupStep::evaluate_env(spec, label, frame, cx).await?;
         match &spec.work {
             StepWork::Run {

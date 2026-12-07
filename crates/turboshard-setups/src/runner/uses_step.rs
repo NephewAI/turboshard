@@ -10,11 +10,11 @@ use github_actions_models::action::Runs;
 use super::composite_action::CompositeAction;
 use super::{ActionInfo, ActionInputs, SetupRun, SetupStep, StepOutputs};
 use crate::action_dir::ActionDir;
-use crate::check::InvalidSetupError;
+use crate::InvalidSetupError;
 use crate::fetch::RemoteAction;
 use crate::fetch::RepoSlug;
 use crate::node_action::NodeRuntime;
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::setup_recipe::ActionTarget;
 
 /// A `uses:` step.
@@ -34,7 +34,7 @@ impl UsesStep<'_> {
     pub(super) async fn run_uses(
         &self,
         run: &mut SetupRun,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let dir = Self::locate_action(run, self.target).await?;
         let action = ActionDir::read_action_file(&dir)?;
         let inputs = self.collect_action_inputs(&action).await?;
@@ -47,7 +47,7 @@ impl UsesStep<'_> {
     async fn collect_action_inputs(
         &self,
         action: &ActionDir,
-    ) -> Result<ActionInputs, RunError> {
+    ) -> Result<ActionInputs, SetupError> {
         let cx = self.step.cx;
         let defaults =
             action.action.inputs.iter().filter_map(|(name, input)| {
@@ -61,7 +61,7 @@ impl UsesStep<'_> {
         let pairs = try_join_all(defaults.chain(given).map(
             |(name, text)| async move {
                 let value = cx.interpolate_text(text).await?;
-                Ok::<_, RunError>((name, value))
+                Ok::<_, SetupError>((name, value))
             },
         ))
         .await?;
@@ -75,7 +75,7 @@ impl UsesStep<'_> {
     async fn locate_action(
         run: &SetupRun,
         target: &ActionTarget,
-    ) -> Result<PathBuf, RunError> {
+    ) -> Result<PathBuf, SetupError> {
         let contexts = &run.shared.contexts;
         Ok(match target {
             ActionTarget::Local(path) => contexts.workspace.join(path),
@@ -107,7 +107,7 @@ impl UsesStep<'_> {
         action: &ActionDir,
         info: &ActionInfo,
         inputs: ActionInputs,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let named = self.target.to_string();
         match &action.action.runs {
             Runs::Composite(composite) => {

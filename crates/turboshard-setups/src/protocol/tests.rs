@@ -5,14 +5,15 @@ mod support;
 use bolero::check;
 
 use self::support::RunnerLayout;
-use super::{ActionOutput, EntryFile, ProtocolError, RunnerProtocol};
+use super::{ActionOutput, EntryFile, RunnerProtocol};
+use crate::SetupError;
 
 /// Why a property's setup went wrong.
 #[derive(Debug, thiserror::Error)]
 enum CaseError {
     /// The protocol failed.
     #[error(transparent)]
-    RunnerProtocol(#[from] ProtocolError),
+    RunnerProtocol(#[from] SetupError),
     /// A file couldn't be made.
     #[error(transparent)]
     Io(#[from] std::io::Error),
@@ -43,7 +44,7 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
             };
             assert!(matches!(
                 &live,
-                Err(e @ ProtocolError::NoFile { file })
+                Err(e @ SetupError::NoFile { file })
                     if *file == missing && e.to_string().starts_with(name)
             ));
             Ok(())

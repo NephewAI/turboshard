@@ -5,7 +5,7 @@ use std::str::FromStr;
 
 use turboshard_plan::EnvVar;
 
-use super::super::run_error::RunError;
+use crate::SetupError;
 use super::super::setup_exports::SetupExports;
 use crate::protocol::{EntryFile, EntryName, NameComparison, PathFile};
 
@@ -42,7 +42,7 @@ pub(super) struct StepFileTexts {
 
 impl StepEffects {
     /// Reads the file commands the way the runner does.
-    pub(super) fn from_texts(texts: StepFileTexts) -> Result<Self, RunError> {
+    pub(super) fn from_texts(texts: StepFileTexts) -> Result<Self, SetupError> {
         let env = EntryFile::from_str(&texts.env)?;
         let path = PathFile::from(texts.path.as_str());
         Ok(Self {

@@ -8,7 +8,7 @@ use serde::Serialize;
 use super::RunnerProtocol;
 use super::action_output::ActionOutput;
 use super::file_entry::FileEntry;
-use super::protocol_error::ProtocolError;
+use crate::SetupError;
 use uuid::Uuid;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
@@ -33,7 +33,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         &mut self,
         output: ActionOutput,
         value: &str,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         self.set_named_output(output.output_name(), value)
     }
 
@@ -42,7 +42,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         &mut self,
         name: &str,
         value: &str,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         let entry = FileEntry::render_heredoc(name, value, Uuid::new_v4());
         Ok(self.outputs.write_all(entry.as_bytes())?)
     }
@@ -52,7 +52,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         &mut self,
         output: ActionOutput,
         value: &T,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         self.set_output(output, &serde_json::to_string(value)?)
     }
 
@@ -60,7 +60,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
     pub fn append_summary(
         &mut self,
         markdown: &str,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         let text = markdown;
         let ending = if text.ends_with('\n') { "" } else { "\n" };
         Ok(self
@@ -69,11 +69,11 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
     }
 
     /// Puts a directory on the `PATH` of the steps that follow.
-    pub fn add_path(&mut self, directory: &Path) -> Result<(), ProtocolError> {
+    pub fn add_path(&mut self, directory: &Path) -> Result<(), SetupError> {
         let text = directory
             .to_str()
             .filter(|text| !text.is_empty() && !text.contains(['\n', '\r']));
-        let text = text.ok_or(ProtocolError::BadPath)?;
+        let text = text.ok_or(SetupError::BadPath)?;
         Ok(writeln!(self.path, "{text}")?)
     }
 }

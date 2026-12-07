@@ -4,7 +4,7 @@ use std::io::Write;
 
 use super::RunnerProtocol;
 use super::annotation_level::AnnotationLevel;
-use super::protocol_error::ProtocolError;
+use crate::SetupError;
 use super::run_annotation::RunAnnotation;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
@@ -13,7 +13,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
         &mut self,
         level: AnnotationLevel,
         annotation: &RunAnnotation,
-    ) -> Result<(), ProtocolError> {
+    ) -> Result<(), SetupError> {
         Ok(annotation.render_command(level).issue_to(&mut self.log)?)
     }
 }

@@ -7,7 +7,7 @@ use turboshard_plan::CapName;
 
 use super::check_error::{CheckError, CheckErrors};
 use super::check_place::CheckPlace;
-use super::invalid_setup_error::InvalidSetupError;
+use crate::InvalidSetupError;
 use super::setup_plan::SetupPlan;
 use crate::setup_recipe::SetupRecipe;
 use crate::setup_waits::SetupWaits;

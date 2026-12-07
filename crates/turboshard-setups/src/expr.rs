@@ -4,14 +4,12 @@ mod condition_status;
 mod context_name;
 mod expr_client;
 mod expr_context;
-mod expr_error;
 mod template_piece;
 
 use github_actions_models::common::If;
 
 pub use condition_status::ConditionStatus;
 pub use context_name::ContextName;
-pub use expr_error::ExprError;
 
 pub(crate) use expr_client::ExprClient;
 pub(crate) use expr_context::ExprContext;

@@ -9,7 +9,7 @@ use std::process::{ExitStatus, Stdio};
 
 use tokio::process::Command;
 
-use super::run_error::RunError;
+use crate::SetupError;
 use step_effects::StepFileTexts;
 
 pub(crate) use process_spec::ProcessSpec;
@@ -24,7 +24,7 @@ pub(crate) struct StepFiles {
 
 impl StepFiles {
     /// Fresh, empty files in a new directory under `temp`.
-    pub(crate) async fn create_in_temp(temp: &Path) -> Result<Self, RunError> {
+    pub(crate) async fn create_in_temp(temp: &Path) -> Result<Self, SetupError> {
         let made = format!("create a directory in {}", temp.display());
         let parent = temp.to_owned();
         let dir = tokio::task::spawn_blocking(move || {
@@ -37,14 +37,14 @@ impl StepFiles {
         .await
         .map_err(std::io::Error::other)
         .and_then(|dir| dir)
-        .map_err(RunError::from_io_context(made))?;
+        .map_err(SetupError::from_io_context(made))?;
         let files = Self { dir };
         for name in ["output", "env", "path", "state", "summary", "log"] {
             let path = files.file_in_dir(name);
             let context = format!("create {}", path.display());
             tokio::fs::write(&path, b"")
                 .await
-                .map_err(RunError::from_io_context(context))?;
+                .map_err(SetupError::from_io_context(context))?;
         }
         Ok(files)
     }
@@ -75,16 +75,16 @@ impl StepFiles {
     pub(crate) async fn run_logged_process(
         &self,
         process: ProcessSpec,
-    ) -> Result<ExitStatus, RunError> {
+    ) -> Result<ExitStatus, SetupError> {
         let what = process.argv.join(" ");
         let log = tokio::fs::File::create(self.file_in_dir("log"))
             .await
-            .map_err(RunError::from_io_context("open the log"))?
+            .map_err(SetupError::from_io_context("open the log"))?
             .into_std()
             .await;
         let twin = log
             .try_clone()
-            .map_err(RunError::from_io_context("open the log"))?;
+            .map_err(SetupError::from_io_context("open the log"))?;
         let mut command = Command::from(&process);
         command
             .stdin(Stdio::null())
@@ -93,16 +93,16 @@ impl StepFiles {
             .kill_on_drop(true)
             .status()
             .await
-            .map_err(RunError::from_io_context(format!("start `{what}`")))
+            .map_err(SetupError::from_io_context(format!("start `{what}`")))
     }
 
     /// The text of one of the files.
-    async fn read_text_file(&self, name: &str) -> Result<String, RunError> {
+    async fn read_text_file(&self, name: &str) -> Result<String, SetupError> {
         let path = self.file_in_dir(name);
         let bytes =
             tokio::fs::read(&path)
                 .await
-                .map_err(RunError::from_io_context(format!(
+                .map_err(SetupError::from_io_context(format!(
                     "read {}",
                     path.display()
                 )))?;
@@ -110,7 +110,7 @@ impl StepFiles {
     }
 
     /// Reads back what the step wrote, then removes the files.
-    pub(crate) async fn read_effects(self) -> Result<StepEffects, RunError> {
+    pub(crate) async fn read_effects(self) -> Result<StepEffects, SetupError> {
         let texts = StepFileTexts {
             output: self.read_text_file("output").await?,
             env: self.read_text_file("env").await?,

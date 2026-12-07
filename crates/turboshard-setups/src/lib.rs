@@ -9,7 +9,7 @@ mod fetch;
 mod launch_setups;
 mod node_action;
 pub mod protocol;
-mod run_error;
+mod error;
 mod run_log;
 mod runner;
 mod script_shell;
@@ -34,17 +34,17 @@ use futures::future::join_all;
 use tokio::task::AbortHandle;
 use turboshard_plan::CapName;
 
-pub use action_dir::ActionError;
-pub use check::{CheckError, CheckErrors, InvalidSetupError, SetupPlan};
-pub use expr::{ConditionStatus, ContextName, ExprError};
+pub use check::{CheckError, CheckErrors, SetupPlan};
+pub use error::{InvalidSetupError, SetupError};
+pub use expr::{ConditionStatus, ContextName};
 pub use failed_setup_error::FailedSetupError;
 pub use fetch::{
-    DownloadError, FetchError, NameError, RepoName, RepoOwner, RepoSlug,
+    DownloadError, NameError, RepoName, RepoOwner, RepoSlug,
     RepoZipball, SlugError, ZipballSource,
 };
 pub use node_action::{PostOutcome, PostResult};
 pub use setup_contexts::{
-    BaseEnv, ContextError, ExpressionHelper, LogSink, RunContext, RunNumber,
+    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber,
     RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
     SetupContexts,
 };

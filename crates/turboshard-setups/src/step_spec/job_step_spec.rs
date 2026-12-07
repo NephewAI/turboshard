@@ -10,7 +10,7 @@ use super::written_text::{
     write_keyed_texts, write_string_text, write_tolerate_text,
 };
 use super::{StepSpec, StepWork};
-use crate::check::InvalidSetupError;
+use crate::InvalidSetupError;
 use crate::setup_recipe::ActionTarget;
 
 impl StepSpec {

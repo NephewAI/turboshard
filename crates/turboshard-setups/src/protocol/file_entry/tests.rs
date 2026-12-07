@@ -5,7 +5,7 @@ use uuid::Uuid;
 
 use super::{EntryFile, FileEntry};
 use crate::protocol::entry_name::EntryName;
-use crate::protocol::protocol_error::ProtocolError;
+use crate::SetupError;
 
 #[test]
 fn no_output_value_can_end_its_entry_early() {
@@ -28,7 +28,7 @@ fn no_output_value_can_end_its_entry_early() {
                 let read = text.parse::<EntryFile>()?;
                 assert_eq!(read.file_entries(), [entry]);
             }
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         },
     );
 }

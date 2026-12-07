@@ -4,7 +4,7 @@ use std::fmt;
 
 use turboshard_plan::CapName;
 
-use super::invalid_setup_error::InvalidSetupError;
+use crate::InvalidSetupError;
 
 /// A problem in one setup, at one step when it has one.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]

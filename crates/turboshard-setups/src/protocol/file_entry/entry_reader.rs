@@ -3,7 +3,7 @@
 use super::FileEntry;
 use crate::protocol::SourceLine;
 use crate::protocol::entry_name::EntryName;
-use crate::protocol::protocol_error::ProtocolError;
+use crate::SetupError;
 
 /// Reads a file command's file entry by entry, the way the runner does.
 pub(super) struct EntryReader<'a> {
@@ -28,8 +28,8 @@ impl<'a> EntryReader<'a> {
     fn parse_pair(
         index: usize,
         line: &str,
-    ) -> Result<FileEntry, ProtocolError> {
-        let bad = || ProtocolError::BadEntry {
+    ) -> Result<FileEntry, SetupError> {
+        let bad = || SetupError::BadEntry {
             line: Self::number_line(index),
             text: String::from(line),
         };
@@ -45,8 +45,8 @@ impl<'a> EntryReader<'a> {
         &mut self,
         index: usize,
         line: &str,
-    ) -> Result<FileEntry, ProtocolError> {
-        let bad = || ProtocolError::BadEntry {
+    ) -> Result<FileEntry, SetupError> {
+        let bad = || SetupError::BadEntry {
             line: Self::number_line(index),
             text: String::from(line),
         };
@@ -63,12 +63,12 @@ impl<'a> EntryReader<'a> {
             }
             body.push(next);
         }
-        Err(ProtocolError::Unterminated { name })
+        Err(SetupError::Unterminated { name })
     }
 }
 
 impl Iterator for EntryReader<'_> {
-    type Item = Result<FileEntry, ProtocolError>;
+    type Item = Result<FileEntry, SetupError>;
 
     fn next(&mut self) -> Option<Self::Item> {
         let (index, line) =

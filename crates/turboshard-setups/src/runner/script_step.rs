@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 
 use super::{SetupRun, SetupStep, StepOutputs};
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::script_shell::ScriptShell;
 use crate::step_files::{ProcessSpec, StepFiles};
 
@@ -21,7 +21,7 @@ pub(super) struct ScriptStep<'a> {
 
 impl ScriptStep<'_> {
     /// The shell the step names, or the default.
-    async fn resolve_shell(&self) -> Result<ScriptShell, RunError> {
+    async fn resolve_shell(&self) -> Result<ScriptShell, SetupError> {
         Ok(match self.shell {
             Some(shell) => {
                 let text =
@@ -37,7 +37,7 @@ impl ScriptStep<'_> {
     async fn resolve_directory(
         &self,
         run: &SetupRun,
-    ) -> Result<PathBuf, RunError> {
+    ) -> Result<PathBuf, SetupError> {
         let workspace = &run.shared.contexts.workspace;
         Ok(match self.directory {
             Some(dir) => workspace
@@ -50,7 +50,7 @@ impl ScriptStep<'_> {
     pub(super) async fn run_script(
         &self,
         run: &mut SetupRun,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let text = self.step.cx.interpolate_text(self.source.as_ref()).await?;
         let shell = self.resolve_shell().await?;
         let directory = self.resolve_directory(run).await?;
@@ -60,7 +60,7 @@ impl ScriptStep<'_> {
         let context = format!("write {}", path.display());
         tokio::fs::write(&path, &text)
             .await
-            .map_err(RunError::from_io_context(context))?;
+            .map_err(SetupError::from_io_context(context))?;
         let env =
             run.build_process_env(self.step.frame, &self.step.env, &files);
         let process = ProcessSpec {

@@ -10,8 +10,8 @@ use super::{
 };
 use crate::action_dir::ActionDir;
 use crate::expr::ConditionStatus;
-use crate::protocol::{EntryName, ProtocolError};
-use crate::run_error::RunError;
+use crate::SetupError;
+use crate::protocol::EntryName;
 use crate::step_record::StepMap;
 use crate::step_spec::StepSpec;
 use serde_json::json;
@@ -51,12 +51,12 @@ impl CompositeAction<'_> {
         &self,
         run: &mut SetupRun,
         inputs: &ActionInputs,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let local = self.build_frame(inputs);
         let specs = (self.composite.steps.iter())
             .map(StepSpec::from_action)
             .collect::<Result<Vec<_>, _>>()
-            .map_err(RunError::from)?;
+            .map_err(SetupError::from)?;
         run.run_steps(&specs, &local, ConditionStatus::Success)
             .await?;
         let cx = run.build_expr_context(&local, ConditionStatus::Success);
@@ -65,8 +65,8 @@ impl CompositeAction<'_> {
             .filter_map(|(name, out)| out.value.as_ref().map(|v| (name, v)));
         let pairs = try_join_all(wanted.map(|(name, value)| async move {
             let name =
-                name.parse::<EntryName>().map_err(ProtocolError::from)?;
-            Ok::<_, RunError>((name, cx.interpolate_text(value).await?))
+                name.parse::<EntryName>().map_err(SetupError::from)?;
+            Ok::<_, SetupError>((name, cx.interpolate_text(value).await?))
         }))
         .await?;
         Ok(pairs.into_iter().collect())

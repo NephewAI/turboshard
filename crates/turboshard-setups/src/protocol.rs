@@ -7,18 +7,18 @@ mod file_commands;
 mod file_entry;
 mod live_protocol;
 mod path_file;
-mod protocol_error;
+mod runner_file;
 mod run_annotation;
 mod source_position;
 mod write_annotation;
 
 pub use self::action_output::ActionOutput;
 pub use self::annotation_level::AnnotationLevel;
-pub use self::entry_name::EntryName;
+pub use self::entry_name::{EntryName, EntryNameError};
 pub use self::file_entry::{EntryFile, FileEntry, NameComparison};
 pub use self::live_protocol::LiveProtocol;
 pub use self::path_file::PathFile;
-pub use self::protocol_error::{ProtocolError, RunnerFile};
+pub use self::runner_file::RunnerFile;
 pub use self::run_annotation::RunAnnotation;
 pub use self::source_position::{SourceColumn, SourceLine};
 

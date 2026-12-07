@@ -1,13 +1,13 @@
 //! What a shard's setups read from the run: contexts and output targets.
 
 mod base_env;
-mod context_error;
 mod context_values;
 mod expression_helper;
 mod log_sink;
 mod run_context;
 mod runner_context;
 
+use crate::SetupError;
 use crate::fetch::ZipballSource;
 use secrecy::SecretString;
 use serde::Serialize;
@@ -17,7 +17,6 @@ use std::sync::Arc;
 use std::{fmt, io};
 
 pub use base_env::BaseEnv;
-pub use context_error::ContextError;
 pub use expression_helper::ExpressionHelper;
 pub use log_sink::LogSink;
 pub use run_context::{RunContext, RunNumber};
@@ -72,14 +71,14 @@ impl SetupContexts {
         env: BaseEnv,
         matrix: &impl Serialize,
         (workspace, temp): (PathBuf, PathBuf),
-    ) -> Result<Self, ContextError> {
+    ) -> Result<Self, SetupError> {
         let event = run.read_event()?;
         Ok(Self {
             run,
             runner,
             env,
             matrix: serde_json::to_value(matrix).map_err(|error| {
-                ContextError::Matrix {
+                SetupError::BadMatrixEntry {
                     reason: error.to_string(),
                 }
             })?,

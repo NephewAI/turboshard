@@ -7,7 +7,7 @@ use bolero::check;
 use super::{EntryFile, NameComparison};
 use crate::protocol::SourceLine;
 use crate::protocol::entry_name::EntryName;
-use crate::protocol::protocol_error::ProtocolError;
+use crate::SetupError;
 
 #[test]
 fn name_value_lines_read_with_the_last_write_winning() {
@@ -25,9 +25,9 @@ fn name_value_lines_read_with_the_last_write_winning() {
                 let name: EntryName = format!("k{name}").parse()?;
                 Ok((name, flat(value)))
             })
-            .collect::<Result<BTreeMap<_, _>, ProtocolError>>()?;
+            .collect::<Result<BTreeMap<_, _>, SetupError>>()?;
         assert_eq!(read.latest_values(NameComparison::Exact), latest);
-        Ok::<(), ProtocolError>(())
+        Ok::<(), SetupError>(())
     });
 }
 
@@ -46,7 +46,7 @@ fn a_line_that_is_no_entry_is_refused_at_its_number() {
                     .saturating_add(1),
             );
             match text.parse::<EntryFile>() {
-                Err(ProtocolError::BadEntry { line: found, .. }) => {
+                Err(SetupError::BadEntry { line: found, .. }) => {
                     assert_eq!(found, line);
                 }
                 other => assert!(junk.is_empty() && other.is_ok(), "{other:?}"),
@@ -60,7 +60,7 @@ fn a_heredoc_that_never_closes_is_refused_and_so_is_an_empty_name() {
         let open = format!("name<<EOF\n{}", body.replace("EOF", ""));
         assert!(matches!(
             open.parse::<EntryFile>(),
-            Err(ProtocolError::Unterminated { .. })
+            Err(SetupError::Unterminated { .. })
         ));
         assert!(
             format!("<<EOF\n{body}\nEOF\n")
@@ -82,7 +82,7 @@ fn an_empty_name_or_one_with_a_nul_is_refused_at_its_line() {
                 let read =
                     format!("{good}{name}={value}\n").parse::<EntryFile>();
                 let found = match read {
-                    Err(ProtocolError::BadEntry { line, .. }) => Some(line),
+                    Err(SetupError::BadEntry { line, .. }) => Some(line),
                     _ => None,
                 };
                 assert_eq!(found, Some(line));

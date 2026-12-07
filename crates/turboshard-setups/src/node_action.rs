@@ -11,7 +11,7 @@ use github_actions_models::common::If;
 use turboshard_plan::EnvVar;
 
 use super::expr::{ConditionStatus, write_condition_text};
-use super::run_error::RunError;
+use crate::SetupError;
 use super::runner::{
     ActionInfo, ActionInputs, SetupRun, SetupStep, StepFrame, StepOutputs,
 };
@@ -59,7 +59,7 @@ impl SetupRun {
         js: &JavaScript,
         info: &ActionInfo,
         inputs: ActionInputs,
-    ) -> Result<StepOutputs, RunError> {
+    ) -> Result<StepOutputs, SetupError> {
         let action = NodeAction {
             dir: info.action_path().to_owned(),
             inputs,
@@ -96,7 +96,7 @@ impl SetupRun {
         action: &NodeAction,
         condition: Option<&If>,
         status: ConditionStatus,
-    ) -> Result<bool, RunError> {
+    ) -> Result<bool, SetupError> {
         let text = condition
             .map_or_else(|| "always()".to_owned(), write_condition_text);
         Ok(self
@@ -111,7 +111,7 @@ impl SetupRun {
         action: &NodeAction,
         file: &str,
         state: &mut StateValues,
-    ) -> Result<StepEffects, RunError> {
+    ) -> Result<StepEffects, SetupError> {
         let files =
             StepFiles::create_in_temp(&self.shared.contexts.temp).await?;
         let mut env =

@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 use serde_json::Value;
 use turboshard_plan::{Event, RunAttempt, RunId, Sha};
 
-use super::ContextError;
+use crate::SetupError;
 
 /// The run's number in its workflow, from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -92,12 +92,12 @@ impl From<&RunContext> for turboshard_plan::RunContext {
 
 impl RunContext {
     /// The event payload, `null` when the run has none.
-    pub(super) fn read_event(&self) -> Result<Value, ContextError> {
+    pub(super) fn read_event(&self) -> Result<Value, SetupError> {
         let Some(path) = self.event_path.as_ref().filter(|path| path.is_file())
         else {
             return Ok(Value::Null);
         };
-        let wrong = |reason: String| ContextError::Event { reason };
+        let wrong = |reason: String| SetupError::BadEventFile { reason };
         let text =
             std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
         let json =

@@ -9,7 +9,8 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::expr::expr_client::HelperMode;
-use crate::expr::{ConditionStatus, ExprClient, ExprContext, ExprError};
+use crate::InvalidSetupError;
+use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 
 /// A file name with its bytes.
@@ -86,11 +87,11 @@ impl ExprContext {
     pub(super) async fn evaluate_value<T: DeserializeOwned>(
         &self,
         expr: &str,
-    ) -> Result<T, ExprError> {
+    ) -> Result<T, InvalidSetupError> {
         let text = format!("${{{{ toJSON({expr}) }}}}");
         let json: String =
             self.ask_helper(HelperMode::Interpolate, &text).await?;
-        serde_json::from_str(&json).map_err(|error| ExprError::Helper {
+        serde_json::from_str(&json).map_err(|error| InvalidSetupError::ExprHelper {
             reason: error.to_string(),
         })
     }

@@ -4,7 +4,7 @@ use github_actions_models::action::Runs;
 use github_actions_models::common::If;
 
 use super::check_place::CheckPlace;
-use super::invalid_setup_error::InvalidSetupError;
+use crate::InvalidSetupError;
 use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
 use crate::action_dir::ActionDir;
@@ -22,7 +22,7 @@ impl SetupChecker<'_> {
             Ok(dir) => dir,
             Err(error) => {
                 return self
-                    .report_problem(at, InvalidSetupError::Action(error));
+                    .report_problem(at, error);
             }
         };
         let at = at.with_step(format!("$/{path}"));

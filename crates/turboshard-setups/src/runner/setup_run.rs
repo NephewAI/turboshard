@@ -8,7 +8,7 @@ use turboshard_plan::{CapName, EnvVar};
 use super::{ActionInfo, SharedSetupState, StepFrame};
 use crate::capability_scope::ScopeCell;
 use crate::expr::{ConditionStatus, ExprContext};
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::run_log::RunLog;
 use crate::setup_contexts::ProcessEnv;
 use crate::step_files::{ProcessSpec, StepEffects, StepFiles};
@@ -87,7 +87,7 @@ impl SetupRun {
         files: StepFiles,
         process: ProcessSpec,
         label: &str,
-    ) -> Result<StepEffects, RunError> {
+    ) -> Result<StepEffects, SetupError> {
         let finish = files.run_logged_process(process).await;
         let read = files.read_effects().await?;
         self.log.push_raw_output(&read.printed);
@@ -96,7 +96,7 @@ impl SetupRun {
         status
             .success()
             .then_some(read)
-            .ok_or_else(|| RunError::Exit {
+            .ok_or_else(|| SetupError::Exit {
                 step: label.to_owned(),
                 status: status.to_string(),
             })

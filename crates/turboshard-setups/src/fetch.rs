@@ -1,6 +1,5 @@
 //! Remote actions: downloaded at their commit into the tool cache, once.
 
-mod fetch_error;
 mod repo_slug;
 mod repo_zipball;
 mod unpack_staging;
@@ -11,7 +10,8 @@ use std::path::{Path, PathBuf};
 use percent_encoding::{NON_ALPHANUMERIC, utf8_percent_encode};
 use unpack_staging::UnpackStaging;
 
-pub use fetch_error::FetchError;
+use crate::SetupError;
+
 pub use repo_slug::{NameError, RepoName, RepoOwner, RepoSlug, SlugError};
 pub use repo_zipball::{DownloadError, RepoZipball, ZipballSource};
 
@@ -48,8 +48,8 @@ impl RemoteAction<'_> {
     }
 
     /// The downloaded repository's root, downloading it when it isn't there.
-    pub(crate) async fn ensure_checkout(&self) -> Result<PathBuf, FetchError> {
-        let cache = self.tool_cache.ok_or_else(|| FetchError::NoToolCache {
+    pub(crate) async fn ensure_checkout(&self) -> Result<PathBuf, SetupError> {
+        let cache = self.tool_cache.ok_or_else(|| SetupError::NoToolCache {
             slug: self.slug.clone(),
             at: self.at.clone(),
         })?;
@@ -66,7 +66,7 @@ impl RemoteAction<'_> {
         .await
         .map_err(io::Error::other)
         .and_then(|unpacked| unpacked)
-        .map_err(|error| FetchError::Unpack {
+        .map_err(|error| SetupError::Unpack {
             slug: self.slug.clone(),
             at: self.at.clone(),
             reason: error.to_string(),
@@ -75,13 +75,13 @@ impl RemoteAction<'_> {
     }
 
     /// The repository's archive at the ref.
-    async fn download_zipball(&self) -> Result<RepoZipball, FetchError> {
-        let source = self.zipballs.ok_or_else(|| FetchError::NoClient {
+    async fn download_zipball(&self) -> Result<RepoZipball, SetupError> {
+        let source = self.zipballs.ok_or_else(|| SetupError::NoClient {
             slug: self.slug.clone(),
             at: self.at.clone(),
         })?;
         let zip = source.fetch_zipball(&self.slug, &self.at).await;
-        zip.map_err(|error| FetchError::Download {
+        zip.map_err(|error| SetupError::Download {
             slug: self.slug.clone(),
             at: self.at.clone(),
             error,

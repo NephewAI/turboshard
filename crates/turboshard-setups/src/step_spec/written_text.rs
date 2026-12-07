@@ -3,7 +3,7 @@
 use github_actions_models::common::Env;
 use github_actions_models::common::expr::LoE;
 
-use crate::check::InvalidSetupError;
+use crate::InvalidSetupError;
 
 /// Names with their texts.
 pub(super) type KeyedPairs<K> = Vec<(K, String)>;

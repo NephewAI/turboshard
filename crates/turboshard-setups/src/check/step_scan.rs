@@ -5,8 +5,8 @@ use turboshard_config::StepId;
 
 use github_actions_expressions::Expr;
 
-use super::invalid_setup_error::InvalidSetupError;
-use crate::expr::{ContextName, ExprError, TemplatePiece};
+use crate::InvalidSetupError;
+use crate::expr::{ContextName, TemplatePiece};
 use crate::step_spec::StepSpec;
 
 /// Which `${{ }}` contexts are in scope.
@@ -46,12 +46,12 @@ impl StepScan {
     /// Checks the expressions among some pieces.
     fn scan_pieces(
         &mut self,
-        pieces: Result<Vec<TemplatePiece<'_>>, ExprError>,
+        pieces: Result<Vec<TemplatePiece<'_>>, InvalidSetupError>,
         scope: ScanScope,
     ) {
         match pieces {
             Err(error) => {
-                self.problems.push(InvalidSetupError::Expression(error));
+                self.problems.push(error);
             }
             Ok(pieces) => pieces.into_iter().for_each(|piece| {
                 if let TemplatePiece::Expression(body) = piece {
@@ -66,12 +66,10 @@ impl StepScan {
         let parsed = match Expr::parse(body) {
             Ok(parsed) => parsed,
             Err(error) => {
-                self.problems.push(InvalidSetupError::Expression(
-                    ExprError::Parse {
-                        text: String::from(body),
-                        reason: error.to_string(),
-                    },
-                ));
+                self.problems.push(InvalidSetupError::ExprParse {
+                    text: String::from(body),
+                    reason: error.to_string(),
+                });
                 return;
             }
         };

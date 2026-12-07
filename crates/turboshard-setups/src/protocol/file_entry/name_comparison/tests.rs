@@ -5,7 +5,7 @@ use bolero::{check, one_value_of, produce};
 use super::NameComparison;
 use crate::protocol::entry_name::{EntryName, EntryNameError};
 use crate::protocol::file_entry::EntryFile;
-use crate::protocol::protocol_error::ProtocolError;
+use crate::SetupError;
 
 #[test]
 fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
@@ -30,7 +30,7 @@ fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
                 folded.values().next().map(ToString::to_string),
                 Some(wins)
             );
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         },
     );
 }

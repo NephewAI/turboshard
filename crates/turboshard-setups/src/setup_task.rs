@@ -7,7 +7,7 @@ use turboshard_plan::CapName;
 
 use super::capability_scope::CapabilityScope;
 use super::expr::ConditionStatus;
-use super::run_error::RunError;
+use crate::SetupError;
 use super::run_log::RunLog;
 use super::runner::{SetupRun, SharedSetupState, StepFrame};
 use super::settled_setup::{SettledSetup, SetupFuture};
@@ -100,7 +100,7 @@ impl SetupTask {
     async fn run_setup_steps(
         &self,
         run: &mut SetupRun,
-    ) -> Result<(), RunError> {
+    ) -> Result<(), SetupError> {
         let specs = StepSpec::from_job_steps(&self.setup.steps)?;
         let post = StepSpec::from_job_steps(&self.setup.post)?;
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));

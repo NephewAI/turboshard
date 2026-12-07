@@ -1,7 +1,7 @@
 //! How a step ended, and whether the failure counts.
 
 use super::{StepFrame, StepOutputs};
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::run_log::RunLog;
 use crate::step_record::{StepOutcome, StepRecord};
 use crate::step_spec::StepSpec;
@@ -11,7 +11,7 @@ pub(super) struct SettledStep {
     /// What `steps.<id>` reads.
     record: StepRecord,
     /// What failed, if anything.
-    error: Option<RunError>,
+    error: Option<SetupError>,
     /// Whether `continue-on-error` lets the failure pass.
     tolerated: bool,
 }
@@ -32,7 +32,7 @@ impl SettledStep {
 
     /// A step that ran: its outputs, or its failure.
     pub(super) fn from_result(
-        result: Result<StepOutputs, RunError>,
+        result: Result<StepOutputs, SetupError>,
         tolerated: bool,
     ) -> Self {
         let (outputs, outcome, error) = match result {
@@ -63,7 +63,7 @@ impl SettledStep {
         frame: &StepFrame,
         spec: &StepSpec,
         log: &mut RunLog,
-    ) -> Result<(), RunError> {
+    ) -> Result<(), SetupError> {
         if let Some(id) = &spec.id {
             super::SharedSetupState::lock_cell(&frame.steps)
                 .insert(id.clone(), self.record);

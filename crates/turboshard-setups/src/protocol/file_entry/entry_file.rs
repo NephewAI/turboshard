@@ -6,14 +6,14 @@ use std::str::FromStr;
 use super::entry_reader::EntryReader;
 use super::{FileEntry, NameComparison};
 use crate::protocol::entry_name::EntryName;
-use crate::protocol::protocol_error::ProtocolError;
+use crate::SetupError;
 
 /// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EntryFile(Vec<FileEntry>);
 
 impl FromStr for EntryFile {
-    type Err = ProtocolError;
+    type Err = SetupError;
 
     /// Reads `name=value` lines and `name<<DELIMITER` heredocs.
     ///
@@ -28,7 +28,7 @@ impl FromStr for EntryFile {
     /// assert_eq!(value("a").as_deref(), Some("1"));
     /// assert_eq!(value("b").as_deref(), Some("two\nlines"));
     /// ```
-    fn from_str(text: &str) -> Result<Self, ProtocolError> {
+    fn from_str(text: &str) -> Result<Self, SetupError> {
         EntryReader::new(text).collect::<Result<_, _>>().map(Self)
     }
 }

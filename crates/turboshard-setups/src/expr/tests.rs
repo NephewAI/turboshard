@@ -7,7 +7,8 @@ use bolero::check;
 use serde_json::Value;
 
 use super::expr_client::HelperMode;
-use super::{ExprClient, ExprContext, ExprError};
+use super::{ExprClient, ExprContext};
+use crate::InvalidSetupError;
 use crate::setup_contexts::ExpressionHelper;
 use crate::tests::support::{block_on_future, find_expression_helper};
 
@@ -83,6 +84,6 @@ async fn a_missing_or_dead_helper_is_an_error() {
                 ..ExprContext::build_served(Value::Null)
             };
             let asked = block_on_future(cx.evaluate_condition("true"));
-            assert!(matches!(asked, Err(ExprError::Helper { .. })));
+            assert!(matches!(asked, Err(InvalidSetupError::ExprHelper { .. })));
         });
 }

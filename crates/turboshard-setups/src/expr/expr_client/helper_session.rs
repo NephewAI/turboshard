@@ -9,7 +9,7 @@ use tokio::process::{Child, ChildStdin, ChildStdout, Command};
 use tokio_util::codec::{FramedRead, FramedWrite, LinesCodec};
 
 use super::HelperRequest;
-use crate::expr::ExprError;
+use crate::InvalidSetupError;
 use crate::setup_contexts::ExpressionHelper;
 
 /// One reply line from the helper.
@@ -36,17 +36,17 @@ impl HelperSession {
     /// Starts the helper's Node process.
     pub(super) fn spawn_helper(
         helper: &ExpressionHelper,
-    ) -> Result<Self, ExprError> {
+    ) -> Result<Self, InvalidSetupError> {
         let mut process = Command::new(&helper.node)
             .arg(&helper.script)
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .kill_on_drop(true)
             .spawn()
-            .map_err(|error| ExprError::from_helper_failure(&error))?;
+            .map_err(|error| InvalidSetupError::from_helper_failure(&error))?;
         let stdin = process.stdin.take();
         let stdout = process.stdout.take();
-        let no_pipes = ExprError::from_helper_failure("no pipes to the helper");
+        let no_pipes = InvalidSetupError::from_helper_failure("no pipes to the helper");
         let (stdin, stdout) = stdin.zip(stdout).ok_or(no_pipes)?;
         Ok(Self {
             _process: process,
@@ -59,7 +59,7 @@ impl HelperSession {
     pub(super) async fn exchange_request<T: DeserializeOwned>(
         &mut self,
         request: &HelperRequest<'_>,
-    ) -> Result<T, ExprError> {
+    ) -> Result<T, InvalidSetupError> {
         self.send_request(request).await?;
         self.receive_reply().await
     }
@@ -68,37 +68,37 @@ impl HelperSession {
     async fn send_request(
         &mut self,
         request: &HelperRequest<'_>,
-    ) -> Result<(), ExprError> {
+    ) -> Result<(), InvalidSetupError> {
         let line = serde_json::to_string(request)
-            .map_err(|error| ExprError::from_helper_failure(&error))?;
+            .map_err(|error| InvalidSetupError::from_helper_failure(&error))?;
         self.requests
             .send(line)
             .await
-            .map_err(|error| ExprError::from_helper_failure(&error))
+            .map_err(|error| InvalidSetupError::from_helper_failure(&error))
     }
 
     /// Reads one reply line.
     async fn receive_reply<T: DeserializeOwned>(
         &mut self,
-    ) -> Result<T, ExprError> {
+    ) -> Result<T, InvalidSetupError> {
         let line = self
             .replies
             .next()
             .await
-            .ok_or_else(|| ExprError::from_helper_failure("it exited"))?
-            .map_err(|error| ExprError::from_helper_failure(&error))?;
+            .ok_or_else(|| InvalidSetupError::from_helper_failure("it exited"))?
+            .map_err(|error| InvalidSetupError::from_helper_failure(&error))?;
         serde_json::from_str::<HelperReply<T>>(&line)
-            .map_err(|error| ExprError::from_helper_failure(&error))?
+            .map_err(|error| InvalidSetupError::from_helper_failure(&error))?
             .into_result()
     }
 }
 
 impl<T> HelperReply<T> {
     /// The value, or the helper's reason for refusing.
-    fn into_result(self) -> Result<T, ExprError> {
+    fn into_result(self) -> Result<T, InvalidSetupError> {
         match self {
             Self::Ok(value) => Ok(value),
-            Self::Error(reason) => Err(ExprError::Rejected { reason }),
+            Self::Error(reason) => Err(InvalidSetupError::ExprRejected { reason }),
         }
     }
 }

@@ -1,6 +1,6 @@
 //! Splitting text at its `${{ }}` expressions.
 
-use super::ExprError;
+use crate::InvalidSetupError;
 
 /// A piece of text: plain, or an expression's body.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -15,7 +15,7 @@ impl TemplatePiece<'_> {
     /// The pieces of `text` in order.
     pub(crate) fn split_template(
         text: &str,
-    ) -> Result<Vec<TemplatePiece<'_>>, ExprError> {
+    ) -> Result<Vec<TemplatePiece<'_>>, InvalidSetupError> {
         let mut pieces = Vec::new();
         let mut rest = text;
         while let Some((before, after)) = rest.split_once("${{") {
@@ -23,7 +23,7 @@ impl TemplatePiece<'_> {
                 pieces.push(TemplatePiece::Plain(before));
             }
             let end = Self::find_expression_end(after).ok_or_else(|| {
-                ExprError::Unclosed {
+                InvalidSetupError::ExprUnclosed {
                     text: String::from(text),
                 }
             })?;

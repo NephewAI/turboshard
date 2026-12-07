@@ -7,7 +7,7 @@ use turboshard_plan::EnvVar;
 
 use super::ActionInfo;
 use crate::expr::ExprContext;
-use crate::run_error::RunError;
+use crate::SetupError;
 use crate::step_record::StepMap;
 use crate::step_spec::StepSpec;
 use serde_json::Value;
@@ -56,9 +56,9 @@ impl<'a> SetupStep<'a> {
         label: &'a String,
         frame: &'a StepFrame,
         cx: &'a ExprContext,
-    ) -> Result<Self, RunError> {
+    ) -> Result<Self, SetupError> {
         let env = try_join_all(spec.env.iter().map(|(k, v)| async move {
-            Ok::<_, RunError>((
+            Ok::<_, SetupError>((
                 k.clone(),
                 cx.interpolate_text(v.as_ref()).await?,
             ))

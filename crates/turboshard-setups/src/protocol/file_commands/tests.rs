@@ -4,8 +4,9 @@ use std::path::{Path, PathBuf};
 
 use bolero::check;
 
+use crate::SetupError;
 use crate::protocol::{
-    ActionOutput, EntryFile, EntryName, PathFile, ProtocolError, RunnerProtocol,
+    ActionOutput, EntryFile, EntryName, PathFile, RunnerProtocol,
 };
 
 #[test]
@@ -33,7 +34,7 @@ fn outputs_read_back_unchanged_and_in_order() {
                 .map(|e| (e.name.to_string(), e.value.clone()))
                 .collect();
             assert_eq!(actual, expected);
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         });
 }
 
@@ -50,7 +51,7 @@ fn json_outputs_are_one_line_and_read_back_whole() {
         assert!(!value.contains('\n'));
         let back: Vec<String> = serde_json::from_str(&value)?;
         assert_eq!(&back, strings);
-        Ok::<(), ProtocolError>(())
+        Ok::<(), SetupError>(())
     });
 }
 
@@ -73,7 +74,7 @@ fn summaries_append_each_ending_in_a_line_break() {
             })
             .collect();
         assert_eq!(written, expected);
-        Ok::<(), ProtocolError>(())
+        Ok::<(), SetupError>(())
     });
 }
 
@@ -88,13 +89,13 @@ fn a_directory_reads_back_from_the_path_file_unless_a_line_can_not_hold_it() {
             return Ok(());
         }
         if directory.is_empty() || directory.contains(['\n', '\r']) {
-            assert!(matches!(added, Err(ProtocolError::BadPath)));
+            assert!(matches!(added, Err(SetupError::BadPath)));
             assert!(read.directory_paths().is_empty());
         } else {
             assert!(added.is_ok());
             assert_eq!(read.directory_paths(), [PathBuf::from(directory)]);
         }
-        Ok::<(), ProtocolError>(())
+        Ok::<(), SetupError>(())
     });
 }
 
@@ -117,6 +118,6 @@ fn named_outputs_read_back_under_their_names_in_order() {
                 .map(|e| (e.name.clone(), e.value.clone()))
                 .collect();
             assert_eq!(&actual, writes);
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         });
 }

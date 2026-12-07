@@ -2,8 +2,9 @@
 
 use bolero::check;
 
+use crate::SetupError;
 use crate::protocol::{
-    AnnotationLevel, ProtocolError, RunAnnotation, RunnerProtocol,
+    AnnotationLevel, RunAnnotation, RunnerProtocol,
 };
 
 #[test]
@@ -17,6 +18,6 @@ fn an_annotation_is_one_line_naming_its_message() {
             let log = String::from_utf8_lossy(&protocol.log).into_owned();
             assert_eq!(log.matches('\n').count(), 1);
             assert!(log.starts_with("::"));
-            Ok::<(), ProtocolError>(())
+            Ok::<(), SetupError>(())
         });
 }
