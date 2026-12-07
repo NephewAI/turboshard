@@ -9,7 +9,7 @@ use httpmock::{Method, Mock};
 use serde_json::{Value, json};
 use turboshard_plan::TaskHash;
 
-use super::connected_cache::{ConnectedCache, SERVER};
+use super::connected_cache::{ConnectedCache, SERVER, WaitLimit};
 use super::hash_probe::{HashProbe, HeldHashes};
 use crate::cache::CacheLookup;
 use crate::tests::support::TestFailure;
@@ -23,6 +23,8 @@ pub(super) struct LookupCases {
     /// The hashes asked, in order, with repeats.
     #[generator(produce::<Vec<_>>().with().len(0usize..=450))]
     probes: Vec<HashProbe>,
+    /// How long turbo waits on the server.
+    limit: WaitLimit,
 }
 
 impl LookupCases {
@@ -102,6 +104,7 @@ impl LookupCases {
         };
         Self {
             probes: self.probes.iter().map(miss).collect(),
+            ..self.clone()
         }
     }
 
@@ -111,7 +114,7 @@ impl LookupCases {
         let prefix = format!("/lookup-{case}");
         let held = self.held_hashes();
         let mocks = Self::serve_batches(&prefix, &held).await;
-        let connected = ConnectedCache::connect_to(&prefix)?;
+        let connected = ConnectedCache::connect_to(&prefix, self.limit)?;
         let asked: Vec<TaskHash> = self
             .probes
             .iter()

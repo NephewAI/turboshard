@@ -4,6 +4,7 @@ use super::fixture_package::FixturePackage;
 use super::git_clone::{commit_all, run_git};
 use super::root_files::{TURBO_JSON, write_root_files};
 use super::script_kind::ScriptKind;
+use super::tag_kind::TagKind;
 use super::test_failure::TestFailure;
 use super::written_workspace::WrittenWorkspace;
 
@@ -29,10 +30,18 @@ impl FixtureWorkspace {
     pub(crate) fn write_workspace(
         &self,
     ) -> Result<WrittenWorkspace, TestFailure> {
+        self.write_workspace_with(TURBO_JSON)
+    }
+
+    /// Writes the workspace with this `turbo.json` and commits it.
+    pub(crate) fn write_workspace_with(
+        &self,
+        turbo_json: &str,
+    ) -> Result<WrittenWorkspace, TestFailure> {
         let written = WrittenWorkspace::create_empty()?;
         let root = written.dir.path();
         let names = self.collect_package_names(written.case);
-        write_root_files(root, &names, TURBO_JSON)?;
+        write_root_files(root, &names, turbo_json)?;
         self.packages
             .iter()
             .enumerate()
@@ -64,6 +73,42 @@ impl FixtureWorkspace {
                     tags: package.tags,
                 })
                 .collect(),
+        }
+    }
+
+    /// The same workspace with no dependencies and every script failing.
+    pub(crate) fn with_independent_failures(&self) -> Self {
+        let fail = |script: ScriptKind| {
+            if script == ScriptKind::Missing {
+                script
+            } else {
+                ScriptKind::Fail
+            }
+        };
+        Self {
+            packages: self
+                .packages
+                .iter()
+                .map(|package| FixturePackage {
+                    links: 0,
+                    build: fail(package.build),
+                    test: fail(package.test),
+                    tags: package.tags,
+                })
+                .collect(),
+        }
+    }
+
+    /// A workspace of `count` packages that each pass `build` and `test`.
+    pub(crate) fn with_package_count(count: usize) -> Self {
+        let package = FixturePackage {
+            links: 0,
+            build: ScriptKind::Pass,
+            test: ScriptKind::Pass,
+            tags: TagKind::Absent,
+        };
+        Self {
+            packages: vec![package; count],
         }
     }
 

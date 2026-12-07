@@ -36,9 +36,7 @@ impl RemoteCache {
                 .flat_map(stream::iter)
                 .collect()
                 .await;
-        let all_missed =
-            answers.values().all(|lookup| *lookup == CacheLookup::Miss);
-        if !answers.is_empty() && all_missed {
+        if is_total_miss(answers.values()) {
             tracing::warn!("{NO_HIT}");
         }
         answers
@@ -62,4 +60,12 @@ impl RemoteCache {
             .zip(answers)
             .collect()
     }
+}
+
+/// Whether some hashes were asked and none of them hit.
+pub(super) fn is_total_miss<'a>(
+    lookups: impl Iterator<Item = &'a CacheLookup>,
+) -> bool {
+    let missed = lookups.map(|lookup| *lookup == CacheLookup::Miss);
+    missed.reduce(|all, one| all && one).unwrap_or(false)
 }

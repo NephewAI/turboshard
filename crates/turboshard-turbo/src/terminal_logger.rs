@@ -33,3 +33,6 @@ impl TerminalLogger {
         turborepo_log::init(self.0).ok();
     }
 }
+
+#[cfg(test)]
+mod tests;

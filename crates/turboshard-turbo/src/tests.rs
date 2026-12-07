@@ -4,6 +4,7 @@ use bolero::check;
 
 use self::support::{FixtureWorkspace, WorkspaceEdit, block_on_case};
 
+mod shard_modes;
 pub(crate) mod support;
 
 #[tokio::test(flavor = "multi_thread")]
