@@ -3,10 +3,11 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use super::ExprClient;
 use super::client::{HelperMode, HelperRequest};
-use super::{ConditionStatus, ExprClient};
 use crate::InvalidSetupError;
 
 /// What expressions read: the contexts as JSON, and the job's status.
@@ -55,4 +56,18 @@ impl ExprContext {
     ) -> Result<bool, InvalidSetupError> {
         self.ask_helper(HelperMode::Condition, text).await
     }
+}
+
+/// How the shard or the steps so far are doing, for `success()` and friends.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum ConditionStatus {
+    /// Nothing has failed.
+    Success,
+    /// Something failed.
+    Failure,
+    /// The run was cancelled.
+    Cancelled,
 }

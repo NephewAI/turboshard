@@ -1,4 +1,4 @@
-//! Tasks: what turbo reports, their tags and weights, selection and explanations.
+//! Tasks: what turbo reports, their tags and weights, selection, explanation.
 
 pub(crate) mod explanation;
 pub(crate) mod input;

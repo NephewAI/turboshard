@@ -1,4 +1,4 @@
-//! Reading the file: its text, spans and loaded config, names resolved, and the chosen profile.
+//! Reading the file: text, spans, loaded config, resolved names, the profile.
 
 pub(crate) mod loaded;
 pub(crate) mod profile;

@@ -24,7 +24,10 @@ impl ApiCase {
         token: &str,
     ) -> Result<GitHubClient, Failure> {
         let shared = connect_test_client(&MOCK_SERVER.base_url())?;
-        let github = shared.for_repo(self.repo_slug());
+        let github = GitHubClient {
+            repo: self.repo_slug(),
+            ..shared
+        };
         Ok(github.with_token(SecretString::from(token))?)
     }
 

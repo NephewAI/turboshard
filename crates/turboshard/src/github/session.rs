@@ -29,16 +29,6 @@ impl GitHubClient {
         Ok(Self { octo, repo })
     }
 
-    /// The same connection pool, for another repository.
-    #[cfg(test)]
-    #[must_use]
-    pub fn for_repo(&self, repo: RepoSlug) -> Self {
-        Self {
-            repo,
-            ..self.clone()
-        }
-    }
-
     /// The same connection pool, signed in with another token.
     pub fn with_token(&self, token: SecretString) -> Result<Self, GitHubError> {
         Ok(Self {

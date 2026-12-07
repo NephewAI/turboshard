@@ -2,13 +2,13 @@
 
 use std::io;
 
+use turboshard_plan::CapName;
+
 use crate::fetch::{DownloadError, RepoSlug};
 use crate::protocol::{EntryName, EntryNameError, RunnerFile, SourceLine};
 
-mod failed;
 mod invalid;
 
-pub use failed::FailedSetupError;
 pub use invalid::InvalidSetupError;
 
 /// Why a setup or one of its steps couldn't run.
@@ -131,4 +131,14 @@ impl SetupError {
         let what = what.into();
         move |source| Self::StepIo { what, source }
     }
+}
+
+/// A setup that failed, so the tasks that need it fail without starting.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+#[error("setup `{capability}` failed: {reason}")]
+pub struct FailedSetupError {
+    /// The capability whose setup failed.
+    pub capability: CapName,
+    /// What went wrong.
+    pub reason: String,
 }

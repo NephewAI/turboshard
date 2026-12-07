@@ -1,14 +1,13 @@
 //! GitHub's expression language: `${{ }}` scanning, and evaluation by Node.
 
 mod client;
-mod condition_status;
 mod context;
 mod context_name;
 mod template;
 
 use github_actions_models::common::If;
 
-pub use condition_status::ConditionStatus;
+pub use context::ConditionStatus;
 pub use context_name::ContextName;
 
 pub(crate) use client::ExprClient;
