@@ -159,9 +159,18 @@ Other commands that exist:
   environment and arguments. Everything else takes values as parameters.
 - **Errors.** Library crates define `thiserror` types, and commands and main
   carry them up as eyre::Report, which color-eyre prints. Never use anyhow.
-- **Docs.** Every item, field and module has a one-line doc comment. A doc
-  example shows one behaviour in at most 15 lines. Broken intra-doc links fail
-  the rustdoc check.
+- **Docs.** Every item, field and module has a doc comment. A public type or
+  function opens with a `# Title` heading that names it more specifically than
+  its identifier, then a plain description of what it is or does. The
+  description can run several lines when it needs to, but every line must be
+  coherent and describe only the code as it stands. Never mention its history,
+  what it replaced, why it was kept, or the conversation that produced it.
+  Write complete sentences a reader new to the code understands. State units,
+  defaults, what `None` or empty means, and where a value comes from (a config
+  key, GitHub, turbo) when the type does not already say it. A module doc says
+  what the file holds. A doc example uses realistic input, such as the YAML a
+  user writes, and shows one behaviour in at most 15 lines. Broken intra-doc
+  links fail the rustdoc check.
 - **Limits.** Meet a complexity or length limit with the type the code is
   missing, never with a helper split off to get under it.
 - **The planner stays pure.** `turboshard-plan` has no I/O, clock or
