@@ -1,4 +1,5 @@
-//! The value of a flag key such as `host`: `true`, or the key left out.
+//! The `MustBeTrue` type for flag keys such as `host`, which are `true` or left
+//! out.
 
 use std::borrow::Cow;
 
@@ -7,7 +8,10 @@ use schemars::{JsonSchema, Schema, SchemaGenerator, json_schema};
 use serde::de;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-/// A `true` that is written out; `false` is the key left out.
+/// # Required True Flag
+///
+/// A flag whose only valid value is `true`. The file expresses `false` by
+/// leaving the key out.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub struct MustBeTrue;
 

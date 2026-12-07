@@ -1,4 +1,4 @@
-//! Broken configs whose messages are documented samples.
+//! The sample builder that renders a broken config and its error report.
 
 use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
 
@@ -9,14 +9,15 @@ mod sample_bodies;
 
 pub use sample_bodies::SampleCase;
 
-/// The head of every sample: the tasks.
+/// The `tasks` line that begins every sample.
 const HEAD: &str = "tasks: [build]\n";
 
-/// A pool that is fine.
+/// A valid pool that a sample uses when it does not define pools itself.
 pub(super) const VALID_POOL: &str = "pools:\n  a: { runs-on: x }\n";
 
 impl SampleCase {
-    /// The config text.
+    /// Returns the full config text of the sample, with the head and a valid
+    /// pool added when needed.
     pub(crate) fn config_yaml(self) -> String {
         let head = match self {
             Self::NoTasks => HEAD.replace("[build]", "[]"),
@@ -32,7 +33,8 @@ impl SampleCase {
         format!("{head}{body}{pool}")
     }
 
-    /// The report the user reads, drawn in plain text.
+    /// Renders the error report that the user reads as plain text without
+    /// color.
     pub(crate) fn render_report(self) -> Result<String, CaseError> {
         let loaded = LoadedConfig::parse_config_text(
             ".github/turboshard.yml",

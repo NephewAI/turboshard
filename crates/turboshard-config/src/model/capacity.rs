@@ -1,4 +1,5 @@
-//! A fixed fleet's capacity: the one probe that counts its free runners.
+//! The capacity settings of a fixed runner fleet and the probe that counts its
+//! free runners.
 
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
@@ -7,7 +8,10 @@ use turboshard_plan::{EnvVar, Label, NoStrays, RunnerReserve};
 
 use crate::capability::must_be_true::MustBeTrue;
 
-/// What a fleet probe asks GitHub for.
+/// # Capacity Probe Kind
+///
+/// The question a fleet probe asks GitHub to count free runners: an org runner
+/// group or the repository's own runners.
 #[derive(
     Debug,
     Clone,
@@ -20,13 +24,16 @@ use crate::capability::must_be_true::MustBeTrue;
 )]
 #[serde(rename_all = "kebab-case")]
 pub enum CapacityProbe {
-    /// The runners of an org runner group.
+    /// Counts the runners of the named organization runner group.
     RunnerGroup(#[generator(crate::generated_text::generate_text())] String),
-    /// The repository's own runners: `repo-runners: true`.
+    /// Counts the repository's own runners; written as `repo-runners: true`.
     RepoRunners(MustBeTrue),
 }
 
-/// A fixed fleet: runners every run shares, counted by one probe.
+/// # Fixed Fleet Capacity
+///
+/// Describes a fixed fleet, meaning runners that every run shares, and the
+/// single probe that counts its free runners.
 ///
 /// # Examples
 ///
@@ -52,20 +59,23 @@ pub enum CapacityProbe {
 #[serde(rename_all = "kebab-case")]
 #[schemars(rename = "Capacity")]
 pub struct RunnerCapacity {
-    /// The probe: `runner-group` or `repo-runners`.
+    /// The probe that counts free runners, written as `runner-group` or
+    /// `repo-runners`.
     #[serde(flatten)]
     pub probe: CapacityProbe,
-    /// Runners count only when they carry all of these.
+    /// Labels a runner must carry all of to count; empty means every runner
+    /// counts.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub labels: Vec<Label>,
-    /// The variable holding the probe's token; left out, `github-token`.
+    /// The environment variable that holds the probe's GitHub token; `None`
+    /// means `github-token`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_env: Option<EnvVar>,
-    /// Free runners to leave unclaimed.
+    /// The number of free runners the planner leaves unclaimed.
     #[serde(default)]
     pub reserve: RunnerReserve,
-    /// Refuses any other key.
+    /// Rejects any key the struct does not name.
     #[serde(flatten, skip_serializing)]
     #[schemars(skip)]
     strays: NoStrays,

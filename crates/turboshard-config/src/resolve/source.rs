@@ -1,4 +1,5 @@
-//! The config file's name and text, and where its keys and values sit.
+//! The config file's name and text, with an index of where each key and value
+//! is written.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -14,17 +15,24 @@ mod spans;
 pub use key::KeyPath;
 use spans::{CharSpan, KeySpan, SpanBuilder};
 
-/// The config file: its name and text, and where each key and value sits.
+/// # Config Source Text
+///
+/// The config file's name and text, together with the position of each key and
+/// value, so that errors can point at the exact place.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigSource {
-    /// The name and text, as diagnostics hold them.
+    /// The file name and text in the form that miette diagnostics hold.
     named: NamedSource<Arc<str>>,
-    /// Spans by path.
+    /// The key and value spans of every node in the file, indexed by its key
+    /// path.
     spans: BTreeMap<KeyPath, KeySpan>,
 }
 
 impl ConfigSource {
-    /// Indexes the keys and values of a YAML text; the name is for reports.
+    /// # Index YAML Source
+    ///
+    /// Parses YAML text and records where each key and value is written. The
+    /// name only labels error reports.
     ///
     /// # Examples
     ///
@@ -54,31 +62,42 @@ impl ConfigSource {
         Ok(source)
     }
 
-    /// The file's text.
+    /// # Source File Text
+    ///
+    /// Returns the full text of the config file.
     #[must_use]
     pub fn file_text(&self) -> &str {
         self.named.inner()
     }
 
-    /// The name and text, for a diagnostic to hold.
+    /// # Named Source
+    ///
+    /// Returns the file name and text in the form that a diagnostic holds.
     #[must_use]
     pub fn to_named_source(&self) -> NamedSource<Arc<str>> {
         self.named.clone()
     }
 
-    /// Where a key is written: the path's, or its nearest ancestor's.
+    /// # Key Span Lookup
+    ///
+    /// Returns where the key at the path is written, or where its nearest
+    /// ancestor is when the path has no span.
     #[must_use]
     pub fn key_span_at(&self, path: &KeyPath) -> SourceSpan {
         self.nearest_span(path, |span| &span.key)
     }
 
-    /// Where a value is written: the path's, or its nearest ancestor's.
+    /// # Value Span Lookup
+    ///
+    /// Returns where the value at the path is written, or where its nearest
+    /// ancestor's value is when the path has no span.
     #[must_use]
     pub fn value_span_at(&self, path: &KeyPath) -> SourceSpan {
         self.nearest_span(path, |span| &span.value)
     }
 
-    /// A syntax error at a place in this file.
+    /// Builds a syntax error at the given place in this file, with an optional
+    /// suggested fix.
     pub(crate) fn build_syntax_error(
         &self,
         message: String,
@@ -93,7 +112,8 @@ impl ConfigSource {
         }
     }
 
-    /// One end of the nearest span the file has for the path or above it.
+    /// Returns the key or value span of the path, or of its nearest ancestor,
+    /// converted to bytes.
     fn nearest_span(
         &self,
         path: &KeyPath,

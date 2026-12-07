@@ -1,3 +1,6 @@
+//! The properties of the error messages: the documented samples and the
+//! handling of serde's text.
+
 use bolero::{check, one_value_of};
 
 use super::serde_message::SerdeMessage;

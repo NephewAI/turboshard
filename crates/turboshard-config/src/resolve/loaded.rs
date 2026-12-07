@@ -1,4 +1,5 @@
-//! Bytes to a config: parse the YAML, index its spans, resolve its names.
+//! Loading a config file: parsing its YAML, indexing key positions and
+//! resolving names.
 
 use std::path::Path;
 
@@ -7,17 +8,23 @@ use crate::model::RawConfig;
 use crate::resolve::resolved::ResolvedConfig;
 use crate::resolve::source::ConfigSource;
 
-/// A config file, loaded.
+/// # Loaded Config File
+///
+/// A config file after loading, holding both the resolved config and the source
+/// text that error reports point into.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LoadedConfig {
-    /// The file's name and text, and where each key and value sits.
+    /// The file's name and text, and the position of each key and value in it.
     pub source: ConfigSource,
-    /// The config, with its names resolved.
+    /// The config, with every name resolved to something the file defines.
     pub config: ResolvedConfig,
 }
 
 impl LoadedConfig {
-    /// Loads `name` from under `root`, and names it so in errors.
+    /// # Read Config From Disk
+    ///
+    /// Reads the file `name` from under the directory `root` and loads it,
+    /// using `name` as the file name in errors.
     pub fn read_in(root: &Path, name: &String) -> Result<Self, ConfigError> {
         let text =
             std::fs::read_to_string(root.join(name)).map_err(|source| {
@@ -29,7 +36,10 @@ impl LoadedConfig {
         Self::parse_config_text(name, &text)
     }
 
-    /// Loads text: parse and shape errors stop at the first; names report all.
+    /// # Parse Config Text
+    ///
+    /// Loads config text. Parse and shape errors stop at the first one, while
+    /// unknown names are all reported together.
     ///
     /// # Examples
     ///

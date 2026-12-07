@@ -1,4 +1,5 @@
-//! Collects every unknown name while checking the config's names.
+//! The checks that find every capability, pool and overlay name the config uses
+//! but does not define.
 
 use turboshard_plan::CapabilitySet;
 
@@ -9,20 +10,21 @@ use crate::error::{NameKind, UnknownNameError};
 use crate::model::RawConfig;
 use crate::resolve::source::{ConfigSource, KeyPath};
 
-/// Collects every unknown name while checking the config's names.
+/// Checks the config's names against its definitions and collects every unknown
+/// one.
 pub(super) struct NameResolver<'a> {
-    /// The file as written.
+    /// The config as the file wrote it.
     raw: &'a RawConfig,
-    /// The file, and where things are in it.
+    /// The file text and the positions of its keys and values.
     source: &'a ConfigSource,
-    /// The capabilities, as the planner knows them.
+    /// The capabilities in the form that the planner uses.
     capabilities: CapabilitySet,
     /// Every unknown name found so far.
     pub(super) unknown_names: Vec<UnknownNameError>,
 }
 
 impl<'a> NameResolver<'a> {
-    /// A resolver for one file.
+    /// Creates a resolver for one config file.
     pub(super) fn new(raw: &'a RawConfig, source: &'a ConfigSource) -> Self {
         Self {
             raw,
@@ -32,7 +34,7 @@ impl<'a> NameResolver<'a> {
         }
     }
 
-    /// Runs every check.
+    /// Runs every name check and records the unknown names.
     pub(super) fn check_names(&mut self) {
         let root = KeyPath::default();
         self.check_pools(&root.with_key("pools"));
@@ -40,7 +42,8 @@ impl<'a> NameResolver<'a> {
         self.check_tag_rules(&root.with_key("tags"));
     }
 
-    /// Every `has` and `refuses` names a capability.
+    /// Checks that every `has` and `refuses` entry of every pool names a
+    /// defined capability.
     fn check_pools(&mut self, base: &KeyPath) {
         let known = self.capabilities.capability_names();
         let known: Vec<String> = known.into_iter().map(|name| name.0).collect();
@@ -63,7 +66,7 @@ impl<'a> NameResolver<'a> {
         });
     }
 
-    /// Every profile lists only pools that exist.
+    /// Checks that every profile lists only pools that the config defines.
     fn check_profiles(&mut self, base: &KeyPath) {
         let known: Vec<String> =
             self.raw.pools.keys().map(|pool| pool.0.clone()).collect();
@@ -81,7 +84,7 @@ impl<'a> NameResolver<'a> {
         });
     }
 
-    /// Records each listed name that isn't one of the known ones.
+    /// Records each listed name that is not one of the known names.
     fn record_unknown_names<'n>(
         &mut self,
         listed: &ListedNames<'_>,
@@ -105,14 +108,14 @@ impl<'a> NameResolver<'a> {
     }
 }
 
-/// A list of names in the config, and the names it may hold.
+/// A list of names in the config, together with the names that it may hold.
 struct ListedNames<'a> {
-    /// What the names should name.
+    /// The kind of definition that the names should refer to.
     kind: NameKind,
-    /// The names that exist.
+    /// The names that the config defines.
     known: &'a [String],
-    /// Where the list is, as words.
+    /// A phrase that says where the list is, for the error message.
     used_in: &'a str,
-    /// Where the list is, as a path.
+    /// The key path of the list in the file.
     path: KeyPath,
 }

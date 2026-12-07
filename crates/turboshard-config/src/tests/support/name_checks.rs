@@ -1,11 +1,13 @@
-//! Whether a config's names all name something it defines.
+//! The reference check that decides whether every name in a generated config
+//! refers to a definition.
 
 use turboshard_plan::{CapabilitySet, TaskTag};
 
 use crate::RawConfig;
 
 impl RawConfig {
-    /// Whether every name the config uses names something it defines.
+    /// Returns whether every name that the config uses refers to something the
+    /// config defines.
     pub(crate) fn names_all_resolve(&self) -> bool {
         let capabilities = CapabilitySet::from(self);
         let mut used = self
@@ -17,13 +19,14 @@ impl RawConfig {
             && self.tags_name_things()
     }
 
-    /// Whether every profile entry is a pool.
+    /// Returns whether every profile entry is a defined pool.
     fn profiles_name_pools(&self) -> bool {
         let mut listed = self.profiles.values().flat_map(|pools| pools.iter());
         listed.all(|pool| self.pools.contains_key(pool))
     }
 
-    /// Whether every tag a rule adds names a capability, pool or overlay.
+    /// Returns whether every tag that a rule adds names a defined capability,
+    /// pool or overlay.
     fn tags_name_things(&self) -> bool {
         let capabilities = CapabilitySet::from(self);
         let mut tags = self.tags.0.iter().flat_map(|rule| rule.add.iter());

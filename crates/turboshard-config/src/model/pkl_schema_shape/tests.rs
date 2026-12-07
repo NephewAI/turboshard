@@ -1,10 +1,10 @@
-//! Properties of the Pkl schema shaping.
+//! The properties of the Pkl schema shaping.
 
 use bolero::{TypeGenerator, check};
 
 use super::*;
 
-/// What an alternative says its `type` is.
+/// The `type` that a schema alternative declares.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum AlternativeType {
     Object,
@@ -13,7 +13,7 @@ enum AlternativeType {
 }
 
 impl AlternativeType {
-    /// An alternative with one property `a` and this `type`.
+    /// Builds an alternative with one property `a` that declares this `type`.
     fn as_alternative(self) -> Value {
         let kind = match self {
             Self::Object => Some("object"),

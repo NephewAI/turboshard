@@ -1,4 +1,4 @@
-//! Workflow steps as a capability's `steps` holds them.
+//! The workflow step type that a capability's `steps` and `post` lists hold.
 
 use std::collections::BTreeMap;
 
@@ -15,32 +15,38 @@ mod scalar;
 
 pub use scalar::ScalarText;
 
-/// What a step does: `uses` an action or `run`s a script.
+/// # Step Action
+///
+/// What a step does: it either `uses` an action or `run`s a script.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
 #[serde(untagged)]
 pub enum StepAction {
     /// Runs an action.
     Uses {
-        /// An action: `$/path`, or `owner/repo[/path]@<sha>`.
+        /// The action to run, as `$/path` or `owner/repo[/path]@<sha>`.
         uses: ActionRef,
-        /// The action's inputs.
+        /// The inputs passed to the action, keyed by input name.
         #[serde(skip_serializing_if = "BTreeMap::is_empty")]
         #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
         with: BTreeMap<StepInput, ScalarText>,
     },
     /// Runs a script.
     Run {
-        /// A script.
+        /// The script text.
         #[generator(crate::generated_text::generate_text())]
         run: String,
-        /// The shell for the script.
+        /// The shell that runs the script; `None` means the runner's default
+        /// shell.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[generator(crate::generated_text::generate_optional_text())]
         shell: Option<String>,
     },
 }
 
-/// A workflow step, as a job holds it: `uses` an action or `run`s a script.
+/// # Setup Step
+///
+/// One workflow step of a capability, written like a step in a GitHub job: it
+/// either `uses` an action or `run`s a script.
 ///
 /// # Examples
 ///
@@ -65,32 +71,34 @@ pub enum StepAction {
 #[serde(rename_all = "kebab-case", try_from = "RawStep")]
 #[schemars(rename = "Step", !try_from)]
 pub struct SetupStep {
-    /// The id later steps read outputs by.
+    /// The id that later steps use to read this step's outputs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<StepId>,
-    /// The name shown in the log.
+    /// The name that the log shows for the step.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[generator(crate::generated_text::generate_optional_text())]
     pub name: Option<String>,
-    /// The step's `if`.
+    /// The step's `if` expression; `None` means the step always runs.
     #[serde(rename = "if", skip_serializing_if = "Option::is_none")]
     #[generator(crate::generated_text::generate_optional_text())]
     pub condition: Option<String>,
-    /// The action or the script.
+    /// The action or the script that the step runs.
     #[serde(flatten)]
     pub action: StepAction,
-    /// Environment for the step.
+    /// The environment variables set for the step; empty means none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub env: BTreeMap<EnvVar, ScalarText>,
-    /// The directory it runs in.
+    /// The directory that the step runs in; `None` means the workspace root.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[generator(crate::generated_text::generate_optional_text())]
     pub working_directory: Option<String>,
-    /// Whether a failure is ignored.
+    /// Whether the job ignores a failure of this step; `None` means a failure
+    /// stops the job.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub continue_on_error: Option<ScalarText>,
-    /// Minutes before it is cancelled.
+    /// The number of minutes before GitHub cancels the step; `None` means the
+    /// GitHub default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timeout_minutes: Option<ScalarText>,
 }

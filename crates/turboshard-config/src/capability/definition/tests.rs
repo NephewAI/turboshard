@@ -4,7 +4,7 @@ use bolero::{TypeGenerator, check};
 
 use crate::CapabilityDefinition;
 
-/// A key a capability may have.
+/// A key that a capability may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 enum CapabilityKey {
     Host,

@@ -1,11 +1,13 @@
-//! Which tasks a run keeps.
+//! The `select` section of the config, which chooses the tasks a run keeps.
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 
-/// Which tasks a run keeps.
+/// # Task Selection Settings
+///
+/// The settings that choose which planned tasks a run keeps.
 #[derive(
     Debug,
     Clone,
@@ -18,13 +20,14 @@ use turboshard_plan::{SelectRun, SelectSettings, UncacheableRule};
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub struct SelectConfig {
-    /// Which tasks stay: cache misses, affected ones or all.
+    /// Which tasks stay in the run: cache misses, affected tasks or all tasks.
     pub run: SelectRun,
-    /// With `affected`, the ref to diff against; left out, the PR's base.
+    /// With `affected`, the git ref to diff against; `None` means the pull
+    /// request's base.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[generator(crate::generated_text::generate_optional_text())]
     pub base: Option<String>,
-    /// What happens to tasks with `cache: false`.
+    /// What happens to tasks that set `cache: false`.
     pub uncacheable: UncacheableRule,
 }
 

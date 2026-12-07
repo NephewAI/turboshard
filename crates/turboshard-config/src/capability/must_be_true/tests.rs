@@ -1,3 +1,6 @@
+//! The property that a required-true flag reads only `true` and always writes
+//! `true`.
+
 use bolero::check;
 
 use super::MustBeTrue;

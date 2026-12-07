@@ -1,3 +1,6 @@
+//! The property that a config without a `default` profile gets one that holds
+//! every pool.
+
 use bolero::check;
 use turboshard_plan::{PoolName, ProfileName};
 

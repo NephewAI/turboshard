@@ -1,4 +1,4 @@
-//! `Vec` and `IndexMap` as collections the file can be required to fill.
+//! The `FillableCollection` implementations for `Vec` and `IndexMap`.
 
 use std::hash::Hash;
 

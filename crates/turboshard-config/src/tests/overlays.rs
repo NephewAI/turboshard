@@ -1,4 +1,5 @@
-//! The variables templates name, and the task ids an overlay skips.
+//! The properties of the user variables that templates name and of the task ids
+//! that an overlay skips.
 
 use std::collections::BTreeSet;
 
@@ -13,10 +14,11 @@ use turboshard_plan::{
 use super::support::CaseError;
 use crate::RawConfig;
 
-/// A user variable's name, placed in one spot of a config.
+/// The names of user variables, one for each place in a config where a template
+/// can use one.
 #[derive(Debug, TypeGenerator)]
 struct UserVariableSpots {
-    /// The variable in an env template.
+    /// The variable in an `env` template.
     #[generator(crate::generated_text::generate_text())]
     env: String,
     /// The variable in an overlay's `when`.
@@ -34,7 +36,7 @@ struct UserVariableSpots {
 }
 
 impl UserVariableSpots {
-    /// Every spot's name, in the order they sit in the config.
+    /// Returns every variable name, in the order of the places in the config.
     fn spot_names(&self) -> [&String; 5] {
         [
             &self.env,

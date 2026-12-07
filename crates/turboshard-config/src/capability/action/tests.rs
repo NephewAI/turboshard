@@ -1,4 +1,5 @@
-//! Local action refs stay in the repository; remote ones must be pinned.
+//! The properties that local action references stay in the repository and
+//! remote ones are pinned.
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
@@ -7,19 +8,19 @@ use gix_hash::ObjectId;
 use super::ActionRef;
 use crate::ActionRefError;
 
-/// One part of a path a test writes.
+/// One component of a path that a test writes.
 #[derive(Debug, TypeGenerator)]
 enum PathPart {
-    /// An ordinary name.
+    /// An ordinary directory or file name.
     Name(#[generator(crate::generated_text::generate_text())] String),
-    /// `..`, which climbs out of a directory.
+    /// The component `..`, which climbs out of a directory.
     Up,
-    /// `.`, which stays where it is.
+    /// The component `.`, which stays in the same directory.
     Here,
 }
 
 impl PathPart {
-    /// The part as written.
+    /// Returns the component as the test writes it.
     fn as_written(&self) -> &str {
         match self {
             Self::Name(name) => name,
@@ -29,17 +30,17 @@ impl PathPart {
     }
 }
 
-/// A path a test writes, rooted or not.
+/// A path that a test writes, which may start at the root.
 #[derive(Debug, TypeGenerator)]
 struct PathCase {
-    /// Whether it starts at the root.
+    /// Whether the path starts at the root.
     rooted: bool,
-    /// Its parts, in order.
+    /// The components of the path, in order.
     parts: Vec<PathPart>,
 }
 
 impl PathCase {
-    /// The path as written.
+    /// Returns the path as the test writes it.
     fn as_written(&self) -> String {
         let parts = self.parts.iter().map(PathPart::as_written);
         let joined = parts.collect::<Vec<_>>().join("/");
@@ -50,7 +51,8 @@ impl PathCase {
         }
     }
 
-    /// Whether the path starts at the root or climbs out of its directory.
+    /// Returns whether the path starts at the root or climbs out of its
+    /// directory.
     fn is_outside_repository(&self) -> bool {
         self.rooted
             || self.parts.iter().any(|part| matches!(part, PathPart::Up))
@@ -69,16 +71,17 @@ fn a_path_is_outside_the_repository_when_it_roots_or_climbs() {
     });
 }
 
-/// A remote action's owner, repo and commit, where the names may be empty.
+/// The owner, repository and commit of a remote action, where the owner and
+/// repository may be empty.
 #[derive(Debug, TypeGenerator)]
 struct RemoteCase {
-    /// The owner, possibly empty.
+    /// The owner of the repository, which may be empty.
     #[generator(produce::<String>().with().chars('a'..='c').len(0usize..=2))]
     owner: String,
-    /// The repository, possibly empty.
+    /// The name of the repository, which may be empty.
     #[generator(produce::<String>().with().chars('a'..='c').len(0usize..=2))]
     repo: String,
-    /// The commit it is pinned to.
+    /// The commit that the action is pinned to.
     #[generator(crate::generated_text::generate_commit_sha())]
     sha: ObjectId,
 }

@@ -1,4 +1,5 @@
-//! The JSON Schema says what the parser says.
+//! The property that the generated JSON Schema accepts and rejects the same
+//! configs as the parser.
 
 use std::sync::LazyLock;
 
@@ -7,7 +8,7 @@ use bolero::check;
 use super::support::{CaseError, build_base_config};
 use crate::RawConfig;
 
-/// The compiled schema of the config.
+/// The config's JSON Schema, compiled into a validator.
 static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
     LazyLock::new(|| {
         let schema =
@@ -15,7 +16,8 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
         jsonschema::validator_for(&schema).ok()
     });
 
-/// Each change to the valid config: where it lands and what it puts there.
+/// Changes to the valid base config, each given as a JSON pointer and the JSON
+/// text to put there.
 const EDITS: [(&str, &str); 13] = [
     (
         "/capabilities/c",
@@ -50,7 +52,8 @@ const EDITS: [(&str, &str); 13] = [
     ("/pools/a/capacity", r#"{ "repo-runners": false }"#),
 ];
 
-/// Edits the schema allows and loading refuses: one of, and not both.
+/// Changes that the schema allows but loading refuses, because they need
+/// exactly one of two keys.
 const LEFT_TO_LOADING: [(&str, &str); 7] = [
     ("/capabilities/s/steps/0", "{}"),
     (

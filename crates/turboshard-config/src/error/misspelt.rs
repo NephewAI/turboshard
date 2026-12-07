@@ -1,14 +1,22 @@
-//! A name as written, and the known name it was probably meant to be.
+//! The `MisspeltName` type, which finds the known name that a mistyped name
+//! most likely meant.
 
-/// How alike two names must be to count as a misspelling, out of 1.
+/// The minimum similarity, on a scale from 0 to 1, for two names to count as a
+/// misspelling.
 const MIN_SIMILARITY: f64 = 0.6;
 
-/// A name as written, which may misspell a known one.
+/// # Possibly Misspelt Name
+///
+/// A name as the user wrote it, which may be a misspelling of a name the config
+/// defines.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MisspeltName<'a>(pub &'a str);
 
 impl MisspeltName<'_> {
-    /// The option closest to the name, if any is close enough.
+    /// # Closest Known Name
+    ///
+    /// Returns the option closest to the name, or `None` when no option is
+    /// similar enough.
     ///
     /// # Examples
     ///
@@ -36,7 +44,8 @@ impl MisspeltName<'_> {
             .map(|(_, option)| option)
     }
 
-    /// The lead-in of a suggestion: "did you mean `x`? ", or nothing.
+    /// Builds the lead-in of a suggestion, "did you mean `x`? ", or an empty
+    /// string when there is no near name.
     pub(crate) fn lead_in(near: Option<&str>) -> String {
         near.map_or_else(String::new, |near| format!("did you mean `{near}`? "))
     }

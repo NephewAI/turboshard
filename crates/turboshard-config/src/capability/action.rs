@@ -1,4 +1,5 @@
-//! An action a setup or step uses: in the repository, or pinned to a commit.
+//! The reference to an action that a setup step uses: a repository path or a
+//! remote action pinned to a commit.
 
 use std::fmt;
 use std::str::FromStr;
@@ -12,7 +13,10 @@ use crate::ActionRefError;
 
 mod schema;
 
-/// A local action, or a remote one pinned to a full commit SHA.
+/// # Action Reference
+///
+/// Names an action that a step runs: either a directory of this repository or a
+/// remote action pinned to a full 40-digit commit SHA.
 ///
 /// # Examples
 ///
@@ -34,20 +38,21 @@ mod schema;
     serde_with::DeserializeFromStr,
 )]
 pub enum ActionRef {
-    /// A directory of the repository, written `$/path`.
+    /// An action in a directory of this repository, written `$/path`.
     Local(#[generator(crate::generated_text::generate_text())] String),
-    /// `owner/repo[/path]@sha`.
+    /// A remote action, written `owner/repo[/path]@sha`.
     Remote {
-        /// The repository owner.
+        /// The GitHub user or organization that owns the action's repository.
         #[generator(crate::generated_text::generate_text())]
         owner: String,
-        /// The repository.
+        /// The name of the action's repository.
         #[generator(crate::generated_text::generate_text())]
         repo: String,
-        /// A directory inside it.
+        /// The directory of the action inside the repository; `None` means the
+        /// repository root.
         #[generator(crate::generated_text::generate_optional_text())]
         path: Option<String>,
-        /// The commit.
+        /// The commit that the action is pinned to.
         #[generator(crate::generated_text::generate_commit_sha())]
         sha: ObjectId,
     },
@@ -81,7 +86,10 @@ impl FromStr for ActionRef {
 }
 
 impl ActionRef {
-    /// Whether a path starts at a root or climbs out of its directory.
+    /// # Path Leaves Repository
+    ///
+    /// Returns whether a path starts at a filesystem root or climbs out of its
+    /// directory with `..`.
     #[must_use]
     pub fn is_outside_repository(path: &str) -> bool {
         let path = Path::new(path);
@@ -89,13 +97,14 @@ impl ActionRef {
             || path.components().any(|part| part == Component::ParentDir)
     }
 
-    /// A path inside the repository: not empty, and with no way out.
+    /// Parses a local action path, which must be non-empty and must not leave
+    /// the repository.
     fn parse_local_path(path: &str) -> Option<Self> {
         (!path.is_empty() && !Self::is_outside_repository(path))
             .then(|| Self::Local(path.to_owned()))
     }
 
-    /// `owner/repo[/path]@sha`.
+    /// Parses a remote action reference of the form `owner/repo[/path]@sha`.
     fn parse_remote_ref(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         let (name, pin) = text

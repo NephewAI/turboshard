@@ -1,3 +1,6 @@
+//! The property that a selected profile yields its pools, fleet probes and the
+//! effective maximum.
+
 use bolero::check;
 use turboshard_plan::{FleetKind, MaxRunners, ProfileName};
 

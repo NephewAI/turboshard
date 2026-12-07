@@ -1,10 +1,13 @@
+//! The property that a capacity accepts exactly one probe key plus its optional
+//! keys.
+
 use std::collections::BTreeSet;
 
 use bolero::{TypeGenerator, check};
 
 use crate::RunnerCapacity;
 
-/// A key a capacity may have.
+/// A key that a capacity may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 enum CapacityKey {
     Group,

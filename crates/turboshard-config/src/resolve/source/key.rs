@@ -1,8 +1,11 @@
-//! A path from the file's root to a key.
+//! The `KeyPath` type, which addresses a key in the config file.
 
 use std::fmt;
 
-/// A path from the file's root to a key, like `pools.trx.has.1`.
+/// # Config Key Path
+///
+/// The path from the file's root to a key, such as `pools.trx.has.1`. A list
+/// item appears as its index.
 ///
 /// # Examples
 ///
@@ -16,7 +19,10 @@ use std::fmt;
 pub struct KeyPath(pub(super) Vec<String>);
 
 impl KeyPath {
-    /// This path and one more key; a list item is its index.
+    /// # Extend Key Path
+    ///
+    /// Returns this path with one more key appended; a list item is written as
+    /// its index.
     #[must_use]
     pub fn with_key(&self, key: impl Into<String>) -> Self {
         Self(self.0.iter().cloned().chain([key.into()]).collect())

@@ -1,4 +1,5 @@
-//! The names and shapes of the schema's hand-written types.
+//! The properties of the names and shapes of the schema types that are written
+//! by hand.
 
 use bolero::check;
 use serde_json::{Value, json};
@@ -6,7 +7,7 @@ use serde_json::{Value, json};
 use super::support::CaseError;
 use crate::RawConfig;
 
-/// The types the schema defines by name.
+/// The names of the types that the schema defines in its definitions.
 const NAMED_DEFS: [&str; 6] = [
     "ActionRef",
     "Capability",

@@ -1,4 +1,5 @@
-//! Choosing a profile's pools out of the config.
+//! The selection of one profile's pools and fleet probes from a resolved
+//! config.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +11,10 @@ use crate::error::misspelt::MisspeltName;
 use crate::resolve::resolved::ResolvedConfig;
 
 impl ResolvedConfig {
-    /// The config for one profile, with the run's `max` over the config's.
+    /// # Select Profile
+    ///
+    /// Returns the config for one profile. A `max` from the run takes
+    /// precedence over the config's own `max`.
     ///
     /// # Examples
     ///
@@ -64,7 +68,8 @@ impl ResolvedConfig {
         })
     }
 
-    /// The error for a profile the config doesn't have.
+    /// Builds the error for a profile that the config does not define,
+    /// suggesting the closest name.
     fn build_unknown_profile_error(&self, name: &ProfileName) -> ConfigError {
         let known: Vec<&str> =
             self.profiles.keys().map(|each| each.0.as_str()).collect();

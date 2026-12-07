@@ -1,4 +1,5 @@
-//!How the planner sees the config's capabilities.
+//! The conversions from the config's capability definitions into the planner's
+//! capability types.
 
 use turboshard_plan::{CapabilityKind, CapabilitySet};
 

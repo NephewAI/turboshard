@@ -1,4 +1,5 @@
-//! The tags the `tags` rules add name capabilities, pools and overlays.
+//! The check that tags added by the `tags` rules name capabilities, pools and
+//! overlays that exist.
 
 use turboshard_plan::TaskTag;
 
@@ -7,7 +8,8 @@ use crate::error::NameKind;
 use crate::resolve::source::KeyPath;
 
 impl NameResolver<'_> {
-    /// Every tag a rule adds names something the config defines.
+    /// Checks that every tag a rule adds names a capability, pool or overlay
+    /// that the config defines.
     pub(super) fn check_tag_rules(&mut self, base: &KeyPath) {
         let raw = self.raw;
         let capabilities = self.capabilities.capability_names();
@@ -41,7 +43,8 @@ impl NameResolver<'_> {
         });
     }
 
-    /// The name a tag gives for one kind, when it is a tag of that kind.
+    /// Returns the name inside a tag when the tag is of the given kind, and
+    /// `None` otherwise.
     fn name_of_kind(tag: &TaskTag, kind: NameKind) -> Option<&str> {
         match (tag, kind) {
             (TaskTag::Needs(name), NameKind::Capability) => Some(&name.0),

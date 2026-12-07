@@ -1,4 +1,4 @@
-//! Properties of the non-empty wrapper's schema.
+//! The properties of the non-empty wrapper's JSON Schema.
 
 use bolero::{TypeGenerator, check};
 use indexmap::IndexMap;
@@ -7,7 +7,7 @@ use turboshard_plan::PoolName;
 
 use super::NonEmpty;
 
-/// A collection kind that can be non-empty.
+/// A kind of collection that the wrapper can require to be non-empty.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum CollectionKind {
     List,

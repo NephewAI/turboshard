@@ -1,4 +1,5 @@
-//! Shared test code for the config's properties.
+//! The shared helpers, error type and base config that the config's property
+//! tests use.
 
 use serde_json::{Value, json};
 
@@ -11,30 +12,33 @@ mod sample_case;
 pub use repo_config::RepoConfig;
 pub use sample_case::SampleCase;
 
-/// What can go wrong in a property, besides its assertions.
+/// # Test Case Error
+///
+/// The failures that a property test can hit apart from a failed assertion.
 #[derive(Debug, thiserror::Error)]
 pub enum CaseError {
-    /// YAML in or out.
+    /// YAML failed to serialize or deserialize.
     #[error(transparent)]
     Yaml(#[from] serde_yaml_ng::Error),
-    /// JSON in or out.
+    /// JSON failed to serialize or deserialize.
     #[error(transparent)]
     Json(#[from] serde_json::Error),
-    /// A config that doesn't load.
+    /// A config failed to load.
     #[error(transparent)]
     Config(#[from] ConfigError),
-    /// A template that doesn't render.
+    /// A template failed to render.
     #[error(transparent)]
     Template(#[from] turboshard_plan::PlanError),
-    /// A report that doesn't render.
+    /// An error report failed to render.
     #[error(transparent)]
     Render(#[from] std::fmt::Error),
-    /// Something the case expected is missing.
+    /// Something that the test case expected is missing.
     #[error("the case expected something that isn't there")]
     Missing,
 }
 
-/// A valid config with a capability of each kind, a capacity and a step.
+/// Builds a valid config as JSON. It has a pool with a capacity, a profile,
+/// and two capabilities, one with a `uses` step and one with a `run` step.
 pub(crate) fn build_base_config() -> Value {
     json!({
         "tasks": ["build"],
@@ -50,13 +54,14 @@ pub(crate) fn build_base_config() -> Value {
 }
 
 impl RawConfig {
-    /// The config as written, with where its keys and values sit.
+    /// Serializes the config to YAML and indexes where its keys and values sit.
     pub(crate) fn index_case(&self) -> Result<ConfigSource, CaseError> {
         let yaml = serde_yaml_ng::to_string(self)?;
         Ok(ConfigSource::index_yaml("c.yml", &yaml)?)
     }
 
-    /// The config as written, and loaded; none when its names don't resolve.
+    /// Serializes the config to YAML and loads it, returning `None` when its
+    /// names do not resolve.
     pub(crate) fn load_case(&self) -> Result<Option<LoadedConfig>, CaseError> {
         let yaml = serde_yaml_ng::to_string(self)?;
         Ok(LoadedConfig::parse_config_text("c.yml", &yaml).ok())

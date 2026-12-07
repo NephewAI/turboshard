@@ -1,4 +1,5 @@
-//! Everything that can be wrong with the config file, with where and the fix.
+//! The error type for a config file that cannot be used, with the position of
+//! the problem and a suggested fix.
 
 use std::io;
 use std::sync::Arc;
@@ -17,89 +18,94 @@ use crate::resolve::source::{ConfigSource, KeyPath};
 pub use action_ref::ActionRefError;
 pub use unknown_name::{NameKind, UnknownNameError};
 
-/// The config file couldn't be used.
+/// # Config File Error
+///
+/// The reasons a config file cannot be used. It may be unreadable, malformed,
+/// name things it does not define, or break a rule.
 #[derive(Debug, thiserror::Error, Diagnostic)]
 pub enum ConfigError {
-    /// The file couldn't be read.
+    /// The file could not be read from disk.
     #[error("couldn't read {path}")]
     Read {
-        /// The file.
+        /// The path of the file, relative to the repository root.
         path: String,
-        /// What the system said.
+        /// The error that the operating system reported.
         source: io::Error,
     },
-    /// The YAML doesn't parse, or a key or value has the wrong shape.
+    /// The YAML does not parse, or a key or value has the wrong shape.
     #[error("{message}")]
     Syntax {
-        /// What is wrong.
+        /// The description of what is wrong.
         message: String,
-        /// The config file.
+        /// The config file name and text.
         #[source_code]
         src: NamedSource<Arc<str>>,
-        /// Where.
+        /// The place in the file where the problem is.
         #[label]
         at: SourceSpan,
-        /// What to change, when we can tell.
+        /// The suggested change; `None` when no fix can be inferred.
         #[help]
         fix: Option<String>,
     },
-    /// Names that point at nothing.
+    /// One or more names that point at nothing.
     #[error("{}", describe_unresolved(problems.len()))]
     Unresolved {
-        /// Each name, with where it is written.
+        /// Each unknown name, with the place where it is written.
         #[related]
         problems: Vec<UnknownNameError>,
     },
-    /// The `profile` input names no profile.
+    /// The `profile` input names a profile that the config does not define.
     #[error("profile `{name}` isn't in the config")]
     UnknownProfile {
-        /// The name.
+        /// The profile name that the input gave.
         name: ProfileName,
-        /// The closest profile, and every profile there is.
+        /// The closest profile name, followed by every profile name the config
+        /// defines.
         #[help]
         help: String,
     },
-    /// A capability with neither `host` nor `steps`.
+    /// A capability has neither `host` nor `steps`.
     #[error(
         "a capability needs `host: true` or `steps`, and has neither; \
          add `steps:`, or mark it `host: true`"
     )]
     CapabilityWithoutKind,
-    /// A capability with both.
+    /// A capability has both `host` and `steps`.
     #[error(
         "a capability is exactly one of `host: true` and `steps`, \
          and has both; keep one"
     )]
     CapabilityWithBothKinds,
-    /// A host with setup keys.
+    /// A host capability has `after` or `setup-seconds`, which only steps take.
     #[error(
         "`host: true` takes no `after` or `setup-seconds`; \
          remove them, or use `steps`"
     )]
     HostWithSetupKeys,
-    /// Steps with none listed.
+    /// A capability has a `steps` list with no step in it.
     #[error("`steps` is empty; list a step, or use `host: true`")]
     NoSteps,
-    /// `post` without `steps`.
+    /// A capability has `post` but no `steps`.
     #[error("`post` needs `steps`; list the steps, or remove `post`")]
     PostWithoutSteps,
-    /// A step with neither `uses` nor `run`.
+    /// A step has neither `uses` nor `run`.
     #[error("a step has neither `uses` nor `run`; give it one")]
     NeitherUsesNorRun,
-    /// A step with both.
+    /// A step has both `uses` and `run`.
     #[error("a step has both `uses` and `run`; a step is one or the other")]
     BothUsesAndRun,
-    /// `with` on a script.
+    /// A `run` step has `with`, which only a `uses` step takes.
     #[error(
         "`with` belongs to a `uses` step; put the values in `env` or remove it"
     )]
     WithOnRun,
-    /// `shell` on an action.
+    /// A `uses` step has `shell`, which only a `run` step takes.
     #[error("`shell` belongs to a `run` step; remove it")]
     ShellOnUses,
 }
 
-/// The header over the names that point at nothing, counted right.
+/// Builds the error header for the count of names that point at nothing, in the
+/// right plural form.
 fn describe_unresolved(count: usize) -> String {
     let (noun, verb) = if count == 1 {
         ("name", "points")
@@ -110,7 +116,8 @@ fn describe_unresolved(count: usize) -> String {
 }
 
 impl ConfigError {
-    /// A value of the wrong shape: at its key, with serde's reason.
+    /// Builds the error for a value of the wrong shape, placed at its key and
+    /// carrying serde's reason.
     pub(crate) fn build_shape_error(
         source: &ConfigSource,
         error: &serde_path_to_error::Error<serde_yaml_ng::Error>,

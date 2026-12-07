@@ -1,4 +1,4 @@
-//! A pool of runners.
+//! The definition of one runner pool as the config file writes it.
 
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
@@ -10,49 +10,57 @@ use turboshard_plan::{
 
 use crate::model::capacity::RunnerCapacity;
 
-/// A pool of runners.
+/// # Runner Pool Definition
+///
+/// One pool of runners that shards can run on, with its labels, capabilities,
+/// capacity and cost.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct PoolConfig {
-    /// A label, labels, a runner group, or a template.
+    /// What the workflow's `runs-on` receives: a label, a list of labels, a
+    /// runner group, or a template.
     pub runs_on: RunsOn,
-    /// The key of this pool's matrix in the matrices output.
+    /// The key of this pool's matrix in the matrices output; defaults to
+    /// `default`.
     #[serde(default = "PoolConfig::default_group")]
     pub group: JobGroup,
-    /// Capabilities the pool has: hosts, or setups it already provides.
+    /// The capabilities the pool already provides, such as hosted services or
+    /// setups that its runners have done.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub has: Vec<CapName>,
-    /// Setup capabilities it never takes.
+    /// The setup capabilities that this pool never takes on.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub refuses: Vec<CapName>,
-    /// A fixed fleet's probe; none means no limit.
+    /// The probe that counts a fixed fleet's free runners; `None` means the
+    /// pool has no limit.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub capacity: Option<RunnerCapacity>,
-    /// What a class does when its only pools are full fixed fleets.
+    /// What a task class does when every pool it can use is a full fixed fleet.
     #[serde(default)]
     pub on_full: OnFull,
-    /// Higher fills first.
+    /// The fill priority, where a higher value fills first.
     #[serde(default)]
     pub priority: PoolPriority,
-    /// Relative cost per runner-minute; breaks priority ties.
+    /// The relative cost of one runner-minute, which breaks ties in priority.
     #[serde(default)]
     pub cost: RunnerCost,
-    /// The size and speed of one runner.
+    /// The size and speed of one runner in this pool.
     #[serde(default)]
     pub shard: ShardProfile,
 }
 
 impl PoolConfig {
-    /// The job group of a pool that names none.
+    /// Returns the job group of a pool that names none.
     fn default_group() -> JobGroup {
         JobGroup::from("default")
     }
 
-    /// The pool as the planner sees it, under the name the config gives it.
+    /// Builds the planner's view of the pool under the name the config gives
+    /// it.
     pub(crate) fn build_runner_pool(&self, name: &PoolName) -> RunnerPool {
         RunnerPool {
             name: name.clone(),

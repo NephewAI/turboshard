@@ -1,4 +1,4 @@
-//! An action ref's JSON Schema; on the wire it is a string.
+//! The JSON Schema of an action reference, which the file writes as a string.
 
 use std::borrow::Cow;
 

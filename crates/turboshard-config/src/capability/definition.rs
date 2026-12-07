@@ -1,4 +1,5 @@
-//! What a task can need: a host trait, or steps the shard runs.
+//! The definition of a capability, which is either a host trait or workflow
+//! steps that a shard runs.
 
 use std::time::Duration;
 
@@ -15,7 +16,10 @@ use crate::capability::step::SetupStep;
 mod raw;
 mod timing;
 
-/// A capability: exactly one of a host trait or steps.
+/// # Capability Definition
+///
+/// A capability that a task can need. It is either a host trait that the runner
+/// already has or a list of steps that set it up.
 ///
 /// # Examples
 ///
@@ -43,26 +47,29 @@ mod timing;
 #[serde(untagged, rename_all_fields = "kebab-case", try_from = "RawCapability")]
 #[schemars(rename = "Capability", !try_from)]
 pub enum CapabilityDefinition {
-    /// The runner has it already.
+    /// The runner has the capability already.
     Host {
-        /// `host: true`.
+        /// The marker `host: true`.
         host: MustBeTrue,
     },
-    /// A shard sets it up with workflow steps.
+    /// A shard sets the capability up with workflow steps.
     Steps {
-        /// The steps.
+        /// The steps that set the capability up; at least one.
         #[schemars(length(min = 1))]
         #[generator(produce::<Vec<_>>().with().len(1usize..=2))]
         steps: Vec<SetupStep>,
-        /// Steps run at the shard's end, after its tasks.
+        /// The steps that run at the end of the shard, after its tasks; empty
+        /// means none.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         post: Vec<SetupStep>,
-        /// Setups this one starts after.
+        /// The setup capabilities that must start before this one; empty means
+        /// none.
         #[serde(skip_serializing_if = "Vec::is_empty")]
         #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
         after: Vec<CapName>,
-        /// What the setup takes, for planning.
+        /// The planned duration of the setup, written in whole seconds; zero
+        /// when the file leaves it out.
         #[serde(skip_serializing_if = "Duration::is_zero")]
         #[serde_as(as = "DurationSeconds")]
         #[generator((0..3_600u64).map_gen(Duration::from_secs))]
@@ -71,7 +78,10 @@ pub enum CapabilityDefinition {
 }
 
 impl CapabilityDefinition {
-    /// The steps a shard runs; none for a host.
+    /// # Setup Steps
+    ///
+    /// Returns the steps a shard runs for this capability, which is empty for a
+    /// host.
     ///
     /// # Examples
     ///

@@ -1,4 +1,5 @@
-//! A non-empty collection as the file writes it.
+//! The serde and JSON Schema implementations that read and describe a non-empty
+//! collection.
 
 use std::borrow::Cow;
 

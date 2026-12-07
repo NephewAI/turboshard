@@ -1,4 +1,5 @@
-//! Reading a file, present or missing, and reading its text.
+//! The properties of loading a config from disk, whether the file is present or
+//! missing, and from text.
 
 use std::path::Path;
 

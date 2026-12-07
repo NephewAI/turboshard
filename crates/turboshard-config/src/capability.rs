@@ -1,4 +1,5 @@
-//! What a task can need: capabilities, their steps and the actions steps run.
+//! Capability definitions, the setup steps they run, and the actions those
+//! steps reference.
 
 pub(crate) mod action;
 pub(crate) mod definition;

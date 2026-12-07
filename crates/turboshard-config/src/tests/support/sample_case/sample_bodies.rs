@@ -1,20 +1,24 @@
-//! The samples, each with the text of its config after the head.
+//! The broken config samples, each holding the config text that follows the
+//! shared `tasks` head.
 
 use bolero::TypeGenerator;
 
 use super::VALID_POOL;
 
-/// Names the samples, each with the text of its config after the head.
+/// Declares each sample case together with the config text that follows the
+/// shared head.
 macro_rules! samples {
     ($($(#[$doc:meta])* $name:ident => $text:expr,)*) => {
-        /// A broken config whose message is a documented sample.
+        /// # Documented Config Sample
+        ///
+        /// A broken config whose error message is a documented sample.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
         pub enum SampleCase {
             $($(#[$doc])* $name,)*
         }
 
         impl SampleCase {
-            /// The config text, after its head.
+            /// Returns the config text of the sample, without the shared head.
             pub(super) fn sample_body(self) -> &'static str {
                 match self {
                     $(Self::$name => $text,)*
@@ -24,92 +28,92 @@ macro_rules! samples {
     };
 }
 
-/// A capability the pool misspells.
+/// A config where a pool lists a misspelt capability name.
 const MISSPELT_CAPABILITY: &str = concat!(
     "capabilities:\n  browser: { host: true }\n",
     "pools:\n  a:\n    runs-on: x\n    has: [linux, brwoser]\n",
 );
 
-/// A local action with no path.
+/// A config with a local action that has no path after `$/`.
 const BARE_LOCAL: &str =
     "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n";
 
-/// A host with a setup time.
+/// A config with a host capability that sets `setup-seconds`.
 const HOST_WITH_SECONDS: &str =
     "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
 
-/// A post step with no steps.
+/// A config with a `post` list but no `steps`.
 const POST_WITHOUT_STEPS: &str =
     "capabilities:\n  db: { post: [{ run: x }] }\n";
 
-/// A `shell` on a `uses` step.
+/// A config with a `shell` key on a `uses` step.
 const SHELL_ON_USES: &str = concat!(
     "capabilities:\n  x:\n    steps:\n",
     "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
     "        shell: bash\n",
 );
 
-/// A `with` on a `run` step, whose scalars are not all text.
+/// A config with a `with` key on a `run` step, whose scalars are not all text.
 const WITH_ON_RUN: &str = concat!(
     "capabilities:\n  x:\n    steps:\n      - run: echo\n",
     "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
 );
 
-/// A tag rule adding an overlay that isn't there.
+/// A config whose tag rule adds an overlay that the config does not define.
 const UNKNOWN_OVERLAY: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "overlays:\n  web: {}\n",
     "tags:\n  - { task: test, add: [\"env:wbe\"] }\n",
 );
 
-/// A capability that is a host and has steps.
+/// A config with a capability that is both a host and a list of steps.
 const HOST_AND_STEPS: &str = concat!(
     "capabilities:\n  db:\n    host: true\n",
     "    steps:\n      - run: echo\n",
 );
 
-/// A capacity with two probes.
+/// A config with a capacity that sets two probes.
 const TWO_PROBES: &str = concat!(
     "pools:\n  box:\n    runs-on: x\n",
     "    capacity: { runner-group: box, repo-runners: true }\n",
 );
 
-/// A capacity with no probe.
+/// A config with a capacity that sets no probe.
 const NO_PROBE: &str = concat!(
     "pools:\n  box:\n    runs-on: x\n",
     "    capacity: { reserve: 1 }\n",
 );
 
-/// An action pinned to a tag.
+/// A config with an action pinned to a tag instead of a commit SHA.
 const UNPINNED_ACTION: &str = concat!(
     "capabilities:\n  cache:\n    steps:\n",
     "      - uses: actions/cache@v4\n",
 );
 
-/// A step with neither `uses` nor `run`.
+/// A config with a step that has neither `uses` nor `run`.
 const EMPTY_STEP: &str =
     "capabilities:\n  x:\n    steps:\n      - name: nothing\n";
 
-/// A step with both `uses` and `run`.
+/// A config with a step that has both `uses` and `run`.
 const BOTH_STEP: &str = concat!(
     "capabilities:\n  x:\n    steps:\n",
     "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
     "        run: echo\n",
 );
 
-/// Two profiles that name pools that are not there.
+/// A config with two profiles that name pools that the config does not define.
 const TWO_PROBLEMS: &str = concat!(
     "pools:\n  ubuntu: { runs-on: x }\n",
     "profiles:\n  default: [ubunto]\n  quick: [ubuntu, mac]\n",
 );
-/// A step with a key it doesn't have.
+/// A config with a step that has an unknown key.
 const STEP_BOGUS: &str = concat!(
     "capabilities:\n  db:\n    steps:\n",
     "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
     "        bogus: 1\n",
 );
 
-/// A step input that is a list.
+/// A config with a step input that is a list instead of a scalar.
 const STEP_LIST: &str = concat!(
     "capabilities:\n  db:\n    steps:\n",
     "      - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00\n",
@@ -117,59 +121,59 @@ const STEP_LIST: &str = concat!(
 );
 
 samples! {
-    /// A host with a setup time.
+    /// A config with a host capability that sets `setup-seconds`.
     HostWithSeconds => HOST_WITH_SECONDS,
-    /// A post step with no steps.
+    /// A config with a `post` list but no `steps`.
     PostWithoutSteps => POST_WITHOUT_STEPS,
-    /// A `shell` on a `uses` step.
+    /// A config with a `shell` key on a `uses` step.
     ShellOnUses => SHELL_ON_USES,
-    /// A `with` on a `run` step.
+    /// A config with a `with` key on a `run` step.
     WithOnRun => WITH_ON_RUN,
-    /// A local action with no path.
+    /// A config with a local action that has no path after `$/`.
     BareLocal => BARE_LOCAL,
-    /// A character YAML cannot read.
+    /// A config with a character that YAML cannot read.
     BadCharacter => "k: @\n",
-    /// No tasks key at all.
+    /// A config with no `tasks` key.
     MissingTasks => "",
-    /// A misspelt capability in a pool's `has`.
+    /// A config with a misspelt capability in a pool's `has` list.
     MisspeltCapability => MISSPELT_CAPABILITY,
-    /// A tag rule adding an overlay that isn't there.
+    /// A config whose tag rule adds an overlay that the config does not define.
     UnknownOverlay => UNKNOWN_OVERLAY,
-    /// A capability with nothing in it.
+    /// A config with a capability that is empty.
     EmptyCapability => "capabilities:\n  shader-cache: {}\n",
-    /// A capability that is a host and has steps.
+    /// A config with a capability that is both a host and a list of steps.
     HostAndSteps => HOST_AND_STEPS,
-    /// A capacity with two probes.
+    /// A config with a capacity that sets two probes.
     TwoProbes => TWO_PROBES,
-    /// A capacity with no probe.
+    /// A config with a capacity that sets no probe.
     NoProbe => NO_PROBE,
-    /// A misspelt key.
+    /// A config with a misspelt pool key.
     MisspeltKey => "pools:\n  a:\n    runs-on: x\n    prioritty: 5\n",
-    /// An action pinned to a tag.
+    /// A config with an action pinned to a tag instead of a commit SHA.
     UnpinnedAction => UNPINNED_ACTION,
-    /// A Docker action.
+    /// A config with a Docker action.
     DockerAction => concat!(
         "capabilities:\n  db:\n    steps:\n",
         "      - uses: docker://postgres:16\n",
     ),
-    /// A max of zero.
+    /// A config with a `max` of zero.
     ZeroMax => "max: 0\n",
-    /// An unclosed template.
+    /// A config with a template that is not closed.
     BadTemplate => "env:\n  WORKERS: \"{workers\"\n",
-    /// A step with neither `uses` nor `run`.
+    /// A config with a step that has neither `uses` nor `run`.
     EmptyStep => EMPTY_STEP,
-    /// A step with both `uses` and `run`.
+    /// A config with a step that has both `uses` and `run`.
     BothStep => BOTH_STEP,
-    /// A capability with an empty list of steps.
+    /// A config with a capability whose `steps` list is empty.
     EmptySteps => "capabilities:\n  x:\n    steps: []\n",
-    /// A local action with a relative path.
+    /// A config with a local action written as a relative path.
     RelativeAction => "capabilities:\n  db:\n    steps:\n      - uses: ./db\n",
-    /// No tasks to run.
+    /// A config whose `tasks` list is empty.
     NoTasks => VALID_POOL,
-    /// Two unknown pools, reported together.
+    /// A config with two unknown pool names, which the error reports together.
     TwoProblems => TWO_PROBLEMS,
-    /// A step with a key it doesn't have.
+    /// A config with a step that has an unknown key.
     UnknownStepKey => STEP_BOGUS,
-    /// A step input that is a list, not a scalar.
+    /// A config with a step input that is a list instead of a scalar.
     ListInput => STEP_LIST,
 }

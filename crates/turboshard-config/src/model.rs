@@ -1,4 +1,4 @@
-//! The file's shape, before names are resolved.
+//! The raw config as deserialized from the file, before any names are resolved.
 
 use std::collections::BTreeMap;
 
@@ -28,56 +28,68 @@ pub(crate) mod select;
 
 use pkl_schema_shape::PklSchemaShape;
 
-/// The file as written; resolving turns it into a `ResolvedConfig`.
+/// # Raw Config File
+///
+/// The config file exactly as the user wrote it, before names are resolved.
+/// Loading turns it into a resolved config that the planner reads.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct RawConfig {
-    /// The tasks; one with no script is a group whose dependencies are planned.
+    /// The turbo tasks to plan; a task with no script is a group whose
+    /// dependencies are planned instead.
     pub tasks: NonEmpty<Vec<String>>,
-    /// The most runners one run starts in a job group, 1 to 256.
+    /// The most runners one run may start in a job group, from 1 to 256; `None`
+    /// leaves the cap unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<MaxRunners>,
-    /// Which tasks a run keeps.
+    /// The rules that choose which planned tasks a run keeps.
     #[serde(default)]
     pub select: SelectConfig,
-    /// What a task can need.
+    /// The capabilities a task can need, keyed by capability name.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub capabilities: BTreeMap<CapName, CapabilityDefinition>,
-    /// Durations for tasks the remote cache has none for.
+    /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,
-    /// Tags added to tasks by name, beside the ones in turbo.json.
+    /// Tags that rules add to tasks by name, beside the tags in `turbo.json`.
     #[serde(default)]
     pub tags: TagRules,
-    /// Which tasks share a shard.
+    /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,
-    /// Where shards run, in order: it breaks priority and cost ties.
+    /// The runner pools that shards run on, keyed by pool name; the order
+    /// breaks ties in priority and cost.
     #[generator(NonEmpty::<IndexMap<PoolName, PoolConfig>>::generate_filled())]
     pub pools: NonEmpty<IndexMap<PoolName, PoolConfig>>,
-    /// Named sets of pools; `default` is every pool when left out.
+    /// Named subsets of the pools; a profile named `default` is every pool when
+    /// the file leaves it out.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub profiles: BTreeMap<ProfileName, PoolNames>,
-    /// Environment set for every task in a shard.
+    /// Environment variables, as templates, that every task in a shard
+    /// receives.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub env: EnvTemplates,
-    /// Extra environment for tasks tagged `env:<name>`.
+    /// Extra environment for tasks tagged `env:<name>`, keyed by that name.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub overlays: BTreeMap<OverlayName, TaskOverlay>,
-    /// Events where a failed shard cancels the run.
+    /// The GitHub events on which a failed shard cancels the rest of the run;
+    /// empty means it never does.
     #[serde(default)]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub cancel_on_failure: Vec<Event>,
 }
 
 impl RawConfig {
-    /// The config's JSON Schema, shaped for Pkl.
+    /// # Config JSON Schema
+    ///
+    /// Generates the JSON Schema of the config file, adjusted so that Pkl can
+    /// read it.
     #[must_use]
     pub fn generate_json_schema() -> Schema {
         SchemaSettings::draft2020_12()

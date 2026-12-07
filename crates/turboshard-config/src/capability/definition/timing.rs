@@ -1,4 +1,4 @@
-//! The timing keys that a steps capability takes.
+//! The `after` and `setup-seconds` keys that only a steps capability accepts.
 
 use std::time::Duration;
 
@@ -9,21 +9,21 @@ use crate::ConfigError;
 use crate::capability::must_be_true::MustBeTrue;
 use crate::capability::step::SetupStep;
 
-/// The `after` and `setup-seconds` keys, as written.
+/// The `after` and `setup-seconds` keys of a capability, as written.
 pub(super) struct SetupTiming {
-    /// Setups to start after.
+    /// The setup capabilities that must start before this one.
     pub(super) after: Vec<CapName>,
-    /// Planned setup time.
+    /// The planned setup duration; `None` when the file leaves it out.
     pub(super) seconds: Option<Duration>,
 }
 
 impl SetupTiming {
-    /// Neither key was written.
+    /// Returns whether the file wrote neither key.
     fn is_empty(&self) -> bool {
         self.after.is_empty() && self.seconds.is_none()
     }
 
-    /// A host takes neither key.
+    /// Builds a host capability, which fails when either timing key is present.
     pub(super) fn into_host_capability(
         self,
         host: MustBeTrue,
@@ -35,7 +35,7 @@ impl SetupTiming {
         }
     }
 
-    /// A capability set up by steps, of which there must be one.
+    /// Builds a steps capability, which fails when the list of steps is empty.
     pub(super) fn into_steps_capability(
         self,
         steps: Vec<SetupStep>,

@@ -1,4 +1,5 @@
-//! A pool's job group, when the file names none.
+//! The property that a pool with no `group` key belongs to the `default` job
+//! group.
 
 use bolero::check;
 use turboshard_plan::JobGroup;

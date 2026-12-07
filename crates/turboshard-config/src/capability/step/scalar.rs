@@ -1,4 +1,5 @@
-//! A scalar a step passes on as text: a string, number or boolean.
+//! The `ScalarText` type, which reads a string, number or boolean from the file
+//! as text.
 
 use std::borrow::Cow;
 
@@ -10,7 +11,10 @@ mod visitor;
 
 use visitor::ScalarVisitor;
 
-/// A scalar a step passes on as text: a string, number or boolean.
+/// # Step Scalar Text
+///
+/// A value that a step passes on as text. The file may write it as a string, a
+/// number or a boolean.
 #[derive(
     Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, TypeGenerator,
 )]

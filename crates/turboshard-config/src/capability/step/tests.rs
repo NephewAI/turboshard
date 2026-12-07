@@ -1,10 +1,13 @@
+//! The property that a step is exactly one of `uses` and `run` and accepts only
+//! that kind's keys.
+
 use std::collections::BTreeSet;
 
 use bolero::{TypeGenerator, check};
 
 use crate::SetupStep;
 
-/// A key that picks what a step does.
+/// A key that decides what kind of step the file writes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 enum StepKey {
     Uses,

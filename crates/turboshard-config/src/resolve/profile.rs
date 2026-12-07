@@ -1,4 +1,5 @@
-//! A config, for one profile: what the planner and the fleet probes take.
+//! The config as seen through one profile, which is what the planner and the
+//! fleet probes take.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -13,33 +14,42 @@ use turboshard_plan::{
 
 mod choice;
 
-/// What the planner takes from the config, for one profile.
+/// # Selected Profile
+///
+/// The parts of the config that the planner reads for one profile, namely its
+/// pools, capabilities, rules and fleet probes.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SelectedProfile<'a> {
-    /// The profile's pools, in config order.
+    /// The pools of the profile, in the order the config lists them.
     pub pools: Vec<turboshard_plan::RunnerPool>,
-    /// What a task can need.
+    /// The capabilities a task can need, by name.
     pub capabilities: CapabilitySet,
-    /// Which tasks stay.
+    /// The settings that choose which planned tasks stay in the run.
     pub selection: SelectSettings,
-    /// Durations for tasks the remote cache has none for.
+    /// Fallback durations for tasks that turbo has no recorded duration for.
     pub weights: &'a WeightRules,
-    /// Tags the config adds to tasks, for the run side to apply too.
+    /// The rules that add tags to tasks, which the run side applies as well.
     pub tags: &'a TagRules,
-    /// Which tasks share a shard.
+    /// The rules that group tasks into the same shard.
     pub units: UnitRules,
-    /// Environment for every task in a shard.
+    /// The environment variable templates that every task in a shard receives.
     pub env: &'a EnvTemplates,
-    /// The most runners one run starts, the input's or the config's.
+    /// The most runners one run may start, from the action input or else the
+    /// config; `None` means no limit was set.
     pub max: Option<MaxRunners>,
-    /// The profile's fixed fleets.
+    /// The fixed fleets of the profile, which the action probes before
+    /// planning.
     pub probes: Vec<FleetProbe<'a>>,
-    /// Overlays as written, their `except` possibly still a template.
+    /// The overlays as the file writes them, where an `except` may still be a
+    /// template.
     overlays: &'a BTreeMap<OverlayName, TaskOverlay>,
 }
 
 impl SelectedProfile<'_> {
-    /// The overlays, each `except` template filled from the run and its `vars`.
+    /// # Render Overlays
+    ///
+    /// Returns the overlays with each `except` template filled in from the run
+    /// and its `vars` input.
     ///
     /// # Examples
     ///
@@ -94,12 +104,15 @@ impl SelectedProfile<'_> {
     }
 }
 
-/// A fixed fleet to probe before planning.
+/// # Fleet Probe
+///
+/// A fixed fleet whose free runners the action counts through GitHub before
+/// planning.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FleetProbe<'a> {
-    /// The pool.
+    /// The name of the pool that the fleet backs.
     pub pool: &'a PoolName,
-    /// How it is counted.
+    /// The probe settings that say how to count the fleet's free runners.
     pub capacity: &'a RunnerCapacity,
 }
 

@@ -1,4 +1,5 @@
-//! Names resolved: every reference in the config points at something.
+//! The resolved config, in which every name refers to something the file
+//! defines.
 
 use std::collections::BTreeSet;
 use std::ops::Deref;
@@ -16,7 +17,10 @@ use name_resolver::NameResolver;
 mod capabilities;
 mod name_resolver;
 
-/// The config with every name resolved, so no reference in it can dangle.
+/// # Resolved Config
+///
+/// The config after name resolution. Every capability, pool and overlay name in
+/// it refers to a definition in the same file.
 #[derive(Debug, Clone, PartialEq, serde::Serialize)]
 #[serde(transparent)]
 pub struct ResolvedConfig(RawConfig);
@@ -30,7 +34,10 @@ impl Deref for ResolvedConfig {
 }
 
 impl ResolvedConfig {
-    /// Checks every name in the file, reporting each that points at nothing.
+    /// # Resolve Config Names
+    ///
+    /// Checks every name in the file and reports all that point at nothing, or
+    /// returns the resolved config.
     ///
     /// # Examples
     ///
@@ -59,7 +66,8 @@ impl ResolvedConfig {
         }
     }
 
-    /// The config, with the `default` profile filled in.
+    /// Wraps the config, adding the `default` profile as every pool when the
+    /// file does not define one.
     fn with_default_profile(mut raw: RawConfig) -> Self {
         let pools = raw.pools.key_names();
         raw.profiles
@@ -68,7 +76,10 @@ impl ResolvedConfig {
         Self(raw)
     }
 
-    /// The user variables the config's templates read; `vars` must supply them.
+    /// # Template User Variables
+    ///
+    /// Returns the user variables that the config's templates read, which the
+    /// `vars` input must supply.
     ///
     /// # Examples
     ///

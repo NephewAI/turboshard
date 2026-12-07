@@ -1,11 +1,11 @@
-//! A tag rule may add only names the config defines.
+//! The property that a tag rule may add only names that the config defines.
 
 use bolero::{TypeGenerator, check};
 
 use super::support::CaseError;
 use crate::LoadedConfig;
 
-/// What a tag names.
+/// The kind of definition that a tag names.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum TagKind {
     Capability,
@@ -14,7 +14,7 @@ enum TagKind {
 }
 
 impl TagKind {
-    /// The tag text that names `name` as this kind.
+    /// Returns the tag text that names `name` as this kind of definition.
     fn as_tag(self, name: &str) -> String {
         match self {
             Self::Capability => format!("needs:{name}"),

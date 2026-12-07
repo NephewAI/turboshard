@@ -1,4 +1,5 @@
-//! Choosing a profile, and what it hands the planner.
+//! The properties of profile selection and of what the selected profile hands
+//! to the planner.
 
 use bolero::check;
 use miette::Diagnostic as _;

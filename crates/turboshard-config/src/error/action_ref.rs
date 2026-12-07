@@ -1,61 +1,66 @@
-//! Why a `uses` is neither a local action nor a pinned remote one.
+//! The error type that explains why a `uses` value is neither a local action
+//! nor a pinned remote action.
 
-/// A `uses` that isn't a local action or a pinned remote one.
+/// # Action Reference Error
+///
+/// The reasons a `uses` value is neither a local `$/path` action nor a remote
+/// action pinned to a commit SHA.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ActionRefError {
-    /// A Docker image.
+    /// The value names a Docker image, which turboshard cannot run.
     #[error(
         "`{given}` is a Docker action, which turboshard can't run; \
          use a composite or JavaScript action"
     )]
     Docker {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
     },
-    /// A path relative to the workspace.
+    /// The value is a path relative to the workspace instead of the repository
+    /// root.
     #[error(
         "`{given}` is a path, but local actions are written from the \
          repository root; write `$/{rest}`"
     )]
     Relative {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
         /// The path without its dot.
         rest: String,
     },
-    /// A local path that climbs out of the repository.
+    /// The value is a local path that climbs out of the repository.
     #[error(
         "`{given}` leaves the repository; \
          write a path inside it, such as `$/.github/actions/x`"
     )]
     Escapes {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
     },
-    /// No `@`.
+    /// The value has no `@` and so no pin.
     #[error(
         "`{given}` has no `@<sha>`; \
          pin the action to a full 40-digit commit SHA"
     )]
     Unpinned {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
     },
-    /// A ref that isn't a SHA.
+    /// The value is pinned to a ref that is not a full commit SHA.
     #[error(
         "`{given}` is pinned to `{pin}`, not a full 40-digit commit SHA; \
          a tag or branch can move"
     )]
     NotASha {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
         /// What follows the `@`.
         pin: String,
     },
-    /// Not `owner/repo`.
+    /// The value does not have the form `owner/repo`.
     #[error("`{given}` isn't `$/path` or `owner/repo[/path]@<sha>`")]
     Shape {
-        /// What was written.
+        /// The value as the file wrote it.
         given: String,
     },
 }

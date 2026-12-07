@@ -1,4 +1,5 @@
-//! Collects the spans of keys and values from the parser's events.
+//! The YAML event receiver that records the character span of every key and
+//! value.
 
 use std::collections::BTreeMap;
 use std::ops::Range;
@@ -8,12 +9,13 @@ use saphyr_parser::{Event, Span as Scanned, SpannedEventReceiver};
 
 use super::key::KeyPath;
 
-/// A range of chars in the file, counted from its start.
+/// A range of characters in the file, counted from the start of the file.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct CharSpan(pub(super) Range<usize>);
 
 impl CharSpan {
-    /// The span as the byte span of this text, which miette points at.
+    /// Converts the character span into the byte span of the text that miette
+    /// points at.
     pub(super) fn to_byte_span(&self, text: &str) -> SourceSpan {
         let byte = |index: usize| {
             text.char_indices()
@@ -25,42 +27,43 @@ impl CharSpan {
     }
 }
 
-/// Where a key and its value are written.
+/// The places where a key and its value are written.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(super) struct KeySpan {
-    /// The key; a list item has none, so this is its value.
+    /// The span of the key; a list item has no key, so this is its value.
     pub(super) key: CharSpan,
-    /// The value; a mapping or list starts where it opens.
+    /// The span of the value; a mapping or list starts where it opens.
     pub(super) value: CharSpan,
 }
 
-/// A mapping key read, and where it is written, before its value.
+/// A mapping key that the parser has read while it waits for the key's value.
 struct WaitingKey {
-    /// The key's text.
+    /// The text of the key.
     name: String,
-    /// Where it is written.
+    /// The span where the key is written.
     at: CharSpan,
 }
 
-/// A mapping or list the parser is inside.
+/// A mapping or list that the parser is currently inside.
 enum Frame {
-    /// A mapping, and the key read that waits for its value.
+    /// A mapping with its path and the key that waits for its value.
     Mapping(KeyPath, Option<WaitingKey>),
-    /// A list, and the index of its next item.
+    /// A list with its path and the index of its next item.
     Sequence(KeyPath, usize),
 }
 
 /// Collects the spans of keys and values from the parser's events.
 #[derive(Default)]
 pub(super) struct SpanBuilder {
-    /// The containers the parser is inside, innermost last.
+    /// The containers that the parser is inside, with the innermost last.
     stack: Vec<Frame>,
-    /// What's collected so far.
+    /// The spans collected so far, by key path.
     pub(super) spans: BTreeMap<KeyPath, KeySpan>,
 }
 
 impl SpanBuilder {
-    /// Files a node: a mapping's key waits for its value, any other is placed.
+    /// Records a node. A mapping key waits for its value, while any other node
+    /// is placed at once.
     fn place_node(&mut self, at: CharSpan, scalar: Option<&str>) -> KeyPath {
         let placed = match self.stack.last_mut() {
             None => Some((KeyPath::default(), at.clone())),

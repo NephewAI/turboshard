@@ -1,4 +1,5 @@
-//! Extra environment for the tasks that ask for it.
+//! The `env:<name>` overlay definitions: extra environment variables for tagged
+//! tasks.
 
 use std::collections::BTreeMap;
 
@@ -9,31 +10,39 @@ use turboshard_plan::{
     EnvVar, InputText, PlanError, ShardTemplate, TaskKey, TemplateContext,
 };
 
-/// Task ids an overlay skips: listed, or a template that renders to a list.
+/// # Overlay Exclusions
+///
+/// The task ids an overlay skips, either written as a list or as a template
+/// that renders to a list.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(untagged)]
 pub enum OverlayExcept {
-    /// Task ids.
+    /// A literal list of task ids.
     Ids(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<TaskKey>),
-    /// Space-separated task ids, filled from the `vars` input.
+    /// A template that renders to space-separated task ids, filled from the
+    /// `vars` input.
     Template(ShardTemplate),
 }
 
-/// Extra environment for the tasks that ask for it.
+/// # Task Environment Overlay
+///
+/// Extra environment variables for the tasks tagged with the overlay's name.
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct TaskOverlay {
-    /// Applies when this renders to other than empty or `false`; else always.
+    /// A template that must render to something other than empty or `false` for
+    /// the overlay to apply; `None` means it always applies.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub when: Option<ShardTemplate>,
-    /// Task ids the overlay skips.
+    /// The task ids the overlay skips; empty means it skips none.
     #[serde(default)]
     pub except: OverlayExcept,
-    /// Variables it sets; each must be in the task's `passThroughEnv`.
+    /// The variables the overlay sets, as templates; each must appear in the
+    /// task's `passThroughEnv` in turbo.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub set: BTreeMap<EnvVar, ShardTemplate>,
@@ -46,7 +55,8 @@ impl Default for OverlayExcept {
 }
 
 impl OverlayExcept {
-    /// The task ids: as listed, or a template's rendering split on whitespace.
+    /// Returns the task ids, either as listed or as a template's rendering
+    /// split on whitespace.
     pub(crate) fn collect_task_ids(
         &self,
         context: &TemplateContext<'_>,
@@ -59,7 +69,8 @@ impl OverlayExcept {
         }
     }
 
-    /// A rendered template's words, each a task id or an error.
+    /// Renders the template and parses each word as a task id, failing on the
+    /// first bad word.
     fn split_rendering(
         template: &ShardTemplate,
         context: &TemplateContext<'_>,
@@ -79,7 +90,10 @@ impl OverlayExcept {
 }
 
 impl TaskOverlay {
-    /// Every template the overlay holds.
+    /// # Overlay Templates
+    ///
+    /// Lists every template the overlay holds: its condition, its exclusions
+    /// and its variable values.
     pub fn shard_templates(&self) -> impl Iterator<Item = &ShardTemplate> {
         let except = match &self.except {
             OverlayExcept::Template(template) => Some(template),

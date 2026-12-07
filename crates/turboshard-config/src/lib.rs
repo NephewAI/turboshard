@@ -1,4 +1,5 @@
-//! The config file: its shape, where things are in it, and its names resolved.
+//! The turboshard config file: its deserialized shape, source locations for
+//! error reports, and name resolution.
 
 mod capability;
 mod error;

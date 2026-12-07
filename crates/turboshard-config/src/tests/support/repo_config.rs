@@ -1,26 +1,30 @@
-//! The config files that live in the repository.
+//! The list of config files that the repository carries as examples and
+//! fixtures.
 
 use bolero::TypeGenerator;
 
-/// A config file that lives in the repository.
+/// # Repository Config File
+///
+/// A turboshard config file that the repository carries as an example or a test
+/// fixture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum RepoConfig {
-    /// `examples/acme-ui`.
+    /// The config of the `examples/acme-ui` example.
     AcmeUi,
-    /// `examples/nephew`.
+    /// The config of the `examples/nephew` example.
     Nephew,
-    /// `examples/orbit`.
+    /// The config of the `examples/orbit` example.
     Orbit,
-    /// `examples/reference`.
+    /// The config of the `examples/reference` example.
     Reference,
-    /// `tests/fixtures/contract`.
+    /// The config of the `tests/fixtures/contract` fixture.
     Contract,
-    /// `tests/fixtures/kitchen-sink`.
+    /// The config of the `tests/fixtures/kitchen-sink` fixture.
     KitchenSink,
 }
 
 impl RepoConfig {
-    /// The file's path from the crate's directory.
+    /// Returns the path of the file relative to the crate's directory.
     pub(crate) const fn file_path(self) -> &'static str {
         match self {
             Self::AcmeUi => "../../examples/acme-ui/.github/turboshard.yml",

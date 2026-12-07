@@ -1,4 +1,5 @@
-//! Overlays render their task ids, or fail on a word that is no id.
+//! The property that overlays render their task ids and fail on a word that is
+//! not a task id.
 
 use bolero::check;
 use turboshard_plan::{PlanError, RunContext, TemplateVars, VarValue};

@@ -1,3 +1,6 @@
+//! The properties of the source index: key positions, value positions and the
+//! fallback to an ancestor.
+
 use bolero::{check, one_value_of};
 
 use super::{ConfigSource, KeyPath};
@@ -60,12 +63,12 @@ fn a_value_is_spanned_by_its_own_text_in_flow_or_block_style() {
     );
 }
 
-/// A config, and more keys to append to each of its paths.
+/// A config together with extra keys to append to each of its paths.
 #[derive(Debug, bolero_generator::TypeGenerator)]
 struct ConfigWithKeys {
-    /// The config the file holds.
+    /// The config that the file holds.
     raw: RawConfig,
-    /// The keys that make a path the file lacks.
+    /// The keys that turn each path into a deeper path that the file lacks.
     extra_keys: Vec<String>,
 }
 

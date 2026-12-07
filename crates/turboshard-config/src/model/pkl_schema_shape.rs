@@ -1,10 +1,11 @@
-//! The schema as Pkl wants it: short descriptions, optional without null.
+//! The schema transform that reshapes the JSON Schema for Pkl: short
+//! descriptions and optional values without `null`.
 
 use schemars::Schema;
 use schemars::transform::Transform;
 use serde_json::{Map, Value, json};
 
-/// Shapes the schema for Pkl.
+/// Applies the three Pkl-specific schema adjustments to every schema node.
 #[derive(Clone)]
 pub(super) struct PklSchemaShape;
 
@@ -16,7 +17,7 @@ impl Transform for PklSchemaShape {
     }
 }
 
-/// Cuts a schema's description to its first paragraph.
+/// Cuts a schema's description down to its first paragraph.
 fn keep_first_paragraph(schema: &mut Schema) {
     let first = schema
         .get("description")
@@ -28,7 +29,8 @@ fn keep_first_paragraph(schema: &mut Schema) {
     }
 }
 
-/// Drops `null` from an optional value's schema, which Pkl writes as `T?`.
+/// Drops `null` from an optional value's schema, because Pkl writes such a
+/// value as `T?`.
 fn drop_null_alternative(schema: &mut Schema) {
     let null = json!({ "type": "null" });
     let other = schema
@@ -55,7 +57,8 @@ fn drop_null_alternative(schema: &mut Schema) {
     }
 }
 
-/// The properties of an object alternative, a lone one taking its description.
+/// Returns the properties of an object alternative; a lone property takes the
+/// alternative's description.
 fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
     let properties =
         alternative
@@ -81,7 +84,7 @@ fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
     )
 }
 
-/// Merges a choice of objects into one object of optional keys.
+/// Merges a choice between objects into one object whose keys are all optional.
 fn merge_object_alternatives(schema: &mut Schema) {
     let alternatives = ["oneOf", "anyOf"].into_iter().find_map(|keyword| {
         let all = schema.get(keyword)?.as_array()?.clone();
