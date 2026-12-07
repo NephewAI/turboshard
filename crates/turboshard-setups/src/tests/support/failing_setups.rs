@@ -2,23 +2,26 @@
 
 use std::io;
 
+use futures::future::join_all;
+
 use super::capability_picks::pick_caps;
 use super::test_repo::TestRepo;
-use crate::SetupRecipe;
+use crate::{RunningSetups, SetupRecipe};
 
-/// Which setups fail and which setups a task needs.
+/// The setup names, in the order of their bits.
+const NAMES: [&str; 4] = ["a", "b", "c", "d"];
+
+/// Which setups fail, checked against every selection of setups that a task
+/// could need.
 pub(in super::super) struct FailingSetups {
     /// The bits of `a`, `b` and `c` that fail.
     failing: u8,
-    /// The bits of `a`, `b`, `c` and `d` that a task needs.
-    needed: u8,
 }
 
 impl FailingSetups {
-    /// Creates the case from the failing `a`, `b` and `c` bits and the needed
-    /// `a`, `b`, `c` and `d` bits.
-    pub(in super::super) fn new(failing: u8, needed: u8) -> Self {
-        Self { failing, needed }
+    /// Creates the case from the failing `a`, `b` and `c` bits.
+    pub(in super::super) fn new(failing: u8) -> Self {
+        Self { failing }
     }
 
     /// Returns whether setup `n` fails by itself. Setup `d` never does.
@@ -34,7 +37,7 @@ impl FailingSetups {
 
     /// Builds the setups, with `d` after `a`.
     fn build_failing_setups(&self) -> Vec<SetupRecipe> {
-        ["a", "b", "c", "d"]
+        NAMES
             .iter()
             .enumerate()
             .map(|(n, name)| {
@@ -56,40 +59,37 @@ impl FailingSetups {
             .collect()
     }
 
-    /// Returns the names of the needed setups.
-    fn needed_setup_names(&self) -> Vec<&'static str> {
-        let names = ["a", "b", "c", "d"];
-        let picked = names.iter().enumerate();
-        picked
-            .filter(|(n, _)| self.needed & (1_u8 << n) != 0)
-            .map(|(_, name)| *name)
-            .collect()
-    }
-
-    /// Waits for the needed setups. The wait fails when a needed setup is
-    /// broken.
-    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
-        let repo = TestRepo::new()?;
-        let wanted = self.needed_setup_names();
-        let running =
-            repo.start_setups(self.build_failing_setups(), &wanted)?;
-        let result = running.wait_for(&pick_caps(&wanted)).await;
-        let position =
-            |name: &str| ["a", "b", "c", "d"].iter().position(|x| *x == name);
-        let should_fail = wanted
+    /// Waits for the setups that the bits of `needed` pick, which fails when
+    /// one of them is broken.
+    async fn check_selection(&self, running: &RunningSetups, needed: u8) {
+        let picked: Vec<usize> = (0..NAMES.len())
+            .filter(|n| needed & (1_u8 << n) != 0)
+            .collect();
+        let wanted: Vec<&str> = picked
             .iter()
-            .filter_map(|name| position(name))
-            .any(|n| self.ends_failed(n));
+            .filter_map(|n| NAMES.get(*n).copied())
+            .collect();
+        let result = running.wait_for(&pick_caps(&wanted)).await;
+        let should_fail = picked.iter().any(|n| self.ends_failed(*n));
         assert_eq!(result.is_err(), should_fail);
         if let Err(failed) = result {
-            assert!(
-                position(&failed.capability.0)
-                    .is_some_and(|n| self.ends_failed(n))
-            );
-            let inherited = failed.capability.0 == "d";
-            let said = failed.reason.clone().contains("`a` failed first");
-            assert_eq!(said, inherited);
+            let name = failed.capability.0.as_str();
+            let culprit = picked
+                .iter()
+                .any(|n| NAMES.get(*n) == Some(&name) && self.ends_failed(*n));
+            assert!(culprit);
+            let said = failed.reason.contains("`a` failed first");
+            assert_eq!(said, name == "d");
         }
+    }
+
+    /// Starts the four setups once and waits for every selection of them.
+    pub(in super::super) async fn run_case(&self) -> io::Result<()> {
+        let repo = TestRepo::new()?;
+        let running = repo.start_setups(self.build_failing_setups(), &NAMES)?;
+        let checks =
+            (1_u8..16).map(|needed| self.check_selection(&running, needed));
+        join_all(checks).await;
         Ok(())
     }
 }

@@ -8,9 +8,9 @@ use super::support::{FailingSetups, block_on_future};
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_setup_fails_only_the_readiness_that_includes_it() {
     check!()
-        .with_generator((0_u8..8, 1_u8..16))
+        .with_generator(0_u8..8)
         .exhaustive()
-        .for_each(|(failing, needed)| {
-            block_on_future(FailingSetups::new(*failing, *needed).run_case())
+        .for_each(|failing| {
+            block_on_future(FailingSetups::new(*failing).run_case())
         });
 }

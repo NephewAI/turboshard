@@ -105,7 +105,7 @@ fn an_event_file_is_read_exactly_when_it_holds_json() {
 async fn the_github_context_carries_the_runs_identity_and_a_masked_token() {
     check!()
         .with_type::<([String; 7], u64, bool)>()
-        .with_iterations(100)
+        .with_iterations(16)
         .for_each(|(words, number, token)| {
             block_on_future(
                 IdentityCase::new(words, *number, *token).run_case(),

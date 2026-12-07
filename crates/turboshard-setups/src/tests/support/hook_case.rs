@@ -23,32 +23,31 @@ const POST: [&str; 4] = [
     "  post-if: fromJSON('{')\n",
 ];
 
-/// The hooks of a node action: its two conditions and which phase fails.
+/// The phase that exits with 1 in each of the three setups of a case: none,
+/// `pre` and `post`.
+const FAILS: [&str; 3] = ["none", "pre", "post"];
+
+/// The names of the three setups, in the order of `FAILS`.
+const NAMES: [&str; 3] = ["hooks0", "hooks1", "hooks2"];
+
+/// The hooks of a node action: its two conditions, run in three setups in which
+/// no phase, `pre` and `post` fail.
 pub(in super::super) struct HookCase {
     /// Which `pre-if` is written: none, `true`, `false` or `success()`.
     pre_if: usize,
     /// Which `post-if` is written: none, `true`, `false` or one that fails when
     /// read.
     post_if: usize,
-    /// Which phase exits with 1: none, `pre` or `post`.
-    fail: usize,
 }
 
 impl HookCase {
-    /// Creates the hooks picked by three indexes.
-    pub(in super::super) fn new(
-        pre_if: usize,
-        post_if: usize,
-        fail: usize,
-    ) -> Self {
-        Self {
-            pre_if,
-            post_if,
-            fail,
-        }
+    /// Creates the hooks picked by two indexes.
+    pub(in super::super) fn new(pre_if: usize, post_if: usize) -> Self {
+        Self { pre_if, post_if }
     }
 
-    /// Writes the action: its metadata and one script per phase.
+    /// Writes the action: its metadata and one script per phase, which prints
+    /// its name and the failing phase.
     fn write_hook_action(&self, repo: &TestRepo) -> io::Result<()> {
         let yaml = format!(
             concat!(
@@ -60,37 +59,31 @@ impl HookCase {
             POST.get(self.post_if).unwrap_or(&"")
         );
         repo.write_file(".github/actions/hooks/action.yml", &yaml)?;
-        for phase in ["pre", "main", "post"] {
+        ["pre", "main", "post"].iter().try_for_each(|phase| {
             let js = format!(
                 concat!(
-                    "console.log('HOOK {phase}');\n",
+                    "console.log('HOOK {phase} ' + process.env.INPUT_FAIL);\n",
                     "if (process.env.INPUT_FAIL === '{phase}') ",
                     "process.exit(1);\n"
                 ),
                 phase = phase
             );
-            repo.write_file(&format!(".github/actions/hooks/{phase}.js"), &js)?;
-        }
-        Ok(())
+            repo.write_file(&format!(".github/actions/hooks/{phase}.js"), &js)
+        })
     }
 
-    /// Returns whether `pre` runs, which is the case unless its `pre-if` is
-    /// false.
-    fn is_pre_run(&self) -> bool {
-        self.pre_if != 2
+    /// Returns whether the setup that fails in phase `fail` fails, which is the
+    /// case when `pre` runs and fails.
+    fn fails_in_pre(&self, fail: usize) -> bool {
+        self.pre_if != 2 && fail == 1
     }
 
-    /// Returns whether the setup fails, which is the case when `pre` runs and
-    /// fails.
-    fn fails_in_pre(&self) -> bool {
-        self.is_pre_run() && self.fail == 1
-    }
-
-    /// Returns what the post step ends as, when one is registered.
-    fn post_result(&self) -> Option<PostResult> {
+    /// Returns what the post step of the setup that fails in phase `fail` ends
+    /// as, when one is registered.
+    fn post_result(&self, fail: usize) -> Option<PostResult> {
         let failed = |text: &str| PostResult::Failed(text.into());
-        Some(match (self.post_if, self.fail) {
-            _ if self.fails_in_pre() => return None,
+        Some(match (self.post_if, fail) {
+            _ if self.fails_in_pre(fail) => return None,
             (2, _) => PostResult::Skipped,
             (3, _) => failed("an expression"),
             (_, 2) => failed("post"),
@@ -98,44 +91,56 @@ impl HookCase {
         })
     }
 
-    /// Runs the action, finishes the shard and checks every phase.
+    /// Builds the three setups of the action, one per failing phase.
+    fn build_hook_setups() -> io::Result<Vec<SetupRecipe>> {
+        FAILS
+            .iter()
+            .zip(NAMES)
+            .map(|(input, name)| {
+                SetupRecipe::from_local_action(
+                    name,
+                    ".github/actions/hooks",
+                    &[("fail", input)],
+                )
+            })
+            .collect()
+    }
+
+    /// Runs the three setups, finishes the shard and checks every phase.
     pub(in super::super) async fn run_case(&self) -> io::Result<()> {
         let repo = TestRepo::new()?;
         self.write_hook_action(&repo)?;
-        let fail = ["none", "pre", "post"]
-            .get(self.fail)
-            .copied()
-            .unwrap_or("none");
-        let setup = SetupRecipe::from_local_action(
-            "hooks",
-            ".github/actions/hooks",
-            &[("fail", fail)],
-        )?;
-        let running = repo.start_setups(vec![setup], &["hooks"])?;
-        let waited = running.wait_for(&pick_caps(&["hooks"])).await;
-        assert_eq!(waited.is_err(), self.fails_in_pre());
-        let outcomes = running.finish_posts(ConditionStatus::Success).await;
-        let results: Vec<PostResult> =
-            outcomes.into_iter().map(|o| o.result).collect();
-        let want: Vec<PostResult> = self.post_result().into_iter().collect();
-        assert_eq!(results.len(), want.len());
-        for (got, want) in results.iter().zip(&want) {
-            assert_eq!(
-                std::mem::discriminant(got),
-                std::mem::discriminant(want)
-            );
+        let running = repo.start_setups(Self::build_hook_setups()?, &NAMES)?;
+        for (fail, name) in NAMES.iter().enumerate() {
+            let waited = running.wait_for(&pick_caps(&[name])).await;
+            assert_eq!(waited.is_err(), self.fails_in_pre(fail));
         }
-        self.verify_printed_phases(&repo.printed_output());
+        let outcomes = running.finish_posts(ConditionStatus::Success).await;
+        let printed = repo.printed_output();
+        NAMES.iter().enumerate().for_each(|(fail, name)| {
+            let got = outcomes
+                .iter()
+                .filter(|outcome| outcome.capability.0 == **name)
+                .map(|outcome| std::mem::discriminant(&outcome.result));
+            let want = self
+                .post_result(fail)
+                .into_iter()
+                .map(|result| std::mem::discriminant(&result));
+            assert!(got.eq(want));
+            self.verify_printed_phases(&printed, fail);
+        });
         Ok(())
     }
 
-    /// Checks which phases printed.
-    fn verify_printed_phases(&self, printed: &str) {
-        let said = |phase: &str| printed.contains(&format!("HOOK {phase}"));
-        assert_eq!(said("pre"), self.is_pre_run());
-        assert_eq!(said("main"), !self.fails_in_pre());
+    /// Checks which phases printed for the setup that fails in phase `fail`.
+    fn verify_printed_phases(&self, printed: &str, fail: usize) {
+        let input = FAILS.get(fail).copied().unwrap_or("none");
+        let said =
+            |phase: &str| printed.contains(&format!("HOOK {phase} {input}"));
+        assert_eq!(said("pre"), self.pre_if != 2);
+        assert_eq!(said("main"), !self.fails_in_pre(fail));
         let post = matches!(
-            self.post_result(),
+            self.post_result(fail),
             Some(PostResult::Succeeded | PostResult::Failed(_))
         ) && self.post_if != 3;
         assert_eq!(said("post"), post);
