@@ -38,7 +38,9 @@ fn any_other_command_text_is_an_input_error_naming_it() {
         let parsed = CommandName::try_from(&environment.inputs);
         match (parsed, run.command.as_deref()) {
             (Err(EnvironmentError::NoCommand), None) => {}
-            (Err(EnvironmentError::NoCommand), Some(t)) => assert!(t.is_empty()),
+            (Err(EnvironmentError::NoCommand), Some(t)) => {
+                assert!(t.is_empty())
+            }
             (Err(EnvironmentError::UnknownCommand { given }), Some(text)) => {
                 assert!(!valid && given.as_str() == text);
             }

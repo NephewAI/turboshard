@@ -6,7 +6,7 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    EnvVar, InputText, ShardTemplate, TaskKey, TemplateContext, PlanError,
+    EnvVar, InputText, PlanError, ShardTemplate, TaskKey, TemplateContext,
 };
 
 /// Task ids an overlay skips: listed, or a template that renders to a list.

@@ -32,7 +32,10 @@ impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
         let root = root.to_path_buf();
         let turbo_root = AbsoluteSystemPathBuf::try_from(root.as_path())
             .wrap_err_with(|| {
-                format!("the checkout {} isn't an absolute path", root.display())
+                format!(
+                    "the checkout {} isn't an absolute path",
+                    root.display()
+                )
             })?;
         let temp = environment
             .runner

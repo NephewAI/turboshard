@@ -13,8 +13,8 @@ use turboshard_plan::{ReportCount, TaskHash, TaskKey, TaskList};
 
 use super::run_reader::RunReader;
 use super::{LoadOptions, LoadedGraph};
-use crate::cache::RemoteCache;
 use crate::TurboError;
+use crate::cache::RemoteCache;
 
 /// Differing tasks a walk disagreement names.
 const FIRST_DIFFERING: usize = 5;

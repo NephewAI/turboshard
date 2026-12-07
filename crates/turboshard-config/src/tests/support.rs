@@ -2,9 +2,7 @@
 
 use serde_json::{Value, json};
 
-use crate::{
-    ConfigError, ConfigSource, LoadedConfig, RawConfig,
-};
+use crate::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
 
 mod name_checks;
 mod repo_config;

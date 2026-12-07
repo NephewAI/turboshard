@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use turboshard_plan::CapName;
 
 use super::check_place::CheckPlace;
-use crate::InvalidSetupError;
 use super::setup_checker::SetupChecker;
+use crate::InvalidSetupError;
 use crate::setup_recipe::SetupRecipe;
 use crate::step_spec::StepSpec;
 use turboshard_config::StepId;

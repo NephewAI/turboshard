@@ -3,9 +3,7 @@
 use bolero::check;
 
 use crate::SetupError;
-use crate::protocol::{
-    AnnotationLevel, RunAnnotation, RunnerProtocol,
-};
+use crate::protocol::{AnnotationLevel, RunAnnotation, RunnerProtocol};
 
 #[test]
 fn an_annotation_is_one_line_naming_its_message() {

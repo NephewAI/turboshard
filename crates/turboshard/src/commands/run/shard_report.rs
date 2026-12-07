@@ -1,7 +1,7 @@
 //! What a shard tells the runner: annotations, summary and output.
 
-use turboshard_setups::SetupError;
 use std::io::Write;
+use turboshard_setups::SetupError;
 
 use askama::Template;
 use turboshard_plan::ShardName;

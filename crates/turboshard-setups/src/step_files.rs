@@ -24,7 +24,9 @@ pub(crate) struct StepFiles {
 
 impl StepFiles {
     /// Fresh, empty files in a new directory under `temp`.
-    pub(crate) async fn create_in_temp(temp: &Path) -> Result<Self, SetupError> {
+    pub(crate) async fn create_in_temp(
+        temp: &Path,
+    ) -> Result<Self, SetupError> {
         let made = format!("create a directory in {}", temp.display());
         let parent = temp.to_owned();
         let dir = tokio::task::spawn_blocking(move || {
@@ -99,13 +101,9 @@ impl StepFiles {
     /// The text of one of the files.
     async fn read_text_file(&self, name: &str) -> Result<String, SetupError> {
         let path = self.file_in_dir(name);
-        let bytes =
-            tokio::fs::read(&path)
-                .await
-                .map_err(SetupError::from_io_context(format!(
-                    "read {}",
-                    path.display()
-                )))?;
+        let bytes = tokio::fs::read(&path).await.map_err(
+            SetupError::from_io_context(format!("read {}", path.display())),
+        )?;
         Ok(String::from_utf8_lossy(&bytes).into_owned())
     }
 

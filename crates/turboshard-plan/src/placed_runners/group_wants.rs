@@ -6,9 +6,9 @@ use std::time::Duration;
 
 use super::ShardPlacer;
 use crate::duration::round_up_seconds;
+use crate::error::PlanError;
 use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
 use crate::names::JobGroup;
-use crate::error::PlanError;
 use crate::plan_note::PlanNote;
 use crate::routing_class::RoutingClass;
 use crate::runner_count::RunnerCount;

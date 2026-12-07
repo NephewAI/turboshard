@@ -9,12 +9,12 @@ use github_actions_models::action::Runs;
 
 use super::composite_action::CompositeAction;
 use super::{ActionInfo, ActionInputs, SetupRun, SetupStep, StepOutputs};
-use crate::action_dir::ActionDir;
 use crate::InvalidSetupError;
+use crate::SetupError;
+use crate::action_dir::ActionDir;
 use crate::fetch::RemoteAction;
 use crate::fetch::RepoSlug;
 use crate::node_action::NodeRuntime;
-use crate::SetupError;
 use crate::setup_recipe::ActionTarget;
 
 /// A `uses:` step.

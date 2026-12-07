@@ -1,7 +1,7 @@
 //! The steps that run while turbo hashes: graph, recent plan, fleet probes.
 
-use turboshard_turbo::TurboError;
 use std::collections::BTreeMap;
+use turboshard_turbo::TurboError;
 
 use tracing::Instrument as _;
 use turboshard_plan::{FreeRunners, PoolName};
@@ -13,9 +13,7 @@ use crate::commands::CheckoutWorkspace;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
-use turboshard_turbo::graph::{
-    LoadOptions, LoadedGraph, TaskGraph,
-};
+use turboshard_turbo::graph::{LoadOptions, LoadedGraph, TaskGraph};
 
 /// What GitHub said while turbo hashed, and the client to ask it more.
 pub(super) struct GitHubView {

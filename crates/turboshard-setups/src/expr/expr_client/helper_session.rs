@@ -46,7 +46,8 @@ impl HelperSession {
             .map_err(|error| InvalidSetupError::from_helper_failure(&error))?;
         let stdin = process.stdin.take();
         let stdout = process.stdout.take();
-        let no_pipes = InvalidSetupError::from_helper_failure("no pipes to the helper");
+        let no_pipes =
+            InvalidSetupError::from_helper_failure("no pipes to the helper");
         let (stdin, stdout) = stdin.zip(stdout).ok_or(no_pipes)?;
         Ok(Self {
             _process: process,
@@ -98,7 +99,9 @@ impl<T> HelperReply<T> {
     fn into_result(self) -> Result<T, InvalidSetupError> {
         match self {
             Self::Ok(value) => Ok(value),
-            Self::Error(reason) => Err(InvalidSetupError::ExprRejected { reason }),
+            Self::Error(reason) => {
+                Err(InvalidSetupError::ExprRejected { reason })
+            }
         }
     }
 }

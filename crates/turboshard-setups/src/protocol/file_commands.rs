@@ -57,10 +57,7 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
     }
 
     /// Appends Markdown to the step summary, ending it with a line break.
-    pub fn append_summary(
-        &mut self,
-        markdown: &str,
-    ) -> Result<(), SetupError> {
+    pub fn append_summary(&mut self, markdown: &str) -> Result<(), SetupError> {
         let text = markdown;
         let ending = if text.ends_with('\n') { "" } else { "\n" };
         Ok(self

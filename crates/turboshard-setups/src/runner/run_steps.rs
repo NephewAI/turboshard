@@ -6,8 +6,8 @@ use super::script_step::ScriptStep;
 use super::settled_step::SettledStep;
 use super::uses_step::UsesStep;
 use super::{SetupRun, SetupStep, StepFrame, StepOutputs};
-use crate::expr::{ConditionStatus, ExprContext};
 use crate::SetupError;
+use crate::expr::{ConditionStatus, ExprContext};
 use crate::step_spec::{StepSpec, StepWork};
 
 impl SetupRun {

@@ -1,7 +1,7 @@
 //! Checks that every variable and capability a template names is defined.
 
-use crate::names::InputText;
 use crate::error::PlanError;
+use crate::names::InputText;
 use crate::prepared_request::PreparedRequest;
 use crate::runner_pool::RunsOn;
 use crate::shard_template::{ShardTemplate, TemplateVar};

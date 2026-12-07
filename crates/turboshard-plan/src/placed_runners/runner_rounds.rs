@@ -2,8 +2,8 @@
 
 use super::ShardPlacer;
 use super::group_wants::GroupWants;
-use crate::names::JobGroup;
 use crate::error::PlanError;
+use crate::names::JobGroup;
 use crate::routing_class::RoutingClass;
 
 impl ShardPlacer<'_> {

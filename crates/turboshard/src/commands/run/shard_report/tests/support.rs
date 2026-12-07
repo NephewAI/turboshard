@@ -1,15 +1,13 @@
 //! Shared by the report's properties.
 
-use turboshard_setups::SetupError;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, ShardName, TaskKey};
+use turboshard_setups::SetupError;
 use turboshard_setups::StepOutput;
 
 use super::super::ShardReport;
 use turboshard_setups::FailedSetupError;
-use turboshard_setups::protocol::{
-    EntryFile, NameComparison, RunnerProtocol,
-};
+use turboshard_setups::protocol::{EntryFile, NameComparison, RunnerProtocol};
 use turboshard_turbo::summary::TaskExitCode;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution};
 

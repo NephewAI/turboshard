@@ -5,9 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
-    OverlayName, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TagRules, TemplateContext, PlanError, TemplateVars,
-    UnitRules, WeightRules,
+    OverlayName, PlanError, PoolName, RunContext, SelectSettings, ShardIndex,
+    ShardProfile, TagRules, TemplateContext, TemplateVars, UnitRules,
+    WeightRules,
 };
 
 mod fleet_probe;

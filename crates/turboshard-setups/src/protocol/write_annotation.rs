@@ -4,8 +4,8 @@ use std::io::Write;
 
 use super::RunnerProtocol;
 use super::annotation_level::AnnotationLevel;
-use crate::SetupError;
 use super::run_annotation::RunAnnotation;
+use crate::SetupError;
 
 impl<L: Write, F: Write> RunnerProtocol<L, F> {
     /// Shows an annotation of the given level.

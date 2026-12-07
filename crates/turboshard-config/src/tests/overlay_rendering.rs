@@ -1,7 +1,7 @@
 //! Overlays render their task ids, or fail on a word that is no id.
 
 use bolero::check;
-use turboshard_plan::{RunContext, PlanError, TemplateVars, VarValue};
+use turboshard_plan::{PlanError, RunContext, TemplateVars, VarValue};
 
 use super::support::CaseError;
 use crate::RawConfig;

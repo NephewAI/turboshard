@@ -1,9 +1,9 @@
 //! A file command's file read entry by entry.
 
 use super::FileEntry;
+use crate::SetupError;
 use crate::protocol::SourceLine;
 use crate::protocol::entry_name::EntryName;
-use crate::SetupError;
 
 /// Reads a file command's file entry by entry, the way the runner does.
 pub(super) struct EntryReader<'a> {
@@ -25,10 +25,7 @@ impl<'a> EntryReader<'a> {
     }
 
     /// The entry of a `name=value` line.
-    fn parse_pair(
-        index: usize,
-        line: &str,
-    ) -> Result<FileEntry, SetupError> {
+    fn parse_pair(index: usize, line: &str) -> Result<FileEntry, SetupError> {
         let bad = || SetupError::BadEntry {
             line: Self::number_line(index),
             text: String::from(line),

@@ -1,8 +1,8 @@
 //! The shard's setups and tasks, started, run and finished.
 
-use turboshard_turbo::TurboError;
 use std::io;
 use std::sync::Arc;
+use turboshard_turbo::TurboError;
 
 use eyre::WrapErr as _;
 use turboshard_plan::{EnvVar, Rendered};

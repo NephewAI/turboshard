@@ -7,13 +7,13 @@ use turboshard_plan::CapName;
 
 use super::capability_scope::CapabilityScope;
 use super::expr::ConditionStatus;
-use crate::SetupError;
 use super::run_log::RunLog;
 use super::runner::{SetupRun, SharedSetupState, StepFrame};
 use super::settled_setup::{SettledSetup, SetupFuture};
 use super::setup_recipe::SetupRecipe;
 use super::setup_timing::SetupTiming;
 use super::step_spec::StepSpec;
+use crate::SetupError;
 use crate::failed_setup_error::FailedSetupError;
 use crate::setup_exports::SetupExports;
 

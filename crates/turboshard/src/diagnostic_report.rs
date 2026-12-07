@@ -30,7 +30,9 @@ impl DiagnosticReport<'_> {
     }
 
     /// The diagnostic with source spans that a report was made from.
-    pub(crate) fn find_located(report: &eyre::Report) -> Option<DiagnosticReport<'_>> {
+    pub(crate) fn find_located(
+        report: &eyre::Report,
+    ) -> Option<DiagnosticReport<'_>> {
         let config = report.downcast_ref::<ConfigError>();
         let setups = report.downcast_ref::<LocatedCheckErrors>();
         let tag = report.downcast_ref::<RefusedTagError>();

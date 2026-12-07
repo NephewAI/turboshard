@@ -56,7 +56,9 @@ impl ActionInputs {
     /// assert_eq!(example.defer_to, Some(45));
     /// assert!(example.force);
     /// ```
-    pub fn parse_into<T: DeserializeOwned>(&self) -> Result<T, EnvironmentError> {
+    pub fn parse_into<T: DeserializeOwned>(
+        &self,
+    ) -> Result<T, EnvironmentError> {
         let given = self
             .0
             .iter()

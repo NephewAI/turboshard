@@ -6,8 +6,8 @@ use serde::Deserialize;
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::CapName;
 
-use super::setup_timing::SetupTiming;
 use super::CapabilityDefinition;
+use super::setup_timing::SetupTiming;
 use crate::ConfigError;
 use crate::must_be_true::MustBeTrue;
 use crate::setup_step::SetupStep;

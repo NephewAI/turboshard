@@ -4,8 +4,8 @@ mod support;
 
 use bolero::check;
 use turboshard_plan::{ShardName, TaskKey};
-use turboshard_setups::StepOutput;
 use turboshard_setups::SetupError;
+use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::EntryName;
 use turboshard_turbo::summary::{SummaryTask, TaskExecution, TaskExitCode};
 

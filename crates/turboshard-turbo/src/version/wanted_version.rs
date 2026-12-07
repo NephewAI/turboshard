@@ -2,8 +2,8 @@
 
 use turborepo_repository::package_json::PackageJson;
 
-use crate::TurboError;
 use super::pin_source::PinSource;
+use crate::TurboError;
 
 /// The turbo dependency a package.json asks for.
 pub(super) struct WantedVersion {

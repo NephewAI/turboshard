@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use bolero::check;
 
 use super::{EntryFile, NameComparison};
+use crate::SetupError;
 use crate::protocol::SourceLine;
 use crate::protocol::entry_name::EntryName;
-use crate::SetupError;
 
 #[test]
 fn name_value_lines_read_with_the_last_write_winning() {

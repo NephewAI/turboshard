@@ -7,8 +7,8 @@ mod file_commands;
 mod file_entry;
 mod live_protocol;
 mod path_file;
-mod runner_file;
 mod run_annotation;
+mod runner_file;
 mod source_position;
 mod write_annotation;
 
@@ -18,8 +18,8 @@ pub use self::entry_name::{EntryName, EntryNameError};
 pub use self::file_entry::{EntryFile, FileEntry, NameComparison};
 pub use self::live_protocol::LiveProtocol;
 pub use self::path_file::PathFile;
-pub use self::runner_file::RunnerFile;
 pub use self::run_annotation::RunAnnotation;
+pub use self::runner_file::RunnerFile;
 pub use self::source_position::{SourceColumn, SourceLine};
 
 /// The runner's protocol over a log and its file commands.

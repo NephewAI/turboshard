@@ -8,9 +8,9 @@ use github_actions_models::action::Composite;
 use super::{
     ActionInfo, ActionInputs, SetupRun, SetupStep, StepFrame, StepOutputs,
 };
+use crate::SetupError;
 use crate::action_dir::ActionDir;
 use crate::expr::ConditionStatus;
-use crate::SetupError;
 use crate::protocol::EntryName;
 use crate::step_record::StepMap;
 use crate::step_spec::StepSpec;
@@ -64,8 +64,7 @@ impl CompositeAction<'_> {
         let wanted = (self.action.action.outputs.iter())
             .filter_map(|(name, out)| out.value.as_ref().map(|v| (name, v)));
         let pairs = try_join_all(wanted.map(|(name, value)| async move {
-            let name =
-                name.parse::<EntryName>().map_err(SetupError::from)?;
+            let name = name.parse::<EntryName>().map_err(SetupError::from)?;
             Ok::<_, SetupError>((name, cx.interpolate_text(value).await?))
         }))
         .await?;

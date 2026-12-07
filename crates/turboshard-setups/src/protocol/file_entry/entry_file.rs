@@ -5,8 +5,8 @@ use std::str::FromStr;
 
 use super::entry_reader::EntryReader;
 use super::{FileEntry, NameComparison};
-use crate::protocol::entry_name::EntryName;
 use crate::SetupError;
+use crate::protocol::entry_name::EntryName;
 
 /// The entries of a `GITHUB_OUTPUT`, `GITHUB_ENV` or `GITHUB_STATE` file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

@@ -4,9 +4,9 @@ use std::collections::BTreeSet;
 use turboshard_config::StepId;
 
 use super::check_place::CheckPlace;
-use crate::InvalidSetupError;
 use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
+use crate::InvalidSetupError;
 use crate::setup_recipe::{ActionTarget, SetupRecipe};
 use crate::step_spec::{StepSpec, StepWork};
 use turboshard_config::ActionRef;

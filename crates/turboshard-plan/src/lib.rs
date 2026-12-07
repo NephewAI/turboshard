@@ -5,13 +5,13 @@ mod cache;
 mod capability_set;
 mod duration;
 mod env_overlay;
+mod error;
 mod free_fleet;
 mod matrix_entry;
 mod max_runners;
 mod names;
 mod no_strays;
 mod placed_runners;
-mod error;
 mod plan_layout;
 mod plan_note;
 mod plan_request;
@@ -45,6 +45,7 @@ mod tests;
 pub use cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use capability_set::{CapabilityKind, CapabilitySet};
 pub use env_overlay::{EnvOverlay, EnvTemplates, OverlayMap};
+pub use error::{PlanError, UnservedTask};
 pub use free_fleet::{
     FreeFleet, FreeRunners, ProbeResult, RunnerConnection, RunnerJobState,
     RunnerReserve, RunnerState,
@@ -52,7 +53,6 @@ pub use free_fleet::{
 pub use matrix_entry::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
 pub use max_runners::{MATRIX_LIMIT, MaxError, MaxRunners};
 pub use names::*;
-pub use error::{PlanError, UnservedTask};
 pub use plan_note::PlanNote;
 pub use task_explanation::{PlanStep, StepReason, TaskExplanation};
 pub use template_context::{
@@ -79,9 +79,7 @@ pub use shard_profile::{
     BadSpeedError, CpuCount, RamPerCpu, RunnerRam, RunnerSpeed, ShardProfile,
     TaskConcurrency, TaskWorkers,
 };
-pub use shard_template::{
-    ShardTemplate, TemplatePart, TemplateVar,
-};
+pub use shard_template::{ShardTemplate, TemplatePart, TemplateVar};
 pub use shard_unit::{ShardUnit, UnitIndex};
 pub use tag_rules::{TagRule, TagRules};
 pub use task::{

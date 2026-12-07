@@ -3,13 +3,13 @@
 mod action_dir;
 mod capability_scope;
 mod check;
+mod error;
 mod expr;
 mod failed_setup_error;
 mod fetch;
 mod launch_setups;
 mod node_action;
 pub mod protocol;
-mod error;
 mod run_log;
 mod runner;
 mod script_shell;
@@ -39,14 +39,13 @@ pub use error::{InvalidSetupError, SetupError};
 pub use expr::{ConditionStatus, ContextName};
 pub use failed_setup_error::FailedSetupError;
 pub use fetch::{
-    DownloadError, NameError, RepoName, RepoOwner, RepoSlug,
-    RepoZipball, SlugError, ZipballSource,
+    DownloadError, NameError, RepoName, RepoOwner, RepoSlug, RepoZipball,
+    SlugError, ZipballSource,
 };
 pub use node_action::{PostOutcome, PostResult};
 pub use setup_contexts::{
-    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber,
-    RunnerArch, RunnerContext, RunnerDebug, RunnerOs, RunnerValueError,
-    SetupContexts,
+    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber, RunnerArch,
+    RunnerContext, RunnerDebug, RunnerOs, RunnerValueError, SetupContexts,
 };
 pub use setup_exports::SetupExports;
 pub use setup_recipe::SetupRecipe;

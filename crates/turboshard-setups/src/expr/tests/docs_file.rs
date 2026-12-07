@@ -3,8 +3,8 @@
 use serde::Deserialize;
 use serde_json::Value;
 
-use crate::expr::expr_client::HelperMode;
 use crate::InvalidSetupError;
+use crate::expr::expr_client::HelperMode;
 use crate::expr::{ConditionStatus, ExprContext};
 
 /// One documented example.
@@ -79,7 +79,9 @@ impl DocsCase {
                 .evaluate_value::<Value>(text)
                 .await
                 .err()
-                .filter(|error| matches!(error, InvalidSetupError::ExprRejected { .. }))
+                .filter(|error| {
+                    matches!(error, InvalidSetupError::ExprRejected { .. })
+                })
                 .map(|_| Value::Bool(true)),
             CaseMode::Condition => cx
                 .ask_helper(HelperMode::Condition, text)

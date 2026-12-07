@@ -4,8 +4,8 @@ use bolero::check;
 use uuid::Uuid;
 
 use super::{EntryFile, FileEntry};
-use crate::protocol::entry_name::EntryName;
 use crate::SetupError;
+use crate::protocol::entry_name::EntryName;
 
 #[test]
 fn no_output_value_can_end_its_entry_early() {

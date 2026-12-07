@@ -22,16 +22,23 @@ impl ActionMetadata<'_> {
         let text = std::str::from_utf8(self.0);
         let right =
             match (text.is_ok(), ActionDir::read_action_file(dir.path())) {
-                (false, Err(error @ InvalidSetupError::ActionUnreadable { .. }))
-                | (true, Err(error @ InvalidSetupError::ActionInvalid { .. })) => {
-                    error.to_string().contains(&shown)
-                }
+                (
+                    false,
+                    Err(error @ InvalidSetupError::ActionUnreadable { .. }),
+                )
+                | (
+                    true,
+                    Err(error @ InvalidSetupError::ActionInvalid { .. }),
+                ) => error.to_string().contains(&shown),
                 (true, Ok(found)) => found.dir == dir.path(),
                 _ => false,
             };
         assert!(right);
         let missing = ActionDir::read_action_file(&dir.path().join("none"));
-        assert!(matches!(missing, Err(InvalidSetupError::ActionMissing { .. })));
+        assert!(matches!(
+            missing,
+            Err(InvalidSetupError::ActionMissing { .. })
+        ));
         Ok(())
     }
 }

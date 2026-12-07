@@ -2,8 +2,8 @@
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::PlanError;
 use std::collections::BTreeMap;
+use turboshard_plan::PlanError;
 
 use super::support::{TagHome, TagPlace, TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;

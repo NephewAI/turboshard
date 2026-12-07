@@ -8,9 +8,9 @@ use std::collections::BTreeMap;
 use indexmap::IndexMap;
 use serde::Serialize;
 
+use crate::error::PlanError;
 use crate::matrix_entry::{GroupMatrices, MatrixEntry};
 use crate::names::{JobGroup, TaskHash};
-use crate::error::PlanError;
 use crate::plan_note::PlanNote;
 use crate::runner_shard::RunnerShard;
 use crate::shard_unit::ShardUnit;

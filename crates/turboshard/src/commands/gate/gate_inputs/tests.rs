@@ -37,7 +37,10 @@ fn results_without_a_plan_result_and_no_results_at_all_are_input_errors() {
             let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
             run_case_on_runtime(decided).ok().and_then(Result::err)
         };
-        let failed = |inputs: &GateInputs| refused(inputs).and_then(|report| report.downcast::<GateError>().ok());
+        let failed = |inputs: &GateInputs| {
+            refused(inputs)
+                .and_then(|report| report.downcast::<GateError>().ok())
+        };
         assert!(matches!(failed(&inputs), Some(GateError::NoPlanResult)));
         inputs.results = None;
         assert!(matches!(failed(&inputs), Some(GateError::NothingToJudge)));

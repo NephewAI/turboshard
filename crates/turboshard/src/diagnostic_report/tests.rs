@@ -51,7 +51,10 @@ fn a_failure_without_labels_raises_nothing_and_draws_its_message_once() {
         };
         let said = unknown.to_string();
         let report = tracing::subscriber::with_default(subscriber, || {
-            DiagnosticReport::build_failure_report(eyre::Report::new(unknown), NoColor::Requested)
+            DiagnosticReport::build_failure_report(
+                eyre::Report::new(unknown),
+                NoColor::Requested,
+            )
         });
         let shown = format!("{report:?}");
         assert_eq!(stream.written_text(), "");

@@ -9,8 +9,8 @@ use super::fixture_workspace::FixtureWorkspace;
 use super::git_clone::GitClone;
 use super::matrix_entries::build_package_entries;
 use super::test_failure::TestFailure;
-use crate::cache::CacheLookup;
 use crate::TurboError;
+use crate::cache::CacheLookup;
 use crate::graph::{GraphWalk, PackageManagerCheck, TaskGraph};
 use crate::readiness::CapabilityReadiness;
 use crate::shard::{

@@ -51,8 +51,10 @@ fn a_summary_that_is_missing_unreadable_or_not_json_says_which() {
         let outcome = root.map(|root| left.read_summary_back(root));
         let matched = matches!(
             (left, outcome),
-            (SummarySource::Nothing, Some(Err(TurboError::SummaryMissing)))
-                | (SummarySource::Directory, Some(Err(TurboError::Io(_))))
+            (
+                SummarySource::Nothing,
+                Some(Err(TurboError::SummaryMissing))
+            ) | (SummarySource::Directory, Some(Err(TurboError::Io(_))))
                 | (SummarySource::Junk(_), Some(Err(TurboError::Json(_)))),
         );
         assert!(matched, "{left:?}");

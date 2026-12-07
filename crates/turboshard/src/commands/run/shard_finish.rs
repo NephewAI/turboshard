@@ -67,6 +67,8 @@ impl ShardRun<'_> {
             return Err(mismatch.into());
         }
         let passed = failures == 0 && outcome.exit == ShardExit::Passed;
-        passed.then_some(()).ok_or_else(|| eyre::Report::msg(SHARD_FAILED))
+        passed
+            .then_some(())
+            .ok_or_else(|| eyre::Report::msg(SHARD_FAILED))
     }
 }

@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 use std::time::Duration;
 
 use crate::duration::sum_saturating;
-use crate::names::{CapName, JobGroup};
 use crate::error::{PlanError, UnservedTask};
+use crate::names::{CapName, JobGroup};
 use crate::prepared_request::PreparedRequest;
 use crate::shard_unit::ShardUnit;
 

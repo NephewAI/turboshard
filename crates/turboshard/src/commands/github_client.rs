@@ -30,6 +30,7 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
         let token = environment
             .github_token()
             .unwrap_or_else(|| SecretString::from(String::new()));
-        Self::new(&url, slug, token).wrap_err("couldn't build the GitHub client")
+        Self::new(&url, slug, token)
+            .wrap_err("couldn't build the GitHub client")
     }
 }

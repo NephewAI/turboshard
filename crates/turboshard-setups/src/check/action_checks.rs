@@ -4,9 +4,9 @@ use github_actions_models::action::Runs;
 use github_actions_models::common::If;
 
 use super::check_place::CheckPlace;
-use crate::InvalidSetupError;
 use super::setup_checker::SetupChecker;
 use super::step_scan::{ScanScope, StepScan};
+use crate::InvalidSetupError;
 use crate::action_dir::ActionDir;
 use crate::node_action::NodeRuntime;
 use crate::step_spec::StepSpec;
@@ -21,8 +21,7 @@ impl SetupChecker<'_> {
         let dir = match ActionDir::read_action_file(&dir) {
             Ok(dir) => dir,
             Err(error) => {
-                return self
-                    .report_problem(at, error);
+                return self.report_problem(at, error);
             }
         };
         let at = at.with_step(format!("$/{path}"));

@@ -15,7 +15,6 @@ use super::setup_step::SetupStep;
 mod raw_capability;
 mod setup_timing;
 
-
 /// A capability: exactly one of a host trait or steps.
 ///
 /// # Examples

@@ -8,7 +8,6 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use super::{TaskIndex, TaskKey, TurboTask};
 use crate::error::PlanError;
 
-
 /// The tasks ordered by key, each dependency another task's position.
 ///
 /// # Examples
@@ -50,9 +49,7 @@ fn list_in_range(
 
 impl TaskList {
     /// The tasks, when their keys ascend and every dependency is another task.
-    pub fn new(
-        tasks: Vec<(TaskKey, TurboTask)>,
-    ) -> Result<Self, PlanError> {
+    pub fn new(tasks: Vec<(TaskKey, TurboTask)>) -> Result<Self, PlanError> {
         let len = tasks.len();
         let pairs = tasks.iter().zip(tasks.iter().skip(1));
         let unordered = pairs

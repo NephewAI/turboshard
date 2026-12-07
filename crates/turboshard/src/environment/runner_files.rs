@@ -1,11 +1,9 @@
 //! Where the runner collects a step's file commands.
 
-use turboshard_setups::SetupError;
 use std::path::PathBuf;
+use turboshard_setups::SetupError;
 
-use turboshard_setups::protocol::{
-    LiveProtocol, RunnerProtocol,
-};
+use turboshard_setups::protocol::{LiveProtocol, RunnerProtocol};
 
 use super::captured_vars::CapturedVars;
 use super::known_var::KnownVar;

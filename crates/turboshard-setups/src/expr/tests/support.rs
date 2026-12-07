@@ -8,8 +8,8 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use crate::expr::expr_client::HelperMode;
 use crate::InvalidSetupError;
+use crate::expr::expr_client::HelperMode;
 use crate::expr::{ConditionStatus, ExprClient, ExprContext};
 use crate::tests::support::find_expression_helper;
 
@@ -91,8 +91,10 @@ impl ExprContext {
         let text = format!("${{{{ toJSON({expr}) }}}}");
         let json: String =
             self.ask_helper(HelperMode::Interpolate, &text).await?;
-        serde_json::from_str(&json).map_err(|error| InvalidSetupError::ExprHelper {
-            reason: error.to_string(),
+        serde_json::from_str(&json).map_err(|error| {
+            InvalidSetupError::ExprHelper {
+                reason: error.to_string(),
+            }
         })
     }
 }

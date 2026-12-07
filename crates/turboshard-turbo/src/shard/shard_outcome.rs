@@ -3,8 +3,8 @@
 use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::hash_mismatch::HashMismatch;
-use crate::TurboError;
 use super::shard_exit::ShardExit;
+use crate::TurboError;
 use crate::cache::FailedRecord;
 use crate::summary::{RunSummary, SummaryTask};
 

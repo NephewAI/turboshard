@@ -1,14 +1,14 @@
 //! The "Why this run failed" summary.
 
-use turboshard_setups::SetupError;
 use std::io::Write;
+use turboshard_setups::SetupError;
 
 use askama::Template;
 
 use super::TaskFailure;
 use crate::commands::run::{FailedTasks, MarkdownTable, TableCell};
 use turboshard_plan::MatrixEntry;
-use turboshard_setups::protocol::{RunnerProtocol};
+use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::cache::FailedRecord;
 
 /// The "Why this run failed" page: a table of failures, or why there is none.

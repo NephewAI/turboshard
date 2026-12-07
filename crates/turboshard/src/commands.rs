@@ -85,7 +85,9 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
     type Error = EnvironmentError;
 
     /// The command and its inputs, from the runner's `INPUT_*` variables.
-    fn try_from(environment: &ProcessEnvironment) -> Result<Self, EnvironmentError> {
+    fn try_from(
+        environment: &ProcessEnvironment,
+    ) -> Result<Self, EnvironmentError> {
         let inputs = &environment.inputs;
         match CommandName::try_from(inputs)? {
             CommandName::Plan => inputs.parse_into().map(Self::Plan),

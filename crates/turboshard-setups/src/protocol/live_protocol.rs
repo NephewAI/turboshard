@@ -4,8 +4,8 @@ use std::fs::{File, OpenOptions};
 use std::io;
 use std::path::Path;
 
-use super::RunnerProtocol;
 use super::RunnerFile;
+use super::RunnerProtocol;
 use crate::SetupError;
 
 /// The protocol on stdout and the runner's real files.

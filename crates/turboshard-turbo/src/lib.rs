@@ -1,7 +1,7 @@
 //! Turbo's graph, cache and shard run: the only crate that names its crates.
 
-mod error;
 pub mod cache;
+mod error;
 pub mod graph;
 #[cfg(feature = "mock")]
 pub mod mock;

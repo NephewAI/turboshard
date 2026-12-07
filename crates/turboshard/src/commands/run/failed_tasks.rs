@@ -1,7 +1,7 @@
 //! The failed tasks as the runner shows them: annotations and the output.
 
-use turboshard_setups::SetupError;
 use std::io::Write;
+use turboshard_setups::SetupError;
 
 use itertools::Itertools as _;
 use turboshard_setups::protocol::{

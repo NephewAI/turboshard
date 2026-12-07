@@ -5,8 +5,8 @@ use std::str::FromStr;
 
 use turboshard_plan::EnvVar;
 
-use crate::SetupError;
 use super::super::setup_exports::SetupExports;
+use crate::SetupError;
 use crate::protocol::{EntryFile, EntryName, NameComparison, PathFile};
 
 /// What a step wrote to its file commands.

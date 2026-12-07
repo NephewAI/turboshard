@@ -1,7 +1,7 @@
 //! How the shard and its setups ended.
 
-use turboshard_turbo::TurboError;
 use std::collections::BTreeSet;
+use turboshard_turbo::TurboError;
 
 use turboshard_plan::CapName;
 

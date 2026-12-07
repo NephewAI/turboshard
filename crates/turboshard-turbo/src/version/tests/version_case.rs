@@ -9,8 +9,8 @@ use bolero_generator::TypeGenerator;
 use turbopath::AbsoluteSystemPathBuf;
 
 use self::version_kinds::{LockfileKind, NamedVersion, SectionKind, SpecKind};
-use crate::tests::support::TestFailure;
 use crate::TurboError;
+use crate::tests::support::TestFailure;
 use crate::version::{PinSource, PinnedVersion};
 
 /// A repository root with a package.json and maybe a lockfile.

@@ -7,8 +7,8 @@ use turboshard_plan::CapName;
 
 use crate::expr::ContextName;
 use crate::fetch::{DownloadError, RepoSlug};
-use crate::protocol::{EntryName, RunnerFile, SourceLine};
 use crate::protocol::EntryNameError;
+use crate::protocol::{EntryName, RunnerFile, SourceLine};
 use crate::setup_waits::SetupCycle;
 
 /// What is wrong with a setup's text, found before or while it runs.

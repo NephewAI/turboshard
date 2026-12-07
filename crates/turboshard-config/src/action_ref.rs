@@ -12,7 +12,6 @@ use crate::ActionRefError;
 
 mod action_ref_schema;
 
-
 /// A local action, or a remote one pinned to a full commit SHA.
 ///
 /// # Examples

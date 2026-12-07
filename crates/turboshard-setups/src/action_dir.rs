@@ -6,7 +6,6 @@ use github_actions_models::action::Action;
 
 use crate::InvalidSetupError;
 
-
 /// An action's directory with its metadata.
 #[derive(Debug)]
 pub(crate) struct ActionDir {
@@ -18,7 +17,9 @@ pub(crate) struct ActionDir {
 
 impl ActionDir {
     /// Reads the metadata file of the action in `dir`.
-    pub(crate) fn read_action_file(dir: &Path) -> Result<Self, InvalidSetupError> {
+    pub(crate) fn read_action_file(
+        dir: &Path,
+    ) -> Result<Self, InvalidSetupError> {
         for name in ["action.yml", "action.yaml"] {
             let file = dir.join(name);
             if !file.is_file() {
