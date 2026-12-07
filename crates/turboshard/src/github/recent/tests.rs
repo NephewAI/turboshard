@@ -5,11 +5,11 @@ use std::time::Duration;
 mod listed;
 mod outage;
 
-/// The workflow every lookup asks about.
+/// The workflow file that every lookup asks about.
 const WORKFLOW: &str = ".github/workflows/ci.yml";
 
-/// The runs listing of that workflow, below the repository.
+/// The path of the runs listing of that workflow, below the repository's path.
 const RUNS: &str = "/actions/workflows/.github%2Fworkflows%2Fci.yml/runs";
 
-/// How long a lookup may take in all.
+/// How long a lookup may take in all, as a deadline.
 const BUDGET: Duration = Duration::from_millis(300);

@@ -1,4 +1,4 @@
-//! Properties of what a hit recorded.
+//! Properties of the durations that a cache hit records.
 
 use bolero::check;
 use turboshard_plan::TaskHash;

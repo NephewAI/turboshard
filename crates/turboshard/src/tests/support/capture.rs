@@ -5,7 +5,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use tracing_subscriber::fmt::MakeWriter;
 
-/// An in-memory writer whose clones share one buffer.
+/// An in-memory writer whose clones all share one buffer.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct CaptureBuffer(Arc<Mutex<Vec<u8>>>);
 
@@ -30,7 +30,7 @@ impl<'a> MakeWriter<'a> for CaptureBuffer {
 }
 
 impl CaptureBuffer {
-    /// Everything written so far, as text.
+    /// Returns everything that was written so far, as text.
     pub(crate) fn written_text(&self) -> String {
         let buffer = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         String::from_utf8_lossy(&buffer).into_owned()

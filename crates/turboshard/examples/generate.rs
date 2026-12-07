@@ -6,22 +6,22 @@ use askama::Template;
 use turboshard::ProcessEnvironment;
 use turboshard_config::RawConfig;
 
-/// The package's version, from the crate's.
+/// The version of the Pkl package, which is the crate's version.
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The package's `PklProject`.
+/// The package's `PklProject` file.
 #[derive(Template)]
 #[template(path = "pkl_project.pkl.askama", escape = "none")]
 struct PklProjectFile {
-    /// The package version.
+    /// The version of the Pkl package.
     release: &'static str,
 }
 
-/// The directory the files are written into.
+/// The directory that the files are written into.
 struct OutputDir(PathBuf);
 
 impl OutputDir {
-    /// The directory the first argument names, created.
+    /// Creates the directory that the first argument names and returns it.
     fn open_from_arguments() -> eyre::Result<Self> {
         let out = ProcessEnvironment::read_arguments()
             .into_iter()
@@ -31,7 +31,7 @@ impl OutputDir {
         Ok(Self(out))
     }
 
-    /// Writes a file of the directory.
+    /// Writes one file into the directory.
     fn write_file(&self, name: &str, text: String) -> eyre::Result<()> {
         Ok(std::fs::write(self.0.join(name), text)?)
     }

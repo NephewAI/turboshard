@@ -1,21 +1,22 @@
-//! The event fields turboshard reads.
+//! The names of the tracing event fields that become annotation parts, with
+//! their parsing.
 
 use std::str::FromStr;
 
-/// An event field turboshard reads.
+/// The name of a tracing event field that turboshard copies into an annotation.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(super) enum FieldName {
-    /// `message`.
+    /// The `message` field, which becomes the annotation text.
     Message,
-    /// `title`.
+    /// The `title` field, which becomes the annotation heading.
     Title,
-    /// `file`.
+    /// The `file` field, which names the annotated file.
     File,
-    /// `line`.
+    /// The `line` field, which gives the first annotated line.
     Line,
-    /// `col`.
+    /// The `col` field, which gives the first annotated column.
     Col,
-    /// `end_line`.
+    /// The `end_line` field, which gives the last annotated line.
     EndLine,
 }
 

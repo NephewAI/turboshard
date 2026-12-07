@@ -1,4 +1,4 @@
-//! Every way the plan fails, and which of them name a file.
+//! Properties of every way the plan fails and which failures point at a file.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -16,29 +16,29 @@ const BROKEN_SETUP: &str = concat!(
 /// A way for the plan to fail.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum PlanFault {
-    /// The config file isn't there.
+    /// The config file does not exist.
     NoConfig,
-    /// The config isn't YAML.
+    /// The config is not valid YAML.
     BadYaml,
-    /// A template reads a variable `vars` doesn't set.
+    /// A template reads a variable that `vars` does not set.
     MissingVar,
-    /// The profile isn't in the config.
+    /// The profile is not in the config.
     UnknownProfile,
     /// A setup reads `secrets`.
     BrokenSetup,
-    /// The repository pins another turbo.
+    /// The repository pins another turbo version.
     OldTurbo,
-    /// turbo.json isn't JSON.
+    /// The `turbo.json` file is not valid JSON.
     BadTurboJson,
-    /// A task needs a host capability no pool has.
+    /// A task needs a host capability that no pool has.
     NoEligiblePool,
-    /// A task needs a capability the config lacks.
+    /// A task needs a capability that the config lacks.
     UnknownNeeds,
-    /// The checkout's path is relative.
+    /// The checkout path is relative instead of absolute.
     RelativeWorkspace,
     /// The runner's files refuse every write.
     UnwritableOutputs,
-    /// The runner's temp holds a turbo.json that isn't JSON; the plan succeeds.
+    /// The runner's temp directory holds a `turbo.json` that is not valid JSON; the plan still succeeds.
     BadTemp,
 }
 
@@ -53,13 +53,13 @@ impl PlanFault {
         matches!(self, Self::BadTemp)
     }
 
-    /// The turbo.json that tags every task.
+    /// The `turbo.json` content that tags every task.
     fn build_turbo_json_with_tag(tag: &str) -> String {
         let task = format!("{{\"tags\":[\"{tag}\"],\"outputs\":[\"out/**\"]}}");
         format!("{{\"tasks\":{{\"build\":{task},\"test\":{task}}}}}")
     }
 
-    /// The files the fault replaces.
+    /// Lists the files that the fault replaces.
     fn fault_files(self) -> Vec<(&'static str, String)> {
         let config = ".github/turboshard.yml";
         let more = |extra: &str| (config, format!("{CONFIG}{extra}"));
@@ -90,7 +90,7 @@ impl PlanFault {
         }
     }
 
-    /// The plan to run on the broken case.
+    /// Builds the plan to run on the broken case.
     fn fault_setup(self) -> PlanSetup {
         let setup = PlanSetup::for_run(1);
         match self {
@@ -103,7 +103,7 @@ impl PlanFault {
         }
     }
 
-    /// Breaks `case` this way and plans; the plan's failure, if it fails.
+    /// Breaks `case` this way and plans, returning the plan's failure when it fails.
     fn plan_in_case(
         self,
         case: &PlanCase,

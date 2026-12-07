@@ -1,4 +1,4 @@
-//! Properties of the summary's tables.
+//! Properties of the Markdown tables in the step summary.
 
 mod support;
 
@@ -34,22 +34,22 @@ fn every_row_has_as_many_cells_as_the_head_whatever_the_text() {
         });
 }
 
-/// A piece of cell text.
+/// A piece of cell text that the properties generate.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum MarkdownPiece {
     /// A pipe, which would split the cell.
     Pipe,
-    /// Markup.
+    /// HTML markup.
     Markup,
     /// A backtick, which would open a code span.
     Tick,
     /// A line break.
     Break,
-    /// Plain text.
+    /// Plain text with no special characters.
     Plain,
 }
 
-/// A piece as its text.
+/// Gives the text of the piece.
 impl From<MarkdownPiece> for &'static str {
     fn from(piece: MarkdownPiece) -> Self {
         match piece {

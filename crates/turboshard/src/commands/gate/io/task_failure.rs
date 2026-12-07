@@ -1,16 +1,18 @@
-//! One failed task, with where it ran.
+//! The record of one failed task together with the shard and runner it ran on.
 
 use turboshard_plan::{ShardName, TaskKey};
 
-/// A failed task, with where it ran.
+/// # Task Failure
+///
+/// One failed task together with the shard and runner it ran on.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskFailure {
-    /// The task.
+    /// The identifier of the failed task.
     pub task: TaskKey,
-    /// The shard.
+    /// The name of the shard the task ran in.
     pub shard: ShardName,
-    /// The pool and `runs-on` of the shard.
+    /// The shard's runner pool and its `runs-on` label, joined by a dot.
     pub runner: String,
-    /// The first error line.
+    /// The first error line the task printed.
     pub error: String,
 }

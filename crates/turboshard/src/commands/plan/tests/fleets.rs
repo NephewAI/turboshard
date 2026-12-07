@@ -1,4 +1,4 @@
-//! Fixed fleets: the free runners GitHub says each has, with each pool's token.
+//! Properties of fixed fleets: the free runners that GitHub reports for each fleet and its token.
 
 mod kinds;
 
@@ -13,24 +13,24 @@ use super::support::{
     Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace, RUN_TOKEN,
 };
 
-/// The config before the fleets: an unlimited pool.
+/// The config before the fleets are added, which holds one unlimited pool.
 const HEAD: &str = concat!(
     "tasks: [build, test]\n",
     "pools:\n  box: { runs-on: ubuntu-latest }\n",
 );
 
-/// The fleets of a profile and what the run's token sees.
+/// The fleets of a profile and the runners that the run's token sees.
 #[derive(Debug, Clone, TypeGenerator)]
 struct FleetScenario {
-    /// What the run's token sees.
+    /// The runners that the run's own token sees.
     run: FleetReply,
-    /// The fixed fleets.
+    /// The fixed fleets of the profile.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     fleets: Vec<TestFleet>,
 }
 
 impl FleetScenario {
-    /// The config: an unlimited pool and each fleet.
+    /// Builds the config with an unlimited pool and each fleet.
     fn scenario_config(&self) -> String {
         let pools = self.fleets.iter().enumerate();
         let pools: String =
@@ -38,13 +38,13 @@ impl FleetScenario {
         format!("{HEAD}{pools}")
     }
 
-    /// The fleets with a token of their own.
+    /// Lists the fleets that have a token of their own.
     fn list_owning_fleets(&self) -> impl Iterator<Item = (usize, &TestFleet)> {
         let fleets = self.fleets.iter().enumerate();
         fleets.filter(|(_, each)| each.credential == FleetCredential::Own)
     }
 
-    /// The plan that probes the fleets.
+    /// Builds the plan that probes the fleets.
     fn scenario_setup(&self) -> PlanSetup {
         let setup = PlanSetup::for_run(5001);
         self.list_owning_fleets().fold(setup, |setup, (at, _)| {
@@ -55,7 +55,7 @@ impl FleetScenario {
         })
     }
 
-    /// Serves what each token sees.
+    /// Serves the runners that each token sees.
     fn serve_fleets_into_case(&self, case: &PlanCase) {
         for place in [FleetPlace::Repository, FleetPlace::Group] {
             case.serve_fleet(place, RUN_TOKEN, &self.run.to_served());
@@ -76,7 +76,7 @@ impl FleetScenario {
         )
     }
 
-    /// Checks the plan waited for a slow fleet and holds each free count.
+    /// Checks that the plan waited for a slow fleet and holds the free count of each fleet.
     fn assert_plan_holds(&self, file: &Value, waited: Duration) {
         let slow = self.fleets.iter().any(|each| {
             matches!(each.find_heard_reply(&self.run), FleetReply::Slow)

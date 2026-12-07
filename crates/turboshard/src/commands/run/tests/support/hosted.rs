@@ -1,30 +1,30 @@
-//! A shard run as a GitHub runner would, with the GitHub mock behind it.
+//! Test code that runs a shard as a GitHub runner would, with the GitHub mock behind it.
 
 use bolero_generator::TypeGenerator;
 
 use super::WorkspaceClone;
 use crate::commands::tests::support::mock::MockCase;
 
-/// Variables of the runner's step.
+/// The variables of the runner's step.
 pub(super) type StepVariables = Vec<(String, String)>;
 
-/// The event the run is for; the config lists some in `cancel-on-failure`.
+/// The event that the run is for; the config lists some events in `cancel-on-failure`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum RunEvent {
     /// A pull request, which the config lists.
     Listed,
-    /// A push, which it doesn't.
+    /// A push, which the config does not list.
     Unlisted,
 }
 
-/// What GitHub answers a cancel with.
+/// What GitHub answers to a cancel request.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) enum CancelAnswer {
-    /// Accepted.
+    /// GitHub accepts the cancel request.
     Accepted,
-    /// Refused.
+    /// GitHub refuses the cancel request.
     Refused,
-    /// The run was already done.
+    /// The run was already finished.
     Done,
 }
 
@@ -33,7 +33,7 @@ pub(crate) enum CancelAnswer {
 pub(super) struct GitHubRun(pub(super) MockCase);
 
 impl RunEvent {
-    /// The event's name.
+    /// The name of the event.
     pub(super) const fn event_name(self) -> &'static str {
         match self {
             Self::Listed => "pull_request",
@@ -43,7 +43,7 @@ impl RunEvent {
 }
 
 impl CancelAnswer {
-    /// The status the mock gives.
+    /// Gives the HTTP status that the mock answers with.
     pub(super) const fn http_status(self) -> u16 {
         match self {
             Self::Accepted => 202,
@@ -54,14 +54,14 @@ impl CancelAnswer {
 }
 
 impl GitHubRun {
-    /// The run's number.
+    /// The number of the run.
     pub(super) fn run_number(self) -> u64 {
         u64::try_from(self.0.0)
             .unwrap_or_default()
             .saturating_add(1000)
     }
 
-    /// The variables of the run's identity and event.
+    /// Builds the variables of the run's identity and event.
     fn identity_variables(
         self,
         event: RunEvent,
@@ -87,7 +87,7 @@ impl GitHubRun {
         ]
     }
 
-    /// The variables of the runner's files, beside the checkout.
+    /// Builds the variables of the runner's files, beside the checkout.
     fn file_variables(
         checkout: &WorkspaceClone,
     ) -> Vec<(&'static str, String)> {
@@ -111,7 +111,7 @@ impl GitHubRun {
         names.map(|(var, name)| (var, file(name))).to_vec()
     }
 
-    /// The variables of a GitHub runner's step in the checkout.
+    /// Builds the variables of a GitHub runner's step in the checkout.
     pub(super) fn runner_variables(
         self,
         checkout: &WorkspaceClone,

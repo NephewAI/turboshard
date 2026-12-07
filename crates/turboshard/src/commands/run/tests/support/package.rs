@@ -1,4 +1,4 @@
-//! One package of a workspace, how its script ends and what it needs.
+//! Test code for one package of a workspace: how its script ends and what its tasks need.
 
 use std::fs;
 use std::path::Path;
@@ -7,17 +7,17 @@ use bolero_generator::TypeGenerator;
 
 use super::CaseError;
 
-/// How a package's `check` script ends.
+/// How the `check` script of a package ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum CheckOutcome {
-    /// Succeeds.
+    /// The script succeeds.
     Pass,
-    /// Prints a failure line and exits 1.
+    /// The script prints a failure line and exits with code 1.
     Fail,
 }
 
 impl CheckOutcome {
-    /// The package.json script text.
+    /// Gives the script text for `package.json`.
     const fn script_text(self) -> &'static str {
         match self {
             Self::Pass => "mkdir -p out && echo ok > out/ok.txt",
@@ -26,19 +26,19 @@ impl CheckOutcome {
     }
 }
 
-/// What a package's tasks need.
+/// What the tasks of a package need.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum TaskNeed {
-    /// No setup.
+    /// The tasks need no setup.
     Nothing,
-    /// A setup that fails.
+    /// The tasks need a setup that fails.
     Boom,
-    /// A setup that works.
+    /// The tasks need a setup that works.
     Fine,
 }
 
 impl TaskNeed {
-    /// The `needs:` tag of a package's turbo.json, when it has one.
+    /// Gives the `needs:` tag for the package's `turbo.json`, when it has one.
     const fn needs_tag(self) -> Option<&'static str> {
         match self {
             Self::Nothing => None,
@@ -47,17 +47,17 @@ impl TaskNeed {
         }
     }
 }
-/// One package of a workspace.
+/// One package of a generated workspace.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) struct PackageSpec {
-    /// Its `check` script.
+    /// How the `check` script of the package ends.
     pub(crate) check: CheckOutcome,
-    /// What its tasks need.
+    /// What the tasks of the package need.
     pub(crate) need: TaskNeed,
 }
 
 impl PackageSpec {
-    /// Writes the package's manifest, turbo.json and sources.
+    /// Writes the package's manifest, `turbo.json` and sources.
     pub(super) fn write_package(
         self,
         root: &Path,
@@ -83,26 +83,26 @@ impl PackageSpec {
         Ok(())
     }
 }
-/// Where an edit lands.
+/// Where an edit lands in a package.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum EditPlace {
     /// A file under `src`, which every task hashes.
     Input,
-    /// A file no task lists as an input.
+    /// A file that no task lists as an input.
     Outside,
 }
 
-/// An edit to one package's files.
+/// An edit to the files of one package.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) struct FileEdit {
-    /// Which package, modulo the package count.
+    /// The index of the package, taken modulo the package count.
     package: u8,
-    /// Where in it.
+    /// Where in the package the edit lands.
     pub(crate) place: EditPlace,
 }
 
 impl FileEdit {
-    /// The package the edit lands in, among `count`.
+    /// Gives the index of the package that the edit lands in, among `count` packages.
     pub(crate) fn pick_package(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
     }

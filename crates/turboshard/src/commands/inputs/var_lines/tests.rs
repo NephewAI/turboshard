@@ -1,4 +1,4 @@
-//! Properties of the line numbers a `vars` error names.
+//! Properties of the line numbers that a `vars` error names.
 
 use bolero::check;
 

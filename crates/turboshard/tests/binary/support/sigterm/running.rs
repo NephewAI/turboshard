@@ -10,10 +10,10 @@ use assert_cmd::cargo::cargo_bin_cmd;
 
 use crate::support::{PLACED, github_variables};
 
-/// How long a shard may outlive SIGTERM.
+/// How long a shard may outlive SIGTERM before the test fails.
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// The matrix entry of the workspace's four tasks.
+/// The shard's matrix entry, which lists the workspace's four tasks.
 fn build_entry() -> serde_json::Value {
     let ids = ["p0#build", "p0#test", "p1#build", "p1#test"];
     let tasks = ids.map(
@@ -27,14 +27,15 @@ fn build_entry() -> serde_json::Value {
     })
 }
 
-/// A shard running as a child process.
+/// A shard that runs as a child process of the test.
 pub struct RunningShard {
-    /// The child.
+    /// The child process that runs the shard.
     child: Child,
 }
 
 impl RunningShard {
-    /// Starts `turboshard run` on the workspace's tasks, as a GitHub step.
+    /// Starts `turboshard run` on the workspace's tasks, as a GitHub step
+    /// would.
     pub fn start_shard(root: &Path) -> eyre::Result<Self> {
         let runner = root.with_file_name("runner");
         fs::create_dir_all(runner.join("temp"))?;
@@ -58,7 +59,7 @@ impl RunningShard {
         Ok(Self { child })
     }
 
-    /// Sends SIGTERM, then waits for the child to exit within the limit.
+    /// Sends SIGTERM, then waits for the child to exit within the time limit.
     pub fn terminate_shard(mut self) -> eyre::Result<()> {
         let pid =
             i32::try_from(self.child.id()).map_err(|_| eyre::eyre!("pid"))?;

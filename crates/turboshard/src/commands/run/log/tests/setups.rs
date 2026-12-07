@@ -1,4 +1,4 @@
-//! The setup and cancel lines of the log.
+//! Properties of the setup and cancel lines of the shard run log.
 
 use std::collections::BTreeSet;
 use std::time::Duration;
@@ -11,42 +11,42 @@ use super::super::RunLog;
 use crate::tests::support::StoppedBlocks;
 use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
-/// When one setup started and was ready.
+/// The times at which one setup started and became ready.
 #[derive(Debug, Clone, TypeGenerator)]
 struct GeneratedSetupTiming {
-    /// The setup.
+    /// The capability that the setup provides.
     setup: CapName,
-    /// When it started.
+    /// The time at which the setup started.
     #[generator((0..600_000u64).map_gen(Duration::from_millis))]
     began: Duration,
-    /// When it was ready.
+    /// The time at which the setup became ready.
     #[generator((0..600_000u64).map_gen(Duration::from_millis))]
     done: Duration,
 }
 
-/// The setups a shard turns on and when each was ready.
+/// The setups that a shard turns on and the time each became ready.
 #[derive(Debug, Clone, TypeGenerator)]
 struct GeneratedSetups {
-    /// The setups it starts, which also have post steps.
+    /// The setups that the shard starts, which also have post steps.
     #[generator(produce::<BTreeSet<_>>().with().len(0usize..=3))]
     on: BTreeSet<CapName>,
-    /// When each started and was ready.
+    /// The times at which each setup started and became ready.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     timed: Vec<GeneratedSetupTiming>,
 }
 
-/// The run a failed shard cancels.
+/// The run that a failed shard cancels.
 #[derive(Debug, Clone, TypeGenerator)]
 struct CancelledRun {
-    /// The run.
+    /// The number of the run.
     run: u64,
-    /// How many tasks failed.
+    /// The number of tasks that failed.
     #[generator(0u8..=2)]
     failed: u8,
 }
 
 impl GeneratedSetups {
-    /// The timings, as the setups report them.
+    /// Builds the timings as the setups report them.
     fn setup_timings(&self) -> Vec<SetupTiming> {
         let timing = |each: &GeneratedSetupTiming| SetupTiming {
             capability: each.setup.clone(),
@@ -56,7 +56,7 @@ impl GeneratedSetups {
         self.timed.iter().map(timing).collect()
     }
 
-    /// A post step that passed for each setup.
+    /// Builds a post step that passed for each setup.
     fn post_outcomes(&self) -> Vec<PostOutcome> {
         let post = |capability: &CapName| PostOutcome {
             capability: capability.clone(),
@@ -66,13 +66,13 @@ impl GeneratedSetups {
         self.on.iter().map(post).collect()
     }
 
-    /// The lines the setups write: started, each ready, posts.
+    /// Gives the lines that the setups write: started, each ready, and posts.
     fn count_setup_lines(&self) -> usize {
         let each = usize::from(!self.on.is_empty());
         [each, self.timed.len(), each].iter().sum()
     }
 
-    /// Whether a line is a time stamp, `label` and the setups' names, if any.
+    /// Tells whether a line is a time stamp followed by `label` and the setups' names, if any.
     fn lists_names(&self, line: Option<&&str>, label: &str) -> bool {
         let names: Vec<String> =
             self.on.iter().map(ToString::to_string).collect();

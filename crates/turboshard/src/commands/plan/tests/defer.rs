@@ -1,4 +1,4 @@
-//! `defer-to`: what the second run leaves out.
+//! Properties of `defer-to`, which leaves out the tasks that the other run already plans.
 
 use std::collections::BTreeSet;
 
@@ -7,17 +7,17 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
-/// How the second run's workspace differs from the first's.
+/// How the workspace of the second run differs from the workspace of the first run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum DeferChange {
-    /// Nothing.
+    /// The workspace does not change.
     Nothing,
-    /// The last package's source.
+    /// The source of the last package changes.
     LastPackage,
 }
 
 impl DeferChange {
-    /// Makes the change, and gives the tasks the second plan must still run.
+    /// Makes the change and gives the tasks that the second plan must still run.
     fn make_deferred_plan(
         self,
         case: &PlanCase,

@@ -14,5 +14,5 @@ pub(crate) use levels::generate_log_levels;
 pub(crate) use step_variables::GITHUB;
 pub(crate) use stopped::StoppedBlocks;
 
-/// Why a property's setup went wrong.
+/// The error that a property's setup returns when it goes wrong.
 pub type CaseError = bolero::bolero_engine::Error;

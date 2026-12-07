@@ -1,4 +1,4 @@
-//! Generated workspaces, the mock servers, and plans run against them.
+//! Shared test code with generated workspaces, mock servers and plans run against them.
 
 mod case;
 mod case_env;

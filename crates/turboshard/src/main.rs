@@ -1,4 +1,5 @@
-//! The action's binary: it runs only as the GitHub action, with no arguments.
+//! The binary entry point, which builds the application from the process and
+//! runs the action's command.
 
 use turboshard::ActionApplication;
 

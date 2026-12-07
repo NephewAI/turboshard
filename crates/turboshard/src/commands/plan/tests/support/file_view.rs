@@ -1,4 +1,4 @@
-//! Reading plan.json.
+//! Test code that reads the ids from a stored `plan.json`.
 
 use std::collections::BTreeSet;
 
@@ -7,17 +7,17 @@ use serde_json::Value;
 use super::PlanOutcome;
 
 impl PlanOutcome {
-    /// The ids of the tasks plan.json says were planned.
+    /// Gives the ids of the tasks that `plan.json` says were planned.
     pub(crate) fn planned_task_ids(&self) -> BTreeSet<String> {
         self.collect_ids("tasks", true)
     }
 
-    /// The ids plan.json says `defer-to` left out.
+    /// Gives the ids that `plan.json` says `defer-to` left out.
     pub(crate) fn deferred_task_ids(&self) -> BTreeSet<String> {
         self.collect_ids("deferred", false)
     }
 
-    /// Ids in a list of plan.json: its strings, or its objects' `id`.
+    /// Reads the ids in a list of `plan.json`, which are its strings or the `id` of its objects.
     fn collect_ids(&self, list: &str, objects: bool) -> BTreeSet<String> {
         let items = self.file.get(list).and_then(Value::as_array);
         let items = items.into_iter().flatten();
@@ -28,7 +28,7 @@ impl PlanOutcome {
         items.filter_map(id).collect()
     }
 
-    /// Whether every task weighs what `earlier` stored for its hash in `run`.
+    /// Tells whether every task weighs what `earlier` stored for its hash in `run`.
     pub(crate) fn weighed_from(&self, earlier: &Self, run: u64) -> bool {
         let tasks = self.file.get("tasks").and_then(Value::as_array);
         let weighed = |task: &Value| {

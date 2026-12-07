@@ -1,4 +1,4 @@
-//! Properties of `command: run` over generated workspaces.
+//! Properties of the run command over generated workspaces.
 
 mod broken;
 mod hosted;

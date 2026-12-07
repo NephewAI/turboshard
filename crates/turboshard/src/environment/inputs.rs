@@ -1,4 +1,5 @@
-//! The action's `INPUT_*` variables, parsed into each command's inputs.
+//! The action's `INPUT_*` values by name, and their parsing into each command's
+//! typed inputs.
 
 mod json_input;
 
@@ -11,7 +12,10 @@ use super::EnvironmentError;
 pub use self::json_input::JsonInput;
 use turboshard_config::StepInput;
 
-/// The action's inputs, by name.
+/// # Action Inputs
+///
+/// The values of the action's inputs, keyed by input name with hyphens. Its
+/// debug output lists only the names.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct ActionInputs(BTreeMap<StepInput, String>);
 
@@ -27,13 +31,19 @@ impl FromIterator<(String, String)> for ActionInputs {
 }
 
 impl ActionInputs {
-    /// The value of the input named, if the runner set one.
+    /// # Get Input
+    ///
+    /// Returns the value of the named input, or `None` when the runner did not
+    /// set it.
     #[must_use]
     pub fn get_input(&self, name: &StepInput) -> Option<&String> {
         self.0.get(name)
     }
 
-    /// Reads the non-blank inputs, in kebab-case, into a command's inputs.
+    /// # Parse Inputs
+    ///
+    /// Reads the inputs that are not blank, named in kebab-case, into a
+    /// command's input type. A blank input counts as absent.
     ///
     /// # Examples
     ///

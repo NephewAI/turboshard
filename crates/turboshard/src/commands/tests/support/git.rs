@@ -1,4 +1,4 @@
-//! Git, run in a directory.
+//! Test helpers that run git in a directory.
 
 use std::path::Path;
 use std::process::Command;
@@ -14,7 +14,7 @@ pub(crate) fn run_git(dir: &Path, args: &[&str]) -> Result<(), CaseError> {
         .ok_or_else(|| CaseError::msg(format!("git {}", args.join(" "))))
 }
 
-/// Initializes the repository, stages and commits everything.
+/// Initializes the repository, then stages and commits everything.
 pub(crate) fn init_and_commit(dir: &Path) -> Result<(), CaseError> {
     run_git(dir, &["init", "-q", "-b", "main"])?;
     commit_all(dir)
@@ -29,7 +29,7 @@ pub(crate) fn commit_all(dir: &Path) -> Result<(), CaseError> {
     run_git(dir, &args)
 }
 
-/// Clones `from` to `target`.
+/// Clones the repository at `from` into `target`.
 pub(crate) fn clone_repository(
     from: &Path,
     target: &Path,

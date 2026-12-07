@@ -1,4 +1,4 @@
-//! The JSON of GitHub's answers that octocrab's models do not cover.
+//! The JSON shapes of GitHub's answers that octocrab's models do not cover.
 
 use jiff::Timestamp;
 use octocrab::models::{RunId, RunnerGroupId};
@@ -6,49 +6,52 @@ use serde::Deserialize;
 
 use super::RepoSlug;
 
-/// A runner group, as far as a lookup by name needs.
+/// A runner group, with only the fields that a lookup by name needs.
 #[derive(Debug, Deserialize)]
 pub(super) struct WireGroup {
-    /// The group's number.
+    /// The group's id.
     pub(super) id: RunnerGroupId,
     /// The group's name.
     pub(super) name: String,
-    /// Whether an enterprise shares it with the organization.
+    /// Whether an enterprise shares the group with the organization.
     #[serde(default)]
     pub(super) inherited: bool,
 }
 
-/// A page of runner groups.
+/// One page of runner groups.
 #[derive(Debug, Deserialize)]
 pub(super) struct WireGroups {
-    /// How many groups the organization has.
+    /// How many runner groups the organization has in all.
     pub(super) total_count: u64,
-    /// This page's groups.
+    /// The runner groups on this page.
     pub(super) runner_groups: Vec<WireGroup>,
 }
 
-/// The repository a run's code came from.
+/// The repository that a run's code came from.
 #[derive(Debug, Deserialize)]
 pub(super) struct HeadRepository {
-    /// Its `owner/name`.
+    /// The repository's `owner/name`.
     pub(super) full_name: String,
 }
 
-/// A workflow run, with the attempt and head repository octocrab's model lacks.
+/// A workflow run with the attempt and head repository that octocrab's model
+/// lacks.
 #[derive(Debug, Deserialize)]
 pub(super) struct WireListing {
-    /// The run's number.
+    /// The run's id.
     pub(super) id: RunId,
-    /// Which attempt, absent on old runs.
+    /// Which attempt this is, which is absent on old runs.
     pub(super) run_attempt: Option<u32>,
-    /// Where its code came from; null once a fork is deleted.
+    /// The repository that the run's code came from, which is null once a fork
+    /// is deleted.
     pub(super) head_repository: Option<HeadRepository>,
-    /// When it last changed.
+    /// When the run last changed.
     pub(super) updated_at: Timestamp,
 }
 
 impl WireListing {
-    /// Whether the run's code came from `repo` itself, not a fork.
+    /// Tells whether the run's code came from `repo` itself and not from a
+    /// fork.
     pub(super) fn is_from(&self, repo: &RepoSlug) -> bool {
         self.head_repository.as_ref().is_some_and(|head| {
             head.full_name.eq_ignore_ascii_case(&repo.to_string())

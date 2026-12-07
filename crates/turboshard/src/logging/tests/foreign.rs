@@ -2,10 +2,10 @@
 
 use super::raise::RaiseEvent;
 
-/// Raises at error from another crate's target.
+/// Raises an event at error level from another crate's target.
 pub struct ForeignError;
 
-/// Raises at warn from another crate's target.
+/// Raises an event at warn level from another crate's target.
 pub struct ForeignWarn;
 
 impl RaiseEvent for ForeignError {

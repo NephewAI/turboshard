@@ -1,4 +1,4 @@
-//! Markdown tables for the step summary.
+//! The Markdown table that the step summaries render.
 
 mod table_cell;
 
@@ -6,18 +6,20 @@ use askama::Template;
 
 pub use self::table_cell::TableCell;
 
-/// A Markdown table: a header, then a row per entry.
+/// # Markdown Table
+///
+/// A Markdown table made of a header row and one row per entry, rendered into a step summary.
 #[derive(Debug, Clone, PartialEq, Eq, Template)]
 #[template(path = "markdown_table.md.askama", escape = "none")]
 pub struct MarkdownTable {
-    /// The column titles.
+    /// The titles of the columns.
     head: Vec<TableCell>,
-    /// The rows, each as wide as the head.
+    /// The rows, each with one cell per column title.
     rows: Vec<Vec<TableCell>>,
 }
 
 impl MarkdownTable {
-    /// A table with these column titles and no rows.
+    /// Creates a table with the given column titles and no rows.
     #[must_use]
     pub(crate) fn new(head: &[&str]) -> Self {
         Self {
@@ -26,7 +28,9 @@ impl MarkdownTable {
         }
     }
 
-    /// Adds a row.
+    /// # Push Table Row
+    ///
+    /// Adds a row at the bottom of the table.
     pub fn push_row(&mut self, row: Vec<TableCell>) {
         self.rows.push(row);
     }

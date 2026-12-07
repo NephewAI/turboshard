@@ -1,4 +1,4 @@
-//! `command: run`: one shard's setups and tasks, then the GitHub side.
+//! The `run` command, which runs one shard's setups and tasks and then reports to the runner and GitHub.
 
 mod cancellation;
 mod failed;
@@ -7,7 +7,7 @@ mod markdown_table;
 mod setup_gate;
 mod shard;
 
-/// What a failed shard says.
+/// The message that a failed shard reports as its error.
 pub(crate) const SHARD_FAILED: &str = "the shard failed";
 
 pub use self::failed::FailedTasks;

@@ -1,4 +1,4 @@
-//! What a plan reads from the config, and what it hands to turbo.
+//! The config loading, profile choice and turbo load options of the plan.
 
 use std::path::PathBuf;
 
@@ -15,7 +15,7 @@ use turboshard_turbo::PinnedVersion;
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{GraphWalk, LoadOptions, PackageManagerCheck};
 
-/// The affected base: `TURBO_SCM_BASE`, else the config's, else the event's.
+/// Picks the base commit for `affected`: `TURBO_SCM_BASE`, else the config's `select.base`, else the event's base commit.
 pub(super) fn pick_affected_base(
     settings: &TurboSettings,
     config: Option<String>,
@@ -25,7 +25,7 @@ pub(super) fn pick_affected_base(
     from_env.or(config).or(event)
 }
 
-/// Reads the config, and fails on what needs no hashing to see.
+/// Reads the config file and fails early on problems that need no hashing to see, such as unset variables or a missing turbo pin.
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
@@ -51,7 +51,7 @@ pub(super) fn read_config(
     Ok(loaded)
 }
 
-/// The profile the inputs pick; one the config lacks is drawn with its names.
+/// Selects the profile named by the inputs; an unknown profile fails with the names the config has.
 pub(super) fn pick_profile<'a>(
     inputs: &PlanInputs,
     loaded: &'a LoadedConfig,
@@ -61,7 +61,7 @@ pub(super) fn pick_profile<'a>(
     picked.map_err(|error| environment.draw_located(&error))
 }
 
-/// What turbo builds for the config's tasks, diffed for the run's scope.
+/// Builds the options for loading the graph, with an affected base only when the run scope is `affected`.
 pub(super) fn load_options(
     loaded: &LoadedConfig,
     event: &EventFile,

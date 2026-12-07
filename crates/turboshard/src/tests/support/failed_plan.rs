@@ -3,7 +3,7 @@
 use super::CaseError;
 use turboshard_config::{ConfigError, LoadedConfig};
 
-/// A plan that failed on a config whose syntax error is at a known place.
+/// A plan failure caused by a config whose syntax error is at a known place.
 pub(crate) fn fail_plan_at(
     lines: usize,
     pad: usize,

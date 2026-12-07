@@ -1,4 +1,4 @@
-//! A gate step: its environment and the files it writes.
+//! Test code that builds a gate step's environment and the files it writes.
 
 use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
@@ -14,21 +14,21 @@ use crate::tests::support::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::RunKey;
 
-/// How many runs this process stored.
+/// The number of runs that this process stored.
 static RUNS: AtomicU64 = AtomicU64::new(1);
 
-/// A gate step: the environment and the files it writes.
+/// A gate step: the environment it runs in and the files it writes.
 pub(crate) struct StepFixture {
     /// A directory for the runner's files.
     pub(crate) dir: TempDir,
-    /// The run it belongs to.
+    /// The run that the step belongs to.
     pub(crate) key: RunKey,
-    /// The case.
+    /// The test case that the step belongs to.
     pub(crate) case: MockCase,
 }
 
 impl StepFixture {
-    /// A step of a new run of this case's repository.
+    /// Creates a step of a new run of this case's repository.
     pub(crate) fn open_step(case: MockCase) -> Result<Self, CaseError> {
         let id = RUNS.fetch_add(1, Ordering::Relaxed);
         let key = RunKey {
@@ -43,7 +43,7 @@ impl StepFixture {
         })
     }
 
-    /// The environment of the step, with `more` variables.
+    /// Builds the environment of the step, with `more` variables.
     pub(crate) fn build_step_environment(
         &self,
         more: &[(&str, String)],
@@ -69,13 +69,13 @@ impl StepFixture {
         ))?)
     }
 
-    /// What the step wrote to one of the runner's files.
+    /// Reads what the step wrote to one of the runner's files.
     pub(crate) fn read_written_file(&self, name: &str) -> String {
         fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
     }
 }
 
-/// The verdict of two cancelled jobs, asking `environment` for a newer run.
+/// Gives the verdict for two cancelled jobs, asking `environment` for a newer run.
 pub(crate) fn judge_cancelled_jobs(
     environment: &ProcessEnvironment,
 ) -> Result<GateVerdict, CaseError> {

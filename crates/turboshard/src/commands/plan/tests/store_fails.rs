@@ -1,4 +1,4 @@
-//! A plan whose cache can't store it still succeeds, with a warning.
+//! Properties of a plan whose cache cannot store it, which still succeeds with a warning.
 
 use bolero::check;
 

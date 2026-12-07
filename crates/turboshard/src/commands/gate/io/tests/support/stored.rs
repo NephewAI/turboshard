@@ -1,4 +1,4 @@
-//! One shard of a stored plan, and what it stored.
+//! Test code that builds one shard of a stored plan and what it stored.
 
 use bolero_generator::TypeGenerator;
 use std::collections::BTreeMap;
@@ -10,30 +10,30 @@ use turboshard_plan::{
 use crate::commands::tests::support::entry::build_matrix_entry;
 use turboshard_turbo::FailedRecord;
 
-/// How a shard's `runs-on` is written.
+/// How the `runs-on` of a shard is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum RunsOnShape {
-    /// One label.
+    /// A single label.
     Label,
     /// Several labels.
     Labels,
-    /// A group and labels.
+    /// A runner group and labels.
     Group,
 }
 
 /// One shard of a stored plan, and what it stored.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct StoredPlanFixture {
-    /// Its pool.
+    /// The pool of the shard.
     pub(crate) pool: PoolName,
-    /// How it asked for a runner.
+    /// How the shard asked for a runner.
     pub(crate) runs: RunsOnShape,
-    /// Its failed list, when it stored one.
+    /// The failed list of the shard, when it stored one.
     pub(crate) list: Option<Vec<FailedRecord>>,
 }
 
 impl StoredPlanFixture {
-    /// The shard of the plan, named by its place.
+    /// Builds the shard of the plan, named by its place.
     pub(crate) fn planned_shard_at(&self, at: usize) -> MatrixEntry {
         let label = |text: &str| Label::from(text);
         let runs_on = match self.runs {

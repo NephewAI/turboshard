@@ -1,56 +1,56 @@
-//! The choices that shape a generated turbo.json.
+//! The choices that shape a generated `turbo.json` with a refused tag.
 
 use bolero_generator::TypeGenerator;
 
-/// Which kind of tag the planner refuses.
+/// The kind of tag that the planner refuses.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(in super::super) enum TagKind {
-    /// `needs:`.
+    /// A `needs:` tag.
     Needs,
-    /// `pool:`.
+    /// A `pool:` tag.
     Pool,
-    /// `env:`.
+    /// An `env:` tag.
     Env,
 }
 
 /// Where the task's tag is written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(in super::super) enum TagHome {
-    /// In the package's own turbo.json.
+    /// In the package's own `turbo.json`.
     Own,
-    /// In the root's, which the package's extends.
+    /// In the root's `turbo.json`, which the package's file extends.
     Root,
 }
 
-/// Text that holds the tag's literal but doesn't write the tag.
+/// Text that holds the tag's literal but does not write the tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum TagDecoy {
-    /// Nothing.
+    /// No such text.
     None,
     /// A line comment.
     Line,
     /// A block comment over three lines.
     Block,
-    /// A description holding the literal.
+    /// A description that holds the literal.
     Description,
-    /// Another task's tags holding the literal.
+    /// The tags of another task that hold the literal.
     OtherTask,
 }
 
-/// Which task's tags hold the tag.
+/// The task whose tags hold the tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum PlacedTag {
-    /// The refused task's own.
+    /// The tags of the refused task itself.
     Task,
-    /// Another task's, the one place the literal is.
+    /// The tags of another task, which is the only place the literal appears.
     Elsewhere,
 }
 
-/// The file's extension.
+/// The extension of the file.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum TagExtension {
-    /// `turbo.json`.
+    /// The file is `turbo.json`.
     Json,
-    /// `turbo.jsonc`.
+    /// The file is `turbo.jsonc`.
     Jsonc,
 }

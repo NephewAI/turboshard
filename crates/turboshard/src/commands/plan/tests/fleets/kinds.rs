@@ -1,4 +1,4 @@
-//! A fixed fleet, what its token sees, and how many runners that frees.
+//! The kinds of fixed fleet and token that the fleet properties generate.
 
 use std::time::Duration;
 
@@ -9,24 +9,24 @@ use crate::commands::plan::tests::support::{
     FleetPlace, FleetServing, ListedRunner, RunnerLabel,
 };
 
-/// What GitHub answers a token's probe with.
+/// What GitHub answers to the probe of a token.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) enum FleetReply {
-    /// A list of runners.
+    /// GitHub answers with a list of runners.
     Runners(
         #[generator(produce::<Vec<_>>().with().len(0usize..=4))]
         Vec<ListedRunner>,
     ),
-    /// This many runners, every one online, idle and labelled.
+    /// GitHub lists this many runners, every one online, idle and carrying the label.
     Idle(#[generator(1..5u8)] u8),
-    /// A refusal.
+    /// GitHub refuses the probe.
     Refused,
-    /// An answer after the probe gave up.
+    /// GitHub answers after the probe gave up.
     Slow,
 }
 
 impl FleetReply {
-    /// The runners the answer lists, when it lists any.
+    /// Gives the runners that the answer lists, when it lists any.
     fn read_listing(&self) -> Option<Vec<ListedRunner>> {
         let free = ListedRunner {
             presence: RunnerConnection::Online,
@@ -40,7 +40,7 @@ impl FleetReply {
         }
     }
 
-    /// What the mock serves.
+    /// Gives what the mock serves.
     pub(super) fn to_served(&self) -> FleetServing {
         self.read_listing().map_or_else(
             || match self {
@@ -51,7 +51,7 @@ impl FleetReply {
         )
     }
 
-    /// The free runners of a pool leaving `reserve`: online, idle, labelled.
+    /// Gives the free runners of a pool after it leaves `reserve` unclaimed; a runner is free when it is online, idle and labelled.
     pub(super) fn count_free_slots(&self, reserve: u16) -> u16 {
         let free = |each: &&ListedRunner| {
             each.presence == RunnerConnection::Online
@@ -65,33 +65,33 @@ impl FleetReply {
     }
 }
 
-/// Which token a pool probes with.
+/// The token that a pool probes with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum FleetCredential {
-    /// The run's, because the pool names none.
+    /// The run's own token, because the pool names none.
     Run,
-    /// The pool's own, from its `token-env`.
+    /// The pool's own token, read from its `token-env`.
     Own,
-    /// The run's, because the pool's `token-env` is unset.
+    /// The run's own token, because the pool's `token-env` variable is unset.
     Unset,
 }
 
-/// A fixed fleet.
+/// A generated fixed fleet.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct TestFleet {
-    /// Where its runners are listed.
+    /// Where the runners of the fleet are listed.
     pub(super) place: FleetPlace,
-    /// Its token.
+    /// The token that the fleet's probe uses.
     pub(super) credential: FleetCredential,
-    /// What its own token sees.
+    /// What the fleet's own token sees.
     pub(super) reply: FleetReply,
-    /// The free runners it leaves unclaimed.
+    /// The number of free runners that the fleet leaves unclaimed.
     #[generator(0..3u16)]
     pub(super) reserve: u16,
 }
 
 impl TestFleet {
-    /// The pool's config.
+    /// Builds the config of the fleet's pool.
     pub(super) fn fleet_config(&self, index: usize) -> String {
         let probe = match self.place {
             FleetPlace::Repository => "repo-runners: true",
@@ -110,7 +110,7 @@ impl TestFleet {
         )
     }
 
-    /// The reply this fleet's probe gets.
+    /// Gives the reply that this fleet's probe gets.
     pub(super) fn find_heard_reply<'a>(
         &'a self,
         run: &'a FleetReply,

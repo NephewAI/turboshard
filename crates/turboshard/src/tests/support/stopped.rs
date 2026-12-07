@@ -1,18 +1,21 @@
 //! Output split at its stopped blocks.
 
-/// Output split into what is inside stopped blocks and what is outside.
+/// Output that is split into the lines inside stopped blocks and the lines
+/// outside them.
 #[derive(Debug, Default)]
 pub(crate) struct StoppedBlocks<'a> {
-    /// Lines outside any `stop-commands` block, markers excluded.
+    /// The lines outside any `stop-commands` block, without the markers.
     pub(crate) outside: Vec<&'a str>,
-    /// Lines inside a block, markers excluded.
+    /// The lines inside a block, without the markers.
     pub(crate) inside: Vec<&'a str>,
-    /// The token of the block still open, if any.
+    /// The token of the block that is still open, or `None` when every block is
+    /// closed.
     pub(crate) open: Option<&'a str>,
 }
 
 impl<'a> StoppedBlocks<'a> {
-    /// Splits text at its `::stop-commands::TOKEN` and `::TOKEN::` lines.
+    /// Splits text at its `::stop-commands::TOKEN` and `::TOKEN::` marker
+    /// lines.
     pub(crate) fn split_stop_blocks(text: &'a str) -> Self {
         text.lines().fold(Self::default(), |mut split, line| {
             let named = line.strip_prefix("::");
@@ -31,12 +34,13 @@ impl<'a> StoppedBlocks<'a> {
 }
 
 impl<'a> StoppedBlocks<'a> {
-    /// Lines as text, each ending in a newline.
+    /// Joins lines into text, each ending in a newline.
     pub(crate) fn join_lines(lines: &[&str]) -> String {
         lines.iter().flat_map(|line| [*line, "\n"]).collect()
     }
 
-    /// The lines outside any stopped block, each ending in a newline.
+    /// Returns the lines outside any stopped block as text, each ending in a
+    /// newline.
     pub(crate) fn collect_outside_text(text: &'a str) -> String {
         Self::join_lines(&Self::split_stop_blocks(text).outside)
     }

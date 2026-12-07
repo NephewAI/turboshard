@@ -1,4 +1,4 @@
-//! A one-shard matrix entry.
+//! Test code that builds a one-shard matrix entry.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -9,7 +9,7 @@ use turboshard_plan::{
     TaskConcurrency, TaskWorkers,
 };
 
-/// The entry listing `tasks`, with the setups it needs.
+/// Builds the matrix entry that lists `tasks` and the setups it needs.
 pub(crate) fn build_matrix_entry(
     tasks: Vec<MatrixTask>,
     needs: BTreeMap<CapName, CapFlag>,

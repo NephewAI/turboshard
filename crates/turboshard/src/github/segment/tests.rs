@@ -5,25 +5,26 @@ use bolero::{TypeGenerator, check};
 use super::PathSegment;
 use turboshard_setups::RepoSlug;
 
-/// A piece of a name, most of them a path's or URL's trouble.
+/// One piece of a name, where most pieces are characters that trouble a path or
+/// a URL.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum IdPiece {
-    /// A letter.
+    /// A plain letter.
     Letter,
-    /// A dot.
+    /// A dot character.
     Dot,
-    /// A slash.
+    /// A slash character.
     Slash,
     /// A percent sign.
     Percent,
-    /// A dash.
+    /// A dash character.
     Dash,
-    /// A backslash.
+    /// A backslash character.
     Backslash,
 }
 
 impl IdPiece {
-    /// The text of pieces.
+    /// Joins the pieces into the text of the name.
     fn spell_pieces(pieces: &[Self]) -> String {
         let spell = |piece: &Self| match piece {
             Self::Letter => 'a',

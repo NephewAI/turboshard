@@ -1,4 +1,4 @@
-//! The step summary and the explanations.
+//! The step summary table and the log lines that explain task placement.
 
 use std::io::Write;
 
@@ -9,36 +9,36 @@ use turboshard_plan::{JobGroup, PlanNote};
 
 use super::PlanReport;
 
-/// One group's row in the step summary.
+/// One job group's row in the step summary table.
 struct GroupRow {
-    /// The group's name, safe in a table cell.
+    /// The group name, escaped for a table cell.
     group: String,
-    /// The pools its shards went to, safe in a table cell.
+    /// The pools its shards went to, escaped for a table cell.
     pools: String,
-    /// Its shards.
+    /// The number of shards in the group.
     shards: u16,
-    /// Its planned seconds.
+    /// The planned run time of the group in seconds.
     seconds: u64,
 }
 
-/// The step summary: a table of groups, then the counts and the notes.
+/// The template of the step summary: a table of groups, then the counts and the notes.
 #[derive(Template)]
 #[template(path = "plan_summary.md.askama", escape = "none")]
 struct PlanSummary<'a> {
-    /// A row per group.
+    /// One row per job group.
     rows: Vec<GroupRow>,
-    /// The tasks planned.
+    /// The number of tasks the plan schedules.
     tasks: usize,
-    /// The planned tasks that hit the remote cache.
+    /// The number of tasks left out because the remote cache hits.
     hits: u32,
-    /// The tasks `defer-to` left for a later run.
+    /// The number of tasks that `defer-to` left for the other run.
     later: u32,
-    /// The warnings.
+    /// The warnings the plan raised.
     notes: &'a [PlanNote],
 }
 
 impl PlanReport<'_> {
-    /// The pools each group's shards went to, with how many each.
+    /// Lists the pools that the group's shards went to, with the shard count of each.
     fn render_group_pools(&self, group: &JobGroup) -> String {
         self.plan
             .shards
@@ -51,7 +51,7 @@ impl PlanReport<'_> {
             .join(", ")
     }
 
-    /// The step summary: a table of groups, then the counts and the notes.
+    /// Renders the step summary: a table of groups, then the counts and the notes.
     pub(super) fn render_step_summary(&self) -> String {
         let plan = self.plan;
         let rows = plan.groups.iter().map(|(group, sum)| GroupRow {
@@ -70,7 +70,7 @@ impl PlanReport<'_> {
         .to_string()
     }
 
-    /// The reasons for each task the `explain` input named, as log lines.
+    /// Writes the reasons for each task named by the `explain` input as log lines.
     pub(in crate::commands::plan) fn log_explanations(
         &self,
         log: &mut impl Write,

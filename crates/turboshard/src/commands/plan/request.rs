@@ -1,4 +1,4 @@
-//! The planner's request, from the config, the inputs and what was observed.
+//! The function that assembles the planner's request from the config, the inputs and the observations.
 
 use turboshard_plan::{PlanError, PlanRequest, SelectSettings};
 
@@ -8,7 +8,7 @@ use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
 use turboshard_turbo::TaskGraph;
 
-/// The request, with each input where the planner reads it.
+/// Builds the planner request, letting the action inputs override the selected profile where both set a value.
 pub(super) fn build_request(
     inputs: &PlanInputs,
     selected: &SelectedProfile<'_>,

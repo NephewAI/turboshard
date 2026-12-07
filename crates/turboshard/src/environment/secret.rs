@@ -1,4 +1,5 @@
-//! Secrets from the environment, and the turbo cache built from them.
+//! The accessors for secret environment values, and the turbo remote cache that
+//! they configure.
 
 use std::path::PathBuf;
 
@@ -9,7 +10,10 @@ use turboshard_turbo::{RemoteCache, TurboError, TurboSettings};
 use super::ProcessEnvironment;
 
 impl ProcessEnvironment {
-    /// The variable named, for a pool's `token-env`; the rest stays private.
+    /// # Read Secret
+    ///
+    /// Returns the variable with this name as a secret, which a runner pool's
+    /// `token-env` config key names. Other variables stay private.
     #[must_use]
     pub fn read_secret(&self, name: &String) -> Option<SecretString> {
         self.vars
@@ -17,14 +21,20 @@ impl ProcessEnvironment {
             .map(|value| SecretString::from(value.clone()))
     }
 
-    /// The `github-token` input, which the action defaults to the job's token.
+    /// # GitHub Token
+    ///
+    /// Returns the `github-token` input as a secret. The action defaults it to
+    /// the job's token.
     #[must_use]
     pub fn github_token(&self) -> Option<SecretString> {
         let token = self.inputs.get_input(&StepInput::from("github-token"))?;
         Some(SecretString::from(token.clone()))
     }
 
-    /// The `TURBO_*` variables turbo's config reads that are set.
+    /// # Turbo Settings
+    ///
+    /// Collects the `TURBO_*` variables that turbo's config reads and that are
+    /// set.
     #[must_use]
     pub fn turbo_settings(&self) -> TurboSettings {
         let given = TurboSettings::FORWARDED_NAMES.iter().filter_map(|name| {
@@ -35,7 +45,10 @@ impl ProcessEnvironment {
         given.into_iter().collect::<TurboSettings>()
     }
 
-    /// The cache the `TURBO_*` variables name, staged in `staging`.
+    /// # Connect Remote Cache
+    ///
+    /// Connects to the remote cache that the `TURBO_*` variables name, staging
+    /// its downloads in the `staging` directory.
     pub fn connect_cache(
         &self,
         staging: PathBuf,

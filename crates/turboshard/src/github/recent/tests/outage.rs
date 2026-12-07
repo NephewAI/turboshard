@@ -16,28 +16,29 @@ use crate::github::tests::support::{
 };
 use camino::Utf8PathBuf;
 
-/// What one of the two listings does.
+/// What one of the two listings does when it is asked.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum ListingFate {
-    /// Answers with two runs.
+    /// The listing answers with two runs.
     Serves,
-    /// Answers 500 every time.
+    /// The listing answers with a 500 status every time.
     Fails,
-    /// Answers after the budget has passed.
+    /// The listing answers only after the time budget has passed.
     Stalls,
 }
 
-/// What both listings do.
+/// What both listings do, as a pair of fates.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct OutageCase {
-    /// The default branch's pushes.
+    /// The fate of the listing of the default branch's pushes.
     pushed: ListingFate,
-    /// The merge queue's runs.
+    /// The fate of the listing of the merge queue's runs.
     queued: ListingFate,
 }
 
 impl OutageCase {
-    /// Serves one listing its fate; its runs are numbered from `first`.
+    /// Serves one listing according to its fate, numbering its runs from
+    /// `first`.
     async fn serve_listing(
         self,
         fate: ListingFate,
@@ -74,7 +75,8 @@ impl OutageCase {
         .await;
     }
 
-    /// The numbers of the runs a listing offers when it serves, newest first.
+    /// Returns the ids of the runs that a listing offers when it serves, newest
+    /// first.
     fn offered_runs(fate: ListingFate, first: u64) -> Vec<u64> {
         match fate {
             ListingFate::Serves => vec![first.saturating_add(1), first],
@@ -82,7 +84,7 @@ impl OutageCase {
         }
     }
 
-    /// The numbers the lookup offers, newest first.
+    /// Returns the ids that the lookup offers, newest first.
     fn expected_lookup(self) -> Vec<u64> {
         let both = [
             Self::offered_runs(self.pushed, 1),
@@ -94,7 +96,8 @@ impl OutageCase {
         numbers
     }
 
-    /// Looks up and checks the working listing's runs survive the other.
+    /// Looks up the runs and checks that the working listing's runs survive the
+    /// other listing's failure.
     async fn check_lookup_survives(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_listing(self.pushed, 1, &case, false).await;

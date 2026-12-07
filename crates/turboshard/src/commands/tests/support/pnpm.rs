@@ -1,4 +1,4 @@
-//! The files every generated pnpm workspace shares.
+//! Test code that writes the files every generated pnpm workspace shares.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::CaseError;
 
-/// The root package.json, which pins the linked turbo.
+/// The root `package.json` content, which pins the linked turbo.
 const ROOT: &str = concat!(
     r#"{"name":"root","private":true,"#,
     r#""devDependencies":{"turbo":"2.11.13"},"#,
@@ -14,18 +14,18 @@ const ROOT: &str = concat!(
     r#""version":"^9.0.0","onFail":"ignore"}}}"#,
 );
 
-/// The root of a workspace of `packages` packages named `packages/p<n>`.
+/// The root files of a workspace with `packages` packages named `packages/p<n>`.
 pub(crate) struct PnpmRoot<'a> {
-    /// The turbo.json.
+    /// The content of `turbo.json`.
     pub(crate) turbo_json: &'a str,
-    /// The turboshard.yml.
+    /// The content of `turboshard.yml`.
     pub(crate) config: &'a str,
-    /// How many packages the workspace has.
+    /// The number of packages that the workspace has.
     pub(crate) packages: usize,
 }
 
 impl PnpmRoot<'_> {
-    /// Writes the files every workspace shares under `root`.
+    /// Writes the files that every workspace shares under `root`.
     pub(crate) fn write_shared_files(
         &self,
         root: &Path,
@@ -49,7 +49,7 @@ impl PnpmRoot<'_> {
         )?)
     }
 
-    /// A pnpm lockfile with no external dependencies.
+    /// Gives a pnpm lockfile with no external dependencies.
     fn lockfile_text(&self) -> String {
         let head = "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n";
         (0..self.packages).fold(head.to_owned(), |mut text, at| {

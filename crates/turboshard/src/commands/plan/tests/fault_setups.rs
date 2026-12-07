@@ -1,4 +1,4 @@
-//! Setups the plan refuses, placed in the config, and ones it takes.
+//! Properties of the setups that the plan refuses at their config position and of those it accepts.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -7,34 +7,34 @@ use super::support::{
     CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
 };
 
-/// A composite action whose step reads `secrets`.
+/// A composite action whose step reads `secrets`, which setups cannot see.
 const BAD_ACTION: &str = concat!(
     "name: bad\ndescription: bad\nruns:\n  using: composite\n  steps:\n",
     "    - run: echo ${{ secrets.T }}\n      shell: bash\n"
 );
 
-/// A setup the plan refuses.
+/// A setup that the plan refuses.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum RefusedSetup {
     /// A step with an id that reads `secrets`.
     StepWithId,
-    /// A setup that is a local action that isn't there.
+    /// A setup that is a local action that does not exist.
     MissingAction,
     /// A setup that is a local composite action that reads `secrets`.
     BadLocalAction,
 }
 
-/// A setup the plan takes.
+/// A setup that the plan accepts.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum TakenSetup {
-    /// A step that may fail and has a timeout, as booleans and numbers.
+    /// A step that may fail and has a timeout, written as booleans and numbers.
     Tuned,
-    /// The same, as text.
+    /// The same step, written as text.
     TunedAsText,
 }
 
 impl RefusedSetup {
-    /// The capabilities the config adds.
+    /// Builds the capabilities that the config adds.
     const fn refused_capabilities(self) -> &'static str {
         match self {
             Self::StepWithId => concat!(
@@ -58,7 +58,7 @@ impl RefusedSetup {
 }
 
 impl RefusedSetup {
-    /// The text of the config line the error points at.
+    /// Gives the text of the config line that the error points at.
     const fn marker_text(self) -> &'static str {
         match self {
             Self::StepWithId => "- id: boom",
@@ -68,7 +68,7 @@ impl RefusedSetup {
 }
 
 impl TakenSetup {
-    /// The capabilities the config adds.
+    /// Builds the capabilities that the config adds.
     const fn taken_capabilities(self) -> &'static str {
         match self {
             Self::Tuned => concat!(

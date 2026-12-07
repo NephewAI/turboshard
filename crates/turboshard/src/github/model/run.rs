@@ -1,18 +1,20 @@
-//! A workflow run, as GitHub lists it.
+//! The model of one workflow run as GitHub lists it.
 
 use jiff::Timestamp;
 use turboshard_plan::{RunAttempt, RunId};
 
 use crate::github::wire;
 
+/// # Workflow Run Attempt
+///
 /// One attempt of a workflow run, as GitHub lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkflowRun {
-    /// The run's number.
+    /// The run's id.
     pub id: RunId,
-    /// Which attempt this is.
+    /// Which attempt this is, counted from 1.
     pub attempt: RunAttempt,
-    /// When it last changed.
+    /// When the run last changed.
     pub updated_at: Timestamp,
 }
 

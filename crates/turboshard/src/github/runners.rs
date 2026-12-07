@@ -1,4 +1,5 @@
-//! The runners of a runner group or a repository.
+//! The lookup of the self-hosted runners of a runner group or a repository,
+//! with their state.
 
 use octocrab::models::RunnerGroupId;
 use octocrab::models::actions::SelfHostedRunner;
@@ -8,10 +9,10 @@ use super::paging::{PageChunk, PageQuery, collect_pages};
 use super::wire::WireGroups;
 use super::{GitHubClient, GitHubError, RepoOwner};
 
-/// The `status` GitHub gives a connected runner.
+/// The `status` value that GitHub gives a connected runner.
 const ONLINE: &str = "online";
 
-/// What a probe learns of one runner.
+/// Reads a runner's connection, activity and labels from GitHub's answer.
 fn read_runner(runner: SelfHostedRunner) -> RunnerState {
     RunnerState {
         presence: if runner.status == ONLINE {
@@ -33,7 +34,10 @@ fn read_runner(runner: SelfHostedRunner) -> RunnerState {
 }
 
 impl GitHubClient {
-    /// The runners of an organization's runner group, found by its name.
+    /// # Runner Group Runners
+    ///
+    /// Lists the runners of an organization's runner group, which is found by
+    /// its name.
     pub async fn runner_group_runners(
         &self,
         org: &RepoOwner,
@@ -46,13 +50,15 @@ impl GitHubClient {
         .await
     }
 
-    /// The runners registered to this repository.
+    /// # Repository Runners
+    ///
+    /// Lists the runners that are registered to this repository.
     pub async fn repo_runners(&self) -> Result<Vec<RunnerState>, GitHubError> {
         self.collect_runners(&format!("/repos/{}/actions/runners", self.repo))
             .await
     }
 
-    /// Every runner the list at `path` holds, each once.
+    /// Lists every runner that the list at `path` holds, each once.
     async fn collect_runners(
         &self,
         path: &str,
@@ -65,7 +71,8 @@ impl GitHubClient {
         Ok(runners.into_iter().map(read_runner).collect())
     }
 
-    /// The id of runner group `group`, the organization's own over inherited.
+    /// Finds the id of runner group `group`, preferring the organization's own
+    /// group over an inherited one.
     async fn runner_group_id(
         &self,
         org: &RepoOwner,

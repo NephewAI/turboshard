@@ -1,18 +1,19 @@
-//! Events raised at a fixed level, which a macro can't take at run time.
+//! Events raised at a fixed level, because a tracing macro cannot take its
+//! level at run time.
 
-/// An event raised at one fixed tracing level.
+/// A function that raises an event at one fixed tracing level.
 pub trait RaiseEvent {
     /// Raises an event whose message is `marker`.
     fn raise_event(marker: &str);
 }
 
-/// Raises at error.
+/// Raises an event at error level.
 pub struct AtError;
 
-/// Raises at warn.
+/// Raises an event at warn level.
 pub struct AtWarn;
 
-/// Raises at info.
+/// Raises an event at info level.
 pub struct AtInfo;
 
 impl RaiseEvent for AtError {

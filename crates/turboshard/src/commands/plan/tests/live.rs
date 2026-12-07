@@ -1,4 +1,4 @@
-//! The command plans into the runner's files, as a step does.
+//! Tests that the plan command writes into the runner's files as a workflow step does.
 
 use bolero::check;
 

@@ -1,4 +1,4 @@
-//! Properties of choosing and running a command.
+//! Properties of choosing a command from the inputs and running it.
 
 pub(crate) mod support;
 

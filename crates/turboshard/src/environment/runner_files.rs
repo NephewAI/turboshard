@@ -1,4 +1,5 @@
-//! Where the runner collects a step's file commands.
+//! The paths of the files where the runner collects a step's outputs, summary,
+//! environment, path and state.
 
 use std::path::PathBuf;
 use turboshard_setups::SetupError;
@@ -8,23 +9,31 @@ use turboshard_setups::protocol::{LiveProtocol, RunnerProtocol};
 use super::captured::CapturedVars;
 use super::known::KnownVar;
 
-/// Where the runner collects a step's file commands.
+/// # Runner File Commands
+///
+/// The files that the runner reads after a step to collect its outputs,
+/// summary, environment changes, path additions and state. A path is `None`
+/// when the runner did not set it.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct RunnerFiles {
-    /// `GITHUB_OUTPUT`, the step's outputs.
+    /// The `GITHUB_OUTPUT` file, which holds the step's outputs.
     pub output: Option<PathBuf>,
-    /// `GITHUB_STEP_SUMMARY`, the step's Markdown summary.
+    /// The `GITHUB_STEP_SUMMARY` file, which holds the step's Markdown summary.
     pub summary: Option<PathBuf>,
-    /// `GITHUB_ENV`, variables for later steps.
+    /// The `GITHUB_ENV` file, which holds variables for later steps.
     pub env: Option<PathBuf>,
-    /// `GITHUB_PATH`, directories for later steps' `PATH`.
+    /// The `GITHUB_PATH` file, which holds directories to add to the `PATH` of
+    /// later steps.
     pub path: Option<PathBuf>,
-    /// `GITHUB_STATE`, state for the action's post step.
+    /// The `GITHUB_STATE` file, which holds state for the action's post step.
     pub state: Option<PathBuf>,
 }
 
 impl RunnerFiles {
-    /// The protocol on stdout and the files the runner named.
+    /// # Open Runner Protocol
+    ///
+    /// Opens the workflow-command protocol on stdout together with the output,
+    /// summary and path files that the runner named.
     pub fn open_protocol(&self) -> Result<LiveProtocol, SetupError> {
         RunnerProtocol::open_live(
             self.output.as_deref(),
@@ -35,7 +44,8 @@ impl RunnerFiles {
 }
 
 impl From<&CapturedVars> for RunnerFiles {
-    /// The file commands' paths from `GITHUB_OUTPUT` and its siblings.
+    /// Reads the file command paths from `GITHUB_OUTPUT` and the related
+    /// variables.
     fn from(vars: &CapturedVars) -> Self {
         Self {
             output: vars.read_path(KnownVar::OUTPUT),

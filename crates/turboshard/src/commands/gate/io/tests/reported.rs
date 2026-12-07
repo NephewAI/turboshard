@@ -1,4 +1,4 @@
-//! What the gate reports of a failed run, and what it needs to.
+//! Properties of what the gate reports for a failed run.
 
 use bolero::check;
 use turboshard_setups::SetupError;

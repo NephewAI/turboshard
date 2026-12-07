@@ -1,4 +1,4 @@
-//! The event payload's default branch and base.
+//! Properties of how the event payload gives the default branch and the base commit.
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
@@ -6,25 +6,25 @@ use serde_json::{Value, json};
 
 use crate::commands::plan::github::EventFile;
 
-/// A part an event payload may hold.
+/// A part that an event payload may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum EventPart {
     /// The repository, with its default branch.
     Repository,
-    /// A pull request, with its base.
+    /// A pull request, with its base commit.
     Pull,
-    /// A queue entry, with its base.
+    /// A merge queue entry, with its base commit.
     Queue,
 }
 
-/// What an event payload holds.
+/// The parts that make up an event payload.
 #[derive(Debug, Clone, TypeGenerator)]
 struct EventPayload(
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))] Vec<EventPart>,
 );
 
 impl EventPart {
-    /// The part as the event file holds it.
+    /// Renders the part as the event file holds it.
     fn to_json_entry(self) -> (&'static str, Value) {
         match self {
             Self::Repository => {
@@ -37,14 +37,14 @@ impl EventPart {
 }
 
 impl EventPayload {
-    /// The payload as the event file holds it.
+    /// Renders the payload as the event file holds it.
     fn to_json_value(&self) -> Value {
         let parts = self.0.iter().map(|part| part.to_json_entry());
         let named = parts.map(|(name, body)| (name.to_owned(), body));
         Value::Object(named.collect())
     }
 
-    /// The base the event should give: the pull request's, else the queue's.
+    /// Gives the base commit the event should supply: the pull request's, else the merge queue's.
     fn base_name(&self) -> Option<&'static str> {
         if self.0.contains(&EventPart::Pull) {
             Some("aaa")

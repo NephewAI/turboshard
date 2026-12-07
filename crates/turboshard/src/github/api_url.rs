@@ -1,4 +1,5 @@
-//! The address of the API, which a token travels to.
+//! The validated address of GitHub's API, which refuses plain HTTP so a token
+//! never travels in the clear.
 
 use std::fmt;
 use std::str::FromStr;
@@ -8,11 +9,17 @@ use http::uri::InvalidUri;
 use thiserror::Error;
 use url::Url;
 
-/// The address of GitHub's REST API, or of an Enterprise server's.
+/// # GitHub API Address
+///
+/// The address of GitHub's REST API or of a GitHub Enterprise server's. It is
+/// always `https`, except for a loopback host that tests use.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ApiUrl(Url);
 
-/// An API address that is not https, kept for the error message.
+/// # Insecure API Address
+///
+/// An API address that is not `https`, which the error message shows to the
+/// user.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct InsecureUrl(Url);
 
@@ -22,13 +29,15 @@ impl fmt::Display for InsecureUrl {
     }
 }
 
-/// Why an API address can't carry a token.
+/// # API Address Error
+///
+/// The reasons that an address cannot carry a token to the API.
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ApiUrlError {
-    /// Not a URL.
+    /// The text is not a URL.
     #[error(transparent)]
     Parse(#[from] url::ParseError),
-    /// Plain HTTP to a host that isn't this machine.
+    /// The address uses plain HTTP to a host that is not this machine.
     #[error("`{0}` isn't https, so a token would travel in the clear")]
     Insecure(InsecureUrl),
 }
@@ -36,7 +45,7 @@ pub enum ApiUrlError {
 impl FromStr for ApiUrl {
     type Err = ApiUrlError;
 
-    /// Reads an `https` address, or an `http` one on a loopback host.
+    /// Reads an `https` address, or an `http` address on a loopback host.
     ///
     /// # Examples
     ///

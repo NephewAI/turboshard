@@ -1,4 +1,4 @@
-//! GitHub's answer to a list of runs, served by the mock.
+//! Test code that serves GitHub's answer to a list of runs from the mock.
 
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
@@ -6,11 +6,11 @@ use serde_json::{Value, json};
 use super::StepFixture;
 use crate::commands::tests::support::mock::MockCase;
 
-/// A runs listing of a case's repository.
+/// A listing of the runs of a case's repository.
 pub(crate) struct RunListing<'a>(pub(crate) &'a StepFixture);
 
 impl RunListing<'_> {
-    /// The listing's JSON, with the ids given.
+    /// Gives the JSON of the listing with the given run ids.
     fn build_listing_json(&self, ids: &[u16]) -> Value {
         let repository = self.0.case.repository_name();
         let run = |id: &u16| {
@@ -28,7 +28,7 @@ impl RunListing<'_> {
         json!({ "total_count": ids.len(), "workflow_runs": runs })
     }
 
-    /// Answers the listing, for `feat` and `pull_request` only.
+    /// Answers the listing for the branch `feat` and the event `pull_request` only.
     pub(crate) fn serve_listing(&self, ids: &[u16]) -> Mock<'static> {
         let repository = self.0.case.repository_name();
         let path = format!("/repos/{repository}/actions/workflows/ci.yml/runs");
@@ -44,7 +44,7 @@ impl RunListing<'_> {
         })
     }
 
-    /// The variables of a pull request's gate step, signed in to the mock.
+    /// Builds the variables of a pull request's gate step, signed in to the mock.
     pub(crate) fn pull_request_variables(&self) -> Vec<(&'static str, String)> {
         let repository = self.0.case.repository_name();
         let workflow =

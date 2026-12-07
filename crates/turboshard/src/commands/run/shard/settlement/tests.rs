@@ -1,4 +1,4 @@
-//! Properties of how a shard's end becomes a status.
+//! Properties of how the end of a shard becomes a status.
 
 use bolero::check;
 use bolero_generator::produce;
@@ -6,7 +6,7 @@ use turboshard_plan::CapName;
 
 use super::*;
 
-/// How a shard may have ended: not at all, or by one of its four exits.
+/// How a shard may have ended: with no outcome at all, or with one of its four exits.
 const EXITS: [Option<ShardExit>; 5] = [
     None,
     Some(ShardExit::Passed),

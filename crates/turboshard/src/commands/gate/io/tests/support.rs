@@ -1,4 +1,4 @@
-//! Shared by the gate's I/O properties.
+//! Shared test code for the gate's failure summary and newer-run lookup.
 
 mod failing;
 mod given;

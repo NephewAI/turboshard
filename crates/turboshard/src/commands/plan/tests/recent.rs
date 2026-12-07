@@ -1,4 +1,4 @@
-//! The recent-plan lookup: which listed run's plan the weights come from.
+//! Properties of the recent-plan lookup, which picks the run whose plan supplies the weights.
 
 use std::time::{Duration, Instant};
 
@@ -7,18 +7,18 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
-/// How the search for the earlier run's plan that weighs the tasks turns out.
+/// How the search for the earlier run's plan, which weighs the tasks, turns out.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum EarlierPlanSearch {
-    /// The run that stored its plan is the newest.
+    /// The newest run is the one that stored its plan.
     Newest,
-    /// A run that stored no plan is newer.
+    /// A newer run exists that stored no plan.
     AfterUnstored,
-    /// A run whose stored plan isn't a plan is newer.
+    /// A newer run exists whose stored plan is not a valid plan.
     AfterGarbage,
     /// No listed run stored a plan.
     NoneStored,
-    /// GitHub refuses the listing.
+    /// GitHub refuses to list the runs.
     Refused,
     /// GitHub answers the listing after the lookup gave up.
     Slow,
@@ -29,7 +29,7 @@ enum EarlierPlanSearch {
 }
 
 impl EarlierPlanSearch {
-    /// Serves the recent-runs listing, the stored plan under run `stored`.
+    /// Serves the recent-runs listing and the stored plan under the run named `stored`.
     fn serve_recent_listing(
         self,
         case: &PlanCase,
@@ -59,7 +59,7 @@ impl EarlierPlanSearch {
         Ok(setup)
     }
 
-    /// Whether the weights come from the stored plan's recorded durations.
+    /// Whether the weights come from the recorded durations of the stored plan.
     const fn is_weighed(self) -> bool {
         matches!(
             self,
@@ -67,7 +67,7 @@ impl EarlierPlanSearch {
         )
     }
 
-    /// Whether the earlier run's shards ran.
+    /// Whether the shards of the earlier run ran.
     const fn has_run(self) -> bool {
         !matches!(self, Self::NeverRan)
     }

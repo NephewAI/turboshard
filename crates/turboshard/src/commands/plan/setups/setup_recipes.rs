@@ -1,4 +1,4 @@
-//! Each capability's setup, as the runner takes it.
+//! The conversion of one capability's config steps into the job steps the runner executes.
 
 use std::collections::BTreeSet;
 
@@ -9,7 +9,7 @@ use turboshard_plan::CapName;
 use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
-/// One capability's setup; none for a host trait.
+/// Builds the setup of one capability, or `None` for a host trait that needs no setup.
 pub(super) fn build_setup_recipe(
     name: &CapName,
     capability: &CapabilityDefinition,
@@ -37,7 +37,7 @@ pub(super) fn build_setup_recipe(
     }
 }
 
-/// A config step as a workflow's job holds it.
+/// Converts a config step into a workflow job step.
 fn read_job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
     let mut value = serde_json::to_value(step)?;
     value
@@ -47,7 +47,7 @@ fn read_job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
     serde_json::from_value(value)
 }
 
-/// A config step's fields, as a job's step spells them.
+/// Rewrites a config step's fields to the spelling of a job step: `$/` paths become `./` and scalar strings become typed values.
 fn spell_as_job_fields(map: &mut Map<String, Value>) {
     let local = map
         .get("uses")
@@ -65,7 +65,7 @@ fn spell_as_job_fields(map: &mut Map<String, Value>) {
     }
 }
 
-/// Text as the boolean or number it spells, else as the text it is.
+/// Reads text as the boolean or number it spells, or keeps it as text.
 fn read_scalar_value(text: &str) -> Value {
     text.parse::<bool>()
         .map(Value::from)
@@ -73,7 +73,7 @@ fn read_scalar_value(text: &str) -> Value {
         .unwrap_or_else(|_| Value::from(text))
 }
 
-/// A setup the runner can't take as written.
+/// Builds the error for a setup that the runner cannot take as written.
 fn refuse_setup_as_written(name: &CapName, reason: &str) -> CheckError {
     CheckError {
         capability: name.clone(),

@@ -1,11 +1,11 @@
-//! Where failed tasks go: the remote cache.
+//! The method that stores a shard's failed tasks in the remote cache.
 
 use turboshard_turbo::ShardOutcome;
 
 use super::run::ShardRun;
 
 impl ShardRun<'_> {
-    /// Stores a non-empty failed list in the cache, where the gate reads it.
+    /// Stores the failed list in the cache for the gate to read; an empty list is not stored.
     pub(super) async fn store_failed(
         &self,
         outcome: &ShardOutcome,

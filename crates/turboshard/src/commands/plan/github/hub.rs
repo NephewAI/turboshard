@@ -1,4 +1,4 @@
-//! GitHub for one repository and workflow.
+//! The GitHub client together with the repository and workflow facts the plan needs.
 
 use super::event_file::EventFile;
 use crate::commands::MissingRunVariableError;
@@ -9,21 +9,21 @@ use camino::Utf8PathBuf;
 use eyre::eyre;
 use turboshard_turbo::RunKey;
 
-/// GitHub, for one repository and workflow.
+/// A GitHub client bound to one repository and the workflow file that is running.
 #[derive(Debug, Clone)]
 pub(in crate::commands::plan) struct WorkflowHub {
-    /// The REST client, signed in with the run's token.
+    /// The REST client, signed in with the `github-token` input.
     pub(in crate::commands::plan) client: GitHubClient,
-    /// The workflow file that is running.
+    /// The path of the running workflow file, relative to the repository root.
     pub(in crate::commands::plan) workflow: Utf8PathBuf,
-    /// The default branch, where recent plans come from.
+    /// The default branch, from which recent plans are looked up.
     pub(in crate::commands::plan) default_branch: String,
-    /// The repository, for plan keys.
+    /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
 }
 
 impl WorkflowHub {
-    /// A client for the run's repository, from the environment and the event.
+    /// Builds the hub from the run variables and the event file, failing when the workflow is not in this repository.
     pub(in crate::commands::plan) fn connect_to_github(
         environment: &ProcessEnvironment,
         event: &EventFile,
@@ -48,7 +48,7 @@ impl WorkflowHub {
         })
     }
 
-    /// The workflow file of `owner/repo/path@ref`.
+    /// Extracts the workflow file path from a `owner/repo/path@ref` reference, or `None` for another repository.
     pub(in crate::commands::plan) fn workflow_path(
         given: &str,
         repository: &str,
@@ -59,7 +59,7 @@ impl WorkflowHub {
         Some(Utf8PathBuf::from(path))
     }
 
-    /// The key a run attempt's plan is stored under.
+    /// Builds the cache key under which the plan of the given run attempt is stored.
     pub(in crate::commands::plan) fn plan_key(&self, run: RunRef) -> RunKey {
         RunKey {
             repository: self.repository.clone(),

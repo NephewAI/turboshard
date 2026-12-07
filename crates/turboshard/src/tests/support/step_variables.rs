@@ -1,6 +1,7 @@
-//! What a GitHub step sets, shared by the unit and the binary tests.
+//! The variables that a GitHub step sets, shared by the unit tests and the
+//! binary tests.
 
-/// What a GitHub step sets, all parseable.
+/// The variables that a GitHub step sets, each with a value that parses.
 pub(crate) const GITHUB: [(&str, &str); 22] = [
     ("GITHUB_ACTIONS", "true"),
     ("GITHUB_REPOSITORY", "nephewai/turboshard"),

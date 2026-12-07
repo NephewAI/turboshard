@@ -1,4 +1,4 @@
-//! Runs that can't finish.
+//! Test code that breaks a checkout so that the run cannot finish.
 
 use std::fs;
 
@@ -8,21 +8,21 @@ use super::hosted::{GitHubRun, StepVariables};
 use super::{CaseError, RunEvent, RunScenarios, TaskNeed, WorkspaceClone};
 use crate::commands::tests::support::mock::MockCase;
 
-/// A way the run can't finish.
+/// A way in which the run cannot finish.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) enum BrokenFile {
-    /// The config isn't YAML.
+    /// The config is not valid YAML.
     Config,
-    /// turbo.json isn't JSON.
+    /// The `turbo.json` file is not valid JSON.
     TurboJson,
-    /// The runner's output file is in a directory that isn't there.
+    /// The runner's output file is in a directory that does not exist.
     Output,
-    /// The event file isn't JSON.
+    /// The event file is not valid JSON.
     RunEvent,
 }
 
 impl BrokenFile {
-    /// Breaks the checkout, and gives the variables the run needs for it.
+    /// Breaks the checkout and gives the variables that the run needs for it.
     fn break_checkout(
         self,
         checkout: &WorkspaceClone,
@@ -53,7 +53,7 @@ impl BrokenFile {
 }
 
 impl RunScenarios<'_> {
-    /// Runs with `broken` in the way; the run fails.
+    /// Runs with `broken` in the way, and the run fails.
     pub(crate) fn run_with_broken_file(
         &self,
         broken: BrokenFile,

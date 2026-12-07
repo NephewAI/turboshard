@@ -67,12 +67,12 @@ fn negative_and_oversized_numbers_clamp_instead_of_failing() {
         });
 }
 
-/// An event at debug.
+/// Raises an event at debug level.
 fn debug_event() {
     tracing::debug!("m");
 }
 
-/// An event at trace.
+/// Raises an event at trace level.
 fn trace_event() {
     tracing::trace!("m");
 }

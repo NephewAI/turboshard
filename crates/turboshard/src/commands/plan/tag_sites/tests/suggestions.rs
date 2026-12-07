@@ -1,4 +1,4 @@
-//! The name a refused tag likely meant.
+//! Properties of the name that a refused tag most likely meant.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -10,7 +10,7 @@ use turboshard_plan::{CapName, PlanError, PoolName};
 use super::support::{TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;
 
-/// A misspelling of a name the config knows.
+/// A misspelling of a name that the config knows.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum TypoCase {
     /// `brwoser` for `browser`.
@@ -21,17 +21,17 @@ enum TypoCase {
     Postgres,
 }
 
-/// Which name the typo is in.
+/// The kind of name that the typo is in.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum SuggestionTarget {
-    /// A capability of `needs:`.
+    /// A capability named in `needs:`.
     Capability,
-    /// A pool of `pool:`.
+    /// A pool named in `pool:`.
     Pool,
 }
 
 impl SuggestionTarget {
-    /// The error for `given`, when `meant` is known.
+    /// Builds the error for `given`, when `meant` is a known name.
     fn build_error_for_typo(self, given: &str, meant: &str) -> PlanError {
         let names = || vec![String::from("zzz"), String::from(meant)];
         let task = TagSite::task_key();
@@ -51,7 +51,7 @@ impl SuggestionTarget {
 }
 
 impl TypoCase {
-    /// The misspelling and the name meant.
+    /// Gives the misspelling and the name that was meant.
     const fn to_name_pair(self) -> (&'static str, &'static str) {
         match self {
             Self::Browser => ("brwoser", "browser"),

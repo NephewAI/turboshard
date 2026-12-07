@@ -1,10 +1,14 @@
-//! The action's inputs and outputs: ghactions reads them and writes action.yml.
+//! The declaration of the action's inputs and outputs, from which ghactions
+//! reads inputs and writes `action.yml`.
 
 use super::ActionInputs;
 use super::captured::CapturedVars;
 
 action_struct! {
-    /// Every command's inputs, and the outputs of all of them.
+    /// # Declared Action
+    ///
+    /// Every input and output of the action, shared by the plan, run, gate and
+    /// install commands. The `command` input selects which command runs.
     #[derive(ghactions::Actions, Clone, bolero_generator::TypeGenerator)]
     #[action(
         name = "turboshard",
@@ -57,27 +61,31 @@ action_struct! {
 }
 
 impl std::fmt::Debug for DeclaredAction {
-    /// Prints no field, since `github_token` is a plain string.
+    /// Prints no field, because `github_token` is a plain string that must not
+    /// leak.
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("Action").finish_non_exhaustive()
     }
 }
 
 impl DeclaredAction {
-    /// The inputs' names, hyphens kept, from the struct's fields.
+    /// Lists the input names with hyphens, derived from the struct's field
+    /// names.
     fn input_names() -> impl Iterator<Item = String> {
         Self::INPUT_FIELDS
             .iter()
             .map(|field| field.replace('_', "-"))
     }
 
-    /// Every variable that carries an input, as the runner names it.
+    /// Lists the `INPUT_*` variable name for every input, as the runner names
+    /// them.
     pub(super) fn variable_names() -> impl Iterator<Item = String> {
         Self::input_names()
             .map(|input| format!("INPUT_{}", input.to_uppercase()))
     }
 
-    /// Every input set in its variable; the runner sets them all.
+    /// Collects every input whose `INPUT_*` variable is set, which is every
+    /// input when the runner starts the step.
     pub(super) fn read_from_vars(vars: &CapturedVars) -> ActionInputs {
         let named = Self::input_names().zip(Self::variable_names());
         let read = |(input, variable): (String, String)| {

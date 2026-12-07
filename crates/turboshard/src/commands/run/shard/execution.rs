@@ -1,4 +1,4 @@
-//! The shard's setups and tasks, started, run and finished.
+//! The method that starts a shard's setups, runs its tasks in process and finishes the setups.
 
 use std::io;
 use std::sync::Arc;
@@ -16,11 +16,11 @@ use turboshard_turbo::{
     ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
 
-/// The variable every task gets: the shard's name.
+/// The name of the environment variable that gives every task the shard's name.
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
 
 impl ShardRun<'_> {
-    /// Starts the setups, runs the shard, finishes the setups, then reports.
+    /// Starts the setups, runs the shard's tasks, finishes the setups, then reports the outcome.
     pub(in crate::commands) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
         log.write_header(self.shard_entry());
@@ -44,7 +44,7 @@ impl ShardRun<'_> {
             .await
     }
 
-    /// Runs the entry's tasks in process, the shard's name in every task's env.
+    /// Runs the matrix entry's tasks in process, with the shard name in every task's environment.
     async fn run_tasks(
         &self,
         setups: &RunningSetups,

@@ -10,23 +10,25 @@ use super::support::{
     make_runner_example,
 };
 
-/// A list of runners, and how many the server shows a page.
+/// A list of runners together with how many runners the server shows on a page.
 #[derive(Debug, TypeGenerator)]
 pub(super) struct PagingCase {
     /// How many runners one page holds.
     #[generator(1..=100)]
     size: u8,
-    /// How many full pages the list fills, 10 being the most read.
+    /// How many full pages the list fills, where 10 is the most that the client
+    /// reads.
     #[generator(0..=10)]
     full: u8,
     /// How many runners spill onto one more page.
     spill: u8,
-    /// Whether the list claims one runner past the ten pages read.
+    /// Whether the list claims one runner beyond the ten pages that the client
+    /// reads.
     unread: bool,
 }
 
 impl PagingCase {
-    /// How many runners the list holds.
+    /// Returns how many runners the list holds.
     fn total_runners(&self) -> usize {
         let size = usize::from(self.size);
         let spill = usize::from(self.spill.min(self.size.saturating_sub(1)));
@@ -38,7 +40,7 @@ impl PagingCase {
         }
     }
 
-    /// The pages the server serves, each under its page number.
+    /// Returns the pages that the server serves, each under its page number.
     async fn serve_pages(&self, case: &ApiCase) {
         let (size, total) = (usize::from(self.size), self.total_runners());
         let claimed =
@@ -59,12 +61,12 @@ impl PagingCase {
         }
     }
 
-    /// The example runner numbered `number`.
+    /// Builds the example runner that is numbered `number`.
     pub(super) fn example_runner(number: usize) -> Value {
         make_runner_example(number, &format!("runner-{number}"))
     }
 
-    /// Reads the list and checks every runner came once, in order.
+    /// Reads the list and checks that every runner came back once, in order.
     async fn check_every_runner(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_pages(&case).await;

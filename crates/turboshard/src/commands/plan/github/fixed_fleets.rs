@@ -1,4 +1,4 @@
-//! The fixed fleets of a profile, and how many runners each has free.
+//! The probes that count how many runners each fixed fleet of a profile has free.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -10,10 +10,10 @@ use crate::environment::ProcessEnvironment;
 use crate::github::fleet::{FleetSource, RunnerFleet};
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 
-/// The most time one fleet probe gets.
+/// The longest time one fleet probe may take before it counts as failed.
 const PROBE: Duration = Duration::from_millis(800);
 
-/// Free runners per fixed fleet; a fleet that can't be asked counts none.
+/// Counts the free runners of each fixed fleet by probing GitHub; a fleet that cannot be probed counts as having none.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(in crate::commands::plan) async fn count_free_runners(
     environment: &ProcessEnvironment,
@@ -45,7 +45,7 @@ pub(in crate::commands::plan) async fn count_free_runners(
         .collect()
 }
 
-/// What to ask for one fleet, and with which token.
+/// Builds the probe request for one fleet, using the pool's `token-env` secret when it is set.
 fn build_fleet_request(
     environment: &ProcessEnvironment,
     each: &FleetProbe<'_>,

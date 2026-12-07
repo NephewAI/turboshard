@@ -8,7 +8,7 @@ use super::case::ApiCase;
 use crate::tests::support::MOCK_SERVER;
 
 impl ApiCase {
-    /// Answers `path`; `spec` adds the rest.
+    /// Answers `path` with the behavior that `spec` adds.
     pub(crate) async fn add_route(
         &self,
         method: Method,
@@ -26,7 +26,7 @@ impl ApiCase {
         mock
     }
 
-    /// Answers a GET of `path` with `body`, as JSON.
+    /// Answers a GET request of `path` with `body` as JSON.
     pub(crate) async fn serve_body(
         &self,
         path: &str,
@@ -41,7 +41,8 @@ impl ApiCase {
         .await
     }
 
-    /// Answers a GET of `path` with `body`, to callers carrying `token` only.
+    /// Answers a GET request of `path` with `body`, but only to callers that
+    /// carry `token`.
     pub(crate) async fn serve_to(
         &self,
         path: &str,
@@ -71,7 +72,7 @@ impl ApiCase {
         .await
     }
 
-    /// Answers `method` on `path` with `body` after `wait`.
+    /// Answers `method` on `path` with `body` once `wait` has passed.
     pub(crate) async fn serve_slowly(
         &self,
         method: Method,

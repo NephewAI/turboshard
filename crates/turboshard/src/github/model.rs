@@ -1,4 +1,4 @@
-//! What GitHub's answers hold, as the rest of turboshard reads them.
+//! The typed models of GitHub's answers that the rest of turboshard reads.
 
 mod query;
 mod run;

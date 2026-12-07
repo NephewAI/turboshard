@@ -7,27 +7,27 @@ use serde::Deserialize;
 use super::{ActionInputs, JsonInput};
 use crate::tests::support::CaseError;
 
-/// A command's inputs, as a command would declare them.
+/// A command's inputs, declared the way a real command declares them.
 #[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "kebab-case")]
 struct DeclaredInputs {
-    /// A plain string, kept as it is.
+    /// A plain string, which parsing keeps as it is.
     #[serde(default)]
     name: String,
     /// A number that may be empty.
     defer_to: Option<u32>,
-    /// A number with a longer name.
+    /// A number whose input name has a hyphen.
     max_runners: u16,
-    /// A flag.
+    /// A boolean flag.
     force: bool,
     /// A signed number.
     offset: i32,
 }
 
-/// An input holding a JSON list.
+/// An input whose value is a JSON list.
 #[derive(Deserialize)]
 struct JsonListInput {
-    /// The list.
+    /// The parsed list.
     list: JsonInput<Vec<u8>>,
 }
 

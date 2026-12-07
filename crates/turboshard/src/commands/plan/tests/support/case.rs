@@ -1,4 +1,4 @@
-//! A committed workspace with its own cache team and GitHub owner.
+//! Test code for a committed workspace with its own cache team and GitHub owner.
 
 use std::fs;
 use std::path::PathBuf;
@@ -8,16 +8,16 @@ use super::PlanWorkspace;
 use crate::commands::tests::support::git::commit_all;
 use crate::commands::tests::support::mock::MockCase;
 
-/// A written workspace.
+/// A workspace that is written to disk.
 pub(crate) struct PlanCase {
-    /// The temp directory holding the checkout and the runner's temp.
+    /// The temporary directory that holds the checkout and the runner's temp directory.
     pub(super) dir: tempfile::TempDir,
-    /// This case's number, in every package name, team and owner.
+    /// The number of this case, which appears in every package name, team and owner.
     pub(crate) id: usize,
 }
 
 impl PlanCase {
-    /// Writes the workspace under a new temp dir and commits it.
+    /// Writes the workspace under a new temporary directory and commits it.
     pub(crate) fn open_case(
         workspace: &PlanWorkspace,
     ) -> Result<Self, Failure> {
@@ -29,12 +29,12 @@ impl PlanCase {
         Ok(case)
     }
 
-    /// The checkout.
+    /// Gives the checkout path.
     pub(crate) fn checkout_root(&self) -> PathBuf {
         self.dir.path().join("repo")
     }
 
-    /// Replaces a file of the checkout and commits.
+    /// Replaces a file of the checkout and commits the change.
     pub(crate) fn write(
         &self,
         relative: &str,
@@ -48,7 +48,7 @@ impl PlanCase {
         commit_all(&self.checkout_root())
     }
 
-    /// Writes a file in the runner's temp, where values are staged; its path.
+    /// Writes a file in the runner's temp directory, where values are staged, and gives its path.
     pub(crate) fn write_temp(
         &self,
         name: &str,
@@ -61,12 +61,12 @@ impl PlanCase {
         Ok(path)
     }
 
-    /// The mock case this case's number names.
+    /// Gives the mock case that this case's number names.
     pub(super) const fn mock_case(&self) -> MockCase {
         MockCase(self.id)
     }
 
-    /// The owner this case's GitHub mock answers for.
+    /// Gives the owner that this case's GitHub mock answers for.
     pub(super) fn owner_name(&self) -> String {
         format!("case{}", self.id)
     }

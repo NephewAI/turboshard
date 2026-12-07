@@ -3,19 +3,21 @@
 use crate::logging::LoggingSetup;
 use crate::tests::support::{CaptureBuffer, StoppedBlocks};
 
-/// What the one stream held while some code ran under a subscriber.
+/// What the single output stream held while some code ran under a subscriber.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CapturedOutput {
-    /// What the formatter wrote: the lines inside stopped blocks.
+    /// What the formatter wrote, which is the lines inside stopped blocks.
     pub stderr: String,
-    /// What the annotation layer wrote: the lines outside stopped blocks.
+    /// What the annotation layer wrote, which is the lines outside stopped
+    /// blocks.
     pub out: String,
-    /// The stream as written, stop markers included.
+    /// The stream as written, with the stop markers included.
     pub stream: String,
 }
 
 impl CapturedOutput {
-    /// Runs `raise` under `logging`'s subscriber and returns what it wrote.
+    /// Runs `raise` under the subscriber of `logging` and returns what the
+    /// stream held.
     pub fn run_under_subscriber(
         logging: &LoggingSetup,
         raise: impl FnOnce(),

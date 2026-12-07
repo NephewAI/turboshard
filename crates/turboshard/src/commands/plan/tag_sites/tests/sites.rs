@@ -1,4 +1,4 @@
-//! The places refused tags are found at.
+//! Properties of the places where refused tags are found.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -9,10 +9,10 @@ use crate::commands::plan::tag_sites::TagSites;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::NoColor;
 
-/// Why no file can place the tag.
+/// The reason that no file can place the tag.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum Gap {
-    /// The checkout has no turbo.json.
+    /// The checkout has no `turbo.json`.
     NoFiles,
     /// The graph lacks the package.
     NoPackage,

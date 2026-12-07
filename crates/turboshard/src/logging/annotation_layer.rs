@@ -1,4 +1,5 @@
-//! The layer that writes workflow commands.
+//! The tracing layer that turns warning, error and notice events into workflow
+//! commands.
 
 use tracing::{Event, Level as TracingLevel, Subscriber};
 use tracing_subscriber::Layer;
@@ -8,15 +9,22 @@ use tracing_subscriber::layer::Context;
 use super::event_fields::EventFields;
 use turboshard_setups::protocol::AnnotationLevel;
 
-/// Writes each warning and error event as a workflow command on GitHub.
+/// # Annotation Layer
+///
+/// A tracing layer that writes each error, warning and info event that carries
+/// a message as a GitHub workflow command, which GitHub shows as an annotation
+/// on the run.
 #[derive(Debug)]
 pub struct AnnotationLayer<M> {
-    /// Where the commands go: stderr, ordered with stop-commands.
+    /// The writer factory that receives the commands, which is stderr in the
+    /// action.
     out: M,
 }
 
 impl<M> AnnotationLayer<M> {
-    /// An annotation layer writing commands to `out`.
+    /// # Annotation Layer Constructor
+    ///
+    /// Builds a layer that writes its workflow commands to `out`.
     pub const fn new(out: M) -> Self {
         Self { out }
     }

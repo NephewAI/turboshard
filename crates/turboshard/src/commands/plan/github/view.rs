@@ -1,4 +1,4 @@
-//! The steps that run while turbo hashes: graph, recent plan, fleet probes.
+//! The concurrent steps that run while turbo hashes the graph: the recent-plan lookup and the fleet probes.
 
 use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
@@ -13,13 +13,13 @@ use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::{LoadOptions, LoadedGraph, TaskGraph};
 
-/// What GitHub said while turbo hashed, and the client to ask it more.
+/// The answers GitHub gave while turbo hashed, plus the client for further questions.
 pub(in crate::commands::plan) struct GitHubView {
-    /// GitHub, when it can be asked.
+    /// The GitHub hub, or `None` when GitHub could not be reached or configured.
     pub(in crate::commands::plan) hub: Option<WorkflowHub>,
-    /// A recent plan, if one was found.
+    /// The plan of a recent run, or `None` when none was found.
     pub(in crate::commands::plan) recent: Option<FoundRecentPlan>,
-    /// Free runners of each fixed fleet.
+    /// The number of free runners of each fixed fleet, by pool name.
     pub(in crate::commands::plan) free: BTreeMap<PoolName, FreeRunners>,
 }
 
@@ -44,7 +44,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     Ok((graph, GitHubView { hub, recent, free }))
 }
 
-/// GitHub, or a warning that it can't be asked.
+/// Connects to GitHub, or logs a warning and returns `None` when it cannot be asked.
 fn connect_hub(
     environment: &ProcessEnvironment,
     event: &EventFile,
@@ -59,7 +59,7 @@ fn connect_hub(
     .ok()
 }
 
-/// A cache to read a recent plan through, or a warning that there is none.
+/// Opens a cache for reading a recent plan, or logs a warning and returns `None` when none is available.
 fn open_lookup(
     environment: &ProcessEnvironment,
     workspace: &CheckoutWorkspace,
@@ -72,7 +72,7 @@ fn open_lookup(
         .ok()
 }
 
-/// The recent plan, when there is a GitHub and a cache to look in.
+/// Finds the recent plan when both a GitHub hub and a cache are available.
 #[tracing::instrument(level = "debug", skip_all)]
 async fn find_recent(
     hub: Option<&WorkflowHub>,

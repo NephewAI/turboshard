@@ -1,4 +1,4 @@
-//! Lets turbo's scheduler wait on a shard's setups.
+//! The adapter that lets turbo's scheduler wait for a shard's running setups.
 
 use std::collections::BTreeSet;
 
@@ -8,7 +8,7 @@ use turboshard_turbo::{
     CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
 };
 
-/// A shard's setups, as the capabilities turbo's tasks wait for.
+/// The running setups of a shard, which turbo's tasks wait on as capabilities before they start.
 #[derive(Debug, Clone)]
 pub(super) struct SetupGate(pub(super) RunningSetups);
 

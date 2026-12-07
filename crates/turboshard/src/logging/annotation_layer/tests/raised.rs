@@ -5,33 +5,34 @@ use bolero_generator::TypeGenerator;
 use crate::logging::tests::alarm::AlarmLevel;
 use turboshard_setups::protocol::RunAnnotation;
 
-/// An annotation raised as an event, at error or warning level.
+/// An annotation that the test raises as a tracing event, at error or warning
+/// level.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct RaisedFields {
-    /// What the event carries.
+    /// The fields that the event carries.
     pub annotation: RunAnnotation,
-    /// How serious it is.
+    /// How serious the event is.
     pub alarm: AlarmLevel,
 }
 
-/// An annotation's fields as tracing takes them, borrowed.
+/// An annotation's fields in the borrowed form that tracing takes.
 struct AnnotationFields<'a> {
-    /// The file.
+    /// The file that the annotation points at.
     file: Option<&'a str>,
-    /// The heading.
+    /// The heading of the annotation.
     title: Option<&'a str>,
-    /// The line.
+    /// The first line of the annotated range.
     line: Option<u32>,
-    /// The column.
+    /// The first column of the annotated range.
     col: Option<u32>,
-    /// The last line.
+    /// The last line of the annotated range.
     end_line: Option<u32>,
-    /// The message.
+    /// The message text of the annotation.
     message: &'a str,
 }
 
 impl<'a> AnnotationFields<'a> {
-    /// The fields of an annotation.
+    /// Borrows the fields of an annotation.
     fn from_annotation(annotation: &'a RunAnnotation) -> Self {
         Self {
             file: annotation.file.as_ref().map(AsRef::as_ref),
@@ -43,7 +44,7 @@ impl<'a> AnnotationFields<'a> {
         }
     }
 
-    /// Raises them at error.
+    /// Raises the fields as an event at error level.
     fn raise_error(&self) {
         let Self {
             file,
@@ -56,7 +57,7 @@ impl<'a> AnnotationFields<'a> {
         tracing::error!(file, title, line, col, end_line, "{message}");
     }
 
-    /// Raises them at warn.
+    /// Raises the fields as an event at warn level.
     fn raise_warning(&self) {
         let Self {
             file,
@@ -71,7 +72,7 @@ impl<'a> AnnotationFields<'a> {
 }
 
 impl RaisedFields {
-    /// Raises the event on the current subscriber.
+    /// Raises the event on the current tracing subscriber.
     pub fn raise_on_current_subscriber(&self) {
         let carried = AnnotationFields::from_annotation(&self.annotation);
         match self.alarm {

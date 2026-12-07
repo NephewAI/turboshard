@@ -1,4 +1,4 @@
-//! The gate: the run's verdict from every job's result, as pure rules.
+//! The `gate` command, which turns the results of every job into one verdict for the run.
 
 pub(crate) mod error;
 mod inputs;

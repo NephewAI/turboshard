@@ -10,7 +10,8 @@ use crate::tests::support::MOCK_SERVER;
 use secrecy::SecretString;
 
 impl ApiCase {
-    /// Takes the case's routes off the server, so later cases skip them.
+    /// Removes the case's routes from the server, so later cases do not see
+    /// them.
     pub(crate) async fn close_case(&self) {
         let ids = self.routes.lock().map(|ids| ids.clone());
         for id in ids.unwrap_or_default() {
@@ -18,7 +19,8 @@ impl ApiCase {
         }
     }
 
-    /// A client of the case's runtime and repository, signed in with `token`.
+    /// Builds a client on the case's runtime for its repository, signed in with
+    /// `token`.
     pub(crate) fn github_client(
         &self,
         token: &str,
@@ -31,7 +33,8 @@ impl ApiCase {
         Ok(github.with_token(SecretString::from(token))?)
     }
 
-    /// The host and port of the server, for redirects to another name.
+    /// Returns the host and port of the server, which redirects use to name
+    /// another host.
     pub(crate) fn mock_port() -> u16 {
         MOCK_SERVER.port()
     }

@@ -1,4 +1,5 @@
-//! Fixed-fleet probes: each fleet asked at once, each under its own deadline.
+//! The probes of fixed runner fleets, which ask every fleet at once and give
+//! each its own deadline.
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -11,26 +12,37 @@ use turboshard_plan::ProbeResult;
 use super::deadline::run_with_deadline;
 use super::{GitHubClient, GitHubError};
 
-/// Which runners a fleet is made of, as GitHub lists them.
+/// # Fleet Source
+///
+/// Where GitHub lists the runners of a fixed fleet: an organization runner
+/// group or the repository's own runners.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FleetSource {
-    /// An organization runner group, by name.
+    /// An organization runner group, identified by its name.
     RunnerGroup(String),
     /// The runners registered to the repository.
     RepoRunners,
 }
 
-/// A fixed fleet to ask about.
+/// # Runner Fleet Probe Request
+///
+/// A fixed fleet of self-hosted runners whose free capacity a probe asks GitHub
+/// about.
 #[derive(Debug, Clone)]
 pub struct RunnerFleet {
-    /// Which runners to list.
+    /// Where GitHub lists the fleet's runners.
     pub probe: FleetSource,
-    /// The pool's own token, when it names one; else the run's.
+    /// The token for this pool, read from the pool's `token-env` config key.
+    /// `None` means the run's own token is used.
     pub token: Option<SecretString>,
 }
 
 impl GitHubClient {
-    /// Asks about each fleet concurrently, each under `deadline`.
+    /// # Probe Runner Fleets
+    ///
+    /// Lists the runners of every fleet concurrently, each under its own
+    /// `deadline`. A fleet whose probe fails or times out reports a failure
+    /// result instead of failing the whole call.
     pub async fn probe_fleets<K: Ord + Send>(
         &self,
         fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
@@ -42,7 +54,8 @@ impl GitHubClient {
         join_all(probes).await.into_iter().collect()
     }
 
-    /// One fleet's answer, under the deadline; a failure counts none free.
+    /// Lists one fleet's runners under the deadline. A failure is logged and
+    /// counts as no free runners.
     async fn probe_fleet(
         &self,
         fleet: &RunnerFleet,

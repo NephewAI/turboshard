@@ -1,4 +1,5 @@
-//! The one place that reads the process environment.
+//! The environment module, which reads the process environment and arguments
+//! once and exposes them as typed values.
 
 #[macro_use]
 mod declare;
@@ -23,7 +24,11 @@ pub use self::process::ProcessEnvironment;
 pub use self::runner_files::RunnerFiles;
 
 impl ProcessEnvironment {
-    /// Reads the process environment and the action's inputs, once.
+    /// # Read Process Environment
+    ///
+    /// Reads every environment variable and the action's `INPUT_*` inputs once,
+    /// and records the running binary's path. Fails when the process is not a
+    /// GitHub Actions step or a variable does not parse.
     pub fn read_once() -> Result<Self, EnvironmentError> {
         let text = |(name, value): (OsString, OsString)| {
             Some((name.into_string().ok()?, value.into_string().ok()?))
@@ -36,7 +41,10 @@ impl ProcessEnvironment {
         })
     }
 
-    /// The command-line arguments after the program name, for the examples.
+    /// # Read Command-Line Arguments
+    ///
+    /// Returns the command-line arguments after the program name, which the
+    /// examples use.
     ///
     /// # Examples
     ///

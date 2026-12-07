@@ -1,4 +1,5 @@
-//! GitHub's REST API over octocrab: paging and newtypes.
+//! The GitHub client, which calls GitHub's REST API through octocrab with
+//! paging, deadlines and typed results.
 
 use octocrab::Octocrab;
 use turboshard_setups::{RepoOwner, RepoSlug, RepoZipball};
@@ -24,12 +25,15 @@ pub use api_url::ApiUrl;
 pub use github_error::GitHubError;
 pub use model::{NewestRuns, RunQuery, WorkflowRun};
 
-/// A repository's view of GitHub's REST API, signed in with one token.
+/// # GitHub REST Client
+///
+/// A client for one repository's view of GitHub's REST API, signed in with one
+/// token. Cloning it shares the connection pool.
 #[derive(Clone)]
 pub struct GitHubClient {
-    /// octocrab's client, which holds the connection pool.
+    /// The octocrab client, which holds the connection pool.
     octo: Octocrab,
-    /// The repository this run belongs to.
+    /// The repository that this workflow run belongs to.
     repo: RepoSlug,
 }
 

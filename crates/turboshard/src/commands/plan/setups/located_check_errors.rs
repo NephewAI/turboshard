@@ -1,4 +1,4 @@
-//! Setup problems, each with its place in the config.
+//! The setup check errors, each carrying the config source and the position of its setup.
 
 use std::sync::Arc;
 
@@ -7,31 +7,35 @@ use miette::{Diagnostic, NamedSource, SourceSpan};
 use turboshard_config::LoadedConfig;
 use turboshard_setups::{CheckError, CheckErrors};
 
-/// One setup problem and where the config has the setup.
+/// # Located Setup Problem
+///
+/// One setup problem together with the config source and the position of the setup inside it.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Diagnostic)]
 #[error("{error}")]
 pub struct LocatedCheckError {
-    /// The config file.
+    /// The config file with its name and text.
     #[source_code]
     pub src: NamedSource<Arc<str>>,
-    /// Where the config has the setup.
+    /// The span of the setup in the config file.
     #[label("this setup")]
     pub at: SourceSpan,
-    /// The problem.
+    /// The problem found in the setup.
     pub error: CheckError,
 }
 
-/// Every setup problem, each at its place in the config.
+/// # Located Setup Problems
+///
+/// Every setup problem of the config, each at its place in the config file.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error, Diagnostic)]
 #[error("{} setup problems in the config", problems.len())]
 pub struct LocatedCheckErrors {
-    /// The problems.
+    /// The located problems, one per setup problem.
     #[related]
     pub problems: Vec<LocatedCheckError>,
 }
 
 impl LocatedCheckErrors {
-    /// The problems, each placed at its capability in the config's file.
+    /// Places each problem at its capability in the config file.
     pub(super) fn from_config_errors(
         loaded: &LoadedConfig,
         errors: CheckErrors,

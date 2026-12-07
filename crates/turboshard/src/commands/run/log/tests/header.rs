@@ -1,4 +1,4 @@
-//! The header, the times and the capability lists of the run's log.
+//! Properties of the header, the times and the capability lists of the shard run log.
 
 use bolero::check;
 use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};

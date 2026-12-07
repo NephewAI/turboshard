@@ -1,4 +1,4 @@
-//! Writing a site's turbo.json files, and the tag's place in them.
+//! Test code that writes a site's `turbo.json` files and records the tag's place in them.
 
 use std::fs;
 use std::path::Path;
@@ -8,7 +8,7 @@ use super::{TagPlace, TagSite};
 use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
 impl TagSite {
-    /// Writes the site's files under `root`, and says where the tag is.
+    /// Writes the site's files under `root` and says where the tag is.
     pub(in super::super) fn write_site(
         &self,
         root: &Path,
@@ -41,7 +41,7 @@ impl TagSite {
         })
     }
 
-    /// Lines at the top level that hold the literal without tagging.
+    /// Gives the top-level lines that hold the literal without tagging.
     fn top_decoy(&self) -> Vec<String> {
         let literal = self.literal_text();
         match self.decoy {
@@ -56,7 +56,7 @@ impl TagSite {
         }
     }
 
-    /// Lines among the tasks that hold the literal in another task's tags.
+    /// Gives the lines among the tasks that hold the literal in the tags of another task.
     fn task_decoy(&self) -> Vec<String> {
         match (self.decoy, self.placed) {
             (TagDecoy::OtherTask, PlacedTag::Task) => vec![format!(
@@ -67,7 +67,7 @@ impl TagSite {
         }
     }
 
-    /// The package's lines, which extend the root and tag nothing.
+    /// Gives the package's lines, which extend the root and tag nothing.
     fn collect_untagged_lines(&self) -> Vec<String> {
         let top = ["{".to_owned(), "  \"extends\": [\"//\"],".into()];
         let tasks = ["  \"tasks\": {".to_owned()];
@@ -82,7 +82,7 @@ impl TagSite {
             .collect()
     }
 
-    /// The lines that write the tag, and the tag's line and column.
+    /// Gives the lines that write the tag, with the line and column of the tag.
     fn collect_tagged_lines(&self) -> (Vec<String>, u32, u32) {
         let task = match self.placed {
             PlacedTag::Task => "build",

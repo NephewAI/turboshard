@@ -1,18 +1,18 @@
-//! One plan's inputs.
+//! Test code that holds the inputs and run id of one plan.
 
-/// One plan's inputs and run id.
+/// The inputs and the run id of one plan.
 #[derive(Debug, Clone)]
 pub(crate) struct PlanSetup {
-    /// The run id.
+    /// The id of the run.
     pub(super) run: u64,
-    /// The action's inputs besides `command`.
+    /// The inputs of the action other than `command`.
     pub(super) inputs: Vec<(String, String)>,
-    /// Extra environment variables, such as a pool's token.
+    /// Extra environment variables, such as the token of a pool.
     pub(super) vars: Vec<(String, String)>,
 }
 
 impl PlanSetup {
-    /// A plan of run `run` with default inputs.
+    /// Creates a plan of run `run` with default inputs.
     pub(crate) fn for_run(run: u64) -> Self {
         Self {
             run,
@@ -21,7 +21,7 @@ impl PlanSetup {
         }
     }
 
-    /// The same with one more input.
+    /// Copies the setup with one more input.
     #[must_use]
     pub(crate) fn with_input(mut self, name: &str, value: &str) -> Self {
         let pair = (String::from(name), String::from(value));
@@ -29,7 +29,7 @@ impl PlanSetup {
         self
     }
 
-    /// The same with one more environment variable.
+    /// Copies the setup with one more environment variable.
     #[must_use]
     pub(crate) fn with_variable(mut self, name: &str, value: &str) -> Self {
         self.vars.push((name.to_owned(), value.to_owned()));

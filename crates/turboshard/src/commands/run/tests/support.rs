@@ -1,4 +1,4 @@
-//! Generated workspaces, and the `run` command over them.
+//! Shared test code with generated workspaces and the run command over them.
 
 mod broken;
 mod checkout;

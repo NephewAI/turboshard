@@ -1,20 +1,20 @@
-//! `defer-to` when the other run can't be used: nothing is left out.
+//! Properties of `defer-to` when the other run cannot be used, so that nothing is left out.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
-/// Why the run to defer to can't be used.
+/// The reason the run to defer to cannot be used.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum UnusableDeferral {
-    /// GitHub can't be asked.
+    /// GitHub cannot be asked.
     NoGithub,
-    /// GitHub doesn't know the run.
+    /// GitHub does not know the run.
     NoRun,
     /// The run stored no plan.
     NoPlan,
-    /// The run's stored plan isn't a plan.
+    /// The stored plan of the run is not a valid plan.
     BadPlan,
 }
 

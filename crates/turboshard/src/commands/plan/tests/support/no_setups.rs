@@ -1,4 +1,4 @@
-//! A shard with no setups.
+//! Test code for a shard whose setups are all ready at once.
 
 use std::collections::BTreeSet;
 

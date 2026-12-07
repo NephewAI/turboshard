@@ -1,4 +1,5 @@
-//! The newest finished runs of this workflow, whose plans may still be cached.
+//! The lookup of the newest finished runs of this workflow, whose plans the
+//! remote cache may still hold.
 
 use camino::Utf8PathBuf;
 use std::cmp::Reverse;
@@ -9,12 +10,14 @@ use turboshard_plan::{RunAttempt, RunId};
 use super::deadline::run_with_deadline;
 use super::{GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun};
 
+/// # Finished Run Reference
+///
 /// A run and attempt whose `plan.json` the remote cache may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct RunRef {
-    /// The run's number.
+    /// The run's id.
     pub run: RunId,
-    /// The attempt that finished.
+    /// The attempt that finished, counted from 1.
     pub attempt: RunAttempt,
 }
 
@@ -27,11 +30,15 @@ impl From<&WorkflowRun> for RunRef {
     }
 }
 
-/// How many recent runs are offered, since the newest may have failed early.
+/// How many recent runs are offered, because the newest may have failed early.
 const OFFERED: NewestRuns = NewestRuns(3);
 
 impl GitHubClient {
-    /// The three newest completed default-branch pushes and merge-queue runs.
+    /// # Recent Finished Runs
+    ///
+    /// Lists the three newest completed runs, taken from pushes to the default
+    /// branch and from merge-queue events. If one listing fails, the other
+    /// listing's runs are returned.
     pub async fn recent_runs(
         &self,
         workflow: &Utf8PathBuf,
@@ -57,7 +64,8 @@ impl GitHubClient {
             .collect())
     }
 
-    /// The newest finished runs an `event` started, warning when it fails.
+    /// Lists the newest finished runs that an `event` started, and logs a
+    /// warning when the listing fails.
     async fn list_finished(
         &self,
         workflow: &Utf8PathBuf,

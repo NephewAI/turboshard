@@ -1,4 +1,4 @@
-//! `command: run` on GitHub: it cancels the run and stores the failed list.
+//! Properties of the run command on GitHub, which cancels the run and stores the failed list.
 
 use bolero::check;
 

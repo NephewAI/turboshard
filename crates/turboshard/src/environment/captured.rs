@@ -1,4 +1,5 @@
-//! The whole environment, which never prints.
+//! The captured environment variables, with typed readers that never print the
+//! values.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -9,7 +10,8 @@ use super::EnvironmentError;
 use super::known::KnownVar;
 use turboshard_plan::EnvVar;
 
-/// The whole environment, which never prints.
+/// Every environment variable of the process, keyed by name. Its debug output
+/// shows only a count, so no value leaks.
 #[derive(Clone, Default)]
 pub(super) struct CapturedVars(pub(super) BTreeMap<EnvVar, String>);
 
@@ -25,12 +27,13 @@ impl FromIterator<(String, String)> for CapturedVars {
 }
 
 impl CapturedVars {
-    /// The value of the variable with this name.
+    /// Returns the value of the variable with this name, if it is set.
     pub(super) fn get_value(&self, name: impl AsRef<str>) -> Option<&String> {
         self.0.get(&EnvVar::from(name.as_ref()))
     }
 
-    /// A variable's text as a string-like type.
+    /// Returns a variable's text converted into a string-like type, or `None`
+    /// when it is unset.
     pub(super) fn read_text<T: From<String>>(
         &self,
         var: KnownVar,
@@ -38,13 +41,14 @@ impl CapturedVars {
         self.get_value(var).map(|value| T::from(value.clone()))
     }
 
-    /// A variable as a path.
+    /// Returns a variable's value as a path, or `None` when it is unset.
     pub(super) fn read_path(&self, var: KnownVar) -> Option<PathBuf> {
         self.get_value(var)
             .map(|value| PathBuf::from(value.as_str()))
     }
 
-    /// A variable parsed into a number or an enum.
+    /// Parses a variable into a number or an enum. Returns `None` when it is
+    /// unset and an error when it does not parse.
     pub(super) fn read_parsed<T>(
         &self,
         var: KnownVar,

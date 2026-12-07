@@ -4,34 +4,34 @@ use bolero::{TypeGenerator, check};
 
 use super::ApiUrl;
 
-/// How an address starts.
+/// The scheme that an address starts with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum UrlScheme {
-    /// `https`.
+    /// The `https` scheme.
     Https,
-    /// `http`.
+    /// The `http` scheme.
     Http,
-    /// `ftp`.
+    /// The `ftp` scheme.
     Ftp,
 }
 
-/// Where an address points.
+/// The kind of host that an address points at.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum UrlHost {
-    /// A public name.
+    /// A public domain name.
     Public,
-    /// `localhost`.
+    /// The `localhost` name.
     Localhost,
-    /// An IPv4 loopback.
+    /// An IPv4 loopback address.
     LoopbackV4,
-    /// The IPv6 loopback.
+    /// The IPv6 loopback address.
     LoopbackV6,
-    /// A private address, which is not loopback.
+    /// A private address, which is not a loopback address.
     Private,
 }
 
 impl UrlScheme {
-    /// The scheme's text.
+    /// Returns the scheme's text.
     const fn spell_scheme(self) -> &'static str {
         match self {
             Self::Https => "https",
@@ -42,14 +42,14 @@ impl UrlScheme {
 }
 
 impl UrlScheme {
-    /// An address of the scheme and host.
+    /// Builds an address from the scheme and host.
     fn spell_address(self, host: UrlHost) -> String {
         format!("{}://{}:8080/api", self.spell_scheme(), host.spell_host().0)
     }
 }
 
 impl UrlHost {
-    /// The host's text, and whether it is this machine.
+    /// Returns the host's text and whether the host is this machine.
     const fn spell_host(self) -> (&'static str, bool) {
         match self {
             Self::Public => ("api.github.com", false),

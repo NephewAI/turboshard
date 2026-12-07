@@ -2,21 +2,21 @@
 
 use bolero_generator::TypeGenerator;
 
-/// Which task of the two-package workspace sleeps until it is stopped.
+/// Which task of the two-package workspace sleeps until something stops it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum SlowTask {
-    /// `p0#build`.
+    /// The `p0#build` task.
     FirstBuild,
-    /// `p0#test`.
+    /// The `p0#test` task.
     FirstTest,
-    /// `p1#build`.
+    /// The `p1#build` task.
     SecondBuild,
-    /// `p1#test`.
+    /// The `p1#test` task.
     SecondTest,
 }
 
 impl SlowTask {
-    /// The package number and script name.
+    /// Returns the package number and the script name of the task.
     pub const fn place_of_slow(self) -> (u8, &'static str) {
         match self {
             Self::FirstBuild => (0, "build"),

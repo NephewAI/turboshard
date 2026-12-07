@@ -11,7 +11,8 @@ use super::{BUILD_FILE, BUILD_RUNS};
 use crate::github::{NewestRuns, RunQuery};
 use camino::Utf8PathBuf;
 
-/// The newest runs a read asks for, out of three pages of a hundred.
+/// How many of the newest runs a read asks for, out of three pages of a hundred
+/// runs.
 struct NewestCase(u8);
 
 impl NewestCase {
@@ -37,7 +38,7 @@ impl NewestCase {
         served
     }
 
-    /// Reads the listing, checking only the pages needed were fetched.
+    /// Reads the listing and checks that only the pages needed were fetched.
     async fn read_listing(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let served = Self::serve_three_pages(&case).await;

@@ -12,21 +12,23 @@ use super::{BUILD_FILE, BUILD_RUNS};
 use crate::github::RunQuery;
 use camino::Utf8PathBuf;
 
-/// Where a listed run's code came from.
+/// The repository that a listed run's code came from.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum RunOrigin {
-    /// This repository.
+    /// The run came from this repository.
     Own,
-    /// This repository, as GitHub's mixed-case name for it.
+    /// The run came from this repository, under the mixed-case name that GitHub
+    /// uses.
     OwnShouting,
-    /// A pull request from a fork's `main`, as GitHub's example would list it.
+    /// The run is a pull request from a fork's `main` branch, as GitHub's
+    /// example would list it.
     Fork,
-    /// A pull request from a fork that has been deleted since.
+    /// The run is a pull request from a fork that has been deleted since.
     Deleted,
 }
 
 impl RunOrigin {
-    /// The run numbered `id` as GitHub lists it in a case's repository.
+    /// Builds the run numbered `id` as GitHub lists it in a case's repository.
     fn run_json(self, id: usize, case: &ApiCase) -> Value {
         let id = u64::try_from(id).unwrap_or(0);
         let own = case.repo_slug().to_string();
@@ -41,21 +43,23 @@ impl RunOrigin {
         }
     }
 
-    /// Whether the run belongs in a listing of this repository's own runs.
+    /// Tells whether the run belongs in a listing of this repository's own
+    /// runs.
     fn is_own(self) -> bool {
         matches!(self, Self::Own | Self::OwnShouting)
     }
 }
 
-/// A listing that mixes this repository's runs with other repositories'.
+/// A listing that mixes this repository's runs with the runs of other
+/// repositories.
 #[derive(Debug, TypeGenerator)]
 struct MixedRuns {
-    /// Where each listed run came from.
+    /// The repository that each listed run came from.
     origins: [RunOrigin; 8],
 }
 
 impl MixedRuns {
-    /// Lists the runs and checks only this repository's come back.
+    /// Lists the runs and checks that only this repository's runs come back.
     async fn check_repo_runs(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let runs: Vec<_> = (1..)

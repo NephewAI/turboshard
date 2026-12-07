@@ -1,4 +1,5 @@
-//! A repository's archive.
+//! The download of a repository's zip archive, which remote actions are
+//! unpacked from.
 
 use std::time::Duration;
 
@@ -11,11 +12,14 @@ use super::deadline::run_with_deadline;
 use super::segment::PathSegment;
 use super::{GitHubClient, GitHubError, RepoSlug, RepoZipball};
 
-/// How long a remote action's archive may take to download.
+/// The deadline for downloading a remote action's archive, in seconds.
 const DOWNLOAD: Duration = Duration::from_secs(120);
 
 impl GitHubClient {
-    /// A repository's archive at a commit or other ref.
+    /// # Download Repository Archive
+    ///
+    /// Downloads the zip archive of a repository at a commit or other ref.
+    /// Fails with a timeout when the download takes longer than `deadline`.
     pub async fn download_zipball(
         &self,
         repo: &RepoSlug,

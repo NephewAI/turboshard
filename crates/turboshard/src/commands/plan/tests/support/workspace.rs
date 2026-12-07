@@ -1,4 +1,4 @@
-//! A generated workspace of a few pnpm packages.
+//! Test code that generates a workspace of a few pnpm packages.
 
 use std::collections::BTreeSet;
 
@@ -7,22 +7,22 @@ use bolero_generator::{TypeGenerator, produce};
 use super::package::{ScriptPresence, WorkspacePackage};
 use crate::commands::tests::support::mock::MockCase;
 
-/// The config every workspace shares.
+/// The config that every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
     "tasks: [build, test]\n",
     "pools: { box: { runs-on: ubuntu-latest } }\n",
 );
 
-/// A workspace of a few pnpm packages.
+/// A generated workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct PlanWorkspace {
-    /// The packages, each depending on earlier ones.
+    /// The packages, each of which depends on earlier ones.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     pub(super) packages: Vec<WorkspacePackage>,
 }
 
 impl PlanWorkspace {
-    /// One package with both scripts.
+    /// Builds a workspace of one package with both scripts.
     pub(crate) fn single_package() -> Self {
         let package = WorkspacePackage {
             links: 0,
@@ -34,7 +34,7 @@ impl PlanWorkspace {
         }
     }
 
-    /// The same workspace with every script present.
+    /// Copies the workspace with every script present.
     pub(crate) fn with_passing_tasks(&self) -> Self {
         let packages = self.packages.iter().map(|package| WorkspacePackage {
             links: package.links,
@@ -46,7 +46,7 @@ impl PlanWorkspace {
         }
     }
 
-    /// The tasks with a script, for case number `case`.
+    /// Gives the tasks that have a script, for the case numbered `case`.
     pub(crate) fn scripted_tasks(&self, case: usize) -> BTreeSet<String> {
         self.packages
             .iter()
@@ -62,7 +62,7 @@ impl PlanWorkspace {
             .collect()
     }
 
-    /// The package indexes package `at` depends on, directly or not.
+    /// Gives the indexes of the packages that package `at` depends on, directly or indirectly.
     pub(crate) fn reach_from(&self, at: usize) -> BTreeSet<usize> {
         let mut seen = BTreeSet::new();
         let mut todo = vec![at];
@@ -77,7 +77,7 @@ impl PlanWorkspace {
         seen
     }
 
-    /// How many packages there are.
+    /// Gives the number of packages.
     pub(crate) fn count_packages(&self) -> usize {
         self.packages.len()
     }

@@ -1,9 +1,9 @@
-//! What fails a case before its assertions run.
+//! Test code that separates the plan's own failure from the harness's failure.
 
 pub(crate) use crate::tests::support::CaseError as Failure;
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
-/// Where the failure points into a file, if it does: its first snippet header.
+/// Gives the place in a file that the failure points at, if it points at one: the first snippet header.
 pub(crate) fn find_failure_place(
     failure: &eyre::Report,
 ) -> Option<RunAnnotation> {
@@ -24,5 +24,5 @@ pub(crate) fn find_failure_place(
     })
 }
 
-/// A plan's own failure inside, the harness's outside.
+/// A plan's own failure inside, and the failure of the harness outside.
 pub(crate) type Attempt<T> = Result<Result<T, eyre::Report>, Failure>;

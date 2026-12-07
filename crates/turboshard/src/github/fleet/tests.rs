@@ -3,11 +3,13 @@
 mod failures;
 mod tokens;
 
-/// The repository's runners, below its path.
+/// The path of the repository's runner listing, below the repository's path.
 const REPO_RUNNERS: &str = "/actions/runners";
 
-/// An organization's runner groups, below its path.
+/// The path of an organization's runner group listing, below the organization's
+/// path.
 const GROUPS: &str = "/actions/runner-groups";
 
-/// The runners of the example's first group, below the organization's path.
+/// The path of the runner listing of the example's first group, below the
+/// organization's path.
 const GROUP_RUNNERS: &str = "/actions/runner-groups/1/runners";

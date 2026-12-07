@@ -1,4 +1,4 @@
-//! A client's construction and its repository and token.
+//! The construction of a GitHub client with its timeouts, repository and token.
 
 use std::time::Duration;
 
@@ -7,14 +7,18 @@ use secrecy::SecretString;
 
 use super::{ApiUrl, GitHubClient, GitHubError, RepoSlug};
 
-/// The longest a connection may take to open.
+/// The longest that a connection may take to open, in seconds.
 const CONNECT: Duration = Duration::from_secs(10);
 
-/// The longest a connection may stay silent while an answer is coming.
+/// The longest that a connection may stay silent while an answer is coming, in
+/// seconds.
 const READ: Duration = Duration::from_secs(30);
 
 impl GitHubClient {
-    /// A client for `repo` at `url`.
+    /// # New GitHub Client
+    ///
+    /// Builds a client for repository `repo` at the API address `url`, signed
+    /// in with `token`.
     pub fn new(
         url: &ApiUrl,
         repo: RepoSlug,
@@ -29,7 +33,10 @@ impl GitHubClient {
         Ok(Self { octo, repo })
     }
 
-    /// The same connection pool, signed in with another token.
+    /// # Client With Token
+    ///
+    /// Returns a client that shares this connection pool and repository but
+    /// signs in with another token.
     pub fn with_token(&self, token: SecretString) -> Result<Self, GitHubError> {
         Ok(Self {
             octo: self.octo.user_access_token(token)?,

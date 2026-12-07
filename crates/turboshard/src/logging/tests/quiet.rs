@@ -2,10 +2,10 @@
 
 use super::raise::RaiseEvent;
 
-/// Raises at debug.
+/// Raises an event at debug level.
 pub struct AtDebug;
 
-/// Raises at trace.
+/// Raises an event at trace level.
 pub struct AtTrace;
 
 impl RaiseEvent for AtDebug {

@@ -8,14 +8,15 @@ use std::time::Duration;
 
 use super::{AliveProcess, RunningShard, SleepyWorkspace, SlowTask};
 
-/// How long the slow task may take to start.
+/// How long the slow task may take to start before the test gives up.
 const STARTING: Duration = Duration::from_secs(60);
 
-/// A case: one task asleep, then SIGTERM.
+/// A test case in which one task sleeps and then the shard receives SIGTERM.
 pub struct TerminationCase(pub SlowTask);
 
 impl TerminationCase {
-    /// The slow task's pid, read from its pipe once it writes it.
+    /// The slow task's process id, which is read from its pipe once the task
+    /// writes it.
     fn start_alive(pidfile: &Path) -> eyre::Result<AliveProcess> {
         let (sent, text) = channel();
         let path: PathBuf = pidfile.to_path_buf();
@@ -27,7 +28,8 @@ impl TerminationCase {
         pid.map(AliveProcess).map_err(|_| eyre::eyre!("pid"))
     }
 
-    /// Runs with this task asleep, sends SIGTERM, and checks all stops.
+    /// Runs the shard with this task asleep, sends SIGTERM, and checks that
+    /// every process stops.
     pub fn run_case(&self) -> eyre::Result<()> {
         let dir = tempfile::tempdir()?;
         let root = dir.path().join("work");

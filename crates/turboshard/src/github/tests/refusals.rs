@@ -8,21 +8,22 @@ use super::PATIENT;
 use super::support::{self, ApiCase, Failure, block_on_case};
 use turboshard_plan::RunId;
 
-/// A refusal GitHub answers every try with.
+/// A refusal that the mock GitHub answers with on every try.
 #[derive(Debug, TypeGenerator)]
 struct RefusalCase {
-    /// Any client or server error status.
+    /// Holds any client or server error status.
     #[generator(400..=599)]
     status: u16,
 }
 
 impl RefusalCase {
-    /// Whether the client tries again, which is a 429 and the 5xx statuses.
+    /// Tells whether the client tries again, which it does for a 429 and for
+    /// the 5xx statuses.
     fn is_retried(&self) -> bool {
         matches!(self.status, 429 | 500..=599)
     }
 
-    /// Calls the refusing server and checks tries and error.
+    /// Calls the refusing server and checks the number of tries and the error.
     async fn check_refusal_retries(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let path = case.repo_path("/actions/runs/7");

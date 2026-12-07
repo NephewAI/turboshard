@@ -1,4 +1,5 @@
-//! What turboshard itself reads from the environment, once, at startup.
+//! The process environment type, which holds everything turboshard reads from
+//! its environment at startup.
 
 use std::path::{Path, PathBuf};
 
@@ -12,31 +13,43 @@ use super::captured::CapturedVars;
 use super::known::KnownVar;
 use super::{ActionInputs, EnvironmentError, NoColor, RunnerFiles};
 
-/// What turboshard itself reads from the environment, once, at startup.
+/// # Process Environment
+///
+/// Everything that turboshard reads from its environment once at startup: the
+/// inputs, the runner's file paths, the run and runner contexts, and the
+/// logging choices. The raw variables stay private so that only named secrets
+/// leave.
 #[derive(Debug, Clone)]
 pub struct ProcessEnvironment {
     /// The action's inputs, from `INPUT_*`, hyphens kept.
     pub inputs: ActionInputs,
-    /// The runner's file commands.
+    /// The paths of the files where the runner collects outputs, summaries and
+    /// state.
     pub files: RunnerFiles,
-    /// The workflow run.
+    /// The workflow run that the `GITHUB_*` variables describe.
     pub run: RunContext,
-    /// The runner.
+    /// The runner that the `RUNNER_*` variables describe.
     pub runner: RunnerContext,
-    /// `TURBOSHARD_LOG`, else debug under `RUNNER_DEBUG`, else warn.
+    /// The log level, which is `TURBOSHARD_LOG` when set, else debug under
+    /// `RUNNER_DEBUG`, else warn.
     pub log: LevelFilter,
-    /// Whether `NO_COLOR` is set.
+    /// Whether `NO_COLOR` asks for plain text.
     pub no_color: NoColor,
-    /// The Node and script that evaluate expressions, from the launcher.
+    /// The Node binary and script that evaluate workflow expressions, which the
+    /// launcher provides, or `None` without them.
     pub expressions: Option<ExpressionHelper>,
-    /// The running binary, which install puts on `PATH`.
+    /// The path of the running binary, which the install command puts on
+    /// `PATH`, or `None` when it is unknown.
     pub executable: Option<PathBuf>,
-    /// Every variable, kept private so only named secrets leave.
+    /// Every environment variable, kept private so that only named secrets
+    /// leave.
     pub(super) vars: CapturedVars,
 }
 
 impl ProcessEnvironment {
-    /// The same environment with the running binary at `path`.
+    /// # With Executable
+    ///
+    /// Returns the same environment with the running binary set to `path`.
     #[must_use]
     pub fn with_executable(self, path: PathBuf) -> Self {
         Self {
@@ -45,19 +58,29 @@ impl ProcessEnvironment {
         }
     }
 
-    /// The whole environment, for setups to inherit; it never prints.
+    /// # Base Environment
+    ///
+    /// Returns the whole environment, which setup steps inherit. It never
+    /// prints its values.
     #[must_use]
     pub fn base_env(&self) -> BaseEnv {
         BaseEnv(self.vars.0.clone())
     }
 
-    /// The checkout: `GITHUB_WORKSPACE`.
+    /// # Workspace Path
+    ///
+    /// Returns the checkout directory from `GITHUB_WORKSPACE`, or `None` when
+    /// it is unset.
     #[must_use]
     pub fn workspace_path(&self) -> Option<&Path> {
         self.run.workspace.as_deref()
     }
 
-    /// Builds the environment from variables, for tests and production alike.
+    /// # Environment From Variables
+    ///
+    /// Builds the environment from name and value pairs, as production and
+    /// tests both do. Fails when the pairs do not describe a GitHub Actions
+    /// step or a value does not parse.
     pub fn from_pairs(
         pairs: impl IntoIterator<Item = (String, String)>,
     ) -> Result<Self, EnvironmentError> {

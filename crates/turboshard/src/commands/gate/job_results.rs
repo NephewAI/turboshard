@@ -1,39 +1,45 @@
-//! How jobs ended.
+//! The result of a single job and the list of results that the gate judges.
 
 use std::fmt::{self, Display};
 
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
-/// How a job ended, as `needs.<id>.result` says.
+/// # Job Result
+///
+/// How one job ended, as GitHub reports it in `needs.<id>.result`.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum JobResult {
-    /// It ran and passed.
+    /// The job ran and passed.
     Success,
-    /// It failed, timed out or crashed.
+    /// The job failed, timed out or crashed.
     Failure,
-    /// It was cancelled, maybe by a newer run's concurrency group.
+    /// The job was cancelled, possibly by the concurrency group of a newer run.
     Cancelled,
-    /// It didn't run.
+    /// The job did not run.
     Skipped,
 }
 
-/// Every needed job's result, as `toJSON(needs.*.result)` lists them.
+/// # Job Result List
+///
+/// The results of every job the gate needs, in the order `toJSON(needs.*.result)` lists them.
 #[derive(
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 #[serde(transparent)]
 pub struct JobResults(pub Vec<JobResult>);
 
-/// How many jobs.
+/// # Job Count
+///
+/// A number of jobs, which displays as `1 job` or `n jobs`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub struct JobCount(pub usize);
 
 impl JobResult {
-    /// Whether the result keeps a run green.
+    /// Whether the result keeps a run green, which holds for success and skipped.
     pub(super) const fn keeps_green(self) -> bool {
         matches!(self, Self::Success | Self::Skipped)
     }
@@ -51,7 +57,7 @@ impl Display for JobResult {
 }
 
 impl Display for JobCount {
-    /// A count says "1 job" or "n jobs".
+    /// Writes the count as `1 job` or `n jobs`.
     ///
     /// # Examples
     ///
@@ -70,7 +76,7 @@ impl Display for JobCount {
 }
 
 impl JobResults {
-    /// How many jobs ended with this result.
+    /// Counts the jobs that ended with the given result.
     pub(super) fn count_jobs_ended_with(&self, result: JobResult) -> JobCount {
         JobCount(self.0.iter().filter(|found| **found == result).count())
     }

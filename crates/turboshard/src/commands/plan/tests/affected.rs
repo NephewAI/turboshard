@@ -1,4 +1,4 @@
-//! `select: affected`: the tasks of what changed since the base.
+//! Properties of `select: affected`, which plans the tasks of packages changed since the base.
 
 use std::collections::BTreeSet;
 
@@ -7,26 +7,26 @@ use bolero_generator::TypeGenerator;
 
 use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
 
-/// The tasks a plan may hold, and the ones it must.
+/// The tasks that a plan may hold and the tasks that it must hold.
 #[derive(Debug, Default)]
 struct AffectedExpectation {
-    /// Every task the plan may hold.
+    /// Every task that the plan may hold.
     bound: BTreeSet<String>,
-    /// The tasks it must hold.
+    /// The tasks that the plan must hold.
     edited: BTreeSet<String>,
 }
 
-/// Where the base to diff against comes from.
+/// The source of the base commit that the plan diffs against.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum AffectedBase {
-    /// The config's `select.base`.
+    /// The base commit that the config sets in `select.base`.
     Config,
-    /// The base of the event's pull request, which is the head itself.
+    /// The base commit of the event's pull request, which here is the head commit itself.
     Event,
 }
 
 impl AffectedBase {
-    /// The config, and the event file when the event gives the base.
+    /// Builds the config, and the event file when the event gives the base.
     fn affected_config(self) -> String {
         let named = match self {
             Self::Config => "  base: HEAD~1\n",
@@ -35,7 +35,7 @@ impl AffectedBase {
         format!("{CONFIG}select:\n  run: affected\n{named}")
     }
 
-    /// The plan, with the event's path when the event gives the base.
+    /// Builds the plan, with the event file path when the event gives the base.
     fn build_setup_for_case(
         self,
         case: &PlanCase,
@@ -50,7 +50,7 @@ impl AffectedBase {
             .with_variable("GITHUB_EVENT_PATH", &path.display().to_string()))
     }
 
-    /// The tasks a plan from this base may hold, and those it must.
+    /// Gives the tasks that a plan from this base may hold and those it must hold.
     fn build_expected_affected(
         self,
         case: &PlanCase,

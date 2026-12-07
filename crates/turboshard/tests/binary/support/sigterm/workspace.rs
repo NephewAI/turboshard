@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::{SlowTask, init_and_commit_workspace};
 
-/// The root package.json.
+/// The text of the root `package.json`.
 const ROOT: &str = concat!(
     r#"{"name":"root","private":true,"#,
     r#""devDependencies":{"turbo":"2.11.13"},"#,
@@ -13,19 +13,19 @@ const ROOT: &str = concat!(
     r#""version":"^9.0.0","onFail":"ignore"}}}"#,
 );
 
-/// The pnpm lockfile.
+/// The text of the pnpm lockfile.
 const LOCK: &str = concat!(
     "lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n\n",
     "  packages/p0: {}\n\n  packages/p1: {}\n",
 );
 
-/// The turbo.json.
+/// The text of `turbo.json`.
 const TURBO: &str = concat!(
     r#"{"tasks":{"build":{"dependsOn":["^build"]},"#,
     r#""test":{"dependsOn":["build"]}}}"#,
 );
 
-/// The config.
+/// The text of the turboshard config file.
 const CONFIG: &str = concat!(
     "tasks: [build, test]\n",
     "pools:\n  linux:\n    runs-on: ubuntu-latest\n    has: [linux]\n",
@@ -35,7 +35,8 @@ const CONFIG: &str = concat!(
 pub struct SleepyWorkspace(pub SlowTask);
 
 impl SleepyWorkspace {
-    /// Writes and commits the workspace; the slow script records its pid.
+    /// Writes and commits the workspace, where the slow script records its
+    /// process id.
     pub fn write(&self, root: &Path, pidfile: &Path) -> eyre::Result<()> {
         fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
         fs::write(root.join("package.json"), ROOT)?;
@@ -53,7 +54,8 @@ impl SleepyWorkspace {
         init_and_commit_workspace(root)
     }
 
-    /// The script of a package: asleep for the slow one, which writes its pid.
+    /// Returns the script of a package, which sleeps for the slow package and
+    /// then writes its process id.
     fn build_script(&self, package: u8, name: &str, pidfile: &Path) -> String {
         if self.0.place_of_slow() == (package, name) {
             let pid = pidfile.display();
@@ -63,7 +65,7 @@ impl SleepyWorkspace {
         }
     }
 
-    /// One package: its manifest and a source file.
+    /// Writes one package with its manifest and a source file.
     fn write_package(
         &self,
         root: &Path,

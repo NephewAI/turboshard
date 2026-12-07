@@ -11,7 +11,8 @@ pub mod sigterm;
 #[path = "../../src/tests/support/step_variables.rs"]
 mod step_variables;
 
-/// The variables that name a place in the step's directory, and the file there.
+/// Lists each variable that names a path in the step's directory, with the file
+/// name under that directory. An empty name stands for the directory itself.
 pub const PLACED: [(&str, &str); 6] = [
     ("GITHUB_OUTPUT", "output"),
     ("GITHUB_STEP_SUMMARY", "step_summary"),
@@ -21,7 +22,8 @@ pub const PLACED: [(&str, &str); 6] = [
     ("RUNNER_TEMP", ""),
 ];
 
-/// The variables of a GitHub step with the runner's files in a directory.
+/// Builds the variables of a GitHub step whose runner files live in a
+/// directory.
 pub fn github_variables(directory: &Path) -> Vec<(String, String)> {
     step_variables::GITHUB
         .iter()
@@ -36,7 +38,7 @@ pub fn github_variables(directory: &Path) -> Vec<(String, String)> {
         .collect()
 }
 
-/// Runs the binary with these variables and the coverage profile path.
+/// Runs the binary with these variables and the path of the coverage profile.
 pub fn run_binary(vars: &[(String, String)]) -> io::Result<Output> {
     let profile = option_env!("LLVM_PROFILE_FILE")
         .map(|path| ("LLVM_PROFILE_FILE", path));
@@ -48,7 +50,8 @@ pub fn run_binary(vars: &[(String, String)]) -> io::Result<Output> {
     command.output()
 }
 
-/// Lines the runner would read as a command, outside any stopped block.
+/// Returns the lines that the runner would read as a command, which are the
+/// lines outside any stopped block.
 pub fn read_commands(text: &str) -> Vec<&str> {
     let lines = text.split(['\r', '\n']);
     let (found, _) =
@@ -75,7 +78,7 @@ pub fn read_commands(text: &str) -> Vec<&str> {
     found
 }
 
-/// An input or other variable as a pair.
+/// Builds an input or other variable as a name and value pair.
 pub fn make_variable(name: &str, value: impl Into<String>) -> (String, String) {
     (name.to_owned(), value.into())
 }

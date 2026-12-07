@@ -1,4 +1,4 @@
-//! Properties of the gate's I/O.
+//! Properties of the gate's failure summary and newer-run lookup.
 
 mod reported;
 mod support;

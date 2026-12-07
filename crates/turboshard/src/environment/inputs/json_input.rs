@@ -1,8 +1,11 @@
-//! An input holding JSON.
+//! The wrapper type for an action input whose value is JSON text.
 
 use serde::de::{self, DeserializeOwned, Deserializer};
 
-/// An input holding JSON, such as `toJSON(needs)`.
+/// # JSON Input
+///
+/// An action input whose text is JSON, such as the output of `toJSON(needs)`,
+/// parsed into `T` when deserialized.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct JsonInput<T>(pub T);
 

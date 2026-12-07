@@ -1,4 +1,4 @@
-//! A clone of a workspace, where a shard runs.
+//! Test code that clones a workspace, where a shard runs.
 
 use std::fs;
 use std::path::PathBuf;
@@ -14,17 +14,17 @@ use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::commands::{ChosenCommand, PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
-/// What the command returns.
+/// The result that the command returns.
 pub(super) type RunOutcome = eyre::Result<()>;
 
-/// A clone of a workspace in a temp dir.
+/// A clone of a workspace in a temporary directory.
 pub(crate) struct WorkspaceClone {
-    /// The temp directory.
+    /// The temporary directory.
     dir: TempDir,
 }
 
 impl WorkspaceClone {
-    /// A clone of the committed workspace.
+    /// Clones the committed workspace.
     pub(crate) fn from_written(
         written: &WrittenWorkspace,
     ) -> Result<Self, CaseError> {
@@ -34,12 +34,12 @@ impl WorkspaceClone {
         Ok(Self { dir })
     }
 
-    /// The checkout.
+    /// Gives the checkout path.
     pub(crate) fn clone_root(&self) -> PathBuf {
         self.dir.path().join("clone")
     }
 
-    /// Applies an edit under the checkout, without committing it.
+    /// Applies an edit under the checkout without committing it.
     pub(crate) fn apply_edit(
         &self,
         edit: FileEdit,
@@ -56,7 +56,7 @@ impl WorkspaceClone {
         Ok(fs::write(file, text)?)
     }
 
-    /// Runs `entry` here as a GitHub step of the case's run, unlisted.
+    /// Runs `entry` here as a GitHub step of the case's run, with an event that the config does not list.
     pub(crate) fn run_entry(
         &self,
         written: &WrittenWorkspace,
@@ -67,7 +67,7 @@ impl WorkspaceClone {
         self.run_entry_with(written, entry, more)
     }
 
-    /// Runs `entry` here, with `more` variables over the cache's.
+    /// Runs `entry` here, with `more` variables on top of the cache's.
     pub(crate) fn run_entry_with(
         &self,
         written: &WrittenWorkspace,
@@ -101,7 +101,7 @@ impl WorkspaceClone {
     }
 }
 
-/// Whether the shard passed; any error but a failed shard is the case's.
+/// Tells whether the shard passed; any error other than a failed shard belongs to the case.
 pub(crate) fn has_shard_passed(ran: RunOutcome) -> Result<bool, CaseError> {
     let failed = SHARD_FAILED;
     ran.map(|()| true).or_else(|report| {

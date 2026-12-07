@@ -1,4 +1,5 @@
-//! Lists at 100 a page, up to 10 pages, until the list's total is in hand.
+//! The paging of GitHub list requests, at 100 items a page for up to 10 pages,
+//! until the list's total is in hand.
 
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -9,16 +10,17 @@ use serde::de::DeserializeOwned;
 
 use super::{GitHubClient, GitHubError};
 
-/// One page of a list.
+/// One page of a list, with the size of the whole list.
 pub(super) struct PageChunk<T> {
-    /// The page's items.
+    /// The items on this page.
     pub(super) items: Vec<T>,
-    /// How many items the whole list holds; unbounded when GitHub omits it.
+    /// How many items the whole list holds, which is `usize::MAX` when GitHub
+    /// omits the total.
     pub(super) total: usize,
 }
 
 impl<T> PageChunk<T> {
-    /// A page of `items` out of `total`.
+    /// Builds a page of `items` out of a list of `total` items.
     pub(super) fn new(items: Vec<T>, total: Option<u64>) -> Self {
         let total = total.map(usize::try_from).and_then(Result::ok);
         Self {
@@ -34,17 +36,17 @@ impl<T> From<Page<T>> for PageChunk<T> {
     }
 }
 
-/// The paging query of a list request.
+/// The paging parameters of a list request.
 #[derive(Serialize)]
 pub(super) struct PageQuery {
     /// How many items a page holds.
     per_page: u8,
-    /// Which page, from 1.
+    /// The page number, counted from 1.
     page: u32,
 }
 
 impl From<u32> for PageQuery {
-    /// The query for page `page`, at the full page size.
+    /// Builds the query for page `page` at the full page size.
     fn from(page: u32) -> Self {
         Self {
             per_page: PAGE_SIZE,
@@ -53,13 +55,14 @@ impl From<u32> for PageQuery {
     }
 }
 
-/// The page size every list asks for.
+/// The page size that every list asks for, in items.
 const PAGE_SIZE: u8 = 100;
 
-/// The most pages one list is read for.
+/// The most pages that one list is read for.
 const MOST_PAGES: u32 = 10;
 
-/// Fetches pages from 1 until the total, an empty page or `want` items.
+/// Fetches pages from page 1 until the list's total, an empty page or `want`
+/// kept items is reached. An item listed twice counts once.
 pub(super) async fn collect_pages<T, K: Ord, Page>(
     want: Option<usize>,
     mut fetch: impl FnMut(u32) -> Page,
@@ -92,7 +95,7 @@ where
 }
 
 impl GitHubClient {
-    /// One page of the list at `path`, asked with `query`.
+    /// Fetches one page of the list at `path`, asked with `query`.
     pub(super) async fn get_chunk<T: DeserializeOwned>(
         &self,
         path: &str,

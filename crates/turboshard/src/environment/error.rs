@@ -1,51 +1,56 @@
-//! A variable that is missing or doesn't parse.
+//! The error type for a missing, unparsable or unknown environment value.
 
 use itertools::Itertools;
 
-/// A variable that is missing or that doesn't parse.
+/// # Environment Error
+///
+/// The ways that reading the process environment and the action's inputs can
+/// fail.
 #[derive(Debug, thiserror::Error)]
 pub enum EnvironmentError {
-    /// The runner always sets these on a step, so they are missing.
+    /// Variables that the GitHub runner always sets on a step are missing.
     #[error(
         "{} must be set by the GitHub runner, on every step",
         .names.iter().join(", ")
     )]
     Missing {
-        /// Each variable that is unset.
+        /// The names of the variables that are unset.
         names: Vec<String>,
     },
-    /// Not started by its GitHub action, so `GITHUB_ACTIONS` isn't `true`.
+    /// The process did not start as a GitHub action, because `GITHUB_ACTIONS`
+    /// is not `true`.
     #[error(
         "turboshard runs only as its GitHub action, where GITHUB_ACTIONS is \
          true"
     )]
     NotAction,
-    /// ghactions couldn't read the action's inputs.
+    /// The ghactions crate could not read the action's inputs.
     #[error("couldn't read the action's inputs")]
     Action(#[from] ghactions::ActionsError),
-    /// An input's value doesn't parse into its field.
+    /// An input's value does not parse into the field that receives it.
     #[error("the action's inputs don't parse; check each input's value")]
     Inputs(#[from] envy::Error),
     /// The `command` input is empty or absent.
     #[error("no `command` input: set `command:` to plan, run, gate or install")]
     NoCommand,
-    /// The `command` input names no command.
+    /// The `command` input names a command that does not exist.
     #[error(
         "unknown command `{given}`: set `command:` to plan, run, gate or \
          install"
     )]
     UnknownCommand {
-        /// What the input held.
+        /// The text that the `command` input held.
         given: String,
     },
-    /// A value that should be a number, a level or a name from a list.
+    /// A variable that should hold a number, a level or a name from a list
+    /// holds something else.
     #[error("{name} is `{value}`, which doesn't parse: {reason}")]
     Invalid {
-        /// The variable.
+        /// The name of the variable.
         name: String,
-        /// What it holds.
+        /// The text that the variable holds.
         value: String,
-        /// Why it was refused.
+        /// The parser's reason for refusing the text.
         reason: String,
     },
 }

@@ -1,18 +1,19 @@
-//! The variables turboshard reads.
+//! The names of the environment variables that turboshard reads, and the checks
+//! on which of them must be set.
 
 use super::EnvironmentError;
 use super::captured::CapturedVars;
 
-/// An environment variable's name.
+/// The name of an environment variable that turboshard reads.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct KnownVar(pub(super) &'static str);
 
-/// Declares the variables turboshard reads, each documented with its name.
+/// Declares one constant for each variable that turboshard reads.
 macro_rules! vars {
     ($($constant:ident = $name:literal;)*) => {
         impl KnownVar {
             $(
-                #[doc = concat!("`", $name, "`.")]
+                #[doc = concat!("The `", $name, "` environment variable.")]
                 pub(super) const $constant: Self = Self($name);
             )*
         }
@@ -59,7 +60,8 @@ vars! {
 }
 
 impl KnownVar {
-    /// What the runner sets on every step; a GitHub run without them is broken.
+    /// The variables that the runner sets on every step, so a run without them
+    /// is not on GitHub.
     pub(super) const REQUIRED_ON_GITHUB: [Self; 21] = [
         Self::REPOSITORY,
         Self::API_URL,
@@ -92,7 +94,7 @@ impl AsRef<str> for KnownVar {
 }
 
 impl KnownVar {
-    /// Refuses to start unless `GITHUB_ACTIONS` is `true`.
+    /// Fails unless `GITHUB_ACTIONS` is `true`.
     pub(super) fn require_action(
         vars: &CapturedVars,
     ) -> Result<(), EnvironmentError> {
@@ -102,7 +104,8 @@ impl KnownVar {
         set.then_some(()).ok_or(EnvironmentError::NotAction)
     }
 
-    /// An error naming each variable a GitHub runner always sets that is unset.
+    /// Fails with an error that names each variable the runner always sets but
+    /// that is unset.
     pub(super) fn require_runner(
         vars: &CapturedVars,
     ) -> Result<(), EnvironmentError> {

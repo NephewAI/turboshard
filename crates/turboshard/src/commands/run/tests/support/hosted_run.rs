@@ -1,4 +1,4 @@
-//! The GitHub side of a hosted run: the cancel, and the failed list stored.
+//! Test code for the GitHub side of a hosted run: the cancel request and the stored failed list.
 
 use std::collections::BTreeSet;
 
@@ -17,11 +17,11 @@ use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{FailedRecord, RemoteCache, RunKey};
 
-/// The tasks a shard stored as failed, when it stored any.
+/// The tasks that a shard stored as failed, when it stored any.
 pub(super) type StoredFailures = Option<BTreeSet<TaskKey>>;
 
 impl GitHubRun {
-    /// The mock that answers the run's cancel.
+    /// The mock that answers the cancel request of the run.
     fn cancel_mock(self, answer: CancelAnswer) -> Mock<'static> {
         let path = format!(
             "/repos/{}/actions/runs/{}/cancel",
@@ -34,7 +34,7 @@ impl GitHubRun {
         })
     }
 
-    /// The tasks the shard stored as failed, if it stored any, read back.
+    /// Reads back the tasks that the shard stored as failed, if it stored any.
     pub(super) fn read_stored_failures(
         self,
         checkout: &WorkspaceClone,
@@ -61,7 +61,7 @@ impl GitHubRun {
 }
 
 impl GitHubRun {
-    /// Checks the run ended, cancelled and stored as the failures say.
+    /// Checks that the run ended, was cancelled and stored its failures as the case says.
     fn verify_run_ended(
         ran: RunOutcome,
         event: RunEvent,
@@ -77,7 +77,7 @@ impl GitHubRun {
 }
 
 impl RunScenarios<'_> {
-    /// Runs on GitHub where the staging for the failed list can't be written.
+    /// Runs on GitHub where the staging directory for the failed list cannot be written.
     pub(crate) fn run_hosted_unstorable(
         &self,
         event: RunEvent,
@@ -111,7 +111,7 @@ impl RunScenarios<'_> {
         Ok(())
     }
 
-    /// Runs on GitHub with the failing scripts; a listed event cancels the run.
+    /// Runs on GitHub with the failing scripts, and a listed event cancels the run.
     pub(crate) fn run_hosted(
         &self,
         event: RunEvent,

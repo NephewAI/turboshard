@@ -11,17 +11,18 @@ use crate::tests::support::hosted_step_variables;
 use crate::tests::support::{CaptureBuffer, CaseError, StoppedBlocks};
 use tracing_subscriber::filter::LevelFilter;
 
-/// A gate's `fail` and `pass` inputs.
+/// The `fail` and `pass` inputs of a gate command, which the generated cases
+/// vary.
 #[derive(Debug, Clone, TypeGenerator)]
 struct GateInputs {
-    /// The `fail` input.
+    /// The text of the gate's `fail` input.
     fail: String,
-    /// The `pass` input.
+    /// The text of the gate's `pass` input.
     pass: String,
 }
 
 impl GateInputs {
-    /// Runs the application on these inputs.
+    /// Runs the application's command on these inputs and returns its result.
     fn run_gate_application(
         &self,
     ) -> Result<eyre::Result<()>, EnvironmentError> {

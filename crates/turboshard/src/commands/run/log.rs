@@ -1,4 +1,4 @@
-//! The run's log: the header, setups, failures and the end.
+//! The log of a shard run: the header, setup lines, failure lines and the closing line.
 
 mod setup_lines;
 
@@ -10,22 +10,26 @@ use turboshard_plan::MatrixEntry;
 
 use turboshard_turbo::SummaryTask;
 
-/// The run's log, whose lines are written with commands stopped.
+/// # Shard Run Log
+///
+/// The log of one shard run; every line is written with workflow commands stopped so task output cannot inject commands.
 #[derive(Debug)]
 pub struct RunLog<W: Write> {
-    /// Where lines go.
+    /// The writer that receives the log lines.
     out: W,
-    /// When the shard began.
+    /// The moment the shard run began, from which elapsed times are measured.
     began: Instant,
 }
 
-/// A time since the shard began, as `12.8 s`.
+/// Formats a time since the shard began, for example `12.8 s`.
 pub(super) fn format_stamp(since: Duration) -> String {
     format!("{:>6.1} s", since.as_secs_f64())
 }
 
 impl<W: Write> RunLog<W> {
-    /// A log on `out`, whose clock starts now.
+    /// # New Run Log
+    ///
+    /// Creates a log that writes to `out` and whose clock starts now.
     pub fn new(out: W) -> Self {
         Self {
             out,
@@ -33,12 +37,12 @@ impl<W: Write> RunLog<W> {
         }
     }
 
-    /// The time since the log began, as `12.8 s`.
+    /// Formats the time since the log began, for example `12.8 s`.
     fn render_elapsed(&self) -> String {
         format_stamp(self.began.elapsed())
     }
 
-    /// Writes lines as one block with commands stopped; failures are lost.
+    /// Writes the lines as one block with commands stopped; a write error is ignored.
     fn write_stopped_lines(&mut self, lines: impl IntoIterator<Item = String>) {
         stop_commands_to(&mut self.out)
             .and_then(|mut stopped| {
@@ -50,7 +54,9 @@ impl<W: Write> RunLog<W> {
             .ok();
     }
 
-    /// The header: shard, task count and concurrency.
+    /// # Write Log Header
+    ///
+    /// Writes the header line with the shard name, task count and concurrency.
     pub fn write_header(&mut self, entry: &MatrixEntry) {
         let (name, tasks) = (&entry.name, entry.tasks.len());
         let concurrency = u8::from(entry.concurrency);
@@ -60,7 +66,9 @@ impl<W: Write> RunLog<W> {
         )]);
     }
 
-    /// One `FAIL` line per failed task.
+    /// # Write Failure Lines
+    ///
+    /// Writes one `FAIL` line per failed task with its exit code, when it has one.
     pub fn write_failed_lines(&mut self, failed: &[SummaryTask]) {
         self.write_stopped_lines(failed.iter().map(|task| {
             let exit = task
@@ -70,7 +78,7 @@ impl<W: Write> RunLog<W> {
         }));
     }
 
-    /// The last line: how many failed, and the cancel when there is one.
+    /// Writes the closing line with the failure count and a note about cancelling the run, when there is one.
     pub(super) fn write_finished_line(
         &mut self,
         failures: usize,

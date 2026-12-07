@@ -1,4 +1,4 @@
-//! The environment a case's plans run in.
+//! Test code that builds the environment a case's plans run in.
 
 use super::Failure;
 use super::PlanCase;
@@ -8,12 +8,12 @@ use crate::tests::support::MOCK_SERVER;
 use crate::tests::support::hosted_step_variables;
 
 impl PlanCase {
-    /// A file the runner would keep for the step, in the case's directory.
+    /// Gives a file that the runner would keep for the step, placed in the case's directory.
     fn runner_file(&self, name: &str) -> String {
         self.dir.path().join(name).display().to_string()
     }
 
-    /// The run's identity, the cache and the runner's files.
+    /// Builds the run's identity, the cache variables and the runner's files.
     fn run_pairs(&self, setup: &PlanSetup) -> Vec<(String, String)> {
         let temp = self.dir.path().join("temp").display().to_string();
         let mut pairs: Vec<(String, String)> = vec![
@@ -37,7 +37,7 @@ impl PlanCase {
         pairs
     }
 
-    /// The variables that point at the case's GitHub mock.
+    /// Builds the variables that point at the case's GitHub mock.
     fn github_pairs(&self) -> Vec<(String, String)> {
         let workflow = format!(
             "{}/repo/.github/workflows/ci.yml@refs/heads/main",
@@ -50,7 +50,7 @@ impl PlanCase {
         ]
     }
 
-    /// The environment a plan of `setup` runs in, as a GitHub step.
+    /// Builds the environment in which a plan of `setup` runs, as a GitHub step.
     pub(super) fn build_environment(
         &self,
         setup: &PlanSetup,

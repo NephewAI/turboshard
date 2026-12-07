@@ -9,17 +9,17 @@ use super::support::{
     make_runner_example, set_example_fields, take_first_example,
 };
 
-/// Which of two groups of one name comes first in the listing.
+/// Which of two runner groups that share one name comes first in the listing.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum GroupOrder {
-    /// The organization's own group, then the inherited one.
+    /// The organization's own group comes first, then the inherited one.
     OwnFirst,
-    /// The inherited enterprise group, then the organization's own.
+    /// The inherited enterprise group comes first, then the organization's own.
     InheritedFirst,
 }
 
 impl GroupOrder {
-    /// An organization's group listing entry.
+    /// Builds an entry of the organization's group listing.
     fn example_group(id: u8, inherited: bool) -> Value {
         let groups =
             take_first_example(support::RUNNER_GROUPS, "runner_groups");
@@ -31,7 +31,8 @@ impl GroupOrder {
         set_example_fields(groups, fields)
     }
 
-    /// Reads the runners of group `shared`, which two groups are named.
+    /// Reads the runners of the group named `shared`, which two groups carry as
+    /// their name.
     async fn check_group_runners(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let (own, inherited) = (

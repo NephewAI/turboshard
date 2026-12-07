@@ -13,11 +13,12 @@ use crate::github::tests::support::{
 };
 use turboshard_plan::ProbeResult;
 
-/// A deadline a stalled probe outruns.
+/// A deadline that a stalled probe outruns.
 const SHORT: Duration = Duration::from_millis(100);
 
 impl TokenKind {
-    /// Probes a fleet of this kind against servers that all fail or stall.
+    /// Probes a fleet of this kind against servers that all fail or stall, and
+    /// checks that no runner counts as free.
     async fn probe_failing_fleet(
         self,
         stall: Option<Duration>,

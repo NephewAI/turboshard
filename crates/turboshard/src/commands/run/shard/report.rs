@@ -1,4 +1,4 @@
-//! What a shard tells the runner: annotations, summary and output.
+//! The report a shard gives the runner: annotations, job summary and outputs.
 
 use std::io::Write;
 use turboshard_setups::SetupError;
@@ -17,37 +17,41 @@ use turboshard_setups::protocol::{
 };
 use turboshard_turbo::SummaryTask;
 
-/// The runner summary of one shard: failures, a failed setup and setup times.
+/// The template of one shard's job summary: failures, a failed setup and setup times.
 #[derive(Template)]
 #[template(path = "shard_summary.md.askama", escape = "none")]
 struct ShardSummary<'a> {
-    /// The shard's name.
+    /// The name of the shard.
     shard: &'a ShardName,
-    /// The failed tasks, when any failed.
+    /// The table of failed tasks, or `None` when none failed.
     failures: Option<MarkdownTable>,
-    /// The failed setup's message, when one failed.
+    /// The message of the failed setup, or `None` when no setup failed.
     setup: Option<TableCell>,
-    /// The setup times, when any setup ran.
+    /// The table of setup times, or `None` when no setup ran.
     timings: Option<MarkdownTable>,
 }
 
-/// What the shard found, for the runner.
+/// # Shard Report
+///
+/// What one shard found, ready to be written to the runner as annotations, a job summary and outputs.
 #[derive(Debug, Clone, Copy)]
 pub struct ShardReport<'a> {
-    /// The shard's name.
+    /// The name of the shard.
     pub shard: &'a ShardName,
-    /// Its failed tasks.
+    /// The tasks that failed in the shard.
     pub failed: &'a [SummaryTask],
-    /// The setup that failed, if one did.
+    /// The setup that failed, or `None` when every setup succeeded.
     pub setup: Option<&'a FailedSetupError>,
-    /// When each setup started and was ready.
+    /// The times at which each setup started and became ready.
     pub timings: &'a [SetupTiming],
-    /// Every setup step's output, named `<step-id>-<name>`.
+    /// The output of every setup step, named `<step-id>-<name>`.
     pub outputs: &'a [StepOutput],
 }
 
 impl ShardReport<'_> {
-    /// An annotation per failed task and setup, the summary, the outputs.
+    /// # Write Shard Failure Report
+    ///
+    /// Writes an error annotation per failed task and failed setup, appends the summary and sets the `failed` and setup step outputs.
     pub fn write_failure_report<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
@@ -69,7 +73,7 @@ impl ShardReport<'_> {
         })
     }
 
-    /// The failed tasks, each with its error or exit code.
+    /// Lists the failed tasks, each with its first error line or its exit code.
     fn failed_tasks(&self) -> FailedTasks {
         let tasks = self.failed.iter();
         let said = |task: &SummaryTask| {
@@ -78,7 +82,7 @@ impl ShardReport<'_> {
         FailedTasks(tasks.map(said).collect())
     }
 
-    /// The task's error, else its exit code.
+    /// Describes a failure by the task's first error line, else by its exit code, else as `failed`.
     fn describe_failure(task: &SummaryTask) -> String {
         Some(task.error_line().clone())
             .filter(|line| !line.is_empty())
@@ -88,7 +92,9 @@ impl ShardReport<'_> {
             .unwrap_or_else(|| "failed".to_owned())
     }
 
-    /// The failure table and the setup times, when there is anything to show.
+    /// # Render Shard Summary
+    ///
+    /// Renders the failure table and the setup times, or returns `None` when there is nothing to show.
     #[must_use]
     pub fn render_summary(&self) -> Option<String> {
         let summary = ShardSummary {
@@ -105,7 +111,7 @@ impl ShardReport<'_> {
         (!text.is_empty()).then_some(text)
     }
 
-    /// One row per failed task.
+    /// Builds a table with one row per failed task.
     fn render_failure_table(&self) -> MarkdownTable {
         let mut table = MarkdownTable::new(&["Task", "Exit", "First error"]);
         for task in self.failed {
@@ -121,7 +127,7 @@ impl ShardReport<'_> {
         table
     }
 
-    /// One row per setup: when it started and when it was ready.
+    /// Builds a table with one row per setup, showing when it started and when it was ready.
     fn render_setup_times(&self) -> MarkdownTable {
         let mut table = MarkdownTable::new(&["Setup", "Started", "Ready"]);
         for timing in self.timings {

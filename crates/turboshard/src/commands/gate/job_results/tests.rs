@@ -1,4 +1,4 @@
-//! Properties of the jobs' results.
+//! Properties of job results and job counts.
 
 use bolero::check;
 

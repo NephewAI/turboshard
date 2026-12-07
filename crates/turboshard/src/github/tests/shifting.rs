@@ -9,13 +9,14 @@ use super::support::{
 };
 use httpmock::Method;
 
-/// A list that shifts while it is read: pages repeat items, totals move.
+/// A list that shifts while it is read, where pages repeat items and totals
+/// move.
 #[derive(Debug, TypeGenerator)]
 struct ShiftingPages {
     /// How many distinct runners the pages hold between them.
     #[generator(1..=300)]
     distinct: u16,
-    /// How many items each page repeats from the page before.
+    /// How many items each page repeats from the page before it.
     #[generator(0..=20)]
     repeats: u8,
     /// How far each page's total strays from the distinct count.
@@ -23,7 +24,7 @@ struct ShiftingPages {
 }
 
 impl ShiftingPages {
-    /// The runner numbers page `page`, from 1, lists.
+    /// Returns the runner numbers that page `page`, counted from 1, lists.
     fn runner_numbers_on(&self, page: usize) -> Vec<usize> {
         let step = 100_usize.saturating_sub(usize::from(self.repeats));
         let first = page.saturating_sub(1).saturating_mul(step);
@@ -31,7 +32,7 @@ impl ShiftingPages {
         (first..last).collect()
     }
 
-    /// The total page `page`, from 1, reports.
+    /// Returns the total that page `page`, counted from 1, reports.
     fn total_on(&self, page: usize) -> usize {
         let stray = self.strays.get(page.saturating_sub(1)).copied();
         usize::from(self.distinct)
@@ -57,7 +58,8 @@ impl ShiftingPages {
         }
     }
 
-    /// Reads the list and checks each runner came once, with none skipped.
+    /// Reads the list and checks that each runner came back once and none was
+    /// skipped.
     async fn check_no_repeats(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_ten_pages(&case).await;

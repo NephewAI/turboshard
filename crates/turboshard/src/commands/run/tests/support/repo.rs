@@ -1,4 +1,4 @@
-//! A generated workspace of a few pnpm packages.
+//! Test code that generates a workspace of a few pnpm packages.
 
 use std::collections::BTreeSet;
 
@@ -10,7 +10,7 @@ use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::mock::MockCase;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
-/// The config every workspace carries.
+/// The config that every workspace carries.
 const CONFIG: &str = r"tasks: [check]
 pools:
   linux:
@@ -26,7 +26,7 @@ capabilities:
 cancel-on-failure: [pull_request]
 ";
 
-/// The turbo.json every workspace shares.
+/// The `turbo.json` that every workspace shares.
 const TURBO_JSON: &str = r#"{
   "tasks": {
     "check": { "inputs": ["src/**", "package.json"], "outputs": ["out/**"] }
@@ -37,13 +37,13 @@ const TURBO_JSON: &str = r#"{
 /// A generated workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct GeneratedRepo {
-    /// The packages.
+    /// The packages of the workspace.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     pub(crate) packages: Vec<PackageSpec>,
 }
 
 impl GeneratedRepo {
-    /// A workspace of one package whose script ends as `check` says.
+    /// Builds a workspace of one package whose script ends as `check` says.
     pub(crate) fn single_package(check: CheckOutcome) -> Self {
         let package = PackageSpec {
             check,
@@ -54,7 +54,7 @@ impl GeneratedRepo {
         }
     }
 
-    /// Writes the workspace under a new temp dir and commits it.
+    /// Writes the workspace under a new temporary directory and commits it.
     pub(crate) fn write_workspace(
         &self,
         case: MockCase,
@@ -77,7 +77,7 @@ impl GeneratedRepo {
         Ok(WrittenWorkspace::new(dir, case, self.clone()))
     }
 
-    /// The failing scripts, and the tasks needing a setup the pool lacks.
+    /// Lists the failing scripts and the tasks that need a setup the pool lacks.
     pub(crate) fn expected_failures(
         &self,
         written: &WrittenWorkspace,
@@ -94,7 +94,7 @@ impl GeneratedRepo {
             .collect()
     }
 
-    /// The same workspace with the given needs.
+    /// Copies the workspace with the given needs.
     pub(crate) fn with_needs(
         &self,
         needs: impl Fn(TaskNeed) -> TaskNeed,
@@ -108,7 +108,7 @@ impl GeneratedRepo {
         }
     }
 
-    /// The same workspace with every script passing.
+    /// Copies the workspace with every script passing.
     pub(crate) fn with_passing_scripts(&self) -> Self {
         let each = |package: &PackageSpec| PackageSpec {
             check: CheckOutcome::Pass,

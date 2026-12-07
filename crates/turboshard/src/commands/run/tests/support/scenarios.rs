@@ -1,4 +1,4 @@
-//! The properties' cases, one run each.
+//! The test cases of the run command's properties, each running a shard once.
 
 use super::hosted::GitHubRun;
 use super::{
@@ -8,11 +8,11 @@ use super::{
 use crate::commands::tests::support::mock::MockCase;
 use turboshard_plan::{CapFlag, CapName};
 
-/// The cases of `run`'s properties.
+/// The cases of the properties of the `run` command.
 pub(crate) struct RunScenarios<'a>(pub(crate) &'a GeneratedRepo);
 
 impl RunScenarios<'_> {
-    /// Edits the checkout after planning; an input fails the shard.
+    /// Edits the checkout after planning, and an input change fails the shard.
     pub(crate) fn run_after_edit(
         &self,
         edit: FileEdit,
@@ -34,7 +34,7 @@ impl RunScenarios<'_> {
         Ok(())
     }
 
-    /// Runs with a failing setup on, which the pool may provide.
+    /// Runs with a failing setup turned on, which the pool may provide.
     pub(crate) fn run_failing_setup(
         &self,
         pool_provides_boom: bool,

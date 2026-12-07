@@ -1,4 +1,4 @@
-//! Properties of the run's log.
+//! Properties of the shard run log.
 
 mod header;
 mod setups;

@@ -1,4 +1,4 @@
-//! Properties of running the gate.
+//! Properties of the gate command over generated inputs and job results.
 
 pub mod support;
 

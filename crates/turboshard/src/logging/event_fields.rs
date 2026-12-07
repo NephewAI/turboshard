@@ -1,4 +1,5 @@
-//! An event's fields that annotations use.
+//! The visitor that collects the event fields an annotation needs from a
+//! tracing event.
 
 use std::fmt::Debug;
 
@@ -7,25 +8,27 @@ use tracing::field::{Field, Visit};
 use super::field_name::FieldName;
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 
-/// An event's fields that annotations use.
+/// The fields of one tracing event that make up an annotation, filled in as the
+/// event records them.
 #[derive(Debug, Default)]
 pub(super) struct EventFields {
-    /// The event's message.
+    /// The text of the event's message field.
     message: Option<String>,
-    /// A heading.
+    /// The heading that GitHub shows above the annotation.
     title: Option<String>,
-    /// The file the event is about.
+    /// The path of the file that the annotation points at.
     file: Option<String>,
-    /// Its line.
+    /// The first line of the annotated range in the file.
     line: Option<SourceLine>,
-    /// Its column.
+    /// The first column of the annotated range in the file.
     col: Option<SourceColumn>,
-    /// Its last line.
+    /// The last line of the annotated range in the file.
     end_line: Option<SourceLine>,
 }
 
 impl EventFields {
-    /// Keeps a text field.
+    /// Stores a text field in the slot that its name selects and ignores
+    /// unknown names.
     fn keep_text_field(&mut self, field: &Field, text: String) {
         match field.name().parse().ok() {
             Some(FieldName::Message) => {
@@ -37,7 +40,8 @@ impl EventFields {
         }
     }
 
-    /// Keeps a number field.
+    /// Stores a number field in the slot that its name selects, clamping values
+    /// too large for a line or column.
     fn keep_number_field(&mut self, field: &Field, number: u64) {
         let number = u32::try_from(number).unwrap_or(u32::MAX);
         match field.name().parse().ok() {
@@ -50,7 +54,8 @@ impl EventFields {
         }
     }
 
-    /// The annotation these fields make, if the event had a message.
+    /// Builds the annotation from these fields, or returns `None` when the
+    /// event had no message.
     pub(super) fn into_annotation(self) -> Option<RunAnnotation> {
         Some(RunAnnotation {
             title: self.title,

@@ -1,4 +1,4 @@
-//! A workspace written to disk.
+//! Test code that writes a generated workspace to disk.
 
 use std::path::Path;
 
@@ -8,7 +8,7 @@ use crate::commands::tests::support::git::init_and_commit;
 use crate::commands::tests::support::mock::MockCase;
 use crate::commands::tests::support::pnpm::PnpmRoot;
 
-/// The turbo.json every workspace shares.
+/// The `turbo.json` that every workspace shares.
 const TURBO_JSON: &str = concat!(
     r#"{"tasks":{"#,
     r#""build":{"dependsOn":["^build"],"#,
@@ -19,7 +19,7 @@ const TURBO_JSON: &str = concat!(
 );
 
 impl PlanWorkspace {
-    /// Writes the workspace under `root` as case `id`, and commits it.
+    /// Writes the workspace under `root` as case `id` and commits it.
     pub(super) fn write_into(
         &self,
         root: &Path,

@@ -1,4 +1,4 @@
-//! A profile whose only pool is a full fixed fleet queues or stops.
+//! Properties of a profile whose only pool is a full fixed fleet, which queues or stops.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -9,17 +9,17 @@ use super::support::{
     RUN_TOKEN,
 };
 
-/// What the full fleet's pool does when it has no free runner.
+/// What the pool of the full fleet does when it has no free runner.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum QueueFullness {
     /// The shards wait for a runner.
     Queue,
-    /// The plan stops.
+    /// The plan stops with an error.
     Fail,
 }
 
 impl QueueFullness {
-    /// The config, whose one pool is a fleet that GitHub refuses to list.
+    /// Builds the config, whose one pool is a fleet that GitHub refuses to list.
     fn queued_config(self) -> String {
         let on_full = match self {
             Self::Queue => "queue",

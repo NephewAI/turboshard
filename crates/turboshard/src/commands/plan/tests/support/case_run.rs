@@ -1,4 +1,4 @@
-//! Plans and shards a case runs.
+//! Test code that runs the plans and shards of a case.
 
 use std::fs;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{ShardExit, ShardOptions, ShardSignals, ShardTurboRun};
 
 impl PlanCase {
-    /// Plans with `setup`, and reads what it wrote.
+    /// Plans with `setup` and reads what it wrote.
     pub(crate) fn plan_with(
         &self,
         setup: &PlanSetup,
@@ -29,7 +29,7 @@ impl PlanCase {
             .map_err(|error| Failure::msg(format!("{error:?}")))
     }
 
-    /// Plans with `setup`: the plan's own failure inside, the harness's out.
+    /// Plans with `setup`, returning the plan's own failure inside and the harness's failure outside.
     pub(crate) fn attempt_plan(
         &self,
         setup: &PlanSetup,
@@ -57,7 +57,7 @@ impl PlanCase {
         planned.map_or_else(|plan| Ok(Err(plan)), |()| read(()).map(Ok))
     }
 
-    /// Plans through the command itself, into the runner's files.
+    /// Plans through the command itself, writing into the runner's files.
     pub(crate) fn through_the_runners_files(
         &self,
         setup: &PlanSetup,
@@ -71,7 +71,7 @@ impl PlanCase {
         Ok(fs::read_to_string(self.dir.path().join("output"))?)
     }
 
-    /// Runs every entry in its own clone of the checkout; each must pass.
+    /// Runs every entry in its own clone of the checkout, and each run must pass.
     pub(crate) fn run_shards(
         &self,
         entries: &[MatrixEntry],

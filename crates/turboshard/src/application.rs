@@ -1,4 +1,5 @@
-//! The action's application: the process state, one command.
+//! The application type, which captures the process environment, installs
+//! logging and runs the chosen command.
 
 use std::io::{self, Write};
 
@@ -10,15 +11,23 @@ use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;
 use crate::logging::{ANNOTATION_TARGET, LoggingSetup, ProgramVersions};
 
-/// The process once logging is up: it owns the captured environment.
+/// # Action Application
+///
+/// The running action once logging is installed. It owns the environment
+/// captured at start and runs the single command that the action's inputs
+/// select.
 #[derive(Debug, Clone)]
 pub struct ActionApplication {
-    /// The environment, read once at start.
+    /// The process environment and arguments, captured once at start.
     environment: ProcessEnvironment,
 }
 
 impl ActionApplication {
-    /// Reads the environment, installs logging and prints the versions.
+    /// # Start From Process
+    ///
+    /// Captures the process environment, installs logging and the error report
+    /// hook, and prints the program versions to stderr. Fails when the
+    /// environment cannot be read or a logger is already installed.
     pub fn from_process() -> eyre::Result<Self> {
         let environment = ProcessEnvironment::read_once()
             .wrap_err("couldn't read the environment")?;
@@ -31,7 +40,11 @@ impl ActionApplication {
         Ok(Self { environment })
     }
 
-    /// Runs the chosen command; a failure is annotated, commands off.
+    /// # Run Chosen Command
+    ///
+    /// Runs the command that the action's inputs select on a new async runtime.
+    /// A failure becomes an error annotation on the run, and the returned
+    /// report then prints without starting any further workflow command.
     pub fn run_command(self) -> eyre::Result<()> {
         ChosenCommand::try_from(&self.environment)
             .wrap_err("couldn't read the action's inputs")
@@ -47,7 +60,8 @@ impl ActionApplication {
             })
     }
 
-    /// Annotates the failure, then stops commands so the report starts none.
+    /// Annotates the failure, then stops workflow commands so the printed
+    /// report cannot start one.
     fn annotate_then_stop<W: Write>(report: &eyre::Report, stream: W) {
         tracing::error!(target: ANNOTATION_TARGET, "{report:#}");
         if let Ok(stopped) = stop_commands_to(stream) {

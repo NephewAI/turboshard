@@ -6,11 +6,13 @@ use httpmock::MockServer;
 
 use super::step_variables::GITHUB;
 
-/// The process's one mock server, each case under an owner of its own.
+/// The mock server that the whole process shares, where each case runs under an
+/// owner of its own.
 pub(crate) static MOCK_SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
-/// A GitHub step's variables, with `more` in place of any of them.
+/// The variables of a GitHub step, where any entry of `more` replaces the
+/// variable of the same name.
 pub(crate) fn hosted_step_variables(
     more: impl IntoIterator<Item = (String, String)>,
 ) -> Vec<(String, String)> {

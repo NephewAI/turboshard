@@ -1,4 +1,4 @@
-//! The gate's rules and its final word.
+//! The gate verdict, its pass or fail outcome, and the rules that choose a verdict from job results.
 
 use std::fmt::{self, Display};
 
@@ -8,7 +8,9 @@ use super::error::GateError;
 use super::job_results::{JobCount, JobResult, JobResults};
 use crate::logging::NOTICE_TARGET;
 
-/// Whether the run passes.
+/// # Verdict Outcome
+///
+/// Whether the gate lets the required check pass or fail the run.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum VerdictOutcome {
     /// The required check goes green.
@@ -17,19 +19,23 @@ pub enum VerdictOutcome {
     Fail,
 }
 
-/// Whether a newer run of the same workflow, event and branch exists.
+/// # Newer Run Presence
+///
+/// Whether a newer run of the same workflow, event and branch exists on GitHub.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub enum NewerRun {
-    /// A concurrency group replaced this run.
+    /// A newer run exists, so a concurrency group replaced this run.
     Exists,
-    /// Nothing replaced it.
+    /// No newer run exists.
     Absent,
 }
 
-/// The gate's final word, and why.
+/// # Gate Verdict
+///
+/// The final word of the gate on a run, together with the reason for it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub enum GateVerdict {
-    /// The `pass` or `fail` input said so.
+    /// The `pass` or `fail` input asked for this outcome and gave this message.
     Requested(VerdictOutcome, String),
     /// The plan job succeeded and every other job succeeded or was skipped.
     AllSucceeded,
@@ -39,12 +45,15 @@ pub enum GateVerdict {
     Replaced(JobCount),
     /// This many jobs were cancelled, and no newer run exists.
     CancelledWithNoNewerRun(JobCount),
-    /// Nothing failed or was cancelled, yet the plan job didn't succeed.
+    /// No job failed or was cancelled, yet the plan job did not succeed.
     PlanDidNotRun(JobResult),
 }
 
 impl GateVerdict {
-    /// The rules after fail and pass; only a cancellation asks `newer`.
+    /// # Judge Jobs
+    ///
+    /// Picks the verdict from the job results once `fail` and `pass` are unset.
+    /// Only a cancelled job calls `newer` to find out whether a newer run exists.
     pub async fn judge_jobs(
         results: &JobResults,
         plan: JobResult,
@@ -69,7 +78,7 @@ impl GateVerdict {
         })
     }
 
-    /// Logs a pass as a notice; a fail is an error carrying its reason.
+    /// Logs a passing verdict as a notice and turns a failing verdict into an error that carries its reason.
     pub(super) fn conclude_gate(self) -> Result<(), GateError> {
         match VerdictOutcome::from(&self) {
             VerdictOutcome::Pass => {
@@ -83,7 +92,7 @@ impl GateVerdict {
 }
 
 impl From<&GateVerdict> for VerdictOutcome {
-    /// Whether the run passes.
+    /// Maps the verdict to the outcome it implies.
     fn from(verdict: &GateVerdict) -> Self {
         match verdict {
             GateVerdict::Requested(outcome, _) => *outcome,

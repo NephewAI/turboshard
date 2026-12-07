@@ -1,4 +1,4 @@
-//! One package of a generated workspace.
+//! Test code for one package of a generated workspace.
 
 use std::fs;
 use std::path::Path;
@@ -12,24 +12,24 @@ use super::Failure;
 pub(crate) enum ScriptPresence {
     /// A script that takes a moment and writes its output.
     Pass,
-    /// No script.
+    /// The package defines no script.
     Missing,
 }
 
-/// One package of a workspace.
+/// One package of a generated workspace.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct WorkspacePackage {
-    /// Bit `n` depends on package `n`, when that comes earlier.
+    /// Bit `n` is set when this package depends on package `n`, which comes earlier.
     #[generator(0..8u8)]
     pub(super) links: u8,
-    /// The `build` script.
+    /// Whether the package defines a `build` script.
     pub(super) build: ScriptPresence,
-    /// The `test` script.
+    /// Whether the package defines a `test` script.
     pub(super) test: ScriptPresence,
 }
 
 impl ScriptPresence {
-    /// The package.json script, when there is one.
+    /// Gives the `package.json` script, when there is one.
     fn find_package_text(self, name: &str) -> Option<String> {
         matches!(self, Self::Pass).then(|| {
             format!("sleep 0.05; mkdir -p out && echo {name} > out/{name}.txt")
@@ -38,7 +38,7 @@ impl ScriptPresence {
 }
 
 impl WorkspacePackage {
-    /// The earlier packages this one depends on.
+    /// Lists the earlier packages that this package depends on.
     pub(super) fn find_deps_at(&self, at: usize) -> Vec<usize> {
         [1u8, 2, 4]
             .iter()
@@ -49,7 +49,7 @@ impl WorkspacePackage {
             .collect()
     }
 
-    /// The package.json text.
+    /// Gives the text of `package.json`.
     fn build_manifest(&self, at: usize, names: &[String]) -> String {
         let scripts: Vec<String> = [("build", self.build), ("test", self.test)]
             .into_iter()

@@ -1,4 +1,4 @@
-//! `command: run` when it can't finish: the exit each way takes.
+//! Properties of the run command when it cannot finish, and the exit each failure takes.
 
 use bolero::check;
 

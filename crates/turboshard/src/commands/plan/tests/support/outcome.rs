@@ -1,4 +1,4 @@
-//! What a plan wrote: outputs, summary, log and plan.json.
+//! Test code that holds what a plan wrote: outputs, summary, log and `plan.json`.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,21 +8,21 @@ use turboshard_plan::{GroupMatrices, JobGroup, MatrixEntry};
 use super::Failure;
 use turboshard_setups::protocol::EntryName;
 
-/// What a plan wrote.
+/// What a plan wrote to the runner and the cache.
 #[derive(Debug)]
 pub(crate) struct PlanOutcome {
-    /// The outputs, last write of each.
+    /// The action outputs, keeping the last write of each.
     pub(crate) outputs: BTreeMap<EntryName, String>,
-    /// The step summary.
+    /// The text of the step summary.
     pub(crate) summary: String,
-    /// The log lines the command wrote itself.
+    /// The log lines that the command wrote itself.
     pub(crate) log: String,
-    /// The plan.json the cache stored.
+    /// The `plan.json` that the cache stored.
     pub(crate) file: Value,
 }
 
 impl PlanOutcome {
-    /// An output's text.
+    /// Gives the text of an output.
     pub(crate) fn output_text(
         &self,
         name: &'static str,
@@ -33,14 +33,14 @@ impl PlanOutcome {
             .ok_or_else(|| Failure::msg(format!("missing {name}")))
     }
 
-    /// The seconds plan.json says `group` is planned for.
+    /// Gives the seconds that `plan.json` says `group` is planned for.
     pub(crate) fn planned_seconds_of(&self, group: &JobGroup) -> u64 {
         let at = format!("/groups/{group}/planned_seconds");
         let seconds = self.file.pointer(&at);
         seconds.and_then(Value::as_u64).unwrap_or(0)
     }
 
-    /// Whether the summary has `group`'s row, for `shards` shards in `box`.
+    /// Tells whether the summary has the row of `group`, for `shards` shards in `box`.
     pub(crate) fn has_summary_row(
         &self,
         group: &JobGroup,
@@ -52,12 +52,12 @@ impl PlanOutcome {
         self.summary.contains(&row)
     }
 
-    /// Whether an output was set.
+    /// Tells whether an output was set.
     pub(crate) fn has_output(&self, name: &str) -> bool {
         self.outputs.contains_key(name)
     }
 
-    /// A matrices output.
+    /// Gives a matrices output.
     pub(crate) fn read_matrices(
         &self,
         name: &'static str,
@@ -65,7 +65,7 @@ impl PlanOutcome {
         Ok(serde_json::from_str(self.output_text(name)?)?)
     }
 
-    /// Every entry of the `matrices` output.
+    /// Gives every entry of the `matrices` output.
     pub(crate) fn read_entries(&self) -> Result<Vec<MatrixEntry>, Failure> {
         Ok(self
             .read_matrices("matrices")?
@@ -74,7 +74,7 @@ impl PlanOutcome {
             .collect())
     }
 
-    /// The task ids a matrices output lists.
+    /// Gives the task ids that a matrices output lists.
     pub(crate) fn list_task_ids(
         &self,
         name: &'static str,

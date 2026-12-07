@@ -1,4 +1,4 @@
-//! Shared by the commands' properties.
+//! Shared test code that builds a command's inputs and runner files.
 
 pub(crate) mod entry;
 pub(crate) mod git;
@@ -13,17 +13,21 @@ use crate::environment::{EnvironmentError, ProcessEnvironment};
 pub use crate::tests::support::CaseError;
 use crate::tests::support::hosted_step_variables;
 
-/// The inputs and runner files a command runs with.
+/// # Command Run Case
+///
+/// A generated case with the command name and the `fail` input that a command run uses.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct CommandRunCase {
-    /// The command's name as the input spells it.
+    /// The value of the `command` input, or `None` when it is unset.
     pub command: Option<String>,
     /// The gate's `fail` input.
     pub fail: String,
 }
 
 impl CommandRunCase {
-    /// The environment these inputs make, with the runner's files in place.
+    /// # Build Case Environment
+    ///
+    /// Builds the process environment these inputs make, with the runner's files placed in `directory` when given.
     pub fn build_environment(
         &self,
         directory: Option<&Path>,

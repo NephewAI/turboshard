@@ -1,4 +1,4 @@
-//! What the cache, GitHub and the fleets say about the graph, for the planner.
+//! The observations the planner takes as input: cache hits and misses, recorded durations, free runners and the run to defer to.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -15,20 +15,20 @@ use turboshard_turbo::CacheLookup;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::{LoadedGraph, TaskGraph};
 
-/// What the cache, GitHub and the fleets say, as the planner takes it.
+/// The cache, GitHub and fleet facts about the graph, in the shape the planner reads them.
 pub(super) struct PlanObservations {
-    /// Hit or miss for each hash the graph has.
+    /// Whether the remote cache hits or misses for each task hash in the graph.
     pub(super) cache: BTreeMap<TaskHash, CacheState>,
-    /// The cache's recorded duration for each task of the recent plan.
+    /// The duration that the cache recorded for each task of the recent plan, which turbo has a hit for.
     pub(super) durations: BTreeMap<TaskKey, RecordedDuration>,
-    /// Free runners of each fixed fleet.
+    /// The number of free runners of each fixed fleet, by pool name.
     pub(super) free: BTreeMap<PoolName, FreeRunners>,
-    /// The tasks the run to defer to plans.
+    /// The tasks that the run to defer to plans, or `None` when `defer-to` is unset or the run was not found.
     pub(super) defer_to: Option<OtherPlan>,
 }
 
 impl GitHubView {
-    /// One cache query for the graph and recent plan, then the run to defer to.
+    /// Asks the cache once about the graph and recent plan hashes, then reads the plan of the run to defer to.
     #[tracing::instrument(level = "debug", skip_all)]
     pub(super) async fn observe_cache(
         self,
@@ -50,7 +50,7 @@ impl GitHubView {
         }
     }
 
-    /// The tasks the run to defer to plans, when `defer-to` is set and found.
+    /// The tasks that the run to defer to plans, or `None` when `defer-to` is unset or the run was not found. when `defer-to` is set and found.
     async fn find_other(
         &self,
         cache: &RemoteCache,
@@ -70,7 +70,7 @@ impl GitHubView {
     }
 }
 
-/// The graph's hashes, and the recent plan's for tasks the graph has.
+/// Lists the graph's task hashes plus the recent plan's hashes for tasks that still exist in the graph.
 fn query_hashes(
     graph: &TaskGraph,
     recent: Option<&FoundRecentPlan>,
@@ -82,7 +82,7 @@ fn query_hashes(
     hashes.into_iter().collect()
 }
 
-/// Hit or miss for each hash the graph has.
+/// Keeps the cache answers for hashes the graph has, as hit or miss.
 fn collect_cache_states(
     graph: &TaskGraph,
     answers: &BTreeMap<TaskHash, CacheLookup>,
@@ -95,7 +95,7 @@ fn collect_cache_states(
         .collect()
 }
 
-/// The cache's recorded duration for each task's hash in the recent plan.
+/// Pairs each task of the recent plan with the duration the cache recorded for its hash.
 fn collect_recorded_durations(
     graph: &TaskGraph,
     recent: Option<&FoundRecentPlan>,
@@ -121,7 +121,7 @@ fn collect_recorded_durations(
     known.filter_map(recorded).collect()
 }
 
-/// The duration a hit recorded, when it recorded one.
+/// Reads the duration a cache hit recorded, or `None` for a miss or a zero duration.
 fn read_hit(
     answers: &BTreeMap<TaskHash, CacheLookup>,
     hash: &TaskHash,

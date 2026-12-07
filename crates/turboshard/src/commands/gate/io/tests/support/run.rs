@@ -1,4 +1,4 @@
-//! A run's stored state: the plan, if it got that far, and each shard's list.
+//! Test code that stores a run's plan and each shard's failed list.
 
 use std::path::PathBuf;
 
@@ -12,18 +12,18 @@ use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{RemoteCache, RunKey};
 
-/// A run's stored state: the plan, if it got that far, and each shard's list.
+/// The stored state of a run: the plan, if the run got that far, and the failed list of each shard.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct RunFixture {
     /// Whether the plan was stored.
     pub(crate) planned: bool,
-    /// The shards.
+    /// The shards of the plan.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub(crate) shards: Vec<StoredPlanFixture>,
 }
 
 impl RunFixture {
-    /// The plan as the plan job stored it.
+    /// Builds the plan as the plan job stored it.
     fn stored_plan(&self) -> StoredPlan {
         let shards = self.shards.iter().enumerate();
         StoredPlan {
@@ -34,7 +34,7 @@ impl RunFixture {
         }
     }
 
-    /// Stores the plan and the lists under `key`, as the jobs do.
+    /// Stores the plan and the failed lists under `key`, as the jobs do.
     fn store_in_cache(
         &self,
         case: MockCase,
@@ -61,7 +61,7 @@ impl RunFixture {
         Ok(())
     }
 
-    /// The task cells the stored lists should be named by.
+    /// Gives the task cells that the stored lists should be named by.
     fn expected_failures(&self) -> Vec<String> {
         let lists = self.shards.iter().filter_map(|shard| shard.list.as_ref());
         let records = lists.flatten();
@@ -75,7 +75,7 @@ impl RunFixture {
         cells
     }
 
-    /// Gates the stored run as failed; the summary names the stored tasks.
+    /// Gates the stored run as failed, and the summary names the stored tasks.
     pub(crate) fn check_explanation(&self) -> Result<(), CaseError> {
         let step = StepFixture::open_step(MockCase::open_mock_case())?;
         self.store_in_cache(
@@ -107,7 +107,7 @@ impl RunFixture {
 pub(super) struct FailureSummary<'a>(pub(super) &'a str);
 
 impl FailureSummary<'_> {
-    /// The first cell of every data row of the table.
+    /// Gives the first cell of every data row of the table.
     pub(super) fn first_cells(&self) -> Vec<String> {
         let rows = self.0.lines().filter(|line| line.starts_with("| "));
         rows.skip(2)

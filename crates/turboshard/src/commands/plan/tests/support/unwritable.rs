@@ -1,4 +1,4 @@
-//! Plans into outputs that refuse every write.
+//! Test code that plans into outputs that refuse every write.
 
 use std::io::{self, Write};
 
@@ -7,7 +7,7 @@ use crate::commands::PlanInputs;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use turboshard_setups::protocol::RunnerProtocol;
 
-/// A writer that refuses everything.
+/// A writer that refuses every write.
 struct UnwritableWriter;
 
 impl Write for UnwritableWriter {

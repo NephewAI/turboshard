@@ -1,4 +1,4 @@
-//! The action's outputs.
+//! The code that sets the `plan` command's action outputs.
 
 use std::io::Write;
 
@@ -9,7 +9,7 @@ use super::PlanReport;
 use turboshard_setups::protocol::{ActionOutput, RunnerProtocol};
 
 impl PlanReport<'_> {
-    /// Sets `matrices`, `counts`, `empty`, `tasks`, `seconds` and `left`.
+    /// Sets the `matrices`, `counts`, `empty`, `tasks` and `seconds` outputs, and `left` when the plan deferred to a run.
     pub(super) fn set_protocol_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
@@ -25,7 +25,7 @@ impl PlanReport<'_> {
         Ok(())
     }
 
-    /// Sets `empty`, `tasks` and `seconds`.
+    /// Sets `empty`, `tasks` and `seconds` from the plan's totals.
     fn set_total_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,
@@ -42,13 +42,13 @@ impl PlanReport<'_> {
         Ok(())
     }
 
-    /// Shards per job group, every group listed.
+    /// Counts the shards of every job group.
     fn count_runners_by_group(&self) -> IndexMap<&JobGroup, RunnerCount> {
         let groups = self.plan.groups.iter();
         groups.map(|(group, sum)| (group, sum.shards)).collect()
     }
 
-    /// The planned seconds of every group.
+    /// Sums the planned seconds of every group.
     fn sum_planned_seconds(&self) -> u64 {
         let seconds = self.plan.groups.values().map(|sum| sum.planned_seconds);
         seconds.map(|each| each.as_secs()).sum()

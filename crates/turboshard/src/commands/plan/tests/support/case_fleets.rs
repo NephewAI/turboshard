@@ -1,4 +1,4 @@
-//! What a case's GitHub mock serves about runners.
+//! Test code for what a case's GitHub mock serves about runners.
 
 use std::time::Duration;
 
@@ -13,55 +13,55 @@ use crate::tests::support::MOCK_SERVER;
 /// The runners of a repository, as GitHub recorded them.
 const RUNNERS: &str = include_str!("../../../../github/fixtures/runners.json");
 
-/// The org's runner groups, as GitHub recorded them.
+/// The runner groups of the organization, as GitHub recorded them.
 const GROUPS: &str =
     include_str!("../../../../github/fixtures/runner-groups.json");
 
-/// The token the run itself carries.
+/// The token that the run itself carries.
 pub(crate) const RUN_TOKEN: &str = "run-token";
 
-/// Whether a runner carries the label the pools ask for.
+/// Whether a runner carries the label that the pools ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum RunnerLabel {
-    /// It has the label.
+    /// The runner has the label.
     Carries,
-    /// It has another.
+    /// The runner has another label.
     Lacks,
 }
 
 /// A runner as a fleet lists it.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) struct ListedRunner {
-    /// Whether it is connected.
+    /// Whether the runner is connected.
     pub(crate) presence: RunnerConnection,
-    /// Whether it is running a job.
+    /// Whether the runner is running a job.
     pub(crate) activity: RunnerJobState,
-    /// Its label.
+    /// The label that the runner carries.
     pub(crate) tag: RunnerLabel,
 }
 
 /// What GitHub does when a fleet is asked.
 #[derive(Debug, Clone)]
 pub(crate) enum FleetServing {
-    /// Lists these runners.
+    /// GitHub lists these runners.
     Runners(Vec<ListedRunner>),
-    /// Refuses.
+    /// GitHub refuses the request.
     Refused,
-    /// Answers after this long.
+    /// GitHub answers after this much time.
     After(Duration),
 }
 
-/// Where a fleet's runners are listed.
+/// Where the runners of a fleet are listed.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) enum FleetPlace {
-    /// The repository's own runners.
+    /// The runners of the repository itself.
     Repository,
-    /// The org's first runner group.
+    /// The first runner group of the organization.
     Group,
 }
 
 impl PlanCase {
-    /// Serves the fleet at `place` to callers with `token`.
+    /// Serves the fleet at `place` to callers that present `token`.
     pub(crate) fn serve_fleet(
         &self,
         place: FleetPlace,
@@ -99,7 +99,7 @@ impl PlanCase {
         });
     }
 
-    /// Serves the org's groups to callers with `token`.
+    /// Serves the runner groups of the organization to callers that present `token`.
     fn serve_groups(&self, token: &str) {
         let path = format!("/orgs/{}/actions/runner-groups", self.owner_name());
         let bearer = format!("Bearer {token}");
@@ -111,7 +111,7 @@ impl PlanCase {
         });
     }
 
-    /// The fixture's first runner once per listed runner, as edited.
+    /// Gives the fixture's first runner once for every listed runner, each edited to match.
     fn runners_json(listed: &[ListedRunner]) -> String {
         let fixture: Value = serde_json::from_str(RUNNERS).unwrap_or_default();
         let template = fixture.pointer("/runners/0").cloned();
@@ -123,7 +123,7 @@ impl PlanCase {
         json!({"total_count": runners.len(), "runners": runners}).to_string()
     }
 
-    /// The template, edited into the listed runner.
+    /// Edits the template into the listed runner.
     fn runner_json(
         template: Option<&Value>,
         listed: ListedRunner,

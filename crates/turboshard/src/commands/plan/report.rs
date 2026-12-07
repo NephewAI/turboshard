@@ -1,4 +1,4 @@
-//! What the plan reports: outputs, summary, explanations and warnings.
+//! The report of a finished plan: action outputs, step summary, explanations and warnings.
 
 mod action_outputs;
 mod step_summary;
@@ -9,16 +9,16 @@ use turboshard_plan::{RunId, ShardPlan};
 
 use turboshard_setups::protocol::RunnerProtocol;
 
-/// A plan, to report.
+/// A finished shard plan together with what the report needs to describe it.
 pub(super) struct PlanReport<'a> {
-    /// The plan.
+    /// The shard plan that the report describes.
     pub(super) plan: &'a ShardPlan,
-    /// The run the plan deferred to, which adds the `left` output.
+    /// The run the plan deferred to, or `None`; when set, the report adds the `left` output.
     pub(super) defer_to: Option<RunId>,
 }
 
 impl PlanReport<'_> {
-    /// Explains in the log, writes the outputs and summary, warns of notes.
+    /// Logs the requested explanations, warns about each plan note, then writes the action outputs and step summary.
     pub(super) fn log_and_write_outputs<L: Write, F: Write>(
         &self,
         protocol: &mut RunnerProtocol<L, F>,

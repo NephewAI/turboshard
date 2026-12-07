@@ -1,4 +1,5 @@
-//! The run, the runner and the expression helper, from the variables.
+//! The readers that build the run context, the runner context and the
+//! expression helper from the variables.
 
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{
@@ -10,7 +11,7 @@ use super::captured::CapturedVars;
 use super::known::KnownVar;
 
 impl CapturedVars {
-    /// The run the `GITHUB_*` variables describe.
+    /// Builds the workflow run context from the `GITHUB_*` variables.
     pub(super) fn run_context(&self) -> Result<RunContext, EnvironmentError> {
         Ok(RunContext {
             repository: self.read_text(KnownVar::REPOSITORY),
@@ -38,7 +39,8 @@ impl CapturedVars {
         })
     }
 
-    /// The runner the `RUNNER_*` variables describe.
+    /// Builds the runner context from the `RUNNER_*` variables, where
+    /// `RUNNER_DEBUG` of `1` turns debug on.
     pub(super) fn runner_context(
         &self,
     ) -> Result<RunnerContext, EnvironmentError> {
@@ -59,7 +61,8 @@ impl CapturedVars {
         })
     }
 
-    /// The helper the launcher names, or none when it names neither.
+    /// Builds the expression helper from the Node path and action directory
+    /// that the launcher sets, or `None` when either is missing.
     pub(super) fn expression_helper(&self) -> Option<ExpressionHelper> {
         let node = self.read_path(KnownVar::NODE)?;
         let directory = self.read_path(KnownVar::ACTION_DIR)?;

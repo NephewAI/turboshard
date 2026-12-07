@@ -1,4 +1,4 @@
-//! A zipball whose redirect names another host.
+//! A test of an archive download whose redirect names another host.
 
 use httpmock::Method;
 use turboshard_setups::ZipballSource;
@@ -6,7 +6,8 @@ use turboshard_setups::ZipballSource;
 use super::{ApiCase, Failure, TOKEN};
 use turboshard_setups::RepoZipball;
 
-/// Downloads `archive` through the redirect, checking the token stays.
+/// Downloads `archive` through the redirect and checks that the token stays
+/// with the original host.
 pub(crate) async fn download_through_redirect(
     archive: &[u8],
 ) -> Result<(), Failure> {

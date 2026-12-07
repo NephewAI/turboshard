@@ -1,4 +1,4 @@
-//! A failed task as the stored lists give it.
+//! Test code that builds a failed task as the stored lists give it.
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{ShardName, TaskKey};
@@ -9,16 +9,16 @@ use turboshard_setups::protocol::{AnnotationLevel, RunAnnotation};
 /// A failed task, its shard and its first error line.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct FailingTask {
-    /// The task.
+    /// The identifier of the failed task.
     task: TaskKey,
-    /// The shard it ran in.
+    /// The shard that the task ran in.
     shard: ShardName,
-    /// Its first error line, possibly empty.
+    /// The first error line of the task, which may be empty.
     error: String,
 }
 
 impl FailingTask {
-    /// The failure as the gate holds it.
+    /// Builds the failure as the gate holds it.
     pub(crate) fn explain_task_failure(&self) -> TaskFailure {
         TaskFailure {
             task: self.task.clone(),
@@ -28,7 +28,7 @@ impl FailingTask {
         }
     }
 
-    /// The log line that annotates the failure.
+    /// Gives the log line that annotates the failure.
     pub(crate) fn error_line(&self) -> String {
         let message = if self.error.is_empty() {
             self.task.to_string()

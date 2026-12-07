@@ -14,19 +14,20 @@ use crate::github::GitHubError;
 /// A call about one workflow run.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum SingleCall {
-    /// Reading the run.
+    /// Reads the run.
     Read,
-    /// Cancelling a run that is going.
+    /// Cancels a run that is still going.
     Cancel,
-    /// Cancelling a run that has finished, or that a retry already cancelled.
+    /// Cancels a run that has finished, or that a retry already cancelled.
     CancelFinished,
 }
 
 impl SingleCall {
-    /// The run the server knows.
+    /// Returns the run that the server knows.
     const RUN: RunId = RunId(30_433_642);
 
-    /// Serves the run and its cancellation to requests with our headers.
+    /// Serves the run and its cancellation to requests that carry the expected
+    /// headers.
     async fn serve_run_and_cancel(self, case: &ApiCase) {
         let (status, body) = match self {
             Self::CancelFinished => (409, r#"{"message":"finished"}"#),
@@ -49,7 +50,7 @@ impl SingleCall {
         .await;
     }
 
-    /// Makes the call against a server answering as GitHub's examples do.
+    /// Makes the call against a server that answers as GitHub's examples do.
     async fn check_single_call(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let github = case.github_client(support::TOKEN)?;
@@ -78,16 +79,16 @@ async fn a_run_is_read_and_cancelled_with_our_headers_even_when_cancelled() {
 /// A call that takes a deadline.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 enum ApiCall {
-    /// Reading a run.
+    /// Reads a run.
     Read,
-    /// Cancelling a run.
+    /// Cancels a run.
     Cancel,
-    /// Downloading a zipball.
+    /// Downloads a repository archive.
     RepoZipball,
 }
 
 impl ApiCall {
-    /// Calls a server that stalls, with a deadline it outruns.
+    /// Calls a server that stalls, with a deadline that the stall outruns.
     async fn check_timed_out_call(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         let stall = Duration::from_secs(2);

@@ -1,6 +1,6 @@
-//! Shared by the table's properties.
+//! Shared test code for the Markdown table properties.
 
-/// How many pipes of a line split cells: those no backslash comes before.
+/// Counts the pipes of a line that split cells, which are the pipes without a backslash before them.
 pub(super) fn count_cell_delimiters(line: &str) -> usize {
     let befores = std::iter::once(' ').chain(line.chars());
     befores

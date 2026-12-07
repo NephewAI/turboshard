@@ -1,20 +1,27 @@
-//! The versions in the first line of every log.
+//! The program versions that the first line of every log prints.
 
 use std::fmt::{self, Display};
 
 use turboshard_turbo::PinnedVersion;
 
-/// The versions in the first line of every log.
+/// # Program Versions
+///
+/// The turboshard and turbo versions that the binary was built with, printed as
+/// the first line of every log.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgramVersions {
-    /// turboshard's version.
+    /// The turboshard crate version from `Cargo.toml`.
     pub turboshard: String,
-    /// The turbo this build links, from `build.rs`.
+    /// The version of the turbo crates that this build links, which `build.rs`
+    /// records.
     pub turbo: semver::Version,
 }
 
 impl ProgramVersions {
-    /// The versions compiled into this binary.
+    /// # Versions Of This Binary
+    ///
+    /// Reads the turboshard and turbo versions that were compiled into the
+    /// running binary.
     #[must_use]
     pub fn from_binary() -> Self {
         Self {

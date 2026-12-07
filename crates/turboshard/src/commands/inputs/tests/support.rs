@@ -1,11 +1,11 @@
-//! Shared test code for the inputs' properties.
+//! Shared test code that writes the inputs as the runner sets them.
 
 use turboshard_plan::{CacheForce, SelectRun};
 
 use crate::commands::PlanInputs;
 use crate::commands::inputs::VerifyWalks;
 
-/// The flag as the runner writes it.
+/// Writes the flag as the runner sets it, as a string.
 const fn to_flag_text(force: CacheForce) -> &'static str {
     match force {
         CacheForce::Off => "false",
@@ -13,7 +13,7 @@ const fn to_flag_text(force: CacheForce) -> &'static str {
     }
 }
 
-/// The verify flag as the runner writes it.
+/// Writes the verify flag as the runner sets it, as a string.
 const fn to_verify_text(verify: VerifyWalks) -> &'static str {
     match verify {
         VerifyWalks::Skip => "false",
@@ -21,7 +21,7 @@ const fn to_verify_text(verify: VerifyWalks) -> &'static str {
     }
 }
 
-/// The scope as the runner writes it.
+/// Writes the scope as the runner sets it, as a string.
 const fn to_scope_text(scope: SelectRun) -> &'static str {
     match scope {
         SelectRun::Misses => "misses",
@@ -31,7 +31,7 @@ const fn to_scope_text(scope: SelectRun) -> &'static str {
 }
 
 impl PlanInputs {
-    /// The variables the runner sets for these inputs.
+    /// Builds the variables that the runner sets for these inputs.
     pub(crate) fn to_runner_variables(&self) -> Vec<(String, String)> {
         let vars: Vec<String> = self
             .vars

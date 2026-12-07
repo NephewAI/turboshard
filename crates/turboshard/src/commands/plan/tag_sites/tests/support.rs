@@ -1,4 +1,4 @@
-//! A refused tag, and what the planner says about it.
+//! Shared test code that builds a refused tag and the planner error about it.
 
 use bolero_generator::TypeGenerator;
 use std::collections::BTreeMap;
@@ -17,24 +17,24 @@ use self::kinds::{PlacedTag, TagDecoy, TagExtension};
 pub(super) use self::kinds::{TagHome, TagKind};
 pub(super) use self::place::TagPlace;
 
-/// A refused tag, and the turbo.json files that write it.
+/// A refused tag, and the `turbo.json` files that write it.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct TagSite {
     /// The kind of tag.
     pub(super) kind: TagKind,
-    /// The name in the tag.
+    /// The name inside the tag.
     pub(super) name: CapName,
-    /// Where it is written.
+    /// Where the tag is written.
     pub(super) home: TagHome,
-    /// What else holds the literal.
+    /// What else holds the literal without tagging.
     decoy: TagDecoy,
-    /// Which task's tags hold it.
+    /// Which task's tags hold the tag.
     placed: PlacedTag,
-    /// The extension.
+    /// The file extension.
     extension: TagExtension,
 }
 
-/// The problem a failure holds, when it is a tag's.
+/// Gives the problem that a failure holds, when it is about a tag.
 pub(super) fn find_tag_problem(
     failure: Result<RefusedTagError, PlanError>,
 ) -> Option<RefusedTagError> {
@@ -42,15 +42,15 @@ pub(super) fn find_tag_problem(
 }
 
 impl TagSite {
-    /// The package's directory.
+    /// The directory of the package.
     const DIR: &'static str = "packages/p";
 
-    /// The package's name.
+    /// The name of the package.
     pub(super) fn package_name() -> PackageName {
         PackageName::from("p")
     }
 
-    /// The refused task.
+    /// Builds the refused task.
     pub(super) fn task_key() -> TaskKey {
         TaskKey {
             package: Self::package_name(),
@@ -58,7 +58,7 @@ impl TagSite {
         }
     }
 
-    /// The directories of the root and the package.
+    /// Gives the directories of the root and the package.
     pub(super) fn package_dirs() -> BTreeMap<PackageName, String> {
         [
             (PackageName::from("//"), String::new()),
@@ -68,7 +68,7 @@ impl TagSite {
         .collect()
     }
 
-    /// The tag as turbo.json writes it, with its quotes.
+    /// Gives the tag as `turbo.json` writes it, with its quotes.
     fn literal_text(&self) -> String {
         let prefix = match self.kind {
             TagKind::Needs => "needs",
@@ -78,7 +78,7 @@ impl TagSite {
         format!("\"{prefix}:{}\"", self.name)
     }
 
-    /// The error the planner raises for the tag, knowing nothing else.
+    /// Builds the error that the planner raises for the tag when it knows nothing else.
     pub(super) fn plan_error(&self) -> PlanError {
         let (name, task) = (self.name.0.as_str(), Self::task_key());
         match self.kind {
@@ -99,7 +99,7 @@ impl TagSite {
         }
     }
 
-    /// An error that refuses no tag.
+    /// Builds an error that refuses no tag.
     pub(super) fn untagged_plan_error(&self) -> PlanError {
         PlanError::OverlayOutsidePassThrough {
             overlay: OverlayName::from(self.name.0.as_str()),

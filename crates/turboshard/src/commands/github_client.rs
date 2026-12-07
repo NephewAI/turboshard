@@ -1,4 +1,4 @@
-//! The GitHub client of the run's repository.
+//! The conversion that builds the GitHub API client from the runner's environment.
 
 use eyre::WrapErr as _;
 use secrecy::SecretString;
@@ -11,7 +11,8 @@ use turboshard_setups::RepoSlug;
 impl TryFrom<&ProcessEnvironment> for GitHubClient {
     type Error = eyre::Report;
 
-    /// A client of the run's repository, signed in with `github-token`.
+    /// Builds a client for `GITHUB_REPOSITORY` at `GITHUB_API_URL`, signed in with the `github-token` input.
+    /// The token is empty when the input is unset.
     fn try_from(environment: &ProcessEnvironment) -> eyre::Result<Self> {
         let run = &environment.run;
         let repository = run.repository.as_ref();

@@ -1,4 +1,4 @@
-//! Plans stored in the case's cache team for runs of its repository.
+//! Test code that stores plans in the case's cache team for runs of its repository.
 
 use serde::Serialize;
 use serde_json::Value;
@@ -17,9 +17,9 @@ use turboshard_turbo::{RemoteCache, TurboSettings};
 /// Whether the cache has already shut down when the plan is stored.
 #[derive(Debug, Clone, Copy, bolero_generator::TypeGenerator)]
 pub(crate) enum StoreCacheState {
-    /// Uploads are accepted.
+    /// The cache accepts uploads.
     Live,
-    /// The cache refuses every upload and its finish.
+    /// The cache refuses every upload and its finish request.
     Closed,
 }
 
@@ -37,7 +37,7 @@ impl PlanCase {
         })?
     }
 
-    /// The plan run `id`'s first attempt stored; null when it stored none.
+    /// Reads the plan that the first attempt of run `id` stored, or null when it stored none.
     pub(crate) fn read_stored_plan(&self, id: u64) -> Result<Value, Failure> {
         let stored = run_case_on_runtime(async {
             let cache = self.stored_cache()?;
@@ -46,7 +46,7 @@ impl PlanCase {
         Ok(stored.unwrap_or(Value::Null))
     }
 
-    /// The annotations stored `value` raises on a cache in `state`.
+    /// Gives the annotations that storing `value` raises on a cache in `state`.
     pub(crate) fn store_plan_annotations<Plan: Serialize + Sync>(
         &self,
         state: StoreCacheState,
@@ -71,7 +71,7 @@ impl PlanCase {
         Ok(StoppedBlocks::collect_outside_text(&seen.written_text()))
     }
 
-    /// The key of run `id`'s first attempt.
+    /// Gives the cache key of the first attempt of run `id`.
     fn stored_key(&self, id: u64) -> RunKey {
         RunKey {
             repository: format!("{}/repo", self.owner_name()),
@@ -80,7 +80,7 @@ impl PlanCase {
         }
     }
 
-    /// A cache on the case's team, staged in its directory; needs a runtime.
+    /// Opens a cache on the case's team, staged in its directory, and needs an async runtime.
     fn stored_cache(&self) -> Result<RemoteCache, Failure> {
         let pairs = self.mock_case().turbo_team_values();
         let staging = self.dir.path().join("stored");

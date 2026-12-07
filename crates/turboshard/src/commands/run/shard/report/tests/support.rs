@@ -14,27 +14,27 @@ use turboshard_turbo::{SummaryTask, TaskExecution};
 /// A failed task before it is built.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct GeneratedFailure {
-    /// The task.
+    /// The identifier of the failed task.
     task: TaskKey,
-    /// Its exit code.
+    /// The exit code of the task.
     exit: Option<TaskExitCode>,
-    /// Its first error line.
+    /// The first error line of the task.
     error: String,
 }
 
-/// A shard's findings, before they are built.
+/// The findings of a shard, before they are built.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct GeneratedFindings {
-    /// The failed tasks.
+    /// The failed tasks of the shard.
     tasks: Vec<GeneratedFailure>,
     /// The setup that failed.
     setup: Option<(CapName, String)>,
-    /// The shard.
+    /// The name of the shard.
     shard: ShardName,
 }
 
 impl GeneratedFindings {
-    /// The failed tasks, built.
+    /// Builds the failed tasks.
     fn build_failed_tasks(&self) -> Vec<SummaryTask> {
         let build = |each: &GeneratedFailure| SummaryTask {
             task_id: each.task.clone(),
@@ -47,13 +47,13 @@ impl GeneratedFindings {
         self.tasks.iter().map(build).collect()
     }
 
-    /// The failed setup, built.
+    /// Builds the failed setup.
     fn build_setup_failure(&self) -> Option<FailedSetupError> {
         let (capability, reason) = self.setup.clone()?;
         Some(FailedSetupError { capability, reason })
     }
 
-    /// Publishes the report; each failure is an annotation and an id.
+    /// Publishes the report, where each failure becomes an annotation and an id.
     pub(super) fn publish_report(&self) {
         let (failed, setup) =
             (self.build_failed_tasks(), self.build_setup_failure());
@@ -83,10 +83,10 @@ impl GeneratedFindings {
     }
 }
 
-/// A name and value per entry.
+/// A name and value for each entry.
 pub(super) type EntryPairs = Vec<(String, String)>;
 
-/// The name and value of each entry a report writes to the outputs file.
+/// Gives the name and value of each entry that a report writes to the outputs file.
 pub(super) fn read_back_outputs(
     shard: &ShardName,
     outputs: &[StepOutput],

@@ -1,4 +1,5 @@
-//! turboshard: plans and runs Turborepo shards on GitHub Actions.
+//! The turboshard library: the GitHub Action that plans Turborepo tasks into
+//! shards and runs them.
 
 mod application;
 mod commands;
@@ -15,6 +16,7 @@ pub use environment::{ActionInputs, ProcessEnvironment};
 pub use github::ApiUrl;
 pub use logging::LoggingSetup;
 
-/// The global allocator, as in turbo; main.rs may hold no statics.
+/// The global allocator, mimalloc, which matches turbo's own choice; the binary
+/// file may hold no statics.
 #[global_allocator]
 static ALLOC: mimalloc::MiMalloc = mimalloc::MiMalloc;

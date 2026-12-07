@@ -1,21 +1,21 @@
-//! The tag an error refuses, and the name it likely meant.
+//! The tag that a plan error refuses and the known name it most likely meant.
 
 use turboshard_plan::{PlanError, TaskKey};
 
 use turboshard_config::MisspeltName;
 
-/// A tag the planner refused.
+/// A tag the planner refused, with the task that carries it and a spelling suggestion.
 pub(super) struct TagRefusal {
-    /// The task whose tags carry it.
+    /// The task whose tags carry the refused tag.
     pub(super) task: TaskKey,
-    /// The tag as turbo.json writes it, without quotes.
+    /// The tag as `turbo.json` writes it, without quotes.
     pub(super) tag: String,
-    /// The closest known name.
+    /// The closest known name, or `None` when no name is close.
     pub(super) near: Option<String>,
 }
 
 impl TagRefusal {
-    /// The tag `error` refuses, if it refuses one.
+    /// Reads the refused tag from `error`, or returns `None` when the error is not about a tag.
     pub(super) fn from_plan_error(error: &PlanError) -> Option<Self> {
         let (task, tag, near) = match error {
             PlanError::UnknownCapability { name, task, known } => {
@@ -46,7 +46,7 @@ impl TagRefusal {
         })
     }
 
-    /// The known name closest to `given`.
+    /// Finds the known name closest to `given`.
     fn find_closest_known_name<'a>(
         given: &str,
         known: impl Iterator<Item = &'a str>,

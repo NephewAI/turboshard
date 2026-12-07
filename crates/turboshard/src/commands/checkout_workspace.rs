@@ -1,4 +1,4 @@
-//! Where a command runs: the checkout and a scratch directory.
+//! The checkout directory and scratch directory that a command works in.
 
 use std::path::PathBuf;
 
@@ -7,21 +7,23 @@ use turboshard_turbo::AbsoluteSystemPathBuf;
 
 use crate::environment::ProcessEnvironment;
 
-/// The checkout, and where the command keeps its files.
+/// # Checkout Workspace
+///
+/// The repository checkout a command works on, plus the scratch directory where it keeps its files.
 #[derive(Debug, Clone)]
 pub struct CheckoutWorkspace {
-    /// The repository's root.
+    /// The root of the repository checkout, taken from `GITHUB_WORKSPACE`.
     pub root: PathBuf,
-    /// The root as turbo takes it.
+    /// The same root as an absolute path in the form turbo requires.
     pub turbo_root: AbsoluteSystemPathBuf,
-    /// `RUNNER_TEMP`, else `.turboshard/tmp` in the checkout.
+    /// The scratch directory, which is `RUNNER_TEMP` or else `.turboshard/tmp` inside the checkout.
     pub temp: PathBuf,
 }
 
 impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
     type Error = eyre::Report;
 
-    /// The checkout and scratch directory the environment names.
+    /// Reads the checkout from `GITHUB_WORKSPACE` and creates the scratch directory if it is missing.
     fn try_from(environment: &ProcessEnvironment) -> eyre::Result<Self> {
         let root = environment.workspace_path().ok_or_else(|| {
             eyre!(

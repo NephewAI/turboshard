@@ -1,4 +1,4 @@
-//! Properties of `plan`: outputs, weights, `defer-to`, errors and plan.json.
+//! Properties of the plan command: outputs, weights, `defer-to`, errors and `plan.json`.
 
 mod affected;
 mod base;

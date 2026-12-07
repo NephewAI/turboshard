@@ -1,4 +1,4 @@
-//! A shard ready to start: its config read and its setups checked.
+//! The shard run state, built from the inputs, the config and the checked setups.
 
 use std::collections::BTreeSet;
 
@@ -14,24 +14,24 @@ use crate::github::GitHubClient;
 use turboshard_config::LoadedConfig;
 use turboshard_setups::{SetupContexts, SetupPlan};
 
-/// A shard ready to start: its config read and its setups checked.
+/// A shard that is ready to start, with its config read and its setups checked.
 pub(in crate::commands) struct ShardRun<'a> {
-    /// The inputs.
+    /// The inputs of the `run` command.
     pub(super) inputs: &'a RunInputs,
-    /// The run's environment.
+    /// The captured environment of the run.
     pub(super) environment: &'a ProcessEnvironment,
-    /// The checkout and scratch directory.
+    /// The checkout and the scratch directory.
     pub(super) workspace: CheckoutWorkspace,
-    /// The events where a failed shard cancels the run.
+    /// The events for which a failed shard cancels the whole run, from the config's `cancel-on-failure`.
     pub(super) cancel_on: Vec<Event>,
-    /// The config's tag rules.
+    /// The tag rules from the config.
     pub(super) tags: TagRules,
-    /// The checked setups.
+    /// The setups, already checked against the checkout.
     pub(super) plan: SetupPlan,
 }
 
 impl<'a> ShardRun<'a> {
-    /// Reads the config and checks every setup.
+    /// Reads the config and checks every setup, using the default config path when the input is unset.
     pub(in crate::commands) fn new(
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
@@ -54,12 +54,12 @@ impl<'a> ShardRun<'a> {
         })
     }
 
-    /// The matrix entry.
+    /// Gives the shard's matrix entry from the `shard` input.
     pub(super) const fn shard_entry(&self) -> &MatrixEntry {
         &self.inputs.shard.0
     }
 
-    /// The setup capabilities the entry turns on.
+    /// Lists the setup capabilities that the matrix entry turns on.
     pub(super) fn needed_setups(&self) -> BTreeSet<CapName> {
         let flags = self.shard_entry().needs.iter();
         flags
@@ -68,12 +68,12 @@ impl<'a> ShardRun<'a> {
             .collect()
     }
 
-    /// The capabilities the entry's pool has, which no setup starts for.
+    /// Lists the capabilities that the entry's pool already has, for which no setup starts.
     pub(super) fn provided_setups(&self) -> BTreeSet<CapName> {
         self.shard_entry().has.keys().cloned().collect()
     }
 
-    /// What the setups read from the run.
+    /// Builds the contexts that the setups read from the run, such as the token and the job summary file.
     pub(super) fn make_contexts(&self) -> eyre::Result<SetupContexts> {
         let environment = self.environment;
         let mut contexts = SetupContexts::new(

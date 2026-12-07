@@ -1,4 +1,4 @@
-//! The outputs and plan.json of a plan.
+//! Properties of the action outputs and the stored `plan.json` of a plan.
 
 use std::collections::BTreeMap;
 

@@ -1,4 +1,4 @@
-//! Properties of the gate's inputs.
+//! Properties of how the gate inputs decide a verdict.
 
 use bolero::check;
 

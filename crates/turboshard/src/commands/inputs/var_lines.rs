@@ -1,4 +1,4 @@
-//! The inputs that are lines of text.
+//! The `vars` and `explain` inputs, parsed from lines of text into typed values.
 
 use std::collections::BTreeMap;
 use std::fmt;
@@ -9,33 +9,41 @@ use serde::de;
 use serde::{Deserialize, Deserializer};
 use turboshard_plan::{TaskKey, TemplateVariable, TemplateVars, VarValue};
 
-/// `key=value` lines, one variable each.
+/// # Template Variable Lines
+///
+/// The `vars` input: one `key=value` template variable per line, such as `spot=on`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct VarLines(
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub  TemplateVars,
 );
 
-/// Task ids separated by white space.
+/// # Explained Task Ids
+///
+/// The `explain` input: task ids separated by white space, whose placement the log explains.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct TaskIds(
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))] pub Vec<TaskKey>,
 );
 
-/// A `vars` line that isn't `key=value`.
+/// # Variable Line Error
+///
+/// A line of the `vars` input that is not in `key=value` form.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error(
     "line {line} of `vars` is `{text}`, which isn't `key=value`; \
      write one variable per line, as `spot=on`"
 )]
 pub struct VarsError {
-    /// The line, from 1.
+    /// The number of the offending line, counted from 1.
     pub line: LineNumber,
-    /// What it says.
+    /// The text of the offending line.
     pub text: VarValue,
 }
 
-/// A line of an input, counted from 1.
+/// # Input Line Number
+///
+/// The position of a line within a multi-line input, counted from 1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LineNumber(pub usize);
 
@@ -48,7 +56,7 @@ impl fmt::Display for LineNumber {
 impl FromStr for VarLines {
     type Err = VarsError;
 
-    /// Reads `key=value` lines; blanks are skipped and a value may be empty.
+    /// Reads `key=value` lines; blank lines are skipped and a value may be empty.
     ///
     /// # Examples
     ///

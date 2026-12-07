@@ -1,4 +1,5 @@
-//! A `MakeWriter` whose events are written with commands stopped.
+//! The writer factory that stops workflow commands while each log event is
+//! written.
 
 use std::fmt;
 use std::io::{self, Write};
@@ -6,11 +7,17 @@ use std::io::{self, Write};
 use actions_rs::log::{StopGuardTo, stop_commands_to};
 use tracing_subscriber::fmt::MakeWriter;
 
-/// A `MakeWriter` whose writers stop commands for each event.
+/// # Command-Stopping Writer Factory
+///
+/// A `MakeWriter` wrapper whose writers stop workflow command processing for
+/// the length of each event, so that logged text can never run as a command.
 #[derive(Debug, Clone, Copy)]
 pub struct StoppingMakeWriter<M>(pub M);
 
-/// One event's writer, which resumes commands when it drops.
+/// # Stopped Event Writer
+///
+/// The writer for one event. It resumes workflow command processing when it
+/// drops, and it fails every write if commands could not be stopped.
 pub struct StoppedEvent<W: Write>(io::Result<StopGuardTo<W>>);
 
 impl<'a, M: MakeWriter<'a>> MakeWriter<'a> for StoppingMakeWriter<M> {

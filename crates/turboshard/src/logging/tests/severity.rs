@@ -6,23 +6,23 @@ use super::quiet::{AtDebug, AtTrace};
 use super::raise::{AtError, AtInfo, AtWarn, RaiseEvent};
 use tracing_subscriber::filter::LevelFilter;
 
-/// How serious an event is, as tracing levels.
+/// How serious an event is, as a tracing level.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub enum EventSeverity {
-    /// `error!`.
+    /// The `error!` level.
     Error,
-    /// `warn!`.
+    /// The `warn!` level.
     Warn,
-    /// `info!`.
+    /// The `info!` level.
     Info,
-    /// `debug!`.
+    /// The `debug!` level.
     Debug,
-    /// `trace!`.
+    /// The `trace!` level.
     Trace,
 }
 
 impl EventSeverity {
-    /// The log level at which this severity first shows.
+    /// Returns the lowest log level at which this severity shows.
     pub const fn to_log_level(self) -> LevelFilter {
         match self {
             Self::Error => LevelFilter::ERROR,

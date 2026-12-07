@@ -1,4 +1,4 @@
-//! The config's setups, converted for the runner and checked early.
+//! The conversion of the config's capability setups into runner setups, and their check against the checkout.
 
 mod config_place;
 mod located_check_errors;
@@ -14,7 +14,7 @@ pub use self::located_check_errors::LocatedCheckErrors;
 use turboshard_config::{CapabilityDefinition, LoadedConfig};
 use turboshard_setups::{CheckErrors, SetupPlan, SetupRecipe};
 
-/// A setup for each capability that isn't a host trait.
+/// Builds a setup recipe for each capability that is not a host trait, collecting every error.
 pub(super) fn collect_setup_recipes(
     capabilities: &BTreeMap<CapName, CapabilityDefinition>,
 ) -> Result<Vec<SetupRecipe>, CheckErrors> {
@@ -32,7 +32,9 @@ pub(super) fn collect_setup_recipes(
 }
 
 impl LocatedCheckErrors {
-    /// Checks every setup of the config against the checkout at `root`.
+    /// # Check Setups Against Checkout
+    ///
+    /// Checks every setup of the config against the checkout at `root`, placing each problem at its spot in the config file.
     pub fn check_against_checkout(
         loaded: &LoadedConfig,
         root: &Path,

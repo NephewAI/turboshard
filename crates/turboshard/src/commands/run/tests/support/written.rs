@@ -1,4 +1,4 @@
-//! A workspace written to disk and committed.
+//! Test code that writes a workspace to disk and commits it.
 
 use tempfile::TempDir;
 use turboshard_plan::{CapFlag, CapName, MatrixEntry, TaskKey};
@@ -13,18 +13,18 @@ use turboshard_turbo::{
     GraphWalk, LoadOptions, PackageManagerCheck, TaskGraph,
 };
 
-/// A workspace written to disk and committed.
+/// A workspace that is written to disk and committed.
 pub(crate) struct WrittenWorkspace {
-    /// The temp directory.
+    /// The temporary directory that holds the workspace.
     pub(super) dir: TempDir,
-    /// This case.
+    /// The case that this workspace belongs to.
     pub(super) case: MockCase,
-    /// The workspace it came from.
+    /// The generated workspace that was written.
     pub(super) repo: GeneratedRepo,
 }
 
 impl WrittenWorkspace {
-    /// A written workspace.
+    /// Writes the workspace and commits it.
     pub(super) const fn new(
         dir: TempDir,
         case: MockCase,
@@ -33,7 +33,7 @@ impl WrittenWorkspace {
         Self { dir, case, repo }
     }
 
-    /// The task of package `at`.
+    /// Gives the task of package `at`.
     pub(crate) fn package_task(&self, at: usize) -> TaskKey {
         TaskKey {
             package: self.case.package_name(at).as_str().into(),
@@ -41,13 +41,13 @@ impl WrittenWorkspace {
         }
     }
 
-    /// Every task of the workspace, by package.
+    /// Gives every task of the workspace, grouped by package.
     pub(crate) fn package_tasks(&self) -> Vec<TaskKey> {
         let packages = 0..self.repo.packages.len();
         packages.map(|at| self.package_task(at)).collect()
     }
 
-    /// An entry with the hashes turbo gives the committed workspace.
+    /// Builds a matrix entry with the hashes that turbo gives the committed workspace.
     pub(crate) fn shard_entry(
         &self,
         needs: &[(&str, CapFlag)],

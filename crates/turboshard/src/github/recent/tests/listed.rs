@@ -18,25 +18,26 @@ use crate::github::tests::support::{
 use camino::Utf8PathBuf;
 use turboshard_plan::{RunAttempt, RunId};
 
-/// A run in one of the two listings.
+/// A run that appears in one of the two listings.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct ListedRun {
-    /// Whether it was in the merge queue rather than on the default branch.
+    /// Whether the run was in the merge queue rather than on the default
+    /// branch.
     queued: bool,
-    /// Seconds after an arbitrary start that it last changed.
+    /// The seconds after an arbitrary start at which the run last changed.
     updated: u16,
-    /// Which attempt it was.
+    /// Which attempt of the run this is.
     #[generator(1..=3)]
     attempt: u8,
 }
 
 impl ListedRun {
-    /// The run's number, from its place in the list.
+    /// Returns the run's id, derived from its place in the list.
     fn run_number(index: usize) -> u64 {
         u64::try_from(index.saturating_add(1)).unwrap_or(0)
     }
 
-    /// The run as GitHub lists it in the case's repository.
+    /// Returns the run as GitHub lists it in the case's repository.
     fn run_json(self, index: usize, case: &ApiCase) -> Value {
         let id = Self::run_number(index);
         let run = make_run_example(id, &case.repo_slug().to_string());
@@ -50,7 +51,8 @@ impl ListedRun {
         set_example_fields(run, fields)
     }
 
-    /// Serves one listing: the queue's, or the default branch's pushes.
+    /// Serves one listing, either the merge queue's or the default branch's
+    /// pushes.
     async fn serve_listing(runs: &[Self; 8], case: &ApiCase, queued: bool) {
         let listed: Vec<Value> = runs
             .iter()
@@ -73,7 +75,8 @@ impl ListedRun {
         .await;
     }
 
-    /// The runs the lookup should offer: the newest three.
+    /// Returns the runs that the lookup should offer, which are the newest
+    /// three.
     fn expected_runs(runs: &[Self; 8]) -> Vec<RunRef> {
         let mut own: Vec<_> = runs
             .iter()
@@ -92,7 +95,7 @@ impl ListedRun {
             .collect()
     }
 
-    /// Looks the runs up and checks them against what was served.
+    /// Looks the runs up and checks them against the runs that were served.
     async fn check_lookup(runs: &[Self; 8]) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         Self::serve_listing(runs, &case, false).await;

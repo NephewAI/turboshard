@@ -8,7 +8,7 @@ use tracing_subscriber::fmt::MakeWriter;
 use super::StoppingMakeWriter;
 use crate::tests::support::CaptureBuffer;
 
-/// A writer that refuses everything.
+/// A writer that refuses every write.
 #[derive(Debug, Clone, Copy)]
 struct RefusingWriter;
 

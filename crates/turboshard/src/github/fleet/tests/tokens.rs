@@ -14,22 +14,22 @@ use crate::github::tests::support::{
 use secrecy::SecretString;
 use turboshard_plan::ProbeResult;
 
-/// Which token a fleet signs in with.
+/// The token that a fleet signs in with.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum TokenHolder {
-    /// The run's own token, because the pool names none.
+    /// The run's own token, which a fleet uses when its pool names none.
     Run,
-    /// A pool's token.
+    /// The token of one pool.
     A,
-    /// Another pool's token.
+    /// The token of a second pool.
     B,
 }
 
 impl TokenHolder {
-    /// Each token the server knows.
+    /// Lists each token that the server knows.
     const ALL: [Self; 3] = [Self::Run, Self::A, Self::B];
 
-    /// The token's text.
+    /// Returns the token's text.
     fn token_text(self) -> &'static str {
         match self {
             Self::Run => support::TOKEN,
@@ -39,26 +39,26 @@ impl TokenHolder {
     }
 }
 
-/// What kind of runners a fleet lists.
+/// The kind of runners that a fleet lists.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum TokenKind {
-    /// An organization's runner group.
+    /// The runners of an organization's runner group.
     WireGroup,
-    /// The repository's runners.
+    /// The runners that are registered to the repository.
     Repo,
 }
 
-/// A fleet to probe.
+/// A generated fleet to probe.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) struct TokenPlan {
-    /// Its probe.
+    /// The kind of runners that the fleet lists.
     pub(super) kind: TokenKind,
-    /// Its pool's token, if it names one.
+    /// The token of the fleet's pool, or `None` when the pool names none.
     pub(super) token: Option<TokenHolder>,
 }
 
 impl TokenPlan {
-    /// The fleet this plan stands for.
+    /// Builds the fleet that this plan stands for.
     pub(super) fn fleet_for_plan(self) -> RunnerFleet {
         let probe = match self.kind {
             TokenKind::WireGroup => {
@@ -72,7 +72,7 @@ impl TokenPlan {
         }
     }
 
-    /// The runner a server answers this plan's token with.
+    /// Returns the runner that a server answers with for this plan's token.
     fn expected_runner(self) -> String {
         self.token
             .unwrap_or(TokenHolder::Run)
@@ -82,7 +82,7 @@ impl TokenPlan {
 }
 
 impl TokenPlan {
-    /// Serves every token its own runner, named after the token.
+    /// Serves every token its own runner, which is named after the token.
     async fn serve_each_token(case: &ApiCase) {
         for who in TokenHolder::ALL {
             let runner = make_runner_example(1, who.token_text());
@@ -98,7 +98,8 @@ impl TokenPlan {
         }
     }
 
-    /// Probes the plans together and checks each got its own token's runner.
+    /// Probes the plans together and checks that each got the runner of its own
+    /// token.
     async fn probe_all(plans: &[Self; 3]) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         Self::serve_each_token(&case).await;

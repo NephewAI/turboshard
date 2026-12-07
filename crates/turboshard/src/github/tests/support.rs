@@ -19,31 +19,34 @@ pub(crate) use example::{
 };
 pub(crate) use redirect::download_through_redirect;
 
-/// GitHub's example for listing an organization's runner groups.
+/// GitHub's documented example answer for listing an organization's runner
+/// groups.
 pub(crate) const RUNNER_GROUPS: &str =
     include_str!("../fixtures/runner-groups.json");
 
-/// GitHub's example for listing the runners of a group or a repository.
+/// GitHub's documented example answer for listing the runners of a group or a
+/// repository.
 pub(crate) const RUNNERS: &str = include_str!("../fixtures/runners.json");
 
-/// GitHub's example for listing a repository's workflow runs.
+/// GitHub's documented example answer for listing a repository's workflow runs.
 pub(crate) const WORKFLOW_RUNS: &str =
     include_str!("../fixtures/workflow-runs.json");
 
-/// GitHub's example for getting one workflow run.
+/// GitHub's documented example answer for getting one workflow run.
 pub(crate) const WORKFLOW_RUN: &str =
     include_str!("../fixtures/workflow-run.json");
 
-/// The token a case's client signs in with unless a test says otherwise.
+/// The token that a case's client signs in with unless a test says otherwise.
 pub(crate) const TOKEN: &str = "run-token";
 
-/// The labels of `runners`, in order.
+/// Returns the labels of `runners`, in order.
 pub(crate) fn list_labels(runners: Vec<RunnerState>) -> Vec<String> {
     let labels = runners.into_iter().flat_map(|runner| runner.labels);
     labels.map(|label| label.to_string()).collect()
 }
 
-/// Drives an async case to completion from a bolero property's sync closure.
+/// Drives an async case to completion from the synchronous closure of a bolero
+/// property.
 pub(crate) fn block_on_case<ApiCase: Future>(case: ApiCase) -> ApiCase::Output {
     tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(case)

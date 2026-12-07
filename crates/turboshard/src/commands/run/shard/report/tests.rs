@@ -1,4 +1,4 @@
-//! Properties of what a shard tells the runner.
+//! Properties of what a shard reports to the runner.
 
 mod support;
 

@@ -1,4 +1,4 @@
-//! The action's commands, chosen by its `command` input.
+//! The four commands of the action, how the `command` input picks one, and how each runs.
 
 mod checkout_workspace;
 pub(crate) mod gate;
@@ -23,39 +23,43 @@ use crate::environment::{ActionInputs, EnvironmentError, ProcessEnvironment};
 use turboshard_config::StepInput;
 use turboshard_setups::protocol::ActionOutput;
 
-/// The commands the `command` input names.
+/// # Action Command Name
+///
+/// The value of the action's `command` input, written in lowercase in the workflow.
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, TypeGenerator, serde::Deserialize,
 )]
 #[serde(rename_all = "lowercase")]
 pub enum CommandName {
-    /// Hash the graph, plan the shards and write the matrices.
+    /// Hashes the task graph, plans the shards and writes the job matrices.
     Plan,
-    /// Run one shard's tasks.
+    /// Runs the tasks of one shard.
     Run,
-    /// Give the run its verdict.
+    /// Reads the results of the other jobs and gives the whole run its verdict.
     Gate,
-    /// Put the binary on `PATH`.
+    /// Puts the running binary on `PATH` for later steps.
     Install,
 }
 
-/// A command and its inputs.
+/// # Selected Action Command
+///
+/// A command together with the inputs it needs, read from the step's `INPUT_*` variables.
 #[derive(Debug, Clone)]
 pub enum ChosenCommand {
-    /// `plan`.
+    /// The `plan` command with its inputs.
     Plan(PlanInputs),
-    /// `run`.
+    /// The `run` command with its inputs, boxed because they are large.
     Run(Box<RunInputs>),
-    /// `gate`.
+    /// The `gate` command with its inputs.
     Gate(GateInputs),
-    /// `install`.
+    /// The `install` command, which takes no inputs.
     Install,
 }
 
 impl TryFrom<&ActionInputs> for CommandName {
     type Error = EnvironmentError;
 
-    /// The command the inputs name.
+    /// Reads the `command` input, failing when it is empty or names no command.
     fn try_from(inputs: &ActionInputs) -> Result<Self, EnvironmentError> {
         let given = inputs
             .get_input(&StepInput::from("command"))
@@ -73,7 +77,7 @@ impl TryFrom<&ActionInputs> for CommandName {
 impl TryFrom<&ProcessEnvironment> for ChosenCommand {
     type Error = EnvironmentError;
 
-    /// The command and its inputs, from the runner's `INPUT_*` variables.
+    /// Reads the command and its inputs from the runner's `INPUT_*` variables.
     fn try_from(
         environment: &ProcessEnvironment,
     ) -> Result<Self, EnvironmentError> {
@@ -90,7 +94,7 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
 }
 
 impl ChosenCommand {
-    /// Puts the running binary on `PATH` and outputs its path as `bin`.
+    /// Adds the running binary's directory to `PATH` and sets its path as the `bin` output.
     fn install_binary(environment: &ProcessEnvironment) -> eyre::Result<()> {
         let mut protocol = environment.files.open_protocol()?;
         let binary = environment.executable.as_deref();
@@ -101,7 +105,10 @@ impl ChosenCommand {
         Ok(protocol.set_output(ActionOutput::Bin, path)?)
     }
 
-    /// Runs the command.
+    /// # Run Chosen Command
+    ///
+    /// Runs the selected command to completion, using the runner's captured environment.
+    /// Any failure returns an error that the caller prints and turns into exit code 1.
     pub async fn run_command(
         self,
         environment: &ProcessEnvironment,

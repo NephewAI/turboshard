@@ -1,6 +1,8 @@
-//! The macro that declares the action struct with its input names.
+//! The `action_struct` macro, which declares the action struct and the list of
+//! its input names.
 
-/// Declares `DeclaredAction`; each description is also its field's doc.
+/// Declares `DeclaredAction` with its inputs and outputs, and uses each
+/// description as both the action description and the field's doc.
 macro_rules! action_struct {
     (
         $(#[$meta:meta])*
@@ -28,7 +30,8 @@ macro_rules! action_struct {
         }
 
         impl DeclaredAction {
-            /// The input fields' names, as written in the struct.
+            /// The input field names as written in the struct, with
+            /// underscores.
             pub(super) const INPUT_FIELDS: &'static [&'static str] =
                 &[$(stringify!($input)),*];
         }

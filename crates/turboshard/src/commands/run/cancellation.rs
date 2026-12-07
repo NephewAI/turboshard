@@ -1,4 +1,4 @@
-//! Cancelling the run when the config lists its event.
+//! The cancellation of the whole workflow run when a shard fails and the config lists the run's event.
 
 use std::time::Duration;
 
@@ -7,10 +7,10 @@ use turboshard_plan::{Event, RunId};
 use crate::environment::ProcessEnvironment;
 use crate::github::GitHubClient;
 
-/// How long cancelling the run may take.
+/// The longest time the request to cancel the run may take.
 const LIMIT: Duration = Duration::from_secs(30);
 
-/// Cancels the run when its event is in `listed`, and says so; a failure warns.
+/// Cancels the run when its event is in `listed` and returns a log suffix saying so; a failed request only logs a warning.
 pub(super) async fn cancel_listed_run(
     environment: &ProcessEnvironment,
     listed: &[Event],

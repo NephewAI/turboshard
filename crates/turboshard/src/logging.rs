@@ -1,4 +1,5 @@
-//! Logging: a stderr formatter, annotations, and span traces.
+//! The logging setup, which builds the stderr formatter, the annotation layer
+//! and the span-trace layer into one subscriber.
 
 mod annotation_layer;
 mod event_fields;
@@ -25,27 +26,37 @@ pub use self::program_versions::ProgramVersions;
 pub use self::stopping_make_writer::StoppingMakeWriter;
 use crate::environment::{NoColor, ProcessEnvironment};
 
-/// The target of events that annotate without printing: the exit report.
+/// The tracing target of events that become annotations on the run but never
+/// print to the log, such as the exit report.
 pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
 
-/// The target of events that show at info or above, and are notices.
+/// The tracing target of events that print at info level or above and also
+/// become notice annotations.
 pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
 
-/// The crates whose own warnings and errors become annotations.
+/// The tracing targets of turboshard's own crates, whose warnings and errors
+/// become annotations.
 const OWN_TARGETS: [&str; 3] =
     ["turboshard", "turboshard_plan", "turboshard_turbo"];
 
-/// How turboshard logs, from what the environment says.
+/// # Logging Setup
+///
+/// The logging choices that the environment makes: the level of the stderr
+/// formatter and whether it prints color.
 #[derive(Debug, Clone)]
 pub struct LoggingSetup {
-    /// The level of the stderr formatter.
+    /// The most verbose level that the stderr formatter prints.
     level: LevelFilter,
-    /// Whether `NO_COLOR` asks for plain text.
+    /// Whether the `NO_COLOR` environment variable asks for plain text without
+    /// color.
     no_color: NoColor,
 }
 
 impl LoggingSetup {
-    /// The level and colour the environment names.
+    /// # Logging Setup From Environment
+    ///
+    /// Takes the log level and the `NO_COLOR` choice from the process
+    /// environment.
     #[must_use]
     pub fn new(environment: &ProcessEnvironment) -> Self {
         Self {
@@ -54,7 +65,9 @@ impl LoggingSetup {
         }
     }
 
-    /// A logging setup at a level, as plain text.
+    /// # Plain Logging Setup
+    ///
+    /// Builds a setup at the given level that prints plain text without color.
     #[must_use]
     pub const fn with_level(level: LevelFilter) -> Self {
         Self {
@@ -63,7 +76,11 @@ impl LoggingSetup {
         }
     }
 
-    /// The subscriber: the formatter and annotations, on one ordered stream.
+    /// # Tracing Subscriber
+    ///
+    /// Builds the subscriber that prints events through the formatter and
+    /// writes annotations as workflow commands, both on the one stream so that
+    /// their output stays in order.
     pub fn build_subscriber<S>(
         &self,
         stream: S,
@@ -93,7 +110,11 @@ impl LoggingSetup {
             .with(ErrorLayer::default())
     }
 
-    /// Installs reports and the subscriber, once, in main.
+    /// # Install Logging
+    ///
+    /// Installs the color-eyre report hook and the global tracing subscriber on
+    /// stderr. Fails when either one is already installed, so call it once at
+    /// process start.
     pub fn install_logging(self) -> eyre::Result<()> {
         let theme = self.report_theme();
         let (_, reports) = HookBuilder::default()
@@ -110,7 +131,8 @@ impl LoggingSetup {
         Ok(())
     }
 
-    /// The color-eyre theme: dark, unless `NO_COLOR` asks for plain text.
+    /// Picks the color-eyre theme, which is dark unless `NO_COLOR` asks for
+    /// plain text.
     fn report_theme(&self) -> Theme {
         match self.no_color {
             NoColor::Unset => Theme::dark(),

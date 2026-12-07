@@ -1,4 +1,4 @@
-//! Workflow runs: listed, read and cancelled.
+//! The calls that list, read and cancel workflow runs.
 
 use std::time::Duration;
 
@@ -21,13 +21,16 @@ struct RunFilters<'a> {
     event: Option<&'a str>,
     /// Only runs in this status.
     status: Option<&'a str>,
-    /// Which page, and how big.
+    /// The page number and size.
     #[serde(flatten)]
     page: PageQuery,
 }
 
 impl GitHubClient {
-    /// The runs of one workflow file that match `query`, of this repository.
+    /// # List Workflow Runs
+    ///
+    /// Lists the runs of one workflow file of this repository that match
+    /// `query`. Runs whose code came from a fork are left out.
     pub async fn workflow_runs(
         &self,
         query: &RunQuery,
@@ -56,7 +59,10 @@ impl GitHubClient {
         Ok(runs.into_iter().map(WorkflowRun::from).collect())
     }
 
-    /// One workflow run, in its current attempt.
+    /// # Get Workflow Run
+    ///
+    /// Reads one workflow run in its current attempt, failing when it takes
+    /// longer than `deadline`.
     pub async fn workflow_run(
         &self,
         run: RunId,
@@ -70,7 +76,10 @@ impl GitHubClient {
         run_with_deadline(deadline, fetch).await
     }
 
-    /// Asks GitHub to cancel a workflow run, which a 409 says is already done.
+    /// # Cancel Workflow Run
+    ///
+    /// Asks GitHub to cancel a workflow run. A 409 conflict answer counts as
+    /// success, because it means the run is already done.
     pub async fn cancel_run(
         &self,
         run: RunId,

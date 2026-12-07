@@ -1,4 +1,4 @@
-//! What a case's GitHub mock serves.
+//! Test code for what a case's GitHub mock serves.
 
 use std::time::Duration;
 
@@ -9,7 +9,7 @@ use super::PlanCase;
 use crate::tests::support::MOCK_SERVER;
 
 impl PlanCase {
-    /// Serves the case's recent runs: push runs on `main`.
+    /// Serves the case's recent runs, which are push runs on `main`.
     pub(crate) fn serve_recent(&self, runs: &[u64]) {
         let owner = self.owner_name();
         let listing = |event: &'static str, listed: Vec<Value>| {
@@ -42,7 +42,7 @@ impl PlanCase {
         });
     }
 
-    /// A completed run of this case's repository, as GitHub lists it.
+    /// Builds a completed run of this case's repository, as GitHub lists it.
     fn run_json(&self, id: u64) -> Value {
         json!({
             "id": id,
@@ -59,7 +59,7 @@ impl PlanCase {
 }
 
 impl PlanCase {
-    /// Answers every listing of the case's recent runs with `trouble`.
+    /// Answers every listing of the case's recent runs with the failure `trouble`.
     pub(crate) fn serve_recent_trouble(&self, trouble: Duration, status: u16) {
         let path = format!(
             "/repos/{}/repo/actions/workflows/\
@@ -74,7 +74,7 @@ impl PlanCase {
 }
 
 impl PlanCase {
-    /// Serves the case's artifact reads after `wait`, and gives the API's URL.
+    /// Serves the case's artifact reads after `wait` and gives the URL of the API.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
         let team = self.mock_case().team_id();
         MOCK_SERVER.mock(|when, then| {

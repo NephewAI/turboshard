@@ -9,18 +9,19 @@ use crate::github::{ApiUrl, GitHubClient};
 use secrecy::SecretString;
 use turboshard_setups::RepoSlug;
 
-/// The shared client, and the runtime it was built on.
+/// The shared client and the runtime that it was built on.
 static CLIENT: Mutex<Option<BuiltClient>> = Mutex::new(None);
 
-/// A client and the runtime it was built on.
+/// A client together with the runtime that it was built on.
 struct BuiltClient {
-    /// The runtime.
+    /// The runtime that the client was built on.
     runtime: Id,
-    /// The client.
+    /// The GitHub client that talks to the mock server.
     client: GitHubClient,
 }
 
-/// A client for `address`, built once per runtime since a client lives on it.
+/// A client for `address`, which is built once per runtime because a client
+/// lives on its runtime.
 pub(super) fn connect_test_client(
     address: &str,
 ) -> Result<GitHubClient, Failure> {
@@ -39,7 +40,7 @@ pub(super) fn connect_test_client(
     Ok(client)
 }
 
-/// A new client for `address`.
+/// Builds a new client for `address`.
 fn build_test_client(address: &str) -> Result<GitHubClient, Failure> {
     let url = address.parse::<ApiUrl>()?;
     let repo: RepoSlug = "shared/shared".parse()?;

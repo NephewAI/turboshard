@@ -1,10 +1,10 @@
-//! Where in the config a setup problem is.
+//! The lookup of the config file position that a setup problem points at.
 
 use miette::SourceSpan;
 use turboshard_config::{KeyPath, LoadedConfig, SetupStep as ConfigStep};
 use turboshard_setups::CheckError;
 
-/// Where the error's setup sits: its step, or its `steps` or name.
+/// Finds the span in the config file of the failing step, or of the capability's `steps` key when no step is named.
 pub(super) fn find_error_place(
     loaded: &LoadedConfig,
     error: &CheckError,
@@ -18,7 +18,7 @@ pub(super) fn find_error_place(
     loaded.source.key_span_at(&path)
 }
 
-/// The index of the capability's step that the error names by id.
+/// Finds the index of the capability's step that the error names by its id.
 fn find_step_index(loaded: &LoadedConfig, error: &CheckError) -> Option<usize> {
     let wanted = error.step.as_ref()?;
     let capability = loaded.config.capabilities.get(&error.capability)?;

@@ -1,4 +1,4 @@
-//! Capabilities become setups.
+//! Properties of how capabilities become setups.
 
 use std::collections::{BTreeMap, BTreeSet};
 

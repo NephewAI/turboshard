@@ -1,4 +1,5 @@
-//! A miette diagnostic, drawn for the step log and annotated for the run page.
+//! The wrapper that renders a miette diagnostic for the step log and turns its
+//! labels into run annotations.
 
 use miette::{
     Diagnostic, GraphicalReportHandler, GraphicalTheme, LabeledSpan, SourceSpan,
@@ -8,12 +9,14 @@ use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};
 use crate::environment::{NoColor, ProcessEnvironment};
 use crate::logging::ANNOTATION_TARGET;
 
-/// A diagnostic, drawn for the step log and annotated for the run page.
+/// A borrowed miette diagnostic that can be drawn with its source snippets and
+/// annotated on the run page.
 #[derive(Clone, Copy)]
 pub(crate) struct DiagnosticReport<'a>(pub(crate) &'a dyn Diagnostic);
 
 impl DiagnosticReport<'_> {
-    /// A failed command's report: annotations raised, the report drawn once.
+    /// Raises one annotation per label, then returns the drawn report as the
+    /// error to print once.
     pub(crate) fn build_failure_report(
         error: &dyn Diagnostic,
         no_color: NoColor,
@@ -22,7 +25,8 @@ impl DiagnosticReport<'_> {
         eyre::Report::msg(DiagnosticReport(error).render_report(no_color))
     }
 
-    /// The report with its source snippets, in color unless `NO_COLOR` asks.
+    /// Draws the report with its source snippets, in color unless `NO_COLOR`
+    /// asks for plain text.
     pub(crate) fn render_report(self, no_color: NoColor) -> String {
         let theme = match no_color {
             NoColor::Unset => GraphicalTheme::unicode(),
@@ -35,7 +39,8 @@ impl DiagnosticReport<'_> {
         drawn
     }
 
-    /// One annotation for each label of the diagnostic and of its related ones.
+    /// Builds one annotation for each label of the diagnostic and of its
+    /// related diagnostics.
     pub(crate) fn to_annotations(self) -> Vec<RunAnnotation> {
         let own = self
             .0
@@ -52,7 +57,7 @@ impl DiagnosticReport<'_> {
         own.chain(related).collect()
     }
 
-    /// Raises each annotation as an error event.
+    /// Emits each annotation as an error event on the annotation target.
     fn raise_annotations(self) {
         self.to_annotations().iter().for_each(|each| {
             let file = each.file.as_deref();
@@ -69,7 +74,8 @@ impl DiagnosticReport<'_> {
         });
     }
 
-    /// The annotation for one label: its message at the label's place.
+    /// Builds the annotation for one label, placing its message at the label's
+    /// file, line and column.
     fn annotate_label(self, label: &LabeledSpan) -> Option<RunAnnotation> {
         let source = self.0.source_code()?;
         let contents = source.read_span(label.inner(), 0, 0).ok()?;
@@ -95,7 +101,8 @@ impl DiagnosticReport<'_> {
 }
 
 impl ProcessEnvironment {
-    /// A located failure as the report the run page and the log show.
+    /// Turns a diagnostic with source locations into the report that the run
+    /// page and the step log show.
     pub(crate) fn draw_located(&self, error: &dyn Diagnostic) -> eyre::Report {
         DiagnosticReport::build_failure_report(error, self.no_color)
     }

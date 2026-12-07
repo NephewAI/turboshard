@@ -1,4 +1,4 @@
-//! Shared by the gate's properties.
+//! Shared test code that builds the gate's inputs and expected verdicts.
 
 use bolero_generator::TypeGenerator;
 
@@ -9,26 +9,32 @@ use crate::commands::tests::support::CaseError;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::environment::{ActionInputs, JsonInput};
 
-/// A gate's inputs, before they are built.
+/// # Gate Case
+///
+/// A generated case with the gate inputs and job results, before the inputs are built.
 #[derive(Debug, Clone, TypeGenerator)]
 pub struct GateCase {
-    /// The `fail` input.
+    /// The `fail` input, or `None` when it is unset.
     pub fail: Option<String>,
-    /// The `pass` input.
+    /// The `pass` input, or `None` when it is unset.
     pub pass: Option<String>,
-    /// How each non-plan job ended.
+    /// The result of each job other than the plan job.
     pub others: Vec<JobResult>,
-    /// How the plan job ended.
+    /// The result of the plan job.
     pub plan: JobResult,
 }
 
 impl GateCase {
-    /// Every job's result, plan included.
+    /// # All Job Results
+    ///
+    /// Lists the result of every job, the plan job included.
     pub fn all_results(&self) -> JobResults {
         JobResults(self.others.iter().copied().chain([self.plan]).collect())
     }
 
-    /// The inputs these cases make.
+    /// # Gate Inputs From Case
+    ///
+    /// Builds the typed gate inputs that this case describes.
     pub fn gate_inputs(&self) -> GateInputs {
         GateInputs {
             results: Some(JsonInput(self.all_results())),
@@ -38,7 +44,9 @@ impl GateCase {
         }
     }
 
-    /// The inputs as the runner sets them, every one a string.
+    /// # Input Variables From Case
+    ///
+    /// Builds the inputs as the runner sets them, each as a string.
     pub fn input_variables(&self) -> Result<ActionInputs, serde_json::Error> {
         let set = |name: &str, value: Option<&String>| {
             let text = value.map(ToString::to_string).unwrap_or_default();
@@ -56,7 +64,9 @@ impl GateCase {
         .collect())
     }
 
-    /// The same case with `fail` and `pass` unset, so the jobs decide.
+    /// # Case Judged By Jobs
+    ///
+    /// Copies the case with `fail` and `pass` unset, so that the job results decide.
     pub fn judge_case(&self) -> Self {
         Self {
             fail: None,
@@ -66,7 +76,7 @@ impl GateCase {
     }
 }
 
-/// The plan's result and three other jobs'.
+/// The result of the plan job followed by the results of three other jobs.
 pub(crate) type FourJobResults = (JobResult, JobResult, JobResult, JobResult);
 
 /// The verdict the rules give, and whether it asks about a newer run.

@@ -1,23 +1,23 @@
-//! The workflow file a ref names.
+//! Properties of how a workflow reference names the workflow file.
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 
 use crate::commands::plan::github::WorkflowHub;
 
-/// The pieces of a workflow ref.
+/// The pieces of a workflow reference.
 #[derive(Debug, Clone, TypeGenerator)]
 struct WorkflowRefPieces {
-    /// The owner.
+    /// The repository owner.
     #[generator(produce::<String>().with().chars('a'..='c').len(1usize..=3))]
     owner: String,
-    /// The repository.
+    /// The repository name.
     #[generator(produce::<String>().with().chars('a'..='c').len(1usize..=3))]
     repo: String,
-    /// The workflow file.
+    /// The path of the workflow file.
     #[generator(produce::<String>().with().chars('a'..='c').len(1usize..=3))]
     file: String,
-    /// Whether the ref says another owner first.
+    /// Whether the reference names another owner first.
     foreign: bool,
 }
 

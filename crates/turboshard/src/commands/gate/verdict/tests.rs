@@ -1,4 +1,4 @@
-//! Properties of the rules and of concluding a verdict.
+//! Properties of the verdict rules and of concluding a verdict.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
