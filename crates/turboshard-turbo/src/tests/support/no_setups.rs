@@ -1,10 +1,12 @@
+//! A capability readiness for shards that have no setups.
+
 use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
 use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 
-/// A shard with no setups: every capability is ready at once.
+/// A shard with no setups, where every capability is ready at once.
 pub(crate) struct NoSetups;
 
 impl CapabilityReadiness for NoSetups {

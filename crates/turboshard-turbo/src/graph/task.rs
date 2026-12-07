@@ -1,4 +1,5 @@
-//! Every task of the run, as the planner takes them.
+//! Loads turbo's run into the planner's task graph and checks that both walks
+//! hash alike.
 
 use std::collections::BTreeSet;
 
@@ -16,18 +17,23 @@ use super::{LoadOptions, LoadedGraph};
 use crate::TurboError;
 use crate::cache::RemoteCache;
 
-/// Differing tasks a walk disagreement names.
+/// The number of differing tasks that a walk disagreement error names.
 const FIRST_DIFFERING: usize = 5;
 
-/// Every task of the run, as the planner takes them.
+/// # Turbo Task Graph
+///
+/// Every task of turbo's run in the form the planner takes, ordered by task id.
 #[derive(Debug, Clone, Default, PartialEq, Eq, TypeGenerator)]
 pub struct TaskGraph {
-    /// The tasks, ordered by id.
+    /// The tasks of the run, ordered by task id.
     pub tasks: TaskList,
 }
 
 impl TaskGraph {
-    /// Builds turbo's run for `root` on a blocking thread and reads its tasks.
+    /// # Load Task Graph
+    ///
+    /// Builds turbo's run for the repository at `root` on a blocking thread and
+    /// reads its tasks and cache.
     pub async fn load_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,
@@ -40,7 +46,10 @@ impl TaskGraph {
         .map_err(|error| TurboError::GraphThread(error.to_string()))?
     }
 
-    /// Hashes with the other walk too, and fails on any difference.
+    /// # Verify Walks Agree
+    ///
+    /// Loads the graph again with the other walk and fails when any task hashes
+    /// differently.
     pub async fn verify_walks(
         &self,
         root: AbsoluteSystemPathBuf,
@@ -64,7 +73,8 @@ impl TaskGraph {
         Err(TurboError::WalksDisagree { first, total })
     }
 
-    /// The tasks the two graphs hash differently, or hold in one only.
+    /// Lists the tasks that the two graphs hash differently or hold in only one
+    /// of them.
     fn differing_keys(&self, other: &Self) -> Vec<TaskKey> {
         let keys: BTreeSet<&TaskKey> = self
             .tasks
@@ -79,12 +89,15 @@ impl TaskGraph {
         keys.into_iter().filter(differs).cloned().collect()
     }
 
-    /// Every task's hash, where turbo has one.
+    /// # Task Hashes
+    ///
+    /// Iterates over the hash of every task that turbo computed one for.
     pub fn task_hashes(&self) -> impl Iterator<Item = &TaskHash> {
         self.tasks.iter().filter_map(|(_, task)| task.hash.as_ref())
     }
 
-    /// The run and what it holds, built the way `turbo run` builds it.
+    /// Builds the run the way `turbo run --dry=json` does and reads its graph,
+    /// cache and package directories.
     async fn build_run_graph(
         root: AbsoluteSystemPathBuf,
         options: LoadOptions,

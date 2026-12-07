@@ -1,4 +1,5 @@
-//! What turbo's config resolves, and the run builder's input.
+//! The `TURBO_*` settings that turbo's config resolves from, and the run setup
+//! built on them.
 
 use std::collections::HashMap;
 use std::ffi::OsString;
@@ -7,15 +8,19 @@ mod setup;
 
 pub(crate) use self::setup::RunSetup;
 
-/// The `TURBO_*` values turbo's config resolves its remote cache from.
+/// # Turbo Settings
+///
+/// The `TURBO_*` environment variables, as name and value pairs, that turbo's
+/// config resolves its remote cache and affected base from.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TurboSettings(Vec<(String, String)>);
 
 impl TurboSettings {
-    /// The variable that names the affected base.
+    /// The name of the variable that holds the affected base.
     const SCM_BASE: &'static str = "TURBO_SCM_BASE";
 
-    /// The `TURBO_*` variables turbo's config reads that turboshard passes on.
+    /// The names of the `TURBO_*` variables that turbo's config reads and
+    /// turboshard forwards.
     pub const FORWARDED_NAMES: &'static [&'static str] = &[
         "TURBO_API",
         "TURBO_TEAMID",
@@ -24,7 +29,10 @@ impl TurboSettings {
         Self::SCM_BASE,
     ];
 
-    /// The affected base from `TURBO_SCM_BASE`, unless it is unset or empty.
+    /// # Affected Base
+    ///
+    /// Returns the git ref from `TURBO_SCM_BASE`, or `None` when the variable
+    /// is unset or empty.
     #[must_use]
     pub fn scm_base(&self) -> Option<&str> {
         self.0
@@ -34,7 +42,8 @@ impl TurboSettings {
             .filter(|value| !value.is_empty())
     }
 
-    /// The variables with lowercased names, as turbo's config reads them.
+    /// Returns the variables with lowercased names, which is how turbo's config
+    /// reads them.
     fn lowercase_keys(&self) -> HashMap<OsString, OsString> {
         let lower = |(name, value): &(String, String)| {
             let name = name.as_str().to_ascii_lowercase();

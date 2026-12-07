@@ -1,10 +1,10 @@
-//! A graph load of a workspace whose builds are all persistent.
+//! Loads a graph of a workspace whose builds are all persistent.
 
 use super::fixture_workspace::FixtureWorkspace;
 use super::test_failure::TestFailure;
 use crate::graph::GraphWalk;
 
-/// A turbo.json whose `build` never ends.
+/// A `turbo.json` whose `build` task never ends.
 const PERSISTENT_BUILDS: &str = r#"{
   "tasks": {
     "build": { "persistent": true, "cache": false },
@@ -14,7 +14,8 @@ const PERSISTENT_BUILDS: &str = r#"{
 "#;
 
 impl FixtureWorkspace {
-    /// Loads a workspace of `count` persistent builds, which nothing runs.
+    /// Loads a workspace of `count` persistent builds, which the load does not
+    /// run.
     pub(crate) async fn loads_persistent_builds(
         count: usize,
     ) -> Result<(), TestFailure> {

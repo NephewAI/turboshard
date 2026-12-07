@@ -1,4 +1,4 @@
-//! Shards run twice, the second one forced or not.
+//! Runs a shard twice in two clones, where the second run is forced or not.
 
 use std::sync::Arc;
 
@@ -14,11 +14,12 @@ use super::test_failure::TestFailure;
 use super::written_workspace::WrittenWorkspace;
 use crate::shard::ShardOptions;
 
-/// Two clones of one workspace, each to run the same shard.
+/// Two clones of one workspace, each of which runs the same shard.
 struct ClonePair {
-    /// The clone that runs first, filling the cache.
+    /// The clone that runs first and fills the cache.
     first: GitClone,
-    /// The clone that runs second, replaying or forced.
+    /// The clone that runs second, which either replays from the cache or is
+    /// forced.
     second: GitClone,
 }
 
@@ -31,7 +32,7 @@ impl ClonePair {
         })
     }
 
-    /// Runs the entry in the first clone, then in the second under `force`.
+    /// Runs the entry in the first clone, then in the second one under `force`.
     async fn run_both(
         &self,
         written: &WrittenWorkspace,
@@ -53,7 +54,7 @@ impl ClonePair {
         Ok(())
     }
 
-    /// What a clone's run of the task left in its package's `out`.
+    /// Reads what a clone's run of the task left in its package's `out` file.
     async fn read_output(clone: &GitClone, task: &TaskKey) -> Option<String> {
         let name = task.package.to_string();
         let package = name.rsplit('-').next().unwrap_or_default();
@@ -63,7 +64,8 @@ impl ClonePair {
             .ok()
     }
 
-    /// Whether the second run left the first run's output, as a replay does.
+    /// Reports whether the second run left the first run's output, as a replay
+    /// does.
     async fn is_replayed(&self, task: &TaskKey) -> bool {
         let first = Self::read_output(&self.first, task).await;
         first == Self::read_output(&self.second, task).await
@@ -71,7 +73,8 @@ impl ClonePair {
 }
 
 impl FixtureWorkspace {
-    /// Runs the tasks in a clone twice; the second run replays unless forced.
+    /// Runs the tasks in a clone twice, where the second run replays from the
+    /// cache unless it is forced.
     pub(crate) async fn replays_unless_forced(
         &self,
         forced: bool,

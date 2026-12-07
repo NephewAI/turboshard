@@ -1,4 +1,5 @@
-//! Generated pnpm workspaces, turbo's cache mock, and shards run in clones.
+//! Test support: generated pnpm workspaces, turbo's cache mock, and shards run
+//! in clones.
 
 mod block_on_case;
 mod clone_runs;

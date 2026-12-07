@@ -1,4 +1,5 @@
-//! A plan and a failed list stored through one cache, read through another.
+//! A plan and a failed list stored through one cache and read back through
+//! another.
 
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::ShardName;
@@ -8,22 +9,23 @@ use crate::cache::{FailedRecord, RemoteCache, RunKey};
 use crate::tests::support::{TestFailure, WrittenWorkspace};
 use turboshard_plan::RunAttempt;
 
-/// A plan and a failed list to store under a run key and shard.
+/// A plan and a failed list to store under a run key and a shard.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct StoreRoundTrip {
-    /// The run attempt.
+    /// The run attempt that the values are stored under.
     key: RunKey,
-    /// The shard.
+    /// The shard that the failed list is stored under.
     shard: ShardName,
-    /// The failed list.
+    /// The failed task list to store.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     failed: Vec<FailedRecord>,
-    /// The plan, as any serde value.
+    /// The plan to store, which can be any serde value.
     plan: Vec<u16>,
 }
 
 impl StoreRoundTrip {
-    /// The run key made unique to a case, so cases share no artifacts.
+    /// Returns the run key made unique to a case, so that cases share no
+    /// artifacts.
     fn key_for_case(&self, case: usize) -> RunKey {
         let repository = format!("{}/{case}", self.key.repository);
         RunKey {
@@ -32,7 +34,8 @@ impl StoreRoundTrip {
         }
     }
 
-    /// Stores the plan and failed list, finishes, and is refused after.
+    /// Stores the plan and failed list, finishes the uploads, and checks that a
+    /// later store is refused.
     async fn store_plan_and_failed(
         &self,
         key: &RunKey,
@@ -57,7 +60,8 @@ impl StoreRoundTrip {
         Ok(())
     }
 
-    /// Stores through one cache and reads back through another.
+    /// Stores through one cache and reads back through another, and checks that
+    /// the values match.
     pub(super) async fn check_round_trip(&self) -> Result<(), TestFailure> {
         let written = WrittenWorkspace::create_empty()?;
         let key = self.key_for_case(written.case);

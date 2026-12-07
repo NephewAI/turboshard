@@ -1,4 +1,5 @@
-//! A store that fails: the cache reports, never panics.
+//! A cache whose staging directory is unusable, to show that a failed store is
+//! reported and never panics.
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
@@ -6,15 +7,15 @@ use turboshard_plan::{RunAttempt, RunId, ShardName};
 use crate::cache::{RemoteCache, RunKey};
 use crate::tests::support::{TestFailure, WrittenWorkspace};
 
-/// A shard to store under a cache whose staging directory is unusable.
+/// A shard name to store under a cache whose staging directory is unusable.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct FaultyCache {
-    /// The shard.
+    /// The shard whose failed list is stored.
     shard: ShardName,
 }
 
 impl FaultyCache {
-    /// Every store fails and nothing is stored.
+    /// Checks that every store fails with an error and that nothing is stored.
     pub(super) async fn check_faulty_cache(&self) -> Result<(), TestFailure> {
         let written = WrittenWorkspace::create_empty()?;
         let key = RunKey {

@@ -1,4 +1,4 @@
-//! Properties of stores and reads that fail.
+//! Properties of cache stores and lookups that fail.
 
 use bolero::check;
 

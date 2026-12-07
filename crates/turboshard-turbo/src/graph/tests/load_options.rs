@@ -1,4 +1,4 @@
-//! Properties of the options a load takes.
+//! Properties of the options that a graph load takes.
 
 use std::path::PathBuf;
 

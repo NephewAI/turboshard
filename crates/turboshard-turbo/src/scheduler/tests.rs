@@ -1,4 +1,4 @@
-//! Properties of the scheduler's order, gates and environment.
+//! Properties of the scheduler's task order, setup gates and environment.
 
 mod dag;
 mod layers;

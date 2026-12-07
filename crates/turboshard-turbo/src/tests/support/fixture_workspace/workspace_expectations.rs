@@ -1,10 +1,13 @@
+//! What a fixture workspace's graph should say: which tasks exist, which fail
+//! and which an edit reaches.
+
 use std::collections::BTreeSet;
 
 use turboshard_plan::TaskKey;
 
 use super::{FixtureWorkspace, ScriptKind};
 
-/// A task id from its parts.
+/// Builds a task key from a package name and a task name.
 fn make_task_key(package: &str, task: &str) -> TaskKey {
     TaskKey {
         package: package.into(),
@@ -13,7 +16,8 @@ fn make_task_key(package: &str, task: &str) -> TaskKey {
 }
 
 impl FixtureWorkspace {
-    /// The failing tasks whose prerequisites all pass, which fail when run.
+    /// Returns the failing tasks whose prerequisites all pass, which are the
+    /// ones that fail when run.
     pub(crate) fn expected_failures(&self, case: usize) -> BTreeSet<TaskKey> {
         let names = self.collect_package_names(case);
         let mut built: Vec<bool> = Vec::new();
@@ -39,7 +43,7 @@ impl FixtureWorkspace {
             .collect()
     }
 
-    /// Every task a package defines, by id.
+    /// Returns every task that a package defines, by id.
     pub(crate) fn list_tasks(&self, case: usize) -> BTreeSet<TaskKey> {
         let names = self.collect_package_names(case);
         self.packages
@@ -54,7 +58,7 @@ impl FixtureWorkspace {
             .collect()
     }
 
-    /// Whether package `at` defines a task.
+    /// Reports whether package `at` defines a task.
     fn defines_tasks(&self, at: usize) -> bool {
         self.packages.get(at).is_some_and(|package| {
             package.build != ScriptKind::Missing
@@ -62,7 +66,7 @@ impl FixtureWorkspace {
         })
     }
 
-    /// Package `at` and the packages that depend on it, transitively.
+    /// Returns package `at` and the packages that depend on it, transitively.
     pub(crate) fn collect_dependents(&self, at: usize) -> Vec<usize> {
         let mut reached = vec![at];
         let mut next = 0;
@@ -81,7 +85,7 @@ impl FixtureWorkspace {
         reached
     }
 
-    /// Whether an edit to package `at` reaches a task that runs.
+    /// Reports whether an edit to package `at` reaches a task that runs.
     pub(crate) fn reaches_a_task(&self, at: usize) -> bool {
         let reached = self.collect_dependents(at);
         reached

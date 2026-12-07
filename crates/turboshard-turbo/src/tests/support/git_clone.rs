@@ -1,4 +1,4 @@
-//! Git in the tests: committing a workspace and cloning it.
+//! Runs git for the tests: committing a workspace and cloning it.
 
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -18,7 +18,7 @@ pub(crate) fn run_git(dir: &Path, args: &[&str]) -> Result<(), TestFailure> {
     }
 }
 
-/// Stages and commits everything.
+/// Stages and commits everything in `dir`.
 pub(crate) fn commit_all(dir: &Path) -> Result<(), TestFailure> {
     run_git(dir, &["add", "-A"])?;
     run_git(
@@ -38,11 +38,11 @@ pub(crate) fn commit_all(dir: &Path) -> Result<(), TestFailure> {
     )
 }
 
-/// A clone of a repository in a temp directory of its own.
+/// A clone of a repository in a temporary directory of its own.
 pub(crate) struct GitClone(TempDir);
 
 impl GitClone {
-    /// Clones `from` into a new temp dir.
+    /// Clones `from` into a new temporary directory.
     pub(crate) fn clone_repository(from: &Path) -> Result<Self, TestFailure> {
         let dir = tempfile::tempdir()?;
         let target = dir.path().join("clone");
@@ -58,12 +58,12 @@ impl GitClone {
         Ok(Self(dir))
     }
 
-    /// The directory the repository was cloned into.
+    /// Returns the directory that the repository was cloned into.
     pub(crate) fn root_path(&self) -> PathBuf {
         self.0.path().join("clone")
     }
 
-    /// The clone's root as turbo takes it.
+    /// Returns the clone's root as an absolute path that turbo takes.
     pub(crate) fn turbo_root(
         &self,
     ) -> Result<AbsoluteSystemPathBuf, TestFailure> {

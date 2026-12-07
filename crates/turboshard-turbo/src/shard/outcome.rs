@@ -1,4 +1,5 @@
-//! What a shard run found.
+//! The result of a shard run: how it ended, which tasks failed and whether a
+//! hash mismatched.
 
 use turboshard_plan::{MatrixEntry, TaskHash};
 
@@ -7,19 +8,23 @@ use crate::TurboError;
 use crate::cache::FailedRecord;
 use crate::shard::{RunSummary, SummaryTask};
 
-/// What a shard run found.
+/// # Shard Run Outcome
+///
+/// What a shard run found: how it ended, which tasks failed and the first plan
+/// hash mismatch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ShardOutcome {
-    /// How it ended.
+    /// How the shard ended.
     pub exit: ShardExit,
-    /// The failed tasks, by id.
+    /// The failed tasks, ordered by task id.
     pub failed: Vec<SummaryTask>,
-    /// The first hash that is not the plan's.
+    /// The first hash that differs from the plan's, or `None` when all match.
     pub mismatch: Option<HashMismatch>,
 }
 
 impl ShardOutcome {
-    /// The outcome from turbo's exit and its summary.
+    /// Builds the outcome from turbo's exit and its summary; a hash mismatch
+    /// overrides the exit.
     pub(super) fn new(
         entry: &MatrixEntry,
         exit: ShardExit,
@@ -38,7 +43,10 @@ impl ShardOutcome {
         }
     }
 
-    /// The error a mismatch makes, returned after reporting failed tasks.
+    /// # Mismatch Error
+    ///
+    /// Returns the error that a hash mismatch makes, or `None` when there was
+    /// none. The caller returns it after reporting the failed tasks.
     #[must_use]
     pub fn mismatch_error(&self) -> Option<TurboError> {
         let HashMismatch { task, plan, turbo } = self.mismatch.as_ref()?;
@@ -53,7 +61,10 @@ impl ShardOutcome {
         })
     }
 
-    /// The failed list `put_failed` stores, one record per failed task.
+    /// # Failed Records
+    ///
+    /// Returns the failed list that `put_failed` stores, with one record per
+    /// failed task.
     #[must_use]
     pub fn failed_records(&self) -> Vec<FailedRecord> {
         self.failed
@@ -66,15 +77,17 @@ impl ShardOutcome {
     }
 }
 
+/// # Shard Exit Status
+///
 /// How the shard ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ShardExit {
-    /// Every task passed, or was a cache hit.
+    /// Every task passed or was a cache hit.
     Passed,
     /// A task or a setup failed.
     TaskFailed,
     /// A signal stopped the run.
     Interrupted,
-    /// The plan's hashes are not turbo's.
+    /// The plan's hashes differ from the ones turbo computed.
     HashMismatch,
 }

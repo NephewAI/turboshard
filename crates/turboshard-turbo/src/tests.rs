@@ -1,4 +1,5 @@
-//! Properties over generated workspaces: walks, clones, drift, failures.
+//! Properties over generated workspaces: walks, clones, hash drift and
+//! failures.
 
 use bolero::check;
 

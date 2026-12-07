@@ -1,4 +1,5 @@
-//! Shard runs: reported failures, caught drift, signals and undefined tasks.
+//! Runs shards in clones to check reported failures, hash drift, signals and
+//! undefined tasks.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -19,7 +20,8 @@ use crate::shard::SummaryTask;
 use crate::shard::{ShardExit, ShardOutcome, ShardSignals};
 
 impl FixtureWorkspace {
-    /// Runs every task as one shard; exactly the expected tasks fail.
+    /// Runs every task as one shard and checks that exactly the expected tasks
+    /// fail.
     pub(crate) async fn reports_failures(&self) -> Result<(), TestFailure> {
         let written = self.write_workspace()?;
         let (_, ran) = self
@@ -69,7 +71,7 @@ impl FixtureWorkspace {
         Ok(())
     }
 
-    /// One shard with every task of the workspace, run in a clone of it.
+    /// Runs one shard with every task of the workspace in a clone of it.
     pub(crate) async fn run_all(
         &self,
         written: &WrittenWorkspace,
@@ -81,7 +83,8 @@ impl FixtureWorkspace {
         let ran = written.run_in_clone(&entry, signals).await?;
         Ok((entry, ran))
     }
-    /// Notifies the handler before the run, so the run is interrupted.
+    /// Notifies the signal handler before the run, so that the run is
+    /// interrupted.
     pub(crate) async fn run_interrupted(&self) -> Result<(), TestFailure> {
         let fixture = self.with_passing_tasks();
         let written = fixture.write_workspace()?;

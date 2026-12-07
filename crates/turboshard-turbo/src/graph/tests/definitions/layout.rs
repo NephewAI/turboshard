@@ -1,4 +1,4 @@
-//! A one-package workspace on disk for one definition.
+//! Writes a one-package workspace to disk for one task definition.
 
 use std::fs;
 use std::path::Path;
@@ -9,11 +9,13 @@ use crate::tests::support::{
     TestFailure, commit_all, run_git, write_root_files,
 };
 
-/// A one-package workspace on disk for one definition.
+/// A one-package workspace on disk for one task definition, rooted at the path
+/// it holds.
 pub(super) struct DefinitionLayout<'a>(pub(super) &'a Path);
 
 impl DefinitionLayout<'_> {
-    /// The turbo.json: `build` depends on the scoped `gen`.
+    /// Returns the `turbo.json` text, in which `build` depends on the
+    /// package-scoped `gen`.
     fn turbo_json(definition: TaskDefinitionCase, package: &str) -> String {
         let flags = r#""futureFlags":{"experimentalTaskCommand":true}"#;
         let cache = definition.caching == CachingChoice::On;
@@ -27,7 +29,7 @@ impl DefinitionLayout<'_> {
         format!(r#"{{{flags},"tasks":{{{build},{generated}}}}}"#)
     }
 
-    /// The package.json of the package named `package`.
+    /// Returns the `package.json` text of the package named `package`.
     fn package_json(definition: TaskDefinitionCase, package: &str) -> String {
         let gen_script = if definition.defined == DefinedChoice::Yes {
             r#","gen":"echo gen""#
@@ -40,7 +42,7 @@ impl DefinitionLayout<'_> {
         )
     }
 
-    /// Writes the workspace for `package` and commits it.
+    /// Writes the workspace for `package` and commits it to git.
     pub(super) fn write_definition_files(
         &self,
         definition: TaskDefinitionCase,

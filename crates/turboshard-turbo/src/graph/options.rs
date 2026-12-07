@@ -1,4 +1,4 @@
-//! What a graph load takes.
+//! The options a graph load takes and the check for the package manager.
 
 use std::path::PathBuf;
 
@@ -8,25 +8,30 @@ use turborepo_run_opts::ExecutionSelector;
 use super::GraphWalk;
 use crate::settings::{RunSetup, TurboSettings};
 
-/// What to load: the tasks, the walk, the affected base and the settings.
+/// # Graph Load Options
+///
+/// What to load when building turbo's run: the tasks, the walk, the affected
+/// base and the turbo settings.
 #[derive(Debug, Clone)]
 pub struct LoadOptions {
-    /// The tasks the config lists, as `turbo run` takes them.
+    /// The task names the config lists, written as `turbo run` takes them.
     pub tasks: Vec<String>,
-    /// Which walk answers the input globs.
+    /// The walk that hashes the tasks' input globs.
     pub walk: GraphWalk,
-    /// The base of the affected scope; every task is affected without one.
+    /// The git ref that the affected scope diffs against; `None` means every
+    /// task is affected.
     pub affected_base: Option<String>,
-    /// The `TURBO_*` values turbo's config resolves its remote cache from.
+    /// The `TURBO_*` values that turbo's config resolves its remote cache from.
     pub settings: TurboSettings,
-    /// Whether the package manager check applies.
+    /// Whether turbo insists on a recognised package manager.
     pub package_manager: PackageManagerCheck,
-    /// Where the loaded cache stages stored values, such as `RUNNER_TEMP`.
+    /// The directory where the loaded cache stages stored values, such as
+    /// `RUNNER_TEMP`.
     pub staging: PathBuf,
 }
 
 impl LoadOptions {
-    /// The same options on the other walk.
+    /// Returns these options with the other walk selected.
     pub(super) fn with_other_walk(self) -> Self {
         Self {
             walk: self.walk.other_walk(),
@@ -34,7 +39,8 @@ impl LoadOptions {
         }
     }
 
-    /// The run setup for `root`: the tasks, and the affected base as scm base.
+    /// Builds the run setup for the repository at `root`, with the tasks
+    /// selected and the affected base as turbo's scm base.
     pub(super) fn build_run_setup(
         &self,
         root: AbsoluteSystemPathBuf,
@@ -54,12 +60,16 @@ impl LoadOptions {
     }
 }
 
+/// # Package Manager Check
+///
 /// Whether turbo insists on a recognised package manager and its lockfile.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub enum PackageManagerCheck {
-    /// As `turbo run` does.
+    /// Turbo requires a recognised package manager, as `turbo run` does.
     #[default]
     Required,
-    /// `--dangerously-disable-package-manager-check`, for the parity corpus.
+    /// Turbo skips the check, like
+    /// `--dangerously-disable-package-manager-check`, for workspaces without a
+    /// lockfile.
     Skipped,
 }

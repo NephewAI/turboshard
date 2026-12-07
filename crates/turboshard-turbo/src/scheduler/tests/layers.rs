@@ -1,4 +1,5 @@
-//! Which layers of the environment set a variable.
+//! The generated layers of the task environment, and the environment the
+//! scheduler hands a task.
 
 mod layer_expectations;
 
@@ -19,27 +20,27 @@ use crate::tests::support::build_timed_entry;
 /// Whether a layer of the environment sets the variable `A`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum LayerSpec {
-    /// It does not.
+    /// The layer does not set it.
     Absent,
-    /// It does.
+    /// The layer sets it.
     Present,
 }
 
 /// Which layers of the environment set the variable `A`.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) struct LayerCases {
-    /// The shard-level environment.
+    /// The shard-level environment layer.
     shard: LayerSpec,
-    /// The setups' exports.
+    /// The layer of the setups' exports.
     export: LayerSpec,
-    /// The task's overlay.
+    /// The task's own overlay layer.
     overlay: LayerSpec,
-    /// The `PATH` the shard started with.
+    /// The layer for the `PATH` that the shard started with.
     base: LayerSpec,
 }
 
 impl LayerCases {
-    /// The task the layers are set up for.
+    /// Returns the key of the task that the layers are set up for.
     fn make_layer_task_key() -> TaskKey {
         TaskKey {
             package: "p".into(),
@@ -47,7 +48,8 @@ impl LayerCases {
         }
     }
 
-    /// An entry whose shard env and task overlay follow the layers.
+    /// Builds a matrix entry whose shard environment and task overlay follow
+    /// the layers.
     fn build_layer_entry(self) -> MatrixEntry {
         let task = Self::make_layer_task_key();
         let name = EnvVar::from("A");
@@ -73,7 +75,8 @@ impl LayerCases {
         entry
     }
 
-    /// The variables the scheduler hands the task, after its gate opened.
+    /// Returns the variables that the scheduler hands the task after its gate
+    /// opened.
     pub(super) fn read_scheduled_env(self) -> Vec<(String, String)> {
         let recorder = Arc::new(ScheduleRecorder::default());
         let scheduler = ShardScheduler::new(
@@ -92,7 +95,7 @@ impl LayerCases {
         scheduler.env(&id)
     }
 
-    /// The base `PATH` the layers start with.
+    /// Returns the base `PATH` that the layers start with.
     fn inherited_path(self) -> Option<String> {
         let present = self.base == LayerSpec::Present;
         present.then(|| String::from("/base"))

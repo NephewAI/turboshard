@@ -1,3 +1,5 @@
+//! One generated package of a fixture workspace, and how it is written to disk.
+
 use std::fs;
 use std::path::Path;
 
@@ -7,22 +9,23 @@ use super::script_kind::ScriptKind;
 use super::tag_kind::TagKind;
 use super::test_failure::TestFailure;
 
-/// One package of a workspace.
+/// One package of a fixture workspace.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct FixturePackage {
-    /// Bit `n` depends on package `n`, when that comes earlier.
+    /// A bit mask where bit `n` makes the package depend on package `n`, when
+    /// that package comes earlier.
     #[generator(0..8u8)]
     pub(super) links: u8,
-    /// The `build` script.
+    /// How the `build` script ends.
     pub(super) build: ScriptKind,
-    /// The `test` script.
+    /// How the `test` script ends.
     pub(super) test: ScriptKind,
-    /// The tags its turbo.json gives.
+    /// The tags that the package's `turbo.json` gives its tasks.
     pub(super) tags: TagKind,
 }
 
 impl FixturePackage {
-    /// The earlier packages this one depends on.
+    /// Returns the indices of the earlier packages that this one depends on.
     pub(super) fn find_dependency_indices(&self, at: usize) -> Vec<usize> {
         [1u8, 2, 4]
             .iter()
@@ -33,7 +36,8 @@ impl FixturePackage {
             .collect()
     }
 
-    /// The `"name": "command"` entries of the scripts it has.
+    /// Returns the `"name": "command"` entries of the scripts that the package
+    /// has.
     fn collect_script_entries(&self) -> Vec<String> {
         let scripts = [("build", self.build), ("test", self.test)];
         let text = |(name, script): (&str, ScriptKind)| {

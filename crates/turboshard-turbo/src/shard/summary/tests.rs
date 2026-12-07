@@ -1,4 +1,4 @@
-//! Properties of finding and reading a run's summary.
+//! Properties of finding and reading a run's summary and of the task accessors.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -9,16 +9,16 @@ use crate::TurboError;
 /// What turbo left under `.turbo/runs` during the run.
 #[derive(Debug, Clone, TypeGenerator)]
 enum SummarySource {
-    /// No new file.
+    /// No new file appeared.
     Nothing,
-    /// A directory where a summary should be.
+    /// A directory appeared where a summary file should be.
     Directory,
-    /// A file that is not JSON.
+    /// A file appeared whose content is not JSON.
     Junk(String),
 }
 
 impl SummarySource {
-    /// Writes it under `root` and reads the summary back.
+    /// Writes this source under `root` and reads the summary back.
     fn read_summary_back(
         &self,
         root: &std::path::Path,

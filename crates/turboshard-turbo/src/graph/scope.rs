@@ -1,4 +1,5 @@
-//! The task names the config lists and the packages the run affects.
+//! The scope of a run: which task names the config lists and which packages the
+//! diff affects.
 
 use std::collections::BTreeSet;
 
@@ -9,16 +10,18 @@ use turboshard_plan::{AffectedScope, ListingStatus};
 use super::LoadOptions;
 use crate::TurboError;
 
-/// What the config and the diff say about which tasks belong.
+/// The scope that records what the config and the git diff say about which
+/// tasks belong in the run.
 pub(super) struct RunScope {
-    /// The names the config lists.
+    /// The task names the config lists, bare or qualified as `package#task`.
     listed: BTreeSet<String>,
-    /// The packages in the affected scope, when there is a base.
+    /// The packages the diff affects; `None` when there is no affected base.
     affected: Option<BTreeSet<String>>,
 }
 
 impl RunScope {
-    /// The listed names, and the packages affected since the base.
+    /// Reads the listed names from the options and the packages affected since
+    /// the base from turbo.
     pub(super) fn from_selection(
         run: &Run,
         options: &LoadOptions,
@@ -41,7 +44,7 @@ impl RunScope {
         })
     }
 
-    /// Whether the config names the task.
+    /// Reports whether the config lists the task by bare or qualified name.
     pub(super) fn listing_status(&self, id: &QueryTaskId) -> ListingStatus {
         let qualified = format!("{}#{}", id.package, id.task);
         if self.listed.contains(&id.task) || self.listed.contains(&qualified) {
@@ -51,7 +54,8 @@ impl RunScope {
         }
     }
 
-    /// Whether the package is in the affected scope, when there is one.
+    /// Reports whether the package is affected; every package is when there is
+    /// no affected base.
     pub(super) fn affected_scope(&self, package: &str) -> AffectedScope {
         match &self.affected {
             Some(packages) if !packages.contains(package) => {

@@ -1,4 +1,4 @@
-//! The files at a workspace root.
+//! Writes the files at the root of a fixture workspace.
 
 use std::fmt::Write as _;
 use std::fs;
@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::test_failure::TestFailure;
 
-/// The package.json every workspace root shares.
+/// The root `package.json` text that every workspace shares.
 const ROOT_PACKAGE: &str = concat!(
     r#"{"name":"root","private":true,"#,
     r#""devDependencies":{"turbo":"2.11.13"},"#,
@@ -14,7 +14,7 @@ const ROOT_PACKAGE: &str = concat!(
     r#""version":"^9.0.0","onFail":"ignore"}}}"#,
 );
 
-/// The turbo.json most workspaces share.
+/// The `turbo.json` text that most workspaces share.
 pub(crate) const TURBO_JSON: &str = r#"{
   "tasks": {
     "build": {
@@ -31,7 +31,8 @@ pub(crate) const TURBO_JSON: &str = r#"{
 }
 "#;
 
-/// Writes every root file, for packages named `names` and a `turbo_json`.
+/// Writes every root file, for the packages named `names` and with `turbo_json`
+/// as the `turbo.json`.
 pub(crate) fn write_root_files(
     root: &Path,
     names: &[String],
@@ -48,7 +49,7 @@ pub(crate) fn write_root_files(
     Ok(())
 }
 
-/// A pnpm lockfile with no external dependencies.
+/// Renders a pnpm lockfile with no external dependencies.
 fn render_pnpm_lockfile(names: &[String]) -> String {
     let mut text =
         String::from("lockfileVersion: '9.0'\n\nimporters:\n\n  .: {}\n");

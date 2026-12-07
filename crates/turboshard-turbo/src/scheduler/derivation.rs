@@ -1,4 +1,5 @@
-//! What a shard's tasks wait for: setups their tags and prerequisites ask.
+//! Derives which setup capabilities each task of a shard waits for, from its
+//! tags and its prerequisites' tags.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -14,21 +15,23 @@ mod tag_needs;
 
 use self::tag_needs::read_tag_needs;
 
-/// The capabilities each task asks, per task of the run.
+/// The set of capabilities that each task of the run asks for.
 type CapabilitiesByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
 
-/// Reads a built run's tags against the entry's tasks.
+/// Reads the tags of a built run and derives what the entry's tasks wait for.
 pub(crate) struct NeedDerivation<'a> {
-    /// The run.
+    /// The built turbo run whose tags are read.
     run: &'a Run,
-    /// The config's tag rules.
+    /// The tag rules from the config, which add tags to matching tasks.
     rules: &'a TagRules,
-    /// The tasks the entry lists: the ones that miss the cache.
+    /// The tasks that the matrix entry lists, which are the ones that miss the
+    /// cache.
     listed: BTreeSet<TaskKey>,
 }
 
 impl<'a> NeedDerivation<'a> {
-    /// A reader of `run` for the tasks `entry` lists, with the config's rules.
+    /// Creates a reader of `run` for the tasks that `entry` lists, using the
+    /// config's tag rules.
     pub(crate) fn new(
         run: &'a Run,
         entry: &MatrixEntry,
@@ -41,7 +44,8 @@ impl<'a> NeedDerivation<'a> {
         }
     }
 
-    /// Each task's `needs:` tags and its listed prerequisites', transitively.
+    /// Derives each task's `needs:` tags together with those of its listed
+    /// prerequisites, transitively.
     pub(crate) fn derive_needs(&self) -> TaskNeeds {
         let own = self.collect_own();
         let inherit = |id: &QueryTaskId| {
@@ -50,7 +54,8 @@ impl<'a> NeedDerivation<'a> {
         TaskNeeds(own.keys().map(inherit).collect())
     }
 
-    /// What each task's own tags and its package's ask.
+    /// Collects the capabilities that each task's own tags and its package's
+    /// tags ask for.
     fn collect_own(&self) -> CapabilitiesByTask {
         self.run
             .task_ids()
@@ -62,7 +67,8 @@ impl<'a> NeedDerivation<'a> {
             .collect()
     }
 
-    /// The `needs:` tags of one task: turbo's, its package's and the rules'.
+    /// Collects the `needs:` tags of one task from turbo.json, its package and
+    /// the tag rules.
     fn collect_caps(&self, id: &QueryTaskId) -> BTreeSet<CapName> {
         let package = TurboPackage::from(id.package.as_str());
         let own = self
@@ -78,7 +84,8 @@ impl<'a> NeedDerivation<'a> {
         )
     }
 
-    /// A task's own needs and its listed prerequisites', transitively.
+    /// Collects a task's own needs and those of its listed prerequisites,
+    /// transitively.
     fn collect_inherited(
         &self,
         own: &CapabilitiesByTask,

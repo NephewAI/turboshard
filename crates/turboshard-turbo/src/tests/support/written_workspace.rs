@@ -1,3 +1,6 @@
+//! A fixture workspace written to disk and committed, with the options to load
+//! and run it.
+
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -11,19 +14,19 @@ use crate::graph::{
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
 
-/// How many workspaces this process wrote.
+/// The number of workspaces that this process wrote, which numbers each case.
 static CASES: AtomicUsize = AtomicUsize::new(0);
 
 /// A workspace written to disk and committed.
 pub(crate) struct WrittenWorkspace {
-    /// The temp directory.
+    /// The temporary directory that holds the workspace.
     pub(crate) dir: tempfile::TempDir,
-    /// This case's number, in every package name.
+    /// This case's number, which appears in every package name.
     pub(crate) case: usize,
 }
 
 impl WrittenWorkspace {
-    /// An empty temp directory and a new case number.
+    /// Creates an empty temporary directory with a new case number.
     pub(crate) fn create_empty() -> Result<Self, TestFailure> {
         Ok(Self {
             dir: tempfile::tempdir()?,
@@ -31,19 +34,20 @@ impl WrittenWorkspace {
         })
     }
 
-    /// The repository root.
+    /// Returns the repository root.
     pub(crate) fn root_dir(&self) -> PathBuf {
         self.dir.path().to_path_buf()
     }
 
-    /// The root as turbo takes it.
+    /// Returns the root as an absolute path that turbo takes.
     pub(crate) fn turbo_root(
         &self,
     ) -> Result<AbsoluteSystemPathBuf, TestFailure> {
         Ok(AbsoluteSystemPathBuf::try_from(self.dir.path())?)
     }
 
-    /// Turbo's settings: the shared mock, and the case's own team.
+    /// Returns turbo's settings: the shared mock server and the case's own
+    /// team.
     pub(crate) fn turbo_settings(&self) -> TurboSettings {
         let vars = [
             ("TURBO_API", CacheMock::shared_instance().api_url()),
@@ -55,7 +59,7 @@ impl WrittenWorkspace {
             .collect()
     }
 
-    /// Options that list `build` and `test` of every package.
+    /// Returns load options that list `build` and `test` of every package.
     pub(crate) fn load_options(&self, walk: GraphWalk) -> LoadOptions {
         LoadOptions {
             tasks: vec![String::from("build"), String::from("test")],
@@ -77,7 +81,7 @@ impl WrittenWorkspace {
         Ok(TaskGraph::load_graph(root, self.load_options(walk)).await?)
     }
 
-    /// The options every shard of the case runs with.
+    /// Returns the options that every shard of the case runs with.
     pub(crate) fn shard_options(&self) -> ShardOptions {
         ShardOptions {
             settings: self.turbo_settings(),

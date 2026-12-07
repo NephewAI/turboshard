@@ -1,3 +1,5 @@
+//! A generated workspace of a few pnpm packages, and its variations.
+
 use bolero_generator::{TypeGenerator, produce};
 
 use super::fixture_package::FixturePackage;
@@ -13,27 +15,27 @@ mod workspace_expectations;
 /// A workspace of a few pnpm packages.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(crate) struct FixtureWorkspace {
-    /// The packages, each depending on earlier ones.
+    /// The packages, where each one depends on earlier ones only.
     #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
     packages: Vec<FixturePackage>,
 }
 
 impl FixtureWorkspace {
-    /// The package names, from the case.
+    /// Returns the package names, made unique by the case number.
     pub(crate) fn collect_package_names(&self, case: usize) -> Vec<String> {
         (0..self.packages.len())
             .map(|n| format!("c{case}-p{n}"))
             .collect()
     }
 
-    /// Writes the workspace under a new temp dir and commits it.
+    /// Writes the workspace under a new temporary directory and commits it.
     pub(crate) fn write_workspace(
         &self,
     ) -> Result<WrittenWorkspace, TestFailure> {
         self.write_workspace_with(TURBO_JSON)
     }
 
-    /// Writes the workspace with this `turbo.json` and commits it.
+    /// Writes the workspace with the given `turbo.json` and commits it.
     pub(crate) fn write_workspace_with(
         &self,
         turbo_json: &str,
@@ -53,7 +55,7 @@ impl FixtureWorkspace {
         Ok(written)
     }
 
-    /// The same workspace with every failing script passing.
+    /// Returns the same workspace with every failing script passing.
     pub(crate) fn with_passing_tasks(&self) -> Self {
         let pass = |script: ScriptKind| {
             if script == ScriptKind::Fail {
@@ -76,7 +78,8 @@ impl FixtureWorkspace {
         }
     }
 
-    /// The same workspace with no dependencies and every script failing.
+    /// Returns the same workspace with no dependencies and every script
+    /// failing.
     pub(crate) fn with_independent_failures(&self) -> Self {
         let fail = |script: ScriptKind| {
             if script == ScriptKind::Missing {
@@ -99,7 +102,8 @@ impl FixtureWorkspace {
         }
     }
 
-    /// A workspace of `count` packages that each pass `build` and `test`.
+    /// Returns a workspace of `count` packages that each pass `build` and
+    /// `test`.
     pub(crate) fn with_package_count(count: usize) -> Self {
         let package = FixturePackage {
             links: 0,
@@ -112,7 +116,7 @@ impl FixtureWorkspace {
         }
     }
 
-    /// How many packages there are.
+    /// Returns the number of packages.
     pub(crate) fn package_count(&self) -> usize {
         self.packages.len()
     }

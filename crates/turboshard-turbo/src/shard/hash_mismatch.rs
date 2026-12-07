@@ -1,4 +1,5 @@
-//! The first task whose hash is not the plan's.
+//! Finds the first task whose hash in the run summary differs from the plan's
+//! hash.
 
 use std::collections::BTreeMap;
 
@@ -6,19 +7,23 @@ use turboshard_plan::{MatrixEntry, TaskHash, TaskKey};
 
 use crate::shard::RunSummary;
 
-/// The first task, by id, whose hash differs from the plan's.
+/// # Plan Hash Mismatch
+///
+/// The first task, by id, whose hash in the shard differs from the hash in the
+/// plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HashMismatch {
-    /// The task.
+    /// The task whose hashes differ.
     pub task: TaskKey,
-    /// The plan's hash.
+    /// The hash that the plan holds for the task.
     pub plan: TaskHash,
-    /// Turbo's hash in this shard.
+    /// The hash that turbo computed for the task in this shard.
     pub turbo: TaskHash,
 }
 
 impl HashMismatch {
-    /// The first task of the summary whose hash differs from the entry's.
+    /// Finds the first task of the summary, by id, whose hash differs from the
+    /// entry's.
     pub(super) fn find_in_summary(
         entry: &MatrixEntry,
         summary: &RunSummary,

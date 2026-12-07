@@ -1,4 +1,4 @@
-//! A readiness that records what each gate asked for.
+//! A capability readiness that records what each gate asked for.
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
@@ -7,10 +7,11 @@ use turboshard_plan::{CapName, EnvVar};
 
 use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 
-/// Records what each gate asked for, and exports one variable and a directory.
+/// Records what each gate asked for, and exports one variable and one
+/// directory.
 #[derive(Default)]
 pub(super) struct ScheduleRecorder {
-    /// The needs of each wait, in order.
+    /// The capabilities of each wait, in the order the waits happened.
     asked: Mutex<Vec<BTreeSet<CapName>>>,
 }
 

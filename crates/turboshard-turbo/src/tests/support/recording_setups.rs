@@ -1,3 +1,5 @@
+//! A capability readiness that records the needs of every wait.
+
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 
@@ -8,12 +10,12 @@ use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
 /// A readiness that records every wait.
 #[derive(Default)]
 pub(crate) struct RecordingSetups {
-    /// The needs of each wait.
+    /// The needs of each wait, as a set of distinct capability sets.
     asked: Mutex<BTreeSet<BTreeSet<CapName>>>,
 }
 
 impl RecordingSetups {
-    /// The distinct needs asked so far.
+    /// Collects the distinct needs asked so far.
     pub(crate) fn collect_asked_needs(&self) -> BTreeSet<BTreeSet<CapName>> {
         self.asked
             .lock()

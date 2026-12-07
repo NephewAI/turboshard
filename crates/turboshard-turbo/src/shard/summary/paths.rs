@@ -1,4 +1,5 @@
-//! The run summaries under `.turbo/runs`.
+//! Lists the run summary files under `.turbo/runs` and reads the newest new
+//! one.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -6,12 +7,17 @@ use std::path::{Path, PathBuf};
 use super::run::RunSummary;
 use crate::TurboError;
 
-/// The run summaries under `.turbo/runs`.
+/// # Run Summary Paths
+///
+/// The set of run summary files that exist under `.turbo/runs`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SummaryPaths(BTreeSet<PathBuf>);
 
 impl SummaryPaths {
-    /// The summaries now under `root`.
+    /// # List Summary Paths
+    ///
+    /// Lists the summary files under `root`; the set is empty when the
+    /// directory does not exist.
     pub fn list_summary_paths(root: &Path) -> Result<Self, TurboError> {
         let directory = root.join(".turbo").join("runs");
         let Ok(entries) = std::fs::read_dir(&directory) else {
@@ -23,7 +29,10 @@ impl SummaryPaths {
         Ok(Self(paths))
     }
 
-    /// The newest summary that is not in `before`.
+    /// # Read Newest Summary
+    ///
+    /// Reads the newest summary that is not in `before`, and fails when there
+    /// is none or it is not valid JSON.
     pub fn read_newest_since(
         &self,
         before: &Self,

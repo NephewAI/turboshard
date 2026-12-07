@@ -1,4 +1,4 @@
-//! One generated repository root and what its pin should be.
+//! One generated repository root, and what its pinned turbo version should be.
 
 mod repository_files;
 mod version_kinds;
@@ -13,33 +13,33 @@ use crate::TurboError;
 use crate::tests::support::TestFailure;
 use crate::version::{PinSource, PinnedVersion};
 
-/// A repository root with a package.json and maybe a lockfile.
+/// A repository root with a `package.json` and maybe a lockfile.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) struct VersionCase {
-    /// The list holding turbo.
+    /// The dependency list that holds turbo.
     section: SectionKind,
-    /// What it asks for.
+    /// What the dependency asks for.
     spec: SpecKind,
 }
 
-/// A repository root on disk, which lives as long as this does.
+/// A repository root on disk, which lives as long as this value does.
 #[derive(Debug)]
 pub(super) struct WrittenRoot {
-    /// The temp directory holding the root.
+    /// The temporary directory that holds the root.
     _dir: tempfile::TempDir,
-    /// The root as turbo takes it.
+    /// The root as an absolute path that turbo takes.
     root: AbsoluteSystemPathBuf,
 }
 
 impl WrittenRoot {
-    /// Reads the repository's pinned turbo.
+    /// Reads the repository's pinned turbo version.
     pub(super) fn read_pin(&self) -> Result<PinnedVersion, TurboError> {
         PinnedVersion::read_from_repository(&self.root)
     }
 }
 
 impl VersionCase {
-    /// Writes the repository root the case describes.
+    /// Writes the repository root that the case describes.
     pub(super) fn write_root(self) -> Result<WrittenRoot, TestFailure> {
         let dir = tempfile::tempdir()?;
         fs::write(dir.path().join("package.json"), self.package_json())?;
@@ -50,7 +50,7 @@ impl VersionCase {
         Ok(WrittenRoot { _dir: dir, root })
     }
 
-    /// Whether the pin should be refused.
+    /// Reports whether the pin should be refused as not linked.
     pub(super) fn has_mismatch(self) -> bool {
         let named = match self.spec {
             SpecKind::Exact(which)
@@ -61,7 +61,7 @@ impl VersionCase {
             && named == Some(NamedVersion::Other)
     }
 
-    /// Whether `pinned` is what the case's files say.
+    /// Reports whether `pinned` is what the case's files say.
     pub(super) fn agrees_with_pin(
         self,
         pinned: &Result<PinnedVersion, TurboError>,

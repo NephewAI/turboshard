@@ -1,4 +1,5 @@
-//! Matrix entries and hashes the tests build from a graph.
+//! Builds the matrix entries that tests run, from a loaded graph or from
+//! planned seconds.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
@@ -11,7 +12,8 @@ use turboshard_plan::{
 
 use crate::graph::TaskGraph;
 
-/// A shard entry for `tasks`, hashed as `graph` hashes them.
+/// Builds a shard entry for `tasks`, with the hashes that `graph` holds for
+/// them.
 pub(crate) fn build_hashed_entry(
     graph: &TaskGraph,
     tasks: &[TaskKey],
@@ -47,7 +49,7 @@ pub(crate) fn build_hashed_entry(
     }
 }
 
-/// One entry per package: that package's tasks, among `all`.
+/// Builds one entry per package, each holding that package's tasks among `all`.
 pub(super) fn build_package_entries(
     graph: &TaskGraph,
     all: &BTreeSet<TaskKey>,
@@ -69,7 +71,7 @@ pub(super) fn build_package_entries(
         .collect()
 }
 
-/// An entry that lists each task with its planned seconds and no hash.
+/// Builds an entry that lists each task with its planned seconds and no hash.
 pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
     let mut entry = build_hashed_entry(&TaskGraph::default(), &[], 1);
     entry.tasks = tasks
@@ -85,7 +87,8 @@ pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
 }
 
 impl TaskGraph {
-    /// The hashes of the tasks that have a script, which are the ones run.
+    /// Collects the hashes of the tasks that have a script, which are the ones
+    /// that run.
     pub(crate) fn collect_scripted_hashes(&self) -> Vec<TaskHash> {
         let scripted = self
             .tasks

@@ -1,4 +1,4 @@
-//! How a run is built: what turbo's `turbo run` flags would say.
+//! The setup that turns settings into the input of turbo's run builder.
 
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_config::{
@@ -13,21 +13,23 @@ use super::TurboSettings;
 use crate::TurboError;
 use crate::version::LINKED_VERSION;
 
-/// How a run is built: what turbo's `turbo run` flags would say.
+/// The inputs for building a run, equal to what `turbo run` flags and
+/// environment would say.
 #[derive(Debug, Clone)]
 pub(crate) struct RunSetup {
-    /// The repository.
+    /// The repository root.
     pub(crate) root: AbsoluteSystemPathBuf,
-    /// The values turbo's config resolves from.
+    /// The `TURBO_*` values that turbo's config resolves from.
     pub(crate) settings: TurboSettings,
-    /// The config layer above the environment.
+    /// The config layer that overrides the environment.
     pub(crate) layer: ConfigurationOptions,
-    /// The tasks and scope.
+    /// The tasks to run and the scope that selects them.
     pub(crate) selector: ExecutionSelector,
 }
 
 impl RunSetup {
-    /// A setup for `root` that streams output and needs a package manager.
+    /// Creates a setup for `root` that streams output and requires a package
+    /// manager.
     pub(crate) fn new(
         root: AbsoluteSystemPathBuf,
         settings: TurboSettings,
@@ -45,12 +47,13 @@ impl RunSetup {
         }
     }
 
-    /// The builder input for a plain run.
+    /// Returns the builder input for a run with default selection flags.
     pub(crate) fn builder_input(&self) -> Result<RunBuilderInput, TurboError> {
         self.builder_input_for(&RunSelector::default())
     }
 
-    /// Turbo's run builder input, resolved the way `turbo run` resolves it.
+    /// Resolves turbo's run builder input for `run_selector` the way `turbo
+    /// run` resolves it.
     pub(crate) fn builder_input_for(
         &self,
         run_selector: &RunSelector,

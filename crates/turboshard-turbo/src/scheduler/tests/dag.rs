@@ -1,4 +1,5 @@
-//! A generated task graph and the order the engine runs it in.
+//! A generated task graph, and the order in which turbo's engine releases its
+//! tasks.
 
 use std::sync::Arc;
 
@@ -14,23 +15,24 @@ use crate::tests::support::build_timed_entry;
 /// One task of a generated graph.
 #[derive(Debug, Clone, TypeGenerator)]
 struct DagNode {
-    /// Its planned seconds.
+    /// The task's planned duration in seconds.
     #[generator(0..20u32)]
     seconds: u32,
-    /// Bit `n` makes it depend on task `n`, when that comes earlier.
+    /// A bit mask where bit `n` makes the task depend on task `n`, when that
+    /// task comes earlier.
     links: u8,
 }
 
 /// A generated task graph.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct TaskDag {
-    /// The tasks; each depends on earlier ones only.
+    /// The tasks, where each one depends on earlier ones only.
     #[generator(produce::<Vec<_>>().with().len(1usize..=8))]
     nodes: Vec<DagNode>,
 }
 
 impl TaskDag {
-    /// The key of task `at`.
+    /// Returns the key of task `at`.
     fn make_task_key_at(at: usize) -> TaskKey {
         TaskKey {
             package: format!("p{at}").into(),
@@ -38,7 +40,7 @@ impl TaskDag {
         }
     }
 
-    /// The tasks task `at` waits for.
+    /// Returns the indices of the tasks that task `at` waits for.
     fn find_dependencies_of(&self, at: usize) -> Vec<usize> {
         let node = self.nodes.get(at);
         [1u8, 2, 4, 8, 16, 32, 64, 128]
@@ -50,7 +52,7 @@ impl TaskDag {
             .collect()
     }
 
-    /// The engine for the graph.
+    /// Builds turbo's engine for the graph.
     fn build_engine(&self) -> Arc<Engine<turborepo_engine::Built, TaskInfo>> {
         let mut engine: Engine<Building, TaskInfo> = Engine::new();
         (0..self.nodes.len()).for_each(|at| {
@@ -73,7 +75,8 @@ impl TaskDag {
         Arc::new(engine.seal())
     }
 
-    /// Runs at `concurrency` and returns the order tasks were released in.
+    /// Runs the graph at `concurrency` and returns the order in which the tasks
+    /// were released.
     pub(super) async fn run_at_concurrency(
         &self,
         concurrency: usize,
@@ -108,7 +111,8 @@ impl TaskDag {
         visited
     }
 
-    /// Whether every pick was ready and no ready task had fewer seconds.
+    /// Reports whether every released task was ready and no ready task had
+    /// fewer planned seconds.
     pub(super) fn is_well_ordered(&self, order: &[usize]) -> bool {
         let seconds =
             |at: usize| self.nodes.get(at).map_or(0, |node| node.seconds);

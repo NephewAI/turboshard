@@ -1,13 +1,17 @@
-//! Stamps the turbo version this build links, read from the patched tree.
+//! Build script that stamps the linked turbo version into compile-time
+//! environment variables. It reads the version from the patched turborepo tree
+//! or from the newest directory under `pins/`.
 
 use std::fs;
 use std::path::Path;
 
-/// The tree the path dependencies point at; its first line is the version.
+/// Path of the patched turborepo version file, whose first line is the linked
+/// turbo version.
 const VERSION_FILE: &str =
     "../../.enter-the-dev-shell/turborepo-patched/version.txt";
 
-/// Where each supported turbo pin has a directory named by its version.
+/// Path of the directory that holds one subdirectory per supported turbo pin,
+/// named by its version.
 const PINS_DIR: &str = "../../pins";
 
 fn main() -> Result<(), String> {
@@ -25,13 +29,15 @@ fn main() -> Result<(), String> {
     Ok(())
 }
 
-/// The first line of the patched turborepo's version.txt.
+/// Reads the version from the first line of the patched turborepo's version
+/// file, or returns `None` when the file is missing.
 fn from_checkout() -> Option<String> {
     let text = fs::read_to_string(Path::new(VERSION_FILE)).ok()?;
     text.lines().next().map(|line| line.trim().to_owned())
 }
 
-/// The highest version among the directory names under pins/.
+/// Finds the highest version among the directory names under `pins/`, or
+/// returns `None` when there are none.
 fn find_newest_pin() -> Option<String> {
     let entries = fs::read_dir(Path::new(PINS_DIR)).ok()?;
     let names =
@@ -41,7 +47,8 @@ fn find_newest_pin() -> Option<String> {
     pins.max().map(|(_, name)| name)
 }
 
-/// A version's major, minor and patch numbers, so 2.9.0 sorts below 2.11.0.
+/// Parses a version into its major, minor and patch numbers so that 2.9.0 sorts
+/// below 2.11.0, or returns `None` when it is not `x.y.z`.
 fn parse_version_triple(version: &str) -> Option<[u64; 3]> {
     let mut parts = version.split('.').map(|part| part.parse().ok());
     Some([parts.next()??, parts.next()??, parts.next()??])

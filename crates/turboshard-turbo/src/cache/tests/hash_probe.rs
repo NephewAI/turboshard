@@ -1,22 +1,24 @@
-//! One hash the cache is asked for.
+//! One hash that a lookup asks the cache for, and the types that describe what
+//! the cache holds.
 
 use std::collections::BTreeMap;
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::TaskHash;
 
-/// One hash the cache is asked for, and whether it holds it.
+/// One hash that the cache is asked for, and whether the cache holds it.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct HashProbe {
     /// The hash as a number, written as 16 hex characters.
     #[generator(0..400u32)]
     pub(super) hash: u32,
-    /// Whether the cache holds it.
+    /// Whether the cache holds the hash.
     pub(super) hit: bool,
-    /// The duration it records.
+    /// The duration in milliseconds that the cache records for the hash.
     #[generator(1..5_000u32)]
     pub(super) millis: u32,
 }
 
-/// What the cache holds for each distinct hash, the first probe winning.
+/// What the cache holds for each distinct hash, where the first probe for a
+/// hash wins.
 pub(super) type HeldHashes = BTreeMap<TaskHash, Option<u32>>;

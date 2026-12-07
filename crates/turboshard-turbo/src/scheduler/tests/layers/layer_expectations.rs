@@ -1,9 +1,11 @@
-//! What the scheduler should hand the task, layer by layer.
+//! The environment values that the scheduler should hand the task, worked out
+//! layer by layer.
 
 use super::{LayerCases, LayerSpec};
 
 impl LayerCases {
-    /// What `PATH` should be: the exported directory first, then the base.
+    /// Returns what `PATH` should be: the exported directory first, then the
+    /// base.
     pub(in crate::scheduler::tests) fn expected_path_value(
         self,
     ) -> Option<&'static str> {
@@ -14,7 +16,8 @@ impl LayerCases {
         }
     }
 
-    /// What `A` should be: the overlay over an export over the shard's.
+    /// Returns what `A` should be, where the overlay beats an export and an
+    /// export beats the shard's value.
     pub(in crate::scheduler::tests) fn expected_a_value(
         self,
     ) -> Option<&'static str> {

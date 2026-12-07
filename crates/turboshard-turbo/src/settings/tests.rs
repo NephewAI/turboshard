@@ -1,4 +1,4 @@
-//! `TURBO_SCM_BASE` as the settings read it.
+//! Properties of how the settings read `TURBO_SCM_BASE`.
 
 use bolero::check;
 

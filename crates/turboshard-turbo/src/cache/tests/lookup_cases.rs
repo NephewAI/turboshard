@@ -1,4 +1,5 @@
-//! Lookups of generated hashes against a server that expects each batch.
+//! Generated hash lookups against a mock server that expects each batch exactly
+//! once.
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -14,13 +15,14 @@ use super::hash_probe::{HashProbe, HeldHashes};
 use crate::cache::CacheLookup;
 use crate::tests::support::TestFailure;
 
-/// How many cases have opened.
+/// The number of cases that have opened, which makes each case's path prefix
+/// unique.
 static OPENED: AtomicUsize = AtomicUsize::new(0);
 
-/// A lookup of generated hashes against a server expecting each batch.
+/// A lookup of generated hashes against a mock server that expects each batch.
 #[derive(Debug, Clone, TypeGenerator)]
 pub(super) struct LookupCases {
-    /// The hashes asked, in order, with repeats.
+    /// The hashes that are asked for, in order and with repeats.
     #[generator(produce::<Vec<_>>().with().len(0usize..=450))]
     probes: Vec<HashProbe>,
     /// How long turbo waits on the server.
@@ -28,12 +30,12 @@ pub(super) struct LookupCases {
 }
 
 impl LookupCases {
-    /// The hash turbo sends.
+    /// Returns the hash text that turbo sends for a probe's number.
     fn hash_text(hash: u32) -> TaskHash {
         TaskHash::from(format!("{hash:016x}"))
     }
 
-    /// What the cache holds for each distinct hash.
+    /// Returns what the cache holds for each distinct hash.
     fn held_hashes(&self) -> HeldHashes {
         self.probes
             .iter()
@@ -44,7 +46,8 @@ impl LookupCases {
             })
     }
 
-    /// The answer the cache gives one batch, as turbo's tests record it.
+    /// Returns the answer that the cache gives one batch, in the shape that
+    /// turbo's own tests record.
     fn batch_body(held: &HeldHashes, batch: &[String]) -> Value {
         let answer = |hash: &String| {
             let ms =
@@ -58,7 +61,8 @@ impl LookupCases {
         Value::Object(batch.iter().map(answer).collect())
     }
 
-    /// Serves each batch of 100 under `prefix`, expecting it once.
+    /// Serves each batch of 100 hashes under `prefix` and expects each one
+    /// exactly once.
     async fn serve_batches(
         prefix: &str,
         held: &HeldHashes,
@@ -84,7 +88,7 @@ impl LookupCases {
         mocks
     }
 
-    /// What the answers should be.
+    /// Returns the answers that the lookup should produce.
     fn expected_answers(held: &HeldHashes) -> BTreeMap<TaskHash, CacheLookup> {
         let lookup = |ms: &Option<u32>| {
             ms.map_or(CacheLookup::Miss, |ms| {
@@ -96,7 +100,7 @@ impl LookupCases {
             .collect()
     }
 
-    /// The same lookups with every hash missing.
+    /// Returns the same lookups with every hash missing from the cache.
     pub(super) fn with_missing_hashes(&self) -> Self {
         let miss = |probe: &HashProbe| HashProbe {
             hit: false,
@@ -108,7 +112,8 @@ impl LookupCases {
         }
     }
 
-    /// Asks for every probe; each batch goes once, every hash answered once.
+    /// Asks for every probe, and checks that each batch is sent once and every
+    /// hash is answered once.
     pub(super) async fn check_lookup_batches(&self) -> Result<(), TestFailure> {
         let case = OPENED.fetch_add(1, Ordering::Relaxed);
         let prefix = format!("/lookup-{case}");

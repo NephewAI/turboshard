@@ -1,4 +1,5 @@
-//! Turbo's run for the config's tasks, built in process.
+//! Loads turbo's run for the configured tasks in process and exposes it as a
+//! task graph.
 
 use turborepo_query_api::QueryTaskId;
 use turboshard_plan::{PackageName, TaskKey, TaskName};
@@ -18,7 +19,7 @@ pub use self::walk::GraphWalk;
 #[cfg(test)]
 mod tests;
 
-/// The planner's id for turbo's; a `From` would break the orphan rule.
+/// Converts turbo's task id into the planner's `TaskKey`.
 pub(crate) fn to_task_key(id: &QueryTaskId) -> TaskKey {
     TaskKey {
         package: PackageName::from(id.package.as_str()),

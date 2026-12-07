@@ -1,22 +1,23 @@
-//! One value file in an artifact of the cache.
+//! A single value file inside a cache artifact, with the code that stores and
+//! loads its text.
 
 use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::RemoteCache;
 use crate::TurboError;
 
-/// A value file inside the artifact stored under a hash.
+/// A value file inside the cache artifact that is stored under a hash.
 pub(super) struct ArtifactFile<'a> {
-    /// The cache it lives in.
+    /// The remote cache that holds the artifact.
     cache: &'a RemoteCache,
-    /// The artifact's hash.
+    /// The hash that the artifact is stored under.
     hash: String,
-    /// The file inside it.
+    /// The name of the file inside the artifact.
     file: &'static str,
 }
 
 impl<'a> ArtifactFile<'a> {
-    /// The `file` of the artifact stored under `hash` in `cache`.
+    /// Refers to the `file` of the artifact stored under `hash` in `cache`.
     pub(super) const fn new(
         cache: &'a RemoteCache,
         hash: String,
@@ -25,12 +26,14 @@ impl<'a> ArtifactFile<'a> {
         Self { cache, hash, file }
     }
 
-    /// The artifact's directory below a root, under turbo's `.turbo`.
+    /// Returns the artifact's directory below a root, under turbo's `.turbo`
+    /// directory.
     fn artifact_directory(&self) -> String {
         format!(".turbo/turboshard/{}", self.hash)
     }
 
-    /// Stages `text` below the staging directory and hands it to turbo's cache.
+    /// Writes `text` below the staging directory and hands it to turbo's cache
+    /// as an artifact.
     pub(super) async fn store_text(
         &self,
         text: &str,
@@ -49,7 +52,8 @@ impl<'a> ArtifactFile<'a> {
         Ok(())
     }
 
-    /// The text of the file, read from below the root.
+    /// Fetches the artifact and reads the file's text from below the root;
+    /// returns `None` when the cache has no such artifact.
     pub(super) async fn load_text(&self) -> Result<Option<String>, TurboError> {
         let root = &self.cache.root;
         let fetched = self.cache.cache.fetch(root, self.hash.as_ref()).await?;

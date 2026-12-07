@@ -1,23 +1,29 @@
-//! One run attempt of a repository.
+//! The key that identifies a run attempt and the artifact hashes derived from
+//! it.
 
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
 
 use super::hash::hash_parts;
 
-/// One run attempt of a repository.
+/// # Run Attempt Key
+///
+/// Identifies one attempt of one workflow run of a repository, and derives the
+/// cache hashes of that attempt's stored values.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct RunKey {
-    /// The repository, `owner/name`.
+    /// The repository in `owner/name` form.
     pub repository: String,
-    /// The workflow run.
+    /// The GitHub workflow run id.
     pub run: RunId,
-    /// The attempt.
+    /// The attempt number of the workflow run, starting at 1.
     pub attempt: RunAttempt,
 }
 
 impl RunKey {
-    /// The hash a plan is stored under.
+    /// # Plan Artifact Hash
+    ///
+    /// Derives the hash that this attempt's plan is stored under.
     #[must_use]
     pub fn derive_plan_hash(&self) -> String {
         hash_parts(&[
@@ -28,7 +34,9 @@ impl RunKey {
         ])
     }
 
-    /// The hash one shard's failed list is stored under.
+    /// # Failed List Artifact Hash
+    ///
+    /// Derives the hash that one shard's failed task list is stored under.
     #[must_use]
     pub fn derive_failed_hash(&self, shard: &ShardName) -> String {
         hash_parts(&[

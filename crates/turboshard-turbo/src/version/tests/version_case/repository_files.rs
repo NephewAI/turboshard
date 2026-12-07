@@ -1,10 +1,11 @@
-//! The files a case writes.
+//! The file contents that a version case writes: `package.json` and the
+//! lockfile.
 
 use super::VersionCase;
 use super::version_kinds::{LockfileKind, NamedVersion, SectionKind, SpecKind};
 
 impl VersionCase {
-    /// The root package.json.
+    /// Returns the root `package.json` text.
     pub(super) fn package_json(self) -> String {
         let (key, _) = self.section.section_key();
         let turbo = match self.spec {
@@ -21,7 +22,7 @@ impl VersionCase {
         format!(r#"{{{head},"packageManager":"pnpm@9.0.0"{listed}}}"#)
     }
 
-    /// The pnpm lockfile, when there is one.
+    /// Returns the pnpm lockfile text, when there is a lockfile.
     pub(super) fn lockfile_text(self) -> Option<String> {
         let (key, _) = self.section.section_key();
         match self.spec {
@@ -35,7 +36,7 @@ impl VersionCase {
         }
     }
 
-    /// A lockfile that resolves the range to `which`.
+    /// Renders a lockfile that resolves the range to `which`.
     fn render_resolving_entry(key: &str, which: NamedVersion) -> String {
         let v = which.version_text();
         format!(

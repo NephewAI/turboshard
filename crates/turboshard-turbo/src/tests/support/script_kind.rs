@@ -1,18 +1,20 @@
+//! How a fixture package's script ends.
+
 use bolero_generator::TypeGenerator;
 
 /// How a package's script ends.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(crate) enum ScriptKind {
-    /// Succeeds.
+    /// The script succeeds.
     Pass,
-    /// Prints a failure line and exits 1.
+    /// The script prints a failure line and exits with code 1.
     Fail,
     /// The package defines no such script.
     Missing,
 }
 
 impl ScriptKind {
-    /// The package.json script text, when the package has one.
+    /// Returns the `package.json` script text, when the package has the script.
     pub(super) fn script_text(self, name: &str) -> Option<String> {
         match self {
             Self::Pass => Some(format!(

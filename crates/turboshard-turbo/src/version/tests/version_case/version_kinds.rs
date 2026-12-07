@@ -1,4 +1,5 @@
-//! What a generated repository root varies.
+//! The choices that a generated repository root varies: versions, lockfile,
+//! spec and dependency list.
 
 use bolero_generator::TypeGenerator;
 
@@ -7,7 +8,7 @@ use crate::version::{LINKED_VERSION, PinSource};
 /// Which turbo version a spec or a lockfile names.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum NamedVersion {
-    /// The version this build links.
+    /// The version that this build links.
     Linked,
     /// Some other version.
     Other,
@@ -16,36 +17,36 @@ pub(super) enum NamedVersion {
 /// What the lockfile holds for a range.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum LockfileKind {
-    /// It resolves the range.
+    /// The lockfile resolves the range.
     Resolves(NamedVersion),
-    /// It has no entry for turbo.
+    /// The lockfile has no entry for turbo.
     Lacks,
     /// There is no lockfile.
     Absent,
 }
 
-/// What package.json asks of turbo.
+/// What `package.json` asks of turbo.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum SpecKind {
     /// One exact version.
     Exact(NamedVersion),
-    /// A range.
+    /// A range, which the lockfile must resolve.
     Range(LockfileKind),
 }
 
 /// Which dependency list holds turbo, if any.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum SectionKind {
-    /// `devDependencies`.
+    /// The `devDependencies` list.
     Dev,
-    /// `dependencies`.
+    /// The `dependencies` list.
     Prod,
-    /// Neither.
+    /// Neither list.
     Neither,
 }
 
 impl NamedVersion {
-    /// The version text.
+    /// Returns the version text.
     pub(super) const fn version_text(self) -> &'static str {
         match self {
             Self::Linked => LINKED_VERSION,
@@ -55,7 +56,7 @@ impl NamedVersion {
 }
 
 impl SectionKind {
-    /// The package.json key, and the pin source it gives.
+    /// Returns the `package.json` key and the pin source that it gives.
     pub(super) const fn section_key(self) -> (&'static str, PinSource) {
         match self {
             Self::Dev => ("devDependencies", PinSource::DevDependencies),

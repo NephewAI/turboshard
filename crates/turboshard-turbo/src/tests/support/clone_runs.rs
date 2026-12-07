@@ -1,4 +1,4 @@
-//! Shards run in a clone of a written workspace.
+//! Runs a shard in a fresh clone of a written workspace.
 
 use std::sync::Arc;
 
@@ -11,7 +11,8 @@ use super::written_workspace::WrittenWorkspace;
 use crate::shard::{ShardOutcome, ShardSignals, ShardTurboRun};
 
 impl WrittenWorkspace {
-    /// Runs `entry` as a shard in a fresh clone of the workspace.
+    /// Runs `entry` as a shard in a fresh clone of the workspace, with no
+    /// setups.
     pub(crate) async fn run_in_clone(
         &self,
         entry: &MatrixEntry,

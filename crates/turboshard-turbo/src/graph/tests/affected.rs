@@ -1,4 +1,4 @@
-//! The affected scope against an uncommitted edit.
+//! The affected scope of a loaded graph against an uncommitted edit.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -9,12 +9,12 @@ use crate::tests::support::{
     FixtureWorkspace, TestFailure, WorkspaceEdit, block_on_case,
 };
 
-/// A workspace and an uncommitted edit to it.
+/// A workspace together with an uncommitted edit to it.
 #[derive(Debug, Clone, TypeGenerator)]
 struct EditedWorkspace(FixtureWorkspace, WorkspaceEdit);
 
 impl EditedWorkspace {
-    /// Loads against `HEAD` and checks every task's scope.
+    /// Loads the graph against `HEAD` and checks every task's affected scope.
     async fn check_affected_scope(&self) -> Result<(), TestFailure> {
         let Self(fixture, edit) = self;
         let written = fixture.write_workspace()?;

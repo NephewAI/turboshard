@@ -1,4 +1,5 @@
-//! The turbo version a repository pins.
+//! Reads the turbo version a repository pins and checks it against the linked
+//! one.
 
 use turbopath::AbsoluteSystemPath;
 use turborepo_repository::package_json::PackageJson;
@@ -8,24 +9,30 @@ use super::source::PinSource;
 use super::wanted::WantedVersion;
 use crate::TurboError;
 
-/// The turbo version a repository pins, and where that came from.
+/// # Pinned Turbo Version
+///
+/// The turbo version that a repository pins, and the place it was read from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PinnedVersion {
-    /// The version.
+    /// The pinned turbo version.
     pub version: semver::Version,
-    /// Where it came from.
+    /// The place the version was read from.
     pub source: PinSource,
 }
 
 impl PinnedVersion {
-    /// The repository's turbo: the exact pin, else what the lockfile gave.
+    /// # Read Pinned Version
+    ///
+    /// Reads the repository's turbo version from the root `package.json`. An
+    /// exact version is taken as it is, and a range is resolved through the
+    /// lockfile.
     ///
     /// # Examples
     ///
     /// ```
     /// use turbopath::AbsoluteSystemPathBuf;
     /// use turboshard_turbo::TurboError;
-    /// use turboshard_turbo::version::PinnedVersion;
+    /// use turboshard_turbo::PinnedVersion;
     ///
     /// let path = std::path::Path::new("/no/such/repo");
     /// let root = AbsoluteSystemPathBuf::try_from(path)?;
@@ -48,7 +55,10 @@ impl PinnedVersion {
         )
     }
 
-    /// The turbo version this build links, from the numbers build.rs stamped.
+    /// # Read Linked Version
+    ///
+    /// Returns the turbo version this build links, from the numbers that
+    /// `build.rs` stamped.
     #[must_use]
     pub fn read_linked() -> semver::Version {
         let part = |digits: &str| digits.parse().unwrap_or_default();
@@ -59,7 +69,10 @@ impl PinnedVersion {
         )
     }
 
-    /// Fails unless the pin is the turbo version this build links.
+    /// # Ensure Pin Is Linked
+    ///
+    /// Fails with a version mismatch unless the pin equals the turbo version
+    /// this build links.
     pub fn ensure_is_linked(&self) -> Result<(), TurboError> {
         let linked = Self::read_linked();
         if self.version == linked {
@@ -72,7 +85,8 @@ impl PinnedVersion {
         })
     }
 
-    /// What the lockfile resolved the wanted range to.
+    /// Resolves the wanted range to a version through the repository's
+    /// lockfile.
     fn resolve_from_lockfile(
         root: &AbsoluteSystemPath,
         package_json: &PackageJson,

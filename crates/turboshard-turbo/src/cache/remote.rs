@@ -1,4 +1,5 @@
-//! The remote cache turbo's run builder set up.
+//! The remote cache handle that wraps turbo's async cache, and how it is built
+//! from settings.
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -12,20 +13,25 @@ use crate::TurboError;
 use crate::settings::{RunSetup, TurboSettings};
 use crate::version::LINKED_VERSION;
 
-/// The remote cache built from the `TURBO_*` values and `remoteCache`.
+/// # Remote Cache Handle
+///
+/// Turbo's cache, local first and then remote, as configured by the `TURBO_*`
+/// values and the `remoteCache` key of `turbo.json`.
 #[derive(Clone, derive_more::Debug)]
 pub struct RemoteCache {
-    /// Turbo's cache: local first, then the remote.
+    /// Turbo's async cache, which checks the local cache first and then the
+    /// remote one.
     #[debug(skip)]
     pub(super) cache: AsyncCache,
-    /// Where turbo restores what it fetches.
+    /// The repository root, where turbo restores what it fetches.
     pub(super) root: AbsoluteSystemPathBuf,
-    /// Where values are staged, such as `RUNNER_TEMP`.
+    /// The directory where values are staged before upload, such as
+    /// `RUNNER_TEMP`.
     pub(super) staging: PathBuf,
 }
 
 impl RemoteCache {
-    /// Wraps the cache a built run holds, staging values under `staging`.
+    /// Wraps the cache that a built run holds, staging values under `staging`.
     pub(crate) const fn from_async_cache(
         cache: AsyncCache,
         root: AbsoluteSystemPathBuf,
@@ -38,13 +44,17 @@ impl RemoteCache {
         }
     }
 
-    /// Builds the cache from the `TURBO_*` values alone, in a tokio runtime.
+    /// # Connect Remote Cache
+    ///
+    /// Builds the cache from the `TURBO_*` settings alone, without loading a
+    /// graph. It must run inside a tokio runtime and fails when the settings
+    /// hold no usable remote cache configuration.
     ///
     /// # Examples
     ///
     /// ```
     /// use turboshard_turbo::{RemoteCache, TurboError};
-    /// use turboshard_turbo::settings::TurboSettings;
+    /// use turboshard_turbo::TurboSettings;
     ///
     /// let staging = "relative".into();
     /// let settings = TurboSettings::default();
@@ -75,13 +85,17 @@ impl RemoteCache {
         Ok(Self::from_async_cache(cache, root, staging))
     }
 
-    /// Waits for every upload turbo started, before the process exits.
+    /// # Finish Uploads
+    ///
+    /// Waits for every upload that turbo started, which must happen before the
+    /// process exits.
     pub async fn finish_uploads(&self) -> Result<(), TurboError> {
         Ok(self.cache.shutdown().await?)
     }
 }
 
-/// The API client turbo's options describe, with zero timeouts as none.
+/// Builds the API client that turbo's options describe, treating a zero timeout
+/// as no limit.
 fn build_api_client(
     opts: &turborepo_types::APIClientOpts,
 ) -> Result<APIClient, TurboError> {

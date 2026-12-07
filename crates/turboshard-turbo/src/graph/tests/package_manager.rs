@@ -1,4 +1,4 @@
-//! The package manager check against a workspace with none.
+//! The package manager check against a workspace that has no package manager.
 
 use bolero::check;
 

@@ -1,10 +1,12 @@
-//! The capabilities a task asks by its tags, turbo.json's and the config's.
+//! Reads the capabilities a task asks for through its tags, from turbo.json and
+//! from the config's tag rules.
 
 use std::collections::BTreeSet;
 
 use turboshard_plan::{CapName, TagRules, TaskKey, TaskTag};
 
-/// The `needs:` tags of a task: its own and its package's, then the rules'.
+/// Collects the `needs:` tags of a task from its own tags, its package's tags
+/// and then the tag rules.
 pub(super) fn read_tag_needs(
     rules: &TagRules,
     id: &TaskKey,

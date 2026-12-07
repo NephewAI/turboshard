@@ -1,4 +1,5 @@
-//! Properties of the graph: task definitions, the affected scope, walks.
+//! Properties of graph loading: task definitions, the affected scope, package
+//! manager checks and walks.
 
 mod affected;
 mod definitions;

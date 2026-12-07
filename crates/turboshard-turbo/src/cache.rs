@@ -1,4 +1,5 @@
-//! The remote cache turbo's run builder set up, and what turboshard stores.
+//! The remote cache that turbo's run builder sets up, and the plans and failed
+//! lists that turboshard stores in it.
 
 mod artifact;
 mod batched;

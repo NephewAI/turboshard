@@ -1,4 +1,5 @@
-//! The run side asks what the planner was given.
+//! Properties that the run derives the same capabilities as the planner planned
+//! with.
 
 use bolero::check;
 use turboshard_plan::{TaskList, TurboTask};

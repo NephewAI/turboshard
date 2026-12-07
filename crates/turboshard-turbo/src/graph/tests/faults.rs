@@ -1,4 +1,4 @@
-//! Loads that fail, and the error they fail with.
+//! Graph loads that fail, and the error that each failure produces.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -10,24 +10,24 @@ use crate::tests::support::{FixtureWorkspace, TestFailure, block_on_case};
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 enum GraphFault {
-    /// turbo.json has a `command` of the wrong type.
+    /// The `turbo.json` file has a `command` of the wrong type.
     BadConfig,
-    /// The config lists a task turbo.json lacks.
+    /// The config lists a task that `turbo.json` lacks.
     UnknownTask,
-    /// The affected base is not a ref.
+    /// The affected base is not a git ref.
     BadBase,
-    /// The concurrency is not a number.
+    /// The concurrency setting is not a number.
     BadConcurrency,
     /// An input glob does not parse.
     BadGlob,
 }
 
-/// A workspace and what breaks its load.
+/// A workspace together with the fault that breaks its load.
 #[derive(Debug, Clone, TypeGenerator)]
 struct BrokenWorkspace(FixtureWorkspace, GraphFault);
 
 impl GraphFault {
-    /// The turbo.json this fault writes, if it writes one.
+    /// Returns the `turbo.json` text that this fault writes, if it writes one.
     const fn turbo_json(self) -> Option<&'static str> {
         match self {
             Self::BadConfig => Some(r#"{"tasks":{"build":{"command":true}}}"#),
@@ -41,7 +41,7 @@ impl GraphFault {
         }
     }
 
-    /// Whether `error` is the one this fault causes.
+    /// Reports whether `error` is the one that this fault causes.
     const fn is_reported_as(self, error: &TurboError) -> bool {
         matches!(
             (self, error),
@@ -54,7 +54,8 @@ impl GraphFault {
 }
 
 impl BrokenWorkspace {
-    /// Loads the broken workspace and names the error.
+    /// Loads the broken workspace and returns the error, or `None` when the
+    /// load succeeds.
     async fn load_graph_error(
         &self,
     ) -> Result<Option<TurboError>, TestFailure> {

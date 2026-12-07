@@ -1,7 +1,9 @@
+//! The error type for test setup that fails before a case's assertions run.
+
 /// What fails a case before its assertions run.
 #[derive(Debug, thiserror::Error)]
 pub(crate) enum TestFailure {
-    /// The disk refused.
+    /// The disk refused a read or a write.
     #[error(transparent)]
     Io(#[from] std::io::Error),
     /// A path was not absolute.

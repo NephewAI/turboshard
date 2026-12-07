@@ -1,38 +1,39 @@
-//! What a generated task definition varies.
+//! The choices that a generated task definition varies: caching, command,
+//! script, tag and pass-through variable.
 
 use bolero_generator::TypeGenerator;
 
 /// Whether the dependency task's outputs are cached.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum CachingChoice {
-    /// Cached.
+    /// The task is cached.
     On,
-    /// `"cache": false`.
+    /// The task sets `"cache": false`.
     Off,
 }
 
-/// The `command` override of the dependency task in turbo.json.
+/// The `command` override of the dependency task in `turbo.json`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum CommandChoice {
-    /// None: the package's own script decides.
+    /// There is no override, so the package's own script decides.
     Native,
-    /// An argument vector.
+    /// The override is an argument vector.
     Argv,
-    /// `null`.
+    /// The override is `null`, which opts the task out of running a command.
     OptOut,
 }
 
 /// Whether the package defines the dependency task's script.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum DefinedChoice {
-    /// It does.
+    /// The package defines the script.
     Yes,
-    /// It does not.
+    /// The package does not define the script.
     No,
 }
 
 impl CommandChoice {
-    /// The turbo.json fields the override adds.
+    /// Returns the `turbo.json` fields that the override adds.
     pub(super) const fn json_text(self) -> &'static str {
         match self {
             Self::Native => "",
@@ -41,7 +42,7 @@ impl CommandChoice {
         }
     }
 
-    /// Whether the task runs a script, given what the package defines.
+    /// Reports whether the task runs a script, given what the package defines.
     pub(super) fn is_scripted_with(self, defined: DefinedChoice) -> bool {
         match self {
             Self::Argv => true,
@@ -54,23 +55,23 @@ impl CommandChoice {
 /// Whether the dependency task lists a tag of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum TagChoice {
-    /// No tags.
+    /// The task lists no tags.
     Absent,
-    /// One plain tag.
+    /// The task lists one plain tag.
     Present,
 }
 
-/// Whether the dependency task passes a variable through.
+/// Whether the dependency task passes an environment variable through.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
 pub(super) enum PassChoice {
-    /// No variables.
+    /// The task passes no variables through.
     Absent,
-    /// One variable.
+    /// The task passes one variable through.
     Present,
 }
 
 impl TagChoice {
-    /// The turbo.json fields the tag adds.
+    /// Returns the `turbo.json` fields that the tag adds.
     pub(super) const fn json_text(self) -> &'static str {
         match self {
             Self::Absent => "",
@@ -80,7 +81,7 @@ impl TagChoice {
 }
 
 impl PassChoice {
-    /// The turbo.json fields the variable adds.
+    /// Returns the `turbo.json` fields that the variable adds.
     pub(super) const fn json_text(self) -> &'static str {
         match self {
             Self::Absent => "",

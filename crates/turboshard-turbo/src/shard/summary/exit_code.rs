@@ -1,9 +1,12 @@
-//! A task's exit code as turbo reports it.
+//! The exit code of a task as the run summary records it.
 
 use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
-/// A task's exit code as turbo reports it.
+/// # Task Exit Code
+///
+/// A task's process exit code as turbo reports it in the run summary; zero
+/// means success.
 #[derive(
     Debug,
     Clone,

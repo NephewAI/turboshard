@@ -1,4 +1,4 @@
-//! Two walks that hash differently.
+//! Properties of the check that two walks hash every task alike.
 
 use bolero::check;
 use turboshard_plan::{TaskHash, TaskList};

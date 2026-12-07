@@ -1,18 +1,24 @@
-//! The process's signals, which stop a shard's tasks.
+//! The signal handler that stops a shard's tasks, from process signals or from
+//! in-process notification.
 
 use turborepo_signals::{SignalHandler, listeners::get_signal};
 
-/// The signal handler a shard run stops its tasks with.
+/// # Shard Signal Handler
+///
+/// The signal handler that a shard run uses to stop its tasks.
 #[derive(derive_more::Debug)]
 pub struct ShardSignals(#[debug(skip)] pub(crate) SignalHandler);
 
 impl ShardSignals {
-    /// Listens for the process's Ctrl-C and termination signals.
+    /// # Listen For Signals
+    ///
+    /// Listens for the process's Ctrl-C and termination signals, and fails when
+    /// the signal source cannot be set up.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_turbo::shard::ShardSignals;
+    /// use turboshard_turbo::ShardSignals;
     ///
     /// # #[tokio::main(flavor = "current_thread")]
     /// # async fn main() {
@@ -24,7 +30,10 @@ impl ShardSignals {
         Ok(Self(SignalHandler::new(source)))
     }
 
-    /// A handler that fires only when notified in process.
+    /// # In-Process Signals
+    ///
+    /// Creates a handler that fires only when notified inside this process,
+    /// such as in tests.
     #[must_use]
     pub fn with_in_process_signals() -> Self {
         Self(SignalHandler::new(futures::stream::pending()))

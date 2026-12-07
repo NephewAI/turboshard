@@ -1,4 +1,5 @@
-//! Properties of shards that fail, are forced, and of persistent loads.
+//! Properties of shards that fail or are forced, and of loads with persistent
+//! tasks.
 
 use bolero::check;
 

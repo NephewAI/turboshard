@@ -1,15 +1,17 @@
-//! Where the repository's turbo version came from.
+//! The places a repository's turbo version can be read from.
 
 use std::fmt;
 
-/// Where the repository's turbo version came from.
+/// # Pin Source
+///
+/// The place that the repository's turbo version was read from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PinSource {
-    /// `devDependencies.turbo` in the root package.json.
+    /// The `devDependencies.turbo` entry in the root `package.json`.
     DevDependencies,
-    /// `dependencies.turbo` in the root package.json.
+    /// The `dependencies.turbo` entry in the root `package.json`.
     Dependencies,
-    /// The version a lockfile resolved a range to.
+    /// The version that the named lockfile resolved a range to.
     Lockfile(String),
 }
 

@@ -1,4 +1,5 @@
-//! Which capabilities each gate of a shard asks for.
+//! The capabilities that each gate of a shard should ask for, worked out from
+//! the tags.
 
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -12,11 +13,11 @@ use crate::tests::support::{
     build_hashed_entry, run_quietly,
 };
 
-/// The capabilities every case's tags can ask for.
+/// The capabilities that the tags of every case can ask for.
 const CAPS: [&str; 2] = ["first", "second"];
 
 impl TaskGraph {
-    /// The `needs:` tags of a task and its package.
+    /// Finds the `needs:` tags of a task and of its package.
     fn find_own_needs(&self, key: &TaskKey) -> BTreeSet<CapName> {
         let task = self.tasks.find_task(key);
         let tags = task
@@ -29,13 +30,15 @@ impl TaskGraph {
         .collect()
     }
 
-    /// Whether the task has a script, so it runs and passes a gate.
+    /// Reports whether the task has a script, so that it runs and passes a
+    /// gate.
     fn is_scripted(&self, key: &TaskKey) -> bool {
         let task = self.tasks.find_task(key);
         task.is_some_and(|task| task.script == ScriptPresence::Present)
     }
 
-    /// The task and the prerequisites reachable through those `follow` takes.
+    /// Finds the task and the prerequisites reachable through the ones that
+    /// `follow` accepts.
     fn find_reachable(
         &self,
         key: &TaskKey,
@@ -56,7 +59,8 @@ impl TaskGraph {
         seen
     }
 
-    /// What each gate asks: scripted tasks and what they wait on, no-ops too.
+    /// Finds what each gate should ask for: scripted tasks and what they wait
+    /// on, including tasks that run nothing.
     fn find_expected_gates(
         &self,
         listed: &BTreeSet<TaskKey>,
@@ -71,7 +75,8 @@ impl TaskGraph {
         asked.filter(|caps| !caps.is_empty()).collect()
     }
 
-    /// A task's own needs and its listed prerequisites', transitively.
+    /// Finds a task's own needs and those of its listed prerequisites,
+    /// transitively.
     fn find_inherited_needs(
         &self,
         listed: &BTreeSet<TaskKey>,
@@ -86,7 +91,8 @@ impl TaskGraph {
 }
 
 impl FixtureWorkspace {
-    /// Runs every task as one shard; the gates ask what the tags say.
+    /// Runs every task as one shard and checks that the gates ask for what the
+    /// tags say.
     pub(super) async fn check_task_needs(&self) -> Result<(), TestFailure> {
         let fixture = self.with_passing_tasks();
         let written = fixture.write_workspace()?;

@@ -1,16 +1,19 @@
-//! Turbo's logger with a terminal sink, so a shard prints its tasks' output.
+//! A turbo logger with a terminal sink, so that a shard prints its tasks'
+//! output.
 
 use std::sync::Arc;
 
 use turborepo_log::Logger;
 use turborepo_ui::{ColorConfig, TerminalSink};
 
-/// Turbo's logger, writing to the terminal.
+/// # Terminal Logger
+///
+/// Turbo's logger, configured to write to the terminal.
 #[derive(derive_more::Debug)]
 pub struct TerminalLogger(#[debug(skip)] Logger);
 
 impl Default for TerminalLogger {
-    /// A logger with one terminal sink.
+    /// Creates a logger with one terminal sink.
     fn default() -> Self {
         let sink = Arc::new(TerminalSink::new(ColorConfig::infer(true)));
         Self(Logger::new(vec![Box::new(sink)]))
@@ -18,12 +21,15 @@ impl Default for TerminalLogger {
 }
 
 impl TerminalLogger {
-    /// Registers this logger with turbo; only the first registration takes.
+    /// # Install Terminal Logger
+    ///
+    /// Registers this logger as turbo's global logger. Only the first
+    /// registration takes effect.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_turbo::terminal_logger::TerminalLogger;
+    /// use turboshard_turbo::TerminalLogger;
     ///
     /// TerminalLogger::default().install_globally();
     /// TerminalLogger::default().install_globally();

@@ -1,4 +1,5 @@
-//! Runs one matrix entry in process: turbo's run for exactly its tasks.
+//! Runs one matrix entry in process as a turbo run of exactly its tasks, and
+//! reads back its summary.
 
 mod hash_mismatch;
 mod logger;

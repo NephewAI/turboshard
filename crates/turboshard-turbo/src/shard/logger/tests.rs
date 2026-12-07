@@ -1,4 +1,4 @@
-//! Properties of the terminal logger.
+//! Properties of installing the terminal logger.
 
 use bolero::check;
 

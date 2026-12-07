@@ -1,4 +1,5 @@
-//! The bodies of the workspace properties: each runs one generated case.
+//! The bodies of the workspace properties, where each one runs one generated
+//! case.
 
 use std::sync::Arc;
 
@@ -17,7 +18,7 @@ use crate::shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
 };
 
-/// Runs `entry` in `root` with no signals; setups are `readiness`.
+/// Runs `entry` in `root` with no signals and with `readiness` as the setups.
 pub(crate) async fn run_quietly(
     root: AbsoluteSystemPathBuf,
     entry: &MatrixEntry,
@@ -30,7 +31,8 @@ pub(crate) async fn run_quietly(
 }
 
 impl FixtureWorkspace {
-    /// Loads with both walks, and checks they agree and `verify_walks` says so.
+    /// Loads with both walks, and checks that they agree and that
+    /// `verify_walks` says so.
     pub(crate) async fn walks_agree(&self) -> Result<(), TestFailure> {
         let written = self.write_workspace()?;
         let shared = written
@@ -62,7 +64,8 @@ impl FixtureWorkspace {
         Ok(())
     }
 
-    /// Loads a workspace with no package manager, which only a skip allows.
+    /// Loads a workspace with no package manager, which only a skipped check
+    /// allows.
     pub(crate) async fn skips_manager_check(&self) -> Result<(), TestFailure> {
         let written = self.write_workspace()?;
         let manifest = r#"{"name":"root","private":true}"#;
@@ -80,7 +83,8 @@ impl FixtureWorkspace {
         assert!(skipped.is_ok(), "{skipped:?}");
         Ok(())
     }
-    /// Runs one shard per package in clones, then loads in a fresh clone.
+    /// Runs one shard per package in clones, then loads in a fresh clone and
+    /// checks that the cache holds every scripted task.
     pub(crate) async fn clones_fill_the_cache(
         &self,
     ) -> Result<(), TestFailure> {

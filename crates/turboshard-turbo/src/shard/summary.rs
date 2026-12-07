@@ -1,4 +1,5 @@
-//! Turbo's run summary file, read back into failed tasks.
+//! Reads turbo's run summary file from `.turbo/runs` back into tasks and their
+//! failures.
 
 mod exit_code;
 mod paths;

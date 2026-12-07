@@ -1,3 +1,5 @@
+//! An edit to one fixture package and where it lands.
+
 use std::fs;
 use std::path::Path;
 
@@ -9,19 +11,20 @@ use super::test_failure::TestFailure;
 /// An edit to one package's files.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(crate) struct WorkspaceEdit {
-    /// Which package, modulo the package count.
+    /// Which package, taken modulo the package count.
     package: u8,
-    /// Where in it.
+    /// Where in the package the edit lands.
     pub(crate) place: PlaceKind,
 }
 
 impl WorkspaceEdit {
-    /// The package the edit lands in, among `count`.
+    /// Returns the index of the package that the edit lands in, among `count`
+    /// packages.
     pub(crate) fn package_index(self, count: usize) -> usize {
         usize::from(self.package).checked_rem(count).unwrap_or(0)
     }
 
-    /// Applies the edit to the files under `root`, without committing it.
+    /// Applies the edit to the files under `root` without committing it.
     pub(crate) fn apply_to_root(
         self,
         root: &Path,

@@ -1,4 +1,4 @@
-//! Properties of running a shard: needs, errors and options.
+//! Properties of running a shard: the capabilities its gates ask for.
 
 mod needing;
 

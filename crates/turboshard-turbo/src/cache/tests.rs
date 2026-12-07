@@ -1,4 +1,5 @@
-//! Properties of cache lookups and of the stored plan and failed lists.
+//! Properties of cache lookups, artifact hashes and the plan and failed lists
+//! that the cache stores.
 
 mod connected_cache;
 mod failures;

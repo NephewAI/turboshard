@@ -1,3 +1,5 @@
+//! Where an edit to a fixture workspace lands.
+
 use bolero_generator::TypeGenerator;
 
 /// Where an edit lands.
@@ -5,6 +7,6 @@ use bolero_generator::TypeGenerator;
 pub(crate) enum PlaceKind {
     /// A file under `src`, which every task hashes.
     Input,
-    /// A file no task lists as an input.
+    /// A file that no task lists as an input.
     Outside,
 }

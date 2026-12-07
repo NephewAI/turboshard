@@ -1,4 +1,5 @@
-//! Task definitions as turbo.json writes them, and what the graph reads.
+//! Task definitions as `turbo.json` writes them, and what the loaded graph
+//! reads from them.
 
 mod kinds;
 mod layout;
@@ -17,23 +18,23 @@ use self::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
 use crate::tests::support::{TestFailure, WrittenWorkspace, block_on_case};
 
-/// The definition of the task `gen`, which `build` depends on.
+/// The definition of the task `gen`, which the task `build` depends on.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 struct TaskDefinitionCase {
-    /// Whether it is cached.
+    /// Whether the task's outputs are cached.
     caching: CachingChoice,
-    /// Its command override.
+    /// The task's `command` override in `turbo.json`.
     command: CommandChoice,
     /// Whether the package has a script by that name.
     defined: DefinedChoice,
-    /// Its own tag.
+    /// Whether the task lists a tag of its own.
     tags: TagChoice,
-    /// Its passed-through variable.
+    /// Whether the task passes an environment variable through.
     pass: PassChoice,
 }
 
 impl TaskDefinitionCase {
-    /// The key of `task` in the case's one package.
+    /// Returns the key of `task` in the case's one package.
     fn definition_key(package: &str, task: &str) -> TaskKey {
         TaskKey {
             package: PackageName::from(package),
@@ -41,21 +42,22 @@ impl TaskDefinitionCase {
         }
     }
 
-    /// The tags the definition lists.
+    /// Returns the tags that the definition lists.
     fn expected_tags(self) -> Vec<TaskTag> {
         let tagged = self.tags == TagChoice::Present;
         let tag = tagged.then(|| TaskTag::from(String::from("plain")));
         tag.into_iter().collect()
     }
 
-    /// The variables the definition passes through.
+    /// Returns the variables that the definition passes through.
     fn expected_passed(self) -> Vec<EnvVar> {
         let passed = self.pass == PassChoice::Present;
         let name = passed.then(|| EnvVar::from(String::from("PASSED_VAR")));
         name.into_iter().collect()
     }
 
-    /// Loads the workspace and checks the fields the definition decides.
+    /// Loads the workspace and checks the graph fields that the definition
+    /// decides.
     async fn check_definitions(self) -> Result<(), TestFailure> {
         let written = WrittenWorkspace::create_empty()?;
         let package = format!("d{}", written.case);

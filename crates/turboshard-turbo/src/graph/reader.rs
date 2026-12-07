@@ -1,4 +1,4 @@
-//! Reads a built run's tasks.
+//! Reads the tasks, hashes and package directories out of a built turbo run.
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -18,18 +18,20 @@ use super::to_task_key;
 use super::{LoadOptions, TaskGraph};
 use crate::TurboError;
 
-/// Reads a built run's tasks.
+/// The reader that turns a built turbo run into the planner's task graph.
 pub(super) struct RunReader<'a> {
-    /// The run.
+    /// The built turbo run to read from.
     run: &'a Run,
-    /// Every task's hash.
+    /// The hash and hash reason of every task, keyed by turbo's task id.
     hashes: Arc<HashMap<QueryTaskId, QueryTaskHash>>,
-    /// Which tasks the config lists and the diff affects.
+    /// The scope that says which tasks the config lists and which packages the
+    /// diff affects.
     scope: RunScope,
 }
 
 impl<'a> RunReader<'a> {
-    /// Hashes the run and resolves its affected scope.
+    /// Hashes the run's tasks and resolves the affected scope from the load
+    /// options.
     pub(super) async fn new(
         run: &'a Run,
         options: &LoadOptions,
@@ -41,7 +43,7 @@ impl<'a> RunReader<'a> {
         })
     }
 
-    /// The graph of every task in the run.
+    /// Builds the graph of every task in the run, ordered by task id.
     pub(super) fn read_graph(&self) -> Result<TaskGraph, TurboError> {
         let mut ids: Vec<(TaskKey, QueryTaskId)> = self
             .run
@@ -60,7 +62,8 @@ impl<'a> RunReader<'a> {
         })
     }
 
-    /// The planner's view of one task; `keys` are the run's, sorted.
+    /// Builds the planner's view of one task, where `keys` are the run's task
+    /// keys in sorted order.
     fn read_task(
         &self,
         key: &TaskKey,
@@ -96,7 +99,8 @@ impl<'a> RunReader<'a> {
         })
     }
 
-    /// The directory of each package that has tasks, `""` for the root.
+    /// Reads the directory of each package that has tasks, with an empty string
+    /// for the root.
     pub(super) fn read_package_dirs(&self) -> BTreeMap<PackageName, String> {
         let graph = self.run.pkg_dep_graph();
         let dir = |id: QueryTaskId| {
@@ -109,7 +113,7 @@ impl<'a> RunReader<'a> {
         self.run.task_ids().into_iter().filter_map(dir).collect()
     }
 
-    /// The positions of the tasks it waits for.
+    /// Finds the positions in `keys` of the tasks that this task waits for.
     fn find_dependency_positions(
         &self,
         id: &QueryTaskId,
@@ -123,7 +127,7 @@ impl<'a> RunReader<'a> {
         placed.map(TaskIndex).collect()
     }
 
-    /// Whether turbo would run a command for the task.
+    /// Reports whether turbo would run a package script for the task.
     fn find_script_presence(&self, id: &QueryTaskId) -> ScriptPresence {
         let task = TaskId::from_static(id.package.clone(), id.task.clone());
         let graph = self.run.pkg_dep_graph();

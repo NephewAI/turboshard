@@ -1,4 +1,5 @@
-//! A cache connected to one case's prefix of the shared server.
+//! Test support that connects a remote cache to one case's path prefix on the
+//! shared mock server.
 
 use std::sync::LazyLock;
 
@@ -9,21 +10,22 @@ use crate::cache::RemoteCache;
 use crate::settings::TurboSettings;
 use crate::tests::support::TestFailure;
 
-/// The server every case shares, each under its own path prefix.
+/// The one mock server that every case shares, with each case under its own
+/// path prefix.
 pub(super) static SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
 /// How long turbo may wait on the cache's server.
 #[derive(Debug, Clone, Copy, TypeGenerator)]
 pub(super) enum WaitLimit {
-    /// Turbo's own limits.
+    /// Turbo's own default timeouts apply.
     Default,
-    /// Zero seconds, which turbo reads as no limit.
+    /// The timeouts are zero seconds, which turbo reads as no limit.
     Unlimited,
 }
 
 impl WaitLimit {
-    /// The `TURBO_*` timeouts this limit sets.
+    /// Returns the `TURBO_*` timeout settings that this limit sets.
     fn as_settings(self) -> Vec<(&'static str, String)> {
         match self {
             Self::Default => Vec::new(),
@@ -35,16 +37,17 @@ impl WaitLimit {
     }
 }
 
-/// A cache connected to a case's prefix of the shared server.
+/// A remote cache connected to a case's path prefix on the shared mock server.
 pub(super) struct ConnectedCache {
-    /// The cache.
+    /// The connected remote cache.
     pub(super) cache: RemoteCache,
-    /// Its staging directory, which lives as long as the cache.
+    /// The cache's staging directory, which lives as long as the cache does.
     _dir: tempfile::TempDir,
 }
 
 impl ConnectedCache {
-    /// Connects to `prefix` on the shared server as a linked team.
+    /// Connects to `prefix` on the shared server as a team that is linked to
+    /// the cache.
     pub(super) fn connect_to(
         prefix: &str,
         limit: WaitLimit,

@@ -1,4 +1,4 @@
-//! The scheduler of one shard run.
+//! The scheduler of one shard run and its construction from a matrix entry.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, OnceLock};
@@ -11,28 +11,36 @@ use super::exports::ExportStore;
 use super::needs::TaskNeeds;
 use crate::scheduler::CapabilityReadiness;
 
-/// Orders ready tasks by planned seconds, gates them on setups, adds env.
+/// # Shard Scheduler
+///
+/// The scheduler of one shard run. It orders ready tasks by planned seconds,
+/// holds them until their setups finish, and adds environment variables.
 #[derive(derive_more::Debug)]
 pub struct ShardScheduler {
-    /// The entry's tasks.
+    /// The matrix entry's tasks, keyed by task id.
     pub(super) planned: BTreeMap<TaskKey, MatrixTask>,
-    /// The shard-level environment.
+    /// The environment variables that apply to every task of the shard.
     pub(super) shard_env: BTreeMap<EnvVar, Rendered>,
-    /// The setup capabilities the entry turns on.
+    /// The setup capabilities that the entry turns on.
     enabled: BTreeSet<CapName>,
-    /// What each task needs, within the shard's own, once the run is built.
+    /// What each task waits for, set once turbo's run is built and limited to
+    /// the capabilities the entry enables.
     pub(super) needs: OnceLock<TaskNeeds>,
-    /// Says when capabilities are ready.
+    /// The source that says when capabilities are ready.
     #[debug(skip)]
     pub(super) readiness: Arc<dyn CapabilityReadiness>,
-    /// What each task's setups exported.
+    /// The store of what each task's setups exported.
     pub(super) exports: Arc<ExportStore>,
-    /// The `PATH` the exports' directories go in front of.
+    /// The `PATH` value that the exported directories go in front of; `None`
+    /// means no inherited path.
     pub(super) inherited_path: Option<String>,
 }
 
 impl ShardScheduler {
-    /// The scheduler for `entry`, each task waiting on `readiness`.
+    /// # New Shard Scheduler
+    ///
+    /// Creates the scheduler for `entry`, with each task waiting on `readiness`
+    /// and `inherited_path` as the base `PATH`.
     pub fn new(
         entry: &MatrixEntry,
         readiness: Arc<dyn CapabilityReadiness>,
@@ -60,12 +68,16 @@ impl ShardScheduler {
         }
     }
 
-    /// Sets what each task waits for, once the run is built.
+    /// # Set Task Needs
+    ///
+    /// Sets what each task waits for, once turbo's run is built. Only the first
+    /// call takes effect.
     pub fn set_needs(&self, needs: &TaskNeeds) {
         self.needs.set(needs.restrict_to(&self.enabled)).ok();
     }
 
-    /// The planned seconds of a task: zero when the entry doesn't list it.
+    /// Returns the planned duration of a task in seconds, or zero when the
+    /// entry does not list it.
     pub(super) fn task_seconds(&self, key: &TaskKey) -> f64 {
         self.planned
             .get(key)

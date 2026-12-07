@@ -1,4 +1,5 @@
-//! The engine's scheduler hooks, implemented for the shard scheduler.
+//! Implements turbo's engine scheduler hooks for the shard scheduler: priority,
+//! task environment and the setup gate.
 
 use std::env::{join_paths, split_paths};
 
@@ -10,7 +11,8 @@ use super::shard::ShardScheduler;
 use crate::scheduler::SetupExports;
 
 impl ShardScheduler {
-    /// The `PATH` with the exported directories first, when any were.
+    /// Renders the `PATH` entry with the exported directories first, or `None`
+    /// when the setups exported none.
     fn render_path_entry(
         &self,
         exports: &SetupExports,

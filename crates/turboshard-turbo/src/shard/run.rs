@@ -1,4 +1,5 @@
-//! One matrix entry's turbo run.
+//! Builds and executes the single turbo run that covers one matrix entry's
+//! tasks.
 
 use std::sync::Arc;
 
@@ -21,21 +22,26 @@ use crate::scheduler::ShardScheduler;
 use crate::settings::RunSetup;
 use crate::shard::SummaryPaths;
 
+/// # Shard Turbo Run
+///
 /// One matrix entry, run as a single turbo run of exactly its tasks.
 #[derive(Debug)]
 pub struct ShardTurboRun<'a> {
-    /// The repository.
+    /// The repository root.
     root: AbsoluteSystemPathBuf,
-    /// The entry to run.
+    /// The matrix entry to run.
     entry: &'a MatrixEntry,
-    /// What the run needs beyond its entry.
+    /// The options that the run needs beyond its entry.
     options: ShardOptions,
-    /// Orders and gates the entry's tasks.
+    /// The scheduler that orders and gates the entry's tasks.
     scheduler: Arc<ShardScheduler>,
 }
 
 impl<'a> ShardTurboRun<'a> {
-    /// A run of `entry` in `root`, each task waiting on `readiness`.
+    /// # New Shard Run
+    ///
+    /// Creates a run of `entry` in the repository at `root`, with each task
+    /// waiting on `readiness`.
     pub fn new(
         root: AbsoluteSystemPathBuf,
         entry: &'a MatrixEntry,
@@ -55,7 +61,10 @@ impl<'a> ShardTurboRun<'a> {
         }
     }
 
-    /// Runs the entry's tasks in one turbo run and checks the hashes.
+    /// # Execute Shard Tasks
+    ///
+    /// Runs the entry's tasks in one turbo run, reads back turbo's run summary,
+    /// and checks the task hashes against the plan.
     pub async fn execute_tasks(
         self,
         signals: &ShardSignals,
@@ -74,7 +83,8 @@ impl<'a> ShardTurboRun<'a> {
         Ok(ShardOutcome::new(self.entry, exit, &summary))
     }
 
-    /// Turbo's run for exactly the entry's tasks.
+    /// Builds turbo's run for exactly the entry's tasks, with the entry's
+    /// concurrency and run summaries on.
     async fn build_turbo_run(
         &self,
         signals: &SignalHandler,
@@ -108,7 +118,7 @@ impl<'a> ShardTurboRun<'a> {
     }
 }
 
-/// Runs turbo, then reads whether a signal stopped it.
+/// Runs turbo to completion, then reads whether a signal stopped it.
 async fn run_turbo_to_exit(
     run: &Run,
     signals: &SignalHandler,

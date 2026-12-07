@@ -1,4 +1,5 @@
-//! The shard scheduler: orders ready tasks, gates them on setups, adds env.
+//! The scheduler that a shard's turbo run uses: it orders ready tasks, holds
+//! them until their setups finish, and adds environment variables.
 
 mod derivation;
 mod exports;

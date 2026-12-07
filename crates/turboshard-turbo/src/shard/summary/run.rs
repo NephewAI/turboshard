@@ -1,4 +1,5 @@
-//! A run summary file and the tasks in it.
+//! The model of a turbo run summary file: its tasks, how each executed and
+//! which failed.
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
@@ -6,37 +7,45 @@ use turboshard_plan::{TaskHash, TaskKey};
 
 use super::TaskExitCode;
 
-/// A turbo run summary file.
+/// # Turbo Run Summary
+///
+/// The parts of a turbo run summary file that turboshard reads.
 #[derive(Debug, Clone, Deserialize)]
 pub struct RunSummary {
     /// Every task of the run.
     pub tasks: Vec<SummaryTask>,
 }
 
-/// One task of the summary file.
+/// # Summary Task
+///
+/// One task of the run summary file.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "camelCase")]
 pub struct SummaryTask {
-    /// The task id.
+    /// The task's id, as `package#task`.
     pub task_id: TaskKey,
-    /// Turbo's hash for it.
+    /// The hash that turbo computed for the task; `None` when it has none.
     pub hash: Option<TaskHash>,
-    /// How it ran.
+    /// How the task ran; `None` when turbo recorded no execution.
     pub execution: Option<TaskExecution>,
 }
 
-/// How a task ran.
+/// # Task Execution
+///
+/// How a task ran, as the run summary records it.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, TypeGenerator)]
 #[serde(rename_all = "camelCase")]
 pub struct TaskExecution {
-    /// Its exit code, when it ran to one.
+    /// The exit code, when the task ran to one.
     pub exit_code: Option<TaskExitCode>,
-    /// Why it never ran, or was killed.
+    /// The reason the task never ran or was killed, when there is one.
     pub error: Option<String>,
 }
 
 impl RunSummary {
-    /// The failed tasks, by id.
+    /// # Failed Summary Tasks
+    ///
+    /// Returns the tasks that failed, ordered by task id.
     #[must_use]
     pub fn failed_tasks(&self) -> Vec<SummaryTask> {
         let mut failed: Vec<_> = self
@@ -51,7 +60,9 @@ impl RunSummary {
 }
 
 impl SummaryTask {
-    /// Whether the task failed, including one that never started.
+    /// # Task Failed
+    ///
+    /// Reports whether the task failed, which includes one that never started.
     #[must_use]
     pub fn has_failed(&self) -> bool {
         self.execution
@@ -59,13 +70,18 @@ impl SummaryTask {
             .is_some_and(|run| run.exit_code != Some(TaskExitCode(0)))
     }
 
-    /// Its exit code, when it ran to one.
+    /// # Task Exit Status
+    ///
+    /// Returns the exit code, when the task ran to one.
     #[must_use]
     pub fn exit_status(&self) -> Option<TaskExitCode> {
         self.execution.as_ref().and_then(|run| run.exit_code)
     }
 
-    /// Why it failed, or nothing when turbo gave no reason.
+    /// # Task Error Line
+    ///
+    /// Returns the reason the task failed, or an empty string when turbo gave
+    /// none.
     #[must_use]
     pub fn error_line(&self) -> String {
         self.execution

@@ -1,31 +1,40 @@
-//! The process's one remote-cache mock server, for tests of turbo's cache.
+//! A mock turbo remote cache server that tests share, with one instance per
+//! process.
 
 use std::sync::LazyLock;
 
-/// The mock every caller in the process shares.
+/// The one mock server that every caller in the process shares.
 static SHARED: LazyLock<CacheMock> = LazyLock::new(CacheMock::start_server);
 
-/// Turbo's remote cache, served from this process.
+/// # Mock Remote Cache Server
+///
+/// A turbo remote cache API served from this process on a local port, for
+/// tests.
 #[derive(Debug)]
 pub struct CacheMock {
-    /// The port it listens on.
+    /// The local TCP port the server listens on.
     port: u16,
 }
 
 impl CacheMock {
-    /// The mock of this process, started on first use.
+    /// # Shared Mock Instance
+    ///
+    /// Returns the mock server of this process, starting it on first use.
     #[must_use]
     pub fn shared_instance() -> &'static Self {
         &SHARED
     }
 
-    /// The `TURBO_API` value that reaches the mock.
+    /// # Mock API URL
+    ///
+    /// Returns the `TURBO_API` value that reaches the mock server.
     #[must_use]
     pub fn api_url(&self) -> String {
         format!("http://127.0.0.1:{}", self.port)
     }
 
-    /// Starts the server on its own thread and runtime, and waits for it.
+    /// Starts the server on its own thread and runtime, and waits until it
+    /// listens.
     fn start_server() -> Self {
         let port = turborepo_vercel_api_mock::request_open_port().unwrap_or(0);
         let (ready, listening) = std::sync::mpsc::channel();
