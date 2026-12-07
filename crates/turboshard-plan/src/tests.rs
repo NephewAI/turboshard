@@ -5,13 +5,13 @@ use bolero::check;
 
 use std::time::Duration;
 
-use crate::free_fleet::FreeRunners;
-use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
 use crate::names::PoolName;
 use crate::plan_note::PlanNote;
-use crate::plan_request::PlanRequest;
-use crate::shard_plan::ReportCount;
-use crate::shard_profile::TaskConcurrency;
+use crate::request::plan::PlanRequest;
+use crate::runners::fleet::FreeRunners;
+use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
+use crate::runners::profile::TaskConcurrency;
+use crate::shards::plan::ReportCount;
 use support::{TASK_SECONDS, capped_runners, formula_runners};
 
 #[test]

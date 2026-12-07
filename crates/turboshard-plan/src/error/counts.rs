@@ -7,7 +7,7 @@ use itertools::Itertools;
 use serde::Serialize;
 
 use crate::names::CapName;
-use crate::task::TaskKey;
+use crate::tasks::input::TaskKey;
 
 /// A task no pool can take, and what it needs.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, TypeGenerator)]

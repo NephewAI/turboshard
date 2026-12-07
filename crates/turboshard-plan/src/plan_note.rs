@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_with::{DurationSeconds, serde_as};
 
 use crate::names::{JobGroup, PoolName};
-use crate::runner_count::RunnerCount;
+use crate::runners::count::RunnerCount;
 
 /// A warning the plan carries.
 #[serde_as]

@@ -3,10 +3,10 @@
 use std::time::Duration;
 
 use super::TASK_SECONDS;
-use crate::max_runners::{MATRIX_LIMIT, MaxRunners};
-use crate::runner_count::RunnerCount;
-use crate::shard_plan::ReportCount;
-use crate::shard_profile::TaskConcurrency;
+use crate::runners::count::RunnerCount;
+use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
+use crate::runners::profile::TaskConcurrency;
+use crate::shards::plan::ReportCount;
 
 /// The runners the formula wants for tasks that each take this long.
 pub(crate) fn formula_runners(

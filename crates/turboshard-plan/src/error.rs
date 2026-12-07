@@ -4,13 +4,13 @@ use itertools::Itertools;
 
 mod counts;
 
-use crate::max_runners::MaxRunners;
 use crate::names::{
     CapName, EnvVar, InputText, JobGroup, OverlayName, PoolName, ReasonText,
     TemplateVariable,
 };
-use crate::shard_plan::ReportCount;
-use crate::task::{TaskIndex, TaskKey};
+use crate::runners::max::MaxRunners;
+use crate::shards::plan::ReportCount;
+use crate::tasks::input::{TaskIndex, TaskKey};
 
 pub use counts::UnservedTask;
 
