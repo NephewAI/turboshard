@@ -6,6 +6,16 @@ use serde_json::{Value, json};
 use super::support::CaseError;
 use crate::RawConfig;
 
+/// The types the schema defines by name.
+const NAMED_DEFS: [&str; 6] = [
+    "ActionRef",
+    "Capability",
+    "Capacity",
+    "MustBeTrue",
+    "Scalar",
+    "Step",
+];
+
 #[test]
 fn the_schema_names_and_requires_what_loading_does_and_stays_short() {
     check!()
@@ -18,9 +28,7 @@ fn the_schema_names_and_requires_what_loading_does_and_stays_short() {
                 .get("$defs")
                 .and_then(Value::as_object)
                 .ok_or(CaseError::Missing)?;
-            let named =
-                ["ActionRef", "Capability", "Capacity", "Scalar", "Step"];
-            assert!(named.iter().all(|name| defs.contains_key(*name)));
+            assert!(NAMED_DEFS.iter().all(|name| defs.contains_key(*name)));
             assert_eq!(
                 schema.pointer("/properties/pools/minProperties"),
                 Some(&json!(1))

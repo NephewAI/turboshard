@@ -9,19 +9,13 @@ use std::fmt;
 /// ```
 /// use turboshard_config::KeyPath;
 ///
-/// let path = KeyPath::from_root().with_key("pools").with_key("trx");
+/// let path = KeyPath::default().with_key("pools").with_key("trx");
 /// assert_eq!(path.to_string(), "pools.trx");
 /// ```
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct KeyPath(pub(super) Vec<String>);
 
 impl KeyPath {
-    /// The file's root.
-    #[must_use]
-    pub fn from_root() -> Self {
-        Self::default()
-    }
-
     /// This path and one more key; a list item is its index.
     #[must_use]
     pub fn with_key(&self, key: impl Into<String>) -> Self {

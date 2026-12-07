@@ -74,7 +74,7 @@ impl ConfigError {
         let said = SerdeMessage::from(error.inner().to_string().as_str());
         let at = source.key_span_at(&path);
         let suggestion = said.suggestion_text();
-        let message = if path == KeyPath::from_root() {
+        let message = if path == KeyPath::default() {
             said.message
         } else {
             format!("{path}: {}", said.message)

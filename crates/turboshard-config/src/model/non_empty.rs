@@ -51,3 +51,6 @@ where
         NonEmpty(self.0.keys().cloned().collect())
     }
 }
+
+#[cfg(test)]
+mod tests;

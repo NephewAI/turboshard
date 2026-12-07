@@ -63,7 +63,7 @@ impl SpanBuilder {
     /// Files a node: a mapping's key waits for its value, any other is placed.
     fn place_node(&mut self, at: CharSpan, scalar: Option<&str>) -> KeyPath {
         let placed = match self.stack.last_mut() {
-            None => Some((KeyPath::from_root(), at.clone())),
+            None => Some((KeyPath::default(), at.clone())),
             Some(Frame::Sequence(path, next)) => {
                 let item = path.with_key(next.to_string());
                 *next = next.saturating_add(1);

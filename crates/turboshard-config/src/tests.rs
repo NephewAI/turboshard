@@ -5,6 +5,7 @@ mod schema_agreement;
 mod schema_shapes;
 mod selecting;
 pub(crate) mod support;
+mod tag_names;
 
 use bolero::check;
 

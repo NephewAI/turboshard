@@ -108,3 +108,6 @@ fn merge_object_alternatives(schema: &mut Schema) {
         schema.insert("properties".to_owned(), merged.into());
     }
 }
+
+#[cfg(test)]
+mod tests;

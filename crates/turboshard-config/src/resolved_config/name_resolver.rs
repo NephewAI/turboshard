@@ -34,7 +34,7 @@ impl<'a> NameResolver<'a> {
 
     /// Runs every check.
     pub(super) fn check_names(&mut self) {
-        let root = KeyPath::from_root();
+        let root = KeyPath::default();
         self.check_pools(&root.with_key("pools"));
         self.check_profiles(&root.with_key("profiles"));
         self.check_tag_rules(&root.with_key("tags"));

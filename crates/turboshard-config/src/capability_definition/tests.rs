@@ -46,3 +46,26 @@ fn a_capability_is_a_host_alone_or_steps_with_its_own_keys() {
             assert_eq!(parsed.is_ok(), host_alone || steps, "{yaml:?}");
         });
 }
+
+#[test]
+fn a_capability_lists_the_steps_it_was_written_with_and_a_host_none() {
+    check!()
+        .with_generator(1..4usize)
+        .exhaustive()
+        .for_each(|count| {
+            let steps = vec!["{ run: x }"; *count].join(", ");
+            let run = serde_yaml_ng::from_str::<CapabilityDefinition>(
+                &format!("steps: [{steps}]"),
+            );
+            let host =
+                serde_yaml_ng::from_str::<CapabilityDefinition>("host: true");
+            assert_eq!(
+                run.map(|run| run.listed_steps().len()).ok(),
+                Some(*count)
+            );
+            assert_eq!(
+                host.map(|host| host.listed_steps().len()).ok(),
+                Some(0)
+            );
+        });
+}

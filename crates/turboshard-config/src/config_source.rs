@@ -32,7 +32,7 @@ impl ConfigSource {
     /// use turboshard_config::{ConfigSource, KeyPath};
     ///
     /// let source = ConfigSource::index_yaml("c.yml", "a: 1\nb: 2\n").unwrap();
-    /// let at = source.value_span_at(&KeyPath::from_root().with_key("b"));
+    /// let at = source.value_span_at(&KeyPath::default().with_key("b"));
     /// assert_eq!((at.offset(), at.len()), (8, 1));
     /// ```
     pub fn index_yaml(name: &str, text: &str) -> Result<Self, ConfigError> {
