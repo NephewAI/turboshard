@@ -61,8 +61,8 @@ only the crates it touches. Run these in order and fix each one before the next:
    scoping test, cargo-deny, rustdoc, and the workspace-dependency and pin
    checks
 
-`.github/workflows/mutants.yml` runs cargo-mutants on each pull request's diff
-and weekly on the full crates, so a missed mutant fails CI.
+`.github/workflows/mutants.yml` runs cargo-mutants on each pull request's diff,
+so a missed mutant fails CI. Run it by hand to mutate the full crates.
 
 Cargo's `dev` and `test` builds compile turboshard's own crates with Cranelift
 and every dependency with LLVM, as `codegen-backend` in the root `Cargo.toml`
@@ -122,6 +122,9 @@ Other commands that exist:
 - **Plain strings.** Strings and paths need no newtype. A text newtype exists
   only where building it checks something, such as a commit SHA's 40 hex
   digits.
+- **No scheduled workflows.** Nothing runs on a `schedule:` trigger. A job
+  not tied to a pull request or a release, such as the full mutation run or
+  turbo-follow, runs by hand through `workflow_dispatch`.
 - **The release need not rebuild bit for bit.** Wild links every build.
 
 ## Writing Rust

@@ -1,10 +1,8 @@
 name: Mutants
 on:
   pull_request:
-  schedule:
-    - cron: "23 4 * * 0"
   workflow_dispatch:
-# a new commit cancels the same pull request's run; scheduled runs all finish
+# a new commit cancels the same pull request's run; manual runs all finish
 concurrency:
   group: mutants-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}

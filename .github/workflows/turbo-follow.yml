@@ -1,7 +1,5 @@
 name: Follow turbo releases
 on:
-  schedule:
-    - cron: "17 6 * * *"
   workflow_dispatch:
 permissions:
   contents: write
