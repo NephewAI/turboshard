@@ -3,7 +3,9 @@
 
 use bolero::check;
 
-use super::support::{Failure, PlanCase, PlanWorkspace, StoreCacheState};
+use super::plan_workspaces::{
+    Failure, PlanCase, PlanWorkspace, StoreCacheState,
+};
 
 #[test]
 fn a_failed_store_warns_and_the_plan_still_succeeds() {

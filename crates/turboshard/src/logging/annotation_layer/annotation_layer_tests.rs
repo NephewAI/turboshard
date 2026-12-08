@@ -6,11 +6,11 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::raised::RaisedFields;
-use crate::lib_tests::support::CaptureBuffer;
-use crate::lib_tests::support::generate_log_levels;
+use crate::lib_tests::shared_mocks::CaptureBuffer;
+use crate::lib_tests::shared_mocks::generate_log_levels;
 use crate::logging::AnnotationLayer;
 use crate::logging::LoggingSetup;
-use crate::logging::logging_tests::support::CapturedOutput;
+use crate::logging::logging_tests::logging_captures::CapturedOutput;
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_setups::protocol::RunAnnotation;
 

@@ -8,7 +8,7 @@ use bolero::check;
 
 use self::dag::TaskDag;
 use self::layers::LayerCases;
-use crate::lib_tests::support::block_on_case;
+use crate::lib_tests::workspace_runs::block_on_case;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {

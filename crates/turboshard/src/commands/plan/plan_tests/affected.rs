@@ -6,7 +6,9 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::plan_workspaces::{
+    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 /// The tasks that a plan may hold and the tasks that it must hold.
 #[derive(Debug, Default)]

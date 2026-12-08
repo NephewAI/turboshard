@@ -5,11 +5,11 @@ use std::time::Duration;
 mod calls;
 mod groups;
 mod mixed;
+pub(super) mod mock_github;
 mod newest;
 mod paging;
 mod refusals;
 mod shifting;
-pub(super) mod support;
 mod transport;
 
 /// The listing of the workflow every case asks about, below its repository.

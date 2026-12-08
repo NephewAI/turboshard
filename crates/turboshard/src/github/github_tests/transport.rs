@@ -1,6 +1,6 @@
 //! What a client prints, and where the token goes on a redirect.
 
-use super::support::{
+use super::mock_github::{
     ApiCase, Failure, block_on_case, download_through_redirect,
 };
 use bolero::check;

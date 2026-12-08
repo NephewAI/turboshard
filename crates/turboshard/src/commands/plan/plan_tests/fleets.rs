@@ -10,7 +10,7 @@ use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
 
 use self::kinds::{FleetCredential, FleetReply, TestFleet};
-use super::support::{
+use super::plan_workspaces::{
     Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace, RUN_TOKEN,
 };
 

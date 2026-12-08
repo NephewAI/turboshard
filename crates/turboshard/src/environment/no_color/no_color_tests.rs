@@ -3,8 +3,8 @@
 use bolero::check;
 
 use crate::environment::{NoColor, ProcessEnvironment};
-use crate::lib_tests::support::CaseError;
-use crate::lib_tests::support::hosted_step_variables;
+use crate::lib_tests::shared_mocks::CaseError;
+use crate::lib_tests::shared_mocks::hosted_step_variables;
 
 #[test]
 fn no_color_asks_for_plain_text_only_when_it_is_set_and_not_empty() {

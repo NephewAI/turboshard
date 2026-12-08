@@ -14,7 +14,7 @@ use turboshard_plan::{
 };
 
 use super::recorder::ScheduleRecorder;
-use crate::lib_tests::support::build_timed_entry;
+use crate::lib_tests::workspace_runs::build_timed_entry;
 use crate::scheduler::{ShardScheduler, TaskNeeds};
 
 /// Whether a layer of the environment sets the variable `A`.

@@ -2,11 +2,11 @@
 
 mod broken;
 mod hosted;
-pub(super) mod support;
+pub(super) mod run_workspaces;
 
 use bolero::check;
 
-use self::support::{
+use self::run_workspaces::{
     CancelAnswer, FileEdit, GeneratedRepo, RunEvent, RunScenarios,
 };
 

@@ -4,7 +4,7 @@ mod needing;
 
 use bolero::check;
 
-use crate::lib_tests::support::{FixtureWorkspace, block_on_case};
+use crate::lib_tests::workspace_runs::{FixtureWorkspace, block_on_case};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn each_task_waits_for_its_own_and_its_prerequisites_needs() {

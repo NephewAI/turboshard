@@ -11,11 +11,13 @@ use super::client::HelperMode;
 use super::{ExprClient, ExprContext};
 use crate::InvalidSetupError;
 use crate::contexts::ExpressionHelper;
-use crate::lib_tests::support::{block_on_future, find_expression_helper};
+use crate::lib_tests::scratch_repository::{
+    block_on_future, find_expression_helper,
+};
 
 mod docs_file;
+mod expression_contexts;
 mod hashing;
-mod support;
 
 use docs_file::DocsFile;
 

@@ -6,7 +6,7 @@ use bolero::check;
 use tracing_subscriber::fmt::MakeWriter;
 
 use super::StoppingMakeWriter;
-use crate::lib_tests::support::CaptureBuffer;
+use crate::lib_tests::shared_mocks::CaptureBuffer;
 
 /// A writer that refuses every write.
 #[derive(Debug, Clone, Copy)]

@@ -10,7 +10,7 @@ use jiff::Timestamp;
 use serde_json::Value;
 
 use super::{RUNS, WORKFLOW};
-use crate::github::github_tests::support::{
+use crate::github::github_tests::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
@@ -100,7 +100,7 @@ impl ListedRun {
         let case = ApiCase::open_case()?;
         Self::serve_listing(runs, &case, false).await;
         Self::serve_listing(runs, &case, true).await;
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let found = github
             .recent_runs(
                 &Utf8PathBuf::from(WORKFLOW),

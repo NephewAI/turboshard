@@ -5,7 +5,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{
+use super::plan_workspaces::{
     Failure, FleetPlace, FleetServing, PlanCase, PlanSetup, PlanWorkspace,
     RUN_TOKEN,
 };

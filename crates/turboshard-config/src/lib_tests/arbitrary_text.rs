@@ -4,7 +4,7 @@
 use bolero::check;
 use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
 
-use super::support::CaseError;
+use super::config_cases::CaseError;
 use crate::LoadedConfig;
 
 #[test]

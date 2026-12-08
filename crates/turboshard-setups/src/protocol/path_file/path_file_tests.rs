@@ -1,11 +1,11 @@
 //! This module holds the properties of reading a path file, checked against a
 //! port of the runner's reader.
 
-mod support;
+mod path_file_parsing;
 
 use bolero::check;
 
-use self::support::parse_directories;
+use self::path_file_parsing::parse_directories;
 use super::PathFile;
 
 #[test]

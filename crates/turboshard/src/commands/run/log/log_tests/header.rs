@@ -5,8 +5,8 @@ use bolero::check;
 use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
 use super::super::RunLog;
-use crate::commands::run::run_tests::support::shard::list_shard_entry;
-use crate::lib_tests::support::StoppedBlocks;
+use crate::commands::run::run_tests::run_workspaces::shard::list_shard_entry;
+use crate::lib_tests::shared_mocks::StoppedBlocks;
 
 #[test]
 fn the_header_names_the_shard_its_tasks_and_its_concurrency() {

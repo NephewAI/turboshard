@@ -3,11 +3,11 @@
 use bolero::check;
 use turboshard_setups::SetupError;
 
-use super::support::{CaseError, FailingTask, RunFacts};
+use super::gate_summary_cases::{CaseError, FailingTask, RunFacts};
 use crate::commands::gate::io::WhyFailed;
 use crate::environment::ProcessEnvironment;
 use crate::github::NewestRuns;
-use crate::lib_tests::support::hosted_step_variables;
+use crate::lib_tests::shared_mocks::hosted_step_variables;
 use turboshard_setups::protocol::RunnerProtocol;
 
 #[test]

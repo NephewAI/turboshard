@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{
+use super::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
     make_runner_example, set_example_fields, take_first_example,
 };
@@ -22,7 +22,7 @@ impl GroupOrder {
     /// Builds an entry of the organization's group listing.
     fn example_group(id: u8, inherited: bool) -> Value {
         let groups =
-            take_first_example(support::RUNNER_GROUPS, "runner_groups");
+            take_first_example(mock_github::RUNNER_GROUPS, "runner_groups");
         let fields = [
             ("id", Value::from(id)),
             ("name", Value::from("shared")),
@@ -53,7 +53,7 @@ impl GroupOrder {
                 case.org_path(&format!("/actions/runner-groups/{id}/runners"));
             case.serve_body(&path, runners).await;
         }
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let org = case.repo_slug().owner;
         let group = "shared".to_owned();
         let found = github.runner_group_runners(&org, &group).await?;

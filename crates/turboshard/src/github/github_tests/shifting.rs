@@ -3,10 +3,10 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::paging::PagingCase;
-use super::support::{
+use super::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
 };
+use super::paging::PagingCase;
 use httpmock::Method;
 
 /// A list that shifts while it is read, where pages repeat items and totals
@@ -63,8 +63,10 @@ impl ShiftingPages {
     async fn check_no_repeats(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_ten_pages(&case).await;
-        let runners =
-            case.github_client(support::TOKEN)?.repo_runners().await?;
+        let runners = case
+            .github_client(mock_github::TOKEN)?
+            .repo_runners()
+            .await?;
         case.close_case().await;
         let names = list_labels(runners);
         let expected: Vec<_> = (0..names.len())

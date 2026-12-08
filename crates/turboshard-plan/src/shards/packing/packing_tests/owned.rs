@@ -4,7 +4,9 @@ use std::time::Duration;
 
 use bolero::check;
 
-use super::support::{PLAIN, fill_plain, pool_having, pools_of, to_millis};
+use super::packing_units::{
+    PLAIN, fill_plain, pool_having, pools_of, to_millis,
+};
 use crate::names::CapName;
 use crate::runners::capabilities::{CapabilityKind, CapabilitySet};
 use crate::runners::pool::RunnerPool;

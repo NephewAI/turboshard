@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
 use crate::github::fleet::{FleetSource, RunnerFleet};
-use crate::github::github_tests::support::{
+use crate::github::github_tests::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
     make_runner_example,
 };
@@ -32,7 +32,7 @@ impl TokenHolder {
     /// Returns the token's text.
     fn token_text(self) -> &'static str {
         match self {
-            Self::Run => support::TOKEN,
+            Self::Run => mock_github::TOKEN,
             Self::A => "token-a",
             Self::B => "token-b",
         }
@@ -93,8 +93,12 @@ impl TokenPlan {
             let group = case.org_path(GROUP_RUNNERS);
             case.serve_to(&group, who.token_text(), runners).await;
             let groups = case.org_path(GROUPS);
-            case.serve_to(&groups, who.token_text(), support::RUNNER_GROUPS)
-                .await;
+            case.serve_to(
+                &groups,
+                who.token_text(),
+                mock_github::RUNNER_GROUPS,
+            )
+            .await;
         }
     }
 
@@ -109,7 +113,7 @@ impl TokenPlan {
             .map(TokenPlan::fleet_for_plan)
             .enumerate();
         let deadline = Duration::from_secs(10);
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let answers = github.probe_fleets(fleets, deadline).await;
         case.close_case().await;
         for (index, plan) in plans.iter().enumerate() {

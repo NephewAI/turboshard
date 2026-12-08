@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::support::{OrderedCase, block_on_future};
+use super::scratch_repository::{OrderedCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_setup_that_reads_an_output_or_is_after_another_starts_after_it() {

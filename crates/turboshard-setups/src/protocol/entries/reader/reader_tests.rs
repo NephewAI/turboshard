@@ -1,11 +1,11 @@
 //! This module holds the properties of the entry reader, checked against a port
 //! of the runner's reader.
 
-mod support;
+mod file_command_parsing;
 
 use bolero::check;
 
-use self::support::{
+use self::file_command_parsing::{
     EntryPairs, FilePiece, LineEnding, build_dictionary, collect_pairs,
     parse_entries,
 };

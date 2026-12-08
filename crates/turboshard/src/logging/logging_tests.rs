@@ -2,20 +2,20 @@
 
 pub mod alarm;
 pub mod foreign;
+pub mod logging_captures;
 pub mod quiet;
 pub mod raise;
 pub mod severity;
-pub mod support;
 
 use bolero::check;
 
 use self::alarm::AlarmLevel;
+use self::logging_captures::CapturedOutput;
 use self::severity::EventSeverity;
-use self::support::CapturedOutput;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
 use crate::environment::NoColor;
-use crate::lib_tests::support::StoppedBlocks;
-use crate::lib_tests::support::generate_log_levels;
+use crate::lib_tests::shared_mocks::StoppedBlocks;
+use crate::lib_tests::shared_mocks::generate_log_levels;
 use tracing_subscriber::filter::LevelFilter;
 
 #[test]

@@ -4,7 +4,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{
+use super::plan_workspaces::{
     CONFIG, Failure, PlanCase, PlanFailure, PlanSetup, PlanWorkspace,
 };
 

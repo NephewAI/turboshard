@@ -4,7 +4,7 @@ use bolero::check;
 
 use super::*;
 use crate::names::CapName;
-use support::ShardFacts;
+use shard_facts::ShardFacts;
 
 #[test]
 fn a_capability_variable_renders_whether_the_shard_needs_or_has_it() {

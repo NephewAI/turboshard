@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::support::{DebugVars, block_on_future};
+use super::scratch_repository::{DebugVars, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn debug_output_counts_the_variables_and_names_the_types() {

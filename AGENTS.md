@@ -206,7 +206,7 @@ Other commands that exist:
   or a mirror type by hand.
 - **Placement.** `foo_tests.rs` inside `foo/`, beside its helpers in
   `foo/foo_tests/`; a crate root's are `lib_tests.rs` and `lib_tests/`.
-  Shared code goes in `support.rs`.
+  Shared test code lives in a file named for what it provides.
   Every crate needs at least one test.
 - **No process state.** Tests never read or change the environment or the
   working directory.

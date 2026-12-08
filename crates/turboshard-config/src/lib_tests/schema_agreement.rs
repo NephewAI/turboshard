@@ -5,7 +5,7 @@ use std::sync::LazyLock;
 
 use bolero::check;
 
-use super::support::{CaseError, build_base_config};
+use super::config_cases::{CaseError, build_base_config};
 use crate::RawConfig;
 
 /// The config's JSON Schema, compiled into a validator.

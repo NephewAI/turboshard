@@ -5,7 +5,7 @@ use bolero::{check, one_value_of};
 
 use super::{ConfigSource, KeyPath};
 use crate::RawConfig;
-use crate::lib_tests::support::CaseError;
+use crate::lib_tests::config_cases::CaseError;
 
 #[test]
 fn every_key_path_starts_at_its_own_key_inside_its_parent() {

@@ -7,7 +7,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use turboshard_plan::{CapName, PlanError, PoolName};
 
-use super::support::{TagSite, find_tag_problem};
+use super::refused_tags::{TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;
 
 /// A misspelling of a name that the config knows.

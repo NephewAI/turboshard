@@ -2,18 +2,18 @@
 //! generated configs.
 
 mod arbitrary_text;
+pub(crate) mod config_cases;
 mod loading;
 mod overlay_rendering;
 mod overlays;
 mod schema_agreement;
 mod schema_shapes;
 mod selecting;
-pub(crate) mod support;
 mod tag_names;
 
 use bolero::check;
 
-use self::support::CaseError;
+use self::config_cases::CaseError;
 use super::{ConfigError, LoadedConfig, RawConfig};
 
 #[test]

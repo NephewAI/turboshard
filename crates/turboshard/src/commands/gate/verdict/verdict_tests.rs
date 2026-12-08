@@ -5,11 +5,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use bolero::check;
 
 use super::*;
-use crate::commands::commands_tests::support::mock::run_case_on_runtime;
-use crate::commands::gate::gate_tests::support::{
+use crate::commands::commands_tests::command_cases::mock::run_case_on_runtime;
+use crate::commands::gate::gate_tests::gate_verdict_cases::{
     FourJobResults, apply_verdict_rules,
 };
-use crate::lib_tests::support::{CaptureBuffer, StoppedBlocks};
+use crate::lib_tests::shared_mocks::{CaptureBuffer, StoppedBlocks};
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 

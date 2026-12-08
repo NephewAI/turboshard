@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::support::{GroupedLog, StepSummaries, block_on_future};
+use super::scratch_repository::{GroupedLog, StepSummaries, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_steps_summary_is_appended_to_the_real_one_unchanged() {

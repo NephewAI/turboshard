@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 use serde_json::Value;
 
-use super::support::{
+use super::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
     make_runner_example,
 };
@@ -70,8 +70,10 @@ impl PagingCase {
     async fn check_every_runner(&self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
         self.serve_pages(&case).await;
-        let runners =
-            case.github_client(support::TOKEN)?.repo_runners().await?;
+        let runners = case
+            .github_client(mock_github::TOKEN)?
+            .repo_runners()
+            .await?;
         case.close_case().await;
         let names = list_labels(runners);
         let expected: Vec<_> = (0..self.total_runners())

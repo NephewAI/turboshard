@@ -9,7 +9,7 @@ use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
 use super::recorder::ScheduleRecorder;
-use crate::lib_tests::support::build_timed_entry;
+use crate::lib_tests::workspace_runs::build_timed_entry;
 use crate::scheduler::ShardScheduler;
 
 /// One task of a generated graph.

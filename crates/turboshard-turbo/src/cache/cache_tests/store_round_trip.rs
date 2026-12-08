@@ -6,7 +6,7 @@ use turboshard_plan::ShardName;
 
 use crate::TurboError;
 use crate::cache::{FailedRecord, RemoteCache, RunKey};
-use crate::lib_tests::support::{TestFailure, WrittenWorkspace};
+use crate::lib_tests::workspace_runs::{TestFailure, WrittenWorkspace};
 use turboshard_plan::RunAttempt;
 
 /// A plan and a failed list to store under a run key and a shard.

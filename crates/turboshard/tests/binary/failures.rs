@@ -2,7 +2,7 @@
 
 use bolero::{check, produce};
 
-use super::support::{
+use super::binary_runner::{
     github_variables, make_variable, read_commands, run_binary,
 };
 

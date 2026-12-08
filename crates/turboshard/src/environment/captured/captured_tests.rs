@@ -6,7 +6,7 @@ use tracing_subscriber::filter::LevelFilter;
 use super::super::known::KnownVar;
 use super::CapturedVars;
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::support::{GITHUB, hosted_step_variables};
+use crate::lib_tests::shared_mocks::{GITHUB, hosted_step_variables};
 
 /// Whether a variable's parser accepts some text.
 type TextAcceptor = fn(&str) -> bool;

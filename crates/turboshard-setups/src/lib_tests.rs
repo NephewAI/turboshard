@@ -16,5 +16,5 @@ mod posts;
 mod protocol;
 mod provided;
 mod remote;
+pub(crate) mod scratch_repository;
 mod steps;
-pub(crate) mod support;

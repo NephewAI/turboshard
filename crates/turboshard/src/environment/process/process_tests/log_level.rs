@@ -4,7 +4,9 @@ use bolero::{check, produce};
 use tracing_subscriber::filter::LevelFilter;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::support::{generate_log_levels, hosted_step_variables};
+use crate::lib_tests::shared_mocks::{
+    generate_log_levels, hosted_step_variables,
+};
 
 #[test]
 fn the_log_level_is_turboshard_log_else_debug_under_runner_debug_else_warn() {

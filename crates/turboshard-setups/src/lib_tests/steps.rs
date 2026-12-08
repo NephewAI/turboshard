@@ -3,7 +3,9 @@
 
 use bolero::check;
 
-use super::support::{TolerantSetup, VanishedFiles, block_on_future};
+use super::scratch_repository::{
+    TolerantSetup, VanishedFiles, block_on_future,
+};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_step_is_skipped_by_its_if_and_its_failure_counts_unless_tolerated() {

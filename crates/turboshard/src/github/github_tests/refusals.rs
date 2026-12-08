@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 
 use super::PATIENT;
-use super::support::{self, ApiCase, Failure, block_on_case};
+use super::mock_github::{self, ApiCase, Failure, block_on_case};
 use turboshard_plan::RunId;
 
 /// A refusal that the mock GitHub answers with on every try.
@@ -28,7 +28,7 @@ impl RefusalCase {
         let case = ApiCase::open_case()?;
         let path = case.repo_path("/actions/runs/7");
         let refused = case.serve_refusal(Method::GET, &path, self.status).await;
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let answer = github.workflow_run(RunId(7), PATIENT).await;
         let tries = if self.is_retried() { 4 } else { 1 };
         assert_eq!(refused.calls_async().await, tries);

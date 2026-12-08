@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
 /// How the search for the earlier run's plan, which weighs the tasks, turns
 /// out.

@@ -8,7 +8,7 @@ use httpmock::Method;
 use turboshard_plan::{RunAttempt, RunId};
 
 use super::PATIENT;
-use super::support::{self, ApiCase, Failure, block_on_case};
+use super::mock_github::{self, ApiCase, Failure, block_on_case};
 use crate::github::GitHubError;
 
 /// A call about one workflow run.
@@ -39,7 +39,7 @@ impl SingleCall {
         case.add_route(Method::GET, &base, |when, then| {
             when.header("user-agent", agent)
                 .header("x-github-api-version", "2022-11-28");
-            then.status(200).body(support::WORKFLOW_RUN);
+            then.status(200).body(mock_github::WORKFLOW_RUN);
         })
         .await;
         case.add_route(Method::POST, &cancel, |when, then| {
@@ -53,7 +53,7 @@ impl SingleCall {
     /// Makes the call against a server that answers as GitHub's examples do.
     async fn check_single_call(self) -> Result<(), Failure> {
         let case = ApiCase::open_case()?;
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let run = Self::RUN;
         self.serve_run_and_cancel(&case).await;
         match self {
@@ -100,9 +100,9 @@ impl ApiCall {
             }
             Self::RepoZipball => (Method::GET, case.repo_path("/zipball/abc")),
         };
-        case.serve_slowly(method, &path, stall, support::WORKFLOW_RUN)
+        case.serve_slowly(method, &path, stall, mock_github::WORKFLOW_RUN)
             .await;
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let at = "abc".to_owned();
         let failed = match self {
             Self::Read => github.workflow_run(RunId(1), deadline).await.err(),

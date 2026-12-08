@@ -2,7 +2,7 @@
 
 use bolero::{TypeGenerator, check};
 
-use super::support::CaseError;
+use super::config_cases::CaseError;
 use crate::LoadedConfig;
 
 /// The kind of definition that a tag names.

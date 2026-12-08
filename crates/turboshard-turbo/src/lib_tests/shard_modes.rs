@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::support::{FixtureWorkspace, block_on_case};
+use super::workspace_runs::{FixtureWorkspace, block_on_case};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_task_stops_only_the_tasks_that_depend_on_it() {

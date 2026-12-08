@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::{BUDGET, RUNS, WORKFLOW};
 use crate::github::GitHubError;
-use crate::github::github_tests::support::{
+use crate::github::github_tests::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };
@@ -102,7 +102,7 @@ impl OutageCase {
         let case = ApiCase::open_case()?;
         self.serve_listing(self.pushed, 1, &case, false).await;
         self.serve_listing(self.queued, 3, &case, true).await;
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let workflow = Utf8PathBuf::from(WORKFLOW);
         let main = "main".to_owned();
         let found = github.recent_runs(&workflow, &main, BUDGET).await;

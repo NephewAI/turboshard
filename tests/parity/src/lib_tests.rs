@@ -4,11 +4,11 @@ use bolero::check;
 
 use super::*;
 
-mod support;
+mod corpus_repositories;
 
 #[test]
 fn the_shared_walk_matches_the_disk_walk_for_every_corpus_key() {
-    let cases = support::build_corpus();
+    let cases = corpus_repositories::build_corpus();
     check!()
         .with_generator(0..cases.len())
         .exhaustive()
@@ -19,7 +19,7 @@ fn the_shared_walk_matches_the_disk_walk_for_every_corpus_key() {
 
 #[test]
 fn task_hashes_are_the_same_through_both_walks_for_every_corpus_case() {
-    let cases = support::build_corpus();
+    let cases = corpus_repositories::build_corpus();
     check!()
         .with_generator(0..cases.len())
         .exhaustive()

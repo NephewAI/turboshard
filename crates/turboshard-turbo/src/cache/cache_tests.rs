@@ -15,7 +15,7 @@ use turboshard_plan::ShardName;
 use self::lookup_cases::LookupCases;
 use self::store_round_trip::StoreRoundTrip;
 use super::{CacheLookup, RunKey};
-use crate::lib_tests::support::block_on_case;
+use crate::lib_tests::workspace_runs::block_on_case;
 use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 #[tokio::test(flavor = "multi_thread")]

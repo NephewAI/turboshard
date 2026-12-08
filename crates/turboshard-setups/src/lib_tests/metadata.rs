@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::support::ActionMetadata;
+use super::scratch_repository::ActionMetadata;
 
 #[test]
 fn an_actions_metadata_is_unreadable_invalid_or_read() {

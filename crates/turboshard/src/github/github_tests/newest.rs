@@ -4,7 +4,7 @@ use bolero::{check, one_value_of};
 use httpmock::{Method, Mock};
 use serde_json::Value;
 
-use super::support::{
+use super::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};
@@ -48,7 +48,7 @@ impl NewestCase {
             ..RunQuery::default()
         };
         let runs = case
-            .github_client(support::TOKEN)?
+            .github_client(mock_github::TOKEN)?
             .workflow_runs(&query)
             .await?;
         let pages = usize::from(self.0).div_ceil(100);

@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use bolero::check;
 use turboshard_plan::JobGroup;
 
-use super::support::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
 
 #[test]
 fn the_outputs_and_summary_follow_the_planned_tasks_and_groups() {

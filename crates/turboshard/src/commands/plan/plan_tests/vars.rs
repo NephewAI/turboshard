@@ -3,7 +3,9 @@
 
 use bolero::check;
 
-use super::support::{CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::plan_workspaces::{
+    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 #[test]
 fn a_template_variable_the_vars_input_lacks_fails_the_plan_as_missing() {

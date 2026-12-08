@@ -1,17 +1,17 @@
 //! Properties of the gate's failure summary and newer-run lookup.
 
+mod gate_summary_cases;
 mod reported;
-mod support;
 
 use std::collections::BTreeSet;
 
 use bolero::check;
 use bolero_generator::produce;
 
-use self::support::{
+use self::gate_summary_cases::{
     CaseError, RunFixture, RunListing, StepFixture, judge_cancelled_jobs,
 };
-use crate::commands::commands_tests::support::mock::MockCase;
+use crate::commands::commands_tests::command_cases::mock::MockCase;
 use crate::commands::gate::JobCount;
 use crate::commands::gate::verdict::GateVerdict;
 

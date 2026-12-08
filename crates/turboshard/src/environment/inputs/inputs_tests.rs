@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 
 use super::{ActionInputs, JsonInput};
-use crate::lib_tests::support::CaseError;
+use crate::lib_tests::shared_mocks::CaseError;
 
 /// A command's inputs, declared the way a real command declares them.
 #[derive(Debug, Clone, PartialEq, Deserialize, TypeGenerator)]

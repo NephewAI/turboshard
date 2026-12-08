@@ -7,7 +7,7 @@ use bolero::check;
 use super::tokens::{TokenKind, TokenPlan};
 use super::{GROUPS, REPO_RUNNERS};
 use crate::github::github_tests::PATIENT;
-use crate::github::github_tests::support::{
+use crate::github::github_tests::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer,
     make_runner_example,
 };
@@ -42,7 +42,7 @@ impl TokenKind {
             token: None,
         };
         let deadline = stall.map_or(PATIENT, |_| SHORT);
-        let github = case.github_client(support::TOKEN)?;
+        let github = case.github_client(mock_github::TOKEN)?;
         let mut answers = github
             .probe_fleets([(0, plan.fleet_for_plan())], deadline)
             .await;

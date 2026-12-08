@@ -5,7 +5,7 @@ use std::time::Duration;
 use bolero_generator::{TypeGenerator, produce};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
-use crate::commands::plan::plan_tests::support::{
+use crate::commands::plan::plan_tests::plan_workspaces::{
     FleetPlace, FleetServing, ListedRunner, RunnerLabel,
 };
 

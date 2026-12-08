@@ -11,7 +11,7 @@ use turboshard_plan::{
     TemplateVars, VarValue,
 };
 
-use super::support::CaseError;
+use super::config_cases::CaseError;
 use crate::RawConfig;
 
 /// The names of user variables, one for each place in a config where a template

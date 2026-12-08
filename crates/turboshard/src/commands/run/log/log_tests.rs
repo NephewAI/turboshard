@@ -7,7 +7,7 @@ use bolero::check;
 use turboshard_plan::TaskKey;
 
 use super::*;
-use crate::lib_tests::support::StoppedBlocks;
+use crate::lib_tests::shared_mocks::StoppedBlocks;
 use turboshard_turbo::TaskExecution;
 use turboshard_turbo::TaskExitCode;
 

@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::support::{
+use super::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields, set_head_repository,
 };
@@ -73,7 +73,7 @@ impl MixedRuns {
             ..RunQuery::default()
         };
         let found = case
-            .github_client(support::TOKEN)?
+            .github_client(mock_github::TOKEN)?
             .workflow_runs(&query)
             .await?;
         let found: Vec<_> = found.into_iter().map(|run| run.id.0).collect();
