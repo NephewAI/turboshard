@@ -9,7 +9,8 @@ use turboshard_plan::TaskKey;
 
 use super::helpers::{
     EditPlace, FAILING_BUILD, FAILING_TEST, GitClone, NoSetups, PASSING,
-    PackageSpec, SCRIPTLESS, WrittenWorkspace, build_hashed_entry, run_quietly,
+    PackageSpec, SCRIPTLESS, WrittenWorkspace, build_fan_in, build_hashed_entry,
+    run_quietly,
 };
 use crate::TurboError;
 use crate::shard::{ShardExit, ShardSignals};
@@ -141,7 +142,7 @@ async fn a_shard_signalled_before_its_end_exits_interrupted(
 
 #[rstest]
 #[case::single(vec![PASSING])]
-#[case::fan_in(vec![PASSING, PASSING, PASSING.with_dependencies(&[0, 1])])]
+#[case::fan_in(build_fan_in())]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_shard_that_names_an_undefined_task_fails_to_run(
     #[case] packages: Vec<PackageSpec>,
