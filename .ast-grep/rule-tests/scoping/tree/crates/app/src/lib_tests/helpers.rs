@@ -1,3 +1,0 @@
-//! Helpers.
-
-mod example;

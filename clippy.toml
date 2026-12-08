@@ -14,3 +14,7 @@ disallowed-methods = [
   # Wait for the event itself; see the no-sleep rule.
   "std::thread::sleep"
 ]
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-indexing-slicing-in-tests = true

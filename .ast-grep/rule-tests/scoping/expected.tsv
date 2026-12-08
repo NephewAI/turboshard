@@ -9,4 +9,4 @@ crates/app/tests/it.rs	no-env-reads
 crates/turboshard/src/lib.rs	no-env-reads
 tests/parity/src/lib.rs	no-sleep
 tests/parity/src/lib.rs	no-top-level-functions
-crates/app/src/lib_tests/example.rs	test-files-hold-only-tests
+crates/turboshard-plan/src/lib_tests.rs	tests-use-bolero

@@ -152,15 +152,18 @@ Other commands that exist:
 - **Banned constructs.** No `as` casts, `transmute`, `Any`, maps keyed by
   strings, matching on string literals, `pub` free functions, sleeps,
   `unwrap`, `expect`, `panic!` or indexing. `pub(crate)` and private free
-  functions stay allowed, and the complexity limits bound them.
-- **Pipelines.** Write control flow as chains, in tests too:
+  functions stay allowed, and the complexity limits bound them. Test code can
+  use `unwrap`, `expect`, `panic!` and indexing, and `clippy.toml` allows them
+  there.
+- **Pipelines.** Write control flow as chains outside tests:
   - iterator adapters, not `for`, `while` or `loop`;
   - `?`, `map`, `and_then`, `ok_or_else` and `map_err`, not nested `match`
     or early returns;
   - a builder or `with_*` chain, not a value assembled in steps.
 
   Keep a loop only where a chain reads worse, such as a work-list walk or
-  awaits in sequence. Do not `collect` between stages without need.
+  awaits in sequence. Do not `collect` between stages without need. Tests can
+  use plain `for` loops, early returns and values built in steps.
 
 - **Names.** A function or type name has two or more words and says what
   the item does or is: `RunnerTally`, not `Tally`. A function name starts
@@ -173,7 +176,10 @@ Other commands that exist:
   environment and arguments. Everything else takes values as parameters.
 - **Errors.** Library crates define `thiserror` types, and commands and main
   carry them up as eyre::Report, which color-eyre prints. Never use anyhow.
-- **Docs.** Every item, field and module has a doc comment. A public type or
+- **Docs.** Every item, field and module has a doc comment, except in test
+  code. Clippy's `missing_docs_in_private_items` skips test code, so a test
+  file keeps a one-line module doc, and a helper gets a doc only when its name
+  does not say what it does. A public type or
   function opens with a `# Title` heading that names it more specifically than
   its identifier, then a plain description of what it is or does. The
   description can run several lines when it needs to, but every line must be
@@ -198,34 +204,54 @@ Other commands that exist:
 
 ## Tests
 
-- **Properties first.** Write the property from the design and watch it fail
-  before you write the code.
-- **bolero for every test.** Each `#[test]` calls `check!()`. A single example
-  is a doc test. A small input space gets a bounded type and `.exhaustive()`.
+- **Two kinds of test.** Pure logic with a real input space gets a bolero
+  property. A scenario against mock GitHub, a git repository, a spawned turbo,
+  node or bash, or the binary gets an `rstest` case table. Write the test from
+  the design and watch it fail before you write the code.
+- **bolero for pure logic.** The planner (`turboshard-plan`), config parsing
+  and validation (`turboshard-config`), the protocol and text parsers,
+  expression scanning and `FromStr` or `TryFrom` parsers check properties.
+  In the planner and config crates, each `#[test]` calls `check!()`, and the
+  `tests-use-bolero` rule enforces it. A single example is a doc test. A small
+  input space gets a bounded type and `.exhaustive()`.
 - **Derive generators.** Derive `TypeGenerator`, and never write a generator
   or a mirror type by hand.
+- **rstest for scenarios.** One `#[rstest]` function holds the steps of a
+  scenario. Each named `#[case::reason(...)]` row holds what varies, so the
+  table lists the scenarios. Nextest runs, filters and retries each row as its
+  own test. Share setup through `#[fixture]` functions. A row that arranges
+  the scenario takes a closure, with its parameter types spelled out. Do not
+  generate a scenario with bolero. Do not give a table an enum and a `match`
+  when a row can state the value.
+- **insta for large output.** Assert a plan report, matrix JSON, a log or an
+  error with `insta::assert_snapshot!` when the text is the point. A
+  comparison helper would only copy it. Pass a snapshot name when several
+  cases share a function, because rstest cases share the function's name.
+  Keep run-specific values, such as hashes and case numbers, out of the text.
+  Assert small values directly in the case table.
+- **Test code is plain.** Tests can use `unwrap`, `expect`, `for` loops and
+  plain asserts. A helper can build and return a value anywhere.
 - **Placement.** `foo_tests.rs` inside `foo/`, with its test modules in
   `foo/foo_tests/`; a crate root's are `lib_tests.rs` and `lib_tests/`.
-  Test support lives in `helpers/` under the tests it serves, one concept per
-  file named for what it provides: `foo_tests/helpers/<name>.rs`, and
-  `lib_tests/helpers/` for what the whole crate shares. The `helpers` folder is
-  the only place where test code can build and return a value. Every crate needs at
-  least one test.
+  Test support shared by several test files lives in `helpers/` under the
+  tests it serves, one concept per file named for what it provides:
+  `foo_tests/helpers/<name>.rs`, and `lib_tests/helpers/` for what the whole
+  crate shares. Every crate needs at least one test.
 - **No process state.** Tests never read or change the environment or the
   working directory.
 - **One mock server per process**, each case under its own path prefix,
   playing recorded responses.
 - **Coverage.** Each crate's own tests and doc tests run every line. An
   uncovered branch that cannot happen is a type to fix, not a test to add.
-- **Break it.** Before you call a property done, change the code it covers
-  and see it fail.
+- **Break it.** Before you call a test done, change the code it covers and see
+  it fail. `cargo-mutants` does the same for a whole diff.
 
 ## Final audit
 
 Before you report back, start one review per question:
 
-- Can a property get simpler: smaller generated types, fewer branches, or a
-  merge with another?
+- Can a test get simpler: smaller generated types, fewer branches, fewer
+  rows, or a merge with another?
 - Can the code get simpler: less indirection, fewer layers, an existing
   helper?
 - Does the diff copy or allocate without need?

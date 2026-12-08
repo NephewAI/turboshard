@@ -3,12 +3,13 @@ id: tests-use-bolero
 language: rust
 severity: error
 message: >
-  Test functions check properties with bolero's check!. Write a single example
-  as a doc test on the item it shows instead.
+  Tests in the planner and config crates check properties with bolero's check!.
+  Write a single example as a doc test on the item it shows instead.
 note: >
-  This covers #[test], #[tokio::test] and any other test attribute. A doc test
-  is a code fence in a doc comment's examples section, and the doctest check
-  runs it.
+  This covers #[test], #[tokio::test] and any other test attribute. The other
+  crates test scenarios with rstest cases and fixtures, and need no check!. A
+  doc test is a code fence in a doc comment's examples section, and the doctest
+  check runs it.
 rule:
   kind: function_item
   follows:
@@ -25,4 +26,6 @@ rule:
       stopBy: end
       kind: macro_invocation
       regex: "^(bolero::)?check!"
-files: ["crates/**", "tests/parity/**"]
+files:
+  - "crates/turboshard-plan/**"
+  - "crates/turboshard-config/**"

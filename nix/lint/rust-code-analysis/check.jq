@@ -1,10 +1,12 @@
 # Lists functions, impls and files over the thresholds passed in $limits,
-# as tab-separated fields.
+# as tab-separated fields. Test files keep the limits on each function but not
+# on how many functions and lines a file or impl holds.
 def over($metric; $value; $limit):
   select($value > $limit)
   | [$metric, ($value | if . == floor then floor else . end), $limit];
 
 . as $unit
+| ($unit.name | test("_tests\\.rs$|/_tests/|_tests/|/tests/")) as $is_test
 | (
     (.. | objects | select(.kind? == "function")) as $fn
     | (
@@ -28,7 +30,8 @@ def over($metric; $value; $limit):
     | ["\($unit.name):\($fn.start_line)", $fn.name] + .
   ),
   (
-    (.. | objects | select(.kind? == "impl" or .kind? == "trait")) as $block
+    select($is_test | not)
+    | (.. | objects | select(.kind? == "impl" or .kind? == "trait")) as $block
     | over(
         "methods";
         [$block.spaces[] | select(.kind == "function")] | length;
@@ -45,15 +48,17 @@ def over($metric; $value; $limit):
     | [$unit.name, "file"] + .
   ),
   (
-    over(
-      "functions per file";
-      $unit.metrics.nom.functions;
-      $limits.functionsPerFile
-    )
+    select($is_test | not)
+    | over(
+        "functions per file";
+        $unit.metrics.nom.functions;
+        $limits.functionsPerFile
+      )
     | [$unit.name, "file"] + .
   ),
   (
-    over("code lines per file"; $unit.metrics.loc.ploc; $limits.linesPerFile)
+    select($is_test | not)
+    | over("code lines per file"; $unit.metrics.loc.ploc; $limits.linesPerFile)
     | [$unit.name, "file"] + .
   )
 | @tsv
