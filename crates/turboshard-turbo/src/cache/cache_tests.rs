@@ -1,28 +1,14 @@
-//! Properties of cache lookups, artifact hashes and the plan and failed lists
-//! that the cache stores.
+//! Properties of cache lookups and artifact hashes, and the scenarios that talk
+//! to a mock cache server.
 
-mod failures;
 mod helpers;
+mod lookups;
+mod stores;
 
 use bolero::check;
-use turboshard_plan::ShardName;
+use turboshard_plan::{CacheState, RunAttempt, RunId, ShardName};
 
-use self::helpers::lookup_cases::LookupCases;
-use self::helpers::store_round_trip::StoreRoundTrip;
 use super::{CacheLookup, RunKey};
-use crate::lib_tests::helpers::block_on_case;
-use turboshard_plan::{CacheState, RunAttempt, RunId};
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_query_sends_batches_of_at_most_100_and_answers_every_hash_once() {
-    check!()
-        .with_type::<LookupCases>()
-        .with_iterations(12)
-        .for_each(|lookups| {
-            let outcome = block_on_case(lookups.check_lookup_batches());
-            assert!(outcome.is_ok(), "{outcome:?}");
-        });
-}
 
 #[test]
 fn a_lookup_reads_as_hit_or_miss_for_the_plan() {
@@ -74,16 +60,5 @@ fn the_hash_changes_with_the_run_attempt_and_shard_only() {
             let same = key.derive_failed_hash(other_shard)
                 == key.derive_failed_hash(shard);
             assert_eq!(same, other_shard == shard);
-        });
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_stored_plan_and_failed_list_read_back_from_another_cache() {
-    check!()
-        .with_type::<StoreRoundTrip>()
-        .with_iterations(12)
-        .for_each(|stores| {
-            let outcome = block_on_case(stores.check_round_trip());
-            assert!(outcome.is_ok(), "{outcome:?}");
         });
 }

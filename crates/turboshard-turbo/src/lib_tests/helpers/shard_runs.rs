@@ -1,0 +1,185 @@
+//! Builds the matrix entries that tests run and runs them as shards in clones
+//! of a written workspace.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use turbopath::AbsoluteSystemPathBuf;
+use turboshard_plan::{
+    CapName, CpuCount, JobGroup, MatrixEntry, MatrixTask, PackageName,
+    PoolName, Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex,
+    ShardName, TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
+};
+
+use super::git_clone::GitClone;
+use super::written_workspace::WrittenWorkspace;
+use crate::TurboError;
+use crate::graph::{LoadedGraph, TaskGraph};
+use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
+use crate::shard::{ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun};
+
+/// A shard with no setups, where every capability is ready at once.
+pub(crate) struct NoSetups;
+
+impl CapabilityReadiness for NoSetups {
+    fn wait_for_capabilities(
+        &self,
+        _needs: &BTreeSet<CapName>,
+    ) -> ExportsFuture {
+        Box::pin(async { Ok(SetupExports::default()) })
+    }
+}
+
+/// A readiness that records the needs of every wait.
+#[derive(Default)]
+pub(crate) struct RecordingSetups {
+    /// The needs of each wait, as a set of distinct capability sets.
+    asked: Mutex<BTreeSet<BTreeSet<CapName>>>,
+}
+
+impl RecordingSetups {
+    /// Collects the distinct needs asked so far.
+    pub(crate) fn collect_asked_needs(&self) -> BTreeSet<BTreeSet<CapName>> {
+        self.asked.lock().expect("an unpoisoned lock").clone()
+    }
+}
+
+impl CapabilityReadiness for RecordingSetups {
+    fn wait_for_capabilities(
+        &self,
+        needs: &BTreeSet<CapName>,
+    ) -> ExportsFuture {
+        self.asked
+            .lock()
+            .expect("an unpoisoned lock")
+            .insert(needs.clone());
+        Box::pin(async { Ok(SetupExports::default()) })
+    }
+}
+
+/// Builds a shard entry for `tasks`, with the hashes that `graph` holds for
+/// them.
+pub(crate) fn build_hashed_entry(
+    graph: &TaskGraph,
+    tasks: &[TaskKey],
+    index: u16,
+) -> MatrixEntry {
+    let tasks: Vec<MatrixTask> = tasks
+        .iter()
+        .map(|key| {
+            let hash = graph.tasks.find_task(key).and_then(|t| t.hash.clone());
+            MatrixTask {
+                id: key.clone(),
+                seconds: Duration::from_secs(1),
+                hash,
+                env: BTreeMap::new(),
+            }
+        })
+        .collect();
+    MatrixEntry {
+        name: ShardName::from(format!("linux {index}/9 · test")),
+        group: JobGroup::from("default"),
+        index: ShardIndex(index),
+        pool: PoolName::from("test"),
+        runs_on: RenderedRunsOn::Label(Rendered::from("ubuntu")),
+        cpus: CpuCount::default(),
+        ram: RunnerRam(8),
+        concurrency: TaskConcurrency::default(),
+        workers: TaskWorkers(1),
+        seconds: Duration::from_secs(1),
+        needs: BTreeMap::new(),
+        has: BTreeMap::new(),
+        env: BTreeMap::new(),
+        tasks,
+    }
+}
+
+/// Builds an entry that lists each task with its planned seconds and no hash.
+pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
+    let mut entry = build_hashed_entry(&TaskGraph::default(), &[], 1);
+    entry.tasks = tasks
+        .iter()
+        .map(|(key, seconds)| MatrixTask {
+            id: key.clone(),
+            seconds: Duration::from_secs(u64::from(*seconds)),
+            hash: None,
+            env: BTreeMap::new(),
+        })
+        .collect();
+    entry
+}
+
+/// Runs `entry` in `root` with no signals and with `readiness` as the setups.
+pub(crate) async fn run_quietly(
+    root: AbsoluteSystemPathBuf,
+    entry: &MatrixEntry,
+    readiness: Arc<dyn CapabilityReadiness>,
+    options: ShardOptions,
+) -> Result<ShardOutcome, TurboError> {
+    let signals = ShardSignals::with_in_process_signals();
+    let run = ShardTurboRun::new(root, entry, readiness, options);
+    Box::pin(run.execute_tasks(&signals)).await
+}
+
+impl TaskGraph {
+    /// Collects the hashes of the tasks that have a script, which are the ones
+    /// that run.
+    pub(crate) fn collect_scripted_hashes(&self) -> Vec<TaskHash> {
+        let scripted = self
+            .tasks
+            .iter()
+            .map(|(_, task)| task)
+            .filter(|task| task.script == ScriptPresence::Present);
+        scripted.filter_map(|task| task.hash.clone()).collect()
+    }
+}
+
+impl WrittenWorkspace {
+    /// Loads the graph and builds one shard entry that lists every task of the
+    /// workspace.
+    pub(crate) async fn plan_all_tasks(&self) -> (LoadedGraph, MatrixEntry) {
+        let loaded = self.load_shared_graph().await;
+        let entry = build_hashed_entry(&loaded.graph, &self.list_tasks(), 1);
+        (loaded, entry)
+    }
+
+    /// Builds one shard entry per package, each listing that package's tasks.
+    pub(crate) fn plan_package_entries(
+        &self,
+        graph: &TaskGraph,
+    ) -> Vec<MatrixEntry> {
+        let by_package = self.list_tasks().into_iter().fold(
+            BTreeMap::<PackageName, Vec<TaskKey>>::new(),
+            |mut by_package, task| {
+                by_package
+                    .entry(task.package.clone())
+                    .or_default()
+                    .push(task);
+                by_package
+            },
+        );
+        by_package
+            .values()
+            .zip(1u16..)
+            .map(|(tasks, index)| build_hashed_entry(graph, tasks, index))
+            .collect()
+    }
+
+    /// Runs `entry` as a shard in a fresh clone of the workspace, with no
+    /// setups.
+    pub(crate) async fn run_in_clone(
+        &self,
+        entry: &MatrixEntry,
+        signals: &ShardSignals,
+    ) -> Result<ShardOutcome, TurboError> {
+        let clone = GitClone::clone_repository(&self.root_dir());
+        let run = ShardTurboRun::new(
+            clone.turbo_root(),
+            entry,
+            Arc::new(NoSetups),
+            self.shard_options(),
+        );
+        Box::pin(run.execute_tasks(signals)).await
+    }
+}

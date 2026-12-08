@@ -1,17 +1,19 @@
-//! The helpers that the tests of this module share.
+//! The test support that the scenarios of this crate share.
 
 pub(crate) mod block_on_case;
-mod case_number;
-mod case_runs;
-pub(crate) mod git_clone;
-pub(crate) mod test_failure;
-mod workspace_fixtures;
-
-pub(crate) use case_number::open_case_number;
+mod git_clone;
+mod shard_runs;
+mod workspace_spec;
+mod written_workspace;
 
 pub(crate) use block_on_case::block_on_case;
-pub(crate) use git_clone::{GitClone, commit_all, run_git};
-pub(crate) use test_failure::TestFailure;
-
-pub(crate) use case_runs::*;
-pub(crate) use workspace_fixtures::*;
+pub(crate) use git_clone::{GitClone, commit_all};
+pub(crate) use shard_runs::{
+    NoSetups, RecordingSetups, build_hashed_entry, build_timed_entry,
+    run_quietly,
+};
+pub(crate) use workspace_spec::{
+    EditPlace, FAILING_BUILD, FAILING_TEST, PASSING, PackageSpec, SCRIPTLESS,
+    build_chain, build_fan_in,
+};
+pub(crate) use written_workspace::{WrittenWorkspace, open_case_number};

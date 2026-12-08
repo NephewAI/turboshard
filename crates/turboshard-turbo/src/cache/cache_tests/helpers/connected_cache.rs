@@ -3,11 +3,9 @@
 
 use std::sync::LazyLock;
 
-use bolero_generator::TypeGenerator;
 use httpmock::MockServer;
 
 use crate::cache::RemoteCache;
-use crate::lib_tests::helpers::TestFailure;
 use crate::settings::TurboSettings;
 
 /// The one mock server that every case shares, with each case under its own
@@ -16,7 +14,7 @@ pub(crate) static MOCK_SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
 /// How long turbo may wait on the cache's server.
-#[derive(Debug, Clone, Copy, TypeGenerator)]
+#[derive(Debug, Clone, Copy)]
 pub(crate) enum WaitLimit {
     /// Turbo's own default timeouts apply.
     Default,
@@ -48,11 +46,8 @@ pub(crate) struct ConnectedCache {
 impl ConnectedCache {
     /// Connects to `prefix` on the shared server as a team that is linked to
     /// the cache.
-    pub(crate) fn connect_to(
-        prefix: &str,
-        limit: WaitLimit,
-    ) -> Result<Self, TestFailure> {
-        let dir = tempfile::tempdir()?;
+    pub(crate) fn connect_to(prefix: &str, limit: WaitLimit) -> Self {
+        let dir = tempfile::tempdir().expect("a temporary directory");
         let vars = [
             ("TURBO_API", format!("{}{prefix}", MOCK_SERVER.base_url())),
             ("TURBO_TEAMID", "team_cache_case".to_owned()),
@@ -64,7 +59,8 @@ impl ConnectedCache {
             .map(|(name, value)| (String::from(name), value))
             .collect();
         let staging = dir.path().to_path_buf();
-        let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
-        Ok(Self { cache, _dir: dir })
+        let cache = RemoteCache::connect_remote_cache(&settings, staging)
+            .expect("a connected cache");
+        Self { cache, _dir: dir }
     }
 }

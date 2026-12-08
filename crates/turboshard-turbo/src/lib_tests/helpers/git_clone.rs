@@ -6,21 +6,20 @@ use std::process::Command;
 use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
 
-use super::test_failure::TestFailure;
-
 /// Runs `git` with `args` in `dir`.
-pub(crate) fn run_git(dir: &Path, args: &[&str]) -> Result<(), TestFailure> {
-    let status = Command::new("git").arg("-C").arg(dir).args(args).status()?;
-    if status.success() {
-        Ok(())
-    } else {
-        Err(TestFailure::Command(format!("git {}", args.join(" "))))
-    }
+pub(crate) fn run_git(dir: &Path, args: &[&str]) {
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .status()
+        .expect("git starts");
+    assert!(status.success(), "git {} failed", args.join(" "));
 }
 
 /// Stages and commits everything in `dir`.
-pub(crate) fn commit_all(dir: &Path) -> Result<(), TestFailure> {
-    run_git(dir, &["add", "-A"])?;
+pub(crate) fn commit_all(dir: &Path) {
+    run_git(dir, &["add", "-A"]);
     run_git(
         dir,
         &[
@@ -35,7 +34,7 @@ pub(crate) fn commit_all(dir: &Path) -> Result<(), TestFailure> {
             "-m",
             "case",
         ],
-    )
+    );
 }
 
 /// A clone of a repository in a temporary directory of its own.
@@ -43,19 +42,18 @@ pub(crate) struct GitClone(TempDir);
 
 impl GitClone {
     /// Clones `from` into a new temporary directory.
-    pub(crate) fn clone_repository(from: &Path) -> Result<Self, TestFailure> {
-        let dir = tempfile::tempdir()?;
+    pub(crate) fn clone_repository(from: &Path) -> Self {
+        let dir = tempfile::tempdir().expect("a temporary directory");
         let target = dir.path().join("clone");
         let status = Command::new("git")
             .arg("clone")
             .arg("-q")
             .arg(from)
             .arg(&target)
-            .status()?;
-        if !status.success() {
-            return Err(TestFailure::Command("git clone".to_owned()));
-        }
-        Ok(Self(dir))
+            .status()
+            .expect("git starts");
+        assert!(status.success(), "git clone failed");
+        Self(dir)
     }
 
     /// Returns the directory that the repository was cloned into.
@@ -64,9 +62,8 @@ impl GitClone {
     }
 
     /// Returns the clone's root as an absolute path that turbo takes.
-    pub(crate) fn turbo_root(
-        &self,
-    ) -> Result<AbsoluteSystemPathBuf, TestFailure> {
-        Ok(AbsoluteSystemPathBuf::try_from(self.root_path().as_path())?)
+    pub(crate) fn turbo_root(&self) -> AbsoluteSystemPathBuf {
+        AbsoluteSystemPathBuf::try_from(self.root_path().as_path())
+            .expect("an absolute clone path")
     }
 }
