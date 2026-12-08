@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-setups/src/lib_tests/checks.rs
+expression: "errors.to_string().replace(&work, \"<work>\")"
+---
+setup `bad`, step `good1`: step id `good1` is also a step of `good`; give one of them another id

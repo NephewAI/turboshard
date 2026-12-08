@@ -3,7 +3,6 @@
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use bytes::Bytes;
 use futures::future::BoxFuture;
 
 use crate::{DownloadError, RepoSlug, RepoZipball, ZipballSource};
@@ -14,7 +13,7 @@ struct HeldArchive {
     /// The key of the archive, written `owner/repo/ref`.
     key: String,
     /// The bytes of the zip file.
-    body: Vec<u8>,
+    body: bytes::Bytes,
     /// The number of fetches so far.
     fetched: AtomicUsize,
 }
@@ -29,7 +28,7 @@ impl ServedArchives {
         mut self,
         repo: &str,
         sha: &str,
-        body: Vec<u8>,
+        body: bytes::Bytes,
     ) -> Self {
         self.0.push(HeldArchive {
             key: format!("{repo}/{sha}"),
@@ -60,7 +59,7 @@ impl ZipballSource for ServedArchives {
         let held = self.find_held_archive(&format!("{repo}/{at}"));
         let body = held.map(|held| {
             held.fetched.fetch_add(1, Ordering::Relaxed);
-            RepoZipball(Bytes::from(held.body.clone()))
+            RepoZipball(held.body.clone())
         });
         let missing = || DownloadError(String::from("404"));
         Box::pin(async move { body.ok_or_else(missing) })

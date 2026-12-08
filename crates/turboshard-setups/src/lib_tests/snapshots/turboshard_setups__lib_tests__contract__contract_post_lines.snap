@@ -1,0 +1,6 @@
+---
+source: crates/turboshard-setups/src/lib_tests/contract.rs
+expression: "post.join(\"\\n\")"
+---
+CONTRACT post.composite env=ada
+CONTRACT post.js state=ada env=ada path=true

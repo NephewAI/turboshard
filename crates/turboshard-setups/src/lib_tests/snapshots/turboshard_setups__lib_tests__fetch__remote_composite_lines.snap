@@ -1,0 +1,9 @@
+---
+source: crates/turboshard-setups/src/lib_tests/fetch.rs
+expression: "lines.join(\"\\n\")"
+---
+REMOTE inner main m-w __o_inner_node o/inner@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb node
+REMOTE inner post m-w __o_inner_node o/inner@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb node
+REMOTE inner pre m-w __o_inner_node o/inner@bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb node
+REMOTE outer m-w tool o/outer@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa ctx=o/outer@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+REMOTE report m-w

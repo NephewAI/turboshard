@@ -1,11 +1,16 @@
 //! This module holds a scratch repository in which tests run setups, with real
 //! `bash` and `node`.
 
+use std::collections::BTreeSet;
 use std::io;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
+use turboshard_plan::CapName;
+
+use super::capability_picks::pick_caps;
 use super::output_capture::OutputCapture;
-use crate::BaseEnv;
+use super::scene_builder::SceneBuilder;
+use crate::{BaseEnv, RunningSetups, SetupContexts, SetupPlan, SetupRecipe};
 
 /// A temporary repository with a runner's temp and tool cache directories
 /// beside it.
@@ -23,9 +28,9 @@ impl TestRepo {
             dir: tempfile::tempdir()?,
             log: OutputCapture::default(),
         };
-        for sub in ["work", "temp", "tools"] {
-            std::fs::create_dir_all(repo.dir.path().join(sub))?;
-        }
+        ["work", "temp", "tools"].iter().try_for_each(|sub| {
+            std::fs::create_dir_all(repo.dir.path().join(sub))
+        })?;
         Ok(repo)
     }
 
@@ -57,9 +62,14 @@ impl TestRepo {
     pub(crate) fn printed_output(&self) -> String {
         self.log.read_contents()
     }
-}
 
-impl TestRepo {
+    /// Returns the printed lines that start with `prefix`.
+    pub(crate) fn printed_lines(&self, prefix: &str) -> Vec<String> {
+        let printed = self.printed_output();
+        let lines = printed.lines().filter(|line| line.starts_with(prefix));
+        lines.map(str::to_owned).collect()
+    }
+
     /// Returns the variables that a run step starts with: `PATH`, temp and
     /// work.
     pub(crate) fn runner_env(&self) -> BaseEnv {
@@ -75,4 +85,60 @@ impl TestRepo {
         .map(|(k, v)| (String::from(k), v))
         .collect()
     }
+
+    /// Copies one of this repository's `.github/actions` into the checkout.
+    pub(crate) fn copy_actions(&self, name: &str) -> io::Result<()> {
+        let from = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../.github/actions")
+            .join(name);
+        let to = self.work_dir().join(".github/actions").join(name);
+        copy_dir_tree(&from, &to)
+    }
+
+    /// Checks the setups and starts those that `needs` names on a Linux runner.
+    pub(crate) fn start_setups(
+        &self,
+        setups: Vec<SetupRecipe>,
+        needs: &[&str],
+    ) -> RunningSetups {
+        let contexts = SceneBuilder::from_repo(self).build_contexts().unwrap();
+        self.start_setups_with(setups, needs, contexts)
+    }
+
+    /// Checks the setups and starts those that `needs` names in `contexts`.
+    pub(crate) fn start_setups_with(
+        &self,
+        setups: Vec<SetupRecipe>,
+        needs: &[&str],
+        contexts: SetupContexts,
+    ) -> RunningSetups {
+        let plan = SetupPlan::check_setups(setups, &self.work_dir()).unwrap();
+        let needs: BTreeSet<CapName> = pick_caps(needs);
+        RunningSetups::start_needed(&plan, &needs, &BTreeSet::new(), contexts)
+    }
+
+    /// Starts the setups that `needs` names and waits until they are ready.
+    pub(crate) async fn run_ready(
+        &self,
+        setups: Vec<SetupRecipe>,
+        needs: &[&str],
+    ) -> RunningSetups {
+        let running = self.start_setups(setups, needs);
+        running.wait_for(&pick_caps(needs)).await.unwrap();
+        running
+    }
+}
+
+/// Copies a directory tree.
+fn copy_dir_tree(from: &Path, to: &Path) -> io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    std::fs::read_dir(from)?.try_for_each(|entry| {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir_tree(&entry.path(), &target)
+        } else {
+            std::fs::copy(entry.path(), target).map(drop)
+        }
+    })
 }

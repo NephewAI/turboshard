@@ -1,0 +1,14 @@
+---
+source: crates/turboshard-setups/src/lib_tests/contract.rs
+expression: "main.iter().cloned().collect::<Vec<_>>().join(\"\\n\")"
+---
+CONTRACT action.js id=js
+CONTRACT env.composite=ada
+CONTRACT env.js=ada
+CONTRACT main.composite who=ada
+CONTRACT main.js who=ada
+CONTRACT output.composite=ada-composite
+CONTRACT output.js=ada-js
+CONTRACT path.composite=composite-tool
+CONTRACT path.js=js-tool
+CONTRACT token=contract-token

@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-setups/src/lib_tests/checks.rs
+expression: "errors.to_string().replace(&work, \"<work>\")"
+---
+setup `bad`, step `#1`: `env` and `with` can't be one expression

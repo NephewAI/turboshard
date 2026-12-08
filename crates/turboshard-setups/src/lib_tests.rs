@@ -1,12 +1,9 @@
-//! This module holds the properties of setups: real actions, ordering, failure
-//! and the checks.
+//! This module holds the tests of setups: scenarios with real actions as
+//! `rstest` case tables, and the properties of its pure parts.
 
-mod cancel;
 mod checks;
 mod contexts;
 mod contract;
-mod debug;
-mod failures;
 mod fetch;
 pub(crate) mod helpers;
 mod hooks;
@@ -15,6 +12,5 @@ mod metadata;
 mod order;
 mod posts;
 mod protocol;
-mod provided;
 mod remote;
 mod steps;

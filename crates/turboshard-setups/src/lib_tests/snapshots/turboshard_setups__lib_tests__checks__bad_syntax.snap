@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-setups/src/lib_tests/checks.rs
+expression: "errors.to_string().replace(&work, \"<work>\")"
+---
+setup `bad`, step `#1`: ` 1 + ` isn't a valid expression: invalid expression syntax: invalid numeric literal (at offset 3)

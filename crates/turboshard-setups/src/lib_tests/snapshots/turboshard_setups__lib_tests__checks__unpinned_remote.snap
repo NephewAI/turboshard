@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-setups/src/lib_tests/checks.rs
+expression: "errors.to_string().replace(&work, \"<work>\")"
+---
+setup `bad`, step `#1`: `actions/cache@v4` is pinned to `v4`, not a full 40-digit commit SHA; a tag or branch can move
