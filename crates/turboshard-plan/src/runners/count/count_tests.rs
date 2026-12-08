@@ -2,10 +2,10 @@
 
 use bolero::{check, produce};
 
-mod count_formula;
+mod helpers;
 
 use super::*;
-use count_formula::{planned_millis, slot_capacity};
+use helpers::count_formula::{planned_millis, slot_capacity};
 
 /// The most milliseconds that a property adds to a planned time.
 const EXTRA_LIMIT: u64 = 20_000_000;

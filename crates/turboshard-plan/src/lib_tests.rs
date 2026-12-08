@@ -1,6 +1,6 @@
 //! Property tests for the runs the examples share.
 
-mod single_task_requests;
+mod helpers;
 use bolero::check;
 
 use std::time::Duration;
@@ -12,7 +12,7 @@ use crate::runners::fleet::FreeRunners;
 use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
 use crate::runners::profile::TaskConcurrency;
 use crate::shards::plan::ReportCount;
-use single_task_requests::{TASK_SECONDS, capped_runners, formula_runners};
+use helpers::{TASK_SECONDS, capped_runners, formula_runners};
 
 #[test]
 fn free_fleet_runners_go_first_the_rest_overflow_and_nothing_queues() {

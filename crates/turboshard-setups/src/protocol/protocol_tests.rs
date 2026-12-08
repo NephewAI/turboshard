@@ -1,11 +1,11 @@
 //! This module holds the properties of the protocol over the runner's real
 //! files.
 
-mod runner_file_cases;
+mod helpers;
 
 use bolero::check;
 
-use self::runner_file_cases::RunnerLayout;
+use self::helpers::runner_file_cases::RunnerLayout;
 use super::{ActionOutput, EntryFile, RunnerProtocol};
 use crate::SetupError;
 

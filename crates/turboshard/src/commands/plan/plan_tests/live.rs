@@ -3,7 +3,9 @@
 
 use bolero::check;
 
-use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::helpers::plan_workspaces::{
+    Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 
 #[test]

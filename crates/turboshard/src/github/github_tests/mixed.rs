@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::Value;
 
-use super::mock_github::{
+use super::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields, set_head_repository,
 };

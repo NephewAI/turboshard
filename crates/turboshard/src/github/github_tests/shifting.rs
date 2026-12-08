@@ -3,7 +3,7 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::mock_github::{
+use super::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
 };
 use super::paging::PagingCase;

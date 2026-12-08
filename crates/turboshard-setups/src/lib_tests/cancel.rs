@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::scratch_repository::{CancelledCase, block_on_future};
+use super::helpers::scratch_repository::{CancelledCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancelled_shard_leaves_the_setups_waited_for_unfinished() {

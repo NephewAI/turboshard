@@ -4,7 +4,7 @@
 use bolero::{check, one_value_of};
 
 use super::serde_message::SerdeMessage;
-use crate::lib_tests::config_cases::{CaseError, SampleCase};
+use crate::lib_tests::helpers::config_cases::{CaseError, SampleCase};
 
 #[test]
 fn every_sample_message_reads_as_documented() {

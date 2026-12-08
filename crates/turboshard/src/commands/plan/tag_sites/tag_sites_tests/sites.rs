@@ -4,7 +4,9 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 use std::collections::BTreeMap;
 
-use super::refused_tags::{TagHome, TagPlace, TagSite, find_tag_problem};
+use super::helpers::refused_tags::{
+    TagHome, TagPlace, TagSite, find_tag_problem,
+};
 use crate::commands::plan::tag_sites::TagSites;
 use crate::diagnostic_report::DiagnosticReport;
 use crate::environment::NoColor;

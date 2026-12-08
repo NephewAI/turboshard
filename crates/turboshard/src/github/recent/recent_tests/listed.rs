@@ -10,7 +10,7 @@ use jiff::Timestamp;
 use serde_json::Value;
 
 use super::{RUNS, WORKFLOW};
-use crate::github::github_tests::mock_github::{
+use crate::github::github_tests::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
     set_example_fields,
 };

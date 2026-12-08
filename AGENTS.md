@@ -204,10 +204,13 @@ Other commands that exist:
   is a doc test. A small input space gets a bounded type and `.exhaustive()`.
 - **Derive generators.** Derive `TypeGenerator`, and never write a generator
   or a mirror type by hand.
-- **Placement.** `foo_tests.rs` inside `foo/`, beside its helpers in
+- **Placement.** `foo_tests.rs` inside `foo/`, with its test modules in
   `foo/foo_tests/`; a crate root's are `lib_tests.rs` and `lib_tests/`.
-  Shared test code lives in a file named for what it provides.
-  Every crate needs at least one test.
+  Test support lives in `helpers/` under the tests it serves, one concept per
+  file named for what it provides: `foo_tests/helpers/<name>.rs`, and
+  `lib_tests/helpers/` for what the whole crate shares. The `helpers` folder is
+  the only place where test code can build and return a value. Every crate needs at
+  least one test.
 - **No process state.** Tests never read or change the environment or the
   working directory.
 - **One mock server per process**, each case under its own path prefix,

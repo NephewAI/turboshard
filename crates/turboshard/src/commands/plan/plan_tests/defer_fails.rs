@@ -4,7 +4,9 @@
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::helpers::plan_workspaces::{
+    Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 /// The reason the run to defer to cannot be used.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

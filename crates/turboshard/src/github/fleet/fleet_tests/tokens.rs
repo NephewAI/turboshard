@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 
 use super::{GROUP_RUNNERS, GROUPS, REPO_RUNNERS};
 use crate::github::fleet::{FleetSource, RunnerFleet};
-use crate::github::github_tests::mock_github::{
+use crate::github::github_tests::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
     make_runner_example,
 };

@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::run_workspaces::{
+use super::helpers::run_workspaces::{
     CancelAnswer, CaseError, CheckOutcome, GeneratedRepo, RunEvent,
     RunScenarios,
 };

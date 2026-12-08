@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::scratch_repository::{
+use super::helpers::scratch_repository::{
     TolerantSetup, VanishedFiles, block_on_future,
 };
 

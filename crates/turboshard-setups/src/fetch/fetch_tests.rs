@@ -1,13 +1,13 @@
 //! This module holds the properties of where remote actions land and how they
 //! unpack.
 
-mod fetch_archives;
+mod helpers;
 
 use std::path::{Component, Path};
 
 use bolero::check;
 
-use self::fetch_archives::{cache_dir, generate_slug};
+use self::helpers::fetch_archives::{cache_dir, generate_slug};
 
 #[test]
 fn a_cache_directory_lies_strictly_inside_the_tool_cache_and_is_unique() {

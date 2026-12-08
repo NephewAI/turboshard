@@ -1,21 +1,16 @@
 //! Properties of the subscriber logging builds.
 
-pub mod alarm;
-pub mod foreign;
-pub mod logging_captures;
-pub mod quiet;
-pub mod raise;
-pub mod severity;
+pub(crate) mod helpers;
 
 use bolero::check;
 
-use self::alarm::AlarmLevel;
-use self::logging_captures::CapturedOutput;
-use self::severity::EventSeverity;
+use self::helpers::alarm::AlarmLevel;
+use self::helpers::logging_captures::CapturedOutput;
+use self::helpers::severity::EventSeverity;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
 use crate::environment::NoColor;
-use crate::lib_tests::shared_mocks::StoppedBlocks;
-use crate::lib_tests::shared_mocks::generate_log_levels;
+use crate::lib_tests::helpers::shared_mocks::StoppedBlocks;
+use crate::lib_tests::helpers::shared_mocks::generate_log_levels;
 use tracing_subscriber::filter::LevelFilter;
 
 #[test]

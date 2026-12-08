@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use crate::binary_runner::sigterm::{SlowTask, TerminationCase};
+use crate::helpers::binary_runner::sigterm::{SlowTask, TerminationCase};
 
 #[test]
 fn sigterm_to_a_shard_stops_its_task_processes_within_30_seconds() {

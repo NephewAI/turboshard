@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::Method;
 use serde_json::Value;
 
-use super::mock_github::{
+use super::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, list_labels, make_list_answer,
     make_runner_example,
 };

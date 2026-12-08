@@ -4,7 +4,7 @@
 use bolero::check;
 use turboshard_plan::{PlanError, RunContext, TemplateVars, VarValue};
 
-use super::config_cases::CaseError;
+use super::helpers::config_cases::CaseError;
 use crate::RawConfig;
 
 #[test]

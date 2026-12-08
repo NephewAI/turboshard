@@ -1,6 +1,6 @@
 //! Properties of the action's inputs, outputs and generated action.yml.
 
-mod action_directory;
+pub(crate) mod helpers;
 
 use std::path::Path;
 use turboshard_config::StepInput;
@@ -8,12 +8,12 @@ use turboshard_config::StepInput;
 use bolero::check;
 use serde_yaml_ng::Value;
 
-use self::action_directory::{ACTION_DIR, PublishedAction};
+use self::helpers::action_directory::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
 use crate::environment::captured::CapturedVars;
-use crate::lib_tests::shared_mocks::CaseError;
-use crate::lib_tests::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::shared_mocks::CaseError;
+use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
 use turboshard_setups::protocol::ActionOutput;
 
 #[test]

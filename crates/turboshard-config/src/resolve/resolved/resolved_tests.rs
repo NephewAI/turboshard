@@ -5,7 +5,7 @@ use bolero::check;
 use turboshard_plan::{PoolName, ProfileName};
 
 use crate::RawConfig;
-use crate::lib_tests::config_cases::CaseError;
+use crate::lib_tests::helpers::config_cases::CaseError;
 
 #[test]
 fn without_a_default_profile_it_holds_every_pool() {

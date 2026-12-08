@@ -3,7 +3,7 @@
 use bolero::check;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
 use turboshard_setups::RunNumber;
 
 #[test]

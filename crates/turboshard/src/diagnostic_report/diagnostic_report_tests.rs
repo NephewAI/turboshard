@@ -4,7 +4,9 @@ use bolero::check;
 
 use super::DiagnosticReport;
 use crate::environment::NoColor;
-use crate::lib_tests::shared_mocks::{CaptureBuffer, CaseError, fail_plan_at};
+use crate::lib_tests::helpers::shared_mocks::{
+    CaptureBuffer, CaseError, fail_plan_at,
+};
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_config::ConfigError;

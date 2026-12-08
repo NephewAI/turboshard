@@ -1,8 +1,7 @@
 //! Task definitions as `turbo.json` writes them, and what the loaded graph
 //! reads from them.
 
-mod kinds;
-mod layout;
+mod helpers;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
@@ -11,12 +10,12 @@ use turboshard_plan::{
     TaskName, TaskTag,
 };
 
-use self::kinds::{
+use self::helpers::kinds::{
     CachingChoice, CommandChoice, DefinedChoice, PassChoice, TagChoice,
 };
-use self::layout::DefinitionLayout;
+use self::helpers::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
-use crate::lib_tests::workspace_runs::{
+use crate::lib_tests::helpers::workspace_runs::{
     TestFailure, WrittenWorkspace, block_on_case,
 };
 

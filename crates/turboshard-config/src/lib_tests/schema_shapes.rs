@@ -4,7 +4,7 @@
 use bolero::check;
 use serde_json::{Value, json};
 
-use super::config_cases::CaseError;
+use super::helpers::config_cases::CaseError;
 use crate::RawConfig;
 
 /// The names of the types that the schema defines in its definitions.

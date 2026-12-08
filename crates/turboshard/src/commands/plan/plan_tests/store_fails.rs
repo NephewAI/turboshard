@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::plan_workspaces::{
+use super::helpers::plan_workspaces::{
     Failure, PlanCase, PlanWorkspace, StoreCacheState,
 };
 

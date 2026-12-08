@@ -2,9 +2,9 @@
 
 use bolero::check;
 
+use super::helpers::shard_facts::ShardFacts;
 use super::*;
 use crate::names::CapName;
-use shard_facts::ShardFacts;
 
 #[test]
 fn a_capability_variable_renders_whether_the_shard_needs_or_has_it() {

@@ -5,7 +5,7 @@ use bolero::check;
 use turboshard_plan::{FleetKind, MaxRunners, ProfileName};
 
 use crate::RawConfig;
-use crate::lib_tests::config_cases::CaseError;
+use crate::lib_tests::helpers::config_cases::CaseError;
 
 #[test]
 fn a_selected_profile_gives_its_pools_fleets_and_max() {

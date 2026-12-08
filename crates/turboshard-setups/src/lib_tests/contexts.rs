@@ -6,7 +6,7 @@ use std::path::PathBuf;
 
 use bolero::check;
 
-use super::scratch_repository::{
+use super::helpers::scratch_repository::{
     IdentityCase, RunnerMatrix, SceneBuilder, TestRepo, block_on_future,
 };
 use crate::{

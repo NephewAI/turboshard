@@ -1,11 +1,11 @@
 //! Properties of the Markdown tables in the step summary.
 
-mod pipe_counting;
+pub(crate) mod helpers;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use self::pipe_counting::count_cell_delimiters;
+use self::helpers::pipe_counting::count_cell_delimiters;
 
 use super::*;
 

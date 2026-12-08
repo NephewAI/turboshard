@@ -1,14 +1,14 @@
 //! Properties of choosing a command from the inputs and running it.
 
-pub(crate) mod command_cases;
+pub(crate) mod helpers;
 
 use std::path::{Path, PathBuf};
 
 use bolero::check;
 
-use self::command_cases::{CaseError, CommandRunCase};
+use self::helpers::{CaseError, CommandRunCase};
 use super::*;
-use crate::commands::commands_tests::command_cases::mock::run_case_on_runtime;
+use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use turboshard_setups::protocol::{EntryFile, NameComparison, PathFile};
 
 #[test]

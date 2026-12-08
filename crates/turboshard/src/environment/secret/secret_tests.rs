@@ -4,7 +4,7 @@ use bolero::check;
 use secrecy::ExposeSecret;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
 
 #[test]
 fn a_named_secret_reads_back_and_the_environment_never_prints_it() {

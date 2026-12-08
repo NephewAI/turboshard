@@ -6,7 +6,9 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::helpers::plan_workspaces::{
+    Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 /// How the workspace of the second run differs from the workspace of the first
 /// run.

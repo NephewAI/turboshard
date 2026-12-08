@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::scratch_repository::{SetupDefect, TestRepo};
+use super::helpers::scratch_repository::{SetupDefect, TestRepo};
 use crate::{SetupPlan, SetupRecipe};
 
 #[test]

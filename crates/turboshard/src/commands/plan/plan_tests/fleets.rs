@@ -1,7 +1,7 @@
 //! Properties of fixed fleets: the free runners that GitHub reports for each
 //! fleet and its token.
 
-mod kinds;
+pub(crate) mod helpers;
 
 use std::time::{Duration, Instant};
 
@@ -9,8 +9,8 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, produce};
 use serde_json::Value;
 
-use self::kinds::{FleetCredential, FleetReply, TestFleet};
-use super::plan_workspaces::{
+use self::helpers::kinds::{FleetCredential, FleetReply, TestFleet};
+use super::helpers::plan_workspaces::{
     Failure, FleetPlace, PlanCase, PlanSetup, PlanWorkspace, RUN_TOKEN,
 };
 

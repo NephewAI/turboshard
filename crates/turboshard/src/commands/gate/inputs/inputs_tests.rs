@@ -3,9 +3,9 @@
 use bolero::check;
 
 use super::*;
-use crate::commands::commands_tests::command_cases::CaseError;
-use crate::commands::commands_tests::command_cases::mock::run_case_on_runtime;
-use crate::commands::gate::gate_tests::gate_verdict_cases::{
+use crate::commands::commands_tests::helpers::CaseError;
+use crate::commands::commands_tests::helpers::run_case_on_runtime;
+use crate::commands::gate::gate_tests::helpers::gate_verdict_cases::{
     GateCase, decide_with_no_newer_run,
 };
 

@@ -2,9 +2,9 @@
 
 use bolero::check;
 
-use super::faulty_cache::FaultyCache;
-use super::lookup_cases::LookupCases;
-use crate::lib_tests::workspace_runs::block_on_case;
+use super::helpers::faulty_cache::FaultyCache;
+use super::helpers::lookup_cases::LookupCases;
+use crate::lib_tests::helpers::workspace_runs::block_on_case;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {

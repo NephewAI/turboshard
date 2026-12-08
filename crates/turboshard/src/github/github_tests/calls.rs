@@ -8,7 +8,7 @@ use httpmock::Method;
 use turboshard_plan::{RunAttempt, RunId};
 
 use super::PATIENT;
-use super::mock_github::{self, ApiCase, Failure, block_on_case};
+use super::helpers::mock_github::{self, ApiCase, Failure, block_on_case};
 use crate::github::GitHubError;
 
 /// A call about one workflow run.

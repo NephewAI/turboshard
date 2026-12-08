@@ -4,8 +4,8 @@ use std::time::Duration;
 
 mod calls;
 mod groups;
+pub(crate) mod helpers;
 mod mixed;
-pub(super) mod mock_github;
 mod newest;
 mod paging;
 mod refusals;

@@ -2,7 +2,9 @@
 
 use bolero::check;
 
-use crate::lib_tests::workspace_runs::{FixtureWorkspace, block_on_case};
+use crate::lib_tests::helpers::workspace_runs::{
+    FixtureWorkspace, block_on_case,
+};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn only_a_skipped_check_loads_a_workspace_without_a_package_manager() {

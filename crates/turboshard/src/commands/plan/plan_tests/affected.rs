@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use super::plan_workspaces::{
+use super::helpers::plan_workspaces::{
     CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace,
 };
 

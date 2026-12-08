@@ -1,14 +1,12 @@
 //! Properties of the scheduler's task order, setup gates and environment.
 
-mod dag;
-mod layers;
-mod recorder;
+mod helpers;
 
 use bolero::check;
 
-use self::dag::TaskDag;
-use self::layers::LayerCases;
-use crate::lib_tests::workspace_runs::block_on_case;
+use self::helpers::dag::TaskDag;
+use self::helpers::layers::LayerCases;
+use crate::lib_tests::helpers::workspace_runs::block_on_case;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {

@@ -1,6 +1,6 @@
 //! Properties of what a shard reports to the runner.
 
-mod report_failures;
+pub(crate) mod helpers;
 
 use bolero::check;
 use turboshard_plan::{ShardName, TaskKey};
@@ -9,7 +9,7 @@ use turboshard_setups::StepOutput;
 use turboshard_setups::protocol::EntryName;
 use turboshard_turbo::{SummaryTask, TaskExecution, TaskExitCode};
 
-use self::report_failures::{GeneratedFindings, read_back_outputs};
+use self::helpers::report_failures::{GeneratedFindings, read_back_outputs};
 use super::ShardReport;
 
 #[test]

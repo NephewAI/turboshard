@@ -4,7 +4,7 @@ use bolero::{check, one_value_of};
 use httpmock::{Method, Mock};
 use serde_json::Value;
 
-use super::mock_github::{
+use super::helpers::mock_github::{
     self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
 };
 use super::{BUILD_FILE, BUILD_RUNS};

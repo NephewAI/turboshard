@@ -11,15 +11,14 @@ use super::client::HelperMode;
 use super::{ExprClient, ExprContext};
 use crate::InvalidSetupError;
 use crate::contexts::ExpressionHelper;
-use crate::lib_tests::scratch_repository::{
+use crate::lib_tests::helpers::scratch_repository::{
     block_on_future, find_expression_helper,
 };
 
-mod docs_file;
-mod expression_contexts;
 mod hashing;
+mod helpers;
 
-use docs_file::DocsFile;
+use helpers::docs_file::DocsFile;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn documented_examples_evaluate_to_the_documented_values() {

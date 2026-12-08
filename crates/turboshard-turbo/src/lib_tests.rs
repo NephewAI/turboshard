@@ -3,10 +3,12 @@
 
 use bolero::check;
 
-use self::workspace_runs::{FixtureWorkspace, WorkspaceEdit, block_on_case};
+use self::helpers::workspace_runs::{
+    FixtureWorkspace, WorkspaceEdit, block_on_case,
+};
 
+pub(crate) mod helpers;
 mod shard_modes;
-pub(crate) mod workspace_runs;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_stock_and_shared_walks_give_the_same_hashes() {

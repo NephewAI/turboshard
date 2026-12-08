@@ -5,7 +5,7 @@ use bolero::check;
 use turboshard_plan::JobGroup;
 
 use super::PoolConfig;
-use crate::lib_tests::config_cases::CaseError;
+use crate::lib_tests::helpers::config_cases::CaseError;
 
 #[test]
 fn a_pool_without_a_group_is_in_the_default_group() {

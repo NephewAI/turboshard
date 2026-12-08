@@ -4,7 +4,9 @@
 use bolero::check;
 use serde_json::Value;
 
-use super::plan_workspaces::{Failure, PlanCase, PlanSetup, PlanWorkspace};
+use super::helpers::plan_workspaces::{
+    Failure, PlanCase, PlanSetup, PlanWorkspace,
+};
 
 #[test]
 fn after_running_every_task_a_plan_plans_nothing_unless_forced_and_verified() {

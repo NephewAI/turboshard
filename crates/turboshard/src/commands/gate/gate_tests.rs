@@ -1,15 +1,15 @@
 //! Properties of the gate command over generated inputs and job results.
 
-pub mod gate_verdict_cases;
+pub(crate) mod helpers;
 
 use bolero::check;
 
-use self::gate_verdict_cases::{GateCase, decide_with_no_newer_run};
+use self::helpers::gate_verdict_cases::{GateCase, decide_with_no_newer_run};
 use super::verdict::VerdictOutcome;
-use crate::commands::commands_tests::command_cases::CaseError;
-use crate::commands::commands_tests::command_cases::mock::run_case_on_runtime;
+use crate::commands::commands_tests::helpers::CaseError;
+use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
 
 #[test]
 fn running_the_gate_fails_by_its_verdict_and_a_cancellation_needs_github() {

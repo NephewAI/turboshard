@@ -2,7 +2,7 @@
 //! generated configs.
 
 mod arbitrary_text;
-pub(crate) mod config_cases;
+pub(crate) mod helpers;
 mod loading;
 mod overlay_rendering;
 mod overlays;
@@ -13,7 +13,7 @@ mod tag_names;
 
 use bolero::check;
 
-use self::config_cases::CaseError;
+use self::helpers::config_cases::CaseError;
 use super::{ConfigError, LoadedConfig, RawConfig};
 
 #[test]

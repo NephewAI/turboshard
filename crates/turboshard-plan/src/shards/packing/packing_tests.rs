@@ -1,15 +1,15 @@
 //! Property tests for packing.
 
 mod choice;
+mod helpers;
 mod owned;
-mod packing_units;
 
 use bolero::check;
 
 use super::*;
 use crate::runners::capabilities::CapabilitySet;
 use crate::runners::pool::RunnerPool;
-use packing_units::{PLAIN, fill_plain, pools_of, timed_units};
+use helpers::packing_units::{PLAIN, fill_plain, pools_of, timed_units};
 
 #[test]
 fn every_unit_is_placed_once_no_runner_idles_and_every_shard_fits_the_average()

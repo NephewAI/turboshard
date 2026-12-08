@@ -6,7 +6,7 @@ use bolero_generator::TypeGenerator;
 
 use crate::commands::plan::options::pick_affected_base;
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
 
 /// The places each base may come from; an empty `TURBO_SCM_BASE` counts as
 /// unset.

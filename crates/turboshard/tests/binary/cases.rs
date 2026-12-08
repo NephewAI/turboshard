@@ -1,6 +1,6 @@
 //! The binary end to end: exit status, annotations and the runner files.
 
-mod binary_runner;
 mod failures;
+mod helpers;
 mod sigterm;
 mod streams;

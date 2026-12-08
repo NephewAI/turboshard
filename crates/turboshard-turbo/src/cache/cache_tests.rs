@@ -1,21 +1,16 @@
 //! Properties of cache lookups, artifact hashes and the plan and failed lists
 //! that the cache stores.
 
-mod connected_cache;
 mod failures;
-mod faulty_cache;
-mod hash_probe;
-mod lookup_cases;
-mod store_round_trip;
-mod warning_counter;
+mod helpers;
 
 use bolero::check;
 use turboshard_plan::ShardName;
 
-use self::lookup_cases::LookupCases;
-use self::store_round_trip::StoreRoundTrip;
+use self::helpers::lookup_cases::LookupCases;
+use self::helpers::store_round_trip::StoreRoundTrip;
 use super::{CacheLookup, RunKey};
-use crate::lib_tests::workspace_runs::block_on_case;
+use crate::lib_tests::helpers::workspace_runs::block_on_case;
 use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 #[tokio::test(flavor = "multi_thread")]

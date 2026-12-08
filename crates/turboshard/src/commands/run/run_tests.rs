@@ -1,12 +1,12 @@
 //! Properties of the run command over generated workspaces.
 
 mod broken;
+pub(crate) mod helpers;
 mod hosted;
-pub(super) mod run_workspaces;
 
 use bolero::check;
 
-use self::run_workspaces::{
+use self::helpers::run_workspaces::{
     CancelAnswer, FileEdit, GeneratedRepo, RunEvent, RunScenarios,
 };
 

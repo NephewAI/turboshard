@@ -1,14 +1,14 @@
 //! Property tests for rendering templates.
 
 mod capability;
-mod shard_facts;
+mod helpers;
 mod wire;
 
 use bolero::check;
 
 use super::*;
 use crate::shards::context::TemplateVars;
-use shard_facts::ShardFacts;
+use helpers::shard_facts::ShardFacts;
 
 #[test]
 fn a_template_written_or_serialized_loads_back_to_one_that_renders_alike() {

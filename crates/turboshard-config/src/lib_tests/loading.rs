@@ -6,7 +6,7 @@ use std::path::Path;
 use bolero::check;
 use miette::Diagnostic as _;
 
-use super::config_cases::RepoConfig;
+use super::helpers::config_cases::RepoConfig;
 use crate::{ConfigError, LoadedConfig};
 
 #[test]

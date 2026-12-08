@@ -3,7 +3,7 @@
 use bolero::check;
 use std::fmt::Write as _;
 
-use super::scratch_repository::{
+use super::helpers::scratch_repository::{
     block_on_future, check_concurrent_unpacks, check_keeps_mode_bits,
     check_unpack_and_reuse, check_unpack_onto_file,
 };

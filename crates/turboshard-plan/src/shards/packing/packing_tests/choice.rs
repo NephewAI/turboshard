@@ -4,7 +4,7 @@ use std::time::Duration;
 
 use bolero::check;
 
-use super::packing_units::{
+use super::helpers::packing_units::{
     PLAIN, RunnerLane, build_demanding_units, fill_plain, pools_of,
     timed_units, to_millis,
 };

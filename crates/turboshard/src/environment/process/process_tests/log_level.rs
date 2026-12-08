@@ -4,7 +4,7 @@ use bolero::{check, produce};
 use tracing_subscriber::filter::LevelFilter;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::shared_mocks::{
+use crate::lib_tests::helpers::shared_mocks::{
     generate_log_levels, hosted_step_variables,
 };
 
