@@ -21,6 +21,8 @@ zip = { workspace = true }
 
 [dev-dependencies]
 bolero = { workspace = true }
+insta = { workspace = true }
+rstest = { workspace = true }
 sha2 = { workspace = true }
 
 [lints]

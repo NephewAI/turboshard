@@ -30,6 +30,8 @@ turboshard-plan = { workspace = true }
 [dev-dependencies]
 bolero = { workspace = true }
 httpmock = { workspace = true }
+insta = { workspace = true }
+rstest = { workspace = true }
 tempfile = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true }
 turboshard-turbo = { workspace = true, features = ["mock"] }

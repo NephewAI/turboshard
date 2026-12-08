@@ -25570,6 +25570,15 @@ rec {
             name = "bolero";
             packageId = "bolero";
           }
+          {
+            name = "insta";
+            packageId = "insta";
+          }
+          {
+            name = "rstest";
+            packageId = "rstest";
+            usesDefaultFeatures = false;
+          }
         ];
 
       };
@@ -25744,6 +25753,15 @@ rec {
             packageId = "bolero";
           }
           {
+            name = "insta";
+            packageId = "insta";
+          }
+          {
+            name = "rstest";
+            packageId = "rstest";
+            usesDefaultFeatures = false;
+          }
+          {
             name = "sha2";
             packageId = "sha2";
           }
@@ -25890,6 +25908,15 @@ rec {
           {
             name = "httpmock";
             packageId = "httpmock";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "insta";
+            packageId = "insta";
+          }
+          {
+            name = "rstest";
+            packageId = "rstest";
             usesDefaultFeatures = false;
           }
           {
