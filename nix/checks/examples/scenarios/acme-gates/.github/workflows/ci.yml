@@ -1,0 +1,70 @@
+name: CI
+on:
+  push:
+    branches: [main]
+
+permissions: { contents: read, actions: read }
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAMID: ${{ vars.TURBO_TEAMID }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: plan
+        uses: nephewai/turboshard@v1
+        with:
+          command: plan
+
+  task:
+    needs: plan
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).default }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - uses: nephewai/turboshard@v1
+        with:
+          command: run
+          shard: ${{ toJSON(matrix) }}
+
+  judged:
+    needs: [plan, task]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: nephewai/turboshard@v1
+        with:
+          command: gate
+          results: ${{ toJSON(needs.*.result) }}
+          plan-result: ${{ needs.plan.result }}
+
+  ruled-pass:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: nephewai/turboshard@v1
+        with: { command: gate, pass: "ruled by hand" }
+
+  ruled-fail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: nephewai/turboshard@v1
+        with: { command: gate, fail: "ruled out by hand" }
+
+  fail-wins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: nephewai/turboshard@v1
+        with: { command: gate, pass: "pass should lose", fail: "fail wins" }

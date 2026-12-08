@@ -98,6 +98,14 @@ const server = createServer(async (request, response) => {
       : [];
     return send(200, { total_count: runs.length, workflow_runs: runs });
   }
+  const runId = path.match(/\/actions\/runs\/(\d+)$/)?.[1];
+  if (runId && request.method === "GET")
+    return send(200, {
+      id: Number(runId),
+      run_attempt: 1,
+      head_repository: { full_name: `${owner}/example` },
+      updated_at: "2026-01-01T00:00:00Z",
+    });
   if (/\/actions\/runs\/\d+\/cancel$/.test(path)) return send(202);
   if (path === `/orgs/${owner}/actions/runner-groups`) {
     return send(200, {

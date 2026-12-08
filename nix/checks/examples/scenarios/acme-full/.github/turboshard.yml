@@ -1,0 +1,17 @@
+tasks: [ci]
+
+capabilities:
+  slow: { host: true }
+
+tags:
+  - { task: lint, add: ["needs:slow"] }
+
+pools:
+  box:
+    runs-on: ubuntu-latest
+    has: [slow]
+    refuses: []
+    on-full: fail # the fleet is empty, so planning must stop
+    capacity:
+      runner-group: orbit
+      token-env: RUNNER_READ_TOKEN

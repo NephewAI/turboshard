@@ -207,6 +207,11 @@
       shardsOn = pool: "[.default[] | select(.pool == \"${pool}\")] | length";
 
       gate = "~\\[CI/check *\\] +";
+
+      # A job's log prefix, and what its turboshard step ends as.
+      job = name: "~\\[CI/${name} *\\] +";
+      ran = "Success - Main nephewai/turboshard@v1";
+      failed = "Failure - Main nephewai/turboshard@v1";
     in
     {
       checks = {
@@ -347,6 +352,140 @@
               ".default | length == 2"
               "all(.default[]; .pool != \"unused\")"
               "any(.default[]; .pool == \"big\")"
+            ];
+          }
+        );
+
+        # Scope beats the config's `select.run`, which keeps affected hits.
+        example-acme-ui-select = mkExample (
+          acme
+          // {
+            name = "acme-ui-select";
+            overlay = ./scenarios/acme-select;
+            expect = acmeTasks ++ [
+              "12 tasks planned"
+              "!Failure -"
+            ];
+            matrixChecks = [
+              "[.default[].tasks[].id] | unique | length == 12"
+            ];
+            editsSecond = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "scope: all";
+                to = "scope: \"\"";
+              }
+              {
+                file = "packages/card/README.md";
+                from = "draft";
+                to = "final";
+              }
+            ];
+            expectSecond = [
+              "4 tasks planned"
+              "cache hit, replaying"
+              "!cache miss, executing"
+              "Cached:    6 cached, 6 total"
+              "!Failure -"
+            ];
+            matrixChecksSecond = [
+              "[.default[].tasks[].id] | unique | length == 4"
+              "all(.default[].tasks[]; .id | startswith(\"@acme/card#\"))"
+            ];
+          }
+        );
+
+        # Deferring to the first run leaves out its same-hash tasks as `left`.
+        example-acme-ui-defer = mkExample (
+          acme
+          // {
+            name = "acme-ui-defer";
+            overlay = ./scenarios/acme-defer;
+            expect = acmeTasks ++ [
+              "no plan stored for the run to defer to"
+              "12 tasks planned · 0 cache hits skipped · 0 deferred"
+              "::set-output:: left={\"left-default\":[]}"
+              "!Failure -"
+            ];
+            editsSecond = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "defer-to: 1";
+                to = "defer-to: 1\\n          force: true";
+              }
+              {
+                file = "packages/card/src/index.ts";
+                from = "A card's HTML";
+                to = "A card's markup";
+              }
+            ];
+            expectSecond = [
+              "6 tasks planned · 0 cache hits skipped · 6 deferred"
+              "~::set-output:: left=.*@acme/tokens#lint"
+              "!no plan stored"
+              "!Failure -"
+            ];
+            # The card's tasks, plus the two builds they wait for.
+            matrixChecksSecond = [
+              "[.default[].tasks[].id] | unique | length == 6"
+              "any(.default[].tasks[]; .id == \"@acme/card#test\")"
+              "all(.default[].tasks[]; .id != \"@acme/tokens#lint\")"
+            ];
+            expectMock = [ "GET /repos/acme/example/actions/runs/1" ];
+          }
+        );
+
+        # A full fleet on `on-full: fail`, then a refusing pool, stop the plan.
+        example-acme-ui-full = mkExample (
+          acme
+          // {
+            name = "acme-ui-full";
+            overlay = ./scenarios/acme-full;
+            expectFailure = true;
+            expect = [
+              "is a full fixed fleet (box) and on-full is fail"
+              "${job "plan"}❌ +${failed}"
+              "!turboshard run ·"
+              "!::set-output:: matrices="
+            ];
+            editsSecond = [
+              {
+                file = ".github/turboshard.yml";
+                from = "on-full: fail";
+                to = "on-full: queue";
+              }
+              {
+                file = ".github/turboshard.yml";
+                from = "refuses: \\[\\]";
+                to = "refuses: [slow]";
+              }
+            ];
+            expectSecond = [
+              "no eligible pool for @acme/button#lint"
+              "${job "plan"}❌ +${failed}"
+              "!turboshard run ·"
+              "!::set-output:: matrices="
+              "!is a full fixed fleet"
+            ];
+          }
+        );
+
+        # The gate's own word rules: pass passes, fail fails and wins.
+        example-acme-ui-gates = mkExample (
+          acme
+          // {
+            name = "acme-ui-gates";
+            overlay = ./scenarios/acme-gates;
+            expectFailure = true;
+            expect = acmeTasks ++ [
+              "${job "judged"}✅ +${ran}"
+              "${job "ruled-pass"}✅ +${ran}"
+              "::notice title=Gate passed::ruled by hand"
+              "${job "ruled-fail"}❌ +${failed}"
+              "::error::the gate failed: ruled out by hand"
+              "${job "fail-wins"}❌ +${failed}"
+              "::error::the gate failed: fail wins"
+              "!pass should lose"
             ];
           }
         );

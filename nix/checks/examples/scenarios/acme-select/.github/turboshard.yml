@@ -1,0 +1,9 @@
+tasks: [ci]
+
+select:
+  run: affected # keeps the tasks of changed packages, hit or miss
+  base: HEAD~1
+
+pools:
+  ubuntu:
+    runs-on: ubuntu-latest
