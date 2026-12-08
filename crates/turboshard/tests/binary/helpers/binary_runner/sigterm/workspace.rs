@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{SlowTask, init_and_commit_workspace};
+use super::{SlowTask, init_and_commit};
 
 /// The text of the root `package.json`.
 const ROOT: &str = concat!(
@@ -51,7 +51,7 @@ impl SleepyWorkspace {
         for package in 0..2u8 {
             self.write_package(root, package, pidfile)?;
         }
-        init_and_commit_workspace(root)
+        Ok(init_and_commit(root)?)
     }
 
     /// Returns the script of a package, which sleeps for the slow package and

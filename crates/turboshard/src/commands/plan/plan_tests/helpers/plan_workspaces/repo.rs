@@ -39,6 +39,6 @@ impl PlanWorkspace {
         packages.try_for_each(|(n, package)| {
             package.write_package_files(root, n, &names)
         })?;
-        init_and_commit(root)
+        Ok(init_and_commit(root)?)
     }
 }

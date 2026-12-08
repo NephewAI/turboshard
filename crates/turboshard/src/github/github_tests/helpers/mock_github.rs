@@ -1,7 +1,5 @@
 //! One mock GitHub and one client for the whole test process.
 
-use std::future::Future;
-
 use turboshard_plan::RunnerState;
 
 mod case;
@@ -12,6 +10,7 @@ mod serving;
 mod session;
 
 pub(crate) use crate::lib_tests::helpers::CaseError as Failure;
+pub(crate) use crate::lib_tests::helpers::block_on_case;
 pub(crate) use case::ApiCase;
 pub(crate) use example::{
     make_list_answer, make_run_example, make_runner_example,
@@ -43,12 +42,4 @@ pub(crate) const TOKEN: &str = "run-token";
 pub(crate) fn list_labels(runners: Vec<RunnerState>) -> Vec<String> {
     let labels = runners.into_iter().flat_map(|runner| runner.labels);
     labels.map(|label| label.to_string()).collect()
-}
-
-/// Drives an async case to completion from the synchronous closure of a bolero
-/// property.
-pub(crate) fn block_on_case<ApiCase: Future>(case: ApiCase) -> ApiCase::Output {
-    tokio::task::block_in_place(|| {
-        tokio::runtime::Handle::current().block_on(case)
-    })
 }

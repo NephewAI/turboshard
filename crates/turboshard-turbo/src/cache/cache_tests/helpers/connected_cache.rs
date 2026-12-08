@@ -12,7 +12,7 @@ use crate::settings::TurboSettings;
 
 /// The one mock server that every case shares, with each case under its own
 /// path prefix.
-pub(crate) static SERVER: LazyLock<MockServer> =
+pub(crate) static MOCK_SERVER: LazyLock<MockServer> =
     LazyLock::new(MockServer::start);
 
 /// How long turbo may wait on the cache's server.
@@ -54,7 +54,7 @@ impl ConnectedCache {
     ) -> Result<Self, TestFailure> {
         let dir = tempfile::tempdir()?;
         let vars = [
-            ("TURBO_API", format!("{}{prefix}", SERVER.base_url())),
+            ("TURBO_API", format!("{}{prefix}", MOCK_SERVER.base_url())),
             ("TURBO_TEAMID", "team_cache_case".to_owned()),
             ("TURBO_TOKEN", "run-token".to_owned()),
         ];

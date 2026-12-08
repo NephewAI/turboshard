@@ -48,7 +48,7 @@ impl PlanCase {
             fs::create_dir_all(parent)?;
         }
         fs::write(path, text)?;
-        commit_all(&self.checkout_root())
+        Ok(commit_all(&self.checkout_root())?)
     }
 
     /// Writes a file in the runner's temp directory, where values are staged,

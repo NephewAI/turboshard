@@ -1,11 +1,16 @@
 //! The helpers that the tests of this module share.
 
 pub(crate) mod capture;
+mod case_number;
+mod case_runtime;
 pub(crate) mod failed_plan;
 pub(crate) mod github;
 pub(crate) mod levels;
 pub(crate) mod step_variables;
 pub(crate) mod stopped;
+
+pub(crate) use case_number::open_case_number;
+pub(crate) use case_runtime::{block_on_case, run_case_on_runtime};
 
 pub(crate) use capture::CaptureBuffer;
 pub(crate) use failed_plan::fail_plan_at;

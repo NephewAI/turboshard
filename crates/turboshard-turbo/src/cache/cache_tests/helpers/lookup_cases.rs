@@ -2,7 +2,7 @@
 //! once.
 
 use std::collections::BTreeMap;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, produce};
@@ -11,15 +11,11 @@ use serde_json::{Value, json};
 use tracing::instrument::WithSubscriber as _;
 use turboshard_plan::TaskHash;
 
-use super::connected_cache::{ConnectedCache, SERVER, WaitLimit};
+use super::connected_cache::{ConnectedCache, MOCK_SERVER, WaitLimit};
 use super::hash_probe::{HashProbe, HeldHashes};
 use super::warning_counter::WarningCounter;
 use crate::cache::CacheLookup;
-use crate::lib_tests::helpers::TestFailure;
-
-/// The number of cases that have opened, which makes each case's path prefix
-/// unique.
-static OPENED: AtomicUsize = AtomicUsize::new(0);
+use crate::lib_tests::helpers::{TestFailure, open_case_number};
 
 /// A lookup of generated hashes against a mock server that expects each batch.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -77,7 +73,7 @@ impl LookupCases {
                 format!("{prefix}/v8/artifacts"),
                 Self::batch_body(held, batch),
             );
-            let mock = SERVER
+            let mock = MOCK_SERVER
                 .mock_async(|when, then| {
                     when.method(Method::POST)
                         .path(path)
@@ -117,7 +113,7 @@ impl LookupCases {
     /// Asks for every probe, and checks that each batch is sent once and every
     /// hash is answered once.
     pub(crate) async fn check_lookup_batches(&self) -> Result<(), TestFailure> {
-        let case = OPENED.fetch_add(1, Ordering::Relaxed);
+        let case = open_case_number();
         let prefix = format!("/lookup-{case}");
         let held = self.held_hashes();
         let mocks = Self::serve_batches(&prefix, &held).await;

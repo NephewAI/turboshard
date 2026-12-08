@@ -2,7 +2,6 @@
 //! and run it.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 use turbopath::AbsoluteSystemPathBuf;
 
@@ -10,12 +9,9 @@ use crate::cache::CacheMock;
 use crate::graph::{
     GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
 };
-use crate::lib_tests::helpers::test_failure::TestFailure;
+use crate::lib_tests::helpers::{TestFailure, open_case_number};
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
-
-/// The number of workspaces that this process wrote, which numbers each case.
-static CASES: AtomicUsize = AtomicUsize::new(0);
 
 /// A workspace written to disk and committed.
 pub(crate) struct WrittenWorkspace {
@@ -30,7 +26,7 @@ impl WrittenWorkspace {
     pub(crate) fn create_empty() -> Result<Self, TestFailure> {
         Ok(Self {
             dir: tempfile::tempdir()?,
-            case: CASES.fetch_add(1, Ordering::Relaxed),
+            case: open_case_number(),
         })
     }
 

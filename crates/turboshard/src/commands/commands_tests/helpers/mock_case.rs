@@ -1,15 +1,9 @@
 //! The one turbo cache mock and one GitHub mock that every test case in the
 //! process shares.
 
-use std::future::Future;
-use std::sync::atomic::{AtomicUsize, Ordering};
-
-use crate::lib_tests::helpers::MOCK_SERVER;
+use crate::lib_tests::helpers::{MOCK_SERVER, open_case_number};
 use httpmock::MockServer;
 use turboshard_turbo::CacheMock;
-
-/// The number of cases that have opened so far.
-static OPENED: AtomicUsize = AtomicUsize::new(0);
 
 /// A case that shares the mocks with the other cases, under a number of its
 /// own.
@@ -19,7 +13,7 @@ pub(crate) struct MockCase(pub(crate) usize);
 impl MockCase {
     /// Opens the next case.
     pub(crate) fn open_mock_case() -> Self {
-        Self(OPENED.fetch_add(1, Ordering::Relaxed))
+        Self(open_case_number())
     }
 
     /// Gives the cache team of this case.
@@ -54,12 +48,4 @@ impl MockCase {
     pub(crate) fn github_mock() -> &'static MockServer {
         &MOCK_SERVER
     }
-}
-
-/// Drives an async case from a synchronous bolero property, on a runtime of its
-/// own.
-pub(crate) fn run_case_on_runtime<Case: Future>(
-    case: Case,
-) -> Result<Case::Output, std::io::Error> {
-    Ok(tokio::runtime::Runtime::new()?.block_on(case))
 }

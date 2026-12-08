@@ -1,12 +1,9 @@
 //! A case's slice of the shared server: the repositories of one owner.
 
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
+use crate::lib_tests::helpers::open_case_number;
 use turboshard_setups::{RepoSlug, SlugError};
-
-/// How many cases have opened, which names the owner of the next case.
-static OPENED: AtomicUsize = AtomicUsize::new(0);
 
 /// A case's slice of the shared server, which holds the repositories of one
 /// owner.
@@ -28,7 +25,7 @@ impl ApiCase {
     /// Opens a case whose owner starts with `name` and which no other case
     /// shares.
     pub(crate) fn open_named(name: &str) -> Result<Self, SlugError> {
-        let number = OPENED.fetch_add(1, Ordering::Relaxed);
+        let number = open_case_number();
         let owner = format!("{name}-{number}");
         Ok(Self {
             slug: format!("{owner}/r").parse()?,
