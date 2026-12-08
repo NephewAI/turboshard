@@ -1,0 +1,27 @@
+tasks: [ci]
+max: 3
+
+env:
+  POOL: "{pool}" # every task of a shard gets it
+
+overlays:
+  strict:
+    when: "{strict}" # the plan's vars input selects it
+    except: ["@acme/tokens#lint"]
+    set:
+      LEVEL: "strict-{pool}"
+  always: # no `when`, so it always applies
+    set:
+      MODE: ci
+
+tags:
+  - { task: lint, add: ["env:strict", "pool:small"] }
+  - { task: typecheck, add: ["env:always", "pool:big"] }
+
+pools:
+  small:
+    runs-on: ubuntu-latest
+    priority: 10
+  big:
+    runs-on: ubuntu-latest
+    priority: 100

@@ -212,6 +212,12 @@
       job = name: "~\\[CI/${name} *\\] +";
       ran = "Success - Main nephewai/turboshard@v1";
       failed = "Failure - Main nephewai/turboshard@v1";
+
+      # The matrix's tasks named so, and the shards that hold one.
+      named = name: "select(.id | endswith(\"#${name}\"))";
+      tasksNamed = name: ".default[].tasks[] | ${named name}";
+      dump = task: "node ../../scripts/envdump.mjs ${task}";
+      shardsNamed = name: "[.default[] | select(any(.tasks[]; ${named name}))]";
     in
     {
       checks = {
@@ -511,6 +517,89 @@
             matrixChecks = [
               ".default | length == 1"
               ".default[0].needs.stamp and .default[0].needs.banner"
+            ];
+          }
+        );
+
+        # Overlays picked by `vars`, pool pins, and the env tasks see.
+        example-acme-ui-overlays = mkExample (
+          acme
+          // {
+            name = "acme-ui-overlays";
+            overlay = ./scenarios/acme-overlays;
+            edits = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: plan";
+                to = "command: plan\\n          vars: strict=true";
+              }
+            ]
+            ++
+              lib.concatMap
+                (
+                  task:
+                  map
+                    (package: {
+                      file = "packages/${package}/package.json";
+                      from = "\"${task}\": \"";
+                      to = "\"${task}\": \"${dump task} ; ";
+                    })
+                    [
+                      "button"
+                      "card"
+                      "tokens"
+                    ]
+                )
+                [
+                  "lint"
+                  "typecheck"
+                ];
+            expect = acmeTasks ++ [
+              "12 tasks planned"
+              "envdump button lint LEVEL=strict-small MODE=unset POOL=small"
+              "envdump card lint LEVEL=strict-small MODE=unset POOL=small"
+              "envdump tokens lint LEVEL=unset MODE=unset POOL=small"
+              "envdump card typecheck LEVEL=unset MODE=ci POOL=big"
+              "!Failure -"
+            ];
+            matrixChecks = [
+              "${shardsNamed "lint"} | all(.pool == \"small\")"
+              "${shardsNamed "typecheck"} | all(.pool == \"big\")"
+              (
+                "[${tasksNamed "lint"} | .env.LEVEL] | sort"
+                + " == [null, \"strict-small\", \"strict-small\"]"
+              )
+              "all(${tasksNamed "typecheck"}; .env == {MODE: \"ci\"})"
+              "all(${tasksNamed "build"}; .env == null)"
+              "all(${tasksNamed "test"}; .env == null)"
+            ];
+            # Unselected, the strict overlay sets nothing; the always one stays.
+            editsSecond = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "strict=true";
+                to = "strict=false";
+              }
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: plan";
+                to = "command: plan\\n          force: true";
+              }
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: run";
+                to = "command: run\\n          force: true";
+              }
+            ];
+            expectSecond = [
+              "envdump button lint LEVEL=unset MODE=unset POOL=small"
+              "envdump card typecheck LEVEL=unset MODE=ci POOL=big"
+              "!strict-"
+              "!Failure -"
+            ];
+            matrixChecksSecond = [
+              "all(${tasksNamed "lint"}; .env == null)"
+              "any(.default[].tasks[]; .env.MODE == \"ci\")"
             ];
           }
         );
