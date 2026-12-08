@@ -42,7 +42,6 @@ _: {
       "octocrab"
       "percent-encoding"
       "secrecy"
-      "semver"
       "serde"
       "serde_json"
       "serde_yaml_ng"
@@ -90,7 +89,6 @@ _: {
       "futures"
       "httpmock"
       "itertools"
-      "semver"
       "serde"
       "serde_json"
       "sha2"
@@ -168,6 +166,5 @@ _: {
       linesPerFile = 120;
     };
 
-    turborepo.github = "vercel/turborepo";
   };
 }

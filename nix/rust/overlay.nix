@@ -5,7 +5,7 @@
   perSystem =
     { config, ... }:
     {
-      # pkgs.turboshard is the binary built against the newest turbo pin.
+      # pkgs.turboshard is the binary built against the pinned turbo.
       overlayAttrs.turboshard = config.packages.default;
     };
 }

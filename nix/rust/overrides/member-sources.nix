@@ -1,7 +1,6 @@
 { config, lib, ... }:
 let
   inherit (config) cargo;
-  newest = lib.last config.turboPins;
   root = ../../..;
   optional = path: lib.fileset.maybeMissing (root + "/${path}");
 
@@ -61,24 +60,23 @@ in
         };
 
       withTurborepo =
-        pin: member: source:
+        member: source:
         config.scripts.run {
           inherit (source) name;
           file = ./link-turborepo.sh;
           args = [
             "${source}"
-            "${config.turborepoFor pin}"
+            "${config.packages.patched-turborepo}"
             (if member.name == "turboshard-parity" then "copy" else "link")
           ];
         };
 
       # The tests read the action.yml that the derive wrote while building.
       withActionYml =
-        pin: source:
+        source:
         let
           built =
             (config.rust.buildMember {
-              inherit pin;
               name = "turboshard";
             }).overrideAttrs
               (old: {
@@ -98,17 +96,17 @@ in
         };
 
       sourceOf =
-        pin: mode: member:
+        mode: member:
         let
           source = (if mode == "build" then buildSource else testSource) member;
           withAction =
             if mode == "test" && entrypoints ? ${member.name} then
-              withActionYml pin source
+              withActionYml source
             else
               source;
         in
         if lib.elem member.name readsTurborepo then
-          withTurborepo pin member withAction
+          withTurborepo member withAction
         else
           withAction;
 
@@ -117,17 +115,16 @@ in
       );
     in
     {
-      rust.testSourceOf = sourceOf newest "test";
+      rust.testSourceOf = sourceOf "test";
 
       rust.crate2nixCrateAttributes =
         {
           crate,
-          pin,
           ...
         }:
         let
           member = members.${crate.name};
-          src = sourceOf pin crate.mode member;
+          src = sourceOf crate.mode member;
         in
         lib.mkIf (members ? ${crate.name}) {
           inherit src;

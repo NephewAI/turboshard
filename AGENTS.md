@@ -7,7 +7,8 @@ instead of silencing the check.
 ## First steps in a fresh clone
 
 turborepo's crates come by path from `.enter-the-dev-shell/turborepo-patched`,
-a link to the pinned tag with the fork's patches applied by Nix. Nothing
+a link to the tag that the `turborepo` flake input pins, with the fork's
+patches applied by Nix. Nothing
 upstream lives in the repository tree.
 
 1. `nix develop` links the patched crates and turborepo into
@@ -20,21 +21,31 @@ upstream lives in the repository tree.
 
 ## Changing turbo
 
-The patches in `patches/turborepo/<version>/` are the source of truth. To
-change them:
+The `turborepo` input in `flake.nix` names the turbo tag. The source and its
+hash come from the input and `flake.lock`; the version, the Rust toolchain and
+the fork's repository are read from the input too, so nothing about turbo is
+written down per version.
 
-1. `nix run .#edit-turbo [version]` prints the path of a throwaway checkout of
-   the pin's tag with the patches applied as commits.
+The patches in `patches/turborepo/` are the source of truth. To change them:
+
+1. `nix run .#edit-turbo` prints the path of a throwaway checkout of the tag
+   with the patches applied as commits.
 2. Edit and commit there, one commit per patch.
 3. `nix run .#export-turbo-patches -- <path>` writes the commits above the tag
-   back to `patches/turborepo/<version>/`. Commit the result here, then
-   re-enter `nix develop` to relink the patched tree.
+   back to `patches/turborepo/`. Commit the result here, then re-enter
+   `nix develop` to relink the patched tree.
 
-`nix run .#pin-turbo -- <x.y.z>` adds a turbo version. It needs a clean tree and
-carries the previous patches over with `git am`, and it moves the kitchen-sink
-fixture to the new tag. It fails before it writes `pins/<x.y.z>` when a patch no
-longer applies. The newest pin's `Cargo.lock` is a link to the root lock; an
-older pin keeps its own copy.
+To move to another turbo version:
+
+1. Change the tag in the `turborepo` input's URL in `flake.nix`, then run
+   `nix flake update turborepo`. When a patch no longer applies, the next
+   command fails: port the patches with `edit-turbo` and `git am --3way`, and
+   export them.
+2. `nix run .#bump-turbo` restarts `Cargo.lock` from turbo's own so its
+   dependencies keep turbo's versions, moves the kitchen-sink fixture to the
+   tag and regenerates `Cargo.nix`.
+
+`nix run .#follow-turbo` does both steps for turbo's latest release in CI.
 
 ## Nix builds
 
@@ -43,8 +54,8 @@ Nix builds every crate as its own derivation with crate2nix, from the committed
 and a lock bump rebuilds only the crates that changed. After you change a
 `Cargo.toml`, `Cargo.lock` or a turbo patch, run `nix run
 .#regenerate-cargo-nix`, because `nix flake check` fails on a stale
-`Cargo.nix`. An older pin keeps its own `Cargo.nix` in `pins/<version>/`, and
-`pin-turbo` writes it.
+`Cargo.nix`. The check hashes the lock, the manifests, the patches and the
+turbo input, so a new turbo tag makes it fail too.
 
 ## Workflow
 
@@ -58,8 +69,8 @@ only the crates it touches. Run these in order and fix each one before the next:
    shellcheck, shfmt, toml-sort, oxfmt, ast-grep, Vale and the
    rust-code-analysis limits
 5. `nix flake check`, which adds the coverage gates, the rule tests, the rule
-   scoping test, cargo-deny, rustdoc, and the workspace-dependency and pin
-   checks
+   scoping test, cargo-deny, rustdoc, and the workspace-dependency
+   check
 
 `.github/workflows/mutants.yml` runs cargo-mutants on each pull request's diff,
 so a missed mutant fails CI. Run it by hand to mutate the full crates.
@@ -100,9 +111,9 @@ Other commands that exist:
   `actions/cache` needs. A composite step gets only the OIDC pair. So the
   action is a short `action/index.ts`, which Node strips of types and runs,
   that execs the binary with the whole environment. The action carries the
-  static musl builds of the newest turbo pin in `bin/linux-<arch>/turboshard`,
-  for Linux x64 and arm64: there is no download, checksum or tool cache. A
-  repository pinning another turbo version is refused by the version guard.
+  static musl builds, which link the turbo the flake input pins, in
+  `bin/linux-<arch>/turboshard`, for Linux x64 and arm64: there is no
+  download, checksum or tool cache.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

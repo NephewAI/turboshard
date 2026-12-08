@@ -59,7 +59,7 @@ in
           readOnly = true;
           description = ''
             A member's crate:
-            `{ pin ? newest, p ? pkgs, name, mode ? "build" }`,
+            `{ p ? pkgs, name, mode ? "build" }`,
             where the mode `test` builds with the dev dependencies that its
             tests and doc tests need.
           '';
@@ -79,7 +79,7 @@ in
           readOnly = true;
           description = ''
             The sources a member's tests are built and run from: the member
-            and the files they read, for the newest pin.
+            and the files they read.
           '';
         };
 

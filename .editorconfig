@@ -25,10 +25,6 @@ max_line_length = unset
 [flake.nix]
 max_line_length = unset
 
-# The rust-toolchain files are copied from turbo.
-[pins/**]
-max_line_length = unset
-
 # ast-grep snapshots hold the matched code verbatim.
 [rule-tests/__snapshots__/**]
 max_line_length = unset

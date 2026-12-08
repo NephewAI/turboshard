@@ -10,8 +10,8 @@ use turborepo_types::UIMode;
 use turborepo_ui::ColorConfig;
 
 use super::TurboSettings;
+use crate::LINKED_VERSION;
 use crate::TurboError;
-use crate::version::LINKED_VERSION;
 
 /// The inputs for building a run, equal to what `turbo run` flags and
 /// environment would say.

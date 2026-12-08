@@ -2,7 +2,7 @@
 
 use std::fmt::{self, Display};
 
-use turboshard_turbo::PinnedVersion;
+use turboshard_turbo::LINKED_VERSION;
 
 /// # Program Versions
 ///
@@ -14,7 +14,7 @@ pub struct ProgramVersions {
     pub turboshard: String,
     /// The version of the turbo crates that this build links, which `build.rs`
     /// records.
-    pub turbo: semver::Version,
+    pub turbo: String,
 }
 
 impl ProgramVersions {
@@ -26,7 +26,7 @@ impl ProgramVersions {
     pub fn from_binary() -> Self {
         Self {
             turboshard: String::from(env!("CARGO_PKG_VERSION")),
-            turbo: PinnedVersion::read_linked(),
+            turbo: String::from(LINKED_VERSION),
         }
     }
 }

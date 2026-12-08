@@ -1,21 +1,11 @@
 #!/usr/bin/env bash
-# Regenerates a pin's Cargo.nix (in dir, by default the newest pin's root one)
-# from the root lock and records its inputs.
-version=${1:-$NEWEST_PIN}
-dir=${2:-}
+# Regenerates Cargo.nix from the lock and records its inputs.
 root=$(git rev-parse --show-toplevel)
 cd "$root" || exit
+patches=(patches/turborepo/*.patch)
 
-if [[ -z $dir ]]; then
-  dir=pins/$version
-  if [[ $version == "$NEWEST_PIN" ]]; then
-    dir=.
-  fi
-fi
-patches=(patches/turborepo/"$version"/*.patch)
-
-gum log --level info -- "generating $dir/Cargo.nix"
-crate2nix generate --output "$dir/Cargo.nix"
+gum log --level info -- "generating Cargo.nix"
+crate2nix generate --output Cargo.nix
 
 mapfile -t manifests < <(
   for manifest in crates/*/Cargo.toml tests/parity/Cargo.toml; do
@@ -25,12 +15,12 @@ mapfile -t manifests < <(
 
 {
   sha256sum Cargo.lock Cargo.toml "${manifests[@]}"
-  (cd "pins/$version" && sha256sum rust-toolchain.toml turborepo.hash)
+  printf '%s' "$TURBO_INPUT_LINES"
   for patch in "${patches[@]}"; do
     sha256sum "$patch"
   done
   crate2nix --version
-} >"$dir/Cargo.nix.inputs"
+} >Cargo.nix.inputs
 
 gum log --structured --level info -- "recorded Cargo.nix inputs" \
   manifests "${#manifests[@]}" patches "${#patches[@]}"

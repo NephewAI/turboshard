@@ -20,8 +20,7 @@ files; users read `action/README.md`.
   build writes `action.yml` from the `Actions` derive.
 - `nix` holds the build, checks and lint modules; `ast-grep-rules` and
   `rule-tests` hold the code rules and their tests.
-- `pins` has one directory per supported turbo version, and
-  `patches/turborepo` the fork's patches for each.
+- `patches/turborepo` holds the fork's patches to turbo.
 
 ## Develop
 
@@ -37,16 +36,16 @@ nix flake check
 ## How the turbo patches work
 
 turbo's crates are path dependencies on `.enter-the-dev-shell/turborepo-patched`:
-Nix fetches the pinned tag and applies the patches in
-`patches/turborepo/<version>/` to it, and the dev shell links the result.
+Nix takes the tag from the `turborepo` flake input and applies the patches in
+`patches/turborepo/` to it, and the dev shell links the result.
 `nix run .#edit-turbo` prints a throwaway checkout with the patches as commits,
 `nix run .#export-turbo-patches -- <path>` saves its commits back as patches,
-and `nix run .#pin-turbo -- <x.y.z>` carries the patches to a new turbo version.
+and `nix run .#bump-turbo` finishes a move of the `turborepo` input to a new tag.
 Nothing upstream lives in the repository tree.
 
 ## Releases
 
-A tag runs the release workflow. It builds the newest pin's static binary for
+A tag runs the release workflow. It builds the static binary for
 x64 and arm64 and commits it into the action with the files from
 `nix build .#action`. The action's git SHA pins the binaries, so there is no
 download and no checksum.

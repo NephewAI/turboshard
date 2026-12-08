@@ -9,9 +9,9 @@ use turborepo_api_client::APIClient;
 use turborepo_cache::{AsyncCache, LazyScmState};
 use turborepo_run_opts::ExecutionSelector;
 
+use crate::LINKED_VERSION;
 use crate::TurboError;
 use crate::settings::{RunSetup, TurboSettings};
-use crate::version::LINKED_VERSION;
 
 /// # Remote Cache Handle
 ///

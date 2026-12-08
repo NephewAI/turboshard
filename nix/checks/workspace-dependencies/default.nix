@@ -1,7 +1,6 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
   inherit (config.turboshard) bannedCrates crateDependencies;
-  newest = lib.last config.turboPins;
 in
 {
   perSystem =
@@ -12,7 +11,7 @@ in
         name = "workspace-dependencies";
         file = ./check.sh;
         runtimeInputs = [
-          (config.rustToolchainFor newest)
+          config.rustToolchain
           pkgs.jq
         ];
         env = {
@@ -20,7 +19,7 @@ in
           ALLOWED = builtins.toJSON crateDependencies;
           PROGRAM = "${./check.jq}";
         };
-        args = [ "${config.rust.workspace.manifestsFor newest}" ];
+        args = [ "${config.rust.workspace.manifests}" ];
       };
     };
 }

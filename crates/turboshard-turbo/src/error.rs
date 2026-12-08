@@ -1,14 +1,12 @@
 //! The error type for everything in this crate that can fail: graph loading,
-//! cache access, shard runs, summaries and version checks.
+//! cache access, shard runs and summaries.
 
 use itertools::Itertools;
 use turboshard_plan::{PlanError, ReportCount, TaskKey};
 
-use crate::version::PinSource;
-
 /// # Turbo Integration Error
 ///
-/// The reason that turbo's graph, run, summary, remote cache or version could
+/// The reason that turbo's graph, run, summary or remote cache could
 /// not be used.
 #[derive(Debug, thiserror::Error)]
 pub enum TurboError {
@@ -84,47 +82,6 @@ pub enum TurboError {
         plan: String,
         /// The hash that turbo computed in this shard, shortened for display.
         turbo: String,
-    },
-    /// The root `package.json` could not be parsed.
-    #[error("couldn't read the root package.json: {0}")]
-    PackageJson(String),
-    /// The root `package.json` lists no turbo dependency.
-    #[error(
-        "the repository has no turbo dependency: package.json lists none in \
-         devDependencies or dependencies; add turbo to devDependencies"
-    )]
-    NoTurbo,
-    /// Turbo's version could not be resolved from the package manager's
-    /// lockfile.
-    #[error(
-        "couldn't resolve turbo from the lockfile: {0}; \
-         run your package manager's install to refresh it"
-    )]
-    Lockfile(String),
-    /// The lockfile has no resolution for the turbo range that `package.json`
-    /// asks for.
-    #[error(
-        "the lockfile has no resolution for turbo {range}; \
-         run your package manager's install to refresh it"
-    )]
-    UnresolvedTurbo {
-        /// The semver range that `package.json` asks for.
-        range: String,
-    },
-    /// The turbo version the repository pins differs from the one this build
-    /// links.
-    #[error(
-        "turbo version mismatch: the repository pins turbo {repo} ({pin}), \
-         and this build links turbo {linked}: pin turbo {linked}, or use a \
-         turboshard release built for {repo}"
-    )]
-    VersionMismatch {
-        /// The turbo version the repository pins.
-        repo: semver::Version,
-        /// The place the repository's turbo version was read from.
-        pin: PinSource,
-        /// The turbo version this build links.
-        linked: semver::Version,
     },
 }
 

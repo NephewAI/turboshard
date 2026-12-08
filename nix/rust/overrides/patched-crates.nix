@@ -16,7 +16,6 @@
         {
           attrs,
           crate,
-          pin,
           ...
         }:
         let
@@ -26,7 +25,7 @@
           (lib.mkIf (sources ? ${crate.name}) { src = sources.${crate.name}; })
           # Turbo's crates build from its tree, as they inherit its workspace.
           (lib.mkIf (lib.hasInfix marker origin) {
-            src = config.turborepoFor pin;
+            src = config.packages.patched-turborepo;
             workspace_member = lib.last (lib.splitString marker origin);
           })
         ];

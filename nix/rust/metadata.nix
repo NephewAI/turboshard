@@ -1,6 +1,5 @@
 { config, lib, ... }:
 let
-  newest = lib.last config.turboPins;
   root = ../..;
   inherit (config) cargo;
 in
@@ -31,7 +30,7 @@ in
           lib.concatMap (member: member.entryPoints) cargo.members
         );
         nativeBuildInputs = [
-          (config.rustToolchainFor newest)
+          config.rustToolchain
           writeCargoMetadata
         ];
         buildPhase = ''write-cargo-metadata "$out"'';

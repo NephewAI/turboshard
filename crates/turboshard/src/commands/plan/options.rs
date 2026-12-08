@@ -11,7 +11,6 @@ use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
-use turboshard_turbo::PinnedVersion;
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{GraphWalk, LoadOptions, PackageManagerCheck};
 
@@ -27,7 +26,7 @@ pub(super) fn pick_affected_base(
 }
 
 /// Reads the config file and fails early on problems that need no hashing to
-/// see, such as unset variables or a missing turbo pin.
+/// see, such as unset variables.
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
@@ -46,8 +45,6 @@ pub(super) fn read_config(
          `name=value` line for each",
         names.iter().join(", ")
     );
-    PinnedVersion::read_from_repository(&workspace.turbo_root)?
-        .ensure_is_linked()?;
     LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)
         .map_err(|error| environment.draw_located(&error))?;
     Ok(loaded)

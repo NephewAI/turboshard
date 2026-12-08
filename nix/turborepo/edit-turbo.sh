@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Prints a throwaway git checkout of a pin's tag, one commit per patch.
-version=${1:-$NEWEST_PIN}
+# Prints a throwaway git checkout of the pinned turbo tag, one commit per patch.
+version=$TURBO_VERSION
 root=$(git rev-parse --show-toplevel)
-dir=${2:-${TMPDIR:-/tmp}/turboshard-turborepo-$version}
+dir=${1:-${TMPDIR:-/tmp}/turboshard-turborepo-$version}
 url=${TURBOREPO_URL:-https://github.com/$TURBOREPO_GITHUB}
 tag=v$version
 
@@ -17,7 +17,7 @@ fi
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$tag" \
   "$url" "$dir"
 
-patches=("$root/patches/turborepo/$version"/*.patch)
+patches=("$root"/patches/turborepo/*.patch)
 if [[ -e ${patches[0]} ]]; then
   committer=(
     -c user.name=turboshard -c user.email=turboshard@localhost

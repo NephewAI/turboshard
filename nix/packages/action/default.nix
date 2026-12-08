@@ -1,6 +1,5 @@
-{ config, lib, ... }:
+{ lib, ... }:
 let
-  newest = lib.last config.turboPins;
   root = ../../..;
   hasGenerator = builtins.pathExists (
     root + "/crates/turboshard/examples/generate.rs"
@@ -24,11 +23,11 @@ in
           x86_64-linux = [
             {
               name = "linux-x64";
-              build = config.turboshardFor newest;
+              build = config.turboshardStatic;
             }
             {
               name = "linux-arm64";
-              build = config.turboshardCrossFor arm newest;
+              build = config.turboshardCrossFor arm;
             }
           ];
         }
@@ -41,7 +40,7 @@ in
         name = "turboshard-action";
         file = ./assemble.sh;
         args = [
-          "${config.turboshardFor newest}/share/action/action.yml"
+          "${config.turboshardStatic}/share/action/action.yml"
           "${root + "/action/index.ts"}"
           "${root + "/action/README.md"}"
           "${config.packages.expressions-helper}"

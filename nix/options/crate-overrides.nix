@@ -31,7 +31,7 @@ in
       default = _: { };
       description = ''
         Attributes for one crate, as a function of
-        `{ pkgs, attrs, crate, pin }`. Each override module adds its own
+        `{ pkgs, attrs, crate }`. Each override module adds its own
         attributes here, and crate2nix merges them into the crate's
         derivation. `crate.mode` is `test` when the build compiles the
         member's tests or doc tests, and `build` otherwise.

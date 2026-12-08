@@ -1,12 +1,10 @@
 { config, lib, ... }:
 let
-  inherit (config) cargo turboPins;
-  newest = lib.last turboPins;
+  inherit (config) cargo turbo;
   root = ../..;
   members = lib.listToAttrs (
     map (member: lib.nameValuePair member.name member) cargo.members
   );
-  isNewest = pin: pin.version == newest.version;
 in
 {
   perSystem =
@@ -20,16 +18,17 @@ in
       cfg = config.rust;
       crate2nix = inputs'.crate2nix.packages.default;
 
-      lockedCrates =
-        pin: lib.unique (lib.catAttrs "name" (lib.importTOML pin.lock).package);
+      lockedCrates = lib.unique (
+        lib.catAttrs "name" (lib.importTOML (root + "/Cargo.lock")).package
+      );
 
       # Overrides for crates that read the given mode's member sources.
       crateOverridesFor =
-        pin: mode: p:
-        lib.genAttrs (lockedCrates pin) (
+        mode: p:
+        lib.genAttrs lockedCrates (
           name: attrs:
           removeAttrs (cfg.crate2nixCrateAttributes {
-            inherit attrs pin mode;
+            inherit attrs mode;
             pkgs = p;
             crate = {
               inherit name mode;
@@ -59,14 +58,14 @@ in
         );
 
       mkBuildRustCrate =
-        pin: p:
+        p:
         let
-          toolchain = config.rustToolchainFor pin;
+          toolchain = config.rustToolchain;
           plain = p.buildRustCrate.override {
             rustc = toolchain;
             cargo = toolchain;
             clippy = toolchain;
-            defaultCrateOverrides = crateOverridesFor pin "build" p;
+            defaultCrateOverrides = crateOverridesFor "build" p;
           };
           wild = plain.override { stdenv = p.useWildLinker p.stdenv; };
         in
@@ -83,26 +82,21 @@ in
         );
 
       # crate2nix calls this per package set, so one native builder is shared.
-      nativeBuilders = lib.listToAttrs (
-        map (pin: {
-          name = pin.version;
-          value = mkBuildRustCrate pin pkgs;
-        }) turboPins
-      );
+      nativeBuilder = mkBuildRustCrate pkgs;
       buildRustCrateFor =
-        pin: p:
+        p:
         if
           p.stdenv.hostPlatform.config == pkgs.stdenv.hostPlatform.config
           && p.stdenv.buildPlatform.config == pkgs.stdenv.buildPlatform.config
         then
-          nativeBuilders.${pin.version}
+          nativeBuilder
         else
-          mkBuildRustCrate pin p;
+          mkBuildRustCrate p;
 
       cargoNixFor =
-        pin: p:
-        p.callPackage pin.cargoNix {
-          buildRustCrateForPkgs = buildRustCrateFor pin;
+        p:
+        p.callPackage (root + "/Cargo.nix") {
+          buildRustCrateForPkgs = buildRustCrateFor;
         };
 
       # A dev dependency on itself, for a feature, is a cycle: tests enable it.
@@ -114,9 +108,9 @@ in
 
       # Features resolve once per member and mode, then checks share them.
       builtOn =
-        pin: p:
+        p:
         let
-          inherit (cargoNixFor pin p) internal;
+          inherit (cargoNixFor p) internal;
           selfOf = selfDevelopment internal.crates;
           extra = n: lib.concatMap (d: d.features or [ ]) (selfOf n);
           testOnly = mode: xs: if mode == "test" then xs else [ ];
@@ -142,51 +136,41 @@ in
               runTests = mode == "test";
               crateConfigs = configsOf mode name;
               features = [ "default" ] ++ testOnly mode (extra name);
-              buildRustCrateForPkgsFunc = buildRustCrateFor pin;
+              buildRustCrateForPkgsFunc = buildRustCrateFor;
             }
           )
         ) members;
 
-      native = lib.listToAttrs (
-        map (pin: {
-          name = pin.version;
-          value = builtOn pin pkgs;
-        }) turboPins
-      );
+      native = builtOn pkgs;
 
-      builtFor =
-        pin: p:
-        let
-          cached = native.${pin.version};
-        in
-        if p == pkgs then cached else builtOn pin p;
+      builtFor = p: if p == pkgs then native else builtOn p;
 
       buildMember =
         {
-          pin ? newest,
           p ? pkgs,
           name,
           mode ? "build",
         }:
         let
-          built = builtFor pin p;
+          built = builtFor p;
           graph = if mode == "build" then "build" else "test";
           crate = built.${name}.${graph}.crates.${name};
         in
         if mode != "build" then
-          crate.override { crateOverrides = crateOverridesFor pin mode p; }
+          crate.override { crateOverrides = crateOverridesFor mode p; }
         else
           crate;
 
       sha256Of = path: builtins.hashFile "sha256" path;
-      pinDir = pin: root + "/pins/${pin.version}";
-      underscored = lib.replaceStrings [ "." ] [ "_" ];
-      patchesDir = pin: "patches/turborepo/${pin.version}";
-      patchLines =
-        pin:
-        map (
-          patch: "${sha256Of patch}  ${patchesDir pin}/${baseNameOf patch}"
-        ) pin.patches;
+
+      # The turbo lines of Cargo.nix.inputs, which the script writes verbatim.
+      turboInputLines = lib.concatLines [
+        "${sha256Of turbo.toolchain}  rust-toolchain.toml"
+        "${turbo.narHash}  turborepo"
+      ];
+      patchLines = map (
+        patch: "${sha256Of patch}  patches/turborepo/${baseNameOf patch}"
+      ) turbo.patches;
       manifestLine =
         member:
         let
@@ -195,25 +179,20 @@ in
         "${sha256Of (root + "/${manifest}")}  ${manifest}";
 
       # What Cargo.nix is generated from, which the check recomputes.
-      inputsFor =
-        pin:
-        lib.concatLines (
-          [
-            "${sha256Of pin.lock}  Cargo.lock"
-            "${sha256Of (root + "/Cargo.toml")}  Cargo.toml"
-          ]
-          ++ map manifestLine (
-            lib.sort (
-              a: b: "${a.directory}/Cargo.toml" < "${b.directory}/Cargo.toml"
-            ) cargo.members
-          )
-          ++ [ "${sha256Of pin.toolchain}  rust-toolchain.toml" ]
-          ++ [
-            "${sha256Of (pinDir pin + "/turborepo.hash")}  turborepo.hash"
-          ]
-          ++ patchLines pin
-          ++ [ "crate2nix ${lib.getVersion crate2nix}" ]
-        );
+      cargoNixInputs = lib.concatLines (
+        [
+          "${sha256Of (root + "/Cargo.lock")}  Cargo.lock"
+          "${sha256Of (root + "/Cargo.toml")}  Cargo.toml"
+        ]
+        ++ map manifestLine (
+          lib.sort (
+            a: b: "${a.directory}/Cargo.toml" < "${b.directory}/Cargo.toml"
+          ) cargo.members
+        )
+        ++ [ (lib.removeSuffix "\n" turboInputLines) ]
+        ++ patchLines
+        ++ [ "crate2nix ${lib.getVersion crate2nix}" ]
+      );
     in
     {
       rust = {
@@ -233,31 +212,21 @@ in
         file = ./regenerate-cargo-nix.sh;
         runtimeInputs = [
           crate2nix
-          (config.rustToolchainFor newest)
+          config.rustToolchain
           pkgs.coreutils
           pkgs.git
         ];
-        runtimeEnv.NEWEST_PIN = newest.version;
+        runtimeEnv.TURBO_INPUT_LINES = turboInputLines;
       };
 
-      checks = lib.listToAttrs (
-        map (pin: {
-          name = "cargo-nix-up-to-date-${underscored pin.version}";
-          value = config.scripts.run {
-            name = "cargo-nix-up-to-date-${pin.version}";
-            file = ./cargo-nix-up-to-date.sh;
-            runtimeInputs = [ pkgs.diffutils ];
-            args = [
-              "${
-                if isNewest pin then
-                  root + "/Cargo.nix.inputs"
-                else
-                  root + "/pins/${pin.version}/Cargo.nix.inputs"
-              }"
-              "${builtins.toFile "cargo-nix-inputs" (inputsFor pin)}"
-            ];
-          };
-        }) turboPins
-      );
+      checks.cargo-nix-up-to-date = config.scripts.run {
+        name = "cargo-nix-up-to-date";
+        file = ./cargo-nix-up-to-date.sh;
+        runtimeInputs = [ pkgs.diffutils ];
+        args = [
+          "${root + "/Cargo.nix.inputs"}"
+          "${builtins.toFile "cargo-nix-inputs" cargoNixInputs}"
+        ];
+      };
     };
 }

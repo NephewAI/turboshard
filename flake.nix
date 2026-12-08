@@ -19,6 +19,11 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
+    turborepo = {
+      url = "github:vercel/turborepo/v2.11.13";
+      flake = false;
+    };
+
     vale-llm-slop = {
       url = "github:Syntaf/vale-llm-slop/v0.1.0";
       flake = false;

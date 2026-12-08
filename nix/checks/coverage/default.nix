@@ -1,7 +1,6 @@
 { config, lib, ... }:
 let
   inherit (config.turboshard) coverageIgnores;
-  newest = lib.last config.turboPins;
   root = ../../..;
   # A crate with no library is a main.rs shim, which the gate skips.
   isGated = m: m.hasLibrary && lib.hasPrefix "crates/" m.directory;
@@ -11,7 +10,7 @@ in
     { config, pkgs, ... }:
     let
       triple = pkgs.stdenv.hostPlatform.rust.rustcTarget;
-      toolchain = config.rustToolchainFor newest;
+      toolchain = config.rustToolchain;
       llvmBin = "${toolchain}/lib/rustlib/${triple}/bin";
       instrument = {
         extraRustcOpts = [

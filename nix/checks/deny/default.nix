@@ -1,8 +1,4 @@
-{ config, lib, ... }:
-let
-  newest = lib.last config.turboPins;
-in
-{
+_: {
   perSystem =
     { config, pkgs, ... }:
     let
@@ -14,12 +10,12 @@ in
         name = "deny";
         file = ./check.sh;
         runtimeInputs = [
-          (config.rustToolchainFor newest)
+          config.rustToolchain
           pkgs.cargo-deny
         ];
         args = [
-          "${workspace.manifestsFor newest}"
-          "${workspace.vendorFor newest}"
+          "${workspace.manifests}"
+          "${workspace.vendor}"
         ];
       };
     };

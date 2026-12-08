@@ -7,7 +7,6 @@ mod graph;
 mod scheduler;
 mod settings;
 mod shard;
-mod version;
 
 #[cfg(test)]
 mod tests;
@@ -28,4 +27,9 @@ pub use shard::{
     SummaryTask, TaskExecution, TaskExitCode, TerminalLogger,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
-pub use version::PinnedVersion;
+
+/// # Linked Turbo Version
+///
+/// The turbo version this build links, read from the patched turborepo's
+/// `version.txt` by `build.rs`.
+pub const LINKED_VERSION: &str = env!("TURBOSHARD_TURBO_VERSION");

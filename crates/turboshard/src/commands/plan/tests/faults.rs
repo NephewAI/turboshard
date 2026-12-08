@@ -26,8 +26,6 @@ enum PlanFault {
     UnknownProfile,
     /// A setup reads `secrets`.
     BrokenSetup,
-    /// The repository pins another turbo version.
-    OldTurbo,
     /// The `turbo.json` file is not valid JSON.
     BadTurboJson,
     /// A task needs a host capability that no pool has.
@@ -70,14 +68,6 @@ impl PlanFault {
             Self::BadYaml => vec![(config, "tasks: [".to_owned())],
             Self::MissingVar => vec![more("env: { X: '{spot}' }\n")],
             Self::BrokenSetup => vec![more(BROKEN_SETUP)],
-            Self::OldTurbo => vec![(
-                "package.json",
-                concat!(
-                    r#"{"name":"root","private":true,"#,
-                    r#""devDependencies":{"turbo":"2.0.0"}}"#
-                )
-                .to_owned(),
-            )],
             Self::BadTurboJson => vec![("turbo.json", "{".to_owned())],
             Self::NoEligiblePool => vec![
                 more("capabilities:\n  kvm: { host: true }\n"),

@@ -1,50 +1,16 @@
-{
-  config,
-  lib,
-  flake-parts-lib,
-  ...
-}:
+{ config, lib, ... }:
 let
-  inherit (lib) mkOption types;
-  inherit (config.turboshard) turborepo;
-  newest = lib.last config.turboPins;
+  inherit (config) turbo;
 in
 {
-  options.perSystem = flake-parts-lib.mkPerSystemOption {
-    options.turborepoFor = mkOption {
-      type = types.functionTo types.package;
-      readOnly = true;
-      description = ''
-        A turbo pin's tag with the fork's patches applied, cut down to the
-        files that Cargo.toml's path dependencies and the parity tests read.
-      '';
-    };
-  };
-
-  config.perSystem =
+  perSystem =
     { config, pkgs, ... }:
     let
-      github = lib.splitString "/" turborepo.github;
-
-      tag =
-        pin:
-        pkgs.fetchFromGitHub {
-          owner = lib.head github;
-          repo = lib.last github;
-          rev = "v${pin.version}";
-          hash = pin.sourceHash;
-        };
-
-      patched =
-        pin:
-        if pin.patches == [ ] then
-          tag pin
-        else
-          pkgs.applyPatches {
-            name = "turborepo-${pin.version}-patched";
-            src = tag pin;
-            inherit (pin) patches;
-          };
+      # The input's tree with the fork's patches applied.
+      patched = pkgs.applyPatches {
+        name = "turborepo-${turbo.version}-patched";
+        inherit (turbo) src patches;
+      };
 
       editTurbo = config.scripts.executable {
         name = "edit-turbo";
@@ -54,8 +20,8 @@ in
           pkgs.git
         ];
         runtimeEnv = {
-          NEWEST_PIN = newest.version;
-          TURBOREPO_GITHUB = turborepo.github;
+          TURBO_VERSION = turbo.version;
+          TURBOREPO_GITHUB = turbo.github;
         };
       };
 
@@ -70,22 +36,18 @@ in
       };
     in
     {
-      turborepoFor =
-        pin:
-        config.scripts.run {
-          name = "turborepo-${pin.version}-crates";
-          file = ./crates-only.sh;
-          args = [ "${patched pin}" ];
-        };
-
       packages = {
-        # What Cargo.toml reads for turbo: the newest pin.
-        patched-turborepo = config.turborepoFor newest;
+        # The tree cut to what Cargo.toml and the parity tests read.
+        patched-turborepo = config.scripts.run {
+          name = "turborepo-${turbo.version}-crates";
+          file = ./crates-only.sh;
+          args = [ "${patched}" ];
+        };
         edit-turbo = editTurbo;
         export-turbo-patches = exportPatches;
       };
 
-      # nix run .#edit-turbo [version] prints a throwaway patched checkout.
+      # nix run .#edit-turbo prints a throwaway patched checkout.
       apps.edit-turbo.program = lib.getExe editTurbo;
 
       # nix run .#export-turbo-patches <checkout> saves its commits as patches.

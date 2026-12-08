@@ -59,13 +59,5 @@ in
       description = "rust-code-analysis metric limits, enforced by treefmt.";
     };
 
-    turborepo.github = mkOption {
-      type = types.str;
-      description = ''
-        The GitHub repository, as owner/name, that the pinned turborepo tags
-        come from. A stand-in for the NephewAI fork until the patches have a
-        home there.
-      '';
-    };
   };
 }

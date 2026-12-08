@@ -283,6 +283,7 @@
         "nixpkgs": "nixpkgs_2",
         "rust-overlay": "rust-overlay",
         "treefmt-nix": "treefmt-nix",
+        "turborepo": "turborepo",
         "vale-llm-slop": "vale-llm-slop"
       }
     },
@@ -323,6 +324,23 @@
       "original": {
         "owner": "numtide",
         "repo": "treefmt-nix",
+        "type": "github"
+      }
+    },
+    "turborepo": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1795013491,
+        "narHash": "sha256-OoQfMDSp1EE9J2M9Yel1FsXuQwxTLFqR02NQQ6PkYF4=",
+        "owner": "vercel",
+        "repo": "turborepo",
+        "rev": "c5ec6b7daecd18283bd3a931ff297f4dafcf3b71",
+        "type": "github"
+      },
+      "original": {
+        "owner": "vercel",
+        "ref": "v2.11.13",
+        "repo": "turborepo",
         "type": "github"
       }
     },

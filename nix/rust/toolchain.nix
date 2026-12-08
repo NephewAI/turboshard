@@ -11,10 +11,10 @@ in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
     options = {
-      rustToolchainFor = mkOption {
-        type = types.functionTo types.package;
+      rustToolchain = mkOption {
+        type = types.package;
         readOnly = true;
-        description = "The nightly a turbo pin's rust-toolchain.toml names.";
+        description = "The nightly the pinned turbo names.";
       };
       staticTarget = mkOption {
         type = types.str;
@@ -28,13 +28,13 @@ in
     { pkgs, ... }:
     let
       toolchainOn =
-        packages: pin:
+        packages:
         let
           rustBin = inputs.rust-overlay.lib.mkRustBin { } packages;
           static = packages.pkgsStatic.stdenv.hostPlatform.rust.rustcTarget;
         in
         # override replaces the file's components, so this names them all.
-        (rustBin.fromRustupToolchainFile pin.toolchain).override {
+        (rustBin.fromRustupToolchainFile config.turbo.toolchain).override {
           extensions = [
             "clippy"
             "llvm-tools-preview"
@@ -53,6 +53,6 @@ in
     in
     {
       staticTarget = pkgs.pkgsStatic.stdenv.hostPlatform.rust.rustcTarget;
-      rustToolchainFor = toolchainOn pkgs;
+      rustToolchain = toolchainOn pkgs;
     };
 }

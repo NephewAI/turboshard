@@ -1,30 +1,25 @@
 {
-  config,
   lib,
   flake-parts-lib,
   ...
 }:
 let
   inherit (lib) mkOption types;
-  inherit (config) turboPins;
-  newest = lib.last turboPins;
-  attrName =
-    version: "turboshard-turbo-${lib.replaceStrings [ "." ] [ "_" ] version}";
 in
 {
   options.perSystem = flake-parts-lib.mkPerSystemOption {
     options = {
-      turboshardFor = mkOption {
-        type = types.functionTo types.package;
+      turboshardStatic = mkOption {
+        type = types.package;
         readOnly = true;
-        description = "The static release binary built against one turbo pin.";
+        description = "The static release binary built for this system.";
       };
       turboshardCrossFor = mkOption {
-        type = types.functionTo (types.functionTo types.package);
+        type = types.functionTo types.package;
         readOnly = true;
         description = ''
-          A package set that targets arm64, then a turbo pin, to the static
-          release binary cross compiled for it.
+          A package set that targets arm64, to the static release binary cross
+          compiled for it.
         '';
       };
     };
@@ -46,11 +41,11 @@ in
       ];
 
       buildFor =
-        pin: p:
+        p:
         let
           crate =
             (config.rust.buildMember {
-              inherit pin p;
+              inherit p;
               name = "turboshard";
             }).override
               {
@@ -63,9 +58,6 @@ in
             (old.postInstall or "")
             "install -D action/action.yml $out/share/action/action.yml"
           ];
-          passthru = (old.passthru or { }) // {
-            inherit pin;
-          };
           meta = {
             description = "Plan Turborepo tasks into GitHub Actions shards";
             homepage = "https://github.com/nephewai/turboshard";
@@ -73,25 +65,16 @@ in
             mainProgram = "turboshard";
           };
         });
-
-      built = lib.listToAttrs (
-        map (pin: {
-          name = attrName pin.version;
-          value = config.turboshardFor pin;
-        }) turboPins
-      );
     in
     {
-      turboshardFor = pin: buildFor pin static;
-      turboshardCrossFor = p: pin: buildFor pin p;
+      turboshardStatic = buildFor static;
+      turboshardCrossFor = buildFor;
 
-      packages =
-        built
-        // {
-          default = built.${attrName newest.version};
-        }
-        // lib.optionalAttrs hostPlatform.isLinux {
-          turboshard-linux-arm64 = config.turboshardCrossFor arm newest;
-        };
+      packages = {
+        default = config.turboshardStatic;
+      }
+      // lib.optionalAttrs hostPlatform.isLinux {
+        turboshard-linux-arm64 = config.turboshardCrossFor arm;
+      };
     };
 }

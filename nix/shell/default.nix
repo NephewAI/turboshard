@@ -1,12 +1,9 @@
-{ config, lib, ... }:
-let
-  newest = lib.last config.turboPins;
-in
+{ lib, ... }:
 {
   perSystem =
     { config, pkgs, ... }:
     let
-      toolchain = config.rustToolchainFor newest;
+      toolchain = config.rustToolchain;
       linkPatched = config.scripts.executable {
         name = "link-patched";
         file = ./link-patched.sh;

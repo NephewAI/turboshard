@@ -1,12 +1,4 @@
-{
-  config,
-  inputs,
-  lib,
-  ...
-}:
-let
-  newest = lib.last config.turboPins;
-in
+{ inputs, ... }:
 {
   imports = [ inputs.treefmt-nix.flakeModule ];
 
@@ -34,10 +26,6 @@ in
           "*.envrc"
           # Patches apply byte for byte.
           "patches/**"
-          # The pins' files come from turbo.
-          "pins/*/rust-toolchain.toml"
-          "pins/*/Cargo.lock"
-          "pins/*/turborepo.hash"
           "rule-tests/__snapshots__/**"
         ];
 
@@ -60,7 +48,7 @@ in
           };
           rustfmt = {
             enable = true;
-            package = config.rustToolchainFor newest;
+            package = config.rustToolchain;
           };
           statix.enable = true;
           toml-sort.enable = true;

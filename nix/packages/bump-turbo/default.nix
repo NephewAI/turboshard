@@ -1,7 +1,6 @@
-{ config, lib, ... }:
+{ config, ... }:
 let
-  inherit (config.turboshard) turborepo;
-  newest = lib.last config.turboPins;
+  inherit (config) turbo;
 in
 {
   perSystem =
@@ -12,23 +11,20 @@ in
       ...
     }:
     let
-      pinTurbo = config.scripts.executable {
-        name = "pin-turbo";
-        file = ./pin-turbo.sh;
+      bumpTurbo = config.scripts.executable {
+        name = "bump-turbo";
+        file = ./bump-turbo.sh;
         runtimeInputs = [
-          (config.rustToolchainFor newest)
+          config.rustToolchain
           config.packages.link-patched
-          config.packages.edit-turbo
           config.packages.regenerate-cargo-nix
           pkgs.coreutils
-          pkgs.curl
           pkgs.diffutils
           pkgs.findutils
           pkgs.git
           pkgs.gnugrep
           pkgs.gnupatch
           pkgs.gnused
-          pkgs.gnutar
           pkgs.jq
           pkgs.nix
           pkgs.nodejs_24
@@ -36,28 +32,31 @@ in
         ];
         runtimeEnv = {
           PATCHED_CRATES = "${config.packages.patched-crates}";
-          TURBOREPO_GITHUB = turborepo.github;
+          TURBOREPO_GITHUB = turbo.github;
+          TURBOREPO_SRC = "${turbo.src}";
+          TURBO_VERSION = turbo.version;
           pnpm_config_manage_package_manager_versions = "false";
         };
       };
     in
     {
-      # nix run .#pin-turbo -- 2.11.14 adds pins/2.11.14 from turbo's lock.
-      apps.pin-turbo.program = lib.getExe pinTurbo;
+      # Run after the turborepo input moves to a new tag and is updated.
+      apps.bump-turbo.program = lib.getExe bumpTurbo;
 
-      # Pins the latest release and reports whether to open a PR or an issue.
+      # Bumps the input to turbo's latest release; reports pr, issue or none.
       apps.follow-turbo.program = lib.getExe (
         config.scripts.executable {
           name = "follow-turbo";
           file = ./follow-turbo.sh;
           runtimeInputs = [
-            pinTurbo
             pkgs.coreutils
-            pkgs.findutils
             pkgs.gh
             pkgs.git
+            pkgs.gnused
+            pkgs.nix
             pkgs.nodejs_24
           ];
+          runtimeEnv.CURRENT_VERSION = turbo.version;
         }
       );
     };

@@ -16,7 +16,7 @@ if [[ -n $(git -C "$source" status --porcelain) ]]; then
 fi
 version=$(head -n 1 "$source/version.txt")
 tag=v$version
-target=$root/patches/turborepo/$version
+target=$root/patches/turborepo
 
 # Stable files: no numbering, hashes or git version, so diffs show real change.
 stage=$(mktemp -d)
@@ -34,4 +34,4 @@ for patch in "$stage"/*.patch; do
   fi
 done
 gum log --structured --level info -- "exported patches" tag "$tag" \
-  count "$count" dir "patches/turborepo/$version"
+  count "$count" dir patches/turborepo

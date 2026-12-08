@@ -6,7 +6,6 @@
 }:
 let
   inherit (config) cargo;
-  newest = lib.last config.turboPins;
   root = ../../..;
 in
 {
@@ -26,7 +25,7 @@ in
     { config, pkgs, ... }:
     let
       triple = pkgs.stdenv.hostPlatform.rust.rustcTarget;
-      toolchain = config.rustToolchainFor newest;
+      toolchain = config.rustToolchain;
 
       binaries = config.scripts.executable {
         name = "nextest-binaries";

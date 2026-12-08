@@ -4,7 +4,6 @@ let
   libraries = lib.filter (
     member: member.hasLibrary && lib.hasPrefix "crates/" member.directory
   ) config.cargo.members;
-  newest = lib.last config.turboPins;
   root = ../../..;
 in
 {
@@ -25,7 +24,7 @@ in
           name = "doc-example-complexity-${member.package.name}";
           file = ./check.sh;
           runtimeInputs = [
-            (config.rustToolchainFor newest)
+            config.rustToolchain
             pkgs.rust-code-analysis
             pkgs.jq
           ];
