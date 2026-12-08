@@ -73,6 +73,10 @@ impl HelperSession {
     ) -> Result<(), InvalidSetupError> {
         let line = serde_json::to_string(request)
             .map_err(|error| InvalidSetupError::from_helper_failure(&error))?;
+        // Node's readline ends a line at U+2028 and U+2029 too.
+        let line = line
+            .replace('\u{2028}', "\\u2028")
+            .replace('\u{2029}', "\\u2029");
         self.requests
             .send(line)
             .await

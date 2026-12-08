@@ -38,6 +38,7 @@ const ROUND_TRIP: &str = concat!(
 #[case::crlf(["a\r\nb", "\r", "c\r\n"])]
 #[case::unicode(["héllo", "\u{1F980}", "日本語"])]
 #[case::next_line(["a\u{85}b", "\u{85}", "x"])]
+#[case::line_and_paragraph_separators(["a\u{2028}b", "\u{2029}", "x"])]
 #[case::vertical_tab_and_form_feed(["a\u{b}b", "\u{c}", "x"])]
 #[case::control_characters(["\u{1}\u{7f}", "\u{1b}[0m", "x"])]
 #[case::looks_like_syntax(["a=b", "k<<EOF", "::add-mask::x"])]
@@ -61,24 +62,6 @@ async fn values_written_to_file_commands_read_back_unchanged(
         let exported = pick_env_of(&exports, &format!("V{n}"));
         assert_eq!(exported.as_deref(), Some(*value));
     }
-}
-
-#[rstest]
-#[case::line_separator("a\u{2028}b")]
-#[case::paragraph_separator("a\u{2029}b")]
-#[tokio::test(flavor = "multi_thread")]
-async fn a_unicode_separator_in_an_output_breaks_the_expression_helper(
-    #[case] separator: &str,
-) {
-    let repo = TestRepo::new().unwrap();
-    for n in 0..3 {
-        repo.write_file(&format!("value{n}.txt"), separator)
-            .unwrap();
-    }
-    let setup = SetupRecipe::from_steps_yaml("gen", ROUND_TRIP);
-    let running = repo.start_setups(vec![setup], &["gen"]);
-    let failed = running.wait_for(&pick_caps(&["gen"])).await.unwrap_err();
-    assert!(failed.reason.contains("Unterminated string in JSON"));
 }
 
 /// Parses the dump of an environment into entries.
