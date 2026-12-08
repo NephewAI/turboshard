@@ -24,7 +24,11 @@ fn any_text_is_a_count_exactly_when_it_is_a_word_or_a_runner_number() {
         assert_eq!(parsed.is_ok(), word || number, "{raw:?}");
         assert!(
             parsed.is_err()
-                || parsed.as_ref().map(ToString::to_string).ok().as_deref()
+                || parsed
+                    .as_ref()
+                    .map(ToString::to_string)
+                    .ok()
+                    .as_deref()
                     .and_then(|text| text.parse::<ShardCount>().ok())
                     == parsed.ok()
         );

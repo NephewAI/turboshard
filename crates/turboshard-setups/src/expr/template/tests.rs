@@ -88,7 +88,9 @@ fn any_text_splits_into_pieces_that_write_it_back_or_is_unclosed() {
                 .iter()
                 .map(|piece| match piece {
                     TemplatePiece::Plain(plain) => (*plain).to_owned(),
-                    TemplatePiece::Expression(body) => format!("${{{{{body}}}}}"),
+                    TemplatePiece::Expression(body) => {
+                        format!("${{{{{body}}}}}")
+                    }
                 })
                 .collect::<String>()
         });

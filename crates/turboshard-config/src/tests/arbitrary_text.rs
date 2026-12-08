@@ -22,11 +22,8 @@ fn any_bytes_load_or_fail_with_an_error_that_renders_inside_the_text() {
                 .render_report(&mut report, diagnostic)?;
                 let inside =
                     diagnostic.labels().into_iter().flatten().all(|label| {
-                        text.is_char_boundary(label.offset())
-                            && text.is_char_boundary(
-                                label.offset() + label.len(),
-                            )
-                            && label.offset() + label.len() <= text.len()
+                        let end = label.offset().saturating_add(label.len());
+                        text.get(label.offset()..end).is_some()
                     });
                 assert!(inside, "{text:?}");
                 Ok::<(), CaseError>(())
