@@ -13,6 +13,9 @@ use crate::lib_tests::helpers::{
 /// task.
 type Edge = (usize, &'static str, usize, &'static str);
 
+/// One task waiting for another, by package name and task name.
+type NamedEdge = (String, String, String, String);
+
 #[rstest]
 #[case::single(vec![PASSING], &[(0, "test", 0, "build")])]
 #[case::unrelated_packages(
@@ -55,7 +58,7 @@ async fn a_task_waits_for_its_own_build_and_its_dependencies_builds(
     let written = WrittenWorkspace::write_packages(&packages);
     let loaded = written.load_shared_graph().await;
     let tasks = &loaded.graph.tasks;
-    let found: BTreeSet<(String, String, String, String)> = tasks
+    let found: BTreeSet<NamedEdge> = tasks
         .iter()
         .flat_map(|(key, task)| {
             let waited = task.deps.iter().filter_map(|dep| tasks.get(dep.0));
