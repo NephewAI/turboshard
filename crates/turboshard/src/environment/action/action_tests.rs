@@ -12,28 +12,24 @@ use self::helpers::action_directory::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
 use crate::environment::captured::CapturedVars;
-use crate::lib_tests::helpers::CaseError;
 use crate::lib_tests::helpers::hosted_step_variables;
 use turboshard_setups::protocol::ActionOutput;
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
-    check!().with_type::<bool>().exhaustive().for_each(|_| {
-        let published = PublishedAction::read_action_yml()?;
-        let names = published.read_names_under("inputs");
-        let vars: CapturedVars = DeclaredAction::variable_names()
-            .map(|name| (name, String::new()))
-            .collect();
-        let read = DeclaredAction::read_from_vars(&vars);
-        for name in &names {
-            assert!(read.get_input(&StepInput::from(name.as_str())).is_some());
-        }
-        assert_eq!(
-            format!("{read:?}").matches(',').count().saturating_add(1),
-            names.len()
-        );
-        Ok::<(), CaseError>(())
-    });
+    let published = PublishedAction::read_action_yml();
+    let names = published.read_names_under("inputs");
+    let vars: CapturedVars = DeclaredAction::variable_names()
+        .map(|name| (name, String::new()))
+        .collect();
+    let read = DeclaredAction::read_from_vars(&vars);
+    for name in &names {
+        assert!(read.get_input(&StepInput::from(name.as_str())).is_some());
+    }
+    assert_eq!(
+        format!("{read:?}").matches(',').count().saturating_add(1),
+        names.len()
+    );
 }
 
 #[test]
@@ -42,35 +38,31 @@ fn every_output_is_declared_with_its_description() {
         .with_type::<ActionOutput>()
         .exhaustive()
         .for_each(|output| {
-            let published = PublishedAction::read_action_yml()?;
-            let name = output.output_name();
-            let description =
-                published.read_text_at("outputs", name, "description");
+            let published = PublishedAction::read_action_yml();
+            let description = published.read_text_at(
+                "outputs",
+                output.output_name(),
+                "description",
+            );
             assert_eq!(
                 description,
                 Some(output.output_description().to_string())
             );
-            Ok::<(), CaseError>(())
         });
 }
 
 #[test]
 fn the_action_runs_the_launcher_on_node24_and_never_passes_every_input_as_json()
 {
-    check!().with_type::<bool>().exhaustive().for_each(|_| {
-        let published = PublishedAction::read_action_yml()?;
-        let runs = published.0.get("runs");
-        let using = runs.and_then(|runs| runs.get("using"));
-        assert_eq!(using.and_then(Value::as_str), Some("node24"));
-        let main = runs.and_then(|runs| runs.get("main"));
-        assert_eq!(main.and_then(Value::as_str), Some("index.ts"));
-        assert!(Path::new(ACTION_DIR).join("index.ts").is_file());
-        assert!(runs.and_then(|runs| runs.get("steps")).is_none());
-        let text =
-            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
-        assert!(!text.contains("toJSON(inputs)"));
-        Ok::<(), CaseError>(())
-    });
+    let published = PublishedAction::read_action_yml();
+    let runs = published.0.get("runs");
+    let using = runs.and_then(|runs| runs.get("using"));
+    assert_eq!(using.and_then(Value::as_str), Some("node24"));
+    let main = runs.and_then(|runs| runs.get("main"));
+    assert_eq!(main.and_then(Value::as_str), Some("index.ts"));
+    assert!(Path::new(ACTION_DIR).join("index.ts").is_file());
+    assert!(runs.and_then(|runs| runs.get("steps")).is_none());
+    assert!(!PublishedAction::read_action_text().contains("toJSON(inputs)"));
 }
 
 #[test]
@@ -93,7 +85,8 @@ fn from_pairs_and_the_production_read_agree_on_every_input() {
             let vars: CapturedVars = given.iter().cloned().collect();
             let from_pairs = ProcessEnvironment::from_pairs(
                 hosted_step_variables(given.clone()),
-            )?
+            )
+            .unwrap()
             .inputs;
             assert_eq!(from_pairs, DeclaredAction::read_from_vars(&vars));
             for (name, value) in &given {
@@ -103,6 +96,5 @@ fn from_pairs_and_the_production_read_agree_on_every_input() {
                     .map(ToString::to_string);
                 assert_eq!(read, Some(value.clone()));
             }
-            Ok::<(), crate::environment::EnvironmentError>(())
         });
 }

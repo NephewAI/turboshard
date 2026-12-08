@@ -1,8 +1,6 @@
-//! Shared by the action's properties.
+//! Shared by the action's tests.
 
 use std::path::Path;
-
-use crate::lib_tests::helpers::CaseError;
 
 use serde_yaml_ng::Value;
 
@@ -10,15 +8,20 @@ use serde_yaml_ng::Value;
 pub const ACTION_DIR: &str =
     concat!(env!("CARGO_MANIFEST_DIR"), "/../../action");
 
-/// The path of the generated `action.yml` file.
+/// The parsed generated `action.yml` file.
 pub struct PublishedAction(pub Value);
 
 impl PublishedAction {
     /// Parses the generated `action.yml` file into a YAML value.
-    pub fn read_action_yml() -> Result<Self, CaseError> {
-        let text =
-            std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))?;
-        Ok(Self(serde_yaml_ng::from_str(&text)?))
+    pub fn read_action_yml() -> Self {
+        let text = Self::read_action_text();
+        Self(serde_yaml_ng::from_str(&text).expect("a YAML action.yml"))
+    }
+
+    /// Returns the text of the generated `action.yml` file.
+    pub fn read_action_text() -> String {
+        std::fs::read_to_string(Path::new(ACTION_DIR).join("action.yml"))
+            .expect("an action.yml")
     }
 
     /// Returns the text at `section.name.field` of the parsed file.

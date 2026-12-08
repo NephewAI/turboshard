@@ -70,26 +70,18 @@ fn a_complete_github_step_reads_its_run_and_runner_values() {
 
 #[test]
 fn a_complete_github_step_reads_its_files_paths_and_names() {
-    check!().with_type::<bool>().exhaustive().for_each(|_| {
-        let pairs = GITHUB
-            .iter()
-            .map(|(n, v)| (String::from(*n), String::from(*v)));
-        let environment = ProcessEnvironment::from_pairs(pairs)?;
-        assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
-        assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
-        assert_eq!(
-            environment.files.output,
-            Some(PathBuf::from("/runner/output"))
-        );
-        assert_eq!(
-            environment.files.state,
-            Some(PathBuf::from("/runner/state"))
-        );
-        assert_eq!(environment.run.workspace, PathBuf::from("/work"));
-        let repository = environment.run.repository;
-        assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
-        Ok::<(), EnvironmentError>(())
-    });
+    let pairs = GITHUB
+        .iter()
+        .map(|(n, v)| (String::from(*n), String::from(*v)));
+    let environment = ProcessEnvironment::from_pairs(pairs).unwrap();
+    assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
+    assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
+    let files = environment.files;
+    assert_eq!(files.output, Some(PathBuf::from("/runner/output")));
+    assert_eq!(files.state, Some(PathBuf::from("/runner/state")));
+    assert_eq!(environment.run.workspace, PathBuf::from("/work"));
+    let repository = environment.run.repository;
+    assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
 }
 
 #[test]
