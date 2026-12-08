@@ -156,4 +156,4 @@ impl<'a> TagSites<'a> {
 }
 
 #[cfg(test)]
-mod tests;
+mod tag_sites_tests;

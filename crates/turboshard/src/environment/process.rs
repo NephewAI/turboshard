@@ -108,4 +108,4 @@ impl ProcessEnvironment {
 }
 
 #[cfg(test)]
-mod tests;
+mod process_tests;

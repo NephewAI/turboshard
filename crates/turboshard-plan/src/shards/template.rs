@@ -130,4 +130,4 @@ impl JsonSchema for ShardTemplate {
 }
 
 #[cfg(test)]
-mod tests;
+mod template_tests;

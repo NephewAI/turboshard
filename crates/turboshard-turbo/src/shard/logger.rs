@@ -41,4 +41,4 @@ impl TerminalLogger {
 }
 
 #[cfg(test)]
-mod tests;
+mod logger_tests;

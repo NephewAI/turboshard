@@ -6,9 +6,9 @@ mod commands;
 mod diagnostic_report;
 mod environment;
 mod github;
-mod logging;
 #[cfg(test)]
-mod tests;
+mod lib_tests;
+mod logging;
 
 pub use application::ActionApplication;
 pub use commands::{JobCount, PlanInputs, VarLines};

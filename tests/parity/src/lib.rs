@@ -30,4 +30,4 @@ pub use scratch::ScratchDirectory;
 pub use tree::{FixtureTree, FixtureWorkspace, IgnoreRule};
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;

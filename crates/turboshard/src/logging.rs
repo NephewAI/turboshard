@@ -142,4 +142,4 @@ impl LoggingSetup {
 }
 
 #[cfg(test)]
-mod tests;
+mod logging_tests;

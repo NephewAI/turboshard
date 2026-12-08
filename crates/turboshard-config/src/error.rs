@@ -136,4 +136,4 @@ impl ConfigError {
 }
 
 #[cfg(test)]
-mod tests;
+mod error_tests;

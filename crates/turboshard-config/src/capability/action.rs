@@ -155,4 +155,4 @@ impl fmt::Display for ActionRef {
 }
 
 #[cfg(test)]
-mod tests;
+mod action_tests;

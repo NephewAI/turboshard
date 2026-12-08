@@ -35,4 +35,4 @@ impl FromStr for NodeRuntime {
 }
 
 #[cfg(test)]
-mod tests;
+mod runtime_tests;

@@ -51,4 +51,4 @@ impl<W: Write> Write for StoppedEvent<W> {
 }
 
 #[cfg(test)]
-mod tests;
+mod stopping_make_writer_tests;

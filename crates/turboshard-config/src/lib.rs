@@ -20,4 +20,4 @@ pub use resolve::source::{ConfigSource, KeyPath};
 pub use turboshard_plan::{StepId, StepInput};
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;

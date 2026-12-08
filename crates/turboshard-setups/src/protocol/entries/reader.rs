@@ -84,4 +84,4 @@ impl Iterator for EntryReader<'_> {
 }
 
 #[cfg(test)]
-mod tests;
+mod reader_tests;

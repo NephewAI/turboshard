@@ -143,4 +143,4 @@ impl GroupSummary {
 }
 
 #[cfg(test)]
-mod tests;
+mod summary_tests;

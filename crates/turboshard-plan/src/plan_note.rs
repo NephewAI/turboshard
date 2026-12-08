@@ -66,4 +66,4 @@ impl fmt::Display for PlanNote {
 }
 
 #[cfg(test)]
-mod tests;
+mod plan_note_tests;

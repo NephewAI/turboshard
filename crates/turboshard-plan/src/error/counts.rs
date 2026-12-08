@@ -29,4 +29,4 @@ impl fmt::Display for UnservedTask {
 }
 
 #[cfg(test)]
-mod tests;
+mod counts_tests;

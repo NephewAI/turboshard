@@ -112,4 +112,4 @@ impl TagRules {
 }
 
 #[cfg(test)]
-mod tests;
+mod tags_tests;

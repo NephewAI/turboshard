@@ -105,4 +105,4 @@ impl Default for WeightRules {
 }
 
 #[cfg(test)]
-mod tests;
+mod weights_tests;

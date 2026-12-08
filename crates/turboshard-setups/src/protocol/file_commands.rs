@@ -90,4 +90,4 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
 }
 
 #[cfg(test)]
-mod tests;
+mod file_commands_tests;

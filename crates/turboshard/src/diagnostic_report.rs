@@ -109,4 +109,4 @@ impl ProcessEnvironment {
 }
 
 #[cfg(test)]
-mod tests;
+mod diagnostic_report_tests;

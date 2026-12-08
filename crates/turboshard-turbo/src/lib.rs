@@ -9,7 +9,7 @@ mod settings;
 mod shard;
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;
 
 #[cfg(feature = "mock")]
 pub use cache::CacheMock;

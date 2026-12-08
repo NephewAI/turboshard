@@ -55,4 +55,4 @@ impl RuleMatcher {
 }
 
 #[cfg(test)]
-mod tests;
+mod matcher_tests;

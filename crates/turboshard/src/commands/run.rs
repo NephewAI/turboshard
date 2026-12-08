@@ -14,4 +14,4 @@ pub use self::markdown_table::{MarkdownTable, TableCell};
 pub(super) use self::shard::ShardRun;
 
 #[cfg(test)]
-mod tests;
+mod run_tests;

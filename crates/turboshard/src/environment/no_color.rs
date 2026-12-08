@@ -29,4 +29,4 @@ impl From<&CapturedVars> for NoColor {
 }
 
 #[cfg(test)]
-mod tests;
+mod no_color_tests;

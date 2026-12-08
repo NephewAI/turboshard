@@ -117,4 +117,4 @@ impl RunContext {
 }
 
 #[cfg(test)]
-mod tests;
+mod run_context_tests;

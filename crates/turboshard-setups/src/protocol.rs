@@ -54,4 +54,4 @@ impl<L, F> RunnerProtocol<L, F> {
 }
 
 #[cfg(test)]
-mod tests;
+mod protocol_tests;

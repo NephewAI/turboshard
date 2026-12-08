@@ -101,4 +101,4 @@ impl<W: Write> RunLog<W> {
 }
 
 #[cfg(test)]
-mod tests;
+mod log_tests;

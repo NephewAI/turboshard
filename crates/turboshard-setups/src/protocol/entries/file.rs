@@ -69,4 +69,4 @@ impl EntryFile {
 }
 
 #[cfg(test)]
-mod tests;
+mod file_tests;

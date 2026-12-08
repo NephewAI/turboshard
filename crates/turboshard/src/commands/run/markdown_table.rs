@@ -38,4 +38,4 @@ impl MarkdownTable {
 }
 
 #[cfg(test)]
-mod tests;
+mod markdown_table_tests;

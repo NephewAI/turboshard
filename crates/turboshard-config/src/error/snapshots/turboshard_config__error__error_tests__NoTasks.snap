@@ -1,0 +1,10 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × tasks: must have at least one entry
+   ╭─[.github/turboshard.yml:1:1]
+ 1 │ tasks: []
+   · ─────
+ 2 │ pools:
+   ╰────

@@ -3,9 +3,10 @@ id: tests-live-in-tests-files
 language: rust
 severity: error
 message: >
-  Tests live in a tests.rs file beside the module under test, in the directory
-  named after that module. Declare it from the module with cfg(test) and a mod
-  tests item without a body or a path attribute.
+  Tests live in a <module>_tests.rs file beside the module under test, in
+  the directory named after that module. Declare it from the module with
+  cfg(test) and a mod <module>_tests item without a body or a path
+  attribute.
 rule:
   any:
     - kind: attribute_item
@@ -18,7 +19,7 @@ rule:
         - not:
             precedes:
               kind: mod_item
-              regex: "^mod tests;$"
+              regex: "^mod [a-z0-9_]+_tests;$"
               stopBy:
                 not:
                   any:
@@ -28,11 +29,11 @@ rule:
       regex: "^#\\[\\s*path\\b"
       precedes:
         kind: mod_item
-        regex: "^mod tests;$"
+        regex: "^mod [a-z0-9_]+_tests;$"
         stopBy:
           not:
             any:
               - kind: attribute_item
               - kind: line_comment
 files: ["crates/*/src/**", "tests/parity/src/**"]
-ignores: ["**/tests.rs", "**/tests/**"]
+ignores: ["**/*_tests.rs", "**/*_tests/**", "**/tests/**"]

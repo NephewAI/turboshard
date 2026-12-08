@@ -54,7 +54,9 @@ let
             "benches"
           ];
         in
-        name == "tests.rs" || isDir && (name == "tests" || isTarget);
+        lib.hasSuffix "_tests.rs" name
+        || isDir && (name == "tests" || lib.hasSuffix "_tests" name)
+        || isDir && isTarget;
       mainRsExists = builtins.pathExists (path + "/src/main.rs");
     in
     {

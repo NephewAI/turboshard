@@ -132,4 +132,4 @@ impl ChosenCommand {
 }
 
 #[cfg(test)]
-mod tests;
+mod commands_tests;

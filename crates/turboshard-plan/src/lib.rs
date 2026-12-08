@@ -17,7 +17,7 @@ mod shards;
 mod tasks;
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;
 
 pub use error::PlanError;
 pub use names::*;

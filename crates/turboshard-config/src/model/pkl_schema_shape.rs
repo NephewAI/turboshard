@@ -113,4 +113,4 @@ fn merge_object_alternatives(schema: &mut Schema) {
 }
 
 #[cfg(test)]
-mod tests;
+mod pkl_schema_shape_tests;

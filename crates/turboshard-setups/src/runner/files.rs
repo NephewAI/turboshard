@@ -124,4 +124,4 @@ impl StepFiles {
 }
 
 #[cfg(test)]
-mod tests;
+mod files_tests;

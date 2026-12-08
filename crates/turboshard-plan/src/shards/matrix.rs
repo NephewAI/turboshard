@@ -125,4 +125,4 @@ impl MatrixEntry {
 }
 
 #[cfg(test)]
-mod tests;
+mod matrix_tests;

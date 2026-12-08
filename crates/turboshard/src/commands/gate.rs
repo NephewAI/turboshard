@@ -12,4 +12,4 @@ pub use self::job_results::JobCount;
 pub use self::verdict::NewerRun;
 
 #[cfg(test)]
-mod tests;
+mod gate_tests;

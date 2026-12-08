@@ -4,7 +4,7 @@ crates/app/src/lib.rs	no-env-reads
 crates/app/src/lib.rs	no-sleep
 crates/app/src/lib.rs	no-string-comparison
 crates/app/src/lib.rs	no-top-level-functions
-crates/app/src/tests.rs	no-env-reads
+crates/app/src/lib_tests.rs	no-env-reads
 crates/app/tests/it.rs	no-env-reads
 crates/turboshard/src/lib.rs	no-env-reads
 tests/parity/src/lib.rs	no-sleep

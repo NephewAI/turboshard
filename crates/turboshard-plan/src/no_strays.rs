@@ -59,4 +59,4 @@ impl<'de> Deserialize<'de> for NoStrays {
 }
 
 #[cfg(test)]
-mod tests;
+mod no_strays_tests;

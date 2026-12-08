@@ -46,4 +46,4 @@ impl ShardSettlement {
 }
 
 #[cfg(test)]
-mod tests;
+mod settlement_tests;

@@ -88,4 +88,4 @@ impl CapabilitySet {
 }
 
 #[cfg(test)]
-mod tests;
+mod capabilities_tests;

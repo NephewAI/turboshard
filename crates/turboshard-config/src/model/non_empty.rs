@@ -63,4 +63,4 @@ where
 }
 
 #[cfg(test)]
-mod tests;
+mod non_empty_tests;

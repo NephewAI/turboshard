@@ -105,4 +105,4 @@ pub(super) enum GateRuling<'a> {
 }
 
 #[cfg(test)]
-mod tests;
+mod inputs_tests;

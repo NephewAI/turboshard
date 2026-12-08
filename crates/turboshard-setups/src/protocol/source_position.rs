@@ -69,4 +69,4 @@ impl Display for SourceColumn {
 }
 
 #[cfg(test)]
-mod tests;
+mod source_position_tests;

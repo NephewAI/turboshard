@@ -19,7 +19,7 @@ mod session;
 mod wire;
 
 #[cfg(test)]
-mod tests;
+mod github_tests;
 
 pub use api_url::ApiUrl;
 pub use github_error::GitHubError;

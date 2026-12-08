@@ -22,4 +22,4 @@ impl<L: Write, F: Write> RunnerProtocol<L, F> {
 }
 
 #[cfg(test)]
-mod tests;
+mod write_annotation_tests;

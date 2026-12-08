@@ -40,4 +40,4 @@ impl FileEntry {
 }
 
 #[cfg(test)]
-mod tests;
+mod entries_tests;

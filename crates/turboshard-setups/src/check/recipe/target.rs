@@ -96,4 +96,4 @@ impl fmt::Display for ActionTarget {
 }
 
 #[cfg(test)]
-mod tests;
+mod target_tests;

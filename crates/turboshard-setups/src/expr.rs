@@ -24,4 +24,4 @@ pub(crate) fn write_condition_text(condition: &If) -> String {
 }
 
 #[cfg(test)]
-mod tests;
+mod expr_tests;

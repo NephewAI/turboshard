@@ -93,4 +93,4 @@ impl GitHubClient {
 }
 
 #[cfg(test)]
-mod tests;
+mod fleet_tests;

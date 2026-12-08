@@ -28,4 +28,4 @@ impl ShardVerdict {
 }
 
 #[cfg(test)]
-mod tests;
+mod verdict_tests;

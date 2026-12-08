@@ -116,4 +116,4 @@ impl PlanInputs {
 }
 
 #[cfg(test)]
-mod tests;
+mod inputs_tests;

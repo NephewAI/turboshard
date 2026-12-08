@@ -19,4 +19,4 @@ pub use summary::{
 };
 
 #[cfg(test)]
-mod tests;
+mod shard_tests;

@@ -132,4 +132,4 @@ impl<'a> IntoIterator for &'a TaskList {
 }
 
 #[cfg(test)]
-mod tests;
+mod task_list_tests;

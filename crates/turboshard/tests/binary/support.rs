@@ -8,7 +8,7 @@ use assert_cmd::cargo::cargo_bin_cmd;
 
 pub mod sigterm;
 
-#[path = "../../src/tests/support/step_variables.rs"]
+#[path = "../../src/lib_tests/support/step_variables.rs"]
 mod step_variables;
 
 /// Lists each variable that names a path in the step's directory, with the file

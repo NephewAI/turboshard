@@ -96,4 +96,4 @@ impl DeclaredAction {
 }
 
 #[cfg(test)]
-mod tests;
+mod action_tests;

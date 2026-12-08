@@ -105,4 +105,4 @@ impl CapabilityDefinition {
 }
 
 #[cfg(test)]
-mod tests;
+mod definition_tests;

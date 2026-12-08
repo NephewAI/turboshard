@@ -83,4 +83,4 @@ impl ActionOutput {
 }
 
 #[cfg(test)]
-mod tests;
+mod action_output_tests;

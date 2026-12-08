@@ -43,4 +43,4 @@ impl Display for ProgramVersions {
 }
 
 #[cfg(test)]
-mod tests;
+mod program_versions_tests;

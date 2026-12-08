@@ -126,4 +126,4 @@ impl StepScan {
 }
 
 #[cfg(test)]
-mod tests;
+mod scan_tests;

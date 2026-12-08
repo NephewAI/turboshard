@@ -16,4 +16,4 @@ pub use readiness::{
 pub use shard::ShardScheduler;
 
 #[cfg(test)]
-mod tests;
+mod scheduler_tests;

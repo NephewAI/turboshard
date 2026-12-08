@@ -1,0 +1,12 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × pools.a.prioritty: unknown field `prioritty`, expected one of `runs-on`, `group`, `has`,
+  │ `refuses`, `capacity`, `on-full`, `priority`, `cost`, `shard`
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │     runs-on: x
+ 5 │     prioritty: 5
+   ·     ─────────
+   ╰────
+  help: did you mean `priority`?

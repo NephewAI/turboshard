@@ -85,4 +85,4 @@ impl JobResults {
 }
 
 #[cfg(test)]
-mod tests;
+mod job_results_tests;

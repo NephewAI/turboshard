@@ -67,4 +67,4 @@ impl ScriptShell {
 }
 
 #[cfg(test)]
-mod tests;
+mod shell_tests;

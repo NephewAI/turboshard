@@ -12,7 +12,7 @@ mod runner;
 mod running;
 
 #[cfg(test)]
-mod tests;
+mod lib_tests;
 
 pub use check::recipe::SetupRecipe;
 pub use check::{CheckError, CheckErrors, SetupPlan};

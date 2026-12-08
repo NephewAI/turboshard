@@ -148,4 +148,4 @@ impl ShardReport<'_> {
 }
 
 #[cfg(test)]
-mod tests;
+mod report_tests;

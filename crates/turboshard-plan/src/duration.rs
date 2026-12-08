@@ -38,4 +38,4 @@ pub(crate) fn sum_durations<'a>(
 }
 
 #[cfg(test)]
-mod tests;
+mod duration_tests;

@@ -153,4 +153,4 @@ impl FreeFleet {
 }
 
 #[cfg(test)]
-mod tests;
+mod fleet_tests;

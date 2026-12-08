@@ -1,0 +1,11 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × capabilities.x.steps.0: a step has both `uses` and `run`; a step is one or the other
+   ╭─[.github/turboshard.yml:5:9]
+ 4 │     steps:
+ 5 │       - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00
+   ·         ▲
+ 6 │         run: echo
+   ╰────

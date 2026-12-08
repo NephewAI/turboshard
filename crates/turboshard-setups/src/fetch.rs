@@ -17,7 +17,7 @@ pub use slug::{NameError, RepoName, RepoOwner, RepoSlug, SlugError};
 pub use zipball::{DownloadError, RepoZipball, ZipballSource};
 
 #[cfg(test)]
-mod tests;
+mod fetch_tests;
 
 /// Where a remote action lives and how to get it.
 #[derive(Debug)]

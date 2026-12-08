@@ -45,4 +45,4 @@ impl RunLog {
 }
 
 #[cfg(test)]
-mod tests;
+mod log_tests;

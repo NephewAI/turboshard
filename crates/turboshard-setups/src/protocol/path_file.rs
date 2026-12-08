@@ -33,4 +33,4 @@ impl PathFile {
 }
 
 #[cfg(test)]
-mod tests;
+mod path_file_tests;

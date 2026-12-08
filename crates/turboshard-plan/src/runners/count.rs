@@ -116,4 +116,4 @@ impl From<usize> for RunnerCount {
 }
 
 #[cfg(test)]
-mod tests;
+mod count_tests;

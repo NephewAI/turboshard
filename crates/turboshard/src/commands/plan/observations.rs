@@ -142,4 +142,4 @@ fn read_hit(
 }
 
 #[cfg(test)]
-mod tests;
+mod observations_tests;

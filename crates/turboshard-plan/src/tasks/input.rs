@@ -157,4 +157,4 @@ impl TurboTask {
 }
 
 #[cfg(test)]
-mod tests;
+mod input_tests;

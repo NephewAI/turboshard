@@ -82,4 +82,4 @@ pub struct RunnerCapacity {
 }
 
 #[cfg(test)]
-mod tests;
+mod capacity_tests;

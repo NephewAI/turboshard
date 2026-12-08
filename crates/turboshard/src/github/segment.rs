@@ -23,4 +23,4 @@ impl std::fmt::Display for PathSegment<'_> {
 }
 
 #[cfg(test)]
-mod tests;
+mod segment_tests;

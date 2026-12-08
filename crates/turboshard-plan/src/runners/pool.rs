@@ -160,4 +160,4 @@ impl RunnerPool {
 }
 
 #[cfg(test)]
-mod tests;
+mod pool_tests;

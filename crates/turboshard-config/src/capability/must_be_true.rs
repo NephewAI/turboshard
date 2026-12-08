@@ -42,4 +42,4 @@ impl JsonSchema for MustBeTrue {
 }
 
 #[cfg(test)]
-mod tests;
+mod must_be_true_tests;

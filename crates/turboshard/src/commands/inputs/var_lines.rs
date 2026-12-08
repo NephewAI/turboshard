@@ -111,4 +111,4 @@ impl<'de> Deserialize<'de> for TaskIds {
 }
 
 #[cfg(test)]
-mod tests;
+mod var_lines_tests;

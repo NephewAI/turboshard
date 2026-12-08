@@ -17,7 +17,7 @@ pub use self::task::TaskGraph;
 pub use self::walk::GraphWalk;
 
 #[cfg(test)]
-mod tests;
+mod graph_tests;
 
 /// Converts turbo's task id into the planner's `TaskKey`.
 pub(crate) fn to_task_key(id: &QueryTaskId) -> TaskKey {

@@ -82,4 +82,4 @@ impl PoolConfig {
 }
 
 #[cfg(test)]
-mod tests;
+mod pool_tests;

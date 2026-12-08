@@ -1,0 +1,26 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × 2 names in the config point at nothing
+
+Error: 
+  × unknown pool `ubunto` in profile `default`
+   ╭─[.github/turboshard.yml:5:13]
+ 4 │ profiles:
+ 5 │   default: [ubunto]
+   ·             ───┬──
+   ·                ╰── not a pool
+ 6 │   quick: [ubuntu, mac]
+   ╰────
+  help: did you mean `ubuntu`? Pools: ubuntu
+
+Error: 
+  × unknown pool `mac` in profile `quick`
+   ╭─[.github/turboshard.yml:6:19]
+ 5 │   default: [ubunto]
+ 6 │   quick: [ubuntu, mac]
+   ·                   ─┬─
+   ·                    ╰── not a pool
+   ╰────
+  help: Pools: ubuntu

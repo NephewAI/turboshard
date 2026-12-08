@@ -204,7 +204,9 @@ Other commands that exist:
   is a doc test. A small input space gets a bounded type and `.exhaustive()`.
 - **Derive generators.** Derive `TypeGenerator`, and never write a generator
   or a mirror type by hand.
-- **Placement.** `tests.rs` beside the module, shared code in `support.rs`.
+- **Placement.** `foo_tests.rs` inside `foo/`, beside its helpers in
+  `foo/foo_tests/`; a crate root's are `lib_tests.rs` and `lib_tests/`.
+  Shared code goes in `support.rs`.
   Every crate needs at least one test.
 - **No process state.** Tests never read or change the environment or the
   working directory.

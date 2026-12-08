@@ -1,0 +1,12 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × env.WORKERS: template `{workers` is malformed: `{` is never closed; write `{{` for a literal
+  │ brace
+   ╭─[.github/turboshard.yml:3:3]
+ 2 │ env:
+ 3 │   WORKERS: "{workers"
+   ·   ───────
+ 4 │ pools:
+   ╰────

@@ -79,4 +79,4 @@ impl fmt::Debug for CapturedVars {
 }
 
 #[cfg(test)]
-mod tests;
+mod captured_tests;

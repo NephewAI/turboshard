@@ -153,4 +153,4 @@ impl PlanRequest {
 }
 
 #[cfg(test)]
-mod tests;
+mod plan_tests;

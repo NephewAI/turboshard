@@ -1,0 +1,123 @@
+//! The newest three runs, from both listings.
+
+use std::cmp::Reverse;
+use std::time::Duration;
+
+use bolero::check;
+use bolero_generator::TypeGenerator;
+use httpmock::Method;
+use jiff::Timestamp;
+use serde_json::Value;
+
+use super::{RUNS, WORKFLOW};
+use crate::github::github_tests::support::{
+    self, ApiCase, Failure, block_on_case, make_list_answer, make_run_example,
+    set_example_fields,
+};
+use crate::github::recent::RunRef;
+use camino::Utf8PathBuf;
+use turboshard_plan::{RunAttempt, RunId};
+
+/// A run that appears in one of the two listings.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+struct ListedRun {
+    /// Whether the run was in the merge queue rather than on the default
+    /// branch.
+    queued: bool,
+    /// The seconds after an arbitrary start at which the run last changed.
+    updated: u16,
+    /// Which attempt of the run this is.
+    #[generator(1..=3)]
+    attempt: u8,
+}
+
+impl ListedRun {
+    /// Returns the run's id, derived from its place in the list.
+    fn run_number(index: usize) -> u64 {
+        u64::try_from(index.saturating_add(1)).unwrap_or(0)
+    }
+
+    /// Returns the run as GitHub lists it in the case's repository.
+    fn run_json(self, index: usize, case: &ApiCase) -> Value {
+        let id = Self::run_number(index);
+        let run = make_run_example(id, &case.repo_slug().to_string());
+        let at = Timestamp::from_second(i64::from(self.updated));
+        let stamp = at.ok().map(|at| at.to_string());
+        let fields = [
+            ("run_attempt", Value::from(self.attempt)),
+            ("status", Value::from("completed")),
+            ("updated_at", Value::from(stamp)),
+        ];
+        set_example_fields(run, fields)
+    }
+
+    /// Serves one listing, either the merge queue's or the default branch's
+    /// pushes.
+    async fn serve_listing(runs: &[Self; 8], case: &ApiCase, queued: bool) {
+        let listed: Vec<Value> = runs
+            .iter()
+            .enumerate()
+            .filter(|(_, run)| run.queued == queued)
+            .map(|(index, run)| run.run_json(index, case))
+            .collect();
+        let body = make_list_answer("workflow_runs", &listed, listed.len());
+        let filters = if queued {
+            [("event", "merge_group"), ("status", "completed")]
+        } else {
+            [("event", "push"), ("branch", "main")]
+        };
+        case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
+            filters.into_iter().fold(when, |when, (name, value)| {
+                when.query_param(name, value)
+            });
+            then.status(200).body(body);
+        })
+        .await;
+    }
+
+    /// Returns the runs that the lookup should offer, which are the newest
+    /// three.
+    fn expected_runs(runs: &[Self; 8]) -> Vec<RunRef> {
+        let mut own: Vec<_> = runs
+            .iter()
+            .enumerate()
+            .map(|(index, run)| {
+                (run.updated, Self::run_number(index), run.attempt)
+            })
+            .collect();
+        own.sort_by_key(|run| Reverse((run.0, run.1)));
+        own.into_iter()
+            .take(3)
+            .map(|(_, number, attempt)| RunRef {
+                run: RunId(number),
+                attempt: RunAttempt(u32::from(attempt)),
+            })
+            .collect()
+    }
+
+    /// Looks the runs up and checks them against the runs that were served.
+    async fn check_lookup(runs: &[Self; 8]) -> Result<(), Failure> {
+        let case = ApiCase::open_case()?;
+        Self::serve_listing(runs, &case, false).await;
+        Self::serve_listing(runs, &case, true).await;
+        let github = case.github_client(support::TOKEN)?;
+        let found = github
+            .recent_runs(
+                &Utf8PathBuf::from(WORKFLOW),
+                "main",
+                Duration::from_secs(10),
+            )
+            .await?;
+        assert_eq!(found, Self::expected_runs(runs));
+        case.close_case().await;
+        Ok(())
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_newest_three_runs_come_from_both_listings() {
+    check!()
+        .with_type::<[ListedRun; 8]>()
+        .with_iterations(100)
+        .for_each(|runs| block_on_case(ListedRun::check_lookup(runs)));
+}

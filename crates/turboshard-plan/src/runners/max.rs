@@ -114,4 +114,4 @@ impl<'de> Deserialize<'de> for MaxRunners {
 }
 
 #[cfg(test)]
-mod tests;
+mod max_tests;

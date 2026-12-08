@@ -92,4 +92,4 @@ impl fmt::Display for TaskTag {
 }
 
 #[cfg(test)]
-mod tests;
+mod tag_tests;

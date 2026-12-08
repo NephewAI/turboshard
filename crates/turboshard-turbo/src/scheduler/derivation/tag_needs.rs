@@ -26,4 +26,4 @@ pub(super) fn read_tag_needs(
 }
 
 #[cfg(test)]
-mod tests;
+mod tag_needs_tests;

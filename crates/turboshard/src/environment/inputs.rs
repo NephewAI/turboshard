@@ -88,4 +88,4 @@ impl std::fmt::Debug for ActionInputs {
 }
 
 #[cfg(test)]
-mod tests;
+mod inputs_tests;

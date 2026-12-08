@@ -71,4 +71,4 @@ impl ActionApplication {
 }
 
 #[cfg(test)]
-mod tests;
+mod application_tests;

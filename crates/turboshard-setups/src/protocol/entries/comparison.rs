@@ -27,4 +27,4 @@ impl NameComparison {
 }
 
 #[cfg(test)]
-mod tests;
+mod comparison_tests;

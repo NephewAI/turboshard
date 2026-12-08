@@ -88,4 +88,4 @@ impl GitHubClient {
 }
 
 #[cfg(test)]
-mod tests;
+mod recent_tests;

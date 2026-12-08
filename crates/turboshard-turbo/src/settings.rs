@@ -62,4 +62,4 @@ impl FromIterator<(String, String)> for TurboSettings {
 }
 
 #[cfg(test)]
-mod tests;
+mod settings_tests;

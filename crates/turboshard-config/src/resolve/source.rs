@@ -131,4 +131,4 @@ impl ConfigSource {
 }
 
 #[cfg(test)]
-mod tests;
+mod source_tests;

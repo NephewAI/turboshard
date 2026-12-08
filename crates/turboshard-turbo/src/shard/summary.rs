@@ -10,4 +10,4 @@ pub use paths::SummaryPaths;
 pub use run::{RunSummary, SummaryTask, TaskExecution};
 
 #[cfg(test)]
-mod tests;
+mod summary_tests;

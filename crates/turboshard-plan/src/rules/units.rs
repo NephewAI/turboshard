@@ -95,4 +95,4 @@ impl Default for UnitRules {
 }
 
 #[cfg(test)]
-mod tests;
+mod units_tests;

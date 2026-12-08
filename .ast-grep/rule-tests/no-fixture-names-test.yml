@@ -3,7 +3,7 @@ valid:
   - "struct PageRequests;"
   - "enum TestServers { One }"
   - "fn fixture() {}"
-  - "use crate::tests::support::PageRequests;"
+  - "use crate::lib_tests::support::PageRequests;"
   - "struct Supporter;"
 invalid:
   - "struct Fixture;"

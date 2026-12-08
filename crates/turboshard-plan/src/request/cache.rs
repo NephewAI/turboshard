@@ -89,4 +89,4 @@ impl From<bool> for CacheForce {
 }
 
 #[cfg(test)]
-mod tests;
+mod cache_tests;

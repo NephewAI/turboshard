@@ -117,4 +117,4 @@ pub struct FleetProbe<'a> {
 }
 
 #[cfg(test)]
-mod tests;
+mod profile_tests;

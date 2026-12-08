@@ -58,4 +58,4 @@ impl ProcessEnvironment {
 }
 
 #[cfg(test)]
-mod tests;
+mod secret_tests;

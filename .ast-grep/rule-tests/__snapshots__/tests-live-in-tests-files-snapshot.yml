@@ -12,16 +12,16 @@ snapshots:
       style: primary
       start: 0
       end: 34
-  "#[cfg(test)]\n#[path = \"../tests/src/lib.rs\"]\nmod tests;\n":
+  "#[cfg(test)]\n#[path = \"../tests/src/lib.rs\"]\nmod lib_tests;\n":
     labels:
     - source: "#[path = \"../tests/src/lib.rs\"]"
       style: primary
       start: 13
       end: 44
-    - source: mod tests;
+    - source: mod lib_tests;
       style: secondary
       start: 45
-      end: 55
+      end: 59
   "#[cfg(test)]\nmod checks;\n":
     labels:
     - source: "#[cfg(test)]"
@@ -35,6 +35,12 @@ snapshots:
       start: 0
       end: 12
   "#[cfg(test)]\nmod tests {}\n":
+    labels:
+    - source: "#[cfg(test)]"
+      style: primary
+      start: 0
+      end: 12
+  "#[cfg(test)]\nmod tests;\n":
     labels:
     - source: "#[cfg(test)]"
       style: primary

@@ -132,4 +132,4 @@ impl Display for GateVerdict {
 }
 
 #[cfg(test)]
-mod tests;
+mod verdict_tests;

@@ -144,9 +144,10 @@ _: {
       async-trait.instead = "async fn in traits";
     };
 
-    # The tests and their support, which lives under tests/, are not measured.
+    # The tests, their support and the integration tests are not measured.
     coverageIgnores = [
-      "**/tests.rs"
+      "**/*_tests.rs"
+      "**/*_tests/**"
       "**/tests/**"
       "**/main.rs"
       "**/examples/**"

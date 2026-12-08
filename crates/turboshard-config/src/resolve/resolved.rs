@@ -121,4 +121,4 @@ impl ResolvedConfig {
 }
 
 #[cfg(test)]
-mod tests;
+mod resolved_tests;

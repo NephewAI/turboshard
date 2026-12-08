@@ -56,4 +56,4 @@ impl ProcessEnvironment {
 }
 
 #[cfg(test)]
-mod tests;
+mod io_tests;

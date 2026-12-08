@@ -52,4 +52,4 @@ impl JsonSchema for ScalarText {
 }
 
 #[cfg(test)]
-mod tests;
+mod scalar_tests;

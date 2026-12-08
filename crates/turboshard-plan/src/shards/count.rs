@@ -104,4 +104,4 @@ impl fmt::Display for ShardCount {
 }
 
 #[cfg(test)]
-mod tests;
+mod count_tests;

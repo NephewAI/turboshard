@@ -1,0 +1,10 @@
+---
+source: crates/turboshard-config/src/error/error_tests.rs
+expression: sample.render_report()?
+---
+  × pools.box.capacity: unknown field `repo-runners`
+   ╭─[.github/turboshard.yml:5:5]
+ 4 │     runs-on: x
+ 5 │     capacity: { runner-group: box, repo-runners: true }
+   ·     ────────
+   ╰────

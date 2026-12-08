@@ -93,4 +93,4 @@ impl RoutingClass {
 }
 
 #[cfg(test)]
-mod tests;
+mod packing_tests;

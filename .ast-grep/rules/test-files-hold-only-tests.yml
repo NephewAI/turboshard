@@ -29,9 +29,9 @@ rule:
           kind: impl_item
           stopBy: end
 files:
-  - "crates/**/tests.rs"
-  - "crates/*/src/**/tests/**"
+  - "crates/**/*_tests.rs"
+  - "crates/*/src/**/*_tests/**"
   - "crates/*/tests/**"
   - "tests/parity/tests/**"
-  - "tests/parity/src/**/tests.rs"
+  - "tests/parity/src/**/*_tests.rs"
 ignores: ["**/support.rs", "**/fixtures.rs", "**/support/**", "**/fixtures/**"]

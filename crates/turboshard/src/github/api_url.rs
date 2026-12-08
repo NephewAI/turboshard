@@ -82,4 +82,4 @@ impl TryFrom<&ApiUrl> for Uri {
 }
 
 #[cfg(test)]
-mod tests;
+mod api_url_tests;

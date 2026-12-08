@@ -94,4 +94,4 @@ impl ShardProfile {
 }
 
 #[cfg(test)]
-mod tests;
+mod profile_tests;

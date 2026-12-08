@@ -20,4 +20,4 @@ pub use mock::CacheMock;
 pub use remote::RemoteCache;
 
 #[cfg(test)]
-mod tests;
+mod cache_tests;

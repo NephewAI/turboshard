@@ -74,4 +74,4 @@ impl CapturedVars {
 }
 
 #[cfg(test)]
-mod tests;
+mod contexts_tests;

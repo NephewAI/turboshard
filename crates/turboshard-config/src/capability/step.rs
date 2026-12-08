@@ -104,4 +104,4 @@ pub struct SetupStep {
 }
 
 #[cfg(test)]
-mod tests;
+mod step_tests;
