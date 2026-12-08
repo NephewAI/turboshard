@@ -1,0 +1,18 @@
+---
+source: crates/turboshard/src/commands/run/shard/report/report_tests.rs
+expression: "format!(\"log:\\n{}\\nsummary:\\n{}\\noutputs:\\n{}\\n\",\nString::from_utf8_lossy(&protocol.log),\nString::from_utf8_lossy(&protocol.summary), entries.join(\"\\n\"))"
+---
+log:
+::error title=Failed task::p0#check: exit 1
+
+summary:
+### Failed tasks in linux 1/2
+
+| Task | Exit | First error |
+| --- | --- | --- |
+| `p0#check` | 1 |  |
+
+outputs:
+failed="p0#check"
+cache-hit="true"
+tag="v1 2"

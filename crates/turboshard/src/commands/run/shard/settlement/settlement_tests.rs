@@ -1,39 +1,47 @@
-//! Properties of how the end of a shard becomes a status.
+//! How the end of a shard becomes a status.
 
-use bolero::check;
-use bolero_generator::produce;
+use rstest::rstest;
 use turboshard_plan::CapName;
 
 use super::*;
 
-/// How a shard may have ended: with no outcome at all, or with one of its four
-/// exits.
-const EXITS: [Option<ShardExit>; 5] = [
-    None,
+#[rstest]
+#[case::no_outcome(None, false, ConditionStatus::Failure)]
+#[case::no_outcome_and_a_failed_setup(None, true, ConditionStatus::Failure)]
+#[case::passed(Some(ShardExit::Passed), false, ConditionStatus::Success)]
+#[case::passed_with_a_failed_setup(
     Some(ShardExit::Passed),
+    true,
+    ConditionStatus::Failure
+)]
+#[case::task_failed(
     Some(ShardExit::TaskFailed),
-    Some(ShardExit::Interrupted),
+    false,
+    ConditionStatus::Failure
+)]
+#[case::hash_mismatch(
     Some(ShardExit::HashMismatch),
-];
-
-#[test]
-fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels() {
-    let failed = produce::<Option<(CapName, String)>>();
-    check!().with_generator((0..EXITS.len(), failed)).for_each(
-        |(at, failed)| {
-            let exit = EXITS.get(*at).copied().flatten();
-            let setup = failed.clone().map(|(capability, reason)| {
-                FailedSetupError { capability, reason }
-            });
-            let settled = ShardSettlement::new(exit, setup);
-            let wanted = if exit == Some(ShardExit::Interrupted) {
-                ConditionStatus::Cancelled
-            } else if exit == Some(ShardExit::Passed) && failed.is_none() {
-                ConditionStatus::Success
-            } else {
-                ConditionStatus::Failure
-            };
-            assert_eq!(settled.status, wanted);
-        },
-    );
+    false,
+    ConditionStatus::Failure
+)]
+#[case::interrupted(
+    Some(ShardExit::Interrupted),
+    false,
+    ConditionStatus::Cancelled
+)]
+#[case::interrupted_with_a_failed_setup(
+    Some(ShardExit::Interrupted),
+    true,
+    ConditionStatus::Cancelled
+)]
+fn only_a_passed_shard_with_ready_setups_succeeds_and_an_interrupt_cancels(
+    #[case] exit: Option<ShardExit>,
+    #[case] setup_failed: bool,
+    #[case] wanted: ConditionStatus,
+) {
+    let setup = setup_failed.then(|| FailedSetupError {
+        capability: CapName::from("boom"),
+        reason: String::from("exit 1"),
+    });
+    assert_eq!(ShardSettlement::new(exit, setup).status, wanted);
 }

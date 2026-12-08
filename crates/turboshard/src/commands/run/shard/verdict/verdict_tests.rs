@@ -1,18 +1,15 @@
-//! Properties of the exit that a shard verdict asks for.
+//! The exit that a shard verdict asks for.
 
-use bolero::check;
+use rstest::rstest;
 
 use super::ShardVerdict;
 
-#[test]
-fn only_a_passed_shard_concludes_without_an_error() {
-    check!()
-        .exhaustive()
-        .with_type::<ShardVerdict>()
-        .for_each(|verdict| {
-            assert_eq!(
-                verdict.conclude_shard().is_ok(),
-                *verdict == ShardVerdict::Passed
-            );
-        });
+#[rstest]
+#[case::passed(ShardVerdict::Passed, true)]
+#[case::failed(ShardVerdict::Failed, false)]
+fn only_a_passed_shard_concludes_without_an_error(
+    #[case] verdict: ShardVerdict,
+    #[case] concludes: bool,
+) {
+    assert_eq!(verdict.conclude_shard().is_ok(), concludes);
 }

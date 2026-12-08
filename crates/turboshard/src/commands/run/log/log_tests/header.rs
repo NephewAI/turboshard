@@ -1,12 +1,37 @@
 //! Properties of the header, the times and the capability lists of the shard
 //! run log.
 
+use std::collections::BTreeMap;
+use std::time::Duration;
+
 use bolero::check;
-use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
+use turboshard_plan::{
+    MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey,
+};
 
 use super::super::RunLog;
-use crate::commands::run::run_tests::helpers::run_workspaces::list_shard_entry;
+use crate::commands::commands_tests::helpers::build_matrix_entry;
 use crate::lib_tests::helpers::StoppedBlocks;
+
+/// Builds the entry of the shard `name` that lists `keys` and runs
+/// `concurrency` tasks at once.
+fn list_shard_entry(
+    name: ShardName,
+    concurrency: TaskConcurrency,
+    keys: &[TaskKey],
+) -> MatrixEntry {
+    let tasks = keys.iter().map(|key| MatrixTask {
+        id: key.clone(),
+        seconds: Duration::from_secs(1),
+        hash: None,
+        env: BTreeMap::new(),
+    });
+    MatrixEntry {
+        name,
+        concurrency,
+        ..build_matrix_entry(tasks.collect(), BTreeMap::new())
+    }
+}
 
 #[test]
 fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
