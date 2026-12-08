@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::{SlowTask, init_and_commit};
+use super::init_and_commit;
 
 /// The text of the root `package.json`.
 const ROOT: &str = concat!(
@@ -45,7 +45,12 @@ const ROOT_FILES: [(&str, &str); 6] = [
 ];
 
 /// The two-package workspace, with one script asleep.
-pub struct SleepyWorkspace(pub SlowTask);
+pub struct SleepyWorkspace {
+    /// The number of the package whose script sleeps.
+    pub package: u8,
+    /// The name of the script that sleeps.
+    pub script: &'static str,
+}
 
 impl SleepyWorkspace {
     /// Writes and commits the workspace, where the slow script records its
@@ -64,7 +69,7 @@ impl SleepyWorkspace {
     /// Returns the script of a package, which sleeps for the slow package and
     /// then writes its process id.
     fn build_script(&self, package: u8, name: &str, pidfile: &Path) -> String {
-        if self.0.place_of_slow() == (package, name) {
+        if (self.package, self.script) == (package, name) {
             let pid = pidfile.display();
             format!("echo $$ > {pid}; exec sleep 600")
         } else {
