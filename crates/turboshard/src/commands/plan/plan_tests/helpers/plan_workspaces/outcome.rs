@@ -1,89 +1,121 @@
-//! Test code that holds what a plan wrote: outputs, summary, log and
-//! `plan.json`.
+//! What a plan wrote: outputs, summary, log and `plan.json`.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 
-use serde_json::Value;
-use turboshard_plan::{GroupMatrices, JobGroup, MatrixEntry};
-
-use super::Failure;
+use serde_json::{Value, json};
+use turboshard_plan::{GroupMatrices, MatrixEntry};
 use turboshard_setups::protocol::EntryName;
 
 /// What a plan wrote to the runner and the cache.
 #[derive(Debug)]
 pub(crate) struct PlanOutcome {
-    /// The action outputs, keeping the last write of each.
+    pub(crate) id: usize,
     pub(crate) outputs: BTreeMap<EntryName, String>,
-    /// The text of the step summary.
     pub(crate) summary: String,
-    /// The log lines that the command wrote itself.
     pub(crate) log: String,
     /// The `plan.json` that the cache stored.
     pub(crate) file: Value,
 }
 
 impl PlanOutcome {
-    /// Gives the text of an output.
-    pub(crate) fn output_text(
-        &self,
-        name: &'static str,
-    ) -> Result<&str, Failure> {
-        let value = self.outputs.get(name);
-        value
-            .map(AsRef::as_ref)
-            .ok_or_else(|| Failure::msg(format!("missing {name}")))
+    pub(crate) fn output(&self, name: &str) -> &str {
+        self.outputs.get(name).expect("the output is set")
     }
 
-    /// Gives the seconds that `plan.json` says `group` is planned for.
-    pub(crate) fn planned_seconds_of(&self, group: &JobGroup) -> u64 {
-        let at = format!("/groups/{group}/planned_seconds");
-        let seconds = self.file.pointer(&at);
-        seconds.and_then(Value::as_u64).unwrap_or(0)
-    }
-
-    /// Tells whether the summary has the row of `group`, for `shards` shards in
-    /// `box`.
-    pub(crate) fn has_summary_row(
-        &self,
-        group: &JobGroup,
-        shards: usize,
-    ) -> bool {
-        let planned = self.planned_seconds_of(group);
-        let pools = format!("box ×{shards}");
-        let row = format!("| {group} | {shards} | {pools} | {planned} |");
-        self.summary.contains(&row)
-    }
-
-    /// Tells whether an output was set.
-    pub(crate) fn has_output(&self, name: &str) -> bool {
-        self.outputs.contains_key(name)
-    }
-
-    /// Gives a matrices output.
-    pub(crate) fn read_matrices(
-        &self,
-        name: &'static str,
-    ) -> Result<GroupMatrices, Failure> {
-        Ok(serde_json::from_str(self.output_text(name)?)?)
-    }
-
-    /// Gives every entry of the `matrices` output.
-    pub(crate) fn read_entries(&self) -> Result<Vec<MatrixEntry>, Failure> {
-        Ok(self
-            .read_matrices("matrices")?
-            .into_values()
+    /// Gives the sorted ids of a list in `plan.json`, whose items are ids or
+    /// objects with an `id`.
+    fn file_ids(&self, list: &str) -> Vec<String> {
+        let items = self.file.get(list).and_then(Value::as_array);
+        let mut ids: Vec<String> = items
+            .into_iter()
             .flatten()
-            .collect())
+            .filter_map(|item| item.get("id").or(Some(item))?.as_str())
+            .map(|id| self.without_case(id))
+            .collect();
+        ids.sort();
+        ids
     }
 
-    /// Gives the task ids that a matrices output lists.
-    pub(crate) fn list_task_ids(
-        &self,
-        name: &'static str,
-    ) -> Result<BTreeSet<String>, Failure> {
-        let matrices = self.read_matrices(name)?;
-        let entries = matrices.values().flatten();
-        let tasks = entries.flat_map(|entry| entry.tasks.iter());
-        Ok(tasks.map(|task| task.id.to_string()).collect())
+    /// Gives the ids of the planned tasks.
+    pub(crate) fn planned_ids(&self) -> Vec<String> {
+        self.file_ids("tasks")
+    }
+
+    /// Gives the ids that `defer-to` left out.
+    pub(crate) fn deferred_ids(&self) -> Vec<String> {
+        self.file_ids("deferred")
+    }
+
+    /// Reads a matrices output.
+    pub(crate) fn matrices(&self, name: &str) -> GroupMatrices {
+        serde_json::from_str(self.output(name)).expect("matrices")
+    }
+
+    pub(crate) fn entries(&self) -> Vec<MatrixEntry> {
+        self.matrices("matrices").into_values().flatten().collect()
+    }
+
+    /// Gives the sorted task ids of a matrices output.
+    pub(crate) fn matrix_ids(&self, name: &str) -> Vec<String> {
+        let matrices = self.matrices(name);
+        let tasks = matrices.values().flatten().flat_map(|e| e.tasks.iter());
+        let mut ids: Vec<_> = tasks
+            .map(|t| self.without_case(&t.id.to_string()))
+            .collect();
+        ids.sort();
+        ids
+    }
+
+    /// Tells whether every task weighs what `earlier` stored for its hash in
+    /// `run`.
+    pub(crate) fn is_weighed_from(&self, earlier: &Self, run: u64) -> bool {
+        let tasks = self.file.get("tasks").and_then(Value::as_array);
+        let weighed = |task: &Value| {
+            let id = task.get("id")?.as_str()?;
+            let old = earlier.file.pointer(&format!("/hashes/{id}"))?;
+            let weight = task.get("weight")?;
+            Some(
+                weight.get("source") == Some(&json!("cache"))
+                    && weight.get("hash") == Some(old)
+                    && weight.get("run") == Some(&json!(run)),
+            )
+        };
+        let tasks: Vec<_> = tasks.into_iter().flatten().collect();
+        !tasks.is_empty()
+            && tasks.iter().all(|task| weighed(task) == Some(true))
+    }
+
+    fn without_case(&self, text: &str) -> String {
+        text.replace(&format!("c{}-", self.id), "")
+    }
+
+    /// Renders the outputs and the summary as text for a snapshot, without the
+    /// task hashes, which differ from case to case.
+    pub(crate) fn render(&self) -> String {
+        let mut outputs: Vec<(String, Value)> = self
+            .outputs
+            .iter()
+            .map(|(name, text)| {
+                let value = serde_json::from_str(text).expect("json outputs");
+                (name.to_string(), value)
+            })
+            .collect();
+        for (_, value) in &mut outputs {
+            drop_hashes(value);
+        }
+        let outputs = serde_json::to_string_pretty(&outputs).expect("json");
+        self.without_case(&format!("{outputs}\n---\n{}", self.summary))
+    }
+}
+
+/// Removes every `hash` field from `value`.
+fn drop_hashes(value: &mut Value) {
+    match value {
+        Value::Object(fields) => {
+            fields.remove("hash");
+            fields.values_mut().for_each(drop_hashes);
+        }
+        Value::Array(items) => items.iter_mut().for_each(drop_hashes),
+        _ => {}
     }
 }

@@ -1,77 +1,407 @@
-//! Test code for a committed workspace with its own cache team and GitHub
-//! owner.
+//! A committed workspace with its own cache team and GitHub owner, and the
+//! plans that run in it.
 
+use std::collections::BTreeSet;
 use std::fs;
+use std::io::{self, Write};
 use std::path::PathBuf;
+use std::sync::Arc;
 
-use super::Failure;
-use super::PlanWorkspace;
-use crate::commands::commands_tests::helpers::MockCase;
-use crate::commands::commands_tests::helpers::commit_all;
+use serde::Serialize;
+use serde_json::Value;
+use tracing_subscriber::filter::LevelFilter;
+use turboshard_plan::{MatrixEntry, RunAttempt, RunId};
+use turboshard_setups::protocol::{
+    EntryFile, NameComparison, RunAnnotation, RunnerProtocol, SourceColumn,
+    SourceLine,
+};
+use turboshard_turbo::{
+    AbsoluteSystemPathBuf, CapabilityReadiness, ExportsFuture, RemoteCache,
+    RunKey, SetupExports, ShardExit, ShardOptions, ShardSignals, ShardTurboRun,
+    TurboSettings,
+};
+
+use super::outcome::PlanOutcome;
+use super::workspace::PlanWorkspace;
+use crate::commands::commands_tests::helpers::{
+    MockCase, clone_repository, commit_all, run_case_on_runtime,
+};
+use crate::commands::plan::file::store_plan_in_cache;
+use crate::commands::{ChosenCommand, PlanInputs};
+use crate::environment::ProcessEnvironment;
+use crate::lib_tests::helpers::{
+    CaptureBuffer, MOCK_SERVER, StoppedBlocks, hosted_step_variables,
+};
+use crate::logging::LoggingSetup;
+
+/// How a case's plan is arranged: the run id, and the action inputs and
+/// environment variables that go beyond the defaults.
+pub(crate) struct PlanSetup {
+    run: u64,
+    vars: Vec<(String, String)>,
+}
+
+/// Arranges a case and the plan that runs in it.
+pub(crate) type Arrange = fn(&PlanCase, PlanSetup) -> PlanSetup;
+
+impl PlanSetup {
+    /// Creates a plan of run `run` with default inputs.
+    pub(crate) const fn for_run(run: u64) -> Self {
+        Self {
+            run,
+            vars: Vec::new(),
+        }
+    }
+
+    /// Adds an action input, which the step sees as `INPUT_<NAME>`.
+    #[must_use]
+    pub(crate) fn with_input(self, name: &str, value: &str) -> Self {
+        self.with_variable(&format!("INPUT_{}", name.to_uppercase()), value)
+    }
+
+    /// Adds an environment variable.
+    #[must_use]
+    pub(crate) fn with_variable(mut self, name: &str, value: &str) -> Self {
+        self.vars.push((name.to_owned(), value.to_owned()));
+        self
+    }
+}
+
+/// A failed plan: its report and the error annotations it raised.
+#[derive(Debug)]
+pub(crate) struct PlanFailure {
+    pub(crate) report: eyre::Report,
+    pub(crate) annotations: Vec<RunAnnotation>,
+}
+
+impl PlanFailure {
+    /// Gives `file:line` of the first annotation that names a file.
+    pub(crate) fn place(&self) -> Option<String> {
+        let at = self.annotations.iter().find(|each| each.file.is_some())?;
+        let line = at.line.as_ref()?.0;
+        Some(format!("{}:{line}", at.file.as_ref()?))
+    }
+}
+
+const FIXED_VARIABLES: [(&str, &str); 5] = [
+    ("INPUT_COMMAND", "plan"),
+    ("GITHUB_RUN_ATTEMPT", "1"),
+    ("GITHUB_SHA", "d4f8ba57"),
+    ("GITHUB_EVENT_NAME", "push"),
+    ("INPUT_GITHUB-TOKEN", "run-token"),
+];
+
+/// The variables that name the runner's files, and the files they name.
+const RUNNER_FILES: [(&str, &str); 4] = [
+    ("RUNNER_TEMP", "temp"),
+    ("GITHUB_OUTPUT", "output"),
+    ("GITHUB_STEP_SUMMARY", "summary"),
+    ("GITHUB_PATH", "path"),
+];
 
 /// A workspace that is written to disk.
 pub(crate) struct PlanCase {
-    /// The temporary directory that holds the checkout and the runner's temp
-    /// directory.
+    /// Holds the checkout and the runner's files.
     pub(crate) dir: tempfile::TempDir,
-    /// The number of this case, which appears in every package name, team and
-    /// owner.
+    /// Tells this case from the others of the process; it appears in every
+    /// package name, team and owner.
     pub(crate) id: usize,
+}
+
+struct NoSetups;
+
+impl CapabilityReadiness for NoSetups {
+    fn wait_for_capabilities(
+        &self,
+        _: &BTreeSet<turboshard_plan::CapName>,
+    ) -> ExportsFuture {
+        Box::pin(async { Ok(SetupExports::default()) })
+    }
+}
+
+struct UnwritableWriter;
+
+impl Write for UnwritableWriter {
+    fn write(&mut self, _: &[u8]) -> io::Result<usize> {
+        Err(io::Error::other("refused"))
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Err(io::Error::other("refused"))
+    }
 }
 
 impl PlanCase {
     /// Writes the workspace under a new temporary directory and commits it.
-    pub(crate) fn open_case(
-        workspace: &PlanWorkspace,
-    ) -> Result<Self, Failure> {
+    pub(crate) fn open(workspace: &PlanWorkspace) -> Self {
         let id = MockCase::open_mock_case().0;
-        let dir = tempfile::tempdir()?;
+        let dir = tempfile::tempdir().expect("make the case directory");
         let case = Self { dir, id };
-        fs::create_dir_all(case.checkout_root())?;
-        workspace.write_into(&case.checkout_root(), id)?;
-        Ok(case)
+        fs::create_dir_all(case.checkout_root()).expect("make the checkout");
+        workspace.write_into(&case.checkout_root(), id);
+        case
     }
 
-    /// Gives the checkout path.
     pub(crate) fn checkout_root(&self) -> PathBuf {
         self.dir.path().join("repo")
     }
 
-    /// Replaces a file of the checkout and commits the change.
-    pub(crate) fn write(
-        &self,
-        relative: &str,
-        text: &str,
-    ) -> Result<(), Failure> {
-        let path = self.checkout_root().join(relative);
-        if let Some(parent) = path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::write(path, text)?;
-        Ok(commit_all(&self.checkout_root())?)
-    }
-
-    /// Writes a file in the runner's temp directory, where values are staged,
-    /// and gives its path.
-    pub(crate) fn write_temp(
-        &self,
-        name: &str,
-        text: &str,
-    ) -> Result<PathBuf, Failure> {
-        let temp = self.dir.path().join("temp");
-        fs::create_dir_all(&temp)?;
-        let path = temp.join(name);
-        fs::write(&path, text)?;
-        Ok(path)
-    }
-
-    /// Gives the mock case that this case's number names.
-    pub(crate) const fn mock_case(&self) -> MockCase {
-        MockCase(self.id)
-    }
-
-    /// Gives the owner that this case's GitHub mock answers for.
     pub(crate) fn owner_name(&self) -> String {
         format!("case{}", self.id)
     }
+
+    /// Replaces a file of the checkout and commits the change.
+    pub(crate) fn write(&self, relative: &str, text: &str) {
+        let path = self.checkout_root().join(relative);
+        fs::create_dir_all(path.parent().expect("a parent")).expect("mkdir");
+        fs::write(path, text).expect("write the file");
+        commit_all(&self.checkout_root()).expect("commit the change");
+    }
+
+    /// Replaces the config with the shared one followed by `extra`.
+    pub(crate) fn write_config(&self, extra: &str) {
+        let config = format!("{}{extra}", super::workspace::CONFIG);
+        self.write(".github/turboshard.yml", &config);
+    }
+
+    /// Writes a file in the runner's temp directory and gives its path.
+    pub(crate) fn write_temp(&self, name: &str, text: &str) -> PathBuf {
+        let temp = self.dir.path().join("temp");
+        fs::create_dir_all(&temp).expect("make the temp directory");
+        fs::write(temp.join(name), text).expect("write the temp file");
+        temp.join(name)
+    }
+
+    /// Gives the environment of a GitHub step that plans with `setup`.
+    fn environment(&self, setup: &PlanSetup) -> ProcessEnvironment {
+        let owner = self.owner_name();
+        let own = [
+            ("GITHUB_RUN_ID", setup.run.to_string()),
+            ("GITHUB_REPOSITORY", format!("{owner}/repo")),
+            (
+                "GITHUB_WORKSPACE",
+                self.checkout_root().display().to_string(),
+            ),
+            ("GITHUB_API_URL", MOCK_SERVER.base_url()),
+            (
+                "GITHUB_WORKFLOW_REF",
+                format!(
+                    "{owner}/repo/.github/workflows/ci.yml@refs/heads/main"
+                ),
+            ),
+        ];
+        let own = own.map(|(name, value)| (name.to_owned(), value));
+        let files = RUNNER_FILES.map(|(name, file)| {
+            let path = self.dir.path().join(file);
+            (name.to_owned(), path.display().to_string())
+        });
+        let fixed = FIXED_VARIABLES.map(|(n, v)| (n.to_owned(), v.to_owned()));
+        let team = MockCase(self.id).turbo_team_values();
+        let pairs = own.into_iter().chain(files).chain(fixed).chain(team);
+        let pairs = pairs.chain(setup.vars.iter().cloned());
+        ProcessEnvironment::from_pairs(hosted_step_variables(pairs))
+            .expect("build the environment")
+    }
+
+    /// Plans with `setup`, reading what the plan wrote.
+    pub(crate) fn plan(&self, setup: &PlanSetup) -> PlanOutcome {
+        self.attempt_plan(setup).expect("the plan succeeds")
+    }
+
+    /// Plans with `setup` and gives the plan's own failure when it fails.
+    pub(crate) fn attempt_plan(
+        &self,
+        setup: &PlanSetup,
+    ) -> Result<PlanOutcome, PlanFailure> {
+        let environment = self.environment(setup);
+        let inputs: PlanInputs =
+            environment.inputs.parse_into().expect("parse the inputs");
+        let mut protocol =
+            RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut log = Vec::new();
+        let (planned, annotations) = capture_annotations(|| {
+            let planned =
+                inputs.run_plan(&environment, &mut protocol, &mut log);
+            run_case_on_runtime(planned).expect("run the plan")
+        });
+        planned
+            .map_err(|report| PlanFailure {
+                report,
+                annotations,
+            })
+            .map(|()| {
+                let written = String::from_utf8_lossy(&protocol.outputs);
+                PlanOutcome {
+                    id: self.id,
+                    outputs: written
+                        .parse::<EntryFile>()
+                        .expect("parse the outputs")
+                        .latest_values(NameComparison::IgnoreCase),
+                    summary: String::from_utf8_lossy(&protocol.summary)
+                        .into_owned(),
+                    log: String::from_utf8_lossy(&log).into_owned(),
+                    file: self.read_stored_plan(setup.run),
+                }
+            })
+    }
+
+    /// Plans with the runner's files refusing every write.
+    pub(crate) fn plan_unwritable(&self, setup: &PlanSetup) -> PlanFailure {
+        let environment = self.environment(setup);
+        let inputs: PlanInputs =
+            environment.inputs.parse_into().expect("parse the inputs");
+        let writer = || UnwritableWriter;
+        let mut protocol =
+            RunnerProtocol::new(writer(), writer(), writer(), writer());
+        let mut log = writer();
+        let (planned, annotations) = capture_annotations(|| {
+            let planned =
+                inputs.run_plan(&environment, &mut protocol, &mut log);
+            run_case_on_runtime(planned).expect("run the plan")
+        });
+        let report = planned.expect_err("the plan fails");
+        PlanFailure {
+            report,
+            annotations,
+        }
+    }
+
+    /// Plans through the command itself and gives what it wrote to the
+    /// runner's output file.
+    pub(crate) fn plan_through_runner_files(
+        &self,
+        setup: &PlanSetup,
+    ) -> String {
+        let environment = self.environment(setup);
+        let inputs: PlanInputs =
+            environment.inputs.parse_into().expect("parse the inputs");
+        let ran = ChosenCommand::Plan(inputs).run_command(&environment);
+        run_case_on_runtime(ran)
+            .expect("run the command")
+            .expect("the command exits zero");
+        fs::read_to_string(self.dir.path().join("output")).expect("read output")
+    }
+
+    /// Runs every entry in its own clone of the checkout, and each must pass.
+    pub(crate) fn run_shards(&self, entries: &[MatrixEntry]) {
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+        let settings: TurboSettings =
+            MockCase(self.id).turbo_team_values().into_iter().collect();
+        for entry in entries {
+            let clone = tempfile::tempdir().expect("a clone directory");
+            let target = clone.path().join("clone");
+            clone_repository(&self.checkout_root(), &target).expect("clone");
+            let root = AbsoluteSystemPathBuf::try_from(target.as_path())
+                .expect("an absolute path");
+            let options = ShardOptions {
+                settings: settings.clone(),
+                ..ShardOptions::default()
+            };
+            let signals = runtime
+                .block_on(async { ShardSignals::listen_for_signals() })
+                .expect("listen for signals");
+            let run =
+                ShardTurboRun::new(root, entry, Arc::new(NoSetups), options);
+            let ran = runtime
+                .block_on(Box::pin(run.execute_tasks(&signals)))
+                .expect("run the shard");
+            assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
+        }
+    }
+
+    /// Stores `value` as the plan of run `id`, first attempt.
+    pub(crate) fn store_plan<Plan: Serialize + Sync>(
+        &self,
+        id: u64,
+        value: &Plan,
+    ) {
+        run_case_on_runtime(async {
+            let cache = self.stored_cache();
+            cache
+                .put_plan(&self.stored_key(id), value)
+                .await
+                .expect("put");
+            cache.finish_uploads().await.expect("finish");
+        })
+        .expect("a runtime");
+    }
+
+    /// Reads the plan that run `id` stored, or null when it stored none.
+    fn read_stored_plan(&self, id: u64) -> Value {
+        let stored = run_case_on_runtime(async {
+            let cache = self.stored_cache();
+            cache.read_plan(&self.stored_key(id)).await.expect("read")
+        })
+        .expect("a runtime");
+        stored.unwrap_or(Value::Null)
+    }
+
+    /// Gives the warnings that storing a plan raises on a cache that has
+    /// already shut down when `closed` is set.
+    pub(crate) fn store_plan_warnings(&self, closed: bool) -> String {
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+        let _entered = runtime.enter();
+        let cache = self.stored_cache();
+        if closed {
+            runtime.block_on(cache.finish_uploads()).expect("finish");
+        }
+        let seen = CaptureBuffer::default();
+        let subscriber = LoggingSetup::with_level(LevelFilter::WARN)
+            .build_subscriber(seen.clone());
+        tracing::subscriber::with_default(subscriber, || {
+            let key = self.stored_key(1);
+            runtime.block_on(store_plan_in_cache(&cache, &key, &"plan"));
+        });
+        StoppedBlocks::collect_outside_text(&seen.written_text())
+    }
+
+    fn stored_key(&self, id: u64) -> RunKey {
+        RunKey {
+            repository: format!("{}/repo", self.owner_name()),
+            run: RunId(id),
+            attempt: RunAttempt(1),
+        }
+    }
+
+    /// Opens a cache on the case's team; it needs an async runtime.
+    fn stored_cache(&self) -> RemoteCache {
+        let pairs = MockCase(self.id).turbo_team_values();
+        let staging = self.dir.path().join("stored");
+        fs::create_dir_all(&staging).expect("make the staging directory");
+        let settings = pairs.into_iter().collect::<TurboSettings>();
+        RemoteCache::connect_remote_cache(&settings, staging).expect("connect")
+    }
+}
+
+/// Runs `work` and reads the error annotations that it raises, as the run page
+/// receives them.
+fn capture_annotations<T>(work: impl FnOnce() -> T) -> (T, Vec<RunAnnotation>) {
+    let seen = CaptureBuffer::default();
+    let subscriber = LoggingSetup::with_level(LevelFilter::ERROR)
+        .build_subscriber(seen.clone());
+    let done = tracing::subscriber::with_default(subscriber, work);
+    let written = seen.written_text();
+    (
+        done,
+        written.lines().filter_map(read_error_command).collect(),
+    )
+}
+
+/// Reads the position properties of an `::error` workflow command line.
+fn read_error_command(line: &str) -> Option<RunAnnotation> {
+    let header = line.strip_prefix("::error ")?.split("::").next()?;
+    let props: Vec<(&str, &str)> = header
+        .split(',')
+        .filter_map(|p| p.split_once('='))
+        .collect();
+    let find = |key: &str| {
+        props.iter().find(|(name, _)| *name == key).map(|(_, v)| *v)
+    };
+    let number = |key: &str| find(key).and_then(|value| value.parse().ok());
+    Some(RunAnnotation {
+        file: find("file").map(str::to_owned),
+        line: number("line").map(SourceLine),
+        col: number("col").map(SourceColumn),
+        ..RunAnnotation::new(String::new())
+    })
 }

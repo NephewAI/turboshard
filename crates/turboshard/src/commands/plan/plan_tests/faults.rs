@@ -1,137 +1,120 @@
-//! Properties of every way the plan fails and which failures point at a file.
+//! Every way the plan fails, and which failures point at a file.
 
-use bolero::check;
-use bolero_generator::TypeGenerator;
+use rstest::rstest;
 
-use super::helpers::plan_workspaces::{
-    CONFIG, Failure, PlanCase, PlanFailure, PlanSetup, PlanWorkspace,
-};
+use super::helpers::plan_workspaces::{Arrange, PlanCase, PlanSetup, SINGLE};
 
-/// A setup step that reads a secret, which setups cannot see.
 const BROKEN_SETUP: &str = concat!(
     "capabilities:\n  s:\n    steps:\n",
     "      - run: echo ${{ secrets.T }}\n"
 );
 
-/// A way for the plan to fail.
-#[derive(Debug, Clone, Copy, TypeGenerator)]
-enum PlanFault {
-    /// The config file does not exist.
-    NoConfig,
-    /// The config is not valid YAML.
-    BadYaml,
-    /// A template reads a variable that `vars` does not set.
-    MissingVar,
-    /// The profile is not in the config.
-    UnknownProfile,
-    /// A setup reads `secrets`.
-    BrokenSetup,
-    /// The `turbo.json` file is not valid JSON.
-    BadTurboJson,
-    /// A task needs a host capability that no pool has.
-    NoEligiblePool,
-    /// A task needs a capability that the config lacks.
-    UnknownNeeds,
-    /// The checkout path is relative instead of absolute.
-    RelativeWorkspace,
-    /// The running workflow belongs to another repository.
-    ForeignWorkflow,
-    /// The runner's files refuse every write.
-    UnwritableOutputs,
-    /// The runner's temp directory holds a `turbo.json` that is not valid JSON;
-    /// the plan still succeeds.
-    BadTemp,
+fn tag_every_task(case: &PlanCase, tag: &str) {
+    let task = format!("{{\"tags\":[\"{tag}\"],\"outputs\":[\"out/**\"]}}");
+    let tasks = format!("{{\"tasks\":{{\"build\":{task},\"test\":{task}}}}}");
+    case.write("turbo.json", &tasks);
 }
 
-impl PlanFault {
-    /// Whether the failure points into a file.
-    const fn is_located(self) -> bool {
-        matches!(self, Self::BadYaml | Self::BrokenSetup | Self::UnknownNeeds)
-    }
-
-    /// Whether the plan still succeeds.
-    const fn is_degraded(self) -> bool {
-        matches!(self, Self::BadTemp | Self::ForeignWorkflow)
-    }
-
-    /// The `turbo.json` content that tags every task.
-    fn build_turbo_json_with_tag(tag: &str) -> String {
-        let task = format!("{{\"tags\":[\"{tag}\"],\"outputs\":[\"out/**\"]}}");
-        format!("{{\"tasks\":{{\"build\":{task},\"test\":{task}}}}}")
-    }
-
-    /// Lists the files that the fault replaces.
-    fn fault_files(self) -> Vec<(&'static str, String)> {
-        let config = ".github/turboshard.yml";
-        let more = |extra: &str| (config, format!("{CONFIG}{extra}"));
-        match self {
-            Self::BadYaml => vec![(config, "tasks: [".to_owned())],
-            Self::MissingVar => vec![more("env: { X: '{spot}' }\n")],
-            Self::BrokenSetup => vec![more(BROKEN_SETUP)],
-            Self::BadTurboJson => vec![("turbo.json", "{".to_owned())],
-            Self::NoEligiblePool => vec![
-                more("capabilities:\n  kvm: { host: true }\n"),
-                ("turbo.json", Self::build_turbo_json_with_tag("needs:kvm")),
-            ],
-            Self::UnknownNeeds => {
-                vec![(
-                    "turbo.json",
-                    Self::build_turbo_json_with_tag("needs:ghost"),
-                )]
-            }
-            _ => Vec::new(),
-        }
-    }
-
-    /// Builds the plan to run on the broken case.
-    fn fault_setup(self) -> PlanSetup {
-        let setup = PlanSetup::for_run(1);
-        match self {
-            Self::NoConfig => setup.with_input("config", "absent.yml"),
-            Self::UnknownProfile => setup.with_input("profile", "ghost"),
-            Self::RelativeWorkspace => {
-                setup.with_variable("GITHUB_WORKSPACE", "relative/checkout")
-            }
-            Self::ForeignWorkflow => setup.with_variable(
-                "GITHUB_WORKFLOW_REF",
-                "other/repo/.github/workflows/ci.yml@refs/heads/main",
-            ),
-            _ => setup,
-        }
-    }
-
-    /// Breaks `case` this way and plans, returning the plan's failure when it
-    /// fails.
-    fn plan_in_case(
-        self,
-        case: &PlanCase,
-    ) -> Result<Option<PlanFailure>, Failure> {
-        self.fault_files()
-            .into_iter()
-            .try_for_each(|(path, text)| case.write(path, &text))?;
-        if matches!(self, Self::BadTemp) {
-            case.write_temp("turbo.json", "{")?;
-        }
-        let setup = self.fault_setup();
-        Ok(match self {
-            Self::UnwritableOutputs => case.plan_unwritable(&setup)?.err(),
-            _ => case.attempt_plan(&setup)?.err(),
-        })
-    }
+#[rstest]
+#[case::no_config(
+    |_: &PlanCase, setup: PlanSetup| setup.with_input("config", "absent.yml"),
+    "couldn't read absent.yml",
+    None
+)]
+#[case::bad_yaml(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write(".github/turboshard.yml", "tasks: [");
+        setup
+    },
+    "did not find expected node content",
+    Some(".github/turboshard.yml:1")
+)]
+#[case::missing_var(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write_config("env: { X: '{spot}' }\n");
+        setup
+    },
+    "templates read spot",
+    None
+)]
+#[case::unknown_profile(
+    |_: &PlanCase, setup: PlanSetup| setup.with_input("profile", "ghost"),
+    "profile `ghost` isn't in the config",
+    None
+)]
+#[case::broken_setup(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write_config(BROKEN_SETUP);
+        setup
+    },
+    "reads `secrets`",
+    Some(".github/turboshard.yml:5")
+)]
+#[case::bad_turbo_json(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write("turbo.json", "{");
+        setup
+    },
+    "Failed to parse turbo.json",
+    None
+)]
+#[case::no_eligible_pool(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.write_config("capabilities:\n  kvm: { host: true }\n");
+        tag_every_task(case, "needs:kvm");
+        setup
+    },
+    "no eligible pool for",
+    None
+)]
+#[case::unknown_needs(
+    |case: &PlanCase, setup: PlanSetup| {
+        tag_every_task(case, "needs:ghost");
+        setup
+    },
+    "unknown capability `ghost`",
+    Some("turbo.json:1")
+)]
+#[case::relative_workspace(
+    |_: &PlanCase, setup: PlanSetup| {
+        setup.with_variable("GITHUB_WORKSPACE", "relative/checkout")
+    },
+    "isn't an absolute path",
+    None
+)]
+fn a_fault_fails_the_plan_naming_a_file_where_it_has_one(
+    #[case] fault: Arrange,
+    #[case] message: &str,
+    #[case] place: Option<&str>,
+) {
+    let case = PlanCase::open(&SINGLE);
+    let setup = fault(&case, PlanSetup::for_run(1));
+    let failure = case.attempt_plan(&setup).unwrap_err();
+    let report = failure.report.to_string();
+    assert!(report.contains(message), "{report}");
+    assert_eq!(failure.place().as_deref(), place);
 }
 
 #[test]
-fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
-    check!()
-        .exhaustive()
-        .with_type::<PlanFault>()
-        .for_each(|fault| {
-            let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
-            let failure = fault.plan_in_case(&case)?;
-            assert_eq!(failure.is_none(), fault.is_degraded());
-            let located =
-                failure.as_ref().and_then(PlanFailure::find_failure_place);
-            assert_eq!(located.is_some(), fault.is_located(), "{failure:?}");
-            Ok::<(), Failure>(())
-        });
+fn unwritable_outputs_fail_the_plan() {
+    let case = PlanCase::open(&SINGLE);
+    let failure = case.plan_unwritable(&PlanSetup::for_run(1));
+    assert_eq!(failure.place(), None);
+}
+
+#[rstest]
+#[case::bad_temp_turbo_json(|case: &PlanCase, setup: PlanSetup| {
+    case.write_temp("turbo.json", "{");
+    setup
+})]
+#[case::foreign_workflow(|_: &PlanCase, setup: PlanSetup| {
+    setup.with_variable(
+        "GITHUB_WORKFLOW_REF",
+        "other/repo/.github/workflows/ci.yml@refs/heads/main",
+    )
+})]
+fn a_degraded_run_still_plans(#[case] fault: Arrange) {
+    let case = PlanCase::open(&SINGLE);
+    let setup = fault(&case, PlanSetup::for_run(1));
+    assert_eq!(case.plan(&setup).output("tasks"), "2");
 }

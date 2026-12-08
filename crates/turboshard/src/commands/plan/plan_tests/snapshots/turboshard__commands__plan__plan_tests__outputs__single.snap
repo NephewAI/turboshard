@@ -1,0 +1,63 @@
+---
+source: crates/turboshard/src/commands/plan/plan_tests/outputs.rs
+expression: outcome.render()
+---
+[
+  [
+    "counts",
+    {
+      "default": 1
+    }
+  ],
+  [
+    "empty",
+    false
+  ],
+  [
+    "matrices",
+    {
+      "default": [
+        {
+          "name": "default 1/1 · box",
+          "group": "default",
+          "index": 1,
+          "pool": "box",
+          "runs-on": "ubuntu-latest",
+          "cpus": 2,
+          "ram": 8,
+          "concurrency": 2,
+          "workers": 1,
+          "seconds": 20,
+          "needs": {},
+          "has": {},
+          "tasks": [
+            {
+              "id": "p0#build",
+              "seconds": 10
+            },
+            {
+              "id": "p0#test",
+              "seconds": 10
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  [
+    "seconds",
+    20
+  ],
+  [
+    "tasks",
+    2
+  ]
+]
+---
+## turboshard plan
+
+| group | shards | pools | planned seconds |
+| --- | ---: | --- | ---: |
+| default | 1 | box ×1 | 20 |
+
+2 tasks planned · 0 cache hits skipped · 0 deferred

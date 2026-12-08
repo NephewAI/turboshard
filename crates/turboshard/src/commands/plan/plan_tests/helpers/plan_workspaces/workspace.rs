@@ -1,11 +1,11 @@
-//! Test code that generates a workspace of a few pnpm packages.
+//! Small pnpm workspaces written to disk and committed.
 
-use std::collections::BTreeSet;
+use std::fs;
+use std::path::Path;
 
-use bolero_generator::{TypeGenerator, produce};
-
-use super::package::{ScriptPresence, WorkspacePackage};
-use crate::commands::commands_tests::helpers::MockCase;
+use crate::commands::commands_tests::helpers::{
+    MockCase, PnpmRoot, init_and_commit,
+};
 
 /// The config that every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
@@ -13,73 +13,90 @@ pub(crate) const CONFIG: &str = concat!(
     "pools: { box: { runs-on: ubuntu-latest } }\n",
 );
 
-/// A generated workspace of a few pnpm packages.
-#[derive(Debug, Clone, TypeGenerator)]
-pub(crate) struct PlanWorkspace {
-    /// The packages, each of which depends on earlier ones.
-    #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
-    pub(crate) packages: Vec<WorkspacePackage>,
+const TURBO_JSON: &str = concat!(
+    r#"{"tasks":{"#,
+    r#""build":{"dependsOn":["^build"],"#,
+    r#""inputs":["src/**","package.json"],"outputs":["out/**"]},"#,
+    r#""test":{"dependsOn":["build"],"#,
+    r#""inputs":["src/**","package.json"],"outputs":["out/**"]}"#,
+    r#"}}"#,
+);
+
+/// A package: the earlier packages it depends on and the scripts it has.
+pub(crate) struct Package {
+    deps: &'static [usize],
+    scripts: &'static [&'static str],
 }
 
+/// The packages of a workspace, each depending on earlier ones.
+pub(crate) struct PlanWorkspace(&'static [Package]);
+
+const BOTH: &[&str] = &["build", "test"];
+
+/// One package with a `build` and a `test` script.
+pub(crate) const SINGLE: PlanWorkspace = PlanWorkspace(&[Package {
+    deps: &[],
+    scripts: BOTH,
+}]);
+
+/// Three packages in a chain; the middle one has no `test` script.
+pub(crate) const CHAIN: PlanWorkspace = PlanWorkspace(&[
+    Package {
+        deps: &[],
+        scripts: BOTH,
+    },
+    Package {
+        deps: &[0],
+        scripts: &["build"],
+    },
+    Package {
+        deps: &[1],
+        scripts: BOTH,
+    },
+]);
+
 impl PlanWorkspace {
-    /// Builds a workspace of one package with both scripts.
-    pub(crate) fn single_package() -> Self {
-        let package = WorkspacePackage {
-            links: 0,
-            build: ScriptPresence::Pass,
-            test: ScriptPresence::Pass,
+    /// Writes the workspace under `root` as case `id` and commits it.
+    pub(crate) fn write_into(&self, root: &Path, id: usize) {
+        let names: Vec<String> = (0..self.0.len())
+            .map(|at| MockCase(id).package_name(at))
+            .collect();
+        let shared = PnpmRoot {
+            turbo_json: TURBO_JSON,
+            config: CONFIG,
+            packages: names.len(),
         };
-        Self {
-            packages: vec![package],
+        shared.write_shared_files(root).expect("write shared files");
+        for (at, package) in self.0.iter().enumerate() {
+            let directory = root.join(format!("packages/p{at}"));
+            fs::create_dir_all(directory.join("src")).expect("make src");
+            let source = directory.join("src/index.txt");
+            fs::write(source, format!("package {at}\n")).expect("write source");
+            let manifest = package.manifest(&names, at);
+            fs::write(directory.join("package.json"), manifest)
+                .expect("write manifest");
         }
+        init_and_commit(root).expect("commit the workspace");
     }
+}
 
-    /// Copies the workspace with every script present.
-    pub(crate) fn with_passing_tasks(&self) -> Self {
-        let packages = self.packages.iter().map(|package| WorkspacePackage {
-            links: package.links,
-            build: ScriptPresence::Pass,
-            test: ScriptPresence::Pass,
-        });
-        Self {
-            packages: packages.collect(),
-        }
-    }
-
-    /// Gives the tasks that have a script, for the case numbered `case`.
-    pub(crate) fn scripted_tasks(&self, case: usize) -> BTreeSet<String> {
-        self.packages
-            .iter()
-            .enumerate()
-            .flat_map(|(n, package)| {
-                [("build", package.build), ("test", package.test)]
-                    .map(|(name, script)| (n, name, script))
-            })
-            .filter(|(_, _, script)| *script == ScriptPresence::Pass)
-            .map(|(n, name, _)| {
-                format!("{}#{name}", MockCase(case).package_name(n))
-            })
-            .collect()
-    }
-
-    /// Gives the indexes of the packages that package `at` depends on, directly
-    /// or indirectly.
-    pub(crate) fn reach_from(&self, at: usize) -> BTreeSet<usize> {
-        let mut seen = BTreeSet::new();
-        let mut todo = vec![at];
-        while let Some(next) = todo.pop() {
-            let deps = self.packages.get(next).map(|p| p.find_deps_at(next));
-            for dep in deps.into_iter().flatten() {
-                if seen.insert(dep) {
-                    todo.push(dep);
-                }
-            }
-        }
-        seen
-    }
-
-    /// Gives the number of packages.
-    pub(crate) fn count_packages(&self) -> usize {
-        self.packages.len()
+impl Package {
+    fn manifest(&self, names: &[String], at: usize) -> String {
+        let script = |name: &&str| {
+            format!(
+                "\"{name}\":\"sleep 0.05; mkdir -p out && echo {name} > \
+                 out/{name}.txt\""
+            )
+        };
+        let scripts: Vec<_> = self.scripts.iter().map(script).collect();
+        let dep = |dep: &usize| format!("\"{}\":\"workspace:*\"", names[*dep]);
+        let deps: Vec<_> = self.deps.iter().map(dep).collect();
+        format!(
+            "{{\"name\":\"{}\",\"version\":\"1.0.0\",\"scripts\":{{{}}},\
+             \"dependencies\":{{{}}}}}\n",
+            names[at],
+            scripts.join(","),
+            deps.join(","),
+        )
     }
 }
