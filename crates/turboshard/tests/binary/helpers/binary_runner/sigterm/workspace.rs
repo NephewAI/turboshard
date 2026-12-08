@@ -31,6 +31,19 @@ const CONFIG: &str = concat!(
     "pools:\n  linux:\n    runs-on: ubuntu-latest\n    has: [linux]\n",
 );
 
+/// The files at the workspace root, by path relative to it.
+const ROOT_FILES: [(&str, &str); 6] = [
+    (".gitignore", ".turbo\nout\nnode_modules\n"),
+    ("package.json", ROOT),
+    (
+        "pnpm-workspace.yaml",
+        "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
+    ),
+    ("pnpm-lock.yaml", LOCK),
+    ("turbo.json", TURBO),
+    (".github/turboshard.yml", CONFIG),
+];
+
 /// The two-package workspace, with one script asleep.
 pub struct SleepyWorkspace(pub SlowTask);
 
@@ -38,19 +51,13 @@ impl SleepyWorkspace {
     /// Writes and commits the workspace, where the slow script records its
     /// process id.
     pub fn write(&self, root: &Path, pidfile: &Path) -> eyre::Result<()> {
-        fs::write(root.join(".gitignore"), ".turbo\nout\nnode_modules\n")?;
-        fs::write(root.join("package.json"), ROOT)?;
-        fs::write(
-            root.join("pnpm-workspace.yaml"),
-            "packages:\n  - packages/*\nverifyDepsBeforeRun: false\n",
-        )?;
-        fs::write(root.join("pnpm-lock.yaml"), LOCK)?;
-        fs::write(root.join("turbo.json"), TURBO)?;
         fs::create_dir_all(root.join(".github"))?;
-        fs::write(root.join(".github/turboshard.yml"), CONFIG)?;
-        for package in 0..2u8 {
-            self.write_package(root, package, pidfile)?;
-        }
+        ROOT_FILES
+            .iter()
+            .try_for_each(|(name, text)| fs::write(root.join(name), text))?;
+        (0..2u8).try_for_each(|package| {
+            self.write_package(root, package, pidfile)
+        })?;
         Ok(init_and_commit(root)?)
     }
 
