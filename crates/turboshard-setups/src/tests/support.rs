@@ -32,6 +32,7 @@ mod test_repo;
 mod test_setup_recipes;
 mod tolerant_setup;
 mod unpack_cases;
+mod vanished_files;
 mod zip_archives;
 
 pub(super) use action_metadata::ActionMetadata;
@@ -60,3 +61,4 @@ pub(super) use unpack_cases::{
     check_concurrent_unpacks, check_keeps_mode_bits, check_unpack_and_reuse,
     check_unpack_onto_file,
 };
+pub(super) use vanished_files::VanishedFiles;
