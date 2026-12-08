@@ -11,7 +11,7 @@ pub(crate) mod step_variables;
 pub(crate) mod stopped;
 
 pub(crate) use case_number::open_case_number;
-pub(crate) use case_runtime::{block_on_case, run_case_on_runtime};
+pub(crate) use case_runtime::run_case_on_runtime;
 pub(crate) use github_answers::{
     RUN_TOKEN, RUNNER_GROUPS, RUNNERS, WORKFLOW_RUN, WORKFLOW_RUNS,
 };

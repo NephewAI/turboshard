@@ -1,16 +1,11 @@
-//! `PagingCase`, retries and redirects, against a mock.
+//! The GitHub client's calls, retries, paging and redirects, against a mock.
 
 use std::time::Duration;
 
 mod calls;
-mod groups;
 pub(crate) mod helpers;
-mod mixed;
-mod newest;
-mod paging;
-mod refusals;
-mod shifting;
-mod transport;
+mod runners;
+mod runs;
 
 /// The listing of the workflow every case asks about, below its repository.
 const BUILD_RUNS: &str =
