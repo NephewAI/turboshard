@@ -543,6 +543,21 @@
       "result": true
     },
     {
+      "expr": "${{ false }} && ${{ false }}",
+      "mode": "condition",
+      "result": true
+    },
+    {
+      "expr": "${{ 'a' }}${{ 'b' }}",
+      "mode": "condition",
+      "result": true
+    },
+    {
+      "expr": "${{ '' }}${{ '' }}",
+      "mode": "condition",
+      "result": false
+    },
+    {
       "expr": "${{ 'a' }}${{ 'b' }}",
       "mode": "interpolate",
       "result": "ab"
