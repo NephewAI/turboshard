@@ -33,12 +33,22 @@ impl std::fmt::Display for ParityCase {
 }
 
 impl ParityCase {
-    /// Every case of the corpus, each written to a directory of its own.
-    pub fn build_corpus() -> Result<Vec<Self>, ParityError> {
+    /// The names of the corpus's cases.
+    #[must_use]
+    pub fn corpus_names() -> Vec<&'static str> {
         CaseOrigin::all_origins()
             .into_iter()
-            .map(Self::new)
+            .map(CaseOrigin::case_name)
             .collect()
+    }
+
+    /// The corpus's case called `name`, written to a directory of its own.
+    pub fn build_named(name: &str) -> Result<Self, ParityError> {
+        CaseOrigin::all_origins()
+            .into_iter()
+            .find(|origin| origin.case_name() == name)
+            .ok_or_else(|| ParityError::Setup(format!("no case named {name}")))
+            .and_then(Self::new)
     }
 
     /// Writes `origin`'s repository, commits it and snapshots it.

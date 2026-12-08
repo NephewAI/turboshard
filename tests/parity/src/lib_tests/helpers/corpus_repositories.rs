@@ -1,4 +1,4 @@
-//! Shared test code: the corpus, and the generated repositories.
+//! Shared test code: the generated repositories.
 
 use globwalk::TreeSnapshot;
 use turbopath::AbsoluteSystemPathBuf;
@@ -6,16 +6,8 @@ use turboshard_turbo::PackageManagerCheck;
 
 use crate::{
     EntryKind, FixtureTree, FixtureWorkspace, HashOutcome, HashProbe, InputKey,
-    ParityCase, ParityError, ScratchDirectory, SnapshotComparison,
-    WalkAgreement,
+    ParityError, ScratchDirectory, SnapshotComparison, WalkAgreement,
 };
-
-/// The corpus, which must build.
-pub(crate) fn build_corpus() -> Vec<ParityCase> {
-    let cases = ParityCase::build_corpus();
-    assert!(cases.is_ok(), "{cases:?}");
-    cases.unwrap_or_default()
-}
 
 impl FixtureTree {
     /// Written as a repository, how the walks of `key` in `a` compare.
