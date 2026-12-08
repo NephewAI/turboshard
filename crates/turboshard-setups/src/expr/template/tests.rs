@@ -81,6 +81,22 @@ fn every_expression_is_found_exactly_between_the_plain_text() {
 }
 
 #[test]
+fn any_text_splits_into_pieces_that_write_it_back_or_is_unclosed() {
+    check!().with_type::<String>().for_each(|text| {
+        let written = TemplatePiece::split_template(text).map(|pieces| {
+            pieces
+                .iter()
+                .map(|piece| match piece {
+                    TemplatePiece::Plain(plain) => (*plain).to_owned(),
+                    TemplatePiece::Expression(body) => format!("${{{{{body}}}}}"),
+                })
+                .collect::<String>()
+        });
+        assert!(written.is_err() || written.ok().as_ref() == Some(text));
+    });
+}
+
+#[test]
 fn an_expression_with_no_end_is_unclosed() {
     check!()
         .with_type::<(String, String)>()

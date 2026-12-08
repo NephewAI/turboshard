@@ -18,3 +18,11 @@ fn a_tag_prints_as_the_text_that_parses_back_and_serializes_as_a_string() {
         );
     });
 }
+
+#[test]
+fn any_text_is_a_tag_that_prints_as_that_text() {
+    check!().with_type::<String>().for_each(|raw| {
+        let Ok(tag) = raw.parse::<TaskTag>();
+        assert_eq!(&tag.to_string(), raw);
+    });
+}

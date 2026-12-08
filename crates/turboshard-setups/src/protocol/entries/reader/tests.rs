@@ -12,6 +12,15 @@ use self::support::{
 use crate::protocol::entries::{EntryFile, NameComparison};
 
 #[test]
+fn the_entry_reader_agrees_with_the_port_on_any_text() {
+    check!().with_type::<String>().for_each(|text| {
+        let ours = text.parse::<EntryFile>().ok();
+        let read = ours.as_ref().map(collect_pairs);
+        assert_eq!(read, parse_entries(text), "{text:?}");
+    });
+}
+
+#[test]
 fn the_entry_reader_agrees_with_the_port_on_files_of_entries_in_any_endings() {
     check!()
         .with_type::<Vec<(FilePiece, LineEnding)>>()

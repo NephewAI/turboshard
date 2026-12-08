@@ -11,7 +11,7 @@ use crate::expr::{ContextName, TemplatePiece};
 use crate::runner::spec::StepSpec;
 
 /// Which `${{ }}` contexts are in scope for the text being scanned.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, bolero_generator::TypeGenerator)]
 pub(super) enum ScanScope {
     /// The config's own steps, where the `inputs` context does not exist.
     Config,
@@ -122,3 +122,6 @@ impl StepScan {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

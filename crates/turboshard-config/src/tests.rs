@@ -1,6 +1,7 @@
 //! The crate-level properties of the config: round trips and name resolution on
 //! generated configs.
 
+mod arbitrary_text;
 mod loading;
 mod overlay_rendering;
 mod overlays;
