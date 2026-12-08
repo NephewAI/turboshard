@@ -5,12 +5,16 @@ mod case_number;
 mod case_runtime;
 pub(crate) mod failed_plan;
 pub(crate) mod github;
+mod github_answers;
 pub(crate) mod levels;
 pub(crate) mod step_variables;
 pub(crate) mod stopped;
 
 pub(crate) use case_number::open_case_number;
 pub(crate) use case_runtime::{block_on_case, run_case_on_runtime};
+pub(crate) use github_answers::{
+    RUN_TOKEN, RUNNER_GROUPS, RUNNERS, WORKFLOW_RUN, WORKFLOW_RUNS,
+};
 
 pub(crate) use capture::CaptureBuffer;
 pub(crate) use failed_plan::fail_plan_at;

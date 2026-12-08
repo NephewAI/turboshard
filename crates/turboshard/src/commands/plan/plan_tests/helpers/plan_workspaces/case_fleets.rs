@@ -8,18 +8,8 @@ use serde_json::{Map, Value, json};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
 use super::PlanCase;
-use crate::lib_tests::helpers::MOCK_SERVER;
-
-/// The runners of a repository, as GitHub recorded them.
-const RUNNERS: &str =
-    include_str!("../../../../../github/fixtures/runners.json");
-
-/// The runner groups of the organization, as GitHub recorded them.
-const GROUPS: &str =
-    include_str!("../../../../../github/fixtures/runner-groups.json");
-
-/// The token that the run itself carries.
-pub(crate) const RUN_TOKEN: &str = "run-token";
+pub(crate) use crate::lib_tests::helpers::RUN_TOKEN;
+use crate::lib_tests::helpers::{MOCK_SERVER, RUNNER_GROUPS, RUNNERS};
 
 /// Whether a runner carries the label that the pools ask for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
@@ -109,7 +99,7 @@ impl PlanCase {
             when.method(Method::GET)
                 .path(path)
                 .header("authorization", bearer);
-            then.status(200).body(GROUPS);
+            then.status(200).body(RUNNER_GROUPS);
         });
     }
 
