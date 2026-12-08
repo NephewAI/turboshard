@@ -1,0 +1,10 @@
+---
+source: crates/turboshard/src/commands/gate/io/io_tests.rs
+expression: "format!(\"{summary}\\nfailed output: {failed:?}\\n{}\", why.0.len())"
+---
+### Why this run failed
+
+No failed tasks were stored: a job timed out or broke before its tasks ran.
+
+failed output: Some("")
+0

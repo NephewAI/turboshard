@@ -1,28 +1,31 @@
-//! Properties of job results and job counts.
+//! Printing and counting job results.
 
-use bolero::check;
+use rstest::rstest;
 
 use super::{JobCount, JobResult};
 
-#[test]
-fn a_job_result_reads_as_it_prints() {
-    check!().with_type::<JobResult>().for_each(|result| {
-        let json = serde_json::to_string(result);
-        assert_eq!(
-            json.map(|text| text.trim_matches('"').to_owned()).ok(),
-            Some(result.to_string())
-        );
-    });
+#[rstest]
+#[case::success(JobResult::Success, "success")]
+#[case::failure(JobResult::Failure, "failure")]
+#[case::cancelled(JobResult::Cancelled, "cancelled")]
+#[case::skipped(JobResult::Skipped, "skipped")]
+fn a_job_result_reads_as_it_prints(
+    #[case] result: JobResult,
+    #[case] text: &str,
+) {
+    assert_eq!(result.to_string(), text);
+    let json = serde_json::to_string(&result).unwrap();
+    assert_eq!(json, format!("\"{text}\""));
 }
 
-#[test]
-fn a_job_count_says_one_job_or_n_jobs() {
-    check!()
-        .with_generator(0..4usize)
-        .exhaustive()
-        .for_each(|count| {
-            let said = JobCount(*count).to_string();
-            let noun = if *count == 1 { "job" } else { "jobs" };
-            assert_eq!(said, format!("{count} {noun}"));
-        });
+#[rstest]
+#[case::none(0, "0 jobs")]
+#[case::one(1, "1 job")]
+#[case::two(2, "2 jobs")]
+#[case::many(30, "30 jobs")]
+fn a_job_count_says_one_job_or_n_jobs(
+    #[case] count: usize,
+    #[case] said: &str,
+) {
+    assert_eq!(JobCount(count).to_string(), said);
 }

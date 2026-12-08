@@ -1,0 +1,13 @@
+---
+source: crates/turboshard/src/commands/gate/io/io_tests.rs
+expression: "format!(\"{summary}\\nfailed output: {failed:?}\\n{}\", why.0.len())"
+---
+### Why this run failed
+
+| Task | Shard | Runner | First error |
+| --- | --- | --- | --- |
+| `p0#check` | s1 | pool1 · a, b | boom |
+| `p1#build` | s1 | pool1 · a, b | a \| b |
+
+failed output: Some("p0#check p1#build")
+2

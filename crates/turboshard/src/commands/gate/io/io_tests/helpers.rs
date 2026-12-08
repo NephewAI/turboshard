@@ -1,3 +1,5 @@
 //! The helpers that the tests of this module share.
 
-pub(crate) mod gate_summary_cases;
+mod gate_step;
+
+pub(crate) use gate_step::{FailedList, GateStep};
