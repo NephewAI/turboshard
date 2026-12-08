@@ -1,4 +1,4 @@
 ---
-ruleDirs: [ast-grep-rules]
+ruleDirs: [.ast-grep/rules]
 testConfigs:
-  - testDir: rule-tests
+  - testDir: .ast-grep/rule-tests

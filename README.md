@@ -18,8 +18,8 @@ files; users read `action/README.md`.
 - `action` holds the launcher, the expression helper and the user
   documentation. The
   build writes `action.yml` from the `Actions` derive.
-- `nix` holds the build, checks and lint modules; `ast-grep-rules` and
-  `rule-tests` hold the code rules and their tests.
+- `nix` holds the build, checks and lint modules; `.ast-grep` holds
+  the code rules and their tests.
 - `patches/turborepo` holds the fork's patches to turbo.
 
 ## Develop

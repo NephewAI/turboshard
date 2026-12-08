@@ -3,7 +3,7 @@ let
   root = ../../..;
   rules = [
     (root + "/sgconfig.yml")
-    (root + "/ast-grep-rules")
+    (root + "/.ast-grep/rules")
   ];
   sourceOf =
     extra:
@@ -27,7 +27,7 @@ in
         ];
         # The scoping fixtures break rules on purpose.
         excludes = [
-          "rule-tests/**"
+          ".ast-grep/rule-tests/**"
           "Cargo.nix"
           "**/Cargo.nix"
         ];
@@ -40,7 +40,7 @@ in
         runtimeInputs = [ pkgs.ast-grep ];
         args = [
           (sourceOf [
-            (root + "/rule-tests")
+            (root + "/.ast-grep/rule-tests")
           ])
         ];
       };
@@ -56,7 +56,7 @@ in
         ];
         args = [
           (sourceOf [
-            (root + "/rule-tests/scoping")
+            (root + "/.ast-grep/rule-tests/scoping")
           ])
         ];
       };

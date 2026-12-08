@@ -26,7 +26,7 @@
           "*.envrc"
           # Patches apply byte for byte.
           "patches/**"
-          "rule-tests/__snapshots__/**"
+          ".ast-grep/rule-tests/__snapshots__/**"
         ];
 
         programs = {

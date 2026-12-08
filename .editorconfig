@@ -26,7 +26,7 @@ max_line_length = unset
 max_line_length = unset
 
 # ast-grep snapshots hold the matched code verbatim.
-[rule-tests/__snapshots__/**]
+[.ast-grep/rule-tests/__snapshots__/**]
 max_line_length = unset
 
 # The root manifest's path dependencies name turbo's crates and cannot wrap.
