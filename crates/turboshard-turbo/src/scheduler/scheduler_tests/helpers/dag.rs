@@ -8,7 +8,7 @@ use tokio::sync::mpsc;
 use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
-use super::recorder::ScheduleRecorder;
+use super::exporter::ExportingSetups;
 use crate::lib_tests::helpers::build_timed_entry;
 use crate::scheduler::ShardScheduler;
 
@@ -88,11 +88,8 @@ impl TaskDag {
             .map(|(at, node)| (Self::build_task_key_at(at), node.seconds))
             .collect();
         let entry = build_timed_entry(&timed);
-        let scheduler = ShardScheduler::new(
-            &entry,
-            Arc::new(ScheduleRecorder::default()),
-            None,
-        );
+        let scheduler =
+            ShardScheduler::new(&entry, Arc::new(ExportingSetups), None);
         let options = ExecutionOptions::new(false, concurrency)
             .with_scheduler(Arc::new(scheduler));
         let (tx, mut rx) = mpsc::channel(16);

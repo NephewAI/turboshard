@@ -1,64 +1,47 @@
-//! Properties of finding and reading a run's summary and of the task accessors.
+//! Finding and reading a run's summary, and the accessors of a summary task.
+
+use std::path::Path;
 
 use bolero::check;
-use bolero_generator::TypeGenerator;
+use rstest::rstest;
 
 use super::{SummaryPaths, SummaryTask, TaskExitCode};
 use crate::TurboError;
 
-/// What turbo left under `.turbo/runs` during the run.
-#[derive(Debug, Clone, TypeGenerator)]
-enum SummarySource {
-    /// No new file appeared.
-    Nothing,
-    /// A directory appeared where a summary file should be.
-    Directory,
-    /// A file appeared whose content is not JSON.
-    Junk(String),
-}
+/// What turbo leaves at the summary path during the run.
+type Leave = fn(&Path);
 
-impl SummarySource {
-    /// Writes this source under `root` and reads the summary back.
-    fn read_summary_back(
-        &self,
-        root: &std::path::Path,
-    ) -> Result<(), TurboError> {
-        let before = SummaryPaths::list_summary_paths(root)?;
-        let runs = root.join(".turbo").join("runs");
-        std::fs::create_dir_all(&runs).ok();
-        let path = runs.join("run.json");
-        match self {
-            Self::Nothing => {}
-            Self::Directory => {
-                std::fs::create_dir_all(&path).ok();
-            }
-            Self::Junk(bytes) => {
-                let text = format!("x{bytes}");
-                std::fs::write(&path, text).ok();
-            }
-        }
-        SummaryPaths::list_summary_paths(root)?
-            .read_newest_since(&before)
-            .map(|_| ())
-    }
-}
+/// Tells whether an error is the one that the summary's state causes.
+type Names = fn(&TurboError) -> bool;
 
-#[test]
-fn a_summary_that_is_missing_unreadable_or_not_json_says_which() {
-    check!().with_type::<SummarySource>().for_each(|left| {
-        let dir = tempfile::tempdir().ok();
-        let root = dir.as_ref().map(tempfile::TempDir::path);
-        let outcome = root.map(|root| left.read_summary_back(root));
-        let matched = matches!(
-            (left, outcome),
-            (
-                SummarySource::Nothing,
-                Some(Err(TurboError::SummaryMissing))
-            ) | (SummarySource::Directory, Some(Err(TurboError::Io(_))))
-                | (SummarySource::Junk(_), Some(Err(TurboError::Json(_)))),
-        );
-        assert!(matched, "{left:?}");
-    });
+#[rstest]
+#[case::nothing(
+    |_: &Path| {},
+    |error: &TurboError| matches!(error, TurboError::SummaryMissing)
+)]
+#[case::a_directory(
+    |path: &Path| std::fs::create_dir_all(path).unwrap(),
+    |error: &TurboError| matches!(error, TurboError::Io(_))
+)]
+#[case::junk(
+    |path: &Path| std::fs::write(path, "x{not json").unwrap(),
+    |error: &TurboError| matches!(error, TurboError::Json(_))
+)]
+fn a_summary_that_is_missing_unreadable_or_not_json_says_which(
+    #[case] leave: Leave,
+    #[case] names: Names,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path();
+    let before = SummaryPaths::list_summary_paths(root).unwrap();
+    let runs = root.join(".turbo").join("runs");
+    std::fs::create_dir_all(&runs).unwrap();
+    leave(&runs.join("run.json"));
+    let error = SummaryPaths::list_summary_paths(root)
+        .unwrap()
+        .read_newest_since(&before)
+        .unwrap_err();
+    assert!(names(&error), "{error:?}");
 }
 
 #[test]
