@@ -5,15 +5,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use turboshard_plan::{
-    CacheState, FreeRunners, OtherPlan, PoolName, RecordedDuration, RunId,
-    TaskHash, TaskKey,
+    CacheState, FreeRunners, OtherPlan, PoolName, RecordedDuration, TaskHash,
+    TaskKey,
 };
 
 use super::github::FoundRecentPlan;
 use super::github::GitHubView;
-use crate::commands::StoredPlan;
 use turboshard_turbo::CacheLookup;
-use turboshard_turbo::RemoteCache;
 use turboshard_turbo::{LoadedGraph, TaskGraph};
 
 /// The cache, GitHub and fleet facts about the graph, in the shape the planner
@@ -32,17 +30,14 @@ pub(super) struct PlanObservations {
 }
 
 impl GitHubView {
-    /// Asks the cache once about the graph and recent plan hashes, then reads
-    /// the plan of the run to defer to.
+    /// Asks the cache once about the graph and recent plan hashes.
     #[tracing::instrument(level = "debug", skip_all)]
     pub(super) async fn observe_cache(
         self,
         graph: &LoadedGraph,
-        defer_to: Option<RunId>,
     ) -> PlanObservations {
         let hashes = query_hashes(&graph.graph, self.recent.as_ref());
         let answers = graph.cache.lookup_hashes(&hashes).await;
-        let other = self.find_other(&graph.cache, defer_to).await;
         PlanObservations {
             cache: collect_cache_states(&graph.graph, &answers),
             durations: collect_recorded_durations(
@@ -51,28 +46,8 @@ impl GitHubView {
                 &answers,
             ),
             free: self.free,
-            defer_to: other,
+            defer_to: self.deferred,
         }
-    }
-
-    /// The tasks that the run to defer to plans, or `None` when `defer-to` is
-    /// unset or the run was not found. when `defer-to` is set and found.
-    async fn find_other(
-        &self,
-        cache: &RemoteCache,
-        defer_to: Option<RunId>,
-    ) -> Option<OtherPlan> {
-        let run = defer_to?;
-        let hub = self.hub.as_ref().or_else(|| {
-            tracing::warn!("defer-to needs GitHub, so nothing is left out");
-            None
-        })?;
-        let StoredPlan { tasks, .. } = hub.plan_of(run, cache).await?;
-        let runs = tasks
-            .into_iter()
-            .filter_map(|task| Some((task.id, task.hash?)))
-            .collect();
-        Some(OtherPlan { runs })
     }
 }
 

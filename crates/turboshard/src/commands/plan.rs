@@ -14,7 +14,7 @@ use std::io::{self, Write};
 
 use self::file::store_plan_in_cache;
 use self::github::EventFile;
-use self::github::hash_and_look_up;
+use self::github::{PlanLookups, hash_and_look_up};
 use self::options::{load_options, pick_profile, read_config};
 use self::report::PlanReport;
 use self::request::build_request;
@@ -84,13 +84,13 @@ impl PlanInputs {
         let staging = workspace.temp.clone();
         let options = load_options(&loaded, &event, environment, run, staging);
         let selected = pick_profile(self, &loaded, environment)?;
-        let probes = &selected.probes;
+        let lookups = PlanLookups::new(&event, &selected.probes, self.defer_to);
         let hashing =
-            hash_and_look_up(environment, &workspace, &options, &event, probes);
+            hash_and_look_up(environment, &workspace, &options, &lookups);
         let (graph, github) = Box::pin(hashing).await?;
         self.verify_walks_if_asked(&graph, &workspace, options, log)
             .await?;
-        let observed = github.observe_cache(&graph, self.defer_to).await;
+        let observed = github.observe_cache(&graph).await;
         let workflow = &environment.run;
         let request =
             build_request(self, &selected, workflow, &graph.graph, observed)?;
