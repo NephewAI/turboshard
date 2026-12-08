@@ -107,9 +107,9 @@ fn build_entry(
 }
 
 /// Checks the name, which the runner refuses when empty and this port also
-/// refuses with a NUL.
+/// refuses with a NUL, a `<` or a carriage return, as `EntryName` does.
 fn is_named(key: &str) -> Option<()> {
-    (!key.is_empty() && !key.contains('\0')).then_some(())
+    (!key.is_empty() && !key.contains(['\0', '<', '\r'])).then_some(())
 }
 
 /// Reads the value of a heredoc, from the line after its start to the

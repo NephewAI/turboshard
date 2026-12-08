@@ -4,7 +4,18 @@
 /// # File Command Entry Name
 ///
 /// The name of a file command's entry. It is not empty and holds no `=`, `<`,
-/// NUL or line break.
+/// NUL or line break. This is stricter than the runner, which also takes a
+/// name with a lone `<` or a carriage return.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_setups::protocol::EntryName;
+///
+/// assert!("result".parse::<EntryName>().is_ok());
+/// assert!("a<b".parse::<EntryName>().is_err());
+/// assert!("\r".parse::<EntryName>().is_err());
+/// ```
 #[derive(
     Debug,
     Clone,
