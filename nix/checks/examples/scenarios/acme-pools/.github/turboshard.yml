@@ -1,0 +1,17 @@
+tasks: [ci]
+max: 1 # the plan's max input raises it
+
+pools:
+  small:
+    runs-on: ubuntu-latest
+    priority: 10
+  big:
+    runs-on: ubuntu-latest
+    priority: 100
+  unused: # in no profile, so no plan may use it
+    runs-on: ubuntu-latest
+    priority: 1000
+
+profiles:
+  default: [small]
+  wide: [small, big]

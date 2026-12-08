@@ -83,7 +83,7 @@ act_args=(
 )
 
 # Holds a file to expectations: a line must appear; ! must not; ~ is an extended
-# regex; > must appear after the previous > line.
+# regex; ^ must appear after the previous ^ line.
 check_lines() {
   local file=$1 wanted=$2 after=0 found
   while IFS= read -r line; do
@@ -101,10 +101,10 @@ check_lines() {
         exit 1
       }
       ;;
-    ">"*)
+    "^"*)
       rest=$(tail -n "+$((after + 1))" "$file")
-      found=$(grep -nF -m1 -- "${line#>}" <<<"$rest") || {
-        gum log --level error -- "not after the previous line: ${line#>}"
+      found=$(grep -nF -m1 -- "${line#^}" <<<"$rest") || {
+        gum log --level error -- "not after the previous line: ${line#^}"
         exit 1
       }
       after=$((after + ${found%%:*}))

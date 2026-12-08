@@ -164,16 +164,16 @@
         labels = [ "ubuntu-latest" ];
       };
 
-      acmeExpect =
-        taskLines "acme" [
-          "button"
-          "card"
-          "tokens"
-        ]
-        ++ [
-          "turboshard run · default 1/2 · ubuntu · 7 tasks"
-          "turboshard run · default 2/2 · ubuntu · 7 tasks"
-        ];
+      acmeTasks = taskLines "acme" [
+        "button"
+        "card"
+        "tokens"
+      ];
+
+      acmeExpect = acmeTasks ++ [
+        "turboshard run · default 1/2 · ubuntu · 7 tasks"
+        "turboshard run · default 2/2 · ubuntu · 7 tasks"
+      ];
 
       # A card test that cannot pass.
       failingCard = {
@@ -289,7 +289,7 @@
             expectSecond = [
               "12 tasks planned · 0 cache hits skipped"
               "cache bypass, force executing"
-              "!cache hit"
+              "!cache hit, replaying"
               "!Failure -"
             ];
           }
@@ -324,6 +324,33 @@
           }
         );
 
+        # The plan's profile, max and shards inputs choose the pools and count.
+        example-acme-ui-pools = mkExample (
+          acme
+          // {
+            name = "acme-ui-pools";
+            overlay = ./scenarios/acme-pools;
+            edits = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: plan";
+                to = lib.concatStringsSep "\\n          " [
+                  "command: plan"
+                  "profile: wide"
+                  "max: 2"
+                  "shards: 2"
+                ];
+              }
+            ];
+            expect = acmeTasks ++ [ "!Failure -" ];
+            matrixChecks = [
+              ".default | length == 2"
+              "all(.default[]; .pool != \"unused\")"
+              "any(.default[]; .pool == \"big\")"
+            ];
+          }
+        );
+
         # Setups in order with their outputs, `if:` and posts, tags from config.
         example-acme-ui-setups = mkExample (
           acme
@@ -332,13 +359,13 @@
             overlay = ./scenarios/acme-setups;
             expect = [
               "12 tasks planned"
-              ">| setup stamp saw 42"
-              ">| setup banner saw 42"
-              ">| > @acme/button@1.0.0 lint "
-              ">Tasks:    12 successful, 12 total"
-              ">| post banner"
-              ">| post stamp"
-              ">| downstream step read 42"
+              "^| setup stamp saw 42"
+              "^| setup banner saw 42"
+              "^| > @acme/button@1.0.0 lint "
+              "^Tasks:    12 successful, 12 total"
+              "^| post banner"
+              "^| post stamp"
+              "^| downstream step read 42"
               "| downstream job read 12 tasks in {\"default\":1}"
               "!ran a skipped step"
             ];
