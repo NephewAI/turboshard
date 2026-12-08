@@ -7,8 +7,8 @@ mod log_level;
 use bolero::check;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
-use crate::lib_tests::helpers::shared_mocks::CaseError;
-use crate::lib_tests::helpers::shared_mocks::{GITHUB, hosted_step_variables};
+use crate::lib_tests::helpers::CaseError;
+use crate::lib_tests::helpers::{GITHUB, hosted_step_variables};
 use turboshard_plan::{EnvVar, RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 

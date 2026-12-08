@@ -1,3 +1,18 @@
 //! The helpers that the tests of this module share.
 
-pub(crate) mod shared_mocks;
+pub(crate) mod capture;
+pub(crate) mod failed_plan;
+pub(crate) mod github;
+pub(crate) mod levels;
+pub(crate) mod step_variables;
+pub(crate) mod stopped;
+
+pub(crate) use capture::CaptureBuffer;
+pub(crate) use failed_plan::fail_plan_at;
+pub(crate) use github::{MOCK_SERVER, hosted_step_variables};
+pub(crate) use levels::generate_log_levels;
+pub(crate) use step_variables::GITHUB;
+pub(crate) use stopped::StoppedBlocks;
+
+/// The error that a property's setup returns when it goes wrong.
+pub type CaseError = bolero::bolero_engine::Error;

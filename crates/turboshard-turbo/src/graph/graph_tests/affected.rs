@@ -5,7 +5,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::AffectedScope;
 
 use crate::graph::{GraphWalk, TaskGraph};
-use crate::lib_tests::helpers::workspace_runs::{
+use crate::lib_tests::helpers::{
     FixtureWorkspace, TestFailure, WorkspaceEdit, block_on_case,
 };
 

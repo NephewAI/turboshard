@@ -8,7 +8,7 @@ use turboshard_plan::{CapFlag, CapName, ScriptPresence, TaskKey, TaskTag};
 
 use crate::graph::TaskGraph;
 
-use crate::lib_tests::helpers::workspace_runs::{
+use crate::lib_tests::helpers::{
     FixtureWorkspace, GitClone, RecordingSetups, TestFailure,
     build_hashed_entry, run_quietly,
 };

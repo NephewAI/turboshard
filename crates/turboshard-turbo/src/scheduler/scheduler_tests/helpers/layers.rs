@@ -14,7 +14,7 @@ use turboshard_plan::{
 };
 
 use super::recorder::ScheduleRecorder;
-use crate::lib_tests::helpers::workspace_runs::build_timed_entry;
+use crate::lib_tests::helpers::build_timed_entry;
 use crate::scheduler::{ShardScheduler, TaskNeeds};
 
 /// Whether a layer of the environment sets the variable `A`.
@@ -41,7 +41,7 @@ pub(crate) struct LayerCases {
 
 impl LayerCases {
     /// Returns the key of the task that the layers are set up for.
-    fn make_layer_task_key() -> TaskKey {
+    fn build_layer_task_key() -> TaskKey {
         TaskKey {
             package: "p".into(),
             task: "build".into(),
@@ -51,7 +51,7 @@ impl LayerCases {
     /// Builds a matrix entry whose shard environment and task overlay follow
     /// the layers.
     fn build_layer_entry(self) -> MatrixEntry {
-        let task = Self::make_layer_task_key();
+        let task = Self::build_layer_task_key();
         let name = EnvVar::from("A");
         let mut entry = build_timed_entry(&[(task.clone(), 1)]);
         if self.shard == LayerSpec::Present {
@@ -85,7 +85,7 @@ impl LayerCases {
             self.inherited_path(),
         );
         let needs = BTreeSet::from([CapName::from("db")]);
-        let task = Self::make_layer_task_key();
+        let task = Self::build_layer_task_key();
         scheduler
             .set_needs(&TaskNeeds(BTreeMap::from([(task.clone(), needs)])));
         let id = turborepo_task_id::TaskId::from(&task);

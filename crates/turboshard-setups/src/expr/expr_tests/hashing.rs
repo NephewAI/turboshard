@@ -5,7 +5,7 @@ use bolero::check;
 use sha2::{Digest, Sha256};
 
 use super::helpers::expression_contexts::{HashWorkspace, WrittenFile};
-use crate::lib_tests::helpers::scratch_repository::block_on_future;
+use crate::lib_tests::helpers::block_on_future;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn hash_files_hashes_matches_in_order_and_skips_negated_and_outside() {

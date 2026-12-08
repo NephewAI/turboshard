@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::helpers::scratch_repository::{
+use super::helpers::{
     InlinePostCase, PostChainCase, PostOrderCase, block_on_future,
 };
 

@@ -12,7 +12,7 @@ use sha2::{Digest, Sha256};
 use crate::InvalidSetupError;
 use crate::expr::client::HelperMode;
 use crate::expr::{ConditionStatus, ExprClient, ExprContext};
-use crate::lib_tests::helpers::scratch_repository::find_expression_helper;
+use crate::lib_tests::helpers::find_expression_helper;
 
 /// A file name paired with its bytes.
 type NamedFile = (String, Vec<u8>);

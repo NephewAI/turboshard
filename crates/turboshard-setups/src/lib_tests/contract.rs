@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::helpers::scratch_repository::{ContractCase, block_on_future};
+use super::helpers::{ContractCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn contract_actions_leave_what_the_runner_documents() {

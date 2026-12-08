@@ -1,7 +1,7 @@
 //! Test code that separates the plan's own failure from the harness's failure.
 
-use crate::lib_tests::helpers::shared_mocks::CaptureBuffer;
-pub(crate) use crate::lib_tests::helpers::shared_mocks::CaseError as Failure;
+use crate::lib_tests::helpers::CaptureBuffer;
+pub(crate) use crate::lib_tests::helpers::CaseError as Failure;
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_setups::protocol::{RunAnnotation, SourceColumn, SourceLine};

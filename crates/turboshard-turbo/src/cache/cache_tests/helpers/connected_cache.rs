@@ -7,7 +7,7 @@ use bolero_generator::TypeGenerator;
 use httpmock::MockServer;
 
 use crate::cache::RemoteCache;
-use crate::lib_tests::helpers::workspace_runs::TestFailure;
+use crate::lib_tests::helpers::TestFailure;
 use crate::settings::TurboSettings;
 
 /// The one mock server that every case shares, with each case under its own

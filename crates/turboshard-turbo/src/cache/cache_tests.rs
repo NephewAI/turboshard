@@ -10,7 +10,7 @@ use turboshard_plan::ShardName;
 use self::helpers::lookup_cases::LookupCases;
 use self::helpers::store_round_trip::StoreRoundTrip;
 use super::{CacheLookup, RunKey};
-use crate::lib_tests::helpers::workspace_runs::block_on_case;
+use crate::lib_tests::helpers::block_on_case;
 use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 #[tokio::test(flavor = "multi_thread")]

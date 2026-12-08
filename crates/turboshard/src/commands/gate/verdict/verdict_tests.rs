@@ -9,7 +9,7 @@ use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use crate::commands::gate::gate_tests::helpers::gate_verdict_cases::{
     FourJobResults, apply_verdict_rules,
 };
-use crate::lib_tests::helpers::shared_mocks::{CaptureBuffer, StoppedBlocks};
+use crate::lib_tests::helpers::{CaptureBuffer, StoppedBlocks};
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 

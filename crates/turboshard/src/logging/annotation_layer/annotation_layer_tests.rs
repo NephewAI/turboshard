@@ -6,8 +6,8 @@ use bolero::check;
 use tracing_subscriber::layer::SubscriberExt;
 
 use self::helpers::raised::RaisedFields;
-use crate::lib_tests::helpers::shared_mocks::CaptureBuffer;
-use crate::lib_tests::helpers::shared_mocks::generate_log_levels;
+use crate::lib_tests::helpers::CaptureBuffer;
+use crate::lib_tests::helpers::generate_log_levels;
 use crate::logging::AnnotationLayer;
 use crate::logging::LoggingSetup;
 use crate::logging::logging_tests::helpers::logging_captures::CapturedOutput;

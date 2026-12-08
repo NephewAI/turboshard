@@ -3,9 +3,7 @@
 
 use bolero::check;
 
-use super::helpers::scratch_repository::{
-    FileCommands, PassthroughCase, block_on_future,
-};
+use super::helpers::{FileCommands, PassthroughCase, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn values_written_to_file_commands_read_back_unchanged() {

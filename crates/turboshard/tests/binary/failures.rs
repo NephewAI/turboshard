@@ -3,7 +3,7 @@
 use bolero::{check, produce};
 
 use super::helpers::binary_runner::{
-    github_variables, make_variable, read_commands, run_binary,
+    build_variable, github_variables, read_commands, run_binary,
 };
 
 #[test]
@@ -12,8 +12,8 @@ fn a_failing_gate_exits_1_and_annotates() {
         let directory = tempfile::tempdir()?;
         let mut vars = github_variables(directory.path());
         vars.extend([
-            make_variable("INPUT_COMMAND", "gate"),
-            make_variable("INPUT_FAIL", format!("held-{n}")),
+            build_variable("INPUT_COMMAND", "gate"),
+            build_variable("INPUT_FAIL", format!("held-{n}")),
         ]);
         let output = run_binary(&vars)?;
         let stderr = String::from_utf8_lossy(&output.stderr);
@@ -33,7 +33,7 @@ fn an_unknown_command_or_a_run_without_its_shard_exits_1() {
         let directory = tempfile::tempdir()?;
         for command in [format!("nope{n}"), "run".to_owned()] {
             let mut vars = github_variables(directory.path());
-            vars.push(make_variable("INPUT_COMMAND", command));
+            vars.push(build_variable("INPUT_COMMAND", command));
             let output = run_binary(&vars)?;
             assert_eq!(output.status.code(), Some(1));
             let stderr = String::from_utf8_lossy(&output.stderr);
@@ -77,7 +77,7 @@ fn a_run_outside_its_github_action_exits_1_saying_so() {
             let mut vars = github_variables(directory.path());
             vars.retain(|(name, _)| name != "GITHUB_ACTIONS");
             vars.extend(
-                with_command.then(|| make_variable("INPUT_COMMAND", "gate")),
+                with_command.then(|| build_variable("INPUT_COMMAND", "gate")),
             );
             let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);
@@ -105,11 +105,11 @@ fn a_plan_on_a_config_with_a_syntax_error_annotates_its_line_and_column() {
             let mut vars = github_variables(directory.path());
             vars.retain(|(name, _)| name != "GITHUB_WORKSPACE");
             vars.extend([
-                make_variable(
+                build_variable(
                     "GITHUB_WORKSPACE",
                     directory.path().to_string_lossy(),
                 ),
-                make_variable("INPUT_COMMAND", "plan"),
+                build_variable("INPUT_COMMAND", "plan"),
             ]);
             let output = run_binary(&vars)?;
             let stderr = String::from_utf8_lossy(&output.stderr);

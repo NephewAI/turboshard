@@ -8,8 +8,8 @@ use turboshard_plan::PlanRequest;
 
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
-use crate::lib_tests::helpers::shared_mocks::CaseError;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::CaseError;
+use crate::lib_tests::helpers::hosted_step_variables;
 
 #[test]
 fn plan_inputs_parse_back_from_the_runners_variables() {

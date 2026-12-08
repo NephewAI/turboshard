@@ -3,9 +3,7 @@
 
 use bolero::check;
 
-use self::helpers::workspace_runs::{
-    FixtureWorkspace, WorkspaceEdit, block_on_case,
-};
+use self::helpers::{FixtureWorkspace, WorkspaceEdit, block_on_case};
 
 pub(crate) mod helpers;
 mod shard_modes;

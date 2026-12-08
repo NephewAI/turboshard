@@ -8,7 +8,7 @@ use assert_cmd::cargo::cargo_bin_cmd;
 
 pub mod sigterm;
 
-#[path = "../../../src/lib_tests/helpers/shared_mocks/step_variables.rs"]
+#[path = "../../../src/lib_tests/helpers/step_variables.rs"]
 mod step_variables;
 
 /// Lists each variable that names a path in the step's directory, with the file
@@ -79,6 +79,9 @@ pub fn read_commands(text: &str) -> Vec<&str> {
 }
 
 /// Builds an input or other variable as a name and value pair.
-pub fn make_variable(name: &str, value: impl Into<String>) -> (String, String) {
+pub fn build_variable(
+    name: &str,
+    value: impl Into<String>,
+) -> (String, String) {
     (name.to_owned(), value.into())
 }

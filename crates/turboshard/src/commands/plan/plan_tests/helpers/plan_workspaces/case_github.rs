@@ -6,7 +6,7 @@ use httpmock::Method;
 use serde_json::{Value, json};
 
 use super::PlanCase;
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
+use crate::lib_tests::helpers::MOCK_SERVER;
 
 impl PlanCase {
     /// Serves the case's recent runs, which are push runs on `main`.

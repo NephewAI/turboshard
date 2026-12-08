@@ -7,7 +7,7 @@ use super::helpers::gate_summary_cases::{CaseError, FailingTask, RunFacts};
 use crate::commands::gate::io::WhyFailed;
 use crate::environment::ProcessEnvironment;
 use crate::github::NewestRuns;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::hosted_step_variables;
 use turboshard_setups::protocol::RunnerProtocol;
 
 #[test]

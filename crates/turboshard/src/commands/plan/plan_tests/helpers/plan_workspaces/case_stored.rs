@@ -8,7 +8,7 @@ use super::Failure;
 use super::PlanCase;
 use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use crate::commands::plan::file::store_plan_in_cache;
-use crate::lib_tests::helpers::shared_mocks::{CaptureBuffer, StoppedBlocks};
+use crate::lib_tests::helpers::{CaptureBuffer, StoppedBlocks};
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::{RunAttempt, RunId};

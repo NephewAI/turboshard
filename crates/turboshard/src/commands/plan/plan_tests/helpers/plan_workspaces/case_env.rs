@@ -4,8 +4,8 @@ use super::Failure;
 use super::PlanCase;
 use super::PlanSetup;
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::MOCK_SERVER;
+use crate::lib_tests::helpers::hosted_step_variables;
 
 impl PlanCase {
     /// Gives a file that the runner would keep for the step, placed in the

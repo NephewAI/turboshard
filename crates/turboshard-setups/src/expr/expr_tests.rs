@@ -11,9 +11,7 @@ use super::client::HelperMode;
 use super::{ExprClient, ExprContext};
 use crate::InvalidSetupError;
 use crate::contexts::ExpressionHelper;
-use crate::lib_tests::helpers::scratch_repository::{
-    block_on_future, find_expression_helper,
-};
+use crate::lib_tests::helpers::{block_on_future, find_expression_helper};
 
 mod hashing;
 mod helpers;

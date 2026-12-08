@@ -5,7 +5,7 @@ use std::time::Duration;
 use httpmock::{Method, Mock, Then, When};
 
 use super::case::ApiCase;
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
+use crate::lib_tests::helpers::MOCK_SERVER;
 
 impl ApiCase {
     /// Answers `path` with the behavior that `spec` adds.

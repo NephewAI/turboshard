@@ -15,9 +15,7 @@ use self::helpers::kinds::{
 };
 use self::helpers::layout::DefinitionLayout;
 use crate::graph::{GraphWalk, TaskGraph};
-use crate::lib_tests::helpers::workspace_runs::{
-    TestFailure, WrittenWorkspace, block_on_case,
-};
+use crate::lib_tests::helpers::{TestFailure, WrittenWorkspace, block_on_case};
 
 /// The definition of the task `gen`, which the task `build` depends on.
 #[derive(Debug, Clone, Copy, TypeGenerator)]

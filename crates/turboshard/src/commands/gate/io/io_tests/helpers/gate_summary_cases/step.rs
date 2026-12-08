@@ -10,7 +10,7 @@ use crate::commands::commands_tests::helpers::{MockCase, run_case_on_runtime};
 use crate::commands::gate::job_results::{JobResult, JobResults};
 use crate::commands::gate::verdict::GateVerdict;
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::hosted_step_variables;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::RunKey;
 

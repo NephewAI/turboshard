@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use crate::lib_tests::helpers::shared_mocks::CaseError;
+use crate::lib_tests::helpers::CaseError;
 
 use serde_yaml_ng::Value;
 

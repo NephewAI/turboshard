@@ -4,7 +4,7 @@
 use std::future::Future;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
+use crate::lib_tests::helpers::MOCK_SERVER;
 use httpmock::MockServer;
 use turboshard_turbo::CacheMock;
 

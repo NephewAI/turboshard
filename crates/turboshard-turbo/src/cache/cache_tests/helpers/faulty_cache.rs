@@ -5,9 +5,7 @@ use bolero_generator::TypeGenerator;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
 
 use crate::cache::{RemoteCache, RunKey};
-use crate::lib_tests::helpers::workspace_runs::{
-    TestFailure, WrittenWorkspace,
-};
+use crate::lib_tests::helpers::{TestFailure, WrittenWorkspace};
 
 /// A shard name to store under a cache whose staging directory is unusable.
 #[derive(Debug, Clone, TypeGenerator)]

@@ -5,7 +5,7 @@ use std::path::Path;
 
 use super::super::TaskDefinitionCase;
 use super::kinds::{CachingChoice, DefinedChoice};
-use crate::lib_tests::helpers::workspace_runs::{
+use crate::lib_tests::helpers::{
     TestFailure, commit_all, run_git, write_root_files,
 };
 

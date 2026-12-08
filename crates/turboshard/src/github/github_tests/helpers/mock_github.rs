@@ -11,7 +11,7 @@ mod redirect;
 mod serving;
 mod session;
 
-pub(crate) use crate::lib_tests::helpers::shared_mocks::CaseError as Failure;
+pub(crate) use crate::lib_tests::helpers::CaseError as Failure;
 pub(crate) use case::ApiCase;
 pub(crate) use example::{
     make_list_answer, make_run_example, make_runner_example,

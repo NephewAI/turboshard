@@ -7,7 +7,7 @@ use std::io;
 use bolero::check;
 use turboshard_plan::CapName;
 
-use super::helpers::scratch_repository::TestRepo;
+use super::helpers::TestRepo;
 use crate::{SetupPlan, SetupRecipe};
 
 #[test]

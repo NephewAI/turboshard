@@ -12,8 +12,8 @@ use self::helpers::action_directory::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
 use crate::environment::captured::CapturedVars;
-use crate::lib_tests::helpers::shared_mocks::CaseError;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::CaseError;
+use crate::lib_tests::helpers::hosted_step_variables;
 use turboshard_setups::protocol::ActionOutput;
 
 #[test]

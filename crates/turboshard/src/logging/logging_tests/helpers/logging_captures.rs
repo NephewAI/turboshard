@@ -1,6 +1,6 @@
 //! Shared by the logging and exit properties.
 
-use crate::lib_tests::helpers::shared_mocks::{CaptureBuffer, StoppedBlocks};
+use crate::lib_tests::helpers::{CaptureBuffer, StoppedBlocks};
 use crate::logging::LoggingSetup;
 
 /// What the single output stream held while some code ran under a subscriber.

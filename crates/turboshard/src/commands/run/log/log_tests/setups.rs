@@ -8,7 +8,7 @@ use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use turboshard_plan::CapName;
 
 use super::super::RunLog;
-use crate::lib_tests::helpers::shared_mocks::StoppedBlocks;
+use crate::lib_tests::helpers::StoppedBlocks;
 use turboshard_setups::{PostOutcome, PostResult, SetupTiming};
 
 /// The times at which one setup started and became ready.

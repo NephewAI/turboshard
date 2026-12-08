@@ -9,7 +9,7 @@ use super::verdict::VerdictOutcome;
 use crate::commands::commands_tests::helpers::CaseError;
 use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
+use crate::lib_tests::helpers::hosted_step_variables;
 
 #[test]
 fn running_the_gate_fails_by_its_verdict_and_a_cancellation_needs_github() {

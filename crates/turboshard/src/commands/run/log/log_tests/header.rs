@@ -6,7 +6,7 @@ use turboshard_plan::{ShardName, TaskConcurrency, TaskKey};
 
 use super::super::RunLog;
 use crate::commands::run::run_tests::helpers::run_workspaces::list_shard_entry;
-use crate::lib_tests::helpers::shared_mocks::StoppedBlocks;
+use crate::lib_tests::helpers::StoppedBlocks;
 
 #[test]
 fn the_header_names_the_shard_its_tasks_and_its_concurrency() {

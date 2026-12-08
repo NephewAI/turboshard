@@ -6,10 +6,8 @@ use bolero_generator::TypeGenerator;
 use super::*;
 use crate::commands::gate::error::GateError;
 use crate::environment::EnvironmentError;
-use crate::lib_tests::helpers::shared_mocks::hosted_step_variables;
-use crate::lib_tests::helpers::shared_mocks::{
-    CaptureBuffer, CaseError, StoppedBlocks,
-};
+use crate::lib_tests::helpers::hosted_step_variables;
+use crate::lib_tests::helpers::{CaptureBuffer, CaseError, StoppedBlocks};
 use crate::logging::LoggingSetup;
 use tracing_subscriber::filter::LevelFilter;
 

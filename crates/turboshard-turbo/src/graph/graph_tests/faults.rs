@@ -5,9 +5,7 @@ use bolero_generator::TypeGenerator;
 
 use crate::TurboError;
 use crate::graph::{GraphWalk, TaskGraph};
-use crate::lib_tests::helpers::workspace_runs::{
-    FixtureWorkspace, TestFailure, block_on_case,
-};
+use crate::lib_tests::helpers::{FixtureWorkspace, TestFailure, block_on_case};
 
 /// What breaks the load.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]

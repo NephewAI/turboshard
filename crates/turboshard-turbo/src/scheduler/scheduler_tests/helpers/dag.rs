@@ -9,7 +9,7 @@ use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
 use super::recorder::ScheduleRecorder;
-use crate::lib_tests::helpers::workspace_runs::build_timed_entry;
+use crate::lib_tests::helpers::build_timed_entry;
 use crate::scheduler::ShardScheduler;
 
 /// One task of a generated graph.
@@ -33,7 +33,7 @@ pub(crate) struct TaskDag {
 
 impl TaskDag {
     /// Returns the key of task `at`.
-    fn make_task_key_at(at: usize) -> TaskKey {
+    fn build_task_key_at(at: usize) -> TaskKey {
         TaskKey {
             package: format!("p{at}").into(),
             task: "build".into(),
@@ -57,14 +57,14 @@ impl TaskDag {
         let mut engine: Engine<Building, TaskInfo> = Engine::new();
         (0..self.nodes.len()).for_each(|at| {
             let id =
-                turborepo_task_id::TaskId::from(&Self::make_task_key_at(at));
+                turborepo_task_id::TaskId::from(&Self::build_task_key_at(at));
             let index = engine.get_index(&id);
             engine.add_definition(id.clone(), TaskInfo::default());
             let deps = self.find_dependencies_of(at);
             for dep in &deps {
                 let dependency =
                     engine.get_index(&turborepo_task_id::TaskId::from(
-                        &Self::make_task_key_at(*dep),
+                        &Self::build_task_key_at(*dep),
                     ));
                 engine.task_graph_mut().add_edge(index, dependency, ());
             }
@@ -85,7 +85,7 @@ impl TaskDag {
             .nodes
             .iter()
             .enumerate()
-            .map(|(at, node)| (Self::make_task_key_at(at), node.seconds))
+            .map(|(at, node)| (Self::build_task_key_at(at), node.seconds))
             .collect();
         let entry = build_timed_entry(&timed);
         let scheduler = ShardScheduler::new(

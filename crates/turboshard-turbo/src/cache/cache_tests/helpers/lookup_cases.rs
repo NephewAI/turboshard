@@ -15,7 +15,7 @@ use super::connected_cache::{ConnectedCache, SERVER, WaitLimit};
 use super::hash_probe::{HashProbe, HeldHashes};
 use super::warning_counter::WarningCounter;
 use crate::cache::CacheLookup;
-use crate::lib_tests::helpers::workspace_runs::TestFailure;
+use crate::lib_tests::helpers::TestFailure;
 
 /// The number of cases that have opened, which makes each case's path prefix
 /// unique.

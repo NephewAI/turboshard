@@ -13,7 +13,7 @@ use super::{
     has_shard_passed,
 };
 use crate::commands::commands_tests::helpers::{MockCase, run_case_on_runtime};
-use crate::lib_tests::helpers::shared_mocks::CaptureBuffer;
+use crate::lib_tests::helpers::CaptureBuffer;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{FailedRecord, RemoteCache, RunKey};
@@ -64,7 +64,7 @@ impl GitHubRun {
 impl GitHubRun {
     /// Checks that the run ended, was cancelled and stored its failures as the
     /// case says.
-    fn verify_run_ended(
+    fn check_run_ended(
         ran: RunOutcome,
         event: RunEvent,
         failures: &BTreeSet<TaskKey>,
@@ -131,7 +131,7 @@ impl RunScenarios<'_> {
         let ran = checkout.run_entry_with(&written, &entry, vars)?;
         let failures = repo.expected_failures(&written, false);
         let kept = Some(failures.clone()).filter(|tasks| !tasks.is_empty());
-        GitHubRun::verify_run_ended(ran, event, &failures, &cancel)?;
+        GitHubRun::check_run_ended(ran, event, &failures, &cancel)?;
         assert_eq!(hosting.read_stored_failures(&checkout, &entry)?, kept);
         Ok(())
     }

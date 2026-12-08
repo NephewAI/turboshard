@@ -3,7 +3,7 @@
 
 use bolero::check;
 
-use super::helpers::scratch_repository::{FailingSetups, block_on_future};
+use super::helpers::{FailingSetups, block_on_future};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_failed_setup_fails_only_the_readiness_that_includes_it() {

@@ -8,7 +8,7 @@ use serde_json::{Map, Value, json};
 use turboshard_plan::{RunnerConnection, RunnerJobState};
 
 use super::PlanCase;
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
+use crate::lib_tests::helpers::MOCK_SERVER;
 
 /// The runners of a repository, as GitHub recorded them.
 const RUNNERS: &str =

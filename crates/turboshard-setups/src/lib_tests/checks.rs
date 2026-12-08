@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::helpers::scratch_repository::{SetupDefect, TestRepo};
+use super::helpers::{SetupDefect, TestRepo};
 use crate::{SetupPlan, SetupRecipe};
 
 #[test]
@@ -15,7 +15,7 @@ fn the_checks_reject_exactly_the_defects_and_name_the_setup() {
                 .get(*index)
                 .copied()
                 .unwrap_or(SetupDefect::Valid);
-            defect.verify_defect_is_reported()
+            defect.check_defect_is_reported()
         });
 }
 

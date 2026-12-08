@@ -6,7 +6,7 @@ use super::Failure;
 use super::case::ApiCase;
 use super::client::connect_test_client;
 use crate::github::GitHubClient;
-use crate::lib_tests::helpers::shared_mocks::MOCK_SERVER;
+use crate::lib_tests::helpers::MOCK_SERVER;
 use secrecy::SecretString;
 
 impl ApiCase {
