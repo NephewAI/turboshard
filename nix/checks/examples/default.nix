@@ -80,12 +80,19 @@
           expectFailure ? false,
           expectSecond ? null,
           matrixChecks ? [ ],
+          matrixChecksSecond ? [ ],
+          overlay ? null,
+          expectMock ? [ ],
+          editsSecond ? [ ],
+          recentRun ? null,
+          durationMs ? null,
           edits ? [ ],
         }:
         let
           source = ../../../examples + "/${example}";
           second = lib.concatLines expectSecond;
           filters = lib.concatLines matrixChecks;
+          mockLines = lib.concatLines expectMock;
           editText = lib.concatLines (map editLine edits);
           pnpmDeps = pkgs.pnpm_10.fetchDeps {
             pname = "example-${example}";
@@ -127,6 +134,26 @@
           }
           // lib.optionalAttrs (edits != [ ]) {
             EDITS = builtins.toFile "edits" editText;
+          }
+          // lib.optionalAttrs (editsSecond != [ ]) {
+            EDITS_SECOND = builtins.toFile "edits-second" (
+              lib.concatLines (map editLine editsSecond)
+            );
+          }
+          // lib.optionalAttrs (matrixChecksSecond != [ ]) {
+            MATRIX_CHECKS_SECOND = builtins.toFile "matrix-checks-second" (
+              lib.concatLines matrixChecksSecond
+            );
+          }
+          // lib.optionalAttrs (expectMock != [ ]) {
+            EXPECT_MOCK = builtins.toFile "expect-mock" mockLines;
+          }
+          // lib.optionalAttrs (overlay != null) { OVERLAY = "${overlay}"; }
+          // lib.optionalAttrs (recentRun != null) {
+            MOCK_RECENT_RUN = toString recentRun;
+          }
+          // lib.optionalAttrs (durationMs != null) {
+            MOCK_DURATION_MS = toString durationMs;
           };
         };
 
@@ -147,6 +174,13 @@
           "turboshard run · default 1/2 · ubuntu · 7 tasks"
           "turboshard run · default 2/2 · ubuntu · 7 tasks"
         ];
+
+      # A card test that cannot pass.
+      failingCard = {
+        file = "packages/card/src/index.test.ts";
+        from = "<h2>Plan";
+        to = "<h2>Wrong";
+      };
 
       orbit = {
         example = "orbit";
@@ -202,15 +236,115 @@
           // {
             name = "acme-ui-failing";
             expectFailure = true;
+            edits = [ failingCard ];
+            expect = acmeExpect ++ [
+              "[CI/ci                     ]   ❌  Failure - Main Pass when"
+            ];
+            # No `cancel-on-failure` event matches, so the run is left alone.
+            expectMock = [ "!/cancel" ];
+          }
+        );
+
+        # A failed shard on a listed event asks GitHub to cancel the run.
+        example-acme-ui-cancel = mkExample (
+          acme
+          // {
+            name = "acme-ui-cancel";
+            expectFailure = true;
             edits = [
+              failingCard
               {
-                file = "packages/card/src/index.test.ts";
-                from = "<h2>Plan";
-                to = "<h2>Wrong";
+                file = ".github/turboshard.yml";
+                from = "^pools:";
+                to = "cancel-on-failure: [push]\\npools:";
               }
             ];
             expect = acmeExpect ++ [
               "[CI/ci                     ]   ❌  Failure - Main Pass when"
+            ];
+            expectMock = [
+              "~^POST /repos/acme/example/actions/runs/[0-9]+/cancel$"
+            ];
+          }
+        );
+
+        # `force` plans and runs every task again, though the cache holds them.
+        example-acme-ui-forced = mkExample (
+          acme
+          // {
+            name = "acme-ui-forced";
+            edits = [
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: plan";
+                to = "command: plan\\n          force: true";
+              }
+              {
+                file = ".github/workflows/ci.yml";
+                from = "command: run";
+                to = "command: run\\n          force: true";
+              }
+            ];
+            expect = acmeExpect ++ [ "!Failure -" ];
+            expectSecond = [
+              "12 tasks planned · 0 cache hits skipped"
+              "cache bypass, force executing"
+              "!cache hit"
+              "!Failure -"
+            ];
+          }
+        );
+
+        # A second plan weighs tasks by the durations the first run recorded.
+        example-acme-ui-replan = mkExample (
+          acme
+          // {
+            name = "acme-ui-replan";
+            recentRun = 1;
+            durationMs = 30000;
+            # Every hash changes, so all 12 tasks plan again.
+            editsSecond = [
+              {
+                file = "tsconfig.base.json";
+                from = "ES2023";
+                to = "ES2022";
+              }
+            ];
+            expect = acmeExpect ++ [
+              "no recent plan found"
+              "!Failure -"
+            ];
+            matrixChecks = [ "[.default[].seconds] | add < 360" ];
+            expectSecond = [
+              "12 tasks planned"
+              "!no recent plan found"
+              "!Failure -"
+            ];
+            matrixChecksSecond = [ "[.default[].seconds] | add >= 360" ];
+          }
+        );
+
+        # Setups in order with their outputs, `if:` and posts, tags from config.
+        example-acme-ui-setups = mkExample (
+          acme
+          // {
+            name = "acme-ui-setups";
+            overlay = ./scenarios/acme-setups;
+            expect = [
+              "12 tasks planned"
+              ">| setup stamp saw 42"
+              ">| setup banner saw 42"
+              ">| > @acme/button@1.0.0 lint "
+              ">Tasks:    12 successful, 12 total"
+              ">| post banner"
+              ">| post stamp"
+              ">| downstream step read 42"
+              "| downstream job read 12 tasks in {\"default\":1}"
+              "!ran a skipped step"
+            ];
+            matrixChecks = [
+              ".default | length == 1"
+              ".default[0].needs.stamp and .default[0].needs.banner"
             ];
           }
         );

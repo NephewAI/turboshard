@@ -10,12 +10,19 @@ cp -r "$EXAMPLE_SOURCE" "$work"
 chmod -R u+w "$work"
 cd "$work"
 
+# A scenario can lay its own files over the example's.
+if [[ -n ${OVERLAY:-} ]]; then
+  cp -rT "$OVERLAY" .
+  chmod -R u+w .
+fi
+
 # A scenario edits its copy: one file, pattern and replacement per tab line.
-if [[ -n ${EDITS:-} ]]; then
+apply_edits() {
   while IFS=$'\t' read -r file from to; do
     sed -i "s|$from|$to|" "$file"
-  done <"$EDITS"
-fi
+  done <"$1"
+}
+[[ -z ${EDITS:-} ]] || apply_edits "$EDITS"
 
 git init -q -b main
 git remote add origin "https://github.com/$EXAMPLE_OWNER/example"
@@ -49,6 +56,7 @@ if [[ -n $BROWSERS ]]; then
 fi
 
 port=18080
+export MOCK_LOG=$TMPDIR/mock.log
 node "$MOCK_SERVER" "$port" "$EXAMPLE_OWNER" "$MOCK_RUNNERS" \
   "${MOCK_RUNNER_STATUS:-online}" &
 mock=$!
@@ -74,9 +82,59 @@ act_args=(
   --env AGENT_TOOLSDIRECTORY="$tool_cache"
 )
 
+# Holds a file to expectations: a line must appear; ! must not; ~ is an extended
+# regex; > must appear after the previous > line.
+check_lines() {
+  local file=$1 wanted=$2 after=0 found
+  while IFS= read -r line; do
+    case $line in
+    "") ;;
+    "~"*)
+      grep -qE -- "${line#"~"}" "$file" || {
+        gum log --level error -- "no match in $file: ${line#"~"}"
+        exit 1
+      }
+      ;;
+    "!"*)
+      ! grep -qF -- "${line#!}" "$file" || {
+        gum log --level error -- "unexpected in $file: ${line#!}"
+        exit 1
+      }
+      ;;
+    ">"*)
+      rest=$(tail -n "+$((after + 1))" "$file")
+      found=$(grep -nF -m1 -- "${line#>}" <<<"$rest") || {
+        gum log --level error -- "not after the previous line: ${line#>}"
+        exit 1
+      }
+      after=$((after + ${found%%:*}))
+      ;;
+    *)
+      grep -qF -- "$line" "$file" || {
+        gum log --level error -- "missing from $file: $line"
+        exit 1
+      }
+      ;;
+    esac
+  done <"$wanted"
+}
+
+# Each line of the filters file is a jq filter true of the plan's matrices.
+check_matrices() {
+  local log=$1 filters=$2 matrices
+  matrices=$(sed -n 's/.*::set-output:: matrices=//p' "$log" | head -1)
+  while IFS= read -r filter; do
+    [[ -z $filter ]] || jq -e "$filter" <<<"$matrices" >/dev/null || {
+      gum log --level error -- "the matrices fail: $filter"
+      exit 1
+    }
+  done <"$filters"
+}
+
 # Runs the workflow, then holds its log to the expectations file.
 run_and_check() {
-  local log=$1 wanted=$2 filters=${3:-} status=0 matrices
+  local log=$1 wanted=$2 filters=${3:-} status=0
+  : >"$MOCK_LOG"
   act "${act_args[@]}" 2>&1 | tee "$log" || status=$?
 
   if [[ -n ${EXPECT_FAILURE:-} ]]; then
@@ -88,48 +146,22 @@ run_and_check() {
     ((status == 0)) || exit "$status"
   fi
 
-  # A line must appear in the log; ! must not, and ~ is an extended regex.
-  while IFS= read -r line; do
-    case $line in
-    "") ;;
-    "~"*)
-      grep -qE -- "${line#"~"}" "$log" || {
-        gum log --level error -- "no match in the act log: ${line#"~"}"
-        exit 1
-      }
-      ;;
-    "!"*)
-      ! grep -qF -- "${line#!}" "$log" || {
-        gum log --level error -- "unexpected in the act log: ${line#!}"
-        exit 1
-      }
-      ;;
-    *)
-      grep -qF -- "$line" "$log" || {
-        gum log --level error -- "missing from the act log: $line"
-        exit 1
-      }
-      ;;
-    esac
-  done <"$wanted"
-
-  # The plan's matrices, a jq filter per line, each of which must be true.
-  if [[ -n $filters ]]; then
-    matrices=$(sed -n 's/.*::set-output:: matrices=//p' "$log" | head -1)
-    while IFS= read -r filter; do
-      [[ -z $filter ]] || jq -e "$filter" <<<"$matrices" >/dev/null || {
-        gum log --level error -- "the matrices fail: $filter"
-        exit 1
-      }
-    done <"$filters"
-  fi
+  check_lines "$log" "$wanted"
+  [[ -z $filters ]] || check_matrices "$log" "$filters"
 }
 
 run_and_check "$TMPDIR/log" "$EXPECT" "${MATRIX_CHECKS:-}"
+[[ -z ${EXPECT_MOCK:-} ]] || check_lines "$MOCK_LOG" "$EXPECT_MOCK"
 
 # The mock now holds the first run's artifacts, so the second plan hits them.
 if [[ -n ${EXPECT_SECOND:-} ]]; then
-  run_and_check "$TMPDIR/second-log" "$EXPECT_SECOND"
+  if [[ -n ${EDITS_SECOND:-} ]]; then
+    apply_edits "$EDITS_SECOND"
+    git add -A
+    git -c user.email=a@b -c user.name=n commit -qm second
+  fi
+  run_and_check "$TMPDIR/second-log" "$EXPECT_SECOND" \
+    "${MATRIX_CHECKS_SECOND:-}"
   cp "$TMPDIR/second-log" "$TMPDIR/log.second"
 fi
 

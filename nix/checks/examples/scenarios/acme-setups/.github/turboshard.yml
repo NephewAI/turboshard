@@ -1,0 +1,30 @@
+tasks: [ci]
+max: 1 # one shard, so the log reads in order
+
+capabilities:
+  stamp:
+    steps:
+      - id: gen
+        run: echo "value=42" >> "$GITHUB_OUTPUT"
+      - if: ${{ steps.gen.outputs.value == '42' }}
+        run: echo "setup stamp saw ${{ steps.gen.outputs.value }}"
+      - if: ${{ steps.gen.outputs.value == '0' }}
+        run: echo "setup stamp ran a skipped step"
+    post:
+      - run: echo "post stamp"
+      - if: ${{ false }}
+        run: echo "post stamp ran a skipped step"
+  banner:
+    after: [stamp] # starts once stamp has run, and reads its output
+    steps:
+      - run: echo "setup banner saw ${{ steps.gen.outputs.value }}"
+    post:
+      - run: echo "post banner"
+
+tags:
+  - { task: lint, add: ["needs:stamp"] }
+  - { task: typecheck, add: ["needs:banner"] }
+
+pools:
+  ubuntu:
+    runs-on: ubuntu-latest

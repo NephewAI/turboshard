@@ -1,3 +1,4 @@
+import { appendFileSync } from "node:fs";
 import { createServer, type IncomingMessage } from "node:http";
 
 type Stored = { body: Buffer; headers: Record<string, string> };
@@ -9,6 +10,9 @@ const [port, owner, runners, runnerStatus] = [
   process.argv[5] ?? "online",
 ];
 const artifacts = new Map<string, Stored>();
+const recentRun = process.env.MOCK_RECENT_RUN;
+const durationMs = Number(process.env.MOCK_DURATION_MS ?? 100);
+const requests = process.env.MOCK_LOG;
 
 const runner = (id: number) => ({
   id,
@@ -38,6 +42,8 @@ const server = createServer(async (request, response) => {
     response.end(request.method === "HEAD" ? undefined : JSON.stringify(body));
   };
 
+  if (requests && !path.startsWith("/v8/"))
+    appendFileSync(requests, `${request.method} ${path}\n`);
   const hash = path.match(/^\/v8\/artifacts\/([^/]+)$/)?.[1];
   const body = await readBody(request);
   if (path === "/v8/artifacts/status") return send(200, { status: "enabled" });
@@ -52,7 +58,7 @@ const server = createServer(async (request, response) => {
           artifacts.has(name)
             ? {
                 size: artifacts.get(name)?.body.length,
-                taskDurationMs: 100,
+                taskDurationMs: durationMs,
                 tag: "",
               }
             : null,
@@ -79,8 +85,20 @@ const server = createServer(async (request, response) => {
     return;
   }
   if (/\/actions\/workflows\/[^/]+\/runs$/.test(path)) {
-    return send(200, { total_count: 0, workflow_runs: [] });
+    const pushed = recentRun && url.searchParams.get("event") === "push";
+    const runs = pushed
+      ? [
+          {
+            id: Number(recentRun),
+            run_attempt: 1,
+            head_repository: { full_name: `${owner}/example` },
+            updated_at: "2026-01-01T00:00:00Z",
+          },
+        ]
+      : [];
+    return send(200, { total_count: runs.length, workflow_runs: runs });
   }
+  if (/\/actions\/runs\/\d+\/cancel$/.test(path)) return send(202);
   if (path === `/orgs/${owner}/actions/runner-groups`) {
     return send(200, {
       total_count: 1,

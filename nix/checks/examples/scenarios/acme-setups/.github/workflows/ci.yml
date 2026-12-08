@@ -1,0 +1,55 @@
+name: CI
+on:
+  push:
+    branches: [main]
+
+permissions: { contents: read, actions: read }
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAMID: ${{ vars.TURBO_TEAMID }}
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrices: ${{ steps.plan.outputs.matrices }}
+      counts: ${{ steps.plan.outputs.counts }}
+      tasks: ${{ steps.plan.outputs.tasks }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: plan
+        uses: nephewai/turboshard@v1
+        with:
+          command: plan
+
+  task:
+    needs: plan
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.runs-on }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrices).default }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with: { node-version: 24, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - id: shard
+        uses: nephewai/turboshard@v1
+        with:
+          command: run
+          shard: ${{ toJSON(matrix) }}
+      - env: { VALUE: "${{ steps.shard.outputs.gen-value }}" }
+        run: echo "downstream step read $VALUE"
+
+  report:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TASKS: ${{ needs.plan.outputs.tasks }}
+          COUNTS: ${{ needs.plan.outputs.counts }}
+        run: echo "downstream job read $TASKS tasks in $COUNTS"
