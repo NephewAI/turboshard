@@ -19,7 +19,7 @@ fn a_template_variable_the_vars_input_lacks_fails_the_plan_as_missing() {
         assert!(
             failure
                 .iter()
-                .all(|report| report.to_string().contains("spot"))
+                .all(|failed| failed.report.to_string().contains("spot"))
         );
         Ok::<(), Failure>(())
     });

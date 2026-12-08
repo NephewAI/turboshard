@@ -2,7 +2,7 @@
 
 use std::io::{self, Write};
 
-use super::{Attempt, PlanCase, PlanSetup};
+use super::{Attempt, PlanCase, PlanFailure, PlanSetup, capture_annotations};
 use crate::commands::PlanInputs;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use turboshard_setups::protocol::RunnerProtocol;
@@ -32,7 +32,11 @@ impl PlanCase {
             UnwritableWriter,
         );
         let mut log = UnwritableWriter;
-        let planned = inputs.run_plan(&environment, &mut protocol, &mut log);
-        Ok(run_case_on_runtime(planned)?)
+        let (planned, annotations) = capture_annotations(|| {
+            let planned =
+                inputs.run_plan(&environment, &mut protocol, &mut log);
+            run_case_on_runtime(planned)
+        });
+        Ok(planned?.map_err(|report| PlanFailure::new(report, annotations)))
     }
 }

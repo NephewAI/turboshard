@@ -6,10 +6,11 @@ use std::io::Write;
 use eyre::WrapErr as _;
 
 use super::ShardReport;
+use super::ShardVerdict;
 use super::run::ShardRun;
 use super::settlement::ShardSettlement;
+use crate::commands::run::RunLog;
 use crate::commands::run::cancellation::cancel_listed_run;
-use crate::commands::run::{RunLog, SHARD_FAILED};
 use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::{ShardExit, ShardOutcome};
 
@@ -22,7 +23,7 @@ impl ShardRun<'_> {
         settled: &ShardSettlement,
         setups: &RunningSetups,
         log: &mut RunLog<W>,
-    ) -> eyre::Result<()> {
+    ) -> eyre::Result<ShardVerdict> {
         log.write_failed_lines(&outcome.failed);
         let timings = setups.setup_timings().await;
         let outputs = setups.step_outputs().await;
@@ -61,17 +62,20 @@ impl ShardRun<'_> {
         Ok(report.write_failure_report(&mut live)?)
     }
 
-    /// Turns a hash mismatch or any failure into an error.
+    /// Turns a hash mismatch into an error and any other failure into a failed
+    /// verdict.
     fn judge_outcome(
         outcome: &ShardOutcome,
         failures: usize,
-    ) -> eyre::Result<()> {
+    ) -> eyre::Result<ShardVerdict> {
         if let Some(mismatch) = outcome.mismatch_error() {
             return Err(mismatch.into());
         }
         let passed = failures == 0 && outcome.exit == ShardExit::Passed;
-        passed
-            .then_some(())
-            .ok_or_else(|| eyre::Report::msg(SHARD_FAILED))
+        Ok(if passed {
+            ShardVerdict::Passed
+        } else {
+            ShardVerdict::Failed
+        })
     }
 }

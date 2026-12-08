@@ -62,8 +62,22 @@ impl GateInputs {
         &self,
         newer: impl AsyncFnOnce() -> eyre::Result<NewerRun>,
     ) -> eyre::Result<GateVerdict> {
+        match self.choose_ruling()? {
+            GateRuling::Requested(verdict) => Ok(verdict),
+            GateRuling::JudgeJobs(results, plan) => {
+                GateVerdict::judge_jobs(results, plan, newer).await
+            }
+        }
+    }
+
+    /// Chooses how the inputs rule, in order: `fail`, `pass`, then the job
+    /// results, and refuses inputs that cannot be judged.
+    pub(super) fn choose_ruling(&self) -> Result<GateRuling<'_>, GateError> {
         let requested = |outcome, message: &String| {
-            Ok(GateVerdict::Requested(outcome, message.clone()))
+            Ok(GateRuling::Requested(GateVerdict::Requested(
+                outcome,
+                message.clone(),
+            )))
         };
         match (&self.fail, &self.pass, &self.results, self.plan_result) {
             (Some(message), ..) => requested(VerdictOutcome::Fail, message),
@@ -71,12 +85,23 @@ impl GateInputs {
                 requested(VerdictOutcome::Pass, message)
             }
             (None, None, Some(results), Some(plan)) => {
-                GateVerdict::judge_jobs(&results.0, plan, newer).await
+                Ok(GateRuling::JudgeJobs(&results.0, plan))
             }
-            (None, None, Some(_), None) => Err(GateError::NoPlanResult.into()),
-            (None, None, None, _) => Err(GateError::NothingToJudge.into()),
+            (None, None, Some(_), None) => Err(GateError::NoPlanResult),
+            (None, None, None, _) => Err(GateError::NothingToJudge),
         }
     }
+}
+
+/// # Gate Ruling
+///
+/// What the inputs of the gate settle: a verdict that `pass` or `fail`
+/// requested, or the job results that still need judging.
+pub(super) enum GateRuling<'a> {
+    /// The `pass` or `fail` input fixed the verdict.
+    Requested(GateVerdict),
+    /// The verdict follows from these job results and the plan job's result.
+    JudgeJobs(&'a JobResults, JobResult),
 }
 
 #[cfg(test)]

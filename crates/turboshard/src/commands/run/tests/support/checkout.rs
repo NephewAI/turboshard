@@ -8,14 +8,14 @@ use turboshard_plan::{CacheForce, MatrixEntry};
 
 use super::hosted::GitHubRun;
 use super::{CaseError, EditPlace, FileEdit, RunEvent, WrittenWorkspace};
-use crate::commands::run::SHARD_FAILED;
+use crate::commands::run::shard::{ShardRun, ShardVerdict};
 use crate::commands::tests::support::git::clone_repository;
 use crate::commands::tests::support::mock::run_case_on_runtime;
-use crate::commands::{ChosenCommand, PlanInputs, RunInputs};
+use crate::commands::{PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 
-/// The result that the command returns.
-pub(super) type RunOutcome = eyre::Result<()>;
+/// The verdict that the shard reaches, or the error that stopped it.
+pub(super) type RunOutcome = eyre::Result<ShardVerdict>;
 
 /// A clone of a workspace in a temporary directory.
 pub(crate) struct WorkspaceClone {
@@ -96,19 +96,16 @@ impl WorkspaceClone {
             force: Some(CacheForce::Off),
             shard: JsonInput(entry.clone()),
         };
-        Ok(run_case_on_runtime(
-            ChosenCommand::Run(Box::new(inputs)).run_command(&environment),
-        )?)
+        let shard = async {
+            ShardRun::new(&inputs, &environment)?.execute_shard().await
+        };
+        Ok(run_case_on_runtime(shard)?)
     }
 }
 
-/// Tells whether the shard passed; any error other than a failed shard belongs
-/// to the case.
+/// Tells whether the shard passed; any error that stopped the shard belongs to
+/// the case.
 pub(crate) fn has_shard_passed(ran: RunOutcome) -> Result<bool, CaseError> {
-    let failed = SHARD_FAILED;
-    ran.map(|()| true).or_else(|report| {
-        (report.to_string() == failed)
-            .then_some(false)
-            .ok_or_else(|| CaseError::msg(format!("{report:?}")))
-    })
+    ran.map(|verdict| verdict == ShardVerdict::Passed)
+        .map_err(|report| CaseError::msg(format!("{report:?}")))
 }

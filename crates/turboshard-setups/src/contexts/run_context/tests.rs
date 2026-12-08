@@ -23,15 +23,9 @@ fn the_planned_run_takes_what_the_context_has_and_zeros_the_rest() {
                 ..RunContext::default()
             };
             let planned = turboshard_plan::RunContext::from(&run);
-            let fallback = turboshard_plan::RunContext::default();
-            assert_eq!(planned.run_id, id.unwrap_or(fallback.run_id));
-            assert_eq!(
-                planned.run_attempt,
-                attempt.unwrap_or(fallback.run_attempt)
-            );
-            let sha = sha.clone().map_or(fallback.sha, Sha::from);
-            assert_eq!(planned.sha, sha);
-            let event = event.clone().map_or(fallback.event, Event::from);
-            assert_eq!(planned.event, event);
+            assert_eq!(planned.run_id, id.unwrap_or(RunId(0)));
+            assert_eq!(planned.run_attempt, attempt.unwrap_or(RunAttempt(1)));
+            assert_eq!(planned.sha.0, sha.clone().unwrap_or_default());
+            assert_eq!(planned.event.0, event.clone().unwrap_or_default());
         });
 }

@@ -5,7 +5,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{
-    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
+    CONFIG, Failure, PlanCase, PlanFailure, PlanSetup, PlanWorkspace,
 };
 
 /// A composite action whose step reads `secrets`, which setups cannot see.
@@ -98,7 +98,7 @@ fn a_refused_setup_fails_at_its_place_in_the_config() {
             let config = format!("{CONFIG}{}", refused.refused_capabilities());
             case.write(".github/turboshard.yml", &config)?;
             let failure = case.attempt_plan(&PlanSetup::for_run(1))?.err();
-            let at = failure.as_ref().and_then(find_failure_place);
+            let at = failure.as_ref().and_then(PlanFailure::find_failure_place);
             let line = config
                 .lines()
                 .position(|text| text.contains(refused.marker_text()))

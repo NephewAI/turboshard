@@ -22,7 +22,9 @@ pub(super) use self::case_fleets::{
     FleetPlace, FleetServing, ListedRunner, RUN_TOKEN, RunnerLabel,
 };
 pub(super) use self::case_stored::StoreCacheState;
-pub(super) use self::failure::{Attempt, Failure, find_failure_place};
+pub(super) use self::failure::{
+    Attempt, Failure, PlanFailure, capture_annotations,
+};
 pub(super) use self::outcome::PlanOutcome;
 pub(super) use self::setup::PlanSetup;
 pub(super) use self::workspace::{CONFIG, PlanWorkspace};

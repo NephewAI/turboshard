@@ -7,14 +7,13 @@ mod faulty_cache;
 mod hash_probe;
 mod lookup_cases;
 mod store_round_trip;
+mod warning_counter;
 
 use bolero::check;
-use bolero_generator::produce;
 use turboshard_plan::ShardName;
 
 use self::lookup_cases::LookupCases;
 use self::store_round_trip::StoreRoundTrip;
-use super::batched::is_total_miss;
 use super::{CacheLookup, RunKey};
 use crate::tests::support::block_on_case;
 use turboshard_plan::{CacheState, RunAttempt, RunId};
@@ -91,17 +90,5 @@ async fn a_stored_plan_and_failed_list_read_back_from_another_cache() {
         .for_each(|stores| {
             let outcome = block_on_case(stores.check_round_trip());
             assert!(outcome.is_ok(), "{outcome:?}");
-        });
-}
-
-#[test]
-fn only_a_non_empty_answer_with_no_hit_is_a_total_miss() {
-    check!()
-        .with_generator(produce::<Vec<CacheLookup>>().with().len(0usize..=3))
-        .for_each(|lookups| {
-            let hit =
-                |lookup: &CacheLookup| matches!(lookup, CacheLookup::Hit(_));
-            let wanted = !lookups.is_empty() && !lookups.iter().any(hit);
-            assert_eq!(is_total_miss(lookups.iter()), wanted);
         });
 }

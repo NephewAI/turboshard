@@ -8,10 +8,12 @@ use std::time::Duration;
 use bolero_generator::{TypeGenerator, produce};
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
+use tracing::instrument::WithSubscriber as _;
 use turboshard_plan::TaskHash;
 
 use super::connected_cache::{ConnectedCache, SERVER, WaitLimit};
 use super::hash_probe::{HashProbe, HeldHashes};
+use super::warning_counter::WarningCounter;
 use crate::cache::CacheLookup;
 use crate::tests::support::TestFailure;
 
@@ -125,11 +127,19 @@ impl LookupCases {
             .iter()
             .map(|p| Self::hash_text(p.hash))
             .collect();
-        let answers = connected.cache.lookup_hashes(&asked).await;
+        let counter = WarningCounter::default();
+        let answers = connected
+            .cache
+            .lookup_hashes(&asked)
+            .with_subscriber(counter.clone())
+            .await;
         for mock in &mocks {
             mock.assert_calls_async(1).await;
         }
         assert_eq!(answers, Self::expected_answers(&held));
+        let nothing_hit = held.values().all(Option::is_none);
+        let warned = usize::from(!asked.is_empty() && nothing_hit);
+        assert_eq!(counter.0.load(Ordering::Relaxed), warned);
         Ok(())
     }
 }

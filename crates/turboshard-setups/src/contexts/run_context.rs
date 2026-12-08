@@ -66,8 +66,8 @@ pub struct RunContext {
 }
 
 impl From<&RunContext> for turboshard_plan::RunContext {
-    /// Converts the run into the one the planner knows. A missing value becomes
-    /// zero or empty text.
+    /// Converts the run into the one the planner knows. A missing run ID
+    /// becomes 0, a missing attempt 1 and a missing commit or event empty text.
     ///
     /// # Examples
     ///

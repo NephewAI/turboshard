@@ -4,7 +4,7 @@ use bolero::check;
 use bolero_generator::TypeGenerator;
 
 use super::support::{
-    CONFIG, Failure, PlanCase, PlanSetup, PlanWorkspace, find_failure_place,
+    CONFIG, Failure, PlanCase, PlanFailure, PlanSetup, PlanWorkspace,
 };
 
 /// A setup step that reads a secret, which setups cannot see.
@@ -115,7 +115,7 @@ impl PlanFault {
     fn plan_in_case(
         self,
         case: &PlanCase,
-    ) -> Result<Option<eyre::Report>, Failure> {
+    ) -> Result<Option<PlanFailure>, Failure> {
         self.fault_files()
             .into_iter()
             .try_for_each(|(path, text)| case.write(path, &text))?;
@@ -139,7 +139,8 @@ fn every_fault_fails_the_plan_and_names_a_file_where_it_has_one() {
             let case = PlanCase::open_case(&PlanWorkspace::single_package())?;
             let failure = fault.plan_in_case(&case)?;
             assert_eq!(failure.is_none(), fault.is_degraded());
-            let located = failure.as_ref().and_then(find_failure_place);
+            let located =
+                failure.as_ref().and_then(PlanFailure::find_failure_place);
             assert_eq!(located.is_some(), fault.is_located(), "{failure:?}");
             Ok::<(), Failure>(())
         });

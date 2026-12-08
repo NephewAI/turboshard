@@ -10,7 +10,7 @@ use super::PlanCase;
 use super::PlanOutcome;
 use super::PlanSetup;
 use super::no_setups::NoSetups;
-use super::{Attempt, Failure};
+use super::{Attempt, Failure, PlanFailure, capture_annotations};
 use crate::commands::tests::support::git::clone_repository;
 use crate::commands::tests::support::mock::run_case_on_runtime;
 use crate::commands::{ChosenCommand, PlanInputs};
@@ -40,8 +40,12 @@ impl PlanCase {
         let mut protocol =
             RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut log = Vec::new();
-        let planned = inputs.run_plan(&environment, &mut protocol, &mut log);
-        let planned = run_case_on_runtime(planned)?;
+        let (planned, annotations) = capture_annotations(|| {
+            let planned =
+                inputs.run_plan(&environment, &mut protocol, &mut log);
+            run_case_on_runtime(planned)
+        });
+        let planned = planned?;
         let read = |()| -> Result<PlanOutcome, Failure> {
             let parts = protocol;
             let written = String::from_utf8_lossy(&parts.outputs);
@@ -55,7 +59,10 @@ impl PlanCase {
                 file: self.read_stored_plan(setup.run)?,
             })
         };
-        planned.map_or_else(|plan| Ok(Err(plan)), |()| read(()).map(Ok))
+        planned.map_or_else(
+            |report| Ok(Err(PlanFailure::new(report, annotations))),
+            |()| read(()).map(Ok),
+        )
     }
 
     /// Plans through the command itself, writing into the runner's files.

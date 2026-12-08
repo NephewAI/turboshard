@@ -33,15 +33,21 @@ fn results_without_a_plan_result_and_no_results_at_all_are_input_errors() {
     check!().with_type::<GateCase>().for_each(|case| {
         let mut inputs = case.judge_case().gate_inputs();
         inputs.plan_result = None;
-        let refused = |inputs: &GateInputs| {
+        let is_refused = |inputs: &GateInputs| {
             let decided = inputs.decide_verdict(async || Ok(NewerRun::Absent));
-            run_case_on_runtime(decided).ok().and_then(Result::err)
+            run_case_on_runtime(decided).is_ok_and(|decided| decided.is_err())
         };
-        let said = refused(&inputs).map(|report| report.to_string());
-        assert_eq!(said, Some(GateError::NoPlanResult.to_string()));
+        assert!(matches!(
+            inputs.choose_ruling().err(),
+            Some(GateError::NoPlanResult)
+        ));
+        assert!(is_refused(&inputs));
         inputs.results = None;
-        let said = refused(&inputs).map(|report| report.to_string());
-        assert_eq!(said, Some(GateError::NothingToJudge.to_string()));
+        assert!(matches!(
+            inputs.choose_ruling().err(),
+            Some(GateError::NothingToJudge)
+        ));
+        assert!(is_refused(&inputs));
     });
 }
 

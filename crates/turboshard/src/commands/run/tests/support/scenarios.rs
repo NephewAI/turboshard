@@ -5,6 +5,7 @@ use super::{
     CaseError, EditPlace, FileEdit, GeneratedRepo, TaskNeed, WorkspaceClone,
     WrittenWorkspace, has_shard_passed,
 };
+use crate::commands::run::shard::ShardVerdict;
 use crate::commands::tests::support::mock::MockCase;
 use turboshard_plan::{CapFlag, CapName};
 
@@ -29,7 +30,10 @@ impl RunScenarios<'_> {
             Err(failure) => {
                 assert_eq!(edit.place, EditPlace::Input, "{failure:?}");
             }
-            Ok(()) => assert_eq!(edit.place, EditPlace::Outside),
+            Ok(verdict) => {
+                assert_eq!(verdict, ShardVerdict::Passed);
+                assert_eq!(edit.place, EditPlace::Outside);
+            }
         }
         Ok(())
     }

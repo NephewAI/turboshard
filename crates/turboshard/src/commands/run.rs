@@ -6,10 +6,7 @@ mod failed;
 mod log;
 mod markdown_table;
 mod setup_gate;
-mod shard;
-
-/// The message that a failed shard reports as its error.
-pub(crate) const SHARD_FAILED: &str = "the shard failed";
+pub(crate) mod shard;
 
 pub use self::failed::FailedTasks;
 pub use self::log::RunLog;

@@ -7,6 +7,8 @@ mod report;
 mod run;
 mod settlement;
 mod store;
+mod verdict;
 
 pub use self::report::ShardReport;
 pub(in crate::commands) use self::run::ShardRun;
+pub(crate) use self::verdict::ShardVerdict;
