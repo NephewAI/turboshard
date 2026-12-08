@@ -99,7 +99,9 @@ fn an_edit_to_a_planned_input_fails_the_shard_and_other_files_do_not(
         assert_eq!(ran.expect("the shard ends"), ShardVerdict::Passed);
     } else {
         let failure = ran.expect_err("the hash no longer matches");
-        assert!(format!("{failure:#}").contains("hash"), "{failure:#}");
+        let task = case.tasks(&[edited]).pop_first().unwrap();
+        let wanted = format!("hash mismatch for {task}");
+        assert!(format!("{failure:#}").starts_with(&wanted), "{failure:#}");
     }
 }
 
