@@ -1,8 +1,6 @@
 //! This module checks the `pre` and `post` steps of a node action, by their
 //! conditions and failures.
 
-use std::mem::discriminant;
-
 use rstest::rstest;
 
 use super::helpers::{TestRepo, pick_caps};
@@ -18,109 +16,70 @@ const POST_IF_TRUE: &str = "  post-if: true\n";
 const POST_IF_FALSE: &str = "  post-if: false\n";
 const POST_IF_BROKEN: &str = "  post-if: fromJSON('{')\n";
 
-fn failed(text: &str) -> PostResult {
-    PostResult::Failed(text.into())
-}
+const ALL: &str = "pre main post";
+const NO_POST: &str = "no post";
+const BROKEN: &str = "Error parsing JSON";
+const EXITED: &str = "exit status: 1";
 
 #[rstest]
-#[case::all_run(
-    NO_PRE_IF,
-    NO_POST_IF,
-    "none",
-    "pre main post",
-    Some(PostResult::Succeeded)
-)]
-#[case::pre_if_true(
-    PRE_IF_TRUE,
-    NO_POST_IF,
-    "none",
-    "pre main post",
-    Some(PostResult::Succeeded)
-)]
-#[case::pre_if_success(
-    PRE_IF_SUCCESS,
-    NO_POST_IF,
-    "none",
-    "pre main post",
-    Some(PostResult::Succeeded)
-)]
-#[case::pre_if_false_skips_pre(
+#[case::all_run(NO_PRE_IF, NO_POST_IF, "none", ALL, "succeeded")]
+#[case::pre_if_true(PRE_IF_TRUE, NO_POST_IF, "none", ALL, "succeeded")]
+#[case::pre_if_success(PRE_IF_SUCCESS, NO_POST_IF, "none", ALL, "succeeded")]
+#[case::pre_if_false(
     PRE_IF_FALSE,
     NO_POST_IF,
     "none",
     "main post",
-    Some(PostResult::Succeeded)
+    "succeeded"
 )]
-#[case::post_if_true(
-    NO_PRE_IF,
-    POST_IF_TRUE,
-    "none",
-    "pre main post",
-    Some(PostResult::Succeeded)
+#[case::post_if_true(NO_PRE_IF, POST_IF_TRUE, "none", ALL, "succeeded")]
+#[case::post_if_false(NO_PRE_IF, POST_IF_FALSE, "none", "pre main", "skipped")]
+#[case::post_if_broken(NO_PRE_IF, POST_IF_BROKEN, "none", "pre main", BROKEN)]
+#[case::failed_pre_stops_the_action(
+    NO_PRE_IF, NO_POST_IF, "pre", "pre", NO_POST
 )]
-#[case::post_if_false_skips_post(
-    NO_PRE_IF,
-    POST_IF_FALSE,
-    "none",
-    "pre main",
-    Some(PostResult::Skipped)
-)]
-#[case::post_if_broken_fails_post(
-    NO_PRE_IF,
-    POST_IF_BROKEN,
-    "none",
-    "pre main",
-    Some(failed("Error parsing JSON"))
-)]
-#[case::failed_pre_stops_the_action(NO_PRE_IF, NO_POST_IF, "pre", "pre", None)]
 #[case::failed_pre_registers_no_post(
     PRE_IF_TRUE,
     POST_IF_FALSE,
     "pre",
     "pre",
-    None
+    NO_POST
 )]
 #[case::failed_pre_is_skipped(
     PRE_IF_FALSE,
     NO_POST_IF,
     "pre",
     "main post",
-    Some(PostResult::Succeeded)
+    "succeeded"
 )]
-#[case::failed_post_is_reported(
-    NO_PRE_IF,
-    NO_POST_IF,
-    "post",
-    "pre main post",
-    Some(failed("exit status: 1"))
-)]
+#[case::failed_post(NO_PRE_IF, NO_POST_IF, "post", ALL, EXITED)]
 #[case::failed_post_is_skipped(
     NO_PRE_IF,
     POST_IF_FALSE,
     "post",
     "pre main",
-    Some(PostResult::Skipped)
+    "skipped"
 )]
-#[case::broken_post_if_wins_over_failing_post(
+#[case::broken_post_if_over_failed_post(
     NO_PRE_IF,
     POST_IF_BROKEN,
     "post",
     "pre main",
-    Some(failed("Error parsing JSON"))
+    BROKEN
 )]
 #[case::failed_post_after_skipped_pre(
     PRE_IF_FALSE,
     POST_IF_TRUE,
     "post",
     "main post",
-    Some(failed("exit status: 1"))
+    EXITED
 )]
 #[case::everything_skipped(
     PRE_IF_FALSE,
     POST_IF_FALSE,
     "none",
     "main",
-    Some(PostResult::Skipped)
+    "skipped"
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn hooks_run_by_their_conditions_and_a_failed_pre_stops_the_action(
@@ -128,7 +87,7 @@ async fn hooks_run_by_their_conditions_and_a_failed_pre_stops_the_action(
     #[case] post_if: &str,
     #[case] fail: &str,
     #[case] phases: &str,
-    #[case] post: Option<PostResult>,
+    #[case] post: &str,
 ) {
     let repo = TestRepo::new().unwrap();
     let yaml = format!(
@@ -167,16 +126,14 @@ async fn hooks_run_by_their_conditions_and_a_failed_pre_stops_the_action(
         .map(|phase| format!("HOOK {phase} {fail}"));
     assert_eq!(said, want.collect::<Vec<_>>());
     assert_eq!(waited.is_err(), phases == "pre" && fail == "pre");
-    let got = outcomes.iter().map(|outcome| discriminant(&outcome.result));
-    assert!(got.eq(post.iter().map(discriminant)), "{outcomes:?}");
-    let reason = |result: &PostResult| match result {
-        PostResult::Failed(text) => Some(text.clone()),
-        _ => None,
+    let ended = match outcomes.as_slice() {
+        [] => NO_POST.to_owned(),
+        [one] => match &one.result {
+            PostResult::Succeeded => "succeeded".to_owned(),
+            PostResult::Skipped => "skipped".to_owned(),
+            PostResult::Failed(text) => text.clone(),
+        },
+        several => panic!("{several:?}"),
     };
-    let reasons = outcomes.iter().filter_map(|o| reason(&o.result));
-    let wanted = post.iter().filter_map(reason);
-    assert!(
-        reasons.zip(wanted).all(|(got, want)| got.contains(&want)),
-        "{outcomes:?}"
-    );
+    assert!(ended.contains(post), "{ended}");
 }
