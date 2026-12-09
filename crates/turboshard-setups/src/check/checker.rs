@@ -35,8 +35,6 @@ pub(super) struct SetupChecker<'r> {
     pub(super) errors: Vec<CheckError>,
     /// The capability that owns each step id.
     pub(super) owners: BTreeMap<StepId, CapName>,
-    /// The capabilities that have a setup.
-    pub(super) capabilities: BTreeSet<CapName>,
     /// The local action directories that were already checked, so each is
     /// checked once.
     pub(super) seen: BTreeSet<PathBuf>,
@@ -49,7 +47,6 @@ impl<'r> SetupChecker<'r> {
             root,
             errors: Vec::new(),
             owners: BTreeMap::new(),
-            capabilities: BTreeSet::new(),
             seen: BTreeSet::new(),
         }
     }
@@ -81,7 +78,8 @@ impl<'r> SetupChecker<'r> {
         let waits: SetupWaits = checked
             .iter()
             .map(|setup| {
-                (setup.capability.clone(), self.collect_setup_waits(setup))
+                let waits = self.collect_setup_waits(setup, &checked);
+                (setup.capability.clone(), waits)
             })
             .collect();
         let order = waits.order_setups();

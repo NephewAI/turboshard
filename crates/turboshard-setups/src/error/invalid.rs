@@ -58,9 +58,6 @@ pub enum InvalidSetupError {
         /// The capability whose step has the id first.
         first: CapName,
     },
-    /// Two setups are defined for the same capability.
-    #[error("the capability has two setups; keep one")]
-    DuplicateCapability,
     /// A local action has no metadata file.
     #[error("`{dir}` has no action.yml or action.yaml; add one")]
     ActionMissing {

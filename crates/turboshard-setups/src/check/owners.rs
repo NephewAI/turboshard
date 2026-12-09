@@ -10,17 +10,10 @@ use super::place::CheckPlace;
 use crate::InvalidSetupError;
 
 impl SetupChecker<'_> {
-    /// Fills the id owners, reporting a capability or a step id that two setups
-    /// share.
+    /// Fills the id owners, reporting a step id that two setups share.
     pub(super) fn record_owners(&mut self, setups: &[CheckedSetup]) {
         for setup in setups {
             let at = CheckPlace::from(setup.capability.clone());
-            if !self.capabilities.insert(setup.capability.clone()) {
-                self.report_problem(
-                    &at,
-                    InvalidSetupError::DuplicateCapability,
-                );
-            }
             let ids = setup
                 .steps
                 .steps
@@ -49,11 +42,12 @@ impl SetupChecker<'_> {
     pub(super) fn collect_setup_waits(
         &mut self,
         setup: &CheckedSetup,
+        setups: &[CheckedSetup],
     ) -> BTreeSet<CapName> {
         let at = CheckPlace::from(setup.capability.clone());
         let mut waits = BTreeSet::new();
         for name in &setup.after {
-            if self.capabilities.contains(name) {
+            if setups.iter().any(|other| other.capability == *name) {
                 waits.insert(name.clone());
             } else {
                 self.report_problem(

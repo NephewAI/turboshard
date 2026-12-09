@@ -1,5 +1,0 @@
----
-source: crates/turboshard-setups/src/lib_tests/checks.rs
-expression: "errors.to_string().replace(&work, \"<work>\")"
----
-setup `good`: the capability has two setups; keep one

@@ -47,10 +47,6 @@ fn in_a_cycle_with_good(yaml: &str) -> Vec<SetupRecipe> {
     ]
 }
 
-fn with_the_capability_of_good(yaml: &str) -> Vec<SetupRecipe> {
-    vec![good_setup(), SetupRecipe::from_steps_yaml("good", yaml)]
-}
-
 fn written_repo() -> TestRepo {
     let repo = TestRepo::new().unwrap();
     repo.write_file(".github/actions/good/action.yml", GOOD_ACTION)
@@ -151,11 +147,6 @@ fn a_valid_setup_passes_the_checks() {
     after_a_setup_that_is_missing
 )]
 #[case::setup_cycle("setup_cycle", "- run: \"true\"\n", in_a_cycle_with_good)]
-#[case::duplicate_capability(
-    "duplicate_capability",
-    "- run: \"true\"\n",
-    with_the_capability_of_good
-)]
 fn the_checks_reject_a_defect_and_name_the_setup(
     #[case] name: &str,
     #[case] bad_steps: &str,
