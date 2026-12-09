@@ -2,6 +2,7 @@
 //! position.
 
 mod check;
+mod judge;
 mod weigh;
 
 use crate::error::PlanError;

@@ -4,11 +4,9 @@
 mod tag_pool_facts;
 
 use super::PlanRules;
-use crate::request::cache::CacheState;
+use crate::request::cache::{CacheForce, CacheState};
 use crate::request::prepared::PreparedRequest;
-use crate::tasks::input::{
-    AffectedScope, CachePolicy, ListingStatus, ScriptPresence,
-};
+use crate::tasks::input::{ListingStatus, ScriptPresence};
 
 impl From<&PreparedRequest<'_>> for PlanRules {
     /// Builds the program's starting facts from a prepared request.
@@ -52,25 +50,20 @@ impl PlanRules {
     /// Adds the facts that selection and the defer split judge each task by.
     fn with_selection(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
-        let tasks = prepared.tasks.iter().enumerate();
+        let tasks = || prepared.tasks.iter().enumerate();
         let other = request.defer_to.iter().flat_map(|other| &other.runs);
         Self {
             listed_task: prepared.list_positions_where(|task| {
                 task.listing == ListingStatus::Listed
             }),
-            uncached_task: prepared.list_positions_where(|task| {
-                task.cacheable == CachePolicy::Uncached
+            missed_task: prepared.list_positions_where(|task| {
+                request.force == CacheForce::On
+                    || prepared.resolve_cache_state(task) != CacheState::Hit
             }),
-            affected_task: prepared.list_positions_where(|task| {
-                task.scope == AffectedScope::Affected
-            }),
-            cache_hit: prepared.list_positions_where(|task| {
-                prepared.resolve_cache_state(task) == CacheState::Hit
-            }),
-            cache_force: vec![(request.force,)],
-            run_is: vec![(request.selection.run,)],
-            uncacheable_is: vec![(request.selection.uncacheable,)],
-            hashed_task: tasks
+            task_judgement: tasks()
+                .map(|(at, (_, task))| (at, prepared.judge_task(task)))
+                .collect(),
+            hashed_task: tasks()
                 .filter_map(|(at, (id, task))| {
                     Some((at, (*id).clone(), task.hash.clone()?))
                 })

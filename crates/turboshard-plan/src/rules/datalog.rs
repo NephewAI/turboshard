@@ -1,5 +1,5 @@
 //! The planner's relational logic as one Datalog program, which the planner
-//! runs in two passes.
+//! runs once per request.
 
 mod group_pairs;
 mod layer;
@@ -16,8 +16,6 @@ use ascent::ascent;
 
 use crate::duration::sum_durations;
 use crate::names::{CapName, PackageName, TaskHash};
-use crate::request::cache::CacheForce;
-use crate::rules::select::{SelectRun, UncacheableRule};
 use crate::rules::units::SamePackage;
 use crate::tasks::input::TaskKey;
 use crate::tasks::selected::TaskVerdict;
@@ -64,12 +62,5 @@ impl PlanRules {
         let layered = self.task_layer.iter().filter(|(_, own)| *own == side);
         let tasks: BTreeSet<usize> = layered.map(|(at, _)| *at).collect();
         tasks.into_iter().collect()
-    }
-
-    /// Returns the same program with the kept-task facts set to these
-    /// positions.
-    pub(crate) fn with_kept(mut self, kept: &[usize]) -> Self {
-        self.kept_task = kept.iter().map(|at| (*at,)).collect();
-        self
     }
 }
