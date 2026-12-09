@@ -10,7 +10,6 @@ use crate::environment::{EnvironmentError, ProcessEnvironment};
 use crate::lib_tests::helpers::CaseError;
 use crate::lib_tests::helpers::GITHUB;
 use turboshard_plan::{EnvVar, RunAttempt, RunId};
-use turboshard_setups::{RunnerArch, RunnerOs};
 
 #[test]
 fn only_github_actions_set_to_true_starts_turboshard() {
@@ -74,8 +73,8 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
         .iter()
         .map(|(n, v)| (String::from(*n), String::from(*v)));
     let environment = ProcessEnvironment::from_pairs(pairs).unwrap();
-    assert_eq!(environment.runner.os, Some(RunnerOs::Linux));
-    assert_eq!(environment.runner.arch, Some(RunnerArch::X64));
+    assert_eq!(environment.runner.os, Some("Linux".to_owned()));
+    assert_eq!(environment.runner.arch, Some("X64".to_owned()));
     let files = environment.files;
     assert_eq!(files.output, Some(PathBuf::from("/runner/output")));
     assert_eq!(files.path, Some(PathBuf::from("/runner/path")));

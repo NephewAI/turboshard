@@ -8,16 +8,16 @@ use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
 use crate::{BaseEnv, LogSink, SetupContexts};
-use crate::{RunContext, RunnerArch, RunnerContext, RunnerDebug, RunnerOs};
+use crate::{RunContext, RunnerContext, RunnerDebug};
 
 /// A repository seen as a runner and a run.
 pub(crate) struct SceneBuilder<'r> {
     /// The checkout, temp and tool directories.
     repo: &'r TestRepo,
     /// The system of the runner.
-    os: RunnerOs,
+    os: String,
     /// The architecture of the runner.
-    arch: RunnerArch,
+    arch: String,
     /// Whether the runner has a tool cache.
     tools: bool,
     /// The run, whose workspace is the checkout.
@@ -37,8 +37,8 @@ impl<'r> SceneBuilder<'r> {
         };
         Self {
             repo,
-            os: RunnerOs::Linux,
-            arch: RunnerArch::X64,
+            os: String::from("Linux"),
+            arch: String::from("X64"),
             tools: true,
             run,
             token: None,
@@ -48,15 +48,10 @@ impl<'r> SceneBuilder<'r> {
 
     /// Returns the same run on another kind of runner, with or without a tool
     /// cache.
-    pub(crate) fn with_runner(
-        self,
-        os: RunnerOs,
-        arch: RunnerArch,
-        tools: bool,
-    ) -> Self {
+    pub(crate) fn with_runner(self, os: &str, arch: &str, tools: bool) -> Self {
         Self {
-            os,
-            arch,
+            os: os.to_owned(),
+            arch: arch.to_owned(),
             tools,
             ..self
         }
@@ -97,8 +92,8 @@ impl<'r> SceneBuilder<'r> {
     pub(crate) fn build_contexts(&self) -> io::Result<SetupContexts> {
         let dir = self.repo.dir.path();
         let runner = RunnerContext {
-            os: Some(self.os),
-            arch: Some(self.arch),
+            os: Some(self.os.clone()),
+            arch: Some(self.arch.clone()),
             temp: Some(dir.join("temp")),
             tool_cache: self.tools.then(|| dir.join("tools")),
             name: None,

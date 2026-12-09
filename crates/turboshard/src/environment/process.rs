@@ -81,7 +81,7 @@ impl ProcessEnvironment {
         KnownVar::require_action(&vars)?;
         let guaranteed = vars.guaranteed_run()?;
         KnownVar::require_runner(&vars)?;
-        let runner = vars.runner_context()?;
+        let runner = vars.runner_context();
         Ok(Self {
             inputs: DeclaredAction::read_from_vars(&vars),
             files: RunnerFiles::from(&vars),

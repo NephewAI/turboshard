@@ -42,14 +42,10 @@ fn a_github_step_missing_variables_fails_naming_exactly_those() {
 #[test]
 fn a_value_that_does_not_parse_names_its_variable() {
     check!().with_type::<String>().for_each(|text| {
-        let accepts: [(&str, TextAcceptor); 5] = [
+        let accepts: [(&str, TextAcceptor); 3] = [
             ("GITHUB_RUN_ID", |t| t.parse::<u64>().is_ok()),
             ("GITHUB_RUN_ATTEMPT", |t| t.parse::<u32>().is_ok()),
-            ("RUNNER_OS", |t| ["Linux", "Windows", "macOS"].contains(&t)),
-            ("RUNNER_ARCH", |t| {
-                ["X86", "X64", "ARM", "ARM64"].contains(&t)
-            }),
-            ("TURBOSHARD_LOG", |t| t.parse::<LevelFilter>().is_ok()),
+("TURBOSHARD_LOG", |t| t.parse::<LevelFilter>().is_ok()),
         ];
         for (name, valid) in accepts {
             let pairs = [(String::from(name), String::from(text.as_str()))];

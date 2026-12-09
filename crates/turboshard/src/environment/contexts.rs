@@ -41,15 +41,13 @@ impl CapturedVars {
 
     /// Builds the runner context from the `RUNNER_*` variables, where
     /// `RUNNER_DEBUG` of `1` turns debug on.
-    pub(super) fn runner_context(
-        &self,
-    ) -> Result<RunnerContext, EnvironmentError> {
+    pub(super) fn runner_context(&self) -> RunnerContext {
         let debug = self
             .get_value(KnownVar::RUNNER_DEBUG)
             .is_some_and(|v| v.as_str().trim().parse::<u8>() == Ok(1));
-        Ok(RunnerContext {
-            os: self.read_parsed(KnownVar::RUNNER_OS)?,
-            arch: self.read_parsed(KnownVar::RUNNER_ARCH)?,
+        RunnerContext {
+            os: self.read_text(KnownVar::RUNNER_OS),
+            arch: self.read_text(KnownVar::RUNNER_ARCH),
             temp: self.read_path(KnownVar::RUNNER_TEMP),
             tool_cache: self.read_path(KnownVar::RUNNER_TOOL_CACHE),
             name: self.read_text(KnownVar::RUNNER_NAME),
@@ -58,7 +56,7 @@ impl CapturedVars {
             } else {
                 RunnerDebug::Off
             },
-        })
+        }
     }
 
     /// Builds the expression helper from the Node path and action directory

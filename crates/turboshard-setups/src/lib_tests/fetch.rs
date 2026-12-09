@@ -8,10 +8,7 @@ use rstest::rstest;
 use super::helpers::archives::ServedArchives;
 use super::helpers::archives::build_zipball;
 use super::helpers::{SceneBuilder, TestRepo, pick_caps};
-use crate::{
-    ConditionStatus, RepoZipball, RunnerArch, RunnerOs, SetupContexts,
-    SetupRecipe,
-};
+use crate::{ConditionStatus, RepoZipball, SetupContexts, SetupRecipe};
 
 /// How a case turns the archives and the repository into contexts.
 type Contexts = fn(&TestRepo, &Arc<ServedArchives>) -> SetupContexts;
@@ -100,11 +97,8 @@ fn zipballs_without_cache(
     repo: &TestRepo,
     served: &Arc<ServedArchives>,
 ) -> SetupContexts {
-    let scene = SceneBuilder::from_repo(repo).with_runner(
-        RunnerOs::Linux,
-        RunnerArch::X64,
-        false,
-    );
+    let scene =
+        SceneBuilder::from_repo(repo).with_runner("Linux", "X64", false);
     scene
         .build_contexts()
         .unwrap()

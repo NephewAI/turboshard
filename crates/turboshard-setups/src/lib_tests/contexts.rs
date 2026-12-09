@@ -10,64 +10,29 @@ use secrecy::SecretString;
 
 use super::helpers::{SceneBuilder, TestRepo, pick_caps};
 use crate::{
-    BaseEnv, RunContext, RunNumber, RunnerArch, RunnerContext, RunnerDebug,
-    RunnerOs, SetupContexts, SetupRecipe,
+    BaseEnv, RunContext, RunNumber, RunnerContext, RunnerDebug, SetupContexts,
+    SetupRecipe,
 };
 
 #[rstest]
 #[tokio::test(flavor = "multi_thread")]
-async fn the_runner_context_spells_the_system_and_the_architecture(
-    #[values(
-        (RunnerOs::Linux, "Linux"),
-        (RunnerOs::Windows, "Windows"),
-        (RunnerOs::MacOs, "macOS")
-    )]
-    os: (RunnerOs, &str),
-    #[values(
-        (RunnerArch::X86, "X86"),
-        (RunnerArch::X64, "X64"),
-        (RunnerArch::Arm, "ARM"),
-        (RunnerArch::Arm64, "ARM64")
-    )]
-    arch: (RunnerArch, &str),
+async fn the_runner_context_passes_the_system_and_the_architecture_through(
+    #[values("Linux", "Windows", "macOS", "Plan 9")] os: &str,
+    #[values("X86", "X64", "ARM", "ARM64", "RISCV")] arch: &str,
 ) {
     let repo = TestRepo::new().unwrap();
     let yaml = concat!(
         "- shell: bash\n  run: echo \"RUNNER ${{ runner.os }} ",
         "${{ runner.arch }}\"\n"
     );
-    let scene = SceneBuilder::from_repo(&repo).with_runner(os.0, arch.0, true);
+    let scene = SceneBuilder::from_repo(&repo).with_runner(os, arch, true);
     let setups = vec![SetupRecipe::from_steps_yaml("r", yaml)];
     let contexts = scene.build_contexts().unwrap();
     let running = TestRepo::start_setups_with(setups, &["r"], contexts);
     running.wait_for(&pick_caps(&["r"])).await.unwrap();
     let printed = repo.printed_lines("RUNNER ");
-    assert_eq!(printed, [format!("RUNNER {} {}", os.1, arch.1)]);
+    assert_eq!(printed, [format!("RUNNER {os} {arch}")]);
 }
-
-#[test]
-fn a_runner_value_parses_back_from_how_it_prints() {
-    check!()
-        .with_type::<(RunnerOs, RunnerArch)>()
-        .for_each(|(os, arch)| {
-            assert_eq!(os.to_string().parse::<RunnerOs>().ok(), Some(*os));
-            assert_eq!(
-                arch.to_string().parse::<RunnerArch>().ok(),
-                Some(*arch)
-            );
-        });
-}
-
-#[test]
-fn text_is_a_runner_value_only_when_it_prints_back_as_itself() {
-    check!().with_type::<String>().for_each(|text| {
-        let os = text.parse::<RunnerOs>().ok().map(|os| os.to_string());
-        let arch = text.parse::<RunnerArch>().ok().map(|arch| arch.to_string());
-        assert!(os.is_none_or(|spelled| spelled == *text));
-        assert!(arch.is_none_or(|spelled| spelled == *text));
-    });
-}
-
 #[test]
 fn a_matrix_entry_is_json_exactly_when_it_has_no_keys_of_bytes() {
     check!()
