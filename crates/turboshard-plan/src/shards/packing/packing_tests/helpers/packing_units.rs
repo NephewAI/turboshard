@@ -6,16 +6,13 @@ use std::time::Duration;
 use crate::names::{CapName, JobGroup};
 use crate::runners::capabilities::{CapabilityKind, CapabilitySet};
 use crate::runners::pool::RunnerPool;
-use crate::runners::profile::{RunnerSpeed, ShardProfile, TaskConcurrency};
+use crate::runners::profile::{ShardProfile, TaskConcurrency};
 use crate::runners::routing::RoutingClass;
 use crate::shards::runner::ShardDraft;
 use crate::shards::unit::ShardUnit;
 
-/// A runner's speed and the number of tasks that it runs at once.
-pub(crate) type RunnerLane = (RunnerSpeed, TaskConcurrency);
-
-/// One task at a time, at normal speed.
-pub(crate) const PLAIN: RunnerLane = (RunnerSpeed::ONE, TaskConcurrency::ONE);
+/// One task at a time.
+pub(crate) const PLAIN: TaskConcurrency = TaskConcurrency::ONE;
 
 impl ShardUnit {
     /// Builds a unit that takes this long and needs these setups.
@@ -32,14 +29,13 @@ impl ShardUnit {
     }
 }
 
-/// Builds copies of a pool, one per lane, each with that lane's speed.
+/// Builds copies of a pool, one per concurrency.
 pub(crate) fn pools_of(
     pool: &RunnerPool,
-    lanes: &[RunnerLane],
+    lanes: &[TaskConcurrency],
 ) -> Vec<RunnerPool> {
-    let with = |(speed, concurrency): &RunnerLane| RunnerPool {
+    let with = |concurrency: &TaskConcurrency| RunnerPool {
         shard: ShardProfile {
-            speed: *speed,
             concurrency: *concurrency,
             ..ShardProfile::default()
         },

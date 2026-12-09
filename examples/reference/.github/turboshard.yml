@@ -47,7 +47,6 @@ pools: # at least one
       cpus: 2
       ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
       concurrency: 2 # turbo --concurrency
-      speed: 1.0 # relative speed: 2.0 plans this pool's work at half the time
   box: # a fixed fleet: the repository's own runners, counted free before each run
     runs-on: [self-hosted, box]
     capacity: { repo-runners: true, labels: [box], reserve: 1 }

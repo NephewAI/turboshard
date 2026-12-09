@@ -141,7 +141,7 @@ pub struct RunnerPool {
     pub priority: PoolPriority,
     /// The relative cost of one runner-minute in the pool.
     pub cost: RunnerCost,
-    /// The size and speed of one of the pool's runners.
+    /// The size of one of the pool's runners.
     pub shard: ShardProfile,
 }
 

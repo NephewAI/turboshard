@@ -48,7 +48,7 @@ pub struct PoolConfig {
     /// The relative cost of one runner-minute, which breaks ties in priority.
     #[serde(default)]
     pub cost: RunnerCost,
-    /// The size and speed of one runner in this pool.
+    /// The size of one runner in this pool.
     #[serde(default)]
     pub shard: ShardProfile,
 }

@@ -24,33 +24,14 @@ fn a_profile_serializes_back_and_sizes_its_workers_and_ram() {
 
 #[test]
 fn a_profile_loads_exactly_when_its_numbers_are_above_zero() {
-    check!().with_type::<(u16, u8, f64)>().for_each(
-        |(cpus, concurrency, speed)| {
-            let json = format!(
-                "{{\"cpus\":{cpus},\"concurrency\":{concurrency},\
-                 \"speed\":{speed}}}"
-            );
+    check!()
+        .with_type::<(u16, u8)>()
+        .for_each(|(cpus, concurrency)| {
+            let json =
+                format!("{{\"cpus\":{cpus},\"concurrency\":{concurrency}}}");
             let loaded = serde_json::from_str::<ShardProfile>(&json);
-            let valid = *cpus > 0
-                && *concurrency > 0
-                && speed.is_finite()
-                && *speed > 0.0;
-            assert_eq!(loaded.is_ok(), valid);
+            assert_eq!(loaded.is_ok(), *cpus > 0 && *concurrency > 0);
             let unknown = serde_json::from_str::<ShardProfile>(r#"{"cpu":2}"#);
             assert!(unknown.is_err());
-        },
-    );
-}
-
-#[test]
-fn a_speed_is_above_zero_and_finite() {
-    check!().with_type::<i8>().exhaustive().for_each(|tenths| {
-        let value = f64::from(*tenths) / 10.0;
-        assert_eq!(RunnerSpeed::try_from(value).is_ok(), *tenths > 0);
-    });
-    let bad = [f64::NAN, f64::INFINITY, f64::NEG_INFINITY];
-    assert!(
-        bad.into_iter()
-            .all(|bad| RunnerSpeed::try_from(bad).is_err())
-    );
+        });
 }

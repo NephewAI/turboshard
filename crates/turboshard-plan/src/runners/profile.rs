@@ -1,8 +1,7 @@
 //! The [`ShardProfile`] type, which describes how big one runner of a pool is
-//! and how fast it works.
+//! and how many tasks it runs at once.
 
 mod positive_numbers;
-mod runner_speed;
 
 use std::num::{NonZeroU8, NonZeroU16};
 
@@ -11,12 +10,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 pub use positive_numbers::{CpuCount, RamPerCpu, TaskConcurrency};
-pub use runner_speed::RunnerSpeed;
 
 /// # Shard Profile
 ///
-/// The size and speed of one runner of a pool: its vcpus, its memory per vcpu,
-/// how many tasks it runs at once and its relative speed. Every key is optional
+/// The size of one runner of a pool: its vcpus, its memory per vcpu and
+/// how many tasks it runs at once. Every key is optional
 /// and falls back to its default.
 ///
 /// # Examples
@@ -49,9 +47,6 @@ pub struct ShardProfile {
     /// The number of tasks that a runner runs at once, which is turbo's
     /// `--concurrency`. The default is 2.
     pub concurrency: TaskConcurrency,
-    /// The relative speed of the runner, where 2.0 plans its work at half the
-    /// time. The default is 1.0.
-    pub speed: RunnerSpeed,
 }
 
 /// # Runner Memory
