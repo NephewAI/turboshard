@@ -3,7 +3,6 @@
 /// Parses the directories the way the runner does: blank lines are skipped and
 /// a repeated directory moves last.
 pub(crate) fn parse_directories(text: &str) -> Vec<String> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let mut lines = Vec::new();
     let mut current = String::new();
     let mut characters = text.chars().peekable();

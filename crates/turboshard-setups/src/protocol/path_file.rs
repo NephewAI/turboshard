@@ -9,10 +9,9 @@ use std::path::PathBuf;
 pub struct PathFile(Vec<PathBuf>);
 
 impl From<&str> for PathFile {
-    /// Reads directories the way `ReadAllLines` does. A repeated directory
-    /// moves to the end.
+    /// Reads directories from decoded text the way `ReadAllLines` splits it. A
+    /// repeated directory moves to the end.
     fn from(text: &str) -> Self {
-        let text = text.strip_prefix('\u{feff}').unwrap_or(text);
         let mut directories: Vec<PathBuf> = Vec::new();
         for line in text.split(['\r', '\n']).filter(|line| !line.is_empty()) {
             directories.retain(|known| known.as_os_str() != line);
