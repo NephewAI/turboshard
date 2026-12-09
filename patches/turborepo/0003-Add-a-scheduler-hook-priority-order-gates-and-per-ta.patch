@@ -649,10 +649,10 @@ index 4c63c1f..14fcb66 100644
          self.lock_state().is_closing
      }
 diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
-index 71d96b4..06c5d93 100644
+index 0baa8a6..bcbf3ed 100644
 --- a/crates/turborepo-run/src/builder.rs
 +++ b/crates/turborepo-run/src/builder.rs
-@@ -475,6 +475,9 @@ pub struct RunBuilder {
+@@ -476,6 +476,9 @@ pub struct RunBuilder {
      // One shared walk of the tree answers every input glob, for runs that
      // change no files. Off by default, so hashing walks the disk as upstream.
      tree_snapshot: bool,
@@ -662,7 +662,7 @@ index 71d96b4..06c5d93 100644
      managed_environment: Option<Arc<crate::ManagedRun>>,
  }
  
-@@ -522,6 +525,7 @@ impl RunBuilder {
+@@ -523,6 +526,7 @@ impl RunBuilder {
              change_prefetch: Vec::new(),
              shared_pkg_graph: None,
              tree_snapshot: false,
@@ -670,7 +670,7 @@ index 71d96b4..06c5d93 100644
              managed_environment,
          })
      }
-@@ -534,6 +538,13 @@ impl RunBuilder {
+@@ -535,6 +539,13 @@ impl RunBuilder {
          self
      }
  
@@ -684,7 +684,7 @@ index 71d96b4..06c5d93 100644
      pub fn skip_repo_index_and_scm_state(mut self) -> Self {
          self.skip_repo_index_and_scm_state = true;
          self
-@@ -2512,6 +2523,7 @@ impl RunBuilder {
+@@ -2517,6 +2528,7 @@ impl RunBuilder {
                      opts: Arc::new(self.opts),
                      env_at_execution_start,
                      managed_environment: self.managed_environment,

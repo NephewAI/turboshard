@@ -8,10 +8,7 @@ bd354488c1f1871a6deb9baad745a1db694c7ebc4b5b1ed8704bbe6a7a79471a  crates/turbosh
 d238ed77301e834bc4b9ccfbf25fec4aa1d05cd717bdbbaadd260be2e9203a8f  tests/parity/Cargo.toml
 c143e033ecbd8e34d8eebc7e388f54ec0e8b3031da8f83a0ee8767603ee9c06d  rust-toolchain.toml
 sha256-OoQfMDSp1EE9J2M9Yel1FsXuQwxTLFqR02NQQ6PkYF4=  turborepo
-d9ac3004a60912e1310c152e860c76653355e67e6a3ba0175290917d8f91f801  patches/turborepo/0001-Make-the-TUI-the-daemon-and-the-microfrontends-proxy.patch
-9d251c47c87dc7d539cedd805aea77eb851ae2d512d3e508d01c3f9ec1e9faeb  patches/turborepo/0002-Answer-input-globs-from-one-shared-walk-of-the-tree.patch
-dcbe91d2892363df2ee3b88c9b2f0ca6e9fc4d91e94d9577ebfcfcf7c2bcd5b2  patches/turborepo/0003-Add-a-scheduler-hook-priority-order-gates-and-per-ta.patch
-63f9393d1d4c60d84d127b275947e9ba897b776404983777887a96be965d7f18  patches/turborepo/0004-Put-the-shim-and-its-update-check-behind-a-default-o.patch
-36ece063242ae09963dbd007bc30b43d24ed2f68fa1729dd9d316e56c475f263  patches/turborepo/0005-Answer-symlink-checks-from-the-tree-snapshot.patch
-a6a14c2aa27ac4acaf5e3f41257b0512de88e4003c69228ff5a6dec9bdd7cf12  patches/turborepo/0006-Answer-snapshot-walks-from-globs-split-at-their-lite.patch
+e218c1177f965ac0c820fce239cf58c54804a9900e9442ab9ff8ca6e698fdf71  patches/turborepo/0001-Make-the-TUI-the-daemon-the-microfrontends-proxy-and.patch
+e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turborepo/0002-Answer-input-globs-symlink-checks-and-snapshot-walks.patch
+074d7713eb6e1ef103f3ee4b57a676c4ea229d9c4884bdb3aa2099e9a4f194de  patches/turborepo/0003-Add-a-scheduler-hook-priority-order-gates-and-per-ta.patch
 crate2nix 0.15.0

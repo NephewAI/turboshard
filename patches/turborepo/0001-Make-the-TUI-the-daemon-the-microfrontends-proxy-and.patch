@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Luke Bailey <baileylu@tcd.ie>
 Date: Fri, 27 Nov 2026 19:24:15 +0000
-Subject: [PATCH] Make the TUI, the daemon and the microfrontends proxy
- optional features
+Subject: [PATCH] Make the TUI, the daemon, the microfrontends proxy and the
+ shim optional features
 
 ---
  Cargo.toml                                  |  2 +-
@@ -11,7 +11,8 @@ Subject: [PATCH] Make the TUI, the daemon and the microfrontends proxy
  crates/turborepo-package-watcher/src/lib.rs |  1 +
  crates/turborepo-prune/Cargo.toml           |  2 +-
  crates/turborepo-run-cache/Cargo.toml       |  2 +-
- crates/turborepo-run/Cargo.toml             | 13 ++--
+ crates/turborepo-run/Cargo.toml             | 17 +++--
+ crates/turborepo-run/src/builder.rs         | 11 ++-
  crates/turborepo-run/src/error.rs           | 11 +--
  crates/turborepo-run/src/lib.rs             | 74 ++++++++++++++++-----
  crates/turborepo-task-executor/Cargo.toml   |  2 +-
@@ -21,7 +22,7 @@ Subject: [PATCH] Make the TUI, the daemon and the microfrontends proxy
  crates/turborepo-ui/src/task_events.rs      | 52 +++++++++++++++
  crates/turborepo-ui/src/tui/event.rs        | 47 +------------
  crates/turborepo-watch/Cargo.toml           |  4 +-
- 16 files changed, 200 insertions(+), 117 deletions(-)
+ 17 files changed, 211 insertions(+), 121 deletions(-)
  create mode 100644 crates/turborepo-ui/src/task_events.rs
 
 diff --git a/Cargo.toml b/Cargo.toml
@@ -147,24 +148,26 @@ index 417cc5b..de03bef 100644
  [dev-dependencies]
  serde_json = { workspace = true }
 diff --git a/crates/turborepo-run/Cargo.toml b/crates/turborepo-run/Cargo.toml
-index 00d9a7d..099c67a 100644
+index 00d9a7d..fa52c9b 100644
 --- a/crates/turborepo-run/Cargo.toml
 +++ b/crates/turborepo-run/Cargo.toml
-@@ -5,7 +5,12 @@ edition = { workspace = true }
+@@ -5,7 +5,14 @@ edition = { workspace = true }
  license = "MIT"
  
  [features]
 -default = ["rustls-tls"]
-+default = ["rustls-tls", "tui", "daemon", "microfrontends-proxy"]
++default = ["rustls-tls", "tui", "daemon", "microfrontends-proxy", "shim"]
 +# The terminal UI, with ratatui and libghostty (which needs Zig).
 +tui = ["turborepo-ui/tui"]
 +# The daemon's types and the package change watcher (tonic, protoc, notify).
 +daemon = ["dep:turborepo-daemon", "turborepo-package-watcher/watcher"]
 +microfrontends-proxy = ["dep:turborepo-microfrontends-proxy"]
++# The shim and its update check, which pull in a git dependency.
++shim = ["dep:turborepo-shim"]
  native-tls = ["turborepo-api-client/native-tls", "turborepo-cache/native-tls"]
  rustls-tls = ["turborepo-api-client/rustls-tls", "turborepo-cache/rustls-tls"]
  
-@@ -33,14 +38,14 @@ turborepo-boundaries = { workspace = true }
+@@ -33,14 +40,14 @@ turborepo-boundaries = { workspace = true }
  turborepo-cache = { workspace = true }
  turborepo-ci = { workspace = true }
  turborepo-config = { workspace = true }
@@ -181,7 +184,16 @@ index 00d9a7d..099c67a 100644
  turborepo-package-watcher = { workspace = true }
  turborepo-process = { workspace = true }
  turborepo-query-api = { workspace = true }
-@@ -63,7 +68,7 @@ turborepo-task-id = { workspace = true }
+@@ -53,7 +60,7 @@ turborepo-run-summary = { workspace = true }
+ turborepo-scm = { workspace = true }
+ turborepo-scope = { workspace = true }
+ turborepo-setup = { path = "../turborepo-setup" }
+-turborepo-shim = { workspace = true }
++turborepo-shim = { workspace = true, optional = true }
+ turborepo-signals = { workspace = true }
+ turborepo-task-access = { workspace = true }
+ turborepo-task-filter = { workspace = true }
+@@ -63,7 +70,7 @@ turborepo-task-id = { workspace = true }
  turborepo-telemetry = { workspace = true }
  turborepo-turbo-json = { workspace = true }
  turborepo-types = { workspace = true }
@@ -190,6 +202,39 @@ index 00d9a7d..099c67a 100644
  turborepo-unescape = { workspace = true }
  turborepo-vercel-api = { workspace = true }
  url = { workspace = true }
+diff --git a/crates/turborepo-run/src/builder.rs b/crates/turborepo-run/src/builder.rs
+index 02e54f5..dc5a586 100644
+--- a/crates/turborepo-run/src/builder.rs
++++ b/crates/turborepo-run/src/builder.rs
+@@ -32,6 +32,7 @@ use turborepo_scm::SCM;
+ use turborepo_scope::{
+     ChangedFilesDetector, GitChangeDetector, GitRange, TargetSelector, filter::ResolutionError,
+ };
++#[cfg(feature = "shim")]
+ use turborepo_shim::TurboState;
+ use turborepo_signals::SignalHandler;
+ use turborepo_task_id::{TaskId, TaskName};
+@@ -2320,13 +2321,17 @@ impl RunBuilder {
+         signal_handler: &SignalHandler,
+         telemetry: CommandEventBuilder,
+     ) -> Result<(Run, Option<AnalyticsHandle>), Error> {
++        #[cfg(feature = "shim")]
++        let (platform, version) = (TurboState::platform_name(), TurboState::version());
++        #[cfg(not(feature = "shim"))]
++        let (platform, version) = (std::env::consts::OS, env!("CARGO_PKG_VERSION"));
+         tracing::trace!(
+-            platform = %TurboState::platform_name(),
++            platform = %platform,
+             start_time = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |duration| duration.as_micros()),
+-            turbo_version = %TurboState::version(),
++            turbo_version = %version,
+             numcpus = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1),
+             "performing run on {:?}",
+-            TurboState::platform_name(),
++            platform,
+         );
+         let start_at = Local::now();
+         // Reject stale managed state before graph/probe work or HTTP activation.
 diff --git a/crates/turborepo-run/src/error.rs b/crates/turborepo-run/src/error.rs
 index c9ae5c9..f673816 100644
 --- a/crates/turborepo-run/src/error.rs
