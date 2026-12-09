@@ -3,11 +3,9 @@
 
 use camino::Utf8PathBuf;
 use std::cmp::Reverse;
-use std::time::Duration;
 
 use turboshard_plan::{RunAttempt, RunId};
 
-use super::deadline::run_with_deadline;
 use super::{GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun};
 
 /// # Finished Run Reference
@@ -43,14 +41,13 @@ impl GitHubClient {
         &self,
         workflow: &Utf8PathBuf,
         default_branch: &str,
-        budget: Duration,
     ) -> Result<Vec<RunRef>, GitHubError> {
         let branch = Some(default_branch.to_owned());
         let (pushed, queued) = tokio::join!(
-            self.list_finished(workflow, branch, "push", budget),
-            self.list_finished(workflow, None, "merge_group", budget)
+            self.list_finished(workflow, branch, "push"),
+            self.list_finished(workflow, None, "merge_group")
         );
-        // One listing failing or timing out leaves the other's runs.
+        // One listing failing leaves the other's runs.
         let mut runs = match (pushed, queued) {
             (Ok(pushed), Ok(queued)) => Ok([pushed, queued].concat()),
             (Ok(runs), Err(_)) | (Err(_), Ok(runs)) => Ok(runs),
@@ -71,7 +68,6 @@ impl GitHubClient {
         workflow: &Utf8PathBuf,
         branch: Option<String>,
         event: &str,
-        budget: Duration,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
         let query = RunQuery {
             workflow: workflow.clone(),
@@ -80,7 +76,7 @@ impl GitHubClient {
             status: Some("completed".to_owned()),
             newest: Some(OFFERED),
         };
-        let runs = run_with_deadline(budget, self.workflow_runs(&query)).await;
+        let runs = self.workflow_runs(&query).await;
         runs.inspect_err(|error| {
             tracing::warn!(%error, "a recent-run listing failed");
         })

@@ -1,7 +1,5 @@
 //! The newest runs of a workflow, from both listings, against a mock.
 
-use std::time::Duration;
-
 use camino::Utf8PathBuf;
 use httpmock::Method;
 use jiff::Timestamp;
@@ -20,9 +18,6 @@ const WORKFLOW: &str = ".github/workflows/ci.yml";
 
 /// The path of the runs listing of that workflow, below the repository's path.
 const RUNS: &str = "/actions/workflows/.github%2Fworkflows%2Fci.yml/runs";
-
-/// How long a lookup may take in all, as a deadline.
-const BUDGET: Duration = Duration::from_millis(300);
 
 /// A finished run that appears in one of the two listings.
 #[derive(Debug, Clone, Copy)]
@@ -52,27 +47,14 @@ const fn queued(updated: i64, attempt: u8) -> Listed {
     }
 }
 
-/// How one listing answers when it is asked.
+/// How one listing answers when it is asked: the status of the answer.
 #[derive(Debug, Clone, Copy)]
 struct Fate {
-    /// The status of the answer.
     status: u16,
-    /// How long the server holds the answer back.
-    delay: Duration,
 }
 
-const SERVES: Fate = Fate {
-    status: 200,
-    delay: Duration::ZERO,
-};
-const FAILS: Fate = Fate {
-    status: 500,
-    delay: Duration::ZERO,
-};
-const STALLS: Fate = Fate {
-    status: 200,
-    delay: Duration::from_secs(2),
-};
+const SERVES: Fate = Fate { status: 200 };
+const FAILS: Fate = Fate { status: 500 };
 
 /// Serves the merge queue's listing or the default branch's pushes, with the
 /// runs `listed`.
@@ -94,7 +76,7 @@ async fn serve_listing(
     };
     case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
         when.query_param("event", event).query_param(name, value);
-        then.status(fate.status).body(body).delay(fate.delay);
+        then.status(fate.status).body(body);
     })
     .await;
 }
@@ -139,10 +121,7 @@ async fn the_newest_three_runs_come_from_both_listings(
     }
     let github = case.github_client(mock_github::TOKEN);
     let workflow = Utf8PathBuf::from(WORKFLOW);
-    let found = github
-        .recent_runs(&workflow, "main", Duration::from_secs(10))
-        .await
-        .unwrap();
+    let found = github.recent_runs(&workflow, "main").await.unwrap();
     let expected: Vec<_> = expected
         .iter()
         .map(|(id, attempt)| RunRef {
@@ -156,27 +135,14 @@ async fn the_newest_three_runs_come_from_both_listings(
 #[rstest]
 #[case::both_serve(SERVES, SERVES, Ok(vec![4, 3, 2]))]
 #[case::the_queue_fails(SERVES, FAILS, Ok(vec![2, 1]))]
-#[case::the_queue_stalls(SERVES, STALLS, Ok(vec![2, 1]))]
 #[case::the_pushes_fail(FAILS, SERVES, Ok(vec![4, 3]))]
-#[case::the_pushes_stall(STALLS, SERVES, Ok(vec![4, 3]))]
 #[case::both_fail(
     FAILS,
     FAILS,
     Err("the GitHub call failed; check the token and its permissions")
 )]
-#[case::both_stall(STALLS, STALLS, Err("GitHub took longer than 300ms"))]
-#[case::the_pushes_fail_and_the_queue_stalls(
-    FAILS,
-    STALLS,
-    Err("the GitHub call failed; check the token and its permissions")
-)]
-#[case::the_pushes_stall_and_the_queue_fails(
-    STALLS,
-    FAILS,
-    Err("GitHub took longer than 300ms")
-)]
 #[tokio::test(flavor = "multi_thread")]
-async fn a_listing_that_fails_or_stalls_leaves_the_other_ones_runs(
+async fn a_listing_that_fails_leaves_the_other_ones_runs(
     #[case] pushes: Fate,
     #[case] queue: Fate,
     #[case] expected: Result<Vec<u64>, &str>,
@@ -190,7 +156,7 @@ async fn a_listing_that_fails_or_stalls_leaves_the_other_ones_runs(
     }
     let github = case.github_client(mock_github::TOKEN);
     let workflow = Utf8PathBuf::from(WORKFLOW);
-    let found = github.recent_runs(&workflow, "main", BUDGET).await;
+    let found = github.recent_runs(&workflow, "main").await;
     let found: Result<Vec<_>, GitHubError> =
         found.map(|runs| runs.iter().map(|run| run.run.0).collect());
     assert_eq!(

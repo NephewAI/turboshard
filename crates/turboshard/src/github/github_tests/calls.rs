@@ -54,7 +54,7 @@ async fn a_run_is_cancelled_with_our_headers_even_when_it_is_cancelled(
     })
     .await;
     let github = case.github_client(mock_github::TOKEN);
-    github.cancel_run(RUN, PATIENT).await.unwrap();
+    github.cancel_run(RUN).await.unwrap();
 }
 
 #[rstest]
@@ -65,13 +65,6 @@ async fn a_run_is_cancelled_with_our_headers_even_when_it_is_cancelled(
         Box::pin(async move {
             github.workflow_run(RunId(1), deadline).await.map(|_| ())
         })
-    }
-)]
-#[case::cancel(
-    Method::POST,
-    "/actions/runs/1/cancel",
-    |github: GitHubClient, deadline: Duration| -> CallFuture {
-        Box::pin(async move { github.cancel_run(RunId(1), deadline).await })
     }
 )]
 #[case::zipball(

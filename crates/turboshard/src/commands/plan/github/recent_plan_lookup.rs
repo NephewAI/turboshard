@@ -48,7 +48,7 @@ impl WorkflowHub {
     async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
         let runs = self
             .client
-            .recent_runs(&self.workflow, &self.default_branch, RECENT)
+            .recent_runs(&self.workflow, &self.default_branch)
             .await;
         let runs = runs
             .inspect_err(|error| {

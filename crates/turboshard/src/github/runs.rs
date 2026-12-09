@@ -80,11 +80,7 @@ impl GitHubClient {
     ///
     /// Asks GitHub to cancel a workflow run. A 409 conflict answer counts as
     /// success, because it means the run is already done.
-    pub async fn cancel_run(
-        &self,
-        run: RunId,
-        deadline: Duration,
-    ) -> Result<(), GitHubError> {
+    pub async fn cancel_run(&self, run: RunId) -> Result<(), GitHubError> {
         let repo = &self.repo;
         let actions = self.octo.actions();
         let cancel = actions.cancel_workflow_run(
@@ -93,11 +89,11 @@ impl GitHubClient {
             octocrab::models::RunId(run.0),
         );
         // After a retried POST, a 409 means the first one got through.
-        run_with_deadline(deadline, async { Ok(cancel.await?) })
-            .await
-            .or_else(|error| match error.status_code() {
+        cancel.await.map_err(GitHubError::from).or_else(|error| {
+            match error.status_code() {
                 Some(StatusCode::CONFLICT) => Ok(()),
                 _ => Err(error),
-            })
+            }
+        })
     }
 }
