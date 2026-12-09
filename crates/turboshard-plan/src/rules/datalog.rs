@@ -14,7 +14,6 @@ use std::time::Duration;
 use ascent::aggregators::min;
 use ascent::ascent;
 
-use crate::duration::sum_durations;
 use crate::names::{CapName, PackageName, TaskHash};
 use crate::rules::units::SamePackage;
 use crate::tasks::input::TaskKey;

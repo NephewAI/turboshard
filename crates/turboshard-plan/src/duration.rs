@@ -29,13 +29,6 @@ pub(crate) fn average_over(total: Duration, count: usize) -> Duration {
     Duration::from_millis(u64::try_from(mean).unwrap_or(u64::MAX))
 }
 
-/// Sums the times for an Ascent aggregate, stopping at the largest value a
-/// `Duration` can hold.
-pub(crate) fn sum_durations<'a>(
-    times: impl Iterator<Item = (&'a Duration,)>,
-) -> impl Iterator<Item = Duration> {
-    std::iter::once(sum_saturating(times.map(|(time,)| *time)))
-}
 
 #[cfg(test)]
 mod duration_tests;

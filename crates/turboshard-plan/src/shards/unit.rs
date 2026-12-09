@@ -7,6 +7,7 @@ use std::time::Duration;
 use serde::Serialize;
 use serde_with::{DurationMilliSeconds, serde_as};
 
+use crate::duration::sum_saturating;
 use crate::names::{CapName, PoolName};
 use crate::request::prepared::PreparedRequest;
 use crate::rules::datalog::{PlanRules, group_pairs};
@@ -62,8 +63,6 @@ struct UnitFacts {
     host: BTreeMap<usize, BTreeSet<CapName>>,
     /// The setup needs of each unit.
     setup: BTreeMap<usize, BTreeSet<CapName>>,
-    /// The planned time of each unit.
-    time: BTreeMap<usize, Duration>,
 }
 
 impl ShardUnit {
@@ -86,7 +85,6 @@ impl ShardUnit {
             pins: group_pairs(rules.unit_pin.iter().copied()),
             host: group_pairs(rules.unit_host.iter().cloned()),
             setup: group_pairs(rules.unit_setup.iter().cloned()),
-            time: rules.unit_ms.iter().copied().collect(),
         };
         let tasks = facts.tasks.iter();
         tasks
@@ -106,16 +104,18 @@ impl UnitFacts {
         let pools = &prepared.request.pools;
         let pins = self.pins.get(&head).into_iter().flatten();
         let ids = members.iter().filter_map(|at| prepared.find_task_at(*at));
+        let runs = self.runs.get(&head).cloned().unwrap_or_default();
+        let weights = runs.iter().filter_map(|at| prepared.weights.get(*at));
         ShardUnit {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
-            duration: self.time.get(&head).copied().unwrap_or_default(),
+            duration: sum_saturating(weights.map(|weight| weight.duration)),
             host: self.host.get(&head).cloned().unwrap_or_default(),
             setup: self.setup.get(&head).cloned().unwrap_or_default(),
             pins: pins
                 .filter_map(|pool| pools.get(*pool))
                 .map(|pool| pool.name.clone())
                 .collect(),
-            runs: self.runs.get(&head).cloned().unwrap_or_default(),
+            runs,
             eligible: self.eligible.get(&head).cloned().unwrap_or_default(),
         }
     }

@@ -31,15 +31,6 @@ fn a_sum_adds_the_times_and_stops_at_the_most_a_duration_holds() {
 }
 
 #[test]
-fn the_aggregator_sums_the_times_it_is_given() {
-    check!().with_type::<Vec<Duration>>().for_each(|times| {
-        let sums: Vec<Duration> =
-            sum_durations(times.iter().map(|time| (time,))).collect();
-        assert_eq!(sums, vec![sum_saturating(times.iter().copied())]);
-    });
-}
-
-#[test]
 fn the_mean_is_within_half_a_time_of_the_total_and_zero_over_none() {
     check!()
         .with_type::<(u32, u8)>()

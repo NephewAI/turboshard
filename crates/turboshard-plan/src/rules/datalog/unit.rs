@@ -18,8 +18,6 @@ ascent_source! {
     relation unit_member(usize, usize);
     relation unit_head(usize);
     relation unit_run(usize, usize);
-    relation run_ms(usize, usize, Duration);
-    relation unit_ms(usize, Duration);
     relation unit_host(usize, CapName);
     relation unit_setup(usize, CapName);
     relation unit_pin(usize, usize);
@@ -57,9 +55,6 @@ ascent_source! {
     unit_run(head, task) <-- unit_root(task, head);
     unit_run(head, prior) <--
         unit_root(task, head), wait_chain(task, prior), scripted_task(prior);
-    run_ms(head, task, ms) <-- unit_run(head, task), task_weight(task, ms, _);
-    unit_ms(head, total) <--
-        unit_head(head), agg total = sum_durations(ms) in run_ms(head, _, ms);
     unit_host(head, cap) <--
         unit_root(task, head), task_needs(task, cap), host_cap(cap);
     unit_setup(head, cap) <--
