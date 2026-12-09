@@ -5,7 +5,7 @@ use std::time::Duration;
 use octocrab::Octocrab;
 use secrecy::SecretString;
 
-use super::{ApiUrl, GitHubClient, GitHubError, RepoSlug};
+use super::{GitHubClient, GitHubError, RepoSlug};
 
 /// The longest that a connection may take to open, in seconds.
 const CONNECT: Duration = Duration::from_secs(10);
@@ -20,7 +20,7 @@ impl GitHubClient {
     /// Builds a client for repository `repo` at the API address `url`, signed
     /// in with `token`.
     pub fn new(
-        url: &ApiUrl,
+        url: &str,
         repo: RepoSlug,
         token: SecretString,
     ) -> Result<Self, GitHubError> {

@@ -4,7 +4,6 @@
 use octocrab::Octocrab;
 use turboshard_setups::{RepoOwner, RepoSlug, RepoZipball};
 
-mod api_url;
 mod archive;
 mod deadline;
 pub mod fleet;
@@ -21,7 +20,6 @@ mod wire;
 #[cfg(test)]
 mod github_tests;
 
-pub use api_url::ApiUrl;
 pub use github_error::GitHubError;
 pub use model::{NewestRuns, RunQuery, WorkflowRun};
 

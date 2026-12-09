@@ -13,7 +13,6 @@ mod logging;
 pub use application::ActionApplication;
 pub use commands::{JobCount, PlanInputs, VarLines};
 pub use environment::{ActionInputs, ProcessEnvironment};
-pub use github::ApiUrl;
 pub use logging::LoggingSetup;
 
 /// The global allocator, mimalloc, which matches turbo's own choice; the binary

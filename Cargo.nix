@@ -25382,10 +25382,6 @@ rec {
             name = "turboshard-turbo";
             packageId = "turboshard-turbo";
           }
-          {
-            name = "url";
-            packageId = "url";
-          }
         ];
         devDependencies = [
           {

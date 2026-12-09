@@ -5,7 +5,7 @@ use eyre::WrapErr as _;
 use secrecy::SecretString;
 
 use crate::environment::ProcessEnvironment;
-use crate::github::{ApiUrl, GitHubClient};
+use crate::github::GitHubClient;
 use turboshard_setups::RepoSlug;
 
 impl TryFrom<&ProcessEnvironment> for GitHubClient {
@@ -20,14 +20,10 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
             .repository
             .parse()
             .wrap_err("GITHUB_REPOSITORY isn't `owner/name`")?;
-        let url: ApiUrl = run
-            .api_url
-            .parse()
-            .wrap_err("GITHUB_API_URL isn't a safe URL")?;
         let token = environment
             .github_token()
             .unwrap_or_else(|| SecretString::from(String::new()));
-        Self::new(&url, slug, token)
+        Self::new(&run.api_url, slug, token)
             .wrap_err("couldn't build the GitHub client")
     }
 }

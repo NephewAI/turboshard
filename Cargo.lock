@@ -7574,7 +7574,6 @@ dependencies = [
  "turboshard-plan",
  "turboshard-setups",
  "turboshard-turbo",
- "url",
 ]
 
 [[package]]

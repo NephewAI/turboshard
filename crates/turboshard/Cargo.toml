@@ -9,7 +9,6 @@ indexmap = { workspace = true }
 miette = { workspace = true }
 octocrab = { workspace = true }
 percent-encoding = { workspace = true }
-url = { workspace = true }
 bolero-generator = { workspace = true }
 color-eyre = { workspace = true }
 eyre = { workspace = true }

@@ -12,7 +12,7 @@ use turboshard_plan::RunnerState;
 use turboshard_setups::RepoSlug;
 use turboshard_turbo::CacheMock;
 
-use crate::github::{ApiUrl, GitHubClient};
+use crate::github::GitHubClient;
 
 /// GitHub's documented example answer for listing an organization's runner
 /// groups.
@@ -100,9 +100,9 @@ impl MockGithub {
 
     /// Builds a client for the case's repository, signed in with `token`.
     pub(crate) fn github_client(self, token: &str) -> GitHubClient {
-        let url = Self::base_url().parse::<ApiUrl>().expect("a URL");
         let token = SecretString::from(token);
-        GitHubClient::new(&url, self.repo_slug(), token).expect("a client")
+        GitHubClient::new(&Self::base_url(), self.repo_slug(), token)
+            .expect("a client")
     }
 
     /// Gives the cache team of this case.
