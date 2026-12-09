@@ -1,4 +1,4 @@
-//! The properties of profile selection, what it hands to the planner and tag names.
+//! The properties of profile selection, what it hands over, and tag names.
 
 use bolero::{TypeGenerator, check};
 use miette::Diagnostic as _;

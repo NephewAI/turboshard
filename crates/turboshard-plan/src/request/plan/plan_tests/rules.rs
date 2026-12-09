@@ -1,4 +1,4 @@
-//! Property tests for the rules: host needs that share a unit, and task weights.
+//! Property tests for the rules: shared host needs and task weights.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;

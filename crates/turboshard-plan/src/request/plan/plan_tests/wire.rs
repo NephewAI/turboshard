@@ -1,4 +1,4 @@
-//! Property tests for a shard entry as plan.json and the shard job read it, and its overlays.
+//! Property tests for a shard entry as plan.json and the job read it.
 
 use bolero::check;
 use bolero::generator::TypeGenerator;

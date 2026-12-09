@@ -1,4 +1,4 @@
-//! The properties of the generated JSON Schema: agreement with the parser and its shapes.
+//! The properties of the generated JSON Schema: its agreement and its shapes.
 
 use bolero::check;
 use serde_json::{Value, json};
