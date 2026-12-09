@@ -1,5 +1,0 @@
----
-source: crates/turboshard-setups/src/lib_tests/checks.rs
-expression: "errors.to_string().replace(&work, \"<work>\")"
----
-setup `bad`, step `$/.github/actions/dockerized`: `$/.github/actions/dockerized` is a Docker action, which `run` can't run; use a composite or JavaScript action

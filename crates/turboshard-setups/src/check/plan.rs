@@ -2,7 +2,6 @@
 //! wait on each other.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 use std::sync::Arc;
 
 use turboshard_plan::CapName;
@@ -38,13 +37,9 @@ pub struct SetupPlan {
 }
 
 impl SetupPlan {
-    /// Checks every setup against the repository at `root` before any shard
-    /// runs.
-    pub fn check_setups(
-        setups: Vec<SetupRecipe>,
-        root: &Path,
-    ) -> Result<Self, CheckErrors> {
-        SetupChecker::new(root).run_checks(setups)
+    /// Checks every setup before any shard runs.
+    pub fn check_setups(setups: Vec<SetupRecipe>) -> Result<Self, CheckErrors> {
+        SetupChecker::default().run_checks(setups)
     }
 
     /// Creates a plan from setups that passed the checks, with their waits and

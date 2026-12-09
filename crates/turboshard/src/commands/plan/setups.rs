@@ -6,7 +6,6 @@ mod located_check_errors;
 mod setup_recipes;
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use itertools::Itertools as _;
 use turboshard_plan::CapName;
@@ -36,16 +35,15 @@ pub(super) fn collect_setup_recipes(
 impl LocatedCheckErrors {
     /// # Check Setups Against Checkout
     ///
-    /// Checks every setup of the config against the checkout at `root`, placing
+    /// Checks every setup of the config, placing
     /// each problem at its spot in the config file.
     pub fn check_against_checkout(
         loaded: &LoadedConfig,
-        root: &Path,
     ) -> Result<SetupPlan, Self> {
         let placed =
             |errors: CheckErrors| Self::from_config_errors(loaded, errors);
         let setups = collect_setup_recipes(&loaded.config.capabilities)
             .map_err(placed)?;
-        SetupPlan::check_setups(setups, root).map_err(placed)
+        SetupPlan::check_setups(setups).map_err(placed)
     }
 }

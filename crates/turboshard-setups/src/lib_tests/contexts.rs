@@ -39,7 +39,7 @@ async fn the_runner_context_spells_the_system_and_the_architecture(
     let scene = SceneBuilder::from_repo(&repo).with_runner(os.0, arch.0, true);
     let setups = vec![SetupRecipe::from_steps_yaml("r", yaml)];
     let contexts = scene.build_contexts().unwrap();
-    let running = repo.start_setups_with(setups, &["r"], contexts);
+    let running = TestRepo::start_setups_with(setups, &["r"], contexts);
     running.wait_for(&pick_caps(&["r"])).await.unwrap();
     let printed = repo.printed_lines("RUNNER ");
     assert_eq!(printed, [format!("RUNNER {} {}", os.1, arch.1)]);
@@ -167,7 +167,7 @@ async fn the_github_context_carries_the_runs_identity_and_a_masked_token(
     }
     let setups = vec![SetupRecipe::from_steps_yaml("i", IDENTITY_STEP)];
     let contexts = scene.build_contexts().unwrap();
-    let running = repo.start_setups_with(setups, &["i"], contexts);
+    let running = TestRepo::start_setups_with(setups, &["i"], contexts);
     running.wait_for(&pick_caps(&["i"])).await.unwrap();
     let printed = repo.printed_output();
     let lines: Vec<&str> = printed.lines().collect();

@@ -3,26 +3,12 @@
 
 use rstest::rstest;
 
-use super::helpers::TestRepo;
 use crate::{SetupPlan, SetupRecipe};
 
 /// Builds the setups of a case from the step YAML of its setup `bad`.
 type Arrange = fn(&str) -> Vec<SetupRecipe>;
 
 const GOOD_STEP: &str = "- id: good1\n  shell: bash\n  run: true\n";
-
-const GOOD_ACTION: &str = concat!(
-    "name: good\ninputs:\n  x:\n    default: ${{ github.sha }}\n",
-    "runs:\n  using: composite\n  steps:\n    - shell: bash\n",
-    "      run: echo ${{ inputs.x }}\n",
-    "    - uses: actions/cache@v4\n"
-);
-
-const RUNTIME_ACTIONS: [(&str, &str); 3] = [
-    ("dockerized", "docker\n  image: Dockerfile"),
-    ("python", "python\n  main: x.py"),
-    ("old", "node16\n  main: x.js"),
-];
 
 fn good_setup() -> SetupRecipe {
     SetupRecipe::from_steps_yaml("good", GOOD_STEP)
@@ -47,18 +33,6 @@ fn in_a_cycle_with_good(yaml: &str) -> Vec<SetupRecipe> {
     ]
 }
 
-fn written_repo() -> TestRepo {
-    let repo = TestRepo::new().unwrap();
-    repo.write_file(".github/actions/good/action.yml", GOOD_ACTION)
-        .unwrap();
-    for (dir, using) in RUNTIME_ACTIONS {
-        let yaml = format!("name: x\nruns:\n  using: {using}\n");
-        let path = format!(".github/actions/{dir}/action.yml");
-        repo.write_file(&path, &yaml).unwrap();
-    }
-    repo
-}
-
 const VALID_STEPS: &str = concat!(
     "- id: s1\n  shell: bash\n",
     "  if: success() && matrix.name != 'x'\n",
@@ -71,9 +45,8 @@ const VALID_STEPS: &str = concat!(
 
 #[test]
 fn a_valid_setup_passes_the_checks() {
-    let repo = written_repo();
     let setups = alongside_good(VALID_STEPS);
-    SetupPlan::check_setups(setups, &repo.work_dir()).unwrap();
+    SetupPlan::check_setups(setups).unwrap();
 }
 
 #[rstest]
@@ -101,22 +74,6 @@ fn a_valid_setup_passes_the_checks() {
     alongside_good
 )]
 #[case::duplicate_step_id("duplicate_id", GOOD_STEP, alongside_good)]
-#[case::missing_action(
-    "missing_action",
-    "- uses: $/.github/actions/nope\n",
-    alongside_good
-)]
-#[case::docker_action(
-    "docker_action",
-    "- uses: $/.github/actions/dockerized\n",
-    alongside_good
-)]
-#[case::python_action(
-    "python_action",
-    "- uses: $/.github/actions/python\n",
-    alongside_good
-)]
-#[case::old_node("old_node", "- uses: $/.github/actions/old\n", alongside_good)]
 #[case::docker_image(
     "docker_image",
     "- uses: docker://alpine:3\n",
@@ -152,13 +109,10 @@ fn the_checks_reject_a_defect_and_name_the_setup(
     #[case] bad_steps: &str,
     #[case] arrange: Arrange,
 ) {
-    let repo = written_repo();
-    let errors = SetupPlan::check_setups(arrange(bad_steps), &repo.work_dir())
-        .unwrap_err();
+    let errors = SetupPlan::check_setups(arrange(bad_steps)).unwrap_err();
     let lines: Vec<String> = errors.0.iter().map(ToString::to_string).collect();
     assert_eq!(errors.to_string(), lines.join("\n"));
-    let work = repo.work_dir().display().to_string();
-    insta::assert_snapshot!(name, errors.to_string().replace(&work, "<work>"));
+    insta::assert_snapshot!(name, errors.to_string());
 }
 
 #[rstest]
@@ -168,10 +122,9 @@ fn a_post_step_id_is_checked_like_a_step_id(
     #[case] post_id: &str,
     #[case] rejected: bool,
 ) {
-    let repo = TestRepo::new().unwrap();
     let post = format!("- id: {post_id}\n  run: \"true\"\n");
     let setup = SetupRecipe::from_steps_yaml("a", "- id: x\n  run: \"true\"\n")
         .with_post_yaml(&post);
-    let checked = SetupPlan::check_setups(vec![setup], &repo.work_dir());
+    let checked = SetupPlan::check_setups(vec![setup]);
     assert_eq!(checked.is_err(), rejected);
 }

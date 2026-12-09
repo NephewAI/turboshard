@@ -43,7 +43,7 @@ impl<'a> ShardRun<'a> {
         let name = name.unwrap_or_else(PlanInputs::default_config);
         let loaded = LoadedConfig::read_in(root, &name)
             .map_err(|error| environment.draw_located(&error))?;
-        let plan = LocatedCheckErrors::check_against_checkout(&loaded, root)
+        let plan = LocatedCheckErrors::check_against_checkout(&loaded)
             .map_err(|error| environment.draw_located(&error))?;
         Ok(Self {
             inputs,

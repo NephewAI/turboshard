@@ -9,7 +9,7 @@ use super::checker::{CheckedSetup, SetupChecker};
 use super::place::CheckPlace;
 use crate::InvalidSetupError;
 
-impl SetupChecker<'_> {
+impl SetupChecker {
     /// Fills the id owners, reporting a step id that two setups share.
     pub(super) fn record_owners(&mut self, setups: &[CheckedSetup]) {
         for setup in setups {

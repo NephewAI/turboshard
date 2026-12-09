@@ -1,0 +1,36 @@
+//! This module checks that a local action that cannot run says why when it runs.
+
+use rstest::rstest;
+
+use super::helpers::{TestRepo, pick_caps};
+use crate::SetupRecipe;
+
+#[rstest]
+#[case::missing(None, "has no action.yml")]
+#[case::garbled(Some("runs: ["), "isn't a valid action")]
+#[case::docker(
+    Some("name: x\nruns:\n  using: docker\n  image: x\n"),
+    "`$/.github/actions/act` is a Docker action"
+)]
+#[case::python(
+    Some("name: x\nruns:\n  using: python\n  main: x\n"),
+    "runs `python`"
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_local_action_that_cannot_run_says_why(
+    #[case] action: Option<&str>,
+    #[case] failure: &str,
+) {
+    let repo = TestRepo::new().unwrap();
+    if let Some(action) = action {
+        repo.write_file(".github/actions/act/action.yml", action)
+            .unwrap();
+    }
+    let setup =
+        SetupRecipe::from_local_action("act", ".github/actions/act", &[])
+            .unwrap();
+    let running = repo.start_setups(vec![setup], &["act"]);
+    let waited = running.wait_for(&pick_caps(&["act"])).await;
+    let reason = waited.unwrap_err().reason;
+    assert!(reason.contains(failure), "{reason}");
+}

@@ -1,7 +1,6 @@
 //! This module holds the static checks that run on a plan's setups before any
 //! shard starts.
 
-mod actions;
 mod checker;
 mod error;
 mod owners;

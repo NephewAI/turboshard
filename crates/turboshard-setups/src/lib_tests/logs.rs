@@ -33,7 +33,7 @@ async fn a_steps_summary_is_appended_to_the_real_one_unchanged(
             .unwrap()
             .with_summary(path);
         let setups = vec![SetupRecipe::from_steps_yaml("s", steps)];
-        let running = repo.start_setups_with(setups, &["s"], contexts);
+        let running = TestRepo::start_setups_with(setups, &["s"], contexts);
         running.wait_for(&pick_caps(&["s"])).await.unwrap();
         let summary =
             tokio::fs::read_to_string(&real).await.unwrap_or_default();
@@ -86,6 +86,6 @@ async fn debug_output_counts_the_variables_and_names_the_types(
     let repo = TestRepo::new().unwrap();
     let contexts = SceneBuilder::from_repo(&repo).build_contexts().unwrap();
     assert!(format!("{contexts:?}").contains("SetupContexts"));
-    let running = repo.start_setups_with(Vec::new(), &[], contexts);
+    let running = TestRepo::start_setups_with(Vec::new(), &[], contexts);
     assert!(format!("{running:?}").contains("order"));
 }

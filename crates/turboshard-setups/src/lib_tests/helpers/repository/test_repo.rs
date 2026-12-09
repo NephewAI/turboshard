@@ -101,17 +101,16 @@ impl TestRepo {
         needs: &[&str],
     ) -> RunningSetups {
         let contexts = SceneBuilder::from_repo(self).build_contexts().unwrap();
-        self.start_setups_with(setups, needs, contexts)
+        Self::start_setups_with(setups, needs, contexts)
     }
 
     /// Checks the setups and starts those that `needs` names in `contexts`.
     pub(crate) fn start_setups_with(
-        &self,
         setups: Vec<SetupRecipe>,
         needs: &[&str],
         contexts: SetupContexts,
     ) -> RunningSetups {
-        let plan = SetupPlan::check_setups(setups, &self.work_dir()).unwrap();
+        let plan = SetupPlan::check_setups(setups).unwrap();
         let needs: BTreeSet<CapName> = pick_caps(needs);
         RunningSetups::start_needed(&plan, &needs, &BTreeSet::new(), contexts)
     }

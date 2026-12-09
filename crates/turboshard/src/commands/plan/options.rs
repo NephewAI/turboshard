@@ -45,7 +45,7 @@ pub(super) fn read_config(
          `name=value` line for each",
         names.iter().join(", ")
     );
-    LocatedCheckErrors::check_against_checkout(&loaded, &workspace.root)
+    LocatedCheckErrors::check_against_checkout(&loaded)
         .map_err(|error| environment.draw_located(&error))?;
     Ok(loaded)
 }

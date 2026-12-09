@@ -46,7 +46,7 @@ async fn contract_actions_leave_what_the_runner_documents() {
         .build_contexts()
         .unwrap();
     let setups = contract_setups();
-    let running = repo.start_setups_with(setups, &["report"], contexts);
+    let running = TestRepo::start_setups_with(setups, &["report"], contexts);
     let needs = pick_caps(&["composite", "js", "report"]);
     let exports = running.wait_for(&needs).await.unwrap();
     let main = sorted_lines(&repo);

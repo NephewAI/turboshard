@@ -119,30 +119,18 @@ fn a_degraded_run_still_plans(#[case] fault: Arrange) {
     assert_eq!(case.plan(&setup).output("tasks"), "2");
 }
 
-const SECRET_ACTION: &str = concat!(
-    "name: bad\ndescription: bad\nruns:\n  using: composite\n  steps:\n",
-    "    - run: echo ${{ secrets.T }}\n      shell: bash\n"
-);
-
 const STEPS: &str = "capabilities:\n  s:\n    steps:\n";
 
 #[rstest]
 #[case::step_with_id(
     "      - id: boom\n        run: echo ${{ secrets.T }}\n",
-    false,
     6
 )]
-#[case::missing_action("      - uses: $/.github/actions/ghost\n", false, 5)]
-#[case::bad_local_action("      - uses: $/.github/actions/bad\n", true, 5)]
 fn a_refused_setup_fails_at_its_place_in_the_config(
     #[case] step: &str,
-    #[case] has_local_action: bool,
     #[case] line: u32,
 ) {
     let case = PlanCase::open(&SINGLE);
-    if has_local_action {
-        case.write(".github/actions/bad/action.yml", SECRET_ACTION);
-    }
     case.write_config(&format!("{STEPS}{step}"));
     let failure = case.attempt_plan(&PlanSetup::for_run(1)).unwrap_err();
     let expected = format!(".github/turboshard.yml:{line}");

@@ -137,7 +137,8 @@ async fn run_remote_twice(
                 .unwrap(),
             SetupRecipe::from_steps_yaml("report", report),
         ];
-        let running = repo.start_setups_with(setups, &["report"], contexts);
+        let running =
+            TestRepo::start_setups_with(setups, &["report"], contexts);
         let waited = running.wait_for(&pick_caps(&["report"])).await;
         running.finish_posts(ConditionStatus::Success).await;
         reasons.push(waited.err().map(|failed| failed.reason));

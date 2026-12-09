@@ -1,5 +1,0 @@
----
-source: crates/turboshard-setups/src/lib_tests/checks.rs
-expression: "errors.to_string().replace(&work, \"<work>\")"
----
-setup `bad`, step `$/.github/actions/python`: the action runs `python`, but only composite and node actions run

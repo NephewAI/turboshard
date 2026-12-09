@@ -146,12 +146,10 @@ fn a_provided_setup_is_left_out_even_when_a_needed_setup_waits_for_it(
     #[case] provided: &[&str],
     #[case] resolved: &[&str],
 ) {
-    let repo = TestRepo::new().unwrap();
     let db = SetupRecipe::from_steps_yaml("db", "- run: \"true\"\n");
     let app = SetupRecipe::from_steps_yaml("app", "- run: \"true\"\n")
         .with_waits_after(&["db"]);
-    let plan =
-        SetupPlan::check_setups(vec![db, app], &repo.work_dir()).unwrap();
+    let plan = SetupPlan::check_setups(vec![db, app]).unwrap();
     let needs = BTreeSet::from([CapName::from("app")]);
     let got = plan.resolve_needed_setups(&needs, &pick_caps(provided));
     assert_eq!(got, pick_caps(resolved));

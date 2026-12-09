@@ -119,7 +119,8 @@ async fn a_node_action_and_a_run_step_see_the_whole_environment_unchanged(
     ];
     let scene = SceneBuilder::from_repo(&repo).with_env(env.clone());
     let contexts = scene.build_contexts().unwrap();
-    let running = repo.start_setups_with(setups, &["run", "node"], contexts);
+    let running =
+        TestRepo::start_setups_with(setups, &["run", "node"], contexts);
     running
         .wait_for(&pick_caps(&["run", "node"]))
         .await
