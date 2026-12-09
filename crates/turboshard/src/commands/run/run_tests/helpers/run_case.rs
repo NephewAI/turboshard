@@ -1,14 +1,16 @@
 //! A workspace written and committed to disk, cloned, and a shard run in the
 //! clone as a GitHub runner would run it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use httpmock::{Method, Mock};
 use tempfile::TempDir;
 use turboshard_plan::{
-    CacheForce, CapFlag, CapName, MatrixEntry, RunAttempt, RunId, TaskKey,
+    CacheForce, CapFlag, CapName, MatrixEntry, MatrixTask, RunAttempt, RunId,
+    TaskKey,
 };
 use turboshard_turbo::{
     AbsoluteSystemPathBuf, GraphWalk, LoadOptions, PackageManagerCheck,
@@ -231,16 +233,11 @@ impl RunCase {
             .expect("the graph loads");
         let tasks = (0..self.packages)
             .flat_map(|at| self.tasks(&[at]))
-            .map(|id| {
-                loaded.graph.tasks.find_task(&id).map_or_else(
-                    || panic!("task {id} is in the graph"),
-                    |task| turboshard_plan::MatrixTask {
-                        id: id.clone(),
-                        seconds: std::time::Duration::from_secs(1),
-                        hash: task.hash.clone(),
-                        env: std::collections::BTreeMap::new(),
-                    },
-                )
+            .map(|id| MatrixTask {
+                hash: loaded.graph.tasks.find_task(&id).unwrap().hash.clone(),
+                id,
+                seconds: Duration::from_secs(1),
+                env: BTreeMap::new(),
             })
             .collect();
         let needs = needs
