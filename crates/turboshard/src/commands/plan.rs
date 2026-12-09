@@ -101,7 +101,7 @@ impl PlanInputs {
             defer_to: self.defer_to,
         }
         .log_and_write_outputs(protocol, log)?;
-        let key = environment.run_key()?;
+        let key = environment.run_key();
         store_plan_in_cache(&graph.cache, &key, &plan).await;
         Ok(())
     }

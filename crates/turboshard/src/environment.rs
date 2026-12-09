@@ -7,6 +7,7 @@ mod action;
 mod captured;
 mod contexts;
 mod error;
+mod guaranteed_run;
 mod inputs;
 mod known;
 mod no_color;
@@ -18,6 +19,7 @@ use std::ffi::OsString;
 use std::path::PathBuf;
 
 pub use self::error::EnvironmentError;
+pub use self::guaranteed_run::GuaranteedRun;
 pub use self::inputs::{ActionInputs, JsonInput};
 pub use self::no_color::NoColor;
 pub use self::process::ProcessEnvironment;

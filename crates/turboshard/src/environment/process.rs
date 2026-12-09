@@ -11,7 +11,9 @@ use turboshard_setups::{
 use super::action::DeclaredAction;
 use super::captured::CapturedVars;
 use super::known::KnownVar;
-use super::{ActionInputs, EnvironmentError, NoColor, RunnerFiles};
+use super::{
+    ActionInputs, EnvironmentError, GuaranteedRun, NoColor, RunnerFiles,
+};
 
 /// # Process Environment
 ///
@@ -26,6 +28,8 @@ pub struct ProcessEnvironment {
     /// The paths of the files where the runner collects outputs, summaries and
     /// state.
     pub files: RunnerFiles,
+    /// The run variables that the runner always sets, as plain values.
+    pub guaranteed: GuaranteedRun,
     /// The workflow run that the `GITHUB_*` variables describe.
     pub run: RunContext,
     /// The runner that the `RUNNER_*` variables describe.
@@ -86,6 +90,7 @@ impl ProcessEnvironment {
     ) -> Result<Self, EnvironmentError> {
         let vars: CapturedVars = pairs.into_iter().collect();
         KnownVar::require_action(&vars)?;
+        let guaranteed = vars.guaranteed_run()?;
         KnownVar::require_runner(&vars)?;
         let runner = vars.runner_context()?;
         Ok(Self {
@@ -100,6 +105,7 @@ impl ProcessEnvironment {
             no_color: NoColor::from(&vars),
             expressions: vars.expression_helper(),
             executable: None,
+            guaranteed,
             run: vars.run_context()?,
             runner,
             vars,

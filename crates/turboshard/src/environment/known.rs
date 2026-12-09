@@ -109,14 +109,18 @@ impl KnownVar {
     pub(super) fn require_runner(
         vars: &CapturedVars,
     ) -> Result<(), EnvironmentError> {
+        let names = Self::list_unset(vars);
+        names
+            .is_empty()
+            .then_some(())
+            .ok_or(EnvironmentError::Missing { names })
+    }
+
+    /// Lists the variables the runner always sets that are unset.
+    pub(super) fn list_unset(vars: &CapturedVars) -> Vec<String> {
         let unset = Self::REQUIRED_ON_GITHUB
             .iter()
             .filter(|var| vars.get_value(**var).is_none());
-        let names: Vec<String> = unset.map(|var| String::from(var.0)).collect();
-        if names.is_empty() {
-            Ok(())
-        } else {
-            Err(EnvironmentError::Missing { names })
-        }
+        unset.map(|var| String::from(var.0)).collect()
     }
 }

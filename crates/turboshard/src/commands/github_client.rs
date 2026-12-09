@@ -4,7 +4,6 @@
 use eyre::WrapErr as _;
 use secrecy::SecretString;
 
-use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
 use crate::github::{ApiUrl, GitHubClient};
 use turboshard_setups::RepoSlug;
@@ -16,19 +15,13 @@ impl TryFrom<&ProcessEnvironment> for GitHubClient {
     /// with the `github-token` input. The token is empty when the input is
     /// unset.
     fn try_from(environment: &ProcessEnvironment) -> eyre::Result<Self> {
-        let run = &environment.run;
-        let repository = run.repository.as_ref();
-        let slug: RepoSlug = repository
-            .ok_or(MissingRunVariableError("GITHUB_REPOSITORY"))?
-            .as_str()
+        let run = &environment.guaranteed;
+        let slug: RepoSlug = run
+            .repository
             .parse()
             .wrap_err("GITHUB_REPOSITORY isn't `owner/name`")?;
-        let url = run
+        let url: ApiUrl = run
             .api_url
-            .as_ref()
-            .ok_or(MissingRunVariableError("GITHUB_API_URL"))?;
-        let url: ApiUrl = url
-            .as_str()
             .parse()
             .wrap_err("GITHUB_API_URL isn't a safe URL")?;
         let token = environment

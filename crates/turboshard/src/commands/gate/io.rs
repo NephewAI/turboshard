@@ -14,7 +14,7 @@ impl ProcessEnvironment {
     /// higher run id than this one.
     pub async fn find_newer_run(&self) -> eyre::Result<NewerRun> {
         let github = GitHubClient::try_from(self)?;
-        let same = SameWorkflow::try_from(&self.run)?;
+        let same = SameWorkflow::from(self);
         let runs = github.workflow_runs(&same.query).await?;
         let newer = runs.iter().any(|found| found.id.0 > same.this.0);
         Ok(if newer {

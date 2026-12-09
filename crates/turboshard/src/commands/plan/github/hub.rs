@@ -2,7 +2,6 @@
 //! needs.
 
 use super::event_file::EventFile;
-use crate::commands::MissingRunVariableError;
 use crate::environment::ProcessEnvironment;
 use crate::github::GitHubClient;
 use crate::github::recent::RunRef;
@@ -31,15 +30,10 @@ impl WorkflowHub {
         environment: &ProcessEnvironment,
         event: &EventFile,
     ) -> eyre::Result<Self> {
-        let run = &environment.run;
+        let run = &environment.guaranteed;
         let client = GitHubClient::try_from(environment)?;
         let repository = run.repository.clone();
-        let repository =
-            repository.ok_or(MissingRunVariableError("GITHUB_REPOSITORY"))?;
-        let workflow = run
-            .workflow_ref
-            .as_ref()
-            .and_then(|given| Self::workflow_path(given, &repository))
+        let workflow = Self::workflow_path(&run.workflow_ref, &repository)
             .ok_or_else(|| {
                 eyre!("GITHUB_WORKFLOW_REF is no workflow of this repo")
             })?;

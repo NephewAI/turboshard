@@ -9,14 +9,6 @@ use turboshard_turbo::RunKey;
 
 use crate::environment::ProcessEnvironment;
 
-/// # Missing Run Variable Error
-///
-/// A GitHub Actions run variable, such as `GITHUB_RUN_ID`, that the runner did
-/// not set. It holds the variable's name.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, thiserror::Error)]
-#[error("`{0}` isn't set: this isn't a GitHub Actions step")]
-pub struct MissingRunVariableError(pub &'static str);
-
 /// # Planned Task Hash
 ///
 /// A task that the plan schedules, paired with the hash turbo computed for it.
@@ -44,17 +36,13 @@ pub struct StoredPlan {
 }
 
 impl ProcessEnvironment {
-    /// Builds the key of this run attempt, or names the run variable that the
-    /// runner did not set.
-    pub(crate) fn run_key(&self) -> Result<RunKey, MissingRunVariableError> {
-        let (run, missing) = (&self.run, MissingRunVariableError);
-        Ok(RunKey {
-            repository: run
-                .repository
-                .clone()
-                .ok_or(missing("GITHUB_REPOSITORY"))?,
-            run: run.run_id.ok_or(missing("GITHUB_RUN_ID"))?,
-            attempt: run.run_attempt.ok_or(missing("GITHUB_RUN_ATTEMPT"))?,
-        })
+    /// Builds the key of this run attempt.
+    pub(crate) fn run_key(&self) -> RunKey {
+        let run = &self.guaranteed;
+        RunKey {
+            repository: run.repository.clone(),
+            run: run.run_id,
+            attempt: run.run_attempt,
+        }
     }
 }
