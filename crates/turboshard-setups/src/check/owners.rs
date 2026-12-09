@@ -5,27 +5,14 @@ use std::collections::BTreeSet;
 
 use turboshard_plan::CapName;
 
-use super::checker::SetupChecker;
+use super::checker::{CheckedSetup, SetupChecker};
 use super::place::CheckPlace;
 use crate::InvalidSetupError;
-use crate::check::recipe::SetupRecipe;
-use crate::runner::spec::StepSpec;
-use turboshard_config::StepId;
 
 impl SetupChecker<'_> {
-    /// Lists the step ids that a setup's steps and post steps declare.
-    fn collect_owned_ids(setup: &SetupRecipe) -> Vec<StepId> {
-        setup
-            .steps
-            .iter()
-            .chain(&setup.post)
-            .filter_map(|step| StepSpec::from_job(step).ok()?.id)
-            .collect()
-    }
-
     /// Fills the id owners, reporting a capability or a step id that two setups
     /// share.
-    pub(super) fn record_owners(&mut self, setups: &[SetupRecipe]) {
+    pub(super) fn record_owners(&mut self, setups: &[CheckedSetup]) {
         for setup in setups {
             let at = CheckPlace::from(setup.capability.clone());
             if !self.capabilities.insert(setup.capability.clone()) {
@@ -34,7 +21,13 @@ impl SetupChecker<'_> {
                     InvalidSetupError::DuplicateCapability,
                 );
             }
-            for id in Self::collect_owned_ids(setup) {
+            let ids = setup
+                .steps
+                .steps
+                .iter()
+                .chain(&setup.steps.post)
+                .filter_map(|step| step.id.clone());
+            for id in ids {
                 match self.owners.get(&id).cloned() {
                     Some(first) => {
                         let problem = InvalidSetupError::DuplicateId {
@@ -55,8 +48,7 @@ impl SetupChecker<'_> {
     /// and from the owners of the step outputs it reads.
     pub(super) fn collect_setup_waits(
         &mut self,
-        setup: &SetupRecipe,
-        reads: &BTreeSet<StepId>,
+        setup: &CheckedSetup,
     ) -> BTreeSet<CapName> {
         let at = CheckPlace::from(setup.capability.clone());
         let mut waits = BTreeSet::new();
@@ -70,7 +62,7 @@ impl SetupChecker<'_> {
                 );
             }
         }
-        for id in reads {
+        for id in &setup.reads {
             match self.owners.get(id).cloned() {
                 Some(owner) if owner != setup.capability => {
                     waits.insert(owner);

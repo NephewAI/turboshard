@@ -67,7 +67,7 @@ impl SetupChecker<'_> {
             }
             Runs::Composite(composite) => {
                 let specs = composite.steps.iter().map(StepSpec::from_action);
-                self.check_steps(at, specs, ScanScope::Composite);
+                let (_, _) = self.check_steps(at, specs, ScanScope::Composite);
             }
         }
     }

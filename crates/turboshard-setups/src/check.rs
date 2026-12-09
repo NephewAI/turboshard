@@ -6,7 +6,7 @@ mod checker;
 mod error;
 mod owners;
 mod place;
-mod plan;
+pub(crate) mod plan;
 pub(crate) mod recipe;
 mod scan;
 mod steps;

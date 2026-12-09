@@ -3,35 +3,43 @@
 use std::collections::BTreeSet;
 use turboshard_config::StepId;
 
-use super::checker::SetupChecker;
+use super::checker::{CheckedSetup, SetupChecker};
 use super::place::CheckPlace;
+use super::plan::SetupSteps;
 use super::scan::{ScanScope, StepScan};
 use crate::InvalidSetupError;
 use crate::check::recipe::{ActionTarget, SetupRecipe};
 use crate::runner::spec::{StepSpec, StepWork};
 
 impl SetupChecker<'_> {
-    /// Checks one setup and returns the step ids that its expressions read.
-    pub(super) fn check_setup(
-        &mut self,
-        setup: &SetupRecipe,
-    ) -> BTreeSet<StepId> {
+    /// Converts and checks one setup, reporting every step that does not
+    /// convert.
+    pub(super) fn check_setup(&mut self, setup: SetupRecipe) -> CheckedSetup {
         let at = CheckPlace::from(setup.capability.clone());
         let specs = setup.steps.iter().map(StepSpec::from_job);
-        let mut reads = self.check_steps(&at, specs, ScanScope::Config);
+        let (steps, mut reads) =
+            self.check_steps(&at, specs, ScanScope::Config);
         let post_specs = setup.post.iter().map(StepSpec::from_job);
-        reads.extend(self.check_steps(&at, post_specs, ScanScope::Config));
-        reads
+        let (post, post_reads) =
+            self.check_steps(&at, post_specs, ScanScope::Config);
+        reads.extend(post_reads);
+        CheckedSetup {
+            capability: setup.capability,
+            after: setup.after,
+            reads,
+            steps: SetupSteps { steps, post },
+        }
     }
 
-    /// Checks steps in order and returns the step ids that their expressions
-    /// read.
+    /// Checks steps in order and returns the ones that converted, with the step
+    /// ids that their expressions read.
     pub(super) fn check_steps(
         &mut self,
         at: &CheckPlace,
         specs: impl Iterator<Item = Result<StepSpec, InvalidSetupError>>,
         scope: ScanScope,
-    ) -> BTreeSet<StepId> {
+    ) -> (Vec<StepSpec>, BTreeSet<StepId>) {
+        let mut checked = Vec::new();
         let mut reads = BTreeSet::new();
         for (index, spec) in specs.enumerate() {
             let label = match &spec {
@@ -43,11 +51,14 @@ impl SetupChecker<'_> {
                 None => label,
             });
             match spec {
-                Ok(spec) => reads.extend(self.check_step(&place, &spec, scope)),
+                Ok(spec) => {
+                    reads.extend(self.check_step(&place, &spec, scope));
+                    checked.push(spec);
+                }
                 Err(problem) => self.report_problem(&place, problem),
             }
         }
-        reads
+        (checked, reads)
     }
 
     /// Checks the texts of one step and the action that it uses.

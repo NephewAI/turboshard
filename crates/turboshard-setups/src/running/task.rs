@@ -7,12 +7,11 @@ use std::time::{Duration, Instant};
 use turboshard_plan::CapName;
 
 use crate::SetupError;
-use crate::check::recipe::SetupRecipe;
+use crate::check::plan::SetupSteps;
 use crate::error::FailedSetupError;
 use crate::expr::ConditionStatus;
 use crate::runner::log::RunLog;
 use crate::runner::scope::CapabilityScope;
-use crate::runner::spec::StepSpec;
 use crate::runner::{SetupRun, SharedSetupState, StepFrame};
 use crate::running::exports::SetupExports;
 use crate::running::settled::{SettledSetup, SetupFuture};
@@ -23,7 +22,7 @@ pub(super) struct SetupTask {
     /// The capability that the setup provides.
     pub(super) capability: CapName,
     /// The recipe of the setup.
-    pub(super) setup: Arc<SetupRecipe>,
+    pub(super) setup: Arc<SetupSteps>,
     /// The setups that this one inherits from, in merge order.
     pub(super) waits: Vec<(CapName, SetupFuture)>,
     /// The state that the shard shares.
@@ -105,13 +104,11 @@ impl SetupTask {
         &self,
         run: &mut SetupRun,
     ) -> Result<(), SetupError> {
-        let specs = StepSpec::from_job_steps(&self.setup.steps)?;
-        let post = StepSpec::from_job_steps(&self.setup.post)?;
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));
         let result = run
-            .run_steps(&specs, &frame, ConditionStatus::Success)
+            .run_steps(&self.setup.steps, &frame, ConditionStatus::Success)
             .await;
-        run.queue_steps_post(post);
+        run.queue_steps_post(self.setup.post.clone());
         result
     }
 

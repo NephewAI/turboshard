@@ -8,7 +8,7 @@ use turboshard_plan::CapName;
 
 use super::RunningSetupsInner;
 use crate::check::SetupPlan;
-use crate::check::recipe::SetupRecipe;
+use crate::check::plan::SetupSteps;
 use crate::runner::SharedSetupState;
 use crate::running::settled::SettledSetup;
 use crate::running::task::SetupTask;
@@ -42,7 +42,7 @@ impl RunningSetupsInner {
         &mut self,
         plan: &SetupPlan,
         cap: &CapName,
-        setup: &Arc<SetupRecipe>,
+        setup: &Arc<SetupSteps>,
     ) {
         let waits = plan
             .collect_transitive_waits(cap)

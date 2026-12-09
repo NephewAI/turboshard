@@ -68,13 +68,3 @@ impl StepSpec {
         })
     }
 }
-
-impl StepSpec {
-    /// Builds the specs of a config's `steps:`, or reports the first step that
-    /// cannot run in a setup.
-    pub(crate) fn from_job_steps(
-        steps: &[JobStep],
-    ) -> Result<Vec<Self>, InvalidSetupError> {
-        steps.iter().map(Self::from_job).collect()
-    }
-}

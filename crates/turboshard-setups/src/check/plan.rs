@@ -11,6 +11,16 @@ use super::checker::SetupChecker;
 use super::error::CheckErrors;
 use crate::check::recipe::SetupRecipe;
 use crate::check::waits::SetupWaits;
+use crate::runner::spec::StepSpec;
+
+/// The converted steps and post steps of one setup.
+#[derive(Debug)]
+pub(crate) struct SetupSteps {
+    /// The steps of the setup.
+    pub(crate) steps: Vec<StepSpec>,
+    /// The `post:` steps, which run at the end of the shard.
+    pub(crate) post: Vec<StepSpec>,
+}
 
 /// # Checked Setup Plan
 ///
@@ -19,7 +29,7 @@ use crate::check::waits::SetupWaits;
 #[derive(Debug)]
 pub struct SetupPlan {
     /// The setups by the capability they provide.
-    setups: BTreeMap<CapName, Arc<SetupRecipe>>,
+    setups: BTreeMap<CapName, Arc<SetupSteps>>,
     /// The capabilities that each setup waits for.
     waits: SetupWaits,
     /// The capabilities that have setups, in the order in which their exports
@@ -40,13 +50,12 @@ impl SetupPlan {
     /// Creates a plan from setups that passed the checks, with their waits and
     /// merge order.
     pub(super) fn new(
-        setups: Vec<SetupRecipe>,
+        setups: impl Iterator<Item = (CapName, SetupSteps)>,
         waits: SetupWaits,
         order: Vec<CapName>,
     ) -> Self {
         let setups = setups
-            .into_iter()
-            .map(|setup| (setup.capability.clone(), Arc::new(setup)))
+            .map(|(capability, steps)| (capability, Arc::new(steps)))
             .collect();
         Self {
             setups,
@@ -60,7 +69,7 @@ impl SetupPlan {
     pub(crate) fn setup_for(
         &self,
         capability: &CapName,
-    ) -> Option<&Arc<SetupRecipe>> {
+    ) -> Option<&Arc<SetupSteps>> {
         self.setups.get(capability)
     }
 

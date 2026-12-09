@@ -8,11 +8,23 @@ use turboshard_plan::CapName;
 
 use super::error::{CheckError, CheckErrors};
 use super::place::CheckPlace;
-use super::plan::SetupPlan;
+use super::plan::{SetupPlan, SetupSteps};
 use crate::InvalidSetupError;
 use crate::check::recipe::SetupRecipe;
 use crate::check::waits::SetupWaits;
 use turboshard_config::StepId;
+
+/// A setup whose steps converted, with what the checks learned about it.
+pub(super) struct CheckedSetup {
+    /// The capability that the setup provides.
+    pub(super) capability: CapName,
+    /// Capabilities whose setups start before this one.
+    pub(super) after: BTreeSet<CapName>,
+    /// The ids that the expressions of the setup read as `steps.<id>`.
+    pub(super) reads: BTreeSet<StepId>,
+    /// The converted steps and post steps.
+    pub(super) steps: SetupSteps,
+}
 
 /// Walks every setup of a plan and collects the problems it finds into one
 /// list.
@@ -61,15 +73,15 @@ impl<'r> SetupChecker<'r> {
         mut self,
         setups: Vec<SetupRecipe>,
     ) -> Result<SetupPlan, CheckErrors> {
-        self.record_owners(&setups);
-        let waits: SetupWaits = setups
+        let checked: Vec<CheckedSetup> = setups
+            .into_iter()
+            .map(|setup| self.check_setup(setup))
+            .collect();
+        self.record_owners(&checked);
+        let waits: SetupWaits = checked
             .iter()
             .map(|setup| {
-                let reads = self.check_setup(setup);
-                (
-                    setup.capability.clone(),
-                    self.collect_setup_waits(setup, &reads),
-                )
+                (setup.capability.clone(), self.collect_setup_waits(setup))
             })
             .collect();
         let order = waits.order_setups();
@@ -84,7 +96,10 @@ impl<'r> SetupChecker<'r> {
         }
         match order {
             Ok(order) if self.errors.is_empty() => {
-                Ok(SetupPlan::new(setups, waits, order))
+                let steps = checked
+                    .into_iter()
+                    .map(|setup| (setup.capability, setup.steps));
+                Ok(SetupPlan::new(steps, waits, order))
             }
             _ => Err(CheckErrors(self.errors)),
         }
