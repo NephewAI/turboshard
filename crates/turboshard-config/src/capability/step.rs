@@ -53,10 +53,10 @@ pub enum StepAction {
 /// ```
 /// use turboshard_config::{SetupStep, StepAction};
 ///
-/// let step: SetupStep = serde_yaml_ng::from_str("run: make").unwrap();
+/// let step: SetupStep = serde_saphyr::from_str("run: make").unwrap();
 /// assert!(matches!(step.action, StepAction::Run { .. }));
 /// let both = "run: make\nuses: $/a";
-/// assert!(serde_yaml_ng::from_str::<SetupStep>(both).is_err());
+/// assert!(serde_saphyr::from_str::<SetupStep>(both).is_err());
 /// ```
 #[derive(
     Debug,

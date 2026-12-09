@@ -15,8 +15,8 @@ use super::{ConfigError, LoadedConfig, RawConfig};
 #[test]
 fn every_config_serializes_back_to_itself() {
     check!().with_type::<RawConfig>().for_each(|raw| {
-        let yaml = serde_yaml_ng::to_string(raw)?;
-        let back: RawConfig = serde_yaml_ng::from_str(&yaml)?;
+        let yaml = serde_saphyr::to_string(raw)?;
+        let back: RawConfig = serde_saphyr::from_str(&yaml)?;
         assert_eq!(&back, raw, "{yaml}");
         assert!(back.pools.keys().eq(raw.pools.keys()), "{yaml}");
         Ok::<(), CaseError>(())
@@ -26,7 +26,7 @@ fn every_config_serializes_back_to_itself() {
 #[test]
 fn a_file_loads_exactly_when_its_names_resolve() {
     check!().with_type::<RawConfig>().for_each(|raw| {
-        let text = serde_yaml_ng::to_string(raw)?;
+        let text = serde_saphyr::to_string(raw)?;
         match LoadedConfig::parse_config_text("turboshard.yml", &text) {
             Ok(_) => assert!(raw.names_all_resolve(), "{text}"),
             Err(ConfigError::Unresolved { problems }) => {

@@ -314,6 +314,37 @@ rec {
         ];
 
       };
+      "annotate-snippets" = rec {
+        crateName = "annotate-snippets";
+        version = "0.12.18";
+        edition = "2024";
+        sha256 = "0r0m6r2v3vdj3mjlxiivch8alis4qqkmp6kb6ddvr3f7j9pk8n02";
+        libName = "annotate_snippets";
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "anstyle";
+            packageId = "anstyle";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "memchr";
+            packageId = "memchr";
+            optional = true;
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "unicode-width";
+            packageId = "unicode-width 0.2.2";
+          }
+        ];
+        features = {
+          "default" = [ "std" ];
+          "simd" = [ "dep:memchr" ];
+          "std" = [ "anstyle/std" "memchr?/std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
+      };
       "anstream" = rec {
         crateName = "anstream";
         version = "1.0.0";
@@ -5170,6 +5201,23 @@ rec {
         };
         resolvedDefaultFeatures = [ "alloc" "default" ];
       };
+      "encoding_rs_io" = rec {
+        crateName = "encoding_rs_io";
+        version = "0.1.8";
+        edition = "2015";
+        sha256 = "08hbw2v9wshcpwzxcfj5iiki9f8dm29q44ww9dwzzv25f22gx8zv";
+        license = "MIT OR Apache-2.0";
+        authors = [
+          "Andrew Gallant <jamslam@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "encoding_rs";
+            packageId = "encoding_rs";
+          }
+        ];
+
+      };
       "env_filter" = rec {
         crateName = "env_filter";
         version = "2.1.0";
@@ -7731,6 +7779,37 @@ rec {
           }
         ];
 
+      };
+      "granit-parser" = rec {
+        crateName = "granit-parser";
+        version = "3.0.1";
+        edition = "2021";
+        crateBin = [];
+        sha256 = "0s33n85qgv9j06rrm831k8g9r81sw4fnr6aigznll3360mjix255";
+        libName = "granit_parser";
+        license = "MIT OR Apache-2.0";
+        authors = [
+          "Ethiraric <ethiraric@gmail.com>"
+          "David Aguilar <davvid@gmail.com>"
+          "Yuheng Chen <yuhengchen@sensetime.com>"
+          "Bourumir Wyngs <bourumir-wyngs@gmail.com>"
+        ];
+        dependencies = [
+          {
+            name = "arraydeque";
+            packageId = "arraydeque";
+            usesDefaultFeatures = false;
+          }
+          {
+            name = "smallvec";
+            packageId = "smallvec";
+          }
+        ];
+        features = {
+          "debug_prints" = [ "std" ];
+          "default" = [ "error_messages" "std" "comments" ];
+        };
+        resolvedDefaultFeatures = [ "error_messages" "std" ];
       };
       "group" = rec {
         crateName = "group";
@@ -11358,6 +11437,21 @@ rec {
         features = {
           "__bench" = [ "dep:criterion" ];
         };
+      };
+      "nohash-hasher" = rec {
+        crateName = "nohash-hasher";
+        version = "0.2.0";
+        edition = "2018";
+        sha256 = "0lf4p6k01w4wm7zn4grnihzj8s7zd5qczjmzng7wviwxawih5x9b";
+        libName = "nohash_hasher";
+        license = "Apache-2.0 OR MIT";
+        authors = [
+          "Parity Technologies <admin@parity.io>"
+        ];
+        features = {
+          "default" = [ "std" ];
+        };
+        resolvedDefaultFeatures = [ "default" "std" ];
       };
       "nom" = rec {
         crateName = "nom";
@@ -17852,6 +17946,81 @@ rec {
           "unstable" = [ "serde_core/unstable" ];
         };
         resolvedDefaultFeatures = [ "alloc" "default" "derive" "rc" "serde_derive" "std" ];
+      };
+      "serde-saphyr" = rec {
+        crateName = "serde-saphyr";
+        version = "3.0.0";
+        edition = "2024";
+        crateBin = [];
+        sha256 = "0n7yjlqkmfwwkdy9cg5h7iq523i7b0dkix75784lnrr1nwnyjmyc";
+        libName = "serde_saphyr";
+        license = "MIT OR Apache-2.0";
+        dependencies = [
+          {
+            name = "annotate-snippets";
+            packageId = "annotate-snippets";
+            optional = true;
+          }
+          {
+            name = "base64";
+            packageId = "base64 0.23.1";
+            optional = true;
+          }
+          {
+            name = "encoding_rs_io";
+            packageId = "encoding_rs_io";
+            optional = true;
+          }
+          {
+            name = "granit-parser";
+            packageId = "granit-parser";
+            optional = true;
+            usesDefaultFeatures = false;
+            features = [ "std" "error_messages" ];
+          }
+          {
+            name = "nohash-hasher";
+            packageId = "nohash-hasher";
+            optional = true;
+          }
+          {
+            name = "num-traits";
+            packageId = "num-traits";
+            optional = true;
+          }
+          {
+            name = "serde_core";
+            packageId = "serde_core";
+          }
+          {
+            name = "smallvec";
+            packageId = "smallvec";
+            optional = true;
+          }
+          {
+            name = "zmij";
+            packageId = "zmij";
+            optional = true;
+          }
+        ];
+        features = {
+          "comments" = [ "granit-parser?/comments" ];
+          "default" = [ "serialize" "deserialize" "comments" ];
+          "deserialize" = [ "dep:num-traits" "dep:annotate-snippets" "dep:granit-parser" "dep:smallvec" "dep:encoding_rs_io" ];
+          "figment" = [ "dep:figment" "deserialize" ];
+          "figment2" = [ "dep:figment2" "deserialize" ];
+          "garde" = [ "dep:garde" "deserialize" ];
+          "huge_documents" = [ "deserialize" ];
+          "include" = [ "deserialize" ];
+          "include_fs" = [ "include" ];
+          "miette" = [ "dep:miette" "deserialize" ];
+          "properties" = [ "deserialize" ];
+          "robotics" = [ "deserialize" ];
+          "serde_derived_types" = [ "dep:serde" "deserialize" ];
+          "serialize" = [ "dep:base64" "dep:num-traits" "dep:zmij" "dep:nohash-hasher" ];
+          "validator" = [ "dep:validator" "deserialize" ];
+        };
+        resolvedDefaultFeatures = [ "deserialize" "serialize" ];
       };
       "serde_core" = rec {
         crateName = "serde_core";
@@ -25410,8 +25579,10 @@ rec {
             usesDefaultFeatures = false;
           }
           {
-            name = "serde_yaml_ng";
-            packageId = "serde_yaml_ng";
+            name = "serde-saphyr";
+            packageId = "serde-saphyr";
+            usesDefaultFeatures = false;
+            features = [ "deserialize" ];
           }
           {
             name = "tempfile";
@@ -25454,10 +25625,6 @@ rec {
             features = [ "fancy" ];
           }
           {
-            name = "saphyr-parser";
-            packageId = "saphyr-parser";
-          }
-          {
             name = "schemars";
             packageId = "schemars 1.2.3";
             features = [ "indexmap2" ];
@@ -25466,6 +25633,12 @@ rec {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];
+          }
+          {
+            name = "serde-saphyr";
+            packageId = "serde-saphyr";
+            usesDefaultFeatures = false;
+            features = [ "deserialize" ];
           }
           {
             name = "serde_json";
@@ -25481,10 +25654,6 @@ rec {
             packageId = "serde_with";
             usesDefaultFeatures = false;
             features = [ "macros" "schemars_1" "std" ];
-          }
-          {
-            name = "serde_yaml_ng";
-            packageId = "serde_yaml_ng";
           }
           {
             name = "strsim";
@@ -25512,6 +25681,12 @@ rec {
             name = "jsonschema";
             packageId = "jsonschema";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "serde-saphyr";
+            packageId = "serde-saphyr";
+            usesDefaultFeatures = false;
+            features = [ "deserialize" "serialize" ];
           }
         ];
 
@@ -25701,13 +25876,15 @@ rec {
             features = [ "derive" ];
           }
           {
+            name = "serde-saphyr";
+            packageId = "serde-saphyr";
+            usesDefaultFeatures = false;
+            features = [ "deserialize" ];
+          }
+          {
             name = "serde_json";
             packageId = "serde_json";
             features = [ "preserve_order" ];
-          }
-          {
-            name = "serde_yaml_ng";
-            packageId = "serde_yaml_ng";
           }
           {
             name = "tempfile";

@@ -1,6 +1,6 @@
 //! The helpers that the tests of this module share.
 
-use serde_yaml_ng::Value;
+use serde_json::Value;
 use std::path::Path;
 
 /// The path of the action directory in the source tree.
@@ -14,7 +14,7 @@ impl PublishedAction {
     /// Parses the generated `action.yml` file into a YAML value.
     pub fn read_action_yml() -> Self {
         let text = Self::read_action_text();
-        Self(serde_yaml_ng::from_str(&text).expect("a YAML action.yml"))
+        Self(serde_saphyr::from_str(&text).expect("a YAML action.yml"))
     }
 
     /// Returns the text of the generated `action.yml` file.
@@ -25,8 +25,8 @@ impl PublishedAction {
 
     /// Returns the names that are listed under `section` of the parsed file.
     pub fn read_names_under(&self, section: &str) -> Vec<String> {
-        let mapping = self.0.get(section).and_then(Value::as_mapping);
+        let mapping = self.0.get(section).and_then(Value::as_object);
         let keys = mapping.into_iter().flat_map(|m| m.keys());
-        keys.filter_map(Value::as_str).map(str::to_owned).collect()
+        keys.cloned().collect()
     }
 }

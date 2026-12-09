@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use miette::{NamedSource, SourceSpan};
-use saphyr_parser::Parser;
+use serde_saphyr::granit_parser::Parser;
 
 use crate::error::ConfigError;
 
@@ -13,7 +13,7 @@ mod key;
 mod spans;
 
 pub use key::KeyPath;
-use spans::{CharSpan, KeySpan, SpanBuilder};
+use spans::{KeySpan, SpanBuilder};
 
 /// # Config Source Text
 ///
@@ -54,9 +54,9 @@ impl ConfigSource {
         Parser::new_from_str(text)
             .load(&mut builder, false)
             .map_err(|error| {
-                let at = error.marker().index();
-                let at = CharSpan(at..at).to_byte_span(text);
-                source.build_syntax_error(error.info().to_owned(), at, None)
+                let at = error.marker().byte_offset().unwrap_or_default();
+                let at = SourceSpan::new(at.into(), 0);
+                source.build_syntax_error(error.info().clone(), at, None)
             })?;
         source.spans = builder.spans;
         Ok(source)
@@ -84,7 +84,7 @@ impl ConfigSource {
     /// ancestor is when the path has no span.
     #[must_use]
     pub fn key_span_at(&self, path: &KeyPath) -> SourceSpan {
-        self.nearest_span(path, |span| &span.key)
+        self.nearest_span(path, |span| span.key)
     }
 
     /// # Value Span Lookup
@@ -93,7 +93,7 @@ impl ConfigSource {
     /// ancestor's value is when the path has no span.
     #[must_use]
     pub fn value_span_at(&self, path: &KeyPath) -> SourceSpan {
-        self.nearest_span(path, |span| &span.value)
+        self.nearest_span(path, |span| span.value)
     }
 
     /// Builds a syntax error at the given place in this file, with an optional
@@ -117,16 +117,13 @@ impl ConfigSource {
     fn nearest_span(
         &self,
         path: &KeyPath,
-        end: impl Fn(&KeySpan) -> &CharSpan,
+        end: impl Fn(&KeySpan) -> SourceSpan,
     ) -> SourceSpan {
         let found = (0..=path.0.len()).rev().find_map(|len| {
             self.spans
                 .get(&KeyPath(path.0.iter().take(len).cloned().collect()))
         });
-        found.map_or_else(
-            || CharSpan(0..0).to_byte_span(self.file_text()),
-            |span| end(span).to_byte_span(self.file_text()),
-        )
+        found.map_or_else(|| SourceSpan::new(0.into(), 0), end)
     }
 }
 

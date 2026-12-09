@@ -2,14 +2,13 @@
 bolero-generator = { workspace = true }
 indexmap = { workspace = true }
 miette = { workspace = true }
-saphyr-parser = { workspace = true }
 schemars = { workspace = true }
 gix-hash = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 serde_path_to_error = { workspace = true }
 serde_with = { workspace = true }
-serde_yaml_ng = { workspace = true }
+serde-saphyr = { workspace = true }
 strsim = { workspace = true }
 thiserror = { workspace = true }
 turboshard-plan = { workspace = true }
@@ -18,6 +17,7 @@ turboshard-plan = { workspace = true }
 bolero = { workspace = true }
 insta = { workspace = true }
 jsonschema = { workspace = true }
+serde-saphyr = { workspace = true, features = ["serialize"] }
 
 [lints]
 workspace = true

@@ -4,6 +4,7 @@
 mod capability;
 mod error;
 mod generated_text;
+mod github_yaml;
 mod model;
 mod resolve;
 
@@ -12,6 +13,7 @@ pub use capability::definition::CapabilityDefinition;
 pub use capability::step::{SetupStep, StepAction};
 pub use error::misspelt::MisspeltName;
 pub use error::{ActionRefError, ConfigError};
+pub use github_yaml::GithubYaml;
 pub use model::RawConfig;
 pub use model::capacity::{CapacityProbe, RunnerCapacity};
 pub use resolve::loaded::LoadedConfig;

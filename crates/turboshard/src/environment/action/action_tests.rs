@@ -6,7 +6,7 @@ use std::path::Path;
 use turboshard_config::StepInput;
 
 use bolero::check;
-use serde_yaml_ng::Value;
+use serde_json::Value;
 
 use self::helpers::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;

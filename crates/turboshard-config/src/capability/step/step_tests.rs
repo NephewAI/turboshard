@@ -31,7 +31,7 @@ impl StepKey {
 fn a_step_is_exactly_one_of_uses_and_run_with_only_its_own_keys() {
     check!().with_type::<BTreeSet<StepKey>>().for_each(|keys| {
         let yaml: Vec<_> = keys.iter().map(|key| key.expected_line()).collect();
-        let parsed = serde_yaml_ng::from_str::<SetupStep>(&yaml.join("\n"));
+        let parsed = serde_saphyr::from_str::<SetupStep>(&yaml.join("\n"));
         let uses = keys.contains(&StepKey::Uses);
         let run = keys.contains(&StepKey::Run);
         let strays = (uses && keys.contains(&StepKey::Shell))
@@ -40,10 +40,9 @@ fn a_step_is_exactly_one_of_uses_and_run_with_only_its_own_keys() {
         if let Err(error) = parsed {
             let said = error.to_string();
             assert!(
-                said.contains("`uses`")
+                keys.is_empty()
+                    || said.contains("`uses`")
                     || said.contains("`run`")
-                    || said.contains("`with`")
-                    || said.contains("`shell`")
             );
         }
     });

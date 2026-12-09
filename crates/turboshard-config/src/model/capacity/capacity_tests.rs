@@ -35,7 +35,7 @@ fn a_capacity_has_exactly_one_probe() {
             let yaml: Vec<_> =
                 keys.iter().map(|key| key.expected_line()).collect();
             let parsed =
-                serde_yaml_ng::from_str::<RunnerCapacity>(&yaml.join("\n"));
+                serde_saphyr::from_str::<RunnerCapacity>(&yaml.join("\n"));
             let probes = [CapacityKey::Group, CapacityKey::Repo]
                 .iter()
                 .filter(|probe| keys.contains(probe))

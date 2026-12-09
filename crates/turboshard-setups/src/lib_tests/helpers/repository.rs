@@ -88,8 +88,7 @@ impl SetupRecipe {
 
     /// Builds a setup of workflow steps written as YAML.
     pub(crate) fn from_steps_yaml(name: &str, yaml: &str) -> Self {
-        let steps: Vec<Step> =
-            serde_yaml_ng::from_str(yaml).unwrap_or_default();
+        let steps: Vec<Step> = serde_saphyr::from_str(yaml).unwrap_or_default();
         Self {
             capability: CapName::from(name),
             steps,
@@ -100,7 +99,7 @@ impl SetupRecipe {
 
     /// Returns the same setup with inline post steps written as YAML.
     pub(crate) fn with_post_yaml(mut self, yaml: &str) -> Self {
-        self.post = serde_yaml_ng::from_str(yaml).unwrap_or_default();
+        self.post = serde_saphyr::from_str(yaml).unwrap_or_default();
         self
     }
 

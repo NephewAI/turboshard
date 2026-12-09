@@ -41,10 +41,10 @@ pub enum CapacityProbe {
 /// use turboshard_config::{RunnerCapacity, CapacityProbe};
 ///
 /// let yaml = "repo-runners: true";
-/// let capacity: RunnerCapacity = serde_yaml_ng::from_str(yaml).unwrap();
+/// let capacity: RunnerCapacity = serde_saphyr::from_str(yaml).unwrap();
 /// assert!(matches!(capacity.probe, CapacityProbe::RepoRunners(_)));
 /// let both = "repo-runners: true\nrunner-group: box";
-/// assert!(serde_yaml_ng::from_str::<RunnerCapacity>(both).is_err());
+/// assert!(serde_saphyr::from_str::<RunnerCapacity>(both).is_err());
 /// ```
 #[derive(
     Debug,

@@ -27,10 +27,10 @@ mod timing;
 /// use turboshard_config::CapabilityDefinition;
 ///
 /// let host: CapabilityDefinition =
-///     serde_yaml_ng::from_str("host: true").unwrap();
+///     serde_saphyr::from_str("host: true").unwrap();
 /// assert!(matches!(host, CapabilityDefinition::Host { .. }));
 /// assert!(
-///     serde_yaml_ng::from_str::<CapabilityDefinition>("after: [a]").is_err()
+///     serde_saphyr::from_str::<CapabilityDefinition>("after: [a]").is_err()
 /// );
 /// ```
 #[serde_as]
@@ -89,9 +89,9 @@ impl CapabilityDefinition {
     /// use turboshard_config::CapabilityDefinition;
     ///
     /// let host: CapabilityDefinition =
-    ///     serde_yaml_ng::from_str("host: true").unwrap();
+    ///     serde_saphyr::from_str("host: true").unwrap();
     /// let run: CapabilityDefinition =
-    ///     serde_yaml_ng::from_str("steps: [{ run: x }]").unwrap();
+    ///     serde_saphyr::from_str("steps: [{ run: x }]").unwrap();
     /// assert!(host.listed_steps().is_empty());
     /// assert_eq!(run.listed_steps().len(), 1);
     /// ```

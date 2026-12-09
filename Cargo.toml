@@ -77,7 +77,6 @@ miette = { version = "7.5", features = ["fancy"] }
 mimalloc = "0.1.52"
 octocrab = "0.53"
 percent-encoding = "2"
-saphyr-parser = "0.0.6"
 secrecy = "0.10"
 gix-hash = "0.22"
 camino = "1"
@@ -89,7 +88,7 @@ serde_json = { version = "1.0.147", features = ["preserve_order"] }
 serde_path_to_error = "0.1"
 serde_with = { version = "3", default-features = false, features = ["macros", "schemars_1", "std"] }
 envy = "0.4"
-serde_yaml_ng = "0.10"
+serde-saphyr = { version = "=3.0.0", default-features = false, features = ["deserialize"] }
 sha2 = "0.10"
 nix = { version = "0.28", default-features = false, features = ["signal"] }
 strsim = "0.11"

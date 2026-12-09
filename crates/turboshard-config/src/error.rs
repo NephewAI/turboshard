@@ -9,10 +9,10 @@ use turboshard_plan::ProfileName;
 
 mod action_ref;
 pub(crate) mod misspelt;
-mod serde_message;
+mod shape_message;
 mod unknown_name;
 
-use self::serde_message::SerdeMessage;
+use self::shape_message::ShapeMessage;
 use crate::resolve::source::{ConfigSource, KeyPath};
 
 pub use action_ref::ActionRefError;
@@ -120,18 +120,18 @@ impl ConfigError {
     /// carrying serde's reason.
     pub(crate) fn build_shape_error(
         source: &ConfigSource,
-        error: &serde_path_to_error::Error<serde_yaml_ng::Error>,
+        path: Option<&serde_path_to_error::Path>,
+        error: &serde_saphyr::Error,
     ) -> Self {
-        let path = KeyPath::from(error.path());
-        let said = SerdeMessage::from(error.inner().to_string().as_str());
+        let path = path.map(KeyPath::from).unwrap_or_default();
+        let said = ShapeMessage::from(error);
         let at = source.key_span_at(&path);
-        let suggestion = said.suggestion_text();
         let message = if path == KeyPath::default() {
             said.message
         } else {
             format!("{path}: {}", said.message)
         };
-        source.build_syntax_error(message, at, suggestion)
+        source.build_syntax_error(message, at, said.suggestion)
     }
 }
 

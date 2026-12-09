@@ -118,9 +118,12 @@ impl SampleCase {
 /// The failures that a property test can hit apart from a failed assertion.
 #[derive(Debug, thiserror::Error)]
 pub enum CaseError {
-    /// YAML failed to serialize or deserialize.
+    /// YAML failed to deserialize.
     #[error(transparent)]
-    Yaml(#[from] serde_yaml_ng::Error),
+    Yaml(#[from] serde_saphyr::Error),
+    /// YAML failed to serialize.
+    #[error(transparent)]
+    YamlWrite(#[from] serde_saphyr::SerializeError),
     /// JSON failed to serialize or deserialize.
     #[error(transparent)]
     Json(#[from] serde_json::Error),
@@ -157,14 +160,14 @@ pub(crate) fn build_base_config() -> Value {
 impl RawConfig {
     /// Serializes the config to YAML and indexes where its keys and values sit.
     pub(crate) fn index_case(&self) -> Result<ConfigSource, CaseError> {
-        let yaml = serde_yaml_ng::to_string(self)?;
+        let yaml = serde_saphyr::to_string(self)?;
         Ok(ConfigSource::index_yaml("c.yml", &yaml)?)
     }
 
     /// Serializes the config to YAML and loads it, returning `None` when its
     /// names do not resolve.
     pub(crate) fn load_case(&self) -> Result<Option<LoadedConfig>, CaseError> {
-        let yaml = serde_yaml_ng::to_string(self)?;
+        let yaml = serde_saphyr::to_string(self)?;
         Ok(LoadedConfig::parse_config_text("c.yml", &yaml).ok())
     }
 }

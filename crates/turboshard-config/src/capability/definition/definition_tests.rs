@@ -35,7 +35,7 @@ fn a_capability_is_a_host_alone_or_steps_with_its_own_keys() {
         .for_each(|keys| {
             let yaml: Vec<_> =
                 keys.iter().map(|key| key.expected_line()).collect();
-            let parsed = serde_yaml_ng::from_str::<CapabilityDefinition>(
+            let parsed = serde_saphyr::from_str::<CapabilityDefinition>(
                 &yaml.join("\n"),
             );
             let stray = keys.contains(&CapabilityKey::Stray);
@@ -54,11 +54,11 @@ fn a_capability_lists_the_steps_it_was_written_with_and_a_host_none() {
         .exhaustive()
         .for_each(|count| {
             let steps = vec!["{ run: x }"; *count].join(", ");
-            let run = serde_yaml_ng::from_str::<CapabilityDefinition>(
-                &format!("steps: [{steps}]"),
-            );
+            let run = serde_saphyr::from_str::<CapabilityDefinition>(&format!(
+                "steps: [{steps}]"
+            ));
             let host =
-                serde_yaml_ng::from_str::<CapabilityDefinition>("host: true");
+                serde_saphyr::from_str::<CapabilityDefinition>("host: true");
             assert_eq!(
                 run.map(|run| run.listed_steps().len()).ok(),
                 Some(*count)

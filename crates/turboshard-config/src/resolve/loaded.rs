@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use crate::error::ConfigError;
+use crate::github_yaml::GithubYaml;
 use crate::model::RawConfig;
 use crate::resolve::source::ConfigSource;
 
@@ -57,9 +58,25 @@ impl LoadedConfig {
         text: &str,
     ) -> Result<Self, ConfigError> {
         let source = ConfigSource::index_yaml(path, text)?;
-        let yaml = serde_yaml_ng::Deserializer::from_str(text);
-        let raw: RawConfig = serde_path_to_error::deserialize(yaml)
-            .map_err(|error| ConfigError::build_shape_error(&source, &error))?;
+        let mut failed_at = None;
+        let raw: RawConfig =
+            serde_saphyr::with_deserializer_from_str_with_options(
+                text,
+                GithubYaml::build_options(),
+                |yaml| {
+                    serde_path_to_error::deserialize(yaml).map_err(|error| {
+                        failed_at = Some(error.path().clone());
+                        error.into_inner()
+                    })
+                },
+            )
+            .map_err(|error| {
+                ConfigError::build_shape_error(
+                    &source,
+                    failed_at.as_ref(),
+                    &error,
+                )
+            })?;
         let config = raw.resolve_config(&source)?;
         Ok(Self { source, config })
     }

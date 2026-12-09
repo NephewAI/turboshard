@@ -26,7 +26,7 @@ fn tag_every_task(case: &PlanCase, tag: &str) {
         case.write(".github/turboshard.yml", "tasks: [");
         setup
     },
-    "did not find expected node content",
+    "unclosed bracket '['",
     Some(".github/turboshard.yml:1")
 )]
 #[case::missing_var(
