@@ -59,7 +59,6 @@ impl ResolvedConfig {
             capabilities: CapabilitySet::from(&**self),
             selection: SelectSettings::from(&self.select),
             weights: &self.weights,
-            tags: &self.tags,
             units: self.units,
             env: &self.env,
             max: max.or(self.max),

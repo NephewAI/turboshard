@@ -3,7 +3,6 @@
 
 use turboshard_plan::CapabilitySet;
 
-mod tag_rules;
 
 use crate::error::misspelt::MisspeltName;
 use crate::error::{NameKind, UnknownNameError};
@@ -39,7 +38,6 @@ impl<'a> NameResolver<'a> {
         let root = KeyPath::default();
         self.check_pools(&root.with_key("pools"));
         self.check_profiles(&root.with_key("profiles"));
-        self.check_tag_rules(&root.with_key("tags"));
     }
 
     /// Checks that every `has` and `refuses` entry of every pool names a

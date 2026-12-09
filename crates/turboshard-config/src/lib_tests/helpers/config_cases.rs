@@ -3,7 +3,7 @@
 
 use bolero::TypeGenerator;
 use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
-use turboshard_plan::{CapabilitySet, TaskTag};
+use turboshard_plan::CapabilitySet;
 
 use crate::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
 use serde_json::{Value, json};
@@ -19,7 +19,6 @@ impl RawConfig {
             .flat_map(|pool| pool.has.iter().chain(&pool.refuses));
         used.all(|name| capabilities.capability_kind(name).is_some())
             && self.profiles_name_pools()
-            && self.tags_name_things()
     }
 
     /// Returns whether every profile entry is a defined pool.
@@ -28,20 +27,6 @@ impl RawConfig {
         listed.all(|pool| self.pools.contains_key(pool))
     }
 
-    /// Returns whether every tag that a rule adds names a defined capability,
-    /// pool or overlay.
-    fn tags_name_things(&self) -> bool {
-        let capabilities = CapabilitySet::from(self);
-        let mut tags = self.tags.0.iter().flat_map(|rule| rule.add.iter());
-        tags.all(|tag| match tag {
-            TaskTag::Needs(name) => {
-                capabilities.capability_kind(name).is_some()
-            }
-            TaskTag::Pool(name) => self.pools.contains_key(name),
-            TaskTag::Env(name) => self.overlays.contains_key(name),
-            TaskTag::Other(_) => true,
-        })
-    }
 }
 
 /// # Repository Config File

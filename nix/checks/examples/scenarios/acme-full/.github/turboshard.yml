@@ -3,9 +3,6 @@ tasks: [ci]
 capabilities:
   slow: { host: true }
 
-tags:
-  - { task: lint, add: ["needs:slow"] }
-
 pools:
   box:
     runs-on: ubuntu-latest

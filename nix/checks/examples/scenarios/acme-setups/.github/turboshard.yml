@@ -21,10 +21,6 @@ capabilities:
     post:
       - run: echo "post banner"
 
-tags:
-  - { task: lint, add: ["needs:stamp"] }
-  - { task: typecheck, add: ["needs:banner"] }
-
 pools:
   ubuntu:
     runs-on: ubuntu-latest

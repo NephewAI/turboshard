@@ -66,7 +66,6 @@ impl ShardRun<'_> {
             force,
             settings: environment.turbo_settings(),
             inherited_path: path,
-            tag_rules: self.tags.clone(),
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

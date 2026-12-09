@@ -4,10 +4,14 @@
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
     "test": { "dependsOn": ["build"] },
-    "lint": { "passThroughEnv": ["LEVEL", "MODE", "POOL"] },
+    "lint": {
+      "passThroughEnv": ["LEVEL", "MODE", "POOL"],
+      "tags": ["env:strict", "pool:small"]
+    },
     "typecheck": {
       "dependsOn": ["^build"],
-      "passThroughEnv": ["LEVEL", "MODE", "POOL"]
+      "passThroughEnv": ["LEVEL", "MODE", "POOL"],
+      "tags": ["env:always", "pool:big"]
     },
     "ci": { "dependsOn": ["build", "test", "lint", "typecheck"] }
   }

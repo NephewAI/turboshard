@@ -59,12 +59,6 @@ const WITH_ON_RUN: &str = concat!(
     "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
 );
 
-/// A config whose tag rule adds an overlay that the config does not define.
-const UNKNOWN_OVERLAY: &str = concat!(
-    "pools:\n  ubuntu: { runs-on: x }\n",
-    "overlays:\n  web: {}\n",
-    "tags:\n  - { task: test, add: [\"env:wbe\"] }\n",
-);
 
 /// A config with a capability that is both a host and a list of steps.
 const HOST_AND_STEPS: &str = concat!(
@@ -137,8 +131,6 @@ samples! {
     MissingTasks => "",
     /// A config with a misspelt capability in a pool's `has` list.
     MisspeltCapability => MISSPELT_CAPABILITY,
-    /// A config whose tag rule adds an overlay that the config does not define.
-    UnknownOverlay => UNKNOWN_OVERLAY,
     /// A config with a capability that is empty.
     EmptyCapability => "capabilities:\n  shader-cache: {}\n",
     /// A config with a capability that is both a host and a list of steps.

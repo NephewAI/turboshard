@@ -20,7 +20,7 @@ pub(super) fn build_request(
 ) -> Result<PlanRequest, PlanError> {
     let run = turboshard_plan::RunContext::from(workflow);
     Ok(PlanRequest {
-        tasks: selected.tags.tag_tasks(graph.tasks.clone()),
+        tasks: graph.tasks.clone(),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
         selection: SelectSettings {

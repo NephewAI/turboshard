@@ -1,5 +1,4 @@
-//! The [`RuleMatcher`] type that the weight rules and the tag rules use to pick
-//! tasks.
+//! The [`RuleMatcher`] type that the weight rules use to pick tasks.
 
 use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;

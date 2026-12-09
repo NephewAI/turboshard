@@ -27,7 +27,6 @@ pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
-pub use rules::tags::TagRules;
 pub use rules::units::UnitRules;
 pub use rules::weights::WeightRules;
 pub use runners::capabilities::{CapabilityKind, CapabilitySet};

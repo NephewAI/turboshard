@@ -17,8 +17,6 @@ pub enum NameKind {
     Capability,
     /// A pool defined under `pools`.
     Pool,
-    /// An overlay defined under `overlays`.
-    Overlay,
 }
 
 impl fmt::Display for NameKind {
@@ -26,7 +24,6 @@ impl fmt::Display for NameKind {
         f.write_str(match self {
             Self::Capability => "capability",
             Self::Pool => "pool",
-            Self::Overlay => "overlay",
         })
     }
 }
@@ -47,10 +44,6 @@ impl NameKind {
                  to add `{name}`, define it under `capabilities`"
             ),
             Self::Pool => format!("{guess}Pools: {known}"),
-            Self::Overlay => format!(
-                "{guess}Overlays: {known}; \
-                 to add `{name}`, define it under `overlays`"
-            ),
         }
     }
 }

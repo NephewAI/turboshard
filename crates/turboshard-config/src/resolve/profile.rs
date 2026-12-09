@@ -8,7 +8,7 @@ use crate::model::overlay::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PlanError, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TagRules, TemplateContext, TemplateVars, UnitRules,
+    ShardProfile, TemplateContext, TemplateVars, UnitRules,
     WeightRules,
 };
 
@@ -28,8 +28,6 @@ pub struct SelectedProfile<'a> {
     pub selection: SelectSettings,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     pub weights: &'a WeightRules,
-    /// The rules that add tags to tasks, which the run side applies as well.
-    pub tags: &'a TagRules,
     /// The rules that group tasks into the same shard.
     pub units: UnitRules,
     /// The environment variable templates that every task in a shard receives.

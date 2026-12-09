@@ -10,7 +10,7 @@ use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
-    ProfileName, TagRules, UnitRules, WeightRules,
+    ProfileName, UnitRules, WeightRules,
 };
 
 use crate::capability::definition::CapabilityDefinition;
@@ -54,9 +54,6 @@ pub struct RawConfig {
     /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,
-    /// Tags that rules add to tasks by name, beside the tags in `turbo.json`.
-    #[serde(default)]
-    pub tags: TagRules,
     /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,

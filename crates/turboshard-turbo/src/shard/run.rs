@@ -71,9 +71,8 @@ impl<'a> ShardTurboRun<'a> {
     ) -> Result<ShardOutcome, TurboError> {
         let before = SummaryPaths::list_summary_paths(self.root.as_std_path())?;
         let run = Box::pin(self.build_turbo_run(&signals.0)).await?;
-        let rules = &self.options.tag_rules;
         self.scheduler.set_needs(
-            &NeedDerivation::new(&run, self.entry, rules).derive_needs(),
+            &NeedDerivation::new(&run, self.entry).derive_needs(),
         );
         let exit = Box::pin(run_turbo_to_exit(&run, &signals.0)).await?;
         let summary =

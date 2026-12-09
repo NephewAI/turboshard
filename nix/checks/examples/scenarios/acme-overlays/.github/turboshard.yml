@@ -14,10 +14,6 @@ overlays:
     set:
       MODE: ci
 
-tags:
-  - { task: lint, add: ["env:strict", "pool:small"] }
-  - { task: typecheck, add: ["env:always", "pool:big"] }
-
 pools:
   small:
     runs-on: ubuntu-latest
