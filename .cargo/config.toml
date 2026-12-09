@@ -6,3 +6,5 @@ TOKIO_WORKER_THREADS = "2"
 
 [unstable]
 codegen-backend = true
+build-dir-new-layout = true
+fine-grain-locking = true

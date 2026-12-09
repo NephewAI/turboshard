@@ -14,8 +14,9 @@ upstream lives in the repository tree.
 1. `nix develop` links the patched crates and turborepo into
    `.enter-the-dev-shell/`.
 2. Every cargo command runs inside the shell: `nix develop -c cargo ...`.
-   Use your own target directory when agents share a checkout, for example
-   `CARGO_TARGET_DIR=target/<name>`.
+   The shell points every checkout and worktree at one shared build
+   directory with fine-grained locking, so parallel builds need no target
+   directory of their own.
 3. Run `git add` on every new file before any `nix` command, because the flake
    only sees files that git tracks.
 
