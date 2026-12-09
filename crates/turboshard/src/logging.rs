@@ -4,7 +4,6 @@
 mod annotation_layer;
 mod event_fields;
 mod field_name;
-mod program_versions;
 mod stopping_make_writer;
 
 use std::io;
@@ -22,7 +21,6 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotation_layer::AnnotationLayer;
-pub use self::program_versions::ProgramVersions;
 pub use self::stopping_make_writer::StoppingMakeWriter;
 use crate::environment::{NoColor, ProcessEnvironment};
 

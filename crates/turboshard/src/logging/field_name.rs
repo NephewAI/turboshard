@@ -16,8 +16,6 @@ pub(super) enum FieldName {
     Line,
     /// The `col` field, which gives the first annotated column.
     Col,
-    /// The `end_line` field, which gives the last annotated line.
-    EndLine,
 }
 
 impl FromStr for FieldName {
@@ -30,7 +28,6 @@ impl FromStr for FieldName {
             "file" => Ok(Self::File),
             "line" => Ok(Self::Line),
             "col" => Ok(Self::Col),
-            "end_line" => Ok(Self::EndLine),
             _ => Err(()),
         }
     }

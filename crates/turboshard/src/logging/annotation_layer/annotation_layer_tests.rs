@@ -32,8 +32,6 @@ struct AnnotationFields<'a> {
     line: Option<u32>,
     /// The first column of the annotated range.
     col: Option<u32>,
-    /// The last line of the annotated range.
-    end_line: Option<u32>,
     /// The message text of the annotation.
     message: &'a str,
 }
@@ -46,7 +44,6 @@ impl<'a> AnnotationFields<'a> {
             title: annotation.title.as_ref().map(AsRef::as_ref),
             line: annotation.line.map(|line| line.0),
             col: annotation.col.map(|col| col.0),
-            end_line: annotation.end_line.map(|line| line.0),
             message: annotation.message.as_ref(),
         }
     }
@@ -58,10 +55,9 @@ impl<'a> AnnotationFields<'a> {
             title,
             line,
             col,
-            end_line,
             message,
         } = self;
-        tracing::error!(file, title, line, col, end_line, "{message}");
+        tracing::error!(file, title, line, col, "{message}");
     }
 
     /// Raises the fields as an event at warn level.
@@ -71,10 +67,9 @@ impl<'a> AnnotationFields<'a> {
             title,
             line,
             col,
-            end_line,
             message,
         } = self;
-        tracing::warn!(file, title, line, col, end_line, "{message}");
+        tracing::warn!(file, title, line, col, "{message}");
     }
 }
 
@@ -108,6 +103,7 @@ fn a_warning_or_error_becomes_an_annotation_with_its_fields_and_reads_back() {
                 raised.raise_event();
             });
         let expected = RunAnnotation {
+            end_line: None,
             end_column: None,
             ..raised.annotation.clone()
         };

@@ -22,8 +22,6 @@ pub(super) struct EventFields {
     line: Option<SourceLine>,
     /// The first column of the annotated range in the file.
     col: Option<SourceColumn>,
-    /// The last line of the annotated range in the file.
-    end_line: Option<SourceLine>,
 }
 
 impl EventFields {
@@ -47,9 +45,6 @@ impl EventFields {
         match field.name().parse().ok() {
             Some(FieldName::Line) => self.line = Some(SourceLine(number)),
             Some(FieldName::Col) => self.col = Some(SourceColumn(number)),
-            Some(FieldName::EndLine) => {
-                self.end_line = Some(SourceLine(number));
-            }
             _ => {}
         }
     }
@@ -63,7 +58,7 @@ impl EventFields {
             file: self.file,
             line: self.line,
             col: self.col,
-            end_line: self.end_line,
+            end_line: None,
             end_column: None,
         })
     }

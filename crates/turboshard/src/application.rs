@@ -5,11 +5,11 @@ use std::io::{self, Write};
 
 use actions_rs::log::stop_commands_to;
 use eyre::WrapErr as _;
-use turboshard_turbo::TerminalLogger;
+use turboshard_turbo::{LINKED_VERSION, TerminalLogger};
 
 use crate::commands::ChosenCommand;
 use crate::environment::ProcessEnvironment;
-use crate::logging::{ANNOTATION_TARGET, LoggingSetup, ProgramVersions};
+use crate::logging::{ANNOTATION_TARGET, LoggingSetup};
 
 /// # Action Application
 ///
@@ -35,8 +35,13 @@ impl ActionApplication {
             .install_logging()
             .wrap_err("couldn't set up logging")?;
         TerminalLogger::default().install_globally();
-        writeln!(io::stderr().lock(), "{}", ProgramVersions::from_binary())
-            .ok();
+        writeln!(
+            io::stderr().lock(),
+            "turboshard {} (turbo {}, shared-walk)",
+            env!("CARGO_PKG_VERSION"),
+            LINKED_VERSION
+        )
+        .ok();
         Ok(Self { environment })
     }
 
