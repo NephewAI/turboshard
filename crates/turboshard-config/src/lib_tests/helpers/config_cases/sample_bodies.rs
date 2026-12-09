@@ -59,7 +59,6 @@ const WITH_ON_RUN: &str = concat!(
     "        with: { flag: true, down: -1, up: 7, half: 1.5 }\n",
 );
 
-
 /// A config with a capability that is both a host and a list of steps.
 const HOST_AND_STEPS: &str = concat!(
     "capabilities:\n  db:\n    host: true\n",

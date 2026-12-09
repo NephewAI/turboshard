@@ -9,15 +9,12 @@ use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::request::prepared::PreparedRequest;
 use crate::shards::context::ShardIndex;
-use crate::tasks::weight::TaskWeight;
 
 /// Renders shard drafts as shards, using the prepared request and the task
 /// weights.
 pub(crate) struct ShardRenderer<'p, 'a> {
     /// The prepared request.
     pub(crate) prepared: &'p PreparedRequest<'a>,
-    /// The weight of every task, by task position.
-    pub(crate) weights: &'p [TaskWeight],
 }
 
 impl ShardRenderer<'_, '_> {

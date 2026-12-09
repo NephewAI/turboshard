@@ -44,4 +44,3 @@ fn the_default_profile_hands_the_planner_its_selection_and_capabilities() {
         Ok::<(), CaseError>(())
     });
 }
-

@@ -73,7 +73,10 @@ impl ShardPlacer<'_> {
             let by = x.zip(y).map(|(x, y)| x.compare_precedence(y));
             by.unwrap_or(Ordering::Equal).then(a.cmp(b))
         };
-        let best = own.filter_map(|class| class.pools.first()).copied().min_by(order);
+        let best = own
+            .filter_map(|class| class.pools.first())
+            .copied()
+            .min_by(order);
         best.and_then(|at| self.pools.get(at))
     }
 

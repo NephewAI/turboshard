@@ -8,8 +8,7 @@ use crate::model::overlay::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
     OverlayName, PlanError, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TemplateContext, TemplateVars, UnitRules,
-    WeightRules,
+    ShardProfile, TemplateContext, TemplateVars, UnitRules, WeightRules,
 };
 
 mod choice;

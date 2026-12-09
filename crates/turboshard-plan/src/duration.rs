@@ -29,6 +29,5 @@ pub(crate) fn average_over(total: Duration, count: usize) -> Duration {
     Duration::from_millis(u64::try_from(mean).unwrap_or(u64::MAX))
 }
 
-
 #[cfg(test)]
 mod duration_tests;

@@ -3,7 +3,6 @@
 
 use turboshard_plan::CapabilitySet;
 
-
 use crate::error::misspelt::MisspeltName;
 use crate::error::{NameKind, UnknownNameError};
 use crate::model::RawConfig;

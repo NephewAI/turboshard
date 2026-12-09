@@ -4,6 +4,9 @@ use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::tasks::input::AffectedScope;
+use crate::tasks::selected::TaskVerdict;
+
 /// # Task Selection Mode
 ///
 /// Decides which planned tasks a run keeps. It is the `run` key of the config's
@@ -55,6 +58,21 @@ pub enum UncacheableRule {
     Always,
     /// Never keeps an uncacheable task.
     Never,
+}
+
+impl UncacheableRule {
+    /// Returns the verdict on an uncacheable task in this scope.
+    pub(crate) fn judge_uncached(self, scope: AffectedScope) -> TaskVerdict {
+        match (self, scope) {
+            (Self::Never, _) => TaskVerdict::NeverUncached,
+            (Self::Always, _) | (Self::Affected, AffectedScope::Affected) => {
+                TaskVerdict::Uncached
+            }
+            (Self::Affected, AffectedScope::Unaffected) => {
+                TaskVerdict::Unaffected
+            }
+        }
+    }
 }
 
 /// # Selection Settings

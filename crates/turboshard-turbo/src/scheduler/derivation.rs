@@ -11,7 +11,6 @@ use turboshard_plan::{CapName, MatrixEntry, TaskKey, TaskTag};
 use crate::graph::to_task_key;
 use crate::scheduler::TaskNeeds;
 
-
 /// The set of capabilities that each task of the run asks for.
 type CapabilitiesByTask = BTreeMap<QueryTaskId, BTreeSet<CapName>>;
 
@@ -26,10 +25,7 @@ pub(crate) struct NeedDerivation<'a> {
 
 impl<'a> NeedDerivation<'a> {
     /// Creates a reader of `run` for the tasks that `entry` lists.
-    pub(crate) fn new(
-        run: &'a Run,
-        entry: &MatrixEntry,
-    ) -> Self {
+    pub(crate) fn new(run: &'a Run, entry: &MatrixEntry) -> Self {
         Self {
             run,
             listed: entry.tasks.iter().map(|task| task.id.clone()).collect(),

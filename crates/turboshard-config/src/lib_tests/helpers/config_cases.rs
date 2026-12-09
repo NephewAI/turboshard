@@ -26,7 +26,6 @@ impl RawConfig {
         let mut listed = self.profiles.values().flat_map(|pools| pools.iter());
         listed.all(|pool| self.pools.contains_key(pool))
     }
-
 }
 
 /// # Repository Config File

@@ -13,7 +13,6 @@ use crate::shards::plan::{PlannedTask, ShardRef};
 use crate::shards::runner::{RunnerShard, ShardDraft, ShardRenderer};
 use crate::shards::unit::{ShardUnit, UnitIndex};
 use crate::tasks::input::TaskKey;
-use crate::tasks::weight::TaskWeight;
 
 /// Maps each planned task to its unit and its shard.
 type TaskPlaces = BTreeMap<TaskKey, (UnitIndex, ShardRef)>;
@@ -39,7 +38,6 @@ impl PlanLayout {
     pub(crate) fn build_layout(
         prepared: &PreparedRequest<'_>,
         rules: &PlanRules,
-        weights: &[TaskWeight],
         kept: &[usize],
     ) -> Result<Self, PlanError> {
         let units = ShardUnit::form_units(prepared, rules, kept);
@@ -53,7 +51,7 @@ impl PlanLayout {
             request.shards,
         )?;
         let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
-        let renderer = ShardRenderer { prepared, weights };
+        let renderer = ShardRenderer { prepared };
         let shards = renderer.render_shards(drafts)?;
         let spots = Self::place_tasks(&shards, &units);
         let needs = group_pairs(rules.task_needs.iter().cloned());
@@ -61,7 +59,7 @@ impl PlanLayout {
             .iter()
             .filter_map(|at| {
                 let own = needs.get(at);
-                Self::build_planned_task(prepared, weights, own, &spots, *at)
+                Self::build_planned_task(prepared, own, &spots, *at)
             })
             .collect();
         tasks.sort_by(|a, b| a.id.cmp(&b.id));
@@ -120,7 +118,6 @@ impl PlanLayout {
     /// is not placed.
     fn build_planned_task(
         prepared: &PreparedRequest<'_>,
-        weights: &[TaskWeight],
         needs: Option<&BTreeSet<CapName>>,
         places: &TaskPlaces,
         at: usize,
@@ -134,7 +131,7 @@ impl PlanLayout {
             cache: prepared.resolve_cache_state(task),
             tags: task.all_tags().cloned().collect(),
             needs: needs.into_iter().flatten().cloned().collect(),
-            weight: weights.get(at)?.clone(),
+            weight: prepared.weights.get(at)?.clone(),
             unit: *unit,
             shard: shard.clone(),
         })

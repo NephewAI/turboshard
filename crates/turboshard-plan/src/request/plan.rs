@@ -126,7 +126,7 @@ impl PlanRequest {
             rules.list_layer_tasks(DeferLayer::Left),
         );
         let build = |tasks: &[usize]| {
-            PlanLayout::build_layout(&prepared, &rules, &prepared.weights, tasks)
+            PlanLayout::build_layout(&prepared, &rules, tasks)
         };
         let layout = build(&stay)?;
         let left_layout = if left.is_empty() {

@@ -1,5 +1,8 @@
 //! The [`TaskVerdict`] type: why selection keeps or drops a planned task.
 
+use crate::request::cache::CacheState;
+use crate::tasks::input::AffectedScope;
+
 /// # Selection Verdict
 ///
 /// The reason why selection keeps or drops a planned task. The variants say
@@ -24,6 +27,26 @@ pub enum TaskVerdict {
     /// Dropped because the task has `cache: false` and `uncacheable` is
     /// `never`.
     NeverUncached,
+}
+
+impl From<AffectedScope> for TaskVerdict {
+    /// Keeps a task in the affected scope and drops one outside it.
+    fn from(scope: AffectedScope) -> Self {
+        match scope {
+            AffectedScope::Affected => Self::Affected,
+            AffectedScope::Unaffected => Self::Unaffected,
+        }
+    }
+}
+
+impl From<CacheState> for TaskVerdict {
+    /// Drops a task that hit the cache and keeps any other.
+    fn from(state: CacheState) -> Self {
+        match state {
+            CacheState::Hit => Self::Hit,
+            CacheState::Miss | CacheState::Unknown => Self::Missed,
+        }
+    }
 }
 
 impl TaskVerdict {

@@ -9,8 +9,8 @@ use futures::future::{join_all, ready};
 use secrecy::SecretString;
 use turboshard_plan::ProbeResult;
 
-use super::deadline::run_with_deadline;
 use super::GitHubClient;
+use super::deadline::run_with_deadline;
 
 /// # Fleet Source
 ///

@@ -105,7 +105,10 @@ impl ShardRenderer<'_, '_> {
         ctx: &TemplateContext<'_>,
     ) -> Result<ListedTasks, PlanError> {
         let nodes = runs.iter().filter_map(|at| {
-            Some((self.prepared.find_task_at(*at)?, self.weights.get(*at)?))
+            Some((
+                self.prepared.find_task_at(*at)?,
+                self.prepared.weights.get(*at)?,
+            ))
         });
         let mut nodes: Vec<_> = nodes.collect();
         nodes.sort_by(|((a, _), x), ((b, _), y)| {

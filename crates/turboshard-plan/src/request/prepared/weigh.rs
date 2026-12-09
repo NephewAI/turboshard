@@ -66,7 +66,9 @@ impl PreparedRequest<'_> {
         let mut hits = rules.filter(|(rule, _)| rule.matches_task(id, task));
         hits.next().map(|(rule, at)| TaskWeight {
             duration: rule.seconds,
-            source: WeightSource::Fallback { rule: RuleIndex(at) },
+            source: WeightSource::Fallback {
+                rule: RuleIndex(at),
+            },
         })
     }
 }

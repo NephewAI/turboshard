@@ -496,7 +496,7 @@
           }
         );
 
-        # Setups in order with their outputs, `if:` and posts, tags from turbo.json.
+        # Setups in order with outputs, `if:` and posts; tags from turbo.json.
         example-acme-ui-setups = mkExample (
           acme
           // {
