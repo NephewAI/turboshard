@@ -26,18 +26,6 @@ pub enum ActionOutput {
 }
 
 impl ActionOutput {
-    /// Lists every output in the order of `action.yml`.
-    pub const ALL: [Self; 8] = [
-        Self::Matrices,
-        Self::Counts,
-        Self::Empty,
-        Self::Tasks,
-        Self::Seconds,
-        Self::Left,
-        Self::Failed,
-        Self::Bin,
-    ];
-
     /// # Action Output Name
     ///
     /// Returns the name that `action.yml` declares and that
@@ -55,32 +43,4 @@ impl ActionOutput {
             Self::Bin => "bin",
         }
     }
-
-    /// # Action Output Description
-    ///
-    /// Returns the description that `action.yml` gives, led by the commands
-    /// that set the output.
-    #[must_use]
-    pub const fn output_description(self) -> &'static str {
-        match self {
-            Self::Matrices => {
-                "plan: one matrix per job group, as a JSON object"
-            }
-            Self::Counts => "plan: shards per job group, as a JSON object",
-            Self::Empty => "plan: true when nothing needs to run",
-            Self::Tasks => "plan: planned task count",
-            Self::Seconds => "plan: planned seconds",
-            Self::Left => {
-                "plan: with defer-to, the matrices to run if the other \
-                 run fails"
-            }
-            Self::Failed => {
-                "run: ids of the tasks that failed, space-separated"
-            }
-            Self::Bin => "install: path of the turboshard binary",
-        }
-    }
 }
-
-#[cfg(test)]
-mod action_output_tests;

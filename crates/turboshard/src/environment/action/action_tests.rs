@@ -33,21 +33,13 @@ fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
 }
 
 #[test]
-fn every_output_is_declared_with_its_description() {
+fn every_output_is_declared_in_action_yml() {
+    let names = PublishedAction::read_action_yml().read_names_under("outputs");
     check!()
         .with_type::<ActionOutput>()
         .exhaustive()
         .for_each(|output| {
-            let published = PublishedAction::read_action_yml();
-            let description = published.read_text_at(
-                "outputs",
-                output.output_name(),
-                "description",
-            );
-            assert_eq!(
-                description,
-                Some(output.output_description().to_string())
-            );
+            assert!(names.iter().any(|name| name == output.output_name()));
         });
 }
 

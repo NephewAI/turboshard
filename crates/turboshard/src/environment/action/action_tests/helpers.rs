@@ -23,17 +23,6 @@ impl PublishedAction {
             .expect("an action.yml")
     }
 
-    /// Returns the text at `section.name.field` of the parsed file.
-    pub fn read_text_at(
-        &self,
-        section: &str,
-        name: &str,
-        field: &str,
-    ) -> Option<String> {
-        let found = self.0.get(section)?.get(name)?.get(field)?;
-        found.as_str().map(str::to_owned)
-    }
-
     /// Returns the names that are listed under `section` of the parsed file.
     pub fn read_names_under(&self, section: &str) -> Vec<String> {
         let mapping = self.0.get(section).and_then(Value::as_mapping);
