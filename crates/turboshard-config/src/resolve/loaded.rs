@@ -5,7 +5,6 @@ use std::path::Path;
 
 use crate::error::ConfigError;
 use crate::model::RawConfig;
-use crate::resolve::resolved::ResolvedConfig;
 use crate::resolve::source::ConfigSource;
 
 /// # Loaded Config File
@@ -16,8 +15,9 @@ use crate::resolve::source::ConfigSource;
 pub struct LoadedConfig {
     /// The file's name and text, and the position of each key and value in it.
     pub source: ConfigSource,
-    /// The config, with every name resolved to something the file defines.
-    pub config: ResolvedConfig,
+    /// The config, with every name resolved to something the file defines,
+    /// and the `default` profile present.
+    pub config: RawConfig,
 }
 
 impl LoadedConfig {
@@ -60,7 +60,7 @@ impl LoadedConfig {
         let yaml = serde_yaml_ng::Deserializer::from_str(text);
         let raw: RawConfig = serde_path_to_error::deserialize(yaml)
             .map_err(|error| ConfigError::build_shape_error(&source, &error))?;
-        let config = ResolvedConfig::resolve_config(raw, &source)?;
+        let config = raw.resolve_config(&source)?;
         Ok(Self { source, config })
     }
 }

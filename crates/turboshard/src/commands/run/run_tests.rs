@@ -11,9 +11,19 @@ use self::helpers::{
     CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, PASS, Package,
     RunCase, RunEvent,
 };
-use crate::commands::run::shard::ShardVerdict;
 use CancelAnswer::{Accepted, Done, Refused};
 use RunEvent::{Listed, Unlisted};
+
+/// Asserts that the shard ended passing, or failing with "the shard failed".
+fn assert_shard_ended(ran: eyre::Result<()>, passes: bool) {
+    match ran {
+        Ok(()) => assert!(passes),
+        Err(error) => {
+            assert!(!passes, "{error:#}");
+            assert_eq!(error.to_string(), "the shard failed");
+        }
+    }
+}
 
 #[rstest]
 #[case::all_pass(&[PASS, PASS], &[], Unlisted, Accepted)]
@@ -33,12 +43,7 @@ fn a_failing_shard_exits_1_and_cancels_a_listed_event(
     let entry = case.entry(&[]);
     let cancel = case.serve_cancel(answer);
     let ran = case.run_event(&entry, event);
-    let verdict = if failing.is_empty() {
-        ShardVerdict::Passed
-    } else {
-        ShardVerdict::Failed
-    };
-    assert_eq!(ran.expect("the shard ends"), verdict);
+    assert_shard_ended(ran, failing.is_empty());
     let listed = event == Listed && !failing.is_empty();
     assert_eq!(cancel.calls(), usize::from(listed));
 }
@@ -57,7 +62,7 @@ fn an_edit_to_a_planned_input_fails_the_shard_and_other_files_do_not(
     case.edit(edited, place);
     let ran = case.run_pushed(&entry);
     if passes {
-        assert_eq!(ran.expect("the shard ends"), ShardVerdict::Passed);
+        ran.expect("the shard passes");
     } else {
         let failure = ran.expect_err("the hash no longer matches");
         let task = case.tasks(&[edited]).pop_first().unwrap();
@@ -84,12 +89,7 @@ fn a_failed_setup_fails_only_the_tasks_that_need_it_unless_the_pool_has_it(
         entry.has.insert("boom".into(), CapFlag::On);
     }
     let ran = case.run_pushed(&entry);
-    let verdict = if pool_has_boom {
-        ShardVerdict::Passed
-    } else {
-        ShardVerdict::Failed
-    };
-    assert_eq!(ran.expect("the shard ends"), verdict);
+    assert_shard_ended(ran, pool_has_boom);
     let stored = case.reported_failures();
     assert_eq!(stored, case.tasks(failing));
 }

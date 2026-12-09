@@ -10,7 +10,6 @@ use turboshard_plan::{EnvVar, Rendered};
 
 use super::run::ShardRun;
 use super::settlement::ShardSettlement;
-use super::verdict::ShardVerdict;
 use crate::commands::run::RunLog;
 use crate::commands::run::setup_gate::SetupGate;
 use turboshard_setups::RunningSetups;
@@ -24,9 +23,7 @@ const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
 impl ShardRun<'_> {
     /// Starts the setups, runs the shard's tasks, finishes the setups, then
     /// reports the outcome.
-    pub(in crate::commands) async fn execute_shard(
-        &self,
-    ) -> eyre::Result<ShardVerdict> {
+    pub(in crate::commands) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
         log.write_header(self.shard_entry());
         let on = self.needed_setups();

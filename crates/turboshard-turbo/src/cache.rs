@@ -1,7 +1,6 @@
 //! The remote cache that turbo's run builder sets up, and the plans that
 //! turboshard stores in it.
 
-mod artifact;
 mod batched;
 mod hash;
 mod key;

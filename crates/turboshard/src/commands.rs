@@ -122,7 +122,7 @@ impl ChosenCommand {
             Self::Plan(inputs) => inputs.run_live(environment).await,
             Self::Run(inputs) => {
                 let shard = ShardRun::new(&inputs, environment)?;
-                shard.execute_shard().await?.conclude_shard()
+                shard.execute_shard().await
             }
             Self::Gate(inputs) => inputs.judge_run(environment).await,
             Self::Install => Self::install_binary(environment)

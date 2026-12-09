@@ -20,7 +20,7 @@ use crate::commands::commands_tests::helpers::{
     PnpmRoot, build_matrix_entry, clone_repository, init_and_commit,
     run_case_on_runtime,
 };
-use crate::commands::run::shard::{ShardRun, ShardVerdict};
+use crate::commands::run::shard::ShardRun;
 use crate::commands::{PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
 use crate::lib_tests::helpers::mock_github::MockGithub;
@@ -257,10 +257,7 @@ impl RunCase {
     }
 
     /// Runs `entry` in the checkout as a push, which the config does not list.
-    pub(crate) fn run_pushed(
-        &self,
-        entry: &MatrixEntry,
-    ) -> eyre::Result<ShardVerdict> {
+    pub(crate) fn run_pushed(&self, entry: &MatrixEntry) -> eyre::Result<()> {
         self.run_with(entry, self.runner_variables(RunEvent::Unlisted))
     }
 
@@ -269,7 +266,7 @@ impl RunCase {
         &self,
         entry: &MatrixEntry,
         event: RunEvent,
-    ) -> eyre::Result<ShardVerdict> {
+    ) -> eyre::Result<()> {
         self.run_with(entry, self.runner_variables(event))
     }
 
@@ -278,7 +275,7 @@ impl RunCase {
         &self,
         entry: &MatrixEntry,
         variables: Vec<(String, String)>,
-    ) -> eyre::Result<ShardVerdict> {
+    ) -> eyre::Result<()> {
         let own = [
             (
                 "GITHUB_WORKSPACE",

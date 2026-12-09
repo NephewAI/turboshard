@@ -8,9 +8,9 @@ use turboshard_plan::{CapabilitySet, MaxRunners, ProfileName, SelectSettings};
 use super::{FleetProbe, SelectedProfile};
 use crate::error::ConfigError;
 use crate::error::misspelt::MisspeltName;
-use crate::resolve::resolved::ResolvedConfig;
+use crate::model::RawConfig;
 
-impl ResolvedConfig {
+impl RawConfig {
     /// # Select Profile
     ///
     /// Returns the config for one profile. A `max` from the run takes
@@ -56,7 +56,7 @@ impl ResolvedConfig {
         });
         Ok(SelectedProfile {
             pools: pools.collect(),
-            capabilities: CapabilitySet::from(&**self),
+            capabilities: CapabilitySet::from(self),
             selection: SelectSettings::from(&self.select),
             weights: &self.weights,
             units: self.units,

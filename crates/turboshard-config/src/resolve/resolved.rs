@@ -1,8 +1,7 @@
-//! The resolved config, in which every name refers to something the file
-//! defines.
+//! The name resolution of the config, after which every name refers to
+//! something the file defines.
 
 use std::collections::BTreeSet;
-use std::ops::Deref;
 
 use turboshard_plan::{
     ProfileName, RunsOn, ShardTemplate, TemplateVar, TemplateVariable,
@@ -17,23 +16,7 @@ use name_resolver::NameResolver;
 mod capabilities;
 mod name_resolver;
 
-/// # Resolved Config
-///
-/// The config after name resolution. Every capability, pool and overlay name in
-/// it refers to a definition in the same file.
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
-#[serde(transparent)]
-pub struct ResolvedConfig(RawConfig);
-
-impl Deref for ResolvedConfig {
-    type Target = RawConfig;
-
-    fn deref(&self) -> &RawConfig {
-        &self.0
-    }
-}
-
-impl ResolvedConfig {
+impl RawConfig {
     /// # Resolve Config Names
     ///
     /// Checks every name in the file and reports all that point at nothing, or
@@ -53,27 +36,22 @@ impl ResolvedConfig {
     /// assert!(related[0].to_string().contains("unknown capability `linx`"));
     /// ```
     pub fn resolve_config(
-        raw: RawConfig,
+        mut self,
         source: &ConfigSource,
     ) -> Result<Self, ConfigError> {
-        let mut resolver = NameResolver::new(&raw, source);
+        let mut resolver = NameResolver::new(&self, source);
         resolver.check_names();
         let problems = resolver.unknown_names;
-        if problems.is_empty() {
-            Ok(Self::with_default_profile(raw))
-        } else {
-            Err(ConfigError::Unresolved { problems })
-        }
-    }
-
-    /// Wraps the config, adding the `default` profile as every pool when the
-    /// file does not define one.
-    fn with_default_profile(mut raw: RawConfig) -> Self {
-        let pools = raw.pools.key_names();
-        raw.profiles
-            .entry(ProfileName::from("default"))
-            .or_insert(pools);
-        Self(raw)
+        problems
+            .is_empty()
+            .then(|| {
+                let pools = self.pools.key_names();
+                self.profiles
+                    .entry(ProfileName::from("default"))
+                    .or_insert(pools);
+                self
+            })
+            .ok_or(ConfigError::Unresolved { problems })
     }
 
     /// # Template User Variables
