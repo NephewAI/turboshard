@@ -4,7 +4,7 @@ use std::fmt;
 
 use github_actions_models::common::{LocalUses, RepositoryUses, Uses};
 
-use crate::fetch::{RepoName, RepoOwner};
+use crate::fetch::RepoSlug;
 use turboshard_config::{ActionRef, ActionRefError};
 
 /// The place a `uses` points at, whatever its ref.
@@ -14,10 +14,8 @@ pub(crate) enum ActionTarget {
     Local(String),
     /// A directory of a remote repository, at a ref.
     Remote {
-        /// The owner of the repository.
-        owner: RepoOwner,
-        /// The name of the repository.
-        repo: RepoName,
+        /// The repository that holds the action.
+        slug: RepoSlug,
         /// The directory of the action inside the repository, or `None` for the
         /// repository root.
         path: Option<String>,
@@ -58,8 +56,7 @@ impl ActionTarget {
             return Err(ActionRefError::Escapes { given: given() });
         }
         Ok(Self::Remote {
-            owner: remote.owner().parse().map_err(|_| shape())?,
-            repo: remote.repo().parse().map_err(|_| shape())?,
+            slug: remote.slug().parse().map_err(|_| shape())?,
             path: path.map(str::to_owned),
             at: Some(remote.git_ref())
                 .filter(|at| !at.is_empty())
@@ -73,14 +70,9 @@ impl fmt::Display for ActionTarget {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Local(path) => write!(out, "$/{path}"),
-            Self::Remote {
-                owner,
-                repo,
-                path,
-                at,
-            } => {
+            Self::Remote { slug, path, at } => {
                 let dir = path.iter().map(|dir| format!("/{dir}"));
-                write!(out, "{owner}/{repo}{}@{at}", dir.collect::<String>())
+                write!(out, "{slug}{}@{at}", dir.collect::<String>())
             }
         }
     }

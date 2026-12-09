@@ -14,7 +14,6 @@ use crate::InvalidSetupError;
 use crate::SetupError;
 use crate::check::recipe::ActionTarget;
 use crate::fetch::RemoteAction;
-use crate::fetch::RepoSlug;
 use crate::runner::dir::ActionDir;
 
 /// The `runs.using` values that name a JavaScript action in the runner.
@@ -83,17 +82,9 @@ impl UsesStep<'_> {
         let contexts = &run.shared.contexts;
         Ok(match target {
             ActionTarget::Local(path) => contexts.workspace.join(path),
-            ActionTarget::Remote {
-                owner,
-                repo,
-                path,
-                at,
-            } => {
+            ActionTarget::Remote { slug, path, at } => {
                 let remote = RemoteAction {
-                    slug: RepoSlug {
-                        owner: owner.clone(),
-                        name: repo.clone(),
-                    },
+                    slug: slug.clone(),
                     at: at.clone(),
                     zipballs: contexts.zipballs.as_deref(),
                     tool_cache: contexts.runner.tool_cache.as_deref(),

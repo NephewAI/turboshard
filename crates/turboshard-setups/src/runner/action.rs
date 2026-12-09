@@ -31,18 +31,14 @@ impl ActionInfo {
     ) -> Self {
         let (made, origin) = match target {
             ActionTarget::Local(_) => ("__self".to_owned(), None),
-            ActionTarget::Remote {
-                owner,
-                repo,
-                path,
-                at,
-            } => {
+            ActionTarget::Remote { slug, path, at } => {
                 let inside = path
                     .as_ref()
                     .map(|dir| format!("_{}", dir.replace('/', "_")));
+                let (owner, repo) = (&slug.owner, &slug.name);
                 let made =
                     format!("__{owner}_{repo}{}", inside.unwrap_or_default());
-                (made, Some((format!("{owner}/{repo}"), at.clone())))
+                (made, Some((slug.to_string(), at.clone())))
             }
         };
         Self {
