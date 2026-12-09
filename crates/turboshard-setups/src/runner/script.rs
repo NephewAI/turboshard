@@ -39,7 +39,7 @@ impl ScriptStep<'_> {
         &self,
         run: &SetupRun,
     ) -> Result<PathBuf, SetupError> {
-        let workspace = &run.shared.contexts.workspace;
+        let workspace = &run.shared.contexts.run.workspace;
         Ok(match self.directory {
             Some(dir) => workspace
                 .join(self.step.cx.interpolate_text(dir.as_ref()).await?),
@@ -56,7 +56,8 @@ impl ScriptStep<'_> {
         let shell = self.resolve_shell().await?;
         let directory = self.resolve_directory(run).await?;
         let files =
-            StepFiles::create_in_temp(&run.shared.contexts.temp).await?;
+            StepFiles::create_in_temp(run.shared.contexts.runner.temp_dir()?)
+                .await?;
         let path = files.script_path(shell.script_extension());
         let context = format!("write {}", path.display());
         tokio::fs::write(&path, &text)

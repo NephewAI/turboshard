@@ -1,9 +1,11 @@
 //! This module holds the runner as the `runner` context reads it.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use bolero_generator::TypeGenerator;
 use serde_json::{Value, json};
+
+use crate::SetupError;
 
 /// # Runner Debug Flag
 ///
@@ -34,6 +36,14 @@ pub struct RunnerContext {
     pub name: Option<String>,
     /// The `RUNNER_DEBUG` variable.
     pub debug: RunnerDebug,
+}
+
+impl RunnerContext {
+    /// Returns the directory where steps keep their files, which is the temp
+    /// directory of the runner.
+    pub(crate) fn temp_dir(&self) -> Result<&Path, SetupError> {
+        self.temp.as_deref().ok_or(SetupError::NoRunnerTemp)
+    }
 }
 
 impl From<&RunnerContext> for Value {

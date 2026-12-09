@@ -115,7 +115,8 @@ impl SetupRun {
         state: &mut StateValues,
     ) -> Result<StepEffects, SetupError> {
         let files =
-            StepFiles::create_in_temp(&self.shared.contexts.temp).await?;
+            StepFiles::create_in_temp(self.shared.contexts.runner.temp_dir()?)
+                .await?;
         let mut env =
             self.build_process_env(&action.frame, &action.env, &files);
         env.extend(
@@ -133,7 +134,7 @@ impl SetupRun {
                 "node".to_owned(),
                 action.dir.join(file).display().to_string(),
             ],
-            directory: self.shared.contexts.workspace.clone(),
+            directory: self.shared.contexts.run.workspace.clone(),
             env,
         };
         let read = self.run_process(files, process, &action.label).await?;

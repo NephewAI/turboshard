@@ -117,12 +117,12 @@ pub enum SetupError {
         /// What went wrong while reading the file.
         reason: String,
     },
-    /// The matrix entry of the shard could not be serialized as JSON.
-    #[error("the shard entry isn't JSON: {reason}")]
-    BadMatrixEntry {
-        /// What went wrong while serializing the entry.
-        reason: String,
-    },
+    /// The runner has no temp directory for the files of a step.
+    #[error(
+        "RUNNER_TEMP isn't set, so there is nowhere to keep the files of a \
+         step; run on a GitHub Actions runner"
+    )]
+    NoRunnerTemp,
 }
 
 impl SetupError {

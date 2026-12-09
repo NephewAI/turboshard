@@ -1,18 +1,11 @@
 //! This module checks the contexts that setups read: the runner, the matrix,
 //! the event and the identity of the run.
 
-use std::collections::BTreeMap;
-use std::path::PathBuf;
-
-use bolero::check;
 use rstest::rstest;
 use secrecy::SecretString;
 
 use super::helpers::{SceneBuilder, TestRepo, pick_caps};
-use crate::{
-    BaseEnv, RunContext, RunNumber, RunnerContext, RunnerDebug, SetupContexts,
-    SetupRecipe,
-};
+use crate::{RunNumber, SetupRecipe};
 
 #[rstest]
 #[tokio::test(flavor = "multi_thread")]
@@ -33,31 +26,28 @@ async fn the_runner_context_passes_the_system_and_the_architecture_through(
     let printed = repo.printed_lines("RUNNER ");
     assert_eq!(printed, [format!("RUNNER {os} {arch}")]);
 }
-#[test]
-fn a_matrix_entry_is_json_exactly_when_it_has_no_keys_of_bytes() {
-    check!()
-        .with_type::<BTreeMap<Vec<u8>, u8>>()
-        .for_each(|entry| {
-            let runner = RunnerContext {
-                os: None,
-                arch: None,
-                temp: None,
-                tool_cache: None,
-                name: None,
-                debug: RunnerDebug::Off,
-            };
-            let made = SetupContexts::new(
-                RunContext::default(),
-                runner,
-                BaseEnv::default(),
-                entry,
-                (PathBuf::new(), PathBuf::new()),
-            );
-            assert_eq!(made.is_ok(), entry.is_empty());
-            if let Err(error) = made {
-                assert!(error.to_string().contains("isn't JSON"));
-            }
-        });
+
+#[rstest]
+#[case::run_step(None)]
+#[case::node_action(Some("name: x\nruns:\n  using: node24\n  main: x.js\n"))]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_step_without_a_runner_temp_says_so(#[case] action: Option<&str>) {
+    let repo = TestRepo::new().unwrap();
+    let setup = match action {
+        Some(action) => {
+            repo.write_file(".github/actions/x/action.yml", action)
+                .unwrap();
+            SetupRecipe::from_local_action("x", ".github/actions/x", &[])
+                .unwrap()
+        }
+        None => SetupRecipe::from_steps_yaml("x", "- run: \"true\"\n"),
+    };
+    let mut contexts = SceneBuilder::from_repo(&repo).build_contexts().unwrap();
+    contexts.runner.temp = None;
+    let running = TestRepo::start_setups_with(vec![setup], &["x"], contexts);
+    let waited = running.wait_for(&pick_caps(&["x"])).await;
+    let reason = waited.unwrap_err().reason;
+    assert!(reason.contains("RUNNER_TEMP isn't set"), "{reason}");
 }
 
 #[rstest]

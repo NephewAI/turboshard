@@ -11,7 +11,6 @@ mod runner_context;
 use crate::SetupError;
 use crate::fetch::ZipballSource;
 use secrecy::SecretString;
-use serde::Serialize;
 use serde_json::Value;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -50,10 +49,6 @@ pub struct SetupContexts {
     pub(super) sink: LogSink,
     /// The `github-token` of the run step, which `github.token` reads.
     pub(super) token: Option<SecretString>,
-    /// The directory where steps run.
-    pub(super) workspace: PathBuf,
-    /// The directory where steps keep their files.
-    pub(super) temp: PathBuf,
     /// The Node helper that evaluates expressions, if any.
     pub(super) expressions: Option<ExpressionHelper>,
 }
@@ -61,7 +56,7 @@ pub struct SetupContexts {
 impl fmt::Debug for SetupContexts {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         out.debug_struct("SetupContexts")
-            .field("workspace", &self.workspace)
+            .field("workspace", &self.run.workspace)
             .finish_non_exhaustive()
     }
 }
@@ -70,31 +65,26 @@ impl SetupContexts {
     /// # Setup Contexts Constructor
     ///
     /// Creates the contexts of a shard from the environment of the run step. It
-    /// reads the event file named by the run, when there is one.
+    /// reads the event file named by the run, when there is one. Steps run in
+    /// the run's workspace and keep their files in the runner's temp
+    /// directory.
     pub fn new(
         run: RunContext,
         runner: RunnerContext,
         env: BaseEnv,
-        matrix: &impl Serialize,
-        (workspace, temp): (PathBuf, PathBuf),
+        matrix: Value,
     ) -> Result<Self, SetupError> {
         let event = run.read_event()?;
         Ok(Self {
             run,
             runner,
             env,
-            matrix: serde_json::to_value(matrix).map_err(|error| {
-                SetupError::BadMatrixEntry {
-                    reason: error.to_string(),
-                }
-            })?,
+            matrix,
             event,
             summary: None,
             zipballs: None,
             token: None,
             sink: LogSink::from(io::stdout()),
-            workspace,
-            temp,
             expressions: None,
         })
     }

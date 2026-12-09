@@ -56,7 +56,7 @@ impl SetupRun {
         ExprContext {
             contexts: values,
             status,
-            workspace: contexts.workspace.clone(),
+            workspace: contexts.run.workspace.clone(),
             client: Arc::clone(&self.shared.expressions),
         }
     }

@@ -105,8 +105,7 @@ impl<'r> SceneBuilder<'r> {
             self.run.clone(),
             runner,
             env,
-            &serde_json::json!({"name": "test 1/1"}),
-            (self.repo.work_dir(), dir.join("temp")),
+            serde_json::json!({"name": "test 1/1"}),
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())

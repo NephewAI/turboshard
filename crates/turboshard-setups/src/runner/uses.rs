@@ -81,7 +81,7 @@ impl UsesStep<'_> {
     ) -> Result<PathBuf, SetupError> {
         let contexts = &run.shared.contexts;
         Ok(match target {
-            ActionTarget::Local(path) => contexts.workspace.join(path),
+            ActionTarget::Local(path) => contexts.run.workspace.join(path),
             ActionTarget::Remote { slug, path, at } => {
                 let remote = RemoteAction {
                     slug: slug.clone(),

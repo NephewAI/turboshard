@@ -1,4 +1,4 @@
-//! This module checks that a local action that cannot run says why when it runs.
+//! This module checks that a local action that cannot run says why.
 
 use rstest::rstest;
 

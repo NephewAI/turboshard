@@ -82,8 +82,7 @@ impl<'a> ShardRun<'a> {
             environment.run.clone(),
             environment.runner.clone(),
             environment.base_env(),
-            self.shard_entry(),
-            (self.workspace.root.clone(), self.workspace.temp.clone()),
+            serde_json::to_value(self.shard_entry())?,
         )?;
         if let Some(helper) = environment.expressions.clone() {
             contexts = contexts.with_expressions(helper);
