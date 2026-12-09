@@ -14,7 +14,7 @@ use crate::SetupRecipe;
 )]
 #[case::python(
     Some("name: x\nruns:\n  using: python\n  main: x\n"),
-    "runs `python`"
+    "'using: python' is not supported"
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_local_action_that_cannot_run_says_why(
@@ -33,4 +33,28 @@ async fn a_local_action_that_cannot_run_says_why(
     let waited = running.wait_for(&pick_caps(&["act"])).await;
     let reason = waited.unwrap_err().reason;
     assert!(reason.contains(failure), "{reason}");
+}
+
+#[rstest]
+#[case::node12("node12")]
+#[case::node16("node16")]
+#[case::node20("node20")]
+#[case::node24("node24")]
+#[case::any_letter_case("Node24")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_javascript_action_runs_on_every_node_the_runner_accepts(
+    #[case] using: &str,
+) {
+    let repo = TestRepo::new().unwrap();
+    let action = format!("name: x\nruns:\n  using: {using}\n  main: main.js\n");
+    repo.write_file(".github/actions/act/action.yml", &action)
+        .unwrap();
+    repo.write_file(".github/actions/act/main.js", "console.log('NODE ran');")
+        .unwrap();
+    let setup =
+        SetupRecipe::from_local_action("act", ".github/actions/act", &[])
+            .unwrap();
+    let running = repo.start_setups(vec![setup], &["act"]);
+    running.wait_for(&pick_caps(&["act"])).await.unwrap();
+    assert_eq!(repo.printed_lines("NODE "), ["NODE ran"]);
 }

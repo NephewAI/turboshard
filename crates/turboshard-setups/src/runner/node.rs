@@ -2,7 +2,6 @@
 //! and `post` files.
 
 mod post;
-mod runtime;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -22,7 +21,6 @@ use crate::runner::{
 pub use post::{PostOutcome, PostResult};
 
 pub(crate) use post::PostStep;
-pub(crate) use runtime::NodeRuntime;
 
 /// The values that `STATE_*` variables carry from one phase of an action to the
 /// next, by name.

@@ -16,7 +16,9 @@ use crate::check::recipe::ActionTarget;
 use crate::fetch::RemoteAction;
 use crate::fetch::RepoSlug;
 use crate::runner::dir::ActionDir;
-use crate::runner::node::NodeRuntime;
+
+/// The `runs.using` values that name a JavaScript action in the runner.
+const NODE_RUNTIMES: [&str; 4] = ["node12", "node16", "node20", "node24"];
 
 /// A `uses:` step.
 pub(super) struct UsesStep<'a> {
@@ -102,6 +104,14 @@ impl UsesStep<'_> {
         })
     }
 
+    /// Tells whether `using` names a Node runtime that the runner runs, with
+    /// any letter case. The runner runs them all on its newest Node.
+    fn is_node_runtime(using: &str) -> bool {
+        NODE_RUNTIMES
+            .iter()
+            .any(|name| using.eq_ignore_ascii_case(name))
+    }
+
     /// Runs an action by its kind: composite, JavaScript or Docker.
     async fn dispatch_action(
         &self,
@@ -121,13 +131,17 @@ impl UsesStep<'_> {
                 };
                 composite.run_composite(run, &inputs).await
             }
-            Runs::JavaScript(js) => match js.using.parse::<NodeRuntime>() {
-                Ok(_) => run.run_node(self.step, js, info, inputs).await,
-                Err(error) => {
-                    Err(InvalidSetupError::Runtime { using: error.using }
-                        .into())
-                }
-            },
+            Runs::JavaScript(js) if Self::is_node_runtime(&js.using) => {
+                run.run_node(self.step, js, info, inputs).await
+            }
+            Runs::JavaScript(js) => Err(InvalidSetupError::Unsupported {
+                reason: format!(
+                    "'using: {}' is not supported, use 'docker', 'node12', \
+                     'node16', 'node20' or 'node24' instead.",
+                    js.using
+                ),
+            }
+            .into()),
             Runs::Docker(_) => {
                 Err(InvalidSetupError::Docker { action: named }.into())
             }

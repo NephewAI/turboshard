@@ -89,14 +89,6 @@ pub enum InvalidSetupError {
         /// The location or the image of the action.
         action: String,
     },
-    /// The action is neither a composite nor a JavaScript action.
-    #[error(
-        "the action runs `{using}`, but only composite and node actions run"
-    )]
-    Runtime {
-        /// The `using` value of the action.
-        using: String,
-    },
     /// A `uses` value is not one that `run` can run from here.
     #[error(transparent)]
     Reference(#[from] ActionRefError),

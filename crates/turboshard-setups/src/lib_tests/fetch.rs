@@ -171,7 +171,7 @@ async fn a_composite_remote_action_runs_its_nested_remote_action_once() {
 #[case::python(
     "name: x\nruns:\n  using: python\n  main: x\n",
     zipballs_and_cache,
-    "runs `python`",
+    "'using: python' is not supported",
     1
 )]
 #[case::escaping(
