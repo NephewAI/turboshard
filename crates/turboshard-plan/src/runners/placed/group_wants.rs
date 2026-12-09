@@ -65,7 +65,7 @@ impl GroupLoad {
 
 impl ShardPlacer<'_> {
     /// Returns the best pool for the group, which is the highest-precedence
-    /// pool any of its classes may use.
+    /// pool any of its classes may use. Each class lists its pools best first.
     fn best_pool(&self, group: &JobGroup) -> Option<&RunnerPool> {
         let own = self.classes.iter().filter(|class| class.group == *group);
         let order = |a: &usize, b: &usize| {
@@ -73,7 +73,7 @@ impl ShardPlacer<'_> {
             let by = x.zip(y).map(|(x, y)| x.compare_precedence(y));
             by.unwrap_or(Ordering::Equal).then(a.cmp(b))
         };
-        let best = own.flat_map(|class| &class.pools).copied().min_by(order);
+        let best = own.filter_map(|class| class.pools.first()).copied().min_by(order);
         best.and_then(|at| self.pools.get(at))
     }
 
