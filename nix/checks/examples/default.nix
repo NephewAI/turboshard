@@ -634,7 +634,7 @@
           }
         );
 
-        # One test fails, so turboshard's gate must fail and name the task.
+        # One test fails, so the shard names the task and the gate fails.
         example-orbit-failing = mkExample (
           orbit
           // {
@@ -648,7 +648,7 @@
               }
             ];
             expect = orbitTasks ++ [
-              "${gate}❗ +::error title=Failed task::@orbit/core#test"
+              "::error title=Failed task::@orbit/core#test"
               "${gate}❗ +::error::the gate failed"
               "${gate}❌ +Failure - Main nephewai/turboshard@v1"
             ];

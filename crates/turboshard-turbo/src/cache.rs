@@ -1,9 +1,8 @@
-//! The remote cache that turbo's run builder sets up, and the plans and failed
-//! lists that turboshard stores in it.
+//! The remote cache that turbo's run builder sets up, and the plans that
+//! turboshard stores in it.
 
 mod artifact;
 mod batched;
-mod failed;
 mod hash;
 mod key;
 mod lookup;
@@ -12,7 +11,6 @@ mod mock;
 mod remote;
 mod stored;
 
-pub use failed::FailedRecord;
 pub use key::RunKey;
 pub use lookup::CacheLookup;
 #[cfg(feature = "mock")]

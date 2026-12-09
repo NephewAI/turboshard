@@ -1,15 +1,13 @@
-//! The gate's failure summary and newer-run lookup.
+//! The gate's newer-run lookup.
 
 pub(crate) mod helpers;
 
 use rstest::rstest;
-use turboshard_plan::{RunId, ShardName};
+use turboshard_plan::RunId;
 use turboshard_setups::RunContext;
-use turboshard_setups::protocol::{EntryFile, NameComparison, RunnerProtocol};
 
-use self::helpers::{FailedList, GateStep};
+use self::helpers::GateStep;
 use super::same_workflow::SameWorkflow;
-use super::{TaskFailure, WhyFailed};
 use crate::commands::commands_tests::helpers::run_case_on_runtime;
 use crate::commands::gate::JobCount;
 use crate::commands::gate::job_results::{JobResult, JobResults};
@@ -17,68 +15,6 @@ use crate::commands::gate::verdict::{GateVerdict, NewerRun};
 use crate::environment::ProcessEnvironment;
 use crate::github::NewestRuns;
 use crate::lib_tests::helpers::hosted_step_variables;
-
-const SOME_FAILED: FailedList =
-    Some(&[("p0#check", "boom"), ("p1#build", "a | b")]);
-const EMPTY_LIST: FailedList = Some(&[]);
-const ONE_FAILED: FailedList = Some(&[("p2#check", "")]);
-const THIRD_FAILED: FailedList = Some(&[("p3#lint", "x")]);
-
-#[rstest]
-#[case::plan_never_stored("not_planned", false, &[SOME_FAILED])]
-#[case::no_shards("no_shards", true, &[])]
-#[case::shard_stored_no_list("no_list", true, &[None])]
-#[case::shard_stored_empty_list("empty_list", true, &[EMPTY_LIST])]
-#[case::one_failed_shard("one_shard", true, &[SOME_FAILED])]
-#[case::some_shards_stored_nothing("mixed", true, &[None, SOME_FAILED, None])]
-#[case::three_shards_of_each_shape(
-    "three_shards", true, &[SOME_FAILED, ONE_FAILED, THIRD_FAILED]
-)]
-fn the_failure_summary_names_exactly_the_stored_failed_tasks(
-    #[case] name: &str,
-    #[case] planned: bool,
-    #[case] shards: &[FailedList],
-) {
-    let step = GateStep::open();
-    step.store_run(planned, shards);
-    let environment = step.environment(&[]);
-    let why = run_case_on_runtime(environment.explain_failed_run());
-    let why = why.unwrap().expect("the failures are explained");
-    let outputs: EntryFile = step.read_file("output").parse().unwrap();
-    let latest = outputs.latest_values(NameComparison::IgnoreCase);
-    let failed = latest.get("failed").map(ToString::to_string);
-    let summary = step.read_file("summary");
-    insta::assert_snapshot!(
-        name,
-        format!("{summary}\nfailed output: {failed:?}\n{}", why.0.len())
-    );
-}
-
-#[rstest]
-#[case::none("none", &[])]
-#[case::with_an_error("error", &[("p#check", "boom")])]
-#[case::without_an_error("no_error", &[("p#check", "")])]
-#[case::odd_characters(
-    "odd",
-    &[("a#b", "line\nbreak 100% ::notice::"), ("c#d", "x")]
-)]
-fn every_failed_task_is_one_annotation_naming_it_and_its_first_error(
-    #[case] name: &str,
-    #[case] failed: &[(&str, &str)],
-) {
-    let whys = failed.iter().map(|(task, error)| TaskFailure {
-        task: task.parse().unwrap(),
-        shard: ShardName::from("s0"),
-        runner: String::from("pool · ubuntu"),
-        error: (*error).to_owned(),
-    });
-    let mut protocol =
-        RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    WhyFailed(whys.collect())
-        .publish_summary(&mut protocol)
-        .unwrap();
-    insta::assert_snapshot!(name, String::from_utf8_lossy(&protocol.log));
-}
 
 #[rstest]
 #[case::no_runs(&[], 3, NewerRun::Absent)]

@@ -5,7 +5,6 @@ use turboshard_plan::{MatrixEntry, TaskHash};
 
 use super::hash_mismatch::HashMismatch;
 use crate::TurboError;
-use crate::cache::FailedRecord;
 use crate::shard::{RunSummary, SummaryTask};
 
 /// # Shard Run Outcome
@@ -59,21 +58,6 @@ impl ShardOutcome {
             plan: short(plan),
             turbo: short(turbo),
         })
-    }
-
-    /// # Failed Records
-    ///
-    /// Returns the failed list that `put_failed` stores, with one record per
-    /// failed task.
-    #[must_use]
-    pub fn failed_records(&self) -> Vec<FailedRecord> {
-        self.failed
-            .iter()
-            .map(|task| FailedRecord {
-                task: task.task_id.clone(),
-                error: task.error_line(),
-            })
-            .collect()
     }
 }
 

@@ -44,3 +44,6 @@ impl FailedTasks {
         protocol.set_output(ActionOutput::Failed, &ids)
     }
 }
+
+#[cfg(test)]
+mod failed_tests;

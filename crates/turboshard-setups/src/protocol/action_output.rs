@@ -75,7 +75,7 @@ impl ActionOutput {
                  run fails"
             }
             Self::Failed => {
-                "run and gate: ids of the tasks that failed, space-separated"
+                "run: ids of the tasks that failed, space-separated"
             }
             Self::Bin => "install: path of the turboshard binary",
         }

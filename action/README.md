@@ -96,8 +96,6 @@ jobs:
 | `pass`        | Passes with this message, without judging the jobs     |
 | `fail`        | Fails with this message; wins over `pass`              |
 
-`gate` outputs `failed`, the ids of the tasks that failed, space-separated.
-
 ### install
 
 No inputs. It outputs `bin`, the path of the binary.

@@ -1,29 +1,16 @@
-//! A gate step against the mock GitHub and the mock turbo cache.
+//! A gate step against the mock GitHub.
 
-use std::collections::BTreeMap;
-use std::fs;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use httpmock::{Method, Mock};
 use serde_json::{Value, json};
 use tempfile::TempDir;
-use turboshard_plan::{
-    Label, MatrixEntry, PoolName, Rendered, RenderedRunsOn, RunAttempt, RunId,
-    ShardName,
-};
-use turboshard_turbo::{FailedRecord, RemoteCache, RunKey, TurboSettings};
+use turboshard_plan::{RunAttempt, RunId};
+use turboshard_turbo::RunKey;
 
-use crate::commands::StoredPlan;
-use crate::commands::commands_tests::helpers::{
-    build_matrix_entry, run_case_on_runtime,
-};
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::hosted_step_variables;
 use crate::lib_tests::helpers::mock_github::MockGithub;
-
-/// The failed list of a shard: `None` when the shard stored none, else the
-/// task and first error of each failed task.
-pub(crate) type FailedList = Option<&'static [(&'static str, &'static str)]>;
 
 /// The number of runs that this process stored.
 static RUNS: AtomicU64 = AtomicU64::new(1);
@@ -79,45 +66,6 @@ impl GateStep {
             .expect("the step variables are complete")
     }
 
-    /// Reads what the step wrote to one of the runner's files.
-    pub(crate) fn read_file(&self, name: &str) -> String {
-        fs::read_to_string(self.dir.path().join(name)).unwrap_or_default()
-    }
-
-    /// Stores the run's plan, when `planned`, and the failed list of each
-    /// shard, as the plan and run jobs do.
-    pub(crate) fn store_run(&self, planned: bool, shards: &[FailedList]) {
-        let entries: Vec<MatrixEntry> =
-            (0..shards.len()).map(planned_shard).collect();
-        let plan = StoredPlan {
-            shards: entries.clone(),
-            ..StoredPlan::default()
-        };
-        let settings: TurboSettings =
-            self.case.turbo_team_values().into_iter().collect();
-        let staging = self.dir.path().to_path_buf();
-        let stored = async {
-            let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
-            if planned {
-                cache.put_plan(&self.key, &plan).await?;
-            }
-            for (entry, list) in entries.iter().zip(shards) {
-                let records = list.iter().flat_map(|tasks| tasks.iter());
-                let records: Vec<FailedRecord> = records
-                    .map(|(task, error)| FailedRecord {
-                        task: task.parse().expect("a task id"),
-                        error: (*error).to_owned(),
-                    })
-                    .collect();
-                if list.is_some() {
-                    cache.put_failed(&self.key, &entry.name, &records).await?;
-                }
-            }
-            Ok::<(), eyre::Report>(cache.finish_uploads().await?)
-        };
-        run_case_on_runtime(stored).unwrap().unwrap();
-    }
-
     /// Answers the listing of this repository's runs with the given run ids,
     /// for the branch `feat` and the event `pull_request` only.
     pub(crate) fn serve_listing(&self, ids: &[u64]) -> Mock<'static> {
@@ -163,25 +111,5 @@ impl GateStep {
             ("GITHUB_REF_NAME", "7/merge".to_owned()),
             ("GITHUB_RUN_ID", this.to_string()),
         ]
-    }
-}
-
-/// Builds shard `at` of a stored plan, whose `runs-on` takes each of the three
-/// shapes in turn.
-fn planned_shard(at: usize) -> MatrixEntry {
-    let label = |text: &str| Label::from(text);
-    let runs_on = match at % 3 {
-        0 => RenderedRunsOn::Label(Rendered::from("ubuntu")),
-        1 => RenderedRunsOn::Labels(vec![label("a"), label("b")]),
-        _ => RenderedRunsOn::Group {
-            group: label("g"),
-            labels: vec![label("c")],
-        },
-    };
-    MatrixEntry {
-        name: ShardName::from(format!("s{at}")),
-        pool: PoolName::from(format!("pool{at}")),
-        runs_on,
-        ..build_matrix_entry(Vec::new(), BTreeMap::new())
     }
 }

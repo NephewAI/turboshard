@@ -2,7 +2,7 @@
 //! it.
 
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{RunAttempt, RunId, ShardName};
+use turboshard_plan::{RunAttempt, RunId};
 
 use super::hash::hash_parts;
 
@@ -31,20 +31,6 @@ impl RunKey {
             self.repository.as_str(),
             &self.run.0.to_string(),
             &self.attempt.0.to_string(),
-        ])
-    }
-
-    /// # Failed List Artifact Hash
-    ///
-    /// Derives the hash that one shard's failed task list is stored under.
-    #[must_use]
-    pub fn derive_failed_hash(&self, shard: &ShardName) -> String {
-        hash_parts(&[
-            "failed",
-            self.repository.as_str(),
-            &self.run.0.to_string(),
-            &self.attempt.0.to_string(),
-            &shard.to_string(),
         ])
     }
 }

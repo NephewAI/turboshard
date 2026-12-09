@@ -51,3 +51,6 @@ impl TryFrom<&ProcessEnvironment> for CheckoutWorkspace {
         })
     }
 }
+
+#[cfg(test)]
+mod checkout_workspace_tests;

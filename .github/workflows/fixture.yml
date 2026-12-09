@@ -53,8 +53,6 @@ jobs:
     needs: [plan, shard]
     if: always()
     runs-on: starsling-ubuntu-26.04
-    outputs:
-      failed: ${{ steps.gate.outputs.failed }}
     steps:
       - uses: actions/checkout@v7.0.1
         with: { path: src, sparse-checkout: .github }
@@ -68,7 +66,7 @@ jobs:
           results: ${{ toJSON(needs.*.result) }}
           plan-result: ${{ needs.plan.result }}
 
-  # fails unless the gate passed with no failed task and the mac group is right
+  # fails unless the gate passed and the mac group is right
   expect:
     needs: [plan, gate]
     if: always()
@@ -78,11 +76,9 @@ jobs:
         with: { path: src, sparse-checkout: tests/fixtures }
       - env:
           GATE: ${{ needs.gate.result }}
-          FAILED: ${{ needs.gate.outputs.failed }}
           MATRICES: ${{ needs.plan.outputs.matrices }}
         run: |
           test "$GATE" = success
-          test -z "$FAILED"
           # the tasks tagged needs:macos, and only those, are in the mac group
           jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
             '[.mac[].tasks | keys[]] | sort == ($want[0] | sort)' \

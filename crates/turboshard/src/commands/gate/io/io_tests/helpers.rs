@@ -2,4 +2,4 @@
 
 mod gate_step;
 
-pub(crate) use gate_step::{FailedList, GateStep};
+pub(crate) use gate_step::GateStep;

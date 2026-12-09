@@ -6,7 +6,7 @@ mod lookups;
 mod stores;
 
 use bolero::check;
-use turboshard_plan::{CacheState, RunAttempt, RunId, ShardName};
+use turboshard_plan::{CacheState, RunAttempt, RunId};
 
 use super::{CacheLookup, RunKey};
 
@@ -23,26 +23,19 @@ fn a_lookup_reads_as_hit_or_miss_for_the_plan() {
 }
 
 #[test]
-fn artifact_hashes_are_sixteen_hex_characters_and_plan_differs_from_failed() {
-    check!()
-        .with_type::<(RunKey, ShardName)>()
-        .for_each(|(key, shard)| {
-            let hashes =
-                [key.derive_plan_hash(), key.derive_failed_hash(shard)];
-            let hex = |hash: &String| {
-                let text = hash.as_str();
-                text.len() == 16 && text.chars().all(|c| c.is_ascii_hexdigit())
-            };
-            assert!(hashes.iter().all(hex));
-            assert_ne!(hashes[0], hashes[1]);
-        });
+fn artifact_hashes_are_sixteen_hex_characters() {
+    check!().with_type::<RunKey>().for_each(|key| {
+        let hash = key.derive_plan_hash();
+        assert_eq!(hash.len(), 16);
+        assert!(hash.chars().all(|c| c.is_ascii_hexdigit()));
+    });
 }
 
 #[test]
-fn the_hash_changes_with_the_run_attempt_and_shard_only() {
+fn the_hash_changes_with_the_run_and_attempt() {
     check!()
-        .with_type::<(RunKey, RunId, ShardName, ShardName)>()
-        .for_each(|(key, run, shard, other_shard)| {
+        .with_type::<(RunKey, RunId)>()
+        .for_each(|(key, run)| {
             let moved = RunKey {
                 run: *run,
                 ..key.clone()
@@ -57,8 +50,5 @@ fn the_hash_changes_with_the_run_attempt_and_shard_only() {
                 ..key.clone()
             };
             assert_ne!(later.derive_plan_hash(), key.derive_plan_hash());
-            let same = key.derive_failed_hash(other_shard)
-                == key.derive_failed_hash(shard);
-            assert_eq!(same, other_shard == shard);
         });
 }

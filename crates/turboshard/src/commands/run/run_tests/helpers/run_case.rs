@@ -9,12 +9,12 @@ use std::time::Duration;
 use httpmock::{Method, Mock};
 use tempfile::TempDir;
 use turboshard_plan::{
-    CacheForce, CapFlag, CapName, MatrixEntry, MatrixTask, RunAttempt, RunId,
-    TaskKey,
+    CacheForce, CapFlag, CapName, MatrixEntry, MatrixTask, TaskKey,
 };
+use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
     AbsoluteSystemPathBuf, GraphWalk, LoadOptions, PackageManagerCheck,
-    RemoteCache, RunKey, TaskGraph, TurboSettings,
+    TaskGraph, TurboSettings,
 };
 
 use crate::commands::commands_tests::helpers::{
@@ -310,27 +310,18 @@ impl RunCase {
         run_case_on_runtime(shard).expect("the runtime runs")
     }
 
-    /// Reads back the tasks that the shard of `entry` stored as failed, if it
-    /// stored a list.
-    pub(crate) fn stored_failures(
-        &self,
-        entry: &MatrixEntry,
-    ) -> Option<BTreeSet<TaskKey>> {
-        let key = RunKey {
-            repository: self.mock.repository_name(),
-            run: RunId(self.run_number()),
-            attempt: RunAttempt(1),
-        };
-        let staging = self.clone.path().join("read-back");
-        fs::create_dir_all(&staging).expect("a staging directory");
-        let settings = self.turbo_settings();
-        let list = run_case_on_runtime(async {
-            let cache = RemoteCache::connect_remote_cache(&settings, staging)?;
-            cache.read_failed(&key, &entry.name).await
-        })
-        .expect("the runtime runs")
-        .expect("the cache answers");
-        list.map(|records| records.into_iter().map(|r| r.task).collect())
+    /// Reads the tasks that the shard named in its `failed` output.
+    pub(crate) fn reported_failures(&self) -> BTreeSet<TaskKey> {
+        let path = self.checkout_root().with_file_name("output");
+        let text = fs::read_to_string(path).unwrap_or_default();
+        let outputs: EntryFile = text.parse().expect("an output file");
+        let latest = outputs.latest_values(NameComparison::IgnoreCase);
+        let failed = latest.get("failed").map(ToString::to_string);
+        failed
+            .unwrap_or_default()
+            .split_whitespace()
+            .map(|id| id.parse().expect("a task id"))
+            .collect()
     }
 
     /// Answers the cancel request of the run as `answer` says.

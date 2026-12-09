@@ -57,15 +57,6 @@ async fn a_shard_reports_exactly_the_tasks_that_fail(
         ran.failed.iter().map(|task| task.task_id.clone()).collect();
     assert_eq!(failed, expected);
     assert_eq!(ran.exit == ShardExit::Passed, expected.is_empty());
-    let records = ran.failed_records();
-    let recorded: BTreeSet<_> =
-        records.iter().map(|record| record.task.clone()).collect();
-    assert_eq!(recorded, expected);
-    let errors = ran.failed.iter().map(|task| {
-        let run = task.execution.as_ref();
-        run.and_then(|run| run.error.clone()).unwrap_or_default()
-    });
-    assert!(errors.eq(records.iter().map(|record| record.error.clone())));
 }
 
 #[rstest]

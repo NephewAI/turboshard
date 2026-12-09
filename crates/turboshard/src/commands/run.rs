@@ -10,7 +10,6 @@ pub(crate) mod shard;
 
 pub use self::failed::FailedTasks;
 pub use self::log::RunLog;
-pub use self::markdown_table::{MarkdownTable, TableCell};
 pub(super) use self::shard::ShardRun;
 
 #[cfg(test)]

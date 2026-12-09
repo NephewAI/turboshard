@@ -12,7 +12,6 @@ use self::helpers::{
     RunCase, RunEvent,
 };
 use crate::commands::run::shard::ShardVerdict;
-use crate::lib_tests::helpers::CaptureBuffer;
 use CancelAnswer::{Accepted, Done, Refused};
 use RunEvent::{Listed, Unlisted};
 
@@ -24,7 +23,7 @@ use RunEvent::{Listed, Unlisted};
 #[case::a_pull_request_is_cancelled(&[FAIL], &[0], Listed, Accepted)]
 #[case::github_refuses_the_cancel(&[FAIL], &[0], Listed, Refused)]
 #[case::the_run_is_already_done(&[FAIL], &[0], Listed, Done)]
-fn a_failing_shard_exits_1_cancels_a_listed_event_and_stores_its_failures(
+fn a_failing_shard_exits_1_and_cancels_a_listed_event(
     #[case] packages: &[Package],
     #[case] failing: &[usize],
     #[case] event: RunEvent,
@@ -42,34 +41,6 @@ fn a_failing_shard_exits_1_cancels_a_listed_event_and_stores_its_failures(
     assert_eq!(ran.expect("the shard ends"), verdict);
     let listed = event == Listed && !failing.is_empty();
     assert_eq!(cancel.calls(), usize::from(listed));
-    let stored = (!failing.is_empty()).then(|| case.tasks(failing));
-    assert_eq!(case.stored_failures(&entry), stored);
-}
-
-#[rstest]
-#[case::a_pull_request(Listed)]
-#[case::a_push(Unlisted)]
-fn a_failed_list_the_cache_refuses_is_warned_about_and_the_shard_still_fails(
-    #[case] event: RunEvent,
-) {
-    let case = RunCase::open(&[FAIL]);
-    let entry = case.entry(&[]);
-    let temp = case.checkout_root().with_file_name("runner-temp");
-    fs::create_dir_all(temp.join(".turbo")).unwrap();
-    fs::write(temp.join(".turbo/turboshard"), "a file").unwrap();
-    let cancel = case.serve_cancel(Accepted);
-    let capture = CaptureBuffer::default();
-    let subscriber = tracing_subscriber::fmt()
-        .with_writer(capture.clone())
-        .with_ansi(false)
-        .finish();
-    let ran = tracing::subscriber::with_default(subscriber, || {
-        case.run_event(&entry, event)
-    });
-    assert_eq!(ran.expect("the shard ends"), ShardVerdict::Failed);
-    let log = capture.written_text();
-    assert!(log.contains("couldn't store the failed list"), "{log}");
-    assert_eq!(cancel.calls(), usize::from(event == Listed));
 }
 
 #[rstest]
@@ -119,7 +90,7 @@ fn a_failed_setup_fails_only_the_tasks_that_need_it_unless_the_pool_has_it(
         ShardVerdict::Failed
     };
     assert_eq!(ran.expect("the shard ends"), verdict);
-    let stored = case.stored_failures(&entry).unwrap_or_default();
+    let stored = case.reported_failures();
     assert_eq!(stored, case.tasks(failing));
 }
 

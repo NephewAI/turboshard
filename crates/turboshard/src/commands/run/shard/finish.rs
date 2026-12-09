@@ -1,5 +1,5 @@
-//! The steps after the tasks ran: the report, the stored failed list, the
-//! optional cancel and the exit verdict.
+//! The steps after the tasks ran: the report, the optional cancel and the exit
+//! verdict.
 
 use std::io::Write;
 
@@ -15,8 +15,8 @@ use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
-    /// Reports to the runner, stores the failed list, cancels the run if the
-    /// config asks, and judges the outcome.
+    /// Reports to the runner, cancels the run if the config asks, and judges
+    /// the outcome.
     pub(super) async fn finish_shard<W: Write>(
         &self,
         outcome: &ShardOutcome,
@@ -29,9 +29,6 @@ impl ShardRun<'_> {
         let outputs = setups.step_outputs().await;
         self.publish_report(outcome, settled, &timings, &outputs)
             .wrap_err("couldn't report to the runner")?;
-        self.store_failed(outcome)
-            .await
-            .wrap_err("couldn't store the failed tasks")?;
         let setup = usize::from(settled.setup.is_some());
         let failures = outcome.failed.len().saturating_add(setup);
         let cancelling = if failures > 0 {

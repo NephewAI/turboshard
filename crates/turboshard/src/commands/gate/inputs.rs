@@ -33,23 +33,14 @@ pub struct GateInputs {
 impl GateInputs {
     /// # Judge Run
     ///
-    /// Decides the run's verdict, asking the cache or GitHub when the verdict
-    /// needs it. It explains any failed job in the log and returns an error
-    /// unless the verdict passes.
+    /// Decides the run's verdict, asking GitHub when the verdict needs it, and
+    /// returns an error unless the verdict passes.
     pub async fn judge_run(
         &self,
         environment: &ProcessEnvironment,
     ) -> eyre::Result<()> {
         let verdict =
             self.decide_verdict(|| environment.find_newer_run()).await?;
-        if matches!(verdict, GateVerdict::JobsFailed(_)) {
-            let explained = environment.explain_failed_run().await;
-            explained
-                .inspect_err(|error| {
-                    tracing::warn!(%error, "couldn't tell why the run failed");
-                })
-                .ok();
-        }
         Ok(verdict.conclude_gate()?)
     }
 

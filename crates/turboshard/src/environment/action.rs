@@ -56,7 +56,7 @@ action_struct! {
     tasks : "plan: planned task count",
     seconds : "plan: planned seconds",
     left : "plan: with defer-to, the matrices to run if the other run fails",
-    failed : "run and gate: ids of the tasks that failed, space-separated",
+    failed : "run: ids of the tasks that failed, space-separated",
     bin : "install: path of the turboshard binary",
 }
 

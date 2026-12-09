@@ -1,12 +1,11 @@
-//! The run of one shard: its tasks, their settlement, the report and the files
-//! the shard stores.
+//! The run of one shard: its tasks, their settlement, the report and its
+//! verdict.
 
 mod execution;
 mod finish;
 mod report;
 mod run;
 mod settlement;
-mod store;
 mod verdict;
 
 pub use self::report::ShardReport;
