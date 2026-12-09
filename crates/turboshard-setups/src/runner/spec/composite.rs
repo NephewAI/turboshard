@@ -1,14 +1,10 @@
 //! This module builds a step spec from a composite action's `steps:`.
 
-use crate::expr::write_condition_text;
 use github_actions_models::action::{
     Step as ActionStep, StepBody as ActionBody,
 };
-use turboshard_config::StepId;
 
-use super::written_text::{
-    write_keyed_texts, write_string_text, write_tolerate_text,
-};
+use super::written_text::{StepFields, write_keyed_texts, write_string_text};
 use super::{StepSpec, StepWork};
 use crate::InvalidSetupError;
 use crate::check::recipe::ActionTarget;
@@ -33,13 +29,13 @@ impl StepSpec {
                 with: write_keyed_texts::<String>(with)?,
             },
         };
-        Ok(Self {
-            id: step.id.as_deref().map(StepId::from),
-            name: step.name.as_deref().map(String::from),
-            condition: step.r#if.as_ref().map(write_condition_text),
-            env: write_keyed_texts(&step.env)?,
-            tolerate: write_tolerate_text(&step.continue_on_error),
-            work,
-        })
+        StepFields {
+            id: step.id.as_deref(),
+            name: step.name.as_deref(),
+            condition: step.r#if.as_ref(),
+            env: &step.env,
+            tolerate: &step.continue_on_error,
+        }
+        .into_spec(work)
     }
 }
