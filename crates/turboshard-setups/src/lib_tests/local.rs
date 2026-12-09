@@ -36,6 +36,27 @@ async fn a_local_action_that_cannot_run_says_why(
 }
 
 #[rstest]
+#[case::the_repository_root("", "")]
+#[case::a_path_that_climbs("../outside", "../outside")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_local_action_runs_from_wherever_the_runner_would_find_it(
+    #[case] uses: &str,
+    #[case] dir: &str,
+) {
+    let repo = TestRepo::new().unwrap();
+    let action = "name: x\nruns:\n  using: node24\n  main: main.js\n";
+    let at =
+        |file: &str| format!("{dir}/{file}").trim_start_matches('/').to_owned();
+    repo.write_file(&at("action.yml"), action).unwrap();
+    repo.write_file(&at("main.js"), "console.log('NODE ran');")
+        .unwrap();
+    let setup = SetupRecipe::from_local_action("act", uses, &[]).unwrap();
+    let running = repo.start_setups(vec![setup], &["act"]);
+    running.wait_for(&pick_caps(&["act"])).await.unwrap();
+    assert_eq!(repo.printed_lines("NODE "), ["NODE ran"]);
+}
+
+#[rstest]
 #[case::node12("node12")]
 #[case::node16("node16")]
 #[case::node20("node20")]

@@ -26,7 +26,8 @@ mod schema;
 /// let local: ActionRef = "$/.github/actions/postgres".parse().unwrap();
 /// assert_eq!(local.to_string(), "$/.github/actions/postgres");
 /// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
-/// assert!("$/../outside".parse::<ActionRef>().is_err());
+/// let root: ActionRef = "$/".parse().unwrap();
+/// assert_eq!(root, ActionRef::Local(String::new()));
 /// ```
 #[derive(
     Debug,
@@ -38,7 +39,8 @@ mod schema;
     serde_with::DeserializeFromStr,
 )]
 pub enum ActionRef {
-    /// An action in a directory of this repository, written `$/path`.
+    /// An action in a directory of this repository, written `$/path`, or the
+    /// repository root when the path is empty.
     Local(#[generator(crate::generated_text::generate_text())] String),
     /// A remote action, written `owner/repo[/path]@sha`.
     Remote {
@@ -64,13 +66,7 @@ impl FromStr for ActionRef {
     fn from_str(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
         if let Some(path) = text.strip_prefix("$/") {
-            return Self::parse_local_path(path).ok_or_else(|| {
-                if path.is_empty() {
-                    ActionRefError::Shape { given: given() }
-                } else {
-                    ActionRefError::Escapes { given: given() }
-                }
-            });
+            return Ok(Self::Local(path.to_owned()));
         }
         if text.starts_with("docker://") {
             return Err(ActionRefError::Docker { given: given() });
@@ -95,13 +91,6 @@ impl ActionRef {
         let path = Path::new(path);
         path.has_root()
             || path.components().any(|part| part == Component::ParentDir)
-    }
-
-    /// Parses a local action path, which must be non-empty and must not leave
-    /// the repository.
-    fn parse_local_path(path: &str) -> Option<Self> {
-        (!path.is_empty() && !Self::is_outside_repository(path))
-            .then(|| Self::Local(path.to_owned()))
     }
 
     /// Parses a remote action reference of the form `owner/repo[/path]@sha`.

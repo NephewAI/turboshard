@@ -28,7 +28,7 @@ pub enum ActionRefError {
         /// The path without its dot.
         rest: String,
     },
-    /// The value is a local path that climbs out of the repository.
+    /// The value is a remote action path that climbs out of its repository.
     #[error(
         "`{given}` leaves the repository; \
          write a path inside it, such as `$/.github/actions/x`"

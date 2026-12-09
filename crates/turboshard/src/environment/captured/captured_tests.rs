@@ -45,7 +45,7 @@ fn a_value_that_does_not_parse_names_its_variable() {
         let accepts: [(&str, TextAcceptor); 3] = [
             ("GITHUB_RUN_ID", |t| t.parse::<u64>().is_ok()),
             ("GITHUB_RUN_ATTEMPT", |t| t.parse::<u32>().is_ok()),
-("TURBOSHARD_LOG", |t| t.parse::<LevelFilter>().is_ok()),
+            ("TURBOSHARD_LOG", |t| t.parse::<LevelFilter>().is_ok()),
         ];
         for (name, valid) in accepts {
             let pairs = [(String::from(name), String::from(text.as_str()))];

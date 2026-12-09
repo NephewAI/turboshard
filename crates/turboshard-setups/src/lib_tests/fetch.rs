@@ -169,9 +169,15 @@ async fn a_composite_remote_action_runs_its_nested_remote_action_once() {
     1
 )]
 #[case::escaping(
-    "name: x\nruns:\n  using: composite\n  steps:\n    - uses: ./../out\n",
+    "name: x\nruns:\n  using: composite\n  steps:\n    - uses: o/r/../out@v1\n",
     zipballs_and_cache,
     "leaves the repository",
+    1
+)]
+#[case::climbing_local(
+    "name: x\nruns:\n  using: composite\n  steps:\n    - uses: ./../out\n",
+    zipballs_and_cache,
+    "has no action.yml",
     1
 )]
 #[case::garbled("runs: [", zipballs_and_cache, "isn't a valid action", 1)]

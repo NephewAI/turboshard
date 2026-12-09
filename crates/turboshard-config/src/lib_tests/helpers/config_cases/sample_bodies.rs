@@ -34,10 +34,6 @@ const MISSPELT_CAPABILITY: &str = concat!(
     "pools:\n  a:\n    runs-on: x\n    has: [linux, brwoser]\n",
 );
 
-/// A config with a local action that has no path after `$/`.
-const BARE_LOCAL: &str =
-    "capabilities:\n  db:\n    steps:\n      - uses: \"$/\"\n";
-
 /// A config with a host capability that sets `setup-seconds`.
 const HOST_WITH_SECONDS: &str =
     "capabilities:\n  kvm: { host: true, setup-seconds: 5 }\n";
@@ -122,8 +118,6 @@ samples! {
     ShellOnUses => SHELL_ON_USES,
     /// A config with a `with` key on a `run` step.
     WithOnRun => WITH_ON_RUN,
-    /// A config with a local action that has no path after `$/`.
-    BareLocal => BARE_LOCAL,
     /// A config with a character that YAML cannot read.
     BadCharacter => "k: @\n",
     /// A config with no `tasks` key.

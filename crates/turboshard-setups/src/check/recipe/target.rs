@@ -10,7 +10,7 @@ use turboshard_config::{ActionRef, ActionRefError};
 /// The place a `uses` points at, whatever its ref.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum ActionTarget {
-    /// A directory of the repository.
+    /// A directory of the repository, empty for the repository root.
     Local(String),
     /// A directory of a remote repository, at a ref.
     Remote {
@@ -34,27 +34,18 @@ impl TryFrom<&Uses> for ActionTarget {
             Uses::Docker(image) => Err(ActionRefError::Docker {
                 given: format!("docker://{}", image.raw()),
             }),
-            Uses::Local(local) => Self::read_local(local),
+            Uses::Local(local) => Ok(Self::read_local(local)),
             Uses::Repository(remote) => Self::read_remote(remote),
         }
     }
 }
 
 impl ActionTarget {
-    /// Reads a local action path, which must stay inside the repository.
-    fn read_local(local: &LocalUses) -> Result<Self, ActionRefError> {
-        let given = || local.raw().to_owned();
-        local
-            .raw()
-            .split_once('/')
-            .map(|(_, path)| path.trim_end_matches('/'))
-            .filter(|path| !path.is_empty())
-            .ok_or_else(|| ActionRefError::Shape { given: given() })
-            .and_then(|path| {
-                (!ActionRef::is_outside_repository(path))
-                    .then(|| Self::Local(path.to_owned()))
-                    .ok_or_else(|| ActionRefError::Escapes { given: given() })
-            })
+    /// Reads a local action path as the runner does: any path after the
+    /// leading `./`, with an empty one naming the repository root.
+    fn read_local(local: &LocalUses) -> Self {
+        let path = local.raw().split_once('/').map_or("", |(_, path)| path);
+        Self::Local(path.trim_end_matches('/').to_owned())
     }
 
     /// Reads a repository action, whose owner, name and ref must all be
