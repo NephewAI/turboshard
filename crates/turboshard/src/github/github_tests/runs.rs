@@ -5,11 +5,11 @@ use camino::Utf8PathBuf;
 use httpmock::Method;
 use rstest::rstest;
 
-use super::helpers::mock_github::{
-    self, ApiCase, make_list_answer, make_run_example,
-};
 use super::{BUILD_FILE, BUILD_RUNS};
 use crate::github::{NewestRuns, RunQuery};
+use crate::lib_tests::helpers::mock_github::{
+    self, MockGithub, make_list_answer, make_run_example,
+};
 
 /// The repository that a listed run's code came from, given this repository's
 /// name, or `None` when it has been deleted.
@@ -39,7 +39,7 @@ async fn only_runs_of_this_repositorys_own_code_are_listed(
     #[case] heads: &[Head],
     #[case] expected: &[u64],
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let own = case.repo_slug().to_string();
     let runs: Vec<_> = (1..)
         .zip(heads)
@@ -66,7 +66,7 @@ async fn paging_stops_once_the_newest_runs_asked_for_are_in_hand(
     #[case] wanted: u8,
     #[case] pages: usize,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let own = case.repo_slug().to_string();
     let mut served = Vec::new();
     for page in 1..=3_u64 {

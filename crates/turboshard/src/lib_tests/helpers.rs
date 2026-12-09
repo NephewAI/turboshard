@@ -1,12 +1,11 @@
 //! The helpers that every module's tests in this crate share.
 
+pub(crate) mod mock_github;
 pub(crate) mod step_variables;
 
 use bolero::{ValueGenerator, one_value_of};
-use httpmock::MockServer;
 use std::future::Future;
 use std::io::{self, Write};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, LazyLock, Mutex, PoisonError};
 pub(crate) use step_variables::GITHUB;
 use tokio::runtime::Runtime;
@@ -46,17 +45,6 @@ impl CaptureBuffer {
     }
 }
 
-/// How many cases have opened in this process.
-static OPENED: AtomicUsize = AtomicUsize::new(0);
-
-/// # Open Case Number
-///
-/// Returns a number that no other case of this process has had, which keeps
-/// the names and path prefixes of concurrent cases apart.
-pub(crate) fn open_case_number() -> usize {
-    OPENED.fetch_add(1, Ordering::Relaxed)
-}
-
 /// The runtime that every case of this process runs on, built on first use.
 static SHARED_RUNTIME: LazyLock<io::Result<Runtime>> =
     LazyLock::new(Runtime::new);
@@ -81,11 +69,6 @@ pub(crate) fn fail_plan_at(lines: usize, pad: usize) -> ConfigError {
     loaded.expect_err("a syntax error")
 }
 
-/// The mock server that the whole process shares, where each case runs under an
-/// owner of its own.
-pub(crate) static MOCK_SERVER: LazyLock<MockServer> =
-    LazyLock::new(MockServer::start);
-
 /// The variables of a GitHub step, where any entry of `more` replaces the
 /// variable of the same name.
 pub(crate) fn hosted_step_variables(
@@ -96,27 +79,6 @@ pub(crate) fn hosted_step_variables(
         .map(|(name, value)| (String::from(*name), String::from(*value)));
     base.chain(more).collect()
 }
-
-/// GitHub's documented example answer for listing an organization's runner
-/// groups.
-pub(crate) const RUNNER_GROUPS: &str =
-    include_str!("../github/fixtures/runner-groups.json");
-
-/// GitHub's documented example answer for listing the runners of a group or a
-/// repository.
-pub(crate) const RUNNERS: &str =
-    include_str!("../github/fixtures/runners.json");
-
-/// GitHub's documented example answer for listing a repository's workflow runs.
-pub(crate) const WORKFLOW_RUNS: &str =
-    include_str!("../github/fixtures/workflow-runs.json");
-
-/// GitHub's documented example answer for getting one workflow run.
-pub(crate) const WORKFLOW_RUN: &str =
-    include_str!("../github/fixtures/workflow-run.json");
-
-/// The token that the run of a case carries unless a test says otherwise.
-pub(crate) const RUN_TOKEN: &str = "run-token";
 
 /// A generator of the five levels that a stderr formatter can show.
 pub(crate) fn generate_log_levels() -> impl ValueGenerator<Output = LevelFilter>

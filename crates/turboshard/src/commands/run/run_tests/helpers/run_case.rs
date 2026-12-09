@@ -18,12 +18,13 @@ use turboshard_turbo::{
 };
 
 use crate::commands::commands_tests::helpers::{
-    MockCase, PnpmRoot, build_matrix_entry, clone_repository, init_and_commit,
+    PnpmRoot, build_matrix_entry, clone_repository, init_and_commit,
     run_case_on_runtime,
 };
 use crate::commands::run::shard::{ShardRun, ShardVerdict};
 use crate::commands::{PlanInputs, RunInputs};
 use crate::environment::{JsonInput, ProcessEnvironment};
+use crate::lib_tests::helpers::mock_github::MockGithub;
 
 /// The config that every workspace carries.
 const CONFIG: &str = r"tasks: [check]
@@ -165,7 +166,7 @@ pub(crate) struct RunCase {
     /// The directory that holds the clone, where shards run.
     clone: TempDir,
     /// The mock case that the workspace and run belong to.
-    mock: MockCase,
+    mock: MockGithub,
     /// The number of packages of the workspace.
     packages: usize,
 }
@@ -173,7 +174,7 @@ pub(crate) struct RunCase {
 impl RunCase {
     /// Writes and commits a workspace of `packages`, then clones it.
     pub(crate) fn open(packages: &[Package]) -> Self {
-        let mock = MockCase::open_mock_case();
+        let mock = MockGithub::open_case();
         let origin = tempfile::tempdir().expect("a temporary directory");
         let shared = PnpmRoot {
             turbo_json: TURBO_JSON,
@@ -344,8 +345,7 @@ impl RunCase {
             CancelAnswer::Refused => 403,
             CancelAnswer::Done => 409,
         };
-        MockCase::github_mock().mock(|when, then| {
-            when.method(Method::POST).path(path);
+        MockGithub::serve_route(Method::POST, &path, |_, then| {
             then.status(status);
         })
     }
@@ -361,7 +361,7 @@ impl RunCase {
         };
         let own = [
             ("GITHUB_REPOSITORY", self.mock.repository_name()),
-            ("GITHUB_API_URL", MockCase::github_mock().base_url()),
+            ("GITHUB_API_URL", MockGithub::base_url()),
             ("GITHUB_RUN_ID", self.run_number().to_string()),
             ("GITHUB_EVENT_NAME", event_name.to_owned()),
         ];

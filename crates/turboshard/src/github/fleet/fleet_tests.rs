@@ -9,8 +9,8 @@ use turboshard_plan::ProbeResult;
 
 use super::{FleetSource, RunnerFleet};
 use crate::github::github_tests::PATIENT;
-use crate::github::github_tests::helpers::mock_github::{
-    self, ApiCase, list_labels, make_list_answer, make_runner_example,
+use crate::lib_tests::helpers::mock_github::{
+    self, MockGithub, list_labels, make_list_answer, make_runner_example,
 };
 
 /// The path of the repository's runner listing, below the repository's path.
@@ -51,7 +51,7 @@ const POOL_B: &str = "token-b";
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn each_fleet_is_probed_with_its_own_token(#[case] fleets: &[FleetRow]) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     for token in [mock_github::TOKEN, POOL_A, POOL_B] {
         let runner = make_runner_example(1, token);
         let runners = make_list_answer("runners", &[runner], 1);
@@ -103,7 +103,7 @@ async fn a_fleet_that_fails_or_outruns_its_deadline_counts_none_free(
     #[case] stall: Option<Duration>,
     #[case] expected: ProbeResult,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let runner = make_runner_example(1, "box");
     let body = make_list_answer("runners", &[runner], 1);
     for path in [case.repo_path(REPO_RUNNERS), case.org_path(GROUPS)] {

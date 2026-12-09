@@ -24,13 +24,14 @@ use turboshard_turbo::{
 use super::outcome::PlanOutcome;
 use super::workspace::PlanWorkspace;
 use crate::commands::commands_tests::helpers::{
-    MockCase, clone_repository, commit_all, run_case_on_runtime,
+    clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
 use crate::commands::{ChosenCommand, PlanInputs};
 use crate::environment::ProcessEnvironment;
+use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{
-    CaptureBuffer, MOCK_SERVER, StoppedBlocks, hosted_step_variables,
+    CaptureBuffer, StoppedBlocks, hosted_step_variables,
 };
 use crate::logging::LoggingSetup;
 
@@ -134,7 +135,7 @@ impl Write for UnwritableWriter {
 impl PlanCase {
     /// Writes the workspace under a new temporary directory and commits it.
     pub(crate) fn open(workspace: &PlanWorkspace) -> Self {
-        let id = MockCase::open_mock_case().0;
+        let id = MockGithub::open_case().0;
         let dir = tempfile::tempdir().expect("make the case directory");
         let case = Self { dir, id };
         fs::create_dir_all(case.checkout_root()).expect("make the checkout");
@@ -182,7 +183,7 @@ impl PlanCase {
                 "GITHUB_WORKSPACE",
                 self.checkout_root().display().to_string(),
             ),
-            ("GITHUB_API_URL", MOCK_SERVER.base_url()),
+            ("GITHUB_API_URL", MockGithub::base_url()),
             (
                 "GITHUB_WORKFLOW_REF",
                 format!(
@@ -196,7 +197,7 @@ impl PlanCase {
             (name.to_owned(), path.display().to_string())
         });
         let fixed = FIXED_VARIABLES.map(|(n, v)| (n.to_owned(), v.to_owned()));
-        let team = MockCase(self.id).turbo_team_values();
+        let team = MockGithub(self.id).turbo_team_values();
         let pairs = own.into_iter().chain(files).chain(fixed).chain(team);
         let pairs = pairs.chain(setup.vars.iter().cloned());
         ProcessEnvironment::from_pairs(hosted_step_variables(pairs))
@@ -285,8 +286,10 @@ impl PlanCase {
     /// Runs every entry in its own clone of the checkout, and each must pass.
     pub(crate) fn run_shards(&self, entries: &[MatrixEntry]) {
         let runtime = tokio::runtime::Runtime::new().expect("a runtime");
-        let settings: TurboSettings =
-            MockCase(self.id).turbo_team_values().into_iter().collect();
+        let settings: TurboSettings = MockGithub(self.id)
+            .turbo_team_values()
+            .into_iter()
+            .collect();
         for entry in entries {
             let clone = tempfile::tempdir().expect("a clone directory");
             let target = clone.path().join("clone");
@@ -365,7 +368,7 @@ impl PlanCase {
 
     /// Opens a cache on the case's team; it needs an async runtime.
     fn stored_cache(&self) -> RemoteCache {
-        let pairs = MockCase(self.id).turbo_team_values();
+        let pairs = MockGithub(self.id).turbo_team_values();
         let staging = self.dir.path().join("stored");
         fs::create_dir_all(&staging).expect("make the staging directory");
         let settings = pairs.into_iter().collect::<TurboSettings>();

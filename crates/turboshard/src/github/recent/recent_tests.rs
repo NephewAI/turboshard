@@ -10,8 +10,8 @@ use serde_json::Value;
 
 use super::RunRef;
 use crate::github::GitHubError;
-use crate::github::github_tests::helpers::mock_github::{
-    self, ApiCase, make_list_answer, make_run_example, set_example_fields,
+use crate::lib_tests::helpers::mock_github::{
+    self, MockGithub, make_list_answer, make_run_example, set_example_fields,
 };
 use turboshard_plan::{RunAttempt, RunId};
 
@@ -77,7 +77,7 @@ const STALLS: Fate = Fate {
 /// Serves the merge queue's listing or the default branch's pushes, with the
 /// runs `listed`.
 async fn serve_listing(
-    case: &ApiCase,
+    case: MockGithub,
     queued: bool,
     fate: Fate,
     listed: &[Value],
@@ -100,7 +100,7 @@ async fn serve_listing(
 }
 
 /// Builds the finished run numbered `id`, last changed at `updated` seconds.
-fn finished_run(case: &ApiCase, id: u64, updated: i64, attempt: u8) -> Value {
+fn finished_run(case: MockGithub, id: u64, updated: i64, attempt: u8) -> Value {
     let own = case.repo_slug().to_string();
     let stamp = Timestamp::from_second(updated).unwrap().to_string();
     let fields = [
@@ -128,14 +128,14 @@ async fn the_newest_three_runs_come_from_both_listings(
     #[case] runs: &[Listed],
     #[case] expected: &[(u64, u32)],
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     for queued in [false, true] {
         let listed: Vec<_> = (1..)
             .zip(runs)
             .filter(|(_, run)| run.queued == queued)
-            .map(|(id, run)| finished_run(&case, id, run.updated, run.attempt))
+            .map(|(id, run)| finished_run(case, id, run.updated, run.attempt))
             .collect();
-        serve_listing(&case, queued, SERVES, &listed).await;
+        serve_listing(case, queued, SERVES, &listed).await;
     }
     let github = case.github_client(mock_github::TOKEN);
     let workflow = Utf8PathBuf::from(WORKFLOW);
@@ -181,12 +181,12 @@ async fn a_listing_that_fails_or_stalls_leaves_the_other_ones_runs(
     #[case] queue: Fate,
     #[case] expected: Result<Vec<u64>, &str>,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     for (queued, fate, first) in [(false, pushes, 1_u64), (true, queue, 3)] {
         let runs: Vec<_> = (first..first.saturating_add(2))
-            .map(|id| finished_run(&case, id, i64::try_from(id).unwrap(), 1))
+            .map(|id| finished_run(case, id, i64::try_from(id).unwrap(), 1))
             .collect();
-        serve_listing(&case, queued, fate, &runs).await;
+        serve_listing(case, queued, fate, &runs).await;
     }
     let github = case.github_client(mock_github::TOKEN);
     let workflow = Utf8PathBuf::from(WORKFLOW);

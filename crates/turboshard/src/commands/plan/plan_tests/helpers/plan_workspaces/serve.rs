@@ -6,9 +6,8 @@ use httpmock::Method;
 use serde_json::{Value, json};
 
 use super::case::{PlanCase, PlanSetup};
-use crate::commands::commands_tests::helpers::MockCase;
-use crate::lib_tests::helpers::{
-    MOCK_SERVER, RUN_TOKEN, RUNNER_GROUPS, RUNNERS,
+use crate::lib_tests::helpers::mock_github::{
+    MockGithub, RUNNER_GROUPS, RUNNERS, TOKEN,
 };
 
 /// A runner as GitHub lists it.
@@ -95,10 +94,9 @@ impl PlanCase {
         let listing = |event: &'static str, listed: Vec<Value>| {
             let body =
                 json!({"total_count": listed.len(), "workflow_runs": listed});
-            MOCK_SERVER.mock(|when, then| {
-                when.method(Method::GET)
-                    .path(self.workflows_path())
-                    .query_param("event", event);
+            let path = self.workflows_path();
+            MockGithub::serve_route(Method::GET, &path, |when, then| {
+                when.query_param("event", event);
                 then.status(200).body(body.to_string());
             });
         };
@@ -110,30 +108,29 @@ impl PlanCase {
     pub(crate) fn serve_run(&self, id: u64) {
         let path =
             format!("/repos/{}/repo/actions/runs/{id}", self.owner_name());
-        MOCK_SERVER.mock(|when, then| {
-            when.method(Method::GET).path(path);
+        MockGithub::serve_route(Method::GET, &path, |_, then| {
             then.status(200).body(self.run_json(id).to_string());
         });
     }
 
     /// Answers every listing of recent runs with `status` after `delay`.
     pub(crate) fn serve_recent_trouble(&self, delay: Duration, status: u16) {
-        MOCK_SERVER.mock(|when, then| {
-            when.method(Method::GET).path(self.workflows_path());
+        let path = self.workflows_path();
+        MockGithub::serve_route(Method::GET, &path, |_, then| {
             then.status(status).delay(delay);
         });
     }
 
     /// Serves the cache's artifact reads after `wait` and gives the API URL.
     pub(crate) fn serve_slow_cache(&self, wait: Duration) -> String {
-        let team = MockCase(self.id).team_id();
-        MOCK_SERVER.mock(|when, then| {
+        let team = MockGithub(self.id).team_id();
+        MockGithub::serve_any(|when, then| {
             when.method(Method::GET)
                 .path_prefix("/v8/artifacts/")
                 .query_param("teamId", team);
             then.status(200).delay(wait);
         });
-        MOCK_SERVER.base_url()
+        MockGithub::base_url()
     }
 
     /// Writes a config with an unlimited pool and one pool per fleet, serves
@@ -151,7 +148,7 @@ impl PlanCase {
         let head = "tasks: [build, test]\npools:\n  box: { runs-on: x }\n";
         self.write(".github/turboshard.yml", &format!("{head}{pools}"));
         for place in [FleetPlace::Repository, FleetPlace::Group] {
-            self.serve_fleet(place, RUN_TOKEN, run);
+            self.serve_fleet(place, TOKEN, run);
         }
         let mut setup = PlanSetup::for_run(5001);
         for (at, fleet) in fleets.iter().enumerate() {
@@ -180,20 +177,16 @@ impl PlanCase {
             }
             FleetPlace::Group => {
                 let groups = format!("/orgs/{owner}/actions/runner-groups");
-                MOCK_SERVER.mock(|when, then| {
-                    when.method(Method::GET)
-                        .path(groups)
-                        .header("authorization", &bearer);
+                MockGithub::serve_route(Method::GET, &groups, |when, then| {
+                    when.header("authorization", &bearer);
                     then.status(200).body(RUNNER_GROUPS);
                 });
                 format!("/orgs/{owner}/actions/runner-groups/1/runners")
             }
         };
         let (status, body, delay) = reply.answer();
-        MOCK_SERVER.mock(|when, then| {
-            when.method(Method::GET)
-                .path(path)
-                .header("authorization", bearer);
+        MockGithub::serve_route(Method::GET, &path, |when, then| {
+            when.header("authorization", bearer);
             then.status(status).body(body).delay(delay);
         });
     }

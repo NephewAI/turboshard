@@ -7,8 +7,8 @@ use httpmock::Method;
 use rstest::rstest;
 use serde_json::Value;
 
-use super::helpers::mock_github::{
-    self, ApiCase, list_labels, make_list_answer, make_runner_example,
+use crate::lib_tests::helpers::mock_github::{
+    self, MockGithub, list_labels, make_list_answer, make_runner_example,
     set_example_fields, take_first_example,
 };
 
@@ -39,7 +39,7 @@ fn example_runner(number: usize) -> Value {
 async fn a_group_name_shared_with_an_enterprise_group_means_the_organizations(
     #[case] listing: &[(u8, bool)],
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let groups: Vec<_> = listing
         .iter()
         .map(|(id, inherited)| example_group(*id, *inherited))
@@ -62,7 +62,7 @@ async fn a_group_name_shared_with_an_enterprise_group_means_the_organizations(
 
 /// Serves ten pages of the repository's runners, where `pages` lists the
 /// runner numbers and the claimed total of each page and the rest are empty.
-async fn serve_runner_pages(case: &ApiCase, pages: &[RunnerPage]) {
+async fn serve_runner_pages(case: MockGithub, pages: &[RunnerPage]) {
     let last_total = pages.last().map_or(0, |(_, total)| *total);
     for page in 1..=10_usize {
         let (numbers, total) = pages
@@ -82,7 +82,7 @@ async fn serve_runner_pages(case: &ApiCase, pages: &[RunnerPage]) {
 }
 
 /// Reads the repository's runners and returns their numbers.
-async fn read_runner_numbers(case: &ApiCase) -> Vec<String> {
+async fn read_runner_numbers(case: MockGithub) -> Vec<String> {
     let github = case.github_client(mock_github::TOKEN);
     list_labels(github.repo_runners().await.unwrap())
 }
@@ -109,14 +109,14 @@ async fn paging_returns_every_runner_once_at_any_page_size(
     #[case] total: usize,
     #[case] expected: usize,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let starts = sizes.iter().scan(0_usize, |next, size| {
         let numbers = *next..next.saturating_add(*size);
         *next = numbers.end;
         Some((numbers, total))
     });
-    serve_runner_pages(&case, &starts.collect::<Vec<_>>()).await;
-    let names = read_runner_numbers(&case).await;
+    serve_runner_pages(case, &starts.collect::<Vec<_>>()).await;
+    let names = read_runner_numbers(case).await;
     assert_eq!(names, first_runner_names(expected));
 }
 
@@ -141,8 +141,8 @@ async fn a_runner_listed_twice_counts_once_whatever_the_totals_say(
     #[case] pages: &[RunnerPage],
     #[case] expected: usize,
 ) {
-    let case = ApiCase::open_case();
-    serve_runner_pages(&case, pages).await;
-    let names = read_runner_numbers(&case).await;
+    let case = MockGithub::open_case();
+    serve_runner_pages(case, pages).await;
+    let names = read_runner_numbers(case).await;
     assert_eq!(names, first_runner_names(expected));
 }

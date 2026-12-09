@@ -1,7 +1,6 @@
 //! The helpers that the tests of the commands share.
 
 mod git_commit;
-mod mock_case;
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -18,7 +17,6 @@ use turboshard_plan::{
 pub(crate) use crate::lib_tests::helpers::CaseError;
 pub(crate) use crate::lib_tests::helpers::run_case_on_runtime;
 pub(crate) use git_commit::{commit_all, init_and_commit};
-pub(crate) use mock_case::MockCase;
 
 /// Clones the repository at `from` into `target`.
 pub(crate) fn clone_repository(from: &Path, target: &Path) -> io::Result<()> {

@@ -3,9 +3,8 @@
 use std::fs;
 use std::path::Path;
 
-use crate::commands::commands_tests::helpers::{
-    MockCase, PnpmRoot, init_and_commit,
-};
+use crate::commands::commands_tests::helpers::{PnpmRoot, init_and_commit};
+use crate::lib_tests::helpers::mock_github::MockGithub;
 
 /// The config that every workspace shares.
 pub(crate) const CONFIG: &str = concat!(
@@ -59,7 +58,7 @@ impl PlanWorkspace {
     /// Writes the workspace under `root` as case `id` and commits it.
     pub(crate) fn write_into(&self, root: &Path, id: usize) {
         let names: Vec<String> = (0..self.0.len())
-            .map(|at| MockCase(id).package_name(at))
+            .map(|at| MockGithub(id).package_name(at))
             .collect();
         let shared = PnpmRoot {
             turbo_json: TURBO_JSON,

@@ -10,8 +10,8 @@ use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RepoZipball, ZipballSource};
 
 use super::PATIENT;
-use super::helpers::mock_github::{self, ApiCase};
 use crate::github::{GitHubClient, GitHubError};
+use crate::lib_tests::helpers::mock_github::{self, MockGithub};
 
 /// What a call that takes a deadline gives back, whose answer does not matter.
 type CallFuture = BoxFuture<'static, Result<(), GitHubError>>;
@@ -24,7 +24,7 @@ const RUN: RunId = RunId(30_433_642);
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_run_is_read_with_our_headers() {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let path = case.repo_path("/actions/runs/30433642");
     case.add_route(Method::GET, &path, |when, then| {
         when.header("user-agent", "octocrab")
@@ -45,7 +45,7 @@ async fn a_run_is_cancelled_with_our_headers_even_when_it_is_cancelled(
     #[case] status: u16,
     #[case] body: &str,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let path = case.repo_path("/actions/runs/30433642/cancel");
     case.add_route(Method::POST, &path, |when, then| {
         when.header("user-agent", "octocrab")
@@ -92,7 +92,7 @@ async fn a_call_that_outruns_its_deadline_is_timed_out(
     #[case] tail: &str,
     #[case] call: Call,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let stall = Duration::from_secs(2);
     let deadline = Duration::from_millis(100);
     let path = case.repo_path(tail);
@@ -119,7 +119,7 @@ async fn a_5xx_or_429_is_retried_three_times_and_every_other_4xx_never(
     #[case] status: u16,
     #[case] tries: usize,
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let path = case.repo_path("/actions/runs/7");
     let refused = case.serve_refusal(Method::GET, &path, status).await;
     let github = case.github_client(mock_github::TOKEN);
@@ -131,7 +131,7 @@ async fn a_5xx_or_429_is_retried_three_times_and_every_other_4xx_never(
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_client_holding_a_token_prints_without_it() {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let shown = format!("{:?}", case.github_client("secret-0f3a-token"));
     assert!(shown.starts_with("GitHub { repo: "));
     assert!(shown.contains(&format!("{:?}", case.repo_slug())));
@@ -146,9 +146,9 @@ async fn the_client_holding_a_token_prints_without_it() {
 async fn the_token_never_follows_a_redirect_to_another_host(
     #[case] archive: &[u8],
 ) {
-    let case = ApiCase::open_case();
+    let case = MockGithub::open_case();
     let bearer = format!("Bearer {}", mock_github::TOKEN);
-    let port = ApiCase::mock_port();
+    let port = MockGithub::mock_port();
     let target = case.other_path("/archive");
     let elsewhere = format!("http://localhost:{port}{target}");
     let redirect = case

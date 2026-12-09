@@ -15,10 +15,11 @@ use turboshard_turbo::{FailedRecord, RemoteCache, RunKey, TurboSettings};
 
 use crate::commands::StoredPlan;
 use crate::commands::commands_tests::helpers::{
-    MockCase, build_matrix_entry, run_case_on_runtime,
+    build_matrix_entry, run_case_on_runtime,
 };
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::hosted_step_variables;
+use crate::lib_tests::helpers::mock_github::MockGithub;
 
 /// The failed list of a shard: `None` when the shard stored none, else the
 /// task and first error of each failed task.
@@ -34,13 +35,13 @@ pub(crate) struct GateStep {
     /// The run that the step belongs to.
     key: RunKey,
     /// The case that the step belongs to.
-    case: MockCase,
+    case: MockGithub,
 }
 
 impl GateStep {
     /// Opens a step of a new run.
     pub(crate) fn open() -> Self {
-        let case = MockCase::open_mock_case();
+        let case = MockGithub::open_case();
         let key = RunKey {
             repository: case.repository_name().as_str().into(),
             run: RunId(RUNS.fetch_add(1, Ordering::Relaxed)),
@@ -135,10 +136,8 @@ impl GateStep {
         };
         let runs: Vec<Value> = ids.iter().map(run).collect();
         let body = json!({ "total_count": ids.len(), "workflow_runs": runs });
-        MockCase::github_mock().mock(|when, then| {
-            when.method(Method::GET)
-                .path(path)
-                .query_param("branch", "feat")
+        MockGithub::serve_route(Method::GET, &path, |when, then| {
+            when.query_param("branch", "feat")
                 .query_param("event", "pull_request");
             then.status(200)
                 .header("content-type", "application/json")
@@ -156,7 +155,7 @@ impl GateStep {
         let workflow =
             format!("{repository}/.github/workflows/ci.yml@refs/pull/7/merge");
         vec![
-            ("GITHUB_API_URL", MockCase::github_mock().base_url()),
+            ("GITHUB_API_URL", MockGithub::base_url()),
             ("INPUT_GITHUB-TOKEN", "token".to_owned()),
             ("GITHUB_WORKFLOW_REF", workflow),
             ("GITHUB_EVENT_NAME", "pull_request".to_owned()),
