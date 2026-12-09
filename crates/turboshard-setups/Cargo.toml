@@ -2,6 +2,7 @@
 actions-rs = { workspace = true }
 bolero-generator = { workspace = true }
 bytes = { workspace = true }
+encoding_rs = { workspace = true }
 futures = { workspace = true }
 github-actions-expressions = { workspace = true }
 secrecy = { workspace = true }

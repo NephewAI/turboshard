@@ -25676,6 +25676,10 @@ rec {
             packageId = "bytes";
           }
           {
+            name = "encoding_rs";
+            packageId = "encoding_rs";
+          }
+          {
             name = "futures";
             packageId = "futures";
           }

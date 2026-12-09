@@ -11,6 +11,7 @@ use std::process::{ExitStatus, Stdio};
 use tokio::process::Command;
 
 use crate::SetupError;
+use crate::decoding::decode_file_text;
 use effects::StepFileTexts;
 
 pub(crate) use effects::StepEffects;
@@ -106,7 +107,7 @@ impl StepFiles {
         let bytes = tokio::fs::read(&path).await.map_err(
             SetupError::from_io_context(format!("read {}", path.display())),
         )?;
-        Ok(String::from_utf8_lossy(&bytes).into_owned())
+        Ok(decode_file_text(&bytes))
     }
 
     /// Reads back what the step wrote, then removes the files.

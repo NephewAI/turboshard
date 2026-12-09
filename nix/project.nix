@@ -65,6 +65,7 @@ _: {
       "bolero"
       "bolero-generator"
       "bytes"
+      "encoding_rs"
       "futures"
       "github-actions-expressions"
       "github-actions-models"

@@ -4,6 +4,7 @@
 
 mod check;
 mod contexts;
+mod decoding;
 mod error;
 mod expr;
 mod fetch;

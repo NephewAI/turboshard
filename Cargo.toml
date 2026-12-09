@@ -58,6 +58,7 @@ turborepo-ui = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo
 turborepo-vercel-api-mock = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-vercel-api-mock" }
 actions-rs = "0.1.2"
 bytes = "1"
+encoding_rs = "0.8"
 ascent = { version = "0.8.1", default-features = false }
 ascent-byods-rels = { version = "0.8.1", default-features = false }
 askama = { version = "0.16.1", default-features = false, features = ["derive", "std"] }

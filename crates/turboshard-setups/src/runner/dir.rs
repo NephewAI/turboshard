@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use github_actions_models::action::Action;
 
 use crate::InvalidSetupError;
+use crate::decoding::decode_file_text;
 
 /// An action's directory together with its parsed metadata.
 #[derive(Debug)]
@@ -26,18 +27,17 @@ impl ActionDir {
             if !file.is_file() {
                 continue;
             }
-            let text = std::fs::read_to_string(&file).map_err(|error| {
+            let bytes = std::fs::read(&file).map_err(|error| {
                 InvalidSetupError::ActionUnreadable {
                     path: file.display().to_string(),
                     reason: error.to_string(),
                 }
             })?;
-            let action = serde_yaml_ng::from_str(&text).map_err(|error| {
-                InvalidSetupError::ActionInvalid {
+            let action = serde_yaml_ng::from_str(&decode_file_text(&bytes))
+                .map_err(|error| InvalidSetupError::ActionInvalid {
                     path: file.display().to_string(),
                     reason: error.to_string(),
-                }
-            })?;
+                })?;
             return Ok(Self {
                 dir: dir.to_path_buf(),
                 action,

@@ -7,6 +7,7 @@ use serde_json::Value;
 use turboshard_plan::{Event, RunAttempt, RunId, Sha};
 
 use crate::SetupError;
+use crate::decoding::decode_file_text;
 
 /// # Run Number
 ///
@@ -108,10 +109,9 @@ impl RunContext {
             return Ok(Value::Null);
         };
         let wrong = |reason: String| SetupError::BadEventFile { reason };
-        let text =
-            std::fs::read_to_string(path).map_err(|e| wrong(e.to_string()))?;
-        let json =
-            serde_json::from_str(&text).map_err(|e| wrong(e.to_string()))?;
+        let bytes = std::fs::read(path).map_err(|e| wrong(e.to_string()))?;
+        let json = serde_json::from_str(&decode_file_text(&bytes))
+            .map_err(|e| wrong(e.to_string()))?;
         Ok(json)
     }
 }
