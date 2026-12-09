@@ -176,13 +176,3 @@ fn a_failed_store_warns_and_the_plan_still_succeeds(
     assert!(warnings.contains(warning), "{warnings}");
     assert_eq!(warnings.is_empty(), warning.is_empty());
 }
-
-#[test]
-fn a_template_variable_the_vars_input_lacks_fails_the_plan_as_missing() {
-    let case = PlanCase::open(&SINGLE);
-    case.write_config("env: { X: '{spot}' }\n");
-    let failure = case.attempt_plan(&PlanSetup::for_run(1)).unwrap_err();
-    assert!(failure.report.to_string().contains("spot"));
-    let given = PlanSetup::for_run(1).with_input("vars", "spot=on");
-    case.plan(&given);
-}

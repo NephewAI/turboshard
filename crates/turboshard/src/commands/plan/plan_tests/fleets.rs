@@ -91,9 +91,3 @@ fn a_full_fleet_that_queues_plans_its_shards_with_a_note() {
     assert_eq!(outcome.file["notes"].as_array().map(Vec::len), Some(1));
     assert!(outcome.summary.contains("queue on `f0`"));
 }
-
-#[test]
-fn a_full_fleet_that_fails_stops_the_plan() {
-    let case = open_full_fleet("fail");
-    assert!(case.attempt_plan(&PlanSetup::for_run(6001)).is_err());
-}

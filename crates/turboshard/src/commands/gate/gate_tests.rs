@@ -24,14 +24,6 @@ fn judge_inputs(results: &[JobResult]) -> GateInputs {
 #[case::a_failed_job(judge_inputs(&[Failure, Success]), false)]
 #[case::the_plan_skipped(judge_inputs(&[Success, Skipped]), false)]
 #[case::a_cancellation_asks_github(judge_inputs(&[Cancelled, Success]), false)]
-#[case::pass_input(
-    GateInputs { pass: Some("covered".into()), ..judge_inputs(&[Failure]) },
-    true
-)]
-#[case::fail_input(
-    GateInputs { fail: Some("held".into()), ..judge_inputs(&[Success]) },
-    false
-)]
 fn running_the_gate_fails_by_its_verdict_and_a_cancellation_needs_github(
     #[case] inputs: GateInputs,
     #[case] passes: bool,

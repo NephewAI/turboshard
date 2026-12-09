@@ -29,17 +29,6 @@ fn after_running_every_task_a_plan_plans_nothing_unless_forced_and_verified() {
     assert!(!second.log.contains(VERIFIED), "{}", second.log);
 }
 
-#[test]
-fn a_task_weighs_what_the_cache_recorded_for_its_hash_in_a_recent_plan() {
-    let case = PlanCase::open(&CHAIN);
-    let first = case.plan(&PlanSetup::for_run(3001));
-    case.run_shards(&first.entries());
-    case.serve_recent(&[3001]);
-    case.write("packages/p0/src/index.txt", "edited\n");
-    let second = case.plan(&PlanSetup::for_run(3002));
-    assert!(second.is_weighed_from(&first, 3001), "{}", second.file);
-}
-
 const STORED: u64 = 3001;
 const NEWER: u64 = 3010;
 

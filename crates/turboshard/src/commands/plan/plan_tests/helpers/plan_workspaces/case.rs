@@ -23,11 +23,11 @@ use turboshard_turbo::{
 
 use super::outcome::PlanOutcome;
 use super::workspace::PlanWorkspace;
+use crate::commands::PlanInputs;
 use crate::commands::commands_tests::helpers::{
     clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
-use crate::commands::{ChosenCommand, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{
@@ -265,22 +265,6 @@ impl PlanCase {
             report,
             annotations,
         }
-    }
-
-    /// Plans through the command itself and gives what it wrote to the
-    /// runner's output file.
-    pub(crate) fn plan_through_runner_files(
-        &self,
-        setup: &PlanSetup,
-    ) -> String {
-        let environment = self.environment(setup);
-        let inputs: PlanInputs =
-            environment.inputs.parse_into().expect("parse the inputs");
-        let ran = ChosenCommand::Plan(inputs).run_command(&environment);
-        run_case_on_runtime(ran)
-            .expect("run the command")
-            .expect("the command exits zero");
-        fs::read_to_string(self.dir.path().join("output")).expect("read output")
     }
 
     /// Runs every entry in its own clone of the checkout, and each must pass.
