@@ -2,7 +2,6 @@
 //! in the package or at the root.
 
 mod refused;
-mod tag_literal;
 mod tag_refusal;
 
 pub use refused::RefusedTagError;
@@ -15,8 +14,8 @@ use std::sync::Arc;
 use itertools::Itertools;
 use miette::{NamedSource, SourceSpan};
 use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
+use turboshard_turbo::{TaskTagLiteral, TurboJsonScope};
 
-use self::tag_literal::TagLiteral;
 use self::tag_refusal::TagRefusal;
 
 use crate::environment::ProcessEnvironment;
@@ -126,7 +125,8 @@ impl<'a> TagSites<'a> {
             .map(|(file, text)| {
                 let name = file.display().to_string();
                 let source = NamedSource::new(name, Arc::<str>::from(&*text));
-                Self::find_tag_spans(&text, refused)
+                let scope = TurboJsonScope::from_directory(dir);
+                Self::find_tag_spans(&text, scope, refused)
                     .map(|(fit, at)| (fit, (source.clone(), at)))
                     .collect()
             })
@@ -137,10 +137,11 @@ impl<'a> TagSites<'a> {
     /// by fit.
     fn find_tag_spans<'t>(
         text: &str,
+        scope: TurboJsonScope,
         refused: &'t TagRefusal,
     ) -> impl Iterator<Item = (TagLiteralRank, SourceSpan)> + 't {
         let own = [refused.task.task.0.clone(), refused.task.to_string()];
-        TagLiteral::list_in_tasks(text)
+        TaskTagLiteral::list_in_tasks(text, scope)
             .into_iter()
             .filter(|literal| literal.tag == refused.tag)
             .map(move |literal| {

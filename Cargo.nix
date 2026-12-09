@@ -25472,10 +25472,6 @@ rec {
             features = [ "std" "serde" ];
           }
           {
-            name = "jsonc-parser";
-            packageId = "jsonc-parser";
-          }
-          {
             name = "miette";
             packageId = "miette";
             features = [ "fancy" ];
@@ -25970,6 +25966,11 @@ rec {
             packageId = "futures";
           }
           {
+            name = "miette";
+            packageId = "miette";
+            features = [ "fancy" ];
+          }
+          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];
@@ -26053,6 +26054,10 @@ rec {
           {
             name = "turborepo-telemetry";
             packageId = "turborepo-telemetry";
+          }
+          {
+            name = "turborepo-turbo-json";
+            packageId = "turborepo-turbo-json";
           }
           {
             name = "turborepo-types";

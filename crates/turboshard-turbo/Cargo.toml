@@ -2,6 +2,7 @@
 bolero-generator = { workspace = true }
 derive_more = { workspace = true }
 futures = { workspace = true }
+miette = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
@@ -21,6 +22,7 @@ turborepo-run-opts = { workspace = true }
 turborepo-signals = { workspace = true }
 turborepo-task-id = { workspace = true }
 turborepo-telemetry = { workspace = true }
+turborepo-turbo-json = { workspace = true }
 turborepo-types = { workspace = true }
 turborepo-ui = { workspace = true }
 turborepo-vercel-api-mock = { workspace = true, optional = true }

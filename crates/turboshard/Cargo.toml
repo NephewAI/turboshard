@@ -18,7 +18,6 @@ ghactions = { workspace = true, features = ["generate", "macros", "octocrab"] }
 mimalloc = { workspace = true }
 secrecy = { workspace = true }
 itertools = { workspace = true }
-jsonc-parser = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 envy = { workspace = true }

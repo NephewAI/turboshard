@@ -47,11 +47,17 @@ impl TagSite {
             TagDecoy::Block => {
                 vec!["  /*".into(), format!("  {literal}"), "*/".into()]
             }
-            TagDecoy::Description => {
-                vec![format!("  \"description\": {literal},")]
+            TagDecoy::None | TagDecoy::Description | TagDecoy::OtherTask => {
+                Vec::new()
             }
-            TagDecoy::None | TagDecoy::OtherTask => Vec::new(),
         }
+    }
+
+    /// Gives the `description` entry of a task, which holds the literal for
+    /// the description decoy.
+    fn task_description(&self) -> Option<String> {
+        matches!(self.decoy, TagDecoy::Description)
+            .then(|| format!("      \"description\": {},", self.literal_text()))
     }
 
     /// Gives the lines among the tasks that hold the literal in the tags of
@@ -70,7 +76,11 @@ impl TagSite {
     fn collect_untagged_lines(&self) -> Vec<String> {
         let top = ["{".to_owned(), "  \"extends\": [\"//\"],".into()];
         let tasks = ["  \"tasks\": {".to_owned()];
-        let build = ["    \"build\": {\"outputs\": []}".to_owned()];
+        let description = self
+            .task_description()
+            .map_or_else(String::new, |line| line.trim().to_owned());
+        let build =
+            [format!("    \"build\": {{{description} \"outputs\": []}}")];
         let end = ["  }".to_owned(), "}".into()];
         top.into_iter()
             .chain(self.top_decoy())
@@ -93,6 +103,7 @@ impl TagSite {
             .chain(["  \"tasks\": {".to_owned()])
             .chain(self.task_decoy())
             .chain([format!("    \"{task}\": {{")])
+            .chain(self.task_description())
             .collect::<Vec<_>>();
         let key = "      \"tags\": [\"$TURBO_EXTENDS$\", ";
         let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);

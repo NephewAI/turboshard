@@ -53,6 +53,7 @@ turborepo-run-opts = { path = ".enter-the-dev-shell/turborepo-patched/crates/tur
 turborepo-signals = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-signals" }
 turborepo-task-id = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-task-id" }
 turborepo-telemetry = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-telemetry" }
+turborepo-turbo-json = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-turbo-json" }
 turborepo-types = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-types" }
 turborepo-ui = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-ui", default-features = false }
 turborepo-vercel-api-mock = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-vercel-api-mock" }
@@ -81,7 +82,6 @@ secrecy = "0.10"
 gix-hash = "0.22"
 camino = "1"
 itertools = "0.14"
-jsonc-parser = "0.23"
 schemars = { version = "1", features = ["indexmap2"] }
 serde = { version = "1.0.228", features = ["derive"] }
 serde_json = { version = "1.0.147", features = ["preserve_order"] }

@@ -7,6 +7,7 @@ mod graph;
 mod scheduler;
 mod settings;
 mod shard;
+mod tag_literal;
 
 #[cfg(test)]
 mod lib_tests;
@@ -24,6 +25,7 @@ pub use shard::{
     ShardExit, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
     SummaryTask, TaskExecution, TaskExitCode, TerminalLogger,
 };
+pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 
 /// # Linked Turbo Version
