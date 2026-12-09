@@ -16,14 +16,6 @@ pub enum GraphWalk {
 }
 
 impl GraphWalk {
-    /// Returns the walk that is not this one.
-    pub(super) const fn other_walk(self) -> Self {
-        match self {
-            Self::Shared => Self::Stock,
-            Self::Stock => Self::Shared,
-        }
-    }
-
     /// Returns the run builder set to hash with this walk.
     pub(super) fn apply_to_builder(self, builder: RunBuilder) -> RunBuilder {
         match self {

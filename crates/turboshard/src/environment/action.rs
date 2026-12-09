@@ -38,8 +38,6 @@ action_struct! {
     force = "false" : "Plan and run every task, past the remote cache",
     defer_to as "defer-to" = "" : "Run id of an in-flight run whose \
         identical tasks this run leaves out",
-    verify = "false"
-        : "Also hash with turbo's stock walk, and fail on any difference",
     explain = ""
         : "Task ids whose placement to explain in the log, space-separated",
     shard = "" : "The shard's matrix entry, as toJSON(matrix)",

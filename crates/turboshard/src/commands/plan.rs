@@ -21,16 +21,10 @@ use self::request::build_request;
 pub use self::setups::LocatedCheckErrors;
 use self::tag_sites::TagSites;
 use super::CheckoutWorkspace;
-use super::inputs::{PlanInputs, VerifyWalks};
+use super::inputs::PlanInputs;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
 use turboshard_setups::protocol::RunnerProtocol;
-use turboshard_turbo::{LoadOptions, LoadedGraph};
-
-/// The log line that `verify` writes when the stock turbo walk produces the
-/// same hash for every task.
-const WALKS_AGREE: &str =
-    "verify: turbo's stock walk agrees on every task hash";
 
 impl PlanInputs {
     /// # Run Live Plan
@@ -46,23 +40,6 @@ impl PlanInputs {
             .wrap_err("couldn't open the runner's files")?;
         let mut log = io::stdout();
         self.run_plan(environment, &mut protocol, &mut log).await
-    }
-
-    /// Hashes with the stock turbo walk too when `verify` is on, and logs when
-    /// both walks agree.
-    async fn verify_walks_if_asked(
-        &self,
-        graph: &LoadedGraph,
-        workspace: &CheckoutWorkspace,
-        options: LoadOptions,
-        log: &mut impl Write,
-    ) -> eyre::Result<()> {
-        if self.verify == VerifyWalks::Check {
-            let root = workspace.turbo_root.clone();
-            graph.graph.verify_walks(root, options).await?;
-            writeln!(log, "{WALKS_AGREE}").ok();
-        }
-        Ok(())
     }
 
     /// # Run Plan
@@ -88,8 +65,6 @@ impl PlanInputs {
         let hashing =
             hash_and_look_up(environment, &workspace, &options, &lookups);
         let (graph, github) = Box::pin(hashing).await?;
-        self.verify_walks_if_asked(&graph, &workspace, options, log)
-            .await?;
         let observed = github.observe_cache(&graph).await;
         let workflow = &environment.run;
         let request =

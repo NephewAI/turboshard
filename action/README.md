@@ -65,7 +65,6 @@ jobs:
 | `vars`     | Template variables, one `key=value` per line                                |
 | `force`    | `true` plans every task, past the remote cache                              |
 | `defer-to` | Run id of an in-flight run whose same tasks this run leaves out             |
-| `verify`   | `true` also hashes with turbo's stock walk and fails on any difference      |
 | `explain`  | Task ids whose placement to explain in the log, space-separated             |
 
 | Output     | Holds                                                       |

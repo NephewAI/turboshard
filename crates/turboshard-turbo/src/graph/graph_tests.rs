@@ -4,7 +4,5 @@
 mod affected;
 mod definitions;
 mod dependencies;
-mod disagree;
 mod faults;
-mod load_options;
 mod package_manager;

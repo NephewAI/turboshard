@@ -25793,10 +25793,6 @@ rec {
             packageId = "futures";
           }
           {
-            name = "itertools";
-            packageId = "itertools 0.14.0";
-          }
-          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];

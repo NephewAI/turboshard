@@ -10,9 +10,8 @@ use self::helpers::{
     GitClone, NoSetups, PASSING, PackageSpec, SCRIPTLESS, WrittenWorkspace,
     build_chain, build_fan_in, run_quietly,
 };
-use crate::TurboError;
 use crate::cache::CacheLookup;
-use crate::graph::{GraphWalk, TaskGraph};
+use crate::graph::GraphWalk;
 use crate::shard::{ShardExit, ShardOptions, ShardSignals};
 
 pub(crate) mod helpers;
@@ -56,18 +55,6 @@ async fn the_stock_and_shared_walks_give_the_same_hashes(
     let hashes: Vec<_> = shared.graph.task_hashes().collect();
     let scripted = shared.graph.collect_scripted_hashes();
     assert!(scripted.iter().all(|hash| hashes.contains(&hash)));
-    let walks = [(&shared, GraphWalk::Shared), (&stock, GraphWalk::Stock)];
-    for (loaded, walk) in walks {
-        let options = written.load_options(walk);
-        let root = written.turbo_root();
-        loaded.graph.verify_walks(root, options).await.unwrap();
-    }
-    let options = written.load_options(GraphWalk::Shared);
-    let outcome = TaskGraph::default()
-        .verify_walks(written.turbo_root(), options)
-        .await;
-    let disagrees = matches!(outcome, Err(TurboError::WalksDisagree { .. }));
-    assert_eq!(disagrees, shared.graph.tasks.iter().next().is_some());
 }
 
 #[rstest]

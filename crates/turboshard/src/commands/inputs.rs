@@ -2,7 +2,6 @@
 //! `INPUT_*` variables.
 
 mod var_lines;
-mod verify_walks;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
@@ -12,7 +11,6 @@ use turboshard_plan::{
 };
 
 pub use self::var_lines::{TaskIds, VarLines};
-pub use self::verify_walks::VerifyWalks;
 use crate::environment::JsonInput;
 
 /// # Plan Command Inputs
@@ -70,10 +68,6 @@ pub struct PlanInputs {
     /// left out of this plan.
     #[serde(default)]
     pub defer_to: Option<RunId>,
-    /// Also hashes with the stock turbo walk and fails on any difference from
-    /// the planner hashes.
-    #[serde(default)]
-    pub verify: VerifyWalks,
     /// Space-separated task ids whose placement the log explains.
     #[serde(default)]
     pub explain: TaskIds,

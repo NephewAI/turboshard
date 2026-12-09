@@ -74,7 +74,6 @@ jobs:
           max: ${{ inputs.max }}
           force: ${{ inputs.force }}
           explain: ${{ inputs.explain }}
-          verify: ${{ github.event_name == 'schedule' }} # the nightly run checks the shared walk
           defer-to: ${{ steps.ahead.outputs.usable == 'true' && steps.ahead.outputs.id || '' }}
           vars: |
             changed_since=${{ steps.scope.outputs.since }}

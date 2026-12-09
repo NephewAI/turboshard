@@ -31,14 +31,6 @@ pub struct LoadOptions {
 }
 
 impl LoadOptions {
-    /// Returns these options with the other walk selected.
-    pub(super) fn with_other_walk(self) -> Self {
-        Self {
-            walk: self.walk.other_walk(),
-            ..self
-        }
-    }
-
     /// Builds the run setup for the repository at `root`, with the tasks
     /// selected and the affected base as turbo's scm base.
     pub(super) fn build_run_setup(

@@ -1,8 +1,7 @@
 //! The error type for everything in this crate that can fail: graph loading,
 //! cache access, shard runs and summaries.
 
-use itertools::Itertools;
-use turboshard_plan::{PlanError, ReportCount, TaskKey};
+use turboshard_plan::{PlanError, TaskKey};
 
 /// # Turbo Integration Error
 ///
@@ -58,17 +57,6 @@ pub enum TurboError {
     /// the text is the join error.
     #[error("the graph thread failed: {0}")]
     GraphThread(String),
-    /// Turbo's stock walk and the shared walk computed different task hashes.
-    #[error(
-        "the stock and shared walks disagree on {total} task(s), first {}",
-        .first.iter().join(", ")
-    )]
-    WalksDisagree {
-        /// The first few tasks whose hashes differ between the two walks.
-        first: Vec<TaskKey>,
-        /// The total number of tasks whose hashes differ between the two walks.
-        total: ReportCount,
-    },
     /// A task's planned hash differs from the hash that turbo computed inside
     /// the shard.
     #[error(
