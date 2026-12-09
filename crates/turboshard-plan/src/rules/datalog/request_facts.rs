@@ -9,7 +9,6 @@ use crate::request::prepared::PreparedRequest;
 use crate::tasks::input::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence,
 };
-use crate::tasks::weight::RuleIndex;
 
 impl From<&PreparedRequest<'_>> for PlanRules {
     /// Builds the program's starting facts from a prepared request.
@@ -17,7 +16,6 @@ impl From<&PreparedRequest<'_>> for PlanRules {
         Self::default()
             .with_tasks(prepared)
             .with_selection(prepared)
-            .with_weights(prepared)
             .with_tags(prepared)
             .with_pools(prepared)
     }
@@ -25,7 +23,7 @@ impl From<&PreparedRequest<'_>> for PlanRules {
 
 impl PlanRules {
     /// Adds facts for the tasks, their dependencies, their packages and their
-    /// names.
+    /// weights.
     fn with_tasks(self, prepared: &PreparedRequest<'_>) -> Self {
         let tasks = || prepared.tasks.iter().enumerate();
         Self {
@@ -41,8 +39,11 @@ impl PlanRules {
             task_package: tasks()
                 .map(|(at, (id, _))| (at, id.package.clone()))
                 .collect(),
-            task_name: tasks()
-                .map(|(at, (id, _))| (at, id.task.clone()))
+            task_weight: tasks()
+                .zip(&prepared.weights)
+                .map(|((at, _), weight)| {
+                    (at, weight.duration, weight.source.clone())
+                })
                 .collect(),
             ..self
         }
@@ -77,33 +78,6 @@ impl PlanRules {
             deferred_to: other
                 .map(|(id, hash)| (id.clone(), hash.clone()))
                 .collect(),
-            ..self
-        }
-    }
-
-    /// Adds the recorded durations, the fallback rules that match each task and
-    /// the default weight.
-    fn with_weights(self, prepared: &PreparedRequest<'_>) -> Self {
-        let request = prepared.request;
-        let tasks = || prepared.tasks.iter().enumerate();
-        let rules = || request.weights.fallback.iter().zip(0u16..);
-        Self {
-            recorded_duration: tasks()
-                .filter_map(|(at, (id, _))| {
-                    Some((at, request.durations.get(id)?.clone()))
-                })
-                .collect(),
-            rule_match: tasks()
-                .flat_map(|(at, (id, task))| {
-                    let hits =
-                        rules().filter(|(rule, _)| rule.matches_task(id, task));
-                    hits.map(move |(_, rule)| (at, RuleIndex(rule)))
-                })
-                .collect(),
-            fallback_rule: rules()
-                .map(|(rule, at)| (RuleIndex(at), rule.seconds))
-                .collect(),
-            default_weight: vec![(request.weights.default_seconds,)],
             ..self
         }
     }

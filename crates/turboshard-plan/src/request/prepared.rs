@@ -2,12 +2,14 @@
 //! position.
 
 mod check;
+mod weigh;
 
 use crate::error::PlanError;
 use crate::request::cache::CacheState;
 use crate::request::plan::PlanRequest;
 use crate::tasks::input::{CachePolicy, TaskKey, TurboTask};
 use crate::tasks::tag::TaskTag;
+use crate::tasks::weight::TaskWeight;
 
 /// A request whose tags and templates passed validation, with its tasks indexed
 /// by position.
@@ -16,6 +18,8 @@ pub(crate) struct PreparedRequest<'a> {
     pub(crate) request: &'a PlanRequest,
     /// The request's tasks, indexed by position in task-id order.
     pub(crate) tasks: &'a [(TaskKey, TurboTask)],
+    /// The planned weight of each task, in task order.
+    pub(crate) weights: Vec<TaskWeight>,
 }
 
 impl<'a> TryFrom<&'a PlanRequest> for PreparedRequest<'a> {
@@ -23,12 +27,14 @@ impl<'a> TryFrom<&'a PlanRequest> for PreparedRequest<'a> {
 
     /// Indexes the tasks and checks every tag and template.
     fn try_from(request: &'a PlanRequest) -> Result<Self, Self::Error> {
-        let prepared = Self {
+        let mut prepared = Self {
             request,
             tasks: &request.tasks,
+            weights: Vec::new(),
         };
         prepared.check_tags()?;
         prepared.check_variables()?;
+        prepared.weights = prepared.weigh_tasks();
         Ok(prepared)
     }
 }

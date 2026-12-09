@@ -121,13 +121,12 @@ impl PlanRequest {
     pub fn plan_shards(&self) -> Result<ShardPlan, PlanError> {
         let prepared = PreparedRequest::try_from(self)?;
         let (selected, rules) = SelectedTasks::solve_selection(&prepared);
-        let weights = rules.task_weights();
         let (stay, left) = (
             rules.list_layer_tasks(DeferLayer::Stay),
             rules.list_layer_tasks(DeferLayer::Left),
         );
         let build = |tasks: &[usize]| {
-            PlanLayout::build_layout(&prepared, &rules, &weights, tasks)
+            PlanLayout::build_layout(&prepared, &rules, &prepared.weights, tasks)
         };
         let layout = build(&stay)?;
         let left_layout = if left.is_empty() {
