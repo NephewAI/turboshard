@@ -10,7 +10,7 @@ use secrecy::SecretString;
 use turboshard_plan::ProbeResult;
 
 use super::deadline::run_with_deadline;
-use super::{GitHubClient, GitHubError};
+use super::GitHubClient;
 
 /// # Fleet Source
 ///
@@ -82,10 +82,7 @@ impl GitHubClient {
         run_with_deadline(deadline, asked).await.map_or_else(
             |error| {
                 tracing::warn!(%error, "a fleet probe failed, none free");
-                match error {
-                    GitHubError::TimedOut(_) => ProbeResult::TimedOut,
-                    _ => ProbeResult::Failed,
-                }
+                ProbeResult::Unavailable
             },
             ProbeResult::Runners,
         )

@@ -85,17 +85,17 @@ async fn each_fleet_is_probed_with_its_own_token(#[case] fleets: &[FleetRow]) {
 }
 
 #[rstest]
-#[case::repository_refused(REPO, None, ProbeResult::Failed)]
-#[case::group_refused(GROUP, None, ProbeResult::Failed)]
+#[case::repository_refused(REPO, None, ProbeResult::Unavailable)]
+#[case::group_refused(GROUP, None, ProbeResult::Unavailable)]
 #[case::repository_stalled(
     REPO,
     Some(Duration::from_secs(2)),
-    ProbeResult::TimedOut
+    ProbeResult::Unavailable
 )]
 #[case::group_stalled(
     GROUP,
     Some(Duration::from_secs(2)),
-    ProbeResult::TimedOut
+    ProbeResult::Unavailable
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_fleet_that_fails_or_outruns_its_deadline_counts_none_free(

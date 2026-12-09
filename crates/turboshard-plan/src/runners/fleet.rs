@@ -92,10 +92,8 @@ pub enum ProbeResult {
         #[generator(produce::<Vec<_>>().with().len(0usize..=6))]
         Vec<RunnerState>,
     ),
-    /// The probe call failed.
-    Failed,
-    /// The probe call ran out of time.
-    TimedOut,
+    /// The probe call failed or ran out of time.
+    Unavailable,
 }
 
 /// # Free Fleet
@@ -113,7 +111,7 @@ impl FreeFleet {
     /// # Free Runner Counting
     ///
     /// Counts the idle, online runners that carry every label, less the
-    /// reserve. A failed or timed-out probe yields none.
+    /// reserve. An unavailable probe yields none.
     ///
     /// # Examples
     ///
@@ -122,7 +120,7 @@ impl FreeFleet {
     /// use turboshard_plan::{ProbeResult, RunnerReserve};
     ///
     /// let trx = PoolName::from("trx");
-    /// let probe = ProbeResult::TimedOut;
+    /// let probe = ProbeResult::Unavailable;
     /// let free = FreeFleet::count_free(&trx, probe, &[], RunnerReserve(1));
     /// assert_eq!(free.runners, FreeRunners(0));
     /// ```
@@ -142,7 +140,7 @@ impl FreeFleet {
                     labels.iter().all(|label| runner.labels.contains(label))
                 })
                 .count(),
-            ProbeResult::Failed | ProbeResult::TimedOut => 0,
+            ProbeResult::Unavailable => 0,
         };
         let idle = u16::try_from(idle).unwrap_or(u16::MAX);
         Self {

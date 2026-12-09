@@ -30,18 +30,13 @@ fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
 }
 
 #[test]
-fn a_failed_or_timed_out_probe_is_none_free() {
+fn an_unavailable_probe_is_none_free() {
     check!()
-        .with_type::<(bool, Vec<Label>, RunnerReserve)>()
-        .for_each(|(timed_out, labels, reserve)| {
-            let probed = if *timed_out {
-                ProbeResult::TimedOut
-            } else {
-                ProbeResult::Failed
-            };
+        .with_type::<(Vec<Label>, RunnerReserve)>()
+        .for_each(|(labels, reserve)| {
             let free = FreeFleet::count_free(
                 &PoolName::from("a"),
-                probed,
+                ProbeResult::Unavailable,
                 labels,
                 *reserve,
             );
