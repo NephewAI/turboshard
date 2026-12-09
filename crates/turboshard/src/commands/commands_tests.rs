@@ -83,9 +83,9 @@ fn a_named_command_is_read_and_fails_without_its_files(
 fn install_appends_the_running_binary_to_the_runners_files() {
     let directory = tempfile::tempdir().unwrap();
     let binary = PathBuf::from("/opt/tools/turboshard");
-    let environment =
-        build_environment(Some("install"), Some(directory.path()))
-            .with_executable(binary);
+    let mut environment =
+        build_environment(Some("install"), Some(directory.path()));
+    environment.executable = Some(binary);
     let installing = ChosenCommand::Install.run_command(&environment);
     assert!(run_case_on_runtime(installing).unwrap().is_ok());
     let read =

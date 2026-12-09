@@ -15,9 +15,7 @@ mod lib_tests;
 pub use cache::CacheMock;
 pub use cache::{CacheLookup, RemoteCache, RunKey};
 pub use error::TurboError;
-pub use graph::{
-    GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
-};
+pub use graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 pub use scheduler::{
     CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
 };

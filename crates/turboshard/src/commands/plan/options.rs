@@ -12,7 +12,7 @@ use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
 use turboshard_turbo::TurboSettings;
-use turboshard_turbo::{GraphWalk, LoadOptions, PackageManagerCheck};
+use turboshard_turbo::{GraphWalk, LoadOptions};
 
 /// Picks the base commit for `affected`: `TURBO_SCM_BASE`, else the config's
 /// `select.base`, else the event's base commit.
@@ -85,7 +85,6 @@ pub(super) fn load_options(
         walk: GraphWalk::Shared,
         affected_base: base,
         settings,
-        package_manager: PackageManagerCheck::Required,
         staging,
     }
 }

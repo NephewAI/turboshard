@@ -10,10 +10,10 @@ use turboshard_plan::TaskKey;
 use super::helpers::{
     EditPlace, FAILING_BUILD, FAILING_TEST, GitClone, NoSetups, PASSING,
     PackageSpec, SCRIPTLESS, WrittenWorkspace, build_fan_in,
-    build_hashed_entry, run_quietly,
+    build_hashed_entry, build_quiet_signals, run_quietly,
 };
 use crate::TurboError;
-use crate::shard::{ShardExit, ShardSignals};
+use crate::shard::ShardExit;
 
 #[rstest]
 #[case::all_pass(vec![PASSING, PASSING.with_dependencies(&[0])], &[])]
@@ -47,7 +47,7 @@ async fn a_shard_reports_exactly_the_tasks_that_fail(
 ) {
     let written = WrittenWorkspace::write_packages(&packages);
     let (_, entry) = written.plan_all_tasks().await;
-    let signals = ShardSignals::with_in_process_signals();
+    let signals = build_quiet_signals();
     let ran = written.run_in_clone(&entry, &signals).await.unwrap();
     let expected: BTreeSet<TaskKey> = failing
         .iter()
@@ -124,7 +124,7 @@ async fn a_shard_signalled_before_its_end_exits_interrupted(
 ) {
     let written = WrittenWorkspace::write_packages(&packages);
     let (_, entry) = written.plan_all_tasks().await;
-    let signals = ShardSignals::with_in_process_signals();
+    let signals = build_quiet_signals();
     signals.0.notify_signal();
     signals.0.signal_started().await;
     let ran = written.run_in_clone(&entry, &signals).await.unwrap();
@@ -142,7 +142,7 @@ async fn a_shard_that_names_an_undefined_task_fails_to_run(
     let loaded = written.load_shared_graph().await;
     let undefined = written.key_task(0, "undefined");
     let entry = build_hashed_entry(&loaded.graph, &[undefined], 1);
-    let signals = ShardSignals::with_in_process_signals();
+    let signals = build_quiet_signals();
     let ran = written.run_in_clone(&entry, &signals).await;
     assert!(matches!(ran, Err(TurboError::TurboRun(_))), "{ran:?}");
 }

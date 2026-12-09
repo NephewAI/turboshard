@@ -8,7 +8,7 @@ use bolero::check;
 
 use crate::environment::{EnvironmentError, ProcessEnvironment};
 use crate::lib_tests::helpers::CaseError;
-use crate::lib_tests::helpers::{GITHUB, hosted_step_variables};
+use crate::lib_tests::helpers::GITHUB;
 use turboshard_plan::{EnvVar, RunAttempt, RunId};
 use turboshard_setups::{RunnerArch, RunnerOs};
 
@@ -82,16 +82,5 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
     assert_eq!(environment.run.workspace, PathBuf::from("/work"));
     let repository = environment.run.repository;
     assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
-}
-
-#[test]
-fn the_executable_is_unknown_until_given_and_is_never_a_variable() {
-    check!().with_type::<String>().for_each(|path| {
-        let environment =
-            ProcessEnvironment::from_pairs(hosted_step_variables(Vec::new()))?;
-        assert_eq!(environment.executable, None);
-        let given = environment.with_executable(PathBuf::from(path));
-        assert_eq!(given.executable, Some(PathBuf::from(path)));
-        Ok::<(), CaseError>(())
-    });
+    assert_eq!(environment.executable, None);
 }

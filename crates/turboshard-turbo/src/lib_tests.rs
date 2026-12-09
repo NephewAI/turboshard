@@ -8,11 +8,11 @@ use turboshard_plan::{CacheForce, TaskKey};
 
 use self::helpers::{
     GitClone, NoSetups, PASSING, PackageSpec, SCRIPTLESS, WrittenWorkspace,
-    build_chain, build_fan_in, run_quietly,
+    build_chain, build_fan_in, build_quiet_signals, run_quietly,
 };
 use crate::cache::CacheLookup;
 use crate::graph::GraphWalk;
-use crate::shard::{ShardExit, ShardOptions, ShardSignals};
+use crate::shard::{ShardExit, ShardOptions};
 
 pub(crate) mod helpers;
 mod shard_outcomes;
@@ -71,7 +71,7 @@ async fn shards_in_clones_make_the_next_load_hit_every_scripted_task(
     let before = loaded.cache.lookup_hashes(&hashes).await;
     assert!(before.values().all(|lookup| *lookup == CacheLookup::Miss));
     for entry in written.plan_package_entries(&loaded.graph) {
-        let signals = ShardSignals::with_in_process_signals();
+        let signals = build_quiet_signals();
         let ran = written.run_in_clone(&entry, &signals).await.unwrap();
         assert_eq!(ran.exit, ShardExit::Passed, "{ran:?}");
     }

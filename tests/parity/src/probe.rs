@@ -2,8 +2,7 @@
 
 use turbopath::AbsoluteSystemPathBuf;
 use turboshard_turbo::{
-    GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
-    TurboSettings,
+    GraphWalk, LoadOptions, LoadedGraph, TaskGraph, TurboSettings,
 };
 
 use crate::error::ParityError;
@@ -24,23 +23,13 @@ pub struct HashProbe {
     root: AbsoluteSystemPathBuf,
     /// The tasks to request.
     tasks: Vec<String>,
-    /// Whether the package manager must be one turbo knows.
-    package_manager: PackageManagerCheck,
 }
 
 impl HashProbe {
     /// A probe of `root` requesting `tasks`.
     #[must_use]
-    pub fn new(
-        root: AbsoluteSystemPathBuf,
-        tasks: Vec<String>,
-        package_manager: PackageManagerCheck,
-    ) -> Self {
-        Self {
-            root,
-            tasks,
-            package_manager,
-        }
+    pub fn new(root: AbsoluteSystemPathBuf, tasks: Vec<String>) -> Self {
+        Self { root, tasks }
     }
 
     /// Builds turbo's run both ways and compares every task's hash.
@@ -76,7 +65,6 @@ impl HashProbe {
             walk,
             affected_base: None,
             settings: TurboSettings::default(),
-            package_manager: self.package_manager,
             staging: self.root.as_std_path().to_path_buf(),
         };
         TaskGraph::load_graph(self.root.clone(), options)

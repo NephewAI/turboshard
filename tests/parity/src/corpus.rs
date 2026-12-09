@@ -62,11 +62,7 @@ impl ParityCase {
         Ok(Self {
             name: origin.case_name().to_owned(),
             snapshot: TreeSnapshot::capture(&root)?,
-            probe: HashProbe::new(
-                root.clone(),
-                layout.tasks,
-                origin.package_manager(),
-            ),
+            probe: HashProbe::new(root.clone(), layout.tasks),
             _scratch: scratch,
             root,
             packages: layout.packages,

@@ -51,17 +51,6 @@ pub struct ProcessEnvironment {
 }
 
 impl ProcessEnvironment {
-    /// # With Executable
-    ///
-    /// Returns the same environment with the running binary set to `path`.
-    #[must_use]
-    pub fn with_executable(self, path: PathBuf) -> Self {
-        Self {
-            executable: Some(path),
-            ..self
-        }
-    }
-
     /// # Base Environment
     ///
     /// Returns the whole environment, which setup steps inherit. It never

@@ -2,8 +2,6 @@
 
 use std::{path::Path, process::Command};
 
-use turboshard_turbo::PackageManagerCheck;
-
 use crate::{
     catalog::HANDMADE, handmade::HandmadeRepo, repo::pin_package_manager,
 };
@@ -65,14 +63,6 @@ impl CaseOrigin {
             Self::Turbo(name) => name,
             Self::KitchenSink => "kitchen-sink",
             Self::Handmade(handmade) => handmade.name,
-        }
-    }
-
-    /// Whether the package manager must be one turbo knows.
-    pub(crate) fn package_manager(self) -> PackageManagerCheck {
-        match self {
-            Self::Turbo(_) | Self::KitchenSink => PackageManagerCheck::Required,
-            Self::Handmade(_) => PackageManagerCheck::Skipped,
         }
     }
 

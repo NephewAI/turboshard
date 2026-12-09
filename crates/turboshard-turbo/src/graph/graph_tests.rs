@@ -5,4 +5,3 @@ mod affected;
 mod definitions;
 mod dependencies;
 mod faults;
-mod package_manager;

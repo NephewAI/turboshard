@@ -110,6 +110,13 @@ pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
     entry
 }
 
+/// Builds a signal handler that fires only when notified inside this process.
+pub(crate) fn build_quiet_signals() -> ShardSignals {
+    ShardSignals(turborepo_signals::SignalHandler::new(
+        futures::stream::pending(),
+    ))
+}
+
 /// Runs `entry` in `root` with no signals and with `readiness` as the setups.
 pub(crate) async fn run_quietly(
     root: AbsoluteSystemPathBuf,
@@ -117,7 +124,7 @@ pub(crate) async fn run_quietly(
     readiness: Arc<dyn CapabilityReadiness>,
     options: ShardOptions,
 ) -> Result<ShardOutcome, TurboError> {
-    let signals = ShardSignals::with_in_process_signals();
+    let signals = build_quiet_signals();
     let run = ShardTurboRun::new(root, entry, readiness, options);
     Box::pin(run.execute_tasks(&signals)).await
 }

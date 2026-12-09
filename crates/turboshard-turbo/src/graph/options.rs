@@ -23,8 +23,6 @@ pub struct LoadOptions {
     pub affected_base: Option<String>,
     /// The `TURBO_*` values that turbo's config resolves its remote cache from.
     pub settings: TurboSettings,
-    /// Whether turbo insists on a recognised package manager.
-    pub package_manager: PackageManagerCheck,
     /// The directory where the loaded cache stages stored values, such as
     /// `RUNNER_TEMP`.
     pub staging: PathBuf,
@@ -46,22 +44,6 @@ impl LoadOptions {
         let mut setup = RunSetup::new(root, self.settings.clone(), selector);
         let base = self.affected_base.as_ref();
         setup.layer.scm_base = base.cloned();
-        let skipped = self.package_manager == PackageManagerCheck::Skipped;
-        setup.layer.allow_no_package_manager = skipped.then_some(true);
         setup
     }
-}
-
-/// # Package Manager Check
-///
-/// Whether turbo insists on a recognised package manager and its lockfile.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub enum PackageManagerCheck {
-    /// Turbo requires a recognised package manager, as `turbo run` does.
-    #[default]
-    Required,
-    /// Turbo skips the check, like
-    /// `--dangerously-disable-package-manager-check`, for workspaces without a
-    /// lockfile.
-    Skipped,
 }

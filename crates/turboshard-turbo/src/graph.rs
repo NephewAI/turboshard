@@ -12,7 +12,7 @@ mod task;
 mod walk;
 
 pub use self::loaded::LoadedGraph;
-pub use self::options::{LoadOptions, PackageManagerCheck};
+pub use self::options::LoadOptions;
 pub use self::task::TaskGraph;
 pub use self::walk::GraphWalk;
 

@@ -13,8 +13,7 @@ use turboshard_plan::{
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, GraphWalk, LoadOptions, PackageManagerCheck,
-    TaskGraph, TurboSettings,
+    AbsoluteSystemPathBuf, GraphWalk, LoadOptions, TaskGraph, TurboSettings,
 };
 
 use crate::commands::commands_tests::helpers::{
@@ -224,7 +223,6 @@ impl RunCase {
             walk: GraphWalk::Shared,
             affected_base: None,
             settings: self.turbo_settings(),
-            package_manager: PackageManagerCheck::Required,
             staging: self.origin.path().to_path_buf(),
         };
         let loaded = run_case_on_runtime(TaskGraph::load_graph(root, options))

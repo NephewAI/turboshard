@@ -13,9 +13,7 @@ use super::git_clone::{commit_all, run_git};
 use super::workspace_spec::PackageSpec;
 use crate::TurboError;
 use crate::cache::CacheMock;
-use crate::graph::{
-    GraphWalk, LoadOptions, LoadedGraph, PackageManagerCheck, TaskGraph,
-};
+use crate::graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
 
@@ -179,7 +177,6 @@ impl WrittenWorkspace {
             walk,
             affected_base: None,
             settings: self.turbo_settings(),
-            package_manager: PackageManagerCheck::Required,
             staging: self.root_dir(),
         }
     }

@@ -24,9 +24,6 @@ pub enum EnvironmentError {
          true"
     )]
     NotAction,
-    /// The ghactions crate could not read the action's inputs.
-    #[error("couldn't read the action's inputs")]
-    Action(#[from] ghactions::ActionsError),
     /// An input's value does not parse into the field that receives it.
     #[error("the action's inputs don't parse; check each input's value")]
     Inputs(#[from] envy::Error),

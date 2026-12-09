@@ -25338,14 +25338,6 @@ rec {
             features = [ "preserve_order" ];
           }
           {
-            name = "serde_yaml_ng";
-            packageId = "serde_yaml_ng";
-          }
-          {
-            name = "tempfile";
-            packageId = "tempfile";
-          }
-          {
             name = "thiserror";
             packageId = "thiserror 2.0.18";
           }
@@ -25416,6 +25408,14 @@ rec {
             name = "rstest";
             packageId = "rstest";
             usesDefaultFeatures = false;
+          }
+          {
+            name = "serde_yaml_ng";
+            packageId = "serde_yaml_ng";
+          }
+          {
+            name = "tempfile";
+            packageId = "tempfile";
           }
           {
             name = "turboshard-turbo";

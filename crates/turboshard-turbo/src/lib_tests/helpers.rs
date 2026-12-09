@@ -7,8 +7,8 @@ mod written_workspace;
 
 pub(crate) use git_clone::{GitClone, commit_all};
 pub(crate) use shard_runs::{
-    NoSetups, RecordingSetups, build_hashed_entry, build_timed_entry,
-    run_quietly,
+    NoSetups, RecordingSetups, build_hashed_entry, build_quiet_signals,
+    build_timed_entry, run_quietly,
 };
 use std::future::Future;
 pub(crate) use workspace_spec::{
