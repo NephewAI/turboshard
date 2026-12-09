@@ -26,7 +26,7 @@ pub struct ProcessEnvironment {
     /// The action's inputs, from `INPUT_*`, hyphens kept.
     pub inputs: ActionInputs,
     /// The paths of the files where the runner collects outputs, summaries and
-    /// state.
+    /// path additions.
     pub files: RunnerFiles,
     /// The run variables that the runner always sets, as plain values.
     pub guaranteed: GuaranteedRun,

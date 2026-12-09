@@ -13,12 +13,10 @@ mod step_variables;
 
 /// Lists each variable that names a path in the step's directory, with the file
 /// name under that directory. An empty name stands for the directory itself.
-pub const PLACED: [(&str, &str); 6] = [
+pub const PLACED: [(&str, &str); 4] = [
     ("GITHUB_OUTPUT", "output"),
     ("GITHUB_STEP_SUMMARY", "step_summary"),
-    ("GITHUB_ENV", "env"),
     ("GITHUB_PATH", "path"),
-    ("GITHUB_STATE", "state"),
     ("RUNNER_TEMP", ""),
 ];
 

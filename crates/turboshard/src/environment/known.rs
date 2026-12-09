@@ -26,7 +26,6 @@ vars! {
     ACTOR = "GITHUB_ACTOR";
     API_URL = "GITHUB_API_URL";
     BASE_REF = "GITHUB_BASE_REF";
-    ENV = "GITHUB_ENV";
     EVENT_NAME = "GITHUB_EVENT_NAME";
     EVENT_PATH = "GITHUB_EVENT_PATH";
     HEAD_REF = "GITHUB_HEAD_REF";
@@ -51,7 +50,6 @@ vars! {
     RUN_NUMBER = "GITHUB_RUN_NUMBER";
     SERVER_URL = "GITHUB_SERVER_URL";
     SHA = "GITHUB_SHA";
-    STATE = "GITHUB_STATE";
     STEP_SUMMARY = "GITHUB_STEP_SUMMARY";
     TRIGGERING_ACTOR = "GITHUB_TRIGGERING_ACTOR";
     WORKFLOW = "GITHUB_WORKFLOW";
@@ -62,7 +60,7 @@ vars! {
 impl KnownVar {
     /// The variables that the runner sets on every step, so a run without them
     /// is not on GitHub.
-    pub(super) const REQUIRED_ON_GITHUB: [Self; 21] = [
+    pub(super) const REQUIRED_ON_GITHUB: [Self; 19] = [
         Self::REPOSITORY,
         Self::API_URL,
         Self::SERVER_URL,
@@ -77,9 +75,7 @@ impl KnownVar {
         Self::WORKSPACE,
         Self::OUTPUT,
         Self::STEP_SUMMARY,
-        Self::ENV,
         Self::PATH,
-        Self::STATE,
         Self::RUNNER_OS,
         Self::RUNNER_ARCH,
         Self::RUNNER_TEMP,

@@ -65,13 +65,11 @@ const STEP_VARIABLES: [(&str, &str); 10] = [
 ];
 
 /// The runner's files, each beside the checkout under the name it is given.
-const STEP_FILES: [(&str, &str); 8] = [
+const STEP_FILES: [(&str, &str); 6] = [
     ("GITHUB_EVENT_PATH", "event.json"),
     ("GITHUB_OUTPUT", "output"),
     ("GITHUB_STEP_SUMMARY", "summary"),
-    ("GITHUB_ENV", "env"),
     ("GITHUB_PATH", "path"),
-    ("GITHUB_STATE", "state"),
     ("RUNNER_TEMP", "runner-temp"),
     ("RUNNER_TOOL_CACHE", "tool-cache"),
 ];

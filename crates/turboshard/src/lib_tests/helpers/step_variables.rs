@@ -2,7 +2,7 @@
 //! binary tests.
 
 /// The variables that a GitHub step sets, each with a value that parses.
-pub(crate) const GITHUB: [(&str, &str); 22] = [
+pub(crate) const GITHUB: [(&str, &str); 20] = [
     ("GITHUB_ACTIONS", "true"),
     ("GITHUB_REPOSITORY", "nephewai/turboshard"),
     ("GITHUB_API_URL", "https://api.github.com"),
@@ -21,9 +21,7 @@ pub(crate) const GITHUB: [(&str, &str); 22] = [
     ("GITHUB_WORKSPACE", "/work"),
     ("GITHUB_OUTPUT", "/runner/output"),
     ("GITHUB_STEP_SUMMARY", "/runner/summary"),
-    ("GITHUB_ENV", "/runner/env"),
     ("GITHUB_PATH", "/runner/path"),
-    ("GITHUB_STATE", "/runner/state"),
     ("RUNNER_OS", "Linux"),
     ("RUNNER_ARCH", "X64"),
     ("RUNNER_TEMP", "/runner/temp"),
