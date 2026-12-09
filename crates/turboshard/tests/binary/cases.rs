@@ -2,5 +2,4 @@
 
 mod failures;
 mod helpers;
-mod sigterm;
 mod streams;

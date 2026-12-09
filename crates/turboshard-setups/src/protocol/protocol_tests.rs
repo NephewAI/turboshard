@@ -5,7 +5,7 @@ mod helpers;
 
 use bolero::check;
 
-use self::helpers::runner_file_cases::RunnerLayout;
+use self::helpers::RunnerLayout;
 use super::{ActionOutput, EntryFile, RunnerProtocol};
 use crate::SetupError;
 

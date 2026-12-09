@@ -1,12 +1,10 @@
-//! Fixed fleets: the free runners that GitHub reports for each fleet and its
-//! token.
-
-use std::time::{Duration, Instant};
+//! Fixed fleets: free runners per token, and the queue or stop on a full one.
 
 use rstest::rstest;
+use std::time::{Duration, Instant};
 
 use super::helpers::plan_workspaces::{
-    FREE, Fleet, PlanCase, Reply, Runner, SINGLE,
+    FREE, Fleet, FleetPlace, PlanCase, PlanSetup, Reply, Runner, SINGLE,
     Token::{Own, Run, Unset},
 };
 
@@ -71,4 +69,31 @@ fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them(
         counted,
         free.iter().map(|n| u64::from(*n)).collect::<Vec<_>>()
     );
+}
+
+fn open_full_fleet(on_full: &str) -> PlanCase {
+    let case = PlanCase::open(&SINGLE);
+    case.write(
+        ".github/turboshard.yml",
+        &format!(
+            "tasks: [build, test]\npools:\n  f0:\n    runs-on: label-0\n    \
+             on-full: {on_full}\n    capacity: {{ repo-runners: true }}\n"
+        ),
+    );
+    case.serve_fleet(FleetPlace::Repository, "run-token", &Reply::Refused);
+    case
+}
+
+#[test]
+fn a_full_fleet_that_queues_plans_its_shards_with_a_note() {
+    let case = open_full_fleet("queue");
+    let outcome = case.plan(&PlanSetup::for_run(6001));
+    assert_eq!(outcome.file["notes"].as_array().map(Vec::len), Some(1));
+    assert!(outcome.summary.contains("queue on `f0`"));
+}
+
+#[test]
+fn a_full_fleet_that_fails_stops_the_plan() {
+    let case = open_full_fleet("fail");
+    assert!(case.attempt_plan(&PlanSetup::for_run(6001)).is_err());
 }

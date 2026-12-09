@@ -1,11 +1,25 @@
 //! The helpers that the tests of this module share.
 
 pub(crate) mod archives;
-pub(crate) mod block_on_future;
-pub(crate) mod find_expression_helper;
 mod repository;
 
-pub(crate) use block_on_future::block_on_future;
-pub(crate) use find_expression_helper::find_expression_helper;
-
 pub(crate) use repository::*;
+use std::future::Future;
+use std::path::Path;
+
+use crate::ExpressionHelper;
+
+/// Drives `case` to completion from the synchronous closure of a property.
+pub(crate) fn block_on_future<Case: Future>(case: Case) -> Case::Output {
+    tokio::task::block_in_place(|| {
+        tokio::runtime::Handle::current().block_on(case)
+    })
+}
+
+/// Finds the `node` on `PATH` and the helper script next to its `node_modules`.
+pub(crate) fn find_expression_helper() -> ExpressionHelper {
+    ExpressionHelper {
+        node: "node".into(),
+        script: Path::new(env!("TURBOSHARD_ACTION_DIR")).join("expressions.ts"),
+    }
+}

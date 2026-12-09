@@ -1,15 +1,11 @@
 //! The crate-level properties of the config: round trips and name resolution on
 //! generated configs.
 
-mod arbitrary_text;
 pub(crate) mod helpers;
 mod loading;
-mod overlay_rendering;
 mod overlays;
 mod schema_agreement;
-mod schema_shapes;
 mod selecting;
-mod tag_names;
 
 use bolero::check;
 

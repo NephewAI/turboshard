@@ -1,21 +1,102 @@
 //! Shared test code that builds a refused tag and the planner error about it.
 
+mod layout;
+
 use bolero_generator::TypeGenerator;
 use std::collections::BTreeMap;
 use turboshard_plan::{
     CapName, EnvVar, OverlayName, PackageName, PlanError, PoolName, TaskKey,
     TaskName,
 };
+use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
 use crate::commands::plan::tag_sites::RefusedTagError;
+use crate::diagnostic_report::DiagnosticReport;
 
-mod kinds;
-mod layout;
-mod place;
+/// The kind of tag that the planner refuses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum TagKind {
+    /// A `needs:` tag.
+    Needs,
+    /// A `pool:` tag.
+    Pool,
+    /// An `env:` tag.
+    Env,
+}
 
-use self::kinds::{PlacedTag, TagDecoy, TagExtension};
-pub(crate) use self::kinds::{TagHome, TagKind};
-pub(crate) use self::place::TagPlace;
+/// Where the task's tag is written.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub(crate) enum TagHome {
+    /// In the package's own `turbo.json`.
+    Own,
+    /// In the root's `turbo.json`, which the package's file extends.
+    Root,
+}
+
+/// Text that holds the tag's literal but does not write the tag.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+pub(crate) enum TagDecoy {
+    /// No such text.
+    None,
+    /// A line comment.
+    Line,
+    /// A block comment over three lines.
+    Block,
+    /// A description that holds the literal.
+    Description,
+    /// The tags of another task that hold the literal.
+    OtherTask,
+}
+
+/// The task whose tags hold the tag.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+pub(crate) enum PlacedTag {
+    /// The tags of the refused task itself.
+    Task,
+    /// The tags of another task, which is the only place the literal appears.
+    Elsewhere,
+}
+
+/// The extension of the file.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+pub(crate) enum TagExtension {
+    /// The file is `turbo.json`.
+    Json,
+    /// The file is `turbo.jsonc`.
+    Jsonc,
+}
+
+/// Where the layout put the tag, and where a report says it is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct TagPlace {
+    /// The path of the file, relative to the checkout.
+    pub(crate) file: String,
+    /// The line number of the tag.
+    pub(crate) line: SourceLine,
+    /// The column number of the tag.
+    pub(crate) column: SourceColumn,
+}
+
+impl TagPlace {
+    /// Gives the place where the problem's report puts its tag, if it puts it
+    /// anywhere.
+    pub(crate) fn of_problem(problem: &RefusedTagError) -> Option<Self> {
+        let first = DiagnosticReport(problem)
+            .to_annotations()
+            .into_iter()
+            .next()?;
+        Some(Self {
+            file: first.file?,
+            line: first.line?,
+            column: first.col?,
+        })
+    }
+
+    /// Gives the file and line, as a report's snippet header starts.
+    pub(crate) fn to_header(&self) -> String {
+        format!("{}:{}:", self.file, self.line)
+    }
+}
 
 /// A refused tag, and the `turbo.json` files that write it.
 #[derive(Debug, Clone, TypeGenerator)]

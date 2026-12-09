@@ -219,7 +219,7 @@ Other commands that exist:
 - **rstest for scenarios.** One `#[rstest]` function holds the steps of a
   scenario. Each named `#[case::reason(...)]` row holds what varies, so the
   table lists the scenarios. Nextest runs, filters and retries each row as its
-  own test. Share setup through `#[fixture]` functions. A row that arranges
+  own test. Share setup through plain helper functions. A row that arranges
   the scenario takes a closure, with its parameter types spelled out. Do not
   generate a scenario with bolero. Do not give a table an enum and a `match`
   when a row can state the value.
@@ -233,10 +233,13 @@ Other commands that exist:
   plain asserts. A helper can build and return a value anywhere.
 - **Placement.** `foo_tests.rs` inside `foo/`, with its test modules in
   `foo/foo_tests/`; a crate root's are `lib_tests.rs` and `lib_tests/`.
-  Test support shared by several test files lives in `helpers/` under the
-  tests it serves, one concept per file named for what it provides:
-  `foo_tests/helpers/<name>.rs`, and `lib_tests/helpers/` for what the whole
-  crate shares. Every crate needs at least one test.
+  Test support shared by several test files lives in the `helpers.rs` of the
+  tests it serves, and `lib_tests/helpers.rs` holds what the whole crate
+  shares. A helper or scenario table gets a file of its own, named for what
+  it provides (`foo_tests/helpers/<name>.rs`), only when it is big enough to
+  stand alone, about 100 lines or more. Smaller helpers live in `helpers.rs`,
+  and small scenario tables share a themed file. Every crate needs at least
+  one test.
 - **No process state.** Tests never read or change the environment or the
   working directory.
 - **One mock server per process**, each case under its own path prefix,

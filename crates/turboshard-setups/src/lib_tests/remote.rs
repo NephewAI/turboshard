@@ -8,7 +8,7 @@ use bolero::check;
 use rstest::rstest;
 use std::fmt::Write as _;
 
-use super::helpers::archives::zip_archives::{build_archive, build_zipball};
+use super::helpers::archives::{build_archive, build_zipball};
 use crate::fetch::RemoteAction;
 use crate::{RepoSlug, RepoZipball};
 use turboshard_config::ActionRef;

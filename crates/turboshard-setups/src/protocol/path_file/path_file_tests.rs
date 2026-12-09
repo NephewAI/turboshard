@@ -5,7 +5,7 @@ mod helpers;
 
 use bolero::check;
 
-use self::helpers::path_file_parsing::parse_directories;
+use self::helpers::parse_directories;
 use super::PathFile;
 
 #[test]

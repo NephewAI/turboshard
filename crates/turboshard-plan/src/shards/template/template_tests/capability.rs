@@ -2,7 +2,7 @@
 
 use bolero::check;
 
-use super::helpers::shard_facts::ShardFacts;
+use super::helpers::ShardFacts;
 use super::*;
 use crate::names::CapName;
 

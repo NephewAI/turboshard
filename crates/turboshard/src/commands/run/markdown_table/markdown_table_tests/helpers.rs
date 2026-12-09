@@ -1,3 +1,11 @@
 //! The helpers that the tests of this module share.
 
-pub(crate) mod pipe_counting;
+/// Counts the pipes of a line that split cells, which are the pipes without a
+/// backslash before them.
+pub(crate) fn count_cell_delimiters(line: &str) -> usize {
+    let befores = std::iter::once(' ').chain(line.chars());
+    befores
+        .zip(line.chars())
+        .filter(|(before, each)| *each == '|' && *before != '\\')
+        .count()
+}

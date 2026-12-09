@@ -7,9 +7,8 @@ use std::path::{Path, PathBuf};
 
 use turboshard_plan::CapName;
 
-use super::capability_picks::pick_caps;
-use super::output_capture::OutputCapture;
 use super::scene_builder::SceneBuilder;
+use super::{OutputCapture, pick_caps};
 use crate::{BaseEnv, RunningSetups, SetupContexts, SetupPlan, SetupRecipe};
 
 /// A temporary repository with a runner's temp and tool cache directories

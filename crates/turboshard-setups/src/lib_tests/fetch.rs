@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use rstest::rstest;
 
-use super::helpers::archives::served_archives::ServedArchives;
-use super::helpers::archives::zip_archives::build_zipball;
+use super::helpers::archives::ServedArchives;
+use super::helpers::archives::build_zipball;
 use super::helpers::{SceneBuilder, TestRepo, pick_caps};
 use crate::{
     ConditionStatus, RepoZipball, RunnerArch, RunnerOs, SetupContexts,

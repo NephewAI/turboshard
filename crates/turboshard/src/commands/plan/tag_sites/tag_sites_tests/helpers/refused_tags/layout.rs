@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-use super::kinds::{PlacedTag, TagDecoy, TagExtension, TagHome};
+use super::{PlacedTag, TagDecoy, TagExtension, TagHome};
 use super::{TagPlace, TagSite};
 use turboshard_setups::protocol::{SourceColumn, SourceLine};
 

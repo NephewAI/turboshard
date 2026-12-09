@@ -5,7 +5,7 @@ pub(crate) mod helpers;
 use bolero::check;
 use bolero_generator::TypeGenerator;
 
-use self::helpers::pipe_counting::count_cell_delimiters;
+use self::helpers::count_cell_delimiters;
 
 use super::*;
 

@@ -11,8 +11,8 @@ use rstest::rstest;
 use turborepo_engine::{Gate, Scheduler};
 use turboshard_plan::{CapFlag, CapName, EnvVar, Rendered, TaskKey};
 
+use self::helpers::ExportingSetups;
 use self::helpers::dag::TaskDag;
-use self::helpers::exporter::ExportingSetups;
 use crate::lib_tests::helpers::{block_on_case, build_timed_entry};
 use crate::scheduler::{ShardScheduler, TaskNeeds};
 

@@ -6,7 +6,7 @@ pub(crate) mod helpers;
 use rstest::rstest;
 use tracing_subscriber::filter::LevelFilter;
 
-use self::helpers::logging_captures::CapturedOutput;
+use self::helpers::CapturedOutput;
 use super::{ANNOTATION_TARGET, LoggingSetup, NOTICE_TARGET};
 use crate::environment::NoColor;
 use crate::lib_tests::helpers::StoppedBlocks;

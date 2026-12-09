@@ -8,7 +8,7 @@ use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::layer::SubscriberExt;
 
 use crate::lib_tests::helpers::{CaptureBuffer, generate_log_levels};
-use crate::logging::logging_tests::helpers::logging_captures::CapturedOutput;
+use crate::logging::logging_tests::helpers::CapturedOutput;
 use crate::logging::{AnnotationLayer, LoggingSetup};
 use turboshard_setups::protocol::{AnnotationLevel, RunAnnotation};
 

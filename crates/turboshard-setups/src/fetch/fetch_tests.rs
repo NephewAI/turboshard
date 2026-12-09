@@ -7,7 +7,7 @@ use std::path::{Component, Path};
 
 use bolero::check;
 
-use self::helpers::fetch_archives::{cache_dir, generate_slug};
+use self::helpers::{cache_dir, generate_slug};
 
 #[test]
 fn a_cache_directory_lies_strictly_inside_the_tool_cache_and_is_unique() {

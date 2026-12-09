@@ -1,10 +1,11 @@
-//! A failing command exits 1 and prints its error.
+//! A failing command exits 1 and prints its error, and SIGTERM stops a shard.
 
 use rstest::rstest;
 
 use super::helpers::binary_runner::{
     build_variable, github_variables, read_commands, run_binary,
 };
+use crate::helpers::binary_runner::sigterm::TerminationCase;
 
 #[rstest]
 #[case::a_word("held")]
@@ -112,4 +113,17 @@ fn a_plan_on_a_config_with_a_syntax_error_annotates_its_line_and_column(
         pad.saturating_add(3)
     );
     assert!(stderr.contains(&at), "{stderr}");
+}
+
+#[rstest]
+#[case::first_build(0, "build")]
+#[case::first_test(0, "test")]
+#[case::second_build(1, "build")]
+#[case::second_test(1, "test")]
+fn sigterm_to_a_shard_stops_its_task_processes_within_30_seconds(
+    #[case] package: u8,
+    #[case] script: &'static str,
+) {
+    let outcome = TerminationCase { package, script }.run_case();
+    assert!(outcome.is_ok(), "{outcome:?}");
 }

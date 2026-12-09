@@ -1,13 +1,11 @@
-//! The properties of the user variables that templates name and of the task ids
-//! that an overlay skips.
-
-use std::collections::BTreeSet;
+//! The properties of overlays: user variables, skipped task ids and rendering.
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
 use serde_json::json;
+use std::collections::BTreeSet;
 use turboshard_plan::{
-    OverlayName, ProfileName, RunContext, TaskKey, TemplateVariable,
+    OverlayName, PlanError, ProfileName, RunContext, TaskKey, TemplateVariable,
     TemplateVars, VarValue,
 };
 
@@ -107,6 +105,32 @@ fn an_overlay_skips_the_ids_it_lists_or_renders_from_its_template() {
         };
         assert_eq!(except("i"), Some(ids.clone()));
         assert_eq!(except("t"), Some(ids.clone()));
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn overlays_render_or_fail_on_a_word_that_is_no_task_id() {
+    check!().with_type::<RawConfig>().for_each(|raw| {
+        let Some(loaded) = raw.load_case()? else {
+            return Ok(());
+        };
+        let Some(profile) = raw.profiles.keys().next() else {
+            return Ok(());
+        };
+        let selected = loaded.config.select_profile(profile, None)?;
+        let vars: TemplateVars = loaded
+            .config
+            .user_variables()
+            .into_iter()
+            .map(|name| (name, VarValue::from("a#b")))
+            .collect();
+        match selected.render_overlays(&vars, &RunContext::default()) {
+            Ok(rendered) => assert_eq!(rendered.len(), raw.overlays.len()),
+            Err(error) => {
+                assert!(matches!(error, PlanError::BadTaskId { .. }));
+            }
+        }
         Ok::<(), CaseError>(())
     });
 }

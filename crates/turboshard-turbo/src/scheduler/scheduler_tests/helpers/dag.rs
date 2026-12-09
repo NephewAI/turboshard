@@ -8,7 +8,7 @@ use tokio::sync::mpsc;
 use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
 use turboshard_plan::TaskKey;
 
-use super::exporter::ExportingSetups;
+use super::ExportingSetups;
 use crate::lib_tests::helpers::build_timed_entry;
 use crate::scheduler::ShardScheduler;
 

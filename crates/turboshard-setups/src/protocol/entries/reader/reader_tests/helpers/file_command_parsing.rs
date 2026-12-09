@@ -1,13 +1,107 @@
 //! This module ports the runner's parsing of file commands, so that the parsers
 //! can be read against it.
 
-mod dictionary;
-mod pieces;
+use bolero_generator::TypeGenerator;
+use std::fmt::Write as _;
 
 use crate::protocol::EntryFile;
 
-pub(crate) use self::dictionary::build_dictionary;
-pub(crate) use self::pieces::{FilePiece, LineEnding};
+/// Builds the entries as the runner's dictionary keeps them, sorted.
+pub(crate) fn build_dictionary(
+    entries: &[(String, String)],
+    ignore_case: bool,
+) -> EntryPairs {
+    let fold = |name: &str| -> String {
+        if !ignore_case {
+            return name.to_owned();
+        }
+        name.chars().map(uppercase_character).collect()
+    };
+    let mut kept: Vec<(String, String)> = Vec::new();
+    for (key, value) in entries {
+        let folded = fold(key);
+        match kept.iter_mut().find(|(known, _)| fold(known) == folded) {
+            Some(found) => found.1.clone_from(value),
+            None => kept.push((key.clone(), value.clone())),
+        }
+    }
+    kept.sort();
+    kept
+}
+
+/// Upper-cases a character when the result is one character.
+fn uppercase_character(character: char) -> char {
+    let mut upper = character.to_uppercase();
+    match (upper.next(), upper.next()) {
+        (Some(single), None) => single,
+        _ => character,
+    }
+}
+
+/// # File Piece
+///
+/// One piece of a generated file, rendered with a chosen line ending.
+#[derive(Debug, Clone, TypeGenerator)]
+pub enum FilePiece {
+    /// A `name=value` line.
+    Pair(String, String),
+    /// A `name<<delimiter` line with a body and the delimiter.
+    Heredoc(String, String, Vec<String>),
+    /// Any text.
+    Raw(String),
+}
+
+/// # Line Ending
+///
+/// A line ending that a piece of a generated file uses.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+pub enum LineEnding {
+    /// A line feed.
+    Lf,
+    /// A carriage return and a line feed.
+    CrLf,
+    /// No ending, which only the last piece may have.
+    Bare,
+}
+
+impl LineEnding {
+    /// Returns the text of the ending.
+    const fn piece_text(self) -> &'static str {
+        match self {
+            Self::Lf => "\n",
+            Self::CrLf => "\r\n",
+            Self::Bare => "",
+        }
+    }
+}
+
+impl FilePiece {
+    /// Renders the piece as text, with each line ended by `ending`.
+    fn render_with_ending(&self, ending: LineEnding) -> String {
+        let end = ending.piece_text();
+        match self {
+            Self::Pair(name, value) => format!("{name}={value}{end}"),
+            Self::Heredoc(name, delimiter, body) => {
+                let mut text = format!("{name}<<{delimiter}{end}");
+                for line in body {
+                    write!(text, "{line}{end}").ok();
+                }
+                format!("{text}{delimiter}{end}")
+            }
+            Self::Raw(text) => format!("{text}{end}"),
+        }
+    }
+
+    /// # Build File
+    ///
+    /// Builds the text of a file from pieces, each with its own line ending.
+    pub fn build_file(pieces: &[(Self, LineEnding)]) -> String {
+        pieces
+            .iter()
+            .map(|(piece, ending)| piece.render_with_ending(*ending))
+            .collect()
+    }
+}
 
 /// The names and values of the entries, in the order read.
 pub(crate) type EntryPairs = Vec<(String, String)>;

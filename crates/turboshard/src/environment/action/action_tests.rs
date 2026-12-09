@@ -8,7 +8,7 @@ use turboshard_config::StepInput;
 use bolero::check;
 use serde_yaml_ng::Value;
 
-use self::helpers::action_directory::{ACTION_DIR, PublishedAction};
+use self::helpers::{ACTION_DIR, PublishedAction};
 use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
 use crate::environment::captured::CapturedVars;
