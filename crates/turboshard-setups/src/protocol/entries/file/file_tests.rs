@@ -6,8 +6,8 @@ use bolero::check;
 
 use super::{EntryFile, NameComparison};
 use crate::SetupError;
+use crate::protocol::EntryName;
 use crate::protocol::SourceLine;
-use crate::protocol::entry_name::EntryName;
 
 #[test]
 fn name_value_lines_read_with_the_last_write_winning() {
@@ -22,7 +22,7 @@ fn name_value_lines_read_with_the_last_write_winning() {
         let latest = pairs
             .iter()
             .map(|(name, value)| {
-                let name: EntryName = format!("k{name}").parse()?;
+                let name = EntryName::from(format!("k{name}"));
                 Ok((name, flat(value)))
             })
             .collect::<Result<BTreeMap<_, _>, SetupError>>()?;
@@ -71,21 +71,21 @@ fn a_heredoc_that_never_closes_is_refused_and_so_is_an_empty_name() {
 }
 
 #[test]
-fn an_empty_name_or_one_with_a_nul_is_refused_at_its_line() {
+fn an_empty_name_or_one_with_a_nul_is_read_at_its_line() {
     check!()
         .with_type::<(u8, String)>()
         .for_each(|(before, value)| {
             let value = value.clone().replace(['\n', '\r'], " ");
             let good = "k=v\n".repeat(usize::from(*before));
-            let line = SourceLine(u32::from(*before).saturating_add(1));
             for name in ["", "a\0b"] {
-                let read =
-                    format!("{good}{name}={value}\n").parse::<EntryFile>();
-                let found = match read {
-                    Err(SetupError::BadEntry { line, .. }) => Some(line),
-                    _ => None,
-                };
-                assert_eq!(found, Some(line));
+                let text = format!("{good}{name}={value}\n");
+                let read = text.parse::<EntryFile>()?;
+                let last = read.file_entries().last();
+                assert_eq!(
+                    last.map(|entry| entry.name.to_string()),
+                    Some(name.to_owned())
+                );
             }
+            Ok::<(), SetupError>(())
         });
 }

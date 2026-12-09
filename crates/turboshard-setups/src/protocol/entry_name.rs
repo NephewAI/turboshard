@@ -1,20 +1,20 @@
-//! This module holds the name of a file command's entry, which is checked when
-//! it is built.
+//! This module holds the name of a file command's entry, which compares as the
+//! runner's dictionaries do.
 
 /// # File Command Entry Name
 ///
-/// The name of a file command's entry. It is not empty and holds no `=`, `<`,
-/// NUL or line break. This is stricter than the runner, which also takes a
-/// name with a lone `<` or a carriage return.
+/// The name of a file command's entry or of an action's output. Any text is a
+/// name, as the runner takes it: it may be empty and may hold `<`, a carriage
+/// return or a NUL. The type keys a map and folds case the way the runner's
+/// dictionary does, which a plain string key would not.
 ///
 /// # Examples
 ///
 /// ```
 /// use turboshard_setups::protocol::EntryName;
 ///
-/// assert!("result".parse::<EntryName>().is_ok());
-/// assert!("a<b".parse::<EntryName>().is_err());
-/// assert!("\r".parse::<EntryName>().is_err());
+/// let names = ["a<b", "\r", ""].map(EntryName::from);
+/// assert_eq!(names.map(|name| name.to_string()), ["a<b", "\r", ""]);
 /// ```
 #[derive(
     Debug,
@@ -22,58 +22,22 @@
     PartialEq,
     Eq,
     PartialOrd,
-    Ord,
     serde::Serialize,
-    serde::Deserialize,
+    Ord,
     ::bolero_generator::TypeGenerator,
 )]
-#[serde(try_from = "String")]
-pub struct EntryName(
-    #[generator(
-        <String as ::bolero_generator::TypeGeneratorWithParams>::gen_with()
-            .len(1usize..=8)
-            .chars(::bolero_generator::one_of((
-                ::bolero_generator::one_value_of([
-                    '%', ':', ',', ' ', '.', '"', '\\', '/', '0', 'A',
-                    'a', 'ß', 'ŉ', 'é',
-                ]),
-                ::bolero_generator::ValueGenerator::filter_gen(
-                    ::bolero_generator::produce::<char>(),
-                    |c| !matches!(*c, '=' | '<' | '\0' | '\n' | '\r'),
-                ),
-            )))
-    )]
-    String,
-);
+#[serde(transparent)]
+pub struct EntryName(String);
 
-/// # Entry Name Error
-///
-/// Text that cannot be the name of an entry because it is empty or holds `=`,
-/// `<`, a NUL or a line break.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[error(
-    "`{0}` can't name an entry: it is empty or holds `=`, `<`, a NUL or a \
-     line break"
-)]
-pub struct EntryNameError(String);
-
-impl TryFrom<String> for EntryName {
-    type Error = EntryNameError;
-
-    fn try_from(text: String) -> Result<Self, EntryNameError> {
-        if text.is_empty() || text.contains(['=', '<', '\0', '\n', '\r']) {
-            Err(EntryNameError(text))
-        } else {
-            Ok(Self(text))
-        }
+impl From<String> for EntryName {
+    fn from(text: String) -> Self {
+        Self(text)
     }
 }
 
-impl std::str::FromStr for EntryName {
-    type Err = EntryNameError;
-
-    fn from_str(text: &str) -> Result<Self, EntryNameError> {
-        text.to_owned().try_into()
+impl From<&str> for EntryName {
+    fn from(text: &str) -> Self {
+        Self(text.to_owned())
     }
 }
 

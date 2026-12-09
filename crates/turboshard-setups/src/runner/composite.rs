@@ -65,8 +65,10 @@ impl CompositeAction<'_> {
         let wanted = (self.action.action.outputs.iter())
             .filter_map(|(name, out)| out.value.as_ref().map(|v| (name, v)));
         let pairs = try_join_all(wanted.map(|(name, value)| async move {
-            let name = name.parse::<EntryName>().map_err(SetupError::from)?;
-            Ok::<_, SetupError>((name, cx.interpolate_text(value).await?))
+            Ok::<_, SetupError>((
+                EntryName::from(name.as_str()),
+                cx.interpolate_text(value).await?,
+            ))
         }))
         .await?;
         Ok(pairs.into_iter().collect())

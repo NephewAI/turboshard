@@ -101,3 +101,28 @@ async fn a_step_that_removes_its_files_fails_its_setup_on_reading_them_back(
         assert!(reason.contains(said), "{reason}");
     }
 }
+
+#[rstest]
+#[case::empty_name("=v", None)]
+#[case::carriage_return("a\\rb=v", None)]
+#[case::lone_angle("a<b=v", None)]
+#[case::nul("a\\0b=v", Some("start "))]
+#[tokio::test(flavor = "multi_thread")]
+async fn an_odd_env_name_reaches_the_next_step_or_fails_it_cleanly(
+    #[case] line: &str,
+    #[case] failure: Option<&str>,
+) {
+    let repo = TestRepo::new().unwrap();
+    let write = format!("printf '{line}\\n' >> \"$GITHUB_ENV\"");
+    let steps = format!(
+        "- shell: bash\n  run: {write}\n- shell: bash\n  run: 'true'\n"
+    );
+    let setup = SetupRecipe::from_steps_yaml("v", &steps);
+    let running = repo.start_setups(vec![setup], &["v"]);
+    let waited = running.wait_for(&pick_caps(&["v"])).await;
+    let reason = waited.err().map(|failed| failed.reason);
+    assert_eq!(reason.is_some(), failure.is_some(), "{reason:?}");
+    if let (Some(reason), Some(said)) = (reason, failure) {
+        assert!(reason.contains(said), "{reason}");
+    }
+}

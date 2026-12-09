@@ -4,8 +4,8 @@ use bolero::{check, one_value_of, produce};
 
 use super::NameComparison;
 use crate::SetupError;
+use crate::protocol::EntryName;
 use crate::protocol::entries::EntryFile;
-use crate::protocol::entry_name::{EntryName, EntryNameError};
 
 #[test]
 fn outputs_and_state_keys_ignore_case_and_the_last_write_wins() {
@@ -46,11 +46,9 @@ fn folding_ignoring_case_maps_every_character_to_one_character() {
                 .values(characters),
         )
         .for_each(|characters| {
-            let name: String = characters.iter().collect();
-            let named: EntryName = name.parse()?;
-            let folded = NameComparison::IgnoreCase.fold_name(&named);
-            assert_eq!(folded.as_ref().chars().count(), characters.len());
-            assert_eq!(NameComparison::Exact.fold_name(&named).as_ref(), name);
-            Ok::<(), EntryNameError>(())
+            let name: EntryName = characters.iter().collect::<String>().into();
+            let folded = NameComparison::IgnoreCase.fold_name(&name);
+            assert_eq!(folded.to_string().chars().count(), characters.len());
+            assert_eq!(NameComparison::Exact.fold_name(&name), name);
         });
 }

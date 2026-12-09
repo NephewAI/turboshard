@@ -1,7 +1,7 @@
 //! This module holds the properties of the protocol over the runner's real
 //! files.
 
-mod helpers;
+pub(in crate::protocol) mod helpers;
 
 use bolero::check;
 

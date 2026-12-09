@@ -82,3 +82,53 @@ impl RunnerLayout {
         .map(|(_, file, name)| (file, name))
     }
 }
+
+/// # Plain Entry Name
+///
+/// A name that a `name=value` line can carry, which may be empty and may hold a
+/// lone `<`, a carriage return or a NUL.
+#[derive(Debug, Clone, TypeGenerator)]
+pub struct PlainName(
+    #[generator(
+        ::bolero_generator::ValueGenerator::filter_gen(
+            <String as ::bolero_generator::TypeGeneratorWithParams>::gen_with()
+                .len(0usize..=6)
+                .chars(::bolero_generator::one_of((
+                    ::bolero_generator::one_value_of([
+                        '<', '\r', '\0', ' ', ':', 'a', 'A', 'ß', 'é',
+                    ]),
+                    ::bolero_generator::ValueGenerator::filter_gen(
+                        ::bolero_generator::produce::<char>(),
+                        |c| !matches!(*c, '=' | '\n'),
+                    ),
+                ))),
+            |name| !name.contains("<<"),
+        )
+    )]
+    pub String,
+);
+
+/// # Heredoc Entry Name
+///
+/// A name that a `name<<DELIMITER` line can carry: not empty, with no `=`,
+/// line break or `<<`, and not ending in `<`, which would join the `<<`.
+#[derive(Debug, Clone, TypeGenerator)]
+pub struct HeredocName(
+    #[generator(
+        ::bolero_generator::ValueGenerator::filter_gen(
+            <String as ::bolero_generator::TypeGeneratorWithParams>::gen_with()
+                .len(1usize..=6)
+                .chars(::bolero_generator::one_of((
+                    ::bolero_generator::one_value_of([
+                        '<', '\r', '\0', ' ', ':', 'a', 'A', 'ß', 'é',
+                    ]),
+                    ::bolero_generator::ValueGenerator::filter_gen(
+                        ::bolero_generator::produce::<char>(),
+                        |c| !matches!(*c, '=' | '\n'),
+                    ),
+                ))),
+            |name| !name.contains("<<") && !name.ends_with('<'),
+        )
+    )]
+    pub String,
+);

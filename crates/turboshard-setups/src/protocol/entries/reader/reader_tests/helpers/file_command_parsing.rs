@@ -5,6 +5,7 @@ use bolero_generator::TypeGenerator;
 use std::fmt::Write as _;
 
 use crate::protocol::EntryFile;
+use crate::protocol::protocol_tests::helpers::{HeredocName, PlainName};
 
 /// Builds the entries as the runner's dictionary keeps them, sorted.
 pub(crate) fn build_dictionary(
@@ -44,9 +45,9 @@ fn uppercase_character(character: char) -> char {
 #[derive(Debug, Clone, TypeGenerator)]
 pub enum FilePiece {
     /// A `name=value` line.
-    Pair(String, String),
+    Pair(PlainName, String),
     /// A `name<<delimiter` line with a body and the delimiter.
-    Heredoc(String, String, Vec<String>),
+    Heredoc(HeredocName, HeredocName, Vec<String>),
     /// Any text.
     Raw(String),
 }
@@ -80,8 +81,8 @@ impl FilePiece {
     fn render_with_ending(&self, ending: LineEnding) -> String {
         let end = ending.piece_text();
         match self {
-            Self::Pair(name, value) => format!("{name}={value}{end}"),
-            Self::Heredoc(name, delimiter, body) => {
+            Self::Pair(name, value) => format!("{}={value}{end}", name.0),
+            Self::Heredoc(HeredocName(name), HeredocName(delimiter), body) => {
                 let mut text = format!("{name}<<{delimiter}{end}");
                 for line in body {
                     write!(text, "{line}{end}").ok();
@@ -184,26 +185,18 @@ fn build_entry(
     match LineForm::classify_line(line) {
         LineForm::Plain => {
             let (key, value) = line.split_once('=')?;
-            is_named(key)?;
             Some((key.to_owned(), value.to_owned()))
         }
         LineForm::Nested => {
             let (key, delimiter) = line.split_once("<<")?;
-            if delimiter.is_empty() {
+            if key.is_empty() || delimiter.is_empty() {
                 return None;
             }
-            is_named(key)?;
             let value = build_heredoc(text, index, delimiter)?;
             Some((key.to_owned(), value))
         }
         LineForm::Neither => None,
     }
-}
-
-/// Checks the name, which the runner refuses when empty and this port also
-/// refuses with a NUL, a `<` or a carriage return, as `EntryName` does.
-fn is_named(key: &str) -> Option<()> {
-    (!key.is_empty() && !key.contains(['\0', '<', '\r'])).then_some(())
 }
 
 /// Reads the value of a heredoc, from the line after its start to the

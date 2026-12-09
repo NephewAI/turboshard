@@ -20,22 +20,22 @@ impl<'a> EntryReader<'a> {
         }
     }
 
-    /// Returns the one-based line number for a zero-based line index.
-    fn number_line(index: usize) -> SourceLine {
-        SourceLine::from(index)
+    /// Builds the error for a line that starts no entry.
+    fn refuse_line(index: usize, line: &str) -> SetupError {
+        SetupError::BadEntry {
+            line: SourceLine::from(index),
+            text: String::from(line),
+        }
     }
 
-    /// Reads the entry of a `name=value` line.
+    /// Reads the entry of a `name=value` line, whose name may be empty.
     fn parse_pair(index: usize, line: &str) -> Result<FileEntry, SetupError> {
-        let bad = || SetupError::BadEntry {
-            line: Self::number_line(index),
-            text: String::from(line),
-        };
-        let (name, value) = line.split_once('=').ok_or_else(bad)?;
-        Ok(FileEntry {
-            name: name.parse().map_err(|_| bad())?,
-            value: String::from(value),
-        })
+        line.split_once('=')
+            .map(|(name, value)| FileEntry {
+                name: EntryName::from(name),
+                value: value.to_owned(),
+            })
+            .ok_or_else(|| Self::refuse_line(index, line))
     }
 
     /// Reads the entry of a `name<<DELIMITER` line and the lines up to the
@@ -45,24 +45,26 @@ impl<'a> EntryReader<'a> {
         index: usize,
         line: &str,
     ) -> Result<FileEntry, SetupError> {
-        let bad = || SetupError::BadEntry {
-            line: Self::number_line(index),
-            text: String::from(line),
-        };
-        let (name, delimiter) = line.split_once("<<").ok_or_else(bad)?;
-        let name: EntryName = name.parse().map_err(|_| bad())?;
-        if delimiter.is_empty() {
-            return Err(bad());
-        }
+        let (name, delimiter) = line
+            .split_once("<<")
+            .filter(|(name, delimiter)| {
+                !name.is_empty() && !delimiter.is_empty()
+            })
+            .ok_or_else(|| Self::refuse_line(index, line))?;
         let mut body = Vec::new();
         for (_, next) in self.lines.by_ref() {
             if next == delimiter {
                 let value = body.join("\n");
-                return Ok(FileEntry { name, value });
+                return Ok(FileEntry {
+                    name: EntryName::from(name),
+                    value,
+                });
             }
             body.push(next);
         }
-        Err(SetupError::Unterminated { name })
+        Err(SetupError::Unterminated {
+            name: EntryName::from(name),
+        })
     }
 }
 

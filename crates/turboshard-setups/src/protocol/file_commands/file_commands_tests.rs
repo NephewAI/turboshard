@@ -6,9 +6,8 @@ use std::path::{Path, PathBuf};
 use bolero::check;
 
 use crate::SetupError;
-use crate::protocol::{
-    ActionOutput, EntryFile, EntryName, PathFile, RunnerProtocol,
-};
+use crate::protocol::protocol_tests::helpers::HeredocName;
+use crate::protocol::{ActionOutput, EntryFile, PathFile, RunnerProtocol};
 
 #[test]
 fn outputs_read_back_unchanged_and_in_order() {
@@ -103,22 +102,26 @@ fn a_directory_reads_back_from_the_path_file_unless_a_line_can_not_hold_it() {
 #[test]
 fn named_outputs_read_back_under_their_names_in_order() {
     check!()
-        .with_type::<Vec<(EntryName, String)>>()
+        .with_type::<Vec<(HeredocName, String)>>()
         .for_each(|writes| {
             let mut protocol =
                 RunnerProtocol::new(vec![], vec![], vec![], vec![]);
             for (name, value) in writes {
-                protocol.set_named_output(name.as_ref(), value)?;
+                protocol.set_named_output(&name.0, value)?;
             }
             let written =
                 String::from_utf8_lossy(&protocol.outputs).into_owned();
             let read = written.parse::<EntryFile>()?;
-            let actual: Vec<(EntryName, String)> = read
+            let actual: Vec<(String, String)> = read
                 .file_entries()
                 .iter()
-                .map(|e| (e.name.clone(), e.value.clone()))
+                .map(|e| (e.name.to_string(), e.value.clone()))
                 .collect();
-            assert_eq!(&actual, writes);
+            let expected: Vec<(String, String)> = writes
+                .iter()
+                .map(|(name, value)| (name.0.clone(), value.clone()))
+                .collect();
+            assert_eq!(actual, expected);
             Ok::<(), SetupError>(())
         });
 }

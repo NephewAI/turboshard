@@ -27,11 +27,14 @@ impl FromStr for EntryFile {
     /// ```
     /// use turboshard_setups::protocol::{EntryFile, NameComparison};
     ///
-    /// let file: EntryFile = "a=1\nb<<EOF\ntwo\nlines\nEOF\n".parse().unwrap();
+    /// let text = "a<b=1\n\r=2\n=3\nc<<EOF\ntwo\nlines\nEOF\n";
+    /// let file: EntryFile = text.parse().unwrap();
     /// let latest = file.latest_values(NameComparison::Exact);
-    /// let value = |name: &str| latest.get(name).map(ToString::to_string);
-    /// assert_eq!(value("a").as_deref(), Some("1"));
-    /// assert_eq!(value("b").as_deref(), Some("two\nlines"));
+    /// let value = |name: &str| latest.get(name).map(String::as_str);
+    /// assert_eq!(value("a<b"), Some("1"));
+    /// assert_eq!(value("\r"), Some("2"));
+    /// assert_eq!(value(""), Some("3"));
+    /// assert_eq!(value("c"), Some("two\nlines"));
     /// ```
     fn from_str(text: &str) -> Result<Self, SetupError> {
         EntryReader::new(text).collect::<Result<_, _>>().map(Self)

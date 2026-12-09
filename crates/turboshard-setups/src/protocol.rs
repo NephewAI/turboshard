@@ -17,7 +17,7 @@ pub use self::action_output::ActionOutput;
 pub use self::annotation::RunAnnotation;
 pub use self::annotation_level::AnnotationLevel;
 pub use self::entries::{EntryFile, FileEntry, NameComparison};
-pub use self::entry_name::{EntryName, EntryNameError};
+pub use self::entry_name::EntryName;
 pub use self::live::LiveProtocol;
 pub use self::path_file::PathFile;
 pub use self::runner_file::RunnerFile;

@@ -6,7 +6,7 @@ use std::io;
 use turboshard_plan::CapName;
 
 use crate::fetch::{DownloadError, RepoSlug};
-use crate::protocol::{EntryName, EntryNameError, RunnerFile, SourceLine};
+use crate::protocol::{EntryName, RunnerFile, SourceLine};
 
 mod invalid;
 
@@ -61,9 +61,6 @@ pub enum SetupError {
         /// The entry whose value was open when the file ended.
         name: EntryName,
     },
-    /// The name is one that no entry can have.
-    #[error(transparent)]
-    Name(#[from] EntryNameError),
     /// The directory for `GITHUB_PATH` cannot fit in the one-line path file.
     #[error("a directory for the path file must be text without line breaks")]
     BadPath,
