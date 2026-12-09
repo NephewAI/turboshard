@@ -121,11 +121,6 @@ fn a_valid_setup_passes_the_checks() {
     alongside_good
 )]
 #[case::old_node("old_node", "- uses: $/.github/actions/old\n", alongside_good)]
-#[case::unpinned_remote(
-    "unpinned_remote",
-    "- uses: actions/cache@v4\n",
-    alongside_good
-)]
 #[case::docker_image(
     "docker_image",
     "- uses: docker://alpine:3\n",

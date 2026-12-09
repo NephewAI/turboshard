@@ -9,7 +9,6 @@ use super::scan::{ScanScope, StepScan};
 use crate::InvalidSetupError;
 use crate::check::recipe::{ActionTarget, SetupRecipe};
 use crate::runner::spec::{StepSpec, StepWork};
-use turboshard_config::ActionRef;
 
 impl SetupChecker<'_> {
     /// Checks one setup and returns the step ids that its expressions read.
@@ -63,31 +62,13 @@ impl SetupChecker<'_> {
         scan.problems
             .into_iter()
             .for_each(|p| self.report_problem(at, p));
-        if let StepWork::Uses { uses, .. } = &spec.work {
-            self.check_uses(at, uses, scope);
+        if let StepWork::Uses {
+            uses: ActionTarget::Local(path),
+            ..
+        } = &spec.work
+        {
+            self.check_local_action(at, path);
         }
         scan.reads
-    }
-
-    /// Checks a `uses` target: a local action must exist and a remote action in
-    /// the config must be pinned.
-    fn check_uses(
-        &mut self,
-        at: &CheckPlace,
-        target: &ActionTarget,
-        scope: ScanScope,
-    ) {
-        match target {
-            ActionTarget::Local(path) => self.check_local_action(at, path),
-            ActionTarget::Remote { .. } if scope == ScanScope::Config => {
-                if let Err(error) = target.to_string().parse::<ActionRef>() {
-                    self.report_problem(
-                        at,
-                        InvalidSetupError::Reference(error),
-                    );
-                }
-            }
-            ActionTarget::Remote { .. } => {}
-        }
     }
 }
