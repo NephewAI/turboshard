@@ -85,7 +85,14 @@ struct Files {
     home: PathBuf,
     /// The process ids that the test read from the pipes.
     seen: Mutex<Vec<i32>>,
+    /// The file that the shard's standard output goes to.
+    stdout: PathBuf,
+    /// The file that the shard's standard error goes to.
+    stderr: PathBuf,
 }
+
+/// How many lines of each of the shard's streams a failure reports.
+const TAIL_LINES: usize = 60;
 
 impl Files {
     /// Makes the pipes and the configuration home under `dir`.
@@ -96,6 +103,8 @@ impl Files {
             ran: dir.join("ran.log"),
             home: dir.join("home"),
             seen: Mutex::new(Vec::new()),
+            stdout: dir.join("shard.out"),
+            stderr: dir.join("shard.err"),
         };
         fs::create_dir_all(files.home.join(".config/git"))?;
         let ignore = files.home.join(".config/git/ignore");
@@ -130,9 +139,9 @@ impl Files {
         Ok(())
     }
 
-    /// Kills every process of the case that is still alive and returns their
-    /// ids, given the text of the `ran` file.
-    fn kill_survivors(&self, ran: &str) -> Vec<i32> {
+    /// Kills every process of the case that is still alive and returns each
+    /// with its command line, given the text of the `ran` file.
+    fn kill_survivors(&self, ran: &str) -> Vec<(i32, String)> {
         let seen = self.seen.lock().map(|seen| seen.clone());
         let alive: Vec<i32> = ran
             .lines()
@@ -140,10 +149,32 @@ impl Files {
             .chain(seen.unwrap_or_default())
             .filter(|pid| is_alive(*pid))
             .collect();
+        let described = alive.iter().map(|pid| {
+            let raw =
+                fs::read(format!("/proc/{pid}/cmdline")).unwrap_or_default();
+            (*pid, String::from_utf8_lossy(&raw).replace('\0', " "))
+        });
+        let described: Vec<(i32, String)> = described.collect();
         for pid in &alive {
             kill(Pid::from_raw(*pid), Signal::SIGKILL).ok();
         }
-        alive
+        described
+    }
+
+    /// Adds the end of the shard's output to a failure message.
+    fn explain_failure(&self, error: &eyre::Report) -> eyre::Report {
+        let tail = |path: &Path| {
+            let text = fs::read_to_string(path).unwrap_or_default();
+            let lines: Vec<&str> = text.lines().collect();
+            let from = lines.len().saturating_sub(TAIL_LINES);
+            lines.get(from..).unwrap_or_default().join("\n")
+        };
+        eyre::eyre!(
+            "{error:#}\n--- shard stderr (last {TAIL_LINES} lines) ---\n{}\n\
+             --- shard stdout ---\n{}",
+            tail(&self.stderr),
+            tail(&self.stdout)
+        )
     }
 
     /// Fills the placeholders of a script.
@@ -259,8 +290,8 @@ impl RunningShard {
             .env("INPUT_COMMAND", "run")
             .env("INPUT_SHARD", serde_json::to_string(&build_entry(gated))?)
             .env("GITHUB_WORKSPACE", root)
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
+            .stdout(Stdio::from(fs::File::create(&files.stdout)?))
+            .stderr(Stdio::from(fs::File::create(&files.stderr)?))
             .spawn()?;
         let pid = Pid::from_raw(i32::try_from(child.id())?);
         let (done, exited) = channel();
@@ -413,13 +444,19 @@ impl Cancellation {
         }
         let ran = fs::read_to_string(&files.ran).unwrap_or_default();
         let alive = files.kill_survivors(&ran);
-        outcome?;
-        eyre::ensure!(alive.is_empty(), "processes survived: {alive:?}");
-        eyre::ensure!(
-            ran.lines().count() == self.started,
-            "tasks that started: {ran:?}"
-        );
-        Ok(())
+        outcome
+            .and_then(|()| {
+                eyre::ensure!(
+                    alive.is_empty(),
+                    "processes survived: {alive:?}"
+                );
+                eyre::ensure!(
+                    ran.lines().count() == self.started,
+                    "tasks that started: {ran:?}"
+                );
+                Ok(())
+            })
+            .map_err(|error| files.explain_failure(&error))
     }
 
     /// Waits for the points that the case names, signals the shard and
