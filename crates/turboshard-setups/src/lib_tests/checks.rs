@@ -73,6 +73,11 @@ fn a_valid_setup_passes_the_checks() {
     "- uses: docker://alpine:3\n",
     alongside_good
 )]
+#[case::group_docker_image(
+    "group_docker_image",
+    "- parallel:\n    - uses: docker://alpine:3\n",
+    alongside_good
+)]
 #[case::env_expression(
     "env_expression",
     "- shell: bash\n  run: true\n  env: ${{ fromJSON('{}') }}\n",

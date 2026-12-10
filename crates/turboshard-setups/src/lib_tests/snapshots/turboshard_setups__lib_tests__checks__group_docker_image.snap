@@ -1,0 +1,5 @@
+---
+source: crates/turboshard-setups/src/lib_tests/checks.rs
+expression: errors.to_string()
+---
+setup `bad`, step `#1`: `docker://alpine:3` is a Docker action, which turboshard can't run; use a composite or JavaScript action
