@@ -45,6 +45,9 @@ fn render_batch_answer(holds: Holds, batch: &[(u32, String)]) -> Value {
 #[case::one_hash_over_a_full_batch(
     (0..101).collect(), |n: u32| n.is_multiple_of(3), WaitLimit::Default, 0
 )]
+#[case::twenty_batches(
+    (0..2000).collect(), |n: u32| n.is_multiple_of(5), WaitLimit::Default, 0
+)]
 #[case::three_batches(
     (0..250).collect(), |n: u32| !n.is_multiple_of(4), WaitLimit::Default, 0
 )]

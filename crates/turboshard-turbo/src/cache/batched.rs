@@ -13,8 +13,9 @@ use super::{CacheLookup, RemoteCache};
 /// The number of hashes sent in each `POST /v8/artifacts` request.
 const HASHES_PER_BATCH: usize = 100;
 
-/// The number of batch requests in flight at the same time.
-const BATCHES_IN_FLIGHT: usize = 16;
+/// The number of batch requests in flight at the same time: each is an HTTP/1.1
+/// connection, and Vercel's artifact rate limits allow them all at once.
+const BATCHES_IN_FLIGHT: usize = 128;
 
 /// The warning that the log shows when no hash hit the remote cache.
 const NO_HIT: &str = "no hash hit the remote cache: turbo's lookup turns \
@@ -25,8 +26,8 @@ impl RemoteCache {
     /// # Look Up Hashes
     ///
     /// Asks the remote cache about each distinct hash once, in batches of 100
-    /// with 16 batches in flight, and answers hit or miss per hash. Logs a
-    /// warning when none hit.
+    /// with up to 128 batches in flight, and answers hit or miss per hash. Logs
+    /// a warning when none hit.
     pub async fn lookup_hashes(
         &self,
         hashes: &[TaskHash],
