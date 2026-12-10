@@ -3,6 +3,7 @@
 
 mod event_file;
 mod fixed_fleets;
+mod fleet_survey;
 mod hub;
 mod recent_plan_lookup;
 mod view;

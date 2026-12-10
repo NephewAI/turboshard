@@ -10,6 +10,7 @@ pub mod fleet;
 mod github_error;
 mod model;
 mod paging;
+mod queued;
 pub mod recent;
 mod runners;
 mod runs;

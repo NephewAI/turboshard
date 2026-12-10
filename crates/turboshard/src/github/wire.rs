@@ -1,10 +1,37 @@
 //! The JSON shapes of GitHub's answers that octocrab's models do not cover.
 
 use jiff::Timestamp;
-use octocrab::models::{RunId, RunnerGroupId};
+use octocrab::models::{JobId, RunId, RunnerGroupId};
 use serde::Deserialize;
 
 use super::RepoSlug;
+
+/// A workflow run, with only the fields that tell whether it is unfinished.
+#[derive(Debug, Deserialize)]
+pub(super) struct WireOpenRun {
+    /// The run's id.
+    pub(super) id: RunId,
+    /// How far the run is, which is null on some runs that have just begun.
+    pub(super) status: Option<String>,
+}
+
+/// One page of a workflow's runs.
+#[derive(Debug, Deserialize)]
+pub(super) struct WireOpenRuns {
+    /// The runs on this page.
+    pub(super) workflow_runs: Vec<WireOpenRun>,
+}
+
+/// A job of a run, with only the fields that tell what it waits for.
+#[derive(Debug, Deserialize)]
+pub(super) struct WireJob {
+    /// The job's id.
+    pub(super) id: JobId,
+    /// How far the job is, such as `queued`.
+    pub(super) status: String,
+    /// The labels that the job asks its runner for.
+    pub(super) labels: Vec<String>,
+}
 
 /// A runner group, with only the fields that a lookup by name needs.
 #[derive(Debug, Deserialize)]

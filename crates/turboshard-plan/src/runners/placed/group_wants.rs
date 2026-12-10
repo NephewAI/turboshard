@@ -95,7 +95,7 @@ impl ShardPlacer<'_> {
                 load.check_fits(group, limit)?;
                 let pool = self.best_pool(group);
                 let formula = pool.map(|pool| {
-                    RunnerCount::from_formula(load.time, pool.shard.concurrency)
+                    RunnerCount::from_formula(load.time, &pool.shard)
                 });
                 let full = formula.filter(|n| {
                     shards == ShardCount::Auto

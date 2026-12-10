@@ -4,27 +4,61 @@ use bolero::check;
 
 use super::*;
 
+/// Counts the idle, online runners that carry every label.
+fn count_idle(runners: &[RunnerState], labels: &[Label]) -> usize {
+    runners
+        .iter()
+        .filter(|r| {
+            r.presence == RunnerConnection::Online
+                && r.activity == RunnerJobState::Idle
+        })
+        .filter(|r| labels.iter().all(|label| r.labels.contains(label)))
+        .count()
+}
+
 #[test]
 fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
     check!()
         .with_type::<(Vec<RunnerState>, Vec<Label>, RunnerReserve)>()
         .for_each(|(runners, labels, reserve)| {
             let probed = ProbeResult::Runners(runners.clone());
-            let free = FreeFleet::count_free(
-                &PoolName::from("a"),
-                probed,
-                labels,
-                *reserve,
-            );
-            let idle = runners
+            let queue = FleetQueue {
+                jobs: &[],
+                labels: &[],
+            };
+            let pool = PoolName::from("a");
+            let free =
+                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+            let want = count_idle(runners, labels)
+                .saturating_sub(usize::from(reserve.0));
+            assert_eq!(usize::from(free.runners.0), want);
+        });
+}
+
+#[test]
+fn each_queued_job_with_every_queue_label_takes_one_free_runner_away() {
+    check!()
+        .with_type::<(Vec<RunnerState>, Vec<QueuedJob>, Vec<Label>)>()
+        .for_each(|(runners, jobs, queue_labels)| {
+            let probed = ProbeResult::Runners(runners.clone());
+            let queue = FleetQueue {
+                jobs,
+                labels: queue_labels,
+            };
+            let pool = PoolName::from("a");
+            let reserve = RunnerReserve(0);
+            let free =
+                FreeFleet::count_free(&pool, probed, &[], reserve, queue);
+            let waiting = jobs
                 .iter()
-                .filter(|r| {
-                    r.presence == RunnerConnection::Online
-                        && r.activity == RunnerJobState::Idle
+                .filter(|job| {
+                    !queue_labels.is_empty()
+                        && queue_labels
+                            .iter()
+                            .all(|label| job.labels.contains(label))
                 })
-                .filter(|r| labels.iter().all(|label| r.labels.contains(label)))
                 .count();
-            let want = idle.saturating_sub(usize::from(reserve.0));
+            let want = count_idle(runners, &[]).saturating_sub(waiting);
             assert_eq!(usize::from(free.runners.0), want);
         });
 }
@@ -32,14 +66,16 @@ fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
 #[test]
 fn an_unavailable_probe_is_none_free() {
     check!()
-        .with_type::<(Vec<Label>, RunnerReserve)>()
-        .for_each(|(labels, reserve)| {
-            let free = FreeFleet::count_free(
-                &PoolName::from("a"),
-                ProbeResult::Unavailable,
-                labels,
-                *reserve,
-            );
+        .with_type::<(Vec<Label>, RunnerReserve, Vec<QueuedJob>, Vec<Label>)>()
+        .for_each(|(labels, reserve, jobs, queue_labels)| {
+            let queue = FleetQueue {
+                jobs,
+                labels: queue_labels,
+            };
+            let pool = PoolName::from("a");
+            let probed = ProbeResult::Unavailable;
+            let free =
+                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
             assert_eq!(free.runners, FreeRunners(0));
         });
 }

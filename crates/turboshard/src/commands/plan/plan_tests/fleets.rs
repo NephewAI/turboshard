@@ -4,7 +4,7 @@ use rstest::rstest;
 use std::time::{Duration, Instant};
 
 use super::helpers::plan_workspaces::{
-    FREE, Fleet, FleetPlace, PlanCase, PlanSetup, Reply, Runner, SINGLE,
+    FREE, Fleet, FleetPlace, PlanCase, PlanSetup, Queue, Reply, Runner, SINGLE,
     Token::{Own, Run, Unset},
 };
 
@@ -69,6 +69,25 @@ fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them(
         counted,
         free.iter().map(|n| u64::from(*n)).collect::<Vec<_>>()
     );
+}
+
+#[rstest]
+#[case::each_queued_job_takes_a_runner(Queue::Jobs(&["x", "x"]), 1)]
+#[case::jobs_for_other_labels_take_none(Queue::Jobs(&["y", "x"]), 2)]
+#[case::more_queued_jobs_than_runners_leave_none(Queue::Jobs(&["x"; 5]), 0)]
+#[case::no_queued_jobs(Queue::Jobs(&[]), 3)]
+#[case::an_unreadable_queue_leaves_none(Queue::Refused, 0)]
+fn a_fleet_loses_a_free_runner_to_each_job_other_runs_have_queued_for_it(
+    #[case] queue: Queue,
+    #[case] free: u64,
+) {
+    let case = PlanCase::open(&SINGLE);
+    let fleets = [Fleet::group(Run, 0)];
+    let setup = case.serve_queued_fleets(&THREE_FREE, &fleets, &queue);
+    let outcome = case.plan(&setup);
+    let pools = outcome.file["pools"].as_array().expect("pools");
+    let pool = pools.iter().find(|pool| pool["name"] == "f0");
+    assert_eq!(pool.map(|pool| pool["free"].as_u64()), Some(Some(free)));
 }
 
 fn open_full_fleet(on_full: &str) -> PlanCase {

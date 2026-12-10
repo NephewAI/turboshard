@@ -96,6 +96,41 @@ pub enum ProbeResult {
     Unavailable,
 }
 
+/// # Queued Job
+///
+/// A job that another run of the workflow has queued and that no runner has
+/// taken yet, as GitHub lists it.
+#[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
+pub struct QueuedJob {
+    /// The labels the job asks its runner for.
+    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
+    pub labels: Vec<Label>,
+}
+
+/// # Fleet Queue
+///
+/// The queued jobs of other runs and the labels that tell which of them wait
+/// for one fleet: those that ask for every one of the labels. With no labels,
+/// none does.
+#[derive(Debug, Clone, Copy)]
+pub struct FleetQueue<'a> {
+    /// The jobs that other unfinished runs of the workflow have queued.
+    pub jobs: &'a [QueuedJob],
+    /// The labels that a job asks for when it waits for this fleet.
+    pub labels: &'a [Label],
+}
+
+impl FleetQueue<'_> {
+    /// Counts the queued jobs that wait for the fleet.
+    fn count_waiting(&self) -> usize {
+        let waits = |job: &&QueuedJob| {
+            !self.labels.is_empty()
+                && self.labels.iter().all(|label| job.labels.contains(label))
+        };
+        self.jobs.iter().filter(waits).count()
+    }
+}
+
 /// # Free Fleet
 ///
 /// A fixed fleet and the number of its runners that are free to claim.
@@ -103,7 +138,8 @@ pub enum ProbeResult {
 pub struct FreeFleet {
     /// The fixed-fleet pool.
     pub pool: PoolName,
-    /// The idle, online runners that carry every label, less the reserve.
+    /// The idle, online runners that carry every label, less the reserve and
+    /// the jobs other runs have queued for the fleet.
     pub runners: FreeRunners,
 }
 
@@ -111,17 +147,20 @@ impl FreeFleet {
     /// # Free Runner Counting
     ///
     /// Counts the idle, online runners that carry every label, less the
-    /// reserve. An unavailable probe yields none.
+    /// reserve and less the queued jobs that wait for the fleet. An unavailable
+    /// probe yields none.
     ///
     /// # Examples
     ///
     /// ```
-    /// use turboshard_plan::{FreeFleet, FreeRunners, PoolName};
+    /// use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
     /// use turboshard_plan::{ProbeResult, RunnerReserve};
     ///
     /// let trx = PoolName::from("trx");
     /// let probe = ProbeResult::Unavailable;
-    /// let free = FreeFleet::count_free(&trx, probe, &[], RunnerReserve(1));
+    /// let queue = FleetQueue { jobs: &[], labels: &[] };
+    /// let reserve = RunnerReserve(1);
+    /// let free = FreeFleet::count_free(&trx, probe, &[], reserve, queue);
     /// assert_eq!(free.runners, FreeRunners(0));
     /// ```
     #[must_use]
@@ -130,6 +169,7 @@ impl FreeFleet {
         probed: ProbeResult,
         labels: &[Label],
         reserve: RunnerReserve,
+        queue: FleetQueue<'_>,
     ) -> Self {
         let idle = match probed {
             ProbeResult::Runners(runners) => runners
@@ -142,10 +182,12 @@ impl FreeFleet {
                 .count(),
             ProbeResult::Unavailable => 0,
         };
-        let idle = u16::try_from(idle).unwrap_or(u16::MAX);
+        let free = idle
+            .saturating_sub(usize::from(reserve.0))
+            .saturating_sub(queue.count_waiting());
         Self {
             pool: pool.clone(),
-            runners: FreeRunners(idle.saturating_sub(reserve.0)),
+            runners: FreeRunners(u16::try_from(free).unwrap_or(u16::MAX)),
         }
     }
 }

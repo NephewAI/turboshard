@@ -21,3 +21,4 @@ extract runner-groups /orgs/{org}/actions/runner-groups get 200
 extract runners /repos/{owner}/{repo}/actions/runners get 200
 extract workflow-runs /repos/{owner}/{repo}/actions/runs get 200
 extract workflow-run /repos/{owner}/{repo}/actions/runs/{run_id} get 200
+extract workflow-run-jobs /repos/{owner}/{repo}/actions/runs/{run_id}/jobs get 200

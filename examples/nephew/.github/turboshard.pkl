@@ -122,7 +122,7 @@ pools { // no capacity means no limit; only a fixed fleet has one
     }
     priority = 100
     cost = 0
-    shard { cpus = 2; concurrency = 2 }
+    shard { cpus = 2; concurrency = 2; `pair-speed` = 80 }
   }
   ["starsling"] { // takes whatever trx can't
     `runs-on` = "starsling-ubuntu-26.04-2"
@@ -130,7 +130,7 @@ pools { // no capacity means no limit; only a fixed fleet has one
     has { "linux"; "x64" }
     priority = 50
     cost = 1
-    shard { cpus = 2; concurrency = 2 }
+    shard { cpus = 2; concurrency = 2; `pair-speed` = 80 }
   }
   ["runs-on"] {
     `runs-on` = "runs-on={run_id}-shard-{index}/runner=task/cpu={cpus}/ram={ram}/spot={spot}"

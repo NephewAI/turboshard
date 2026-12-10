@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 
 use bolero::{TypeGenerator, check};
 
-use crate::RunnerCapacity;
+use turboshard_plan::Label;
+
+use crate::{CapacityProbe, RunnerCapacity};
 
 /// A key that a capacity may hold.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
@@ -42,4 +44,18 @@ fn a_capacity_has_exactly_one_probe() {
                 .count();
             assert_eq!(parsed.is_ok(), probes == 1, "{yaml:?}");
         });
+}
+
+#[test]
+fn queued_jobs_are_found_by_the_labels_or_else_by_the_groups_name() {
+    check!().with_type::<RunnerCapacity>().for_each(|capacity| {
+        let want: Vec<Label> = match &capacity.probe {
+            _ if !capacity.labels.is_empty() => capacity.labels.clone(),
+            CapacityProbe::RunnerGroup(group) => {
+                vec![Label::from(group.clone())]
+            }
+            CapacityProbe::RepoRunners(_) => vec![],
+        };
+        assert_eq!(capacity.queue_labels(), want);
+    });
 }

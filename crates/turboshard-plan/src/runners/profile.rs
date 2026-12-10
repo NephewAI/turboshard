@@ -1,6 +1,7 @@
 //! The [`ShardProfile`] type, which describes how big one runner of a pool is
 //! and how many tasks it runs at once.
 
+mod pair_speed;
 mod positive_numbers;
 
 use std::num::{NonZeroU8, NonZeroU16};
@@ -9,13 +10,14 @@ use bolero_generator::TypeGenerator;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+pub use pair_speed::PairSpeed;
 pub use positive_numbers::{CpuCount, RamPerCpu, TaskConcurrency};
 
 /// # Shard Profile
 ///
-/// The size of one runner of a pool: its vcpus, its memory per vcpu and
-/// how many tasks it runs at once. Every key is optional
-/// and falls back to its default.
+/// The size of one runner of a pool: its vcpus, its memory per vcpu, how many
+/// tasks it runs at once and how fast two of them run together. Every key is
+/// optional and falls back to its default.
 ///
 /// # Examples
 ///
@@ -47,6 +49,10 @@ pub struct ShardProfile {
     /// The number of tasks that a runner runs at once, which is turbo's
     /// `--concurrency`. The default is 2.
     pub concurrency: TaskConcurrency,
+    /// The percent of its solo speed that each of two tasks keeps while they
+    /// run at once, from 1 to 100, which only a concurrency of 2 uses. The
+    /// default is 70.
+    pub pair_speed: PairSpeed,
 }
 
 /// # Runner Memory

@@ -32,6 +32,10 @@ pub(crate) const WORKFLOW_RUNS: &str =
 pub(crate) const WORKFLOW_RUN: &str =
     include_str!("../../github/fixtures/workflow-run.json");
 
+/// GitHub's documented example answer for listing the jobs of a workflow run.
+pub(crate) const WORKFLOW_RUN_JOBS: &str =
+    include_str!("../../github/fixtures/workflow-run-jobs.json");
+
 /// The token that the run of a case carries unless a test says otherwise.
 pub(crate) const TOKEN: &str = "run-token";
 
@@ -271,6 +275,30 @@ pub(crate) fn make_run_example(id: u64, full_name: Option<&str>) -> Value {
     set_example_fields(
         run,
         [("id", Value::from(id)), ("head_repository", head)],
+    )
+}
+
+/// Builds the example's first workflow run, numbered `id`, in `status`.
+pub(crate) fn make_run_example_in(id: u64, status: &str) -> Value {
+    let run = make_run_example(id, None);
+    set_example_fields(run, [("status", Value::from(status))])
+}
+
+/// Builds the example's first job, numbered `id`, in `status` and asking for
+/// `labels`.
+pub(crate) fn make_job_example(
+    id: u64,
+    status: &str,
+    labels: &[&str],
+) -> Value {
+    let job = take_first_example(WORKFLOW_RUN_JOBS, "jobs");
+    set_example_fields(
+        job,
+        [
+            ("id", Value::from(id)),
+            ("status", Value::from(status)),
+            ("labels", Value::from(labels)),
+        ],
     )
 }
 

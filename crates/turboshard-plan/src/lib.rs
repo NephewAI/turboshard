@@ -32,8 +32,8 @@ pub use rules::weights::WeightRules;
 pub use runners::capabilities::{CapabilityKind, CapabilitySet};
 pub use runners::count::RunnerCount;
 pub use runners::fleet::{
-    FreeFleet, FreeRunners, ProbeResult, RunnerConnection, RunnerJobState,
-    RunnerReserve, RunnerState,
+    FleetQueue, FreeFleet, FreeRunners, ProbeResult, QueuedJob,
+    RunnerConnection, RunnerJobState, RunnerReserve, RunnerState,
 };
 pub use runners::max::MaxRunners;
 pub use runners::pool::{
@@ -41,7 +41,7 @@ pub use runners::pool::{
     RunsOn,
 };
 pub use runners::profile::{
-    CpuCount, RunnerRam, ShardProfile, TaskConcurrency, TaskWorkers,
+    CpuCount, PairSpeed, RunnerRam, ShardProfile, TaskConcurrency, TaskWorkers,
 };
 pub use shards::context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,

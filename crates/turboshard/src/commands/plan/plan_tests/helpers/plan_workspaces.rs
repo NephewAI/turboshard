@@ -6,5 +6,7 @@ mod serve;
 mod workspace;
 
 pub(crate) use self::case::{Arrange, PlanCase, PlanSetup};
-pub(crate) use self::serve::{FREE, Fleet, FleetPlace, Reply, Runner, Token};
+pub(crate) use self::serve::{
+    FREE, Fleet, FleetPlace, Queue, Reply, Runner, Token,
+};
 pub(crate) use self::workspace::{CHAIN, PlanWorkspace, SINGLE};

@@ -5,6 +5,7 @@ use bolero::{check, produce};
 mod helpers;
 
 use super::*;
+use crate::runners::profile::PairSpeed;
 use helpers::{planned_millis, slot_capacity};
 
 /// The most milliseconds that a property adds to a planned time.
@@ -16,12 +17,12 @@ fn more_planned_time_never_costs_more_than_one_runner() {
         .with_generator((
             planned_millis(),
             0..EXTRA_LIMIT,
-            produce::<TaskConcurrency>(),
+            produce::<ShardProfile>(),
         ))
-        .for_each(|(planned, extra, concurrency)| {
+        .for_each(|(planned, extra, shard)| {
             let more = planned.saturating_add(Duration::from_millis(*extra));
-            let before = RunnerCount::from_formula(*planned, *concurrency);
-            let after = RunnerCount::from_formula(more, *concurrency);
+            let before = RunnerCount::from_formula(*planned, shard);
+            let after = RunnerCount::from_formula(more, shard);
             assert!(after.0.saturating_add(1) >= before.0);
         });
 }
@@ -37,21 +38,55 @@ fn a_count_exceeds_the_matrix_exactly_past_its_limit() {
 #[test]
 fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
     check!()
-        .with_generator((planned_millis(), produce::<TaskConcurrency>()))
-        .for_each(|(planned, concurrency)| {
-            let RunnerCount(got) =
-                RunnerCount::from_formula(*planned, *concurrency);
+        .with_generator((planned_millis(), produce::<ShardProfile>()))
+        .for_each(|(planned, shard)| {
+            let RunnerCount(got) = RunnerCount::from_formula(*planned, shard);
             assert!(got >= 1);
-            let (fit, held) =
-                slot_capacity(*planned, u8::from(*concurrency), got);
+            let lanes = u8::from(shard.concurrency);
+            let percent = u8::from(shard.pair_speed);
+            let (fit, held) = slot_capacity(*planned, lanes, percent, got);
             assert!(held >= fit - 1e-6);
             if got > 1 {
-                let (_, fewer) = slot_capacity(
-                    *planned,
-                    u8::from(*concurrency),
-                    got.saturating_sub(1),
-                );
+                let fewer_runners = got.saturating_sub(1);
+                let (_, fewer) =
+                    slot_capacity(*planned, lanes, percent, fewer_runners);
                 assert!(fewer < fit + 1e-6);
             }
+        });
+}
+
+#[test]
+fn a_faster_pair_never_wants_more_runners() {
+    check!()
+        .with_generator((
+            planned_millis(),
+            produce::<PairSpeed>(),
+            produce::<PairSpeed>(),
+        ))
+        .for_each(|(planned, one, other)| {
+            let with = |pair_speed| ShardProfile {
+                pair_speed,
+                ..ShardProfile::default()
+            };
+            let slower =
+                RunnerCount::from_formula(*planned, &with(*one.min(other)));
+            let faster =
+                RunnerCount::from_formula(*planned, &with(*one.max(other)));
+            assert!(faster <= slower);
+        });
+}
+
+#[test]
+fn the_pair_speed_matters_only_at_a_concurrency_of_two() {
+    check!()
+        .with_generator((planned_millis(), produce::<ShardProfile>()))
+        .for_each(|(planned, shard)| {
+            let usual = ShardProfile {
+                pair_speed: PairSpeed::default(),
+                ..*shard
+            };
+            let with = RunnerCount::from_formula(*planned, shard);
+            let without = RunnerCount::from_formula(*planned, &usual);
+            assert!(u8::from(shard.concurrency) == 2 || with == without);
         });
 }

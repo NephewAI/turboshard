@@ -35,3 +35,21 @@ fn a_profile_loads_exactly_when_its_numbers_are_above_zero() {
             assert!(unknown.is_err());
         });
 }
+
+#[test]
+fn a_pair_speed_loads_exactly_from_1_to_100_percent() {
+    check!().with_type::<i32>().for_each(|percent| {
+        let json = format!("{{\"pair-speed\":{percent}}}");
+        let loaded = serde_json::from_str::<ShardProfile>(&json);
+        assert_eq!(loaded.is_ok(), (1..=100).contains(percent));
+    });
+}
+
+#[test]
+fn a_profile_without_a_pair_speed_keeps_seventy_percent() {
+    check!().with_type::<u16>().for_each(|cpus| {
+        let json = format!("{{\"cpus\":{}}}", cpus.saturating_add(1));
+        let loaded = serde_json::from_str::<ShardProfile>(&json).unwrap();
+        assert_eq!(u8::from(loaded.pair_speed), 70);
+    });
+}

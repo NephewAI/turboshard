@@ -7,9 +7,14 @@ use std::time::Duration;
 pub(crate) fn slot_capacity(
     planned: Duration,
     concurrency: u8,
+    pair_speed: u8,
     runners: u16,
 ) -> (f64, f64) {
-    let share = if concurrency == 2 { 7.0 / 10.0 } else { 1.0 };
+    let share = if concurrency == 2 {
+        f64::from(pair_speed) / 100.0
+    } else {
+        1.0
+    };
     let per_runner = 120.0 * f64::from(concurrency) * share;
     let fit = f64::from(u32::try_from(planned.as_millis()).unwrap_or(u32::MAX))
         / 1000.0

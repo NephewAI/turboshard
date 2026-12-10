@@ -10,7 +10,7 @@ use crate::runners::count::RunnerCount;
 use crate::runners::fleet::FreeRunners;
 use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
 use crate::runners::pool::{FleetKind, PoolPriority, RunnerPool, RunsOn};
-use crate::runners::profile::TaskConcurrency;
+use crate::runners::profile::{ShardProfile, TaskConcurrency};
 use crate::shards::plan::ReportCount;
 use crate::tasks::input::{ListingStatus, TaskKey, TaskList, TurboTask};
 use crate::tasks::tag::TaskTag;
@@ -22,7 +22,11 @@ pub(crate) fn formula_runners(
     each: Duration,
     concurrency: TaskConcurrency,
 ) -> RunnerCount {
-    RunnerCount::from_formula(each.saturating_mul(tasks.0), concurrency)
+    let shard = ShardProfile {
+        concurrency,
+        ..ShardProfile::default()
+    };
+    RunnerCount::from_formula(each.saturating_mul(tasks.0), &shard)
 }
 
 /// Returns the formula's runners for the default concurrency, within the cap.

@@ -16,6 +16,10 @@ pub enum GitHubError {
     /// The organization has no runner group with this name.
     #[error("no runner group named {0}")]
     NoSuchRunnerGroup(String),
+    /// More runs of the workflow are unfinished than their queued jobs are
+    /// read for.
+    #[error("over 30 other runs of the workflow are unfinished")]
+    TooManyOpenRuns,
     /// The call took longer than its deadline.
     #[error("GitHub took longer than {0:?}")]
     TimedOut(Duration),

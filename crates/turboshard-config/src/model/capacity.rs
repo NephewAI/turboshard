@@ -81,5 +81,24 @@ pub struct RunnerCapacity {
     strays: NoStrays,
 }
 
+impl RunnerCapacity {
+    /// # Queue Labels
+    ///
+    /// Returns the labels that identify the jobs queued for this fleet: its
+    /// `labels`, or else the runner group's name, which is the label a job asks
+    /// the group's runners by. A repository fleet without labels has none, so
+    /// no queued job is attributed to it.
+    #[must_use]
+    pub fn queue_labels(&self) -> Vec<Label> {
+        match &self.probe {
+            _ if !self.labels.is_empty() => self.labels.clone(),
+            CapacityProbe::RunnerGroup(group) => {
+                vec![Label::from(group.clone())]
+            }
+            CapacityProbe::RepoRunners(_) => Vec::new(),
+        }
+    }
+}
+
 #[cfg(test)]
 mod capacity_tests;

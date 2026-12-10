@@ -39,6 +39,10 @@ pools: # at least one
     #   labels: []            #   probe filter: runners carrying all of these
     #   token-env: NAME       #   variable holding the probe token; left out, github-token
     #   reserve: 0            #   free runners to leave unclaimed
+    #                         #   Jobs that other unfinished runs of this workflow have
+    #                         #   queued for the fleet (all of `labels`, or else the
+    #                         #   group's name) also count as taken, and a queue that
+    #                         #   cannot be read counts every fleet full
     #                         #   A probe that fails or times out counts nothing free
     on-full: queue # queue | fail, when a class's only pools are fixed fleets with none free
     priority: 0 # higher fills first
@@ -47,6 +51,7 @@ pools: # at least one
       cpus: 2
       ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
       concurrency: 2 # turbo --concurrency
+      pair-speed: 70 # percent of its solo speed each of two tasks keeps, 1 to 100; only at concurrency 2
   box: # a fixed fleet: the repository's own runners, counted free before each run
     runs-on: [self-hosted, box]
     capacity: { repo-runners: true, labels: [box], reserve: 1 }

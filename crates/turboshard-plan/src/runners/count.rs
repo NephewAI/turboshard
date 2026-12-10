@@ -8,7 +8,7 @@ use bolero_generator::TypeGenerator;
 use serde::Serialize;
 
 use crate::runners::max::MATRIX_LIMIT;
-use crate::runners::profile::TaskConcurrency;
+use crate::runners::profile::ShardProfile;
 
 /// # Wanted Runner Count
 ///
@@ -41,19 +41,19 @@ impl RunnerCount {
     /// # Runner Count Formula
     ///
     /// Fits the planned time into slots of two minutes per concurrent task,
-    /// then widens the count once there are more than eight slots. The result
-    /// is at least one runner.
+    /// which the pair speed shortens at a concurrency of 2, then widens the
+    /// count once there are more than eight slots. The result is at least one
+    /// runner.
     ///
     /// # Examples
     ///
     /// ```
     /// use std::time::Duration;
-    /// use turboshard_plan::{RunnerCount, TaskConcurrency};
+    /// use turboshard_plan::{RunnerCount, ShardProfile};
     ///
     /// let wanted = |ms| {
     ///     let planned = Duration::from_millis(ms);
-    ///     let concurrency = TaskConcurrency::default();
-    ///     RunnerCount::from_formula(planned, concurrency)
+    ///     RunnerCount::from_formula(planned, &ShardProfile::default())
     /// };
     /// assert_eq!(wanted(2_031_000), RunnerCount(11));
     /// assert_eq!(wanted(9_000_000), RunnerCount(40));
@@ -64,23 +64,32 @@ impl RunnerCount {
     ///
     /// ```
     /// use std::time::Duration;
-    /// use turboshard_plan::{RunnerCount, TaskConcurrency};
+    /// use turboshard_plan::{RunnerCount, ShardProfile};
     ///
     /// let wanted = |ms| {
     ///     let planned = Duration::from_millis(ms);
-    ///     let concurrency = TaskConcurrency::default();
-    ///     RunnerCount::from_formula(planned, concurrency)
+    ///     RunnerCount::from_formula(planned, &ShardProfile::default())
     /// };
     /// assert_eq!(wanted(2_352_000), RunnerCount(13));
     /// assert_eq!(wanted(2_353_000), RunnerCount(12));
     /// ```
+    ///
+    /// A pair speed of 80 percent fits the same time in fewer runners.
+    ///
+    /// ```
+    /// use std::time::Duration;
+    /// use turboshard_plan::{RunnerCount, ShardProfile};
+    ///
+    /// let planned = Duration::from_secs(2_031);
+    /// let shard: ShardProfile =
+    ///     serde_json::from_str(r#"{"pair-speed": 80}"#).unwrap();
+    /// let wanted = RunnerCount::from_formula(planned, &shard);
+    /// assert_eq!(wanted, RunnerCount(10));
+    /// ```
     #[must_use]
-    pub fn from_formula(
-        planned: Duration,
-        concurrency: TaskConcurrency,
-    ) -> Self {
+    pub fn from_formula(planned: Duration, shard: &ShardProfile) -> Self {
         let time = planned.as_millis();
-        let slot = Self::measure_slot_millis(concurrency);
+        let slot = Self::measure_slot_millis(*shard);
         let slots = time.div_ceil(slot);
         let widen =
             slots.saturating_add(32).clamp(*WIDEN.start(), *WIDEN.end());
@@ -95,13 +104,14 @@ impl RunnerCount {
         self.0 > u16::from(MATRIX_LIMIT)
     }
 
-    /// Returns one runner's slot in milliseconds, which is 70 percent of the
-    /// full slot for two tasks.
-    fn measure_slot_millis(concurrency: TaskConcurrency) -> u128 {
-        let each =
-            SLOT_MILLISECONDS.saturating_mul(u128::from(u8::from(concurrency)));
-        if u8::from(concurrency) == 2 {
-            each.saturating_mul(7).div_euclid(10)
+    /// Returns one runner's slot in milliseconds, which is the pair speed's
+    /// share of the full slot for two tasks.
+    fn measure_slot_millis(shard: ShardProfile) -> u128 {
+        let lanes = u8::from(shard.concurrency);
+        let each = SLOT_MILLISECONDS.saturating_mul(u128::from(lanes));
+        if lanes == 2 {
+            each.saturating_mul(u128::from(u8::from(shard.pair_speed)))
+                .div_euclid(100)
         } else {
             each
         }

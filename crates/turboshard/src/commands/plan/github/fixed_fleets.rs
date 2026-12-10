@@ -2,50 +2,36 @@
 //! free.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
 
-use turboshard_plan::{FreeFleet, FreeRunners, PoolName, ProbeResult};
+use turboshard_plan::{FreeRunners, PoolName};
 
+use super::fleet_survey::FleetSurvey;
 use super::hub::WorkflowHub;
 use crate::environment::ProcessEnvironment;
 use crate::github::fleet::{FleetSource, RunnerFleet};
 use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 
-/// The longest time one fleet probe may take before it counts as failed.
-const PROBE: Duration = Duration::from_millis(800);
-
-/// Counts the free runners of each fixed fleet by probing GitHub; a fleet that
-/// cannot be probed counts as having none.
+/// Counts the free runners of each fixed fleet by probing GitHub, less the jobs
+/// that other unfinished runs of the workflow have queued; a fleet that cannot
+/// be probed, or every fleet when the queue cannot be read, counts as having
+/// none.
 #[tracing::instrument(level = "debug", skip_all)]
 pub(in crate::commands::plan) async fn count_free_runners(
     environment: &ProcessEnvironment,
     probes: &[FleetProbe<'_>],
     hub: Option<&WorkflowHub>,
 ) -> BTreeMap<PoolName, FreeRunners> {
-    let mut answers = match hub {
+    let run = environment.guaranteed.run_id;
+    let survey = match hub {
         Some(hub) => {
-            let asked = probes.iter().map(|each| {
+            let fleets = probes.iter().map(|each| {
                 (each.pool.clone(), build_fleet_request(environment, each))
             });
-            hub.client.probe_fleets(asked, PROBE).await
+            FleetSurvey::ask_github(fleets, probes, run, hub).await
         }
-        None => BTreeMap::new(),
+        None => FleetSurvey::default(),
     };
-    probes
-        .iter()
-        .map(|each| {
-            let result = answers
-                .remove(each.pool)
-                .unwrap_or(ProbeResult::Unavailable);
-            let free = FreeFleet::count_free(
-                each.pool,
-                result,
-                &each.capacity.labels,
-                each.capacity.reserve,
-            );
-            (free.pool, free.runners)
-        })
-        .collect()
+    survey.count_free(probes)
 }
 
 /// Builds the probe request for one fleet, using the pool's `token-env` secret

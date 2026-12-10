@@ -2,7 +2,7 @@
 //! group.
 
 use bolero::check;
-use turboshard_plan::JobGroup;
+use turboshard_plan::{JobGroup, PoolName};
 
 use super::PoolConfig;
 use crate::lib_tests::helpers::config_cases::CaseError;
@@ -17,6 +17,21 @@ fn a_pool_without_a_group_is_in_the_default_group() {
             .remove("group");
         let read: PoolConfig = serde_json::from_value(value)?;
         assert_eq!(read.group, JobGroup::from("default"));
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn a_pools_pair_speed_reaches_the_planners_pool() {
+    check!().with_type::<PoolConfig>().for_each(|pool| {
+        let built = pool.build_runner_pool(&PoolName::from("any"));
+        assert_eq!(built.shard.pair_speed, pool.shard.pair_speed);
+        let json = serde_json::to_value(pool)?;
+        let speed = json.pointer("/shard/pair-speed");
+        assert_eq!(
+            speed.and_then(serde_json::Value::as_u64),
+            Some(u64::from(u8::from(pool.shard.pair_speed)))
+        );
         Ok::<(), CaseError>(())
     });
 }

@@ -3,6 +3,7 @@
 use std::time::Duration;
 
 mod calls;
+mod queued;
 mod runners;
 mod runs;
 

@@ -33,6 +33,16 @@ pub(crate) enum Reply {
     Slow,
 }
 
+/// The unfinished run of the workflow whose jobs a `Queue` lists.
+const OTHER_RUN: u64 = 7001;
+
+/// What GitHub answers about the jobs that other runs have queued.
+pub(crate) enum Queue {
+    /// Another unfinished run holds one queued job for each label.
+    Jobs(&'static [&'static str]),
+    Refused,
+}
+
 /// Where a fleet's runners are listed.
 #[derive(Clone, Copy)]
 pub(crate) enum FleetPlace {
@@ -140,6 +150,18 @@ impl PlanCase {
         run: &Reply,
         fleets: &[Fleet],
     ) -> PlanSetup {
+        self.serve_queued_fleets(run, fleets, &Queue::Jobs(&[]))
+    }
+
+    /// Serves the fleets as [`Self::serve_fleets`] does, and the jobs that
+    /// other runs have queued as `queue` says.
+    pub(crate) fn serve_queued_fleets(
+        &self,
+        run: &Reply,
+        fleets: &[Fleet],
+        queue: &Queue,
+    ) -> PlanSetup {
+        self.serve_queue(queue);
         let pools: String = fleets
             .iter()
             .enumerate()
@@ -160,6 +182,46 @@ impl PlanCase {
             }
         }
         setup
+    }
+
+    /// Serves the unfinished runs of the workflow and their queued jobs.
+    fn serve_queue(&self, queue: &Queue) {
+        let runs =
+            json!({"workflow_runs": [{"id": OTHER_RUN, "status": "queued"}]});
+        let status = if matches!(queue, Queue::Refused) {
+            403
+        } else {
+            200
+        };
+        MockGithub::serve_route(
+            Method::GET,
+            &self.workflows_path(),
+            |when, then| {
+                when.query_param_exists("created");
+                then.status(status).body(runs.to_string());
+            },
+        );
+        if let Queue::Jobs(labels) = queue {
+            self.serve_queued_jobs(labels);
+        }
+    }
+
+    /// Serves the queued jobs of the other run, one for each label.
+    fn serve_queued_jobs(&self, labels: &[&str]) {
+        let jobs: Vec<Value> = (1u32..)
+            .zip(labels)
+            .map(|(id, label)| {
+                json!({"id": id, "status": "queued", "labels": [label]})
+            })
+            .collect();
+        let path = format!(
+            "/repos/{}/repo/actions/runs/{OTHER_RUN}/jobs",
+            self.owner_name()
+        );
+        MockGithub::serve_route(Method::GET, &path, |_, then| {
+            let body = json!({"total_count": jobs.len(), "jobs": jobs});
+            then.status(200).body(body.to_string());
+        });
     }
 
     /// Serves the fleet at `place` to callers that present `token`.
