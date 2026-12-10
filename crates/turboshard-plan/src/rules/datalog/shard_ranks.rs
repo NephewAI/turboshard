@@ -47,6 +47,8 @@ impl ShardRanks {
         program.waits_on = waits;
         program.run();
         let ranks = program.task_rank.iter();
-        ranks.map(|(at, rank): &(usize, OrdLattice<Duration>)| (*at, rank.0)).collect()
+        ranks
+            .map(|(at, rank): &(usize, OrdLattice<Duration>)| (*at, rank.0))
+            .collect()
     }
 }
