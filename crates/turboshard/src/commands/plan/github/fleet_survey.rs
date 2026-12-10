@@ -6,7 +6,6 @@ use std::time::Duration;
 
 use futures::future::join;
 use jiff::{SignedDuration, Timestamp};
-use tokio::time::timeout;
 use turboshard_config::FleetProbe;
 use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
 use turboshard_plan::{ProbeResult, QueuedJob, RunId};
@@ -16,10 +15,6 @@ use crate::github::fleet::RunnerFleet;
 
 /// The longest time one fleet probe may take before it counts as failed.
 const PROBE: Duration = Duration::from_millis(800);
-
-/// The longest time the read of the queued jobs may take before the queue
-/// counts as unknown.
-const QUEUE: Duration = Duration::from_secs(3);
 
 /// How far back the unfinished runs whose queued jobs count were created.
 const QUEUE_WINDOW: SignedDuration = SignedDuration::from_mins(15);
@@ -101,10 +96,7 @@ async fn read_queued_jobs(
     }
     let since = Timestamp::now().checked_sub(QUEUE_WINDOW).ok()?;
     let read = hub.client.queued_jobs(&hub.workflow, since, run);
-    timeout(QUEUE, read)
-        .await
-        .map_err(|_| tracing::warn!("the queued jobs ran out of time"))
-        .ok()?
+    read.await
         .inspect_err(|error| {
             tracing::warn!(
                 %error,
