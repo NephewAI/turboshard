@@ -8,12 +8,6 @@ on:
       # release: the tag of the action to run
       ref: { type: string, default: "" }
 permissions: { contents: read, actions: read }
-env:
-  # a Vercel team holding only the fixture's cache
-  TURBO_TOKEN: ${{ secrets.FIXTURE_TURBO_TOKEN }}
-  TURBO_TEAMID: ${{ vars.FIXTURE_TURBO_TEAMID }}
-  # in the fixture's globalEnv, so every run misses
-  FIXTURE_RUN: ${{ github.run_id }}-${{ github.run_attempt }}
 jobs:
   plan:
     runs-on: starsling-ubuntu-26.04

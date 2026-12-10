@@ -109,7 +109,6 @@ jobs:
     needs: publish
     uses: ./.github/workflows/fixture.yml
     with: { from: release, ref: "v${{ inputs.version }}" }
-    secrets: inherit
 
   promote:
     needs: smoke

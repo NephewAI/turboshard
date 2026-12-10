@@ -48,11 +48,8 @@ jobs:
 
   fixture-pass:
     needs: checks
-    # a fork has no token for the fixture's remote cache
-    if: github.event.pull_request.head.repo.fork != true
     uses: ./.github/workflows/fixture.yml
     with: { from: build }
-    secrets: inherit
 
   # the check to require: green when everything ended as it should
   ci:
@@ -65,8 +62,7 @@ jobs:
           CHECKS: ${{ needs.checks.result }}
           CONTRACT: ${{ needs.contract.result }}
           PASS: ${{ needs.fixture-pass.result }}
-          FORK: ${{ github.event.pull_request.head.repo.fork }}
         run: |
           test "$CHECKS" = success
           test "$CONTRACT" = success
-          test "$FORK" = true || test "$PASS" = success
+          test "$PASS" = success
