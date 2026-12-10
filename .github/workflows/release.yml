@@ -20,11 +20,20 @@ jobs:
           crate=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
           test "$crate" = "$VERSION"
           ! git ls-remote --exit-code --tags origin "v$VERSION"
+      - uses: starslingdev/disks@de780d2849eb11f317f7e393de0949f100dd4eb2 # v0.2.0
+        id: nix-cache
+        with:
+          name: nix-binary-cache
+          path: ~/.disks/nix-binary-cache
+          size-cap: 40GB
+          publish: never
       - uses: DeterminateSystems/nix-installer-action@v23
-      - uses: cachix/cachix-action@v17
-        with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
-      - run: nix flake check --accept-flake-config
-      - run: nix build .#action --accept-flake-config --out-link action
+        with:
+          determinate: false
+          extra-conf: |
+            extra-substituters = file://${{ steps.nix-cache.outputs.path }}?trusted=true
+      - run: nix flake check -L
+      - run: nix build .#action --out-link action
       - name: Stage this build for the contract test
         run: |
           mkdir -p dist
@@ -41,10 +50,10 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7.0.1
+      # no StarSling disk on a GitHub-hosted Mac, so this builds from the public caches
       - uses: DeterminateSystems/nix-installer-action@v23
-      - uses: cachix/cachix-action@v17
-        with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
-      - run: nix build .#turboshard-darwin-arm64 --accept-flake-config --out-link mac
+        with: { determinate: false }
+      - run: nix build .#turboshard-darwin-arm64 -L --out-link mac
       - name: The binary links only system libraries
         run: |
           otool -L mac/bin/turboshard

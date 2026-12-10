@@ -4,26 +4,43 @@ on:
   merge_group:
   push:
     branches: [main]
-permissions: { contents: read, actions: read, id-token: write }
+permissions: { contents: read, actions: read }
 jobs:
   checks:
     runs-on: starsling-ubuntu-26.04
+    permissions: { contents: read, id-token: write }
     steps:
       - uses: actions/checkout@v7.0.1
+      # the Nix store as a local binary cache that main refreshes
+      - uses: starslingdev/disks@de780d2849eb11f317f7e393de0949f100dd4eb2 # v0.2.0
+        id: nix-cache
+        with:
+          name: nix-binary-cache
+          path: ~/.disks/nix-binary-cache
+          size-cap: 40GB
+          publish: ${{ github.ref == 'refs/heads/main' && 'on-change' || 'never' }}
       - uses: DeterminateSystems/nix-installer-action@v23
-      - uses: DeterminateSystems/magic-nix-cache-action@v14
-      - run: nix flake check --accept-flake-config
+        with:
+          determinate: false
+          extra-conf: |
+            extra-substituters = file://${{ steps.nix-cache.outputs.path }}?trusted=true
+      - run: nix flake check -L
       # the advisory check needs the network and reports without failing
-      - run: nix develop --accept-flake-config -c cargo deny check advisories
+      - run: nix develop -c cargo deny check advisories
         continue-on-error: true
       - name: Stage this build for the fixture and contract tests
         run: |
-          nix build .#default .#action --accept-flake-config
+          nix build .#default .#action
           mkdir -p dist
           cp -L result/bin/turboshard dist/
           cp -rL result-1 dist/action
       - uses: actions/upload-artifact@v7.0.2
         with: { name: turboshard, path: dist }
+      - name: Save what the run built to the disk
+        if: github.ref == 'refs/heads/main'
+        run: >-
+          sudo "$(command -v nix)" copy --all
+          --to "file://${{ steps.nix-cache.outputs.path }}?compression=zstd"
 
   contract:
     needs: checks
