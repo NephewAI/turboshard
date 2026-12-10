@@ -54,7 +54,7 @@ ascent_source! {
     unit_head(head) <-- unit_root(_, head);
     unit_run(head, task) <-- unit_root(task, head);
     unit_run(head, prior) <--
-        unit_root(task, head), wait_chain(task, prior), scripted_task(prior);
+        unit_root(task, head), shared_run(task, prior), scripted_task(prior);
     unit_host(head, cap) <--
         unit_root(task, head), task_needs(task, cap), host_cap(cap);
     unit_setup(head, cap) <--
