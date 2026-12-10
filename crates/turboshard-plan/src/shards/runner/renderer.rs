@@ -2,6 +2,7 @@
 //! renders them as shards.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
 use super::RunnerShard;
 use super::draft::ShardDraft;
@@ -15,6 +16,8 @@ use crate::shards::context::ShardIndex;
 pub(crate) struct ShardRenderer<'p, 'a> {
     /// The prepared request.
     pub(crate) prepared: &'p PreparedRequest<'a>,
+    /// The rank of each running task, by task position.
+    pub(crate) ranks: BTreeMap<usize, Duration>,
 }
 
 impl ShardRenderer<'_, '_> {

@@ -99,25 +99,68 @@ fn an_entry_carries_its_pools_profile() {
 }
 
 #[test]
-fn an_entry_lists_its_tasks_shortest_first_within_its_seconds() {
+fn an_entry_lists_its_tasks_by_falling_rank() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let Some((_, plan)) = request.solve_repaired() else {
             return;
         };
         plan.shards.iter().for_each(|shard| {
-            let tasks = shard.entry.tasks.iter();
-            let seconds: Vec<u64> =
-                tasks.map(|task| task.seconds.as_secs()).collect();
-            let sum = seconds
+            let ranks: Vec<u64> = shard
+                .entry
+                .tasks
                 .iter()
-                .fold(0u64, |sum, each| sum.saturating_add(*each));
-            assert!(seconds.windows(2).all(|pair| pair.first() <= pair.get(1)));
-            assert!(shard.entry.seconds.as_secs() <= sum);
-            assert!(
-                seconds
-                    .iter()
-                    .all(|each| *each <= shard.entry.seconds.as_secs())
-            );
+                .map(|task| task.rank.as_secs())
+                .collect();
+            assert!(ranks.windows(2).all(|pair| pair.first() >= pair.get(1)));
         });
     });
+}
+
+#[test]
+fn a_tasks_rank_covers_its_own_seconds() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let Some((_, plan)) = request.solve_repaired() else {
+            return;
+        };
+        plan.shards.iter().for_each(|shard| {
+            plan.tasks_of(shard).for_each(|task| {
+                let own = task.weight.duration.as_millis().div_ceil(1000);
+                let listed = shard.entry.tasks.iter().find(|t| t.id == task.id);
+                let rank = listed.map(|l| u128::from(l.rank.as_secs()));
+                assert!(rank >= Some(own));
+            });
+        });
+    });
+}
+
+#[test]
+fn a_tasks_rank_covers_each_planned_dependents_rank() {
+    check!()
+        .with_type::<(PlanRequest, Vec<CacheState>)>()
+        .for_each(|(request, answers)| {
+            let request = request.with_cache_answers(answers).into_plannable();
+            let Ok(plan) = request.plan_shards() else {
+                return;
+            };
+            let ranks = plan.rank_seconds();
+            plan.tasks.iter().for_each(|dependent| {
+                let waited = request.waited_ids(&dependent.id);
+                let priors =
+                    waited.into_iter().filter(|id| **id != dependent.id);
+                let acyclic = priors.filter(|id| {
+                    !request.waited_ids(id).contains(&dependent.id)
+                });
+                acyclic.for_each(|id| {
+                    let (Some(prior), Some(after)) =
+                        (ranks.get(id), ranks.get(&dependent.id))
+                    else {
+                        return;
+                    };
+                    let own = plan
+                        .planned_tasks(id)
+                        .map_or(0, |task| task.weight.duration.as_secs());
+                    assert!(prior >= &own.saturating_add(*after));
+                });
+            });
+        });
 }

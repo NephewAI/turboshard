@@ -20,9 +20,8 @@ const LIMIT: Duration = Duration::from_secs(30);
 /// The shard's matrix entry, which lists the workspace's four tasks.
 fn build_entry() -> serde_json::Value {
     let ids = ["p0#build", "p0#test", "p1#build", "p1#test"];
-    let tasks = ids.map(
-        |id| serde_json::json!({ "id": format!("slow-{id}"), "seconds": 1 }),
-    );
+    let tasks = ids
+        .map(|id| serde_json::json!({ "id": format!("slow-{id}"), "rank": 1 }));
     serde_json::json!({
         "name": "linux 1/1 · test", "group": "default", "index": 1,
         "pool": "linux", "runs-on": "ubuntu-latest", "cpus": 2, "ram": 8,

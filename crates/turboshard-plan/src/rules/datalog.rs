@@ -4,6 +4,7 @@
 mod group_pairs;
 mod layer;
 mod need;
+mod rank;
 mod request_facts;
 mod select;
 mod unit;

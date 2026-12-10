@@ -15,9 +15,9 @@ use crate::scheduler::ShardScheduler;
 /// One task of a generated graph.
 #[derive(Debug, Clone, TypeGenerator)]
 struct DagNode {
-    /// The task's planned duration in seconds.
+    /// The task's rank in seconds.
     #[generator(0..20u32)]
-    seconds: u32,
+    rank: u32,
     /// A bit mask where bit `n` makes the task depend on task `n`, when that
     /// task comes earlier.
     links: u8,
@@ -85,7 +85,7 @@ impl TaskDag {
             .nodes
             .iter()
             .enumerate()
-            .map(|(at, node)| (Self::build_task_key_at(at), node.seconds))
+            .map(|(at, node)| (Self::build_task_key_at(at), node.rank))
             .collect();
         let entry = build_timed_entry(&timed);
         let scheduler =
@@ -109,10 +109,9 @@ impl TaskDag {
     }
 
     /// Reports whether every released task was ready and no ready task had
-    /// fewer planned seconds.
+    /// a higher rank.
     pub(crate) fn is_well_ordered(&self, order: &[usize]) -> bool {
-        let seconds =
-            |at: usize| self.nodes.get(at).map_or(0, |node| node.seconds);
+        let rank = |at: usize| self.nodes.get(at).map_or(0, |node| node.rank);
         let mut done: Vec<usize> = Vec::new();
         order.iter().all(|pick| {
             let ready = |at: &usize| {
@@ -122,10 +121,10 @@ impl TaskDag {
                         .iter()
                         .all(|d| done.contains(d))
             };
-            let fastest = (0..self.nodes.len())
+            let highest = (0..self.nodes.len())
                 .filter(ready)
-                .all(|other| seconds(other) >= seconds(*pick));
-            let picked = ready(pick) && fastest;
+                .all(|other| rank(other) <= rank(*pick));
+            let picked = ready(pick) && highest;
             done.extend(picked.then_some(*pick));
             picked
         }) && order.len() == self.nodes.len()

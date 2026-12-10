@@ -22,7 +22,7 @@ fn list_shard_entry(
 ) -> MatrixEntry {
     let tasks = keys.iter().map(|key| MatrixTask {
         id: key.clone(),
-        seconds: Duration::from_secs(1),
+        rank: Duration::from_secs(1),
         hash: None,
         env: BTreeMap::new(),
     });
@@ -45,7 +45,7 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
                 (entry.tasks.len(), u8::from(*concurrency));
             let wanted = format!(
                 "turboshard run · {name} · {tasks} tasks, \
-                 shortest first · concurrency {concurrency}"
+                 highest rank first · concurrency {concurrency}"
             );
             let text = String::from_utf8_lossy(&out);
             assert_eq!(

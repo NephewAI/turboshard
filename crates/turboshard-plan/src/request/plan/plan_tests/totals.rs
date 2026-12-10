@@ -86,7 +86,7 @@ fn a_shard_lists_what_it_waits_for() {
 }
 
 #[test]
-fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
+fn an_entry_lists_the_hash_of_each_planned_task() {
     check!()
         .with_type::<(PlanRequest, Vec<CacheState>)>()
         .for_each(|(request, answers)| {
@@ -100,11 +100,6 @@ fn an_entry_lists_the_hash_and_seconds_of_each_planned_task() {
                     let listed = tasks.find(|each| each.id == task.id);
                     let hash = listed.and_then(|l| l.hash.clone());
                     assert_eq!(hash, task.hash);
-                    let seconds =
-                        task.weight.duration.as_millis().div_ceil(1000);
-                    let listed =
-                        listed.map(|l| u128::from(l.seconds.as_secs()));
-                    assert_eq!(listed, Some(seconds));
                 });
             });
         });

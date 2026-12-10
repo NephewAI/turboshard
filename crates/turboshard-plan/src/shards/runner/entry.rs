@@ -12,7 +12,7 @@ use crate::runners::pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::shards::context::{ShardIndex, TemplateContext};
 use crate::shards::matrix::{CapFlag, MatrixEntry, MatrixTask};
 
-/// A shard's tasks, shortest first, with their total planned time in seconds.
+/// A shard's tasks, highest rank first, with their total time in seconds.
 type ListedTasks = (Vec<MatrixTask>, Duration);
 
 impl ShardRenderer<'_, '_> {
@@ -98,7 +98,7 @@ impl ShardRenderer<'_, '_> {
         })
     }
 
-    /// Lists the shard's tasks, shortest first, with their total planned time.
+    /// Lists the shard's tasks, highest rank first, with their total time.
     fn list_tasks(
         &self,
         runs: &BTreeSet<usize>,
@@ -108,18 +108,19 @@ impl ShardRenderer<'_, '_> {
             Some((
                 self.prepared.find_task_at(*at)?,
                 self.prepared.weights.get(*at)?,
+                self.ranks.get(at).copied().unwrap_or_default(),
             ))
         });
         let mut nodes: Vec<_> = nodes.collect();
-        nodes.sort_by(|((a, _), x), ((b, _), y)| {
-            x.duration.cmp(&y.duration).then_with(|| a.cmp(b))
+        nodes.sort_by(|((a, _), _, x), ((b, _), _, y)| {
+            y.cmp(x).then_with(|| a.cmp(b))
         });
         let total =
-            sum_saturating(nodes.iter().map(|(_, weight)| weight.duration));
-        let tasks = nodes.into_iter().map(|((id, task), weight)| {
+            sum_saturating(nodes.iter().map(|(_, weight, _)| weight.duration));
+        let tasks = nodes.into_iter().map(|((id, task), _, rank)| {
             Ok(MatrixTask {
                 id: id.clone(),
-                seconds: round_up_seconds(weight.duration),
+                rank: round_up_seconds(rank),
                 hash: task.hash.clone(),
                 env: self.render_overlaid(id, task, ctx)?,
             })

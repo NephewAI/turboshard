@@ -71,7 +71,7 @@ pub(crate) fn build_hashed_entry(
             let hash = graph.tasks.find_task(key).and_then(|t| t.hash.clone());
             MatrixTask {
                 id: key.clone(),
-                seconds: Duration::from_secs(1),
+                rank: Duration::from_secs(1),
                 hash,
                 env: BTreeMap::new(),
             }
@@ -95,14 +95,14 @@ pub(crate) fn build_hashed_entry(
     }
 }
 
-/// Builds an entry that lists each task with its planned seconds and no hash.
+/// Builds an entry that lists each task with its rank in seconds and no hash.
 pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
     let mut entry = build_hashed_entry(&TaskGraph::default(), &[], 1);
     entry.tasks = tasks
         .iter()
         .map(|(key, seconds)| MatrixTask {
             id: key.clone(),
-            seconds: Duration::from_secs(u64::from(*seconds)),
+            rank: Duration::from_secs(u64::from(*seconds)),
             hash: None,
             env: BTreeMap::new(),
         })

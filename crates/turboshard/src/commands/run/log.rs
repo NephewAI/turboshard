@@ -63,7 +63,7 @@ impl<W: Write> RunLog<W> {
     pub fn write_header(&mut self, entry: &MatrixEntry) {
         let (name, tasks) = (&entry.name, entry.tasks.len());
         let concurrency = u8::from(entry.concurrency);
-        let rest = format!("shortest first · concurrency {concurrency}");
+        let rest = format!("highest rank first · concurrency {concurrency}");
         self.write_stopped_lines([format!(
             "turboshard run · {name} · {tasks} tasks, {rest}"
         )]);

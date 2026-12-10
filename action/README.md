@@ -2,12 +2,12 @@
 
 Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags (from turbo.json) and live runner capacity. One action, four commands, chosen by the `command` input.
 
-| Command   | Runs in      | Does                                                                                                            |
-| --------- | ------------ | --------------------------------------------------------------------------------------------------------------- |
-| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                        |
-| `run`     | Each shard   | Runs the shard's setups and tasks in one in-process turbo run, shortest first, and stores failures for the gate |
-| `gate`    | The gate job | Gives the required check its verdict from every job's result                                                    |
-| `install` | Any job      | Puts the binary on `PATH` and outputs its path as `bin`                                                         |
+| Command   | Runs in      | Does                                                                                                                           |
+| --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                                       |
+| `run`     | Each shard   | Runs the shard's setups and tasks in one in-process turbo run, longest remaining chain first, and stores failures for the gate |
+| `gate`    | The gate job | Gives the required check its verdict from every job's result                                                                   |
+| `install` | Any job      | Puts the binary on `PATH` and outputs its path as `bin`                                                                        |
 
 ## The smallest workflow
 

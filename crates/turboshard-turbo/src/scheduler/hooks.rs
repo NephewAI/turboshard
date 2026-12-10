@@ -28,7 +28,7 @@ impl ShardScheduler {
 
 impl Scheduler for ShardScheduler {
     fn priority(&self, task: &TaskId<'_>) -> f64 {
-        self.task_seconds(&TaskKey::from(task))
+        self.task_priority(&TaskKey::from(task))
     }
 
     fn env(&self, task: &TaskId<'_>) -> Vec<(String, String)> {

@@ -33,23 +33,23 @@ expression: outcome.render()
           "tasks": [
             {
               "id": "p0#build",
-              "seconds": 10
-            },
-            {
-              "id": "p0#test",
-              "seconds": 10
+              "rank": 40
             },
             {
               "id": "p1#build",
-              "seconds": 10
+              "rank": 30
             },
             {
               "id": "p2#build",
-              "seconds": 10
+              "rank": 20
+            },
+            {
+              "id": "p0#test",
+              "rank": 10
             },
             {
               "id": "p2#test",
-              "seconds": 10
+              "rank": 10
             }
           ]
         }

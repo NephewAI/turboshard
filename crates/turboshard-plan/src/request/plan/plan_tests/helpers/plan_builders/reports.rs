@@ -1,6 +1,6 @@
 //! Helpers that read what a plan, a pool and a weight source report.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::PlanError;
 use crate::names::{CapName, JobGroup, PoolName};
@@ -138,5 +138,13 @@ impl TaskExplanation {
     pub(crate) fn reason_text(&self, step: PlanStep) -> &str {
         let found = self.reasons.iter().find(|reason| reason.step == step);
         found.map_or("", |reason| reason.text.0.as_str())
+    }
+}
+
+impl ShardPlan {
+    /// Maps each task an entry lists to its rank in whole seconds.
+    pub(crate) fn rank_seconds(&self) -> BTreeMap<&TaskKey, u64> {
+        let listed = self.shards.iter().flat_map(|s| &s.entry.tasks);
+        listed.map(|task| (&task.id, task.rank.as_secs())).collect()
     }
 }

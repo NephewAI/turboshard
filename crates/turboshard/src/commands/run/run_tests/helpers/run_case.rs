@@ -233,7 +233,7 @@ impl RunCase {
             .map(|id| MatrixTask {
                 hash: loaded.graph.tasks.find_task(&id).unwrap().hash.clone(),
                 id,
-                seconds: Duration::from_secs(1),
+                rank: Duration::from_secs(1),
                 env: BTreeMap::new(),
             })
             .collect();

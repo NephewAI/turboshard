@@ -13,7 +13,7 @@ use crate::scheduler::CapabilityReadiness;
 
 /// # Shard Scheduler
 ///
-/// The scheduler of one shard run. It orders ready tasks by planned seconds,
+/// The scheduler of one shard run. It orders ready tasks by rank,
 /// holds them until their setups finish, and adds environment variables.
 #[derive(derive_more::Debug)]
 pub struct ShardScheduler {
@@ -76,11 +76,11 @@ impl ShardScheduler {
         self.needs.set(needs.restrict_to(&self.enabled)).ok();
     }
 
-    /// Returns the planned duration of a task in seconds, or zero when the
-    /// entry does not list it.
-    pub(super) fn task_seconds(&self, key: &TaskKey) -> f64 {
+    /// Returns the negated rank of a task in seconds, which turbo starts
+    /// lowest first, or zero when the entry does not list it.
+    pub(super) fn task_priority(&self, key: &TaskKey) -> f64 {
         self.planned
             .get(key)
-            .map_or(0.0, |task| task.seconds.as_secs_f64())
+            .map_or(0.0, |task| -task.rank.as_secs_f64())
     }
 }

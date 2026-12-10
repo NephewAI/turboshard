@@ -45,16 +45,18 @@ impl From<CapFlag> for bool {
 
 /// # Matrix Task
 ///
-/// One task of a shard, with its id, planned time, hash and overlay
+/// One task of a shard, with its id, rank, hash and overlay
 /// environment.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixTask {
     /// The task's id in `package#task` form.
     pub id: TaskKey,
-    /// The planned time of the task, in whole seconds.
+    /// The task's upward rank, in whole seconds: its own planned time plus
+    /// the largest rank among the planned tasks that wait for it. `run`
+    /// starts the highest rank first.
     #[serde_as(as = "DurationSeconds")]
-    pub seconds: Duration,
+    pub rank: Duration,
     /// The plan's hash for the task. It is `None` when the task has no hash or
     /// the matrix is too large.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -103,7 +105,7 @@ pub struct MatrixEntry {
     /// it sets none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
-    /// The shard's tasks, shortest first.
+    /// The shard's tasks, highest rank first.
     pub tasks: Vec<MatrixTask>,
 }
 
