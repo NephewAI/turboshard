@@ -1,5 +1,6 @@
 //! The construction of a GitHub client with its timeouts, repository and token.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use octocrab::Octocrab;
@@ -30,7 +31,11 @@ impl GitHubClient {
             .set_read_timeout(Some(READ))
             .build()?
             .user_access_token(token)?;
-        Ok(Self { octo, repo })
+        Ok(Self {
+            octo,
+            repo,
+            groups: Arc::default(),
+        })
     }
 
     /// # Client With Token
@@ -40,6 +45,7 @@ impl GitHubClient {
     pub fn with_token(&self, token: SecretString) -> Result<Self, GitHubError> {
         Ok(Self {
             octo: self.octo.user_access_token(token)?,
+            groups: Arc::default(),
             ..self.clone()
         })
     }

@@ -1,8 +1,11 @@
 //! The GitHub client, which calls GitHub's REST API through octocrab with
 //! paging, deadlines and typed results.
 
+use std::sync::Arc;
+
 use octocrab::Octocrab;
-use turboshard_setups::{RepoOwner, RepoSlug, RepoZipball};
+use tokio::sync::OnceCell;
+use turboshard_setups::{RepoSlug, RepoZipball};
 
 mod archive;
 mod deadline;
@@ -34,6 +37,9 @@ pub struct GitHubClient {
     octo: Octocrab,
     /// The repository that this workflow run belongs to.
     repo: RepoSlug,
+    /// The organization's runner groups, listed once for every probe that
+    /// shares this client's token.
+    groups: Arc<OnceCell<Vec<wire::WireGroup>>>,
 }
 
 impl std::fmt::Debug for GitHubClient {

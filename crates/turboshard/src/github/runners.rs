@@ -6,8 +6,8 @@ use octocrab::models::actions::SelfHostedRunner;
 use turboshard_plan::{Label, RunnerConnection, RunnerJobState, RunnerState};
 
 use super::paging::{PageChunk, PageQuery, collect_pages};
-use super::wire::WireGroups;
-use super::{GitHubClient, GitHubError, RepoOwner};
+use super::wire::{WireGroup, WireGroups};
+use super::{GitHubClient, GitHubError};
 
 /// The `status` value that GitHub gives a connected runner.
 const ONLINE: &str = "online";
@@ -36,14 +36,15 @@ fn read_runner(runner: SelfHostedRunner) -> RunnerState {
 impl GitHubClient {
     /// # Runner Group Runners
     ///
-    /// Lists the runners of an organization's runner group, which is found by
-    /// its name.
+    /// Lists the runners of a runner group of the repository's organization,
+    /// which is found by its name. The organization's groups are listed once
+    /// for all calls that share this client's token.
     pub async fn runner_group_runners(
         &self,
-        org: &RepoOwner,
         group: &str,
     ) -> Result<Vec<RunnerState>, GitHubError> {
-        let id = self.runner_group_id(org, group).await?;
+        let id = self.runner_group_id(group).await?;
+        let org = &self.repo.owner;
         self.collect_runners(&format!(
             "/orgs/{org}/actions/runner-groups/{id}/runners"
         ))
@@ -75,12 +76,23 @@ impl GitHubClient {
     /// group over an inherited one.
     async fn runner_group_id(
         &self,
-        org: &RepoOwner,
         group: &str,
     ) -> Result<RunnerGroupId, GitHubError> {
-        let path = format!("/orgs/{org}/actions/runner-groups");
+        let groups = self.groups.get_or_try_init(|| self.list_runner_groups());
+        groups
+            .await?
+            .iter()
+            .filter(|found| found.name == group)
+            .min_by_key(|found| found.inherited)
+            .map(|found| found.id)
+            .ok_or_else(|| GitHubError::NoSuchRunnerGroup(group.to_owned()))
+    }
+
+    /// Lists every runner group of the repository's organization.
+    async fn list_runner_groups(&self) -> Result<Vec<WireGroup>, GitHubError> {
+        let path = format!("/orgs/{}/actions/runner-groups", self.repo.owner);
         let path = &path;
-        let groups = collect_pages(
+        collect_pages(
             None,
             |page| async move {
                 let list: WireGroups =
@@ -88,13 +100,8 @@ impl GitHubClient {
                 Ok(PageChunk::new(list.runner_groups, Some(list.total_count)))
             },
             |found| found.id,
-            |found| found.name == group,
+            |_| true,
         )
-        .await?;
-        groups
-            .into_iter()
-            .min_by_key(|found| found.inherited)
-            .map(|found| found.id)
-            .ok_or_else(|| GitHubError::NoSuchRunnerGroup(group.to_owned()))
+        .await
     }
 }

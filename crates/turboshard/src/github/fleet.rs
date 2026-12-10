@@ -6,11 +6,11 @@ use std::time::Duration;
 
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
-use secrecy::SecretString;
+use secrecy::{ExposeSecret as _, SecretString};
 use turboshard_plan::ProbeResult;
 
-use super::GitHubClient;
 use super::deadline::run_with_deadline;
+use super::{GitHubClient, GitHubError};
 
 /// # Fleet Source
 ///
@@ -48,31 +48,63 @@ impl GitHubClient {
         fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
         deadline: Duration,
     ) -> BTreeMap<K, ProbeResult> {
-        let probes = fleets.into_iter().map(|(key, fleet)| async move {
-            (key, self.probe_fleet(&fleet, deadline).await)
-        });
+        let (signed, _) = fleets.into_iter().fold(
+            (Vec::new(), Vec::new()),
+            |(mut signed, mut made), (key, fleet)| {
+                let github = self.sign_in_once_per_token(&fleet, &mut made);
+                signed.push((key, fleet, github));
+                (signed, made)
+            },
+        );
+        let probes =
+            signed.into_iter().map(|(key, fleet, github)| async move {
+                (key, Self::probe_fleet(github, &fleet, deadline).await)
+            });
         join_all(probes).await.into_iter().collect()
+    }
+
+    /// Returns this client for a fleet with no token of its own, and for a
+    /// pool token the client in `made` that already signs in with it, or else
+    /// a new one that it adds there, so fleets with one token share a client.
+    fn sign_in_once_per_token(
+        &self,
+        fleet: &RunnerFleet,
+        made: &mut Vec<(SecretString, Self)>,
+    ) -> Result<Self, GitHubError> {
+        fleet.token.as_ref().map_or_else(
+            || Ok(self.clone()),
+            |token| {
+                let known = made
+                    .iter()
+                    .find(|(seen, _)| {
+                        seen.expose_secret() == token.expose_secret()
+                    })
+                    .map(|(_, github)| github.clone());
+                known.map_or_else(
+                    || {
+                        let github = self.with_token(token.clone())?;
+                        made.push((token.clone(), github.clone()));
+                        Ok(github)
+                    },
+                    Ok,
+                )
+            },
+        )
     }
 
     /// Lists one fleet's runners under the deadline. A failure is logged and
     /// counts as no free runners.
     async fn probe_fleet(
-        &self,
+        github: Result<Self, GitHubError>,
         fleet: &RunnerFleet,
         deadline: Duration,
     ) -> ProbeResult {
         let asked = async {
-            let github = fleet.token.clone().map_or_else(
-                || Ok(self.clone()),
-                |token| self.with_token(token),
-            );
             ready(github)
                 .and_then(|github| async move {
                     match &fleet.probe {
                         FleetSource::RunnerGroup(group) => {
-                            github
-                                .runner_group_runners(&self.repo.owner, group)
-                                .await
+                            github.runner_group_runners(group).await
                         }
                         FleetSource::RepoRunners => github.repo_runners().await,
                     }

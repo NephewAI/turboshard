@@ -55,8 +55,7 @@ async fn a_group_name_shared_with_an_enterprise_group_means_the_organizations(
         case.serve_body(&path, runners).await;
     }
     let github = case.github_client(mock_github::TOKEN);
-    let org = case.repo_slug().owner;
-    let found = github.runner_group_runners(&org, "shared").await.unwrap();
+    let found = github.runner_group_runners("shared").await.unwrap();
     assert_eq!(list_labels(found), ["own"]);
 }
 

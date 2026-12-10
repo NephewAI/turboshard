@@ -126,3 +126,45 @@ async fn a_fleet_that_fails_or_outruns_its_deadline_counts_none_free(
     let mut answers = github.probe_fleets([(0, fleet)], deadline).await;
     assert_eq!(answers.remove(&0), Some(expected));
 }
+
+#[rstest]
+#[case::the_run_token_alone(&[(GROUP, None), (GROUP, None), (GROUP, None)], 0)]
+#[case::beside_pool_tokens(
+    &[
+        (GROUP, None),
+        (GROUP, Some(POOL_A)),
+        (GROUP, None),
+        (GROUP, Some(POOL_A)),
+    ],
+    1
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn fleets_that_share_a_token_list_the_runner_groups_once(
+    #[case] fleets: &[FleetRow],
+    #[case] own_token_listings: usize,
+) {
+    let case = MockGithub::open_case();
+    let mut listings = Vec::new();
+    for token in [mock_github::TOKEN, POOL_A] {
+        let runner = make_runner_example(1, token);
+        let runners = make_list_answer("runners", &[runner], 1);
+        let group = case.org_path(GROUP_RUNNERS);
+        case.serve_to(&group, token, runners).await;
+        let groups = case.org_path(GROUPS);
+        let listing = case
+            .serve_to(&groups, token, mock_github::RUNNER_GROUPS)
+            .await;
+        listings.push(listing);
+    }
+    let probes = fleets.iter().enumerate().map(|(index, (source, token))| {
+        let token = token.map(SecretString::from);
+        let probe = source();
+        (index, RunnerFleet { probe, token })
+    });
+    let github = case.github_client(mock_github::TOKEN);
+    let answers = github.probe_fleets(probes, Duration::from_secs(10)).await;
+    assert_eq!(answers.len(), fleets.len());
+    for (listing, calls) in listings.iter().zip([1, own_token_listings]) {
+        listing.assert_calls_async(calls).await;
+    }
+}
