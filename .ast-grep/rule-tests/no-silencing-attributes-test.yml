@@ -1,11 +1,15 @@
 ---
 id: no-silencing-attributes
 valid:
+  - "#[allow(clippy::type_complexity)]\nmod ascent_programs {}\n"
   - "#[derive(Debug)]\nstruct S;\n"
   - "#[should_panic(expected = \"boom\")]\nfn f() {}\n"
   - "#[cfg(test)]\nmod tests {}\n"
   - "// a normal comment\nfn f() {}\n"
 invalid:
+  - "#[allow(clippy::type_complexity)]\nmod other_programs {}\n"
+  - "#[allow(clippy::type_complexity)]\nstruct ShardRanks;\n"
+  - "#[expect(clippy::type_complexity)]\nmod ascent_programs {}\n"
   - "#[allow(dead_code)]\nfn f() {}\n"
   - "#![allow(clippy::all)]\n"
   - "#[expect(unused)]\nfn f() {}\n"

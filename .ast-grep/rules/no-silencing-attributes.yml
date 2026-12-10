@@ -16,7 +16,17 @@ rule:
             - kind: attribute_item
             - kind: inner_attribute_item
         - any:
-            - regex: "\\b(allow|expect)\\s*\\("
+            - all:
+                - regex: "\\b(allow|expect)\\s*\\("
+                - not:
+                    all:
+                      - kind: attribute_item
+                      - regex: "^#\\[allow\\("
+                      - precedes:
+                          kind: mod_item
+                          has:
+                            field: name
+                            regex: "^ascent_programs$"
             - regex: "rustfmt::skip"
             - regex: "coverage\\s*\\(\\s*off"
     - any:

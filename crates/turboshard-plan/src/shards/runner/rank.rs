@@ -4,28 +4,23 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use super::renderer::ShardRenderer;
+use crate::rules::datalog::ShardRanks;
 
 impl ShardRenderer<'_, '_> {
-    /// Maps each task of the shard to its rank: its own time plus the largest
-    /// rank among the shard's tasks that wait for it. A task's dependents hold
-    /// strictly fewer dependents than it, so one pass in that order sees every
-    /// dependent's rank first.
+    /// Maps each task of the shard to its rank, counting only the dependents
+    /// that run in the same shard.
     pub(super) fn rank_runs(
         &self,
         runs: &BTreeSet<usize>,
     ) -> BTreeMap<usize, Duration> {
-        let within = |at: &usize| {
-            let all = self.dependents.get(at).into_iter().flatten();
-            all.filter(|other| runs.contains(other)).copied()
-        };
-        let mut order: Vec<usize> = runs.iter().copied().collect();
-        order.sort_by_key(|at| within(at).count());
-        order.into_iter().fold(BTreeMap::new(), |mut ranks, at| {
-            let above = within(&at).filter_map(|other| ranks.get(&other));
-            let above = above.max().copied().unwrap_or_default();
-            let own = self.prepared.weights.get(at).map(|w| w.duration);
-            ranks.insert(at, own.unwrap_or_default().saturating_add(above));
-            ranks
-        })
+        let weights = runs.iter().filter_map(|at| {
+            Some((*at, self.prepared.weights.get(*at)?.duration))
+        });
+        let waits = runs.iter().flat_map(|prior| {
+            let all = self.dependents.get(prior).into_iter().flatten();
+            let within = all.filter(|task| runs.contains(task));
+            within.map(move |task| (*task, *prior))
+        });
+        ShardRanks::rank_tasks(weights.collect(), waits.collect())
     }
 }

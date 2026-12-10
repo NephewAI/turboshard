@@ -6,6 +6,18 @@ snapshots:
       style: primary
       start: 0
       end: 22
+  "#[allow(clippy::type_complexity)]\nmod other_programs {}\n":
+    labels:
+    - source: "#[allow(clippy::type_complexity)]"
+      style: primary
+      start: 0
+      end: 33
+  "#[allow(clippy::type_complexity)]\nstruct ShardRanks;\n":
+    labels:
+    - source: "#[allow(clippy::type_complexity)]"
+      style: primary
+      start: 0
+      end: 33
   "#[allow(dead_code)]\nfn f() {}\n":
     labels:
     - source: "#[allow(dead_code)]"
@@ -24,6 +36,12 @@ snapshots:
       style: primary
       start: 0
       end: 16
+  "#[expect(clippy::type_complexity)]\nmod ascent_programs {}\n":
+    labels:
+    - source: "#[expect(clippy::type_complexity)]"
+      style: primary
+      start: 0
+      end: 34
   "#[expect(unused)]\nfn f() {}\n":
     labels:
     - source: "#[expect(unused)]"

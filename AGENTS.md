@@ -144,7 +144,9 @@ Other commands that exist:
 ## Writing Rust
 
 - **No silencing.** No `#[allow]`, `#[expect]`, `rustfmt::skip`,
-  `coverage(off)` or ast-grep-ignore comment. Lint levels live in
+  `coverage(off)` or ast-grep-ignore comment. Code that ascent
+  generates is the one exception: an `#[allow]` on the `ascent_programs` module.
+  Lint levels live in
   `Cargo.toml` and thresholds in `clippy.toml`; ask before changing either.
 - **Newtypes in public APIs.** No integer, float or web address in a `pub`
   signature or field, and no bool except as a return value. Strings and paths

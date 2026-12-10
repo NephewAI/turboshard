@@ -7,6 +7,7 @@ mod need;
 mod rank;
 mod request_facts;
 mod select;
+mod shard_ranks;
 mod unit;
 
 use std::collections::BTreeSet;
@@ -23,6 +24,7 @@ use crate::tasks::weight::WeightSource;
 
 pub(crate) use group_pairs::group_pairs;
 pub(crate) use layer::DeferLayer;
+pub(crate) use shard_ranks::ShardRanks;
 
 ascent! {
 /// The planner's Datalog program, holding one request's facts and the relations
