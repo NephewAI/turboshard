@@ -52,6 +52,7 @@ pub enum StepAction {
 /// A workflow step that does work: it either `uses` an action or `run`s a
 /// script, in the foreground or in the background.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[schemars(inline)]
 #[serde(rename_all = "kebab-case")]
 pub struct WorkStep {
     /// The id that later steps use to read this step's outputs.
@@ -120,6 +121,7 @@ pub enum ControlAction {
 /// A step that waits for background steps or cancels one. It always runs, takes
 /// no `if` and does no work of its own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[schemars(inline)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct ControlStep {
     /// The id that later steps use to read this step's result.
@@ -143,6 +145,7 @@ pub struct ControlStep {
 /// A group of `run` and `uses` steps that run together as background steps,
 /// followed by a wait for exactly those steps.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[schemars(inline)]
 #[serde(deny_unknown_fields)]
 pub struct ParallelStep {
     /// The steps of the group, which cannot hold control or parallel steps.
