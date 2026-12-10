@@ -67,14 +67,14 @@ jobs:
 | `defer-to` | Run id of an in-flight run whose same tasks this run leaves out             |
 | `explain`  | Task ids whose placement to explain in the log, space-separated             |
 
-| Output     | Holds                                                       |
-| ---------- | ----------------------------------------------------------- |
-| `matrices` | One array of shards per job group, as a JSON object         |
-| `counts`   | Shards per job group, as a JSON object                      |
-| `empty`    | `true` when nothing needs to run                            |
-| `tasks`    | The planned task count                                      |
-| `seconds`  | The planned seconds                                         |
-| `left`     | With `defer-to`, the matrices to run if the other run fails |
+| Output     | Holds                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `matrices` | One array of shards per job group, as a JSON object                                                                            |
+| `counts`   | Shards per job group, as a JSON object                                                                                         |
+| `empty`    | `true` when nothing needs to run                                                                                               |
+| `tasks`    | The planned task count                                                                                                         |
+| `seconds`  | The planned seconds                                                                                                            |
+| `left`     | With `defer-to`, the matrices to run if the other run fails; each entry lists every task its shard runs, dependencies included |
 
 ### run
 

@@ -17,7 +17,8 @@ pub enum ActionOutput {
     Tasks,
     /// The planned duration in seconds.
     Seconds,
-    /// With `defer-to`, the matrices to run if the other run fails.
+    /// With `defer-to`, the matrices to run if the other run fails. Each entry
+    /// lists every task its shard runs, dependencies included.
     Left,
     /// The ids of the tasks that failed, separated by spaces.
     Failed,

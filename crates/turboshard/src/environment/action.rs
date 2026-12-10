@@ -53,7 +53,8 @@ action_struct! {
     empty : "plan: true when nothing needs to run",
     tasks : "plan: planned task count",
     seconds : "plan: planned seconds",
-    left : "plan: with defer-to, the matrices to run if the other run fails",
+    left : "plan: with defer-to, the matrices to run if the other run fails; \
+            each entry lists every task its shard runs, dependencies included",
     failed : "run: ids of the tasks that failed, space-separated",
     bin : "install: path of the turboshard binary",
 }
