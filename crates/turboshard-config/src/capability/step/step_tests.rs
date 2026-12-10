@@ -189,3 +189,15 @@ fn a_step_is_exactly_one_of_uses_and_run_with_only_its_own_keys() {
         }
     });
 }
+
+#[test]
+fn a_steps_id_is_its_work_or_control_id_and_a_group_has_none() {
+    check!().with_type::<SetupStep>().for_each(|step| {
+        let expected = match step {
+            SetupStep::Work(work) => work.id.as_ref(),
+            SetupStep::Control(control) => control.id.as_ref(),
+            SetupStep::Parallel(_) => None,
+        };
+        assert_eq!(step.step_id(), expected);
+    });
+}
