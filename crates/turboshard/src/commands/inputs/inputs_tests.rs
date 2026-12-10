@@ -3,6 +3,8 @@
 
 pub(crate) mod helpers;
 
+use std::collections::BTreeMap;
+
 use bolero::check;
 use turboshard_plan::PlanRequest;
 
@@ -28,7 +30,8 @@ fn plan_inputs_parse_back_from_the_runners_variables() {
 
 #[test]
 fn run_inputs_parse_back_every_planned_shard() {
-    check!().with_type::<PlanRequest>().for_each(|request| {
+    let generated = check!().with_type::<(PlanRequest, BTreeMap<u8, u8>)>();
+    generated.for_each(|(request, context)| {
         let Ok(plan) = request.plan_shards() else {
             return Ok(());
         };
@@ -37,10 +40,20 @@ fn run_inputs_parse_back_every_planned_shard() {
         };
         for entry in matrices.values().flatten() {
             let shard = serde_json::to_string(entry)?;
-            let inputs: ActionInputs =
-                [(String::from("shard"), shard)].into_iter().collect();
+            let given = serde_json::to_string(context)?;
+            let inputs: ActionInputs = [
+                ("shard", shard),
+                ("needs-context", given.clone()),
+                ("vars-context", given),
+            ]
+            .into_iter()
+            .map(|(name, text)| (String::from(name), text))
+            .collect();
             let parsed: RunInputs = inputs.parse_into()?;
+            let json = serde_json::to_value(context)?;
             assert_eq!(&parsed.shard.0, entry);
+            assert_eq!(parsed.needs_context.map(|c| c.0), Some(json.clone()));
+            assert_eq!(parsed.vars_context.map(|c| c.0), Some(json));
         }
         Ok::<(), CaseError>(())
     });

@@ -31,12 +31,26 @@ impl SettledStep {
         }
     }
 
+    /// Creates the result of a step that a `cancel` stopped. It is no failure.
+    pub(super) fn build_cancelled() -> Self {
+        Self {
+            record: StepRecord {
+                outputs: StepOutputs::new(),
+                outcome: StepOutcome::Cancelled,
+                conclusion: StepOutcome::Cancelled,
+            },
+            error: None,
+            tolerated: false,
+        }
+    }
+
     /// Creates the result of a step that ran, from its outputs or its failure.
     pub(super) fn from_result(
         result: Result<StepOutputs, SetupError>,
         tolerated: bool,
     ) -> Self {
         let (outputs, outcome, error) = match result {
+            Err(SetupError::Cancelled) => return Self::build_cancelled(),
             Ok(outputs) => (outputs, StepOutcome::Success, None),
             Err(error) => {
                 (StepOutputs::new(), StepOutcome::Failure, Some(error))

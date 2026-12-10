@@ -5,10 +5,12 @@ mod var_lines;
 
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
+use serde_json::Value;
 use turboshard_plan::{
     CacheForce, MatrixEntry, MaxRunners, ProfileName, RunId, SelectRun,
     ShardCount,
 };
+use turboshard_setups::JobContexts;
 
 pub use self::var_lines::{TaskIds, VarLines};
 use crate::environment::JsonInput;
@@ -88,6 +90,32 @@ pub struct RunInputs {
     pub force: Option<CacheForce>,
     /// The shard's matrix entry, passed as `toJSON(matrix)`.
     pub shard: JsonInput<MatrixEntry>,
+    /// The `needs` context that the setups read, passed as `toJSON(needs)`;
+    /// `None` gives them an empty one.
+    #[serde(default)]
+    pub needs_context: Option<JsonInput<Value>>,
+    /// The `vars` context that the setups read, passed as `toJSON(vars)`;
+    /// `None` gives them an empty one.
+    #[serde(default)]
+    pub vars_context: Option<JsonInput<Value>>,
+}
+
+impl RunInputs {
+    /// # Job Contexts
+    ///
+    /// Reads the `needs` and `vars` inputs as the contexts that the setups
+    /// read, with an empty object for each input that is unset.
+    #[must_use]
+    pub fn read_job_contexts(&self) -> JobContexts {
+        let defaults = JobContexts::default();
+        let read = |given: &Option<JsonInput<Value>>, empty: Value| {
+            given.as_ref().map_or(empty, |json| json.0.clone())
+        };
+        JobContexts {
+            needs: read(&self.needs_context, defaults.needs),
+            vars: read(&self.vars_context, defaults.vars),
+        }
+    }
 }
 
 impl PlanInputs {

@@ -9,7 +9,6 @@ use turboshard_plan::CapName;
 
 use super::{NodeAction, StateValues};
 use crate::expr::{ConditionStatus, write_condition_text};
-use crate::runner::log::RunLog;
 use crate::runner::scope::ScopeCell;
 use crate::runner::{QueuedPost, SetupRun, SharedSetupState};
 
@@ -86,12 +85,12 @@ impl PostStep {
         status: ConditionStatus,
     ) -> PostOutcome {
         let began = Instant::now();
-        let mut run = SetupRun {
-            shared: Arc::clone(&shared),
-            capability: self.capability.clone(),
-            scope: Arc::clone(&self.scope),
-            log: RunLog::default(),
-        };
+        let mut run = SetupRun::new(
+            Arc::clone(&shared),
+            self.capability.clone(),
+            Arc::clone(&self.scope),
+            Arc::default(),
+        );
         let result = self.run_post_file(&mut run, status).await;
         let title = format!("post {} ({})", self.capability, self.action.label);
         shared

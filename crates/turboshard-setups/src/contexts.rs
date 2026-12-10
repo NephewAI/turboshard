@@ -4,6 +4,7 @@
 mod base_env;
 mod context_values;
 mod expression_helper;
+mod job_contexts;
 mod log_sink;
 mod run_context;
 mod runner_context;
@@ -18,6 +19,7 @@ use std::{fmt, io};
 
 pub use base_env::BaseEnv;
 pub use expression_helper::ExpressionHelper;
+pub use job_contexts::JobContexts;
 pub use log_sink::LogSink;
 pub use run_context::{RunContext, RunNumber};
 pub use runner_context::{RunnerContext, RunnerDebug};
@@ -41,6 +43,8 @@ pub struct SetupContexts {
     pub(super) matrix: Value,
     /// The event payload, or `null` when the run has none.
     pub(super) event: Value,
+    /// The `needs` and `vars` contexts of the shard's job.
+    pub(super) job: JobContexts,
     /// The file that receives each step's `GITHUB_STEP_SUMMARY`, if any.
     pub(super) summary: Option<PathBuf>,
     /// The source that downloads remote actions, if any.
@@ -81,6 +85,7 @@ impl SetupContexts {
             env,
             matrix,
             event,
+            job: JobContexts::default(),
             summary: None,
             zipballs: None,
             token: None,

@@ -5,7 +5,7 @@ use github_actions_models::action::{
 };
 
 use super::written_text::{StepFields, write_keyed_texts, write_string_text};
-use super::{StepSpec, StepWork};
+use super::{StepMode, StepSpec, StepWork};
 use crate::InvalidSetupError;
 use crate::check::recipe::ActionTarget;
 
@@ -35,6 +35,7 @@ impl StepSpec {
             condition: step.r#if.as_ref(),
             env: &step.env,
             tolerate: &step.continue_on_error,
+            mode: StepMode::Foreground,
         }
         .into_spec(work)
     }

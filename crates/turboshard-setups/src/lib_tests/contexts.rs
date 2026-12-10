@@ -77,6 +77,33 @@ fn an_event_file_is_read_exactly_when_it_holds_json(
     }
 }
 
+#[rstest]
+#[case::on("on", "CTX linux on", "")]
+#[case::off("off", "CTX linux off", "NOT-ON")]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_needs_and_vars_contexts_read_what_the_run_passes(
+    #[case] runs_on: &str,
+    #[case] printed: &str,
+    #[case] conditional: &str,
+) {
+    let repo = TestRepo::new().unwrap();
+    let steps = concat!(
+        "- shell: bash\n  run: >-\n    echo \"CTX ",
+        "${{ needs.plan.outputs.os }} ",
+        "${{ vars.RUNS_ON }}${{ vars.MISSING }}\"\n",
+        "- shell: bash\n  if: vars.RUNS_ON != 'on'\n  run: echo NOT-ON\n"
+    );
+    let scene = SceneBuilder::from_repo(&repo)
+        .with_needs(serde_json::json!({"plan": {"outputs": {"os": "linux"}}}))
+        .with_vars(serde_json::json!({ "RUNS_ON": runs_on }));
+    let setups = vec![SetupRecipe::from_steps_yaml("n", steps)];
+    let contexts = scene.build_contexts().unwrap();
+    let running = TestRepo::start_setups_with(setups, &["n"], contexts);
+    running.wait_for(&pick_caps(&["n"])).await.unwrap();
+    assert_eq!(repo.printed_lines("CTX "), [printed]);
+    assert_eq!(repo.printed_lines("NOT-ON").concat(), conditional);
+}
+
 const WORDS: [&str; 6] = ["octo", "mona", "lisa", "build", "ci", "main"];
 
 const IDENTITY_STEP: &str = concat!(

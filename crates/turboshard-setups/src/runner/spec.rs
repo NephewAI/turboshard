@@ -31,6 +31,35 @@ pub(crate) enum StepWork {
         /// The inputs that the step gives, as names with texts.
         with: Vec<(String, String)>,
     },
+    /// A control step that waits for background steps or cancels one.
+    Control(ControlWork),
+}
+
+/// What a control step does to the background steps.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum ControlWork {
+    /// A wait for the background steps with these ids.
+    Wait {
+        /// The ids of the steps to wait for.
+        ids: Vec<StepId>,
+    },
+    /// A wait for every background step that has not finished.
+    WaitAll,
+    /// A stop of one background step.
+    Cancel {
+        /// The id of the step to stop.
+        id: StepId,
+    },
+}
+
+/// Whether a step runs before the next step starts or beside it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StepMode {
+    /// The next step starts when this one has finished.
+    Foreground,
+    /// The next step starts at once; a later wait or the end of the setup waits
+    /// for this one.
+    Background,
 }
 
 /// A step to run, from `steps:` in the config or from a composite action.
@@ -48,6 +77,8 @@ pub(crate) struct StepSpec {
     /// The `continue-on-error` text, or `None` when the step is not tolerant of
     /// failure.
     pub(crate) tolerate: Option<String>,
+    /// Whether the step runs in the background.
+    pub(crate) mode: StepMode,
     /// The work that the step does.
     pub(crate) work: StepWork,
 }
@@ -89,6 +120,7 @@ impl StepSpec {
             StepWork::Uses { with, .. } => {
                 with.iter().map(|(_, text)| text).collect()
             }
+            StepWork::Control(_) => Vec::new(),
         };
         own.chain(work).collect()
     }

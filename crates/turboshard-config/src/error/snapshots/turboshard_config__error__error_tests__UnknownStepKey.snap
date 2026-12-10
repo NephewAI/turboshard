@@ -1,10 +1,11 @@
 ---
 source: crates/turboshard-config/src/error/error_tests.rs
+assertion_line: 13
 expression: sample.render_report()?
 ---
   × capabilities.db.steps.0.bogus: unknown field `bogus`, expected one of `id`, `name`, `if`,
   │ `uses`, `with`, `run`, `shell`, `env`, `working-directory`, `continue-on-error`, `timeout-
-  │ minutes`
+  │ minutes`, `background`, `wait`, `wait-all`, `cancel`
    ╭─[.github/turboshard.yml:6:9]
  5 │       - uses: a/b@55cc8345863c7cc4c66a329aef4c66a329ae9f00
  6 │         bogus: 1

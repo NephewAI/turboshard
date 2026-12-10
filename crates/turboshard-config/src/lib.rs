@@ -10,7 +10,10 @@ mod resolve;
 
 pub use capability::action::ActionRef;
 pub use capability::definition::CapabilityDefinition;
-pub use capability::step::{SetupStep, StepAction};
+pub use capability::step::{
+    ControlAction, ControlStep, ScalarText, SetupStep, StepAction,
+    WaitAllMarker, WaitedIds, WorkStep,
+};
 pub use error::misspelt::MisspeltName;
 pub use error::{ActionRefError, ConfigError};
 pub use github_yaml::GithubYaml;

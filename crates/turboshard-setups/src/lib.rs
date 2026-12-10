@@ -18,8 +18,8 @@ mod lib_tests;
 pub use check::recipe::SetupRecipe;
 pub use check::{CheckError, CheckErrors, SetupPlan};
 pub use contexts::{
-    BaseEnv, ExpressionHelper, LogSink, RunContext, RunNumber, RunnerContext,
-    RunnerDebug, SetupContexts,
+    BaseEnv, ExpressionHelper, JobContexts, LogSink, RunContext, RunNumber,
+    RunnerContext, RunnerDebug, SetupContexts,
 };
 pub use error::{FailedSetupError, InvalidSetupError, SetupError};
 pub use expr::{ConditionStatus, ContextName};

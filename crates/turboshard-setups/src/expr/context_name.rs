@@ -24,10 +24,10 @@ pub enum ContextName {
     Inputs,
     /// The `secrets` context, which `run` never supplies.
     Secrets,
-    /// The `vars` context, which `run` never supplies.
+    /// The `vars` context, which holds the repository's variables.
     Vars,
-    /// The `needs` context, which holds other jobs' outputs and which `run`
-    /// never supplies.
+    /// The `needs` context, which holds the outputs of the jobs that this
+    /// job needs.
     Needs,
     /// The `strategy` context, which a shard job does not have.
     Strategy,

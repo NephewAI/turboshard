@@ -10,9 +10,8 @@ use crate::SetupError;
 use crate::check::plan::SetupSteps;
 use crate::error::FailedSetupError;
 use crate::expr::ConditionStatus;
-use crate::runner::log::RunLog;
 use crate::runner::scope::CapabilityScope;
-use crate::runner::{SetupRun, SharedSetupState, StepFrame};
+use crate::runner::{BackgroundSteps, SetupRun, SharedSetupState, StepFrame};
 use crate::running::exports::SetupExports;
 use crate::running::settled::{SettledSetup, SetupFuture};
 use crate::running::timing::SetupTiming;
@@ -78,12 +77,16 @@ impl SetupTask {
             inherited,
             own: SetupExports::default(),
         }));
-        let mut run = SetupRun {
-            shared: Arc::clone(&self.shared),
-            capability: self.capability.clone(),
-            scope: Arc::clone(&scope),
-            log: RunLog::default(),
-        };
+        let background = Arc::new(BackgroundSteps::keeping_cancelled(&[
+            &self.setup.steps,
+            &self.setup.post,
+        ]));
+        let mut run = SetupRun::new(
+            Arc::clone(&self.shared),
+            self.capability.clone(),
+            Arc::clone(&scope),
+            background,
+        );
         let result = self.run_setup_steps(&mut run).await;
         let title = self.capability.to_string();
         let sink = &self.shared.contexts.sink;
@@ -105,11 +108,12 @@ impl SetupTask {
         run: &mut SetupRun,
     ) -> Result<(), SetupError> {
         let frame = StepFrame::from(Arc::clone(&self.shared.steps));
-        let result = run
+        let stepped = run
             .run_steps(&self.setup.steps, &frame, ConditionStatus::Success)
             .await;
+        let finished = run.finish_background().await;
         run.queue_steps_post(self.setup.post.clone());
-        result
+        stepped.and(finished)
     }
 
     /// Builds the timing of the setup, from its start to now.

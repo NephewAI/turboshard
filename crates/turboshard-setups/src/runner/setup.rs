@@ -4,16 +4,18 @@
 use std::sync::Arc;
 
 use tokio::io::AsyncWriteExt;
+use tokio_util::sync::CancellationToken;
 use turboshard_plan::{CapName, EnvVar};
 
+mod expr_context;
+
+use super::background::BackgroundSteps;
 use super::{ActionInfo, SharedSetupState, StepFrame};
 use crate::SetupError;
 use crate::contexts::ProcessEnv;
-use crate::expr::{ConditionStatus, ExprContext};
 use crate::runner::files::{ProcessSpec, StepEffects, StepFiles};
 use crate::runner::log::RunLog;
 use crate::runner::scope::ScopeCell;
-use serde_json::json;
 
 /// The run of one setup.
 pub(crate) struct SetupRun {
@@ -25,39 +27,27 @@ pub(crate) struct SetupRun {
     pub(crate) scope: ScopeCell,
     /// The output that the setup has produced so far.
     pub(crate) log: RunLog,
+    /// The background steps that the setup started.
+    pub(crate) background: Arc<BackgroundSteps>,
+    /// Stops the setup's processes when it is cancelled.
+    pub(crate) cancel: CancellationToken,
 }
 
 impl SetupRun {
-    /// Builds what the expressions at `frame` read, judging `success()` by
-    /// `status`.
-    pub(crate) fn build_expr_context(
-        &self,
-        frame: &StepFrame,
-        status: ConditionStatus,
-    ) -> ExprContext {
-        let effects = SharedSetupState::lock_cell(&self.scope).view_as_step();
-        let contexts = &self.shared.contexts;
-        let github = frame.action.as_ref().map_or_else(
-            || self.shared.github.clone(),
-            |action| action.github_context(&self.shared.github),
-        );
-        let mut values = json!({
-            "github": github,
-            "runner": self.shared.runner,
-            "env": contexts.env_value(&effects),
-            "matrix": contexts.matrix,
-            "steps": *SharedSetupState::lock_cell(&frame.steps),
-        });
-        (values.as_object_mut().zip(frame.inputs.clone()))
-            .into_iter()
-            .for_each(|(members, inputs)| {
-                members.insert("inputs".to_owned(), inputs);
-            });
-        ExprContext {
-            contexts: values,
-            status,
-            workspace: contexts.run.workspace.clone(),
-            client: Arc::clone(&self.shared.expressions),
+    /// Creates the run of a capability's steps with an empty log.
+    pub(crate) fn new(
+        shared: Arc<SharedSetupState>,
+        capability: CapName,
+        scope: ScopeCell,
+        background: Arc<BackgroundSteps>,
+    ) -> Self {
+        Self {
+            shared,
+            capability,
+            scope,
+            log: RunLog::default(),
+            background,
+            cancel: CancellationToken::new(),
         }
     }
 
@@ -91,7 +81,7 @@ impl SetupRun {
         process: ProcessSpec,
         label: &str,
     ) -> Result<StepEffects, SetupError> {
-        let finish = files.run_logged_process(process).await;
+        let finish = files.run_logged_process(process, &self.cancel).await;
         let read = files.read_effects().await?;
         self.log.push_raw_output(&read.printed);
         self.absorb_effects(&read).await;

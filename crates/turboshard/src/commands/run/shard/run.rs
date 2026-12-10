@@ -87,6 +87,7 @@ impl<'a> ShardRun<'a> {
         if let Some(helper) = environment.expressions.clone() {
             contexts = contexts.with_expressions(helper);
         }
+        contexts = contexts.with_job_contexts(self.inputs.read_job_contexts());
         if let Some(summary) = &environment.files.summary {
             contexts = contexts.with_summary(summary.clone());
         }

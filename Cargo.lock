@@ -7698,6 +7698,7 @@ dependencies = [
  "github-actions-expressions",
  "github-actions-models",
  "insta",
+ "nix 0.28.0",
  "percent-encoding",
  "rstest",
  "secrecy",

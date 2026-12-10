@@ -78,11 +78,13 @@ jobs:
 
 ### run
 
-| Input    | Does                                                    |
-| -------- | ------------------------------------------------------- |
-| `shard`  | The shard's matrix entry, as `toJSON(matrix)`; required |
-| `config` | Path of the config file, for its setups                 |
-| `force`  | `true` when the plan was forced; shards pass `--force`  |
+| Input           | Does                                                                 |
+| --------------- | -------------------------------------------------------------------- |
+| `shard`         | The shard's matrix entry, as `toJSON(matrix)`; required              |
+| `config`        | Path of the config file, for its setups                              |
+| `force`         | `true` when the plan was forced; shards pass `--force`               |
+| `needs-context` | The `needs` context that setups read, as `toJSON(needs)`; see Setups |
+| `vars-context`  | The `vars` context that setups read, as `toJSON(vars)`; see Setups   |
 
 `run` outputs `failed`, the ids of the tasks that failed, space-separated, and the setup outputs described under Setups.
 
@@ -122,6 +124,34 @@ Every input reaches the binary as an environment variable, and Linux caps each a
 A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. Tasks with no need for a setup run while it runs. Network-bound setup then overlaps CPU-bound tasks, the runner stays busy and the planner estimates shards that way. A setup's `post:` steps run after the tasks, last setup first. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
 
 A later job step reads a setup step's output from the turboshard step: `steps.<turboshard step id>.outputs.<step-id>-<name>`. The name joins the setup step's `id` and the output's name with a hyphen, so an output `v` of step `gen` is `gen-v`. `run` writes them at the end of the shard, in step-id then output-name order.
+
+### Contexts
+
+Setup expressions read `github`, `runner`, `env`, `matrix`, `steps`, `needs` and `vars`. A shard's `run` step has no access to `needs` or `vars`, so the workflow passes them in as JSON, the way GitHub evaluates them in the job:
+
+```yaml
+- uses: ./action
+  with:
+    command: run
+    shard: ${{ toJSON(matrix) }}
+    needs-context: ${{ toJSON(needs) }}
+    vars-context: ${{ toJSON(vars) }}
+```
+
+An input that is empty gives an empty context. Each input is an environment variable, so the 128 KiB cap under Limits applies: `toJSON(needs)` carries every output of every needed job, including the plan job's `matrices`, so on a large repository pass a smaller context from a job output instead. `secrets` and `strategy` stay out of reach, and a setup that reads them fails its check.
+
+### Background steps
+
+Setup steps take the runner's concurrency keys, and turboshard runs them as the runner does:
+
+- `background: true` on a `run` or `uses` step starts it and moves on. At most 10 background steps run at once, and the rest queue. A background step cannot be inside a composite action.
+- `wait: <id>` or `wait: [<id>, ...]` blocks until those background steps end. `wait-all:` (no value, or a boolean) blocks until every background step that no step has waited for ends. Ending a wait applies the step's outputs and its `GITHUB_ENV` and `GITHUB_PATH` writes, which no step sees before. An id that names no running step is ignored.
+- A background step that fails fails the setup at the `wait` or `wait-all` that includes it, unless it has `continue-on-error`. Steps in between run as usual, and a wait step always runs, so it takes no `if`.
+- `cancel: <id>` stops one background step: its process group gets `SIGINT`, then `SIGTERM` after 7.5 s and `SIGKILL` after another 2.5 s. The step ends `cancelled`, which is no failure, and `steps.<id>.outcome` reads `cancelled`. A step that failed before the cancel still fails the setup.
+- `steps.<id>.outcome` and `steps.<id>.conclusion` of a background step exist only after a wait or cancel for it.
+- `parallel:` is not supported yet.
+
+**A setup is ready**, and its gated tasks start, when its `steps` have run, which includes every background step ending: at the end of `steps`, an implicit `wait-all` waits for the background steps that no wait ended. The exception is a background step that a `cancel` names in `steps` or in `post`. That step keeps running past the end of `steps`, so a server or a simulator does not hold the setup, and the `cancel` in `post` stops it after the shard's tasks. A failure that such a step had before its cancel fails the setup. To keep a server running past the setup, start it in the background, end `steps` with a step that waits until it answers, and cancel it in `post`.
 
 ## Failures
 

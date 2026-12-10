@@ -296,6 +296,8 @@ impl RunCase {
             config: Some(PlanInputs::default_config()),
             force: Some(CacheForce::Off),
             shard: JsonInput(entry.clone()),
+            needs_context: None,
+            vars_context: None,
         };
         let shard = async {
             ShardRun::new(&inputs, &environment)?.execute_shard().await

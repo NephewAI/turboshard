@@ -3,16 +3,19 @@
 
 mod effects;
 mod process;
+mod stop;
 
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{ExitStatus, Stdio};
 
 use tokio::process::Command;
+use tokio_util::sync::CancellationToken;
 
 use crate::SetupError;
 use crate::decoding::decode_file_text;
 use effects::StepFileTexts;
+use stop::GroupLeader;
 
 pub(crate) use effects::StepEffects;
 pub(crate) use process::ProcessSpec;
@@ -76,10 +79,12 @@ impl StepFiles {
         ]
     }
 
-    /// Runs the process with its output going to the log file.
+    /// Runs the process with its output going to the log file. A cancelled
+    /// `cancel` token stops the process and fails with `Cancelled`.
     pub(crate) async fn run_logged_process(
         &self,
         process: ProcessSpec,
+        cancel: &CancellationToken,
     ) -> Result<ExitStatus, SetupError> {
         let what = process.argv.join(" ");
         let log = tokio::fs::File::create(self.file_in_dir("log"))
@@ -95,10 +100,13 @@ impl StepFiles {
             .stdin(Stdio::null())
             .stdout(Stdio::from(log))
             .stderr(Stdio::from(twin))
-            .kill_on_drop(true)
-            .status()
-            .await
-            .map_err(SetupError::from_io_context(format!("start `{what}`")))
+            .process_group(0)
+            .kill_on_drop(true);
+        let leader = command
+            .spawn()
+            .map(GroupLeader)
+            .map_err(SetupError::from_io_context(format!("start `{what}`")))?;
+        leader.finish_unless_cancelled(cancel, &what).await
     }
 
     /// Reads the text of one of the files.

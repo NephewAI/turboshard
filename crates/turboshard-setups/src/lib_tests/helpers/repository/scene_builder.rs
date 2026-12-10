@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
-use crate::{BaseEnv, LogSink, SetupContexts};
+use crate::{BaseEnv, JobContexts, LogSink, SetupContexts};
 use crate::{RunContext, RunnerContext, RunnerDebug};
 
 /// A repository seen as a runner and a run.
@@ -26,6 +26,10 @@ pub(crate) struct SceneBuilder<'r> {
     token: Option<SecretString>,
     /// The variables that the run step started with, besides `PATH`.
     env: BaseEnv,
+    /// The `needs` context of the run.
+    needs: serde_json::Value,
+    /// The `vars` context of the run.
+    vars: serde_json::Value,
 }
 
 impl<'r> SceneBuilder<'r> {
@@ -43,7 +47,19 @@ impl<'r> SceneBuilder<'r> {
             run,
             token: None,
             env: BaseEnv::default(),
+            needs: serde_json::json!({}),
+            vars: serde_json::json!({}),
         }
+    }
+
+    /// Returns the same run with a `needs` context.
+    pub(crate) fn with_needs(self, needs: serde_json::Value) -> Self {
+        Self { needs, ..self }
+    }
+
+    /// Returns the same run with a `vars` context.
+    pub(crate) fn with_vars(self, vars: serde_json::Value) -> Self {
+        Self { vars, ..self }
     }
 
     /// Returns the same run on another kind of runner, with or without a tool
@@ -109,6 +125,10 @@ impl<'r> SceneBuilder<'r> {
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())
+        .with_job_contexts(JobContexts {
+            needs: self.needs.clone(),
+            vars: self.vars.clone(),
+        })
         .with_sink(LogSink::from(self.repo.log.clone()));
         Ok(match &self.token {
             Some(token) => contexts.with_token(token.clone()),

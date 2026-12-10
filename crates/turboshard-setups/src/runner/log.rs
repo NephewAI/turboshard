@@ -29,6 +29,11 @@ impl RunLog {
         }
     }
 
+    /// Adds everything that another log printed, in order.
+    pub(crate) fn push_log(&mut self, other: &Self) {
+        self.push_raw_output(&other.text);
+    }
+
     /// Formats the group as a timed header, the lines and the end line. Groups
     /// inside the text print as plain lines.
     pub(crate) fn format_group(&self, title: &str, took: Duration) -> String {

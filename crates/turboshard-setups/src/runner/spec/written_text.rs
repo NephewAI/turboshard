@@ -5,7 +5,7 @@ use github_actions_models::common::expr::LoE;
 use github_actions_models::common::{Env, If};
 use turboshard_config::StepId;
 
-use super::{StepSpec, StepWork};
+use super::{StepMode, StepSpec, StepWork};
 use crate::InvalidSetupError;
 use crate::expr::write_condition_text;
 
@@ -22,6 +22,8 @@ pub(super) struct StepFields<'a> {
     pub(super) env: &'a LoE<Env>,
     /// The `continue-on-error` value of the step.
     pub(super) tolerate: &'a LoE<bool>,
+    /// Whether the step runs in the background.
+    pub(super) mode: StepMode,
 }
 
 impl StepFields<'_> {
@@ -36,6 +38,7 @@ impl StepFields<'_> {
             condition: self.condition.map(write_condition_text),
             env: write_keyed_texts(self.env)?,
             tolerate: write_tolerate_text(self.tolerate),
+            mode: self.mode,
             work,
         })
     }

@@ -99,6 +99,28 @@ pub enum ConfigError {
         "`with` belongs to a `uses` step; put the values in `env` or remove it"
     )]
     WithOnRun,
+    /// A step has more than one of `wait`, `wait-all` and `cancel`.
+    #[error(
+        "a step has more than one of `wait`, `wait-all` and `cancel`; \
+         a step does one of them"
+    )]
+    SeveralControlKeys,
+    /// A `wait`, `wait-all` or `cancel` step also has `uses` or `run`.
+    #[error(
+        "`wait`, `wait-all` and `cancel` steps do no work; remove `uses` \
+         or `run`"
+    )]
+    ControlWithWork,
+    /// A `wait`, `wait-all` or `cancel` step has a key that only a step that
+    /// does work takes.
+    #[error(
+        "`{key}` isn't allowed on a `wait`, `wait-all` or `cancel` step, \
+         which takes only `id` and `name`"
+    )]
+    ControlStepKey {
+        /// The key that the step cannot take.
+        key: String,
+    },
     /// A `uses` step has `shell`, which only a `run` step takes.
     #[error("`shell` belongs to a `run` step; remove it")]
     ShellOnUses,

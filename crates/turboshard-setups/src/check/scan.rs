@@ -88,10 +88,7 @@ impl StepScan {
             ContextName::Inputs => {
                 self.problems.push(InvalidSetupError::InputsOutsideAction);
             }
-            ContextName::Secrets
-            | ContextName::Vars
-            | ContextName::Needs
-            | ContextName::Strategy => {
+            ContextName::Secrets | ContextName::Strategy => {
                 self.problems
                     .push(InvalidSetupError::Unavailable { context: name });
             }

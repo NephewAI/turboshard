@@ -57,12 +57,6 @@ fn a_valid_setup_passes_the_checks() {
     "- run: echo ${{ secrets.TOKEN }}\n",
     alongside_good
 )]
-#[case::vars("vars", "- run: echo ${{ vars.X }}\n", alongside_good)]
-#[case::needs(
-    "needs",
-    "- run: echo ${{ needs.a.outputs.b }}\n",
-    alongside_good
-)]
 #[case::inputs_outside_an_action(
     "inputs",
     "- run: echo ${{ inputs.x }}\n",
@@ -79,7 +73,11 @@ fn a_valid_setup_passes_the_checks() {
     "- uses: docker://alpine:3\n",
     alongside_good
 )]
-#[case::foreign_step("foreign", "- wait:\n    - good1\n", alongside_good)]
+#[case::foreign_step(
+    "foreign",
+    "- parallel:\n    - run: true\n",
+    alongside_good
+)]
 #[case::env_expression(
     "env_expression",
     "- shell: bash\n  run: true\n  env: ${{ fromJSON('{}') }}\n",
@@ -94,7 +92,7 @@ fn a_valid_setup_passes_the_checks() {
     "several",
     concat!(
         "- shell: bash\n  run: echo ${{ secrets.A }}\n",
-        "- shell: bash\n  run: echo ${{ vars.B }}\n"
+        "- shell: bash\n  run: echo ${{ strategy.job-index }}\n"
     ),
     alongside_good
 )]

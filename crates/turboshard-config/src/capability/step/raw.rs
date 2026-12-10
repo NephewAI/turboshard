@@ -1,16 +1,22 @@
-//! The step as the file writes it, and its conversion into an action step or a
-//! script step.
+//! The step as the file writes it, and its conversion into an action step, a
+//! script step or a background control step.
 
 use std::collections::BTreeMap;
 
-use serde::Deserialize;
+use serde::{Deserialize, Deserializer};
 use turboshard_plan::EnvVar;
 
-use super::{ScalarText, SetupStep, StepAction, StepId, StepInput};
+use super::{
+    ControlAction, ControlStep, ScalarText, SetupStep, StepAction, StepId,
+    StepInput, WaitAllMarker, WaitedIds, WorkStep,
+};
 use crate::ConfigError;
 use crate::capability::action::ActionRef;
 
-/// The keys of a step as written; `uses` and `run` exclude each other.
+mod control;
+
+/// The keys of a step as written; `uses`, `run`, `wait`, `wait-all` and
+/// `cancel` exclude each other.
 #[derive(Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case", default)]
 pub(super) struct RawStep {
@@ -37,39 +43,81 @@ pub(super) struct RawStep {
     continue_on_error: Option<ScalarText>,
     /// The number of minutes before GitHub cancels the step.
     timeout_minutes: Option<ScalarText>,
+    /// Whether the step runs in the background.
+    background: Option<ScalarText>,
+    /// The background steps to wait for.
+    wait: Option<WaitedIds>,
+    /// The marker that waits for every background step; the key may have no
+    /// value.
+    #[serde(deserialize_with = "read_present_marker")]
+    wait_all: Option<WaitAllMarker>,
+    /// The background step to stop.
+    cancel: Option<StepId>,
+}
+
+/// The read of a marker key, which is `Some` whenever the key is present.
+type MarkerRead<E> = Result<Option<WaitAllMarker>, E>;
+
+/// Reads a key that is present even when it has no value.
+fn read_present_marker<'de, D: Deserializer<'de>>(
+    de: D,
+) -> MarkerRead<D::Error> {
+    WaitAllMarker::deserialize(de).map(Some)
 }
 
 impl TryFrom<RawStep> for SetupStep {
     type Error = ConfigError;
 
-    fn try_from(raw: RawStep) -> Result<Self, ConfigError> {
-        let action = match (raw.uses, raw.run) {
+    fn try_from(mut raw: RawStep) -> Result<Self, ConfigError> {
+        let Some(control) = raw.take_control_action() else {
+            return raw.into_work_step().map(Self::Work);
+        };
+        control.map(|action| {
+            Self::Control(ControlStep {
+                id: raw.id,
+                name: raw.name,
+                action,
+            })
+        })
+    }
+}
+
+impl RawStep {
+    /// Builds the step that uses an action or runs a script.
+    fn into_work_step(mut self) -> Result<Box<WorkStep>, ConfigError> {
+        let action = self.take_work_action()?;
+        Ok(Box::new(WorkStep {
+            id: self.id,
+            name: self.name,
+            condition: self.condition,
+            action,
+            env: self.env,
+            working_directory: self.working_directory,
+            continue_on_error: self.continue_on_error,
+            timeout_minutes: self.timeout_minutes,
+            background: self.background,
+        }))
+    }
+
+    /// Builds the action of a step that uses an action or runs a script.
+    fn take_work_action(&mut self) -> Result<StepAction, ConfigError> {
+        match (self.uses.take(), self.run.take()) {
             (None, None) => Err(ConfigError::NeitherUsesNorRun),
             (Some(_), Some(_)) => Err(ConfigError::BothUsesAndRun),
-            (Some(_), None) if raw.shell.is_some() => {
+            (Some(_), None) if self.shell.is_some() => {
                 Err(ConfigError::ShellOnUses)
             }
-            (None, Some(_)) if !raw.with.is_empty() => {
+            (None, Some(_)) if !self.with.is_empty() => {
                 Err(ConfigError::WithOnRun)
             }
             (Some(uses), None) => Ok(StepAction::Uses {
                 uses,
-                with: raw.with,
+                with: std::mem::take(&mut self.with),
             }),
             (None, Some(run)) => Ok(StepAction::Run {
                 run,
-                shell: raw.shell,
+                shell: self.shell.take(),
             }),
-        }?;
-        Ok(Self {
-            id: raw.id,
-            name: raw.name,
-            condition: raw.condition,
-            action,
-            env: raw.env,
-            working_directory: raw.working_directory,
-            continue_on_error: raw.continue_on_error,
-            timeout_minutes: raw.timeout_minutes,
-        })
+        }
     }
 }

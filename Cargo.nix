@@ -25859,6 +25859,12 @@ rec {
             packageId = "github-actions-models";
           }
           {
+            name = "nix";
+            packageId = "nix 0.28.0";
+            usesDefaultFeatures = false;
+            features = [ "signal" ];
+          }
+          {
             name = "percent-encoding";
             packageId = "percent-encoding";
           }

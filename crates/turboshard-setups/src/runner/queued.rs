@@ -5,9 +5,8 @@ use std::time::Instant;
 
 use turboshard_plan::CapName;
 
-use super::{SetupRun, SharedSetupState, StepFrame};
+use super::{BackgroundSteps, SetupRun, SharedSetupState, StepFrame};
 use crate::expr::ConditionStatus;
-use crate::runner::log::RunLog;
 use crate::runner::node::{PostOutcome, PostResult, PostStep};
 use crate::runner::scope::ScopeCell;
 use crate::runner::spec::StepSpec;
@@ -28,6 +27,8 @@ pub(crate) struct StepsPost {
     steps: Vec<StepSpec>,
     /// The env and path of the capability.
     scope: ScopeCell,
+    /// The background steps that the setup started.
+    background: Arc<BackgroundSteps>,
 }
 
 impl QueuedPost {
@@ -60,14 +61,16 @@ impl StepsPost {
         status: ConditionStatus,
     ) -> PostOutcome {
         let began = Instant::now();
-        let mut run = SetupRun {
-            shared: Arc::clone(&shared),
-            capability: self.capability.clone(),
-            scope: self.scope,
-            log: RunLog::default(),
-        };
+        let mut run = SetupRun::new(
+            Arc::clone(&shared),
+            self.capability.clone(),
+            self.scope,
+            self.background,
+        );
         let frame = StepFrame::from(Arc::clone(&shared.steps));
-        let result = run.run_steps(&self.steps, &frame, status).await;
+        let stepped = run.run_steps(&self.steps, &frame, status).await;
+        let finished = run.finish_background().await;
+        let result = stepped.and(finished);
         let title = format!("post {}", self.capability);
         shared
             .contexts
@@ -95,6 +98,7 @@ impl SetupRun {
                     capability: self.capability.clone(),
                     steps: steps.collect(),
                     scope: Arc::clone(&self.scope),
+                    background: Arc::clone(&self.background),
                 }),
             );
         }

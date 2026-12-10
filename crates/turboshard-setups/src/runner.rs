@@ -2,6 +2,7 @@
 //! that they leave behind.
 
 mod action;
+pub(crate) mod background;
 mod composite;
 pub(crate) mod dir;
 pub(crate) mod files;
@@ -9,6 +10,7 @@ mod frame;
 pub(crate) mod log;
 pub(crate) mod node;
 mod queued;
+mod ready;
 pub(crate) mod record;
 pub(crate) mod scope;
 mod script;
@@ -24,6 +26,7 @@ use std::collections::BTreeMap;
 use turboshard_config::StepInput;
 
 pub(crate) use action::ActionInfo;
+pub(crate) use background::BackgroundSteps;
 pub(crate) use frame::{SetupStep, StepFrame};
 pub(crate) use queued::QueuedPost;
 pub(crate) use setup::SetupRun;

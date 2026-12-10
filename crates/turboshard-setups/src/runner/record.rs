@@ -23,6 +23,8 @@ pub(crate) enum StepOutcome {
     Failure,
     /// The `if` of the step was false, so it did not run.
     Skipped,
+    /// The step was cancelled before it finished.
+    Cancelled,
 }
 
 /// The result of a step, as `steps.<id>` shows it.

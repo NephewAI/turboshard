@@ -12,8 +12,12 @@ use crate::capability::action::ActionRef;
 
 mod raw;
 mod scalar;
+mod wait_all_marker;
+mod waited_ids;
 
 pub use scalar::ScalarText;
+pub use wait_all_marker::WaitAllMarker;
+pub use waited_ids::WaitedIds;
 
 /// # Step Action
 ///
@@ -43,34 +47,13 @@ pub enum StepAction {
     },
 }
 
-/// # Setup Step
+/// # Work Step
 ///
-/// One workflow step of a capability, written like a step in a GitHub job: it
-/// either `uses` an action or `run`s a script.
-///
-/// # Examples
-///
-/// ```
-/// use turboshard_config::{SetupStep, StepAction};
-///
-/// let step: SetupStep = serde_saphyr::from_str("run: make").unwrap();
-/// assert!(matches!(step.action, StepAction::Run { .. }));
-/// let both = "run: make\nuses: $/a";
-/// assert!(serde_saphyr::from_str::<SetupStep>(both).is_err());
-/// ```
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    Serialize,
-    Deserialize,
-    JsonSchema,
-    TypeGenerator,
-)]
-#[serde(rename_all = "kebab-case", try_from = "RawStep")]
-#[schemars(rename = "Step", !try_from)]
-pub struct SetupStep {
+/// A workflow step that does work: it either `uses` an action or `run`s a
+/// script, in the foreground or in the background.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[serde(rename_all = "kebab-case")]
+pub struct WorkStep {
     /// The id that later steps use to read this step's outputs.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<StepId>,
@@ -101,6 +84,105 @@ pub struct SetupStep {
     /// GitHub default.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub timeout_minutes: Option<ScalarText>,
+    /// Whether the step runs in the background, so the next step starts
+    /// without waiting for it; `None` means it runs in the foreground.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub background: Option<ScalarText>,
+}
+
+/// # Control Action
+///
+/// What a control step does to the background steps: it waits for some of
+/// them, waits for all of them or cancels one.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[serde(untagged)]
+pub enum ControlAction {
+    /// Waits until the named background steps have finished.
+    Wait {
+        /// The ids of the background steps, written as one id or a list.
+        wait: WaitedIds,
+    },
+    /// Waits until every background step has finished.
+    WaitAll {
+        /// The marker `wait-all:`, which takes no value or a boolean.
+        #[serde(rename = "wait-all")]
+        wait_all: WaitAllMarker,
+    },
+    /// Stops a background step.
+    Cancel {
+        /// The id of the background step to stop.
+        cancel: StepId,
+    },
+}
+
+/// # Control Step
+///
+/// A step that waits for background steps or cancels one. It always runs, takes
+/// no `if` and does no work of its own.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[serde(deny_unknown_fields)]
+pub struct ControlStep {
+    /// The id that later steps use to read this step's result.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub id: Option<StepId>,
+    /// The name that the log shows for the step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[generator(crate::generated_text::generate_optional_text())]
+    pub name: Option<String>,
+    /// What the step does to the background steps.
+    #[serde(flatten)]
+    pub action: ControlAction,
+}
+
+/// # Setup Step
+///
+/// One workflow step of a capability, written like a step in a GitHub job: it
+/// either does work, with `uses` or `run`, or controls the background steps
+/// with `wait`, `wait-all` or `cancel`.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_config::{SetupStep, StepAction};
+///
+/// let step: SetupStep = serde_saphyr::from_str("run: make").unwrap();
+/// assert!(matches!(
+///     step,
+///     SetupStep::Work(work) if matches!(work.action, StepAction::Run { .. })
+/// ));
+/// let both = "run: make\nuses: $/a";
+/// assert!(serde_saphyr::from_str::<SetupStep>(both).is_err());
+/// ```
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
+)]
+#[serde(untagged, try_from = "RawStep")]
+#[schemars(rename = "Step", !try_from)]
+pub enum SetupStep {
+    /// A step that uses an action or runs a script.
+    Work(Box<WorkStep>),
+    /// A step that waits for background steps or cancels one.
+    Control(ControlStep),
+}
+
+impl SetupStep {
+    /// # Step Id
+    ///
+    /// Returns the id of the step, or `None` when it has none.
+    #[must_use]
+    pub const fn step_id(&self) -> Option<&StepId> {
+        match self {
+            Self::Work(work) => work.id.as_ref(),
+            Self::Control(control) => control.id.as_ref(),
+        }
+    }
 }
 
 #[cfg(test)]

@@ -1,6 +1,7 @@
 //! This module holds the tests of setups: scenarios with real actions as
 //! `rstest` case tables, and the properties of its pure parts.
 
+mod background;
 mod checks;
 mod contexts;
 mod contract;

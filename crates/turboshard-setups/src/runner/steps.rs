@@ -2,13 +2,14 @@
 
 use futures::future::BoxFuture;
 
+use super::ready::ReadyStep;
 use super::script::ScriptStep;
 use super::settled::SettledStep;
 use super::uses::UsesStep;
 use super::{SetupRun, SetupStep, StepFrame, StepOutputs};
 use crate::SetupError;
 use crate::expr::{ConditionStatus, ExprContext};
-use crate::runner::spec::{StepSpec, StepWork};
+use crate::runner::spec::{StepMode, StepSpec, StepWork};
 
 impl SetupRun {
     /// Runs `specs` in order from the `start` status. A later step runs only if
@@ -44,36 +45,46 @@ impl SetupRun {
     ) -> Result<(), SetupError> {
         let label = spec.step_label(index);
         let cx = self.build_expr_context(frame, status);
-        let default = String::from("success()");
-        let wanted = cx
-            .evaluate_condition(
-                spec.condition.as_ref().unwrap_or(&default).as_ref(),
-            )
-            .await?;
-        if wanted {
-            let tolerate = match &spec.tolerate {
-                Some(text) => cx.evaluate_condition(text.as_ref()).await?,
-                None => false,
-            };
-            self.log.push_note(&format!("step: {label}"));
-            let result = self.perform_step_work(spec, frame, &cx, &label).await;
-            SettledStep::from_result(result, tolerate).conclude_step(
+        match ReadyStep::judge_step(spec, frame, cx, label).await? {
+            Some(ready) => {
+                self.log.push_note(&format!("step: {}", ready.label));
+                self.run_ready_step(ready).await
+            }
+            None => SettledStep::build_skipped().conclude_step(
                 frame,
                 spec,
                 &mut self.log,
-            )
-        } else {
-            SettledStep::build_skipped().conclude_step(
-                frame,
-                spec,
-                &mut self.log,
-            )
+            ),
         }
     }
 
-    /// Does the work that a step names, either running a script or using an
-    /// action.
-    async fn perform_step_work(
+    /// Runs a step that will run, or starts it in the background.
+    async fn run_ready_step(
+        &mut self,
+        ready: ReadyStep<'_>,
+    ) -> Result<(), SetupError> {
+        match ready.spec.mode {
+            StepMode::Background => {
+                self.start_background(&ready);
+                Ok(())
+            }
+            StepMode::Foreground => {
+                let (spec, frame) = (ready.spec, ready.frame);
+                let result = self
+                    .perform_step_work(spec, frame, &ready.cx, &ready.label)
+                    .await;
+                SettledStep::from_result(result, ready.tolerate).conclude_step(
+                    frame,
+                    spec,
+                    &mut self.log,
+                )
+            }
+        }
+    }
+
+    /// Does the work that a step names: running a script, using an action or
+    /// controlling the background steps.
+    pub(super) async fn perform_step_work(
         &mut self,
         spec: &StepSpec,
         frame: &StepFrame,
@@ -87,15 +98,14 @@ impl SetupRun {
                 shell,
                 directory,
             } => {
-                let shell = shell.as_ref();
-                let directory = directory.as_ref();
-                let script = ScriptStep {
+                ScriptStep {
                     step: &step,
                     source: script,
-                    shell,
-                    directory,
-                };
-                script.run_script(self).await
+                    shell: shell.as_ref(),
+                    directory: directory.as_ref(),
+                }
+                .run_script(self)
+                .await
             }
             StepWork::Uses { uses, with } => {
                 UsesStep {
@@ -107,6 +117,7 @@ impl SetupRun {
                 .run_uses(self)
                 .await
             }
+            StepWork::Control(control) => self.run_control(control).await,
         }
     }
 }

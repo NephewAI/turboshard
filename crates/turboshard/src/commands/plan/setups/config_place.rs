@@ -24,6 +24,6 @@ fn find_step_index(loaded: &LoadedConfig, error: &CheckError) -> Option<usize> {
     let wanted = error.step.as_ref()?;
     let capability = loaded.config.capabilities.get(&error.capability)?;
     let named =
-        |step: &ConfigStep| step.id.as_ref().is_some_and(|id| &id.0 == wanted);
+        |step: &ConfigStep| step.step_id().is_some_and(|id| &id.0 == wanted);
     capability.listed_steps().iter().position(named)
 }

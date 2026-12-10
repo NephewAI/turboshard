@@ -60,7 +60,7 @@ fn spell_as_job_fields(map: &mut Map<String, Value>) {
     if let Some(local) = local {
         map.insert("uses".to_owned(), local);
     }
-    for key in ["continue-on-error", "timeout-minutes"] {
+    for key in ["continue-on-error", "timeout-minutes", "background"] {
         let text = map.get(key).and_then(Value::as_str);
         if let Some(spelled) = text.map(read_scalar_value) {
             map.insert(key.to_owned(), spelled);

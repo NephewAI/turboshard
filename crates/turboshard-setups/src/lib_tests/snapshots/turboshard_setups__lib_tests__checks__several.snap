@@ -1,6 +1,6 @@
 ---
 source: crates/turboshard-setups/src/lib_tests/checks.rs
-expression: "errors.to_string().replace(&work, \"<work>\")"
+expression: errors.to_string()
 ---
 setup `bad`, step `#1`: reads `secrets`, which turboshard can't see
-setup `bad`, step `#2`: reads `vars`, which turboshard can't see
+setup `bad`, step `#2`: reads `strategy`, which turboshard can't see

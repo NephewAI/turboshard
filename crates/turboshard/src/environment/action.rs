@@ -41,6 +41,10 @@ action_struct! {
     explain = ""
         : "Task ids whose placement to explain in the log, space-separated",
     shard = "" : "The shard's matrix entry, as toJSON(matrix)",
+    needs_context as "needs-context" = ""
+        : "run: the needs context for the setups, as toJSON(needs)",
+    vars_context as "vars-context" = ""
+        : "run: the vars context for the setups, as toJSON(vars)",
     results = ""
         : "gate: every needed job's result, as toJSON(needs.*.result)",
     plan_result as "plan-result" = ""
