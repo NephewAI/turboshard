@@ -20,7 +20,8 @@ fn a_failing_gate_exits_1_and_annotates(#[case] fail: &str) {
     let output = run_binary(&vars).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert_eq!(output.status.code(), Some(1));
-    assert!(stderr.starts_with("turboshard 1.0.0 (turbo "), "{stderr}");
+    let banner = format!("turboshard {} (turbo ", env!("CARGO_PKG_VERSION"));
+    assert!(stderr.starts_with(&banner), "{stderr}");
     assert!(stderr.contains(fail));
     assert!(read_commands(&stderr).iter().any(|line| {
         line.contains(&format!("::error::the gate failed: {fail}"))

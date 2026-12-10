@@ -7585,7 +7585,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "actions-rs",
  "askama",
@@ -7630,7 +7630,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard-config"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "bolero",
  "bolero-generator",
@@ -7652,7 +7652,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard-parity"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "bolero",
  "bolero-generator",
@@ -7669,7 +7669,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard-plan"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "ascent",
  "ascent-byods-rels",
@@ -7687,7 +7687,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard-setups"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "actions-rs",
  "bolero",
@@ -7718,7 +7718,7 @@ dependencies = [
 
 [[package]]
 name = "turboshard-turbo"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "bolero",
  "bolero-generator",

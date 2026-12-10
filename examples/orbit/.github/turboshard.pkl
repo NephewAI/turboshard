@@ -1,5 +1,5 @@
 // Example: a complete, runnable monorepo. Copy it.
-amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
+amends "package://github.com/NephewAI/turboshard@0.1.0#/TurboShard.pkl"
 
 tasks { "lint"; "typecheck"; "test"; "test:e2e" }
 

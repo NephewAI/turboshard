@@ -1,4 +1,7 @@
-/target
+/target/
+# a target directory set relative to a crate
+/crates/*/target/
+/crates/*/src/target/
 /result*
 /.direnv
 /.enter-the-dev-shell

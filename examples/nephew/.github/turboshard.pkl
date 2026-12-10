@@ -1,5 +1,5 @@
 // Mirrors Nephew's real CI, which its own shadow run proves.
-amends "package://github.com/NephewAI/turboshard@1.0.0#/TurboShard.pkl"
+amends "package://github.com/NephewAI/turboshard@0.1.0#/TurboShard.pkl"
 
 tasks { "check"; "@nephew/app#check:phone"; "@nephew/phone#check:phone" }
 
