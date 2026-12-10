@@ -52,19 +52,29 @@ in
                 extraRustcOpts = releaseOptions;
               };
         in
-        crate.overrideAttrs (old: {
-          # The ghactions derive writes action.yml while this crate compiles.
-          postInstall = lib.concatStringsSep "\n" [
-            (old.postInstall or "")
-            "install -D action/action.yml $out/share/action/action.yml"
-          ];
-          meta = {
-            description = "Plan Turborepo tasks into GitHub Actions shards";
-            homepage = "https://github.com/nephewai/turboshard";
-            license = lib.licenses.mit;
-            mainProgram = "turboshard";
-          };
-        });
+        crate.overrideAttrs (
+          old:
+          {
+            # The ghactions derive writes action.yml while this crate compiles.
+            postInstall = lib.concatStringsSep "\n" [
+              (old.postInstall or "")
+              "install -D action/action.yml $out/share/action/action.yml"
+            ];
+            meta = {
+              description = "Plan Turborepo tasks into GitHub Actions shards";
+              homepage = "https://github.com/nephewai/turboshard";
+              license = lib.licenses.mit;
+              mainProgram = "turboshard";
+            };
+          }
+          // lib.optionalAttrs p.stdenv.hostPlatform.isDarwin {
+            # The fixup hooks sign the binary after this edits it.
+            preFixup = lib.concatStringsSep "\n" [
+              (old.preFixup or "")
+              "bash ${./link-system-dylibs.sh} $out"
+            ];
+          }
+        );
     in
     {
       turboshardStatic = buildFor static;
@@ -75,6 +85,9 @@ in
       }
       // lib.optionalAttrs hostPlatform.isLinux {
         turboshard-linux-arm64 = config.turboshardCrossFor arm;
+      }
+      // lib.optionalAttrs hostPlatform.isDarwin {
+        turboshard-darwin-arm64 = config.turboshardStatic;
       };
     };
 }

@@ -112,9 +112,9 @@ Other commands that exist:
   `actions/cache` needs. A composite step gets only the OIDC pair. So the
   action is a short `action/index.ts`, which Node strips of types and runs,
   that execs the binary with the whole environment. The action carries the
-  static musl builds, which link the turbo the flake input pins, in
-  `bin/linux-<arch>/turboshard`, for Linux x64 and arm64: there is no
-  download, checksum or tool cache.
+  static musl builds for Linux x64 and arm64, and a macOS arm64 build that
+  links only system libraries, in `bin/<os>-<arch>/turboshard`, all linking the
+  turbo the flake input pins: there is no download, checksum or tool cache.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

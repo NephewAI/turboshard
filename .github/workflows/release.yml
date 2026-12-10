@@ -36,17 +36,43 @@ jobs:
       - uses: actions/upload-artifact@v7.0.2
         with: { name: turboshard, path: dist }
 
+  macos-arm64:
+    # Nix cannot build for macOS from Linux, so a macOS runner builds natively.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: DeterminateSystems/nix-installer-action@v23
+      - uses: cachix/cachix-action@v17
+        with: { name: nephewai, authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}" }
+      - run: nix build .#turboshard-darwin-arm64 --accept-flake-config --out-link mac
+      - name: The binary links only system libraries
+        run: |
+          otool -L mac/bin/turboshard
+          if otool -L mac/bin/turboshard | tail -n +2 | awk '{ print $1 }' | grep -Ev '^(/usr/lib/|/System/)'; then
+            exit 1
+          fi
+          lipo -archs mac/bin/turboshard | grep -qx arm64
+      - run: |
+          mkdir -p darwin-arm64
+          cp mac/bin/turboshard darwin-arm64/turboshard
+      - uses: actions/attest-build-provenance@v3.2.0
+        with: { subject-path: "darwin-arm64/turboshard" }
+      - uses: actions/upload-artifact@v7.0.2
+        with: { name: darwin-arm64, path: darwin-arm64 }
+
   contract:
     needs: build
     uses: ./.github/workflows/contract.yml
 
   publish:
-    needs: [build, contract]
+    needs: [build, macos-arm64, contract]
     runs-on: starsling-ubuntu-26.04
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/download-artifact@v8.0.2
         with: { name: action, path: action }
+      - uses: actions/download-artifact@v8.0.2
+        with: { name: darwin-arm64, path: action/bin/darwin-arm64 }
       - name: Commit the action files over the source commit and tag it
         env: { VERSION: "${{ inputs.version }}" }
         run: |

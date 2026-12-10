@@ -15,10 +15,18 @@ function failLaunch(message: string): never {
   process.exit(1);
 }
 
+function isSupported(platform: string, arch: string): boolean {
+  return (
+    (platform === "linux" && (arch === "x64" || arch === "arm64")) ||
+    (platform === "darwin" && arch === "arm64")
+  );
+}
+
 function requireSupported(platform: string, arch: string): void {
-  if (platform !== "linux" || (arch !== "x64" && arch !== "arm64")) {
+  if (!isSupported(platform, arch)) {
     failLaunch(
-      `no turboshard build for ${platform} ${arch}; use Linux x64 or arm64`,
+      `no turboshard build for ${platform} ${arch}; ` +
+        "use Linux x64 or arm64, or macOS arm64",
     );
   }
 }
@@ -31,14 +39,14 @@ function requireExecve(): NonNullable<typeof process.execve> {
   return process.execve;
 }
 
-function chooseBinary(arch: string): string {
-  return join(ACTION_DIR, "bin", `linux-${arch}`, "turboshard");
+function chooseBinary(platform: string, arch: string): string {
+  return join(ACTION_DIR, "bin", `${platform}-${arch}`, "turboshard");
 }
 
 function launchBinary(): void {
   requireSupported(process.platform, process.arch);
   const execve = requireExecve();
-  const binary = chooseBinary(process.arch);
+  const binary = chooseBinary(process.platform, process.arch);
 
   // The binary runs expressions through this Node and the helper beside us.
   const env = {

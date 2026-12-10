@@ -48,10 +48,11 @@ in
           [ crtStatic ] ++ abortOnPanic crate
         );
 
-      # Cross builds use wild only for the binary, as scripts run natively.
+      # Wild links ELF only, and cross builds use it only for the binary.
       usesWild =
         p: crate:
         cfg.wild
+        && p.stdenv.hostPlatform.isLinux
         && (
           p.stdenv.hostPlatform.config == p.stdenv.buildPlatform.config
           || crate.crateName == "turboshard"
