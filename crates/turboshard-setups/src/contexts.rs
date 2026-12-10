@@ -8,6 +8,7 @@ mod job_contexts;
 mod log_sink;
 mod run_context;
 mod runner_context;
+mod stop_graces;
 
 use crate::SetupError;
 use crate::fetch::ZipballSource;
@@ -23,6 +24,7 @@ pub use job_contexts::JobContexts;
 pub use log_sink::LogSink;
 pub use run_context::{RunContext, RunNumber};
 pub use runner_context::{RunnerContext, RunnerDebug};
+pub use stop_graces::StopGraces;
 
 pub(super) use base_env::ProcessEnv;
 
@@ -45,6 +47,8 @@ pub struct SetupContexts {
     pub(super) event: Value,
     /// The `needs` and `vars` contexts of the shard's job.
     pub(super) job: JobContexts,
+    /// How long a cancelled step's process has to exit after each signal.
+    pub(super) stop: StopGraces,
     /// The file that receives each step's `GITHUB_STEP_SUMMARY`, if any.
     pub(super) summary: Option<PathBuf>,
     /// The source that downloads remote actions, if any.
@@ -86,6 +90,7 @@ impl SetupContexts {
             matrix,
             event,
             job: JobContexts::default(),
+            stop: StopGraces::default(),
             summary: None,
             zipballs: None,
             token: None,

@@ -11,38 +11,48 @@ use turboshard_config::StepId;
 use crate::InvalidSetupError;
 use crate::check::recipe::ActionTarget;
 
+impl ControlWork {
+    /// Builds the wait for the steps with these ids.
+    fn from_waited(ids: &[String]) -> Self {
+        Self::Wait {
+            ids: ids.iter().map(|id| StepId::from(id.as_str())).collect(),
+        }
+    }
+}
+
 impl StepSpec {
-    /// Builds the step spec from a step of the config's `steps:`. A step that
-    /// only a workflow can run has no spec.
-    pub(crate) fn from_job(step: &JobStep) -> Result<Self, InvalidSetupError> {
+    /// Builds the specs of a step of the config's `steps:`: one for a step, and
+    /// for a `parallel` group its steps as background steps then a wait for
+    /// exactly those steps. `place` tells the groups of a setup apart.
+    pub(crate) fn expand_job(
+        step: &JobStep,
+        place: usize,
+    ) -> Vec<Result<Self, InvalidSetupError>> {
         match step {
-            JobStep::Run(run) => Self::from_run(run),
-            JobStep::Uses(uses) => Self::from_uses(uses),
-            JobStep::Wait { name, id, wait } => Ok(Self::from_control(
+            JobStep::Run(run) => vec![Self::from_run(run)],
+            JobStep::Uses(uses) => vec![Self::from_uses(uses)],
+            JobStep::Wait { name, id, wait } => vec![Ok(Self::from_control(
                 id.as_deref(),
                 name.as_deref(),
-                StepWork::Control(ControlWork::Wait {
-                    ids: wait
-                        .iter()
-                        .map(|id| StepId::from(id.as_str()))
-                        .collect(),
-                }),
-            )),
-            JobStep::WaitAll { name, id, .. } => Ok(Self::from_control(
+                StepWork::Control(ControlWork::from_waited(wait)),
+            ))],
+            JobStep::WaitAll { name, id, .. } => vec![Ok(Self::from_control(
                 id.as_deref(),
                 name.as_deref(),
                 StepWork::Control(ControlWork::WaitAll),
-            )),
-            JobStep::Cancel { name, id, cancel } => Ok(Self::from_control(
-                id.as_deref(),
-                name.as_deref(),
-                StepWork::Control(ControlWork::Cancel {
-                    id: StepId::from(cancel.as_str()),
-                }),
-            )),
-            JobStep::Parallel { .. } => Err(InvalidSetupError::Unsupported {
-                reason: String::from("`parallel` steps are not supported yet"),
-            }),
+            ))],
+            JobStep::Cancel { name, id, cancel } => {
+                vec![Ok(Self::from_control(
+                    id.as_deref(),
+                    name.as_deref(),
+                    StepWork::Control(ControlWork::Cancel {
+                        id: StepId::from(cancel.as_str()),
+                    }),
+                ))]
+            }
+            JobStep::Parallel { parallel } => {
+                Self::expand_group(parallel, place)
+            }
         }
     }
 

@@ -5,9 +5,9 @@ use std::time::{Duration, Instant};
 
 use rstest::rstest;
 
-use super::helpers::{TestRepo, pick_caps};
+use super::helpers::{SceneBuilder, TestRepo, pick_caps};
 use crate::ConditionStatus::Success;
-use crate::{PostResult, SetupRecipe};
+use crate::{PostResult, SetupRecipe, StopGraces};
 
 /// A shell function that polls for a file and fails after five seconds.
 const WAIT_FOR: &str = concat!(
@@ -150,6 +150,73 @@ async fn cancel_stops_the_process_of_a_background_step(
 }
 
 #[tokio::test(flavor = "multi_thread")]
+async fn a_step_that_failed_before_its_cancel_still_fails_the_setup() {
+    let repo = TestRepo::new().unwrap();
+    let steps = [
+        bash_step("  id: s\n  background: true\n", "touch up\nexit 1"),
+        bash_step("", &format!("{WAIT_FOR}wait_for up")),
+        String::from("- cancel: s\n"),
+    ]
+    .concat();
+    let setup = SetupRecipe::from_steps_yaml("x", &steps);
+    let running = repo.start_setups(vec![setup], &["x"]);
+    let waited = running.wait_for(&pick_caps(&["x"])).await;
+    assert!(waited.is_err(), "{}", repo.printed_output());
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_cancel_stops_a_step_that_still_waits_for_one_of_the_ten_slots() {
+    let repo = TestRepo::new().unwrap();
+    let hold = format!("{WAIT_FOR}wait_for release\necho HELD");
+    let ten = bash_step("  background: true\n", &hold).repeat(10);
+    let queued = bash_step("  id: q\n  background: true\n", "echo QUEUED ran");
+    let report = "echo \"OUT ${{ steps.q.outcome }}\"";
+    let steps = [
+        ten,
+        queued,
+        String::from("- cancel: q\n"),
+        bash_step("  if: always()\n", report),
+    ]
+    .concat();
+    let setup = SetupRecipe::from_steps_yaml("y", &steps);
+    let running = repo.start_setups(vec![setup], &["y"]);
+    let early = tokio::time::timeout(
+        Duration::from_millis(500),
+        running.wait_for(&pick_caps(&["y"])),
+    )
+    .await;
+    assert!(early.is_err(), "the held steps had not finished");
+    repo.write_file("release", "").unwrap();
+    running.wait_for(&pick_caps(&["y"])).await.unwrap();
+    let printed = repo.printed_output();
+    assert_eq!(repo.printed_lines("OUT "), ["OUT cancelled"], "{printed}");
+    assert!(!printed.contains("QUEUED ran"), "{printed}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn cancel_kills_a_process_that_ignores_the_signals_after_the_graces() {
+    let repo = TestRepo::new().unwrap();
+    let stubborn = "trap '' INT TERM\ntouch up\nsleep 30";
+    let steps = [
+        bash_step("  id: s\n  background: true\n", stubborn),
+        bash_step("", &format!("{WAIT_FOR}wait_for up")),
+        String::from("- cancel: s\n"),
+    ]
+    .concat();
+    let graces = StopGraces {
+        interrupt: Duration::from_millis(100),
+        terminate: Duration::from_millis(100),
+    };
+    let scene = SceneBuilder::from_repo(&repo).with_graces(graces);
+    let setups = vec![SetupRecipe::from_steps_yaml("k", &steps)];
+    let contexts = scene.build_contexts().unwrap();
+    let began = Instant::now();
+    let running = TestRepo::start_setups_with(setups, &["k"], contexts);
+    running.wait_for(&pick_caps(&["k"])).await.unwrap();
+    assert!(began.elapsed() < Duration::from_secs(7));
+}
+
+#[tokio::test(flavor = "multi_thread")]
 async fn a_setup_is_ready_only_when_its_background_steps_have_finished() {
     let repo = TestRepo::new().unwrap();
     let slow = format!("{WAIT_FOR}wait_for release\necho SLOW done");
@@ -236,6 +303,12 @@ fn indent_step(step: &str) -> String {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_parallel_group_runs_its_steps_together_and_waits_for_them() {
     let repo = TestRepo::new().unwrap();
+    let action = concat!(
+        "runs:\n  using: composite\n  steps:\n",
+        "  - run: echo GROUP ACTION\n    shell: bash\n"
+    );
+    repo.write_file(".github/actions/g/action.yml", action)
+        .unwrap();
     let first = format!("{WAIT_FOR}touch a-up\nwait_for b-up\necho A saw B");
     let second = format!("{WAIT_FOR}touch b-up\nwait_for a-up\necho B saw A");
     let write = "echo \"v=1\" >> \"$GITHUB_OUTPUT\"";
@@ -243,6 +316,7 @@ async fn a_parallel_group_runs_its_steps_together_and_waits_for_them() {
         indent_step(&bash_step("  id: a\n", &first)),
         indent_step(&bash_step("  id: b\n", &second)),
         indent_step(&bash_step("  id: c\n", write)),
+        indent_step("- uses: ./.github/actions/g\n"),
     ]
     .concat();
     let after = "echo \"AFTER [${{ steps.c.outputs.v }}]\"";
@@ -254,6 +328,7 @@ async fn a_parallel_group_runs_its_steps_together_and_waits_for_them() {
     let printed = repo.printed_output();
     assert!(printed.contains("A saw B"), "{printed}");
     assert!(printed.contains("B saw A"), "{printed}");
+    assert!(printed.contains("GROUP ACTION"), "{printed}");
     assert_eq!(repo.printed_lines("AFTER "), ["AFTER [1]"], "{printed}");
 }
 

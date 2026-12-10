@@ -19,7 +19,7 @@ pub use check::recipe::SetupRecipe;
 pub use check::{CheckError, CheckErrors, SetupPlan};
 pub use contexts::{
     BaseEnv, ExpressionHelper, JobContexts, LogSink, RunContext, RunNumber,
-    RunnerContext, RunnerDebug, SetupContexts,
+    RunnerContext, RunnerDebug, SetupContexts, StopGraces,
 };
 pub use error::{FailedSetupError, InvalidSetupError, SetupError};
 pub use expr::{ConditionStatus, ContextName};

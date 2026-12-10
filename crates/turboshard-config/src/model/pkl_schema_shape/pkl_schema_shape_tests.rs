@@ -59,27 +59,35 @@ fn a_choice_merges_into_one_object_exactly_when_every_alternative_is_one() {
 
 #[test]
 fn a_choice_inside_an_alternative_adds_its_keys_to_the_merged_object() {
-    check!().with_type::<bool>().exhaustive().for_each(|nested| {
-        let inner = json!({ "type": "object", "properties": { "b": {} } });
-        let mut first = json!({ "type": "object", "properties": { "a": {} } });
-        if *nested {
-            first["anyOf"] = json!([inner]);
-        }
-        let second = json!({ "type": "object", "properties": { "c": {} } });
-        let mut schema = Schema::try_from(json!({ "oneOf": [first, second] }))
-            .unwrap_or_default();
-        PklSchemaShape.transform(&mut schema);
-        let keys: Option<Vec<String>> = schema
-            .get("properties")
-            .and_then(Value::as_object)
-            .map(|properties| properties.keys().cloned().collect());
-        let wanted: &[&str] = if *nested {
-            &["a", "b", "c"]
-        } else {
-            &["a", "c"]
-        };
-        assert_eq!(keys, Some(wanted.iter().map(|k| (*k).to_owned()).collect()));
-    });
+    check!()
+        .with_type::<bool>()
+        .exhaustive()
+        .for_each(|nested| {
+            let inner = json!({ "type": "object", "properties": { "b": {} } });
+            let mut first =
+                json!({ "type": "object", "properties": { "a": {} } });
+            if *nested {
+                first["anyOf"] = json!([inner]);
+            }
+            let second = json!({ "type": "object", "properties": { "c": {} } });
+            let mut schema =
+                Schema::try_from(json!({ "oneOf": [first, second] }))
+                    .unwrap_or_default();
+            PklSchemaShape.transform(&mut schema);
+            let keys: Option<Vec<String>> = schema
+                .get("properties")
+                .and_then(Value::as_object)
+                .map(|properties| properties.keys().cloned().collect());
+            let wanted: &[&str] = if *nested {
+                &["a", "b", "c"]
+            } else {
+                &["a", "c"]
+            };
+            assert_eq!(
+                keys,
+                Some(wanted.iter().map(|k| (*k).to_owned()).collect())
+            );
+        });
 }
 
 #[test]

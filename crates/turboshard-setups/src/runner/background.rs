@@ -7,8 +7,8 @@ mod task;
 use std::collections::BTreeSet;
 use std::sync::{Arc, Mutex};
 
+use futures::future::RemoteHandle;
 use tokio::sync::Semaphore;
-use tokio::task::JoinHandle;
 use tokio_util::sync::CancellationToken;
 use turboshard_config::StepId;
 
@@ -33,7 +33,7 @@ struct StartedStep {
     /// Stops the step's process when cancelled.
     cancel: CancellationToken,
     /// The task that runs the step.
-    task: JoinHandle<FinishedStep>,
+    task: RemoteHandle<FinishedStep>,
 }
 
 /// What a background step left when it ended, which the setup takes over when
@@ -66,17 +66,6 @@ pub(crate) struct BackgroundSteps {
 impl Default for BackgroundSteps {
     fn default() -> Self {
         Self::keeping_cancelled(&[])
-    }
-}
-
-impl Drop for BackgroundSteps {
-    /// Stops the steps that still run.
-    fn drop(&mut self) {
-        self.started
-            .get_mut()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .iter()
-            .for_each(|step| step.task.abort());
     }
 }
 

@@ -126,12 +126,6 @@ pub enum SetupError {
     /// A `cancel` stopped the step's process.
     #[error("the step was cancelled")]
     Cancelled,
-    /// The task of a background step ended without reporting how it went.
-    #[error("the background step `{step}` stopped without finishing")]
-    BackgroundStopped {
-        /// The label of the step.
-        step: String,
-    },
 }
 
 impl SetupError {

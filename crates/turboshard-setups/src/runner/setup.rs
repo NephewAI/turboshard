@@ -85,7 +85,13 @@ impl SetupRun {
         process: ProcessSpec,
         label: &str,
     ) -> Result<StepEffects, SetupError> {
-        let finish = files.run_logged_process(process, &self.cancel).await;
+        let finish = files
+            .run_logged_process(
+                process,
+                &self.cancel,
+                &self.shared.contexts.stop,
+            )
+            .await;
         let read = files.read_effects().await?;
         self.log.push_raw_output(&read.printed);
         self.absorb_effects(&read).await;

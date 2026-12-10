@@ -3,7 +3,6 @@
 
 use std::io;
 use std::process::ExitStatus;
-use std::time::Duration;
 
 use nix::sys::signal::{Signal, killpg};
 use nix::unistd::Pid;
@@ -11,14 +10,10 @@ use tokio::process::Child;
 use tokio_util::sync::CancellationToken;
 
 use crate::SetupError;
+use crate::contexts::StopGraces;
 
 /// The signals that stop a process in turn, each with how long the process has
 /// to exit before the next one.
-const STOP_STEPS: [(Signal, Duration); 2] = [
-    (Signal::SIGINT, Duration::from_millis(7500)),
-    (Signal::SIGTERM, Duration::from_millis(2500)),
-];
-
 /// A started process that leads its own process group.
 pub(super) struct GroupLeader(pub(super) Child);
 
@@ -42,6 +37,7 @@ impl GroupLeader {
     pub(super) async fn finish_unless_cancelled(
         mut self,
         cancel: &CancellationToken,
+        graces: &StopGraces,
         what: &str,
     ) -> Result<ExitStatus, SetupError> {
         tokio::select! {
@@ -49,7 +45,7 @@ impl GroupLeader {
                 SetupError::from_io_context(format!("run `{what}`")),
             ),
             () = cancel.cancelled() => {
-                self.stop_process().await.ok();
+                self.stop_process(graces).await.ok();
                 Err(SetupError::Cancelled)
             }
         }
@@ -62,8 +58,15 @@ impl GroupLeader {
 
     /// Interrupts the group, then terminates it, then kills it, giving the
     /// process time to exit after each, and returns how the process ended.
-    pub(super) async fn stop_process(&mut self) -> io::Result<ExitStatus> {
-        for (signal, grace) in STOP_STEPS {
+    pub(super) async fn stop_process(
+        &mut self,
+        graces: &StopGraces,
+    ) -> io::Result<ExitStatus> {
+        let steps = [
+            (Signal::SIGINT, graces.interrupt),
+            (Signal::SIGTERM, graces.terminate),
+        ];
+        for (signal, grace) in steps {
             self.signal_group(signal);
             if let Ok(status) =
                 tokio::time::timeout(grace, self.finish_process()).await

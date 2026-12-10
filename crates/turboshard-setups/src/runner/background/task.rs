@@ -2,12 +2,12 @@
 
 use std::sync::{Arc, Mutex};
 
+use futures::FutureExt;
 use tokio::sync::Semaphore;
 
 use super::{FinishedStep, StartedStep};
 use crate::SetupError;
 use crate::expr::ExprContext;
-use crate::runner::log::RunLog;
 use crate::runner::ready::ReadyStep;
 use crate::runner::scope::CapabilityScope;
 use crate::runner::settled::SettledStep;
@@ -60,22 +60,6 @@ impl BackgroundTask {
     }
 }
 
-impl FinishedStep {
-    /// Creates the result of a step whose task stopped without finishing.
-    pub(super) fn from_stop(label: &str) -> Self {
-        Self {
-            settled: SettledStep::from_result(
-                Err(SetupError::BackgroundStopped {
-                    step: label.to_owned(),
-                }),
-                false,
-            ),
-            exports: SetupExports::default(),
-            log: RunLog::default(),
-        }
-    }
-}
-
 impl SetupRun {
     /// Builds the run for a background step, whose scope starts from what the
     /// setup has now and whose cancel token is its own.
@@ -110,13 +94,15 @@ impl SetupRun {
             tolerate: ready.tolerate,
             slots: Arc::clone(&self.background.slots),
         };
+        let (remote, task) = task.run_task().remote_handle();
+        tokio::spawn(remote);
         SharedSetupState::lock_cell(&self.background.started).push(
             StartedStep {
                 spec: ready.spec.clone(),
                 frame: ready.frame.clone(),
                 label: ready.label.clone(),
                 cancel,
-                task: tokio::spawn(task.run_task()),
+                task,
             },
         );
     }

@@ -1,23 +1,19 @@
 //! This module turns a `parallel` group into background steps followed by a
 //! wait for exactly those steps.
 
-use github_actions_models::workflow::job::{ParallelStep, Step as JobStep};
+use github_actions_models::workflow::job::ParallelStep;
 use turboshard_config::StepId;
 
 use super::{ControlWork, GENERATED_ID_PREFIX, StepMode, StepSpec, StepWork};
 use crate::InvalidSetupError;
 
 impl StepSpec {
-    /// Builds the specs of a step of the config's `steps:`: a `parallel` group
-    /// becomes its steps as background steps, then a wait for exactly those
-    /// steps. `place` tells the groups of a setup apart.
-    pub(crate) fn expand_job(
-        step: &JobStep,
+    /// Builds the specs of a group: its steps as background steps, then a wait
+    /// for exactly those steps.
+    pub(super) fn expand_group(
+        parallel: &[ParallelStep],
         place: usize,
     ) -> Vec<Result<Self, InvalidSetupError>> {
-        let JobStep::Parallel { parallel } = step else {
-            return vec![Self::from_job(step)];
-        };
         let specs: Vec<_> = parallel
             .iter()
             .enumerate()

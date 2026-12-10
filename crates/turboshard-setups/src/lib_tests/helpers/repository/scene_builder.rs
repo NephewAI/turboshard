@@ -7,7 +7,7 @@ use std::io;
 use std::path::PathBuf;
 
 use super::test_repo::TestRepo;
-use crate::{BaseEnv, JobContexts, LogSink, SetupContexts};
+use crate::{BaseEnv, JobContexts, LogSink, SetupContexts, StopGraces};
 use crate::{RunContext, RunnerContext, RunnerDebug};
 
 /// A repository seen as a runner and a run.
@@ -30,6 +30,8 @@ pub(crate) struct SceneBuilder<'r> {
     needs: serde_json::Value,
     /// The `vars` context of the run.
     vars: serde_json::Value,
+    /// How long a cancelled step's process has to exit after each signal.
+    graces: StopGraces,
 }
 
 impl<'r> SceneBuilder<'r> {
@@ -49,12 +51,18 @@ impl<'r> SceneBuilder<'r> {
             env: BaseEnv::default(),
             needs: serde_json::json!({}),
             vars: serde_json::json!({}),
+            graces: StopGraces::default(),
         }
     }
 
     /// Returns the same run with a `needs` context.
     pub(crate) fn with_needs(self, needs: serde_json::Value) -> Self {
         Self { needs, ..self }
+    }
+
+    /// Returns the same run with these times for a cancelled process to exit.
+    pub(crate) fn with_graces(self, graces: StopGraces) -> Self {
+        Self { graces, ..self }
     }
 
     /// Returns the same run with a `vars` context.
@@ -125,6 +133,7 @@ impl<'r> SceneBuilder<'r> {
         )
         .map_err(io::Error::other)?
         .with_expressions(find_expression_helper())
+        .with_stop_graces(self.graces)
         .with_job_contexts(JobContexts {
             needs: self.needs.clone(),
             vars: self.vars.clone(),

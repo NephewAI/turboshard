@@ -13,6 +13,7 @@ use tokio::process::Command;
 use tokio_util::sync::CancellationToken;
 
 use crate::SetupError;
+use crate::contexts::StopGraces;
 use crate::decoding::decode_file_text;
 use effects::StepFileTexts;
 use stop::GroupLeader;
@@ -85,6 +86,7 @@ impl StepFiles {
         &self,
         process: ProcessSpec,
         cancel: &CancellationToken,
+        graces: &StopGraces,
     ) -> Result<ExitStatus, SetupError> {
         let what = process.argv.join(" ");
         let log = tokio::fs::File::create(self.file_in_dir("log"))
@@ -106,7 +108,7 @@ impl StepFiles {
             .spawn()
             .map(GroupLeader)
             .map_err(SetupError::from_io_context(format!("start `{what}`")))?;
-        leader.finish_unless_cancelled(cancel, &what).await
+        leader.finish_unless_cancelled(cancel, graces, &what).await
     }
 
     /// Reads the text of one of the files.

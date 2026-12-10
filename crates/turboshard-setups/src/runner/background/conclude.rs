@@ -3,7 +3,7 @@
 
 use turboshard_config::StepId;
 
-use super::{FinishedStep, StartedStep};
+use super::StartedStep;
 use crate::SetupError;
 use crate::runner::spec::{ControlWork, GENERATED_ID_PREFIX};
 use crate::runner::{SetupRun, SharedSetupState, StepOutputs};
@@ -27,10 +27,7 @@ impl SetupRun {
         &mut self,
         step: StartedStep,
     ) -> Result<(), SetupError> {
-        let finished = step
-            .task
-            .await
-            .unwrap_or_else(|_| FinishedStep::from_stop(&step.label));
+        let finished = step.task.await;
         SharedSetupState::lock_cell(&self.scope)
             .own
             .overlay_later(&finished.exports);

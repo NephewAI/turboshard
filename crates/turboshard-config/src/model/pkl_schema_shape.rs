@@ -57,6 +57,18 @@ fn drop_null_alternative(schema: &mut Schema) {
     }
 }
 
+/// Returns the properties of the object alternatives nested in an alternative.
+fn find_nested_properties(
+    alternative: &Value,
+) -> impl Iterator<Item = (String, Value)> + '_ {
+    ["oneOf", "anyOf"]
+        .into_iter()
+        .filter_map(|keyword| alternative.get(keyword)?.as_array())
+        .flatten()
+        .filter_map(find_object_properties)
+        .flatten()
+}
+
 /// Returns the properties of an object alternative, including those of the
 /// alternatives nested in it; a lone property takes the alternative's
 /// description.
@@ -69,12 +81,6 @@ fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
     let note = alternative
         .get("description")
         .filter(|_| properties.len() == 1);
-    let nested = ["oneOf", "anyOf"]
-        .into_iter()
-        .filter_map(|keyword| alternative.get(keyword)?.as_array())
-        .flatten()
-        .filter_map(find_object_properties)
-        .flatten();
     Some(
         properties
             .iter()
@@ -87,7 +93,7 @@ fn find_object_properties(alternative: &Value) -> Option<Map<String, Value>> {
                 }
                 (key.clone(), value)
             })
-            .chain(nested)
+            .chain(find_nested_properties(alternative))
             .fold(Map::new(), |mut kept, (key, value)| {
                 kept.entry(key).or_insert(value);
                 kept
