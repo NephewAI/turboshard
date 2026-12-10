@@ -82,17 +82,16 @@ in
           }
         );
 
+      # Compares platforms, since == on package sets walks every attribute.
+      sameTargets =
+        p:
+        p.stdenv.hostPlatform.config == pkgs.stdenv.hostPlatform.config
+        && p.stdenv.buildPlatform.config == pkgs.stdenv.buildPlatform.config;
+
       # crate2nix calls this per package set, so one native builder is shared.
       nativeBuilder = mkBuildRustCrate pkgs;
       buildRustCrateFor =
-        p:
-        if
-          p.stdenv.hostPlatform.config == pkgs.stdenv.hostPlatform.config
-          && p.stdenv.buildPlatform.config == pkgs.stdenv.buildPlatform.config
-        then
-          nativeBuilder
-        else
-          mkBuildRustCrate p;
+        p: if sameTargets p then nativeBuilder else mkBuildRustCrate p;
 
       cargoNixFor =
         p:
@@ -144,7 +143,7 @@ in
 
       native = builtOn pkgs;
 
-      builtFor = p: if p == pkgs then native else builtOn p;
+      builtFor = p: if sameTargets p then native else builtOn p;
 
       buildMember =
         {
