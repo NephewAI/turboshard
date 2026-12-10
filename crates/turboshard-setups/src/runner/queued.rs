@@ -97,7 +97,7 @@ impl SetupRun {
                 QueuedPost::Steps(StepsPost {
                     capability: self.capability.clone(),
                     steps: steps.collect(),
-                    scope: Arc::clone(&self.scope),
+                    scope: Arc::clone(&self.post_scope),
                     background: Arc::clone(&self.background),
                 }),
             );

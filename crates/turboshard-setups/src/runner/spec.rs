@@ -2,6 +2,7 @@
 //! common shape.
 
 mod composite;
+mod group;
 mod job;
 mod written_text;
 
@@ -83,7 +84,18 @@ pub(crate) struct StepSpec {
     pub(crate) work: StepWork,
 }
 
+/// What starts the id that a `parallel` group gives a step without one.
+pub(crate) const GENERATED_ID_PREFIX: &str = "__";
+
 impl StepSpec {
+    /// Returns the id that `steps.<id>` reads, which is none for the id that a
+    /// `parallel` group generated.
+    pub(crate) fn exposed_id(&self) -> Option<&StepId> {
+        self.id
+            .as_ref()
+            .filter(|id| !id.0.starts_with(GENERATED_ID_PREFIX))
+    }
+
     /// Makes an absent `if` mean `always()`, as it does for a post step.
     pub(crate) fn with_always_default(mut self) -> Self {
         self.condition.get_or_insert_with(|| "always()".to_owned());
@@ -94,8 +106,8 @@ impl StepSpec {
     /// place.
     pub(crate) fn step_label(&self, index: usize) -> String {
         let named = self
-            .id
-            .clone()
+            .exposed_id()
+            .cloned()
             .or_else(|| self.name.as_deref().map(StepId::from));
         named.map_or_else(|| format!("#{}", index.saturating_add(1)), |id| id.0)
     }

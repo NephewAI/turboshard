@@ -120,7 +120,7 @@ pub enum ControlAction {
 /// A step that waits for background steps or cancels one. It always runs, takes
 /// no `if` and does no work of its own.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
-#[serde(deny_unknown_fields)]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct ControlStep {
     /// The id that later steps use to read this step's result.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -132,6 +132,22 @@ pub struct ControlStep {
     /// What the step does to the background steps.
     #[serde(flatten)]
     pub action: ControlAction,
+    /// The `continue-on-error` that GitHub's schema allows here; the runner
+    /// does not apply it to a control step.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub continue_on_error: Option<ScalarText>,
+}
+
+/// # Parallel Step
+///
+/// A group of `run` and `uses` steps that run together as background steps,
+/// followed by a wait for exactly those steps.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, JsonSchema, TypeGenerator)]
+#[serde(deny_unknown_fields)]
+pub struct ParallelStep {
+    /// The steps of the group, which cannot hold control or parallel steps.
+    #[generator(produce::<Vec<_>>().with().len(1usize..=2))]
+    pub parallel: Vec<WorkStep>,
 }
 
 /// # Setup Step
@@ -170,6 +186,8 @@ pub enum SetupStep {
     Work(Box<WorkStep>),
     /// A step that waits for background steps or cancels one.
     Control(ControlStep),
+    /// A group of steps that run together.
+    Parallel(ParallelStep),
 }
 
 impl SetupStep {
@@ -181,6 +199,7 @@ impl SetupStep {
         match self {
             Self::Work(work) => work.id.as_ref(),
             Self::Control(control) => control.id.as_ref(),
+            Self::Parallel(_) => None,
         }
     }
 }

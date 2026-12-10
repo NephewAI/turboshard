@@ -80,7 +80,7 @@ impl SettledStep {
         spec: &StepSpec,
         log: &mut RunLog,
     ) -> Result<(), SetupError> {
-        if let Some(id) = &spec.id {
+        if let Some(id) = spec.exposed_id() {
             super::SharedSetupState::lock_cell(&frame.steps)
                 .insert(id.clone(), self.record);
         }

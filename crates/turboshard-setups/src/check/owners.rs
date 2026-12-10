@@ -19,7 +19,7 @@ impl SetupChecker {
                 .steps
                 .iter()
                 .chain(&setup.steps.post)
-                .filter_map(|step| step.id.clone());
+                .filter_map(|step| step.exposed_id().cloned());
             for id in ids {
                 match self.owners.get(&id).cloned() {
                     Some(first) => {

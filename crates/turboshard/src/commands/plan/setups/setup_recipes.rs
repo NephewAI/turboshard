@@ -60,6 +60,12 @@ fn spell_as_job_fields(map: &mut Map<String, Value>) {
     if let Some(local) = local {
         map.insert("uses".to_owned(), local);
     }
+    map.get_mut("parallel")
+        .and_then(Value::as_array_mut)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_object_mut)
+        .for_each(spell_as_job_fields);
     for key in ["continue-on-error", "timeout-minutes", "background"] {
         let text = map.get(key).and_then(Value::as_str);
         if let Some(spelled) = text.map(read_scalar_value) {
@@ -86,3 +92,6 @@ fn refuse_setup_as_written(name: &CapName, reason: &str) -> CheckError {
         },
     }
 }
+
+#[cfg(test)]
+mod setup_recipes_tests;

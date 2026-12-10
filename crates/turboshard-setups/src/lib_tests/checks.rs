@@ -73,11 +73,6 @@ fn a_valid_setup_passes_the_checks() {
     "- uses: docker://alpine:3\n",
     alongside_good
 )]
-#[case::foreign_step(
-    "foreign",
-    "- parallel:\n    - run: true\n",
-    alongside_good
-)]
 #[case::env_expression(
     "env_expression",
     "- shell: bash\n  run: true\n  env: ${{ fromJSON('{}') }}\n",

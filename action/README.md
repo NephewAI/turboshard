@@ -149,7 +149,9 @@ Setup steps take the runner's concurrency keys, and turboshard runs them as the 
 - A background step that fails fails the setup at the `wait` or `wait-all` that includes it, unless it has `continue-on-error`. Steps in between run as usual, and a wait step always runs, so it takes no `if`.
 - `cancel: <id>` stops one background step: its process group gets `SIGINT`, then `SIGTERM` after 7.5 s and `SIGKILL` after another 2.5 s. The step ends `cancelled`, which is no failure, and `steps.<id>.outcome` reads `cancelled`. A step that failed before the cancel still fails the setup.
 - `steps.<id>.outcome` and `steps.<id>.conclusion` of a background step exist only after a wait or cancel for it.
-- `parallel:` is not supported yet.
+- `parallel:` takes a list of `run` and `uses` steps, which run as background steps and are followed by a wait for exactly those steps. A failure in one fails the setup at the end of the group unless that step has `continue-on-error`. The steps' outputs appear after the group. A group cannot hold `wait`, `cancel` or another `parallel`, and takes no other key.
+- `wait`, `wait-all` and `cancel` steps take `id`, `name` and `continue-on-error`, as GitHub's workflow schema allows; the runner does not apply `continue-on-error` to them. `if`, `env`, `uses` and `run` are refused there because the schema has no such key.
+- A background action's `post` step reads the same env and path as the setup's other post steps.
 
 **A setup is ready**, and its gated tasks start, when its `steps` have run, which includes every background step ending: at the end of `steps`, an implicit `wait-all` waits for the background steps that no wait ended. The exception is a background step that a `cancel` names in `steps` or in `post`. That step keeps running past the end of `steps`, so a server or a simulator does not hold the setup, and the `cancel` in `post` stops it after the shard's tasks. A failure that such a step had before its cancel fails the setup. To keep a server running past the setup, start it in the background, end `steps` with a step that waits until it answers, and cancel it in `post`.
 

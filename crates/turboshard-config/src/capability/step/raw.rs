@@ -7,13 +7,14 @@ use serde::{Deserialize, Deserializer};
 use turboshard_plan::EnvVar;
 
 use super::{
-    ControlAction, ControlStep, ScalarText, SetupStep, StepAction, StepId,
-    StepInput, WaitAllMarker, WaitedIds, WorkStep,
+    ControlAction, ControlStep, ParallelStep, ScalarText, SetupStep,
+    StepAction, StepId, StepInput, WaitAllMarker, WaitedIds, WorkStep,
 };
 use crate::ConfigError;
 use crate::capability::action::ActionRef;
 
 mod control;
+mod parallel;
 
 /// The keys of a step as written; `uses`, `run`, `wait`, `wait-all` and
 /// `cancel` exclude each other.
@@ -53,6 +54,8 @@ pub(super) struct RawStep {
     wait_all: Option<WaitAllMarker>,
     /// The background step to stop.
     cancel: Option<StepId>,
+    /// The steps that run together in a group.
+    parallel: Option<Vec<RawStep>>,
 }
 
 /// The read of a marker key, which is `Some` whenever the key is present.
@@ -70,12 +73,13 @@ impl TryFrom<RawStep> for SetupStep {
 
     fn try_from(mut raw: RawStep) -> Result<Self, ConfigError> {
         let Some(control) = raw.take_control_action() else {
-            return raw.into_work_step().map(Self::Work);
+            return raw.into_group_or_work_step();
         };
         control.map(|action| {
             Self::Control(ControlStep {
                 id: raw.id,
                 name: raw.name,
+                continue_on_error: raw.continue_on_error,
                 action,
             })
         })
@@ -83,6 +87,15 @@ impl TryFrom<RawStep> for SetupStep {
 }
 
 impl RawStep {
+    /// Builds a parallel step when the step has `parallel`, and a work step
+    /// otherwise.
+    fn into_group_or_work_step(mut self) -> Result<SetupStep, ConfigError> {
+        let Some(group) = self.take_parallel_step() else {
+            return self.into_work_step().map(SetupStep::Work);
+        };
+        group.map(SetupStep::Parallel)
+    }
+
     /// Builds the step that uses an action or runs a script.
     fn into_work_step(mut self) -> Result<Box<WorkStep>, ConfigError> {
         let action = self.take_work_action()?;

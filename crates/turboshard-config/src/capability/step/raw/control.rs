@@ -5,17 +5,17 @@ use super::{ConfigError, ControlAction, RawStep};
 
 impl RawStep {
     /// Names the keys that a control step cannot take, which are all but its
-    /// `id` and `name`.
-    fn list_keys_outside_control(&self) -> Vec<&'static str> {
+    /// `id`, `name` and `continue-on-error`.
+    pub(super) fn list_keys_outside_control(&self) -> Vec<&'static str> {
         [
             ("if", self.condition.is_some()),
             ("with", !self.with.is_empty()),
             ("shell", self.shell.is_some()),
             ("env", !self.env.is_empty()),
             ("working-directory", self.working_directory.is_some()),
-            ("continue-on-error", self.continue_on_error.is_some()),
             ("timeout-minutes", self.timeout_minutes.is_some()),
             ("background", self.background.is_some()),
+            ("parallel", self.parallel.is_some()),
         ]
         .into_iter()
         .filter_map(|(key, present)| present.then_some(key))
@@ -40,8 +40,9 @@ impl RawStep {
         let exclusive = self.uses.is_none() && self.run.is_none();
         Some(match (stray.first(), exclusive) {
             (_, false) => Err(ConfigError::ControlWithWork),
-            (Some(key), true) => Err(ConfigError::ControlStepKey {
+            (Some(key), true) => Err(ConfigError::StepKeyRefused {
                 key: (*key).to_owned(),
+                step: "wait`, `wait-all` or `cancel",
             }),
             (None, true) => Ok(action),
         })

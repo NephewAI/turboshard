@@ -5,7 +5,7 @@ use turboshard_config::StepId;
 
 use super::{FinishedStep, StartedStep};
 use crate::SetupError;
-use crate::runner::spec::ControlWork;
+use crate::runner::spec::{ControlWork, GENERATED_ID_PREFIX};
 use crate::runner::{SetupRun, SharedSetupState, StepOutputs};
 
 impl SetupRun {
@@ -66,6 +66,7 @@ impl SetupRun {
         });
         ids.iter()
             .filter(|id| waited.iter().all(|s| s.spec.id.as_ref() != Some(*id)))
+            .filter(|id| !id.0.starts_with(GENERATED_ID_PREFIX))
             .for_each(|id| {
                 self.log.push_note(&format!(
                     "no background step `{id}` is waiting"

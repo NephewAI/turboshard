@@ -196,3 +196,91 @@ async fn a_background_step_that_a_post_step_cancels_does_not_hold_the_setup() {
         .unwrap();
     assert!(!alive.success(), "the cancelled server still runs");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_background_actions_post_step_sees_later_exports() {
+    let repo = TestRepo::new().unwrap();
+    let js = concat!(
+        "if (process.env.STATE_r) {\n",
+        "  console.log('POST ' + process.env.K);\n",
+        "} else {\n",
+        "  require('node:fs').appendFileSync(process.env.GITHUB_STATE, ",
+        "'r=1\\n');\n",
+        "}\n"
+    );
+    let yaml = "name: p\nruns:\n  using: node24\n  main: i.js\n  post: i.js\n";
+    repo.write_file(".github/actions/p/action.yml", yaml)
+        .unwrap();
+    repo.write_file(".github/actions/p/i.js", js).unwrap();
+    let steps = [
+        String::from(
+            "- id: act\n  uses: ./.github/actions/p\n  background: true\n",
+        ),
+        bash_step("", "echo \"K=late\" >> \"$GITHUB_ENV\""),
+        String::from("- wait: act\n"),
+    ]
+    .concat();
+    let setup = SetupRecipe::from_steps_yaml("e", &steps);
+    let running = repo.run_ready(vec![setup], &["e"]).await;
+    running.finish_posts(Success).await;
+    assert_eq!(repo.printed_lines("POST "), ["POST late"]);
+}
+
+/// Indents the lines of a step by two spaces, to sit inside a `parallel` list.
+fn indent_step(step: &str) -> String {
+    step.lines()
+        .map(|line| ["  ", line, "\n"].concat())
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_parallel_group_runs_its_steps_together_and_waits_for_them() {
+    let repo = TestRepo::new().unwrap();
+    let first = format!("{WAIT_FOR}touch a-up\nwait_for b-up\necho A saw B");
+    let second = format!("{WAIT_FOR}touch b-up\nwait_for a-up\necho B saw A");
+    let write = "echo \"v=1\" >> \"$GITHUB_OUTPUT\"";
+    let group = [
+        indent_step(&bash_step("  id: a\n", &first)),
+        indent_step(&bash_step("  id: b\n", &second)),
+        indent_step(&bash_step("  id: c\n", write)),
+    ]
+    .concat();
+    let after = "echo \"AFTER [${{ steps.c.outputs.v }}]\"";
+    let steps =
+        [format!("- parallel:\n{group}"), bash_step("", after)].concat();
+    let setup = SetupRecipe::from_steps_yaml("p", &steps);
+    let running = repo.start_setups(vec![setup], &["p"]);
+    running.wait_for(&pick_caps(&["p"])).await.unwrap();
+    let printed = repo.printed_output();
+    assert!(printed.contains("A saw B"), "{printed}");
+    assert!(printed.contains("B saw A"), "{printed}");
+    assert_eq!(repo.printed_lines("AFTER "), ["AFTER [1]"], "{printed}");
+}
+
+#[rstest]
+#[case::inner_fails("", true, false)]
+#[case::inner_tolerated("    continue-on-error: true\n", false, true)]
+#[case::inner_skipped("    if: false\n", false, false)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_parallel_group_fails_the_setup_at_its_end_unless_tolerated(
+    #[case] keys: &str,
+    #[case] fails: bool,
+    #[case] says_ignored: bool,
+) {
+    let repo = TestRepo::new().unwrap();
+    let group = format!(
+        concat!(
+            "- parallel:\n  - run: echo OK\n    shell: bash\n",
+            "  - run: exit 1\n    shell: bash\n{}"
+        ),
+        keys
+    );
+    let steps = [group, bash_step("", "echo AFTER")].concat();
+    let setup = SetupRecipe::from_steps_yaml("q", &steps);
+    let running = repo.start_setups(vec![setup], &["q"]);
+    let waited = running.wait_for(&pick_caps(&["q"])).await;
+    let printed = repo.printed_output();
+    assert_eq!(waited.is_err(), fails, "{printed}");
+    assert_eq!(printed.contains("AFTER"), !fails, "{printed}");
+    assert_eq!(printed.contains("ignored: "), says_ignored, "{printed}");
+}

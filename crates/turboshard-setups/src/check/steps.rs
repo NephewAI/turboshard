@@ -25,9 +25,15 @@ impl SetupChecker {
     /// convert.
     pub(super) fn check_setup(&mut self, setup: SetupRecipe) -> CheckedSetup {
         let at = CheckPlace::from(setup.capability.clone());
-        let specs = setup.steps.iter().map(StepSpec::from_job);
+        let expand = |offset: usize| {
+            move |(n, step): (usize, &_)| {
+                StepSpec::expand_job(step, offset.saturating_add(n))
+            }
+        };
+        let specs = setup.steps.iter().enumerate().flat_map(expand(0));
         let steps = self.check_steps(&at, specs);
-        let post_specs = setup.post.iter().map(StepSpec::from_job);
+        let after_steps = expand(setup.steps.len());
+        let post_specs = setup.post.iter().enumerate().flat_map(after_steps);
         let post = self.check_steps(&at, post_specs);
         CheckedSetup {
             capability: setup.capability,

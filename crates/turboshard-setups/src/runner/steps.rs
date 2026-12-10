@@ -110,7 +110,7 @@ impl SetupRun {
             StepWork::Uses { uses, with } => {
                 UsesStep {
                     step: &step,
-                    id: spec.id.as_ref(),
+                    id: spec.exposed_id(),
                     target: uses,
                     with,
                 }

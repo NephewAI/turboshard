@@ -48,7 +48,7 @@ impl StepSpec {
 
     /// Builds the step spec of a wait or cancel step, which always runs and
     /// takes no `if`.
-    fn from_control(
+    pub(super) fn from_control(
         id: Option<&str>,
         name: Option<&str>,
         work: StepWork,
@@ -65,7 +65,7 @@ impl StepSpec {
     }
 
     /// Builds the step spec of a job step that runs a script.
-    fn from_run(run: &RunStep) -> Result<Self, InvalidSetupError> {
+    pub(super) fn from_run(run: &RunStep) -> Result<Self, InvalidSetupError> {
         StepFields::from(&run.shared).into_spec(StepWork::Run {
             script: String::from(run.run.as_str()),
             shell: run.shell.as_ref().map(write_string_text),
@@ -74,7 +74,9 @@ impl StepSpec {
     }
 
     /// Builds the step spec of a job step that uses an action.
-    fn from_uses(step: &UsesStep) -> Result<Self, InvalidSetupError> {
+    pub(super) fn from_uses(
+        step: &UsesStep,
+    ) -> Result<Self, InvalidSetupError> {
         let with = write_keyed_texts::<String>(&step.with)?;
         StepFields::from(&step.shared).into_spec(StepWork::Uses {
             uses: ActionTarget::try_from(&step.uses)?,

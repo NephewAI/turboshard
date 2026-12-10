@@ -111,16 +111,17 @@ pub enum ConfigError {
          or `run`"
     )]
     ControlWithWork,
-    /// A `wait`, `wait-all` or `cancel` step has a key that only a step that
-    /// does work takes.
-    #[error(
-        "`{key}` isn't allowed on a `wait`, `wait-all` or `cancel` step, \
-         which takes only `id` and `name`"
-    )]
-    ControlStepKey {
+    /// A `wait`, `wait-all`, `cancel` or `parallel` step has an unlisted key.
+    #[error("`{key}` isn't allowed on a `{step}` step")]
+    StepKeyRefused {
         /// The key that the step cannot take.
         key: String,
+        /// The key that names the kind of the step.
+        step: &'static str,
     },
+    /// A `parallel` list holds a step that is not a `run` or `uses` step.
+    #[error("a `parallel` list takes only `run` and `uses` steps")]
+    ParallelItem,
     /// A `uses` step has `shell`, which only a `run` step takes.
     #[error("`shell` belongs to a `run` step; remove it")]
     ShellOnUses,

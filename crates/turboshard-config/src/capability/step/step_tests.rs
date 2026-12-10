@@ -14,10 +14,11 @@ enum ControlKey {
     WaitAll,
     Cancel,
     Run,
-    Id,
-    Name,
+    Naming,
     Background,
     Condition,
+    ContinueOnError,
+    Timeout,
 }
 
 impl ControlKey {
@@ -27,10 +28,11 @@ impl ControlKey {
             Self::WaitAll => "wait-all:",
             Self::Cancel => "cancel: a",
             Self::Run => "run: x",
-            Self::Id => "id: b",
-            Self::Name => "name: n",
+            Self::Naming => "id: b\nname: n",
             Self::Background => "background: true",
             Self::Condition => "if: always()",
+            Self::ContinueOnError => "continue-on-error: true",
+            Self::Timeout => "timeout-minutes: 3",
         }
     }
 }
@@ -38,7 +40,7 @@ impl ControlKey {
 fn control_action(step: &SetupStep) -> Option<&ControlAction> {
     match step {
         SetupStep::Control(control) => Some(&control.action),
-        SetupStep::Work(_) => None,
+        SetupStep::Work(_) | SetupStep::Parallel(_) => None,
     }
 }
 
@@ -55,7 +57,8 @@ fn a_control_step_has_one_control_key_and_only_an_id_and_a_name() {
                 .count();
         let run = keys.contains(&ControlKey::Run);
         let strays = keys.contains(&ControlKey::Background)
-            || keys.contains(&ControlKey::Condition);
+            || keys.contains(&ControlKey::Condition)
+            || keys.contains(&ControlKey::Timeout);
         let valid = if controls == 0 {
             run
         } else {
@@ -101,6 +104,48 @@ fn wait_all_takes_no_value_or_a_boolean_and_serializes_as_true() {
         assert_eq!(control_action(&step), Some(&wanted));
         let written = serde_json::to_value(&step).unwrap();
         assert_eq!(written["wait-all"], serde_json::json!(true));
+    });
+}
+
+/// The kind of a step inside a `parallel` list.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+enum GroupItem {
+    Run,
+    Uses,
+    Wait,
+    Cancel,
+    Parallel,
+}
+
+impl GroupItem {
+    fn expected_item(self) -> &'static str {
+        match self {
+            Self::Run => "  - run: x",
+            Self::Uses => "  - uses: $/a",
+            Self::Wait => "  - wait: a",
+            Self::Cancel => "  - cancel: a",
+            Self::Parallel => "  - parallel: [{ run: x }]",
+        }
+    }
+}
+
+#[test]
+fn a_parallel_step_lists_only_run_and_uses_steps_and_takes_no_other_key() {
+    let generated = check!().with_type::<(Vec<GroupItem>, bool)>();
+    generated.for_each(|(items, with_name)| {
+        let mut lines = vec!["parallel:"];
+        lines.extend(items.iter().map(|item| item.expected_item()));
+        if *with_name {
+            lines.push("name: n");
+        }
+        let parsed = serde_saphyr::from_str::<SetupStep>(&lines.join("\n"));
+        let work_only = items
+            .iter()
+            .all(|item| matches!(item, GroupItem::Run | GroupItem::Uses));
+        let valid = !items.is_empty() && work_only && !with_name;
+        assert_eq!(parsed.is_ok(), valid, "{lines:?}");
+        let is_group = matches!(parsed, Ok(SetupStep::Parallel(_)));
+        assert_eq!(is_group, valid);
     });
 }
 

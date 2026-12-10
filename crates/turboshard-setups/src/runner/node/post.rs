@@ -71,7 +71,7 @@ impl SetupRun {
                 file: file.to_owned(),
                 condition,
                 state,
-                scope: Arc::clone(&self.scope),
+                scope: Arc::clone(&self.post_scope),
             }),
         ));
     }

@@ -29,6 +29,9 @@ pub(crate) struct SetupRun {
     pub(crate) log: RunLog,
     /// The background steps that the setup started.
     pub(crate) background: Arc<BackgroundSteps>,
+    /// The scope that the setup's post steps read, which a background step
+    /// shares with the setup.
+    pub(crate) post_scope: ScopeCell,
     /// Stops the setup's processes when it is cancelled.
     pub(crate) cancel: CancellationToken,
 }
@@ -44,6 +47,7 @@ impl SetupRun {
         Self {
             shared,
             capability,
+            post_scope: Arc::clone(&scope),
             scope,
             log: RunLog::default(),
             background,

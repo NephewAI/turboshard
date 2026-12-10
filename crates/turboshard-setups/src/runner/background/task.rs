@@ -81,15 +81,18 @@ impl SetupRun {
     /// setup has now and whose cancel token is its own.
     fn build_background_child(&self) -> Self {
         let inherited = SharedSetupState::lock_cell(&self.scope).view_as_step();
-        Self::new(
-            Arc::clone(&self.shared),
-            self.capability.clone(),
-            Arc::new(Mutex::new(CapabilityScope {
-                inherited,
-                own: SetupExports::default(),
-            })),
-            Arc::default(),
-        )
+        Self {
+            post_scope: Arc::clone(&self.post_scope),
+            ..Self::new(
+                Arc::clone(&self.shared),
+                self.capability.clone(),
+                Arc::new(Mutex::new(CapabilityScope {
+                    inherited,
+                    own: SetupExports::default(),
+                })),
+                Arc::default(),
+            )
+        }
     }
 
     /// Starts the step in a task of its own and returns at once. The step reads
