@@ -69,7 +69,7 @@ impl ActionTarget {
 impl fmt::Display for ActionTarget {
     fn fmt(&self, out: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Local(path) => write!(out, "$/{path}"),
+            Self::Local(path) => write!(out, "./{path}"),
             Self::Remote { slug, path, at } => {
                 let dir = path.iter().map(|dir| format!("/{dir}"));
                 write!(out, "{slug}{}@{at}", dir.collect::<String>())

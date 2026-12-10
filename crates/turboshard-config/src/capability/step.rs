@@ -29,7 +29,8 @@ pub use waited_ids::WaitedIds;
 pub enum StepAction {
     /// Runs an action.
     Uses {
-        /// The action to run, as `$/path` or `owner/repo[/path]@<sha>`.
+        /// The action to run, as `./path` (or `$/path`) or
+        /// `owner/repo[/path]@<sha>`.
         uses: ActionRef,
         /// The inputs passed to the action, keyed by input name.
         #[serde(skip_serializing_if = "BTreeMap::is_empty")]

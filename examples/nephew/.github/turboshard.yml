@@ -15,21 +15,21 @@ capabilities: # steps: workflow steps, as a job holds them
     setup-seconds: 40
     steps: # the action's post step checks for crashes
       - id: browser
-        uses: $/.github/actions/playwright
+        uses: ./.github/actions/playwright
   postgres:
     setup-seconds: 3
     steps: # the action's post step stops the server
-      - uses: $/.github/actions/postgres
+      - uses: ./.github/actions/postgres
   native-linters:
     setup-seconds: 15
     steps:
-      - uses: $/.github/actions/native-linters
+      - uses: ./.github/actions/native-linters
   vitest-cache:
     setup-seconds: 5
     steps: # the action saves in a post step
       - id: stamp
-        uses: $/.github/actions/vitest-cache-stamp
-      - uses: $/.github/actions/vitest-cache
+        uses: ./.github/actions/vitest-cache-stamp
+      - uses: ./.github/actions/vitest-cache
         with:
           mode: restore
           stamp: ${{ steps.stamp.outputs.stamp }}
@@ -57,7 +57,7 @@ capabilities: # steps: workflow steps, as a job holds them
   ios-caches:
     setup-seconds: 20
     steps:
-      - uses: $/.github/actions/ios-caches
+      - uses: ./.github/actions/ios-caches
   ios-simulator:
     setup-seconds: 30
     steps:
@@ -65,9 +65,19 @@ capabilities: # steps: workflow steps, as a job holds them
 
 weights:
   fallback: # first match wins when the remote cache has no duration
+    - { id: "@nephew/app#build:demo", seconds: 35 }
+    - { id: "@nephew/app#build:live", seconds: 35 }
     - { task: "test:web:demo", seconds: 125 }
     - { task: "test:web", seconds: 50 }
+    - { task: build, seconds: 15 }
     - { task: test, seconds: 60 }
+    - { task: "check:build-assistant", seconds: 60 }
+    - { task: "check:eve:assistant", seconds: 60 }
+    - { task: "check:eve:verifier", seconds: 30 }
+    - { task: "check:eve:worker", seconds: 30 }
+    - { task: type-aware-lint, seconds: 30 }
+    - { task: "task:type-aware-lint", seconds: 30 }
+    - { task: "check:*", seconds: 20 } # a prefix, as in turbo --filter
     - { package: "//", seconds: 20 }
   default-seconds: 10
 

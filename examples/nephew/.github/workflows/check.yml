@@ -52,14 +52,14 @@ jobs:
         name: Check the PR's size, migrations, read-parity gaps and boundaries
         if: steps.cover.outputs.covered == ''
         background: true
-        uses: $/.github/actions/pr-rules # today's lines 222-268, moved into a local action
+        uses: ./.github/actions/pr-rules # today's lines 222-268, moved into a local action
 
       - id: scope
         if: steps.cover.outputs.covered == '' && steps.below.outputs.state != 'running'
         run: node scripts/pr-checks/bin/PlanScope.ts >> "$GITHUB_OUTPUT"
       - name: Write the dependency fingerprints the task hashes read
         if: steps.scope.outcome == 'success'
-        uses: $/.github/actions/write-fingerprints # today's lines 361-376
+        uses: ./.github/actions/write-fingerprints # today's lines 361-376
 
       - id: plan
         if: steps.scope.outcome == 'success'
@@ -106,7 +106,7 @@ jobs:
           persist-credentials: false
       - uses: starslingdev/disks@v0.2.0
         with: { git-mirror: true }
-      - uses: $/.github/actions/check-setup
+      - uses: ./.github/actions/check-setup
         with:
           read-tree-disk: ${{ vars.RUNS_ON != 'on' && !matrix.has.persistent }}
           persistent-node-modules: ${{ matrix.has.persistent }}
@@ -136,7 +136,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: maxim-lobanov/setup-xcode@v1.7.0
         with: { xcode-version: "${{ env.XCODE_VERSION }}" }
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with:
           build-scripts: "false"
           filter: "@nephew/app @nephew/app-build-modes... @nephew/phone-web-build"
@@ -160,9 +160,9 @@ jobs:
       - id: free-disk
         background: true
         run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
-      - uses: $/.github/actions/setup
+      - uses: ./.github/actions/setup
         with: { build-scripts: "false" }
-      - uses: $/.github/actions/android-toolchain
+      - uses: ./.github/actions/android-toolchain
       - uses: nephewai/turboshard@v1
         with: { command: install }
       - wait: [free-disk]

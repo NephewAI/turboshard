@@ -7,7 +7,8 @@ use turboshard_config::SetupStep;
 use super::read_job_step;
 
 #[rstest]
-#[case::local_action("uses: $/a", true)]
+#[case::local_action("uses: ./a", true)]
+#[case::dollar_local_action("uses: $/a", true)]
 #[case::background("run: x\nbackground: true", true)]
 #[case::tolerant_control("wait: a\ncontinue-on-error: true", true)]
 #[case::wait_list("wait: [a, b]", true)]

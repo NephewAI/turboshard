@@ -23,10 +23,12 @@ mod schema;
 /// ```
 /// use turboshard_config::ActionRef;
 ///
-/// let local: ActionRef = "$/.github/actions/postgres".parse().unwrap();
-/// assert_eq!(local.to_string(), "$/.github/actions/postgres");
+/// let local: ActionRef = "./.github/actions/postgres".parse().unwrap();
+/// assert_eq!(local.to_string(), "./.github/actions/postgres");
+/// let dollar: ActionRef = "$/.github/actions/postgres".parse().unwrap();
+/// assert_eq!(dollar, local);
 /// assert!("actions/cache@v4".parse::<ActionRef>().is_err());
-/// let root: ActionRef = "$/".parse().unwrap();
+/// let root: ActionRef = "./".parse().unwrap();
 /// assert_eq!(root, ActionRef::Local(String::new()));
 /// ```
 #[derive(
@@ -39,8 +41,9 @@ mod schema;
     serde_with::DeserializeFromStr,
 )]
 pub enum ActionRef {
-    /// An action in a directory of this repository, written `$/path`, or the
-    /// repository root when the path is empty.
+    /// An action in a directory of the workspace, written `./path` as in a
+    /// workflow (`$/path` reads the same), or the workspace root when the path
+    /// is empty.
     Local(#[generator(crate::generated_text::generate_text())] String),
     /// A remote action, written `owner/repo[/path]@sha`.
     Remote {
@@ -65,17 +68,13 @@ impl FromStr for ActionRef {
 
     fn from_str(text: &str) -> Result<Self, ActionRefError> {
         let given = || text.to_owned();
-        if let Some(path) = text.strip_prefix("$/") {
+        if let Some(path) =
+            text.strip_prefix("./").or_else(|| text.strip_prefix("$/"))
+        {
             return Ok(Self::Local(path.to_owned()));
         }
         if text.starts_with("docker://") {
             return Err(ActionRefError::Docker { given: given() });
-        }
-        if let Some(rest) = text.strip_prefix("./") {
-            return Err(ActionRefError::Relative {
-                given: given(),
-                rest: rest.to_owned(),
-            });
         }
         Self::parse_remote_ref(text)
     }
@@ -126,7 +125,7 @@ impl ActionRef {
 impl fmt::Display for ActionRef {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Local(path) => write!(f, "$/{path}"),
+            Self::Local(path) => write!(f, "./{path}"),
             Self::Remote {
                 owner,
                 repo,

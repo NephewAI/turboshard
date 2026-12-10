@@ -49,17 +49,9 @@ fn read_job_step(step: &ConfigStep) -> Result<JobStep, serde_json::Error> {
     serde_json::from_value(value)
 }
 
-/// Rewrites a config step's fields to the spelling of a job step: `$/` paths
-/// become `./` and scalar strings become typed values.
+/// Rewrites a config step's fields to the spelling of a job step: scalar
+/// strings become typed values.
 fn spell_as_job_fields(map: &mut Map<String, Value>) {
-    let local = map
-        .get("uses")
-        .and_then(Value::as_str)
-        .and_then(|uses| uses.strip_prefix("$/"))
-        .map(|path| Value::String(format!("./{path}")));
-    if let Some(local) = local {
-        map.insert("uses".to_owned(), local);
-    }
     map.get_mut("parallel")
         .and_then(Value::as_array_mut)
         .into_iter()

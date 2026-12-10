@@ -14,10 +14,10 @@ impl JsonSchema for ActionRef {
     fn json_schema(_: &mut SchemaGenerator) -> Schema {
         json_schema!({
             "type": "string",
-            "description": "`$/path` in the repository, or \
-                `owner/repo[/path]@<40-digit commit sha>`",
+            "description": "`./path` in the workspace (`$/path` reads the \
+                same), or `owner/repo[/path]@<40-digit commit sha>`",
             "pattern": concat!(
-                "^(\\$/[^@\\s]*|",
+                "^((\\./|\\$/)[^@\\s]*|",
                 "[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\\s]+)?@[0-9a-fA-F]{40})$"
             )
         })

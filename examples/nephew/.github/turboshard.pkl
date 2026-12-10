@@ -19,28 +19,28 @@ capabilities {
     steps { // the action's post step checks for crashes
       new {
         id = "browser"
-        uses = "$/.github/actions/playwright"
+        uses = "./.github/actions/playwright"
       }
     }
   }
   ["postgres"] {
     `setup-seconds` = 3
     steps { // the action's post step stops the server
-      new { uses = "$/.github/actions/postgres" }
+      new { uses = "./.github/actions/postgres" }
     }
   }
   ["native-linters"] {
     `setup-seconds` = 15
     steps {
-      new { uses = "$/.github/actions/native-linters" }
+      new { uses = "./.github/actions/native-linters" }
     }
   }
   ["vitest-cache"] {
     `setup-seconds` = 5
     steps { // the action saves in a post step
-      new { id = "stamp"; uses = "$/.github/actions/vitest-cache-stamp" }
+      new { id = "stamp"; uses = "./.github/actions/vitest-cache-stamp" }
       new {
-        uses = "$/.github/actions/vitest-cache"
+        uses = "./.github/actions/vitest-cache"
         with {
           ["mode"] = "restore"
           ["stamp"] = "${{ steps.stamp.outputs.stamp }}"
@@ -84,7 +84,7 @@ capabilities {
   ["ios-caches"] {
     `setup-seconds` = 20
     steps {
-      new { uses = "$/.github/actions/ios-caches" }
+      new { uses = "./.github/actions/ios-caches" }
     }
   }
   ["ios-simulator"] {
@@ -97,9 +97,19 @@ capabilities {
 
 weights {
   fallback { // first match wins when the remote cache has no duration
+    new { id = "@nephew/app#build:demo"; seconds = 35 }
+    new { id = "@nephew/app#build:live"; seconds = 35 }
     new { task = "test:web:demo"; seconds = 125 }
     new { task = "test:web"; seconds = 50 }
+    new { task = "build"; seconds = 15 }
     new { task = "test"; seconds = 60 }
+    new { task = "check:build-assistant"; seconds = 60 }
+    new { task = "check:eve:assistant"; seconds = 60 }
+    new { task = "check:eve:verifier"; seconds = 30 }
+    new { task = "check:eve:worker"; seconds = 30 }
+    new { task = "type-aware-lint"; seconds = 30 }
+    new { task = "task:type-aware-lint"; seconds = 30 }
+    new { task = "check:*"; seconds = 20 } // a prefix, as in turbo --filter
     new { package = "//"; seconds = 20 }
   }
   `default-seconds` = 10

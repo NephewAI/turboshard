@@ -151,8 +151,6 @@ samples! {
     BothStep => BOTH_STEP,
     /// A config with a capability whose `steps` list is empty.
     EmptySteps => "capabilities:\n  x:\n    steps: []\n",
-    /// A config with a local action written as a relative path.
-    RelativeAction => "capabilities:\n  db:\n    steps:\n      - uses: ./db\n",
     /// A config whose `tasks` list is empty.
     NoTasks => VALID_POOL,
     /// A config with two unknown pool names, which the error reports together.

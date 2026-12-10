@@ -107,3 +107,17 @@ fn an_action_reads_back_as_written_and_a_tag_is_refused() {
         Ok::<(), ActionRefError>(())
     });
 }
+
+#[test]
+fn a_local_action_reads_the_same_from_dot_slash_and_dollar_slash() {
+    check!()
+        .with_generator(crate::generated_text::generate_text())
+        .for_each(|path| {
+            let dotted = format!("./{path}").parse::<ActionRef>()?;
+            let dollar = format!("$/{path}").parse::<ActionRef>()?;
+            assert_eq!(dotted, dollar);
+            assert_eq!(dotted, ActionRef::Local(path.clone()));
+            assert_eq!(dotted.to_string(), format!("./{path}"));
+            Ok::<(), ActionRefError>(())
+        });
+}

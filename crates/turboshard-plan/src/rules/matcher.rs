@@ -26,7 +26,9 @@ use crate::tasks::tag::TaskTag;
 pub enum RuleMatcher {
     /// Matches one task by its full `package#task` id.
     Id(TaskKey),
-    /// Matches every task with this name, in any package.
+    /// Matches every task whose name fits this pattern, in any package. Each
+    /// `*` stands for any run of characters, so `check:*` picks every task
+    /// that starts with `check:`; a pattern without `*` is a whole name.
     Task(TaskName),
     /// Matches every task in this package.
     Package(PackageName),
@@ -46,11 +48,27 @@ impl RuleMatcher {
     ) -> bool {
         match self {
             Self::Id(own) => own == id,
-            Self::Task(name) => *name == id.task,
+            Self::Task(pattern) => matches_name_glob(&pattern.0, &id.task.0),
             Self::Package(package) => *package == id.package,
             Self::Tag(tag) => tags.any(|own| own == tag),
         }
     }
+}
+
+/// Returns whether the text matches the pattern, where each `*` stands for any
+/// run of characters, as in turbo's `--filter` package names.
+fn matches_name_glob(pattern: &str, text: &str) -> bool {
+    pattern
+        .split_once('*')
+        .map_or(pattern == text, |(head, rest)| {
+            text.strip_prefix(head).is_some_and(|tail| {
+                tail.char_indices()
+                    .map(|(at, _)| at)
+                    .chain(std::iter::once(tail.len()))
+                    .filter_map(|at| tail.get(at..))
+                    .any(|from| matches_name_glob(rest, from))
+            })
+        })
 }
 
 #[cfg(test)]

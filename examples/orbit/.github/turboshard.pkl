@@ -16,7 +16,7 @@ capabilities {
   ["postgres"] {
     `setup-seconds` = 5
     steps {
-      new { uses = "$/.github/actions/postgres" } // an ordinary composite action, below
+      new { uses = "./.github/actions/postgres" } // an ordinary composite action, below
     }
   }
 }

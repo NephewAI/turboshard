@@ -3,7 +3,7 @@
 
 /// # Action Reference Error
 ///
-/// The reasons a `uses` value is neither a local `$/path` action nor a remote
+/// The reasons a `uses` value is neither a local `./path` action nor a remote
 /// action pinned to a commit SHA.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ActionRefError {
@@ -16,22 +16,10 @@ pub enum ActionRefError {
         /// The value as the file wrote it.
         given: String,
     },
-    /// The value is a path relative to the workspace instead of the repository
-    /// root.
-    #[error(
-        "`{given}` is a path, but local actions are written from the \
-         repository root; write `$/{rest}`"
-    )]
-    Relative {
-        /// The value as the file wrote it.
-        given: String,
-        /// The path without its dot.
-        rest: String,
-    },
     /// The value is a remote action path that climbs out of its repository.
     #[error(
         "`{given}` leaves the repository; \
-         write a path inside it, such as `$/.github/actions/x`"
+         write a path inside it, such as `./.github/actions/x`"
     )]
     Escapes {
         /// The value as the file wrote it.
@@ -58,7 +46,7 @@ pub enum ActionRefError {
         pin: String,
     },
     /// The value does not have the form `owner/repo`.
-    #[error("`{given}` isn't `$/path` or `owner/repo[/path]@<sha>`")]
+    #[error("`{given}` isn't `./path` or `owner/repo[/path]@<sha>`")]
     Shape {
         /// The value as the file wrote it.
         given: String,

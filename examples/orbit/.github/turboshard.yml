@@ -12,7 +12,7 @@ capabilities:
   postgres:
     setup-seconds: 5
     steps:
-      - uses: $/.github/actions/postgres # an ordinary composite action, below
+      - uses: ./.github/actions/postgres # an ordinary composite action, below
 
 weights:
   fallback:

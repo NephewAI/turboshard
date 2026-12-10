@@ -2,7 +2,7 @@ name: PostgreSQL for the shard's database tests
 runs:
   using: composite
   steps:
-    - uses: $/.github/actions/post
+    - uses: ./.github/actions/post
       with:
         run: $(command -v pg_ctl || ls /usr/lib/postgresql/*/bin/pg_ctl | tail -1) --pgdata "$RUNNER_TEMP/orbit-pg" stop --mode immediate
     - shell: bash

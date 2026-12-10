@@ -10,7 +10,7 @@ use crate::SetupRecipe;
 #[case::garbled(Some("runs: ["), "isn't a valid action")]
 #[case::docker(
     Some("name: x\nruns:\n  using: docker\n  image: x\n"),
-    "`$/.github/actions/act` is a Docker action"
+    "`./.github/actions/act` is a Docker action"
 )]
 #[case::python(
     Some("name: x\nruns:\n  using: python\n  main: x\n"),

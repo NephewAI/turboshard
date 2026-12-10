@@ -3,16 +3,16 @@ capabilities:
   composite:
     steps:
       - id: composite
-        uses: $/.github/actions/contract/composite
+        uses: ./.github/actions/contract/composite
         with: { who: contract }
   js:
     steps:
       - id: js
-        uses: $/.github/actions/contract/js
+        uses: ./.github/actions/contract/js
         with: { who: contract }
   report:
     steps:
-      - uses: $/.github/actions/contract/report
+      - uses: ./.github/actions/contract/report
         with:
           composite: ${{ steps.composite.outputs.result }}
           js: ${{ steps.js.outputs.result }}
