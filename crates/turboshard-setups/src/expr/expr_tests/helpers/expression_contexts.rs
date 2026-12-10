@@ -79,7 +79,7 @@ impl HashWorkspace {
     /// Builds a context whose `hashFiles` looks in the workspace.
     pub(crate) fn workspace_context(&self) -> ExprContext {
         ExprContext {
-            workspace: self.root.path().join("work"),
+            workspace: self.root.path().canonicalize().unwrap().join("work"),
             ..ExprContext::build_served(Value::Null)
         }
     }

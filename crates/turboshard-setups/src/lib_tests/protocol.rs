@@ -11,7 +11,7 @@ use crate::{BaseEnv, SetupRecipe};
 const ROUND_TRIP: &str = concat!(
     "- id: gen\n  shell: bash\n  run: |\n",
     "    for i in 0 1 2; do\n",
-    "      d=\"ghadelimiter_$(cat /proc/sys/kernel/random/uuid)\"\n",
+    "      d=\"ghadelimiter_${RANDOM}${RANDOM}${RANDOM}\"\n",
     "      { echo \"v$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
     " >> \"$GITHUB_OUTPUT\"\n",
     "      { echo \"V$i<<$d\"; cat \"value$i.txt\"; echo; echo \"$d\"; }",
