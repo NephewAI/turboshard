@@ -7,14 +7,14 @@ use bolero::check;
 use super::*;
 
 #[test]
-fn a_task_needs_its_tags_and_those_of_its_missed_prerequisites() {
+fn a_task_needs_at_most_the_tags_of_itself_and_its_missed_prerequisites() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         plan.tasks.iter().for_each(|task| {
             let needs: BTreeSet<CapName> = task.needs.iter().cloned().collect();
-            assert_eq!(needs, request.tagged_needs(&task.id));
+            assert!(needs.is_subset(&request.tagged_needs(&task.id)));
         });
     });
 }

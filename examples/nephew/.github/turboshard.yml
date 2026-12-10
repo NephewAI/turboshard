@@ -1,5 +1,5 @@
 # Mirrors Nephew's real CI, which its own shadow run proves.
-tasks: [check, "@nephew/app#check:phone"]
+tasks: [check, "@nephew/app#check:phone", "@nephew/phone#check:phone"]
 
 max: 48 # optional: at most 48 runners a run
 

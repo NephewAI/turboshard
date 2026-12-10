@@ -12,13 +12,19 @@ ascent_source! {
     relation pool_at(usize);
     relation pool_has(usize, CapName);
     relation pool_refuses(usize, CapName);
+    relation served_apart(usize, usize, CapName);
 
     relation lacks_pool(usize, usize);
     relation blocked_pool(usize, usize);
     relation foreign_pool(usize, usize);
 
     task_needs(task, cap) <-- need_tag(task, cap);
-    task_needs(task, cap) <-- waits_for(task, prior), task_needs(prior, cap);
+    served_apart(task, prior, cap) <--
+        waits_for(task, prior), kept_task(prior), host_cap(cap),
+        need_tag(task, own), host_cap(own), if own != cap;
+    task_needs(task, cap) <--
+        waits_for(task, prior), task_needs(prior, cap),
+        !served_apart(task, prior, cap);
 
     pinned_to(task, pool) <-- requested_pin(task, pool);
     pinned_to(task, pool) <-- waits_for(task, prior), pinned_to(prior, pool);
