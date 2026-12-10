@@ -120,7 +120,9 @@ Other commands that exist:
 - **turboshard runs setups as regular actions, unchanged.** A workflow's
   `uses:` lines are static, so `run` runs each shard's setup actions itself,
   alongside its tasks, and holds back only the tasks that need a setup. Main
-  steps set up and post steps tear down. Every action and script inherits
+  steps set up and post steps tear down. The goal is a runner that stays busy:
+  network-bound setups overlap CPU-bound tasks, and the planner estimates
+  shards that way. Every action and script inherits
   turboshard's whole environment; only each step's own `INPUT_*`, `STATE_*`
   and file-command paths are added.
 - **Plain errors.** Errors are thiserror types that color-eyre prints, and

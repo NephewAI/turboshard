@@ -119,7 +119,7 @@ Every input reaches the binary as an environment variable, and Linux caps each a
 
 ## Setups
 
-A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. A setup's `post:` steps run after the tasks, last setup first. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
+A shard's setups from `turboshard.yml` are ordinary GitHub actions or steps. `run` runs each one unchanged, with its post step, alongside the shard's tasks, and holds back only the tasks that need that setup. Tasks with no need for a setup run while it runs. Network-bound setup then overlaps CPU-bound tasks, the runner stays busy and the planner estimates shards that way. A setup's `post:` steps run after the tasks, last setup first. GitHub's `@actions/expressions` evaluates the expressions, through a Node helper that ships with the action.
 
 A later job step reads a setup step's output from the turboshard step: `steps.<turboshard step id>.outputs.<step-id>-<name>`. The name joins the setup step's `id` and the output's name with a hyphen, so an output `v` of step `gen` is `gen-v`. `run` writes them at the end of the shard, in step-id then output-name order.
 

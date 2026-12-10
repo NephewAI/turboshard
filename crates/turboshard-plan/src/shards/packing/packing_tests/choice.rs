@@ -1,17 +1,13 @@
 //! Property tests for where packing puts each unit.
 
-use std::time::Duration;
-
 use bolero::check;
 
 use super::helpers::packing_units::{
-    PLAIN, build_demanding_units, fill_plain, pools_of, timed_units, to_millis,
+    build_demanding_units, fill_plain, pools_of, timed_units,
 };
-use crate::names::CapName;
-use crate::runners::capabilities::{CapabilityKind, CapabilitySet};
+use crate::runners::capabilities::CapabilitySet;
 use crate::runners::pool::RunnerPool;
 use crate::runners::profile::TaskConcurrency;
-use crate::shards::unit::ShardUnit;
 
 /// A unit's time, and whether it needs the one setup.
 type TaskDemand = (u16, bool);
@@ -37,41 +33,10 @@ fn each_unit_goes_to_the_runner_where_it_finishes_earliest() {
                 let own = lane.and_then(|lane| ends.get(lane)).copied();
                 assert_eq!(own.map(f64::to_bits), best.map(f64::to_bits));
                 if let Some(draft) = lane.and_then(|lane| fresh.get_mut(lane)) {
-                    draft.take_unit(at, unit, &caps);
+                    draft.take_unit(at, unit);
                 }
                 fresh
             });
-        });
-}
-
-#[test]
-fn a_runner_that_paid_for_a_setup_takes_the_next_unit_that_needs_it() {
-    check!()
-        .with_type::<(u16, u16, CapName, RunnerPool)>()
-        .for_each(|(duration, setup, cap, pool)| {
-            let other = CapName::from("other");
-            let kind =
-                CapabilityKind::Setup(Duration::from_secs(u64::from(*setup)));
-            let defined = [(cap.clone(), kind), (other.clone(), kind)];
-            let caps = CapabilitySet {
-                defined: defined.into(),
-            };
-            let needing = |cap: &CapName| {
-                ShardUnit::from_duration_and_setups(
-                    to_millis(*duration),
-                    std::slice::from_ref(cap),
-                )
-            };
-            let units = [needing(cap), needing(&other), needing(&other)];
-            let bare = RunnerPool {
-                has: Vec::new(),
-                ..pool.clone()
-            };
-            let pools = pools_of(&bare, &[PLAIN, PLAIN]);
-            let drafts = fill_plain(&units, &pools, &caps);
-            let held: Vec<_> = drafts.iter().map(|d| d.units.clone()).collect();
-            let together = vec![vec![0], vec![1, 2]];
-            assert_eq!(held == together, *setup > 0 && cap != &other);
         });
 }
 

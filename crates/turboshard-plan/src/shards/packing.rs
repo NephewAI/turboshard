@@ -4,7 +4,6 @@
 use std::cmp::Reverse;
 use std::time::Duration;
 
-use crate::duration::sum_saturating;
 use crate::names::CapName;
 use crate::runners::capabilities::CapabilitySet;
 use crate::runners::routing::RoutingClass;
@@ -12,47 +11,49 @@ use crate::shards::runner::ShardDraft;
 use crate::shards::unit::ShardUnit;
 
 impl ShardDraft<'_> {
-    /// Sums the setup time of the capabilities that the unit needs and this
-    /// runner lacks.
-    fn sum_unpaid_setup_time(
-        &self,
-        unit: &ShardUnit,
-        caps: &CapabilitySet,
-    ) -> Duration {
-        let needed = |name: &&CapName| {
-            unit.setup.contains(*name)
-                && !self.pool.has.contains(*name)
-                && !self.setup.contains(*name)
-        };
-        let unpaid = caps.setup_capabilities().filter(|(name, _)| needed(name));
-        sum_saturating(unpaid.map(|(_, seconds)| seconds))
+    /// Returns whether the runner would run the setup for the unit: the unit
+    /// needs it and the pool lacks it.
+    fn runs_setup_for(&self, name: &CapName, unit: &ShardUnit) -> bool {
+        unit.setup.contains(name) && !self.pool.has.contains(name)
     }
 
     /// Estimates when the runner would finish if it took the unit too, in
-    /// seconds.
+    /// seconds. Setups run beside the tasks and each other, and only the units
+    /// that need a setup wait for it, so the runner finishes when its work is
+    /// done or when its slowest setup plus the work that waits for it is.
     fn estimate_finish_time(
         &self,
         unit: &ShardUnit,
         caps: &CapabilitySet,
     ) -> f64 {
-        let shard = &self.pool.shard;
-        let rate = f64::from(u8::from(shard.concurrency));
-        let work = self.load.saturating_add(unit.duration).as_secs_f64() / rate;
-        let setup = self
-            .setup_time
-            .saturating_add(self.sum_unpaid_setup_time(unit, caps));
-        setup.as_secs_f64() + work
+        let rate = f64::from(u8::from(self.pool.shard.concurrency));
+        let seconds = |time: Duration| time.as_secs_f64() / rate;
+        let work = seconds(self.load.saturating_add(unit.duration));
+        let setups = caps.setup_capabilities().filter(|(name, _)| {
+            self.setup.contains(*name) || self.runs_setup_for(name, unit)
+        });
+        let gated = setups.map(|(name, setup)| {
+            let held = self.setup_load.get(name).copied().unwrap_or_default();
+            let added = if self.runs_setup_for(name, unit) {
+                unit.duration
+            } else {
+                Duration::ZERO
+            };
+            setup.as_secs_f64() + seconds(held.saturating_add(added))
+        });
+        gated.fold(work, f64::max)
     }
 
     /// Puts the unit on the runner and updates the runner's load, setups and
     /// needs.
-    fn take_unit(&mut self, at: usize, unit: &ShardUnit, caps: &CapabilitySet) {
-        self.setup_time = self
-            .setup_time
-            .saturating_add(self.sum_unpaid_setup_time(unit, caps));
+    fn take_unit(&mut self, at: usize, unit: &ShardUnit) {
         let pool = self.pool;
         let runs = unit.setup.iter().filter(|name| !pool.has.contains(name));
-        self.setup.extend(runs.cloned());
+        runs.for_each(|name| {
+            let held = self.setup_load.entry(name.clone()).or_default();
+            *held = held.saturating_add(unit.duration);
+            self.setup.insert(name.clone());
+        });
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());
         self.load = self.load.saturating_add(unit.duration);
@@ -64,7 +65,7 @@ impl ShardDraft<'_> {
 
 impl RoutingClass {
     /// Deals the class's units onto the drafts, heaviest first, each onto the
-    /// draft that finishes earliest.
+    /// draft that finishes earliest, the less loaded one on a tie.
     pub(crate) fn pack_units(
         &self,
         units: &[ShardUnit],
@@ -80,11 +81,11 @@ impl RoutingClass {
         order.into_iter().fold(drafts, |drafts, (at, unit)| {
             let finish =
                 |d: &ShardDraft<'_>| d.estimate_finish_time(unit, caps);
-            let best = drafts
-                .iter_mut()
-                .min_by(|a, b| finish(a).total_cmp(&finish(b)));
+            let best = drafts.iter_mut().min_by(|a, b| {
+                finish(a).total_cmp(&finish(b)).then(a.load.cmp(&b.load))
+            });
             if let Some(draft) = best {
-                draft.take_unit(at, unit, caps);
+                draft.take_unit(at, unit);
             }
             drafts
         });

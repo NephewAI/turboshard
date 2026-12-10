@@ -2,6 +2,7 @@
 
 mod choice;
 mod helpers;
+mod overlap;
 mod owned;
 
 use bolero::check;

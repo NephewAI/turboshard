@@ -2,7 +2,7 @@
 //! rendered.
 
 use std::cmp::Ordering;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use crate::names::CapName;
@@ -25,8 +25,8 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) setup: BTreeSet<CapName>,
     /// Every capability that the runner's units need, both host and setup.
     pub(crate) needs: BTreeSet<CapName>,
-    /// The time that those setups take.
-    pub(crate) setup_time: Duration,
+    /// The task time of the units that wait for each of those setups.
+    pub(crate) setup_load: BTreeMap<CapName, Duration>,
     /// The positions of every task that runs on the runner, prerequisites
     /// included.
     pub(crate) runs: BTreeSet<usize>,
@@ -44,7 +44,7 @@ impl<'p> ShardDraft<'p> {
             load: Duration::ZERO,
             setup: BTreeSet::new(),
             needs: BTreeSet::new(),
-            setup_time: Duration::ZERO,
+            setup_load: BTreeMap::new(),
             runs: BTreeSet::new(),
             planned: BTreeSet::new(),
         }

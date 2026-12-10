@@ -32,19 +32,16 @@ fn a_pool_that_has_a_setup_never_runs_or_pays_for_it() {
                     ShardUnit::from_duration_and_setups(to_millis(*time), needs)
                 })
                 .collect();
-            let has_lanes =
-                pools_of(&pool_having(pool, vec![cap.clone()]), &[PLAIN]);
-            let lacks_lanes =
-                pools_of(&pool_having(pool, Vec::new()), &[PLAIN]);
-            let with_cap = fill_plain(&units, &has_lanes, &caps);
-            let without = fill_plain(&units, &lacks_lanes, &caps);
+            let has = pools_of(&pool_having(pool, vec![cap.clone()]), &[PLAIN]);
+            let lacks = pools_of(&pool_having(pool, Vec::new()), &[PLAIN]);
+            let with_cap = fill_plain(&units, &has, &caps);
+            let without = fill_plain(&units, &lacks, &caps);
             let runs = !times.is_empty();
-            let millis = u64::from(*setup).saturating_mul(1000);
-            let charge =
-                Duration::from_millis(millis.saturating_mul(u64::from(runs)));
-            assert!(with_cap.iter().all(|d| d.setup.is_empty()));
-            assert!(with_cap.iter().all(|d| d.setup_time.is_zero()));
+            let waiting: u64 = times.iter().map(|time| u64::from(*time)).sum();
+            let held = Duration::from_millis(waiting);
+            assert!(with_cap.iter().all(|d| d.setup_load.is_empty()));
             assert!(without.iter().all(|d| d.setup.contains(cap) == runs));
-            assert!(without.iter().all(|d| d.setup_time == charge));
+            let loads = without.iter().map(|d| d.setup_load.get(cap));
+            assert!(loads.into_iter().all(|l| l.is_none_or(|l| *l == held)));
         });
 }
