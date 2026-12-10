@@ -69,6 +69,7 @@ _: {
       "github-actions-expressions"
       "github-actions-models"
       "insta"
+      "nix"
       "percent-encoding"
       "rstest"
       "secrecy"
