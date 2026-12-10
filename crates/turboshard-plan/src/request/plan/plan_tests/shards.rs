@@ -142,25 +142,24 @@ fn a_tasks_rank_covers_each_planned_dependents_rank() {
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let ranks = plan.rank_seconds();
-            plan.tasks.iter().for_each(|dependent| {
-                let waited = request.waited_ids(&dependent.id);
-                let priors =
-                    waited.into_iter().filter(|id| **id != dependent.id);
-                let acyclic = priors.filter(|id| {
-                    !request.waited_ids(id).contains(&dependent.id)
+            for shard in &plan.shards {
+                let ranks = shard.rank_seconds();
+                let pairs = plan.tasks_of(shard).flat_map(|dependent| {
+                    let waited = request.waited_ids(&dependent.id);
+                    let others = waited.into_iter();
+                    let others = others.filter(|id| **id != dependent.id);
+                    others.map(move |id| (&dependent.id, id))
                 });
-                acyclic.for_each(|id| {
-                    let (Some(prior), Some(after)) =
-                        (ranks.get(id), ranks.get(&dependent.id))
-                    else {
-                        return;
-                    };
+                for (dependent, id) in pairs {
+                    let after = ranks.get(dependent);
+                    let prior = ranks.get(id);
                     let own = plan
                         .planned_tasks(id)
                         .map_or(0, |task| task.weight.duration.as_secs());
-                    assert!(prior >= &own.saturating_add(*after));
-                });
-            });
+                    if let (Some(prior), Some(after)) = (prior, after) {
+                        assert!(*prior >= own.saturating_add(*after));
+                    }
+                }
+            }
         });
 }

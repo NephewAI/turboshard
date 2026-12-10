@@ -51,8 +51,8 @@ impl PlanLayout {
             request.shards,
         )?;
         let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
-        let ranks = rules.list_task_ranks();
-        let shards = ShardRenderer { prepared, ranks }.render_shards(drafts)?;
+        let renderer = ShardRenderer::new(prepared, rules);
+        let shards = renderer.render_shards(drafts)?;
         let spots = Self::place_tasks(&shards, &units);
         let needs = group_pairs(rules.task_needs.iter().cloned());
         let mut tasks: Vec<PlannedTask> = kept

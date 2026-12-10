@@ -32,20 +32,20 @@ pub struct TaskList(
     Vec<(TaskKey, TurboTask)>,
 );
 
-/// Sorts the tasks and moves each dependency to the position of another task,
-/// for generated input.
+/// Sorts the tasks and moves each dependency to a later task, so generated
+/// input has no cycles.
 fn list_in_range(
     map: BTreeMap<TaskKey, TurboTask>,
 ) -> Vec<(TaskKey, TurboTask)> {
     let len = map.len();
-    let span = len.saturating_sub(1).max(1);
     let tasks = map.into_iter().enumerate();
     let fixed = tasks.map(|(at, (key, task))| {
+        let later = len.saturating_sub(at).saturating_sub(1);
         let moved = task.deps.iter().map(|dep| {
-            let step = dep.0.checked_rem(span).unwrap_or(0);
-            at.saturating_add(1).saturating_add(step).checked_rem(len)
+            let step = dep.0.checked_rem(later)?;
+            Some(at.saturating_add(1).saturating_add(step))
         });
-        let deps = moved.flatten().filter(|dep| *dep != at);
+        let deps = moved.flatten();
         let deps = deps.map(TaskIndex).collect();
         (key, TurboTask { deps, ..task })
     });

@@ -141,10 +141,10 @@ impl TaskExplanation {
     }
 }
 
-impl ShardPlan {
-    /// Maps each task an entry lists to its rank in whole seconds.
+impl RunnerShard {
+    /// Maps each task the entry lists to its rank in whole seconds.
     pub(crate) fn rank_seconds(&self) -> BTreeMap<&TaskKey, u64> {
-        let listed = self.shards.iter().flat_map(|s| &s.entry.tasks);
+        let listed = self.entry.tasks.iter();
         listed.map(|task| (&task.id, task.rank.as_secs())).collect()
     }
 }

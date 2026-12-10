@@ -104,11 +104,12 @@ impl ShardRenderer<'_, '_> {
         runs: &BTreeSet<usize>,
         ctx: &TemplateContext<'_>,
     ) -> Result<ListedTasks, PlanError> {
+        let ranks = self.rank_runs(runs);
         let nodes = runs.iter().filter_map(|at| {
             Some((
                 self.prepared.find_task_at(*at)?,
                 self.prepared.weights.get(*at)?,
-                self.ranks.get(at).copied().unwrap_or_default(),
+                ranks.get(at).copied().unwrap_or_default(),
             ))
         });
         let mut nodes: Vec<_> = nodes.collect();

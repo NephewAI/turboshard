@@ -1,14 +1,14 @@
 //! The [`ShardRenderer`] type, which numbers drafts within their groups and
 //! renders them as shards.
 
-use std::collections::BTreeMap;
-use std::time::Duration;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::RunnerShard;
 use super::draft::ShardDraft;
 use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::request::prepared::PreparedRequest;
+use crate::rules::datalog::PlanRules;
 use crate::shards::context::ShardIndex;
 
 /// Renders shard drafts as shards, using the prepared request and the task
@@ -16,8 +16,21 @@ use crate::shards::context::ShardIndex;
 pub(crate) struct ShardRenderer<'p, 'a> {
     /// The prepared request.
     pub(crate) prepared: &'p PreparedRequest<'a>,
-    /// The rank of each running task, by task position.
-    pub(crate) ranks: BTreeMap<usize, Duration>,
+    /// The positions of the kept tasks that wait for each task.
+    pub(crate) dependents: BTreeMap<usize, BTreeSet<usize>>,
+}
+
+impl<'p, 'a> ShardRenderer<'p, 'a> {
+    /// Builds a renderer that ranks each shard's tasks by the rules.
+    pub(crate) fn new(
+        prepared: &'p PreparedRequest<'a>,
+        rules: &PlanRules,
+    ) -> Self {
+        Self {
+            prepared,
+            dependents: rules.list_dependents(),
+        }
+    }
 }
 
 impl ShardRenderer<'_, '_> {

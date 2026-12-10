@@ -3,6 +3,7 @@
 mod draft;
 mod entry;
 mod env;
+mod rank;
 mod renderer;
 
 use std::collections::BTreeSet;
