@@ -11,4 +11,5 @@ sha256-OoQfMDSp1EE9J2M9Yel1FsXuQwxTLFqR02NQQ6PkYF4=  turborepo
 e218c1177f965ac0c820fce239cf58c54804a9900e9442ab9ff8ca6e698fdf71  patches/turborepo/0001-Make-the-TUI-the-daemon-the-microfrontends-proxy-and.patch
 e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turborepo/0002-Answer-input-globs-symlink-checks-and-snapshot-walks.patch
 074d7713eb6e1ef103f3ee4b57a676c4ea229d9c4884bdb3aa2099e9a4f194de  patches/turborepo/0003-Add-a-scheduler-hook-priority-order-gates-and-per-ta.patch
+0c7c394a765332671b7428e8f2bfbab957ab37baa28da15f868d77786da9943a  patches/turborepo/0004-Stop-the-process-manager-when-the-signal-came-before.patch
 crate2nix 0.15.0

@@ -5,7 +5,7 @@ use rstest::rstest;
 use super::helpers::binary_runner::{
     build_variable, github_variables, read_commands, run_binary,
 };
-use crate::helpers::binary_runner::sigterm::TerminationCase;
+use crate::helpers::binary_runner::cancel::TerminationCase;
 
 #[rstest]
 #[case::a_word("held")]

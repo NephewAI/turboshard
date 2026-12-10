@@ -6,7 +6,7 @@ use std::process::Output;
 
 use assert_cmd::cargo::cargo_bin_cmd;
 
-pub mod sigterm;
+pub mod cancel;
 
 #[path = "../../../src/lib_tests/helpers/step_variables.rs"]
 mod step_variables;

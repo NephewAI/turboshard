@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: turboshard <turboshard@localhost>
+Date: Thu, 10 Dec 2026 20:53:19 +0000
+Subject: [PATCH] Stop the process manager when the signal came before the run
+ subscribed
+
+---
+ crates/turborepo-process/src/lib.rs |  7 +++++++
+ crates/turborepo-run/src/lib.rs     | 19 ++++++++++++++++++-
+ 2 files changed, 25 insertions(+), 1 deletion(-)
+
+diff --git a/crates/turborepo-process/src/lib.rs b/crates/turborepo-process/src/lib.rs
+index 14fcb66..0cdc978 100644
+--- a/crates/turborepo-process/src/lib.rs
++++ b/crates/turborepo-process/src/lib.rs
+@@ -427,6 +427,13 @@ impl ProcessManager {
+         closing.wait_for(|closing| *closing).await.ok();
+     }
+ 
++    /// Makes `spawn` refuse new children from now on, and leaves the running
++    /// ones alone. A later `stop`, `shutdown` or `kill_all` still stops them.
++    pub fn refuse_new_children(&self) {
++        self.lock_state().is_closing = true;
++        self.closing.send_replace(true);
++    }
++
+     pub fn is_closing(&self) -> bool {
+         self.lock_state().is_closing
+     }
+diff --git a/crates/turborepo-run/src/lib.rs b/crates/turborepo-run/src/lib.rs
+index 1dbd02c..902dbcb 100644
+--- a/crates/turborepo-run/src/lib.rs
++++ b/crates/turborepo-run/src/lib.rs
+@@ -404,7 +404,7 @@ impl Run {
+     }
+ 
+     pub fn force_shutdown_timeout() -> Option<Duration> {
+-        (!std::io::stdin().is_terminal()).then_some(Duration::from_secs(10))
++        (!std::io::stdin().is_terminal()).then_some(Duration::from_secs(5))
+     }
+ 
+     fn emit_shutdown_started(force_shutdown_timeout: Option<Duration>) {
+@@ -1164,6 +1164,23 @@ impl Run {
+ 
+     fn setup_process_manager_shutdown_handler(&self) {
+         let Some(subscriber) = self.services.signal_handler.subscribe() else {
++            // A signal arrived before the run subscribed, so no handler will
++            // ever tell the process manager to stop. Do it here, and start no
++            // task.
++            let process_manager = self.services.processes.clone();
++            process_manager.refuse_new_children();
++            let signals = self.services.signal_handler.subscribe_signals();
++            let force_shutdown_timeout = Self::force_shutdown_timeout();
++            let graceful_process_manager = process_manager.clone();
++            tokio::spawn(async move {
++                Self::wait_for_process_manager_shutdown(
++                    process_manager,
++                    force_shutdown_timeout,
++                    Some(signals),
++                    async move { graceful_process_manager.shutdown(None).await },
++                )
++                .await;
++            });
+             return;
+         };
+ 
