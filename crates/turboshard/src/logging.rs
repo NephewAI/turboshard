@@ -32,6 +32,10 @@ pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
 /// become notice annotations.
 pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
 
+/// The tracing target of the plan phase timing lines, which print at info level
+/// whatever the log level is and never become annotations.
+pub(crate) const PHASE_TARGET: &str = "turboshard::phase";
+
 /// The tracing targets of turboshard's own crates, whose warnings and errors
 /// become annotations.
 const OWN_TARGETS: [&str; 3] =
@@ -89,7 +93,8 @@ impl LoggingSetup {
         let shown = Targets::new()
             .with_default(self.level)
             .with_target(ANNOTATION_TARGET, LevelFilter::OFF)
-            .with_target(NOTICE_TARGET, self.level.max(LevelFilter::INFO));
+            .with_target(NOTICE_TARGET, self.level.max(LevelFilter::INFO))
+            .with_target(PHASE_TARGET, self.level.max(LevelFilter::INFO));
         let formatter = format_layer::layer()
             .with_writer(StoppingMakeWriter(stream.clone()))
             .with_ansi(self.no_color == NoColor::Unset)
@@ -100,7 +105,9 @@ impl LoggingSetup {
         let own = OWN_TARGETS.iter().fold(Targets::new(), |targets, name| {
             targets.with_target(*name, LevelFilter::WARN)
         });
-        let own = own.with_target(NOTICE_TARGET, LevelFilter::INFO);
+        let own = own
+            .with_target(NOTICE_TARGET, LevelFilter::INFO)
+            .with_target(PHASE_TARGET, LevelFilter::OFF);
         let annotated = AnnotationLayer::new(stream).with_filter(own);
         tracing_subscriber::registry()
             .with(formatter)

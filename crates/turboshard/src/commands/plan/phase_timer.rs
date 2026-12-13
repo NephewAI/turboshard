@@ -4,10 +4,13 @@ use std::fmt::Display;
 use std::future::Future;
 use std::time::Instant;
 
+use crate::logging::PHASE_TARGET;
+
 /// # Phase Timer
 ///
 /// Times one phase of the plan by wall clock from its creation, and logs one
-/// info line such as `hashed 5680 tasks in 2.41 s` when the phase ends.
+/// info line, which prints at every log level, such as
+/// `hashed 5680 tasks in 2.41 s` when the phase ends.
 pub(super) struct PhaseTimer {
     /// When the phase began.
     started: Instant,
@@ -24,7 +27,7 @@ impl PhaseTimer {
     /// Logs `what` happened and the seconds since the timer started.
     pub(super) fn log_phase(self, what: impl Display) {
         let seconds = self.started.elapsed().as_secs_f64();
-        tracing::info!("{what} in {seconds:.2} s");
+        tracing::info!(target: PHASE_TARGET, "{what} in {seconds:.2} s");
     }
 
     /// Waits for `phase` and logs `what` with how long it took.

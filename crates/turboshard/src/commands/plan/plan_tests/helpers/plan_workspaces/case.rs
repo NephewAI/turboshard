@@ -365,13 +365,13 @@ impl PlanCase {
     }
 }
 
-/// Runs `work` and gives what it logged at info level and above, with the
+/// Runs `work` and gives what it logged at the default warn level, with the
 /// error annotations in it as the run page receives them.
 fn capture_trace<T>(
     work: impl FnOnce() -> T,
 ) -> (T, Vec<RunAnnotation>, String) {
     let seen = CaptureBuffer::default();
-    let subscriber = LoggingSetup::with_level(LevelFilter::INFO)
+    let subscriber = LoggingSetup::with_level(LevelFilter::WARN)
         .build_subscriber(seen.clone());
     let done = tracing::subscriber::with_default(subscriber, work);
     let trace = seen.written_text();

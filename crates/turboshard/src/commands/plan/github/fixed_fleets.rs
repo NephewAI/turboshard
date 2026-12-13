@@ -19,7 +19,6 @@ use turboshard_config::{CapacityProbe as ConfigProbe, FleetProbe};
 /// be probed, or every fleet when the queue cannot be read, counts as having
 /// none. A fleet whose token comes from a plan hook is probed once that hook
 /// has finished.
-#[tracing::instrument(level = "debug", skip_all)]
 pub(in crate::commands::plan) async fn count_free_runners(
     environment: &ProcessEnvironment,
     probes: &[FleetProbe<'_>],

@@ -32,7 +32,6 @@ pub(super) struct PlanObservations {
 
 impl GitHubView {
     /// Asks the cache once about the graph and recent plan hashes.
-    #[tracing::instrument(level = "debug", skip_all)]
     pub(super) async fn observe_cache(
         self,
         graph: &LoadedGraph,

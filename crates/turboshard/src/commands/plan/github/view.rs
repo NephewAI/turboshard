@@ -4,7 +4,6 @@
 use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
 
-use tracing::Instrument as _;
 use turboshard_plan::{FreeRunners, OtherPlan, PoolName};
 
 use super::deferred_plan::find_deferred;
@@ -69,7 +68,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
     let (graph, recent, free, deferred) = tokio::join!(
-        hashing.instrument(tracing::debug_span!("hash_graph")),
+        hashing,
         find_recent(hub.as_ref(), lookup.as_ref()),
         count_free_runners(
             environment,
@@ -121,7 +120,6 @@ fn open_lookup(
 }
 
 /// Finds the recent plan when both a GitHub hub and a cache are available.
-#[tracing::instrument(level = "debug", skip_all)]
 async fn find_recent(
     hub: Option<&WorkflowHub>,
     cache: Option<&RemoteCache>,
