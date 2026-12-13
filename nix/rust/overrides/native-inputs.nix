@@ -25,6 +25,13 @@
         (lib.mkIf (crate.name == "turborepo-daemon") {
           PROTOC = lib.getExe tools.protobuf;
         })
+        # nixpkgs links Nix's libzstd, a dylib on macOS that the release
+        # binary must not depend on, so macOS builds zstd's bundled source.
+        (lib.mkIf (crate.name == "zstd-sys" && pkgs.stdenv.hostPlatform.isDarwin) {
+          ZSTD_SYS_USE_PKG_CONFIG = null;
+          nativeBuildInputs = [ ];
+          buildInputs = [ ];
+        })
       ];
   };
 }
