@@ -2,19 +2,24 @@
 let
   inherit (config) cargo;
   root = ../../..;
-  optional = path: lib.fileset.maybeMissing (root + "/${path}");
 
-  # What the tests read besides the member: fixtures, examples and the action.
-  sharedFiles = lib.fileset.unions (
-    map optional [
-      ".github/actions"
-      "action"
-      "examples"
-      "schema"
-      "tests/e2e"
-      "tests/fixtures"
-    ]
-  );
+  # The files outside its own directory that each member's tests read.
+  testReads = {
+    turboshard-config = [
+      "examples/acme-ui/.github/turboshard.yml"
+      "examples/nephew/.github/turboshard.yml"
+      "examples/orbit/.github/turboshard.yml"
+      "examples/reference/.github/turboshard.yml"
+      "tests/fixtures/contract/.github/turboshard.yml"
+      "tests/fixtures/kitchen-sink/.github/turboshard.yml"
+    ];
+    turboshard-setups = [ ".github/actions/contract" ];
+  };
+  testReadsOf =
+    member:
+    lib.fileset.unions (
+      map (path: root + "/${path}") (testReads.${member.name} or [ ])
+    );
 
   # Crates whose derive macros read a file of the action.
   entrypoints.turboshard = "action/index.ts";
@@ -55,7 +60,8 @@ in
           inherit root;
           fileset = lib.fileset.unions [
             member.path
-            sharedFiles
+            (entrypointOf member)
+            (testReadsOf member)
           ];
         };
 
