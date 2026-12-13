@@ -13,7 +13,7 @@ mod runner_file;
 mod source_position;
 mod write_annotation;
 
-pub use self::action_output::ActionOutput;
+pub use self::action_output::{ActionOutput, StopOutput};
 pub use self::annotation::RunAnnotation;
 pub use self::annotation_level::AnnotationLevel;
 pub use self::entries::{EntryFile, FileEntry, NameComparison};

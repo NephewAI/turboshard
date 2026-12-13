@@ -55,6 +55,7 @@ impl StepEffects {
                     .map(|(k, v)| (EnvVar::from(k.to_string()), v.clone()))
                     .collect(),
                 path: path.directory_paths().to_vec(),
+                outputs: BTreeMap::new(),
             },
             state: EntryFile::from_str(&texts.state)?
                 .latest_values(NameComparison::IgnoreCase),

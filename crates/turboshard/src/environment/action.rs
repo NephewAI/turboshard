@@ -59,6 +59,8 @@ action_struct! {
     seconds : "plan: planned seconds",
     left : "plan: with defer-to, the matrices to run if the other run fails; \
             each entry lists every task its shard runs, dependencies included",
+    skipped : "plan: with a plan hook's skip, why the plan holds nothing",
+    deferred : "plan: with a plan hook's defer, why the run is deferred",
     failed : "run: ids of the tasks that failed, space-separated",
     bin : "install: path of the turboshard binary",
 }

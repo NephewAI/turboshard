@@ -3,15 +3,12 @@
 
 use std::collections::BTreeSet;
 
-use std::sync::Arc;
-
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
 use crate::commands::{
     CheckoutWorkspace, LocatedCheckErrors, PlanInputs, RunInputs,
 };
 use crate::environment::ProcessEnvironment;
-use crate::github::GitHubClient;
 use turboshard_config::LoadedConfig;
 use turboshard_setups::{SetupContexts, SetupPlan};
 
@@ -88,28 +85,8 @@ impl<'a> ShardRun<'a> {
     /// Builds the contexts that the setups read from the run, such as the token
     /// and the job summary file.
     pub(super) fn make_contexts(&self) -> eyre::Result<SetupContexts> {
-        let environment = self.environment;
-        let mut contexts = SetupContexts::new(
-            environment.run.clone(),
-            environment.runner.clone(),
-            environment.base_env(),
-            serde_json::to_value(self.shard_entry())?,
-        )?;
-        if let Some(helper) = environment.expressions.clone() {
-            contexts = contexts.with_expressions(helper);
-        }
-        contexts = contexts.with_job_contexts(self.inputs.read_job_contexts());
-        if let Some(summary) = &environment.files.summary {
-            contexts = contexts.with_summary(summary.clone());
-        }
-        let github = environment.github_token().map(|token| {
-            GitHubClient::try_from(environment).map(|github| (token, github))
-        });
-        Ok(match github.transpose()? {
-            Some((token, github)) => {
-                contexts.with_token(token).with_zipballs(Arc::new(github))
-            }
-            None => contexts,
-        })
+        let matrix = serde_json::to_value(self.shard_entry())?;
+        let contexts = self.environment.build_setup_contexts(matrix)?;
+        Ok(contexts.with_job_contexts(self.inputs.read_job_contexts()))
     }
 }

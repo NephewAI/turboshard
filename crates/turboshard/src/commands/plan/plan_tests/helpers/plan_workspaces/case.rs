@@ -84,7 +84,10 @@ impl PlanFailure {
     }
 }
 
-const FIXED_VARIABLES: [(&str, &str); 5] = [
+const FIXED_VARIABLES: [(&str, &str); 8] = [
+    ("PATH", env!("PATH")),
+    ("TURBOSHARD_NODE", "node"),
+    ("TURBOSHARD_ACTION_DIR", env!("TURBOSHARD_ACTION_DIR")),
     ("INPUT_COMMAND", "plan"),
     ("GITHUB_RUN_ATTEMPT", "1"),
     ("GITHUB_SHA", "d4f8ba57"),

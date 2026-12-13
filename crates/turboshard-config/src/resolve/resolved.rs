@@ -15,6 +15,7 @@ use name_resolver::NameResolver;
 
 mod capabilities;
 mod name_resolver;
+mod token_sources;
 
 impl RawConfig {
     /// # Resolve Config Names
@@ -68,6 +69,7 @@ impl RawConfig {
                 self
             })
             .ok_or(ConfigError::Unresolved { problems })
+            .and_then(|config| config.refuse_two_token_sources(source))
     }
 
     /// # Template User Variables

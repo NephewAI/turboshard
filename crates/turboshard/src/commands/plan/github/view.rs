@@ -5,11 +5,13 @@ use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
 
 use tracing::Instrument as _;
-use turboshard_plan::{FreeRunners, OtherPlan, PoolName, RunId};
+use turboshard_plan::{FreeRunners, OtherPlan, PoolName};
 
+use super::deferred_plan::find_deferred;
 use super::{EventFile, FoundRecentPlan, WorkflowHub, count_free_runners};
+use crate::commands::CheckoutWorkspace;
+use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
-use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::RemoteCache;
@@ -22,9 +24,9 @@ pub(in crate::commands::plan) struct PlanLookups<'a> {
     event: &'a EventFile,
     /// The fleet probes of the selected profile.
     probes: &'a [FleetProbe<'a>],
-    /// The run whose plan to defer to, from the `defer-to` input, or `None`
-    /// when the input is unset.
-    defer_to: Option<RunId>,
+    /// The plan hooks, which name the run to defer to and may provide a
+    /// fleet's token.
+    hooks: &'a PlanHooks,
 }
 
 impl<'a> PlanLookups<'a> {
@@ -32,12 +34,12 @@ impl<'a> PlanLookups<'a> {
     pub(in crate::commands::plan) const fn new(
         event: &'a EventFile,
         probes: &'a [FleetProbe<'a>],
-        defer_to: Option<RunId>,
+        hooks: &'a PlanHooks,
     ) -> Self {
         Self {
             event,
             probes,
-            defer_to,
+            hooks,
         }
     }
 }
@@ -69,8 +71,13 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let (graph, recent, free, deferred) = tokio::join!(
         hashing.instrument(tracing::debug_span!("hash_graph")),
         find_recent(hub.as_ref(), lookup.as_ref()),
-        count_free_runners(environment, lookups.probes, hub.as_ref()),
-        find_deferred(hub.as_ref(), lookup.as_ref(), lookups.defer_to),
+        count_free_runners(
+            environment,
+            lookups.probes,
+            hub.as_ref(),
+            lookups.hooks
+        ),
+        find_deferred(hub.as_ref(), lookup.as_ref(), lookups.hooks),
     );
     let graph = graph?;
     Ok((
@@ -125,27 +132,4 @@ async fn find_recent(
     };
     let looking = hub.recent_plan(cache);
     PhaseTimer::time_future("looked for the recent plan", looking).await
-}
-
-/// Reads the tasks and hashes that the run to defer to planned, when
-/// `defer-to` is set and both a GitHub hub and a cache are available.
-#[tracing::instrument(level = "debug", skip_all)]
-async fn find_deferred(
-    hub: Option<&WorkflowHub>,
-    cache: Option<&RemoteCache>,
-    defer_to: Option<RunId>,
-) -> Option<OtherPlan> {
-    let run = defer_to?;
-    let Some((hub, cache)) = hub.zip(cache) else {
-        tracing::warn!("defer-to needs GitHub and the cache; nothing deferred");
-        return None;
-    };
-    let reading = hub.plan_of(run, cache);
-    let read = PhaseTimer::time_future("read the plan to defer to", reading);
-    let StoredPlan { tasks, .. } = read.await?;
-    let runs = tasks
-        .into_iter()
-        .filter_map(|task| Some((task.id, task.hash?)))
-        .collect();
-    Some(OtherPlan { runs })
 }

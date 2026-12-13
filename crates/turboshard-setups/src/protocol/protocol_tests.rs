@@ -51,3 +51,33 @@ fn the_live_protocol_appends_to_the_runners_files_and_needs_all_three() {
             Ok(())
         });
 }
+
+#[test]
+fn every_output_of_the_action_is_in_the_list_of_them() {
+    check!()
+        .with_type::<ActionOutput>()
+        .exhaustive()
+        .for_each(|output| assert!(ActionOutput::ALL.contains(output)));
+}
+
+#[test]
+fn every_stop_output_is_in_the_list_of_them() {
+    check!()
+        .with_type::<super::StopOutput>()
+        .exhaustive()
+        .for_each(|output| assert!(super::StopOutput::ALL.contains(output)));
+}
+
+#[test]
+fn every_output_has_its_own_name() {
+    check!()
+        .with_type::<(ActionOutput, super::StopOutput)>()
+        .exhaustive()
+        .for_each(|(output, stop)| {
+            assert_ne!(output.output_name(), stop.output_name());
+            let named = ActionOutput::ALL
+                .iter()
+                .filter(|each| each.output_name() == output.output_name());
+            assert_eq!(named.count(), 1);
+        });
+}

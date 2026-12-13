@@ -7,7 +7,9 @@ use github_actions_models::workflow::job::Step as JobStep;
 use serde_json::{Map, Value};
 use turboshard_plan::CapName;
 
-use turboshard_config::{CapabilityDefinition, SetupStep as ConfigStep};
+use turboshard_config::{
+    CapabilityDefinition, PlanHook, SetupStep as ConfigStep,
+};
 use turboshard_setups::{CheckError, InvalidSetupError, SetupRecipe};
 
 /// Builds the setup of one capability, or `None` for a host trait that needs no
@@ -20,23 +22,37 @@ pub(super) fn build_setup_recipe(
         CapabilityDefinition::Host { .. } => Ok(None),
         CapabilityDefinition::Steps {
             steps, post, after, ..
-        } => {
-            let read = |list: &[ConfigStep]| {
-                list.iter()
-                    .map(|step| {
-                        read_job_step(step).map_err(|error| format!("{error}"))
-                    })
-                    .collect::<Result<Vec<_>, _>>()
-                    .map_err(|reason| refuse_setup_as_written(name, &reason))
-            };
-            Ok(Some(SetupRecipe {
-                capability: name.clone(),
-                steps: read(steps)?,
-                post: read(post)?,
-                after: after.iter().cloned().collect::<BTreeSet<_>>(),
-            }))
-        }
+        } => Ok(Some(SetupRecipe {
+            capability: name.clone(),
+            steps: read_job_steps(name, steps)?,
+            post: read_job_steps(name, post)?,
+            after: after.iter().cloned().collect::<BTreeSet<_>>(),
+        })),
     }
+}
+
+/// Builds the setup of one plan hook, which waits for no other setup.
+pub(super) fn build_hook_recipe(
+    name: &CapName,
+    hook: &PlanHook,
+) -> Result<SetupRecipe, CheckError> {
+    Ok(SetupRecipe {
+        capability: name.clone(),
+        steps: read_job_steps(name, &hook.steps)?,
+        post: read_job_steps(name, &hook.post)?,
+        after: BTreeSet::new(),
+    })
+}
+
+/// Converts the config steps of a setup into job steps.
+fn read_job_steps(
+    name: &CapName,
+    list: &[ConfigStep],
+) -> Result<Vec<JobStep>, CheckError> {
+    list.iter()
+        .map(|step| read_job_step(step).map_err(|error| format!("{error}")))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|reason| refuse_setup_as_written(name, &reason))
 }
 
 /// Converts a config step into a workflow job step.

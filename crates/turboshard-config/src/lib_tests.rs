@@ -5,6 +5,7 @@ mod before_tasks;
 pub(crate) mod helpers;
 mod loading;
 mod overlays;
+mod plan_hooks;
 mod schema_agreement;
 mod selecting;
 
@@ -29,10 +30,15 @@ fn a_file_loads_exactly_when_its_names_resolve() {
     check!().with_type::<RawConfig>().for_each(|raw| {
         let text = serde_saphyr::to_string(raw)?;
         match LoadedConfig::parse_config_text("turboshard.yml", &text) {
-            Ok(_) => assert!(raw.names_all_resolve(), "{text}"),
+            Ok(_) => assert!(
+                raw.names_all_resolve() && !raw.has_two_token_sources(),
+                "{text}"
+            ),
             Err(ConfigError::Unresolved { problems }) => {
                 assert!(!problems.is_empty() && !raw.names_all_resolve());
             }
+            Err(ConfigError::Syntax { .. })
+                if raw.names_all_resolve() && raw.has_two_token_sources() => {}
             Err(other) => return Err(CaseError::Config(other)),
         }
         Ok::<(), CaseError>(())

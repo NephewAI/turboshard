@@ -10,6 +10,8 @@ mod resolve;
 
 pub use capability::action::ActionRef;
 pub use capability::definition::CapabilityDefinition;
+pub use capability::hook_output::{HookOutput, HookOutputError};
+pub use capability::plan_hook::PlanHook;
 pub use capability::step::{
     ControlAction, ControlStep, ParallelStep, ScalarText, SetupStep,
     StepAction, WaitAllMarker, WaitedIds, WorkStep,

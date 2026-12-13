@@ -14,6 +14,7 @@ use turboshard_plan::{
 };
 
 use crate::capability::definition::CapabilityDefinition;
+use crate::capability::plan_hook::PlanHook;
 use crate::model::non_empty::{NonEmpty, PoolNames};
 use crate::model::overlay::TaskOverlay;
 use crate::model::pool::PoolConfig;
@@ -57,6 +58,12 @@ pub struct RawConfig {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub before_tasks: Vec<CapName>,
+    /// The hooks that `plan` runs while it hashes, keyed by hook name; each is
+    /// a list of workflow steps whose `GITHUB_OUTPUT` writes decide or pass on
+    /// values.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
+    pub plan_hooks: BTreeMap<CapName, PlanHook>,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,

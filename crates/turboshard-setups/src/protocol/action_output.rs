@@ -4,7 +4,8 @@ use bolero_generator::TypeGenerator;
 
 /// # Action Output
 ///
-/// One of the outputs that `action.yml` declares for the action.
+/// One of the outputs that `action.yml` declares for the action, other than
+/// the [`StopOutput`]s.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub enum ActionOutput {
     /// One matrix per job group, as a JSON object.
@@ -26,7 +27,33 @@ pub enum ActionOutput {
     Bin,
 }
 
+/// # Stop Output
+///
+/// An output that `action.yml` declares and that holds why a plan hook stopped
+/// the plan.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
+pub enum StopOutput {
+    /// With a plan hook's `skip`, the reason that the plan holds nothing.
+    Skipped,
+    /// With a plan hook's `defer`, the reason that the run is deferred.
+    Deferred,
+}
+
 impl ActionOutput {
+    /// # Every Action Output
+    ///
+    /// Lists every output of this enum.
+    pub const ALL: [Self; 8] = [
+        Self::Matrices,
+        Self::Counts,
+        Self::Empty,
+        Self::Tasks,
+        Self::Seconds,
+        Self::Left,
+        Self::Failed,
+        Self::Bin,
+    ];
+
     /// # Action Output Name
     ///
     /// Returns the name that `action.yml` declares and that
@@ -42,6 +69,25 @@ impl ActionOutput {
             Self::Left => "left",
             Self::Failed => "failed",
             Self::Bin => "bin",
+        }
+    }
+}
+
+impl StopOutput {
+    /// # Every Stop Output
+    ///
+    /// Lists every output of this enum.
+    pub const ALL: [Self; 2] = [Self::Skipped, Self::Deferred];
+
+    /// # Stop Output Name
+    ///
+    /// Returns the name that `action.yml` declares and that
+    /// `steps.<id>.outputs` reads.
+    #[must_use]
+    pub const fn output_name(self) -> &'static str {
+        match self {
+            Self::Skipped => "skipped",
+            Self::Deferred => "deferred",
         }
     }
 }

@@ -19,6 +19,8 @@ pub enum NameKind {
     Setup,
     /// A pool defined under `pools`.
     Pool,
+    /// A hook defined under `plan-hooks`.
+    Hook,
 }
 
 impl fmt::Display for NameKind {
@@ -27,6 +29,7 @@ impl fmt::Display for NameKind {
             Self::Capability => "capability",
             Self::Setup => "setup capability",
             Self::Pool => "pool",
+            Self::Hook => "plan hook",
         })
     }
 }
@@ -52,6 +55,10 @@ impl NameKind {
                  `capabilities`"
             ),
             Self::Pool => format!("{guess}Pools: {known}"),
+            Self::Hook => format!(
+                "{guess}Plan hooks: {known}; \
+                 to add `{name}`, define it under `plan-hooks`"
+            ),
         }
     }
 }

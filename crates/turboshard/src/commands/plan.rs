@@ -3,9 +3,11 @@
 
 mod file;
 mod github;
+mod hooks;
 mod observations;
 mod options;
 mod phase_timer;
+mod plan_run;
 mod report;
 mod request;
 pub(super) mod setups;
@@ -13,19 +15,15 @@ mod tag_sites;
 
 use std::io::{self, Write};
 
-use self::file::store_plan_in_cache;
-use self::github::EventFile;
-use self::github::{PlanLookups, hash_and_look_up};
-use self::options::{load_options, pick_profile, read_config};
-use self::phase_timer::PhaseTimer;
-use self::report::PlanReport;
-use self::request::build_request;
+use self::hooks::PlanHooks;
+use self::options::{ReadConfig, read_config};
+use self::plan_run::{PlanOutput, PlanRun};
 pub use self::setups::LocatedCheckErrors;
-use self::tag_sites::TagSites;
 use super::CheckoutWorkspace;
 use super::inputs::PlanInputs;
 use crate::environment::ProcessEnvironment;
 use eyre::WrapErr as _;
+use turboshard_setups::ConditionStatus;
 use turboshard_setups::protocol::RunnerProtocol;
 
 impl PlanInputs {
@@ -47,8 +45,9 @@ impl PlanInputs {
     /// # Run Plan
     ///
     /// Loads the config and graph, hashes tasks, asks the cache and GitHub
-    /// which tasks need to run, and plans the shards. It then writes the action
-    /// outputs, the log report and `plan.json` to the cache.
+    /// which tasks need to run, and plans the shards, while the config's plan
+    /// hooks run beside it. It then writes the action outputs, the log report
+    /// and `plan.json` to the cache, and runs the hooks' post steps.
     pub async fn run_plan<L: Write, F: Write>(
         &self,
         environment: &ProcessEnvironment,
@@ -56,33 +55,26 @@ impl PlanInputs {
         log: &mut impl Write,
     ) -> eyre::Result<()> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
-        let loaded = read_config(self, &workspace, environment)?;
-        let event =
-            EventFile::read_event_file(environment.run.event_path.as_deref());
-        let run = self.scope.unwrap_or(loaded.config.select.run);
-        let staging = workspace.temp.clone();
-        let options = load_options(&loaded, &event, environment, run, staging);
-        let selected = pick_profile(self, &loaded, environment)?;
-        let lookups = PlanLookups::new(&event, &selected.probes, self.defer_to);
-        let hashing =
-            hash_and_look_up(environment, &workspace, &options, &lookups);
-        let (graph, github) = Box::pin(hashing).await?;
-        let observed = github.observe_cache(&graph).await;
-        let workflow = &environment.run;
-        let request =
-            build_request(self, &selected, workflow, &graph.graph, observed)?;
-        let sites = TagSites::new(&workspace.root, &graph.packages);
-        let plan = PhaseTimer::time_work("planned the shards", || {
-            sites.plan_or_blame_tag(&request, environment)
-        })?;
-        PlanReport {
-            plan: &plan,
-            defer_to: self.defer_to,
-        }
-        .log_and_write_outputs(protocol, log)?;
-        let key = environment.run_key();
-        store_plan_in_cache(&graph.cache, &key, &plan).await;
-        Ok(())
+        let ReadConfig { loaded, hooks } =
+            read_config(self, &workspace, environment)?;
+        let started = PlanHooks::start(
+            &hooks,
+            &loaded.config.plan_hooks,
+            environment,
+            self.defer_to,
+        )?;
+        let mut out = PlanOutput { protocol, log };
+        let planned = async {
+            let run =
+                PlanRun::new(self, environment, &workspace, &loaded, &started)?;
+            run.plan_and_write(&mut out).await
+        };
+        let planned = planned.await;
+        let status = planned
+            .as_ref()
+            .map_or(ConditionStatus::Failure, |()| ConditionStatus::Success);
+        started.finish_posts(status).await;
+        planned
     }
 }
 

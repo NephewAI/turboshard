@@ -11,6 +11,7 @@ use super::setups::LocatedCheckErrors;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
+use turboshard_setups::SetupPlan;
 use turboshard_turbo::TurboSettings;
 use turboshard_turbo::{GraphWalk, LoadOptions};
 
@@ -25,13 +26,21 @@ pub(super) fn pick_affected_base(
     from_env.or(config).or(event)
 }
 
+/// The config file and the checked steps of its plan hooks.
+pub(super) struct ReadConfig {
+    /// The config, with its source text.
+    pub(super) loaded: LoadedConfig,
+    /// The plan hooks' steps, checked against the checkout.
+    pub(super) hooks: SetupPlan,
+}
+
 /// Reads the config file and fails early on problems that need no hashing to
 /// see, such as unset variables.
 pub(super) fn read_config(
     inputs: &PlanInputs,
     workspace: &CheckoutWorkspace,
     environment: &ProcessEnvironment,
-) -> eyre::Result<LoadedConfig> {
+) -> eyre::Result<ReadConfig> {
     let name = inputs.config.clone();
     let loaded = LoadedConfig::read_in(&workspace.root, &name)
         .map_err(|error| environment.draw_located(&error))?;
@@ -47,7 +56,9 @@ pub(super) fn read_config(
     );
     LocatedCheckErrors::check_against_checkout(&loaded)
         .map_err(|error| environment.draw_located(&error))?;
-    Ok(loaded)
+    let hooks = LocatedCheckErrors::check_hooks_against_checkout(&loaded)
+        .map_err(|error| environment.draw_located(&error))?;
+    Ok(ReadConfig { loaded, hooks })
 }
 
 /// Selects the profile named by the inputs; an unknown profile fails with the

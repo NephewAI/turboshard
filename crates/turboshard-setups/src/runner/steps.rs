@@ -73,6 +73,7 @@ impl SetupRun {
                 let result = self
                     .perform_step_work(spec, frame, &ready.cx, &ready.label)
                     .await;
+                self.keep_top_level_outputs(frame, &result);
                 SettledStep::from_result(result, ready.tolerate).conclude_step(
                     frame,
                     spec,

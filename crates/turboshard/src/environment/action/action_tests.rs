@@ -13,7 +13,7 @@ use super::DeclaredAction;
 use crate::environment::ProcessEnvironment;
 use crate::environment::captured::CapturedVars;
 use crate::lib_tests::helpers::hosted_step_variables;
-use turboshard_setups::protocol::ActionOutput;
+use turboshard_setups::protocol::{ActionOutput, StopOutput};
 
 #[test]
 fn every_declared_input_is_in_the_inputs_the_binary_reads_and_in_action_yml() {
@@ -37,6 +37,17 @@ fn every_output_is_declared_in_action_yml() {
     let names = PublishedAction::read_action_yml().read_names_under("outputs");
     check!()
         .with_type::<ActionOutput>()
+        .exhaustive()
+        .for_each(|output| {
+            assert!(names.iter().any(|name| name == output.output_name()));
+        });
+}
+
+#[test]
+fn every_stop_output_is_declared_in_action_yml() {
+    let names = PublishedAction::read_action_yml().read_names_under("outputs");
+    check!()
+        .with_type::<StopOutput>()
         .exhaustive()
         .for_each(|output| {
             assert!(names.iter().any(|name| name == output.output_name()));

@@ -5,6 +5,7 @@ mod faults;
 mod fleets;
 pub(crate) mod helpers;
 mod history;
+mod hooks;
 mod outputs;
 mod overlays;
 mod pools;

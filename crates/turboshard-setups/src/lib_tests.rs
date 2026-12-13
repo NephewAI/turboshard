@@ -12,6 +12,7 @@ mod local;
 mod logs;
 mod metadata;
 mod order;
+mod outputs;
 mod posts;
 mod protocol;
 mod remote;

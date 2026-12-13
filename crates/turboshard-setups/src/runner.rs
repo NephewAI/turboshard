@@ -20,6 +20,7 @@ mod shared;
 pub(crate) mod shell;
 pub(crate) mod spec;
 mod steps;
+mod top_outputs;
 mod uses;
 
 use std::collections::BTreeMap;

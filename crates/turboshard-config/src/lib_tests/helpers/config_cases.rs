@@ -26,6 +26,29 @@ impl RawConfig {
         used.all(|name| capabilities.capability_kind(name).is_some())
             && setups
             && self.profiles_name_pools()
+            && self.token_hooks_exist()
+    }
+
+    /// Returns the `token-from` references of the pools.
+    fn token_sources(&self) -> impl Iterator<Item = &crate::RunnerCapacity> {
+        self.pools
+            .values()
+            .filter_map(|pool| pool.capacity.as_ref())
+    }
+
+    /// Returns whether every `token-from` names a defined hook.
+    fn token_hooks_exist(&self) -> bool {
+        self.token_sources()
+            .filter_map(|capacity| capacity.token_from.as_ref())
+            .all(|from| self.plan_hooks.contains_key(&from.hook))
+    }
+
+    /// Returns whether a pool's capacity has both `token-env` and
+    /// `token-from`.
+    pub(crate) fn has_two_token_sources(&self) -> bool {
+        self.token_sources().any(|capacity| {
+            capacity.token_env.is_some() && capacity.token_from.is_some()
+        })
     }
 
     /// Returns whether every profile entry is a defined pool.
@@ -157,6 +180,7 @@ pub(crate) fn build_base_config() -> Value {
             "a": { "runs-on": "x", "capacity": { "runner-group": "g" } }
         },
         "profiles": { "p": ["a"] },
+        "plan-hooks": { "h": { "steps": [{ "run": "x" }] } },
         "capabilities": {
             "c": { "steps": [{ "uses": "$/x" }] },
             "s": { "steps": [{ "run": "echo" }] }

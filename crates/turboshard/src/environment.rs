@@ -14,6 +14,7 @@ mod no_color;
 mod process;
 mod runner_files;
 mod secret;
+mod setup_contexts;
 
 use std::ffi::OsString;
 use std::path::PathBuf;

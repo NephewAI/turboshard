@@ -1,0 +1,114 @@
+//! The plan hooks: workflow steps that `plan` runs while it hashes, and what
+//! their outputs decide.
+
+mod answer;
+mod decisions;
+mod error;
+mod hooked;
+mod plan_stop;
+mod settle;
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
+use eyre::WrapErr as _;
+use futures::FutureExt as _;
+use futures::future::{BoxFuture, Shared};
+use secrecy::SecretString;
+use serde_json::Value;
+use turboshard_config::{HookOutput, PlanHook};
+use turboshard_plan::{CapName, RunId};
+use turboshard_setups::protocol::EntryName;
+use turboshard_setups::{
+    ConditionStatus, PostResult, RunningSetups, SetupPlan,
+};
+
+pub(super) use self::answer::{DeferTarget, HookAnswer};
+use self::error::HookError;
+pub(super) use self::hooked::Hooked;
+use crate::environment::ProcessEnvironment;
+
+/// The answer of every hook, which every clone of the future shares.
+type SharedAnswer =
+    Shared<BoxFuture<'static, Result<Arc<HookAnswer>, Arc<HookError>>>>;
+
+/// # Plan Hooks
+///
+/// The hooks of a plan while they run. They start with the plan and run at the
+/// same time as the hashing and the GitHub reads; the plan waits for them only
+/// where it needs an answer.
+pub(super) struct PlanHooks {
+    /// The running hooks, as the setups engine runs them.
+    running: RunningSetups,
+    /// What every hook decided, once all of them have finished.
+    answer: SharedAnswer,
+}
+
+impl PlanHooks {
+    /// Starts every hook of the plan. `input` is the run of the `defer-to`
+    /// input, which the hooks' own `defer-to` must agree with.
+    pub(super) fn start(
+        plan: &SetupPlan,
+        hooks: &BTreeMap<CapName, PlanHook>,
+        environment: &ProcessEnvironment,
+        input: Option<RunId>,
+    ) -> eyre::Result<Self> {
+        let bare = environment
+            .build_plain_contexts(Value::Null)
+            .wrap_err("couldn't make the plan hooks' contexts")?;
+        let contexts = environment.attach_github(bare.clone());
+        let contexts = contexts.unwrap_or_else(|error| {
+            tracing::warn!("no token or action downloads for hooks: {error}");
+            bare
+        });
+        let names: BTreeSet<CapName> = hooks.keys().cloned().collect();
+        let none = BTreeSet::new();
+        let running =
+            RunningSetups::start_needed(plan, &names, &none, contexts);
+        let answer = Self::settle_answer(running.clone(), names, input);
+        Ok(Self {
+            running,
+            answer: answer.boxed().shared(),
+        })
+    }
+
+    /// Waits for every hook and gives what they decided.
+    pub(super) async fn read_answer(
+        &self,
+    ) -> Result<Arc<HookAnswer>, Arc<HookError>> {
+        self.answer.clone().await
+    }
+
+    /// Waits for the hook that `from` names and gives the output as a secret,
+    /// or `None`, with a warning, when the hook failed or wrote no such
+    /// output.
+    pub(super) async fn read_secret_output(
+        &self,
+        from: &HookOutput,
+    ) -> Option<SecretString> {
+        let hook = BTreeSet::from([from.hook.clone()]);
+        let written = self.running.wait_for_outputs(&hook).await;
+        let written = written
+            .inspect_err(|error| tracing::warn!(%error, "no hook output"))
+            .ok()?;
+        let name = EntryName::from(from.output.as_str());
+        let found = written.get(&name).filter(|value| !value.is_empty());
+        if found.is_none() {
+            tracing::warn!("no `{from}` from the plan hook; the run's token");
+        }
+        found.map(|value| SecretString::from(value.clone()))
+    }
+
+    /// Runs the hooks' post steps, once the hooks have finished, and warns
+    /// about each that failed.
+    pub(super) async fn finish_posts(&self, status: ConditionStatus) {
+        let posts = self.running.finish_posts(status).await;
+        let failed = posts.iter().filter_map(|post| match &post.result {
+            PostResult::Failed(reason) => Some((&post.capability, reason)),
+            PostResult::Succeeded | PostResult::Skipped => None,
+        });
+        failed.for_each(|(hook, reason)| {
+            tracing::warn!("post step of plan hook `{hook}` failed: {reason}");
+        });
+    }
+}

@@ -17,7 +17,24 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
 
 /// Changes to the valid base config, each given as a JSON pointer and the JSON
 /// text to put there.
-const EDITS: [(&str, &str); 13] = [
+const EDITS: [(&str, &str); 18] = [
+    (
+        "/plan-hooks/h",
+        r#"{ "steps": [{ "run": "x" }], "post": [{ "run": "y" }] }"#,
+    ),
+    ("/plan-hooks/h", r#"{ "steps": [] }"#),
+    (
+        "/plan-hooks/h",
+        r#"{ "steps": [{ "run": "x" }], "after": ["s"] }"#,
+    ),
+    (
+        "/pools/a/capacity",
+        r#"{ "runner-group": "g", "token-from": "h.t" }"#,
+    ),
+    (
+        "/pools/a/capacity",
+        r#"{ "runner-group": "g", "token-from": "h" }"#,
+    ),
     (
         "/capabilities/c",
         r#"{ "steps": [{ "uses": "actions/cache@v4" }] }"#,

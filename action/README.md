@@ -75,6 +75,10 @@ jobs:
 | `tasks`    | The planned task count                                                                                                         |
 | `seconds`  | The planned seconds                                                                                                            |
 | `left`     | With `defer-to`, the matrices to run if the other run fails; each entry lists every task its shard runs, dependencies included |
+| `skipped`  | With a plan hook's `skip`, the reason; the plan holds nothing                                                                  |
+| `deferred` | With a plan hook's `defer`, the reason; the plan holds nothing                                                                 |
+
+Keys that a plan hook writes besides its decisions are outputs too; see Plan hooks.
 
 ### run
 
@@ -169,6 +173,39 @@ capabilities:
 A listed capability is an ordinary setup with the same steps, `after:` order, `post:` steps and summary, and every setup still starts when the shard starts. `run` does not start turbo's run, with its hashing, cache lookups and task spawning, until every listed setup that the shard runs is ready. Their `GITHUB_ENV` and `GITHUB_PATH` writes then reach turbo's own environment and every task, whether or not the task has a `needs:` tag for them. If one fails, turbo never starts, the shard fails as a failed setup does, and the post steps still run.
 
 Each entry must be a capability with `steps`; any other name fails when the config loads. The planner adds the listed setups to every shard whose pool lacks them, and counts their time before all of the shard's work, since no task overlaps them.
+
+## Plan hooks
+
+Merge-queue, run-ahead and stack logic is yours. A plan hook is a list of workflow steps, with the same `run`, `uses`, `if`, `id`, expressions, `post` and failure handling as a setup, that `plan` starts at once and runs beside its hashing and GitHub reads. Hooks run at the same time as each other too; a step can read `steps.<id>.outputs` of another hook's step, and then waits for it.
+
+```yaml
+plan-hooks:
+  queue:
+    steps:
+      - uses: actions/create-github-app-token@<sha>
+        id: token
+        with: { app-id: "${{ vars.APP_ID }}", private-key: "${{ secrets.APP_KEY }}" }
+      - run: ./.github/turboshard/queue.sh # writes skip=<why> when the queue already covers this run
+        env: { GH_TOKEN: "${{ steps.token.outputs.token }}" }
+pools:
+  box:
+    capacity: { runner-group: trx, token-from: queue.token } # the probe waits for the hook
+```
+
+**A hook's outputs** are what its steps write to `GITHUB_OUTPUT`: the union over its top-level steps, a later write winning. The plan's hook outputs are the union over hooks in name order, a later hook winning. Names compare without regard to case. These keys decide, and an empty value counts as unset:
+
+| Key              | Does                                                                                                                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fail=<reason>`  | Fails the plan with the reason, exit 1; beats every other key                                                                                                                                |
+| `skip=<reason>`  | Plans nothing: `matrices` and `counts` are `{}`, `empty` is `true`, and `skipped` holds the reason                                                                                           |
+| `defer=<reason>` | The same, with the reason in `deferred`; the run is left to be deferred                                                                                                                      |
+| `defer-to=<run>` | As the `defer-to` input, but the plan waits for that run's stored plan: it reads the cache every 0.5 s for up to 2 minutes, then plans without it. It must equal the input when both are set |
+
+Every other key passes through as an output of the plan step, unless it is named like one of the plan's own outputs, which fails the plan. GitHub documents that an output missing from `action.yml` can still be set and used, so read a pass-through key as `steps.<plan step id>.outputs.<key>`, and forward it with a job `outputs:` entry as usual.
+
+`plan` waits for the hooks only where it needs them: before it plans and writes its outputs, and, for `token-from` and `defer-to`, in the probe or the lookup that uses them. When a hook says `skip` or `defer`, the plan ends without waiting for the cache check. A failed hook step fails the plan; hook `post` steps run at the end of the plan whatever its result. Each hook's duration is logged as `ran plan hook <name>`.
+
+`token-from: <hook>.<output>` in a pool's `capacity` takes the probe token from a hook output instead of `token-env` or `github-token`; naming both `token-from` and `token-env` fails when the config loads, as does a hook that is not defined. Step ids are unique across the hooks, and are separate from the setups' ids.
 
 ## Failures
 

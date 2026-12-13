@@ -6,6 +6,7 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{EnvVar, Label, NoStrays, RunnerReserve};
 
+use crate::capability::hook_output::HookOutput;
 use crate::capability::must_be_true::MustBeTrue;
 
 /// # Capacity Probe Kind
@@ -69,9 +70,14 @@ pub struct RunnerCapacity {
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub labels: Vec<Label>,
     /// The environment variable that holds the probe's GitHub token; `None`
-    /// means `github-token`.
+    /// means `github-token`, unless `token-from` is set.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token_env: Option<EnvVar>,
+    /// The plan hook output, as `<hook>.<output>`, that holds the probe's
+    /// GitHub token; the probe waits for that hook. `None` means the token
+    /// that `token-env` or `github-token` gives. It excludes `token-env`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token_from: Option<HookOutput>,
     /// The number of free runners the planner leaves unclaimed.
     #[serde(default)]
     pub reserve: RunnerReserve,

@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use super::config_place::find_error_place;
+use super::config_place::{SetupSection, find_error_place};
 use miette::{Diagnostic, NamedSource, SourceSpan};
 use turboshard_config::LoadedConfig;
 use turboshard_setups::{CheckError, CheckErrors};
@@ -37,14 +37,15 @@ pub struct LocatedCheckErrors {
 }
 
 impl LocatedCheckErrors {
-    /// Places each problem at its capability in the config file.
+    /// Places each problem at its setup in the config file.
     pub(super) fn from_config_errors(
         loaded: &LoadedConfig,
         errors: CheckErrors,
+        section: SetupSection,
     ) -> Self {
         let place = |error: CheckError| LocatedCheckError {
             src: loaded.source.to_named_source(),
-            at: find_error_place(loaded, &error),
+            at: find_error_place(loaded, &error, section),
             error,
         };
         Self {

@@ -2,6 +2,7 @@
 //! with the jobs that other runs of the workflow have queued.
 
 use std::collections::BTreeMap;
+use std::future::Future;
 
 use futures::future::join;
 use jiff::{SignedDuration, Timestamp};
@@ -34,12 +35,13 @@ pub(super) struct FleetSurvey {
 impl FleetSurvey {
     /// Probes every fleet and reads the queued jobs at the same time.
     pub(super) async fn ask_github(
-        fleets: impl IntoIterator<Item = (PoolName, RunnerFleet)> + Send,
+        fleets: impl Future<Output = Vec<(PoolName, RunnerFleet)>> + Send,
         probes: &[FleetProbe<'_>],
         run: RunId,
         hub: &WorkflowHub,
     ) -> Self {
         let probing = async {
+            let fleets = fleets.await;
             let timer = PhaseTimer::new();
             let answers = hub.client.probe_fleets(fleets).await;
             timer.log_phase(format_args!("probed {} fleets", answers.len()));

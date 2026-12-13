@@ -8,6 +8,8 @@ use crate::error::{NameKind, UnknownNameError};
 use crate::model::RawConfig;
 use crate::resolve::source::{ConfigSource, KeyPath};
 
+mod token_hooks;
+
 /// Checks the config's names against its definitions and collects every unknown
 /// one.
 pub(super) struct NameResolver<'a> {
@@ -38,6 +40,7 @@ impl<'a> NameResolver<'a> {
         self.check_pools(&root.with_key("pools"));
         self.check_profiles(&root.with_key("profiles"));
         self.check_before_tasks(&root.with_key("before-tasks"));
+        self.check_token_hooks(&root.with_key("pools"));
     }
 
     /// Checks that every `before-tasks` entry names a setup capability.
