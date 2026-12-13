@@ -8,12 +8,8 @@ use std::time::{Duration, Instant};
 use super::helpers::plan_workspaces::{
     FREE, FleetPlace, PlanCase, PlanSetup, Queue, Reply, SINGLE,
 };
-use crate::commands::commands_tests::helpers::run_case_on_runtime;
 
 const PLANNED: &[&str] = &["p0#build", "p0#test"];
-
-/// How long after the plan starts that the plan to defer to is stored.
-const LATE: Duration = Duration::from_millis(1200);
 
 /// Gives the script that appends each `key=value` line to `GITHUB_OUTPUT`.
 fn writes(lines: &[&str]) -> String {
@@ -29,13 +25,6 @@ fn write_hook(case: &PlanCase, script: &str) {
 /// Writes a config with one hook for each name and script.
 fn write_hooks(case: &PlanCase, hooks: &[(&str, &str)]) {
     case.write_config(&hooks_config(hooks));
-}
-
-/// Writes a config whose `queue` hook runs `script`, with `seconds` as its
-/// `defer-wait-seconds`.
-fn write_waiting_hook(case: &PlanCase, seconds: u64, script: &str) {
-    let config = hooks_config(&[("queue", script)]);
-    case.write_config(&format!("defer-wait-seconds: {seconds}\n{config}"));
 }
 
 /// Gives the `plan-hooks` text with one hook for each name and script.
@@ -216,24 +205,13 @@ fn hooks_run_at_the_same_time_as_each_other() {
 }
 
 #[test]
-fn a_hook_names_the_run_to_defer_to_and_the_plan_waits_for_its_stored_plan() {
+fn a_hook_names_the_run_to_defer_to_and_the_plan_leaves_out_its_tasks() {
     let case = PlanCase::open(&SINGLE);
     let earlier = case.plan(&PlanSetup::for_run(4001));
+    case.store_plan(4005, &earlier.file);
     case.serve_run(4005);
-    write_waiting_hook(&case, 10, &writes(&["defer-to=4005"]));
-    let started = Instant::now();
-    let second = std::thread::scope(|scope| {
-        scope.spawn(|| {
-            run_case_on_runtime(async {
-                let never = std::future::pending::<()>();
-                tokio::time::timeout(LATE, never).await.ok()
-            })
-            .expect("a runtime");
-            case.store_plan(4005, &earlier.file);
-        });
-        case.plan(&PlanSetup::for_run(4002))
-    });
-    assert!(started.elapsed() >= LATE);
+    write_hook(&case, &writes(&["defer-to=4005"]));
+    let second = case.plan(&PlanSetup::for_run(4002));
     assert_eq!(second.deferred_ids(), PLANNED);
     assert!(second.planned_ids().is_empty());
     assert_eq!(second.matrix_ids("left"), PLANNED);
@@ -384,7 +362,7 @@ fn a_post_step_that_fails_only_warns() {
 }
 
 #[rstest]
-#[case::no_plan_ever_comes(None)]
+#[case::no_plan_is_stored(None)]
 #[case::the_stored_plan_is_no_plan(Some("not a plan"))]
 fn a_run_a_hook_defers_to_that_stores_no_usable_plan_leaves_nothing_out(
     #[case] stored: Option<&str>,
@@ -394,14 +372,14 @@ fn a_run_a_hook_defers_to_that_stores_no_usable_plan_leaves_nothing_out(
     if let Some(text) = stored {
         case.store_plan(4005, &text);
     }
-    write_waiting_hook(&case, 1, &writes(&["defer-to=4005"]));
+    write_hook(&case, &writes(&["defer-to=4005"]));
     let outcome = case.plan(&PlanSetup::for_run(4002));
     assert!(outcome.deferred_ids().is_empty());
     assert_eq!(outcome.planned_ids(), PLANNED);
 }
 
 #[test]
-fn a_plan_stored_after_the_plan_is_not_waited_for_by_default() {
+fn a_plan_stored_after_the_read_is_not_used() {
     let case = PlanCase::open(&SINGLE);
     let earlier = case.plan(&PlanSetup::for_run(4001));
     case.serve_run(4005);

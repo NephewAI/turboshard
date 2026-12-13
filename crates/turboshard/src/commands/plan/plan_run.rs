@@ -3,7 +3,6 @@
 
 use std::io::Write;
 use std::sync::Arc;
-use std::time::Duration;
 
 use super::file::store_plan_in_cache;
 use super::github::{EventFile, PlanLookups, hash_and_look_up};
@@ -52,8 +51,6 @@ pub(super) struct PlanRun<'a> {
     selected: SelectedProfile<'a>,
     /// The hooks, which are already running.
     hooks: &'a PlanHooks,
-    /// The config's `defer-wait-seconds`.
-    defer_wait: Duration,
 }
 
 impl<'a> PlanRun<'a> {
@@ -78,7 +75,6 @@ impl<'a> PlanRun<'a> {
             selected: pick_profile(inputs, loaded, environment)?,
             event,
             hooks,
-            defer_wait: loaded.config.defer_wait_seconds,
         })
     }
 
@@ -102,12 +98,8 @@ impl<'a> PlanRun<'a> {
     /// Hashes the graph while GitHub and the cache are asked, then asks the
     /// cache about the hashes.
     async fn observe(&self) -> eyre::Result<Observed> {
-        let lookups = PlanLookups::new(
-            &self.event,
-            &self.selected.probes,
-            self.hooks,
-            self.defer_wait,
-        );
+        let lookups =
+            PlanLookups::new(&self.event, &self.selected.probes, self.hooks);
         let looking = hash_and_look_up(
             self.environment,
             self.workspace,
@@ -141,7 +133,7 @@ impl<'a> PlanRun<'a> {
         })?;
         PlanReport {
             plan: &plan,
-            defer_to: answer.defer_to.run(),
+            defer_to: answer.defer_to,
         }
         .log_and_write_outputs(out.protocol, out.log)?;
         answer.write_passed(out.protocol)?;

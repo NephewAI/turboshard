@@ -4,7 +4,7 @@ use turboshard_plan::OtherPlan;
 
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
-use crate::commands::plan::hooks::{DeferTarget, PlanHooks};
+use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use turboshard_turbo::RemoteCache;
 
@@ -17,20 +17,12 @@ pub(super) async fn find_deferred(
     cache: Option<&RemoteCache>,
     hooks: &PlanHooks,
 ) -> Option<OtherPlan> {
-    let target = hooks.read_answer().await.ok()?.defer_to;
-    let run = target.run()?;
+    let run = hooks.read_answer().await.ok()?.defer_to?;
     let Some((hub, cache)) = hub.zip(cache) else {
         tracing::warn!("defer-to needs GitHub and the cache; nothing deferred");
         return None;
     };
-    let reading = async {
-        let polls = !hub.defer_wait.is_zero();
-        if polls && matches!(target, DeferTarget::Hook(_)) {
-            hub.wait_for_plan_of(run, cache).await
-        } else {
-            hub.plan_of(run, cache).await
-        }
-    };
+    let reading = hub.plan_of(run, cache);
     let read = PhaseTimer::time_future("read the plan to defer to", reading);
     let StoredPlan { tasks, .. } = read.await?;
     let runs = tasks

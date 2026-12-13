@@ -6,9 +6,7 @@ use std::sync::Arc;
 use rstest::rstest;
 
 use super::{Hooked, PendingAnswer};
-use crate::commands::plan::hooks::answer::{
-    DeferTarget, HookAnswer, HookVerdict,
-};
+use crate::commands::plan::hooks::answer::{HookAnswer, HookVerdict};
 use crate::commands::plan::hooks::error::HookError;
 use crate::commands::plan::hooks::plan_stop::PlanStop;
 
@@ -36,12 +34,12 @@ fn answer_after(turns: usize, ends: Ends) -> PendingAnswer {
         match ends {
             Ends::Proceeds => Ok(Arc::new(HookAnswer {
                 verdict: HookVerdict::Proceed,
-                defer_to: DeferTarget::Nobody,
+                defer_to: None,
                 passed: BTreeMap::new(),
             })),
             Ends::Stops => Ok(Arc::new(HookAnswer {
                 verdict: HookVerdict::Stop(PlanStop::Skip(String::from("x"))),
-                defer_to: DeferTarget::Nobody,
+                defer_to: None,
                 passed: BTreeMap::new(),
             })),
             Ends::Fails => Err(Arc::new(HookError::Failed(String::from("no")))),

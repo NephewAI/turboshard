@@ -6,7 +6,7 @@ use bolero::{TypeGenerator, check};
 use turboshard_plan::RunId;
 use turboshard_setups::protocol::{ActionOutput, EntryName, StopOutput};
 
-use super::{DeferTarget, HookAnswer, HookVerdict};
+use super::{HookAnswer, HookVerdict};
 use crate::commands::plan::hooks::error::HookError;
 use crate::commands::plan::hooks::plan_stop::PlanStop;
 
@@ -38,7 +38,7 @@ enum Expected {
     Failed(String),
     NotARunId,
     Conflict,
-    Answer(HookVerdict, DeferTarget),
+    Answer(HookVerdict, Option<RunId>),
 }
 
 /// Keeps a decision that is set and not empty.
@@ -84,12 +84,7 @@ impl Written {
         } else if hook.zip(input).is_some_and(|(hook, input)| hook != input) {
             Expected::Conflict
         } else {
-            let target = match (hook, input) {
-                (Some(run), _) => DeferTarget::Hook(run),
-                (None, Some(run)) => DeferTarget::Input(run),
-                (None, None) => DeferTarget::Nobody,
-            };
-            Expected::Answer(self.verdict(), target)
+            Expected::Answer(self.verdict(), hook.or(input))
         }
     }
 

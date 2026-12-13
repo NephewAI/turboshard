@@ -1,15 +1,13 @@
 //! The raw config as deserialized from the file, before any names are resolved.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, ValueGenerator as _, produce};
+use bolero_generator::{TypeGenerator, produce};
 use indexmap::IndexMap;
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
-use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
     ProfileName, UnitRules, WeightRules,
@@ -35,7 +33,6 @@ use pkl_schema_shape::PklSchemaShape;
 ///
 /// The config file exactly as the user wrote it, before names are resolved.
 /// Loading turns it into a resolved config that the planner reads.
-#[serde_as]
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
@@ -67,12 +64,6 @@ pub struct RawConfig {
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=2))]
     pub plan_hooks: BTreeMap<CapName, PlanHook>,
-    /// How many whole seconds `plan` polls the cache for the stored plan of
-    /// the run a plan hook deferred to; zero, the default, reads it once.
-    #[serde(default, skip_serializing_if = "Duration::is_zero")]
-    #[serde_as(as = "DurationSeconds")]
-    #[generator((0..3_600u64).map_gen(Duration::from_secs))]
-    pub defer_wait_seconds: Duration,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,

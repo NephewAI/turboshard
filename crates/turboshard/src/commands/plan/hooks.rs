@@ -22,7 +22,7 @@ use turboshard_setups::{
     ConditionStatus, PostResult, RunningSetups, SetupPlan,
 };
 
-pub(super) use self::answer::{DeferTarget, HookAnswer};
+pub(super) use self::answer::HookAnswer;
 use self::error::HookError;
 pub(super) use self::hooked::Hooked;
 use self::hooked::PendingAnswer;
