@@ -1,10 +1,6 @@
 //! The lookups that find the stored plan of a recent run or of the run to defer
 //! to.
 
-use std::time::Duration;
-
-use tokio::time::timeout;
-
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
 use crate::github::recent::RunRef;
@@ -19,22 +15,14 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
     pub(in crate::commands::plan) plan: StoredPlan,
 }
 
-/// The longest time the recent-plan lookup may take, counting the run list and
-/// the plan read together.
-const RECENT: Duration = Duration::from_secs(2);
-
 impl WorkflowHub {
     /// Finds the newest recent run whose plan the cache holds, and logs a
-    /// warning when none is found or time runs out.
+    /// warning when none is found.
     pub(in crate::commands::plan) async fn recent_plan(
         &self,
         cache: &RemoteCache,
     ) -> Option<FoundRecentPlan> {
-        let found = timeout(RECENT, self.first_plan(cache)).await;
-        let found = found.unwrap_or_else(|_| {
-            tracing::warn!("the recent-plan lookup ran out of time");
-            None
-        });
+        let found = self.first_plan(cache).await;
         if found.is_none() {
             tracing::warn!(
                 "no recent plan found; tasks weigh by fallbacks until stored"
@@ -74,7 +62,7 @@ impl WorkflowHub {
         other: turboshard_plan::RunId,
         cache: &RemoteCache,
     ) -> Option<StoredPlan> {
-        let run = self.client.workflow_run(other, RECENT).await;
+        let run = self.client.workflow_run(other).await;
         let run = run
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't read the run to defer to");

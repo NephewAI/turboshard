@@ -1,15 +1,12 @@
-//! The probes of fixed runner fleets, which ask every fleet at once and give
-//! each its own deadline.
-
-use std::collections::BTreeMap;
-use std::time::Duration;
+//! The probes of fixed runner fleets, which ask every fleet at once and wait
+//! for every answer.
 
 use futures::TryFutureExt;
 use futures::future::{join_all, ready};
 use secrecy::{ExposeSecret as _, SecretString};
+use std::collections::BTreeMap;
 use turboshard_plan::ProbeResult;
 
-use super::deadline::run_with_deadline;
 use super::{GitHubClient, GitHubError};
 
 /// # Fleet Source
@@ -40,13 +37,12 @@ pub struct RunnerFleet {
 impl GitHubClient {
     /// # Probe Runner Fleets
     ///
-    /// Lists the runners of every fleet concurrently, each under its own
-    /// `deadline`. A fleet whose probe fails or times out reports a failure
-    /// result instead of failing the whole call.
+    /// Lists the runners of every fleet concurrently and waits for every
+    /// answer. A fleet whose probe fails reports a failure result instead of
+    /// failing the whole call.
     pub async fn probe_fleets<K: Ord + Send>(
         &self,
         fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
-        deadline: Duration,
     ) -> BTreeMap<K, ProbeResult> {
         let (signed, _) = fleets.into_iter().fold(
             (Vec::new(), Vec::new()),
@@ -58,7 +54,7 @@ impl GitHubClient {
         );
         let probes =
             signed.into_iter().map(|(key, fleet, github)| async move {
-                (key, Self::probe_fleet(github, &fleet, deadline).await)
+                (key, Self::probe_fleet(github, &fleet).await)
             });
         join_all(probes).await.into_iter().collect()
     }
@@ -92,26 +88,21 @@ impl GitHubClient {
         )
     }
 
-    /// Lists one fleet's runners under the deadline. A failure is logged and
-    /// counts as no free runners.
+    /// Lists one fleet's runners. A failure is logged and counts as no free
+    /// runners.
     async fn probe_fleet(
         github: Result<Self, GitHubError>,
         fleet: &RunnerFleet,
-        deadline: Duration,
     ) -> ProbeResult {
-        let asked = async {
-            ready(github)
-                .and_then(|github| async move {
-                    match &fleet.probe {
-                        FleetSource::RunnerGroup(group) => {
-                            github.runner_group_runners(group).await
-                        }
-                        FleetSource::RepoRunners => github.repo_runners().await,
-                    }
-                })
-                .await
-        };
-        run_with_deadline(deadline, asked).await.map_or_else(
+        let asked = ready(github).and_then(|github| async move {
+            match &fleet.probe {
+                FleetSource::RunnerGroup(group) => {
+                    github.runner_group_runners(group).await
+                }
+                FleetSource::RepoRunners => github.repo_runners().await,
+            }
+        });
+        asked.await.map_or_else(
             |error| {
                 tracing::warn!(%error, "a fleet probe failed, none free");
                 ProbeResult::Unavailable

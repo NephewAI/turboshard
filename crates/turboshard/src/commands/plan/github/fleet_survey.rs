@@ -2,7 +2,6 @@
 //! with the jobs that other runs of the workflow have queued.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
 
 use futures::future::join;
 use jiff::{SignedDuration, Timestamp};
@@ -11,10 +10,8 @@ use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
 use turboshard_plan::{ProbeResult, QueuedJob, RunId};
 
 use super::hub::WorkflowHub;
+use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::github::fleet::RunnerFleet;
-
-/// The longest time one fleet probe may take before it counts as failed.
-const PROBE: Duration = Duration::from_millis(800);
 
 /// How far back the unfinished runs whose queued jobs count were created.
 const QUEUE_WINDOW: SignedDuration = SignedDuration::from_mins(15);
@@ -42,11 +39,14 @@ impl FleetSurvey {
         run: RunId,
         hub: &WorkflowHub,
     ) -> Self {
-        let (answers, queued) = join(
-            hub.client.probe_fleets(fleets, PROBE),
-            read_queued_jobs(hub, run, probes),
-        )
-        .await;
+        let probing = async {
+            let timer = PhaseTimer::new();
+            let answers = hub.client.probe_fleets(fleets).await;
+            timer.log_phase(format_args!("probed {} fleets", answers.len()));
+            answers
+        };
+        let (answers, queued) =
+            join(probing, read_queued_jobs(hub, run, probes)).await;
         Self {
             answers: answers.into_iter().filter(|_| queued.is_some()).collect(),
             queued,
@@ -84,7 +84,7 @@ impl FleetSurvey {
 }
 
 /// Lists the jobs that other unfinished runs of the workflow have queued, or
-/// `None` when they cannot be read in time. With no fixed fleet to count, none
+/// `None` when they cannot be read. With no fixed fleet to count, none
 /// are read.
 async fn read_queued_jobs(
     hub: &WorkflowHub,
@@ -96,7 +96,8 @@ async fn read_queued_jobs(
     }
     let since = Timestamp::now().checked_sub(QUEUE_WINDOW).ok()?;
     let read = hub.client.queued_jobs(&hub.workflow, since, run);
-    read.await
+    PhaseTimer::time_future("read the queued jobs", read)
+        .await
         .inspect_err(|error| {
             tracing::warn!(
                 %error,

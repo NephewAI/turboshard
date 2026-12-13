@@ -3,21 +3,13 @@
 
 use std::time::Duration;
 
-use futures::future::BoxFuture;
 use httpmock::Method;
 use rstest::rstest;
 use turboshard_plan::{RunAttempt, RunId};
 use turboshard_setups::{RepoZipball, ZipballSource};
 
-use super::PATIENT;
-use crate::github::{GitHubClient, GitHubError};
+use crate::github::GitHubError;
 use crate::lib_tests::helpers::mock_github::{self, MockGithub};
-
-/// What a call that takes a deadline gives back, whose answer does not matter.
-type CallFuture = BoxFuture<'static, Result<(), GitHubError>>;
-
-/// A call that takes a deadline.
-type Call = fn(GitHubClient, Duration) -> CallFuture;
 
 /// The run that the server knows.
 const RUN: RunId = RunId(30_433_642);
@@ -33,7 +25,7 @@ async fn a_run_is_read_with_our_headers() {
     })
     .await;
     let github = case.github_client(mock_github::TOKEN);
-    let found = github.workflow_run(RUN, PATIENT).await.unwrap();
+    let found = github.workflow_run(RUN).await.unwrap();
     assert_eq!((found.id, found.attempt), (RUN, RunAttempt(1)));
 }
 
@@ -58,40 +50,17 @@ async fn a_run_is_cancelled_with_our_headers_even_when_it_is_cancelled(
 }
 
 #[rstest]
-#[case::read(
-    Method::GET,
-    "/actions/runs/1",
-    |github: GitHubClient, deadline: Duration| -> CallFuture {
-        Box::pin(async move {
-            github.workflow_run(RunId(1), deadline).await.map(|_| ())
-        })
-    }
-)]
-#[case::zipball(
-    Method::GET,
-    "/zipball/abc",
-    |github: GitHubClient, deadline: Duration| -> CallFuture {
-        Box::pin(async move {
-            let slug = github.repo.clone();
-            let at = "abc".to_owned();
-            let got = github.download_zipball(&slug, &at, deadline).await;
-            got.map(|_| ())
-        })
-    }
-)]
 #[tokio::test(flavor = "multi_thread")]
-async fn a_call_that_outruns_its_deadline_is_timed_out(
-    #[case] method: Method,
-    #[case] tail: &str,
-    #[case] call: Call,
-) {
+async fn a_zipball_that_outruns_its_deadline_is_timed_out() {
     let case = MockGithub::open_case();
-    let stall = Duration::from_secs(2);
     let deadline = Duration::from_millis(100);
-    let path = case.repo_path(tail);
-    case.serve_slowly(method, &path, stall, mock_github::WORKFLOW_RUN)
+    let path = case.repo_path("/zipball/abc");
+    let stall = Duration::from_secs(2);
+    case.serve_slowly(Method::GET, &path, stall, mock_github::WORKFLOW_RUN)
         .await;
-    let failed = call(case.github_client(mock_github::TOKEN), deadline).await;
+    let github = case.github_client(mock_github::TOKEN);
+    let slug = github.repo.clone();
+    let failed = github.download_zipball(&slug, "abc", deadline).await;
     let late = GitHubError::TimedOut(deadline);
     assert_eq!(failed.unwrap_err().to_string(), late.to_string());
 }
@@ -116,7 +85,7 @@ async fn a_5xx_or_429_is_retried_three_times_and_every_other_4xx_never(
     let path = case.repo_path("/actions/runs/7");
     let refused = case.serve_refusal(Method::GET, &path, status).await;
     let github = case.github_client(mock_github::TOKEN);
-    let answer = github.workflow_run(RunId(7), PATIENT).await;
+    let answer = github.workflow_run(RunId(7)).await;
     assert_eq!(refused.calls_async().await, tries);
     let code = answer.unwrap_err().status_code().map(|code| code.as_u16());
     assert_eq!(code, Some(status));

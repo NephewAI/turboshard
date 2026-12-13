@@ -46,8 +46,8 @@ const THREE_FREE: Reply = Reply::Runners(&[FREE, FREE, FREE]);
 #[case::refused_probe_counts_nothing(
     THREE_FREE, &[Fleet::repository(Own(Reply::Refused), 0)], &[0], 0
 )]
-#[case::slow_probe_is_given_up_on(
-    Reply::Slow, &[Fleet::repository(Run, 0)], &[0], 700
+#[case::slow_probe_is_waited_for(
+    Reply::Slow(&[FREE, FREE, FREE]), &[Fleet::repository(Run, 0)], &[3], 1400
 )]
 fn a_fleet_counts_its_idle_labelled_runners_as_its_token_sees_them(
     #[case] run: Reply,

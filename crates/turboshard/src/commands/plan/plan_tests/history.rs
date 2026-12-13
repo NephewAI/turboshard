@@ -70,11 +70,11 @@ const NEWER: u64 = 3010;
 )]
 #[case::listing_slow(
     |case: &PlanCase, setup: PlanSetup| {
-        case.serve_recent_trouble(Duration::from_millis(2500), 200);
+        case.serve_recent_after(&[STORED], Duration::from_millis(2500));
         setup
     },
-    false,
-    1500
+    true,
+    2400
 )]
 #[case::cache_slow(
     |case: &PlanCase, setup: PlanSetup| {

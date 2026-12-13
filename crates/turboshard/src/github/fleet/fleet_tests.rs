@@ -1,6 +1,4 @@
-//! Probes against a mock: each fleet's token, its failure and its deadline.
-
-use std::time::Duration;
+//! Probes against a mock: each fleet's token, and its failure.
 
 use httpmock::Method;
 use rstest::rstest;
@@ -8,7 +6,6 @@ use secrecy::SecretString;
 use turboshard_plan::ProbeResult;
 
 use super::{FleetSource, RunnerFleet};
-use crate::github::github_tests::PATIENT;
 use crate::lib_tests::helpers::mock_github::{
     self, MockGithub, list_labels, make_list_answer, make_runner_example,
 };
@@ -23,9 +20,6 @@ const GROUPS: &str = "/actions/runner-groups";
 /// The path of the runner listing of the example's first group, below the
 /// organization's path.
 const GROUP_RUNNERS: &str = "/actions/runner-groups/1/runners";
-
-/// A deadline that a stalled probe outruns.
-const SHORT: Duration = Duration::from_millis(100);
 
 /// Builds the source that a fleet lists its runners from.
 type Source = fn() -> FleetSource;
@@ -74,7 +68,7 @@ async fn each_fleet_is_probed_with_its_own_token(#[case] fleets: &[FleetRow]) {
         )
     });
     let github = case.github_client(mock_github::TOKEN);
-    let answers = github.probe_fleets(probes, Duration::from_secs(10)).await;
+    let answers = github.probe_fleets(probes).await;
     for (index, (_, token)) in fleets.iter().enumerate() {
         let named = token.unwrap_or(mock_github::TOKEN);
         let Some(ProbeResult::Runners(found)) = answers.get(&index) else {
@@ -85,46 +79,21 @@ async fn each_fleet_is_probed_with_its_own_token(#[case] fleets: &[FleetRow]) {
 }
 
 #[rstest]
-#[case::repository_refused(REPO, None, ProbeResult::Unavailable)]
-#[case::group_refused(GROUP, None, ProbeResult::Unavailable)]
-#[case::repository_stalled(
-    REPO,
-    Some(Duration::from_secs(2)),
-    ProbeResult::Unavailable
-)]
-#[case::group_stalled(
-    GROUP,
-    Some(Duration::from_secs(2)),
-    ProbeResult::Unavailable
-)]
+#[case::repository_refused(REPO)]
+#[case::group_refused(GROUP)]
 #[tokio::test(flavor = "multi_thread")]
-async fn a_fleet_that_fails_or_outruns_its_deadline_counts_none_free(
-    #[case] source: Source,
-    #[case] stall: Option<Duration>,
-    #[case] expected: ProbeResult,
-) {
+async fn a_fleet_that_fails_counts_none_free(#[case] source: Source) {
     let case = MockGithub::open_case();
-    let runner = make_runner_example(1, "box");
-    let body = make_list_answer("runners", &[runner], 1);
     for path in [case.repo_path(REPO_RUNNERS), case.org_path(GROUPS)] {
-        match stall {
-            Some(wait) => {
-                case.serve_slowly(Method::GET, &path, wait, body.clone())
-                    .await;
-            }
-            None => {
-                case.serve_refusal(Method::GET, &path, 500).await;
-            }
-        }
+        case.serve_refusal(Method::GET, &path, 500).await;
     }
     let fleet = RunnerFleet {
         probe: source(),
         token: None,
     };
-    let deadline = stall.map_or(PATIENT, |_| SHORT);
     let github = case.github_client(mock_github::TOKEN);
-    let mut answers = github.probe_fleets([(0, fleet)], deadline).await;
-    assert_eq!(answers.remove(&0), Some(expected));
+    let mut answers = github.probe_fleets([(0, fleet)]).await;
+    assert_eq!(answers.remove(&0), Some(ProbeResult::Unavailable));
 }
 
 #[rstest]
@@ -162,7 +131,7 @@ async fn fleets_that_share_a_token_list_the_runner_groups_once(
         (index, RunnerFleet { probe, token })
     });
     let github = case.github_client(mock_github::TOKEN);
-    let answers = github.probe_fleets(probes, Duration::from_secs(10)).await;
+    let answers = github.probe_fleets(probes).await;
     assert_eq!(answers.len(), fleets.len());
     for (listing, calls) in listings.iter().zip([1, own_token_listings]) {
         listing.assert_calls_async(calls).await;

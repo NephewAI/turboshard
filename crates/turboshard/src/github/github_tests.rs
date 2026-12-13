@@ -1,7 +1,5 @@
 //! The GitHub client's calls, retries, paging and redirects, against a mock.
 
-use std::time::Duration;
-
 mod calls;
 mod queued;
 mod runners;
@@ -13,6 +11,3 @@ const BUILD_RUNS: &str =
 
 /// The workflow file every case asks about.
 const BUILD_FILE: &str = ".github/workflows/build.yml";
-
-/// A deadline no case comes near.
-pub(crate) const PATIENT: Duration = Duration::from_secs(30);

@@ -3,7 +3,8 @@
 use rstest::rstest;
 
 use super::helpers::plan_workspaces::{
-    CHAIN, PlanCase, PlanSetup, PlanWorkspace, SINGLE,
+    CHAIN, FREE, Fleet, PlanCase, PlanSetup, PlanWorkspace, Reply, SINGLE,
+    Token::Run,
 };
 
 #[rstest]
@@ -53,4 +54,32 @@ fn plan_json_holds_the_plan_and_nothing_of_the_run() {
     ];
     assert_eq!(keys, expected);
     assert!(outcome.log.contains("explain nothing#here"));
+}
+
+#[test]
+fn each_phase_of_a_plan_logs_how_long_it_took() {
+    let case = PlanCase::open(&SINGLE);
+    case.plan(&PlanSetup::for_run(4001));
+    case.serve_run(4001);
+    case.serve_recent(&[4001]);
+    let fleets = [Fleet::repository(Run, 0)];
+    let setup = case
+        .serve_fleets(&Reply::Runners(&[FREE]), &fleets)
+        .with_input("defer-to", "4001");
+    let phases = case.plan(&setup).phases;
+    for start in [
+        "hashed ",
+        "probed ",
+        "read the queued jobs",
+        "looked for the recent plan",
+        "read the plan to defer to",
+        "checked the remote cache",
+        "planned the shards",
+        "wrote the outputs",
+        "stored the plan",
+    ] {
+        let line = phases.lines().find(|line| line.contains(start));
+        let line = line.unwrap_or_else(|| panic!("no `{start}` in {phases}"));
+        assert!(line.trim_end().ends_with(" s"), "{line}");
+    }
 }

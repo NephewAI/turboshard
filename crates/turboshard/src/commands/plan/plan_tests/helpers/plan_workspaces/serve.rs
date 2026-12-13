@@ -29,8 +29,8 @@ pub(crate) const FREE: Runner = Runner {
 pub(crate) enum Reply {
     Runners(&'static [Runner]),
     Refused,
-    /// Answers after the probe gave up.
-    Slow,
+    /// Answers 1.5 s late, after the old probe deadline of 0.8 s.
+    Slow(&'static [Runner]),
 }
 
 /// The unfinished run of the workflow whose jobs a `Queue` lists.
@@ -75,7 +75,9 @@ impl Reply {
                 (200, runners_json(runners), Duration::ZERO)
             }
             Self::Refused => (403, String::new(), Duration::ZERO),
-            Self::Slow => (200, runners_json(&[]), Duration::from_millis(1500)),
+            Self::Slow(runners) => {
+                (200, runners_json(runners), Duration::from_millis(1500))
+            }
         }
     }
 }
@@ -101,13 +103,19 @@ impl Fleet {
 impl PlanCase {
     /// Serves the case's recent push runs, newest first.
     pub(crate) fn serve_recent(&self, runs: &[u64]) {
+        self.serve_recent_after(runs, Duration::ZERO);
+    }
+
+    /// Serves the recent push runs as [`Self::serve_recent`] does, each listing
+    /// answered after `delay`.
+    pub(crate) fn serve_recent_after(&self, runs: &[u64], delay: Duration) {
         let listing = |event: &'static str, listed: Vec<Value>| {
             let body =
                 json!({"total_count": listed.len(), "workflow_runs": listed});
             let path = self.workflows_path();
             MockGithub::serve_route(Method::GET, &path, |when, then| {
                 when.query_param("event", event);
-                then.status(200).body(body.to_string());
+                then.status(200).body(body.to_string()).delay(delay);
             });
         };
         listing("push", runs.iter().map(|id| self.run_json(*id)).collect());

@@ -17,6 +17,7 @@ use turboshard_plan::{PackageName, PlanError, PlanRequest, ShardPlan};
 use turboshard_turbo::{TaskTagLiteral, TurboJsonScope};
 
 use self::tag_refusal::TagRefusal;
+use super::phase_timer::PhaseTimer;
 
 use crate::environment::ProcessEnvironment;
 
@@ -62,8 +63,9 @@ impl<'a> TagSites<'a> {
         request: &PlanRequest,
         environment: &ProcessEnvironment,
     ) -> eyre::Result<ShardPlan> {
-        let planned = tracing::debug_span!("plan_shards")
-            .in_scope(|| request.plan_shards());
+        let planned = PhaseTimer::time_work("planned the shards", || {
+            request.plan_shards()
+        });
         planned.map_err(|error| {
             self.blame_error_on_tag(error)
                 .map_or_else(eyre::Report::new, |refused| {

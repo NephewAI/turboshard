@@ -1,6 +1,7 @@
 //! The function that stores `plan.json`, the planner's plan, in the remote
 //! cache.
 
+use super::phase_timer::PhaseTimer;
 use serde::Serialize;
 use turboshard_turbo::RemoteCache;
 use turboshard_turbo::RunKey;
@@ -12,6 +13,7 @@ pub(super) async fn store_plan_in_cache<Plan: Serialize + Sync>(
     key: &RunKey,
     plan: &Plan,
 ) {
+    let timer = PhaseTimer::new();
     let stored = cache.put_plan(key, plan).await;
     stored
         .inspect_err(|error| tracing::warn!(%error, "couldn't store plan.json"))
@@ -22,4 +24,5 @@ pub(super) async fn store_plan_in_cache<Plan: Serialize + Sync>(
             tracing::warn!(%error, "couldn't finish the remote cache uploads");
         })
         .ok();
+    timer.log_phase("stored the plan");
 }

@@ -6,6 +6,7 @@ mod step_summary;
 
 use std::io::Write;
 
+use super::phase_timer::PhaseTimer;
 use turboshard_plan::{RunId, ShardPlan};
 
 use turboshard_setups::protocol::RunnerProtocol;
@@ -32,8 +33,10 @@ impl PlanReport<'_> {
             .notes
             .iter()
             .for_each(|note| tracing::warn!("{note}"));
-        self.set_protocol_outputs(protocol)?;
-        protocol.append_summary(&self.render_step_summary())?;
-        Ok(())
+        PhaseTimer::time_work("wrote the outputs", || {
+            self.set_protocol_outputs(protocol)?;
+            protocol.append_summary(&self.render_step_summary())?;
+            Ok(())
+        })
     }
 }

@@ -5,6 +5,7 @@ mod file;
 mod github;
 mod observations;
 mod options;
+mod phase_timer;
 mod report;
 mod request;
 pub(super) mod setups;

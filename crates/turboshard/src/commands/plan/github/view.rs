@@ -8,6 +8,7 @@ use tracing::Instrument as _;
 use turboshard_plan::{FreeRunners, OtherPlan, PoolName, RunId};
 
 use super::{EventFile, FoundRecentPlan, WorkflowHub, count_free_runners};
+use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::commands::{CheckoutWorkspace, StoredPlan};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
@@ -62,8 +63,9 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
 ) -> Result<(LoadedGraph, GitHubView), TurboError> {
     let hub = connect_hub(environment, lookups.event);
     let lookup = open_lookup(environment, workspace);
-    let hashing =
+    let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
+    let hashing = PhaseTimer::time_future("hashed the task graph", loading);
     let (graph, recent, free, deferred) = tokio::join!(
         hashing.instrument(tracing::debug_span!("hash_graph")),
         find_recent(hub.as_ref(), lookup.as_ref()),
@@ -121,7 +123,8 @@ async fn find_recent(
         tracing::warn!("no recent plan: GitHub or the cache is missing");
         return None;
     };
-    hub.recent_plan(cache).await
+    let looking = hub.recent_plan(cache);
+    PhaseTimer::time_future("looked for the recent plan", looking).await
 }
 
 /// Reads the tasks and hashes that the run to defer to planned, when
@@ -137,7 +140,9 @@ async fn find_deferred(
         tracing::warn!("defer-to needs GitHub and the cache; nothing deferred");
         return None;
     };
-    let StoredPlan { tasks, .. } = hub.plan_of(run, cache).await?;
+    let reading = hub.plan_of(run, cache);
+    let read = PhaseTimer::time_future("read the plan to defer to", reading);
+    let StoredPlan { tasks, .. } = read.await?;
     let runs = tasks
         .into_iter()
         .filter_map(|task| Some((task.id, task.hash?)))

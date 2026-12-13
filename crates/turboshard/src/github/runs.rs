@@ -1,12 +1,9 @@
 //! The calls that list, read and cancel workflow runs.
 
-use std::time::Duration;
-
 use http::StatusCode;
 use serde::Serialize;
 use turboshard_plan::RunId;
 
-use super::deadline::run_with_deadline;
 use super::paging::{PageQuery, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
@@ -61,19 +58,14 @@ impl GitHubClient {
 
     /// # Get Workflow Run
     ///
-    /// Reads one workflow run in its current attempt, failing when it takes
-    /// longer than `deadline`.
+    /// Reads one workflow run in its current attempt.
     pub async fn workflow_run(
         &self,
         run: RunId,
-        deadline: Duration,
     ) -> Result<WorkflowRun, GitHubError> {
         let path = format!("/repos/{}/actions/runs/{}", self.repo, run.0);
-        let fetch = async {
-            let listed: WireListing = self.octo.get(path, None::<&()>).await?;
-            Ok(WorkflowRun::from(listed))
-        };
-        run_with_deadline(deadline, fetch).await
+        let listed: WireListing = self.octo.get(path, None::<&()>).await?;
+        Ok(WorkflowRun::from(listed))
     }
 
     /// # Cancel Workflow Run

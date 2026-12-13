@@ -11,6 +11,7 @@ use turboshard_plan::{
 
 use super::github::FoundRecentPlan;
 use super::github::GitHubView;
+use super::phase_timer::PhaseTimer;
 use turboshard_turbo::CacheLookup;
 use turboshard_turbo::{LoadedGraph, TaskGraph};
 
@@ -37,7 +38,9 @@ impl GitHubView {
         graph: &LoadedGraph,
     ) -> PlanObservations {
         let hashes = query_hashes(&graph.graph, self.recent.as_ref());
-        let answers = graph.cache.lookup_hashes(&hashes).await;
+        let asking = graph.cache.lookup_hashes(&hashes);
+        let answers =
+            PhaseTimer::time_future("checked the remote cache", asking).await;
         PlanObservations {
             cache: collect_cache_states(&graph.graph, &answers),
             durations: collect_recorded_durations(

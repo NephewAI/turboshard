@@ -220,7 +220,7 @@ impl PlanCase {
         let mut protocol =
             RunnerProtocol::new(Vec::new(), Vec::new(), Vec::new(), Vec::new());
         let mut log = Vec::new();
-        let (planned, annotations) = capture_annotations(|| {
+        let (planned, annotations, trace) = capture_trace(|| {
             let planned =
                 inputs.run_plan(&environment, &mut protocol, &mut log);
             run_case_on_runtime(planned).expect("run the plan")
@@ -230,19 +230,17 @@ impl PlanCase {
                 report,
                 annotations,
             })
-            .map(|()| {
-                let written = String::from_utf8_lossy(&protocol.outputs);
-                PlanOutcome {
-                    id: self.id,
-                    outputs: written
-                        .parse::<EntryFile>()
-                        .expect("parse the outputs")
-                        .latest_values(NameComparison::IgnoreCase),
-                    summary: String::from_utf8_lossy(&protocol.summary)
-                        .into_owned(),
-                    log: String::from_utf8_lossy(&log).into_owned(),
-                    file: self.read_stored_plan(setup.run),
-                }
+            .map(|()| PlanOutcome {
+                id: self.id,
+                outputs: String::from_utf8_lossy(&protocol.outputs)
+                    .parse::<EntryFile>()
+                    .expect("parse the outputs")
+                    .latest_values(NameComparison::IgnoreCase),
+                summary: String::from_utf8_lossy(&protocol.summary)
+                    .into_owned(),
+                log: String::from_utf8_lossy(&log).into_owned(),
+                phases: trace,
+                file: self.read_stored_plan(setup.run),
             })
     }
 
@@ -255,7 +253,7 @@ impl PlanCase {
         let mut protocol =
             RunnerProtocol::new(writer(), writer(), writer(), writer());
         let mut log = writer();
-        let (planned, annotations) = capture_annotations(|| {
+        let (planned, annotations, _) = capture_trace(|| {
             let planned =
                 inputs.run_plan(&environment, &mut protocol, &mut log);
             run_case_on_runtime(planned).expect("run the plan")
@@ -360,18 +358,18 @@ impl PlanCase {
     }
 }
 
-/// Runs `work` and reads the error annotations that it raises, as the run page
-/// receives them.
-fn capture_annotations<T>(work: impl FnOnce() -> T) -> (T, Vec<RunAnnotation>) {
+/// Runs `work` and gives what it logged at info level and above, with the
+/// error annotations in it as the run page receives them.
+fn capture_trace<T>(
+    work: impl FnOnce() -> T,
+) -> (T, Vec<RunAnnotation>, String) {
     let seen = CaptureBuffer::default();
-    let subscriber = LoggingSetup::with_level(LevelFilter::ERROR)
+    let subscriber = LoggingSetup::with_level(LevelFilter::INFO)
         .build_subscriber(seen.clone());
     let done = tracing::subscriber::with_default(subscriber, work);
-    let written = seen.written_text();
-    (
-        done,
-        written.lines().filter_map(read_error_command).collect(),
-    )
+    let trace = seen.written_text();
+    let annotations = trace.lines().filter_map(read_error_command).collect();
+    (done, annotations, trace)
 }
 
 /// Reads the position properties of an `::error` workflow command line.

@@ -13,6 +13,8 @@ pub(crate) struct PlanOutcome {
     pub(crate) outputs: BTreeMap<EntryName, String>,
     pub(crate) summary: String,
     pub(crate) log: String,
+    /// What the plan logged through tracing, one line for each event.
+    pub(crate) phases: String,
     /// The `plan.json` that the cache stored.
     pub(crate) file: Value,
 }
