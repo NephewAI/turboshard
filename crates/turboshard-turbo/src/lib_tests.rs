@@ -4,11 +4,12 @@
 use std::sync::Arc;
 
 use rstest::rstest;
-use turboshard_plan::{CacheForce, TaskKey};
+use turboshard_plan::{CacheForce, EnvVar, Rendered, TaskKey};
 
 use self::helpers::{
     GitClone, NoSetups, PASSING, PackageSpec, SCRIPTLESS, WrittenWorkspace,
-    build_chain, build_fan_in, build_quiet_signals, run_quietly,
+    build_chain, build_fan_in, build_hashed_entry, build_quiet_signals,
+    commit_all, run_quietly,
 };
 use crate::cache::CacheLookup;
 use crate::graph::GraphWalk;
@@ -129,4 +130,62 @@ async fn a_load_runs_nothing_so_persistent_tasks_never_exceed_the_concurrency(
         WrittenWorkspace::write_packages_with(&packages, PERSISTENT_BUILDS);
     let root = written.root_dir();
     written.load_graph(&root, GraphWalk::Shared).await.unwrap();
+}
+
+/// A `turbo.json` whose `build` lets `LEVEL` and `MODE` through to the task.
+const PASSING_ENV: &str = r#"{
+  "tasks": {
+    "build": {
+      "inputs": ["src/**", "package.json"],
+      "outputs": ["out/**"],
+      "passThroughEnv": ["LEVEL", "MODE"]
+    },
+    "test": { "inputs": ["src/**", "package.json"] }
+  }
+}
+"#;
+
+#[rstest]
+#[case::task_overlay(Some("strict"), None, "strict-unset")]
+#[case::shard_env(None, Some("ci"), "unset-ci")]
+#[case::both(Some("strict"), Some("ci"), "strict-ci")]
+#[case::neither(None, None, "unset-unset")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shard_gives_its_tasks_the_env_that_the_matrix_entry_holds(
+    #[case] task_level: Option<&str>,
+    #[case] shard_mode: Option<&str>,
+    #[case] printed: &str,
+) {
+    let written =
+        WrittenWorkspace::write_packages_with(&[PASSING], PASSING_ENV);
+    let manifest = format!(
+        concat!(
+            r#"{{"name":"{}","version":"1.0.0","scripts":{{"build":"#,
+            r#""mkdir -p out && echo ${{LEVEL:-unset}}-${{MODE:-unset}} "#,
+            r#"> out/build.txt"}}}}"#,
+        ),
+        written.name_package(0),
+    );
+    let package = written.root_dir().join("packages/p0/package.json");
+    tokio::fs::write(package, manifest).await.unwrap();
+    commit_all(&written.root_dir());
+    let loaded = written.load_shared_graph().await;
+    let key = written.key_task(0, "build");
+    let mut entry =
+        build_hashed_entry(&loaded.graph, std::slice::from_ref(&key), 1);
+    if let Some(level) = task_level {
+        entry.tasks[0]
+            .env
+            .insert(EnvVar::from("LEVEL"), Rendered::from(level));
+    }
+    if let Some(mode) = shard_mode {
+        entry.env.insert(EnvVar::from("MODE"), Rendered::from(mode));
+    }
+    let clone = GitClone::clone_repository(&written.root_dir());
+    let setups = Arc::new(NoSetups);
+    run_quietly(clone.turbo_root(), &entry, setups, written.shard_options())
+        .await
+        .unwrap();
+    let output = read_task_output(&clone, &key).unwrap();
+    assert_eq!(output.trim(), printed);
 }

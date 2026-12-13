@@ -4,7 +4,8 @@ use rstest::rstest;
 use std::time::{Duration, Instant};
 
 use super::helpers::plan_workspaces::{
-    FREE, Fleet, FleetPlace, PlanCase, PlanSetup, Queue, Reply, Runner, SINGLE,
+    CHAIN, FREE, Fleet, FleetPlace, PlanCase, PlanSetup, Queue, Reply, Runner,
+    SINGLE,
     Token::{Own, Run, Unset},
 };
 
@@ -101,6 +102,52 @@ fn open_full_fleet(on_full: &str) -> PlanCase {
     );
     case.serve_fleet(FleetPlace::Repository, "run-token", &Reply::Refused);
     case
+}
+
+#[test]
+fn a_full_fleet_that_fails_stops_the_plan() {
+    let case = open_full_fleet("fail");
+    let failure = case
+        .attempt_plan(&PlanSetup::for_run(6002))
+        .expect_err("the plan stops");
+    assert!(format!("{:#}", failure.report).contains("full fixed fleet"));
+}
+
+const BOX_AND_OVERFLOW: &str = "\
+tasks: [build, test]
+pools:
+  box:
+    runs-on: x
+    priority: 100
+    cost: 0
+    capacity: { runner-group: Default, reserve: 1, labels: [x] }
+  github:
+    runs-on: ubuntu-latest
+    priority: 10
+    cost: 1
+";
+
+#[rstest]
+#[case::cold_box_with_two_free_runners(THREE_FREE, 2)]
+#[case::offline_box(Reply::Runners(&[OFFLINE, OFFLINE, OFFLINE]), 0)]
+fn shards_beyond_the_free_box_runners_overflow_to_the_github_pool(
+    #[case] runners: Reply,
+    #[case] most_box_shards: usize,
+) {
+    let case = PlanCase::open(&CHAIN);
+    case.write(".github/turboshard.yml", BOX_AND_OVERFLOW);
+    case.serve_queue(&Queue::Jobs(&[]));
+    case.serve_fleet(FleetPlace::Group, "run-token", &runners);
+    let setup = PlanSetup::for_run(6003).with_input("shards", "4");
+    let entries = case.plan(&setup).entries();
+    let shards_on = |pool: &str| {
+        entries
+            .iter()
+            .filter(|e| e.pool.to_string() == pool)
+            .count()
+    };
+    assert!(shards_on("box") <= most_box_shards);
+    assert!(shards_on("github") >= 1);
 }
 
 #[test]

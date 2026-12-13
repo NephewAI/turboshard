@@ -6,5 +6,7 @@ mod fleets;
 pub(crate) mod helpers;
 mod history;
 mod outputs;
+mod overlays;
+mod pools;
 mod properties;
 mod selection;

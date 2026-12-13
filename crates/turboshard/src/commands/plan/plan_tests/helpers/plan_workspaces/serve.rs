@@ -185,7 +185,7 @@ impl PlanCase {
     }
 
     /// Serves the unfinished runs of the workflow and their queued jobs.
-    fn serve_queue(&self, queue: &Queue) {
+    pub(crate) fn serve_queue(&self, queue: &Queue) {
         let runs =
             json!({"workflow_runs": [{"id": OTHER_RUN, "status": "queued"}]});
         let status = if matches!(queue, Queue::Refused) {

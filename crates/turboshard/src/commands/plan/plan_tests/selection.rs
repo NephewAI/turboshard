@@ -69,6 +69,28 @@ fn defer_to_leaves_out_the_shared_tasks_and_lists_them_as_left(
 }
 
 #[rstest]
+#[case::scope_all_plans_every_task(
+    "all",
+    &["p0#build", "p0#test", "p1#build", "p2#build", "p2#test"]
+)]
+#[case::an_empty_scope_keeps_the_affected_tasks(
+    "",
+    &["p2#build", "p2#test"]
+)]
+fn scope_beats_the_configs_affected_selection_after_an_edit_outside_the_inputs(
+    #[case] scope: &str,
+    #[case] planned: &[&str],
+) {
+    let case = PlanCase::open(&CHAIN);
+    case.write_config(&format!("{AFFECTED}  base: HEAD~1\n"));
+    let first = PlanSetup::for_run(1).with_input("scope", "all");
+    case.run_shards(&case.plan(&first).entries());
+    case.write("packages/p2/README.md", "edited\n");
+    let setup = PlanSetup::for_run(2).with_input("scope", scope);
+    assert_eq!(case.plan(&setup).planned_ids(), planned);
+}
+
+#[rstest]
 #[case::github_unreachable(|_: &PlanCase, setup: PlanSetup| {
     setup.with_variable("GITHUB_API_URL", "")
 })]
