@@ -26,6 +26,9 @@ pub(in crate::commands) struct ShardRun<'a> {
     /// The events for which a failed shard cancels the whole run, from the
     /// config's `cancel-on-failure`.
     pub(super) cancel_on: Vec<Event>,
+    /// The setups that turbo waits for before it starts any task, from the
+    /// config's `before-tasks`.
+    pub(super) before_tasks: BTreeSet<CapName>,
     /// The setups, already checked against the checkout.
     pub(super) plan: SetupPlan,
 }
@@ -50,6 +53,7 @@ impl<'a> ShardRun<'a> {
             environment,
             workspace,
             cancel_on: loaded.config.cancel_on_failure.clone(),
+            before_tasks: loaded.config.before_tasks.iter().cloned().collect(),
             plan,
         })
     }
@@ -66,6 +70,13 @@ impl<'a> ShardRun<'a> {
             .filter(|(_, flag)| **flag == CapFlag::On)
             .map(|(name, _)| name.clone())
             .collect()
+    }
+
+    /// Lists the setups that turbo waits for in this shard: the config's
+    /// `before-tasks` that the matrix entry turns on.
+    pub(super) fn before_tasks(&self) -> BTreeSet<CapName> {
+        let needed = self.needed_setups();
+        self.before_tasks.intersection(&needed).cloned().collect()
     }
 
     /// Lists the capabilities that the entry's pool already has, for which no

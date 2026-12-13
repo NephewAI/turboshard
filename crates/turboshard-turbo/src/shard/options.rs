@@ -1,20 +1,47 @@
 //! The options of a shard run that are not part of its matrix entry.
 
-use turboshard_plan::CacheForce;
+use std::collections::{BTreeMap, BTreeSet};
+
+use turborepo_run::EnvironmentVariableMap;
+use turboshard_plan::{CacheForce, CapName, EnvVar};
 
 use crate::settings::TurboSettings;
 
 /// # Shard Run Options
 ///
 /// What a shard run needs beyond its matrix entry: the force flag, the turbo
-/// settings, and the inherited `PATH`.
-#[derive(Debug, Clone, Default)]
+/// settings, the environment that turbo and its tasks start with, and the
+/// setups that turbo waits for.
+#[derive(Clone, Default, derive_more::Debug)]
 pub struct ShardOptions {
     /// Whether the plan was forced, which adds `--force` to turbo's run.
     pub force: CacheForce,
     /// The `TURBO_*` values that turbo's config resolves its remote cache from.
     pub settings: TurboSettings,
-    /// The `PATH` that the shard started with, which exported directories
-    /// precede; `None` means there is none.
-    pub inherited_path: Option<String>,
+    /// The environment that turbo's run and its tasks start with, which the
+    /// exports of the `before-tasks` setups extend. The process's own
+    /// environment is never read or changed. Empty means no variable at all.
+    #[debug(skip)]
+    pub environment: BTreeMap<EnvVar, String>,
+    /// The setup capabilities that turbo needs before it starts any task; its
+    /// run waits for them, and their exports reach turbo and every task. Empty
+    /// means the run starts at once.
+    pub before_tasks: BTreeSet<CapName>,
+}
+
+impl ShardOptions {
+    /// Returns the environment of turbo's run: the options' environment, with
+    /// `exported` variables set over it.
+    pub(super) fn extend_environment(
+        &self,
+        exported: impl IntoIterator<Item = (String, String)>,
+    ) -> EnvironmentVariableMap {
+        let own = self
+            .environment
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.clone()));
+        let mut all = EnvironmentVariableMap::default();
+        all.extend(own.chain(exported));
+        all
+    }
 }

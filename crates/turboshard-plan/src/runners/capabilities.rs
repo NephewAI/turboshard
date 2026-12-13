@@ -41,6 +41,11 @@ pub struct CapabilitySet {
     /// built-in of the same name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=6))]
     pub defined: BTreeMap<CapName, CapabilityKind>,
+    /// The setup capabilities that every task waits for, because turbo needs
+    /// them before it can start any task. A name that is not a defined setup
+    /// has no effect.
+    #[generator(produce::<BTreeSet<_>>().with().len(0usize..=2))]
+    pub before_tasks: BTreeSet<CapName>,
 }
 
 impl CapabilitySet {
@@ -84,6 +89,17 @@ impl CapabilitySet {
             CapabilityKind::Setup(seconds) => Some((name, *seconds)),
             CapabilityKind::Host => None,
         })
+    }
+
+    /// # Before-Tasks Setups
+    ///
+    /// Returns each setup capability that turbo needs before it starts any
+    /// task, with the time its setup takes.
+    pub fn before_task_setups(
+        &self,
+    ) -> impl Iterator<Item = (&CapName, Duration)> {
+        self.setup_capabilities()
+            .filter(|(name, _)| self.before_tasks.contains(*name))
     }
 }
 

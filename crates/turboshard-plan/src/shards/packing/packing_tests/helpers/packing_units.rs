@@ -80,6 +80,7 @@ pub(crate) fn build_demanding_units(
     let kind = CapabilityKind::Setup(Duration::from_secs(2));
     let caps = CapabilitySet {
         defined: [(setup.clone(), kind)].into(),
+        ..CapabilitySet::default()
     };
     let unit = |(time, needs): &(u16, bool)| {
         ShardUnit::from_duration_and_setups(

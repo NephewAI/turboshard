@@ -42,6 +42,16 @@ impl ShardOutcome {
         }
     }
 
+    /// Builds the outcome of a shard whose turbo run never started, because a
+    /// setup that turbo waits for failed.
+    pub(super) const fn from_unstarted_run() -> Self {
+        Self {
+            exit: ShardExit::TaskFailed,
+            failed: Vec::new(),
+            mismatch: None,
+        }
+    }
+
     /// # Mismatch Error
     ///
     /// Returns the error that a hash mismatch makes, or `None` when there was

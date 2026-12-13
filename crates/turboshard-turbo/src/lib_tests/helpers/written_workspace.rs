@@ -1,13 +1,14 @@
 //! A fixture workspace written to disk and committed, with the options to load
 //! and run it.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use turbopath::AbsoluteSystemPathBuf;
-use turboshard_plan::TaskKey;
+use turboshard_plan::{EnvVar, TaskKey};
 
 use super::git_clone::{commit_all, run_git};
 use super::workspace_spec::PackageSpec;
@@ -203,6 +204,10 @@ impl WrittenWorkspace {
     pub(crate) fn shard_options(&self) -> ShardOptions {
         ShardOptions {
             settings: self.turbo_settings(),
+            environment: BTreeMap::from([(
+                EnvVar::from("PATH"),
+                String::from(env!("PATH")),
+            )]),
             ..ShardOptions::default()
         }
     }

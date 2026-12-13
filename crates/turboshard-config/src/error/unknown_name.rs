@@ -15,6 +15,8 @@ use crate::error::misspelt::MisspeltName;
 pub enum NameKind {
     /// A capability defined under `capabilities`.
     Capability,
+    /// A capability under `capabilities` that has `steps`.
+    Setup,
     /// A pool defined under `pools`.
     Pool,
 }
@@ -23,6 +25,7 @@ impl fmt::Display for NameKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(match self {
             Self::Capability => "capability",
+            Self::Setup => "setup capability",
             Self::Pool => "pool",
         })
     }
@@ -42,6 +45,11 @@ impl NameKind {
             Self::Capability => format!(
                 "{guess}Known capabilities: {known}; \
                  to add `{name}`, define it under `capabilities`"
+            ),
+            Self::Setup => format!(
+                "{guess}Setup capabilities: {known}; \
+                 to add `{name}`, give a capability `steps` under \
+                 `capabilities`"
             ),
             Self::Pool => format!("{guess}Pools: {known}"),
         }

@@ -35,6 +35,22 @@ impl RawConfig {
     /// let related: Vec<_> = error.related().unwrap().collect();
     /// assert!(related[0].to_string().contains("unknown capability `linx`"));
     /// ```
+    ///
+    /// A `before-tasks` entry must be a capability with `steps`:
+    ///
+    /// ```
+    /// use miette::Diagnostic;
+    /// use turboshard_config::LoadedConfig;
+    ///
+    /// let yaml = "tasks: [build]\n\
+    ///             pools: { a: { runs-on: x } }\n\
+    ///             before-tasks: [node]\n";
+    /// let error =
+    ///     LoadedConfig::parse_config_text("c.yml", yaml).unwrap_err();
+    /// let related: Vec<_> = error.related().unwrap().collect();
+    /// let said = related[0].to_string();
+    /// assert!(said.contains("unknown setup capability `node`"));
+    /// ```
     pub fn resolve_config(
         mut self,
         source: &ConfigSource,

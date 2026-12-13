@@ -16,7 +16,9 @@ use super::git_clone::GitClone;
 use super::written_workspace::WrittenWorkspace;
 use crate::TurboError;
 use crate::graph::{LoadedGraph, TaskGraph};
-use crate::scheduler::{CapabilityReadiness, ExportsFuture, SetupExports};
+use crate::scheduler::{
+    CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
+};
 use crate::shard::{ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun};
 
 /// A shard with no setups, where every capability is ready at once.
@@ -31,7 +33,27 @@ impl CapabilityReadiness for NoSetups {
     }
 }
 
-/// A readiness that records the needs of every wait.
+/// A readiness where waiting for any capability ends with these exports or this
+/// failure, and waiting for none ends at once with no exports.
+pub(crate) struct ScriptedSetups(
+    pub(crate) Result<SetupExports, CapabilitySetupError>,
+);
+
+impl CapabilityReadiness for ScriptedSetups {
+    fn wait_for_capabilities(
+        &self,
+        needs: &BTreeSet<CapName>,
+    ) -> ExportsFuture {
+        let ended = if needs.is_empty() {
+            Ok(SetupExports::default())
+        } else {
+            self.0.clone()
+        };
+        Box::pin(async { ended })
+    }
+}
+
+/// A readiness that records the needs of every wait that names a capability.
 #[derive(Default)]
 pub(crate) struct RecordingSetups {
     /// The needs of each wait, as a set of distinct capability sets.
@@ -50,10 +72,11 @@ impl CapabilityReadiness for RecordingSetups {
         &self,
         needs: &BTreeSet<CapName>,
     ) -> ExportsFuture {
-        self.asked
-            .lock()
-            .expect("an unpoisoned lock")
-            .insert(needs.clone());
+        let mut asked = self.asked.lock().expect("an unpoisoned lock");
+        if !needs.is_empty() {
+            asked.insert(needs.clone());
+        }
+        drop(asked);
         Box::pin(async { Ok(SetupExports::default()) })
     }
 }

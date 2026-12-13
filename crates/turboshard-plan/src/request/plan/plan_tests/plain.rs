@@ -1,8 +1,11 @@
 //! Property tests for requests that can always be planned, and their matrices.
 
+use std::time::Duration;
+
 use bolero::check;
 
 use super::*;
+use crate::runners::capabilities::CapabilityKind;
 use crate::shards::plan::MatrixBytes;
 
 #[test]
@@ -33,6 +36,25 @@ fn a_plannable_request_plans_and_its_plan_lists_hashes_pools_and_runners() {
                 assert_eq!(used.free, None);
                 assert_eq!(used.shards, RunnerCount::from(shards));
             });
+    });
+}
+
+#[test]
+fn every_shard_runs_the_before_tasks_setup_unless_its_pool_has_it() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let mut request = request.clone().into_plannable();
+        let before = CapName::from("before-everything");
+        let setup = CapabilityKind::Setup(Duration::from_secs(5));
+        request.capabilities.defined.insert(before.clone(), setup);
+        request.capabilities.before_tasks.insert(before.clone());
+        let Ok(plan) = request.plan_shards() else {
+            return;
+        };
+        plan.shards.iter().for_each(|shard| {
+            let pool = &request.pools[shard.pool];
+            let runs = CapFlag::from(!pool.has.contains(&before));
+            assert_eq!(shard.entry.needs.get(&before), Some(&runs));
+        });
     });
 }
 

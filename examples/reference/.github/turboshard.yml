@@ -18,6 +18,10 @@ capabilities: {} # <name>: { host: true } or { steps: […], post: […], after:
   #   start this one after
   # built in, as host capabilities: linux, macos, windows, x64, arm64
 
+before-tasks: [] # setup capabilities that turbo needs before it starts any task, such as the
+  #   one that provides its package manager. Turbo's run waits for them
+  #   and sees their GITHUB_ENV and GITHUB_PATH; every task does too
+
 weights: # durations come from the remote cache; these fill its gaps
   fallback: [] # [{ id | task | package | tag: ..., seconds: n }], first match wins
   default-seconds: 10

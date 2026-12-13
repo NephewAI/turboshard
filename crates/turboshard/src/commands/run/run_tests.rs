@@ -2,14 +2,15 @@
 
 pub(crate) mod helpers;
 
+use std::collections::BTreeSet;
 use std::fs;
 
 use rstest::rstest;
 use turboshard_plan::CapFlag;
 
 use self::helpers::{
-    CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, PASS, Package,
-    RunCase, RunEvent,
+    CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
+    PASS, Package, RunCase, RunEvent,
 };
 use CancelAnswer::{Accepted, Done, Refused};
 use RunEvent::{Listed, Unlisted};
@@ -92,6 +93,42 @@ fn a_failed_setup_fails_only_the_tasks_that_need_it_unless_the_pool_has_it(
     assert_shard_ended(ran, pool_has_boom);
     let stored = case.reported_failures();
     assert_eq!(stored, case.tasks(failing));
+}
+
+#[rstest]
+#[case::before_tasks_lists_it("before-tasks: [pm]\n", Some("run check"), None)]
+#[case::only_the_task_waits_for_it(
+    "",
+    None,
+    Some("Unable to find package manager binary")
+)]
+fn turbo_finds_the_package_manager_only_when_a_before_tasks_setup_provides_it(
+    #[case] before_tasks: &str,
+    #[case] calls: Option<&str>,
+    #[case] error: Option<&str>,
+) {
+    let config = format!("{CONFIG}{before_tasks}");
+    let case = RunCase::open_with_config(&[NEEDS_PM], &config);
+    let entry = case.entry(&[("pm", CapFlag::On)]);
+    let ran = case.run_without_package_manager(&entry);
+    let failed = ran.err().map(|error| format!("{error:#}"));
+    let said = |text: &str| failed.as_deref().is_some_and(|f| f.contains(text));
+    assert_eq!(failed.is_some(), error.is_some(), "{failed:?}");
+    assert!(error.is_none_or(said), "{failed:?}");
+    let called = case.read_package_manager_calls();
+    assert_eq!(called.as_deref().map(str::trim), calls);
+}
+
+#[test]
+fn a_failed_before_tasks_setup_stops_turbo_before_any_task_and_fails_the_shard()
+{
+    let config = format!("{CONFIG}before-tasks: [boom]\n");
+    let case = RunCase::open_with_config(&[PASS], &config);
+    let entry = case.entry(&[("boom", CapFlag::On)]);
+    let ran = case.run_pushed(&entry);
+    assert_shard_ended(ran, false);
+    assert!(!case.has_task_run(0));
+    assert_eq!(case.reported_failures(), BTreeSet::new());
 }
 
 /// Breaks the checkout, or the variables of the step that runs in it.

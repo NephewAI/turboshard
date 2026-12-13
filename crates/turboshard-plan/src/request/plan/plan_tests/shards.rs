@@ -61,6 +61,7 @@ fn shards_set_up_only_what_their_tasks_need() {
             let needed: BTreeSet<CapName> = plan
                 .tasks_of(shard)
                 .flat_map(|task| task.needs.iter())
+                .chain(&request.capabilities.before_tasks)
                 .filter(|cap| setups.contains(cap) && !has.contains(cap))
                 .cloned()
                 .collect();

@@ -58,12 +58,12 @@ impl ShardRun<'_> {
         let name = Rendered::from(entry.name.to_string());
         entry.env.insert(EnvVar::from(SHARD_VARIABLE), name);
         let environment = self.environment;
-        let path = environment.base_env().0.remove(&EnvVar::from("PATH"));
         let force = self.inputs.force.unwrap_or_default();
         let options = ShardOptions {
             force,
             settings: environment.turbo_settings(),
-            inherited_path: path,
+            environment: environment.base_env().0,
+            before_tasks: self.before_tasks(),
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

@@ -25,6 +25,7 @@ fn a_unit_without_a_setup_costs_only_its_share_while_the_setup_outlasts_it() {
             let kind = CapabilityKind::Setup(secs(*setup));
             let caps = CapabilitySet {
                 defined: [(cap.clone(), kind)].into(),
+                ..CapabilitySet::default()
             };
             let pools = pools_of(&pool_having(pool, Vec::new()), &[*lanes]);
             let needing = ShardUnit::from_duration_and_setups(
@@ -45,6 +46,33 @@ fn a_unit_without_a_setup_costs_only_its_share_while_the_setup_outlasts_it() {
 }
 
 #[test]
+fn a_before_tasks_setup_holds_back_every_unit_not_only_the_ones_that_need_it() {
+    check!()
+        .with_type::<(u16, u16, u16, TaskConcurrency, CapName, RunnerPool)>()
+        .for_each(|(held, free, setup, lanes, cap, pool)| {
+            let kind = CapabilityKind::Setup(secs(*setup));
+            let caps = CapabilitySet {
+                defined: [(cap.clone(), kind)].into(),
+                before_tasks: [cap.clone()].into(),
+            };
+            let pools = pools_of(&pool_having(pool, Vec::new()), &[*lanes]);
+            let needing = ShardUnit::from_duration_and_setups(
+                to_millis(*held),
+                std::slice::from_ref(cap),
+            );
+            let plain =
+                ShardUnit::from_duration_and_setups(to_millis(*free), &[]);
+            let mut draft = ShardDraft::new(0, &pools[0]);
+            draft.take_unit(0, &needing);
+            let rate = f64::from(u8::from(*lanes));
+            let work = (f64::from(*held) + f64::from(*free)) / 1000.0 / rate;
+            let want = f64::from(*setup) + work;
+            let got = draft.estimate_finish_time(&plain, &caps);
+            assert!((got - want).abs() < 1e-6, "{got} != {want}");
+        });
+}
+
+#[test]
 fn setups_run_side_by_side_so_the_slowest_sets_the_finish() {
     check!()
         .with_type::<(u16, u16, TaskConcurrency, RunnerPool)>()
@@ -56,6 +84,7 @@ fn setups_run_side_by_side_so_the_slowest_sets_the_finish() {
             ];
             let caps = CapabilitySet {
                 defined: defined.into(),
+                ..CapabilitySet::default()
             };
             let pools = pools_of(&pool_having(pool, Vec::new()), &[*lanes]);
             let unit = |cap: &CapName| {

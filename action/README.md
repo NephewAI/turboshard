@@ -155,6 +155,21 @@ Setup steps take the runner's concurrency keys, and turboshard runs them as the 
 
 **A setup is ready**, and its gated tasks start, when its `steps` have run, which includes every background step ending: at the end of `steps`, an implicit `wait-all` waits for the background steps that no wait ended. The exception is a background step that a `cancel` names in `steps` or in `post`. That step keeps running past the end of `steps`, so a server or a simulator does not hold the setup, and the `cancel` in `post` stops it after the shard's tasks. A failure that such a step had before its cancel fails the setup. To keep a server running past the setup, start it in the background, end `steps` with a step that waits until it answers, and cancel it in `post`.
 
+### Setups turbo needs first
+
+Some setups provide what turbo itself needs before it can start any task: the package manager it looks up once on its own `PATH`, or files that its hashing reads. List them under the top-level `before-tasks`:
+
+```yaml
+before-tasks: [node, cutoff]
+capabilities:
+  node: { steps: [...] }
+  cutoff: { after: [node], steps: [...] }
+```
+
+A listed capability is an ordinary setup with the same steps, `after:` order, `post:` steps and summary, and every setup still starts when the shard starts. `run` does not start turbo's run, with its hashing, cache lookups and task spawning, until every listed setup that the shard runs is ready. Their `GITHUB_ENV` and `GITHUB_PATH` writes then reach turbo's own environment and every task, whether or not the task has a `needs:` tag for them. If one fails, turbo never starts, the shard fails as a failed setup does, and the post steps still run.
+
+Each entry must be a capability with `steps`; any other name fails when the config loads. The planner adds the listed setups to every shard whose pool lacks them, and counts their time before all of the shard's work, since no task overlaps them.
+
 ## Failures
 
 A failed command prints its error, raises an error annotation and exits 1. Otherwise it exits 0.

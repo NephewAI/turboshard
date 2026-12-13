@@ -15,6 +15,7 @@ use crate::cache::CacheLookup;
 use crate::graph::GraphWalk;
 use crate::shard::{ShardExit, ShardOptions};
 
+mod before_tasks;
 pub(crate) mod helpers;
 mod shard_outcomes;
 

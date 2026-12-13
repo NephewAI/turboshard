@@ -3,7 +3,7 @@
 
 use bolero::TypeGenerator;
 use miette::{Diagnostic, GraphicalReportHandler, GraphicalTheme};
-use turboshard_plan::CapabilitySet;
+use turboshard_plan::{CapabilityKind, CapabilitySet};
 
 use crate::{ConfigError, ConfigSource, LoadedConfig, RawConfig};
 use serde_json::{Value, json};
@@ -17,7 +17,14 @@ impl RawConfig {
             .pools
             .values()
             .flat_map(|pool| pool.has.iter().chain(&pool.refuses));
+        let setups = self.before_tasks.iter().all(|name| {
+            matches!(
+                capabilities.capability_kind(name),
+                Some(CapabilityKind::Setup(_))
+            )
+        });
         used.all(|name| capabilities.capability_kind(name).is_some())
+            && setups
             && self.profiles_name_pools()
     }
 

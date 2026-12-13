@@ -1,7 +1,7 @@
 //! A committed workspace with its own cache team and GitHub owner, and the
 //! plans that run in it.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io::{self, Write};
 use std::path::PathBuf;
@@ -10,7 +10,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use serde_json::Value;
 use tracing_subscriber::filter::LevelFilter;
-use turboshard_plan::{MatrixEntry, RunAttempt, RunId};
+use turboshard_plan::{EnvVar, MatrixEntry, RunAttempt, RunId};
 use turboshard_setups::protocol::{
     EntryFile, NameComparison, RunAnnotation, RunnerProtocol, SourceColumn,
     SourceLine,
@@ -280,6 +280,10 @@ impl PlanCase {
                 .expect("an absolute path");
             let options = ShardOptions {
                 settings: settings.clone(),
+                environment: BTreeMap::from([(
+                    EnvVar::from("PATH"),
+                    String::from(env!("PATH")),
+                )]),
                 ..ShardOptions::default()
             };
             let signals = runtime

@@ -1,6 +1,7 @@
 //! The crate-level properties of the config: round trips and name resolution on
 //! generated configs.
 
+mod before_tasks;
 pub(crate) mod helpers;
 mod loading;
 mod overlays;

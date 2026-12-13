@@ -23,6 +23,21 @@ pub struct SetupExports {
     pub path: Vec<PathBuf>,
 }
 
+impl SetupExports {
+    /// Returns these exports with `later` added: its variables win, and its
+    /// directories follow the ones already here.
+    pub(crate) fn to_overlaid_with(&self, later: &Self) -> Self {
+        let env = self.env.iter().chain(&later.env);
+        let new_dirs = later.path.iter().filter(|dir| !self.path.contains(dir));
+        Self {
+            env: env
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
+            path: self.path.iter().chain(new_dirs).cloned().collect(),
+        }
+    }
+}
+
 /// # Capability Setup Error
 ///
 /// A capability's setup failed, so the tasks that need it fail without

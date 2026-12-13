@@ -3,6 +3,6 @@
 mod run_case;
 
 pub(crate) use run_case::{
-    CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, PASS, Package,
-    RunCase, RunEvent,
+    CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
+    PASS, Package, RunCase, RunEvent,
 };

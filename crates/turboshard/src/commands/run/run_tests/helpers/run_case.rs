@@ -26,12 +26,22 @@ use crate::environment::{JsonInput, ProcessEnvironment};
 use crate::lib_tests::helpers::mock_github::MockGithub;
 
 /// The config that every workspace carries.
-const CONFIG: &str = r"tasks: [check]
+pub(crate) const CONFIG: &str = r#"tasks: [check]
 pools:
   linux:
     runs-on: ubuntu-latest
     has: [linux]
 capabilities:
+  pm:
+    steps:
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pm"
+          cat > "$RUNNER_TEMP/pm/pnpm" <<'SCRIPT'
+          #!/bin/sh
+          echo "$@" >> "$(dirname "$0")/calls"
+          SCRIPT
+          chmod +x "$RUNNER_TEMP/pm/pnpm"
+          echo "$RUNNER_TEMP/pm" >> "$GITHUB_PATH"
   boom:
     steps:
       - run: echo BOOM; exit 1
@@ -39,7 +49,7 @@ capabilities:
     steps:
       - run: echo FINE=1 >> $GITHUB_ENV
 cancel-on-failure: [pull_request]
-";
+"#;
 
 /// The `turbo.json` that every workspace shares.
 const TURBO_JSON: &str = r#"{
@@ -91,6 +101,8 @@ pub(crate) enum Need {
     Boom,
     /// The tasks need a setup that works.
     Fine,
+    /// The tasks need the setup that provides the package manager.
+    Pm,
 }
 
 /// One package of a workspace.
@@ -124,6 +136,13 @@ pub(crate) const NEEDS_BOOM: Package = Package {
 pub(crate) const NEEDS_FINE: Package = Package {
     check: Check::Pass,
     need: Need::Fine,
+};
+
+/// A package whose script passes and whose tasks need the setup that provides
+/// the package manager.
+pub(crate) const NEEDS_PM: Package = Package {
+    check: Check::Pass,
+    need: Need::Pm,
 };
 
 /// The event that the run is for; the config lists `pull_request` in
@@ -171,11 +190,17 @@ pub(crate) struct RunCase {
 impl RunCase {
     /// Writes and commits a workspace of `packages`, then clones it.
     pub(crate) fn open(packages: &[Package]) -> Self {
+        Self::open_with_config(packages, CONFIG)
+    }
+
+    /// Writes and commits a workspace of `packages` whose config is `config`,
+    /// then clones it.
+    pub(crate) fn open_with_config(packages: &[Package], config: &str) -> Self {
         let mock = MockGithub::open_case();
         let origin = tempfile::tempdir().expect("a temporary directory");
         let shared = PnpmRoot {
             turbo_json: TURBO_JSON,
-            config: CONFIG,
+            config,
             packages: packages.len(),
         };
         shared
@@ -268,6 +293,34 @@ impl RunCase {
         event: RunEvent,
     ) -> eyre::Result<()> {
         self.run_with(entry, self.runner_variables(event))
+    }
+
+    /// Runs `entry` in the checkout as a push whose `PATH` has no `pnpm`.
+    pub(crate) fn run_without_package_manager(
+        &self,
+        entry: &MatrixEntry,
+    ) -> eyre::Result<()> {
+        let kept = env!("PATH")
+            .split(':')
+            .filter(|directory| !Path::new(directory).join("pnpm").exists())
+            .collect::<Vec<_>>()
+            .join(":");
+        let mut variables = self.runner_variables(RunEvent::Unlisted);
+        variables.push((String::from("PATH"), kept));
+        self.run_with(entry, variables)
+    }
+
+    /// Reads the arguments that the `pm` setup's package manager was called
+    /// with, one call per line, or `None` when it never ran.
+    pub(crate) fn read_package_manager_calls(&self) -> Option<String> {
+        let temp = self.checkout_root().with_file_name("runner-temp");
+        fs::read_to_string(temp.join("pm/calls")).ok()
+    }
+
+    /// Tells whether the `check` script of package `at` ran in the checkout.
+    pub(crate) fn has_task_run(&self, at: usize) -> bool {
+        let package = self.checkout_root().join(format!("packages/p{at}"));
+        package.join("out/ok.txt").exists()
     }
 
     /// Runs `entry` in the checkout with the step's `variables`.
@@ -394,6 +447,7 @@ impl Package {
             Need::Nothing => None,
             Need::Boom => Some("needs:boom"),
             Need::Fine => Some("needs:fine"),
+            Need::Pm => Some("needs:pm"),
         };
         if let Some(tag) = tag {
             let turbo =

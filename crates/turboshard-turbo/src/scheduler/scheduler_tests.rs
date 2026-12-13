@@ -14,7 +14,7 @@ use turboshard_plan::{CapFlag, CapName, EnvVar, Rendered, TaskKey};
 use self::helpers::ExportingSetups;
 use self::helpers::dag::TaskDag;
 use crate::lib_tests::helpers::{block_on_case, build_timed_entry};
-use crate::scheduler::{ShardScheduler, TaskNeeds};
+use crate::scheduler::{SetupExports, ShardScheduler, TaskNeeds};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
@@ -99,4 +99,51 @@ fn layers_decide_the_variable_and_the_path(
         set.map(|(_, value)| value.as_str())
     };
     assert_eq!((read("A"), read("PATH")), expected);
+}
+
+#[rstest]
+#[case::reaches_a_task_without_needs(
+    CapFlag::Off, (Some("before"), Some("/before:/base"))
+)]
+#[case::the_tasks_own_exports_follow(
+    CapFlag::On, (Some("export"), Some("/before:/exported:/base"))
+)]
+fn before_tasks_exports_reach_every_task_and_turbos_own_run(
+    #[case] exports: CapFlag,
+    #[case] expected: Handed,
+) {
+    let task = TaskKey {
+        package: "p".into(),
+        task: "build".into(),
+    };
+    let mut entry = build_timed_entry(&[(task.clone(), 1)]);
+    entry.needs.insert(CapName::from("db"), exports);
+    let before = SetupExports {
+        env: BTreeMap::from([(EnvVar::from("A"), String::from("before"))]),
+        path: vec!["/before".into()],
+    };
+    let scheduler = ShardScheduler::new(
+        &entry,
+        Arc::new(ExportingSetups),
+        Some(String::from("/base")),
+    )
+    .with_before_exports(before);
+    let needs = BTreeSet::from([CapName::from("db")]);
+    scheduler.set_needs(&TaskNeeds(BTreeMap::from([(task.clone(), needs)])));
+    let id = turborepo_task_id::TaskId::from(&task);
+    if let Gate::Wait(gate) = scheduler.gate(&id) {
+        futures::executor::block_on(gate).unwrap();
+    }
+    let read = |env: &[(String, String)], name: &str| {
+        let set = env.iter().rfind(|(found, _)| found == name);
+        set.map(|(_, value)| value.to_owned())
+    };
+    let handed = |env: &[(String, String)]| (read(env, "A"), read(env, "PATH"));
+    let want =
+        |(a, path): Handed| (a.map(String::from), path.map(String::from));
+    assert_eq!(handed(&scheduler.env(&id)), want(expected));
+    assert_eq!(
+        handed(&scheduler.render_run_environment()),
+        want((Some("before"), Some("/before:/base")))
+    );
 }

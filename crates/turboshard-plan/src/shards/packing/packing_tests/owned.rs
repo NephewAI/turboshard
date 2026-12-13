@@ -24,6 +24,7 @@ fn a_pool_that_has_a_setup_never_runs_or_pays_for_it() {
                 CapabilityKind::Setup(Duration::from_secs(u64::from(*setup)));
             let caps = CapabilitySet {
                 defined: [(cap.clone(), kind)].into(),
+                ..CapabilitySet::default()
             };
             let needs = std::slice::from_ref(cap);
             let units: Vec<ShardUnit> = times

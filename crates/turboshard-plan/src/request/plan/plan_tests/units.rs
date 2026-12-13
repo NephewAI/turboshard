@@ -90,13 +90,15 @@ fn units_partition_the_tasks_and_hold_one_set_of_host_needs() {
 #[test]
 fn a_shard_needs_every_capability_its_tasks_need() {
     check!().with_type::<PlanRequest>().for_each(|request| {
-        let Some((_, plan)) = request.solve_repaired() else {
+        let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
         plan.shards.iter().for_each(|shard| {
+            let before = request.capabilities.before_task_setups();
             let needed: BTreeSet<CapName> = plan
                 .tasks_of(shard)
                 .flat_map(|task| task.needs.iter())
+                .chain(before.map(|(name, _)| name))
                 .cloned()
                 .collect();
             assert_eq!(shard.needs, needed);

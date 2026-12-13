@@ -110,7 +110,20 @@ impl UnitFacts {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
             duration: sum_saturating(weights.map(|weight| weight.duration)),
             host: self.host.get(&head).cloned().unwrap_or_default(),
-            setup: self.setup.get(&head).cloned().unwrap_or_default(),
+            setup: self
+                .setup
+                .get(&head)
+                .into_iter()
+                .flatten()
+                .chain(
+                    prepared
+                        .request
+                        .capabilities
+                        .before_task_setups()
+                        .map(|(name, _)| name),
+                )
+                .cloned()
+                .collect(),
             pins: pins
                 .filter_map(|pool| pools.get(*pool))
                 .map(|pool| pool.name.clone())

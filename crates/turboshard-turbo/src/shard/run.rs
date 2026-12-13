@@ -5,11 +5,9 @@ use std::sync::Arc;
 
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_run::{Run, builder::RunBuilder};
-use turborepo_run_opts::ExecutionSelector;
 use turborepo_signals::{ShutdownReason, SignalHandler};
 use turborepo_telemetry::events::command::CommandEventBuilder;
-use turborepo_types::ContinueMode;
-use turboshard_plan::{CacheForce, MatrixEntry};
+use turboshard_plan::{EnvVar, MatrixEntry};
 
 use super::options::ShardOptions;
 use super::outcome::ShardExit;
@@ -25,7 +23,7 @@ use crate::shard::SummaryPaths;
 /// # Shard Turbo Run
 ///
 /// One matrix entry, run as a single turbo run of exactly its tasks.
-#[derive(Debug)]
+#[derive(derive_more::Debug)]
 pub struct ShardTurboRun<'a> {
     /// The repository root.
     root: AbsoluteSystemPathBuf,
@@ -33,45 +31,71 @@ pub struct ShardTurboRun<'a> {
     entry: &'a MatrixEntry,
     /// The options that the run needs beyond its entry.
     options: ShardOptions,
-    /// The scheduler that orders and gates the entry's tasks.
-    scheduler: Arc<ShardScheduler>,
+    /// What each task waits on, and what the `before-tasks` setups wait on.
+    #[debug(skip)]
+    readiness: Arc<dyn CapabilityReadiness>,
 }
 
 impl<'a> ShardTurboRun<'a> {
     /// # New Shard Run
     ///
     /// Creates a run of `entry` in the repository at `root`, with each task
-    /// waiting on `readiness`.
+    /// waiting on `readiness`, and turbo's own run waiting on it for the
+    /// options' `before_tasks`.
     pub fn new(
         root: AbsoluteSystemPathBuf,
         entry: &'a MatrixEntry,
         readiness: Arc<dyn CapabilityReadiness>,
         options: ShardOptions,
     ) -> Self {
-        let scheduler = Arc::new(ShardScheduler::new(
-            entry,
-            readiness,
-            options.inherited_path.clone(),
-        ));
         Self {
             root,
             entry,
             options,
-            scheduler,
+            readiness,
         }
     }
 
     /// # Execute Shard Tasks
     ///
-    /// Runs the entry's tasks in one turbo run, reads back turbo's run summary,
-    /// and checks the task hashes against the plan.
+    /// Waits for the `before-tasks` setups, runs the entry's tasks in one turbo
+    /// run, reads back turbo's run summary, and checks the task hashes against
+    /// the plan. When a `before-tasks` setup fails, turbo never starts and the
+    /// outcome lists no failed task; the caller reports the failed setup.
     pub async fn execute_tasks(
         self,
         signals: &ShardSignals,
     ) -> Result<ShardOutcome, TurboError> {
+        let waiting = self
+            .readiness
+            .wait_for_capabilities(&self.options.before_tasks);
+        match waiting.await {
+            Ok(exports) => {
+                let scheduler = ShardScheduler::new(
+                    self.entry,
+                    self.readiness.clone(),
+                    self.options
+                        .environment
+                        .get(&EnvVar::from("PATH"))
+                        .cloned(),
+                )
+                .with_before_exports(exports);
+                self.run_with_scheduler(Arc::new(scheduler), signals).await
+            }
+            Err(_) => Ok(ShardOutcome::from_unstarted_run()),
+        }
+    }
+
+    /// Runs turbo with `scheduler`, then reads its summary.
+    async fn run_with_scheduler(
+        &self,
+        scheduler: Arc<ShardScheduler>,
+        signals: &ShardSignals,
+    ) -> Result<ShardOutcome, TurboError> {
         let before = SummaryPaths::list_summary_paths(self.root.as_std_path())?;
-        let run = Box::pin(self.build_turbo_run(&signals.0)).await?;
-        self.scheduler
+        let run =
+            Box::pin(self.build_turbo_run(&scheduler, &signals.0)).await?;
+        scheduler
             .set_needs(&NeedDerivation::new(&run, self.entry).derive_needs());
         let exit = Box::pin(run_turbo_to_exit(&run, &signals.0)).await?;
         let summary =
@@ -85,31 +109,18 @@ impl<'a> ShardTurboRun<'a> {
     /// concurrency and run summaries on.
     async fn build_turbo_run(
         &self,
+        scheduler: &Arc<ShardScheduler>,
         signals: &SignalHandler,
     ) -> Result<Run, TurboError> {
-        let selector = ExecutionSelector {
-            tasks: self
-                .entry
-                .tasks
-                .iter()
-                .map(|task| task.id.to_string())
-                .collect(),
-            continue_execution: ContinueMode::DependenciesSuccessful,
-            ..ExecutionSelector::default()
-        };
-        let mut setup = RunSetup::new(
-            self.root.clone(),
-            self.options.settings.clone(),
-            selector,
-        );
-        let concurrency = u8::from(self.entry.concurrency).to_string();
-        setup.layer.concurrency = Some(concurrency);
-        setup.layer.run_summary = Some(true);
-        setup.layer.force =
-            (self.options.force == CacheForce::On).then_some(true);
+        let setup =
+            RunSetup::for_shard(self.root.clone(), self.entry, &self.options);
         let builder = RunBuilder::new(setup.builder_input()?, None)
             .map_err(TurboError::from)?
-            .with_scheduler(self.scheduler.clone());
+            .with_scheduler(scheduler.clone())
+            .with_environment(
+                self.options
+                    .extend_environment(scheduler.render_run_environment()),
+            );
         let building = builder.build(signals, CommandEventBuilder::new("run"));
         let (run, _analytics) = Box::pin(building).await?;
         Ok(run)

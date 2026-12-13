@@ -175,6 +175,7 @@ fn setup_capabilities() -> CapabilitySet {
     });
     CapabilitySet {
         defined: defined.collect(),
+        ..CapabilitySet::default()
     }
 }
 

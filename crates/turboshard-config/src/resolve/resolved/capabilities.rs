@@ -26,6 +26,9 @@ impl From<&RawConfig> for CapabilitySet {
                 (name.clone(), CapabilityKind::from(definition))
             })
             .collect();
-        Self { defined }
+        Self {
+            defined,
+            before_tasks: raw.before_tasks.iter().cloned().collect(),
+        }
     }
 }

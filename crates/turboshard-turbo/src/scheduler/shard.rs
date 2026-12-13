@@ -9,7 +9,7 @@ use turboshard_plan::{
 
 use super::exports::ExportStore;
 use super::needs::TaskNeeds;
-use crate::scheduler::CapabilityReadiness;
+use crate::scheduler::{CapabilityReadiness, SetupExports};
 
 /// # Shard Scheduler
 ///
@@ -34,6 +34,9 @@ pub struct ShardScheduler {
     /// The `PATH` value that the exported directories go in front of; `None`
     /// means no inherited path.
     pub(super) inherited_path: Option<String>,
+    /// What the `before-tasks` setups exported, which every task and turbo's
+    /// own run receive; empty when there are none.
+    pub(super) before: SetupExports,
 }
 
 impl ShardScheduler {
@@ -65,7 +68,18 @@ impl ShardScheduler {
             readiness,
             exports: Arc::default(),
             inherited_path,
+            before: SetupExports::default(),
         }
+    }
+
+    /// # Before-Tasks Exports
+    ///
+    /// Gives every task, and the run's own environment, what the `before-tasks`
+    /// setups exported.
+    #[must_use]
+    pub fn with_before_exports(mut self, before: SetupExports) -> Self {
+        self.before = before;
+        self
     }
 
     /// # Set Task Needs

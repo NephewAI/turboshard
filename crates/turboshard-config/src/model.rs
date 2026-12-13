@@ -51,6 +51,12 @@ pub struct RawConfig {
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub capabilities: BTreeMap<CapName, CapabilityDefinition>,
+    /// The setup capabilities that turbo itself needs before it can start any
+    /// task, such as the one that provides its package manager; turbo's run
+    /// waits for them and sees their exports.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub before_tasks: Vec<CapName>,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,

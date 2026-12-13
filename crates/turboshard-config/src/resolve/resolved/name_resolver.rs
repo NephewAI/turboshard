@@ -37,6 +37,25 @@ impl<'a> NameResolver<'a> {
         let root = KeyPath::default();
         self.check_pools(&root.with_key("pools"));
         self.check_profiles(&root.with_key("profiles"));
+        self.check_before_tasks(&root.with_key("before-tasks"));
+    }
+
+    /// Checks that every `before-tasks` entry names a setup capability.
+    fn check_before_tasks(&mut self, path: &KeyPath) {
+        let known: Vec<String> = self
+            .capabilities
+            .setup_capabilities()
+            .map(|(name, _)| name.0.clone())
+            .collect();
+        let raw = self.raw;
+        let names = raw.before_tasks.iter().map(|name| name.0.as_str());
+        let listed = ListedNames {
+            kind: NameKind::Setup,
+            known: &known,
+            used_in: "in `before-tasks`",
+            path: path.clone(),
+        };
+        self.record_unknown_names(&listed, names.enumerate());
     }
 
     /// Checks that every `has` and `refuses` entry of every pool names a

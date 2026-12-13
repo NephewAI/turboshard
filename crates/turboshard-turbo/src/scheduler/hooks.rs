@@ -24,6 +24,18 @@ impl ShardScheduler {
         exported
             .then(|| ("PATH".to_owned(), joined.to_string_lossy().into_owned()))
     }
+
+    /// Lists the variables that turbo's own run reads on top of the process
+    /// environment: what the `before-tasks` setups exported, with `PATH`
+    /// extended.
+    pub(crate) fn render_run_environment(&self) -> Vec<(String, String)> {
+        let env = self
+            .before
+            .env
+            .iter()
+            .map(|(name, value)| (name.to_string(), value.clone()));
+        env.chain(self.render_path_entry(&self.before)).collect()
+    }
 }
 
 impl Scheduler for ShardScheduler {
@@ -33,7 +45,9 @@ impl Scheduler for ShardScheduler {
 
     fn env(&self, task: &TaskId<'_>) -> Vec<(String, String)> {
         let key = TaskKey::from(task);
-        let exports = self.exports.get_exports(&key);
+        let exports = self
+            .before
+            .to_overlaid_with(&self.exports.get_exports(&key));
         let shard = self.shard_env.iter();
         let overlay = self
             .planned

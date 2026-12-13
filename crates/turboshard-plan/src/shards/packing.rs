@@ -20,7 +20,9 @@ impl ShardDraft<'_> {
     /// Estimates when the runner would finish if it took the unit too, in
     /// seconds. Setups run beside the tasks and each other, and only the units
     /// that need a setup wait for it, so the runner finishes when its work is
-    /// done or when its slowest setup plus the work that waits for it is.
+    /// done or when its slowest setup plus the work that waits for it is. No
+    /// task starts before the `before-tasks` setups are ready, so all the work
+    /// follows the slowest of them.
     fn estimate_finish_time(
         &self,
         unit: &ShardUnit,
@@ -28,10 +30,16 @@ impl ShardDraft<'_> {
     ) -> f64 {
         let rate = f64::from(u8::from(self.pool.shard.concurrency));
         let seconds = |time: Duration| time.as_secs_f64() / rate;
-        let work = seconds(self.load.saturating_add(unit.duration));
-        let setups = caps.setup_capabilities().filter(|(name, _)| {
-            self.setup.contains(*name) || self.runs_setup_for(name, unit)
-        });
+        let runs = |name: &CapName| {
+            self.setup.contains(name) || self.runs_setup_for(name, unit)
+        };
+        let setups = caps.setup_capabilities().filter(|(name, _)| runs(name));
+        let before = caps
+            .before_task_setups()
+            .filter(|(name, _)| runs(name))
+            .map(|(_, setup)| setup.as_secs_f64())
+            .fold(0.0, f64::max);
+        let work = before + seconds(self.load.saturating_add(unit.duration));
         let gated = setups.map(|(name, setup)| {
             let held = self.setup_load.get(name).copied().unwrap_or_default();
             let added = if self.runs_setup_for(name, unit) {
@@ -39,7 +47,8 @@ impl ShardDraft<'_> {
             } else {
                 Duration::ZERO
             };
-            setup.as_secs_f64() + seconds(held.saturating_add(added))
+            setup.as_secs_f64().max(before)
+                + seconds(held.saturating_add(added))
         });
         gated.fold(work, f64::max)
     }

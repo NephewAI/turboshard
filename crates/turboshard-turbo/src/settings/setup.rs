@@ -6,12 +6,15 @@ use turborepo_config::{
 };
 use turborepo_run::RunBuilderInput;
 use turborepo_run_opts::{ExecutionSelector, Opts, RunSelector};
-use turborepo_types::UIMode;
+use turborepo_types::{ContinueMode, UIMode};
 use turborepo_ui::ColorConfig;
+
+use turboshard_plan::{CacheForce, MatrixEntry};
 
 use super::TurboSettings;
 use crate::LINKED_VERSION;
 use crate::TurboError;
+use crate::shard::ShardOptions;
 
 /// The inputs for building a run, equal to what `turbo run` flags and
 /// environment would say.
@@ -45,6 +48,27 @@ impl RunSetup {
             layer,
             selector,
         }
+    }
+
+    /// Creates the setup of a shard's run in `root`: exactly the entry's tasks,
+    /// at the entry's concurrency, with run summaries on and the options'
+    /// settings and force flag.
+    pub(crate) fn for_shard(
+        root: AbsoluteSystemPathBuf,
+        entry: &MatrixEntry,
+        options: &ShardOptions,
+    ) -> Self {
+        let selector = ExecutionSelector {
+            tasks: entry.tasks.iter().map(|task| task.id.to_string()).collect(),
+            continue_execution: ContinueMode::DependenciesSuccessful,
+            ..ExecutionSelector::default()
+        };
+        let mut setup = Self::new(root, options.settings.clone(), selector);
+        let concurrency = u8::from(entry.concurrency).to_string();
+        setup.layer.concurrency = Some(concurrency);
+        setup.layer.run_summary = Some(true);
+        setup.layer.force = (options.force == CacheForce::On).then_some(true);
+        setup
     }
 
     /// Returns the builder input for a run with default selection flags.
