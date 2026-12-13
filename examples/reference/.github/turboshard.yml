@@ -28,6 +28,9 @@ plan-hooks: {} # <name>: { steps: […], post: […] }
   #   defer=<why> defers the run, fail=<why> fails the plan, defer-to=<run id>
   #   leaves out what that run plans; any other key passes through as an output
 
+defer-wait-seconds: 0 # how long plan polls the cache for the stored plan of the run a
+  #   hook's defer-to names; 0 reads it once and plans without it when absent
+
 weights: # durations come from the remote cache; these fill its gaps
   fallback: [] # [{ id | task | package | tag: ..., seconds: n }], first match wins
   default-seconds: 10

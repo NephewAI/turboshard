@@ -22,7 +22,8 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) default_branch: String,
     /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
-    /// How long a plan waits for the plan of a run that a hook deferred to.
+    /// How long a plan polls for the plan of a run that a hook deferred to;
+    /// zero reads it once.
     pub(in crate::commands::plan) defer_wait: Duration,
 }
 
@@ -32,6 +33,7 @@ impl WorkflowHub {
     pub(in crate::commands::plan) fn connect_to_github(
         environment: &ProcessEnvironment,
         event: &EventFile,
+        defer_wait: Duration,
     ) -> eyre::Result<Self> {
         let run = &environment.guaranteed;
         let client = GitHubClient::try_from(environment)?;
@@ -45,7 +47,7 @@ impl WorkflowHub {
             workflow,
             default_branch: event.default_branch(),
             repository,
-            defer_wait: environment.defer_wait,
+            defer_wait,
         })
     }
 

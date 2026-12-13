@@ -64,8 +64,8 @@ impl WorkflowHub {
 
     /// Waits for the plan of the given run's current attempt to appear in the
     /// cache: it reads the cache every [`DEFER_POLL`] for up to the hub's
-    /// `defer_wait`, and logs a warning and returns `None` when the plan does
-    /// not come or cannot be read.
+    /// `defer_wait`, which must not be zero, and logs a warning and returns
+    /// `None` when the plan does not come or cannot be read.
     pub(in crate::commands::plan) async fn wait_for_plan_of(
         &self,
         other: turboshard_plan::RunId,

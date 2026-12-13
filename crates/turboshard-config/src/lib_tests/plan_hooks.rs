@@ -3,6 +3,7 @@
 
 use bolero::{TypeGenerator, check};
 use serde_json::{Value, json};
+use std::time::Duration;
 
 use super::helpers::config_cases::{CaseError, build_base_config};
 use crate::error::NameKind;
@@ -103,5 +104,20 @@ fn text_without_a_hook_and_an_output_is_no_hook_output_reference() {
         let split = text.split_once('.');
         let named = split.is_some_and(|(h, o)| !h.is_empty() && !o.is_empty());
         assert_eq!(parsed.is_ok(), named, "{text:?}");
+    });
+}
+
+#[test]
+fn the_wait_for_a_deferred_plan_is_the_seconds_written_or_zero() {
+    check!().with_type::<Option<u16>>().for_each(|seconds| {
+        let mut config = build_base_config();
+        if let Some(written) = seconds {
+            config["defer-wait-seconds"] = json!(written);
+        }
+        let text = serde_json::to_string(&config)?;
+        let loaded = LoadedConfig::parse_config_text("c.yml", &text)?;
+        let expected = Duration::from_secs(seconds.map_or(0, u64::from));
+        assert_eq!(loaded.config.defer_wait_seconds, expected, "{text}");
+        Ok::<(), CaseError>(())
     });
 }

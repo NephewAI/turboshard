@@ -24,7 +24,8 @@ pub(super) async fn find_deferred(
         return None;
     };
     let reading = async {
-        if matches!(target, DeferTarget::Hook(_)) {
+        let polls = !hub.defer_wait.is_zero();
+        if polls && matches!(target, DeferTarget::Hook(_)) {
             hub.wait_for_plan_of(run, cache).await
         } else {
             hub.plan_of(run, cache).await

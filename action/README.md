@@ -194,14 +194,16 @@ pools:
 
 **A hook's outputs** are what its steps write to `GITHUB_OUTPUT`: the union over its top-level steps, a later write winning. The plan's hook outputs are the union over hooks in name order, a later hook winning. Names compare without regard to case. These keys decide, and an empty value counts as unset:
 
-| Key              | Does                                                                                                                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `fail=<reason>`  | Fails the plan with the reason, exit 1; beats every other key                                                                                                                                |
-| `skip=<reason>`  | Plans nothing: `matrices` and `counts` are `{}`, `empty` is `true`, and `skipped` holds the reason                                                                                           |
-| `defer=<reason>` | The same, with the reason in `deferred`; the run is left to be deferred                                                                                                                      |
-| `defer-to=<run>` | As the `defer-to` input, but the plan waits for that run's stored plan: it reads the cache every 0.5 s for up to 2 minutes, then plans without it. It must equal the input when both are set |
+| Key              | Does                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `fail=<reason>`  | Fails the plan with the reason, exit 1; beats every other key                                                                                      |
+| `skip=<reason>`  | Plans nothing: `matrices` and `counts` are `{}`, `empty` is `true`, and `skipped` holds the reason                                                 |
+| `defer=<reason>` | The same, with the reason in `deferred`; the run is left to be deferred                                                                            |
+| `defer-to=<run>` | As the `defer-to` input, but the plan can wait for that run's stored plan, as `defer-wait-seconds` says. It must equal the input when both are set |
 
-The environment variable `TURBOSHARD_DEFER_WAIT` sets the wait for `defer-to`, in seconds. Every other key passes through as an output of the plan step, unless it is named like one of the plan's own outputs, which fails the plan. GitHub documents that an output missing from `action.yml` can still be set and used, so read a pass-through key as `steps.<plan step id>.outputs.<key>`, and forward it with a job `outputs:` entry as usual.
+Every other key passes through as an output of the plan step, unless it is named like one of the plan's own outputs, which fails the plan. GitHub documents that an output missing from `action.yml` can still be set and used, so read a pass-through key as `steps.<plan step id>.outputs.<key>`, and forward it with a job `outputs:` entry as usual.
+
+The top-level `defer-wait-seconds` sets how long a hook's `defer-to` waits for the stored plan: the plan reads the cache every 0.5 s for that many seconds, then plans without it. It defaults to 0, which reads the plan once.
 
 `plan` waits for the hooks only where it needs them: before it plans and writes its outputs, and, for `token-from` and `defer-to`, in the probe or the lookup that uses them. When a hook says `skip` or `defer`, the plan ends without waiting for the cache check. A failed hook step fails the plan; hook `post` steps run at the end of the plan whatever its result. Each hook's duration is logged as `ran plan hook <name>`.
 

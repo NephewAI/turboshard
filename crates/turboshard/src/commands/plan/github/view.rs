@@ -2,6 +2,7 @@
 //! lookup, the fleet probes and the read of the plan to defer to.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 use turboshard_turbo::TurboError;
 
 use tracing::Instrument as _;
@@ -27,6 +28,8 @@ pub(in crate::commands::plan) struct PlanLookups<'a> {
     /// The plan hooks, which name the run to defer to and may provide a
     /// fleet's token.
     hooks: &'a PlanHooks,
+    /// How long to poll for the plan of the run a hook deferred to.
+    defer_wait: Duration,
 }
 
 impl<'a> PlanLookups<'a> {
@@ -35,11 +38,13 @@ impl<'a> PlanLookups<'a> {
         event: &'a EventFile,
         probes: &'a [FleetProbe<'a>],
         hooks: &'a PlanHooks,
+        defer_wait: Duration,
     ) -> Self {
         Self {
             event,
             probes,
             hooks,
+            defer_wait,
         }
     }
 }
@@ -63,7 +68,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     options: &LoadOptions,
     lookups: &PlanLookups<'_>,
 ) -> Result<(LoadedGraph, GitHubView), TurboError> {
-    let hub = connect_hub(environment, lookups.event);
+    let hub = connect_hub(environment, lookups);
     let lookup = open_lookup(environment, workspace);
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
@@ -94,9 +99,13 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
 /// asked.
 fn connect_hub(
     environment: &ProcessEnvironment,
-    event: &EventFile,
+    lookups: &PlanLookups<'_>,
 ) -> Option<WorkflowHub> {
-    let hub = WorkflowHub::connect_to_github(environment, event);
+    let hub = WorkflowHub::connect_to_github(
+        environment,
+        lookups.event,
+        lookups.defer_wait,
+    );
     hub.inspect_err(|error| {
         tracing::warn!(
             "GitHub can't be asked, so no recent plan, no fleet counts and \

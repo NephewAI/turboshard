@@ -28,6 +28,18 @@ fn write_hook(case: &PlanCase, script: &str) {
 
 /// Writes a config with one hook for each name and script.
 fn write_hooks(case: &PlanCase, hooks: &[(&str, &str)]) {
+    case.write_config(&hooks_config(hooks));
+}
+
+/// Writes a config whose `queue` hook runs `script`, with `seconds` as its
+/// `defer-wait-seconds`.
+fn write_waiting_hook(case: &PlanCase, seconds: u64, script: &str) {
+    let config = hooks_config(&[("queue", script)]);
+    case.write_config(&format!("defer-wait-seconds: {seconds}\n{config}"));
+}
+
+/// Gives the `plan-hooks` text with one hook for each name and script.
+fn hooks_config(hooks: &[(&str, &str)]) -> String {
     let mut config = String::from("plan-hooks:\n");
     for (name, script) in hooks {
         let body = script.replace('\n', "\n          ");
@@ -37,7 +49,7 @@ fn write_hooks(case: &PlanCase, hooks: &[(&str, &str)]) {
         )
         .expect("write to a string");
     }
-    case.write_config(&config);
+    config
 }
 
 #[rstest]
@@ -208,7 +220,7 @@ fn a_hook_names_the_run_to_defer_to_and_the_plan_waits_for_its_stored_plan() {
     let case = PlanCase::open(&SINGLE);
     let earlier = case.plan(&PlanSetup::for_run(4001));
     case.serve_run(4005);
-    write_hook(&case, &writes(&["defer-to=4005"]));
+    write_waiting_hook(&case, 10, &writes(&["defer-to=4005"]));
     let started = Instant::now();
     let second = std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -382,10 +394,22 @@ fn a_run_a_hook_defers_to_that_stores_no_usable_plan_leaves_nothing_out(
     if let Some(text) = stored {
         case.store_plan(4005, &text);
     }
+    write_waiting_hook(&case, 1, &writes(&["defer-to=4005"]));
+    let outcome = case.plan(&PlanSetup::for_run(4002));
+    assert!(outcome.deferred_ids().is_empty());
+    assert_eq!(outcome.planned_ids(), PLANNED);
+}
+
+#[test]
+fn a_plan_stored_after_the_plan_is_not_waited_for_by_default() {
+    let case = PlanCase::open(&SINGLE);
+    let earlier = case.plan(&PlanSetup::for_run(4001));
+    case.serve_run(4005);
     write_hook(&case, &writes(&["defer-to=4005"]));
-    let setup =
-        PlanSetup::for_run(4002).with_variable("TURBOSHARD_DEFER_WAIT", "1");
-    let outcome = case.plan(&setup);
+    let started = Instant::now();
+    let outcome = case.plan(&PlanSetup::for_run(4002));
+    case.store_plan(4005, &earlier.file);
+    assert!(started.elapsed() < Duration::from_secs(60));
     assert!(outcome.deferred_ids().is_empty());
     assert_eq!(outcome.planned_ids(), PLANNED);
 }
