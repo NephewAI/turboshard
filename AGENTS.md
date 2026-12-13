@@ -219,6 +219,8 @@ Other commands that exist:
   In the planner and config crates, each `#[test]` calls `check!()`, and the
   `tests-use-bolero` rule enforces it. A single example is a doc test. A small
   input space gets a bounded type and `.exhaustive()`.
+- **Fixed seed in Nix.** Nix runs property tests with `BOLERO_RANDOM_SEED`
+  set, so builds and coverage repeat.
 - **Derive generators.** Derive `TypeGenerator`, and never write a generator
   or a mirror type by hand.
 - **rstest for scenarios.** One `#[rstest]` function holds the steps of a

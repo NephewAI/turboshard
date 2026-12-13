@@ -53,6 +53,8 @@ in
           TRIPLE = triple;
           LIBDIR = "${toolchain}/lib/rustlib/${triple}/lib";
           RUST_BACKTRACE = "1";
+          # Property tests draw the same inputs in every build.
+          BOLERO_RANDOM_SEED = "1";
           # httpmock servers load native roots, and the sandbox has none.
           SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
           TURBOSHARD_ACTION_DIR = "${config.packages.expressions-helper}";

@@ -164,29 +164,35 @@ async fn a_step_that_failed_before_its_cancel_still_fails_the_setup() {
     assert!(waited.is_err(), "{}", repo.printed_output());
 }
 
+/// A script that waits until ten steps hold a slot, so that the next step
+/// can only wait for one.
+const ALL_TEN_HELD: &str = concat!(
+    "for _ in $(seq 500); do\n",
+    "  [ \"$(ls held-* 2>/dev/null | wc -l)\" -ge 10 ] && exit 0\n",
+    "  sleep 0.01\n",
+    "done\n",
+    "echo TIMEOUT; exit 1"
+);
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cancel_stops_a_step_that_still_waits_for_one_of_the_ten_slots() {
     let repo = TestRepo::new().unwrap();
-    let hold = format!("{WAIT_FOR}wait_for release\necho HELD");
+    let hold = format!("{WAIT_FOR}touch held-$$\nwait_for release\necho HELD");
     let ten = bash_step("  background: true\n", &hold).repeat(10);
+    let all_held = bash_step("", ALL_TEN_HELD);
     let queued = bash_step("  id: q\n  background: true\n", "echo QUEUED ran");
     let report = "echo \"OUT ${{ steps.q.outcome }}\"";
     let steps = [
         ten,
+        all_held,
         queued,
         String::from("- cancel: q\n"),
         bash_step("  if: always()\n", report),
+        bash_step("", "touch release"),
     ]
     .concat();
     let setup = SetupRecipe::from_steps_yaml("y", &steps);
     let running = repo.start_setups(vec![setup], &["y"]);
-    let early = tokio::time::timeout(
-        Duration::from_millis(500),
-        running.wait_for(&pick_caps(&["y"])),
-    )
-    .await;
-    assert!(early.is_err(), "the held steps had not finished");
-    repo.write_file("release", "").unwrap();
     running.wait_for(&pick_caps(&["y"])).await.unwrap();
     let printed = repo.printed_output();
     assert_eq!(repo.printed_lines("OUT "), ["OUT cancelled"], "{printed}");
