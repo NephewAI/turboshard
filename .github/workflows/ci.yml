@@ -31,10 +31,9 @@ jobs:
         continue-on-error: true
       - name: Stage this build for the fixture and contract tests
         run: |
-          nix build .#default .#action
+          nix build .#action --out-link built-action
           mkdir -p dist
-          cp -L result/bin/turboshard dist/
-          cp -rL result-1 dist/action
+          cp -rL built-action dist/action
       - uses: actions/upload-artifact@v7.0.2
         with: { name: turboshard, path: dist }
       - name: Save what the run built to the disk

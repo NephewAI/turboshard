@@ -33,15 +33,16 @@ jobs:
           extra-conf: |
             extra-substituters = file://${{ steps.nix-cache.outputs.path }}?trusted=true
       - run: nix flake check -L
-      - run: nix build .#action --out-link action
+      # the checkout already has an action/ directory
+      - run: nix build .#action --out-link built-action
       - name: Stage this build for the contract test
         run: |
           mkdir -p dist
-          cp -rL action dist/action
+          cp -rL built-action dist/action
       - uses: actions/attest-build-provenance@v3.2.0
-        with: { subject-path: "action/bin/*/turboshard" }
+        with: { subject-path: "built-action/bin/*/turboshard" }
       - uses: actions/upload-artifact@v7.0.2
-        with: { name: action, path: "action/*" }
+        with: { name: action, path: "built-action/*" }
       - uses: actions/upload-artifact@v7.0.2
         with: { name: turboshard, path: dist }
 

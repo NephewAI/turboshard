@@ -28,7 +28,7 @@ runs:
     # artifacts lose the executable bit
     - if: inputs.from == 'build'
       shell: bash
-      run: chmod +x .turboshard/turboshard .turboshard/action/bin/*/turboshard
+      run: chmod +x .turboshard/action/bin/*/turboshard
     - if: inputs.from == 'release'
       uses: actions/checkout@v7.0.1
       with:
