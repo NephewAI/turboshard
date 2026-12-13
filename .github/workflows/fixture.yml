@@ -13,6 +13,8 @@ jobs:
     runs-on: starsling-ubuntu-26.04
     outputs:
       matrices: ${{ steps.plan.outputs.matrices }}
+      counts: ${{ steps.plan.outputs.counts }}
+      tasks: ${{ steps.plan.outputs.tasks }}
       shards: ${{ steps.flatten.outputs.shards }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -71,9 +73,15 @@ jobs:
       - env:
           GATE: ${{ needs.gate.result }}
           MATRICES: ${{ needs.plan.outputs.matrices }}
+          COUNTS: ${{ needs.plan.outputs.counts }}
+          TASKS: ${{ needs.plan.outputs.tasks }}
         run: |
           test "$GATE" = success
+          # the counts are the shards of each group, and some tasks are planned
+          jq -e --argjson counts "$COUNTS" \
+            'length > 0 and map_values(length) == $counts' <<< "$MATRICES"
+          [[ $TASKS =~ ^[1-9][0-9]*$ ]]
           # the tasks tagged needs:macos, and only those, are in the mac group
           jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
-            '[.mac[].tasks | keys[]] | sort == ($want[0] | sort)' \
+            '[.mac[].tasks[].id] | sort == ($want[0] | sort)' \
             <<< "$MATRICES"

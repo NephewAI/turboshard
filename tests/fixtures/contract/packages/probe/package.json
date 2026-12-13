@@ -3,6 +3,7 @@
   "version": "0.0.0",
   "private": true,
   "scripts": {
-    "contract": "node ../../scripts/task.mjs"
+    "contract": "node ../../scripts/task.mjs",
+    "contract-fail": "node -e \"process.exit(1)\""
   }
 }
