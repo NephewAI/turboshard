@@ -1,0 +1,805 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Raw Config File",
+  "description": "The config file exactly as the user wrote it, before names are resolved.\nLoading turns it into a resolved config that the planner reads.",
+  "type": "object",
+  "properties": {
+    "tasks": {
+      "description": "The turbo tasks to plan; a task with no script is a group whose\ndependencies are planned instead.",
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1
+    },
+    "max": {
+      "description": "The most runners one run may start in a job group, from 1 to 256; `None`\nleaves the cap unset.",
+      "$ref": "#/$defs/MaxRunners"
+    },
+    "select": {
+      "description": "The rules that choose which planned tasks a run keeps.",
+      "$ref": "#/$defs/SelectConfig",
+      "default": {
+        "run": "misses",
+        "uncacheable": "affected"
+      }
+    },
+    "capabilities": {
+      "description": "The capabilities a task can need, keyed by capability name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Capability"
+      },
+      "default": {}
+    },
+    "weights": {
+      "description": "Fallback durations for tasks that turbo has no recorded duration for.",
+      "$ref": "#/$defs/WeightRules",
+      "default": {
+        "fallback": [],
+        "default-seconds": 10
+      }
+    },
+    "units": {
+      "description": "The rules that group tasks so they run in the same shard.",
+      "$ref": "#/$defs/UnitRules",
+      "default": {
+        "same-package": true,
+        "shared-prerequisite-seconds": 30
+      }
+    },
+    "pools": {
+      "description": "The runner pools that shards run on, keyed by pool name; the order\nbreaks ties in priority and cost.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/PoolConfig"
+      },
+      "minProperties": 1
+    },
+    "profiles": {
+      "description": "Named subsets of the pools; a profile named `default` is every pool when\nthe file leaves it out.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "$ref": "#/$defs/PoolName"
+        },
+        "minItems": 1
+      },
+      "default": {}
+    },
+    "env": {
+      "description": "Environment variables, as templates, that every task in a shard\nreceives.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Template"
+      },
+      "default": {}
+    },
+    "overlays": {
+      "description": "Extra environment for tasks tagged `env:<name>`, keyed by that name.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/TaskOverlay"
+      },
+      "default": {}
+    },
+    "cancel-on-failure": {
+      "description": "The GitHub events on which a failed shard cancels the rest of the run;\nempty means it never does.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Event"
+      },
+      "default": []
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "tasks",
+    "pools"
+  ],
+  "$defs": {
+    "MaxRunners": {
+      "title": "Runner Cap",
+      "description": "The most runners one run may start in a job group, from 1 to 256. It comes\nfrom the `max` action input or the config.",
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 1,
+      "maximum": 256
+    },
+    "SelectConfig": {
+      "title": "Task Selection Settings",
+      "description": "The settings that choose which planned tasks a run keeps.",
+      "type": "object",
+      "properties": {
+        "run": {
+          "description": "Which tasks stay in the run: cache misses, affected tasks or all tasks.",
+          "$ref": "#/$defs/SelectRun",
+          "default": "misses"
+        },
+        "base": {
+          "description": "With `affected`, the git ref to diff against; `None` means the pull\nrequest's base.",
+          "type": "string"
+        },
+        "uncacheable": {
+          "description": "What happens to tasks that set `cache: false`.",
+          "$ref": "#/$defs/UncacheableRule",
+          "default": "affected"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SelectRun": {
+      "title": "Task Selection Mode",
+      "description": "Decides which planned tasks a run keeps. It is the `run` key of the config's\n`select` section.",
+      "oneOf": [
+        {
+          "description": "Keeps the tasks that missed the remote cache.",
+          "type": "string",
+          "const": "misses"
+        },
+        {
+          "description": "Keeps the tasks in the file-based affected scope, which `turbo` computes\nfrom changed files.",
+          "type": "string",
+          "const": "affected"
+        },
+        {
+          "description": "Keeps every planned task.",
+          "type": "string",
+          "const": "all"
+        }
+      ]
+    },
+    "UncacheableRule": {
+      "title": "Uncacheable Task Rule",
+      "description": "Decides what happens to tasks with `cache: false`, which never reach the\nremote cache. It is the `uncacheable` key of the config's `select` section.",
+      "oneOf": [
+        {
+          "description": "Keeps an uncacheable task only when it is in the affected scope.",
+          "type": "string",
+          "const": "affected"
+        },
+        {
+          "description": "Always keeps an uncacheable task.",
+          "type": "string",
+          "const": "always"
+        },
+        {
+          "description": "Never keeps an uncacheable task.",
+          "type": "string",
+          "const": "never"
+        }
+      ]
+    },
+    "Capability": {
+      "title": "Capability Definition",
+      "description": "A capability that a task can need. It is either a host trait that the runner\nalready has or a list of steps that set it up.",
+      "type": "object",
+      "properties": {
+        "host": {
+          "description": "The runner has the capability already.",
+          "$ref": "#/$defs/MustBeTrue"
+        },
+        "steps": {
+          "description": "The steps that set the capability up; at least one.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          },
+          "minItems": 1
+        },
+        "post": {
+          "description": "The steps that run at the end of the shard, after its tasks; empty\nmeans none.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Step"
+          }
+        },
+        "after": {
+          "description": "The setup capabilities that must start before this one; empty means\nnone.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapName"
+          }
+        },
+        "setup-seconds": {
+          "description": "The planned duration of the setup, written in whole seconds; zero\nwhen the file leaves it out.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      }
+    },
+    "MustBeTrue": {
+      "type": "boolean",
+      "const": true
+    },
+    "Step": {
+      "title": "Setup Step",
+      "description": "One workflow step of a capability, written like a step in a GitHub job: it\neither does work, with `uses` or `run`, or controls the background steps\nwith `wait`, `wait-all` or `cancel`.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The id that later steps use to read this step's outputs.",
+          "$ref": "#/$defs/StepId"
+        },
+        "name": {
+          "description": "The name that the log shows for the step.",
+          "type": "string"
+        },
+        "if": {
+          "description": "The step's `if` expression; `None` means the step always runs.",
+          "type": "string"
+        },
+        "env": {
+          "description": "The environment variables set for the step; empty means none.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Scalar"
+          }
+        },
+        "working-directory": {
+          "description": "The directory that the step runs in; `None` means the workspace root.",
+          "type": "string"
+        },
+        "continue-on-error": {
+          "description": "Whether the job ignores a failure of this step; `None` means a failure\nstops the job.",
+          "$ref": "#/$defs/Scalar"
+        },
+        "timeout-minutes": {
+          "description": "The number of minutes before GitHub cancels the step; `None` means the\nGitHub default.",
+          "$ref": "#/$defs/Scalar"
+        },
+        "background": {
+          "description": "Whether the step runs in the background, so the next step starts\nwithout waiting for it; `None` means it runs in the foreground.",
+          "$ref": "#/$defs/Scalar"
+        },
+        "uses": {
+          "description": "The action to run, as `./path` (or `$/path`) or\n`owner/repo[/path]@<sha>`.",
+          "$ref": "#/$defs/ActionRef"
+        },
+        "with": {
+          "description": "The inputs passed to the action, keyed by input name.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Scalar"
+          }
+        },
+        "run": {
+          "description": "The script text.",
+          "type": "string"
+        },
+        "shell": {
+          "description": "The shell that runs the script; `None` means the runner's default\nshell.",
+          "type": "string"
+        },
+        "wait": {
+          "description": "Waits until the named background steps have finished.",
+          "$ref": "#/$defs/WaitedIds"
+        },
+        "wait-all": {
+          "description": "Waits until every background step has finished.",
+          "$ref": "#/$defs/WaitAllMarker"
+        },
+        "cancel": {
+          "description": "Stops a background step.",
+          "$ref": "#/$defs/StepId"
+        },
+        "parallel": {
+          "description": "A group of steps that run together.",
+          "type": "array",
+          "items": {
+            "title": "Work Step",
+            "description": "A workflow step that does work: it either `uses` an action or `run`s a\nscript, in the foreground or in the background.",
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "The id that later steps use to read this step's outputs.",
+                "$ref": "#/$defs/StepId"
+              },
+              "name": {
+                "description": "The name that the log shows for the step.",
+                "type": "string"
+              },
+              "if": {
+                "description": "The step's `if` expression; `None` means the step always runs.",
+                "type": "string"
+              },
+              "env": {
+                "description": "The environment variables set for the step; empty means none.",
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/Scalar"
+                }
+              },
+              "working-directory": {
+                "description": "The directory that the step runs in; `None` means the workspace root.",
+                "type": "string"
+              },
+              "continue-on-error": {
+                "description": "Whether the job ignores a failure of this step; `None` means a failure\nstops the job.",
+                "$ref": "#/$defs/Scalar"
+              },
+              "timeout-minutes": {
+                "description": "The number of minutes before GitHub cancels the step; `None` means the\nGitHub default.",
+                "$ref": "#/$defs/Scalar"
+              },
+              "background": {
+                "description": "Whether the step runs in the background, so the next step starts\nwithout waiting for it; `None` means it runs in the foreground.",
+                "$ref": "#/$defs/Scalar"
+              },
+              "uses": {
+                "description": "The action to run, as `./path` (or `$/path`) or\n`owner/repo[/path]@<sha>`.",
+                "$ref": "#/$defs/ActionRef"
+              },
+              "with": {
+                "description": "The inputs passed to the action, keyed by input name.",
+                "type": "object",
+                "additionalProperties": {
+                  "$ref": "#/$defs/Scalar"
+                }
+              },
+              "run": {
+                "description": "The script text.",
+                "type": "string"
+              },
+              "shell": {
+                "description": "The shell that runs the script; `None` means the runner's default\nshell.",
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "StepId": {
+      "title": "Setup Step Id",
+      "description": "The id of a setup step, which later steps use to read its outputs.",
+      "type": "string"
+    },
+    "ActionRef": {
+      "description": "`./path` in the workspace (`$/path` reads the same), or `owner/repo[/path]@<40-digit commit sha>`",
+      "type": "string",
+      "pattern": "^((\\./|\\$/)[^@\\s]*|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\\s]+)?@[0-9a-fA-F]{40})$"
+    },
+    "Scalar": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "WaitedIds": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StepId"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StepId"
+          }
+        }
+      ]
+    },
+    "WaitAllMarker": {
+      "type": "boolean"
+    },
+    "CapName": {
+      "title": "Capability Name",
+      "description": "The name of a runner capability, such as `browser` or `macos`.",
+      "type": "string"
+    },
+    "WeightRules": {
+      "title": "Weight Rules",
+      "description": "The weights for tasks that the remote cache has no duration for. The first\nmatching fallback rule decides a task's weight, and the default applies when\nnone matches.",
+      "type": "object",
+      "properties": {
+        "fallback": {
+          "description": "The fallback rules, in order. The first rule that matches a task wins.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FallbackRule"
+          },
+          "default": []
+        },
+        "default-seconds": {
+          "description": "The planned time, in whole seconds, of a task that no fallback rule\nmatches.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 10
+        }
+      },
+      "additionalProperties": false
+    },
+    "FallbackRule": {
+      "title": "Fallback Weight Rule",
+      "description": "Gives a fixed weight to the tasks that its matcher picks, when the cache has\nno duration.",
+      "type": "object",
+      "properties": {
+        "seconds": {
+          "description": "The planned time of each matched task, in whole seconds.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "id": {
+          "description": "Matches one task by its full `package#task` id.",
+          "$ref": "#/$defs/TaskKey"
+        },
+        "task": {
+          "description": "Matches every task whose name fits this pattern, in any package. Each\n`*` stands for any run of characters, so `check:*` picks every task\nthat starts with `check:`; a pattern without `*` is a whole name.",
+          "$ref": "#/$defs/TaskName"
+        },
+        "package": {
+          "description": "Matches every task in this package.",
+          "$ref": "#/$defs/PackageName"
+        },
+        "tag": {
+          "description": "Matches every task that carries this tag, either on the task itself or\non its package.",
+          "$ref": "#/$defs/TaskTag"
+        }
+      },
+      "required": [
+        "seconds"
+      ]
+    },
+    "TaskKey": {
+      "title": "Turbo Task Identifier",
+      "description": "A task's identity, which is its package and its name written as\n`package#task`.",
+      "type": "string"
+    },
+    "TaskName": {
+      "title": "Package Task Name",
+      "description": "The name of a task inside its package, such as `test:web`.",
+      "type": "string"
+    },
+    "PackageName": {
+      "title": "Workspace Package Name",
+      "description": "The name of a workspace package, or `//` for the repository root.",
+      "type": "string"
+    },
+    "TaskTag": {
+      "title": "Task Tag",
+      "description": "A tag on a task or on its package in `turbo.json`. The prefixes `needs:`,\n`pool:` and `env:` carry meaning for the planner, and any other tag is kept\nas plain text.",
+      "type": "string"
+    },
+    "UnitRules": {
+      "title": "Unit Rules",
+      "description": "The config's rules for which tasks must share a shard. Together the tasks\nthat share a shard form one unit, which the planner never splits.",
+      "type": "object",
+      "properties": {
+        "same-package": {
+          "description": "Whether a task shares a shard with its planned dependency in the same\npackage.",
+          "$ref": "#/$defs/SamePackage",
+          "default": true
+        },
+        "shared-prerequisite-seconds": {
+          "description": "Tasks that share a missed prerequisite heavier than this many seconds\nshare a shard. Zero turns the rule off.",
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0,
+          "default": 30
+        }
+      },
+      "additionalProperties": false
+    },
+    "SamePackage": {
+      "title": "Same-Package Rule",
+      "description": "Whether a task shares a shard with the planned dependencies in its own\npackage. It reads and writes as a boolean in the config.",
+      "type": "boolean"
+    },
+    "PoolConfig": {
+      "title": "Runner Pool Definition",
+      "description": "One pool of runners that shards can run on, with its labels, capabilities,\ncapacity and cost.",
+      "type": "object",
+      "properties": {
+        "runs-on": {
+          "description": "What the workflow's `runs-on` receives: a label, a list of labels, a\nrunner group, or a template.",
+          "$ref": "#/$defs/RunsOn"
+        },
+        "group": {
+          "description": "The key of this pool's matrix in the matrices output; defaults to\n`default`.",
+          "$ref": "#/$defs/JobGroup",
+          "default": "default"
+        },
+        "has": {
+          "description": "The capabilities the pool already provides, such as hosted services or\nsetups that its runners have done.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapName"
+          },
+          "default": []
+        },
+        "refuses": {
+          "description": "The setup capabilities that this pool never takes on.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CapName"
+          },
+          "default": []
+        },
+        "capacity": {
+          "description": "The probe that counts a fixed fleet's free runners; `None` means the\npool has no limit.",
+          "$ref": "#/$defs/Capacity"
+        },
+        "on-full": {
+          "description": "What a task class does when every pool it can use is a full fixed fleet.",
+          "$ref": "#/$defs/OnFull",
+          "default": "queue"
+        },
+        "priority": {
+          "description": "The fill priority, where a higher value fills first.",
+          "$ref": "#/$defs/PoolPriority",
+          "default": 0
+        },
+        "cost": {
+          "description": "The relative cost of one runner-minute, which breaks ties in priority.",
+          "$ref": "#/$defs/RunnerCost",
+          "default": 1.0
+        },
+        "shard": {
+          "description": "The size of one runner in this pool.",
+          "$ref": "#/$defs/ShardProfile",
+          "default": {
+            "cpus": 2,
+            "ram-per-cpu": 4,
+            "concurrency": 2,
+            "pair-speed": 70
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "runs-on"
+      ]
+    },
+    "RunsOn": {
+      "title": "Runs-On Setting",
+      "description": "The `runs-on` of a pool as the user writes it in the config: one label or\ntemplate, a list of labels, or a runner group with labels.",
+      "anyOf": [
+        {
+          "description": "One label, or a template that the planner fills in for each shard.",
+          "$ref": "#/$defs/Template"
+        },
+        {
+          "description": "Several labels that a runner must carry.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Label"
+          }
+        },
+        {
+          "description": "A runner group and the labels that a runner in it carries.",
+          "$ref": "#/$defs/RunsOnGroup"
+        }
+      ]
+    },
+    "Template": {
+      "type": "string"
+    },
+    "Label": {
+      "title": "Runner Label",
+      "description": "A GitHub runner label that a pool places in `runs-on`.",
+      "type": "string"
+    },
+    "RunsOnGroup": {
+      "title": "Runs-On Group",
+      "description": "A runner group together with the labels that a runner in the group carries.",
+      "type": "object",
+      "properties": {
+        "group": {
+          "description": "The runner group's name.",
+          "$ref": "#/$defs/Label"
+        },
+        "labels": {
+          "description": "The labels that a runner in the group carries. Empty means that any\nrunner in the group fits.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Label"
+          },
+          "default": []
+        }
+      },
+      "required": [
+        "group"
+      ]
+    },
+    "JobGroup": {
+      "title": "Job Group Name",
+      "description": "The key of one matrix in the matrices output, which names a group of\nshards.",
+      "type": "string"
+    },
+    "Capacity": {
+      "title": "Fixed Fleet Capacity",
+      "description": "Describes a fixed fleet, meaning runners that every run shares, and the\nsingle probe that counts its free runners.",
+      "type": "object",
+      "properties": {
+        "labels": {
+          "description": "Labels a runner must carry all of to count; empty means every runner\ncounts.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Label"
+          }
+        },
+        "token-env": {
+          "description": "The environment variable that holds the probe's GitHub token; `None`\nmeans `github-token`.",
+          "$ref": "#/$defs/EnvVar"
+        },
+        "reserve": {
+          "description": "The number of free runners the planner leaves unclaimed.",
+          "$ref": "#/$defs/RunnerReserve",
+          "default": 0
+        },
+        "runner-group": {
+          "description": "Counts the runners of the named organization runner group.",
+          "type": "string"
+        },
+        "repo-runners": {
+          "description": "Counts the repository's own runners; written as `repo-runners: true`.",
+          "$ref": "#/$defs/MustBeTrue"
+        }
+      }
+    },
+    "EnvVar": {
+      "title": "Environment Variable Name",
+      "description": "The name of an environment variable, such as `CI` or `NODE_OPTIONS`.",
+      "type": "string"
+    },
+    "RunnerReserve": {
+      "title": "Runner Reserve",
+      "description": "The number of runners a fixed fleet keeps unclaimed for other work. It is\nthe `reserve` key of a fixed-fleet pool.",
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 0,
+      "maximum": 65535
+    },
+    "OnFull": {
+      "title": "Full Fleet Behavior",
+      "description": "What the plan does when a fixed fleet has no free runner. It is the pool's\n`on-full` key.",
+      "oneOf": [
+        {
+          "description": "Send the shards anyway, so they wait for a runner.",
+          "type": "string",
+          "const": "queue"
+        },
+        {
+          "description": "Stop the plan with an error.",
+          "type": "string",
+          "const": "fail"
+        }
+      ]
+    },
+    "PoolPriority": {
+      "title": "Pool Priority",
+      "description": "The priority of a pool. A pool with a higher priority fills first. The\ndefault is zero.",
+      "type": "integer",
+      "format": "int32"
+    },
+    "RunnerCost": {
+      "title": "Runner Cost",
+      "description": "The relative cost of one runner-minute in a pool. It breaks ties between\npools of equal priority, and the default is 1.0.",
+      "type": "number",
+      "format": "double"
+    },
+    "ShardProfile": {
+      "title": "Shard Profile",
+      "description": "The size of one runner of a pool: its vcpus, its memory per vcpu, how many\ntasks it runs at once and how fast two of them run together. Every key is\noptional and falls back to its default.",
+      "type": "object",
+      "properties": {
+        "cpus": {
+          "description": "The vcpus of one runner. The default is 2.",
+          "$ref": "#/$defs/CpuCount",
+          "default": 2
+        },
+        "ram-per-cpu": {
+          "description": "The gigabytes of memory per vcpu. The default is 4.",
+          "$ref": "#/$defs/RamPerCpu",
+          "default": 4
+        },
+        "concurrency": {
+          "description": "The number of tasks that a runner runs at once, which is turbo's\n`--concurrency`. The default is 2.",
+          "$ref": "#/$defs/TaskConcurrency",
+          "default": 2
+        },
+        "pair-speed": {
+          "description": "The percent of its solo speed that each of two tasks keeps while they\nrun at once, from 1 to 100, which only a concurrency of 2 uses. The\ndefault is 70.",
+          "$ref": "#/$defs/PairSpeed",
+          "default": 70
+        }
+      },
+      "additionalProperties": false
+    },
+    "CpuCount": {
+      "title": "Runner Vcpu Count",
+      "description": "The vcpus of one runner of the pool. It must be above zero, and generated\nvalues run from 1 to 64.",
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "RamPerCpu": {
+      "title": "Memory Per Vcpu",
+      "description": "The gigabytes of memory per vcpu. It must be above zero, and generated\nvalues run from 1 to 16.",
+      "type": "integer",
+      "format": "uint16",
+      "minimum": 1,
+      "maximum": 65535
+    },
+    "TaskConcurrency": {
+      "title": "Task Concurrency",
+      "description": "The number of tasks that one runner runs at once, which is turbo's\n`--concurrency`. It must be above zero.",
+      "type": "integer",
+      "format": "uint8",
+      "minimum": 1,
+      "maximum": 255
+    },
+    "PairSpeed": {
+      "title": "Pair Speed",
+      "description": "The percentage of its solo speed that each of two tasks keeps while they run\nat once on one runner, from 1 to 100. It is the `pair-speed` key of a pool's\n`shard`, applies only at a concurrency of 2, and defaults to 70.",
+      "type": "integer",
+      "format": "uint8",
+      "minimum": 1,
+      "maximum": 100
+    },
+    "PoolName": {
+      "title": "Pool Name",
+      "description": "The key of a runner pool in the config.",
+      "type": "string"
+    },
+    "TaskOverlay": {
+      "title": "Task Environment Overlay",
+      "description": "Extra environment variables for the tasks tagged with the overlay's name.",
+      "type": "object",
+      "properties": {
+        "when": {
+          "description": "A template that must render to something other than empty or `false` for\nthe overlay to apply; `None` means it always applies.",
+          "$ref": "#/$defs/Template"
+        },
+        "except": {
+          "description": "The task ids the overlay skips; empty means it skips none.",
+          "$ref": "#/$defs/OverlayExcept",
+          "default": []
+        },
+        "set": {
+          "description": "The variables the overlay sets, as templates; each must appear in the\ntask's `passThroughEnv` in turbo.",
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/Template"
+          },
+          "default": {}
+        }
+      },
+      "additionalProperties": false
+    },
+    "OverlayExcept": {
+      "title": "Overlay Exclusions",
+      "description": "The task ids an overlay skips, either written as a list or as a template\nthat renders to a list.",
+      "anyOf": [
+        {
+          "description": "A literal list of task ids.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TaskKey"
+          }
+        },
+        {
+          "description": "A template that renders to space-separated task ids, filled from the\n`vars` input.",
+          "$ref": "#/$defs/Template"
+        }
+      ]
+    },
+    "Event": {
+      "title": "Trigger Event Name",
+      "description": "The name of the GitHub event that triggered the run, such as `push` or\n`pull_request`.",
+      "type": "string"
+    }
+  }
+}
