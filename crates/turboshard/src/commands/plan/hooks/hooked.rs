@@ -4,11 +4,13 @@
 use std::future::Future;
 use std::sync::Arc;
 
+use futures::FutureExt as _;
 use futures::future::{Either, select};
 
-use super::PlanHooks;
 use super::answer::{HookAnswer, HookVerdict};
+use super::error::HookError;
 use super::plan_stop::PlanStop;
+use super::{PlanHooks, SharedAnswer};
 
 /// How a plan went while its hooks ran.
 pub(in crate::commands::plan) enum Hooked<Done> {
@@ -58,14 +60,44 @@ impl<Done> Hooked<Done> {
 }
 
 impl PlanHooks {
-    /// Runs `work` at the same time as the hooks. When the hooks stop the
-    /// plan first, `work` is dropped unfinished; otherwise the plan waits for
-    /// both.
+    /// Runs `work` at the same time as the hooks; see
+    /// [`PendingAnswer::race_with`].
     pub(in crate::commands::plan) async fn race_with<Done>(
         &self,
         work: impl Future<Output = eyre::Result<Done>>,
     ) -> eyre::Result<Hooked<Done>> {
-        let racing = select(self.answer.clone(), Box::pin(work)).await;
+        self.answer.race_with(work).await
+    }
+}
+
+/// What every hook decided, once all of them have finished; every clone waits
+/// for the same answer.
+#[derive(Clone)]
+pub(super) struct PendingAnswer(SharedAnswer);
+
+impl PendingAnswer {
+    /// Shares the future that settles the hooks' answer.
+    pub(super) fn from_future(
+        settling: impl Future<Output = Result<Arc<HookAnswer>, Arc<HookError>>>
+        + Send
+        + 'static,
+    ) -> Self {
+        Self(settling.boxed().shared())
+    }
+
+    /// Waits for the answer.
+    pub(super) async fn read(&self) -> Result<Arc<HookAnswer>, Arc<HookError>> {
+        self.0.clone().await
+    }
+
+    /// Runs `work` at the same time as the hooks. When the hooks stop the
+    /// plan first, `work` is dropped unfinished; otherwise the plan waits for
+    /// both.
+    pub(super) async fn race_with<Done>(
+        &self,
+        work: impl Future<Output = eyre::Result<Done>>,
+    ) -> eyre::Result<Hooked<Done>> {
+        let racing = select(self.0.clone(), Box::pin(work)).await;
         match racing {
             Either::Left((answer, work)) => {
                 Hooked::finish_after_answer(answer?, work).await
@@ -76,3 +108,6 @@ impl PlanHooks {
         }
     }
 }
+
+#[cfg(test)]
+mod hooked_tests;

@@ -2,6 +2,7 @@
 //! its environment at startup.
 
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 use tracing_subscriber::filter::LevelFilter;
 use turboshard_setups::{
@@ -42,6 +43,9 @@ pub struct ProcessEnvironment {
     /// The Node binary and script that evaluate workflow expressions, which the
     /// launcher provides, or `None` without them.
     pub expressions: Option<ExpressionHelper>,
+    /// How long a plan waits for the stored plan of a run that a plan hook
+    /// deferred to: `TURBOSHARD_DEFER_WAIT` in whole seconds, else two minutes.
+    pub defer_wait: Duration,
     /// The path of the running binary, which the install command puts on
     /// `PATH`, or `None` when it is unknown.
     pub executable: Option<PathBuf>,
@@ -93,6 +97,9 @@ impl ProcessEnvironment {
             ),
             no_color: NoColor::from(&vars),
             expressions: vars.expression_helper(),
+            defer_wait: vars
+                .read_parsed::<u64>(KnownVar::DEFER_WAIT)?
+                .map_or(Duration::from_secs(120), Duration::from_secs),
             executable: None,
             guaranteed,
             run: vars.run_context()?,

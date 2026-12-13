@@ -7,16 +7,11 @@ use tokio::time::{interval, timeout};
 
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
-use crate::commands::plan::hooks::DeferTarget;
 use crate::github::recent::RunRef;
 use turboshard_turbo::{RemoteCache, RunKey};
 
 /// How often the cache is read for the plan of a run that a hook deferred to.
 const DEFER_POLL: Duration = Duration::from_millis(500);
-
-/// How long a plan waits for the plan of a run that a hook deferred to, before
-/// it plans without it.
-const DEFER_WAIT: Duration = Duration::from_secs(120);
 
 /// A stored plan together with the run it belongs to.
 #[derive(Debug, Clone)]
@@ -67,25 +62,11 @@ impl WorkflowHub {
         None
     }
 
-    /// Reads the plan of the run to defer to: at once for the run of the
-    /// `defer-to` input, or waiting for it when a plan hook named the run.
-    pub(in crate::commands::plan) async fn read_plan_to_defer_to(
-        &self,
-        target: DeferTarget,
-        cache: &RemoteCache,
-    ) -> Option<StoredPlan> {
-        match target {
-            DeferTarget::Nobody => None,
-            DeferTarget::Input(run) => self.plan_of(run, cache).await,
-            DeferTarget::Hook(run) => self.wait_for_plan_of(run, cache).await,
-        }
-    }
-
     /// Waits for the plan of the given run's current attempt to appear in the
-    /// cache: it reads the cache every [`DEFER_POLL`] for up to
-    /// [`DEFER_WAIT`], and logs a warning and returns `None` when the plan
-    /// does not come.
-    async fn wait_for_plan_of(
+    /// cache: it reads the cache every [`DEFER_POLL`] for up to the hub's
+    /// `defer_wait`, and logs a warning and returns `None` when the plan does
+    /// not come or cannot be read.
+    pub(in crate::commands::plan) async fn wait_for_plan_of(
         &self,
         other: turboshard_plan::RunId,
         cache: &RemoteCache,
@@ -96,21 +77,25 @@ impl WorkflowHub {
             loop {
                 ticks.tick().await;
                 match cache.read_plan::<StoredPlan>(&key).await {
-                    Ok(Some(plan)) => return plan,
+                    Ok(Some(plan)) => return Some(plan),
                     Ok(None) => {}
-                    Err(error) => tracing::warn!(
-                        %error,
-                        "couldn't read the deferred run's plan"
-                    ),
+                    Err(error) => {
+                        tracing::warn!(
+                            %error,
+                            "couldn't read the deferred run's plan"
+                        );
+                        return None;
+                    }
                 }
             }
         };
-        timeout(DEFER_WAIT, waiting)
+        timeout(self.defer_wait, waiting)
             .await
             .inspect_err(|_| {
                 tracing::warn!("the run to defer to stored no plan in time");
             })
             .ok()
+            .flatten()
     }
 
     /// Finds the cache key of the plan that the given run's current attempt

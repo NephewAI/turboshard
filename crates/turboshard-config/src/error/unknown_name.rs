@@ -11,7 +11,16 @@ use crate::error::misspelt::MisspeltName;
 /// # Name Kind
 ///
 /// The kind of definition that a name in the config should refer to.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    bolero_generator::TypeGenerator,
+)]
 pub enum NameKind {
     /// A capability defined under `capabilities`.
     Capability,

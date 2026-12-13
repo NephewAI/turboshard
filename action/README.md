@@ -201,7 +201,7 @@ pools:
 | `defer=<reason>` | The same, with the reason in `deferred`; the run is left to be deferred                                                                                                                      |
 | `defer-to=<run>` | As the `defer-to` input, but the plan waits for that run's stored plan: it reads the cache every 0.5 s for up to 2 minutes, then plans without it. It must equal the input when both are set |
 
-Every other key passes through as an output of the plan step, unless it is named like one of the plan's own outputs, which fails the plan. GitHub documents that an output missing from `action.yml` can still be set and used, so read a pass-through key as `steps.<plan step id>.outputs.<key>`, and forward it with a job `outputs:` entry as usual.
+The environment variable `TURBOSHARD_DEFER_WAIT` sets the wait for `defer-to`, in seconds. Every other key passes through as an output of the plan step, unless it is named like one of the plan's own outputs, which fails the plan. GitHub documents that an output missing from `action.yml` can still be set and used, so read a pass-through key as `steps.<plan step id>.outputs.<key>`, and forward it with a job `outputs:` entry as usual.
 
 `plan` waits for the hooks only where it needs them: before it plans and writes its outputs, and, for `token-from` and `defer-to`, in the probe or the lookup that uses them. When a hook says `skip` or `defer`, the plan ends without waiting for the cache check. A failed hook step fails the plan; hook `post` steps run at the end of the plan whatever its result. Each hook's duration is logged as `ran plan hook <name>`.
 

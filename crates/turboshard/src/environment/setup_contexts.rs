@@ -27,10 +27,8 @@ impl ProcessEnvironment {
         if let Some(helper) = self.expressions.clone() {
             contexts = contexts.with_expressions(helper);
         }
-        Ok(match &self.files.summary {
-            Some(summary) => contexts.with_summary(summary.clone()),
-            None => contexts,
-        })
+        let summary = self.files.summary.iter().cloned();
+        Ok(summary.fold(contexts, SetupContexts::with_summary))
     }
 
     /// # Attach GitHub To Setup Contexts
@@ -63,3 +61,6 @@ impl ProcessEnvironment {
         self.attach_github(self.build_plain_contexts(matrix)?)
     }
 }
+
+#[cfg(test)]
+mod setup_contexts_tests;

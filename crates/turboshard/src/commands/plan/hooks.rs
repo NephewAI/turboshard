@@ -12,7 +12,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use eyre::WrapErr as _;
-use futures::FutureExt as _;
 use futures::future::{BoxFuture, Shared};
 use secrecy::SecretString;
 use serde_json::Value;
@@ -26,6 +25,7 @@ use turboshard_setups::{
 pub(super) use self::answer::{DeferTarget, HookAnswer};
 use self::error::HookError;
 pub(super) use self::hooked::Hooked;
+use self::hooked::PendingAnswer;
 use crate::environment::ProcessEnvironment;
 
 /// The answer of every hook, which every clone of the future shares.
@@ -41,7 +41,7 @@ pub(super) struct PlanHooks {
     /// The running hooks, as the setups engine runs them.
     running: RunningSetups,
     /// What every hook decided, once all of them have finished.
-    answer: SharedAnswer,
+    answer: PendingAnswer,
 }
 
 impl PlanHooks {
@@ -68,7 +68,7 @@ impl PlanHooks {
         let answer = Self::settle_answer(running.clone(), names, input);
         Ok(Self {
             running,
-            answer: answer.boxed().shared(),
+            answer: PendingAnswer::from_future(answer),
         })
     }
 
@@ -76,7 +76,7 @@ impl PlanHooks {
     pub(super) async fn read_answer(
         &self,
     ) -> Result<Arc<HookAnswer>, Arc<HookError>> {
-        self.answer.clone().await
+        self.answer.read().await
     }
 
     /// Waits for the hook that `from` names and gives the output as a secret,

@@ -7,6 +7,7 @@ use crate::github::GitHubClient;
 use crate::github::recent::RunRef;
 use camino::Utf8PathBuf;
 use eyre::eyre;
+use std::time::Duration;
 use turboshard_turbo::RunKey;
 
 /// A GitHub client bound to one repository and the workflow file that is
@@ -21,6 +22,8 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) default_branch: String,
     /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
+    /// How long a plan waits for the plan of a run that a hook deferred to.
+    pub(in crate::commands::plan) defer_wait: Duration,
 }
 
 impl WorkflowHub {
@@ -42,6 +45,7 @@ impl WorkflowHub {
             workflow,
             default_branch: event.default_branch(),
             repository,
+            defer_wait: environment.defer_wait,
         })
     }
 

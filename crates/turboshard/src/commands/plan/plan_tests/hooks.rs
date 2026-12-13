@@ -316,3 +316,84 @@ fn a_probe_whose_hook_gives_no_token_uses_the_runs_or_the_plan_fails(
     let attempt = case.attempt_plan(&PlanSetup::for_run(5002));
     assert_eq!(attempt.is_ok(), planned);
 }
+
+#[rstest]
+#[case::an_unsupported_step(
+    "  queue:\n    steps:\n      - run: x\n        background: maybe\n",
+    "queue"
+)]
+#[case::a_step_id_two_hooks_share(
+    "  a:\n    steps:\n      - { id: same, run: x }\n  b:\n    steps:\n      \
+     - { id: same, run: x }\n",
+    "same"
+)]
+fn a_hook_the_checks_refuse_fails_the_plan_at_its_place_in_the_config(
+    #[case] hooks: &str,
+    #[case] said: &str,
+) {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config(&format!("plan-hooks:\n{hooks}"));
+    let failure = case.attempt_plan(&PlanSetup::for_run(1)).unwrap_err();
+    assert!(
+        format!("{:?}", failure.report).contains(said),
+        "{failure:?}"
+    );
+}
+
+#[test]
+fn a_duplicate_step_id_is_placed_at_its_step() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config(
+        "plan-hooks:\n  a:\n    steps:\n      - { id: same, run: x }\n  \
+         b:\n    steps:\n      - { id: same, run: x }\n",
+    );
+    let failure = case.attempt_plan(&PlanSetup::for_run(1)).unwrap_err();
+    assert!(failure.place().is_some(), "{failure:?}");
+}
+
+#[test]
+fn an_event_file_that_is_no_json_fails_the_plan_before_the_hooks_start() {
+    let case = PlanCase::open(&SINGLE);
+    let path = case.write_temp("event.json", "not json");
+    let setup = PlanSetup::for_run(1)
+        .with_variable("GITHUB_EVENT_PATH", &path.display().to_string());
+    let failure = case.attempt_plan(&setup).unwrap_err();
+    assert!(format!("{:#}", failure.report).contains("plan hooks' contexts"));
+}
+
+#[test]
+fn a_post_step_that_fails_only_warns() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config(
+        "plan-hooks:\n  queue:\n    steps:\n      - run: 'true'\n    \
+         post:\n      - run: exit 1\n",
+    );
+    case.plan(&PlanSetup::for_run(1));
+}
+
+#[rstest]
+#[case::no_plan_ever_comes(None)]
+#[case::the_stored_plan_is_no_plan(Some("not a plan"))]
+fn a_run_a_hook_defers_to_that_stores_no_usable_plan_leaves_nothing_out(
+    #[case] stored: Option<&str>,
+) {
+    let case = PlanCase::open(&SINGLE);
+    case.serve_run(4005);
+    if let Some(text) = stored {
+        case.store_plan(4005, &text);
+    }
+    write_hook(&case, &writes(&["defer-to=4005"]));
+    let setup =
+        PlanSetup::for_run(4002).with_variable("TURBOSHARD_DEFER_WAIT", "1");
+    let outcome = case.plan(&setup);
+    assert!(outcome.deferred_ids().is_empty());
+    assert_eq!(outcome.planned_ids(), PLANNED);
+}
+
+#[test]
+fn an_overlay_that_cannot_render_fails_the_plan() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config("overlays:\n  n: { except: '{skip}', set: { A: b } }\n");
+    let setup = PlanSetup::for_run(1).with_input("vars", "skip=no task");
+    assert!(case.attempt_plan(&setup).is_err());
+}
