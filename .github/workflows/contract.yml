@@ -82,9 +82,21 @@ jobs:
   compare:
     needs: [native, turboshard]
     runs-on: starsling-ubuntu-26.04
+    permissions: { contents: read, actions: read, id-token: write }
     steps:
       - uses: actions/checkout@v7.0.1
-        with: { sparse-checkout: tests/e2e/contract }
+      - uses: starslingdev/disks@de780d2849eb11f317f7e393de0949f100dd4eb2 # v0.2.0
+        id: nix-cache
+        with:
+          name: nix-binary-cache
+          path: ~/.disks/nix-binary-cache
+          size-cap: 40GB
+          publish: never
+      - uses: DeterminateSystems/nix-installer-action@v23
+        with:
+          determinate: false
+          extra-conf: |
+            extra-substituters = file://${{ steps.nix-cache.outputs.path }}?trusted=true
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: tests/e2e/contract/compare.sh contract-native contract-turboshard
+        run: nix run .#contract-compare -- contract-native contract-turboshard

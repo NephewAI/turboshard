@@ -16,8 +16,10 @@ markers() {
     log error "no such job" job "$name"
     exit 1
   }
-  gh api "$base/jobs/$id/logs" |
-    tr -d '\r' | grep -o 'CONTRACT .*' | sort
+  # a step's line starts with CONTRACT after the timestamp; the runner's
+  # echoes of scripts and inputs never do, and the logs keep colours
+  gh api --allow-escape-sequences "$base/jobs/$id/logs" |
+    tr -d '\r' | sed -n 's/^[^ ]* \(CONTRACT .*\)$/\1/p' | sort
 }
 
 dir=$(mktemp -d)
