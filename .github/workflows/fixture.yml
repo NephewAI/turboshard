@@ -81,7 +81,8 @@ jobs:
           jq -e --argjson counts "$COUNTS" \
             'length > 0 and map_values(length) == $counts' <<< "$MATRICES"
           [[ $TASKS =~ ^[1-9][0-9]*$ ]]
-          # the tasks tagged needs:macos, and only those, are in the mac group
+          # the mac group holds the tasks tagged needs:macos and the untagged
+          # prerequisites that run with them
           jq -e --slurpfile want src/tests/fixtures/kitchen-sink.mac.json \
             '[.mac[].tasks[].id] | sort == ($want[0] | sort)' \
             <<< "$MATRICES"

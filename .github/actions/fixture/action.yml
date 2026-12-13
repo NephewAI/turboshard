@@ -25,6 +25,10 @@ runs:
     - if: inputs.from == 'build'
       uses: actions/download-artifact@v8.0.2
       with: { name: "${{ inputs.artifact }}", path: .turboshard }
+    # artifacts lose the executable bit
+    - if: inputs.from == 'build'
+      shell: bash
+      run: chmod +x .turboshard/turboshard .turboshard/action/bin/*/turboshard
     - if: inputs.from == 'release'
       uses: actions/checkout@v7.0.1
       with:

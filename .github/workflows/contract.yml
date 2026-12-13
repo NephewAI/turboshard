@@ -15,7 +15,7 @@ jobs:
         with: { path: src }
       - uses: ./src/.github/actions/fixture
         with: { from: "${{ inputs.from }}", name: contract }
-      - run: cp -r src/.github/actions/contract .github/actions/contract
+      - run: mkdir -p .github/actions && cp -r src/.github/actions/contract .github/actions/contract
       - id: composite
         uses: ./.github/actions/contract/composite
         with: { who: contract }
@@ -39,7 +39,7 @@ jobs:
         with: { path: src }
       - uses: ./src/.github/actions/fixture
         with: { from: "${{ inputs.from }}", name: contract }
-      - run: cp -r src/.github/actions/contract .github/actions/contract
+      - run: mkdir -p .github/actions && cp -r src/.github/actions/contract .github/actions/contract
       - id: main
         uses: ./.turboshard/action
         with:
