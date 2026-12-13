@@ -45,6 +45,8 @@ jobs:
 
   contract:
     needs: checks
+    # its compare job mounts the Nix disk, which needs an OIDC token
+    permissions: { contents: read, actions: read, id-token: write }
     uses: ./.github/workflows/contract.yml
 
   fixture-pass:
