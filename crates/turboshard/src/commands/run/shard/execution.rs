@@ -21,11 +21,13 @@ use turboshard_turbo::{
 const SHARD_VARIABLE: &str = "TURBOSHARD_SHARD";
 
 impl ShardRun<'_> {
-    /// Starts the setups, runs the shard's tasks, finishes the setups, then
-    /// reports the outcome.
+    /// Listens for signals, starts the setups, runs the shard's tasks, finishes
+    /// the setups, then reports the outcome. The signal handler comes first, so
+    /// the setups and tasks start with the default signal dispositions.
     pub(in crate::commands) async fn execute_shard(&self) -> eyre::Result<()> {
         let mut log = RunLog::new(io::stdout());
         log.write_header(self.shard_entry());
+        let signals = ShardSignals::listen_for_signals()?;
         let on = self.needed_setups();
         let provided = self.provided_setups();
         let contexts = self
@@ -34,7 +36,6 @@ impl ShardRun<'_> {
         let setups =
             RunningSetups::start_needed(&self.plan, &on, &provided, contexts);
         log.add_started_lines(&on);
-        let signals = ShardSignals::listen_for_signals()?;
         let ran = self.run_tasks(&setups, &signals).await;
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;

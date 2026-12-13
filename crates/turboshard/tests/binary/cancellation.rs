@@ -5,7 +5,8 @@ use nix::sys::signal::Signal;
 use rstest::rstest;
 
 use crate::helpers::binary_runner::cancel::{
-    Cancellation, PASSES, Point, SLEEPS, SLEEPS_AND_SYNCS, SYNCS,
+    Cancellation, IgnoredInterrupt, PASSES, Point, SLEEPS, SLEEPS_AND_SYNCS,
+    SYNCS,
 };
 
 #[rstest]
@@ -84,5 +85,11 @@ fn a_signal_while_a_setup_runs_starts_no_task_that_needs_it(
         started: 0,
     }
     .run_case();
+    assert!(outcome.is_ok(), "{outcome:?}");
+}
+
+#[test]
+fn a_cancelled_setup_step_sees_sigint_when_the_shard_started_ignoring_it() {
+    let outcome = IgnoredInterrupt::run_case();
     assert!(outcome.is_ok(), "{outcome:?}");
 }

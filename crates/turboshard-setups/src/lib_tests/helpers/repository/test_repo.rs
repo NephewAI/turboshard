@@ -4,6 +4,9 @@
 use std::collections::BTreeSet;
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Once;
+
+use tokio::signal::unix::{SignalKind, signal};
 
 use turboshard_plan::CapName;
 
@@ -110,6 +113,7 @@ impl TestRepo {
         needs: &[&str],
         contexts: SetupContexts,
     ) -> RunningSetups {
+        listen_for_signals();
         let plan = SetupPlan::check_setups(setups).unwrap();
         let needs: BTreeSet<CapName> = pick_caps(needs);
         RunningSetups::start_needed(&plan, &needs, &BTreeSet::new(), contexts)
@@ -125,6 +129,17 @@ impl TestRepo {
         running.wait_for(&pick_caps(needs)).await.unwrap();
         running
     }
+}
+
+/// Handles SIGINT and SIGTERM for the rest of the process, as turboshard does,
+/// so that a step starts with their default dispositions.
+fn listen_for_signals() {
+    static LISTENING: Once = Once::new();
+    LISTENING.call_once(|| {
+        for kind in [SignalKind::interrupt(), SignalKind::terminate()] {
+            std::mem::forget(signal(kind).unwrap());
+        }
+    });
 }
 
 /// Copies a directory tree.

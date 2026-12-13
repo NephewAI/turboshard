@@ -10,7 +10,7 @@ use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::helpers::binary_runner::{PLACED, github_variables};
 
@@ -177,6 +177,14 @@ impl Files {
         )
     }
 
+    /// The steps of the setup that holds the second package's tasks back.
+    fn hold_steps(&self) -> String {
+        format!(
+            "      - run: echo $$ > {}; exec sleep 600\n",
+            self.setup.display()
+        )
+    }
+
     /// Fills the placeholders of a script.
     fn render_script(&self, script: &str) -> String {
         script
@@ -248,6 +256,29 @@ impl BlockedBuild {
     }
 }
 
+/// How the test starts the shard.
+#[derive(Debug, Clone, Copy)]
+enum Launch {
+    /// The shard is the test's child.
+    Direct,
+    /// A shell that ignores SIGINT starts the shard, which inherits that.
+    SigintIgnored,
+}
+
+impl Launch {
+    /// Builds the command that starts `program` this way.
+    fn make_command(self, program: std::ffi::OsString) -> Command {
+        match self {
+            Self::Direct => Command::new(program),
+            Self::SigintIgnored => {
+                let mut shell = Command::new("bash");
+                shell.args(["-c", "trap '' INT; exec \"$0\""]).arg(program);
+                shell
+            }
+        }
+    }
+}
+
 /// A shard that runs as a child process of the test.
 struct RunningShard {
     /// The shard's process id.
@@ -270,15 +301,17 @@ impl RunningShard {
     }
 
     /// Starts `turboshard run` on the workspace's tasks, as a GitHub step
-    /// would.
-    fn start_shard(
+    /// would, started the way `launch` says.
+    fn start(
         root: &Path,
         files: &Files,
         gated: bool,
+        launch: Launch,
     ) -> eyre::Result<Self> {
         let runner = Self::make_runner_files(root)?;
         let program = cargo_bin_cmd!("turboshard").get_program().to_owned();
-        let child: Child = Command::new(program)
+        let child: Child = launch
+            .make_command(program)
             .envs(github_variables(&runner))
             .env("GITHUB_EVENT_PATH", runner.join("event.json"))
             .env("RUNNER_TEMP", runner.join("temp"))
@@ -358,16 +391,20 @@ const TURBO: &str = concat!(
 impl Cancellation {
     /// Writes and commits the two-package workspace, whose scripts are this
     /// case's.
-    fn write_workspace(&self, root: &Path, files: &Files) -> eyre::Result<()> {
+    fn write_workspace(
+        &self,
+        root: &Path,
+        files: &Files,
+        steps: &str,
+    ) -> eyre::Result<()> {
         let config = format!(
             concat!(
                 "tasks: [build, test]\n",
                 "pools:\n  linux:\n    runs-on: ubuntu-latest\n",
                 "    has: [linux]\n",
-                "capabilities:\n  hold:\n    steps:\n",
-                "      - run: echo $$ > {}; exec sleep 600\n",
+                "capabilities:\n  hold:\n    steps:\n{}",
             ),
-            files.setup.display()
+            steps
         );
         fs::create_dir_all(root.join(".github"))?;
         [
@@ -434,10 +471,11 @@ impl Cancellation {
         fs::create_dir_all(&root)?;
         let blocks = self.waits.contains(&Point::Build);
         let files = Files::make_files(dir.path(), blocks)?;
-        self.write_workspace(&root, &files)?;
+        self.write_workspace(&root, &files, &files.hold_steps())?;
         let ignore = files.home.join(".config/git/ignore");
         let blocked = blocks.then(|| BlockedBuild::start_blocking(ignore));
-        let shard = RunningShard::start_shard(&root, &files, self.gated)?;
+        let launch = Launch::Direct;
+        let shard = RunningShard::start(&root, &files, self.gated, launch)?;
         let outcome = self.signal_and_check(&shard, &files, blocked.as_ref());
         if let Some(blocked) = &blocked {
             blocked.stop_feeding();
@@ -507,5 +545,67 @@ impl TerminationCase {
             started: 1,
         }
         .run_case()
+    }
+}
+
+/// A shard started with SIGINT ignored, whose setup cancels a background step
+/// that cleans up on SIGINT.
+pub struct IgnoredInterrupt;
+
+/// The setup's steps: a background step that traps SIGINT, a wait for it, and
+/// its cancel.
+const CANCELLED_STEPS: &str = concat!(
+    "      - id: s\n        background: true\n        run: |\n",
+    "          trap 'echo CLEANED > {dir}/cleaned; exit 0' INT\n",
+    "          touch {dir}/up\n",
+    "          while :; do sleep 0.05; done\n",
+    "      - run: until [ -e {dir}/up ]; do sleep 0.05; done\n",
+    "      - cancel: s\n",
+);
+
+impl IgnoredInterrupt {
+    /// Runs the shard and checks that the cancelled step saw SIGINT, well
+    /// before the grace period that ends in SIGTERM.
+    pub fn run_case() -> eyre::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let root = dir.path().join("work");
+        fs::create_dir_all(&root)?;
+        let files = Files::make_files(dir.path(), false)?;
+        let steps =
+            CANCELLED_STEPS.replace("{dir}", &dir.path().to_string_lossy());
+        Cancellation {
+            signal: Signal::SIGINT,
+            scripts: [PASSES; 4],
+            gated: true,
+            waits: &[],
+            started: 0,
+        }
+        .write_workspace(&root, &files, &steps)?;
+        let began = Instant::now();
+        let launch = Launch::SigintIgnored;
+        let shard = RunningShard::start(&root, &files, true, launch)?;
+        let outcome = shard
+            .wait_for_exit()
+            .and_then(|status| Self::check_cleanup(status, dir.path(), began));
+        outcome.map_err(|error| files.explain_failure(&error))
+    }
+
+    /// Checks that the shard succeeded, that the step cleaned up in `dir` and
+    /// that all of it took less than the SIGTERM grace after `began`.
+    fn check_cleanup(
+        status: ExitStatus,
+        dir: &Path,
+        began: Instant,
+    ) -> eyre::Result<()> {
+        eyre::ensure!(status.success(), "exit status {status:?}");
+        eyre::ensure!(
+            dir.join("cleaned").exists(),
+            "the step never saw SIGINT"
+        );
+        eyre::ensure!(
+            began.elapsed() < Duration::from_secs(7),
+            "the cancel waited for the SIGTERM grace"
+        );
+        Ok(())
     }
 }
