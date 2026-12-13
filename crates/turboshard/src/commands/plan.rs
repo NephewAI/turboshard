@@ -17,6 +17,7 @@ use self::file::store_plan_in_cache;
 use self::github::EventFile;
 use self::github::{PlanLookups, hash_and_look_up};
 use self::options::{load_options, pick_profile, read_config};
+use self::phase_timer::PhaseTimer;
 use self::report::PlanReport;
 use self::request::build_request;
 pub use self::setups::LocatedCheckErrors;
@@ -71,7 +72,9 @@ impl PlanInputs {
         let request =
             build_request(self, &selected, workflow, &graph.graph, observed)?;
         let sites = TagSites::new(&workspace.root, &graph.packages);
-        let plan = sites.plan_or_blame_tag(&request, environment)?;
+        let plan = PhaseTimer::time_work("planned the shards", || {
+            sites.plan_or_blame_tag(&request, environment)
+        })?;
         PlanReport {
             plan: &plan,
             defer_to: self.defer_to,
