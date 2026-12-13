@@ -51,9 +51,11 @@ jobs:
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7.0.1
-      # no StarSling disk on a GitHub-hosted Mac, so this builds from the public caches
       - uses: DeterminateSystems/nix-installer-action@v23
         with: { determinate: false }
+      # no StarSling disk on a GitHub-hosted Mac, so each built path goes to
+      # the GitHub Actions cache as it finishes
+      - uses: DeterminateSystems/magic-nix-cache-action@v14
       - run: nix build .#turboshard-darwin-arm64 -L --out-link mac
       - name: The binary links only system libraries
         run: |
