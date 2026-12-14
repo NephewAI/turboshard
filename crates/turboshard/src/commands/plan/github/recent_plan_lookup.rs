@@ -4,6 +4,7 @@
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
 use crate::github::recent::RunRef;
+use futures::future::join_all;
 use turboshard_turbo::RemoteCache;
 
 /// A stored plan together with the run it belongs to.
@@ -31,8 +32,8 @@ impl WorkflowHub {
         found
     }
 
-    /// Walks the recent runs on the default branch, newest first, for one with
-    /// a stored plan.
+    /// Reads the plans of the recent runs on the default branch at the same
+    /// time and returns the newest one that is stored.
     async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
         let runs = self
             .client
@@ -43,16 +44,16 @@ impl WorkflowHub {
                 tracing::warn!(%error, "couldn't list recent runs");
             })
             .ok()?;
-        for run in runs {
-            match cache.read_plan::<StoredPlan>(&self.plan_key(run)).await {
-                Ok(Some(plan)) => return Some(FoundRecentPlan { run, plan }),
-                Ok(None) => {}
-                Err(error) => {
-                    tracing::warn!(%error, "couldn't read a recent run's plan");
-                }
-            }
-        }
-        None
+        let reads = runs.into_iter().map(|run| async move {
+            let read = cache.read_plan::<StoredPlan>(&self.plan_key(run)).await;
+            read.inspect_err(|error| {
+                tracing::warn!(%error, "couldn't read a recent run's plan");
+            })
+            .ok()
+            .flatten()
+            .map(|plan| FoundRecentPlan { run, plan })
+        });
+        join_all(reads).await.into_iter().flatten().next()
     }
 
     /// Reads the plan of the given run's current attempt, or logs a warning and

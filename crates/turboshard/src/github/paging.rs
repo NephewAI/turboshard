@@ -1,5 +1,5 @@
-//! The paging of GitHub list requests, at 100 items a page for up to 10 pages,
-//! until the list's total is in hand.
+//! The paging of GitHub list requests, at up to 100 items a page for up to 10
+//! pages, until the list's total is in hand.
 
 use std::collections::BTreeSet;
 use std::future::Future;
@@ -48,15 +48,23 @@ pub(super) struct PageQuery {
 impl From<u32> for PageQuery {
     /// Builds the query for page `page` at the full page size.
     fn from(page: u32) -> Self {
+        Self::with_size(PAGE_SIZE, page)
+    }
+}
+
+impl PageQuery {
+    /// Builds the query for page `page` of `per_page` items, at most the full
+    /// page size.
+    pub(super) fn with_size(per_page: u8, page: u32) -> Self {
         Self {
-            per_page: PAGE_SIZE,
+            per_page: per_page.min(PAGE_SIZE),
             page,
         }
     }
 }
 
-/// The page size that every list asks for, in items.
-const PAGE_SIZE: u8 = 100;
+/// The page size that a list asks for unless it needs fewer items, in items.
+pub(super) const PAGE_SIZE: u8 = 100;
 
 /// The most pages that one list is read for.
 const MOST_PAGES: u32 = 10;

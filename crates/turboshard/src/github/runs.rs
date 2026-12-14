@@ -4,7 +4,7 @@ use http::StatusCode;
 use serde::Serialize;
 use turboshard_plan::RunId;
 
-use super::paging::{PageQuery, collect_pages};
+use super::paging::{PAGE_SIZE, PageQuery, collect_pages};
 use super::segment::PathSegment;
 use super::wire::WireListing;
 use super::{GitHubClient, GitHubError, RunQuery, WorkflowRun};
@@ -37,6 +37,7 @@ impl GitHubClient {
         let path =
             format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
         let path = &path;
+        let size = query.newest.map_or(PAGE_SIZE, |newest| newest.0);
         // A fork's PR has the fork's `main` as `head_branch`; check the repo.
         let runs = collect_pages(
             want,
@@ -45,7 +46,7 @@ impl GitHubClient {
                     branch: query.branch.as_deref(),
                     event: query.event.as_deref(),
                     status: query.status.as_deref(),
-                    page: PageQuery::from(page),
+                    page: PageQuery::with_size(size, page),
                 };
                 self.get_chunk(path, filters)
             },

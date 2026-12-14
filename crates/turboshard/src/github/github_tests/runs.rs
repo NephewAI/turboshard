@@ -82,7 +82,8 @@ async fn paging_stops_once_the_newest_runs_asked_for_are_in_hand(
         let path = case.repo_path(BUILD_RUNS);
         served.push(
             case.add_route(Method::GET, &path, |when, then| {
-                when.query_param("page", page.to_string());
+                when.query_param("page", page.to_string())
+                    .query_param("per_page", wanted.min(100).to_string());
                 then.status(200).body(body);
             })
             .await,

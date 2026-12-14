@@ -2,7 +2,7 @@
 //! they cannot be known.
 
 use camino::Utf8Path;
-use httpmock::Method;
+use httpmock::{Method, Mock};
 use jiff::Timestamp;
 use rstest::rstest;
 use serde_json::Value;
@@ -34,22 +34,36 @@ fn since() -> Timestamp {
     Timestamp::from_second(1_800_000_000).unwrap()
 }
 
-/// Serves the workflow's first page of `runs`, and the `jobs` of each run that
-/// another unfinished run's read lists.
-async fn serve_runs(case: MockGithub, runs: &[RunRow], jobs: &[JobRow]) {
+/// Serves the first page of the workflow's runs in `status`, as the runs of
+/// `runs` in that status, and returns the route.
+async fn serve_runs_in(
+    case: MockGithub,
+    status: &str,
+    runs: &[RunRow],
+) -> Mock<'static> {
     let listed: Vec<Value> = runs
         .iter()
+        .filter(|(_, own)| *own == status)
         .map(|(id, status)| make_run_example_in(*id, status))
         .collect();
     let created = format!(">={}", since().strftime("%Y-%m-%dT%H:%M:%SZ"));
-    let body = make_list_answer("workflow_runs", &listed, runs.len());
+    let body = make_list_answer("workflow_runs", &listed, listed.len());
     let path = case.repo_path(BUILD_RUNS);
     case.add_route(Method::GET, &path, |when, then| {
-        when.query_param("created", created)
+        when.query_param("status", status)
+            .query_param("created", created)
             .query_param("per_page", "100");
         then.status(200).body(body);
     })
-    .await;
+    .await
+}
+
+/// Serves the queued and the running runs of `runs`, and the `jobs` of each
+/// run that another unfinished run's read lists.
+async fn serve_runs(case: MockGithub, runs: &[RunRow], jobs: &[JobRow]) {
+    for status in ["queued", "in_progress"] {
+        serve_runs_in(case, status, runs).await;
+    }
     let others = runs
         .iter()
         .filter(|(id, status)| *id != OWN && *status != "completed");
@@ -105,7 +119,7 @@ fn list_job_labels(jobs: Vec<QueuedJob>) -> Vec<String> {
         (2, "completed", "trx"),
         (2, "queued", "self-hosted,trx"),
     ],
-    &["trx", "self-hosted,trx"],
+    &["self-hosted,trx", "trx"],
 )]
 #[case::no_queued_jobs(
     &[(1, "in_progress")],
@@ -113,9 +127,14 @@ fn list_job_labels(jobs: Vec<QueuedJob>) -> Vec<String> {
     &[],
 )]
 #[case::the_asking_run_and_finished_runs_are_left_out(
-    &[(OWN, "in_progress"), (1, "completed"), (2, "waiting")],
+    &[(OWN, "in_progress"), (1, "completed"), (2, "in_progress")],
     &[(OWN, "queued", "trx"), (1, "queued", "trx"), (2, "queued", "box")],
     &["box"],
+)]
+#[case::runs_that_wait_for_approval_are_left_out(
+    &[(1, "waiting")],
+    &[(1, "queued", "trx")],
+    &[],
 )]
 #[case::no_runs(&[], &[], &[])]
 #[tokio::test(flavor = "multi_thread")]
@@ -128,6 +147,26 @@ async fn the_queued_jobs_of_other_unfinished_runs_are_listed_with_labels(
     serve_runs(case, runs, jobs).await;
     let found = list_job_labels(read_queued(case).await.unwrap());
     assert_eq!(found, expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn each_listing_and_each_runs_jobs_are_asked_for_once() {
+    let case = MockGithub::open_case();
+    let runs = [(1, "queued"), (2, "in_progress"), (3, "in_progress")];
+    let queued = serve_runs_in(case, "queued", &runs).await;
+    let running = serve_runs_in(case, "in_progress", &runs).await;
+    let mut served = Vec::new();
+    for (id, _) in &runs {
+        let path = case.repo_path(&format!("/actions/runs/{id}/jobs"));
+        let body = make_list_answer("jobs", &[], 0);
+        served.push(case.serve_body(&path, body).await);
+    }
+    read_queued(case).await.unwrap();
+    assert_eq!(queued.calls_async().await, 1);
+    assert_eq!(running.calls_async().await, 1);
+    for mock in served {
+        assert_eq!(mock.calls_async().await, 1);
+    }
 }
 
 #[tokio::test(flavor = "multi_thread")]

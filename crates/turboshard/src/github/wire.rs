@@ -6,13 +6,11 @@ use serde::Deserialize;
 
 use super::RepoSlug;
 
-/// A workflow run, with only the fields that tell whether it is unfinished.
+/// A workflow run, with only its id.
 #[derive(Debug, Deserialize)]
 pub(super) struct WireOpenRun {
     /// The run's id.
     pub(super) id: RunId,
-    /// How far the run is, which is null on some runs that have just begun.
-    pub(super) status: Option<String>,
 }
 
 /// One page of a workflow's runs.

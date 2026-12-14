@@ -2,10 +2,12 @@
 //! for a runner.
 
 use camino::Utf8Path;
-use futures::future::try_join_all;
+use futures::future::{try_join, try_join_all};
 use jiff::Timestamp;
 use octocrab::models::RunId as GitHubRunId;
 use serde::Serialize;
+use std::cmp::Reverse;
+use std::collections::BTreeSet;
 use turboshard_plan::{Label, QueuedJob, RunId};
 
 use super::paging::{PageQuery, collect_pages};
@@ -16,15 +18,18 @@ use super::{GitHubClient, GitHubError};
 /// The most other unfinished runs whose jobs are read.
 const MOST_OPEN_RUNS: usize = 30;
 
-/// The `status` value of a finished run.
-const COMPLETED: &str = "completed";
-
-/// The `status` value of a job that no runner has taken.
+/// The `status` value of a run that no runner has begun, and of a job that no
+/// runner has taken.
 const QUEUED: &str = "queued";
 
-/// The query string of the one page of runs that is read.
+/// The `status` value of a run that some runner has begun.
+const IN_PROGRESS: &str = "in_progress";
+
+/// The query string of the one page of runs in one status that is read.
 #[derive(Serialize)]
 struct RecentRunFilters {
+    /// Only runs in this status.
+    status: &'static str,
     /// Only runs created at or after this moment, as `>=` and a UTC time.
     created: String,
     /// How many runs the page holds.
@@ -44,10 +49,10 @@ struct LatestJobFilters {
 impl GitHubClient {
     /// # Queued Jobs
     ///
-    /// Lists the jobs that other unfinished runs of `workflow`, created at or
-    /// after `since`, have queued, in the order of those runs. The run `own` is
-    /// left out. Only the newest 100 runs are looked at, and more than 30
-    /// unfinished ones fail the call, because the queue can then not be known.
+    /// Lists the jobs that other queued or running runs of `workflow`, created
+    /// at or after `since`, have queued, newest run first. The run `own` is
+    /// left out. Each status lists only its newest 100 runs, and more than 30
+    /// open runs fail the call, because the queue can then not be known.
     pub async fn queued_jobs(
         &self,
         workflow: &Utf8Path,
@@ -61,32 +66,52 @@ impl GitHubClient {
         Ok(jobs.into_iter().flatten().collect())
     }
 
-    /// Lists the unfinished runs of `workflow` since `since`, but not `own`.
+    /// Lists the queued and the running runs of `workflow` since `since`, but
+    /// not `own`, newest first. The two listings are asked at the same time.
     async fn list_open_runs(
         &self,
         workflow: &Utf8Path,
         since: Timestamp,
         own: RunId,
     ) -> Result<Vec<GitHubRunId>, GitHubError> {
-        let workflow = PathSegment(workflow.as_str());
-        let path =
-            format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
-        let filters = RecentRunFilters {
-            created: format!(">={}", since.strftime("%Y-%m-%dT%H:%M:%SZ")),
-            per_page: 100,
-        };
-        let listed: WireOpenRuns = self.octo.get(path, Some(&filters)).await?;
-        let open: Vec<_> = listed
-            .workflow_runs
+        let (queued, running) = try_join(
+            self.list_runs_in(workflow, since, QUEUED),
+            self.list_runs_in(workflow, since, IN_PROGRESS),
+        )
+        .await?;
+        let open: BTreeSet<_> = queued
             .into_iter()
-            .filter(|run| run.status.as_deref() != Some(COMPLETED))
-            .filter(|run| run.id.0 != own.0)
-            .map(|run| run.id)
+            .chain(running)
+            .filter(|run| run.0 != own.0)
+            .map(|run| Reverse(run.0))
             .collect();
         if open.len() > MOST_OPEN_RUNS {
             return Err(GitHubError::TooManyOpenRuns);
         }
-        Ok(open)
+        Ok(open
+            .into_iter()
+            .map(|Reverse(run)| GitHubRunId(run))
+            .collect())
+    }
+
+    /// Lists the runs of `workflow` in `status` that were created since
+    /// `since`, on one page.
+    async fn list_runs_in(
+        &self,
+        workflow: &Utf8Path,
+        since: Timestamp,
+        status: &'static str,
+    ) -> Result<Vec<GitHubRunId>, GitHubError> {
+        let workflow = PathSegment(workflow.as_str());
+        let path =
+            format!("/repos/{}/actions/workflows/{workflow}/runs", self.repo);
+        let filters = RecentRunFilters {
+            status,
+            created: format!(">={}", since.strftime("%Y-%m-%dT%H:%M:%SZ")),
+            per_page: 100,
+        };
+        let listed: WireOpenRuns = self.octo.get(path, Some(&filters)).await?;
+        Ok(listed.workflow_runs.into_iter().map(|run| run.id).collect())
     }
 
     /// Lists the jobs of the latest attempt of `run` that are still queued.

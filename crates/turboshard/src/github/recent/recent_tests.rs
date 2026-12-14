@@ -75,7 +75,9 @@ async fn serve_listing(
         r#"{"message":"boom"}"#.to_owned()
     };
     case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
-        when.query_param("event", event).query_param(name, value);
+        when.query_param("event", event)
+            .query_param(name, value)
+            .query_param("per_page", "3");
         then.status(fate.status).body(body);
     })
     .await;
