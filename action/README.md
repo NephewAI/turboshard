@@ -82,13 +82,13 @@ Keys that a plan hook writes besides its decisions are outputs too; see Plan hoo
 
 ### run
 
-| Input           | Does                                                                 |
-| --------------- | -------------------------------------------------------------------- |
-| `shard`         | The shard's matrix entry, as `toJSON(matrix)`; required              |
-| `config`        | Path of the config file, for its setups                              |
-| `force`         | `true` when the plan was forced; shards pass `--force`               |
-| `needs-context` | The `needs` context that setups read, as `toJSON(needs)`; see Setups |
-| `vars-context`  | The `vars` context that setups read, as `toJSON(vars)`; see Setups   |
+| Input           | Does                                                               |
+| --------------- | ------------------------------------------------------------------ |
+| `shard`         | The shard's matrix entry, as `toJSON(matrix)`; required            |
+| `config`        | Path of the config file, for its setups                            |
+| `force`         | `true` when the plan was forced; shards pass `--force`             |
+| `needs-context` | The `needs` context that hooks and setups read, as `toJSON(needs)` |
+| `vars-context`  | The `vars` context that hooks and setups read, as `toJSON(vars)`   |
 
 `run` outputs `failed`, the ids of the tasks that failed, space-separated, and the setup outputs described under Setups.
 

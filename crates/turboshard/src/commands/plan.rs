@@ -61,7 +61,7 @@ impl PlanInputs {
             &hooks,
             &loaded.config.plan_hooks,
             environment,
-            self.defer_to,
+            self,
         )?;
         let mut out = PlanOutput { protocol, log };
         let planned = async {

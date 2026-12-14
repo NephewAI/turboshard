@@ -16,7 +16,7 @@ use futures::future::{BoxFuture, Shared};
 use secrecy::SecretString;
 use serde_json::Value;
 use turboshard_config::{HookOutput, PlanHook};
-use turboshard_plan::{CapName, RunId};
+use turboshard_plan::CapName;
 use turboshard_setups::protocol::EntryName;
 use turboshard_setups::{
     ConditionStatus, PostResult, RunningSetups, SetupPlan,
@@ -26,6 +26,7 @@ pub(super) use self::answer::HookAnswer;
 use self::error::HookError;
 pub(super) use self::hooked::Hooked;
 use self::hooked::PendingAnswer;
+use crate::commands::PlanInputs;
 use crate::environment::ProcessEnvironment;
 
 /// The answer of every hook, which every clone of the future shares.
@@ -45,17 +46,19 @@ pub(super) struct PlanHooks {
 }
 
 impl PlanHooks {
-    /// Starts every hook of the plan. `input` is the run of the `defer-to`
-    /// input, which the hooks' own `defer-to` must agree with.
+    /// Starts every hook of the plan. The hooks read the `needs` and `vars`
+    /// contexts from the inputs, and their own `defer-to` must agree with the
+    /// `defer-to` input.
     pub(super) fn start(
         plan: &SetupPlan,
         hooks: &BTreeMap<CapName, PlanHook>,
         environment: &ProcessEnvironment,
-        input: Option<RunId>,
+        inputs: &PlanInputs,
     ) -> eyre::Result<Self> {
         let bare = environment
             .build_plain_contexts(Value::Null)
-            .wrap_err("couldn't make the plan hooks' contexts")?;
+            .wrap_err("couldn't make the plan hooks' contexts")?
+            .with_job_contexts(inputs.read_job_contexts());
         let contexts = environment.attach_github(bare.clone());
         let contexts = contexts.unwrap_or_else(|error| {
             tracing::warn!("no token or action downloads for hooks: {error}");
@@ -65,7 +68,8 @@ impl PlanHooks {
         let none = BTreeSet::new();
         let running =
             RunningSetups::start_needed(plan, &names, &none, contexts);
-        let answer = Self::settle_answer(running.clone(), names, input);
+        let answer =
+            Self::settle_answer(running.clone(), names, inputs.defer_to);
         Ok(Self {
             running,
             answer: PendingAnswer::from_future(answer),

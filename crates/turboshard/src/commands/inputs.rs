@@ -3,7 +3,7 @@
 
 mod var_lines;
 
-use bolero_generator::TypeGenerator;
+use bolero_generator::{TypeGenerator, ValueGenerator as _};
 use serde::Deserialize;
 use serde_json::Value;
 use turboshard_plan::{
@@ -73,6 +73,16 @@ pub struct PlanInputs {
     /// Space-separated task ids whose placement the log explains.
     #[serde(default)]
     pub explain: TaskIds,
+    /// The `needs` context that the plan hooks read, passed as
+    /// `toJSON(needs)`; `None` gives them an empty one.
+    #[serde(default)]
+    #[generator(bolero_generator::produce::<()>().map_gen(|()| None))]
+    pub needs_context: Option<JsonInput<Value>>,
+    /// The `vars` context that the plan hooks read, passed as `toJSON(vars)`;
+    /// `None` gives them an empty one.
+    #[serde(default)]
+    #[generator(bolero_generator::produce::<()>().map_gen(|()| None))]
+    pub vars_context: Option<JsonInput<Value>>,
 }
 
 /// # Run Command Inputs
@@ -107,18 +117,35 @@ impl RunInputs {
     /// read, with an empty object for each input that is unset.
     #[must_use]
     pub fn read_job_contexts(&self) -> JobContexts {
-        let defaults = JobContexts::default();
-        let read = |given: &Option<JsonInput<Value>>, empty: Value| {
-            given.as_ref().map_or(empty, |json| json.0.clone())
-        };
-        JobContexts {
-            needs: read(&self.needs_context, defaults.needs),
-            vars: read(&self.vars_context, defaults.vars),
-        }
+        read_job_inputs(self.needs_context.as_ref(), self.vars_context.as_ref())
+    }
+}
+
+/// Reads the `needs` and `vars` inputs, an empty object for each unset one.
+fn read_job_inputs(
+    needs: Option<&JsonInput<Value>>,
+    vars: Option<&JsonInput<Value>>,
+) -> JobContexts {
+    let defaults = JobContexts::default();
+    let read = |given: Option<&JsonInput<Value>>, empty: Value| {
+        given.map_or(empty, |json| json.0.clone())
+    };
+    JobContexts {
+        needs: read(needs, defaults.needs),
+        vars: read(vars, defaults.vars),
     }
 }
 
 impl PlanInputs {
+    /// # Job Contexts
+    ///
+    /// Reads the `needs` and `vars` inputs as the contexts that the plan hooks
+    /// read, with an empty object for each input that is unset.
+    #[must_use]
+    pub fn read_job_contexts(&self) -> JobContexts {
+        read_job_inputs(self.needs_context.as_ref(), self.vars_context.as_ref())
+    }
+
     /// # Default Config Path
     ///
     /// Gives the config path used when the `config` input is unset,

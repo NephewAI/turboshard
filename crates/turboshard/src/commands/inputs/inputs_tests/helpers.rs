@@ -45,6 +45,8 @@ impl PlanInputs {
             ("INPUT_FORCE", to_flag_text(self.force).to_owned()),
             ("INPUT_DEFER-TO", defer.unwrap_or_default()),
             ("INPUT_EXPLAIN", explain.join(" ")),
+            ("INPUT_NEEDS-CONTEXT", String::new()),
+            ("INPUT_VARS-CONTEXT", String::new()),
         ]
         .into_iter()
         .map(|(name, value)| (String::from(name), value))

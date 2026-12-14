@@ -106,6 +106,20 @@ fn the_union_of_every_steps_outputs_is_the_hooks() {
     assert_eq!(outcome.output("two"), "12");
 }
 
+#[test]
+fn a_hook_reads_the_vars_and_needs_contexts_from_the_inputs() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config(concat!(
+        "plan-hooks:\n  queue:\n    steps:\n",
+        "      - run: 'echo lane=${{ vars.LANE }}-${{ needs.b.outputs.x }} \
+         >> \"$GITHUB_OUTPUT\"'\n",
+    ));
+    let setup = PlanSetup::for_run(1)
+        .with_input("vars-context", r#"{"LANE":"fast"}"#)
+        .with_input("needs-context", r#"{"b":{"outputs":{"x":"7"}}}"#);
+    assert_eq!(case.plan(&setup).output("lane"), "fast-7");
+}
+
 #[rstest]
 #[case::fail_stops_with_its_reason(
     &["fail=the PR below failed"],
