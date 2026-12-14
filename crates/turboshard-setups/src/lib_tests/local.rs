@@ -2,8 +2,8 @@
 
 use rstest::rstest;
 
-use super::helpers::{TestRepo, pick_caps};
-use crate::SetupRecipe;
+use super::helpers::{SceneBuilder, TestRepo, pick_caps};
+use crate::{BaseEnv, SetupRecipe};
 
 #[rstest]
 #[case::missing(None, "has no action.yml")]
@@ -52,6 +52,32 @@ async fn a_local_action_runs_from_wherever_the_runner_would_find_it(
         .unwrap();
     let setup = SetupRecipe::from_local_action("act", uses, &[]).unwrap();
     let running = repo.start_setups(vec![setup], &["act"]);
+    running.wait_for(&pick_caps(&["act"])).await.unwrap();
+    assert_eq!(repo.printed_lines("NODE "), ["NODE ran"]);
+}
+
+#[rstest]
+#[case::path_has_no_node("no-node")]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_javascript_action_runs_on_the_given_node_whatever_path_holds(
+    #[case] path_dir: &str,
+) {
+    let repo = TestRepo::new().unwrap();
+    let action = "name: x\nruns:\n  using: node24\n  main: main.js\n";
+    repo.write_file(".github/actions/act/action.yml", action)
+        .unwrap();
+    repo.write_file(".github/actions/act/main.js", "console.log('NODE ran');")
+        .unwrap();
+    let path = repo.dir.path().join(path_dir).display().to_string();
+    let env = BaseEnv::from_iter([(String::from("PATH"), path)]);
+    let contexts = SceneBuilder::from_repo(&repo)
+        .with_env(env)
+        .build_contexts()
+        .unwrap();
+    let setup =
+        SetupRecipe::from_local_action("act", ".github/actions/act", &[])
+            .unwrap();
+    let running = TestRepo::start_setups_with(vec![setup], &["act"], contexts);
     running.wait_for(&pick_caps(&["act"])).await.unwrap();
     assert_eq!(repo.printed_lines("NODE "), ["NODE ran"]);
 }

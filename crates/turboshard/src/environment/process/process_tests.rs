@@ -41,6 +41,22 @@ fn only_github_actions_set_to_true_starts_turboshard() {
 }
 
 #[test]
+fn a_step_without_the_launchers_node_or_action_directory_does_not_start() {
+    check!()
+        .with_generator(0_usize..2)
+        .exhaustive()
+        .for_each(|which| {
+            let gone = ["TURBOSHARD_NODE", "TURBOSHARD_ACTION_DIR"][*which];
+            let pairs = GITHUB
+                .iter()
+                .filter(|(name, _)| *name != gone)
+                .map(|(n, v)| (String::from(*n), String::from(*v)));
+            let started = ProcessEnvironment::from_pairs(pairs);
+            assert!(matches!(started, Err(EnvironmentError::NoLauncher)));
+        });
+}
+
+#[test]
 fn a_complete_github_step_reads_its_run_and_runner_values() {
     check!().with_type::<(u64, u32, String, String)>().for_each(
         |(run_id, attempt, head, runner)| {

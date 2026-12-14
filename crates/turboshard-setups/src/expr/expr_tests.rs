@@ -69,21 +69,15 @@ async fn an_expression_is_replaced_by_its_text_between_the_rest() {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_missing_or_dead_helper_is_an_error() {
+async fn a_dead_helper_is_an_error() {
     let dead = ExpressionHelper {
         node: "true".into(),
         ..find_expression_helper()
     };
-    check!()
-        .with_generator(0_u8..2)
-        .exhaustive()
-        .for_each(|dead_one| {
-            let helper = (*dead_one == 1).then(|| dead.clone());
-            let cx = ExprContext {
-                client: Arc::new(ExprClient::new(helper)),
-                ..ExprContext::build_served(Value::Null)
-            };
-            let asked = block_on_future(cx.evaluate_condition("true"));
-            assert!(matches!(asked, Err(InvalidSetupError::ExprHelper { .. })));
-        });
+    let cx = ExprContext {
+        client: Arc::new(ExprClient::new(dead)),
+        ..ExprContext::build_served(Value::Null)
+    };
+    let asked = cx.evaluate_condition("true").await;
+    assert!(matches!(asked, Err(InvalidSetupError::ExprHelper { .. })));
 }

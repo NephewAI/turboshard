@@ -27,7 +27,7 @@ impl ExprContext {
             contexts,
             status: ConditionStatus::Success,
             workspace: ".".into(),
-            client: Arc::new(ExprClient::new(Some(find_expression_helper()))),
+            client: Arc::new(ExprClient::new(find_expression_helper())),
         }
     }
 }

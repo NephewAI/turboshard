@@ -43,16 +43,15 @@ pub(crate) struct HelperRequest<'a> {
 
 /// The helper of a shard, which the first request starts.
 pub(crate) struct ExprClient {
-    /// The locations of Node and of the script, or `None` when the launcher did
-    /// not set them.
-    helper: Option<ExpressionHelper>,
+    /// The locations of Node and of the script.
+    helper: ExpressionHelper,
     /// The running helper session, once it has started.
     session: OnceCell<Mutex<HelperSession>>,
 }
 
 impl ExprClient {
     /// Creates a client that starts `helper` when it is first asked.
-    pub(crate) const fn new(helper: Option<ExpressionHelper>) -> Self {
+    pub(crate) const fn new(helper: ExpressionHelper) -> Self {
         Self {
             helper,
             session: OnceCell::const_new(),
@@ -73,11 +72,6 @@ impl ExprClient {
 
     /// Starts the Node process of the helper.
     fn start_session(&self) -> Result<Mutex<HelperSession>, InvalidSetupError> {
-        let helper = self.helper.as_ref().ok_or_else(|| {
-            InvalidSetupError::from_helper_failure(
-                "TURBOSHARD_NODE and TURBOSHARD_ACTION_DIR unset",
-            )
-        })?;
-        HelperSession::spawn_helper(helper).map(Mutex::new)
+        HelperSession::spawn_helper(&self.helper).map(Mutex::new)
     }
 }

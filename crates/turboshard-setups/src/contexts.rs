@@ -57,8 +57,8 @@ pub struct SetupContexts {
     pub(super) sink: LogSink,
     /// The `github-token` of the run step, which `github.token` reads.
     pub(super) token: Option<SecretString>,
-    /// The Node helper that evaluates expressions, if any.
-    pub(super) expressions: Option<ExpressionHelper>,
+    /// The Node that runs expressions and JavaScript actions.
+    pub(super) expressions: ExpressionHelper,
 }
 
 impl fmt::Debug for SetupContexts {
@@ -75,12 +75,14 @@ impl SetupContexts {
     /// Creates the contexts of a shard from the environment of the run step. It
     /// reads the event file named by the run, when there is one. Steps run in
     /// the run's workspace and keep their files in the runner's temp
-    /// directory.
+    /// directory. `expressions` is the Node that evaluates expressions and
+    /// runs JavaScript actions.
     pub fn new(
         run: RunContext,
         runner: RunnerContext,
         env: BaseEnv,
         matrix: Value,
+        expressions: ExpressionHelper,
     ) -> Result<Self, SetupError> {
         let event = run.read_event()?;
         Ok(Self {
@@ -95,7 +97,7 @@ impl SetupContexts {
             zipballs: None,
             token: None,
             sink: LogSink::from(io::stdout()),
-            expressions: None,
+            expressions,
         })
     }
 
@@ -132,15 +134,6 @@ impl SetupContexts {
     #[must_use]
     pub fn with_sink(mut self, sink: LogSink) -> Self {
         self.sink = sink;
-        self
-    }
-
-    /// # Expression Helper Setter
-    ///
-    /// Evaluates expressions with this helper.
-    #[must_use]
-    pub fn with_expressions(mut self, helper: ExpressionHelper) -> Self {
-        self.expressions = Some(helper);
         self
     }
 }

@@ -18,8 +18,13 @@ pub(crate) fn block_on_future<Case: Future>(case: Case) -> Case::Output {
 
 /// Finds the `node` on `PATH` and the helper script next to its `node_modules`.
 pub(crate) fn find_expression_helper() -> ExpressionHelper {
+    let path = option_env!("PATH").unwrap_or_default();
+    let node = std::env::split_paths(path)
+        .map(|dir| dir.join("node"))
+        .find(|candidate| candidate.is_file())
+        .unwrap();
     ExpressionHelper {
-        node: "node".into(),
+        node,
         script: Path::new(env!("TURBOSHARD_ACTION_DIR")).join("expressions.ts"),
     }
 }

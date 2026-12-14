@@ -18,15 +18,13 @@ impl ProcessEnvironment {
         &self,
         matrix: Value,
     ) -> eyre::Result<SetupContexts> {
-        let mut contexts = SetupContexts::new(
+        let contexts = SetupContexts::new(
             self.run.clone(),
             self.runner.clone(),
             self.base_env(),
             matrix,
+            self.expressions.clone(),
         )?;
-        if let Some(helper) = self.expressions.clone() {
-            contexts = contexts.with_expressions(helper);
-        }
         let summary = self.files.summary.iter().cloned();
         Ok(summary.fold(contexts, SetupContexts::with_summary))
     }

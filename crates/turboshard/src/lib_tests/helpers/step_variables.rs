@@ -1,8 +1,9 @@
 //! The variables that a GitHub step sets, shared by the unit tests and the
 //! binary tests.
 
-/// The variables that a GitHub step sets, each with a value that parses.
-pub(crate) const GITHUB: [(&str, &str); 20] = [
+/// The variables that a GitHub step and the action's launcher set, each with
+/// a value that parses.
+pub(crate) const GITHUB: [(&str, &str); 22] = [
     ("GITHUB_ACTIONS", "true"),
     ("GITHUB_REPOSITORY", "nephewai/turboshard"),
     ("GITHUB_API_URL", "https://api.github.com"),
@@ -26,4 +27,6 @@ pub(crate) const GITHUB: [(&str, &str); 20] = [
     ("RUNNER_ARCH", "X64"),
     ("RUNNER_TEMP", "/runner/temp"),
     ("RUNNER_TOOL_CACHE", "/runner/tools"),
+    ("TURBOSHARD_NODE", "node"),
+    ("TURBOSHARD_ACTION_DIR", env!("TURBOSHARD_ACTION_DIR")),
 ];

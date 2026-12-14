@@ -130,9 +130,9 @@ impl<'r> SceneBuilder<'r> {
             runner,
             env,
             serde_json::json!({"name": "test 1/1"}),
+            find_expression_helper(),
         )
         .map_err(io::Error::other)?
-        .with_expressions(find_expression_helper())
         .with_stop_graces(self.graces)
         .with_job_contexts(JobContexts {
             needs: self.needs.clone(),

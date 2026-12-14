@@ -60,14 +60,18 @@ impl CapturedVars {
     }
 
     /// Builds the expression helper from the Node path and action directory
-    /// that the launcher sets, or `None` when either is missing.
-    pub(super) fn expression_helper(&self) -> Option<ExpressionHelper> {
-        let node = self.read_path(KnownVar::NODE)?;
-        let directory = self.read_path(KnownVar::ACTION_DIR)?;
-        Some(ExpressionHelper {
-            node,
-            script: directory.join("expressions.ts"),
-        })
+    /// that the launcher sets. Fails when either is missing.
+    pub(super) fn expression_helper(
+        &self,
+    ) -> Result<ExpressionHelper, EnvironmentError> {
+        let node = self.read_path(KnownVar::NODE);
+        let directory = self.read_path(KnownVar::ACTION_DIR);
+        node.zip(directory)
+            .map(|(node, directory)| ExpressionHelper {
+                node,
+                script: directory.join("expressions.ts"),
+            })
+            .ok_or(EnvironmentError::NoLauncher)
     }
 }
 

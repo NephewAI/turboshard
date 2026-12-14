@@ -39,6 +39,12 @@ pub enum EnvironmentError {
         /// The text that the `command` input held.
         given: String,
     },
+    /// The launcher did not pass its Node and action directory.
+    #[error(
+        "TURBOSHARD_NODE and TURBOSHARD_ACTION_DIR must be set by the \
+         action's launcher"
+    )]
+    NoLauncher,
     /// A variable that should hold a number, a level or a name from a list
     /// holds something else.
     #[error("{name} is `{value}`, which doesn't parse: {reason}")]

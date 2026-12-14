@@ -39,9 +39,9 @@ pub struct ProcessEnvironment {
     pub log: LevelFilter,
     /// Whether `NO_COLOR` asks for plain text.
     pub no_color: NoColor,
-    /// The Node binary and script that evaluate workflow expressions, which the
-    /// launcher provides, or `None` without them.
-    pub expressions: Option<ExpressionHelper>,
+    /// The Node binary and script that evaluate workflow expressions and run
+    /// JavaScript actions, which the launcher provides.
+    pub expressions: ExpressionHelper,
     /// The path of the running binary, which the install command puts on
     /// `PATH`, or `None` when it is unknown.
     pub executable: Option<PathBuf>,
@@ -92,7 +92,7 @@ impl ProcessEnvironment {
                 },
             ),
             no_color: NoColor::from(&vars),
-            expressions: vars.expression_helper(),
+            expressions: vars.expression_helper()?,
             executable: None,
             guaranteed,
             run: vars.run_context()?,

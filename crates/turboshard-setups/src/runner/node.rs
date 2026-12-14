@@ -130,10 +130,11 @@ impl SetupRun {
                 .map(|(k, v)| (EnvVar::from(format!("STATE_{k}")), v.clone())),
         );
         let process = ProcessSpec {
-            argv: vec![
-                "node".to_owned(),
-                action.dir.join(file).display().to_string(),
-            ],
+            argv: self
+                .shared
+                .contexts
+                .expressions
+                .build_node_argv(&action.dir.join(file)),
             directory: self.shared.contexts.run.workspace.clone(),
             env,
         };
