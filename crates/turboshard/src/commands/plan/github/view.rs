@@ -4,8 +4,11 @@
 use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
 
-use turboshard_plan::{FreeRunners, OtherPlan, PoolName};
+use turboshard_plan::{FreeRunners, OtherPlan, PoolName, TaskHash};
 
+use super::cache_lookups::{
+    ask_cache_once_hashed, find_recent_and_ask_cache, open_lookup,
+};
 use super::deferred_plan::find_deferred;
 use super::{EventFile, FoundRecentPlan, WorkflowHub, count_free_runners};
 use crate::commands::CheckoutWorkspace;
@@ -13,8 +16,7 @@ use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
-use turboshard_turbo::RemoteCache;
-use turboshard_turbo::{LoadOptions, LoadedGraph, TaskGraph};
+use turboshard_turbo::{CacheLookup, LoadOptions, LoadedGraph, TaskGraph};
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
 pub(in crate::commands::plan) struct PlanLookups<'a> {
@@ -52,6 +54,9 @@ pub(in crate::commands::plan) struct GitHubView {
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or its plan could not be read.
     pub(in crate::commands::plan) deferred: Option<OtherPlan>,
+    /// What the remote cache answered for the graph's task hashes and for the
+    /// recent plan's.
+    pub(in crate::commands::plan) answers: BTreeMap<TaskHash, CacheLookup>,
 }
 
 /// Hashes the graph while the recent plan, the fleets and the plan to defer to
@@ -67,9 +72,9 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
-    let (graph, recent, free, deferred) = tokio::join!(
-        hashing,
-        find_recent(hub.as_ref(), lookup.as_ref()),
+    let (hashed, (recent, recent_answers), free, deferred) = tokio::join!(
+        ask_cache_once_hashed(hashing),
+        find_recent_and_ask_cache(hub.as_ref(), lookup.as_ref()),
         count_free_runners(
             environment,
             lookups.probes,
@@ -78,13 +83,14 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
         ),
         find_deferred(hub.as_ref(), lookup.as_ref(), lookups.hooks),
     );
-    let graph = graph?;
+    let (graph, answers) = hashed?;
     Ok((
         graph,
         GitHubView {
             recent,
             free,
             deferred,
+            answers: answers.into_iter().chain(recent_answers).collect(),
         },
     ))
 }
@@ -103,31 +109,4 @@ fn connect_hub(
         );
     })
     .ok()
-}
-
-/// Opens a cache for reading stored plans, or logs a warning and returns
-/// `None` when none is available.
-fn open_lookup(
-    environment: &ProcessEnvironment,
-    workspace: &CheckoutWorkspace,
-) -> Option<RemoteCache> {
-    let cache = environment.connect_cache(workspace.temp.clone());
-    cache
-        .inspect_err(|error| {
-            tracing::warn!(%error, "no cache to read stored plans from");
-        })
-        .ok()
-}
-
-/// Finds the recent plan when both a GitHub hub and a cache are available.
-async fn find_recent(
-    hub: Option<&WorkflowHub>,
-    cache: Option<&RemoteCache>,
-) -> Option<FoundRecentPlan> {
-    let Some((hub, cache)) = hub.zip(cache) else {
-        tracing::warn!("no recent plan: GitHub or the cache is missing");
-        return None;
-    };
-    let looking = hub.recent_plan(cache);
-    PhaseTimer::time_future("looked for the recent plan", looking).await
 }

@@ -107,7 +107,7 @@ impl<'a> PlanRun<'a> {
             &lookups,
         );
         let (graph, github) = Box::pin(looking).await?;
-        let observed = github.observe_cache(&graph).await;
+        let observed = github.into_observations(&graph.graph);
         Ok(Observed { graph, observed })
     }
 

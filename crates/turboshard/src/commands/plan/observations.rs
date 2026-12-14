@@ -11,9 +11,8 @@ use turboshard_plan::{
 
 use super::github::FoundRecentPlan;
 use super::github::GitHubView;
-use super::phase_timer::PhaseTimer;
 use turboshard_turbo::CacheLookup;
-use turboshard_turbo::{LoadedGraph, TaskGraph};
+use turboshard_turbo::TaskGraph;
 
 /// The cache, GitHub and fleet facts about the graph, in the shape the planner
 /// reads them.
@@ -31,39 +30,23 @@ pub(super) struct PlanObservations {
 }
 
 impl GitHubView {
-    /// Asks the cache once about the graph and recent plan hashes.
-    pub(super) async fn observe_cache(
+    /// Shapes the cache's answers about the graph and recent plan hashes, and
+    /// the GitHub facts, as the planner reads them.
+    pub(super) fn into_observations(
         self,
-        graph: &LoadedGraph,
+        graph: &TaskGraph,
     ) -> PlanObservations {
-        let hashes = query_hashes(&graph.graph, self.recent.as_ref());
-        let asking = graph.cache.lookup_hashes(&hashes);
-        let answers =
-            PhaseTimer::time_future("checked the remote cache", asking).await;
         PlanObservations {
-            cache: collect_cache_states(&graph.graph, &answers),
+            cache: collect_cache_states(graph, &self.answers),
             durations: collect_recorded_durations(
-                &graph.graph,
+                graph,
                 self.recent.as_ref(),
-                &answers,
+                &self.answers,
             ),
             free: self.free,
             defer_to: self.deferred,
         }
     }
-}
-
-/// Lists the graph's task hashes plus the recent plan's hashes for tasks that
-/// still exist in the graph.
-fn query_hashes(
-    graph: &TaskGraph,
-    recent: Option<&FoundRecentPlan>,
-) -> Vec<TaskHash> {
-    let mut hashes: BTreeSet<TaskHash> = graph.task_hashes().cloned().collect();
-    let known = recent.iter().flat_map(|recent| &recent.plan.hashes);
-    let known = known.filter(|(task, _)| graph.tasks.find_task(task).is_some());
-    hashes.extend(known.map(|(_, hash)| hash.clone()));
-    hashes.into_iter().collect()
 }
 
 /// Keeps the cache answers for hashes the graph has, as hit or miss.

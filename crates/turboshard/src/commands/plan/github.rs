@@ -1,6 +1,7 @@
 //! The GitHub lookups of the plan: the event file, recent plans, the workflow
 //! hub and fixed-fleet capacity.
 
+mod cache_lookups;
 mod deferred_plan;
 mod event_file;
 mod fixed_fleets;

@@ -1,6 +1,7 @@
 //! The outputs of a plan: action outputs, `plan.json` and the runner files.
 
 use rstest::rstest;
+use std::time::Duration;
 
 use super::helpers::plan_workspaces::{
     CHAIN, FREE, Fleet, PlanCase, PlanSetup, PlanWorkspace, Reply, SINGLE,
@@ -82,4 +83,14 @@ fn each_phase_of_a_plan_logs_how_long_it_took() {
         let line = line.unwrap_or_else(|| panic!("no `{start}` in {phases}"));
         assert!(line.trim_end().ends_with(" s"), "{line}");
     }
+}
+
+#[test]
+fn the_cache_is_asked_while_a_slow_github_lookup_is_still_held() {
+    let case = PlanCase::open(&SINGLE);
+    case.plan(&PlanSetup::for_run(4001));
+    case.serve_recent_after(&[4001], Duration::from_millis(2500));
+    let phases = case.plan(&PlanSetup::for_run(4002)).phases;
+    let at = |start: &str| phases.find(start).unwrap();
+    assert!(at("checked the remote cache") < at("looked for the recent plan"));
 }
