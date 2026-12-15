@@ -153,8 +153,18 @@ async fn cancel_stops_the_process_of_a_background_step(
 async fn a_step_that_failed_before_its_cancel_still_fails_the_setup() {
     let repo = TestRepo::new().unwrap();
     let steps = [
-        bash_step("  id: s\n  background: true\n", "touch up\nexit 1"),
-        bash_step("", &format!("{WAIT_FOR}wait_for up")),
+        bash_step(
+            "  id: s\n  background: true\n",
+            "echo $$ > pid.new && mv pid.new pid\nexit 1",
+        ),
+        // The cancel must come after the step has exited, not just started.
+        bash_step(
+            "",
+            &format!(
+                "{WAIT_FOR}wait_for pid\n\
+                 while kill -0 \"$(cat pid)\" 2>/dev/null; do sleep 0.01; done"
+            ),
+        ),
         String::from("- cancel: s\n"),
     ]
     .concat();
