@@ -10,12 +10,19 @@ use turboshard_turbo::RunKey;
 use super::StoredPlan;
 use crate::environment::ProcessEnvironment;
 
-/// The plan of one run attempt, as the errors name it.
+/// The plan of one step in one run attempt, as the errors name it.
 struct PlanOf(RunKey);
 
 impl fmt::Display for PlanOf {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "run {} attempt {}", self.0.run.0, self.0.attempt.0)
+        let RunKey {
+            run, attempt, step, ..
+        } = &self.0;
+        write!(
+            f,
+            "run {} attempt {} step {} of job {}",
+            run.0, attempt.0, step.action, step.job
+        )
     }
 }
 
@@ -31,8 +38,8 @@ impl ProcessEnvironment {
         shard: &RoutedShard,
         staging: PathBuf,
     ) -> eyre::Result<MatrixEntry> {
-        let key = self.build_run_key_at(shard.plan_attempt);
-        let store = shard.store;
+        let key = self.build_run_key_at(&shard.plan);
+        let store = shard.plan.store;
         let cache =
             self.open_plan_cache(store, || Ok(self.connect_cache(staging)?))?;
         let read = cache.read_plan::<StoredPlan>(&key).await;

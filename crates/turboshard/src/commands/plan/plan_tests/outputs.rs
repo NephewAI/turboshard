@@ -39,7 +39,7 @@ fn the_plan_is_stored_first_and_every_routed_shard_finds_its_entry() {
     for shard in &routed {
         let entry = stored.find_entry(shard).expect("an entry");
         assert_eq!(entry.name, shard.name);
-        assert_eq!(shard.plan_attempt, RunAttempt(1));
+        assert_eq!(shard.plan.attempt, RunAttempt(1));
     }
     assert!(outcome.output("matrices").len() < 2048);
 }

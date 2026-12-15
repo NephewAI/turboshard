@@ -43,13 +43,24 @@ impl MockGithub {
     /// Serves the requests that store an entry. The upload accepts only a body
     /// with `marker` in it.
     pub(crate) fn serve_actions_cache_store(self, marker: &str) -> StoreMocks {
+        self.serve_actions_cache_store_named("", marker)
+    }
+
+    /// Serves the requests that store an entry as
+    /// [`Self::serve_actions_cache_store`] does, where the reservation
+    /// accepts only the entry named `name`.
+    pub(crate) fn serve_actions_cache_store_named(
+        self,
+        name: &str,
+        marker: &str,
+    ) -> StoreMocks {
         let bearer = format!("Bearer {RUNTIME_TOKEN}");
         let entry = self.actions_cache_path(&format!("/caches/{ENTRY_ID}"));
         let reserve = Self::serve_route(
             Method::POST,
             &self.actions_cache_path("/caches"),
             |when, then| {
-                when.header("authorization", &bearer);
+                when.header("authorization", &bearer).body_includes(name);
                 then.status(201)
                     .json_body(serde_json::json!({ "cacheId": ENTRY_ID }));
             },

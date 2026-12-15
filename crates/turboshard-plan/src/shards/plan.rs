@@ -79,7 +79,7 @@ impl ShardPlan {
     /// plan job. It fails when all of them together would pass GitHub's limit.
     pub fn route_outputs(
         &self,
-        at: PlanLocation,
+        at: &PlanLocation,
         left: LeftOutput,
         others: OutputBytes,
     ) -> Result<RoutedOutputs, OutputsError> {
@@ -89,7 +89,7 @@ impl ShardPlan {
     /// Routes the outputs and checks their size against `budget`.
     pub(crate) fn check_outputs(
         &self,
-        at: PlanLocation,
+        at: &PlanLocation,
         left: LeftOutput,
         others: OutputBytes,
         budget: OutputBytes,
@@ -111,7 +111,7 @@ impl ShardPlan {
         &self,
         shards: &[RunnerShard],
         list: ShardList,
-        at: PlanLocation,
+        at: &PlanLocation,
         name: impl Fn(&JobGroup) -> JobGroup,
     ) -> GroupMatrices {
         self.groups

@@ -39,7 +39,7 @@ fn run_inputs_parse_back_every_planned_shard() {
             return Ok(());
         };
         let none = OutputBytes(0);
-        let routed = plan.route_outputs(*at, LeftOutput::Omitted, none);
+        let routed = plan.route_outputs(at, LeftOutput::Omitted, none);
         let Ok(RoutedOutputs { matrices, .. }) = routed else {
             return Ok(());
         };

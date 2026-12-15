@@ -8,13 +8,17 @@ use super::*;
 use crate::runners::capabilities::CapabilityKind;
 use crate::shards::context::RunAttempt;
 use crate::shards::matrix::{
-    GroupMatrices, MatrixEntry, PlanLocation, PlanStore,
+    GroupMatrices, MatrixEntry, PlanLocation, PlanStep, PlanStore,
 };
 
 /// Where a plan job of attempt `attempt` stored its plan, in the remote cache.
 fn locate(attempt: u32) -> PlanLocation {
     PlanLocation {
         attempt: RunAttempt(attempt),
+        step: PlanStep {
+            job: "plan".to_owned(),
+            action: "__run".to_owned(),
+        },
         store: PlanStore::Turbo,
     }
 }
@@ -97,8 +101,8 @@ fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {
             let Ok(old) = req.plan_shards() else { return };
             let (next, _) = req.with_deferral(&old, picks);
             let Ok(plan) = next.plan_shards() else { return };
-            let (attempt, none) = (locate(1), OutputBytes(0));
-            let routed = plan.route_outputs(attempt, LeftOutput::Written, none);
+            let (at, none) = (locate(1), OutputBytes(0));
+            let routed = plan.route_outputs(&at, LeftOutput::Written, none);
             let Ok(RoutedOutputs {
                 matrices,
                 left: Some(left),
@@ -147,13 +151,18 @@ fn the_outputs_fit_exactly_up_to_their_budget() {
             let others = OutputBytes(usize::from(*others));
             let wide = OutputBytes(usize::MAX);
             let routed = plan
-                .check_outputs(attempt, LeftOutput::Written, others, wide)
+                .check_outputs(&attempt, LeftOutput::Written, others, wide)
                 .unwrap();
             let size: OutputBytes =
                 [measure_routed(&routed), others].into_iter().sum();
             let under = OutputBytes(size.0.saturating_sub(1));
             let at = |budget: OutputBytes| {
-                plan.check_outputs(attempt, LeftOutput::Written, others, budget)
+                plan.check_outputs(
+                    &attempt,
+                    LeftOutput::Written,
+                    others,
+                    budget,
+                )
             };
             assert_eq!(at(size).as_ref(), Ok(&routed));
             let limit = under;
@@ -177,7 +186,7 @@ fn a_routed_shard_ignores_the_tasks_and_what_they_carry() {
         });
         let route = |plan: &ShardPlan| {
             let (attempt, none) = (locate(3), OutputBytes(0));
-            plan.route_outputs(attempt, LeftOutput::Written, none)
+            plan.route_outputs(&attempt, LeftOutput::Written, none)
         };
         assert_eq!(route(&plan), route(&bare));
     });
@@ -191,7 +200,7 @@ fn every_routed_shard_stands_for_exactly_one_entry_of_the_plan() {
             return;
         };
         let routed = plan
-            .route_outputs(*at, LeftOutput::Written, OutputBytes(0))
+            .route_outputs(at, LeftOutput::Written, OutputBytes(0))
             .unwrap();
         let lists = [
             (Some(&routed.matrices), &plan.shards),
@@ -209,7 +218,7 @@ fn every_routed_shard_stands_for_exactly_one_entry_of_the_plan() {
                     .collect();
                 assert_eq!(found.len(), 1);
                 let group = shard.group.clone();
-                let again = found[0].route(group, shard.list, *at);
+                let again = found[0].route(group, shard.list, at);
                 assert_eq!(&again, shard);
             }
         }
@@ -235,7 +244,7 @@ fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
             return;
         };
         let routed =
-            plan.route_outputs(locate(1), LeftOutput::Omitted, OutputBytes(0));
+            plan.route_outputs(&locate(1), LeftOutput::Omitted, OutputBytes(0));
         let Ok(RoutedOutputs { matrices, .. }) = routed else {
             return;
         };

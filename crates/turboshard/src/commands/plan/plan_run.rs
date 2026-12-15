@@ -132,16 +132,18 @@ impl<'a> PlanRun<'a> {
         let plan = PhaseTimer::time_work("planned the shards", || {
             sites.plan_or_blame_tag(&request, self.environment)
         })?;
-        let key = self.environment.run_key();
         let (store, cache) = self.environment.pick_plan_cache(&graph.cache)?;
+        let at = PlanLocation {
+            attempt: self.environment.guaranteed.run_attempt,
+            step: self.environment.guaranteed.step.clone(),
+            store,
+        };
+        let key = self.environment.build_run_key_at(&at);
         store_plan_in_cache(&cache, store, &key, &plan).await?;
         PlanReport {
             plan: &plan,
             defer_to: answer.defer_to,
-            at: PlanLocation {
-                attempt: key.attempt,
-                store,
-            },
+            at,
             passed: &answer.passed,
         }
         .log_and_write_outputs(out.protocol, out.log)?;

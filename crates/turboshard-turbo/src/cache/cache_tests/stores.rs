@@ -1,7 +1,7 @@
 //! Storing a run's plan through the remote cache, and the stores that fail.
 
 use rstest::rstest;
-use turboshard_plan::{RunAttempt, RunId};
+use turboshard_plan::{PlanStep, RunAttempt, RunId};
 
 use crate::TurboError;
 use crate::cache::{RemoteCache, RunKey};
@@ -20,6 +20,7 @@ async fn a_stored_plan_reads_back_from_another_cache(#[case] plan: Vec<u16>) {
         repository: format!("owner/repo-{}", written.case),
         run: RunId(42),
         attempt: RunAttempt(1),
+        step: build_plan_step("__run"),
     };
     let staging = written.root_dir();
     let staged = staging.join(".turbo/turboshard");
@@ -61,6 +62,7 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
         repository: format!("o/fault-{}", written.case),
         run: RunId(1),
         attempt: RunAttempt(1),
+        step: build_plan_step("__run"),
     };
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().to_path_buf();
@@ -76,6 +78,40 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
     for cache in [cache, relative] {
         assert!(cache.put_plan(&key, &1u8).await.is_err());
     }
+}
+
+fn build_plan_step(action: &str) -> PlanStep {
+    PlanStep {
+        job: "plan".to_owned(),
+        action: action.to_owned(),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_steps_of_one_attempt_store_and_read_their_own_plans() {
+    let written = WrittenWorkspace::create_empty();
+    let first = RunKey {
+        repository: format!("owner/repo-{}", written.case),
+        run: RunId(42),
+        attempt: RunAttempt(1),
+        step: build_plan_step("__run"),
+    };
+    let second = RunKey {
+        step: build_plan_step("__run_2"),
+        ..first.clone()
+    };
+    let cache = RemoteCache::connect_remote_cache(
+        &written.turbo_settings(),
+        written.root_dir(),
+    )
+    .unwrap();
+    cache.put_plan(&first, &"one").await.unwrap();
+    cache.put_plan(&second, &"two").await.unwrap();
+    cache.finish_uploads().await.unwrap();
+    let one = cache.read_plan::<String>(&first).await.unwrap();
+    let two = cache.read_plan::<String>(&second).await.unwrap();
+    assert_eq!(one.as_deref(), Some("one"));
+    assert_eq!(two.as_deref(), Some("two"));
 }
 
 const CREDENTIALS: &[(&str, &str)] =

@@ -59,14 +59,34 @@ impl fmt::Display for PlanStore {
     }
 }
 
+/// # Plan Step
+///
+/// The step of a workflow that stores a plan, as the runner names it. A run
+/// can have several, each storing a plan of its own, and the same step of
+/// another run stores the plan that stands for it there.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+pub struct PlanStep {
+    /// The id of the job that runs the step, from `GITHUB_JOB`.
+    pub job: String,
+    /// The step's identity within its job, from `GITHUB_ACTION`: its `id`, or
+    /// the runner's numbered name when it has none.
+    pub action: String,
+}
+
 /// # Plan Location
 ///
-/// Where a run's stored plan is: the cache that holds it and the run attempt
-/// whose plan job wrote it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+/// Where a run's stored plan is: the cache that holds it, the step that wrote
+/// it and the run attempt of that step.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
 pub struct PlanLocation {
     /// The attempt of the run whose plan job stored the plan.
     pub attempt: RunAttempt,
+    /// The step that stored the plan.
+    pub step: PlanStep,
     /// The cache that holds the plan.
     pub store: PlanStore,
 }
@@ -94,12 +114,9 @@ pub struct RoutedShard {
     pub needs: BTreeMap<CapName, CapFlag>,
     /// One flag per capability that the pool has.
     pub has: BTreeMap<CapName, CapFlag>,
-    /// The attempt of the run whose plan job stored the shard's entry, which
-    /// stays the same when a later attempt re-runs only the shard jobs.
-    #[serde(rename = "plan-attempt")]
-    pub plan_attempt: RunAttempt,
-    /// The cache that holds the stored plan.
-    pub store: PlanStore,
+    /// The stored plan that holds the shard's entry. Its attempt stays the
+    /// same when a later attempt re-runs only the shard jobs.
+    pub plan: PlanLocation,
     /// The list of the stored plan that holds the shard's entry.
     #[serde(default)]
     pub list: ShardList,
@@ -115,7 +132,7 @@ impl MatrixEntry {
         &self,
         group: JobGroup,
         list: ShardList,
-        at: PlanLocation,
+        at: &PlanLocation,
     ) -> RoutedShard {
         RoutedShard {
             name: self.name.clone(),
@@ -125,8 +142,7 @@ impl MatrixEntry {
             runs_on: self.runs_on.clone(),
             needs: self.needs.clone(),
             has: self.has.clone(),
-            plan_attempt: at.attempt,
-            store: at.store,
+            plan: at.clone(),
             list,
         }
     }

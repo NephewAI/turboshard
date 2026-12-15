@@ -14,8 +14,9 @@ use crate::environment::ActionsCacheCredentials;
 
 /// # Actions Plan Cache
 ///
-/// Stores and reads plans as entries of the GitHub Actions cache, one per run
-/// attempt. An entry is visible to the jobs of the run that wrote it and
+/// Stores and reads plans as entries of the GitHub Actions cache, one per plan
+/// step and run attempt. An entry is visible to the jobs of the run that wrote
+/// it and
 /// cannot be overwritten.
 #[derive(Debug, Clone)]
 pub(crate) struct ActionsPlanCache {
@@ -39,7 +40,7 @@ impl ActionsPlanCache {
         Ok(Self { operator })
     }
 
-    /// Names the cache entry of a run attempt's plan.
+    /// Names the cache entry of a plan step's plan.
     fn name_entry(key: &RunKey) -> String {
         format!("turboshard-plan-{}", key.derive_plan_hash())
     }

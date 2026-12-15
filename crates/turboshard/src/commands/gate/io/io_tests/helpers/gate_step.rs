@@ -9,8 +9,10 @@ use turboshard_plan::{RunAttempt, RunId};
 use turboshard_turbo::RunKey;
 
 use crate::environment::ProcessEnvironment;
-use crate::lib_tests::helpers::hosted_step_variables;
 use crate::lib_tests::helpers::mock_github::MockGithub;
+use crate::lib_tests::helpers::{
+    build_hosted_plan_step, hosted_step_variables,
+};
 
 /// The number of runs that this process stored.
 static RUNS: AtomicU64 = AtomicU64::new(1);
@@ -33,6 +35,7 @@ impl GateStep {
             repository: case.repository_name().as_str().into(),
             run: RunId(RUNS.fetch_add(1, Ordering::Relaxed)),
             attempt: RunAttempt(1),
+            step: build_hosted_plan_step(),
         };
         Self {
             dir: tempfile::tempdir().expect("a temporary directory"),

@@ -13,6 +13,7 @@ use tokio::runtime::Runtime;
 use tracing_subscriber::filter::LevelFilter;
 use tracing_subscriber::fmt::MakeWriter;
 use turboshard_config::{ConfigError, LoadedConfig};
+use turboshard_plan::PlanStep;
 
 /// An in-memory writer whose clones all share one buffer.
 #[derive(Debug, Clone, Default)]
@@ -79,6 +80,14 @@ pub(crate) fn hosted_step_variables(
         .iter()
         .map(|(name, value)| (String::from(*name), String::from(*value)));
     base.chain(more).collect()
+}
+
+/// The step that the hosted step variables name, which plans store under.
+pub(crate) fn build_hosted_plan_step() -> PlanStep {
+    PlanStep {
+        job: "plan".to_owned(),
+        action: "__run".to_owned(),
+    }
 }
 
 /// A generator of the five levels that a stderr formatter can show.

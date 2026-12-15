@@ -31,7 +31,9 @@ use crate::commands::plan::file::store_plan_in_cache;
 use crate::commands::stored::PlanCache;
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
-use crate::lib_tests::helpers::{CaptureBuffer, hosted_step_variables};
+use crate::lib_tests::helpers::{
+    CaptureBuffer, build_hosted_plan_step, hosted_step_variables,
+};
 use crate::logging::LoggingSetup;
 
 /// How a case's plan is arranged: the run id, and the action inputs and
@@ -375,11 +377,12 @@ impl PlanCase {
         failed.map(|error| format!("{error:#}"))
     }
 
-    fn stored_key(&self, id: u64) -> RunKey {
+    pub(crate) fn stored_key(&self, id: u64) -> RunKey {
         RunKey {
             repository: format!("{}/repo", self.owner_name()),
             run: RunId(id),
             attempt: RunAttempt(1),
+            step: build_hosted_plan_step(),
         }
     }
 

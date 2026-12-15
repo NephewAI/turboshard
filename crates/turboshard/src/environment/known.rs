@@ -21,6 +21,7 @@ macro_rules! vars {
 }
 
 vars! {
+    ACTION = "GITHUB_ACTION";
     ACTION_DIR = "TURBOSHARD_ACTION_DIR";
     ACTIONS = "GITHUB_ACTIONS";
     ACTOR = "GITHUB_ACTOR";
@@ -60,13 +61,15 @@ vars! {
 impl KnownVar {
     /// The variables that the runner sets on every step, so a run without them
     /// is not on GitHub.
-    pub(super) const REQUIRED_ON_GITHUB: [Self; 19] = [
+    pub(super) const REQUIRED_ON_GITHUB: [Self; 21] = [
         Self::REPOSITORY,
         Self::API_URL,
         Self::SERVER_URL,
         Self::RUN_ID,
         Self::RUN_ATTEMPT,
         Self::WORKFLOW_REF,
+        Self::JOB,
+        Self::ACTION,
         Self::EVENT_NAME,
         Self::EVENT_PATH,
         Self::SHA,

@@ -277,6 +277,32 @@ fn a_shard_whose_plan_the_actions_cache_holds_gets_its_set_and_runs() {
     assert!(case.has_task_run(0) && case.has_task_run(1));
 }
 
+#[rstest]
+#[case::the_first_plan_step("__run", "/a/")]
+#[case::the_second_plan_step("__run_2", "/b/")]
+fn a_shard_reads_the_plan_of_the_step_that_routed_it_when_a_run_has_two(
+    #[case] action: &str,
+    #[case] sparse: &str,
+) {
+    let case = RunCase::open(&[PASS]);
+    let mut entry = case.entry(&[]);
+    let steps = [("__run", "/a/"), ("__run_2", "/b/")];
+    for (other, set) in steps {
+        let mut planned = entry.clone();
+        set.clone_into(&mut planned.sparse);
+        let mut at = RunCase::locate_plan(1, PlanStore::Turbo);
+        other.clone_into(&mut at.step.action);
+        case.store_plan_at(&[planned], &at).unwrap();
+    }
+    sparse.clone_into(&mut entry.sparse);
+    let mut at = RunCase::locate_plan(1, PlanStore::Turbo);
+    action.clone_into(&mut at.step.action);
+    let routed = entry.route(entry.group.clone(), ShardList::Shards, &at);
+    let variables = case.runner_variables(Unlisted);
+    let set = case.write_checkout_set(routed, variables);
+    assert_eq!(set.unwrap(), sparse);
+}
+
 /// Arranges the Actions cache and gives the variables of the step that reads
 /// from it.
 type ActionsArrange = fn(&RunCase, &MatrixEntry) -> Vec<(String, String)>;

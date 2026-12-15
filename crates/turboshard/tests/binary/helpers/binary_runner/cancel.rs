@@ -14,8 +14,8 @@ use std::time::{Duration, Instant};
 
 use turboshard::StoredPlan;
 use turboshard_plan::{
-    MatrixEntry, PlanLocation, PlanStore, RoutedShard, RunAttempt, RunId,
-    ShardList,
+    MatrixEntry, PlanLocation, PlanStep, PlanStore, RoutedShard, RunAttempt,
+    RunId, ShardList,
 };
 use turboshard_turbo::{CacheMock, RemoteCache, RunKey, TurboSettings};
 
@@ -230,6 +230,7 @@ fn store_plan(
         repository: String::from("nephewai/turboshard"),
         run: RunId(run_id),
         attempt: RunAttempt(1),
+        step: build_plan_step(),
     };
     let plan = StoredPlan {
         shards: vec![entry.clone()],
@@ -243,6 +244,14 @@ fn store_plan(
         cache.put_plan(&key, &plan).await?;
         Ok(cache.finish_uploads().await?)
     })
+}
+
+/// The step that stores the plans of these cases.
+fn build_plan_step() -> PlanStep {
+    PlanStep {
+        job: String::from("plan"),
+        action: String::from("__run"),
+    }
 }
 
 /// A shard whose plan the mock cache holds.
@@ -264,9 +273,10 @@ impl StoredShard {
         let group = entry.group.clone();
         let at = PlanLocation {
             attempt: RunAttempt(1),
+            step: build_plan_step(),
             store: PlanStore::Turbo,
         };
-        let routed = entry.route(group, ShardList::Shards, at);
+        let routed = entry.route(group, ShardList::Shards, &at);
         let variables = [
             ("GITHUB_RUN_ID", run_id.to_string()),
             ("TURBO_API", CacheMock::shared_instance().api_url()),

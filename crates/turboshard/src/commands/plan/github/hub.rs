@@ -7,7 +7,7 @@ use crate::github::GitHubClient;
 use crate::github::recent::{BranchEvent, BranchRuns, RecentScope, RunRef};
 use camino::Utf8PathBuf;
 use eyre::eyre;
-use turboshard_plan::RunId;
+use turboshard_plan::{PlanStep, RunId};
 use turboshard_turbo::RunKey;
 
 /// A GitHub client bound to one repository and the workflow file that is
@@ -28,6 +28,9 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) current_run: RunId,
     /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
+    /// The step that is planning, whose plan in another run stands for that
+    /// run's plan.
+    pub(in crate::commands::plan) step: PlanStep,
 }
 
 impl WorkflowHub {
@@ -57,6 +60,7 @@ impl WorkflowHub {
             own_branch,
             current_run: run.run_id,
             repository,
+            step: run.step.clone(),
         })
     }
 
@@ -89,6 +93,7 @@ impl WorkflowHub {
             repository: self.repository.clone(),
             run: run.run,
             attempt: run.attempt,
+            step: self.step.clone(),
         }
     }
 }

@@ -28,6 +28,7 @@ use crate::commands::{
     CheckoutSetInputs, CheckoutWorkspace, PlanInputs, RunInputs, StoredPlan,
 };
 use crate::environment::{JsonInput, ProcessEnvironment};
+use crate::lib_tests::helpers::build_hosted_plan_step;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 
 /// The config that every workspace carries.
@@ -65,7 +66,9 @@ const TURBO_JSON: &str = r#"{
 "#;
 
 /// The variables of a runner's step that no case changes.
-const STEP_VARIABLES: [(&str, &str); 10] = [
+const STEP_VARIABLES: [(&str, &str); 12] = [
+    ("GITHUB_JOB", "plan"),
+    ("GITHUB_ACTION", "__run"),
     ("GITHUB_ACTIONS", "true"),
     ("GITHUB_SERVER_URL", "https://github.com"),
     ("GITHUB_RUN_ATTEMPT", "1"),
@@ -440,12 +443,22 @@ impl RunCase {
         shards: &[MatrixEntry],
         attempt: u32,
     ) -> eyre::Result<()> {
+        let at = Self::locate_plan(attempt, PlanStore::Turbo);
+        self.store_plan_at(shards, &at)
+    }
+
+    /// Stores a plan of `shards` where `at` says the plan job stored it.
+    pub(crate) fn store_plan_at(
+        &self,
+        shards: &[MatrixEntry],
+        at: &PlanLocation,
+    ) -> eyre::Result<()> {
         let shards = shards.to_vec();
         let plan = StoredPlan {
             shards,
             ..StoredPlan::default()
         };
-        self.store_whole_plan(&plan, attempt)
+        self.store_whole_plan(&plan, at)
     }
 
     /// Stores a plan whose only shards are the `left` ones of `shards`.
@@ -459,7 +472,10 @@ impl RunCase {
             left,
             ..StoredPlan::default()
         };
-        self.store_whole_plan(&plan, attempt)
+        self.store_whole_plan(
+            &plan,
+            &Self::locate_plan(attempt, PlanStore::Turbo),
+        )
     }
 
     /// Stores text that is not a plan under the run's attempt `attempt`.
@@ -467,7 +483,10 @@ impl RunCase {
         &self,
         attempt: u32,
     ) -> eyre::Result<()> {
-        self.store_whole_plan(&"not a plan", attempt)
+        self.store_whole_plan(
+            &"not a plan",
+            &Self::locate_plan(attempt, PlanStore::Turbo),
+        )
     }
 
     /// Gives the variables of a step that has the case's Actions cache.
@@ -501,15 +520,15 @@ impl RunCase {
         self.mock.serve_actions_cache_failure();
     }
 
-    /// Stores `plan` in the cache under the run's attempt `attempt`.
+    /// Stores `plan` in the cache where `at` says it is.
     fn store_whole_plan<Plan: Serialize + Sync>(
         &self,
         plan: &Plan,
-        attempt: u32,
+        at: &PlanLocation,
     ) -> eyre::Result<()> {
         let variables = self.runner_variables(RunEvent::Unlisted);
         let environment = self.build_environment(variables)?;
-        let key = environment.build_run_key_at(RunAttempt(attempt));
+        let key = environment.build_run_key_at(at);
         let storing = async {
             let temp = self.checkout_root().with_file_name("runner-temp");
             let cache = environment.connect_cache(temp)?;
@@ -537,11 +556,17 @@ impl RunCase {
             ShardList::Shards => entry.group.clone(),
             ShardList::Left => JobGroup(format!("left-{}", entry.group)),
         };
-        let at = PlanLocation {
-            attempt: RunAttempt(1),
+        let at = Self::locate_plan(1, store);
+        entry.route(group, list, &at)
+    }
+
+    /// Locates the plan that the hosted step's plan job stored in `attempt`.
+    pub(crate) fn locate_plan(attempt: u32, store: PlanStore) -> PlanLocation {
+        PlanLocation {
+            attempt: RunAttempt(attempt),
+            step: build_hosted_plan_step(),
             store,
-        };
-        entry.route(group, list, at)
+        }
     }
 
     /// Builds the inputs of a `run` step for the shard that `entry` is.
