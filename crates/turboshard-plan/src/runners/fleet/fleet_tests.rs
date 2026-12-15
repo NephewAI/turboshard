@@ -102,3 +102,28 @@ fn the_census_splits_online_runners_and_ends_with_the_free_count() {
             assert_eq!(text.starts_with("no runner list"), unavailable);
         });
 }
+
+#[test]
+fn a_census_of_listed_runners_prints_its_counts() {
+    check!()
+        .with_type::<(RunnerState, Vec<RunnerState>, RunnerReserve)>()
+        .for_each(|(first, rest, reserve)| {
+            let runners = std::iter::once(first.clone())
+                .chain(rest.iter().cloned())
+                .collect();
+            let queue = FleetQueue {
+                jobs: &[],
+                labels: &[],
+            };
+            let pool = PoolName::from("a");
+            let probed = ProbeResult::Runners(runners);
+            let free =
+                FreeFleet::count_free(&pool, &probed, &[], *reserve, queue);
+            let census = &free.census;
+            let counts = format!(
+                "{} online, {} busy, {} idle, 0 queued, reserve {}",
+                census.online, census.busy, census.idle, reserve.0
+            );
+            assert!(census.to_string().starts_with(&counts));
+        });
+}

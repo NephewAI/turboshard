@@ -79,15 +79,18 @@ impl fmt::Display for FleetCensus {
     /// Prints the inputs of the free count and the count, and says when the
     /// probe gave no runner list or an empty one.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self.listed {
-            None => write!(f, "no runner list")?,
-            Some(0) => write!(f, "0 runners visible: check the token's scope")?,
-            Some(_) => write!(
-                f,
+        let runners = match self.listed {
+            None => "no runner list".to_owned(),
+            Some(0) => "0 runners visible: check the token's scope".to_owned(),
+            Some(_) => format!(
                 "{} online, {} busy, {} idle, {} queued",
                 self.online, self.busy, self.idle, self.queued
-            )?,
-        }
-        write!(f, ", reserve {} → {} free", self.reserve.0, self.free.0)
+            ),
+        };
+        write!(
+            f,
+            "{runners}, reserve {} → {} free",
+            self.reserve.0, self.free.0
+        )
     }
 }
