@@ -1,4 +1,4 @@
-a7fbe9038b63d5b6311179370e2d984129299b85f319badf72bfe73ecdf4c060  Cargo.lock
+5b9c99b06d7929aa594c7bf6c8b27eb2af0f1756a5bfd3474e071632c6136b8c  Cargo.lock
 72d879bdc339cb969d96ef1e6ba2ad6b23b993fead2a57b99568b6367c370d2d  Cargo.toml
 c32ee55e8405e2386ab13338068742fd9d7ff1b714b897c6bb35cb060e85f270  crates/turboshard-config/Cargo.toml
 2f1563c42af09a0c74c5413cf0ac7c84aa5b5c8803200afe0427525da2c14f7d  crates/turboshard-plan/Cargo.toml
@@ -13,4 +13,5 @@ e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turbor
 074d7713eb6e1ef103f3ee4b57a676c4ea229d9c4884bdb3aa2099e9a4f194de  patches/turborepo/0003-Add-a-scheduler-hook-priority-order-gates-and-per-ta.patch
 0c7c394a765332671b7428e8f2bfbab957ab37baa28da15f868d77786da9943a  patches/turborepo/0004-Stop-the-process-manager-when-the-signal-came-before.patch
 36404fc5c6a5918a368e597e8f4eac740c308b7b64b0feb15e1dcbe27bf17248  patches/turborepo/0005-Read-the-environment-a-caller-gives-the-run-and-look.patch
+463b641e782509dbcf2363b8f9ed2a3ca48a31e8221f818e667a8581abbe8db1  patches/turborepo/0006-Answer-the-shared-walk-from-git-s-index-in-a-sparse-.patch
 crate2nix 0.15.0

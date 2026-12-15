@@ -23454,10 +23454,6 @@ rec {
             packageId = "futures";
           }
           {
-            name = "globwalk";
-            packageId = "globwalk";
-          }
-          {
             name = "human_format";
             packageId = "human_format";
           }

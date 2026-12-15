@@ -18,6 +18,7 @@ use crate::shard::{ShardExit, ShardOptions};
 mod before_tasks;
 pub(crate) mod helpers;
 mod shard_outcomes;
+mod sparse_checkout;
 
 /// A `turbo.json` whose `build` task never ends.
 const PERSISTENT_BUILDS: &str = r#"{
