@@ -3,6 +3,7 @@
 
 mod annotation_layer;
 mod event_fields;
+mod event_text;
 mod field_name;
 mod stopping_make_writer;
 
@@ -21,6 +22,7 @@ use tracing_subscriber::layer::SubscriberExt;
 use tracing_subscriber::util::SubscriberInitExt;
 
 pub use self::annotation_layer::AnnotationLayer;
+pub(crate) use self::stopping_make_writer::BufferedEvent;
 pub use self::stopping_make_writer::StoppingMakeWriter;
 use crate::environment::{NoColor, ProcessEnvironment};
 

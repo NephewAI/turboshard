@@ -100,6 +100,8 @@ pub(crate) struct StoppedBlocks<'a> {
     pub(crate) outside: Vec<&'a str>,
     /// The lines inside a block, without the markers.
     pub(crate) inside: Vec<&'a str>,
+    /// Every line outside and inside, in order, without the markers.
+    pub(crate) lines: Vec<&'a str>,
     /// The token of the block that is still open, or `None` when every block is
     /// closed.
     pub(crate) open: Option<&'a str>,
@@ -117,8 +119,14 @@ impl<'a> StoppedBlocks<'a> {
             match (split.open, line.strip_prefix("::stop-commands::")) {
                 (None, Some(token)) => split.open = Some(token),
                 (Some(_), _) if closes => split.open = None,
-                (Some(_), _) => split.inside.push(line),
-                (None, None) => split.outside.push(line),
+                (Some(_), _) => {
+                    split.inside.push(line);
+                    split.lines.push(line);
+                }
+                (None, None) => {
+                    split.outside.push(line);
+                    split.lines.push(line);
+                }
             }
             split
         })
@@ -131,10 +139,15 @@ impl<'a> StoppedBlocks<'a> {
         lines.iter().flat_map(|line| [*line, "\n"]).collect()
     }
 
-    /// Returns the lines outside any stopped block as text, each ending in a
-    /// newline.
+    /// Returns the command lines outside any stopped block as text, each
+    /// ending in a newline. Plain log lines outside a block are left out.
     pub(crate) fn collect_outside_text(text: &'a str) -> String {
-        Self::join_lines(&Self::split_stop_blocks(text).outside)
+        let outside = Self::split_stop_blocks(text).outside;
+        let commands: Vec<&str> = outside
+            .into_iter()
+            .filter(|line| line.starts_with("::"))
+            .collect();
+        Self::join_lines(&commands)
     }
 }
 

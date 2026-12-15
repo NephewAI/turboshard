@@ -167,11 +167,21 @@ fn assert_event_stays_stopped(text: &str, emit: Emit, annotations: usize) {
 #[case::info(AT_INFO, 0)]
 #[case::debug(AT_DEBUG, 0)]
 #[case::trace(AT_TRACE, 0)]
-fn every_event_on_stderr_is_written_inside_a_stopped_block(
+fn an_event_with_a_forged_command_line_is_written_inside_a_stopped_block(
     #[case] emit: Emit,
     #[case] annotations: usize,
 ) {
     assert_event_stays_stopped("plain", emit, annotations);
+}
+
+#[rstest]
+fn an_event_without_a_command_line_is_written_without_stop_markers(
+    #[values(AT_INFO, AT_DEBUG, AT_TRACE)] emit: Emit,
+) {
+    let output = capture_event(LevelFilter::TRACE, emit);
+    assert!(output.stream.contains("marker-text"));
+    assert!(!output.stream.contains("stop-commands"));
+    assert_eq!(output.out, "");
 }
 
 #[rstest]

@@ -101,7 +101,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
             let failures = usize::from(cancel.failed);
             log.write_finished_line(failures, Some(&cancelling));
             let text = String::from_utf8_lossy(&out);
-            let inside = StoppedBlocks::split_stop_blocks(&text).inside;
+            let inside = StoppedBlocks::split_stop_blocks(&text).lines;
             assert_eq!(
                 inside.len(),
                 setups.count_setup_lines().saturating_add(1)

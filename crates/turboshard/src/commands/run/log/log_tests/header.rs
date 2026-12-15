@@ -50,7 +50,7 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
             );
             let text = String::from_utf8_lossy(&out);
             assert_eq!(
-                StoppedBlocks::split_stop_blocks(&text).inside,
+                StoppedBlocks::split_stop_blocks(&text).lines,
                 [wanted.as_str()]
             );
         });

@@ -2,12 +2,12 @@
 
 use std::io::Write;
 
-use actions_rs::log::stop_commands_to;
 use askama::Template;
 use itertools::Itertools as _;
 use turboshard_plan::{JobGroup, PlanNote};
 
 use super::PlanReport;
+use crate::logging::BufferedEvent;
 
 /// One job group's row in the step summary table.
 struct GroupRow {
@@ -79,7 +79,7 @@ impl PlanReport<'_> {
         &self,
         log: &mut impl Write,
     ) {
-        let mut lines = self.plan.explanations.iter().flat_map(|explanation| {
+        let lines = self.plan.explanations.iter().flat_map(|explanation| {
             let reasons = explanation.reasons.iter().map(|reason| {
                 let step = format!("{:?}", reason.step).to_lowercase();
                 format!("  {step:<9} {}", reason.text)
@@ -88,12 +88,7 @@ impl PlanReport<'_> {
                 .chain(reasons)
         });
         if !self.plan.explanations.is_empty() {
-            stop_commands_to(log)
-                .and_then(|mut stopped| {
-                    lines.try_for_each(|line| writeln!(stopped, "{line}"))?;
-                    stopped.finish().map(|_| ())
-                })
-                .ok();
+            BufferedEvent::write_lines_to(log, lines).ok();
         }
     }
 }

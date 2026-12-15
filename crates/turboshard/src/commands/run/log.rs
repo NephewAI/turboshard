@@ -7,15 +7,17 @@ mod setup_lines;
 use std::io::Write;
 use std::time::{Duration, Instant};
 
-use actions_rs::log::stop_commands_to;
 use turboshard_plan::MatrixEntry;
 
 use turboshard_turbo::SummaryTask;
 
+use crate::logging::BufferedEvent;
+
 /// # Shard Run Log
 ///
-/// The log of one shard run; every line is written with workflow commands
-/// stopped so task output cannot inject commands.
+/// The log of one shard run; a block of lines that could start
+/// a workflow command is written with commands stopped, so task output cannot
+/// inject commands.
 #[derive(Debug)]
 pub struct RunLog<W: Write> {
     /// The writer that receives the log lines.
@@ -42,17 +44,10 @@ impl<W: Write> RunLog<W> {
         format_stamp(self.began.elapsed())
     }
 
-    /// Writes the lines as one block with commands stopped; a write error is
-    /// ignored.
+    /// Writes the lines as one block, with commands stopped when a line could
+    /// start one; a write error is ignored.
     fn write_stopped_lines(&mut self, lines: impl IntoIterator<Item = String>) {
-        stop_commands_to(&mut self.out)
-            .and_then(|mut stopped| {
-                lines
-                    .into_iter()
-                    .try_for_each(|line| writeln!(stopped, "{line}"))?;
-                stopped.finish().map(|_| ())
-            })
-            .ok();
+        BufferedEvent::write_lines_to(&mut self.out, lines).ok();
     }
 
     /// # Write Log Header
