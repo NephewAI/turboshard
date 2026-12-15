@@ -59,6 +59,8 @@ impl RawConfig {
             capabilities: CapabilitySet::from(self),
             selection: SelectSettings::from(&self.select),
             weights: &self.weights,
+            failure_rates: &self.failure_rates,
+            failure_threshold: self.failure_threshold,
             units: self.units,
             env: &self.env,
             max: max.or(self.max),

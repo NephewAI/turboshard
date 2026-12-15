@@ -6,9 +6,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::model::capacity::RunnerCapacity;
 use crate::model::overlay::TaskOverlay;
 use turboshard_plan::{
-    CapabilitySet, EnvOverlay, EnvTemplates, JobGroup, MaxRunners, OverlayMap,
-    OverlayName, PlanError, PoolName, RunContext, SelectSettings, ShardIndex,
-    ShardProfile, TemplateContext, TemplateVars, UnitRules, WeightRules,
+    CapabilitySet, EnvOverlay, EnvTemplates, FailureRates, FailureThreshold,
+    JobGroup, MaxRunners, OverlayMap, OverlayName, PlanError, PoolName,
+    RunContext, SelectSettings, ShardIndex, ShardProfile, TemplateContext,
+    TemplateVars, UnitRules, WeightRules,
 };
 
 mod choice;
@@ -27,6 +28,11 @@ pub struct SelectedProfile<'a> {
     pub selection: SelectSettings,
     /// Fallback durations for tasks that turbo has no recorded duration for.
     pub weights: &'a WeightRules,
+    /// The chance that each task fails, which decides the tasks that start
+    /// first.
+    pub failure_rates: &'a FailureRates,
+    /// The cost per failure under which a task starts first.
+    pub failure_threshold: FailureThreshold,
     /// The rules that group tasks into the same shard.
     pub units: UnitRules,
     /// The environment variable templates that every task in a shard receives.

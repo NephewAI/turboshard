@@ -15,8 +15,9 @@ use crate::scheduler::{
 
 /// # Shard Scheduler
 ///
-/// The scheduler of one shard run. It orders ready tasks by rank,
-/// holds them until their setups finish, and adds environment variables.
+/// The scheduler of one shard run. It orders ready tasks with the promoted
+/// ones first and by rank within each group, holds them until their setups
+/// finish, and adds environment variables.
 #[derive(derive_more::Debug)]
 pub struct ShardScheduler {
     /// The matrix entry's tasks, keyed by task id.
@@ -25,6 +26,9 @@ pub struct ShardScheduler {
     pub(super) shard_env: BTreeMap<EnvVar, Rendered>,
     /// The setup capabilities that the entry turns on.
     enabled: BTreeSet<CapName>,
+    /// The seconds added to a promoted task's rank so that it outranks every
+    /// regular task: more than the entry's largest rank.
+    promotion_lift: f64,
     /// What each task waits for, set once turbo's run is built and limited to
     /// the capabilities the entry enables.
     pub(super) needs: OnceLock<TaskNeeds>,
@@ -65,10 +69,12 @@ impl ShardScheduler {
             .iter()
             .map(|task| (task.id.clone(), task.clone()))
             .collect();
+        let largest = entry.tasks.iter().map(|task| task.rank.as_secs_f64());
         Self {
             planned,
             shard_env: entry.env.clone(),
             enabled,
+            promotion_lift: largest.fold(0.0, f64::max) + 1.0,
             needs: OnceLock::new(),
             readiness,
             exports: Arc::default(),
@@ -108,11 +114,14 @@ impl ShardScheduler {
         self.needs.set(needs.restrict_to(&self.enabled)).ok();
     }
 
-    /// Returns the negated rank of a task in seconds, which turbo starts
-    /// lowest first, or zero when the entry does not list it.
+    /// Returns the negated rank of a task in seconds, less the promotion lift
+    /// when the task is promoted, which turbo starts lowest first; zero when
+    /// the entry does not list the task.
     pub(super) fn task_priority(&self, key: &TaskKey) -> f64 {
-        self.planned
-            .get(key)
-            .map_or(0.0, |task| -task.rank.as_secs_f64())
+        self.planned.get(key).map_or(0.0, |task| {
+            let promoted = f64::from(u8::from(bool::from(task.promotion)));
+            let lift = promoted * self.promotion_lift;
+            -(task.rank.as_secs_f64() + lift)
+        })
     }
 }

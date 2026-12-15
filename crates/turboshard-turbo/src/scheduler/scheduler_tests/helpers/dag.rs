@@ -6,7 +6,7 @@ use std::sync::Arc;
 use bolero_generator::{TypeGenerator, produce};
 use tokio::sync::mpsc;
 use turborepo_engine::{Building, Engine, ExecutionOptions, TaskInfo};
-use turboshard_plan::TaskKey;
+use turboshard_plan::{MatrixEntry, TaskKey, TaskPromotion};
 
 use super::ExportingSetups;
 use crate::lib_tests::helpers::build_timed_entry;
@@ -18,6 +18,8 @@ struct DagNode {
     /// The task's rank in seconds.
     #[generator(0..20u32)]
     rank: u32,
+    /// Whether the task is promoted.
+    promoted: bool,
     /// A bit mask where bit `n` makes the task depend on task `n`, when that
     /// task comes earlier.
     links: u8,
@@ -32,6 +34,19 @@ pub(crate) struct TaskDag {
 }
 
 impl TaskDag {
+    /// Builds a graph of independent tasks from their ranks and whether each
+    /// is promoted.
+    pub(crate) fn from_independent(tasks: &[(u32, bool)]) -> Self {
+        let nodes = tasks.iter().map(|(rank, promoted)| DagNode {
+            rank: *rank,
+            promoted: *promoted,
+            links: 0,
+        });
+        Self {
+            nodes: nodes.collect(),
+        }
+    }
+
     /// Returns the key of task `at`.
     fn build_task_key_at(at: usize) -> TaskKey {
         TaskKey {
@@ -75,19 +90,30 @@ impl TaskDag {
         Arc::new(engine.seal())
     }
 
-    /// Runs the graph at `concurrency` and returns the order in which the tasks
-    /// were released.
-    pub(crate) async fn run_at_concurrency(
-        &self,
-        concurrency: usize,
-    ) -> Vec<usize> {
+    /// Builds the shard entry that lists the tasks with their ranks and
+    /// promotions.
+    fn build_entry(&self) -> MatrixEntry {
         let timed: Vec<(TaskKey, u32)> = self
             .nodes
             .iter()
             .enumerate()
             .map(|(at, node)| (Self::build_task_key_at(at), node.rank))
             .collect();
-        let entry = build_timed_entry(&timed);
+        let mut entry = build_timed_entry(&timed);
+        let tasks = entry.tasks.iter_mut();
+        tasks.zip(&self.nodes).for_each(|(task, node)| {
+            task.promotion = TaskPromotion::from(node.promoted);
+        });
+        entry
+    }
+
+    /// Runs the graph at `concurrency` and returns the order in which the tasks
+    /// were released.
+    pub(crate) async fn run_at_concurrency(
+        &self,
+        concurrency: usize,
+    ) -> Vec<usize> {
+        let entry = self.build_entry();
         let scheduler =
             ShardScheduler::new(&entry, Arc::new(ExportingSetups), None);
         let options = ExecutionOptions::new(false, concurrency)
@@ -108,10 +134,14 @@ impl TaskDag {
         visited
     }
 
-    /// Reports whether every released task was ready and no ready task had
-    /// a higher rank.
+    /// Reports whether every released task was ready and no ready task was
+    /// promoted over it or, when both were promoted alike, had a higher rank.
     pub(crate) fn is_well_ordered(&self, order: &[usize]) -> bool {
-        let rank = |at: usize| self.nodes.get(at).map_or(0, |node| node.rank);
+        let rank = |at: usize| {
+            self.nodes
+                .get(at)
+                .map_or((false, 0), |node| (node.promoted, node.rank))
+        };
         let mut done: Vec<usize> = Vec::new();
         order.iter().all(|pick| {
             let ready = |at: &usize| {

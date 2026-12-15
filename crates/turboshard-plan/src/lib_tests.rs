@@ -1,5 +1,6 @@
 //! Property tests for the runs the examples share.
 
+mod failure_order;
 mod helpers;
 use bolero::check;
 

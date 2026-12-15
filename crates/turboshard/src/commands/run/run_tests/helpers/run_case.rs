@@ -10,6 +10,7 @@ use httpmock::{Method, Mock};
 use tempfile::TempDir;
 use turboshard_plan::{
     CacheForce, CapFlag, CapName, MatrixEntry, MatrixTask, TaskKey,
+    TaskPromotion,
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
@@ -270,6 +271,7 @@ impl RunCase {
                 hash: loaded.graph.tasks.find_task(&id).unwrap().hash.clone(),
                 id,
                 rank: Duration::from_secs(u64::try_from(rank).unwrap()),
+                promotion: TaskPromotion::default(),
                 env: BTreeMap::new(),
             })
             .collect();

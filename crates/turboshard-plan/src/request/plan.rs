@@ -13,6 +13,7 @@ use crate::request::cache::{
 use crate::request::overlay::{EnvTemplates, OverlayMap};
 use crate::request::prepared::PreparedRequest;
 use crate::rules::datalog::DeferLayer;
+use crate::rules::failure::{FailureRates, FailureThreshold};
 use crate::rules::select::SelectSettings;
 use crate::rules::weights::WeightRules;
 use crate::runners::capabilities::CapabilitySet;
@@ -55,6 +56,12 @@ pub struct PlanRequest {
     /// The rules that give weights to tasks that turbo has no recorded duration
     /// for.
     pub weights: WeightRules,
+    /// The chance that each task fails, which with the threshold decides the
+    /// tasks that start first.
+    pub failure_rates: FailureRates,
+    /// The cost per failure under which a task starts first; zero starts
+    /// none first.
+    pub failure_threshold: FailureThreshold,
     /// The rules that decide which tasks share a shard.
     pub units: crate::rules::units::UnitRules,
     /// The run-wide `env` from the config, as templates keyed by variable name.

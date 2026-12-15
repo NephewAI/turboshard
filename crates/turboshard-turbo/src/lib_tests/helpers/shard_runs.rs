@@ -9,7 +9,7 @@ use turbopath::AbsoluteSystemPathBuf;
 use turboshard_plan::{
     CapName, CpuCount, JobGroup, MatrixEntry, MatrixTask, PackageName,
     PoolName, Rendered, RenderedRunsOn, RunnerRam, ScriptPresence, ShardIndex,
-    ShardName, TaskConcurrency, TaskHash, TaskKey, TaskWorkers,
+    ShardName, TaskConcurrency, TaskHash, TaskKey, TaskPromotion, TaskWorkers,
 };
 
 use super::git_clone::GitClone;
@@ -95,6 +95,7 @@ pub(crate) fn build_hashed_entry(
             MatrixTask {
                 id: key.clone(),
                 rank: Duration::from_secs(1),
+                promotion: TaskPromotion::default(),
                 hash,
                 env: BTreeMap::new(),
             }
@@ -126,6 +127,7 @@ pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
         .map(|(key, seconds)| MatrixTask {
             id: key.clone(),
             rank: Duration::from_secs(u64::from(*seconds)),
+            promotion: TaskPromotion::default(),
             hash: None,
             env: BTreeMap::new(),
         })

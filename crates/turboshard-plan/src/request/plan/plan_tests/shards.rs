@@ -100,19 +100,19 @@ fn an_entry_carries_its_pools_profile() {
 }
 
 #[test]
-fn an_entry_lists_its_tasks_by_falling_rank() {
+fn an_entry_lists_its_promoted_tasks_then_the_rest_each_by_falling_rank() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let Some((_, plan)) = request.solve_repaired() else {
             return;
         };
         plan.shards.iter().for_each(|shard| {
-            let ranks: Vec<u64> = shard
+            let keys: Vec<_> = shard
                 .entry
                 .tasks
                 .iter()
-                .map(|task| task.rank.as_secs())
+                .map(|task| (task.promotion, task.rank))
                 .collect();
-            assert!(ranks.windows(2).all(|pair| pair.first() >= pair.get(1)));
+            assert!(keys.windows(2).all(|pair| pair.first() >= pair.get(1)));
         });
     });
 }

@@ -2,6 +2,7 @@
 //! to a request.
 
 pub(crate) mod datalog;
+pub(crate) mod failure;
 pub(crate) mod matcher;
 pub(crate) mod select;
 pub(crate) mod units;

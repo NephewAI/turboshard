@@ -115,6 +115,20 @@ The published JSON Schema and the Pkl package describe the config file, `.github
 
 `shards` sets how many runners each job group starts. `auto`, the default, uses the planner's formula. A whole number from 1 to 256 fixes the count in each group, and `per-task` starts one runner per unit, which is one task unless tasks must share a shard. `max` still caps every count, and each class keeps at least one runner. Any other value fails.
 
+## Start order
+
+A run stops at its first failed task, so a runner wastes the least time when the tasks likely to fail start first. A task's cost per failure is its expected duration divided by its failure probability. Among the ready tasks, those whose cost per failure is under `failure-threshold` start first and the rest follow, each group by critical-path rank.
+
+`failure-rates` maps task names and `package#task` ids, which beat names, to a probability strictly between 0 and 1; `default` is the probability of every other task and is 0.001 when left out. `failure-threshold` is whole seconds and is 0 when left out, which starts none first. A threshold of 0 promotes nothing, so the order is rank first whatever the rates; with a threshold set, a cheap task with the default probability starts first too. The matrix lists each shard's tasks in start order and marks those that start first with `promotion: true`.
+
+```yaml
+failure-rates:
+  check:migration-fork: 0.188
+  "@nephew/web#test:web:demo": 0.085
+  default: 0.001
+failure-threshold: 600
+```
+
 ## Permissions
 
 `gate` needs `actions: read` for the runs list, and turbo's token (`TURBO_TOKEN`, `TURBO_TEAMID`) for the remote cache. `plan` reads runner and workflow-run APIs with `github-token`, which defaults to the job's token.

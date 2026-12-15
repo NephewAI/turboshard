@@ -26,6 +26,10 @@ pub use plan_note::PlanNote;
 pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
+pub use rules::failure::{
+    FailureProbability, FailureProbabilityError, FailureRates,
+    FailureThreshold, RateKey,
+};
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
 pub use rules::units::UnitRules;
 pub use rules::weights::WeightRules;
@@ -47,7 +51,9 @@ pub use shards::context::{
     RunAttempt, RunContext, RunId, ShardIndex, TemplateContext, TemplateVars,
 };
 pub use shards::count::ShardCount;
-pub use shards::matrix::{CapFlag, GroupMatrices, MatrixEntry, MatrixTask};
+pub use shards::matrix::{
+    CapFlag, GroupMatrices, MatrixEntry, MatrixTask, TaskPromotion,
+};
 pub use shards::plan::{ReportCount, ShardPlan};
 pub use shards::template::{ShardTemplate, TemplateVar};
 pub use tasks::input::{

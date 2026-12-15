@@ -43,9 +43,50 @@ impl From<CapFlag> for bool {
     }
 }
 
+/// # Task Promotion
+///
+/// Whether a task starts before the ready tasks that are not promoted, whatever
+/// their ranks. The variants run from the last to start to the first.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+)]
+#[serde(from = "bool", into = "bool")]
+pub enum TaskPromotion {
+    /// The task starts by its rank alone.
+    #[default]
+    Regular,
+    /// The task starts before every ready task that is regular.
+    Promoted,
+}
+
+impl From<bool> for TaskPromotion {
+    fn from(promoted: bool) -> Self {
+        if promoted {
+            Self::Promoted
+        } else {
+            Self::Regular
+        }
+    }
+}
+
+impl From<TaskPromotion> for bool {
+    fn from(promotion: TaskPromotion) -> Self {
+        promotion == TaskPromotion::Promoted
+    }
+}
+
 /// # Matrix Task
 ///
-/// One task of a shard, with its id, rank, hash and overlay
+/// One task of a shard, with its id, rank, promotion, hash and overlay
 /// environment.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -53,10 +94,14 @@ pub struct MatrixTask {
     /// The task's id in `package#task` form.
     pub id: TaskKey,
     /// The task's upward rank, in whole seconds: its own planned time plus
-    /// the largest rank among the planned tasks that wait for it. `run`
-    /// starts the highest rank first.
+    /// the largest rank among the planned tasks that wait for it. Among ready
+    /// tasks of one promotion, `run` starts the highest rank first.
     #[serde_as(as = "DurationSeconds")]
     pub rank: Duration,
+    /// Whether the task starts before every regular task, because it is
+    /// likely to fail and cheap to run. A matrix without the key says regular.
+    #[serde(default)]
+    pub promotion: TaskPromotion,
     /// The plan's hash for the task. It is `None` when the task has no hash or
     /// the matrix is too large.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -105,7 +150,8 @@ pub struct MatrixEntry {
     /// it sets none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
-    /// The shard's tasks, highest rank first.
+    /// The shard's tasks in start order: the promoted ones, then the rest,
+    /// each highest rank first.
     pub tasks: Vec<MatrixTask>,
 }
 

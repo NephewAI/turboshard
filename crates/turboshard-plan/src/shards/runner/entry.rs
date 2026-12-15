@@ -98,7 +98,7 @@ impl ShardRenderer<'_, '_> {
         })
     }
 
-    /// Lists the shard's tasks, highest rank first, with their total time.
+    /// Lists the shard's tasks in start order, with their total time.
     fn list_tasks(
         &self,
         runs: &BTreeSet<usize>,
@@ -118,10 +118,11 @@ impl ShardRenderer<'_, '_> {
         });
         let total =
             sum_saturating(nodes.iter().map(|(_, weight, _)| weight.duration));
-        let tasks = nodes.into_iter().map(|((id, task), _, rank)| {
+        let tasks = nodes.into_iter().map(|((id, task), _, start)| {
             Ok(MatrixTask {
                 id: id.clone(),
-                rank: round_up_seconds(rank),
+                rank: round_up_seconds(start.rank),
+                promotion: start.promotion,
                 hash: task.hash.clone(),
                 env: self.render_overlaid(id, task, ctx)?,
             })

@@ -2,6 +2,7 @@
 //! generated configs.
 
 mod before_tasks;
+mod failure_rates;
 pub(crate) mod helpers;
 mod loading;
 mod overlays;

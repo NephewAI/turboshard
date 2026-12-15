@@ -9,8 +9,8 @@ use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    CapName, EnvTemplates, Event, MaxRunners, OverlayName, PoolName,
-    ProfileName, UnitRules, WeightRules,
+    CapName, EnvTemplates, Event, FailureRates, FailureThreshold, MaxRunners,
+    OverlayName, PoolName, ProfileName, UnitRules, WeightRules,
 };
 
 use crate::capability::definition::CapabilityDefinition;
@@ -67,6 +67,15 @@ pub struct RawConfig {
     /// Fallback durations for tasks that turbo has no recorded duration for.
     #[serde(default)]
     pub weights: WeightRules,
+    /// The chance that each task fails, keyed by task name or `package#task`
+    /// id, with a `default` for the rest; tasks cheap per failure start first.
+    #[serde(default)]
+    pub failure_rates: FailureRates,
+    /// The cost per failure in seconds, a task's duration over its failure
+    /// chance, under which a task starts before the others; 0 turns the
+    /// ordering off.
+    #[serde(default)]
+    pub failure_threshold: FailureThreshold,
     /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,

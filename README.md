@@ -22,6 +22,34 @@ files; users read `action/README.md`.
   the code rules and their tests.
 - `patches/turborepo` holds the fork's patches to turbo.
 
+## Start order
+
+A run stops at its first failed task, so a runner wastes the least time when
+the tasks likely to fail start first. A task's cost per failure is its expected
+duration divided by its failure probability. Among the ready tasks, the ones
+whose cost per failure is under `failure-threshold` start first, and the rest
+follow; each group starts by critical-path rank, as before.
+
+```yaml
+failure-rates:
+  check:migration-fork: 0.188 # a task name, in any package
+  "@nephew/web#test:web:demo": 0.085 # one package#task id, which beats a name
+  default: 0.001 # every other task
+failure-threshold: 600 # seconds; 0 turns the ordering off
+```
+
+- `failure-rates` maps task names and `package#task` ids to a probability
+  strictly between 0 and 1. `default` is the probability of every other task
+  and is 0.001 when left out.
+- `failure-threshold` is whole seconds, 0 when left out. It is a constant for
+  the whole run, so tune it once from your history, for example at the 25th
+  percentile of your tasks' duration over failure probability.
+- A threshold of 0 promotes nothing, so the order is rank first whatever the
+  rates. With a threshold set, a task with the default probability is promoted
+  too when it is cheap enough. The plan's
+  matrix lists each shard's tasks in start order, and `promotion: true` marks
+  those that start first.
+
 ## Develop
 
 ```sh

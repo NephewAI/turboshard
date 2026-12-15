@@ -6,7 +6,7 @@ use std::time::{Duration, Instant};
 
 use bolero::check;
 use turboshard_plan::{
-    MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey,
+    MatrixEntry, MatrixTask, ShardName, TaskConcurrency, TaskKey, TaskPromotion,
 };
 
 use super::super::RunLog;
@@ -23,6 +23,7 @@ fn list_shard_entry(
     let tasks = keys.iter().map(|key| MatrixTask {
         id: key.clone(),
         rank: Duration::from_secs(1),
+        promotion: TaskPromotion::default(),
         hash: None,
         env: BTreeMap::new(),
     });

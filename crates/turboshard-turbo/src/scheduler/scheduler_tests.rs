@@ -24,6 +24,26 @@ async fn the_next_task_is_ready_and_nothing_ready_sorts_before_it() {
     });
 }
 
+#[rstest]
+#[case::a_cheap_risky_task_starts_before_a_long_one(
+    &[(1, true), (100, false)], &[0, 1]
+)]
+#[case::without_promotion_the_long_task_starts_first(
+    &[(1, false), (100, false)], &[1, 0]
+)]
+#[case::promoted_tasks_keep_rank_order_before_the_rest(
+    &[(1, true), (5, true), (100, false)], &[1, 0, 2]
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn promoted_tasks_start_before_regular_ones_by_rank_within_a_group(
+    #[case] tasks: &[(u32, bool)],
+    #[case] expected: &[usize],
+) {
+    let dag = TaskDag::from_independent(tasks);
+    let order = dag.run_at_concurrency(1).await;
+    assert_eq!(order, expected);
+}
+
 /// The variable `A` and the `PATH` that a task is handed.
 type Handed = (Option<&'static str>, Option<&'static str>);
 
