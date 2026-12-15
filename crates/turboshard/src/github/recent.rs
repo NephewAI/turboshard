@@ -48,10 +48,9 @@ impl GitHubClient {
         ]
         .into_iter()
         .filter_map(|(tier, listed)| {
-            let listed = listed?;
-            Some(
-                listed.map(|runs| sort_newest_first(tier, runs, scope.current)),
-            )
+            listed.map(|l| {
+                l.map(|runs| sort_newest_first(tier, runs, scope.current))
+            })
         })
         // One listing failing leaves the others' runs.
         .reduce(|so_far, next| match (so_far, next) {
