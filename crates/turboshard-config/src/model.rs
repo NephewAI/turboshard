@@ -1,13 +1,15 @@
 //! The raw config as deserialized from the file, before any names are resolved.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use indexmap::IndexMap;
 use schemars::generate::SchemaSettings;
 use schemars::transform::RecursiveTransform;
 use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
+use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, FailureRates, FailureThreshold, MaxRunners,
     OverlayName, PoolName, ProfileName, UnitRules, WeightRules,
@@ -33,6 +35,7 @@ use pkl_schema_shape::PklSchemaShape;
 ///
 /// The config file exactly as the user wrote it, before names are resolved.
 /// Loading turns it into a resolved config that the planner reads.
+#[serde_as]
 #[derive(
     Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema, TypeGenerator,
 )]
@@ -45,6 +48,16 @@ pub struct RawConfig {
     /// leaves the cap unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<MaxRunners>,
+    /// The time, in whole seconds, that each shard should finish within. With
+    /// it, pools whose `cost` is 0 take work up to it before any paid pool
+    /// does; `None` leaves the shards evenly packed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde_as(as = "Option<DurationSeconds>")]
+    #[generator(
+        produce::<Option<u16>>()
+            .map_gen(|s| s.map(|s| Duration::from_secs(u64::from(s))))
+    )]
+    pub wall_target_seconds: Option<Duration>,
     /// The rules that choose which planned tasks a run keeps.
     #[serde(default)]
     pub select: SelectConfig,

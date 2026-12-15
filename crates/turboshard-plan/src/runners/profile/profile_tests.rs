@@ -1,5 +1,7 @@
 //! Property tests for the shard profile.
 
+use std::time::Duration;
+
 use bolero::check;
 
 use super::*;
@@ -52,4 +54,46 @@ fn a_profile_without_a_pair_speed_keeps_seventy_percent() {
         let loaded = serde_json::from_str::<ShardProfile>(&json).unwrap();
         assert_eq!(u8::from(loaded.pair_speed), 70);
     });
+}
+
+#[test]
+fn a_time_factor_loads_exactly_from_a_tenth_to_ten() {
+    check!().with_type::<f64>().for_each(|factor| {
+        let json = format!("{{\"time-factor\":{}}}", serde_json::json!(factor));
+        let loaded = serde_json::from_str::<ShardProfile>(&json);
+        assert_eq!(loaded.is_ok(), (0.1..=10.0).contains(factor));
+        let bare =
+            serde_json::from_value::<TimeFactor>(serde_json::json!(factor));
+        assert_eq!(bare.is_ok(), (0.1..=10.0).contains(factor));
+    });
+}
+
+#[test]
+fn a_profile_without_a_time_factor_keeps_one_and_the_factor_round_trips() {
+    check!()
+        .with_type::<(u16, TimeFactor)>()
+        .for_each(|(cpus, factor)| {
+            let json = format!("{{\"cpus\":{}}}", cpus.saturating_add(1));
+            let loaded = serde_json::from_str::<ShardProfile>(&json).unwrap();
+            assert_eq!(loaded.time_factor, TimeFactor::default());
+            let text = serde_json::to_string(factor).unwrap();
+            assert_eq!(
+                serde_json::from_str::<TimeFactor>(&text).unwrap(),
+                *factor
+            );
+        });
+}
+
+#[test]
+fn scaling_by_a_factor_then_normalizing_gives_the_time_back() {
+    check!()
+        .with_type::<(u32, TimeFactor)>()
+        .for_each(|(millis, factor)| {
+            let time = Duration::from_millis(u64::from(*millis));
+            let back = factor.normalize_duration(factor.scale_duration(time));
+            assert!(back.abs_diff(time) <= Duration::from_micros(1));
+            let neutral = TimeFactor::default();
+            assert_eq!(neutral.scale_duration(time), time);
+            assert_eq!(neutral.normalize_duration(time), time);
+        });
 }

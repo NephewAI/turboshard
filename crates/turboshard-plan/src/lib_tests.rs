@@ -2,6 +2,7 @@
 
 mod failure_order;
 mod helpers;
+mod wall;
 use bolero::check;
 
 use std::time::Duration;
@@ -11,7 +12,7 @@ use crate::plan_note::PlanNote;
 use crate::request::plan::PlanRequest;
 use crate::runners::fleet::FreeRunners;
 use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
-use crate::runners::profile::TaskConcurrency;
+use crate::runners::profile::{ShardProfile, TaskConcurrency};
 use crate::shards::plan::ReportCount;
 use helpers::{TASK_SECONDS, capped_runners, formula_runners};
 
@@ -61,7 +62,7 @@ fn the_matrix_limit_holds_and_the_plan_warns_when_it_bites() {
             let wanted = formula_runners(
                 ReportCount(300),
                 each,
-                TaskConcurrency::default(),
+                ShardProfile::default(),
             );
             let warned = plan
                 .notes
@@ -119,7 +120,11 @@ fn the_wanted_runners_follow_the_pools_concurrency() {
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let wanted = formula_runners(tasks, TASK_SECONDS, *concurrency);
+            let shard = ShardProfile {
+                concurrency: *concurrency,
+                ..ShardProfile::default()
+            };
+            let wanted = formula_runners(tasks, TASK_SECONDS, shard);
             let ceiling = u16::from(cap.unwrap_or(MATRIX_LIMIT));
             let wanted = usize::from(wanted.0.min(ceiling));
             let units = usize::try_from(tasks.0).unwrap_or(0);

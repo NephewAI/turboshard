@@ -75,9 +75,25 @@ fn a_recorded_duration_beats_any_fallback() {
                 run: recorded.run,
             };
             assert_eq!(weight.source, source);
-            assert_eq!(weight.duration, recorded.duration);
+            let pools = &request.pools;
+            assert_eq!(weight.duration, recorded.normalize_for(pools));
         });
     });
+}
+
+/// Lists the reference-runner durations recorded for tasks of this name.
+fn list_recorded_times(
+    request: &PlanRequest,
+    name: &TaskName,
+) -> Vec<Duration> {
+    let same = request
+        .tasks
+        .iter()
+        .map(|(id, _)| id)
+        .filter(|id| id.task == *name);
+    let same = same.filter_map(|id| request.durations.get(id));
+    same.map(|recorded| recorded.normalize_for(&request.pools))
+        .collect()
 }
 
 #[test]
@@ -86,23 +102,14 @@ fn a_task_named_like_a_recorded_one_takes_the_rounded_mean() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let times = |name: &TaskName| -> Vec<u128> {
-            let same = request
-                .tasks
-                .iter()
-                .map(|(id, _)| id)
-                .filter(|id| id.task == *name);
-            let same = same.filter_map(|id| request.durations.get(id));
-            same.map(|recorded| recorded.duration.as_millis()).collect()
-        };
         let unrecorded = plan
             .tasks
             .iter()
             .filter(|task| !request.durations.contains_key(&task.id));
         unrecorded.for_each(|task| {
-            let same = times(&task.id.task);
+            let same = list_recorded_times(&request, &task.id.task);
             let count = u128::try_from(same.len()).unwrap_or(u128::MAX);
-            let total: u128 = same.iter().sum();
+            let total = same.iter().sum::<Duration>().as_millis();
             let mean = total.saturating_add(count / 2).checked_div(count);
             let source = WeightSource::NameMean {
                 task: task.id.task.clone(),

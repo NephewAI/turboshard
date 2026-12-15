@@ -34,6 +34,7 @@ pub(super) fn build_request(
         env: selected.env.clone(),
         overlays: selected.render_overlays(&inputs.vars.0, &run)?,
         max: selected.max,
+        wall_target: selected.wall_target,
         shards: inputs.shards,
         cache: observed.cache,
         durations: observed.durations,

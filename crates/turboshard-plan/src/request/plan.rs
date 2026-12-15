@@ -2,8 +2,9 @@
 //! it into a plan.
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, produce};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use crate::error::PlanError;
 use crate::names::{JobGroup, PoolName, TaskHash};
@@ -76,6 +77,14 @@ pub struct PlanRequest {
     /// How many runners each group wants: the duration formula, a fixed count
     /// or one per unit.
     pub shards: ShardCount,
+    /// The time each shard should finish within, as the config's
+    /// `wall-target-seconds` sets it. With a target, free pools take work up to
+    /// it before paid pools take any. `None` packs the shards evenly.
+    #[generator(
+        produce::<Option<u16>>()
+            .map_gen(|s| s.map(|s| Duration::from_secs(u64::from(s))))
+    )]
+    pub wall_target: Option<Duration>,
     /// The remote cache's answer for each task hash.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
     pub cache: BTreeMap<TaskHash, CacheState>,

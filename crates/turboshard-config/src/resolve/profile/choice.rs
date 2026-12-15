@@ -37,16 +37,15 @@ impl RawConfig {
         profile: &ProfileName,
         max: Option<MaxRunners>,
     ) -> Result<SelectedProfile<'_>, ConfigError> {
-        let names = self
+        let mut seen = BTreeSet::new();
+        let chosen: Vec<_> = self
             .profiles
             .get(profile)
-            .ok_or_else(|| self.build_unknown_profile_error(profile))?;
-        let mut seen = BTreeSet::new();
-        let chosen = names
+            .ok_or_else(|| self.build_unknown_profile_error(profile))?
             .iter()
             .filter(|name| seen.insert(*name))
-            .filter_map(|name| self.pools.get_key_value(name));
-        let chosen: Vec<_> = chosen.collect();
+            .filter_map(|name| self.pools.get_key_value(name))
+            .collect();
         let pools = chosen
             .iter()
             .map(|(name, pool)| pool.build_runner_pool(name));
@@ -64,6 +63,7 @@ impl RawConfig {
             units: self.units,
             env: &self.env,
             max: max.or(self.max),
+            wall_target: self.wall_target_seconds,
             probes: probes.collect(),
             overlays: &self.overlays,
         })

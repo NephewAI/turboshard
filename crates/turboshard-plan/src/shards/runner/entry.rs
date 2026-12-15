@@ -118,6 +118,7 @@ impl ShardRenderer<'_, '_> {
         });
         let total =
             sum_saturating(nodes.iter().map(|(_, weight, _)| weight.duration));
+        let total = ctx.profile.time_factor.scale_duration(total);
         let tasks = nodes.into_iter().map(|((id, task), _, start)| {
             Ok(MatrixTask {
                 id: id.clone(),

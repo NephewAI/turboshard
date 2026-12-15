@@ -129,6 +129,31 @@ failure-rates:
 failure-threshold: 600
 ```
 
+## Cost first, then speed
+
+Runner sizes are fixed, so the lever is where the work runs. Self-hosted boxes cost nothing per minute. A hosted pool such as StarSling costs money. Mark a box pool `cost: 0`. Give it a higher `priority` than the paid pools so that it fills first.
+
+Recorded durations are in seconds of the reference runner, usually the paid pool. A box is often slower. Set `time-factor` in the pool's `shard` to say by how much, from 0.1 to 10. It defaults to 1.0. A factor of 1.3 means that a task of 100 seconds on the reference runner takes 130 seconds here. The planner scales each task by its pool's factor. It does so in the finish estimates, in a shard's `seconds` and in the runner count. It does not scale `setup-seconds`, which is network time.
+
+`plan` also reads which pool ran each task in the recent plan. It divides the recorded duration by that pool's factor. A slow box then does not make a task look heavy everywhere. A plan stored without a pool, or a pool that the config no longer has, counts as 1.0.
+
+`wall-target-seconds` is the time that each shard must finish within. With it, the planner fills the `cost: 0` pools first. Each free runner takes as much work as finishes within the target at its factor and concurrency. The paid pools get only what is left, packed evenly. Without the key, the planner packs all shards evenly. A class of tasks with no paid runner stays even whatever the target, because balancing free runners costs nothing.
+
+```yaml
+wall-target-seconds: 600
+pools:
+  box:
+    runs-on: [self-hosted, box]
+    capacity: { repo-runners: true, labels: [box] }
+    priority: 100
+    cost: 0
+    shard: { concurrency: 2, time-factor: 1.3 }
+  hosted:
+    runs-on: ubuntu-latest
+    priority: 50
+    cost: 1
+```
+
 ## Permissions
 
 `gate` needs `actions: read` for the runs list, and turbo's token (`TURBO_TOKEN`, `TURBO_TEAMID`) for the remote cache. `plan` reads runner and workflow-run APIs with `github-token`, which defaults to the job's token.

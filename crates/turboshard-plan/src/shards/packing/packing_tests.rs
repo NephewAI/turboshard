@@ -4,6 +4,7 @@ mod choice;
 mod helpers;
 mod overlap;
 mod owned;
+mod wall;
 
 use bolero::check;
 

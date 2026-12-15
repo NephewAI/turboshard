@@ -77,16 +77,27 @@ fn collect_recorded_durations(
         hashes.filter(|(task, _)| graph.tasks.find_task(task).is_some());
     let recorded = |(task, hash): (&TaskKey, &TaskHash)| {
         let duration = read_hit(answers, hash)?;
-        Some((
-            task.clone(),
-            RecordedDuration {
-                duration,
-                hash: hash.clone(),
-                run: recent.run.run,
-            },
-        ))
+        Some((task.clone(), recent.record_duration(task, hash, duration)))
     };
     known.filter_map(recorded).collect()
+}
+
+impl FoundRecentPlan {
+    /// Builds the duration that the cache recorded for the task's hash, with
+    /// the pool of the shard that ran the task in this plan.
+    fn record_duration(
+        &self,
+        task: &TaskKey,
+        hash: &TaskHash,
+        duration: Duration,
+    ) -> RecordedDuration {
+        RecordedDuration {
+            duration,
+            pool: self.plan.find_pool(task).cloned(),
+            hash: hash.clone(),
+            run: self.run.run,
+        }
+    }
 }
 
 /// Reads the duration a cache hit recorded, or `None` for a miss or a zero

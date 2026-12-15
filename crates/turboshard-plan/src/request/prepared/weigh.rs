@@ -27,7 +27,7 @@ impl<'a> NameMeans<'a> {
     fn from_recorded(prepared: &PreparedRequest<'a>) -> Self {
         let recorded = prepared.tasks.iter().filter_map(|(id, _)| {
             let record = prepared.request.durations.get(id)?;
-            Some((&id.task, record.duration))
+            Some((&id.task, record.normalize_for(&prepared.request.pools)))
         });
         Self(
             recorded.fold(BTreeMap::new(), |mut totals, (name, duration)| {
@@ -81,7 +81,7 @@ impl PreparedRequest<'_> {
     /// Returns the duration that the cache recorded for the task itself.
     fn find_recorded_weight(&self, id: &TaskKey) -> Option<TaskWeight> {
         self.request.durations.get(id).map(|record| TaskWeight {
-            duration: record.duration,
+            duration: record.normalize_for(&self.request.pools),
             source: WeightSource::Cache {
                 hash: record.hash.clone(),
                 run: record.run,

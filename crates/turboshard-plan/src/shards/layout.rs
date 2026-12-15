@@ -88,7 +88,8 @@ impl PlanLayout {
                     Some(ShardDraft::new(*at, request.pools.get(*at)?))
                 });
                 let mut drafts: Vec<ShardDraft<'p>> = pools.collect();
-                class.pack_units(units, &mut drafts, &request.capabilities);
+                let caps = &request.capabilities;
+                class.pack_units(units, &mut drafts, caps, request.wall_target);
                 drafts.retain(|draft| !draft.units.is_empty());
                 drafts
             })

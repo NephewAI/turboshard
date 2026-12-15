@@ -64,7 +64,8 @@ pub struct PoolPriority(#[generator(-2..=2i32)] pub i32);
 /// # Runner Cost
 ///
 /// The relative cost of one runner-minute in a pool. It breaks ties between
-/// pools of equal priority, and the default is 1.0.
+/// pools of equal priority, and the default is 1.0. A cost of 0 marks a free
+/// pool, which a wall target fills first.
 ///
 /// # Examples
 ///
@@ -93,6 +94,15 @@ pub struct RunnerCost(
     )]
     pub f64,
 );
+
+impl RunnerCost {
+    /// Returns whether a runner-minute costs nothing, as on a pool of
+    /// self-hosted boxes.
+    #[must_use]
+    pub fn is_free(self) -> bool {
+        self.0 <= 0.0
+    }
+}
 
 impl Default for RunnerCost {
     fn default() -> Self {

@@ -35,6 +35,7 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
                 assert_eq!(probes.count(), usize::from(fixed));
             }
             assert_eq!(picked.max, max.or(raw.max));
+            assert_eq!(picked.wall_target, raw.wall_target_seconds);
             Ok::<(), CaseError>(())
         });
 }

@@ -138,7 +138,8 @@ pub struct MatrixEntry {
     pub concurrency: TaskConcurrency,
     /// The number of test-runner workers that each task gets.
     pub workers: TaskWorkers,
-    /// The shard's total planned time, in whole seconds.
+    /// The shard's total planned time on its pool, in whole seconds: each
+    /// task's planned time scaled by the pool's time factor.
     #[serde_as(as = "DurationSeconds")]
     pub seconds: Duration,
     /// One flag per setup capability, which says whether the shard needs it.

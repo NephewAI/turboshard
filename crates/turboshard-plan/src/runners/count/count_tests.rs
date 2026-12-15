@@ -42,14 +42,18 @@ fn the_formula_is_the_fewest_runners_whose_widened_slots_hold_the_time() {
         .for_each(|(planned, shard)| {
             let RunnerCount(got) = RunnerCount::from_formula(*planned, shard);
             assert!(got >= 1);
+            if got == u16::MAX {
+                return;
+            }
             let lanes = u8::from(shard.concurrency);
             let percent = u8::from(shard.pair_speed);
-            let (fit, held) = slot_capacity(*planned, lanes, percent, got);
+            let scaled = shard.time_factor.scale_duration(*planned);
+            let (fit, held) = slot_capacity(scaled, lanes, percent, got);
             assert!(held >= fit - 1e-6);
             if got > 1 {
                 let fewer_runners = got.saturating_sub(1);
                 let (_, fewer) =
-                    slot_capacity(*planned, lanes, percent, fewer_runners);
+                    slot_capacity(scaled, lanes, percent, fewer_runners);
                 assert!(fewer < fit + 1e-6);
             }
         });

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{MatrixEntry, TaskHash, TaskKey};
+use turboshard_plan::{MatrixEntry, PoolName, TaskHash, TaskKey};
 use turboshard_turbo::RunKey;
 
 use crate::environment::ProcessEnvironment;
@@ -33,6 +33,16 @@ pub struct StoredPlan {
     pub hashes: BTreeMap<TaskKey, TaskHash>,
     /// The tasks the plan schedules, each with the hash it runs at.
     pub tasks: Vec<PlannedHash>,
+}
+
+impl StoredPlan {
+    /// Finds the pool of the first shard that ran the task, or `None` when no
+    /// shard did, as when the task hit the cache.
+    pub(crate) fn find_pool(&self, task: &TaskKey) -> Option<&PoolName> {
+        let ran =
+            |shard: &&MatrixEntry| shard.tasks.iter().any(|t| t.id == *task);
+        self.shards.iter().find(ran).map(|shard| &shard.pool)
+    }
 }
 
 impl ProcessEnvironment {

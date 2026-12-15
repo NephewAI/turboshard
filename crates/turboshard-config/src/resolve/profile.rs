@@ -2,6 +2,7 @@
 //! fleet probes take.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::time::Duration;
 
 use crate::model::capacity::RunnerCapacity;
 use crate::model::overlay::TaskOverlay;
@@ -40,6 +41,9 @@ pub struct SelectedProfile<'a> {
     /// The most runners one run may start, from the action input or else the
     /// config; `None` means no limit was set.
     pub max: Option<MaxRunners>,
+    /// The time that each shard should finish within, from the config's
+    /// `wall-target-seconds`; `None` means shards are packed evenly.
+    pub wall_target: Option<Duration>,
     /// The fixed fleets of the profile, which the action probes before
     /// planning.
     pub probes: Vec<FleetProbe<'a>>,

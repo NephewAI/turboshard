@@ -40,8 +40,9 @@ const WIDEN: RangeInclusive<u128> = 40..=54;
 impl RunnerCount {
     /// # Runner Count Formula
     ///
-    /// Fits the planned time into slots of two minutes per concurrent task,
-    /// which the pair speed shortens at a concurrency of 2, then widens the
+    /// Scales the planned time by the pool's time factor, fits it into slots of
+    /// two minutes per concurrent task, which the pair speed shortens at a
+    /// concurrency of 2, then widens the
     /// count once there are more than eight slots. The result is at least one
     /// runner.
     ///
@@ -74,6 +75,22 @@ impl RunnerCount {
     /// assert_eq!(wanted(2_353_000), RunnerCount(12));
     /// ```
     ///
+    /// A time factor of 2 wants as many runners as twice the planned time does
+    /// at a factor of 1.
+    ///
+    /// ```
+    /// use std::time::Duration;
+    /// use turboshard_plan::{RunnerCount, ShardProfile};
+    ///
+    /// let slow: ShardProfile =
+    ///     serde_json::from_str(r#"{"time-factor": 2}"#).unwrap();
+    /// let planned = Duration::from_secs(1_000);
+    /// let wanted = RunnerCount::from_formula(planned, &slow);
+    /// let twice = Duration::from_secs(2_000);
+    /// let same = RunnerCount::from_formula(twice, &ShardProfile::default());
+    /// assert_eq!(wanted, same);
+    /// ```
+    ///
     /// A pair speed of 80 percent fits the same time in fewer runners.
     ///
     /// ```
@@ -88,7 +105,7 @@ impl RunnerCount {
     /// ```
     #[must_use]
     pub fn from_formula(planned: Duration, shard: &ShardProfile) -> Self {
-        let time = planned.as_millis();
+        let time = shard.time_factor.scale_duration(planned).as_millis();
         let slot = Self::measure_slot_millis(*shard);
         let slots = time.div_ceil(slot);
         let widen =

@@ -7,6 +7,7 @@ pub(crate) mod helpers;
 mod loading;
 mod overlays;
 mod plan_hooks;
+mod planning_keys;
 mod schema_agreement;
 mod selecting;
 

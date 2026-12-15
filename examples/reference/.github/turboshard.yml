@@ -6,6 +6,10 @@ tasks: [build, test] # required: what you would pass to `turbo run`. A task with
 #   Runners are packed for cost; with no max,
 #   nothing caps them but GitHub's 256-job matrix
 
+# wall-target-seconds: 600 # optional: the time each shard should finish within.
+#   With it, pools with cost 0 take work up to it before any paid pool does;
+#   left out, shards are packed evenly
+
 select:
   run: misses # misses | affected | all
   # base: main # affected only: ref to diff against; left out, the PR base
@@ -64,6 +68,7 @@ pools: # at least one
       ram-per-cpu: 4 # {ram} = cpus x ram-per-cpu
       concurrency: 2 # turbo --concurrency
       pair-speed: 70 # percent of its solo speed each of two tasks keeps, 1 to 100; only at concurrency 2
+      time-factor: 1.0 # how many times a recorded duration a task takes here, 0.1 to 10
   box: # a fixed fleet: the repository's own runners, counted free before each run
     runs-on: [self-hosted, box]
     capacity: { repo-runners: true, labels: [box], reserve: 1 }

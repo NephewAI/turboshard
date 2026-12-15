@@ -5,8 +5,8 @@ use std::time::Duration;
 
 use crate::names::{CapName, JobGroup};
 use crate::runners::capabilities::{CapabilityKind, CapabilitySet};
-use crate::runners::pool::RunnerPool;
-use crate::runners::profile::{ShardProfile, TaskConcurrency};
+use crate::runners::pool::{RunnerCost, RunnerPool};
+use crate::runners::profile::{ShardProfile, TaskConcurrency, TimeFactor};
 use crate::runners::routing::RoutingClass;
 use crate::shards::runner::ShardDraft;
 use crate::shards::unit::ShardUnit;
@@ -50,6 +50,35 @@ pub(crate) fn fill_plain<'p>(
     pools: &'p [RunnerPool],
     caps: &CapabilitySet,
 ) -> Vec<ShardDraft<'p>> {
+    fill_capped(units, pools, caps, None)
+}
+
+/// Builds a free or paid copy of a pool that runs at this time factor and
+/// concurrency.
+pub(crate) fn pool_priced(
+    pool: &RunnerPool,
+    free: bool,
+    factor: TimeFactor,
+    concurrency: TaskConcurrency,
+) -> RunnerPool {
+    RunnerPool {
+        cost: RunnerCost(if free { 0.0 } else { 1.0 }),
+        shard: ShardProfile {
+            concurrency,
+            time_factor: factor,
+            ..ShardProfile::default()
+        },
+        ..pool.clone()
+    }
+}
+
+/// Deals every unit onto empty runners on these pools, within the wall target.
+pub(crate) fn fill_capped<'p>(
+    units: &[ShardUnit],
+    pools: &'p [RunnerPool],
+    caps: &CapabilitySet,
+    wall: Option<Duration>,
+) -> Vec<ShardDraft<'p>> {
     let pools = pools.iter().enumerate();
     let mut drafts: Vec<_> =
         pools.map(|(at, p)| ShardDraft::new(at, p)).collect();
@@ -59,7 +88,7 @@ pub(crate) fn fill_plain<'p>(
         duration: Duration::ZERO,
         group: JobGroup::default(),
     };
-    class.pack_units(units, &mut drafts, caps);
+    class.pack_units(units, &mut drafts, caps, wall);
     drafts
 }
 

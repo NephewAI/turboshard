@@ -3,6 +3,7 @@
 
 mod pair_speed;
 mod positive_numbers;
+mod time_factor;
 
 use std::num::{NonZeroU8, NonZeroU16};
 
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 
 pub use pair_speed::PairSpeed;
 pub use positive_numbers::{CpuCount, RamPerCpu, TaskConcurrency};
+pub use time_factor::{TimeFactor, TimeFactorError};
 
 /// # Shard Profile
 ///
@@ -53,6 +55,9 @@ pub struct ShardProfile {
     /// run at once, from 1 to 100, which only a concurrency of 2 uses. The
     /// default is 70.
     pub pair_speed: PairSpeed,
+    /// How many times a recorded duration a task takes on the pool, from 0.1 to
+    /// 10. The default is 1.0.
+    pub time_factor: TimeFactor,
 }
 
 /// # Runner Memory
