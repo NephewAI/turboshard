@@ -202,7 +202,7 @@ async fn a_cancel_stops_a_step_that_still_waits_for_one_of_the_ten_slots() {
 #[tokio::test(flavor = "multi_thread")]
 async fn cancel_kills_a_process_that_ignores_the_signals_after_the_graces() {
     let repo = TestRepo::new().unwrap();
-    let stubborn = "trap '' INT TERM\ntouch up\nsleep 30";
+    let stubborn = "trap '' INT TERM\n: > up\nexec sleep 30";
     let steps = [
         bash_step("  id: s\n  background: true\n", stubborn),
         bash_step("", &format!("{WAIT_FOR}wait_for up")),
@@ -247,7 +247,7 @@ async fn a_setup_is_ready_only_when_its_background_steps_have_finished() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_background_step_that_a_post_step_cancels_does_not_hold_the_setup() {
     let repo = TestRepo::new().unwrap();
-    let serve = "echo $$ > pid\ntouch up\nsleep 30";
+    let serve = "echo $$ > pid\n: > up\nexec sleep 30";
     let steps = [
         bash_step("  id: srv\n  background: true\n", serve),
         bash_step("", &format!("{WAIT_FOR}wait_for up")),

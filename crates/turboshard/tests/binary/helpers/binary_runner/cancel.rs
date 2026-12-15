@@ -557,7 +557,7 @@ pub struct IgnoredInterrupt;
 const CANCELLED_STEPS: &str = concat!(
     "      - id: s\n        background: true\n        run: |\n",
     "          trap 'echo CLEANED > {dir}/cleaned; exit 0' INT\n",
-    "          touch {dir}/up\n",
+    "          : > {dir}/up\n",
     "          while :; do sleep 0.05; done\n",
     "      - run: until [ -e {dir}/up ]; do sleep 0.05; done\n",
     "      - cancel: s\n",
