@@ -29,6 +29,16 @@ pub enum ShardList {
 /// # Plan Store
 ///
 /// Where the plan job stored the plan, which every shard job reads it from.
+/// It prints as the cache's name in error messages.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_plan::PlanStore;
+///
+/// assert_eq!(PlanStore::Turbo.to_string(), "the turbo remote cache");
+/// assert_eq!(PlanStore::Actions.to_string(), "the GitHub Actions cache");
+/// ```
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
