@@ -106,23 +106,52 @@ in
           crates.${name}.devDependencies or [ ]
         );
 
+      # Nix resolves looser than cargo, so external edges pin cargo's features.
+      pinnedToCargo =
+        crates:
+        let
+          resolved = id: crates.${id}.resolvedDefaultFeatures or [ ];
+          pinEdge =
+            edge:
+            if members ? ${edge.packageId} then
+              edge
+            else
+              edge
+              // {
+                features = resolved edge.packageId;
+                usesDefaultFeatures = false;
+              };
+          kinds = [
+            "dependencies"
+            "buildDependencies"
+            "devDependencies"
+          ];
+        in
+        lib.mapAttrs (
+          _: crate:
+          crate
+          // lib.mapAttrs (_: map pinEdge) (
+            lib.getAttrs (lib.filter (k: crate ? ${k}) kinds) crate
+          )
+        ) crates;
+
       # Features resolve once per member and mode, then checks share them.
       builtOn =
         p:
         let
+          base = pinnedToCargo (cargoNixFor p).internal.crates;
           inherit (cargoNixFor p) internal;
-          selfOf = selfDevelopment internal.crates;
+          selfOf = selfDevelopment base;
           extra = n: lib.concatMap (d: d.features or [ ]) (selfOf n);
           testOnly = mode: xs: if mode == "test" then xs else [ ];
-          base = internal.crates;
           configsOf = mode: n: if mode == "test" then withoutSelf n else base;
           withoutSelf =
             name:
-            internal.crates
+            base
             // {
-              ${name} = internal.crates.${name} // {
+              ${name} = base.${name} // {
                 devDependencies = lib.subtractLists (selfOf name) (
-                  internal.crates.${name}.devDependencies or [ ]
+                  base.${name}.devDependencies or [ ]
                 );
               };
             };
