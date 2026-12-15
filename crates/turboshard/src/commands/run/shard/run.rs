@@ -2,9 +2,11 @@
 //! setups.
 
 use std::collections::BTreeSet;
+use std::time::Instant;
 
 use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
 
+use crate::commands::run::failure_cancellation::FailureCancellation;
 use crate::commands::{
     CheckoutWorkspace, LocatedCheckErrors, PlanInputs, RunInputs,
 };
@@ -28,6 +30,9 @@ pub(in crate::commands) struct ShardRun<'a> {
     pub(super) before_tasks: BTreeSet<CapName>,
     /// The setups, already checked against the checkout.
     pub(super) plan: SetupPlan,
+    /// The cancellation of the run at the shard's first failed task, timed
+    /// from the moment the shard was built.
+    pub(super) cancellation: FailureCancellation,
 }
 
 impl<'a> ShardRun<'a> {
@@ -48,6 +53,7 @@ impl<'a> ShardRun<'a> {
         Ok(Self {
             inputs,
             environment,
+            cancellation: FailureCancellation::new(environment, Instant::now()),
             workspace,
             cancel_on: loaded.config.cancel_on_failure.clone(),
             before_tasks: loaded.config.before_tasks.iter().cloned().collect(),

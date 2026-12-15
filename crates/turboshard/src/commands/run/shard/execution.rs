@@ -25,7 +25,7 @@ impl ShardRun<'_> {
     /// the setups, then reports the outcome. The signal handler comes first, so
     /// the setups and tasks start with the default signal dispositions.
     pub(in crate::commands) async fn execute_shard(&self) -> eyre::Result<()> {
-        let mut log = RunLog::new(io::stdout());
+        let mut log = RunLog::new(io::stdout(), self.cancellation.start_time());
         log.write_header(self.shard_entry());
         let signals = ShardSignals::listen_for_signals()?;
         let on = self.needed_setups();
@@ -64,6 +64,9 @@ impl ShardRun<'_> {
             settings: environment.turbo_settings(),
             environment: environment.base_env().0,
             before_tasks: self.before_tasks(),
+            failure_listener: self
+                .cancellation
+                .listen_when_listed(&self.cancel_on),
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

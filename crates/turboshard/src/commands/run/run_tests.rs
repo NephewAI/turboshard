@@ -10,7 +10,7 @@ use turboshard_plan::CapFlag;
 
 use self::helpers::{
     CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
-    PASS, Package, RunCase, RunEvent,
+    PASS, Package, RunCase, RunEvent, SLOW,
 };
 use CancelAnswer::{Accepted, Done, Refused};
 use RunEvent::{Listed, Unlisted};
@@ -47,6 +47,32 @@ fn a_failing_shard_exits_1_and_cancels_a_listed_event(
     assert_shard_ended(ran, failing.is_empty());
     let listed = event == Listed && !failing.is_empty();
     assert_eq!(cancel.calls(), usize::from(listed));
+}
+
+#[rstest]
+#[case::a_listed_event_stops_at_the_first_failure(Listed, false)]
+#[case::an_unlisted_event_runs_every_task(Unlisted, true)]
+fn the_first_failed_task_cancels_a_listed_run_and_starts_no_more_tasks(
+    #[case] event: RunEvent,
+    #[case] siblings_run: bool,
+) {
+    let case = RunCase::open(&[FAIL, SLOW, PASS]);
+    let entry = case.entry(&[]);
+    let cancel = case.serve_cancel(Accepted);
+    let ran = case.run_event(&entry, event);
+    assert_shard_ended(ran, false);
+    assert_eq!(cancel.calls(), usize::from(event == Listed));
+    assert_eq!(case.has_task_run(1), siblings_run);
+    assert_eq!(case.has_task_run(2), siblings_run);
+}
+
+#[test]
+fn a_failed_setup_cancels_a_listed_run_at_the_end_of_the_shard() {
+    let case = RunCase::open(&[NEEDS_BOOM]);
+    let entry = case.entry(&[("boom", CapFlag::On)]);
+    let cancel = case.serve_cancel(Accepted);
+    assert_shard_ended(case.run_event(&entry, Listed), false);
+    assert_eq!(cancel.calls(), 1);
 }
 
 #[rstest]

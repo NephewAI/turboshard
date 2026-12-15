@@ -18,7 +18,8 @@ pub use cache::{CacheLookup, RemoteCache, RunKey};
 pub use error::TurboError;
 pub use graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 pub use scheduler::{
-    CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
+    CapabilityReadiness, CapabilitySetupError, ExportsFuture, FailureFuture,
+    SetupExports, TaskFailureListener,
 };
 pub use settings::TurboSettings;
 pub use shard::{

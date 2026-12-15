@@ -32,7 +32,7 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
                 })
                 .collect();
             let mut out = Vec::new();
-            let mut log = RunLog::new(&mut out);
+            let mut log = RunLog::new(&mut out, Instant::now());
             log.write_failed_lines(&failed);
             log.write_finished_line(*failures, None);
             log.add_ready_lines(&[]);
@@ -41,5 +41,25 @@ fn a_log_names_each_failed_task_once_and_writes_every_line_stopped() {
             let stopped = StoppedBlocks::split_stop_blocks(&text);
             assert!(stopped.outside.is_empty() && stopped.open.is_none());
             assert_eq!(stopped.inside.len(), tasks.len().saturating_add(1));
+        });
+}
+
+#[test]
+fn a_task_failed_line_names_the_task_and_the_cancelled_run() {
+    check!()
+        .with_type::<(TaskKey, Option<u64>)>()
+        .for_each(|(task, run)| {
+            let cancelling = run.map(|run| format!(" · cancelling run {run}"));
+            let mut out = Vec::new();
+            RunLog::new(&mut out, Instant::now())
+                .write_task_failed_line(task, cancelling.as_deref());
+            let text = String::from_utf8_lossy(&out);
+            let inside = StoppedBlocks::split_stop_blocks(&text).inside;
+            let [line] = inside.as_slice() else {
+                panic!("one stopped line, got {inside:?}");
+            };
+            let named = format!("turboshard run · {task} failed at ");
+            assert!(line.starts_with(&named), "{line}");
+            assert_eq!(line.contains("cancelling run"), run.is_some());
         });
 }

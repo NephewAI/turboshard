@@ -90,6 +90,8 @@ pub(crate) enum Check {
     Pass,
     /// The script prints a failure line and exits with code 1.
     Fail,
+    /// The script sleeps for three seconds, then succeeds.
+    Slow,
 }
 
 /// What the tasks of a package need.
@@ -123,6 +125,12 @@ pub(crate) const PASS: Package = Package {
 /// A package whose script fails and whose tasks need nothing.
 pub(crate) const FAIL: Package = Package {
     check: Check::Fail,
+    need: Need::Nothing,
+};
+
+/// A package whose script takes three seconds and whose tasks need nothing.
+pub(crate) const SLOW: Package = Package {
+    check: Check::Slow,
     need: Need::Nothing,
 };
 
@@ -238,8 +246,9 @@ impl RunCase {
             .collect()
     }
 
-    /// Builds the entry of a shard that runs every task, with the hashes that
-    /// turbo gives the committed workspace and the setups that it `needs`.
+    /// Builds the entry of a shard that runs every task, earlier packages
+    /// first, with the hashes that turbo gives the committed workspace and the
+    /// setups that it `needs`.
     pub(crate) fn entry(&self, needs: &[(&str, CapFlag)]) -> MatrixEntry {
         let root = AbsoluteSystemPathBuf::try_from(self.origin.path())
             .expect("an absolute path");
@@ -255,10 +264,11 @@ impl RunCase {
             .expect("the graph loads");
         let tasks = (0..self.packages)
             .flat_map(|at| self.tasks(&[at]))
-            .map(|id| MatrixTask {
+            .zip((1..=self.packages).rev())
+            .map(|(id, rank)| MatrixTask {
                 hash: loaded.graph.tasks.find_task(&id).unwrap().hash.clone(),
                 id,
-                rank: Duration::from_secs(1),
+                rank: Duration::from_secs(u64::try_from(rank).unwrap()),
                 env: BTreeMap::new(),
             })
             .collect();
@@ -462,6 +472,7 @@ impl Package {
         let script = match self.check {
             Check::Pass => "mkdir -p out && echo ok > out/ok.txt",
             Check::Fail => "echo FAIL boom; exit 1",
+            Check::Slow => "sleep 3 && mkdir -p out && echo ok > out/ok.txt",
         };
         serde_json::json!({
             "name": name,

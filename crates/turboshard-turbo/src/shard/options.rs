@@ -1,10 +1,12 @@
 //! The options of a shard run that are not part of its matrix entry.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use turborepo_run::EnvironmentVariableMap;
 use turboshard_plan::{CacheForce, CapName, EnvVar};
 
+use crate::scheduler::TaskFailureListener;
 use crate::settings::TurboSettings;
 
 /// # Shard Run Options
@@ -27,6 +29,11 @@ pub struct ShardOptions {
     /// run waits for them, and their exports reach turbo and every task. Empty
     /// means the run starts at once.
     pub before_tasks: BTreeSet<CapName>,
+    /// Hears of the first failed task. When set, the run stops at that failure:
+    /// no further task starts and the running ones are stopped. `None` means
+    /// every task that can run does run.
+    #[debug(skip)]
+    pub failure_listener: Option<Arc<dyn TaskFailureListener>>,
 }
 
 impl ShardOptions {

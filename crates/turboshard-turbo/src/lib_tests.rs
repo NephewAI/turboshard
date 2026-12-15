@@ -16,6 +16,7 @@ use crate::graph::GraphWalk;
 use crate::shard::{ShardExit, ShardOptions};
 
 mod before_tasks;
+mod first_failure;
 pub(crate) mod helpers;
 mod shard_outcomes;
 mod sparse_checkout;

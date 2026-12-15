@@ -9,7 +9,9 @@ use turboshard_plan::{
 
 use super::exports::ExportStore;
 use super::needs::TaskNeeds;
-use crate::scheduler::{CapabilityReadiness, SetupExports};
+use crate::scheduler::{
+    CapabilityReadiness, SetupExports, TaskFailureListener,
+};
 
 /// # Shard Scheduler
 ///
@@ -37,6 +39,9 @@ pub struct ShardScheduler {
     /// What the `before-tasks` setups exported, which every task and turbo's
     /// own run receive; empty when there are none.
     pub(super) before: SetupExports,
+    /// Hears of the first failed task, if the run stops at it.
+    #[debug(skip)]
+    pub(super) failure_listener: Option<Arc<dyn TaskFailureListener>>,
 }
 
 impl ShardScheduler {
@@ -69,6 +74,7 @@ impl ShardScheduler {
             exports: Arc::default(),
             inherited_path,
             before: SetupExports::default(),
+            failure_listener: None,
         }
     }
 
@@ -79,6 +85,18 @@ impl ShardScheduler {
     #[must_use]
     pub fn with_before_exports(mut self, before: SetupExports) -> Self {
         self.before = before;
+        self
+    }
+
+    /// # Failure Listener
+    ///
+    /// Tells `listener` of each task whose command fails.
+    #[must_use]
+    pub fn with_failure_listener(
+        mut self,
+        listener: Option<Arc<dyn TaskFailureListener>>,
+    ) -> Self {
+        self.failure_listener = listener;
         self
     }
 

@@ -10,6 +10,8 @@ enum ScriptKind {
     Pass,
     /// The script prints a failure line and exits with code 1.
     Fail,
+    /// The script sleeps for three seconds, then succeeds.
+    Slow,
     /// The package defines no such script.
     Missing,
 }
@@ -22,6 +24,9 @@ impl ScriptKind {
                 "mkdir -p out && echo {name} $$ $(date +%s%N) > out/{name}.txt"
             )),
             Self::Fail => Some("echo FAIL boom; exit 1".to_owned()),
+            Self::Slow => Some(format!(
+                "sleep 3 && mkdir -p out && echo {name} > out/{name}.txt"
+            )),
             Self::Missing => None,
         }
     }
@@ -82,6 +87,12 @@ pub(crate) const FAILING_BUILD: PackageSpec = PackageSpec {
 /// A package whose `test` fails.
 pub(crate) const FAILING_TEST: PackageSpec = PackageSpec {
     test: ScriptKind::Fail,
+    ..PASSING
+};
+
+/// A package whose `build` takes three seconds.
+pub(crate) const SLOW_BUILD: PackageSpec = PackageSpec {
+    build: ScriptKind::Slow,
     ..PASSING
 };
 

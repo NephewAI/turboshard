@@ -3,7 +3,7 @@
 
 use std::env::{join_paths, split_paths};
 
-use turborepo_engine::{Gate, GateFailure, Scheduler};
+use turborepo_engine::{FailureFuture, Gate, GateFailure, Scheduler};
 use turborepo_task_id::TaskId;
 use turboshard_plan::TaskKey;
 
@@ -65,6 +65,13 @@ impl Scheduler for ShardScheduler {
             .map(|(name, value)| (name.to_string(), value))
             .chain(self.render_path_entry(&exports))
             .collect()
+    }
+
+    fn task_failed(&self, task: &TaskId<'_>) -> FailureFuture {
+        self.failure_listener.as_ref().map_or_else(
+            || -> FailureFuture { Box::pin(std::future::ready(())) },
+            |listener| listener.handle_task_failure(&TaskKey::from(task)),
+        )
     }
 
     fn gate(&self, task: &TaskId<'_>) -> Gate {

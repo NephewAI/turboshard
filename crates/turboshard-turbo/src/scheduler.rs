@@ -11,7 +11,8 @@ mod shard;
 pub(crate) use derivation::NeedDerivation;
 pub use needs::TaskNeeds;
 pub use readiness::{
-    CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
+    CapabilityReadiness, CapabilitySetupError, ExportsFuture, FailureFuture,
+    SetupExports, TaskFailureListener,
 };
 pub use shard::ShardScheduler;
 

@@ -58,9 +58,15 @@ impl RunSetup {
         entry: &MatrixEntry,
         options: &ShardOptions,
     ) -> Self {
+        let continue_execution = options
+            .failure_listener
+            .as_ref()
+            .map_or(ContinueMode::DependenciesSuccessful, |_| {
+                ContinueMode::Never
+            });
         let selector = ExecutionSelector {
             tasks: entry.tasks.iter().map(|task| task.id.to_string()).collect(),
-            continue_execution: ContinueMode::DependenciesSuccessful,
+            continue_execution,
             ..ExecutionSelector::default()
         };
         let mut setup = Self::new(root, options.settings.clone(), selector);

@@ -8,7 +8,7 @@ use std::{
     pin::Pin,
 };
 
-use turboshard_plan::{CapName, EnvVar};
+use turboshard_plan::{CapName, EnvVar, TaskKey};
 
 /// # Setup Exports
 ///
@@ -68,4 +68,20 @@ pub trait CapabilityReadiness: Send + Sync {
     /// ready, with their exports.
     fn wait_for_capabilities(&self, needs: &BTreeSet<CapName>)
     -> ExportsFuture;
+}
+
+/// # Failure Future
+///
+/// A future that resolves once a [`TaskFailureListener`] has handled a failure.
+pub type FailureFuture = Pin<Box<dyn Future<Output = ()> + Send>>;
+
+/// # Task Failure Listener
+///
+/// Hears of the first failed task of a shard run. When a shard's options carry
+/// one, turbo starts no further task after that failure and stops the running
+/// ones.
+pub trait TaskFailureListener: Send + Sync {
+    /// Handles the failure of `task`; turbo waits for the returned future
+    /// before it counts the task as finished.
+    fn handle_task_failure(&self, task: &TaskKey) -> FailureFuture;
 }

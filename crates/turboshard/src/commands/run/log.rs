@@ -1,6 +1,7 @@
 //! The log of a shard run: the header, setup lines, failure lines and the
 //! closing line.
 
+mod failure_line;
 mod setup_lines;
 
 use std::io::Write;
@@ -31,12 +32,9 @@ pub(super) fn format_stamp(since: Duration) -> String {
 impl<W: Write> RunLog<W> {
     /// # New Run Log
     ///
-    /// Creates a log that writes to `out` and whose clock starts now.
-    pub fn new(out: W) -> Self {
-        Self {
-            out,
-            began: Instant::now(),
-        }
+    /// Creates a log that writes to `out` and whose clock started at `began`.
+    pub fn new(out: W, began: Instant) -> Self {
+        Self { out, began }
     }
 
     /// Formats the time since the log began, for example `12.8 s`.

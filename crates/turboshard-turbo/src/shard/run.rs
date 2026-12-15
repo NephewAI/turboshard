@@ -79,7 +79,8 @@ impl<'a> ShardTurboRun<'a> {
                         .get(&EnvVar::from("PATH"))
                         .cloned(),
                 )
-                .with_before_exports(exports);
+                .with_before_exports(exports)
+                .with_failure_listener(self.options.failure_listener.clone());
                 self.run_with_scheduler(Arc::new(scheduler), signals).await
             }
             Err(_) => Ok(ShardOutcome::from_unstarted_run()),

@@ -14,8 +14,8 @@ use turboshard_setups::{RunningSetups, SetupTiming, StepOutput};
 use turboshard_turbo::{ShardExit, ShardOutcome};
 
 impl ShardRun<'_> {
-    /// Reports to the runner, cancels the run if the config asks, and judges
-    /// the outcome.
+    /// Reports to the runner, cancels the run if the config asks and no failed
+    /// task did already, and judges the outcome.
     pub(super) async fn finish_shard<W: Write>(
         &self,
         outcome: &ShardOutcome,
@@ -30,7 +30,7 @@ impl ShardRun<'_> {
             .wrap_err("couldn't report to the runner")?;
         let setup = usize::from(settled.setup.is_some());
         let failures = outcome.failed.len().saturating_add(setup);
-        let cancelling = if failures > 0 {
+        let cancelling = if failures > 0 && !self.cancellation.has_attempted() {
             cancel_listed_run(self.environment, &self.cancel_on).await
         } else {
             None

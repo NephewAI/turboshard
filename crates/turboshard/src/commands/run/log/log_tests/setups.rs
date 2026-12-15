@@ -1,7 +1,7 @@
 //! Properties of the setup and cancel lines of the shard run log.
 
 use std::collections::BTreeSet;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bolero::check;
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
@@ -94,7 +94,7 @@ fn setup_and_cancel_lines_name_their_capabilities_and_the_run() {
         .for_each(|(setups, cancel)| {
             let cancelling = format!(" · cancelling run {} (e)", cancel.run);
             let mut out = Vec::new();
-            let mut log = RunLog::new(&mut out);
+            let mut log = RunLog::new(&mut out, Instant::now());
             log.add_started_lines(&setups.on);
             log.add_ready_lines(&setups.setup_timings());
             log.add_post_lines(&setups.post_outcomes());

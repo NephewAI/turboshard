@@ -3,6 +3,7 @@
 
 mod cancellation;
 mod failed;
+mod failure_cancellation;
 mod log;
 mod markdown_table;
 mod setup_gate;

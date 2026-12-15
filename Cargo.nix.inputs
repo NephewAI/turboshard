@@ -14,4 +14,6 @@ e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turbor
 0c7c394a765332671b7428e8f2bfbab957ab37baa28da15f868d77786da9943a  patches/turborepo/0004-Stop-the-process-manager-when-the-signal-came-before.patch
 36404fc5c6a5918a368e597e8f4eac740c308b7b64b0feb15e1dcbe27bf17248  patches/turborepo/0005-Read-the-environment-a-caller-gives-the-run-and-look.patch
 463b641e782509dbcf2363b8f9ed2a3ca48a31e8221f818e667a8581abbe8db1  patches/turborepo/0006-Answer-the-shared-walk-from-git-s-index-in-a-sparse-.patch
+27f04e7edf9c8829c18a97a3fe6b155d6072df4ed2419e936b31a5b3197b142a  patches/turborepo/0007-Tell-the-scheduler-when-a-task-s-command-fails.patch
+048496a2eab943e1c4b9df0a5577ae3917d68a394030718590bbc0460e0a81cc  patches/turborepo/0008-Start-no-ready-task-once-the-engine-was-told-to-stop.patch
 crate2nix 0.15.0

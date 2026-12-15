@@ -2,7 +2,7 @@
 //! run log.
 
 use std::collections::BTreeMap;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use bolero::check;
 use turboshard_plan::{
@@ -40,7 +40,7 @@ fn the_header_names_the_shard_its_tasks_and_its_concurrency() {
         .for_each(|(name, concurrency, tasks)| {
             let entry = list_shard_entry(name.clone(), *concurrency, tasks);
             let mut out = Vec::new();
-            RunLog::new(&mut out).write_header(&entry);
+            RunLog::new(&mut out, Instant::now()).write_header(&entry);
             let (tasks, concurrency) =
                 (entry.tasks.len(), u8::from(*concurrency));
             let wanted = format!(

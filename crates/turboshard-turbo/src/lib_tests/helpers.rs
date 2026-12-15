@@ -13,7 +13,7 @@ pub(crate) use shard_runs::{
 use std::future::Future;
 pub(crate) use workspace_spec::{
     EditPlace, FAILING_BUILD, FAILING_TEST, PASSING, PackageSpec, SCRIPTLESS,
-    build_chain, build_fan_in,
+    SLOW_BUILD, build_chain, build_fan_in,
 };
 pub(crate) use written_workspace::{WrittenWorkspace, open_case_number};
 
