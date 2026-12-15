@@ -113,17 +113,42 @@ impl PlanCase {
     /// Serves the recent push runs as [`Self::serve_recent`] does, each listing
     /// answered after `delay`.
     pub(crate) fn serve_recent_after(&self, runs: &[u64], delay: Duration) {
-        let listing = |event: &'static str, listed: Vec<Value>| {
-            let body =
-                json!({"total_count": listed.len(), "workflow_runs": listed});
-            let path = self.workflows_path();
-            MockGithub::serve_route(Method::GET, &path, |when, then| {
-                when.query_param("event", event);
-                then.status(200).body(body.to_string()).delay(delay);
-            });
-        };
-        listing("push", runs.iter().map(|id| self.run_json(*id)).collect());
-        listing("merge_group", Vec::new());
+        self.serve_listing_after("push", Some("main"), runs, delay);
+        self.serve_listing_after("merge_group", None, &[], delay);
+    }
+
+    /// Serves the completed runs `runs` that an `event` started, listed for
+    /// `branch` when there is one.
+    pub(crate) fn serve_listing(
+        &self,
+        event: &str,
+        branch: Option<&str>,
+        runs: &[u64],
+    ) {
+        self.serve_listing_after(event, branch, runs, Duration::ZERO);
+    }
+
+    /// Serves the listing as [`Self::serve_listing`] does, answered after
+    /// `delay`.
+    pub(crate) fn serve_listing_after(
+        &self,
+        event: &str,
+        branch: Option<&str>,
+        runs: &[u64],
+        delay: Duration,
+    ) {
+        let listed: Vec<Value> =
+            runs.iter().map(|id| self.run_json(*id)).collect();
+        let body =
+            json!({"total_count": listed.len(), "workflow_runs": listed});
+        let path = self.workflows_path();
+        MockGithub::serve_route(Method::GET, &path, |when, then| {
+            let when = when.query_param("event", event);
+            if let Some(branch) = branch {
+                when.query_param("branch", branch);
+            }
+            then.status(200).body(body.to_string()).delay(delay);
+        });
     }
 
     /// Serves one run by its number.

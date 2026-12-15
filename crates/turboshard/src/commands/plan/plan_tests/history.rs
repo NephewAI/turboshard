@@ -110,3 +110,79 @@ fn a_run_whose_shards_never_ran_leaves_the_weights_to_the_defaults() {
     let second = case.plan(&PlanSetup::for_run(3002));
     assert!(!second.is_weighed_from(&first, STORED));
 }
+
+const BRANCH_RUN: u64 = 3100;
+const MAIN_RUN: u64 = 3200;
+const QUEUE_RUN: u64 = 3300;
+
+/// The `GITHUB_REF_NAME` that a case's steps run on.
+const OWN_BRANCH: &str = "7/merge";
+
+#[rstest]
+#[case::this_branch_beats_a_newer_main_run(
+    |case: &PlanCase, setup: PlanSetup| {
+        let own = [BRANCH_RUN];
+        case.serve_listing("push", Some(OWN_BRANCH), &own);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[QUEUE_RUN]);
+        setup
+    },
+    BRANCH_RUN,
+    "this branch's run 3100"
+)]
+#[case::main_when_the_branch_has_none(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.serve_listing("push", Some(OWN_BRANCH), &[]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[QUEUE_RUN]);
+        setup
+    },
+    MAIN_RUN,
+    "the default branch's run 3200"
+)]
+#[case::the_merge_queue_last(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.serve_listing("push", Some(OWN_BRANCH), &[]);
+        case.serve_listing("push", Some("main"), &[]);
+        case.serve_listing("merge_group", None, &[QUEUE_RUN]);
+        setup
+    },
+    QUEUE_RUN,
+    "a merge queue run 3300"
+)]
+#[case::a_pull_request_looks_up_its_head_branch(
+    |case: &PlanCase, setup: PlanSetup| {
+        let event = r#"{"pull_request": {"head": {"ref": "feature"}}}"#;
+        let path = case.write_temp("event.json", event);
+        let listing = [BRANCH_RUN];
+        case.serve_listing("pull_request", Some("feature"), &listing);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "pull_request")
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string())
+    },
+    BRANCH_RUN,
+    "this branch's run 3100"
+)]
+fn the_weights_come_from_the_most_accurate_tier_that_stored_a_plan(
+    #[case] serve: Arrange,
+    #[case] winner: u64,
+    #[case] logged: &str,
+) {
+    let case = PlanCase::open(&SINGLE);
+    let first = case.plan(&PlanSetup::for_run(STORED));
+    case.run_shards(&first.entries());
+    for run in [BRANCH_RUN, MAIN_RUN, QUEUE_RUN] {
+        case.store_plan(run, &first.file);
+    }
+    let setup = serve(&case, PlanSetup::for_run(3002));
+    case.write("packages/p0/src/index.txt", "edited\n");
+    let second = case.plan(&setup);
+    assert!(second.is_weighed_from(&first, winner), "{}", second.phases);
+    let phase = second
+        .phases
+        .lines()
+        .find(|line| line.contains("looked for the recent plan"));
+    assert!(phase.is_some_and(|line| line.contains(logged)), "{phase:?}");
+}

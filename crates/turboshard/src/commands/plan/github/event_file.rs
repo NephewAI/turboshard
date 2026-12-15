@@ -3,7 +3,11 @@
 
 use std::path::Path;
 
+use serde::Deserialize;
+use serde::de::value::{self, StrDeserializer};
 use serde_json::Value;
+
+use crate::github::recent::{BranchEvent, BranchRuns};
 
 /// The JSON payload of the triggering event, read for the default branch and
 /// the base commit.
@@ -34,6 +38,25 @@ impl EventFile {
     pub(in crate::commands::plan) fn default_branch(&self) -> String {
         self.find_text("/repository/default_branch")
             .unwrap_or_else(|| "main".to_owned())
+    }
+
+    /// Gives the branch whose runs are the same pull request's or push's: the
+    /// pull request's head branch, or the pushed `ref_name`. Other events give
+    /// `None`.
+    pub(in crate::commands::plan) fn own_branch(
+        &self,
+        event_name: &str,
+        ref_name: &str,
+    ) -> Option<BranchRuns> {
+        let name = StrDeserializer::<value::Error>::new(event_name);
+        let event = BranchEvent::deserialize(name).ok()?;
+        let branch = match event {
+            BranchEvent::PullRequest => {
+                self.find_text("/pull_request/head/ref")
+            }
+            BranchEvent::Push => Some(ref_name.to_owned()),
+        };
+        branch.map(|branch| BranchRuns { event, branch })
     }
 
     /// Gives the base commit of a pull request or merge queue entry, or `None`

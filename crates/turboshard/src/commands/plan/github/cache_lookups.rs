@@ -48,8 +48,17 @@ async fn find_recent(
         tracing::warn!("no recent plan: GitHub or the cache is missing");
         return None;
     };
-    let looking = hub.recent_plan(cache);
-    PhaseTimer::time_future("looked for the recent plan", looking).await
+    let looking = Box::pin(hub.recent_plan(cache));
+    PhaseTimer::time_future_noting(
+        "looked for the recent plan",
+        looking,
+        |found| {
+            found
+                .as_ref()
+                .map(|found| format!("{} {}", found.tier, found.run.run.0))
+        },
+    )
+    .await
 }
 
 /// Finds the recent plan, then asks the cache about its hashes at once, so the

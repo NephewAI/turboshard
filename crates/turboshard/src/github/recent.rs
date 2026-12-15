@@ -2,63 +2,64 @@
 //! remote cache may still hold.
 
 use camino::Utf8PathBuf;
+use futures::future::OptionFuture;
 use std::cmp::Reverse;
 
-use turboshard_plan::{RunAttempt, RunId};
+use turboshard_plan::RunId;
 
 use super::{GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun};
 
-/// # Finished Run Reference
-///
-/// A run and attempt whose `plan.json` the remote cache may hold.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct RunRef {
-    /// The run's id.
-    pub run: RunId,
-    /// The attempt that finished, counted from 1.
-    pub attempt: RunAttempt,
-}
+mod scope;
 
-impl From<&WorkflowRun> for RunRef {
-    fn from(run: &WorkflowRun) -> Self {
-        Self {
-            run: run.id,
-            attempt: run.attempt,
-        }
-    }
-}
+pub use self::scope::{
+    BranchEvent, BranchRuns, RecentRun, RecentScope, RecentTier, RunRef,
+};
 
-/// How many recent runs are offered, because the newest may have failed early.
+/// How many recent runs each listing offers, because the newest may have
+/// failed early.
 const OFFERED: NewestRuns = NewestRuns(3);
 
 impl GitHubClient {
     /// # Recent Finished Runs
     ///
-    /// Lists the three newest completed runs, taken from pushes to the default
-    /// branch and from merge-queue events. If one listing fails, the other
-    /// listing's runs are returned.
+    /// Lists the newest completed runs of this branch, then of pushes to the
+    /// default branch, then of merge-queue events, each tier newest first and
+    /// at most three, without the current run. The listings run concurrently,
+    /// and a failed one leaves the others' runs.
     pub async fn recent_runs(
         &self,
-        workflow: &Utf8PathBuf,
-        default_branch: &str,
-    ) -> Result<Vec<RunRef>, GitHubError> {
-        let branch = Some(default_branch.to_owned());
-        let (pushed, queued) = tokio::join!(
-            self.list_finished(workflow, branch, "push"),
+        scope: &RecentScope,
+    ) -> Result<Vec<RecentRun>, GitHubError> {
+        let workflow = &scope.workflow;
+        let own = scope.own.as_ref().map(|own| {
+            let branch = Some(own.branch.clone());
+            self.list_finished(workflow, branch, own.event.to_event_name())
+        });
+        let default = Some(scope.default_branch.clone());
+        let (own, pushed, queued) = tokio::join!(
+            OptionFuture::from(own),
+            self.list_finished(workflow, default, "push"),
             self.list_finished(workflow, None, "merge_group")
         );
-        // One listing failing leaves the other's runs.
-        let mut runs = match (pushed, queued) {
-            (Ok(pushed), Ok(queued)) => Ok([pushed, queued].concat()),
+        [
+            (RecentTier::ThisBranch, own),
+            (RecentTier::DefaultBranch, Some(pushed)),
+            (RecentTier::MergeQueue, Some(queued)),
+        ]
+        .into_iter()
+        .filter_map(|(tier, listed)| {
+            let listed = listed?;
+            Some(
+                listed.map(|runs| sort_newest_first(tier, runs, scope.current)),
+            )
+        })
+        // One listing failing leaves the others' runs.
+        .reduce(|so_far, next| match (so_far, next) {
+            (Ok(so_far), Ok(next)) => Ok([so_far, next].concat()),
             (Ok(runs), Err(_)) | (Err(_), Ok(runs)) => Ok(runs),
             (Err(error), Err(_)) => Err(error),
-        }?;
-        runs.sort_by_key(|run| Reverse((run.updated_at, run.id)));
-        Ok(runs
-            .iter()
-            .take(usize::from(OFFERED.0))
-            .map(RunRef::from)
-            .collect())
+        })
+        .unwrap_or_else(|| Ok(Vec::new()))
     }
 
     /// Lists the newest finished runs that an `event` started, and logs a
@@ -81,6 +82,22 @@ impl GitHubClient {
             tracing::warn!(%error, "a recent-run listing failed");
         })
     }
+}
+
+/// Orders one tier's runs newest first and drops the current run.
+fn sort_newest_first(
+    tier: RecentTier,
+    mut runs: Vec<WorkflowRun>,
+    current: RunId,
+) -> Vec<RecentRun> {
+    runs.sort_by_key(|run| Reverse((run.updated_at, run.id)));
+    runs.iter()
+        .filter(|run| run.id != current)
+        .map(|run| RecentRun {
+            tier,
+            run: RunRef::from(run),
+        })
+        .collect()
 }
 
 #[cfg(test)]

@@ -3,13 +3,15 @@
 
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
-use crate::github::recent::RunRef;
+use crate::github::recent::{RecentRun, RecentTier, RunRef};
 use futures::future::join_all;
 use turboshard_turbo::RemoteCache;
 
 /// A stored plan together with the run it belongs to.
 #[derive(Debug, Clone)]
 pub(in crate::commands::plan) struct FoundRecentPlan {
+    /// The listing that offered the run.
+    pub(in crate::commands::plan) tier: RecentTier,
     /// The run the plan belongs to.
     pub(in crate::commands::plan) run: RunRef,
     /// The plan as the cache stored it.
@@ -17,7 +19,7 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
 }
 
 impl WorkflowHub {
-    /// Finds the newest recent run whose plan the cache holds, and logs a
+    /// Finds the best recent run whose plan the cache holds, and logs a
     /// warning when none is found.
     pub(in crate::commands::plan) async fn recent_plan(
         &self,
@@ -32,27 +34,30 @@ impl WorkflowHub {
         found
     }
 
-    /// Reads the plans of the recent runs on the default branch at the same
-    /// time and returns the newest one that is stored.
+    /// Reads the plans of the recent runs at the same time and returns the
+    /// first stored one in tier order, newest first within a tier.
     async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
-        let runs = self
-            .client
-            .recent_runs(&self.workflow, &self.default_branch)
-            .await;
+        let runs = self.client.recent_runs(&self.recent_scope()).await;
         let runs = runs
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't list recent runs");
             })
             .ok()?;
-        let reads = runs.into_iter().map(|run| async move {
-            let read = cache.read_plan::<StoredPlan>(&self.plan_key(run)).await;
-            read.inspect_err(|error| {
-                tracing::warn!(%error, "couldn't read a recent run's plan");
-            })
-            .ok()
-            .flatten()
-            .map(|plan| FoundRecentPlan { run, plan })
-        });
+        let reads =
+            runs.into_iter().map(|RecentRun { tier, run }| async move {
+                let read =
+                    cache.read_plan::<StoredPlan>(&self.plan_key(run)).await;
+                read.inspect_err(|error| {
+                    tracing::warn!(%error, "couldn't read a recent run's plan");
+                })
+                .ok()
+                .flatten()
+                .map(|plan| FoundRecentPlan {
+                    tier,
+                    run,
+                    plan,
+                })
+            });
         join_all(reads).await.into_iter().flatten().next()
     }
 

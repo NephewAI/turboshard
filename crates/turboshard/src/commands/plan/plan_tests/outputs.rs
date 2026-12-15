@@ -81,7 +81,8 @@ fn each_phase_of_a_plan_logs_how_long_it_took() {
     ] {
         let line = phases.lines().find(|line| line.contains(start));
         let line = line.unwrap_or_else(|| panic!("no `{start}` in {phases}"));
-        assert!(line.trim_end().ends_with(" s"), "{line}");
+        let timed = line.split(" (").next().unwrap_or(line);
+        assert!(timed.trim_end().ends_with(" s"), "{line}");
     }
 }
 

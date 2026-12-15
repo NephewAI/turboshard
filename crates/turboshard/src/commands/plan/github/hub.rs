@@ -4,9 +4,10 @@
 use super::event_file::EventFile;
 use crate::environment::ProcessEnvironment;
 use crate::github::GitHubClient;
-use crate::github::recent::RunRef;
+use crate::github::recent::{BranchEvent, BranchRuns, RecentScope, RunRef};
 use camino::Utf8PathBuf;
 use eyre::eyre;
+use turboshard_plan::RunId;
 use turboshard_turbo::RunKey;
 
 /// A GitHub client bound to one repository and the workflow file that is
@@ -19,6 +20,12 @@ pub(in crate::commands::plan) struct WorkflowHub {
     pub(in crate::commands::plan) workflow: Utf8PathBuf,
     /// The default branch, from which recent plans are looked up.
     pub(in crate::commands::plan) default_branch: String,
+    /// The pull request's head branch or the pushed branch whose runs come
+    /// first in the recent-plan lookup, or `None` for other events and for
+    /// pushes to the default branch.
+    pub(in crate::commands::plan) own_branch: Option<BranchRuns>,
+    /// The running run, which a recent-plan lookup never offers.
+    pub(in crate::commands::plan) current_run: RunId,
     /// The repository as `owner/name`, used in plan cache keys.
     pub(in crate::commands::plan) repository: String,
 }
@@ -37,10 +44,18 @@ impl WorkflowHub {
             .ok_or_else(|| {
                 eyre!("GITHUB_WORKFLOW_REF is no workflow of this repo")
             })?;
+        let default_branch = event.default_branch();
+        let own_branch = event
+            .own_branch(&run.event_name, &run.ref_name)
+            .filter(|own| {
+                own.event != BranchEvent::Push || own.branch != default_branch
+            });
         Ok(Self {
             client,
             workflow,
-            default_branch: event.default_branch(),
+            default_branch,
+            own_branch,
+            current_run: run.run_id,
             repository,
         })
     }
@@ -55,6 +70,16 @@ impl WorkflowHub {
         let (path, _) = text.split_once('@').unwrap_or((text, ""));
         let path = path.strip_prefix(&format!("{repository}/"))?;
         Some(Utf8PathBuf::from(path))
+    }
+
+    /// Gathers what the recent-plan lookup asks GitHub about.
+    pub(in crate::commands::plan) fn recent_scope(&self) -> RecentScope {
+        RecentScope {
+            workflow: self.workflow.clone(),
+            default_branch: self.default_branch.clone(),
+            own: self.own_branch.clone(),
+            current: self.current_run,
+        }
     }
 
     /// Builds the cache key under which the plan of the given run attempt is
