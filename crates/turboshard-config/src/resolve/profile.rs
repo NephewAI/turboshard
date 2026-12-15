@@ -9,8 +9,8 @@ use crate::model::overlay::TaskOverlay;
 use turboshard_plan::{
     CapabilitySet, EnvOverlay, EnvTemplates, FailureRates, FailureThreshold,
     JobGroup, MaxRunners, OverlayMap, OverlayName, PlanError, PoolName,
-    RunContext, SelectSettings, ShardIndex, ShardProfile, TemplateContext,
-    TemplateVars, UnitRules, WeightRules,
+    RunContext, SelectSettings, ShardIndex, ShardProfile, SparseCheckout,
+    TemplateContext, TemplateVars, UnitRules, WeightRules,
 };
 
 mod choice;
@@ -36,6 +36,9 @@ pub struct SelectedProfile<'a> {
     pub failure_threshold: FailureThreshold,
     /// The rules that group tasks into the same shard.
     pub units: UnitRules,
+    /// The sparse-checkout rules; `None` leaves every shard with a full
+    /// checkout.
+    pub sparse: Option<&'a SparseCheckout>,
     /// The environment variable templates that every task in a shard receives.
     pub env: &'a EnvTemplates,
     /// The most runners one run may start, from the action input or else the

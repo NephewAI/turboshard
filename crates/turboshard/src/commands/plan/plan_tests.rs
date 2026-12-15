@@ -11,4 +11,5 @@ mod overlays;
 mod pools;
 mod properties;
 mod selection;
+mod sparse;
 mod wall;

@@ -8,7 +8,6 @@ use super::renderer::ShardRenderer;
 use crate::duration::{round_up_seconds, sum_saturating};
 use crate::error::PlanError;
 use crate::names::{CapName, JobGroup, ShardName};
-use crate::runners::pool::{RenderedRunsOn, RunnerPool, RunsOn};
 use crate::shards::context::{ShardIndex, TemplateContext};
 use crate::shards::matrix::{CapFlag, MatrixEntry, MatrixTask};
 
@@ -34,7 +33,7 @@ impl ShardRenderer<'_, '_> {
             group: group.clone(),
             index,
             pool: pool.name.clone(),
-            runs_on: Self::render_runs_on(pool, &ctx)?,
+            runs_on: pool.runs_on.render_shard(&ctx)?,
             cpus: pool.shard.cpus,
             ram: pool.shard.runner_ram(),
             concurrency: pool.shard.concurrency,
@@ -43,6 +42,7 @@ impl ShardRenderer<'_, '_> {
             needs: self.flag_setups(&draft.setup),
             has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
             env: Self::render_templates(request.env.iter(), &ctx)?,
+            sparse: self.render_sparse(&draft.runs, pool),
             tasks,
         })
     }
@@ -79,23 +79,6 @@ impl ShardRenderer<'_, '_> {
                 (name.clone(), CapFlag::from(setup.contains(name)))
             })
             .collect()
-    }
-
-    /// Renders the pool's `runs-on`, filling in a label template.
-    fn render_runs_on(
-        pool: &RunnerPool,
-        ctx: &TemplateContext<'_>,
-    ) -> Result<RenderedRunsOn, PlanError> {
-        Ok(match &pool.runs_on {
-            RunsOn::Label(template) => {
-                RenderedRunsOn::Label(template.render_shard(ctx)?)
-            }
-            RunsOn::Labels(labels) => RenderedRunsOn::Labels(labels.clone()),
-            RunsOn::Group(own) => RenderedRunsOn::Group {
-                group: own.group.clone(),
-                labels: own.labels.clone(),
-            },
-        })
     }
 
     /// Lists the shard's tasks in start order, with their total time.

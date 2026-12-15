@@ -56,7 +56,7 @@ impl HashProbe {
     }
 
     /// Builds turbo's run through `walk`.
-    async fn load_walk(
+    pub(crate) async fn load_walk(
         &self,
         walk: GraphWalk,
     ) -> Result<LoadedGraph, ParityError> {

@@ -50,6 +50,7 @@ pub(crate) fn build_matrix_entry(
         needs,
         has: BTreeMap::new(),
         env: BTreeMap::new(),
+        sparse: String::new(),
         tasks,
     }
 }

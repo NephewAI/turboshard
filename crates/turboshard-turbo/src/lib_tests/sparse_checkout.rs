@@ -1,14 +1,21 @@
 //! Scenarios that load a sparse clone and check that its task hashes equal a
 //! full clone's.
 
+use std::collections::BTreeSet;
 use std::fs;
 use std::os::unix::fs::symlink;
 use std::path::Path;
+use std::sync::Arc;
 
 use rstest::rstest;
+use turboshard_plan::{MatrixEntry, SparseCheckout, TaskKey};
 
-use super::helpers::{GitClone, PASSING, WrittenWorkspace, commit_all};
-use crate::graph::GraphWalk;
+use super::helpers::{
+    GitClone, NoSetups, PASSING, PackageSpec, SCRIPTLESS, WrittenWorkspace,
+    build_chain, build_fan_in, commit_all, run_quietly,
+};
+use crate::graph::{GraphWalk, TaskGraph};
+use crate::shard::ShardExit;
 
 /// The paths that every sparse clone keeps: what turbo reads from disk.
 const KEPT: [&str; 6] = [
@@ -111,4 +118,87 @@ async fn a_sparse_clone_hashes_like_a_full_one(
     let (full, sparse) = (full.unwrap(), sparse.unwrap());
     assert!(full.graph.task_hashes().count() > 0);
     assert_eq!(sparse.graph, full.graph);
+}
+
+/// Tells whether the clone lacks the source of one of the first `count`
+/// packages.
+fn lacks_a_package(clone: &GitClone, count: usize) -> bool {
+    (0..count).any(|at| {
+        let source = format!("packages/p{at}/src");
+        !clone.root_path().join(source).exists()
+    })
+}
+
+/// The tasks of an entry and every task they wait for, as the planner reads
+/// them for a shard's checkout.
+fn collect_read_tasks<'a>(
+    graph: &'a TaskGraph,
+    entry: &'a MatrixEntry,
+) -> BTreeSet<&'a TaskKey> {
+    let mut seen = BTreeSet::new();
+    let mut work: Vec<&TaskKey> = entry.tasks.iter().map(|t| &t.id).collect();
+    while let Some(id) = work.pop() {
+        if seen.insert(id) {
+            let task = graph.tasks.find_task(id);
+            let waited = task.into_iter().flat_map(|task| &task.deps);
+            let keys = waited.filter_map(|dep| graph.tasks.get(dep.0));
+            work.extend(keys.map(|(key, _)| key));
+        }
+    }
+    seen
+}
+
+#[rstest]
+#[case::chain_with_a_root_input(
+    build_chain(),
+    r#""src/**","package.json","$TURBO_ROOT$/shared/**""#
+)]
+#[case::fan_in_with_a_file_outside(
+    build_fan_in(),
+    r#""src/**","package.json","$TURBO_ROOT$/shared/x.txt""#
+)]
+#[case::scriptless_dependency_and_a_separate_package(
+    vec![SCRIPTLESS, PASSING.with_dependencies(&[0]), PASSING],
+    r#""src/**","package.json""#
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_shard_in_a_sparse_clone_of_its_set_hashes_as_the_plan_did(
+    #[case] packages: Vec<PackageSpec>,
+    #[case] inputs: &str,
+) {
+    let turbo_json = format!(
+        r#"{{"tasks":{{
+  "build":{{"inputs":[{inputs}],"dependsOn":["^build"],"outputs":["out/**"]}},
+  "test":{{"inputs":[{inputs}],"dependsOn":["build"]}}
+}}}}"#
+    );
+    let written = WrittenWorkspace::write_packages_with(&packages, &turbo_json);
+    let root = written.root_dir();
+    write_file(&root, "shared/x.txt", "x\n");
+    write_file(&root, "shared/other.txt", "other\n");
+    commit_all(&root);
+    let loaded = written.load_shared_graph().await;
+    let kept: Vec<_> =
+        KEPT.map(|each| each.to_owned().try_into().unwrap()).into();
+    let rules = SparseCheckout {
+        base: kept,
+        ..SparseCheckout::default()
+    };
+    let mut narrower = 0;
+    for entry in &written.plan_package_entries(&loaded.graph) {
+        let tasks = collect_read_tasks(&loaded.graph, entry);
+        let set = rules.list_patterns(&loaded.packages, &tasks).unwrap();
+        let lines: Vec<&str> = set.iter().map(String::as_str).collect();
+        let clone = GitClone::clone_sparse(&root, &lines);
+        let left_off = lacks_a_package(&clone, packages.len());
+        narrower = usize::saturating_add(narrower, usize::from(left_off));
+        let setups = Arc::new(NoSetups);
+        let options = written.shard_options();
+        let ran = run_quietly(clone.turbo_root(), entry, setups, options)
+            .await
+            .unwrap();
+        assert_eq!(ran.exit, ShardExit::Passed, "{set:?} {ran:?}");
+        assert!(ran.mismatch.is_none(), "{ran:?}");
+    }
+    assert!(narrower > 0);
 }

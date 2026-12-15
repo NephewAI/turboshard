@@ -6,6 +6,7 @@ tempfile = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 turbopath = { workspace = true }
+turboshard-plan = { workspace = true }
 turboshard-turbo = { workspace = true }
 
 [dev-dependencies]

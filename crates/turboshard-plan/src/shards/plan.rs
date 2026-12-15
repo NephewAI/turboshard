@@ -1,6 +1,7 @@
 //! The [`ShardPlan`] type: what the planner decided, ready for the matrices and
 //! `plan.json`.
 
+mod fit;
 mod planned;
 mod summary;
 
@@ -18,6 +19,7 @@ use crate::shards::unit::ShardUnit;
 use crate::tasks::explanation::TaskExplanation;
 use crate::tasks::input::TaskKey;
 
+use fit::GroupEntries;
 pub use planned::{PlannedTask, ShardRef};
 pub use summary::{GroupSummary, PoolUse, ReportCount, SkippedTasks};
 
@@ -66,8 +68,8 @@ impl MatrixBytes {
 impl ShardPlan {
     /// # Bounded Matrices
     ///
-    /// Returns one matrix per job group. A group's entries lose their hashes
-    /// when they exceed the output limit.
+    /// Returns one matrix per job group. A group's entries lose their hashes,
+    /// then their sparse patterns, when they exceed the output limit.
     pub fn bounded_matrices(&self) -> Result<GroupMatrices, PlanError> {
         self.fit_matrices(&self.shards, MatrixBytes::OUTPUT, JobGroup::clone)
     }
@@ -81,8 +83,8 @@ impl ShardPlan {
         self.fit_matrices(&self.left, MatrixBytes::OUTPUT, name)
     }
 
-    /// Collects each group's entries into a matrix, dropping the hashes of a
-    /// group that is over the limit.
+    /// Collects each group's entries into a matrix, dropping the hashes, then
+    /// the sparse patterns, of a group that is over the limit.
     pub(crate) fn fit_matrices(
         &self,
         shards: &[RunnerShard],
@@ -97,18 +99,9 @@ impl ShardPlan {
                     .map(|shard| &shard.entry)
                     .filter(|entry| entry.group == *group)
                     .collect();
-                let size = serde_json::to_vec(&entries)
-                    .map_err(|error| PlanError::Json(error.to_string()))?
-                    .len();
-                let entries = if size > limit.0 {
-                    entries
-                        .into_iter()
-                        .map(MatrixEntry::without_hashes)
-                        .collect()
-                } else {
-                    entries.into_iter().cloned().collect()
-                };
-                Ok((name(group), entries))
+                let own = entries.into_iter().cloned().collect();
+                let fitted = GroupEntries(own).fit_within(limit)?;
+                Ok((name(group), fitted))
             })
             .collect()
     }

@@ -4,8 +4,8 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    CapName, FleetKind, JobGroup, OnFull, PoolName, PoolPriority, RunnerCost,
-    RunnerPool, RunsOn, ShardProfile,
+    CapName, FleetKind, JobGroup, OnFull, PoolCheckout, PoolName, PoolPriority,
+    RunnerCost, RunnerPool, RunsOn, ShardProfile,
 };
 
 use crate::model::capacity::RunnerCapacity;
@@ -51,6 +51,11 @@ pub struct PoolConfig {
     /// The size of one runner in this pool.
     #[serde(default)]
     pub shard: ShardProfile,
+    /// Whether the pool's shards check out only what their tasks read, when
+    /// `sparse-checkout` is on, or the whole repository; `full` suits
+    /// persistent runners, which a sparse checkout would leave to start over.
+    #[serde(default)]
+    pub checkout: PoolCheckout,
 }
 
 impl PoolConfig {
@@ -77,6 +82,7 @@ impl PoolConfig {
             priority: self.priority,
             cost: self.cost,
             shard: self.shard,
+            checkout: self.checkout,
         }
     }
 }

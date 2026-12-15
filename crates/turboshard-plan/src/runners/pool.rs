@@ -1,6 +1,7 @@
 //! The [`RunnerPool`] type and its ordering, fleet kind, priority and cost
 //! fields.
 
+mod checkout;
 mod runs_on;
 
 use std::cmp::Ordering;
@@ -12,6 +13,7 @@ use serde::{Deserialize, Serialize};
 use crate::names::{CapName, JobGroup, PoolName};
 use crate::runners::profile::ShardProfile;
 
+pub use checkout::PoolCheckout;
 pub use runs_on::{RenderedRunsOn, RunsOn};
 
 /// # Full Fleet Behavior
@@ -153,6 +155,8 @@ pub struct RunnerPool {
     pub cost: RunnerCost,
     /// The size of one of the pool's runners.
     pub shard: ShardProfile,
+    /// How much of the repository the pool's shards check out.
+    pub checkout: PoolCheckout,
 }
 
 impl RunnerPool {

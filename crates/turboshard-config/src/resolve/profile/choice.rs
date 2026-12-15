@@ -3,12 +3,16 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::{CapabilitySet, MaxRunners, ProfileName, SelectSettings};
+use turboshard_plan::{
+    CapabilitySet, MaxRunners, PoolName, ProfileName, RunnerPool,
+    SelectSettings,
+};
 
 use super::{FleetProbe, SelectedProfile};
 use crate::error::ConfigError;
 use crate::error::misspelt::MisspeltName;
 use crate::model::RawConfig;
+use crate::model::pool::PoolConfig;
 
 impl RawConfig {
     /// # Select Profile
@@ -37,36 +41,38 @@ impl RawConfig {
         profile: &ProfileName,
         max: Option<MaxRunners>,
     ) -> Result<SelectedProfile<'_>, ConfigError> {
-        let mut seen = BTreeSet::new();
-        let chosen: Vec<_> = self
-            .profiles
-            .get(profile)
-            .ok_or_else(|| self.build_unknown_profile_error(profile))?
-            .iter()
-            .filter(|name| seen.insert(*name))
-            .filter_map(|name| self.pools.get_key_value(name))
-            .collect();
-        let pools = chosen
-            .iter()
-            .map(|(name, pool)| pool.build_runner_pool(name));
-        let probes = chosen.iter().filter_map(|(pool, config)| {
-            let capacity = config.capacity.as_ref()?;
-            Some(FleetProbe { pool, capacity })
-        });
+        let chosen = self.choose_pools(profile)?;
         Ok(SelectedProfile {
-            pools: pools.collect(),
+            pools: chosen.build_runner_pools(),
             capabilities: CapabilitySet::from(self),
             selection: SelectSettings::from(&self.select),
             weights: &self.weights,
             failure_rates: &self.failure_rates,
             failure_threshold: self.failure_threshold,
             units: self.units,
+            sparse: self.sparse_checkout.as_ref(),
             env: &self.env,
             max: max.or(self.max),
             wall_target: self.wall_target_seconds,
-            probes: probes.collect(),
+            probes: chosen.list_fleet_probes(),
             overlays: &self.overlays,
         })
+    }
+
+    /// Finds the pools that the profile names, in its order and without
+    /// repeats.
+    fn choose_pools(
+        &self,
+        profile: &ProfileName,
+    ) -> Result<ChosenPools<'_>, ConfigError> {
+        let mut seen = BTreeSet::new();
+        let listed = self
+            .profiles
+            .get(profile)
+            .ok_or_else(|| self.build_unknown_profile_error(profile))?;
+        let named = listed.iter().filter(|name| seen.insert(*name));
+        let pools = named.filter_map(|name| self.pools.get_key_value(name));
+        Ok(ChosenPools(pools.collect()))
     }
 
     /// Builds the error for a profile that the config does not define,
@@ -80,5 +86,27 @@ impl RawConfig {
             name: name.clone(),
             help: format!("{guess}Profiles: {}", known.join(", ")),
         }
+    }
+}
+
+/// The pools that a profile names, each with the name it has in the config.
+struct ChosenPools<'a>(Vec<(&'a PoolName, &'a PoolConfig)>);
+
+impl<'a> ChosenPools<'a> {
+    /// Builds the planner's view of each pool.
+    fn build_runner_pools(&self) -> Vec<RunnerPool> {
+        let pools = self.0.iter();
+        pools
+            .map(|(name, pool)| pool.build_runner_pool(name))
+            .collect()
+    }
+
+    /// Lists the probe of each pool that is a fixed fleet.
+    fn list_fleet_probes(&self) -> Vec<FleetProbe<'a>> {
+        let fleets = self.0.iter().filter_map(|(pool, config)| {
+            let capacity = config.capacity.as_ref()?;
+            Some(FleetProbe { pool, capacity })
+        });
+        fleets.collect()
     }
 }

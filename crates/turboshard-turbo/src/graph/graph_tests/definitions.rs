@@ -121,7 +121,7 @@ async fn the_graph_reads_caching_commands_and_listing_from_turbo_json(
     let tasks = &loaded.graph.tasks;
     let build = tasks.find_task(&written.key_task(0, "build")).unwrap();
     let generated = tasks.find_task(&written.key_task(0, "gen")).unwrap();
-    let directory = loaded.packages.get(&package.as_str().into());
+    let directory = loaded.packages.dirs.get(&package.as_str().into());
     assert_eq!(directory.map(String::as_str), Some("packages/p0"));
     assert_eq!(build.listing, ListingStatus::Listed);
     assert_eq!(generated.listing, ListingStatus::Unlisted);

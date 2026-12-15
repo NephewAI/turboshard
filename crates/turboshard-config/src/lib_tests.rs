@@ -10,6 +10,7 @@ mod plan_hooks;
 mod planning_keys;
 mod schema_agreement;
 mod selecting;
+mod sparse_checkout;
 
 use bolero::check;
 

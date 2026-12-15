@@ -85,6 +85,23 @@ weights:
     - { package: "//", seconds: 20 }
   default-seconds: 10
 
+sparse-checkout: # each shard checks out only its tasks' packages, their dependencies and these
+  base: # what turbo and pnpm read to plan and install
+    - /**/package.json
+    - /package.json
+    - /**/turbo.json
+    - /turbo.json
+    - /**/turbo.jsonc
+    - /pnpm-lock.yaml
+    - /pnpm-workspace.yaml
+    - /.github/
+    - /.gitattributes
+    - /.node-version
+    - /tsconfig.base.json
+  extra: # for tasks that read files they do not declare
+    tasks:
+      "check:migration-fork": [/migrations/]
+
 units:
   same-package: true # a task shares a shard with its planned in-package dependency
   shared-prerequisite-seconds: 30
@@ -96,6 +113,7 @@ pools: # no capacity means no limit; only a fixed fleet has one
     has: [linux, x64, persistent, vitest-cache] # the box keeps its Vitest cache
     refuses: [browser] # the box's 10 MB/s link (ADR 0220)
     capacity: { runner-group: trx, token-env: RUNNERS_TOKEN } # 14 slots every run shares
+    checkout: full # a sparse checkout left on the box would make the next job start over
     priority: 100
     cost: 0
     shard: { cpus: 2, concurrency: 2, pair-speed: 80, time-factor: 1.3 } # about 1.3x StarSling per task

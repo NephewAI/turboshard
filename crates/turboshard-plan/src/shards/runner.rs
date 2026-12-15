@@ -5,6 +5,7 @@ mod entry;
 mod env;
 mod rank;
 mod renderer;
+mod sparse;
 
 use std::collections::BTreeSet;
 

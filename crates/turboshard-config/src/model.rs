@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     CapName, EnvTemplates, Event, FailureRates, FailureThreshold, MaxRunners,
-    OverlayName, PoolName, ProfileName, UnitRules, WeightRules,
+    OverlayName, PoolName, ProfileName, SparseCheckout, UnitRules, WeightRules,
 };
 
 use crate::capability::definition::CapabilityDefinition;
@@ -92,6 +92,11 @@ pub struct RawConfig {
     /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,
+    /// Gives each shard job a sparse checkout of only what its tasks read; the
+    /// `base` lists the paths every task may read. Left out, every shard checks
+    /// out the whole repository.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sparse_checkout: Option<SparseCheckout>,
     /// The runner pools that shards run on, keyed by pool name; the order
     /// breaks ties in priority and cost.
     #[generator(NonEmpty::<IndexMap<PoolName, PoolConfig>>::generate_filled())]

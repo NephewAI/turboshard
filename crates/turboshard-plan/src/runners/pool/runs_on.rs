@@ -7,7 +7,9 @@ use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+use crate::error::PlanError;
 use crate::names::{Label, Rendered};
+use crate::shards::context::TemplateContext;
 use crate::shards::template::ShardTemplate;
 
 /// # Runs-On Setting
@@ -32,6 +34,25 @@ pub enum RunsOn {
     Labels(#[generator(produce::<Vec<_>>().with().len(0usize..=2))] Vec<Label>),
     /// A runner group and the labels that a runner in it carries.
     Group(RunsOnGroup),
+}
+
+impl RunsOn {
+    /// Renders the setting for one shard, filling in a label template.
+    pub(crate) fn render_shard(
+        &self,
+        ctx: &TemplateContext<'_>,
+    ) -> Result<RenderedRunsOn, PlanError> {
+        Ok(match self {
+            Self::Label(template) => {
+                RenderedRunsOn::Label(template.render_shard(ctx)?)
+            }
+            Self::Labels(labels) => RenderedRunsOn::Labels(labels.clone()),
+            Self::Group(own) => RenderedRunsOn::Group {
+                group: own.group.clone(),
+                labels: own.labels.clone(),
+            },
+        })
+    }
 }
 
 /// # Runs-On Group

@@ -11,6 +11,7 @@ use turborepo_types::DryRunMode;
 use turboshard_plan::{TaskHash, TaskList};
 
 use super::reader::RunReader;
+use super::workspace::WorkspaceReader;
 use super::{LoadOptions, LoadedGraph};
 use crate::TurboError;
 use crate::cache::RemoteCache;
@@ -73,7 +74,7 @@ impl TaskGraph {
             cache_root,
             options.staging.clone(),
         );
-        let packages = reader.read_package_dirs();
+        let packages = WorkspaceReader::new(&run).read_layout();
         Ok(LoadedGraph {
             graph,
             cache,

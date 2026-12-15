@@ -54,6 +54,27 @@ pub(crate) const CHAIN: PlanWorkspace = PlanWorkspace(&[
     },
 ]);
 
+/// A library with no scripts that `p1` uses, a package `p3` that uses `p1`, and
+/// a separate package `p2`.
+pub(crate) const FORK: PlanWorkspace = PlanWorkspace(&[
+    Package {
+        deps: &[],
+        scripts: &[],
+    },
+    Package {
+        deps: &[0],
+        scripts: BOTH,
+    },
+    Package {
+        deps: &[],
+        scripts: BOTH,
+    },
+    Package {
+        deps: &[1],
+        scripts: BOTH,
+    },
+]);
+
 impl PlanWorkspace {
     /// Writes the workspace under `root` as case `id` and commits it.
     pub(crate) fn write_into(&self, root: &Path, id: usize) {

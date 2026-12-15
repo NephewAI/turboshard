@@ -1,6 +1,6 @@
-//! Reads the tasks, hashes and package directories out of a built turbo run.
+//! Reads the tasks, hashes and workspace layout out of a built turbo run.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use turborepo_engine::task_has_command;
@@ -9,8 +9,8 @@ use turborepo_repository::package_graph::PackageName as TurboPackage;
 use turborepo_run::Run;
 use turborepo_task_id::TaskId;
 use turboshard_plan::{
-    CachePolicy, EnvVar, HashReason, PackageName, ScriptPresence, TaskHash,
-    TaskIndex, TaskKey, TaskList, TaskTag, TurboTask,
+    CachePolicy, EnvVar, HashReason, ScriptPresence, TaskHash, TaskIndex,
+    TaskKey, TaskList, TaskTag, TurboTask,
 };
 
 use super::scope::RunScope;
@@ -97,20 +97,6 @@ impl<'a> RunReader<'a> {
             scope: self.scope.affected_scope(&id.package),
             pass_through_env: passed.cloned().map(EnvVar::from).collect(),
         })
-    }
-
-    /// Reads the directory of each package that has tasks, with an empty string
-    /// for the root.
-    pub(super) fn read_package_dirs(&self) -> BTreeMap<PackageName, String> {
-        let graph = self.run.pkg_dep_graph();
-        let dir = |id: QueryTaskId| {
-            let dir = graph.package_dir(&id.package.as_str().into())?;
-            Some((
-                PackageName::from(id.package.as_str()),
-                String::from(dir.as_str()),
-            ))
-        };
-        self.run.task_ids().into_iter().filter_map(dir).collect()
     }
 
     /// Finds the positions in `keys` of the tasks that this task waits for.

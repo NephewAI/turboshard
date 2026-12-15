@@ -6,10 +6,12 @@ use turboshard_plan::{PackageName, TaskKey, TaskName};
 
 mod loaded;
 mod options;
+mod outside_inputs;
 mod reader;
 mod scope;
 mod task;
 mod walk;
+mod workspace;
 
 pub use self::loaded::LoadedGraph;
 pub use self::options::LoadOptions;

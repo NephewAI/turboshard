@@ -151,6 +151,11 @@ pub struct MatrixEntry {
     /// it sets none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub env: BTreeMap<EnvVar, Rendered>,
+    /// The sparse-checkout patterns for the shard's job, one per line, as the
+    /// `sparse-checkout` input of `actions/checkout` takes them in non-cone
+    /// mode. Empty means a full checkout, and a matrix without the key says so.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub sparse: String,
     /// The shard's tasks in start order: the promoted ones, then the rest,
     /// each highest rank first.
     pub tasks: Vec<MatrixTask>,
@@ -170,6 +175,18 @@ impl MatrixEntry {
         let mut entry = self.clone();
         entry.tasks.iter_mut().for_each(|task| task.hash = None);
         entry
+    }
+
+    /// # Matrix Entry With A Full Checkout
+    ///
+    /// Returns the entry with its sparse-checkout patterns removed, so its job
+    /// checks out the whole repository.
+    #[must_use]
+    pub fn without_sparse(&self) -> Self {
+        Self {
+            sparse: String::new(),
+            ..self.clone()
+        }
     }
 }
 

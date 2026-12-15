@@ -10,7 +10,8 @@ use crate::request::plan::PlanRequest;
 use crate::rules::units::{SamePackage, UnitRules};
 use crate::rules::weights::WeightRules;
 use crate::runners::pool::{
-    FleetKind, OnFull, PoolPriority, RunnerCost, RunnerPool, RunsOn,
+    FleetKind, OnFull, PoolCheckout, PoolPriority, RunnerCost, RunnerPool,
+    RunsOn,
 };
 use crate::runners::profile::ShardProfile;
 use crate::shards::template::ShardTemplate;
@@ -58,6 +59,7 @@ impl RunnerPool {
             priority: PoolPriority(0),
             cost: RunnerCost(1.0),
             shard: ShardProfile::default(),
+            checkout: PoolCheckout::default(),
         }
     }
 }

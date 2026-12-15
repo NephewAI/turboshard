@@ -14,6 +14,7 @@ mod pattern;
 mod probe;
 mod repo;
 mod scratch;
+mod sparse;
 mod tree;
 mod walk;
 
@@ -27,6 +28,7 @@ pub use pattern::GlobPattern;
 pub use probe::{HashOutcome, HashProbe};
 pub use repo::InputDefaults;
 pub use scratch::ScratchDirectory;
+pub use sparse::{SparseOutcome, SparseProbe};
 pub use tree::{FixtureTree, FixtureWorkspace, IgnoreRule};
 
 #[cfg(test)]

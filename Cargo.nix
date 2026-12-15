@@ -25724,6 +25724,10 @@ rec {
             packageId = "turbopath";
           }
           {
+            name = "turboshard-plan";
+            packageId = "turboshard-plan";
+          }
+          {
             name = "turboshard-turbo";
             packageId = "turboshard-turbo";
           }

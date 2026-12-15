@@ -129,6 +129,38 @@ failure-rates:
 failure-threshold: 600
 ```
 
+## Sparse checkouts
+
+A shard needs only the files its tasks read, and a full checkout of a large repository costs seconds on every shard. With `sparse-checkout` in the config, each matrix entry gets a `sparse` value. Pass it to `actions/checkout` as it is:
+
+```yaml
+- uses: actions/checkout@v4
+  with:
+    sparse-checkout: ${{ matrix.sparse }}
+    sparse-checkout-cone-mode: false
+```
+
+A shard's set holds these patterns, without repeats:
+
+- The `base` patterns, for the files that every task can read, such as `/**/package.json`, `/package.json`, `/**/turbo.json`, the lockfile and `/.github/`. Every shard's `install` needs the manifests of all workspace packages, so keep them here.
+- The directory of each task's package, written `/path/to/package/`, and of every workspace package it depends on. This covers the tasks of the shard and the tasks they wait for, because turbo hashes a task from the files of its dependencies too.
+- The files that a task's `inputs` name outside its package, such as `$TURBO_ROOT$/migrations/**`, as a directory pattern up to the first glob.
+- The `extra` patterns of the tasks and packages in the shard, for tasks that read files they do not declare. `extra.tasks` has task names or `package#task` ids as keys, and `extra.packages` has package names.
+
+```yaml
+sparse-checkout:
+  base: [/**/package.json, /package.json, /**/turbo.json, /pnpm-lock.yaml, /.github/]
+  extra:
+    tasks: { "check:migration-fork": [/migrations/] }
+    packages: { "@acme/web": [/fixtures/] }
+pools:
+  box: { runs-on: box, checkout: full } # persistent runners keep a full checkout
+```
+
+A shard with a root-package task, or with a package that turbo did not place, gets an empty `sparse` and checks out everything. A pool with `checkout: full` does the same, and so does every pool when the key is absent. The entry then has no `sparse` key. Keep a full checkout on persistent runners, because a sparse checkout left behind makes the next job start over. When the matrix is over its size limit, entries lose their hashes first and then their `sparse` values.
+
+A shard's task hashes equal the plan's when the set holds every declared input. A shard whose hash differs fails with a hash mismatch. Add the files that a task reads without declaring them as `extra` patterns.
+
 ## Cost first, then speed
 
 Runner sizes are fixed, so the lever is where the work runs. Self-hosted boxes cost nothing per minute. A hosted pool such as StarSling costs money. Mark a box pool `cost: 0`. Give it a higher `priority` than the paid pools so that it fills first.

@@ -50,6 +50,24 @@ failure-threshold: 600 # seconds; 0 turns the ordering off
   matrix lists each shard's tasks in start order, and `promotion: true` marks
   those that start first.
 
+## Sparse checkouts
+
+With `sparse-checkout` in the config, each matrix entry has a `sparse` value of
+newline-joined patterns. A shard job passes it to `actions/checkout`, so it
+checks out only what its tasks read:
+
+```yaml
+sparse-checkout: ${{ matrix.sparse }}
+sparse-checkout-cone-mode: false
+```
+
+- A shard's set holds the config's `base`, the directory of each task's
+  package, and the directory of each workspace dependency. It also holds the
+  files that its tasks' `inputs` name outside the package, and the `extra`
+  patterns.
+- An empty `sparse` means a full checkout. A pool with `checkout: full`, a
+  shard with a root-package task, and a config without the key give one.
+
 ## Develop
 
 ```sh

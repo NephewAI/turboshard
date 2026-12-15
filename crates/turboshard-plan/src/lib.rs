@@ -26,6 +26,10 @@ pub use plan_note::PlanNote;
 pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
+pub use request::sparse::{
+    SparseCheckout, SparseExtra, SparsePattern, SparsePatternError,
+    WorkspaceLayout,
+};
 pub use rules::failure::{
     FailureProbability, FailureProbabilityError, FailureRates,
     FailureThreshold, RateKey,
@@ -41,8 +45,8 @@ pub use runners::fleet::{
 };
 pub use runners::max::MaxRunners;
 pub use runners::pool::{
-    FleetKind, OnFull, PoolPriority, RenderedRunsOn, RunnerCost, RunnerPool,
-    RunsOn,
+    FleetKind, OnFull, PoolCheckout, PoolPriority, RenderedRunsOn, RunnerCost,
+    RunnerPool, RunsOn,
 };
 pub use runners::profile::{
     CpuCount, PairSpeed, RunnerRam, ShardProfile, TaskConcurrency, TaskWorkers,

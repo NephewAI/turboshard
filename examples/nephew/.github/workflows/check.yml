@@ -104,6 +104,8 @@ jobs:
           fetch-depth: ${{ needs.plan.outputs.depth }}
           clean: ${{ !matrix.has.persistent }}
           persist-credentials: false
+          sparse-checkout: ${{ matrix.sparse }} # empty on the box pool: a full checkout
+          sparse-checkout-cone-mode: false
       - uses: starslingdev/disks@v0.2.0
         with: { git-mirror: true }
       - uses: ./.github/actions/check-setup

@@ -7,7 +7,7 @@ use super::observations::PlanObservations;
 use crate::commands::PlanInputs;
 use turboshard_config::SelectedProfile;
 use turboshard_setups::RunContext as Workflow;
-use turboshard_turbo::TaskGraph;
+use turboshard_turbo::LoadedGraph;
 
 /// Builds the planner request, letting the action inputs override the selected
 /// profile where both set a value.
@@ -15,12 +15,12 @@ pub(super) fn build_request(
     inputs: &PlanInputs,
     selected: &SelectedProfile<'_>,
     workflow: &Workflow,
-    graph: &TaskGraph,
+    graph: &LoadedGraph,
     observed: PlanObservations,
 ) -> Result<PlanRequest, PlanError> {
     let run = turboshard_plan::RunContext::from(workflow);
     Ok(PlanRequest {
-        tasks: graph.tasks.clone(),
+        tasks: graph.graph.tasks.clone(),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
         selection: SelectSettings {
@@ -44,5 +44,7 @@ pub(super) fn build_request(
         force: inputs.force,
         defer_to: observed.defer_to,
         explain: inputs.explain.0.clone(),
+        sparse: selected.sparse.cloned(),
+        workspace: graph.packages.clone(),
     })
 }

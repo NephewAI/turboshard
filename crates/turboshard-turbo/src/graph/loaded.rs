@@ -1,9 +1,7 @@
 //! The result of loading a graph: the task graph, its remote cache and the
-//! package directories.
+//! workspace layout.
 
-use std::collections::BTreeMap;
-
-use turboshard_plan::PackageName;
+use turboshard_plan::WorkspaceLayout;
 
 use super::TaskGraph;
 use crate::cache::RemoteCache;
@@ -19,7 +17,7 @@ pub struct LoadedGraph {
     /// The remote cache configured from `TURBO_TOKEN`, `TURBO_TEAMID` and
     /// `TURBO_API`.
     pub cache: RemoteCache,
-    /// The directory of each package that has tasks, relative to the repository
-    /// root; the root package maps to an empty string.
-    pub packages: BTreeMap<PackageName, String>,
+    /// Where the packages are, what they depend on, and the files each task
+    /// reads outside its package.
+    pub packages: WorkspaceLayout,
 }

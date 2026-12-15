@@ -4,9 +4,15 @@ use globwalk::TreeSnapshot;
 use turbopath::AbsoluteSystemPathBuf;
 
 use crate::{
-    compare::SnapshotComparison, error::ParityError, key::InputKey,
-    layout::RepoLayout, origin::CaseOrigin, probe::HashProbe, repo::commit_all,
+    compare::SnapshotComparison,
+    error::ParityError,
+    key::InputKey,
+    layout::RepoLayout,
+    origin::CaseOrigin,
+    probe::HashProbe,
+    repo::commit_all,
     scratch::ScratchDirectory,
+    sparse::{SparseOutcome, SparseProbe},
 };
 
 /// One repository of the corpus, with the snapshot taken of it.
@@ -24,6 +30,8 @@ pub struct ParityCase {
     packages: Vec<String>,
     /// Builds turbo's run through either walk.
     probe: HashProbe,
+    /// Builds turbo's run in sparse clones.
+    sparse: SparseProbe,
 }
 
 impl std::fmt::Display for ParityCase {
@@ -62,6 +70,7 @@ impl ParityCase {
         Ok(Self {
             name: origin.case_name().to_owned(),
             snapshot: TreeSnapshot::capture(&root)?,
+            sparse: SparseProbe::new(root.clone(), layout.tasks.clone()),
             probe: HashProbe::new(root.clone(), layout.tasks),
             _scratch: scratch,
             root,
@@ -89,5 +98,11 @@ impl ParityCase {
     /// Builds turbo's run both ways and compares every task's hash.
     pub fn check_hashes(&self) -> Result<(), ParityError> {
         self.probe.compare_case(&self.name).map(drop)
+    }
+
+    /// Builds turbo's run in sparse clones of the case and compares the hashes
+    /// that each clone's set of patterns serves with the full clone's.
+    pub fn check_sparse_hashes(&self) -> Result<SparseOutcome, ParityError> {
+        self.sparse.compare_sparse(&self.name)
     }
 }

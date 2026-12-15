@@ -124,10 +124,10 @@ impl<'a> PlanRun<'a> {
             self.inputs,
             &self.selected,
             &self.environment.run,
-            &graph.graph,
+            &graph,
             observed,
         )?;
-        let sites = TagSites::new(&self.workspace.root, &graph.packages);
+        let sites = TagSites::new(&self.workspace.root, &graph.packages.dirs);
         let plan = PhaseTimer::time_work("planned the shards", || {
             sites.plan_or_blame_tag(&request, self.environment)
         })?;
