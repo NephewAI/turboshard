@@ -16,6 +16,7 @@ use super::tag_sites::TagSites;
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
+use turboshard_plan::PlanLocation;
 use turboshard_setups::protocol::RunnerProtocol;
 use turboshard_turbo::{LoadOptions, LoadedGraph};
 
@@ -132,11 +133,15 @@ impl<'a> PlanRun<'a> {
             sites.plan_or_blame_tag(&request, self.environment)
         })?;
         let key = self.environment.run_key();
-        store_plan_in_cache(&graph.cache, &key, &plan).await?;
+        let (store, cache) = self.environment.pick_plan_cache(&graph.cache)?;
+        store_plan_in_cache(&cache, store, &key, &plan).await?;
         PlanReport {
             plan: &plan,
             defer_to: answer.defer_to,
-            attempt: key.attempt,
+            at: PlanLocation {
+                attempt: key.attempt,
+                store,
+            },
             passed: &answer.passed,
         }
         .log_and_write_outputs(out.protocol, out.log)?;

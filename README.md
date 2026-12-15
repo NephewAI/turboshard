@@ -53,8 +53,8 @@ failure-threshold: 600 # seconds; 0 turns the ordering off
 ## Sparse checkouts
 
 With `sparse-checkout` in the config, each shard has a sparse set of
-newline-joined patterns, kept in the plan that the plan job stores in the remote
-cache. The matrix carries only what routes the job, so GitHub's 1 MiB limit on
+newline-joined patterns, kept in the plan that the plan job stores in the cache
+(the remote cache, or the Actions cache). The matrix carries only what routes the job, so GitHub's 1 MiB limit on
 all of a job's outputs never comes near. A shard job reads its set with
 `command: checkout-set` before the checkout, and passes it to
 `actions/checkout`, so it checks out only what its tasks read:

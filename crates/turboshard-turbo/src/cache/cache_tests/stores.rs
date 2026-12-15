@@ -6,6 +6,7 @@ use turboshard_plan::{RunAttempt, RunId};
 use crate::TurboError;
 use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
+use crate::settings::TurboSettings;
 
 #[rstest]
 #[case::several_values(vec![1, 2, 3])]
@@ -75,4 +76,34 @@ async fn a_cache_that_cannot_stage_warns_and_stores_nothing() {
     for cache in [cache, relative] {
         assert!(cache.put_plan(&key, &1u8).await.is_err());
     }
+}
+
+const CREDENTIALS: &[(&str, &str)] =
+    &[("TURBO_TOKEN", "t"), ("TURBO_TEAMID", "team")];
+
+#[rstest]
+#[case::credentials(CREDENTIALS, "{}", true)]
+#[case::no_credentials(&[], "{}", false)]
+#[case::remote_switched_off(
+    CREDENTIALS,
+    r#"{"remoteCache": {"enabled": false}}"#,
+    false
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_cache_knows_whether_turbo_has_a_remote_store(
+    #[case] vars: &[(&str, &str)],
+    #[case] turbo_json: &str,
+    #[case] expected: bool,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let file = dir.path().join("turbo.json");
+    tokio::fs::write(file, turbo_json).await.unwrap();
+    let settings: TurboSettings = vars
+        .iter()
+        .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
+        .collect();
+    let cache =
+        RemoteCache::connect_remote_cache(&settings, dir.path().to_path_buf())
+            .unwrap();
+    assert_eq!(cache.has_remote_store(), expected);
 }

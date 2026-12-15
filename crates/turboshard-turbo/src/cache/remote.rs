@@ -11,7 +11,7 @@ use turborepo_run_opts::ExecutionSelector;
 
 use crate::LINKED_VERSION;
 use crate::TurboError;
-use crate::settings::{RunSetup, TurboSettings};
+use crate::settings::{RunSetup, TurboSettings, has_remote_store};
 
 /// # Remote Cache Handle
 ///
@@ -28,6 +28,9 @@ pub struct RemoteCache {
     /// The directory where values are staged before upload, such as
     /// `RUNNER_TEMP`.
     pub(super) staging: PathBuf,
+    /// Whether turbo was given a remote store; without one, `put_plan` and
+    /// `read_plan` reach only this machine's cache.
+    pub(super) has_remote: bool,
 }
 
 impl RemoteCache {
@@ -36,11 +39,13 @@ impl RemoteCache {
         cache: AsyncCache,
         root: AbsoluteSystemPathBuf,
         staging: PathBuf,
+        has_remote: bool,
     ) -> Self {
         Self {
             cache,
             root,
             staging,
+            has_remote,
         }
     }
 
@@ -72,6 +77,7 @@ impl RemoteCache {
         let input = setup
             .builder_input()
             .map_err(|error: TurboError| TurboError::from_setup(&error))?;
+        let has_remote = has_remote_store(&input);
         let client = build_api_client(&input.opts.api_client_opts)?;
         let cache = AsyncCache::new(
             &input.opts.cache_opts,
@@ -82,7 +88,16 @@ impl RemoteCache {
             LazyScmState::resolved(None),
         )
         .map_err(|error| TurboError::from_setup(&error))?;
-        Ok(Self::from_async_cache(cache, root, staging))
+        Ok(Self::from_async_cache(cache, root, staging, has_remote))
+    }
+
+    /// # Has Remote Store
+    ///
+    /// Tells whether the cache has a remote store, so that a stored plan
+    /// reaches other machines.
+    #[must_use]
+    pub const fn has_remote_store(&self) -> bool {
+        self.has_remote
     }
 
     /// # Finish Uploads

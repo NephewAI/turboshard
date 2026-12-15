@@ -1,4 +1,4 @@
-tasks: [contract]
+tasks: [contract, contract-fail]
 capabilities:
   composite:
     steps:

@@ -58,7 +58,7 @@ impl PlanReport<'_> {
             .defer_to
             .map_or(LeftOutput::Omitted, |_| LeftOutput::Written);
         let RoutedOutputs { matrices, left } =
-            self.plan.route_outputs(self.attempt, left, others)?;
+            self.plan.route_outputs(self.at, left, others)?;
         protocol.set_json(ActionOutput::Matrices, &matrices)?;
         totals.write_all(protocol)?;
         Ok(left

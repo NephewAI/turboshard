@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use rstest::rstest;
-use turboshard_plan::{CapFlag, MatrixEntry, ShardIndex};
+use turboshard_plan::{CapFlag, MatrixEntry, PlanStore, ShardIndex, ShardList};
 
 use self::helpers::{
     CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
@@ -259,6 +259,77 @@ fn a_shard_whose_entry_the_cache_cannot_give_fails_and_runs_nothing(
     let routed = RunCase::route_entry(&entry);
     let set = case.write_checkout_set(routed, variables);
     assert!(format!("{:#}", set.unwrap_err()).contains(message));
+}
+
+#[test]
+fn a_shard_whose_plan_the_actions_cache_holds_gets_its_set_and_runs() {
+    let case = RunCase::open(&[PASS, PASS]);
+    let mut entry = case.entry(&[]);
+    "/packages/".clone_into(&mut entry.sparse);
+    case.serve_actions_plan(std::slice::from_ref(&entry));
+    let variables = case.actions_variables();
+    let routed =
+        RunCase::route_entry_in(&entry, ShardList::Shards, PlanStore::Actions);
+    let set = case.write_checkout_set(routed, variables.clone());
+    assert_eq!(set.unwrap(), "/packages/");
+    case.run_from_store(&entry, PlanStore::Actions, variables)
+        .expect("the shard passes");
+    assert!(case.has_task_run(0) && case.has_task_run(1));
+}
+
+/// Arranges the Actions cache and gives the variables of the step that reads
+/// from it.
+type ActionsArrange = fn(&RunCase, &MatrixEntry) -> Vec<(String, String)>;
+
+#[rstest]
+#[case::no_entry_is_stored(
+    |case: &RunCase, _: &MatrixEntry| {
+        case.serve_actions_miss();
+        case.actions_variables()
+    },
+    "couldn't find the plan of run"
+)]
+#[case::the_service_fails(
+    |case: &RunCase, _: &MatrixEntry| {
+        case.serve_actions_failure();
+        case.actions_variables()
+    },
+    "couldn't read the plan of run"
+)]
+#[case::the_entry_is_not_a_plan(
+    |case: &RunCase, _: &MatrixEntry| {
+        case.serve_actions_text("not a plan");
+        case.actions_variables()
+    },
+    "couldn't read the plan of run"
+)]
+#[case::the_plan_lacks_the_shard(
+    |case: &RunCase, entry: &MatrixEntry| {
+        let mut other = entry.clone();
+        other.index = ShardIndex(entry.index.0.saturating_add(1));
+        case.serve_actions_plan(&[other]);
+        case.actions_variables()
+    },
+    "has no shard"
+)]
+#[case::the_step_has_no_cache_service(
+    |case: &RunCase, _: &MatrixEntry| case.runner_variables(Unlisted),
+    "no Actions cache credentials"
+)]
+fn a_shard_whose_entry_the_actions_cache_cannot_give_fails_naming_the_store(
+    #[case] arrange: ActionsArrange,
+    #[case] message: &str,
+) {
+    let case = RunCase::open(&[PASS]);
+    let entry = case.entry(&[]);
+    let variables = arrange(&case, &entry);
+    let failure = case
+        .run_from_store(&entry, PlanStore::Actions, variables)
+        .expect_err("no entry, no run");
+    let said = format!("{failure:#}");
+    assert!(said.contains(message), "{said}");
+    assert!(said.contains("the GitHub Actions cache"), "{said}");
+    assert!(!case.has_task_run(0));
 }
 
 /// Breaks the checkout, or the variables of the step that runs in it.

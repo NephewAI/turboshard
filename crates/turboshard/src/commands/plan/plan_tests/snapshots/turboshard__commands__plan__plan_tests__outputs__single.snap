@@ -26,6 +26,7 @@ expression: outcome.render()
           "needs": {},
           "has": {},
           "plan-attempt": 1,
+          "store": "turbo",
           "list": "shards"
         }
       ]

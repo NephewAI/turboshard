@@ -13,7 +13,10 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use turboshard::StoredPlan;
-use turboshard_plan::{MatrixEntry, RoutedShard, RunAttempt, RunId, ShardList};
+use turboshard_plan::{
+    MatrixEntry, PlanLocation, PlanStore, RoutedShard, RunAttempt, RunId,
+    ShardList,
+};
 use turboshard_turbo::{CacheMock, RemoteCache, RunKey, TurboSettings};
 
 use crate::helpers::binary_runner::{PLACED, github_variables};
@@ -259,7 +262,11 @@ impl StoredShard {
         let team = format!("team_run_{run_id}");
         store_plan(&entry, run_id, &team, staging)?;
         let group = entry.group.clone();
-        let routed = entry.route(group, ShardList::Shards, RunAttempt(1));
+        let at = PlanLocation {
+            attempt: RunAttempt(1),
+            store: PlanStore::Turbo,
+        };
+        let routed = entry.route(group, ShardList::Shards, at);
         let variables = [
             ("GITHUB_RUN_ID", run_id.to_string()),
             ("TURBO_API", CacheMock::shared_instance().api_url()),

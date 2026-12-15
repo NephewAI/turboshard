@@ -40,29 +40,26 @@ jobs:
       - uses: ./src/.github/actions/fixture
         with: { from: "${{ inputs.from }}", name: contract }
       - run: mkdir -p .github/actions && cp -r src/.github/actions/contract .github/actions/contract
+      # one shard per task; the plan job stores the plan in the Actions cache,
+      # since this CI has no turbo remote cache
+      - id: plan
+        uses: ./.turboshard/action
+        with: { command: plan, shards: per-task }
+      # the task that needs the setups is the one that must pass
+      - id: pick
+        env: { MATRICES: "${{ steps.plan.outputs.matrices }}" }
+        run: |
+          shards=$(jq -c '[.[][]]' <<< "$MATRICES")
+          echo "main=$(jq -c 'map(select(.needs.composite == true)) | first' <<< "$shards")" >> "$GITHUB_OUTPUT"
+          echo "failing=$(jq -c 'map(select(.needs.composite != true)) | first' <<< "$shards")" >> "$GITHUB_OUTPUT"
       - id: main
         uses: ./.turboshard/action
-        with:
-          command: run
-          shard: >-
-            {"name":"contract 1/1","group":"linux","index":1,"pool":"linux",
-            "runs-on":"starsling-ubuntu-26.04","cpus":2,"ram":8,
-            "concurrency":1,"workers":1,"seconds":1,
-            "needs":{"composite":true,"js":true,"report":true},
-            "has":{"linux":true,"x64":true},
-            "tasks":[{"id":"probe#contract","rank":1}]}
+        with: { command: run, shard: "${{ steps.pick.outputs.main }}" }
       # a failing task fails its step and names the task in `failed`
       - id: failing
         continue-on-error: true
         uses: ./.turboshard/action
-        with:
-          command: run
-          shard: >-
-            {"name":"contract fail 1/1","group":"linux","index":1,
-            "pool":"linux","runs-on":"starsling-ubuntu-26.04","cpus":2,
-            "ram":8,"concurrency":1,"workers":1,"seconds":1,"needs":{},
-            "has":{"linux":true,"x64":true},
-            "tasks":[{"id":"probe#contract-fail","rank":1}]}
+        with: { command: run, shard: "${{ steps.pick.outputs.failing }}" }
       # a gate with `fail` fails whatever the jobs did
       - id: gate
         continue-on-error: true

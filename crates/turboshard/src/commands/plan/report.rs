@@ -10,7 +10,7 @@ use super::phase_timer::PhaseTimer;
 use crate::logging::PHASE_TARGET;
 use itertools::Itertools as _;
 use std::collections::BTreeMap;
-use turboshard_plan::{RunAttempt, RunId, ShardPlan};
+use turboshard_plan::{PlanLocation, RunId, ShardPlan};
 use turboshard_setups::protocol::EntryName;
 
 use turboshard_setups::protocol::RunnerProtocol;
@@ -22,9 +22,9 @@ pub(super) struct PlanReport<'a> {
     /// The run the plan deferred to, or `None`; when set, the report adds the
     /// `left` output.
     pub(super) defer_to: Option<RunId>,
-    /// The attempt of the run that stores the plan, which the routed shards
+    /// Where the plan is stored, which the routed shards
     /// name so that a re-run of only the shard jobs finds it.
-    pub(super) attempt: RunAttempt,
+    pub(super) at: PlanLocation,
     /// The outputs that the plan hooks pass through, whose size counts toward
     /// the plan job's limit.
     pub(super) passed: &'a BTreeMap<EntryName, String>,

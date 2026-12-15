@@ -11,7 +11,8 @@ use serde::Serialize;
 use tempfile::TempDir;
 use turboshard_plan::{
     CacheForce, CapFlag, CapName, JobGroup, MatrixEntry, MatrixTask,
-    RoutedShard, RunAttempt, ShardList, TaskKey, TaskPromotion,
+    PlanLocation, PlanStore, RoutedShard, RunAttempt, ShardList, TaskKey,
+    TaskPromotion,
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
@@ -347,7 +348,8 @@ impl RunCase {
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
         let environment = self.build_environment(variables)?;
-        let inputs = Self::build_inputs(entry, ShardList::Shards);
+        let inputs =
+            Self::build_inputs(entry, ShardList::Shards, PlanStore::Turbo);
         let shard = async {
             let workspace = CheckoutWorkspace::try_from(&environment)?;
             ShardRun::new(&inputs, entry.clone(), workspace, &environment)?
@@ -364,7 +366,18 @@ impl RunCase {
         entry: &MatrixEntry,
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
-        self.run_listed(entry, ShardList::Shards, variables)
+        self.run_listed(entry, ShardList::Shards, PlanStore::Turbo, variables)
+    }
+
+    /// Runs the shard that `entry` is routed as, reading its entry from the
+    /// plan that `store` holds.
+    pub(crate) fn run_from_store(
+        &self,
+        entry: &MatrixEntry,
+        store: PlanStore,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<()> {
+        self.run_listed(entry, ShardList::Shards, store, variables)
     }
 
     /// Runs the shard that `entry` is routed as in `left`, reading its entry
@@ -374,19 +387,20 @@ impl RunCase {
         entry: &MatrixEntry,
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
-        self.run_listed(entry, ShardList::Left, variables)
+        self.run_listed(entry, ShardList::Left, PlanStore::Turbo, variables)
     }
 
     /// Runs the shard that `entry` is routed as in `list`, reading its entry
-    /// from the stored plan.
+    /// from the plan that `store` holds.
     fn run_listed(
         &self,
         entry: &MatrixEntry,
         list: ShardList,
+        store: PlanStore,
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
         let environment = self.build_environment(variables)?;
-        let inputs = Self::build_inputs(entry, list);
+        let inputs = Self::build_inputs(entry, list, store);
         let shard = async {
             ShardRun::read_shard(&inputs, &environment)
                 .await?
@@ -456,6 +470,37 @@ impl RunCase {
         self.store_whole_plan(&"not a plan", attempt)
     }
 
+    /// Gives the variables of a step that has the case's Actions cache.
+    pub(crate) fn actions_variables(&self) -> Vec<(String, String)> {
+        let mut variables = self.runner_variables(RunEvent::Unlisted);
+        variables.extend(self.mock.actions_cache_values());
+        variables
+    }
+
+    /// Serves the Actions cache entry of the run's plan as `shards`.
+    pub(crate) fn serve_actions_plan(&self, shards: &[MatrixEntry]) {
+        let plan = StoredPlan {
+            shards: shards.to_vec(),
+            ..StoredPlan::default()
+        };
+        self.serve_actions_text(&serde_json::to_string(&plan).unwrap());
+    }
+
+    /// Serves the Actions cache entry of the run's plan as `text`.
+    pub(crate) fn serve_actions_text(&self, text: &str) {
+        self.mock.serve_actions_cache_hit(text);
+    }
+
+    /// Serves the Actions cache as holding no entry of the run's plan.
+    pub(crate) fn serve_actions_miss(&self) {
+        self.mock.serve_actions_cache_miss();
+    }
+
+    /// Serves the Actions cache as failing.
+    pub(crate) fn serve_actions_failure(&self) {
+        self.mock.serve_actions_cache_failure();
+    }
+
     /// Stores `plan` in the cache under the run's attempt `attempt`.
     fn store_whole_plan<Plan: Serialize + Sync>(
         &self,
@@ -478,25 +523,37 @@ impl RunCase {
     /// Builds the routed shard of `entry`, as the plan job of attempt 1
     /// outputs it.
     pub(crate) fn route_entry(entry: &MatrixEntry) -> RoutedShard {
-        entry.route(entry.group.clone(), ShardList::Shards, RunAttempt(1))
+        Self::route_entry_in(entry, ShardList::Shards, PlanStore::Turbo)
     }
 
-    /// Builds the routed shard of `entry` in `list`, with the group name that
-    /// the matrix of that list gives.
-    fn route_entry_in(entry: &MatrixEntry, list: ShardList) -> RoutedShard {
+    /// Builds the routed shard of `entry` in `list` of the plan that `store`
+    /// holds, with the group name that the matrix of that list gives.
+    pub(crate) fn route_entry_in(
+        entry: &MatrixEntry,
+        list: ShardList,
+        store: PlanStore,
+    ) -> RoutedShard {
         let group = match list {
             ShardList::Shards => entry.group.clone(),
             ShardList::Left => JobGroup(format!("left-{}", entry.group)),
         };
-        entry.route(group, list, RunAttempt(1))
+        let at = PlanLocation {
+            attempt: RunAttempt(1),
+            store,
+        };
+        entry.route(group, list, at)
     }
 
     /// Builds the inputs of a `run` step for the shard that `entry` is.
-    fn build_inputs(entry: &MatrixEntry, list: ShardList) -> RunInputs {
+    fn build_inputs(
+        entry: &MatrixEntry,
+        list: ShardList,
+        store: PlanStore,
+    ) -> RunInputs {
         RunInputs {
             config: Some(PlanInputs::default_config()),
             force: Some(CacheForce::Off),
-            shard: JsonInput(Self::route_entry_in(entry, list)),
+            shard: JsonInput(Self::route_entry_in(entry, list, store)),
             needs_context: None,
             vars_context: None,
         }

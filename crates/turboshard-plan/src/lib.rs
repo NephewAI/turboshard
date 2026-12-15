@@ -57,8 +57,8 @@ pub use shards::context::{
 };
 pub use shards::count::ShardCount;
 pub use shards::matrix::{
-    CapFlag, GroupMatrices, MatrixEntry, MatrixTask, RoutedShard, ShardList,
-    TaskPromotion,
+    CapFlag, GroupMatrices, MatrixEntry, MatrixTask, PlanLocation, PlanStore,
+    RoutedShard, ShardList, TaskPromotion,
 };
 pub use shards::plan::{
     LeftOutput, OutputBytes, OutputsError, ReportCount, RoutedOutputs,

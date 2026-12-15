@@ -1,5 +1,5 @@
-//! The run key and the stored plan that the commands share through the Actions
-//! cache.
+//! The run key and the stored plan that the commands share through a cache
+//! that every job of the run reaches.
 
 use std::collections::BTreeMap;
 
@@ -10,7 +10,12 @@ use turboshard_plan::{
 };
 use turboshard_turbo::RunKey;
 
+mod actions_cache;
+mod choice;
+mod plan_caches;
 mod shard_entry;
+
+pub(crate) use self::plan_caches::PlanCache;
 
 use crate::environment::ProcessEnvironment;
 

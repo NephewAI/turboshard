@@ -13,8 +13,9 @@ use serde::Serialize;
 
 use crate::names::{JobGroup, TaskHash};
 use crate::plan_note::PlanNote;
-use crate::shards::context::RunAttempt;
-use crate::shards::matrix::{GroupMatrices, MatrixEntry, ShardList};
+use crate::shards::matrix::{
+    GroupMatrices, MatrixEntry, PlanLocation, ShardList,
+};
 use crate::shards::runner::RunnerShard;
 use crate::shards::unit::ShardUnit;
 use crate::tasks::explanation::TaskExplanation;
@@ -73,22 +74,22 @@ impl ShardPlan {
     /// # Route Outputs
     ///
     /// Returns the `matrices` output, and `left` when it is written, with one
-    /// routed shard per shard of the plan. `attempt` is the run attempt that
-    /// stores the plan, and `others` is the size of every other output of the
+    /// routed shard per shard of the plan. `at` says where the plan is
+    /// stored, and `others` is the size of every other output of the
     /// plan job. It fails when all of them together would pass GitHub's limit.
     pub fn route_outputs(
         &self,
-        attempt: RunAttempt,
+        at: PlanLocation,
         left: LeftOutput,
         others: OutputBytes,
     ) -> Result<RoutedOutputs, OutputsError> {
-        self.check_outputs(attempt, left, others, OutputBytes::BUDGET)
+        self.check_outputs(at, left, others, OutputBytes::BUDGET)
     }
 
     /// Routes the outputs and checks their size against `budget`.
     pub(crate) fn check_outputs(
         &self,
-        attempt: RunAttempt,
+        at: PlanLocation,
         left: LeftOutput,
         others: OutputBytes,
         budget: OutputBytes,
@@ -96,14 +97,9 @@ impl ShardPlan {
         let name = |group: &JobGroup| JobGroup(format!("left-{group}"));
         let own = ShardList::Shards;
         let routed = RoutedOutputs {
-            matrices: self.route_shards(
-                &self.shards,
-                own,
-                attempt,
-                JobGroup::clone,
-            ),
+            matrices: self.route_shards(&self.shards, own, at, JobGroup::clone),
             left: (left == LeftOutput::Written).then(|| {
-                self.route_shards(&self.left, ShardList::Left, attempt, name)
+                self.route_shards(&self.left, ShardList::Left, at, name)
             }),
         };
         routed.check_size(others, budget)
@@ -115,7 +111,7 @@ impl ShardPlan {
         &self,
         shards: &[RunnerShard],
         list: ShardList,
-        attempt: RunAttempt,
+        at: PlanLocation,
         name: impl Fn(&JobGroup) -> JobGroup,
     ) -> GroupMatrices {
         self.groups
@@ -126,9 +122,8 @@ impl ShardPlan {
                     .map(|shard| &shard.entry)
                     .filter(|entry| entry.group == *group);
                 let named = name(group);
-                let route = |entry: &MatrixEntry| {
-                    entry.route(named.clone(), list, attempt)
-                };
+                let route =
+                    |entry: &MatrixEntry| entry.route(named.clone(), list, at);
                 (name(group), entries.map(route).collect())
             })
             .collect()

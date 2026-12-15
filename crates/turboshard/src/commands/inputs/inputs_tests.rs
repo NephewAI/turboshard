@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use bolero::check;
 use turboshard_plan::{
-    LeftOutput, OutputBytes, PlanRequest, RoutedOutputs, RunAttempt,
+    LeftOutput, OutputBytes, PlanLocation, PlanRequest, RoutedOutputs,
 };
 
 use super::{PlanInputs, RunInputs};
@@ -32,13 +32,14 @@ fn plan_inputs_parse_back_from_the_runners_variables() {
 
 #[test]
 fn run_inputs_parse_back_every_planned_shard() {
-    let generated = check!().with_type::<(PlanRequest, BTreeMap<u8, u8>)>();
-    generated.for_each(|(request, context)| {
+    let generated =
+        check!().with_type::<(PlanRequest, BTreeMap<u8, u8>, PlanLocation)>();
+    generated.for_each(|(request, context, at)| {
         let Ok(plan) = request.plan_shards() else {
             return Ok(());
         };
-        let (attempt, none) = (RunAttempt(1), OutputBytes(0));
-        let routed = plan.route_outputs(attempt, LeftOutput::Omitted, none);
+        let none = OutputBytes(0);
+        let routed = plan.route_outputs(*at, LeftOutput::Omitted, none);
         let Ok(RoutedOutputs { matrices, .. }) = routed else {
             return Ok(());
         };

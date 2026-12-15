@@ -65,7 +65,7 @@ fn any_other_command_text_is_an_input_error(
 #[test]
 fn checkout_set_reads_its_shard_and_fails_without_a_cache() {
     let shard = r#"{"name":"n","group":"g","index":1,"pool":"p",
-        "runs-on":"x","needs":{},"has":{},"plan-attempt":1}"#;
+        "runs-on":"x","needs":{},"has":{},"plan-attempt":1,"store":"turbo"}"#;
     let pairs = [("INPUT_COMMAND", "checkout-set"), ("INPUT_SHARD", shard)]
         .map(|(name, value)| (name.to_owned(), value.to_owned()));
     let environment =

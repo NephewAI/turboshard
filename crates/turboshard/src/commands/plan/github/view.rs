@@ -68,20 +68,20 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     lookups: &PlanLookups<'_>,
 ) -> Result<(LoadedGraph, GitHubView), TurboError> {
     let hub = connect_hub(environment, lookups);
-    let lookup = open_lookup(environment, workspace);
+    let caches = open_lookup(environment, workspace);
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
     let (hashed, (recent, recent_answers), free, deferred, ()) = tokio::join!(
         ask_cache_once_hashed(hashing),
-        find_recent_and_ask_cache(hub.as_ref(), lookup.as_ref()),
+        find_recent_and_ask_cache(hub.as_ref(), &caches),
         count_free_runners(
             environment,
             lookups.probes,
             hub.as_ref(),
             lookups.hooks
         ),
-        find_deferred(hub.as_ref(), lookup.as_ref(), lookups.hooks),
+        find_deferred(hub.as_ref(), caches.plans.as_ref(), lookups.hooks),
         options.warm_cache_connections(),
     );
     let (graph, answers) = hashed?;

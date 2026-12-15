@@ -77,6 +77,9 @@ jiff = { version = "1", default-features = false, features = ["std", "serde"] }
 miette = { version = "7.5", features = ["fancy"] }
 mimalloc = "0.1.52"
 octocrab = "0.53"
+opendal-core = { version = "0.60", default-features = false }
+opendal-http-transport-reqwest = { version = "0.60", default-features = false, features = ["rustls-no-provider"] }
+opendal-service-ghac = { version = "0.60", default-features = false }
 percent-encoding = "2"
 secrecy = "0.10"
 gix-hash = "0.22"

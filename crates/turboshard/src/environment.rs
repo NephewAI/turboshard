@@ -25,6 +25,7 @@ pub use self::inputs::{ActionInputs, JsonInput};
 pub use self::no_color::NoColor;
 pub use self::process::ProcessEnvironment;
 pub use self::runner_files::RunnerFiles;
+pub use self::secret::ActionsCacheCredentials;
 
 impl ProcessEnvironment {
     /// # Read Process Environment

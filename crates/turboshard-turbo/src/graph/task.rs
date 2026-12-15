@@ -15,6 +15,7 @@ use super::workspace::WorkspaceReader;
 use super::{LoadOptions, LoadedGraph};
 use crate::TurboError;
 use crate::cache::RemoteCache;
+use crate::settings::has_remote_store;
 
 /// # Turbo Task Graph
 ///
@@ -62,6 +63,7 @@ impl TaskGraph {
             ..RunSelector::default()
         };
         let input = setup.builder_input_for(&selector)?;
+        let has_remote = has_remote_store(&input);
         let builder = RunBuilder::new(input, options.shared_client())?;
         let builder = options.walk.apply_to_builder(builder);
         let signals = SignalHandler::new(futures::stream::pending());
@@ -73,6 +75,7 @@ impl TaskGraph {
             run.run_cache().async_cache().clone(),
             cache_root,
             options.staging.clone(),
+            has_remote,
         );
         let packages = WorkspaceReader::new(&run).read_layout();
         Ok(LoadedGraph {

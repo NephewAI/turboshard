@@ -12,4 +12,5 @@ mod pools;
 mod properties;
 mod selection;
 mod sparse;
+mod stores;
 mod wall;

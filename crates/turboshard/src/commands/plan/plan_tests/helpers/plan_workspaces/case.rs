@@ -10,7 +10,7 @@ use std::sync::Arc;
 use serde::Serialize;
 use serde_json::Value;
 use tracing_subscriber::filter::LevelFilter;
-use turboshard_plan::{EnvVar, MatrixEntry, RunAttempt, RunId};
+use turboshard_plan::{EnvVar, MatrixEntry, PlanStore, RunAttempt, RunId};
 use turboshard_setups::protocol::{
     EntryFile, NameComparison, RunAnnotation, RunnerProtocol, SourceColumn,
     SourceLine,
@@ -28,6 +28,7 @@ use crate::commands::commands_tests::helpers::{
     clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
+use crate::commands::stored::PlanCache;
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{CaptureBuffer, hosted_step_variables};
@@ -38,6 +39,29 @@ use crate::logging::LoggingSetup;
 pub(crate) struct PlanSetup {
     run: u64,
     vars: Vec<(String, String)>,
+    caches: StepCaches,
+}
+
+/// The caches that a plan step can reach.
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum StepCaches {
+    /// The turbo remote cache of the case's team.
+    Turbo,
+    /// The Actions cache service of the case.
+    Actions,
+    /// No cache but this machine's.
+    Neither,
+}
+
+impl StepCaches {
+    /// Gives the variables that reach these caches of `mock`'s case.
+    fn read_variables(self, mock: MockGithub) -> Vec<(String, String)> {
+        match self {
+            Self::Turbo => mock.turbo_team_values(),
+            Self::Actions => mock.actions_cache_values(),
+            Self::Neither => Vec::new(),
+        }
+    }
 }
 
 /// Arranges a case and the plan that runs in it.
@@ -49,7 +73,15 @@ impl PlanSetup {
         Self {
             run,
             vars: Vec::new(),
+            caches: StepCaches::Turbo,
         }
+    }
+
+    /// Gives the step only the caches `caches` names.
+    #[must_use]
+    pub(crate) const fn with_caches(mut self, caches: StepCaches) -> Self {
+        self.caches = caches;
+        self
     }
 
     /// Adds an action input, which the step sees as `INPUT_<NAME>`.
@@ -198,8 +230,8 @@ impl PlanCase {
             (name.to_owned(), path.display().to_string())
         });
         let fixed = FIXED_VARIABLES.map(|(n, v)| (n.to_owned(), v.to_owned()));
-        let team = MockGithub(self.id).turbo_team_values();
-        let pairs = own.into_iter().chain(files).chain(fixed).chain(team);
+        let caches = setup.caches.read_variables(MockGithub(self.id));
+        let pairs = own.into_iter().chain(files).chain(fixed).chain(caches);
         let pairs = pairs.chain(setup.vars.iter().cloned());
         ProcessEnvironment::from_pairs(hosted_step_variables(pairs))
             .expect("build the environment")
@@ -336,7 +368,9 @@ impl PlanCase {
             runtime.block_on(cache.finish_uploads()).expect("finish");
         }
         let key = self.stored_key(1);
-        let stored = store_plan_in_cache(&cache, &key, &"plan");
+        let plans = PlanCache::Turbo(cache);
+        let stored =
+            store_plan_in_cache(&plans, PlanStore::Turbo, &key, &"plan");
         let failed = runtime.block_on(stored).err();
         failed.map(|error| format!("{error:#}"))
     }

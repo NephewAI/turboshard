@@ -10,20 +10,42 @@ use turboshard_turbo::{CacheLookup, LoadedGraph, RemoteCache, TurboError};
 use super::{FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::phase_timer::PhaseTimer;
+use crate::commands::stored::PlanCache;
 use crate::environment::ProcessEnvironment;
 
-/// Opens a cache for reading stored plans, or logs a warning and returns
-/// `None` when none is available.
+/// The caches that the lookups ask.
+pub(super) struct OpenCaches {
+    /// Answers the questions about task hashes, or `None` when it cannot be
+    /// opened.
+    pub(super) hashes: Option<RemoteCache>,
+    /// Holds the stored plans, or `None` when the run has no cache for them.
+    pub(super) plans: Option<PlanCache>,
+}
+
+/// Opens the caches that the lookups ask, logging a warning for each that is
+/// not available.
 pub(super) fn open_lookup(
     environment: &ProcessEnvironment,
     workspace: &CheckoutWorkspace,
-) -> Option<RemoteCache> {
-    let cache = environment.connect_cache(workspace.temp.clone());
-    cache
+) -> OpenCaches {
+    let hashes = environment
+        .connect_cache(workspace.temp.clone())
         .inspect_err(|error| {
-            tracing::warn!(%error, "no cache to read stored plans from");
+            tracing::warn!(%error, "no cache to look hashes up in");
         })
-        .ok()
+        .ok();
+    let plans = hashes.as_ref().and_then(|turbo| {
+        let picked = environment.pick_plan_cache(turbo);
+        picked
+            .inspect_err(|error| {
+                tracing::warn!(%error, "no cache to read stored plans from");
+            })
+            .ok()
+    });
+    OpenCaches {
+        hashes,
+        plans: plans.map(|(_, cache)| cache),
+    }
 }
 
 /// Asks the remote cache about the graph's hashes as soon as `hashing`
@@ -42,13 +64,13 @@ pub(super) async fn ask_cache_once_hashed(
 /// Finds the recent plan when both a GitHub hub and a cache are available.
 async fn find_recent(
     hub: Option<&WorkflowHub>,
-    cache: Option<&RemoteCache>,
+    plans: Option<&PlanCache>,
 ) -> Option<FoundRecentPlan> {
-    let Some((hub, cache)) = hub.zip(cache) else {
-        tracing::warn!("no recent plan: GitHub or the cache is missing");
+    let Some((hub, plans)) = hub.zip(plans) else {
+        tracing::warn!("no recent plan: GitHub or the plan cache is missing");
         return None;
     };
-    let looking = Box::pin(hub.recent_plan(cache));
+    let looking = Box::pin(hub.recent_plan(plans));
     PhaseTimer::time_future_noting(
         "looked for the recent plan",
         looking,
@@ -65,14 +87,14 @@ async fn find_recent(
 /// answers are in hand when hashing ends.
 pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
-    cache: Option<&RemoteCache>,
+    caches: &OpenCaches,
 ) -> (Option<FoundRecentPlan>, BTreeMap<TaskHash, CacheLookup>) {
-    let recent = find_recent(hub, cache).await;
+    let recent = find_recent(hub, caches.plans.as_ref()).await;
     let hashes: Vec<TaskHash> = recent
         .iter()
         .flat_map(|found| found.plan.hashes.values().cloned())
         .collect();
-    let answers = match cache.filter(|_| !hashes.is_empty()) {
+    let answers = match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
         Some(cache) => cache.lookup_hashes(&hashes).await,
         None => BTreeMap::new(),
     };

@@ -114,3 +114,9 @@ impl RunSetup {
         })
     }
 }
+
+/// Tells whether the run's cache has a remote store: credentials, and remote
+/// reads or writes not switched off.
+pub(crate) fn has_remote_store(input: &RunBuilderInput) -> bool {
+    input.api_auth.is_some() && input.opts.cache_opts.cache.remote.should_use()
+}

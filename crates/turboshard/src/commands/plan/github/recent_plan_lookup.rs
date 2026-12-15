@@ -3,9 +3,9 @@
 
 use super::hub::WorkflowHub;
 use crate::commands::StoredPlan;
+use crate::commands::stored::PlanCache;
 use crate::github::recent::{RecentRun, RecentTier, RunRef};
 use futures::future::join_all;
-use turboshard_turbo::RemoteCache;
 
 /// A stored plan together with the run it belongs to.
 #[derive(Debug, Clone)]
@@ -23,9 +23,9 @@ impl WorkflowHub {
     /// warning when none is found.
     pub(in crate::commands::plan) async fn recent_plan(
         &self,
-        cache: &RemoteCache,
+        plans: &PlanCache,
     ) -> Option<FoundRecentPlan> {
-        let found = self.first_plan(cache).await;
+        let found = self.first_plan(plans).await;
         if found.is_none() {
             tracing::warn!(
                 "no recent plan found; tasks weigh by fallbacks until stored"
@@ -36,7 +36,7 @@ impl WorkflowHub {
 
     /// Reads the plans of the recent runs at the same time and returns the
     /// first stored one in tier order, newest first within a tier.
-    async fn first_plan(&self, cache: &RemoteCache) -> Option<FoundRecentPlan> {
+    async fn first_plan(&self, plans: &PlanCache) -> Option<FoundRecentPlan> {
         let runs = self.client.recent_runs(&self.recent_scope()).await;
         let runs = runs
             .inspect_err(|error| {
@@ -46,7 +46,7 @@ impl WorkflowHub {
         let reads =
             runs.into_iter().map(|RecentRun { tier, run }| async move {
                 let read =
-                    cache.read_plan::<StoredPlan>(&self.plan_key(run)).await;
+                    plans.read_plan::<StoredPlan>(&self.plan_key(run)).await;
                 read.inspect_err(|error| {
                     tracing::warn!(%error, "couldn't read a recent run's plan");
                 })
@@ -66,7 +66,7 @@ impl WorkflowHub {
     pub(in crate::commands::plan) async fn plan_of(
         &self,
         other: turboshard_plan::RunId,
-        cache: &RemoteCache,
+        plans: &PlanCache,
     ) -> Option<StoredPlan> {
         let run = self.client.workflow_run(other).await;
         let run = run
@@ -75,7 +75,7 @@ impl WorkflowHub {
             })
             .ok()?;
         let key = self.plan_key(RunRef::from(&run));
-        let plan = cache.read_plan::<StoredPlan>(&key).await;
+        let plan = plans.read_plan::<StoredPlan>(&key).await;
         plan.map_err(|error| {
             tracing::warn!(%error, "couldn't read the deferred run's plan");
         })

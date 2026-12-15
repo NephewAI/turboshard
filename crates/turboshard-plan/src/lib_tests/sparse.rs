@@ -14,6 +14,7 @@ use crate::runners::pool::PoolCheckout;
 use crate::shards::context::RunAttempt;
 use crate::shards::count::ShardCount;
 use crate::shards::matrix::MatrixEntry;
+use crate::shards::matrix::{PlanLocation, PlanStore};
 use crate::shards::plan::{LeftOutput, OutputBytes, ReportCount};
 use crate::tasks::input::{TaskIndex, TurboTask};
 
@@ -209,7 +210,11 @@ fn without_rules_or_on_a_full_pool_no_entry_has_a_sparse_set() {
 fn the_matrix_never_carries_a_sparse_set_or_a_task() {
     check!().with_type::<SparseCase>().for_each(|case| {
         let plan = case.build_request().plan_shards().unwrap();
-        let (attempt, none) = (RunAttempt(1), OutputBytes(0));
+        let attempt = PlanLocation {
+            attempt: RunAttempt(1),
+            store: PlanStore::Turbo,
+        };
+        let none = OutputBytes(0);
         let routed = plan.route_outputs(attempt, LeftOutput::Omitted, none);
         let json = serde_json::to_string(&routed.unwrap().matrices).unwrap();
         for key in ["\"sparse\"", "\"tasks\"", "\"hash\""] {

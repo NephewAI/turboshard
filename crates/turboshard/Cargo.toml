@@ -8,6 +8,9 @@ http-body-util = { workspace = true }
 indexmap = { workspace = true }
 miette = { workspace = true }
 octocrab = { workspace = true }
+opendal-core = { workspace = true }
+opendal-http-transport-reqwest = { workspace = true }
+opendal-service-ghac = { workspace = true }
 percent-encoding = { workspace = true }
 bolero-generator = { workspace = true }
 color-eyre = { workspace = true }

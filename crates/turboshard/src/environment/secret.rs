@@ -11,6 +11,19 @@ use turboshard_turbo::{
 
 use super::ProcessEnvironment;
 
+/// # Actions Cache Credentials
+///
+/// What a JavaScript action step gets to reach the Actions cache service: its
+/// address and the job runtime token.
+#[derive(Debug, Clone)]
+pub struct ActionsCacheCredentials {
+    /// The service address, from `ACTIONS_RESULTS_URL`, or from
+    /// `ACTIONS_CACHE_URL` on a runner without the v2 service.
+    pub(crate) endpoint: String,
+    /// The job runtime token, from `ACTIONS_RUNTIME_TOKEN`.
+    pub(crate) token: SecretString,
+}
+
 impl ProcessEnvironment {
     /// # Read Secret
     ///
@@ -31,6 +44,29 @@ impl ProcessEnvironment {
     pub fn github_token(&self) -> Option<SecretString> {
         let token = self.inputs.get_input(&StepInput::from("github-token"))?;
         Some(SecretString::from(token.clone()))
+    }
+
+    /// # Read Actions Cache Credentials
+    ///
+    /// Reads the cache service address and token from the step variables, or
+    /// `None` when the step has none, as a composite step does.
+    #[must_use]
+    pub fn read_actions_cache_credentials(
+        &self,
+    ) -> Option<ActionsCacheCredentials> {
+        let var = |name: &str| {
+            self.vars.get_value(name).filter(|value| !value.is_empty())
+        };
+        let endpoint = if var("ACTIONS_CACHE_SERVICE_V2").is_some() {
+            var("ACTIONS_RESULTS_URL")
+        } else {
+            var("ACTIONS_CACHE_URL")
+        }?;
+        let token = var("ACTIONS_RUNTIME_TOKEN")?;
+        Some(ActionsCacheCredentials {
+            endpoint: endpoint.clone(),
+            token: SecretString::from(token.clone()),
+        })
     }
 
     /// # Turbo Settings

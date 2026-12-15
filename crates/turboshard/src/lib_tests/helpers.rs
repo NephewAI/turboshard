@@ -1,5 +1,6 @@
 //! The helpers that every module's tests in this crate share.
 
+pub(crate) mod actions_cache;
 pub(crate) mod mock_github;
 pub(crate) mod step_variables;
 

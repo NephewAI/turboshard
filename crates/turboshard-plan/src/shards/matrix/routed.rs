@@ -1,7 +1,9 @@
 //! The routed shard: what a workflow's matrix holds for one shard.
 
 use std::collections::BTreeMap;
+use std::fmt;
 
+use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
 use super::{CapFlag, MatrixEntry};
@@ -22,6 +24,41 @@ pub enum ShardList {
     Shards,
     /// The shards to run if the other run fails, which `left` routes.
     Left,
+}
+
+/// # Plan Store
+///
+/// Where the plan job stored the plan, which every shard job reads it from.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum PlanStore {
+    /// The turbo remote cache, when the run has credentials for one.
+    Turbo,
+    /// The GitHub Actions cache, which every run has.
+    Actions,
+}
+
+impl fmt::Display for PlanStore {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::Turbo => "the turbo remote cache",
+            Self::Actions => "the GitHub Actions cache",
+        })
+    }
+}
+
+/// # Plan Location
+///
+/// Where a run's stored plan is: the cache that holds it and the run attempt
+/// whose plan job wrote it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, TypeGenerator)]
+pub struct PlanLocation {
+    /// The attempt of the run whose plan job stored the plan.
+    pub attempt: RunAttempt,
+    /// The cache that holds the plan.
+    pub store: PlanStore,
 }
 
 /// # Routed Shard
@@ -51,6 +88,8 @@ pub struct RoutedShard {
     /// stays the same when a later attempt re-runs only the shard jobs.
     #[serde(rename = "plan-attempt")]
     pub plan_attempt: RunAttempt,
+    /// The cache that holds the stored plan.
+    pub store: PlanStore,
     /// The list of the stored plan that holds the shard's entry.
     #[serde(default)]
     pub list: ShardList,
@@ -66,7 +105,7 @@ impl MatrixEntry {
         &self,
         group: JobGroup,
         list: ShardList,
-        plan_attempt: RunAttempt,
+        at: PlanLocation,
     ) -> RoutedShard {
         RoutedShard {
             name: self.name.clone(),
@@ -76,7 +115,8 @@ impl MatrixEntry {
             runs_on: self.runs_on.clone(),
             needs: self.needs.clone(),
             has: self.has.clone(),
-            plan_attempt,
+            plan_attempt: at.attempt,
+            store: at.store,
             list,
         }
     }

@@ -168,7 +168,7 @@ pub type GroupMatrices = IndexMap<JobGroup, Vec<RoutedShard>>;
 
 mod routed;
 
-pub use routed::{RoutedShard, ShardList};
+pub use routed::{PlanLocation, PlanStore, RoutedShard, ShardList};
 
 #[cfg(test)]
 mod matrix_tests;

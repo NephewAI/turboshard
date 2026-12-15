@@ -6,7 +6,7 @@ use std::ffi::OsString;
 
 mod setup;
 
-pub(crate) use self::setup::RunSetup;
+pub(crate) use self::setup::{RunSetup, has_remote_store};
 
 /// # Turbo Settings
 ///

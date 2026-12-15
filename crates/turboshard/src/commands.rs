@@ -8,7 +8,7 @@ mod github_client;
 mod inputs;
 mod plan;
 mod run;
-mod stored;
+pub(crate) mod stored;
 
 use bolero_generator::TypeGenerator;
 use eyre::{WrapErr as _, eyre};
