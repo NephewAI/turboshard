@@ -271,6 +271,7 @@ fn a_hook_provides_the_token_that_a_fleets_probe_waits_for() {
     let pools = outcome.file["pools"].as_array().expect("pools");
     let pool = pools.iter().find(|pool| pool["name"] == "f0");
     assert_eq!(pool.map(|pool| pool["free"].as_u64()), Some(Some(2)));
+    assert!(outcome.phases.contains("token from hook queue.token"));
 }
 
 #[test]

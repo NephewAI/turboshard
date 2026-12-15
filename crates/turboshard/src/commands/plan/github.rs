@@ -5,6 +5,7 @@ mod cache_lookups;
 mod deferred_plan;
 mod event_file;
 mod fixed_fleets;
+mod fleet_identity;
 mod fleet_survey;
 mod hub;
 mod recent_plan_lookup;

@@ -91,6 +91,54 @@ fn a_fleet_loses_a_free_runner_to_each_job_other_runs_have_queued_for_it(
     assert_eq!(pool.map(|pool| pool["free"].as_u64()), Some(Some(free)));
 }
 
+#[rstest]
+#[case::idle_runners(
+    "idle", THREE_FREE, Fleet::group(Run, 1), Queue::Jobs(&[])
+)]
+#[case::all_busy(
+    "busy", Reply::Runners(&[BUSY, BUSY]), Fleet::repository(Run, 0),
+    Queue::Jobs(&[])
+)]
+#[case::queued_jobs_eat_the_count(
+    "queued", THREE_FREE, Fleet::group(Run, 0), Queue::Jobs(&["x", "x", "y"])
+)]
+#[case::a_refused_list(
+    "refused", THREE_FREE, Fleet::group(Own(Reply::Refused), 0),
+    Queue::Jobs(&[])
+)]
+#[case::an_empty_list(
+    "empty", Reply::Runners(&[]), Fleet::repository(Run, 0), Queue::Jobs(&[])
+)]
+#[case::an_unreadable_queue(
+    "no-queue",
+    THREE_FREE,
+    Fleet::group(Own(THREE_FREE), 0),
+    Queue::Refused
+)]
+fn each_fleet_logs_what_its_free_count_came_from(
+    #[case] name: &str,
+    #[case] run: Reply,
+    #[case] fleet: Fleet,
+    #[case] queue: Queue,
+) {
+    let case = PlanCase::open(&SINGLE);
+    let setup = case.serve_queued_fleets(&run, &[fleet], &queue);
+    let phases = case.plan(&setup).phases;
+    let lines: Vec<_> = phases
+        .lines()
+        .filter(|line| line.contains("fleet "))
+        .collect();
+    insta::assert_snapshot!(name, lines.join("\n"));
+}
+
+#[test]
+fn the_planned_shards_of_each_pool_are_logged_in_one_line() {
+    let case = PlanCase::open(&SINGLE);
+    let phases = case.plan(&PlanSetup::for_run(5003)).phases;
+    let line = phases.lines().find(|line| line.contains("shards: "));
+    assert_eq!(line, Some(" INFO shards: box 1"));
+}
+
 fn open_full_fleet(on_full: &str) -> PlanCase {
     let case = PlanCase::open(&SINGLE);
     case.write(

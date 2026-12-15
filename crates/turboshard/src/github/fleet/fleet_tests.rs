@@ -96,6 +96,21 @@ async fn a_fleet_that_fails_counts_none_free(#[case] source: Source) {
     assert_eq!(answers.remove(&0), Some(ProbeResult::Unavailable));
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn a_fleet_whose_group_does_not_exist_counts_none_free() {
+    let case = MockGithub::open_case();
+    let groups = case.org_path(GROUPS);
+    case.serve_to(&groups, mock_github::TOKEN, mock_github::RUNNER_GROUPS)
+        .await;
+    let fleet = RunnerFleet {
+        probe: FleetSource::RunnerGroup("Missing".to_owned()),
+        token: None,
+    };
+    let github = case.github_client(mock_github::TOKEN);
+    let mut answers = github.probe_fleets([(0, fleet)]).await;
+    assert_eq!(answers.remove(&0), Some(ProbeResult::Unavailable));
+}
+
 #[rstest]
 #[case::the_run_token_alone(&[(GROUP, None), (GROUP, None), (GROUP, None)], 0)]
 #[case::beside_pool_tokens(

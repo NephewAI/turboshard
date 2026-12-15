@@ -1,0 +1,7 @@
+---
+source: crates/turboshard/src/commands/plan/plan_tests/fleets.rs
+expression: "lines.join(\"\\n\")"
+---
+ WARN couldn't read the queued jobs, so no fleet has a free runner error=the GitHub call failed; check the token and its permissions
+::warning::couldn't read the queued jobs, so no fleet has a free runner
+ INFO fleet f0: no runner list, reserve 0 → 0 free (token from env POOL_TOKEN_0)

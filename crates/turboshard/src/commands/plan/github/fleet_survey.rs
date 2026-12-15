@@ -10,12 +10,36 @@ use turboshard_config::FleetProbe;
 use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
 use turboshard_plan::{ProbeResult, QueuedJob, RunId};
 
+use super::fleet_identity::{FleetId, TokenSource};
 use super::hub::WorkflowHub;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::github::fleet::RunnerFleet;
+use crate::logging::PHASE_TARGET;
 
 /// How far back the unfinished runs whose queued jobs count were created.
 const QUEUE_WINDOW: SignedDuration = SignedDuration::from_mins(15);
+
+/// What one fleet's probe answered and where its token came from.
+struct FleetAnswer {
+    /// The runners the probe listed, or that the probe failed.
+    result: ProbeResult,
+    /// Where the probe's token came from.
+    token: TokenSource,
+}
+
+impl FleetAnswer {
+    /// Logs one info line with the inputs of the fleet's free count, at every
+    /// log level.
+    fn log_count(&self, free: &FreeFleet) {
+        tracing::info!(
+            target: PHASE_TARGET,
+            "fleet {}: {} ({})",
+            free.pool,
+            free.census,
+            self.token
+        );
+    }
+}
 
 /// # Fleet Survey
 ///
@@ -24,9 +48,8 @@ const QUEUE_WINDOW: SignedDuration = SignedDuration::from_mins(15);
 /// fleet counts as full.
 #[derive(Default)]
 pub(super) struct FleetSurvey {
-    /// The probe result of each fleet's pool. It is empty when the queue is
-    /// unknown.
-    answers: BTreeMap<PoolName, ProbeResult>,
+    /// What each fleet's probe answered. It is empty without a GitHub hub.
+    answers: BTreeMap<PoolName, FleetAnswer>,
     /// The jobs that other unfinished runs have queued, or `None` when they
     /// cannot be known.
     queued: Option<Vec<QueuedJob>>,
@@ -35,7 +58,7 @@ pub(super) struct FleetSurvey {
 impl FleetSurvey {
     /// Probes every fleet and reads the queued jobs at the same time.
     pub(super) async fn ask_github(
-        fleets: impl Future<Output = Vec<(PoolName, RunnerFleet)>> + Send,
+        fleets: impl Future<Output = Vec<(FleetId, RunnerFleet)>> + Send,
         probes: &[FleetProbe<'_>],
         run: RunId,
         hub: &WorkflowHub,
@@ -50,7 +73,13 @@ impl FleetSurvey {
         let (answers, queued) =
             join(probing, read_queued_jobs(hub, run, probes)).await;
         Self {
-            answers: answers.into_iter().filter(|_| queued.is_some()).collect(),
+            answers: answers
+                .into_iter()
+                .map(|(fleet, result)| {
+                    let token = fleet.token;
+                    (fleet.pool, FleetAnswer { result, token })
+                })
+                .collect(),
             queued,
         }
     }
@@ -61,6 +90,7 @@ impl FleetSurvey {
         probes: &[FleetProbe<'_>],
     ) -> BTreeMap<PoolName, FreeRunners> {
         let jobs = self.queued.as_deref().unwrap_or_default();
+        let unavailable = ProbeResult::Unavailable;
         probes
             .iter()
             .map(|each| {
@@ -68,10 +98,12 @@ impl FleetSurvey {
                     jobs,
                     labels: &each.capacity.queue_labels(),
                 };
-                let result = self
-                    .answers
-                    .remove(each.pool)
-                    .unwrap_or(ProbeResult::Unavailable);
+                let answer = self.answers.remove(each.pool);
+                let result = answer
+                    .as_ref()
+                    .map(|answer| &answer.result)
+                    .filter(|_| self.queued.is_some())
+                    .unwrap_or(&unavailable);
                 let free = FreeFleet::count_free(
                     each.pool,
                     result,
@@ -79,6 +111,9 @@ impl FleetSurvey {
                     each.capacity.reserve,
                     queue,
                 );
+                if let Some(answer) = &answer {
+                    answer.log_count(&free);
+                }
                 (free.pool, free.runners)
             })
             .collect()

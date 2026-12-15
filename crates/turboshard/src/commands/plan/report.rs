@@ -7,6 +7,8 @@ mod step_summary;
 use std::io::Write;
 
 use super::phase_timer::PhaseTimer;
+use crate::logging::PHASE_TARGET;
+use itertools::Itertools as _;
 use turboshard_plan::{RunId, ShardPlan};
 
 use turboshard_setups::protocol::RunnerProtocol;
@@ -33,6 +35,13 @@ impl PlanReport<'_> {
             .notes
             .iter()
             .for_each(|note| tracing::warn!("{note}"));
+        let pools = self
+            .plan
+            .pools
+            .iter()
+            .map(|pool| format!("{} {}", pool.name, pool.shards.0))
+            .join(", ");
+        tracing::info!(target: PHASE_TARGET, "shards: {pools}");
         PhaseTimer::time_work("wrote the outputs", || {
             self.set_protocol_outputs(protocol)?;
             protocol.append_summary(&self.render_step_summary())?;

@@ -1,6 +1,10 @@
 //! Free-runner counts for a fixed fleet, computed from the answer of a GitHub
 //! runner probe.
 
+mod census;
+
+pub use census::FleetCensus;
+
 use bolero_generator::{TypeGenerator, produce};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
@@ -141,6 +145,9 @@ pub struct FreeFleet {
     /// The idle, online runners that carry every label, less the reserve and
     /// the jobs other runs have queued for the fleet.
     pub runners: FreeRunners,
+    /// The runners, queued jobs and reserve that the count came from.
+    #[serde(skip)]
+    pub census: FleetCensus,
 }
 
 impl FreeFleet {
@@ -160,34 +167,22 @@ impl FreeFleet {
     /// let probe = ProbeResult::Unavailable;
     /// let queue = FleetQueue { jobs: &[], labels: &[] };
     /// let reserve = RunnerReserve(1);
-    /// let free = FreeFleet::count_free(&trx, probe, &[], reserve, queue);
+    /// let free = FreeFleet::count_free(&trx, &probe, &[], reserve, queue);
     /// assert_eq!(free.runners, FreeRunners(0));
     /// ```
     #[must_use]
     pub fn count_free(
         pool: &PoolName,
-        probed: ProbeResult,
+        probed: &ProbeResult,
         labels: &[Label],
         reserve: RunnerReserve,
         queue: FleetQueue<'_>,
     ) -> Self {
-        let idle = match probed {
-            ProbeResult::Runners(runners) => runners
-                .iter()
-                .filter(|runner| runner.presence == RunnerConnection::Online)
-                .filter(|runner| runner.activity == RunnerJobState::Idle)
-                .filter(|runner| {
-                    labels.iter().all(|label| runner.labels.contains(label))
-                })
-                .count(),
-            ProbeResult::Unavailable => 0,
-        };
-        let free = idle
-            .saturating_sub(usize::from(reserve.0))
-            .saturating_sub(queue.count_waiting());
+        let census = FleetCensus::count(probed, labels, reserve, queue);
         Self {
             pool: pool.clone(),
-            runners: FreeRunners(u16::try_from(free).unwrap_or(u16::MAX)),
+            runners: census.free,
+            census,
         }
     }
 }

@@ -28,7 +28,7 @@ fn free_runners_are_idle_online_runners_with_every_label_less_the_reserve() {
             };
             let pool = PoolName::from("a");
             let free =
-                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+                FreeFleet::count_free(&pool, &probed, labels, *reserve, queue);
             let want = count_idle(runners, labels)
                 .saturating_sub(usize::from(reserve.0));
             assert_eq!(usize::from(free.runners.0), want);
@@ -48,7 +48,7 @@ fn each_queued_job_with_every_queue_label_takes_one_free_runner_away() {
             let pool = PoolName::from("a");
             let reserve = RunnerReserve(0);
             let free =
-                FreeFleet::count_free(&pool, probed, &[], reserve, queue);
+                FreeFleet::count_free(&pool, &probed, &[], reserve, queue);
             let waiting = jobs
                 .iter()
                 .filter(|job| {
@@ -75,7 +75,30 @@ fn an_unavailable_probe_is_none_free() {
             let pool = PoolName::from("a");
             let probed = ProbeResult::Unavailable;
             let free =
-                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+                FreeFleet::count_free(&pool, &probed, labels, *reserve, queue);
             assert_eq!(free.runners, FreeRunners(0));
+        });
+}
+
+#[test]
+fn the_census_splits_online_runners_and_ends_with_the_free_count() {
+    check!()
+        .with_type::<(ProbeResult, Vec<Label>, RunnerReserve)>()
+        .for_each(|(probed, labels, reserve)| {
+            let queue = FleetQueue {
+                jobs: &[],
+                labels: &[],
+            };
+            let pool = PoolName::from("a");
+            let free =
+                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+            let census = &free.census;
+            assert_eq!(census.online, census.busy.saturating_add(census.idle));
+            let text = census.to_string();
+            assert!(text.ends_with(&format!("{} free", free.runners.0)));
+            let empty = *probed == ProbeResult::Runners(Vec::new());
+            assert_eq!(text.contains("check the token's scope"), empty);
+            let unavailable = *probed == ProbeResult::Unavailable;
+            assert_eq!(text.starts_with("no runner list"), unavailable);
         });
 }

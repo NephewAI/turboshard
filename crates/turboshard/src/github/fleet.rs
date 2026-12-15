@@ -5,6 +5,7 @@ use futures::TryFutureExt;
 use futures::future::{join_all, ready};
 use secrecy::{ExposeSecret as _, SecretString};
 use std::collections::BTreeMap;
+use std::fmt::Display;
 use turboshard_plan::ProbeResult;
 
 use super::{GitHubClient, GitHubError};
@@ -40,7 +41,7 @@ impl GitHubClient {
     /// Lists the runners of every fleet concurrently and waits for every
     /// answer. A fleet whose probe fails reports a failure result instead of
     /// failing the whole call.
-    pub async fn probe_fleets<K: Ord + Send>(
+    pub async fn probe_fleets<K: Ord + Send + Display>(
         &self,
         fleets: impl IntoIterator<Item = (K, RunnerFleet)>,
     ) -> BTreeMap<K, ProbeResult> {
@@ -54,7 +55,8 @@ impl GitHubClient {
         );
         let probes =
             signed.into_iter().map(|(key, fleet, github)| async move {
-                (key, Self::probe_fleet(github, &fleet).await)
+                let probed = Self::probe_fleet(&key, github, &fleet).await;
+                (key, probed)
             });
         join_all(probes).await.into_iter().collect()
     }
@@ -88,9 +90,10 @@ impl GitHubClient {
         )
     }
 
-    /// Lists one fleet's runners. A failure is logged and counts as no free
-    /// runners.
+    /// Lists one fleet's runners. A failure is logged with the fleet's name and
+    /// the HTTP status, and counts as no free runners.
     async fn probe_fleet(
+        key: &impl Display,
         github: Result<Self, GitHubError>,
         fleet: &RunnerFleet,
     ) -> ProbeResult {
@@ -104,7 +107,14 @@ impl GitHubClient {
         });
         asked.await.map_or_else(
             |error| {
-                tracing::warn!(%error, "a fleet probe failed, none free");
+                let status = error.status_code().map_or_else(
+                    || "no HTTP status".to_owned(),
+                    |status| format!("HTTP {status}"),
+                );
+                tracing::warn!(
+                    %error,
+                    "fleet {key}: the probe failed ({status}), none free"
+                );
                 ProbeResult::Unavailable
             },
             ProbeResult::Runners,

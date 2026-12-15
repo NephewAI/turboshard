@@ -74,7 +74,11 @@ impl Reply {
             Self::Runners(runners) => {
                 (200, runners_json(runners), Duration::ZERO)
             }
-            Self::Refused => (403, String::new(), Duration::ZERO),
+            Self::Refused => (
+                403,
+                json!({"message": "Forbidden"}).to_string(),
+                Duration::ZERO,
+            ),
             Self::Slow(runners) => {
                 (200, runners_json(runners), Duration::from_millis(1500))
             }
