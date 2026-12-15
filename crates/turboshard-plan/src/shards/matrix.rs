@@ -102,8 +102,7 @@ pub struct MatrixTask {
     /// likely to fail and cheap to run. A matrix without the key says regular.
     #[serde(default)]
     pub promotion: TaskPromotion,
-    /// The plan's hash for the task. It is `None` when the task has no hash or
-    /// the matrix is too large.
+    /// The plan's hash for the task. It is `None` when the task has no hash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
     /// Overlay environment variables for this task only. Empty means that no
@@ -114,8 +113,8 @@ pub struct MatrixTask {
 
 /// # Matrix Entry
 ///
-/// One shard as a matrix job reads it: its name, its runner, its capabilities,
-/// its environment and its tasks.
+/// One shard as the stored plan holds it and `run` reads it: its name, its
+/// runner, its capabilities, its environment and its tasks.
 #[serde_as]
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MatrixEntry {
@@ -153,7 +152,8 @@ pub struct MatrixEntry {
     pub env: BTreeMap<EnvVar, Rendered>,
     /// The sparse-checkout patterns for the shard's job, one per line, as the
     /// `sparse-checkout` input of `actions/checkout` takes them in non-cone
-    /// mode. Empty means a full checkout, and a matrix without the key says so.
+    /// mode. Empty means a full checkout. `checkout-set` reads it from the
+    /// stored plan.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sparse: String,
     /// The shard's tasks in start order: the promoted ones, then the rest,
@@ -163,32 +163,12 @@ pub struct MatrixEntry {
 
 /// # Group Matrices
 ///
-/// One matrix, which is a list of entries, for each job group.
-pub type GroupMatrices = IndexMap<JobGroup, Vec<MatrixEntry>>;
+/// One matrix, which is a list of routed shards, for each job group.
+pub type GroupMatrices = IndexMap<JobGroup, Vec<RoutedShard>>;
 
-impl MatrixEntry {
-    /// # Matrix Entry Without Hashes
-    ///
-    /// Returns the entry with the plan's task hashes removed.
-    #[must_use]
-    pub fn without_hashes(&self) -> Self {
-        let mut entry = self.clone();
-        entry.tasks.iter_mut().for_each(|task| task.hash = None);
-        entry
-    }
+mod routed;
 
-    /// # Matrix Entry With A Full Checkout
-    ///
-    /// Returns the entry with its sparse-checkout patterns removed, so its job
-    /// checks out the whole repository.
-    #[must_use]
-    pub fn without_sparse(&self) -> Self {
-        Self {
-            sparse: String::new(),
-            ..self.clone()
-        }
-    }
-}
+pub use routed::{RoutedShard, ShardList};
 
 #[cfg(test)]
 mod matrix_tests;

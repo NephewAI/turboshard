@@ -51,18 +51,83 @@ impl WorkspaceLayout {
         seen
     }
 
-    /// Returns the pattern for a package's directory, or `None` when the
-    /// package is unknown or is the root, whose directory is the whole
-    /// repository.
-    pub(super) fn build_dir_pattern(
-        &self,
-        package: &PackageName,
-    ) -> Option<String> {
-        let dir = self.dirs.get(package).filter(|dir| !dir.is_empty())?;
-        let escaped = dir.chars().flat_map(|each| {
-            let marked = matches!(each, '\\' | '*' | '?' | '[');
-            marked.then_some('\\').into_iter().chain([each])
-        });
-        Some(format!("/{}/", escaped.collect::<String>()))
+    /// Counts the packages that have a directory other than the root.
+    pub(super) fn count_placed(&self) -> usize {
+        self.dirs.values().filter(|dir| !dir.is_empty()).count()
     }
+
+    /// Lists the directory patterns of the packages, in order and without
+    /// repeats, or `None` when a package is unknown or is the root, whose
+    /// directory is the whole repository. A parent directory whose every
+    /// package directory is in the set, and that holds at least two, stands in
+    /// for them, and so on up.
+    pub(super) fn list_dir_patterns(
+        &self,
+        packages: &BTreeSet<&PackageName>,
+    ) -> Option<Vec<String>> {
+        let placed: Option<BTreeSet<&str>> = packages
+            .iter()
+            .map(|package| {
+                let dir = self.dirs.get(*package)?;
+                (!dir.is_empty()).then_some(dir.as_str())
+            })
+            .collect();
+        placed.map(|chosen| {
+            let parents = self.list_full_parents(&chosen);
+            let kept = chosen.iter().filter(|dir| {
+                !parents.iter().any(|parent| is_inside(dir, parent))
+            });
+            let own = kept.map(|dir| (*dir).to_owned());
+            let all: BTreeSet<String> = own
+                .chain(parents.iter().map(|parent| (*parent).to_owned()))
+                .collect();
+            all.iter().map(|dir| escape_dir_pattern(dir)).collect()
+        })
+    }
+
+    /// Lists the outermost parent directories of the chosen ones whose every
+    /// package directory is chosen, when they hold at least two.
+    fn list_full_parents<'a>(
+        &self,
+        chosen: &BTreeSet<&'a str>,
+    ) -> BTreeSet<&'a str> {
+        let full: BTreeSet<&str> = chosen
+            .iter()
+            .flat_map(|dir| dir.match_indices('/').map(|(at, _)| dir.get(..at)))
+            .flatten()
+            .filter(|parent| {
+                let under: Vec<&String> = self
+                    .dirs
+                    .values()
+                    .filter(|dir| is_inside(dir, parent))
+                    .collect();
+                under.len() > 1
+                    && under.iter().all(|dir| chosen.contains(dir.as_str()))
+            })
+            .collect();
+        full.iter()
+            .filter(|parent| {
+                !full
+                    .iter()
+                    .any(|outer| outer != *parent && is_inside(parent, outer))
+            })
+            .copied()
+            .collect()
+    }
+}
+
+/// Returns whether a directory is the other one or is inside it.
+fn is_inside(dir: &str, parent: &str) -> bool {
+    dir.strip_prefix(parent)
+        .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Returns the pattern for a directory, with the characters that `.gitignore`
+/// reads as wildcards made plain.
+fn escape_dir_pattern(dir: &str) -> String {
+    let escaped = dir.chars().flat_map(|each| {
+        let marked = matches!(each, '\\' | '*' | '?' | '[');
+        marked.then_some('\\').into_iter().chain([each])
+    });
+    format!("/{}/", escaped.collect::<String>())
 }

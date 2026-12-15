@@ -133,6 +133,7 @@ weights {
     "/.node-version"
     "/tsconfig.base.json"
   }
+  `max-share` = 50 // a shard that reaches more than half the packages checks out everything
   extra { // for tasks that read files they do not declare
     tasks {
       ["check:migration-fork"] { "/migrations/" }

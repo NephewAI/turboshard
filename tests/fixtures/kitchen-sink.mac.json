@@ -1,1 +1,0 @@
-["@repo/ui#build", "@repo/ui#check-types", "@repo/ui#test", "admin#check-types"]

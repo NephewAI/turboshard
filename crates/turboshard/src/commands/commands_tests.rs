@@ -37,7 +37,8 @@ fn build_environment(
 #[case::run("run", CommandName::Run)]
 #[case::gate("gate", CommandName::Gate)]
 #[case::install("\tinstall\n", CommandName::Install)]
-fn the_command_input_names_one_of_four_commands(
+#[case::checkout_set("checkout-set", CommandName::CheckoutSet)]
+fn the_command_input_names_one_of_five_commands(
     #[case] text: &str,
     #[case] expected: CommandName,
 ) {
@@ -61,11 +62,27 @@ fn any_other_command_text_is_an_input_error(
     assert!(error.to_string().starts_with(message), "{error}");
 }
 
+#[test]
+fn checkout_set_reads_its_shard_and_fails_without_a_cache() {
+    let shard = r#"{"name":"n","group":"g","index":1,"pool":"p",
+        "runs-on":"x","needs":{},"has":{},"plan-attempt":1}"#;
+    let pairs = [("INPUT_COMMAND", "checkout-set"), ("INPUT_SHARD", shard)]
+        .map(|(name, value)| (name.to_owned(), value.to_owned()));
+    let environment =
+        ProcessEnvironment::from_pairs(hosted_step_variables(pairs))
+            .expect("the step variables are complete");
+    let chosen = ChosenCommand::try_from(&environment).expect("a command");
+    assert!(matches!(chosen, ChosenCommand::CheckoutSet(_)));
+    let ran = run_case_on_runtime(chosen.run_command(&environment));
+    assert!(ran.expect("the runtime runs").is_err());
+}
+
 #[rstest]
 #[case::plan("plan", true)]
 #[case::gate("gate", true)]
 #[case::install("install", true)]
 #[case::run_needs_a_shard("run", false)]
+#[case::checkout_set_needs_a_shard("checkout-set", false)]
 fn a_named_command_is_read_and_fails_without_its_files(
     #[case] text: &str,
     #[case] is_read: bool,

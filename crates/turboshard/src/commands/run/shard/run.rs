@@ -18,6 +18,8 @@ use turboshard_setups::{SetupContexts, SetupPlan};
 pub(in crate::commands) struct ShardRun<'a> {
     /// The inputs of the `run` command.
     pub(super) inputs: &'a RunInputs,
+    /// The shard's entry, read from the stored plan.
+    entry: MatrixEntry,
     /// The captured environment of the run.
     pub(super) environment: &'a ProcessEnvironment,
     /// The checkout and the scratch directory.
@@ -36,13 +38,25 @@ pub(in crate::commands) struct ShardRun<'a> {
 }
 
 impl<'a> ShardRun<'a> {
-    /// Reads the config and checks every setup, using the default config path
-    /// when the input is unset.
-    pub(in crate::commands) fn new(
+    /// Reads the shard's entry from the stored plan, then builds the run.
+    pub(in crate::commands) async fn read_shard(
         inputs: &'a RunInputs,
         environment: &'a ProcessEnvironment,
     ) -> eyre::Result<Self> {
         let workspace = CheckoutWorkspace::try_from(environment)?;
+        let temp = workspace.temp.clone();
+        let entry = environment.read_shard_entry(&inputs.shard.0, temp).await?;
+        Self::new(inputs, entry, workspace, environment)
+    }
+
+    /// Reads the config and checks every setup, using the default config path
+    /// when the input is unset.
+    pub(in crate::commands) fn new(
+        inputs: &'a RunInputs,
+        entry: MatrixEntry,
+        workspace: CheckoutWorkspace,
+        environment: &'a ProcessEnvironment,
+    ) -> eyre::Result<Self> {
         let root = &workspace.root;
         let name = inputs.config.clone();
         let name = name.unwrap_or_else(PlanInputs::default_config);
@@ -52,6 +66,7 @@ impl<'a> ShardRun<'a> {
             .map_err(|error| environment.draw_located(&error))?;
         Ok(Self {
             inputs,
+            entry,
             environment,
             cancellation: FailureCancellation::new(environment, Instant::now()),
             workspace,
@@ -61,9 +76,9 @@ impl<'a> ShardRun<'a> {
         })
     }
 
-    /// Gives the shard's matrix entry from the `shard` input.
+    /// Gives the shard's matrix entry from the stored plan.
     pub(super) const fn shard_entry(&self) -> &MatrixEntry {
-        &self.inputs.shard.0
+        &self.entry
     }
 
     /// Lists the setup capabilities that the matrix entry turns on.

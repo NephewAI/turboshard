@@ -6,7 +6,8 @@ use bolero::check;
 
 use super::*;
 use crate::runners::capabilities::CapabilityKind;
-use crate::shards::plan::MatrixBytes;
+use crate::shards::context::RunAttempt;
+use crate::shards::matrix::{GroupMatrices, MatrixEntry};
 
 #[test]
 fn a_plannable_request_plans_and_its_plan_lists_hashes_pools_and_runners() {
@@ -86,21 +87,23 @@ fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {
             let Ok(old) = req.plan_shards() else { return };
             let (next, _) = req.with_deferral(&old, picks);
             let Ok(plan) = next.plan_shards() else { return };
-            let (Ok(matrices), Ok(left)) =
-                (plan.bounded_matrices(), plan.left_matrices())
+            let (attempt, none) = (RunAttempt(1), OutputBytes(0));
+            let routed = plan.route_outputs(attempt, LeftOutput::Written, none);
+            let Ok(RoutedOutputs {
+                matrices,
+                left: Some(left),
+            }) = routed
             else {
                 return;
             };
-            assert_eq!(matrices.len(), plan.groups.len());
-            assert_eq!(left.len(), plan.groups.len());
+            let groups = plan.groups.len();
+            assert_eq!((matrices.len(), left.len()), (groups, groups));
             plan.groups.keys().for_each(|group| {
                 let named = JobGroup(format!("left-{group}"));
                 let rescue =
                     plan.left.iter().filter(|s| s.entry.group == *group);
-                assert_eq!(
-                    matrices.get(group).map(Vec::len),
-                    Some(plan.group_shards(group).len())
-                );
+                let own = plan.group_shards(group).len();
+                assert_eq!(matrices.get(group).map(Vec::len), Some(own));
                 assert_eq!(
                     left.get(&named).map(Vec::len),
                     Some(rescue.count())
@@ -110,37 +113,98 @@ fn every_group_gets_a_matrix_of_its_shards_and_the_left_ones_of_the_rescue() {
     );
 }
 
+/// Returns the size of the outputs the way the planner counts it.
+fn measure_routed(routed: &RoutedOutputs) -> OutputBytes {
+    let size = |(name, matrices): (&str, &GroupMatrices)| {
+        let json = serde_json::to_string(matrices).unwrap();
+        OutputBytes::from_output(name, &json)
+    };
+    let left = routed.left.iter().map(|left| ("left", left));
+    let all = [("matrices", &routed.matrices)].into_iter().chain(left);
+    all.map(size).sum()
+}
+
 #[test]
-fn a_matrix_keeps_its_hashes_up_to_exactly_its_limit() {
+fn the_outputs_fit_exactly_up_to_their_budget() {
     check!()
-        .with_type::<(PlanRequest, Vec<CacheState>)>()
-        .for_each(|(request, answers)| {
-            let request = request.with_cache_answers(answers).into_plannable();
+        .with_type::<(PlanRequest, u16)>()
+        .for_each(|(request, others)| {
+            let request = request.clone().into_plannable();
             let Ok(plan) = request.plan_shards() else {
                 return;
             };
-            let sized = plan.groups.keys().filter_map(|group| {
-                let own = plan.group_shards(group);
-                let entries: Vec<&MatrixEntry> =
-                    own.iter().map(|shard| &shard.entry).collect();
-                let size = serde_json::to_vec(&entries).ok()?.len();
-                Some((group, own, size))
-            });
-            sized.for_each(|(group, own, size)| {
-                let hashed = ShardPlan::lists_hashes(&own);
-                let kept = |limit: usize| {
-                    let matrices = plan.fit_within(MatrixBytes(limit));
-                    let entries =
-                        matrices.ok().and_then(|m| m.get(group).cloned());
-                    let entries = entries.into_iter().flatten();
-                    let mut tasks = entries.flat_map(|e| e.tasks);
-                    tasks.any(|task| task.hash.is_some())
-                };
-                assert_eq!(kept(size), hashed);
-                assert_eq!(kept(size.saturating_add(1)), hashed);
-                assert!(!kept(size.saturating_sub(1)) || size == 0);
-            });
+            let attempt = RunAttempt(1);
+            let others = OutputBytes(usize::from(*others));
+            let wide = OutputBytes(usize::MAX);
+            let routed = plan
+                .check_outputs(attempt, LeftOutput::Written, others, wide)
+                .unwrap();
+            let size: OutputBytes =
+                [measure_routed(&routed), others].into_iter().sum();
+            let under = OutputBytes(size.0.saturating_sub(1));
+            let at = |budget: OutputBytes| {
+                plan.check_outputs(attempt, LeftOutput::Written, others, budget)
+            };
+            assert_eq!(at(size).as_ref(), Ok(&routed));
+            let limit = under;
+            assert_eq!(at(under), Err(OutputsError::TooLarge { size, limit }));
         });
+}
+
+#[test]
+fn a_routed_shard_ignores_the_tasks_and_what_they_carry() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let request = request.clone().into_plannable();
+        let Ok(plan) = request.plan_shards() else {
+            return;
+        };
+        let mut bare = plan.clone();
+        let entries = bare.shards.iter_mut().chain(bare.left.iter_mut());
+        entries.for_each(|shard| {
+            shard.entry.tasks.clear();
+            shard.entry.env.clear();
+            shard.entry.sparse.clear();
+        });
+        let route = |plan: &ShardPlan| {
+            let (attempt, none) = (RunAttempt(3), OutputBytes(0));
+            plan.route_outputs(attempt, LeftOutput::Written, none)
+        };
+        assert_eq!(route(&plan), route(&bare));
+    });
+}
+
+#[test]
+fn every_routed_shard_stands_for_exactly_one_entry_of_the_plan() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let request = request.clone().into_plannable();
+        let Ok(plan) = request.plan_shards() else {
+            return;
+        };
+        let attempt = RunAttempt(2);
+        let routed = plan
+            .route_outputs(attempt, LeftOutput::Written, OutputBytes(0))
+            .unwrap();
+        let lists = [
+            (Some(&routed.matrices), &plan.shards),
+            (routed.left.as_ref(), &plan.left),
+        ];
+        for (matrices, shards) in lists {
+            let given = matrices.into_iter().flat_map(|m| m.values().flatten());
+            let given: Vec<&RoutedShard> = given.collect();
+            assert_eq!(given.len(), shards.len());
+            for shard in given {
+                let found: Vec<&MatrixEntry> = shards
+                    .iter()
+                    .map(|each| &each.entry)
+                    .filter(|entry| shard.is_routing(entry))
+                    .collect();
+                assert_eq!(found.len(), 1);
+                let group = shard.group.clone();
+                let again = found[0].route(group, shard.list, attempt);
+                assert_eq!(&again, shard);
+            }
+        }
+    });
 }
 
 #[test]
@@ -161,7 +225,12 @@ fn every_group_gets_one_matrix_under_256_entries_numbered_from_one() {
         let Some((request, plan)) = request.solve_repaired() else {
             return;
         };
-        let Ok(matrices) = plan.bounded_matrices() else {
+        let routed = plan.route_outputs(
+            RunAttempt(1),
+            LeftOutput::Omitted,
+            OutputBytes(0),
+        );
+        let Ok(RoutedOutputs { matrices, .. }) = routed else {
             return;
         };
         let groups: Vec<&JobGroup> =

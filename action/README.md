@@ -1,13 +1,14 @@
 # turboshard
 
-Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags (from turbo.json) and live runner capacity. One action, four commands, chosen by the `command` input.
+Shards Turborepo tasks across GitHub Actions runners by cache misses, task tags (from turbo.json) and live runner capacity. One action, five commands, chosen by the `command` input.
 
-| Command   | Runs in      | Does                                                                                                                           |
-| --------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `plan`    | The plan job | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                                       |
-| `run`     | Each shard   | Runs the shard's setups and tasks in one in-process turbo run, longest remaining chain first, and stores failures for the gate |
-| `gate`    | The gate job | Gives the required check its verdict from every job's result                                                                   |
-| `install` | Any job      | Puts the binary on `PATH` and outputs its path as `bin`                                                                        |
+| Command        | Runs in                         | Does                                                                                                                                                         |
+| -------------- | ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `plan`         | The plan job                    | Hashes the graph, asks the remote cache, probes capacity, plans, and writes the matrices                                                                     |
+| `run`          | Each shard                      | Reads its tasks from the stored plan, runs its setups and tasks in one in-process turbo run, longest remaining chain first, and stores failures for the gate |
+| `checkout-set` | Each shard, before the checkout | Reads the shard's sparse-checkout set from the stored plan and outputs it as `sparse`                                                                        |
+| `gate`         | The gate job                    | Gives the required check its verdict from every job's result                                                                                                 |
+| `install`      | Any job                         | Puts the binary on `PATH` and outputs its path as `bin`                                                                                                      |
 
 ## The smallest workflow
 
@@ -67,16 +68,16 @@ jobs:
 | `defer-to` | Run id of an in-flight run whose same tasks this run leaves out             |
 | `explain`  | Task ids whose placement to explain in the log, space-separated             |
 
-| Output     | Holds                                                                                                                          |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `matrices` | One array of shards per job group, as a JSON object                                                                            |
-| `counts`   | Shards per job group, as a JSON object                                                                                         |
-| `empty`    | `true` when nothing needs to run                                                                                               |
-| `tasks`    | The planned task count                                                                                                         |
-| `seconds`  | The planned seconds                                                                                                            |
-| `left`     | With `defer-to`, the matrices to run if the other run fails; each entry lists every task its shard runs, dependencies included |
-| `skipped`  | With a plan hook's `skip`, the reason; the plan holds nothing                                                                  |
-| `deferred` | With a plan hook's `defer`, the reason; the plan holds nothing                                                                 |
+| Output     | Holds                                                                                                                                                                                 |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matrices` | One array of routed shards per job group, as a JSON object: each has the shard's `name`, `group`, `index`, `pool`, `runs-on`, `needs`, `has`, `plan-attempt` and `list`, and no tasks |
+| `counts`   | Shards per job group, as a JSON object                                                                                                                                                |
+| `empty`    | `true` when nothing needs to run                                                                                                                                                      |
+| `tasks`    | The planned task count                                                                                                                                                                |
+| `seconds`  | The planned seconds                                                                                                                                                                   |
+| `left`     | With `defer-to`, the routed shards to run if the other run fails; each runs every task it holds, dependencies included                                                                |
+| `skipped`  | With a plan hook's `skip`, the reason; the plan holds nothing                                                                                                                         |
+| `deferred` | With a plan hook's `defer`, the reason; the plan holds nothing                                                                                                                        |
 
 Keys that a plan hook writes besides its decisions are outputs too; see Plan hooks.
 
@@ -131,25 +132,32 @@ failure-threshold: 600
 
 ## Sparse checkouts
 
-A shard needs only the files its tasks read, and a full checkout of a large repository costs seconds on every shard. With `sparse-checkout` in the config, each matrix entry gets a `sparse` value. Pass it to `actions/checkout` as it is:
+A shard needs only the files its tasks read, and a full checkout of a large repository costs seconds on every shard. With `sparse-checkout` in the config, each shard has a sparse set. The matrix does not carry it: GitHub limits all of a job's outputs together to 1 MiB, so the matrix holds only what starts and routes the job. The set sits in the plan that the plan job stores in the remote cache, and the `checkout-set` command reads it before the checkout:
 
 ```yaml
+- id: set
+  uses: nephewai/turboshard@v1
+  env: { TURBO_TOKEN: "${{ secrets.TURBO_TOKEN }}", TURBO_TEAMID: "${{ vars.TURBO_TEAMID }}" }
+  with: { command: checkout-set, shard: "${{ toJSON(matrix) }}" }
 - uses: actions/checkout@v4
   with:
-    sparse-checkout: ${{ matrix.sparse }}
+    sparse-checkout: ${{ steps.set.outputs.sparse }}
     sparse-checkout-cone-mode: false
 ```
+
+The step needs the cache's `TURBO_*` variables and no repository files. It makes one read from the cache, with no hashing, and sets the `sparse` output. It fails when the cache holds no plan for the run, or the plan has no such shard. `run` reads its tasks from the same plan. The plan job stores the plan before it sets its outputs, so no shard can start before it exists. A shard job that GitHub re-runs reads the plan of the attempt that planned it, which its matrix entry names in `plan-attempt`.
 
 A shard's set holds these patterns, without repeats:
 
 - The `base` patterns, for the files that every task can read, such as `/**/package.json`, `/package.json`, `/**/turbo.json`, the lockfile and `/.github/`. Every shard's `install` needs the manifests of all workspace packages, so keep them here.
-- The directory of each task's package, written `/path/to/package/`, and of every workspace package it depends on. This covers the tasks of the shard and the tasks they wait for, because turbo hashes a task from the files of its dependencies too.
+- The directory of each task's package, written `/path/to/package/`, and of every workspace package it depends on. This covers the tasks of the shard and the tasks they wait for, because turbo hashes a task from the files of its dependencies too. When every package directory under a parent directory is in the set, and there are at least two, the parent's pattern replaces them, as `/packages/`, and the same holds up the tree. That checks out the parent's other files too, but never leaves out a package the shard needs.
 - The files that a task's `inputs` name outside its package, such as `$TURBO_ROOT$/migrations/**`, as a directory pattern up to the first glob.
 - The `extra` patterns of the tasks and packages in the shard, for tasks that read files they do not declare. `extra.tasks` has task names or `package#task` ids as keys, and `extra.packages` has package names.
 
 ```yaml
 sparse-checkout:
   base: [/**/package.json, /package.json, /**/turbo.json, /pnpm-lock.yaml, /.github/]
+  max-share: 50 # percent of the workspace's packages; the default
   extra:
     tasks: { "check:migration-fork": [/migrations/] }
     packages: { "@acme/web": [/fixtures/] }
@@ -157,7 +165,7 @@ pools:
   box: { runs-on: box, checkout: full } # persistent runners keep a full checkout
 ```
 
-A shard with a root-package task, or with a package that turbo did not place, gets an empty `sparse` and checks out everything. A pool with `checkout: full` does the same, and so does every pool when the key is absent. The entry then has no `sparse` key. Keep a full checkout on persistent runners, because a sparse checkout left behind makes the next job start over. When the matrix is over its size limit, entries lose their hashes first and then their `sparse` values.
+A shard with a root-package task, or with a package that turbo did not place, gets an empty `sparse` and checks out everything. So does a shard whose tasks reach more than `max-share` percent of the workspace's packages, from 1 to 100 and 50 by default, because a set that large saves little. A pool with `checkout: full` does the same, and so does every pool when the key is absent. Keep a full checkout on persistent runners, because a sparse checkout left behind makes the next job start over.
 
 A shard's task hashes equal the plan's when the set holds every declared input. A shard whose hash differs fails with a hash mismatch. Add the files that a task reads without declaring them as `extra` patterns.
 
@@ -193,6 +201,8 @@ pools:
 ## Limits
 
 Every input reaches the binary as an environment variable, and Linux caps each at 128 KiB (`MAX_ARG_STRLEN`). A step whose input is larger cannot start. That is why `gate` takes `results` and `plan-result` rather than `toJSON(needs)`, which carries the plan job's `matrices` output and passes 128 KiB on a large repository. `shard: ${{ toJSON(matrix) }}` is one matrix entry and stays small. `command: run` without `shard` fails naming the input.
+
+GitHub also limits all of a job's outputs together to 1 MiB. A matrix entry therefore holds no tasks, hashes, environment or sparse set, so the plan job's outputs grow with the number of shards and never with the number of tasks. Each shard reads the rest from the plan in the remote cache, which `run` and `checkout-set` need the `TURBO_*` variables for. If the outputs ever passed 960 KiB, the plan fails with a message that names their size.
 
 ## Setups
 

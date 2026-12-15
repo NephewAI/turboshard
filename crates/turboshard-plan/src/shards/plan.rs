@@ -2,6 +2,7 @@
 //! `plan.json`.
 
 mod fit;
+mod outputs_error;
 mod planned;
 mod summary;
 
@@ -10,22 +11,19 @@ use std::collections::BTreeMap;
 use indexmap::IndexMap;
 use serde::Serialize;
 
-use crate::error::PlanError;
 use crate::names::{JobGroup, TaskHash};
 use crate::plan_note::PlanNote;
-use crate::shards::matrix::{GroupMatrices, MatrixEntry};
+use crate::shards::context::RunAttempt;
+use crate::shards::matrix::{GroupMatrices, MatrixEntry, ShardList};
 use crate::shards::runner::RunnerShard;
 use crate::shards::unit::ShardUnit;
 use crate::tasks::explanation::TaskExplanation;
 use crate::tasks::input::TaskKey;
 
-use fit::GroupEntries;
+pub use fit::{OutputBytes, RoutedOutputs};
+pub use outputs_error::OutputsError;
 pub use planned::{PlannedTask, ShardRef};
 pub use summary::{GroupSummary, PoolUse, ReportCount, SkippedTasks};
-
-/// The size limit of one group's matrix output, in bytes.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub(crate) struct MatrixBytes(pub usize);
 
 /// # Shard Plan
 ///
@@ -59,49 +57,79 @@ pub struct ShardPlan {
     pub explanations: Vec<TaskExplanation>,
 }
 
-impl MatrixBytes {
-    /// The matrix output limit in bytes: GitHub allows 1 MB per job output, and
-    /// this leaves room for the rest.
-    pub const OUTPUT: Self = Self(900_000);
+/// # Left Output
+///
+/// Whether the plan writes the `left` output, which holds the shards to run if
+/// the run it defers to fails.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum LeftOutput {
+    /// The plan writes `left`.
+    Written,
+    /// The plan writes no `left`.
+    Omitted,
 }
 
 impl ShardPlan {
-    /// # Bounded Matrices
+    /// # Route Outputs
     ///
-    /// Returns one matrix per job group. A group's entries lose their hashes,
-    /// then their sparse patterns, when they exceed the output limit.
-    pub fn bounded_matrices(&self) -> Result<GroupMatrices, PlanError> {
-        self.fit_matrices(&self.shards, MatrixBytes::OUTPUT, JobGroup::clone)
+    /// Returns the `matrices` output, and `left` when it is written, with one
+    /// routed shard per shard of the plan. `attempt` is the run attempt that
+    /// stores the plan, and `others` is the size of every other output of the
+    /// plan job. It fails when all of them together would pass GitHub's limit.
+    pub fn route_outputs(
+        &self,
+        attempt: RunAttempt,
+        left: LeftOutput,
+        others: OutputBytes,
+    ) -> Result<RoutedOutputs, OutputsError> {
+        self.check_outputs(attempt, left, others, OutputBytes::BUDGET)
     }
 
-    /// # Left Matrices
-    ///
-    /// Returns the same matrices for the shards to run if the other run fails.
-    /// Each group is named `left-<group>`.
-    pub fn left_matrices(&self) -> Result<GroupMatrices, PlanError> {
+    /// Routes the outputs and checks their size against `budget`.
+    pub(crate) fn check_outputs(
+        &self,
+        attempt: RunAttempt,
+        left: LeftOutput,
+        others: OutputBytes,
+        budget: OutputBytes,
+    ) -> Result<RoutedOutputs, OutputsError> {
         let name = |group: &JobGroup| JobGroup(format!("left-{group}"));
-        self.fit_matrices(&self.left, MatrixBytes::OUTPUT, name)
+        let own = ShardList::Shards;
+        let routed = RoutedOutputs {
+            matrices: self.route_shards(
+                &self.shards,
+                own,
+                attempt,
+                JobGroup::clone,
+            ),
+            left: (left == LeftOutput::Written).then(|| {
+                self.route_shards(&self.left, ShardList::Left, attempt, name)
+            }),
+        };
+        routed.check_size(others, budget)
     }
 
-    /// Collects each group's entries into a matrix, dropping the hashes, then
-    /// the sparse patterns, of a group that is over the limit.
-    pub(crate) fn fit_matrices(
+    /// Collects each group's routed shards into a matrix; `name` gives the
+    /// matrix of a group its name.
+    fn route_shards(
         &self,
         shards: &[RunnerShard],
-        limit: MatrixBytes,
+        list: ShardList,
+        attempt: RunAttempt,
         name: impl Fn(&JobGroup) -> JobGroup,
-    ) -> Result<GroupMatrices, PlanError> {
+    ) -> GroupMatrices {
         self.groups
             .keys()
             .map(|group| {
-                let entries: Vec<&MatrixEntry> = shards
+                let entries = shards
                     .iter()
                     .map(|shard| &shard.entry)
-                    .filter(|entry| entry.group == *group)
-                    .collect();
-                let own = entries.into_iter().cloned().collect();
-                let fitted = GroupEntries(own).fit_within(limit)?;
-                Ok((name(group), fitted))
+                    .filter(|entry| entry.group == *group);
+                let named = name(group);
+                let route = |entry: &MatrixEntry| {
+                    entry.route(named.clone(), list, attempt)
+                };
+                (name(group), entries.map(route).collect())
             })
             .collect()
     }

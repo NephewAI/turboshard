@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::{SparseCheckout, TaskKey};
+use turboshard_plan::{PackageShare, SparseCheckout, TaskKey};
 use turboshard_turbo::LoadedGraph;
 
 /// The files that turbo and the package managers read in every clone.
@@ -43,6 +43,7 @@ impl PackageSet {
         let base = base.chain(global.iter().cloned());
         let rules = SparseCheckout {
             base: base.filter_map(|text| text.try_into().ok()).collect(),
+            max_share: PackageShare::WHOLE,
             ..SparseCheckout::default()
         };
         let keys = graph.graph.tasks.iter().map(|(key, _)| key);

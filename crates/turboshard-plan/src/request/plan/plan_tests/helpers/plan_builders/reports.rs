@@ -2,13 +2,11 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::error::PlanError;
 use crate::names::{CapName, JobGroup, PoolName};
 use crate::plan_note::PlanNote;
 use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
-use crate::shards::matrix::GroupMatrices;
-use crate::shards::plan::{MatrixBytes, PlannedTask, ShardPlan};
+use crate::shards::plan::{PlannedTask, ShardPlan};
 use crate::shards::runner::RunnerShard;
 use crate::tasks::explanation::{PlanStep, TaskExplanation};
 use crate::tasks::input::TaskKey;
@@ -50,17 +48,6 @@ impl ShardPlan {
         let unit = self.units.get(task.unit.0).into_iter();
         let ids = unit.flat_map(|unit| &unit.tasks);
         ids.filter_map(|id| self.planned_tasks(id)).collect()
-    }
-}
-
-impl ShardPlan {
-    /// Builds one matrix per group and drops the hashes from any matrix over
-    /// the limit.
-    pub(crate) fn fit_within(
-        &self,
-        limit: MatrixBytes,
-    ) -> Result<GroupMatrices, PlanError> {
-        self.fit_matrices(&self.shards, limit, JobGroup::clone)
     }
 }
 
@@ -118,12 +105,6 @@ impl ShardPlan {
             .iter()
             .filter(|shard| shard.entry.group == *group)
             .collect()
-    }
-
-    /// Returns whether a shard's matrix entry lists a hash.
-    pub(crate) fn lists_hashes(shards: &[&RunnerShard]) -> bool {
-        let tasks = shards.iter().flat_map(|shard| shard.entry.tasks.iter());
-        tasks.into_iter().any(|task| task.hash.is_some())
     }
 
     /// Returns the ids of the tasks that the left shards plan.

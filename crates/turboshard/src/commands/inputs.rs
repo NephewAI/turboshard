@@ -7,7 +7,7 @@ use bolero_generator::{TypeGenerator, ValueGenerator as _};
 use serde::Deserialize;
 use serde_json::Value;
 use turboshard_plan::{
-    CacheForce, MatrixEntry, MaxRunners, ProfileName, RunId, SelectRun,
+    CacheForce, MaxRunners, ProfileName, RoutedShard, RunId, SelectRun,
     ShardCount,
 };
 use turboshard_setups::JobContexts;
@@ -98,8 +98,9 @@ pub struct RunInputs {
     /// Whether to bypass the remote cache as the plan did; `None` means false.
     #[serde(default)]
     pub force: Option<CacheForce>,
-    /// The shard's matrix entry, passed as `toJSON(matrix)`.
-    pub shard: JsonInput<MatrixEntry>,
+    /// The shard's routed entry, passed as `toJSON(matrix)`; `run` reads the
+    /// full entry from the stored plan.
+    pub shard: JsonInput<RoutedShard>,
     /// The `needs` context that the setups read, passed as `toJSON(needs)`;
     /// `None` gives them an empty one.
     #[serde(default)]
@@ -108,6 +109,17 @@ pub struct RunInputs {
     /// `None` gives them an empty one.
     #[serde(default)]
     pub vars_context: Option<JsonInput<Value>>,
+}
+
+/// # Checkout Set Command Inputs
+///
+/// The inputs of `command: checkout-set`, which a shard job runs before
+/// `actions/checkout` to learn which files to check out.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub struct CheckoutSetInputs {
+    /// The shard's routed entry, passed as `toJSON(matrix)`.
+    pub shard: JsonInput<RoutedShard>,
 }
 
 impl RunInputs {

@@ -1,7 +1,9 @@
 //! The outputs of a plan: action outputs, `plan.json` and the runner files.
 
+use crate::commands::StoredPlan;
 use rstest::rstest;
 use std::time::Duration;
+use turboshard_plan::{RoutedShard, RunAttempt};
 
 use super::helpers::plan_workspaces::{
     CHAIN, FREE, Fleet, PlanCase, PlanSetup, PlanWorkspace, Reply, SINGLE,
@@ -19,6 +21,27 @@ fn the_outputs_and_summary_follow_the_planned_tasks_and_groups(
     assert_eq!(outcome.planned_ids(), outcome.matrix_ids("matrices"));
     assert!(!outcome.outputs.contains_key("left"));
     insta::assert_snapshot!(name, outcome.render());
+}
+
+#[test]
+fn the_plan_is_stored_first_and_every_routed_shard_finds_its_entry() {
+    let outcome = PlanCase::open(&CHAIN).plan(&PlanSetup::for_run(1));
+    let at = |start: &str| outcome.phases.find(start).unwrap();
+    assert!(at("stored the plan") < at("wrote the outputs"));
+    let stored: StoredPlan =
+        serde_json::from_value(outcome.file.clone()).unwrap();
+    let routed: Vec<RoutedShard> = outcome
+        .matrices("matrices")
+        .into_values()
+        .flatten()
+        .collect();
+    assert_eq!(routed.len(), stored.shards.len());
+    for shard in &routed {
+        let entry = stored.find_entry(shard).expect("an entry");
+        assert_eq!(entry.name, shard.name);
+        assert_eq!(shard.plan_attempt, RunAttempt(1));
+    }
+    assert!(outcome.output("matrices").len() < 2048);
 }
 
 #[test]

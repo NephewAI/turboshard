@@ -3,6 +3,7 @@
 
 mod layout;
 mod pattern;
+mod share;
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -17,6 +18,7 @@ use crate::tasks::input::TaskKey;
 
 pub use layout::WorkspaceLayout;
 pub use pattern::{SparsePattern, SparsePatternError};
+pub use share::{PackageShare, PackageShareError};
 
 /// # Sparse Checkout Rules
 ///
@@ -56,6 +58,11 @@ pub struct SparseCheckout {
     /// The patterns to add for tasks that read files they do not declare.
     #[serde(default)]
     pub extra: SparseExtra,
+    /// The largest share of the workspace's packages that a shard's set may
+    /// cover, in percent. A shard over it checks out everything. It defaults
+    /// to 50.
+    #[serde(default)]
+    pub max_share: PackageShare,
 }
 
 /// # Extra Sparse Patterns
@@ -92,8 +99,10 @@ impl SparseCheckout {
     /// repeats: the base, the directory of each task's package and of every
     /// workspace package it depends on, the files the tasks read outside their
     /// packages, and the extras. `None` means the job needs the whole
-    /// repository, as when a task belongs to the root package or to a package
-    /// the layout does not place.
+    /// repository, as when a task belongs to the root package, to a package
+    /// the layout does not place, or when the packages reach more than
+    /// `max-share` of the workspace. Package directories that fill a parent
+    /// directory collapse into the parent's pattern.
     #[must_use]
     pub fn list_patterns(
         &self,
@@ -102,16 +111,16 @@ impl SparseCheckout {
     ) -> Option<IndexSet<String>> {
         let packages =
             workspace.list_package_closure(tasks.iter().map(|id| &id.package));
-        let dirs: Option<Vec<String>> = packages
-            .iter()
-            .map(|package| workspace.build_dir_pattern(package))
-            .collect();
+        let beyond_share = self
+            .max_share
+            .is_exceeded_by(packages.len(), workspace.count_placed());
+        let dirs = workspace.list_dir_patterns(&packages);
         let reads = tasks
             .iter()
             .flat_map(|id| list_texts(workspace.reads.get(*id)));
         let extras = self.extra.list_patterns(tasks, &packages);
         let base = self.base.iter().map(SparsePattern::as_str);
-        dirs.map(|dirs| {
+        dirs.filter(|_| !beyond_share).map(|dirs| {
             let own = reads.chain(extras).map(str::to_owned);
             base.map(str::to_owned).chain(dirs).chain(own).collect()
         })

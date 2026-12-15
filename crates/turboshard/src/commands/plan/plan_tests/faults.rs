@@ -154,13 +154,14 @@ fn a_setup_with_a_timeout_and_a_may_fail_flag_is_planned_either_way(
 }
 
 #[rstest]
-#[case::live_cache(false, "")]
-#[case::closed_cache(true, "::warning::couldn't finish")]
-fn a_failed_store_warns_and_the_plan_still_succeeds(
+#[case::live_cache(false, None)]
+#[case::closed_cache(true, Some("couldn't store the plan"))]
+fn a_failed_store_fails_the_plan_because_the_shards_read_it(
     #[case] closed: bool,
-    #[case] warning: &str,
+    #[case] failure: Option<&str>,
 ) {
-    let warnings = PlanCase::open(&SINGLE).store_plan_warnings(closed);
-    assert!(warnings.contains(warning), "{warnings}");
-    assert_eq!(warnings.is_empty(), warning.is_empty());
+    let failed = PlanCase::open(&SINGLE).store_plan_failure(closed);
+    assert_eq!(failed.is_some(), failure.is_some(), "{failed:?}");
+    let said = |text: &str| failed.as_deref().is_some_and(|f| f.contains(text));
+    assert!(failure.is_none_or(said), "{failed:?}");
 }

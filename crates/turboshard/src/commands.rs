@@ -1,6 +1,7 @@
 //! The four commands of the action, how the `command` input picks one, and how
 //! each runs.
 
+mod checkout_set;
 mod checkout_workspace;
 pub(crate) mod gate;
 mod github_client;
@@ -16,7 +17,7 @@ use serde::de::IntoDeserializer;
 
 pub use self::checkout_workspace::CheckoutWorkspace;
 pub use self::gate::{GateInputs, JobCount};
-pub use self::inputs::{PlanInputs, RunInputs, VarLines};
+pub use self::inputs::{CheckoutSetInputs, PlanInputs, RunInputs, VarLines};
 pub use self::plan::LocatedCheckErrors;
 use self::run::ShardRun;
 pub use self::stored::StoredPlan;
@@ -39,6 +40,9 @@ pub enum CommandName {
     Run,
     /// Reads the results of the other jobs and gives the whole run its verdict.
     Gate,
+    /// Reads the shard's checkout set from the stored plan.
+    #[serde(rename = "checkout-set")]
+    CheckoutSet,
     /// Puts the running binary on `PATH` for later steps.
     Install,
 }
@@ -55,6 +59,8 @@ pub enum ChosenCommand {
     Run(Box<RunInputs>),
     /// The `gate` command with its inputs.
     Gate(GateInputs),
+    /// The `checkout-set` command with its inputs.
+    CheckoutSet(CheckoutSetInputs),
     /// The `install` command, which takes no inputs.
     Install,
 }
@@ -91,6 +97,9 @@ impl TryFrom<&ProcessEnvironment> for ChosenCommand {
                 inputs.parse_into().map(Box::new).map(Self::Run)
             }
             CommandName::Gate => inputs.parse_into().map(Self::Gate),
+            CommandName::CheckoutSet => {
+                inputs.parse_into().map(Self::CheckoutSet)
+            }
             CommandName::Install => Ok(Self::Install),
         }
     }
@@ -121,8 +130,11 @@ impl ChosenCommand {
         match self {
             Self::Plan(inputs) => inputs.run_live(environment).await,
             Self::Run(inputs) => {
-                let shard = ShardRun::new(&inputs, environment)?;
+                let shard = ShardRun::read_shard(&inputs, environment).await?;
                 shard.execute_shard().await
+            }
+            Self::CheckoutSet(inputs) => {
+                inputs.write_checkout_set(environment).await
             }
             Self::Gate(inputs) => inputs.judge_run(environment).await,
             Self::Install => Self::install_binary(environment)

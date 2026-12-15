@@ -99,12 +99,20 @@ jobs:
         with: { show_costs: summary }
       - if: matrix.has.persistent
         run: .github/scripts/reset-box-runner.sh # today's unmount and git clean steps
+      # Before the checkout: reads this shard's sparse set from the plan in the cache. It
+      # needs the cache credentials and no repository files.
+      - id: set
+        uses: nephewai/turboshard@v1
+        env:
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TURBO_TEAMID: ${{ vars.VERCEL_TEAM_ID }}
+        with: { command: checkout-set, shard: "${{ toJSON(matrix) }}" }
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: ${{ needs.plan.outputs.depth }}
           clean: ${{ !matrix.has.persistent }}
           persist-credentials: false
-          sparse-checkout: ${{ matrix.sparse }} # empty on the box pool: a full checkout
+          sparse-checkout: ${{ steps.set.outputs.sparse }} # empty on the box pool: a full checkout
           sparse-checkout-cone-mode: false
       - uses: starslingdev/disks@v0.2.0
         with: { git-mirror: true }
@@ -114,8 +122,11 @@ jobs:
           persistent-node-modules: ${{ matrix.has.persistent }}
       # No setup steps: run starts each capability the shard's tasks need.
       - uses: nephewai/turboshard@v1
-        env: { LINT_SCOPES: "${{ needs.plan.outputs.lint-scopes }}" }
-        with: { command: run, shard: "${{ toJSON(matrix) }}" }
+        env:
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TURBO_TEAMID: ${{ vars.VERCEL_TEAM_ID }}
+          LINT_SCOPES: ${{ needs.plan.outputs.lint-scopes }}
+        with: { command: run, shard: "${{ toJSON(matrix) }}" } # reads its tasks from the stored plan
 
       - if: failure() && matrix.needs.browser # today's browser-trace upload, unchanged
         uses: actions/upload-artifact@v7.0.2
@@ -145,6 +156,9 @@ jobs:
       # The simulator and the iOS caches are capabilities: run boots the simulator
       # while build:ios compiles, and only test:ios waits for it.
       - uses: nephewai/turboshard@v1
+        env:
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TURBO_TEAMID: ${{ vars.VERCEL_TEAM_ID }}
         with: { command: run, shard: "${{ toJSON(matrix) }}" }
       # unchanged: the cache saves that run on main's nightly
 
@@ -169,7 +183,11 @@ jobs:
         with: { command: install }
       - wait: [free-disk]
       - uses: ReactiveCircus/android-emulator-runner@v2.38.0
-        env: { INPUT_COMMAND: run, INPUT_SHARD: "${{ toJSON(matrix) }}" } # the inputs the action would get
+        env: # the inputs the action would get, and the cache that holds the plan
+          INPUT_COMMAND: run
+          INPUT_SHARD: ${{ toJSON(matrix) }}
+          TURBO_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          TURBO_TEAMID: ${{ vars.VERCEL_TEAM_ID }}
         with:
           api-level: ${{ env.EMULATOR_API_LEVEL }}
           target: ${{ env.EMULATOR_TARGET }}

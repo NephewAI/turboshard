@@ -8,7 +8,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use rstest::rstest;
-use turboshard_plan::{MatrixEntry, SparseCheckout, TaskKey};
+use turboshard_plan::{MatrixEntry, PackageShare, SparseCheckout, TaskKey};
 
 use super::helpers::{
     GitClone, NoSetups, PASSING, PackageSpec, SCRIPTLESS, WrittenWorkspace,
@@ -182,6 +182,7 @@ async fn a_shard_in_a_sparse_clone_of_its_set_hashes_as_the_plan_did(
         KEPT.map(|each| each.to_owned().try_into().unwrap()).into();
     let rules = SparseCheckout {
         base: kept,
+        max_share: PackageShare::try_from(100).unwrap(),
         ..SparseCheckout::default()
     };
     let mut narrower = 0;

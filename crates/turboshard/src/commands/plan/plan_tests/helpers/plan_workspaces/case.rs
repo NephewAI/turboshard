@@ -30,9 +30,7 @@ use crate::commands::commands_tests::helpers::{
 use crate::commands::plan::file::store_plan_in_cache;
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
-use crate::lib_tests::helpers::{
-    CaptureBuffer, StoppedBlocks, hosted_step_variables,
-};
+use crate::lib_tests::helpers::{CaptureBuffer, hosted_step_variables};
 use crate::logging::LoggingSetup;
 
 /// How a case's plan is arranged: the run id, and the action inputs and
@@ -328,23 +326,19 @@ impl PlanCase {
         stored.unwrap_or(Value::Null)
     }
 
-    /// Gives the warnings that storing a plan raises on a cache that has
-    /// already shut down when `closed` is set.
-    pub(crate) fn store_plan_warnings(&self, closed: bool) -> String {
+    /// Stores a plan in a cache that has already shut down when `closed` is
+    /// set, and gives the error text of a failed store.
+    pub(crate) fn store_plan_failure(&self, closed: bool) -> Option<String> {
         let runtime = tokio::runtime::Runtime::new().expect("a runtime");
         let _entered = runtime.enter();
         let cache = self.stored_cache();
         if closed {
             runtime.block_on(cache.finish_uploads()).expect("finish");
         }
-        let seen = CaptureBuffer::default();
-        let subscriber = LoggingSetup::with_level(LevelFilter::WARN)
-            .build_subscriber(seen.clone());
-        tracing::subscriber::with_default(subscriber, || {
-            let key = self.stored_key(1);
-            runtime.block_on(store_plan_in_cache(&cache, &key, &"plan"));
-        });
-        StoppedBlocks::collect_outside_text(&seen.written_text())
+        let key = self.stored_key(1);
+        let stored = store_plan_in_cache(&cache, &key, &"plan");
+        let failed = runtime.block_on(stored).err();
+        failed.map(|error| format!("{error:#}"))
     }
 
     fn stored_key(&self, id: u64) -> RunKey {

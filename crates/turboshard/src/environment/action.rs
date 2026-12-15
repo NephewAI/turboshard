@@ -21,7 +21,7 @@ action_struct! {
         entrypoint = "./action/index.ts"
     )]
     ;
-    command = "" : "plan, run, gate or install",
+    command = "" : "plan, run, checkout-set, gate or install",
     config = ".github/turboshard.yml"
         : "Path of the YAML config file; the Pkl package renders one",
     github_token as "github-token" = "${{ github.token }}"
@@ -40,7 +40,7 @@ action_struct! {
         identical tasks this run leaves out",
     explain = ""
         : "Task ids whose placement to explain in the log, space-separated",
-    shard = "" : "The shard's matrix entry, as toJSON(matrix)",
+    shard = "" : "run, checkout-set: the shard's entry, as toJSON(matrix)",
     needs_context as "needs-context" = ""
         : "plan, run: the needs context for hooks and setups, as toJSON(needs)",
     vars_context as "vars-context" = ""
@@ -58,11 +58,13 @@ action_struct! {
     tasks : "plan: planned task count",
     seconds : "plan: planned seconds",
     left : "plan: with defer-to, the matrices to run if the other run fails; \
-            each entry lists every task its shard runs, dependencies included",
+            each shard runs every task it holds, dependencies included",
     skipped : "plan: with a plan hook's skip, why the plan holds nothing",
     deferred : "plan: with a plan hook's defer, why the run is deferred",
     failed : "run: ids of the tasks that failed, space-separated",
     bin : "install: path of the turboshard binary",
+    sparse : "checkout-set: the shard's sparse-checkout patterns, one per \
+        line; empty means a full checkout",
 }
 
 impl std::fmt::Debug for DeclaredAction {

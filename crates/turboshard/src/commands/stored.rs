@@ -4,8 +4,13 @@
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{MatrixEntry, PoolName, TaskHash, TaskKey};
+use turboshard_plan::{
+    MatrixEntry, PoolName, RoutedShard, RunAttempt, ShardList, TaskHash,
+    TaskKey,
+};
 use turboshard_turbo::RunKey;
+
+mod shard_entry;
 
 use crate::environment::ProcessEnvironment;
 
@@ -28,6 +33,10 @@ pub struct PlannedHash {
 pub struct StoredPlan {
     /// Every shard in the plan, as it appears in the job matrices.
     pub shards: Vec<MatrixEntry>,
+    /// With `defer-to`, the shards to run if the other run fails, as they
+    /// appear in the `left` output. Empty means that no tasks are deferred.
+    #[serde(default)]
+    pub left: Vec<MatrixEntry>,
     /// The hash of every task in the graph, whether the remote cache hits or
     /// misses.
     pub hashes: BTreeMap<TaskKey, TaskHash>,
@@ -36,6 +45,19 @@ pub struct StoredPlan {
 }
 
 impl StoredPlan {
+    /// Finds the full entry that a routed shard stands for, or `None` when the
+    /// plan holds no such shard.
+    pub(crate) fn find_entry(
+        &self,
+        shard: &RoutedShard,
+    ) -> Option<&MatrixEntry> {
+        let list = match shard.list {
+            ShardList::Shards => &self.shards,
+            ShardList::Left => &self.left,
+        };
+        list.iter().find(|entry| shard.is_routing(entry))
+    }
+
     /// Finds the pool of the first shard that ran the task, or `None` when no
     /// shard did, as when the task hit the cache.
     pub(crate) fn find_pool(&self, task: &TaskKey) -> Option<&PoolName> {
@@ -48,11 +70,16 @@ impl StoredPlan {
 impl ProcessEnvironment {
     /// Builds the key of this run attempt.
     pub(crate) fn run_key(&self) -> RunKey {
+        self.build_run_key_at(self.guaranteed.run_attempt)
+    }
+
+    /// Builds the key of this run's plan as an earlier attempt stored it.
+    pub(crate) fn build_run_key_at(&self, attempt: RunAttempt) -> RunKey {
         let run = &self.guaranteed;
         RunKey {
             repository: run.repository.clone(),
             run: run.run_id,
-            attempt: run.run_attempt,
+            attempt,
         }
     }
 }

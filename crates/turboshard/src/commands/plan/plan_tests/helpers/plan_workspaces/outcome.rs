@@ -53,14 +53,23 @@ impl PlanOutcome {
         serde_json::from_str(self.output(name)).expect("matrices")
     }
 
+    /// Reads the full entries of the plan's own shards from the stored plan.
     pub(crate) fn entries(&self) -> Vec<MatrixEntry> {
-        self.matrices("matrices").into_values().flatten().collect()
+        self.stored_entries("shards")
     }
 
-    /// Gives the sorted task ids of a matrices output.
+    /// Reads the full entries of one list of the stored plan.
+    pub(crate) fn stored_entries(&self, list: &str) -> Vec<MatrixEntry> {
+        let items = self.file.get(list).cloned().unwrap_or_default();
+        serde_json::from_value(items).expect("stored entries")
+    }
+
+    /// Gives the sorted task ids that the stored plan lists for the matrices
+    /// output of this name, `matrices` or `left`.
     pub(crate) fn matrix_ids(&self, name: &str) -> Vec<String> {
-        let matrices = self.matrices(name);
-        let tasks = matrices.values().flatten().flat_map(|e| e.tasks.iter());
+        let list = if name == "left" { "left" } else { "shards" };
+        let entries = self.stored_entries(list);
+        let tasks = entries.iter().flat_map(|e| e.tasks.iter());
         let mut ids: Vec<_> = tasks
             .map(|t| self.without_case(&t.id.to_string()))
             .collect();

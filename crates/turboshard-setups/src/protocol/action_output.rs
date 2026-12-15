@@ -25,6 +25,9 @@ pub enum ActionOutput {
     Failed,
     /// The path of the turboshard binary.
     Bin,
+    /// The shard's sparse-checkout patterns, one per line, or empty for a
+    /// full checkout.
+    Sparse,
 }
 
 /// # Stop Output
@@ -43,7 +46,7 @@ impl ActionOutput {
     /// # Every Action Output
     ///
     /// Lists every output of this enum.
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Matrices,
         Self::Counts,
         Self::Empty,
@@ -52,6 +55,7 @@ impl ActionOutput {
         Self::Left,
         Self::Failed,
         Self::Bin,
+        Self::Sparse,
     ];
 
     /// # Action Output Name
@@ -69,6 +73,7 @@ impl ActionOutput {
             Self::Left => "left",
             Self::Failed => "failed",
             Self::Bin => "bin",
+            Self::Sparse => "sparse",
         }
     }
 }

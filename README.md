@@ -52,21 +52,31 @@ failure-threshold: 600 # seconds; 0 turns the ordering off
 
 ## Sparse checkouts
 
-With `sparse-checkout` in the config, each matrix entry has a `sparse` value of
-newline-joined patterns. A shard job passes it to `actions/checkout`, so it
-checks out only what its tasks read:
+With `sparse-checkout` in the config, each shard has a sparse set of
+newline-joined patterns, kept in the plan that the plan job stores in the remote
+cache. The matrix carries only what routes the job, so GitHub's 1 MiB limit on
+all of a job's outputs never comes near. A shard job reads its set with
+`command: checkout-set` before the checkout, and passes it to
+`actions/checkout`, so it checks out only what its tasks read:
 
 ```yaml
-sparse-checkout: ${{ matrix.sparse }}
-sparse-checkout-cone-mode: false
+- id: set
+  uses: nephewai/turboshard@v1
+  with: { command: checkout-set, shard: "${{ toJSON(matrix) }}" }
+- uses: actions/checkout@v4
+  with:
+    sparse-checkout: ${{ steps.set.outputs.sparse }}
+    sparse-checkout-cone-mode: false
 ```
 
 - A shard's set holds the config's `base`, the directory of each task's
   package, and the directory of each workspace dependency. It also holds the
   files that its tasks' `inputs` name outside the package, and the `extra`
-  patterns.
-- An empty `sparse` means a full checkout. A pool with `checkout: full`, a
-  shard with a root-package task, and a config without the key give one.
+  patterns. Package directories that fill a parent directory collapse into the
+  parent's pattern.
+- An empty set means a full checkout. A pool with `checkout: full`, a shard
+  with a root-package task, a shard that reaches more than `max-share` percent
+  of the packages (50 by default), and a config without the key give one.
 
 ## Develop
 

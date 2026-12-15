@@ -6,7 +6,7 @@ use std::collections::BTreeSet;
 use std::fs;
 
 use rstest::rstest;
-use turboshard_plan::CapFlag;
+use turboshard_plan::{CapFlag, MatrixEntry, ShardIndex};
 
 use self::helpers::{
     CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
@@ -155,6 +155,110 @@ fn a_failed_before_tasks_setup_stops_turbo_before_any_task_and_fails_the_shard()
     assert_shard_ended(ran, false);
     assert!(!case.has_task_run(0));
     assert_eq!(case.reported_failures(), BTreeSet::new());
+}
+
+/// The variables of a step of `attempt`, whose plan an earlier attempt may
+/// have stored.
+fn variables_of_attempt(case: &RunCase, attempt: u32) -> Vec<(String, String)> {
+    let mut variables = case.runner_variables(Unlisted);
+    variables.retain(|(name, _)| name != "GITHUB_RUN_ATTEMPT");
+    variables.push((String::from("GITHUB_RUN_ATTEMPT"), attempt.to_string()));
+    variables
+}
+
+#[rstest]
+#[case::the_attempt_that_planned(1, 1)]
+#[case::a_rerun_of_only_the_shard_jobs(1, 2)]
+fn a_shard_runs_the_tasks_of_the_plan_that_the_cache_stored(
+    #[case] planned_in: u32,
+    #[case] runs_in: u32,
+) {
+    let case = RunCase::open(&[PASS, PASS]);
+    let entry = case.entry(&[]);
+    case.store_plan(std::slice::from_ref(&entry), planned_in)
+        .expect("the plan is stored");
+    let variables = variables_of_attempt(&case, runs_in);
+    case.run_from_stored_plan(&entry, variables)
+        .expect("the shard passes");
+    assert!(case.has_task_run(0) && case.has_task_run(1));
+}
+
+#[test]
+fn a_shard_to_run_if_the_other_run_fails_reads_the_left_list_of_the_plan() {
+    let case = RunCase::open(&[PASS]);
+    let entry = case.entry(&[]);
+    case.store_left_plan(std::slice::from_ref(&entry), 1)
+        .unwrap();
+    let variables = case.runner_variables(Unlisted);
+    case.run_left_from_stored_plan(&entry, variables.clone())
+        .expect("the shard passes");
+    assert!(case.has_task_run(0));
+    let failure = case.run_from_stored_plan(&entry, variables);
+    let failure = format!("{:#}", failure.unwrap_err());
+    assert!(failure.contains("has no shard"), "{failure}");
+}
+
+#[rstest]
+#[case::the_set_of_the_stored_entry(
+    "/packages/\n/package.json",
+    "/packages/\n/package.json"
+)]
+#[case::a_full_checkout_is_empty("", "")]
+fn the_checkout_set_is_the_sparse_set_of_the_stored_entry(
+    #[case] stored: &str,
+    #[case] written: &str,
+) {
+    let case = RunCase::open(&[PASS]);
+    let mut entry = case.entry(&[]);
+    stored.clone_into(&mut entry.sparse);
+    case.store_plan(std::slice::from_ref(&entry), 1).unwrap();
+    let routed = RunCase::route_entry(&entry);
+    let variables = case.runner_variables(Unlisted);
+    let set = case.write_checkout_set(routed, variables);
+    assert_eq!(set.unwrap(), written);
+}
+
+#[rstest]
+#[case::no_plan_is_stored(
+    |_: &RunCase, _: &MatrixEntry| {},
+    "couldn't find the plan of run"
+)]
+#[case::the_plan_is_of_another_attempt(
+    |case: &RunCase, entry: &MatrixEntry| {
+        case.store_plan(std::slice::from_ref(entry), 2).unwrap();
+    },
+    "couldn't find the plan of run"
+)]
+#[case::the_stored_plan_is_not_a_plan(
+    |case: &RunCase, _: &MatrixEntry| {
+        case.store_unreadable_plan(1).unwrap();
+    },
+    "couldn't read the plan of run"
+)]
+#[case::the_plan_lacks_the_shard(
+    |case: &RunCase, entry: &MatrixEntry| {
+        let mut other = entry.clone();
+        other.index = ShardIndex(entry.index.0.saturating_add(1));
+        case.store_plan(&[other], 1).unwrap();
+    },
+    "has no shard"
+)]
+fn a_shard_whose_entry_the_cache_cannot_give_fails_and_runs_nothing(
+    #[case] arrange: fn(&RunCase, &MatrixEntry),
+    #[case] message: &str,
+) {
+    let case = RunCase::open(&[PASS]);
+    let entry = case.entry(&[]);
+    arrange(&case, &entry);
+    let variables = case.runner_variables(Unlisted);
+    let failure = case
+        .run_from_stored_plan(&entry, variables.clone())
+        .expect_err("no entry, no run");
+    assert!(format!("{failure:#}").contains(message), "{failure:#}");
+    assert!(!case.has_task_run(0));
+    let routed = RunCase::route_entry(&entry);
+    let set = case.write_checkout_set(routed, variables);
+    assert!(format!("{:#}", set.unwrap_err()).contains(message));
 }
 
 /// Breaks the checkout, or the variables of the step that runs in it.

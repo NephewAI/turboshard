@@ -11,9 +11,10 @@ use crate::request::cache::CacheState;
 use crate::request::plan::PlanRequest;
 use crate::request::sparse::{SparseCheckout, WorkspaceLayout};
 use crate::runners::pool::PoolCheckout;
+use crate::shards::context::RunAttempt;
 use crate::shards::count::ShardCount;
 use crate::shards::matrix::MatrixEntry;
-use crate::shards::plan::{MatrixBytes, ReportCount};
+use crate::shards::plan::{LeftOutput, OutputBytes, ReportCount};
 use crate::tasks::input::{TaskIndex, TurboTask};
 
 /// A generated request of one task per package, where packages depend on later
@@ -110,6 +111,19 @@ impl SparseCase {
         request
     }
 
+    /// Returns whether the entry's job gets a sparse set: the rules are on, the
+    /// pool is sparse, and the packages it needs are within the share.
+    fn keeps_set(&self, entry: &MatrixEntry) -> bool {
+        let share = self.rules.as_ref().map(|rules| rules.max_share);
+        let needed = self.find_needed_packages(entry).len();
+        let total = usize::from(self.packages);
+        let beyond = share.is_none_or(|share| {
+            let percent = usize::from(u8::from(share));
+            needed.saturating_mul(100) > total.saturating_mul(percent)
+        });
+        self.checkout == PoolCheckout::Sparse && !beyond
+    }
+
     /// Returns the positions of the packages whose directories the entry's
     /// tasks need: each task's package, the packages of the tasks it waits for,
     /// and everything those depend on.
@@ -141,13 +155,14 @@ fn every_task_has_its_package_and_everything_it_waits_for_or_depends_on() {
         let plan = case.build_request().plan_shards().unwrap();
         for shard in &plan.shards {
             let lines: BTreeSet<&str> = shard.entry.sparse.lines().collect();
-            if case.rules.is_none() || case.checkout == PoolCheckout::Full {
+            if !case.keeps_set(&shard.entry) {
                 assert!(shard.entry.sparse.is_empty());
                 continue;
             }
             for at in case.find_needed_packages(&shard.entry) {
                 let dir = format!("/packages/{}/", name_package(at));
-                assert!(lines.contains(dir.as_str()), "{dir} in {lines:?}");
+                let covered = lines.iter().any(|line| dir.starts_with(line));
+                assert!(covered, "{dir} in {lines:?}");
             }
         }
     });
@@ -160,8 +175,8 @@ fn the_base_leads_every_set_and_no_pattern_repeats() {
         let Some(rules) = case.rules.as_ref() else {
             return;
         };
-        let sparse = case.checkout == PoolCheckout::Sparse;
-        for shard in plan.shards.iter().filter(|_| sparse) {
+        let kept = plan.shards.iter().filter(|s| case.keeps_set(&s.entry));
+        for shard in kept {
             let lines: Vec<&str> = shard.entry.sparse.lines().collect();
             let unique: BTreeSet<&str> = lines.iter().copied().collect();
             assert_eq!(lines.len(), unique.len());
@@ -173,32 +188,7 @@ fn the_base_leads_every_set_and_no_pattern_repeats() {
 }
 
 #[test]
-fn a_matrix_over_its_limit_drops_hashes_first_and_then_the_sparse_sets() {
-    check!().with_type::<SparseCase>().for_each(|case| {
-        let plan = case.build_request().plan_shards().unwrap();
-        let entries = plan.shards.iter().map(|shard| &shard.entry);
-        let whole: Vec<MatrixEntry> = entries.cloned().collect();
-        let hashless: Vec<MatrixEntry> =
-            whole.iter().map(MatrixEntry::without_hashes).collect();
-        let size =
-            |each: &[MatrixEntry]| serde_json::to_vec(each).unwrap().len();
-        let (whole_size, hashless_size) = (size(&whole), size(&hashless));
-        let sets = |limit: usize| -> Vec<String> {
-            let fitted = plan.fit_within(MatrixBytes(limit)).unwrap();
-            let entries = fitted.into_values().flatten();
-            entries.map(|entry| entry.sparse).collect()
-        };
-        let wanted: Vec<String> =
-            whole.iter().map(|entry| entry.sparse.clone()).collect();
-        assert_eq!(sets(whole_size), wanted);
-        assert_eq!(sets(hashless_size), wanted);
-        let dropped = sets(hashless_size.saturating_sub(1));
-        assert!(dropped.iter().all(String::is_empty));
-    });
-}
-
-#[test]
-fn without_rules_or_on_a_full_pool_the_matrix_has_no_sparse_key() {
+fn without_rules_or_on_a_full_pool_no_entry_has_a_sparse_set() {
     check!().with_type::<SparseCase>().for_each(|case| {
         let off = SparseCase {
             rules: None,
@@ -210,9 +200,20 @@ fn without_rules_or_on_a_full_pool_the_matrix_has_no_sparse_key() {
         };
         for each in [off, full] {
             let plan = each.build_request().plan_shards().unwrap();
-            let matrices = plan.bounded_matrices().unwrap();
-            let json = serde_json::to_value(&matrices).unwrap();
-            assert!(!json.to_string().contains("\"sparse\""));
+            assert!(plan.shards.iter().all(|s| s.entry.sparse.is_empty()));
+        }
+    });
+}
+
+#[test]
+fn the_matrix_never_carries_a_sparse_set_or_a_task() {
+    check!().with_type::<SparseCase>().for_each(|case| {
+        let plan = case.build_request().plan_shards().unwrap();
+        let (attempt, none) = (RunAttempt(1), OutputBytes(0));
+        let routed = plan.route_outputs(attempt, LeftOutput::Omitted, none);
+        let json = serde_json::to_string(&routed.unwrap().matrices).unwrap();
+        for key in ["\"sparse\"", "\"tasks\"", "\"hash\""] {
+            assert!(!json.contains(key), "{key} in {json}");
         }
     });
 }

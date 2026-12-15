@@ -7,10 +7,14 @@ use std::fs::{self, OpenOptions};
 use std::os::unix::fs::OpenOptionsExt;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+use turboshard::StoredPlan;
+use turboshard_plan::{MatrixEntry, RoutedShard, RunAttempt, RunId, ShardList};
+use turboshard_turbo::{CacheMock, RemoteCache, RunKey, TurboSettings};
 
 use crate::helpers::binary_runner::{PLACED, github_variables};
 
@@ -193,6 +197,83 @@ impl Files {
     }
 }
 
+/// Gives a run id that no other shard of the process shares, so that each
+/// shard finds its own plan in the shared mock cache.
+fn next_run_id() -> u64 {
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    let counter = NEXT.fetch_add(1, Ordering::Relaxed);
+    u64::from(std::process::id())
+        .saturating_mul(1000)
+        .saturating_add(counter)
+}
+
+/// Stores a plan that holds the entry in the mock cache under the run's
+/// first attempt, as the plan job does.
+fn store_plan(
+    entry: &MatrixEntry,
+    run_id: u64,
+    team: &str,
+    staging: &Path,
+) -> eyre::Result<()> {
+    let settings: TurboSettings = [
+        ("TURBO_API", CacheMock::shared_instance().api_url()),
+        ("TURBO_TEAMID", team.to_owned()),
+        ("TURBO_TOKEN", "expected_token".to_owned()),
+    ]
+    .into_iter()
+    .map(|(name, value)| (name.to_owned(), value))
+    .collect();
+    let key = RunKey {
+        repository: String::from("nephewai/turboshard"),
+        run: RunId(run_id),
+        attempt: RunAttempt(1),
+    };
+    let plan = StoredPlan {
+        shards: vec![entry.clone()],
+        ..StoredPlan::default()
+    };
+    tokio::runtime::Runtime::new()?.block_on(async {
+        let cache = RemoteCache::connect_remote_cache(
+            &settings,
+            staging.to_path_buf(),
+        )?;
+        cache.put_plan(&key, &plan).await?;
+        Ok(cache.finish_uploads().await?)
+    })
+}
+
+/// A shard whose plan the mock cache holds.
+struct StoredShard {
+    /// The shard as the plan job's matrix names it.
+    routed: RoutedShard,
+    /// The variables that make the step find the run's plan.
+    variables: Vec<(String, String)>,
+}
+
+impl StoredShard {
+    /// Stores the plan of the shard that runs the four tasks, under a run of
+    /// its own, and gives the shard with the variables that reach the plan.
+    fn store_plan_of(gated: bool, staging: &Path) -> eyre::Result<Self> {
+        let entry: MatrixEntry = serde_json::from_value(build_entry(gated))?;
+        let run_id = next_run_id();
+        let team = format!("team_run_{run_id}");
+        store_plan(&entry, run_id, &team, staging)?;
+        let group = entry.group.clone();
+        let routed = entry.route(group, ShardList::Shards, RunAttempt(1));
+        let variables = [
+            ("GITHUB_RUN_ID", run_id.to_string()),
+            ("TURBO_API", CacheMock::shared_instance().api_url()),
+            ("TURBO_TEAMID", team),
+            ("TURBO_TOKEN", String::from("expected_token")),
+        ];
+        let variables = variables
+            .into_iter()
+            .map(|(name, value)| (name.to_owned(), value))
+            .collect();
+        Ok(Self { routed, variables })
+    }
+}
+
 /// The matrix entry of a shard that runs the four tasks.
 fn build_entry(gated: bool) -> serde_json::Value {
     let tasks = TASK_IDS
@@ -309,10 +390,12 @@ impl RunningShard {
         launch: Launch,
     ) -> eyre::Result<Self> {
         let runner = Self::make_runner_files(root)?;
+        let stored = StoredShard::store_plan_of(gated, &runner.join("temp"))?;
         let program = cargo_bin_cmd!("turboshard").get_program().to_owned();
         let child: Child = launch
             .make_command(program)
             .envs(github_variables(&runner))
+            .envs(stored.variables)
             .env("GITHUB_EVENT_PATH", runner.join("event.json"))
             .env("RUNNER_TEMP", runner.join("temp"))
             .env("RUNNER_TOOL_CACHE", runner.join("tools"))
@@ -321,11 +404,16 @@ impl RunningShard {
             .env("TURBOSHARD_NODE", "node")
             .env("TURBOSHARD_ACTION_DIR", env!("TURBOSHARD_ACTION_DIR"))
             .env("INPUT_COMMAND", "run")
-            .env("INPUT_SHARD", serde_json::to_string(&build_entry(gated))?)
+            .env("INPUT_SHARD", serde_json::to_string(&stored.routed)?)
             .env("GITHUB_WORKSPACE", root)
             .stdout(Stdio::from(fs::File::create(&files.stdout)?))
             .stderr(Stdio::from(fs::File::create(&files.stderr)?))
             .spawn()?;
+        Self::watch_child(child)
+    }
+
+    /// Takes over the child, so that its exit status reaches the test.
+    fn watch_child(child: Child) -> eyre::Result<Self> {
         let pid = Pid::from_raw(i32::try_from(child.id())?);
         let (done, exited) = channel();
         let waiting = Mutex::new(child);

@@ -27,8 +27,8 @@ pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
 pub use request::sparse::{
-    SparseCheckout, SparseExtra, SparsePattern, SparsePatternError,
-    WorkspaceLayout,
+    PackageShare, PackageShareError, SparseCheckout, SparseExtra,
+    SparsePattern, SparsePatternError, WorkspaceLayout,
 };
 pub use rules::failure::{
     FailureProbability, FailureProbabilityError, FailureRates,
@@ -57,9 +57,13 @@ pub use shards::context::{
 };
 pub use shards::count::ShardCount;
 pub use shards::matrix::{
-    CapFlag, GroupMatrices, MatrixEntry, MatrixTask, TaskPromotion,
+    CapFlag, GroupMatrices, MatrixEntry, MatrixTask, RoutedShard, ShardList,
+    TaskPromotion,
 };
-pub use shards::plan::{ReportCount, ShardPlan};
+pub use shards::plan::{
+    LeftOutput, OutputBytes, OutputsError, ReportCount, RoutedOutputs,
+    ShardPlan,
+};
 pub use shards::template::{ShardTemplate, TemplateVar};
 pub use tasks::input::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,

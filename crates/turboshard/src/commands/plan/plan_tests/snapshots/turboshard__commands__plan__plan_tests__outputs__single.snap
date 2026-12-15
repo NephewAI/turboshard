@@ -23,25 +23,10 @@ expression: outcome.render()
           "index": 1,
           "pool": "box",
           "runs-on": "ubuntu-latest",
-          "cpus": 2,
-          "ram": 8,
-          "concurrency": 2,
-          "workers": 1,
-          "seconds": 20,
           "needs": {},
           "has": {},
-          "tasks": [
-            {
-              "id": "p0#build",
-              "rank": 20,
-              "promotion": false
-            },
-            {
-              "id": "p0#test",
-              "rank": 10,
-              "promotion": false
-            }
-          ]
+          "plan-attempt": 1,
+          "list": "shards"
         }
       ]
     }

@@ -70,6 +70,39 @@ fn a_pattern_loads_exactly_when_it_is_one_non_empty_line() {
 }
 
 #[test]
+fn a_max_share_loads_exactly_from_one_to_a_hundred_percent() {
+    check!().with_type::<u8>().exhaustive().for_each(|percent| {
+        let mut config = build_base_config();
+        config["sparse-checkout"] = json!({ "max-share": percent });
+        let text = serde_json::to_string(&config)?;
+        let loaded = LoadedConfig::parse_config_text("c.yml", &text);
+        assert_eq!(loaded.is_ok(), (1..=100).contains(percent));
+        if let Ok(loaded) = loaded {
+            let profile = ProfileName::from("p");
+            let selected = loaded.config.select_profile(&profile, None)?;
+            let rules = selected.sparse.unwrap();
+            assert_eq!(u8::from(rules.max_share), *percent);
+        }
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn rules_without_a_max_share_allow_half_the_packages() {
+    check!().with_type::<bool>().for_each(|_| {
+        let mut config = build_base_config();
+        config["sparse-checkout"] = json!({ "base": ["/a/"] });
+        let text = serde_json::to_string(&config)?;
+        let loaded = LoadedConfig::parse_config_text("c.yml", &text)?;
+        let profile = ProfileName::from("p");
+        let selected = loaded.config.select_profile(&profile, None)?;
+        let rules = selected.sparse.unwrap();
+        assert_eq!(u8::from(rules.max_share), 50);
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
 fn an_unknown_key_in_the_rules_or_a_bad_checkout_value_is_refused() {
     check!().with_type::<String>().for_each(|word| {
         let mut config = build_base_config();

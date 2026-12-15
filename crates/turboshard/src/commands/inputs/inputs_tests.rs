@@ -6,7 +6,9 @@ pub(crate) mod helpers;
 use std::collections::BTreeMap;
 
 use bolero::check;
-use turboshard_plan::PlanRequest;
+use turboshard_plan::{
+    LeftOutput, OutputBytes, PlanRequest, RoutedOutputs, RunAttempt,
+};
 
 use super::{PlanInputs, RunInputs};
 use crate::environment::{ActionInputs, ProcessEnvironment};
@@ -35,20 +37,20 @@ fn run_inputs_parse_back_every_planned_shard() {
         let Ok(plan) = request.plan_shards() else {
             return Ok(());
         };
-        let Ok(matrices) = plan.bounded_matrices() else {
+        let (attempt, none) = (RunAttempt(1), OutputBytes(0));
+        let routed = plan.route_outputs(attempt, LeftOutput::Omitted, none);
+        let Ok(RoutedOutputs { matrices, .. }) = routed else {
             return Ok(());
         };
         for entry in matrices.values().flatten() {
-            let shard = serde_json::to_string(entry)?;
             let given = serde_json::to_string(context)?;
-            let inputs: ActionInputs = [
-                ("shard", shard),
-                ("needs-context", given.clone()),
-                ("vars-context", given),
-            ]
-            .into_iter()
-            .map(|(name, text)| (String::from(name), text))
-            .collect();
+            let shard = serde_json::to_string(entry)?;
+            let named = [("shard", shard), ("needs-context", given.clone())];
+            let inputs: ActionInputs = named
+                .into_iter()
+                .chain([("vars-context", given)])
+                .map(|(name, text)| (String::from(name), text))
+                .collect();
             let parsed: RunInputs = inputs.parse_into()?;
             let json = serde_json::to_value(context)?;
             assert_eq!(&parsed.shard.0, entry);

@@ -7,10 +7,11 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use httpmock::{Method, Mock};
+use serde::Serialize;
 use tempfile::TempDir;
 use turboshard_plan::{
-    CacheForce, CapFlag, CapName, MatrixEntry, MatrixTask, TaskKey,
-    TaskPromotion,
+    CacheForce, CapFlag, CapName, JobGroup, MatrixEntry, MatrixTask,
+    RoutedShard, RunAttempt, ShardList, TaskKey, TaskPromotion,
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
@@ -22,7 +23,9 @@ use crate::commands::commands_tests::helpers::{
     run_case_on_runtime,
 };
 use crate::commands::run::shard::ShardRun;
-use crate::commands::{PlanInputs, RunInputs};
+use crate::commands::{
+    CheckoutSetInputs, CheckoutWorkspace, PlanInputs, RunInputs, StoredPlan,
+};
 use crate::environment::{JsonInput, ProcessEnvironment};
 use crate::lib_tests::helpers::mock_github::MockGithub;
 
@@ -336,12 +339,174 @@ impl RunCase {
         package.join("out/ok.txt").exists()
     }
 
-    /// Runs `entry` in the checkout with the step's `variables`.
+    /// Runs `entry` in the checkout with the step's `variables`, handing the
+    /// shard its entry as the plan job's stored plan would.
     pub(crate) fn run_with(
         &self,
         entry: &MatrixEntry,
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
+        let environment = self.build_environment(variables)?;
+        let inputs = Self::build_inputs(entry, ShardList::Shards);
+        let shard = async {
+            let workspace = CheckoutWorkspace::try_from(&environment)?;
+            ShardRun::new(&inputs, entry.clone(), workspace, &environment)?
+                .execute_shard()
+                .await
+        };
+        run_case_on_runtime(shard).expect("the runtime runs")
+    }
+
+    /// Runs the shard that `entry` is routed as, reading its entry from the
+    /// plan that the cache holds, as a runner does.
+    pub(crate) fn run_from_stored_plan(
+        &self,
+        entry: &MatrixEntry,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<()> {
+        self.run_listed(entry, ShardList::Shards, variables)
+    }
+
+    /// Runs the shard that `entry` is routed as in `left`, reading its entry
+    /// from the plan that the cache holds.
+    pub(crate) fn run_left_from_stored_plan(
+        &self,
+        entry: &MatrixEntry,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<()> {
+        self.run_listed(entry, ShardList::Left, variables)
+    }
+
+    /// Runs the shard that `entry` is routed as in `list`, reading its entry
+    /// from the stored plan.
+    fn run_listed(
+        &self,
+        entry: &MatrixEntry,
+        list: ShardList,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<()> {
+        let environment = self.build_environment(variables)?;
+        let inputs = Self::build_inputs(entry, list);
+        let shard = async {
+            ShardRun::read_shard(&inputs, &environment)
+                .await?
+                .execute_shard()
+                .await
+        };
+        run_case_on_runtime(shard).expect("the runtime runs")
+    }
+
+    /// Reads the `sparse` output of the `checkout-set` command for the shard
+    /// that `routed` names, in an empty workspace.
+    pub(crate) fn write_checkout_set(
+        &self,
+        routed: RoutedShard,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<String> {
+        let environment = self.build_environment(variables)?;
+        let inputs = CheckoutSetInputs {
+            shard: JsonInput(routed),
+        };
+        let written = inputs.write_checkout_set(&environment);
+        run_case_on_runtime(written).expect("the runtime runs")?;
+        let path = self.checkout_root().with_file_name("output");
+        let text = fs::read_to_string(path)?;
+        let outputs: EntryFile = text.parse()?;
+        let latest = outputs.latest_values(NameComparison::IgnoreCase);
+        Ok(latest
+            .get("sparse")
+            .map(ToString::to_string)
+            .unwrap_or_default())
+    }
+
+    /// Stores a plan of `shards` in the cache as the plan job of attempt
+    /// `attempt` does.
+    pub(crate) fn store_plan(
+        &self,
+        shards: &[MatrixEntry],
+        attempt: u32,
+    ) -> eyre::Result<()> {
+        let shards = shards.to_vec();
+        let plan = StoredPlan {
+            shards,
+            ..StoredPlan::default()
+        };
+        self.store_whole_plan(&plan, attempt)
+    }
+
+    /// Stores a plan whose only shards are the `left` ones of `shards`.
+    pub(crate) fn store_left_plan(
+        &self,
+        left: &[MatrixEntry],
+        attempt: u32,
+    ) -> eyre::Result<()> {
+        let left = left.to_vec();
+        let plan = StoredPlan {
+            left,
+            ..StoredPlan::default()
+        };
+        self.store_whole_plan(&plan, attempt)
+    }
+
+    /// Stores text that is not a plan under the run's attempt `attempt`.
+    pub(crate) fn store_unreadable_plan(
+        &self,
+        attempt: u32,
+    ) -> eyre::Result<()> {
+        self.store_whole_plan(&"not a plan", attempt)
+    }
+
+    /// Stores `plan` in the cache under the run's attempt `attempt`.
+    fn store_whole_plan<Plan: Serialize + Sync>(
+        &self,
+        plan: &Plan,
+        attempt: u32,
+    ) -> eyre::Result<()> {
+        let variables = self.runner_variables(RunEvent::Unlisted);
+        let environment = self.build_environment(variables)?;
+        let key = environment.build_run_key_at(RunAttempt(attempt));
+        let storing = async {
+            let temp = self.checkout_root().with_file_name("runner-temp");
+            let cache = environment.connect_cache(temp)?;
+            cache.put_plan(&key, plan).await?;
+            cache.finish_uploads().await?;
+            Ok::<(), eyre::Report>(())
+        };
+        run_case_on_runtime(storing).expect("the runtime runs")
+    }
+
+    /// Builds the routed shard of `entry`, as the plan job of attempt 1
+    /// outputs it.
+    pub(crate) fn route_entry(entry: &MatrixEntry) -> RoutedShard {
+        entry.route(entry.group.clone(), ShardList::Shards, RunAttempt(1))
+    }
+
+    /// Builds the routed shard of `entry` in `list`, with the group name that
+    /// the matrix of that list gives.
+    fn route_entry_in(entry: &MatrixEntry, list: ShardList) -> RoutedShard {
+        let group = match list {
+            ShardList::Shards => entry.group.clone(),
+            ShardList::Left => JobGroup(format!("left-{}", entry.group)),
+        };
+        entry.route(group, list, RunAttempt(1))
+    }
+
+    /// Builds the inputs of a `run` step for the shard that `entry` is.
+    fn build_inputs(entry: &MatrixEntry, list: ShardList) -> RunInputs {
+        RunInputs {
+            config: Some(PlanInputs::default_config()),
+            force: Some(CacheForce::Off),
+            shard: JsonInput(Self::route_entry_in(entry, list)),
+            needs_context: None,
+            vars_context: None,
+        }
+    }
+
+    /// Builds the environment of a step with `variables`, in the checkout.
+    fn build_environment(
+        &self,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<ProcessEnvironment> {
         let own = [
             (
                 "GITHUB_WORKSPACE",
@@ -356,19 +521,7 @@ impl RunCase {
         ];
         let own = own.map(|(name, value)| (String::from(name), value));
         let pairs = self.mock.turbo_team_values().into_iter().chain(own);
-        let environment =
-            ProcessEnvironment::from_pairs(pairs.chain(variables))?;
-        let inputs = RunInputs {
-            config: Some(PlanInputs::default_config()),
-            force: Some(CacheForce::Off),
-            shard: JsonInput(entry.clone()),
-            needs_context: None,
-            vars_context: None,
-        };
-        let shard = async {
-            ShardRun::new(&inputs, &environment)?.execute_shard().await
-        };
-        run_case_on_runtime(shard).expect("the runtime runs")
+        Ok(ProcessEnvironment::from_pairs(pairs.chain(variables))?)
     }
 
     /// Reads the tasks that the shard named in its `failed` output.

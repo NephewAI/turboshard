@@ -44,12 +44,22 @@ fn dirs(packages: &[&str], extra: &[&str]) -> Vec<String> {
 
 #[rstest]
 #[case::each_shard_takes_its_packages_and_their_dependencies(
+    "sparse-checkout: { base: [/package.json], max-share: 100 }\n",
+    "",
+    vec![dirs(&["0", "1"], &[]), dirs(&["0", "1", "3"], &[]), dirs(&["2"], &[])]
+)]
+#[case::a_shard_over_the_default_half_checks_out_everything(
     "sparse-checkout: { base: [/package.json] }\n",
+    "",
+    vec![Vec::new(), dirs(&["0", "1"], &[]), dirs(&["2"], &[])]
+)]
+#[case::a_share_of_exactly_the_shards_reach_keeps_every_set(
+    "sparse-checkout: { base: [/package.json], max-share: 75 }\n",
     "",
     vec![dirs(&["0", "1"], &[]), dirs(&["0", "1", "3"], &[]), dirs(&["2"], &[])]
 )]
 #[case::an_extra_for_a_package_joins_only_its_shards(
-    "sparse-checkout:\n  base: [/package.json]\n  \
+    "sparse-checkout:\n  base: [/package.json]\n  max-share: 100\n  \
      extra: { packages: { PKG3: [/fixtures/] } }\n",
     "",
     vec![
@@ -59,7 +69,7 @@ fn dirs(packages: &[&str], extra: &[&str]) -> Vec<String> {
     ]
 )]
 #[case::an_extra_for_a_task_name_joins_every_shard_with_the_task(
-    "sparse-checkout:\n  base: [/package.json]\n  \
+    "sparse-checkout:\n  base: [/package.json]\n  max-share: 100\n  \
      extra: { tasks: { test: [/shared/] } }\n",
     "",
     vec![
