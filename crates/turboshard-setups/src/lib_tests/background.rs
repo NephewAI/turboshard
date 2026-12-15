@@ -115,13 +115,13 @@ async fn a_failed_background_step_fails_the_setup_at_its_wait(
 }
 
 #[rstest]
-#[case::signalled("sleep 30", "OUT cancelled/cancelled", false)]
+#[case::signalled(": > up\nexec sleep 30", "OUT cancelled/cancelled", false)]
 #[case::cleaning_up(
-    "trap 'echo CLEANED; exit 0' INT; while :; do sleep 0.05; done",
+    "trap 'echo CLEANED; exit 0' INT\n: > up\nwhile :; do sleep 0.05; done",
     "OUT cancelled/cancelled",
     true
 )]
-#[case::already_finished("true", "OUT success/success", false)]
+#[case::already_finished(": > up", "OUT success/success", false)]
 #[tokio::test(flavor = "multi_thread")]
 async fn cancel_stops_the_process_of_a_background_step(
     #[case] script: &str,
@@ -129,11 +129,11 @@ async fn cancel_stops_the_process_of_a_background_step(
     #[case] cleaned: bool,
 ) {
     let repo = TestRepo::new().unwrap();
-    let body = format!("touch up\n{script}");
+    // `up` comes from a builtin so that no forked child can miss the SIGINT.
     let report =
         "echo \"OUT ${{ steps.s.outcome }}/${{ steps.s.conclusion }}\"";
     let steps = [
-        bash_step("  id: s\n  background: true\n", &body),
+        bash_step("  id: s\n  background: true\n", script),
         bash_step("", &format!("{WAIT_FOR}wait_for up")),
         String::from("- cancel: s\n"),
         bash_step("  if: always()\n", report),
