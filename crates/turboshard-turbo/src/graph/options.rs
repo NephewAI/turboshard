@@ -3,9 +3,11 @@
 use std::path::PathBuf;
 
 use turbopath::AbsoluteSystemPathBuf;
+use turborepo_api_client::SharedHttpClient;
 use turborepo_run_opts::ExecutionSelector;
 
 use super::GraphWalk;
+use crate::cache::CacheConnections;
 use crate::settings::{RunSetup, TurboSettings};
 
 /// # Graph Load Options
@@ -26,9 +28,31 @@ pub struct LoadOptions {
     /// The directory where the loaded cache stages stored values, such as
     /// `RUNNER_TEMP`.
     pub staging: PathBuf,
+    /// The connections that the run is built with and that
+    /// [`Self::warm_cache_connections`] opens early; `None` leaves the run to
+    /// build its own client.
+    pub connections: Option<CacheConnections>,
 }
 
 impl LoadOptions {
+    /// # Warm Cache Connections
+    ///
+    /// Opens the cache connections ahead of the lookups, and does nothing when
+    /// there are none.
+    pub async fn warm_cache_connections(&self) {
+        let warming = self
+            .connections
+            .as_ref()
+            .map(CacheConnections::warm_connections);
+        futures::future::OptionFuture::from(warming).await;
+    }
+
+    /// The HTTP client that the run is built with, if the options hold one.
+    pub(super) fn shared_client(&self) -> Option<SharedHttpClient> {
+        let open = self.connections.as_ref();
+        open.and_then(|connections| connections.shared.clone())
+    }
+
     /// Builds the run setup for the repository at `root`, with the tasks
     /// selected and the affected base as turbo's scm base.
     pub(super) fn build_run_setup(

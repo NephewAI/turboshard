@@ -17,4 +17,5 @@ e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turbor
 27f04e7edf9c8829c18a97a3fe6b155d6072df4ed2419e936b31a5b3197b142a  patches/turborepo/0007-Tell-the-scheduler-when-a-task-s-command-fails.patch
 048496a2eab943e1c4b9df0a5577ae3917d68a394030718590bbc0460e0a81cc  patches/turborepo/0008-Start-no-ready-task-once-the-engine-was-told-to-stop.patch
 d3df17d3ab866f26ce75b687d9a9372988c3e18162a10fc32954891f527f3413  patches/turborepo/0009-Compare-the-snapshot-root-as-text-in-the-per-file-sy.patch
+3adeeecc6db592060b07b2b108e9ec91dda7d038ed443e0ee79145598fc03834  patches/turborepo/0010-Let-a-caller-hand-the-run-its-HTTP-client-and-warm-a.patch
 crate2nix 0.15.0

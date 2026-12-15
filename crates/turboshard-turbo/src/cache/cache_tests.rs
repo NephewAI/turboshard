@@ -1,6 +1,7 @@
 //! Properties of cache lookups and artifact hashes, and the scenarios that talk
 //! to a mock cache server.
 
+mod connections;
 mod helpers;
 mod lookups;
 mod stores;

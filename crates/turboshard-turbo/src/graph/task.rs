@@ -60,8 +60,8 @@ impl TaskGraph {
             dry_run: Some(DryRunMode::Json),
             ..RunSelector::default()
         };
-        let builder =
-            RunBuilder::new(setup.builder_input_for(&selector)?, None)?;
+        let input = setup.builder_input_for(&selector)?;
+        let builder = RunBuilder::new(input, options.shared_client())?;
         let builder = options.walk.apply_to_builder(builder);
         let signals = SignalHandler::new(futures::stream::pending());
         let building = builder.build(&signals, CommandEventBuilder::new("run"));

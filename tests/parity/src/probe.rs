@@ -66,6 +66,7 @@ impl HashProbe {
             affected_base: None,
             settings: TurboSettings::default(),
             staging: self.root.as_std_path().to_path_buf(),
+            connections: None,
         };
         TaskGraph::load_graph(self.root.clone(), options)
             .await

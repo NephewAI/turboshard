@@ -14,7 +14,7 @@ mod lib_tests;
 
 #[cfg(feature = "mock")]
 pub use cache::CacheMock;
-pub use cache::{CacheLookup, RemoteCache, RunKey};
+pub use cache::{CacheConnections, CacheLookup, RemoteCache, RunKey};
 pub use error::TurboError;
 pub use graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 pub use scheduler::{

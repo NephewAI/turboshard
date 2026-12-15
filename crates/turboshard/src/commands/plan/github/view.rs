@@ -72,7 +72,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
-    let (hashed, (recent, recent_answers), free, deferred) = tokio::join!(
+    let (hashed, (recent, recent_answers), free, deferred, ()) = tokio::join!(
         ask_cache_once_hashed(hashing),
         find_recent_and_ask_cache(hub.as_ref(), lookup.as_ref()),
         count_free_runners(
@@ -82,6 +82,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
             lookups.hooks
         ),
         find_deferred(hub.as_ref(), lookup.as_ref(), lookups.hooks),
+        options.warm_cache_connections(),
     );
     let (graph, answers) = hashed?;
     Ok((

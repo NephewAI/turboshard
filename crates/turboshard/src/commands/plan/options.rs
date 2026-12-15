@@ -91,11 +91,13 @@ pub(super) fn load_options(
         SelectRun::Misses | SelectRun::All => None,
     };
     let tasks = loaded.config.tasks.iter();
+    let connections = environment.open_cache_connections(&staging).ok();
     LoadOptions {
         tasks: tasks.cloned().collect(),
         walk: GraphWalk::Shared,
         affected_base: base,
         settings,
         staging,
+        connections,
     }
 }

@@ -13,7 +13,7 @@ use turboshard_plan::{EnvVar, TaskKey};
 use super::git_clone::{commit_all, run_git};
 use super::workspace_spec::PackageSpec;
 use crate::TurboError;
-use crate::cache::CacheMock;
+use crate::cache::{CacheConnections, CacheMock};
 use crate::graph::{GraphWalk, LoadOptions, LoadedGraph, TaskGraph};
 use crate::settings::TurboSettings;
 use crate::shard::ShardOptions;
@@ -173,12 +173,18 @@ impl WrittenWorkspace {
 
     /// Returns load options that list `build` and `test` of every package.
     pub(crate) fn load_options(&self, walk: GraphWalk) -> LoadOptions {
+        let settings = self.turbo_settings();
+        let staging = self.root_dir();
         LoadOptions {
             tasks: vec![String::from("build"), String::from("test")],
             walk,
             affected_base: None,
-            settings: self.turbo_settings(),
-            staging: self.root_dir(),
+            connections: CacheConnections::open_connections(
+                &settings, &staging,
+            )
+            .ok(),
+            settings,
+            staging,
         }
     }
 

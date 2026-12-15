@@ -2,6 +2,7 @@
 //! turboshard stores in it.
 
 mod batched;
+mod connections;
 mod hash;
 mod key;
 mod lookup;
@@ -10,6 +11,7 @@ mod mock;
 mod remote;
 mod stored;
 
+pub use connections::CacheConnections;
 pub use key::RunKey;
 pub use lookup::CacheLookup;
 #[cfg(feature = "mock")]

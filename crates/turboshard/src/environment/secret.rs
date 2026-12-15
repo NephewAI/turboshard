@@ -1,11 +1,13 @@
 //! The accessors for secret environment values, and the turbo remote cache that
 //! they configure.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use secrecy::{ExposeSecret, SecretString};
 use turboshard_config::StepInput;
-use turboshard_turbo::{RemoteCache, TurboError, TurboSettings};
+use turboshard_turbo::{
+    CacheConnections, RemoteCache, TurboError, TurboSettings,
+};
 
 use super::ProcessEnvironment;
 
@@ -54,6 +56,17 @@ impl ProcessEnvironment {
         staging: PathBuf,
     ) -> Result<RemoteCache, TurboError> {
         RemoteCache::connect_remote_cache(&self.turbo_settings(), staging)
+    }
+
+    /// # Open Cache Connections
+    ///
+    /// Builds the HTTP client for the remote cache that the `TURBO_*`
+    /// variables name, which the graph load and the connection warm-up share.
+    pub fn open_cache_connections(
+        &self,
+        staging: &Path,
+    ) -> Result<CacheConnections, TurboError> {
+        CacheConnections::open_connections(&self.turbo_settings(), staging)
     }
 }
 

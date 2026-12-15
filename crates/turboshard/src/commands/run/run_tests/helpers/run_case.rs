@@ -258,6 +258,7 @@ impl RunCase {
             affected_base: None,
             settings: self.turbo_settings(),
             staging: self.origin.path().to_path_buf(),
+            connections: None,
         };
         let loaded = run_case_on_runtime(TaskGraph::load_graph(root, options))
             .expect("the runtime runs")
