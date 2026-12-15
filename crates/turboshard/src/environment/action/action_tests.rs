@@ -1,6 +1,7 @@
 //! Properties of the action's inputs, outputs and generated action.yml.
 
 pub(crate) mod helpers;
+mod launcher;
 
 use std::path::Path;
 use turboshard_config::StepInput;

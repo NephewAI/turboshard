@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Lays out the action tree that a release commits: action.yml, its launcher, the
-# expression helper and its library, both binaries, the docs, and the config
-# schema and Pkl package when they are generated.
+# expression helper and its library, both binaries brotli-compressed, the docs,
+# and the config schema and Pkl package when they are generated.
 out=$1 action_yml=$2 launcher=$3 readme=$4 helper=$5 generated=$6
 shift 6
 
@@ -16,6 +16,6 @@ if [[ -n $generated ]]; then
 fi
 while (($# > 0)); do
   mkdir -p "$out/bin/$1"
-  cp "$2" "$out/bin/$1/turboshard"
+  brotli -q 11 -c "$2" >"$out/bin/$1/turboshard.br"
   shift 2
 done

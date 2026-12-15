@@ -40,7 +40,7 @@ jobs:
           mkdir -p dist
           cp -rL built-action dist/action
       - uses: actions/attest-build-provenance@v3.2.0
-        with: { subject-path: "built-action/bin/*/turboshard" }
+        with: { subject-path: "built-action/bin/*/turboshard.br" }
       - uses: actions/upload-artifact@v7.0.2
         with: { name: action, path: "built-action/*" }
       - uses: actions/upload-artifact@v7.0.2
@@ -66,9 +66,9 @@ jobs:
           lipo -archs mac/bin/turboshard | grep -qx arm64
       - run: |
           mkdir -p darwin-arm64
-          cp mac/bin/turboshard darwin-arm64/turboshard
+          nix run --inputs-from . nixpkgs#brotli -- -q 11 -c mac/bin/turboshard >darwin-arm64/turboshard.br
       - uses: actions/attest-build-provenance@v3.2.0
-        with: { subject-path: "darwin-arm64/turboshard" }
+        with: { subject-path: "darwin-arm64/turboshard.br" }
       - uses: actions/upload-artifact@v7.0.2
         with: { name: darwin-arm64, path: darwin-arm64 }
 
@@ -88,8 +88,6 @@ jobs:
       - name: Commit the action files over the source commit and tag it
         env: { VERSION: "${{ inputs.version }}" }
         run: |
-          # artifacts lose the executable bit
-          chmod +x action/bin/*/turboshard
           root=$PWD
           tree=$(
             cd action

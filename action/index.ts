@@ -1,5 +1,15 @@
-// Replaces this process with the bundled turboshard binary.
+// Unpacks the brotli turboshard binary and replaces this process with it.
+import { createHash } from "node:crypto";
+import {
+  chmodSync,
+  existsSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { brotliDecompressSync } from "node:zlib";
 
 const ACTION_DIR = import.meta.dirname;
 
@@ -39,14 +49,57 @@ function requireExecve(): NonNullable<typeof process.execve> {
   return process.execve;
 }
 
-function chooseBinary(platform: string, arch: string): string {
-  return join(ACTION_DIR, "bin", `${platform}-${arch}`, "turboshard");
+function chooseArchive(platform: string, arch: string): string {
+  return join(ACTION_DIR, "bin", `${platform}-${arch}`, "turboshard.br");
+}
+
+function readArchive(archive: string, platform: string, arch: string): Buffer {
+  try {
+    return readFileSync(archive);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return failLaunch(
+      `no turboshard binary for ${platform} ${arch} at ${archive}: ${reason}`,
+    );
+  }
+}
+
+function unpackBinary(packed: Buffer, archive: string, target: string): void {
+  let binary: Buffer;
+  try {
+    binary = brotliDecompressSync(packed);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    return failLaunch(`couldn't decompress ${archive}: ${reason}`);
+  }
+
+  // Jobs share the target; a rename never shows a half-written file.
+  const staged = `${target}.${process.pid}.tmp`;
+  writeFileSync(staged, binary);
+  chmodSync(staged, 0o755);
+  renameSync(staged, target);
+}
+
+// The unpacked file is named by the archive's hash, so jobs reuse a match.
+function prepareBinary(platform: string, arch: string): string {
+  const archive = chooseArchive(platform, arch);
+  const packed = readArchive(archive, platform, arch);
+  const hash = createHash("sha256").update(packed).digest("hex").slice(0, 16);
+  const target = join(
+    process.env.RUNNER_TEMP ?? tmpdir(),
+    `turboshard-${hash}`,
+  );
+  if (!existsSync(target)) {
+    unpackBinary(packed, archive, target);
+  }
+
+  return target;
 }
 
 function launchBinary(): void {
   requireSupported(process.platform, process.arch);
   const execve = requireExecve();
-  const binary = chooseBinary(process.platform, process.arch);
+  const binary = prepareBinary(process.platform, process.arch);
 
   // The binary runs expressions through this Node and the helper beside us.
   const env = {

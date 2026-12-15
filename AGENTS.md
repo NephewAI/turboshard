@@ -113,7 +113,7 @@ Other commands that exist:
   action is a short `action/index.ts`, which Node strips of types and runs,
   that execs the binary with the whole environment. The action carries the
   static musl builds for Linux x64 and arm64, and a macOS arm64 build that
-  links only system libraries, in `bin/<os>-<arch>/turboshard`, all linking the
+  links only system libraries, in `bin/<os>-<arch>/turboshard.br`, brotli-compressed and unpacked by the launcher into `RUNNER_TEMP`, all linking the
   turbo the flake input pins: there is no download, checksum or tool cache.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.

@@ -39,6 +39,7 @@ in
       packages.action = config.scripts.run {
         name = "turboshard-action";
         file = ./assemble.sh;
+        runtimeInputs = [ pkgs.brotli ];
         args = [
           "${config.turboshardStatic}/share/action/action.yml"
           "${root + "/action/index.ts"}"
