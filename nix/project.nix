@@ -45,6 +45,7 @@ _: {
       "opendal-service-ghac"
       "percent-encoding"
       "rstest"
+      "rustls"
       "secrecy"
       "serde"
       "serde-saphyr"
