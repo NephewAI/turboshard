@@ -10,7 +10,7 @@ enum ScriptKind {
     Pass,
     /// The script prints a failure line and exits with code 1.
     Fail,
-    /// The script sleeps for three seconds, then succeeds.
+    /// The script sleeps for eight seconds, then succeeds.
     Slow,
     /// The package defines no such script.
     Missing,
@@ -24,8 +24,9 @@ impl ScriptKind {
                 "mkdir -p out && echo {name} $$ $(date +%s%N) > out/{name}.txt"
             )),
             Self::Fail => Some("echo FAIL boom; exit 1".to_owned()),
+            // Outlasts a failure and its cancel in a loaded coverage build.
             Self::Slow => Some(format!(
-                "sleep 3 && mkdir -p out && echo {name} > out/{name}.txt"
+                "sleep 8 && mkdir -p out && echo {name} > out/{name}.txt"
             )),
             Self::Missing => None,
         }
