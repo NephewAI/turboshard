@@ -128,6 +128,20 @@ impl PlanCase {
         self.serve_listing_after(event, branch, runs, Duration::ZERO);
     }
 
+    /// Serves the completed runs `runs` listed for `branch` whatever event
+    /// started them.
+    pub(crate) fn serve_branch_listing(&self, branch: &str, runs: &[u64]) {
+        let listed: Vec<Value> =
+            runs.iter().map(|id| self.run_json(*id)).collect();
+        let body =
+            json!({"total_count": listed.len(), "workflow_runs": listed});
+        let path = self.workflows_path();
+        MockGithub::serve_route(Method::GET, &path, |when, then| {
+            when.query_param("branch", branch);
+            then.status(200).body(body.to_string());
+        });
+    }
+
     /// Serves the listing as [`Self::serve_listing`] does, answered after
     /// `delay`.
     pub(crate) fn serve_listing_after(

@@ -44,6 +44,9 @@ pub struct SelectedProfile<'a> {
     /// The most runners one run may start, from the action input or else the
     /// config; `None` means no limit was set.
     pub max: Option<MaxRunners>,
+    /// The least planned work that each runner should get, from the config's
+    /// `min-shard-seconds`; zero sets no minimum.
+    pub min_shard_work: Duration,
     /// The time that each shard should finish within, from the config's
     /// `wall-target-seconds`; `None` means shards are packed evenly.
     pub wall_target: Option<Duration>,

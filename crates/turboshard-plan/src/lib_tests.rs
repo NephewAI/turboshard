@@ -2,6 +2,7 @@
 
 mod failure_order;
 mod helpers;
+mod min_work;
 mod sparse;
 mod wall;
 use bolero::check;

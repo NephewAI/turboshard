@@ -75,9 +75,13 @@ fn scope_of(asks_own: bool, current: u64) -> RecentScope {
             event: BranchEvent::PullRequest,
             branch: OWN_BRANCH.to_owned(),
         }),
+        base: None,
         current: RunId(current),
     }
 }
+
+/// The base branch of the pull request that a lookup is for.
+const BASE_BRANCH: &str = "stack";
 
 /// Serves the listing of `tier` with the runs `listed`.
 async fn serve_listing(
@@ -87,9 +91,10 @@ async fn serve_listing(
     listed: &[Value],
 ) {
     let (event, name, value) = match tier {
-        RecentTier::ThisBranch => ("pull_request", "branch", OWN_BRANCH),
-        RecentTier::DefaultBranch => ("push", "branch", "main"),
-        RecentTier::MergeQueue => ("merge_group", "status", "completed"),
+        RecentTier::ThisBranch => (Some("pull_request"), "branch", OWN_BRANCH),
+        RecentTier::BaseBranch => (None, "branch", BASE_BRANCH),
+        RecentTier::DefaultBranch => (Some("push"), "branch", "main"),
+        RecentTier::MergeQueue => (Some("merge_group"), "status", "completed"),
     };
     let body = if fate.status == 200 {
         make_list_answer("workflow_runs", listed, listed.len())
@@ -97,9 +102,10 @@ async fn serve_listing(
         r#"{"message":"boom"}"#.to_owned()
     };
     case.add_route(Method::GET, &case.repo_path(RUNS), |when, then| {
-        when.query_param("event", event)
-            .query_param(name, value)
-            .query_param("per_page", "3");
+        let when = when.query_param(name, value).query_param("per_page", "3");
+        if let Some(event) = event {
+            when.query_param("event", event);
+        }
         then.status(fate.status).body(body);
     })
     .await;
@@ -228,4 +234,83 @@ async fn a_listing_that_fails_leaves_the_other_ones_runs(
         found.map_err(|error| error.to_string()),
         expected.map_err(str::to_owned)
     );
+}
+
+const fn based(updated: i64, attempt: u8) -> Listed {
+    Listed {
+        tier: RecentTier::BaseBranch,
+        updated,
+        attempt,
+    }
+}
+
+#[rstest]
+#[case::between_this_branch_and_the_default(
+    &[pushed(9, 1), based(5, 1), own(1, 1), queued(7, 1)],
+    true,
+    &[(3, 1), (2, 1), (1, 1), (4, 1)]
+)]
+#[case::when_this_branch_has_none(
+    &[based(5, 1), pushed(9, 1)],
+    true,
+    &[(1, 1), (2, 1)]
+)]
+#[case::each_base_run_newest_first(
+    &[based(1, 1), based(3, 1), based(2, 1)],
+    true,
+    &[(2, 1), (3, 1), (1, 1)]
+)]
+#[case::no_base_scope_skips_that_listing(
+    &[based(5, 1), pushed(9, 1)],
+    false,
+    &[(2, 1)]
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn the_base_branch_comes_after_this_branch_and_before_the_default(
+    #[case] runs: &[Listed],
+    #[case] asks_base: bool,
+    #[case] expected: &[(u64, u32)],
+) {
+    let case = MockGithub::open_case();
+    for tier in [
+        RecentTier::ThisBranch,
+        RecentTier::BaseBranch,
+        RecentTier::DefaultBranch,
+        RecentTier::MergeQueue,
+    ] {
+        let listed: Vec<_> = (1..)
+            .zip(runs)
+            .filter(|(_, run)| run.tier == tier)
+            .map(|(id, run)| finished_run(case, id, run.updated, run.attempt))
+            .collect();
+        serve_listing(case, tier, SERVES, &listed).await;
+    }
+    let github = case.github_client(mock_github::TOKEN);
+    let mut scope = scope_of(true, 0);
+    scope.base = asks_base.then(|| BASE_BRANCH.to_owned());
+    let found = github.recent_runs(&scope).await.unwrap();
+    let found: Vec<_> = found.iter().map(|found| found.run).collect();
+    let expected: Vec<_> = expected
+        .iter()
+        .map(|(id, attempt)| RunRef {
+            run: RunId(*id),
+            attempt: RunAttempt(*attempt),
+        })
+        .collect();
+    assert_eq!(found, expected);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_base_listing_leaves_the_other_ones_runs() {
+    let case = MockGithub::open_case();
+    let own = [finished_run(case, 1, 1, 1)];
+    serve_listing(case, RecentTier::ThisBranch, SERVES, &own).await;
+    serve_listing(case, RecentTier::BaseBranch, FAILS, &[]).await;
+    serve_listing(case, RecentTier::DefaultBranch, SERVES, &[]).await;
+    serve_listing(case, RecentTier::MergeQueue, SERVES, &[]).await;
+    let github = case.github_client(mock_github::TOKEN);
+    let mut scope = scope_of(true, 0);
+    scope.base = Some(BASE_BRANCH.to_owned());
+    let found = github.recent_runs(&scope).await.unwrap();
+    assert_eq!(found.len(), 1);
 }

@@ -54,6 +54,7 @@ impl RawConfig {
             env: &self.env,
             max: max.or(self.max),
             wall_target: self.wall_target_seconds,
+            min_shard_work: self.min_shard_seconds,
             probes: chosen.list_fleet_probes(),
             overlays: &self.overlays,
         })

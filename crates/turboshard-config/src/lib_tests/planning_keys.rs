@@ -1,5 +1,5 @@
 //! The properties of the keys that steer packing: `time-factor` and
-//! `wall-target-seconds`.
+//! `wall-target-seconds` and `min-shard-seconds`.
 
 use std::time::Duration;
 
@@ -42,6 +42,39 @@ fn a_wall_target_loads_as_whole_seconds_and_reaches_the_selected_profile() {
         );
         Ok::<(), CaseError>(())
     });
+}
+
+#[test]
+fn the_least_shard_work_loads_as_whole_seconds_defaulting_to_five_minutes() {
+    check!().with_type::<Option<i64>>().for_each(|seconds| {
+        let top = seconds.map(|s| ("min-shard-seconds", json!(s)));
+        let loaded = load_with(top, json!({}));
+        let valid = seconds.is_none_or(|s| s >= 0);
+        assert_eq!(loaded.is_some(), valid);
+        let want = seconds.map_or(Some(300), |s| u64::try_from(s).ok());
+        let profile = ProfileName::from("p");
+        let picked = loaded.as_ref().and_then(|loaded| {
+            loaded.config.select_profile(&profile, None).ok()
+        });
+        assert_eq!(
+            picked.map(|picked| picked.min_shard_work),
+            loaded.and(want.map(Duration::from_secs))
+        );
+        Ok::<(), CaseError>(())
+    });
+}
+
+#[test]
+fn a_fractional_or_textual_least_shard_work_is_rejected() {
+    check!()
+        .with_type::<(f64, String)>()
+        .for_each(|(half, text)| {
+            let fractional = json!(half.abs().floor() + 0.5);
+            let top = |value: Value| Some(("min-shard-seconds", value));
+            assert!(load_with(top(fractional), json!({})).is_none());
+            assert!(load_with(top(json!(text)), json!({})).is_none());
+            Ok::<(), CaseError>(())
+        });
 }
 
 #[test]

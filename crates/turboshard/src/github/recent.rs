@@ -1,13 +1,12 @@
 //! The lookup of the newest finished runs of this workflow, whose plans the
 //! remote cache may still hold.
 
-use camino::Utf8PathBuf;
-use futures::future::OptionFuture;
+use futures::future::{OptionFuture, join_all};
 use std::cmp::Reverse;
 
 use turboshard_plan::RunId;
 
-use super::{GitHubClient, GitHubError, NewestRuns, RunQuery, WorkflowRun};
+use super::{GitHubClient, GitHubError, RunQuery, WorkflowRun};
 
 mod scope;
 
@@ -15,70 +14,60 @@ pub use self::scope::{
     BranchEvent, BranchRuns, RecentRun, RecentScope, RecentTier, RunRef,
 };
 
-/// How many recent runs each listing offers, because the newest may have
-/// failed early.
-const OFFERED: NewestRuns = NewestRuns(3);
-
 impl GitHubClient {
     /// # Recent Finished Runs
     ///
-    /// Lists the newest completed runs of this branch, then of pushes to the
-    /// default branch, then of merge-queue events, each tier newest first and
-    /// at most three, without the current run. The listings run concurrently,
-    /// and a failed one leaves the others' runs.
+    /// Lists the newest completed runs of this branch, then of a pull
+    /// request's base branch, then of pushes to the default branch, then of
+    /// merge-queue events, each tier newest first and at most three, without
+    /// the current run. The listings run concurrently, and a failed one leaves
+    /// the others' runs.
     pub async fn recent_runs(
         &self,
         scope: &RecentScope,
     ) -> Result<Vec<RecentRun>, GitHubError> {
-        let workflow = &scope.workflow;
-        let own = scope.own.as_ref().map(|own| {
-            let branch = Some(own.branch.clone());
-            self.list_finished(workflow, branch, own.event.to_event_name())
-        });
-        let default = Some(scope.default_branch.clone());
-        let (own, pushed, queued) = tokio::join!(
-            OptionFuture::from(own),
-            self.list_finished(workflow, default, "push"),
-            self.list_finished(workflow, None, "merge_group")
-        );
-        [
-            (RecentTier::ThisBranch, own),
-            (RecentTier::DefaultBranch, Some(pushed)),
-            (RecentTier::MergeQueue, Some(queued)),
-        ]
-        .into_iter()
-        .filter_map(|(tier, listed)| {
-            listed.map(|l| {
-                l.map(|runs| sort_newest_first(tier, runs, scope.current))
+        let listings =
+            scope.build_queries().into_iter().map(|(tier, query)| {
+                let listing = query.map(|query| self.list_finished(query));
+                async move { (tier, OptionFuture::from(listing).await) }
+            });
+        join_all(listings)
+            .await
+            .into_iter()
+            .filter_map(|(tier, listed)| {
+                listed.map(|l| {
+                    l.map(|runs| sort_newest_first(tier, runs, scope.current))
+                })
             })
-        })
-        // One listing failing leaves the others' runs.
-        .reduce(|so_far, next| match (so_far, next) {
-            (Ok(so_far), Ok(next)) => Ok([so_far, next].concat()),
-            (Ok(runs), Err(_)) | (Err(_), Ok(runs)) => Ok(runs),
-            (Err(error), Err(_)) => Err(error),
-        })
-        .unwrap_or_else(|| Ok(Vec::new()))
+            .map(TierRuns)
+            .reduce(TierRuns::merge_with)
+            .map_or_else(|| Ok(Vec::new()), |merged| merged.0)
     }
 
-    /// Lists the newest finished runs that an `event` started, and logs a
-    /// warning when the listing fails.
+    /// Lists the runs that a query selects, and logs a warning when the
+    /// listing fails.
     async fn list_finished(
         &self,
-        workflow: &Utf8PathBuf,
-        branch: Option<String>,
-        event: &str,
+        query: RunQuery,
     ) -> Result<Vec<WorkflowRun>, GitHubError> {
-        let query = RunQuery {
-            workflow: workflow.clone(),
-            branch,
-            event: Some(event.to_owned()),
-            status: Some("completed".to_owned()),
-            newest: Some(OFFERED),
-        };
         let runs = self.workflow_runs(&query).await;
         runs.inspect_err(|error| {
             tracing::warn!(%error, "a recent-run listing failed");
+        })
+    }
+}
+
+/// The runs that one or more tiers listed, or the error of a failed listing.
+struct TierRuns(Result<Vec<RecentRun>, GitHubError>);
+
+impl TierRuns {
+    /// Joins the runs of two listings. One listing failing leaves the other's
+    /// runs, and only two failures fail the lookup.
+    fn merge_with(self, next: Self) -> Self {
+        Self(match (self.0, next.0) {
+            (Ok(so_far), Ok(next)) => Ok([so_far, next].concat()),
+            (Ok(runs), Err(_)) | (Err(_), Ok(runs)) => Ok(runs),
+            (Err(error), Err(_)) => Err(error),
         })
     }
 }

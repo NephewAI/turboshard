@@ -43,13 +43,7 @@ impl PlanLayout {
         let units = ShardUnit::form_units(prepared, rules, kept);
         let classes = RoutingClass::form_classes(prepared, &units)?;
         let request = prepared.request;
-        let runners = PlacedRunners::place_runners(
-            &classes,
-            &request.pools,
-            &request.free,
-            request.max,
-            request.shards,
-        )?;
+        let runners = PlacedRunners::place_runners(&classes, request)?;
         let drafts = Self::deal_drafts(prepared, &units, &classes, &runners);
         let renderer = ShardRenderer::new(prepared, rules);
         let shards = renderer.render_shards(drafts)?;

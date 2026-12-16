@@ -3,8 +3,6 @@
 
 use std::path::Path;
 
-use serde::Deserialize;
-use serde::de::value::{self, StrDeserializer};
 use serde_json::Value;
 
 use crate::github::recent::{BranchEvent, BranchRuns};
@@ -48,8 +46,7 @@ impl EventFile {
         event_name: &str,
         ref_name: &str,
     ) -> Option<BranchRuns> {
-        let name = StrDeserializer::<value::Error>::new(event_name);
-        let event = BranchEvent::deserialize(name).ok()?;
+        let event = BranchEvent::from_event_name(event_name)?;
         let branch = match event {
             BranchEvent::PullRequest => {
                 self.find_text("/pull_request/head/ref")

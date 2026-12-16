@@ -24,6 +24,10 @@ pub(in crate::commands::plan) struct WorkflowHub {
     /// first in the recent-plan lookup, or `None` for other events and for
     /// pushes to the default branch.
     pub(in crate::commands::plan) own_branch: Option<BranchRuns>,
+    /// The base branch of a pull request, from `GITHUB_BASE_REF`, whose runs
+    /// come after this branch's, or `None` for other events and when it is the
+    /// default branch.
+    pub(in crate::commands::plan) base_branch: Option<String>,
     /// The running run, which a recent-plan lookup never offers.
     pub(in crate::commands::plan) current_run: RunId,
     /// The repository as `owner/name`, used in plan cache keys.
@@ -53,11 +57,17 @@ impl WorkflowHub {
             .filter(|own| {
                 own.event != BranchEvent::Push || own.branch != default_branch
             });
+        let pulled = BranchEvent::from_event_name(&run.event_name)
+            == Some(BranchEvent::PullRequest);
+        let base_branch = environment.run.base_ref.clone().filter(|base| {
+            pulled && !base.is_empty() && *base != default_branch
+        });
         Ok(Self {
             client,
             workflow,
             default_branch,
             own_branch,
+            base_branch,
             current_run: run.run_id,
             repository,
             step: run.step.clone(),
@@ -82,6 +92,7 @@ impl WorkflowHub {
             workflow: self.workflow.clone(),
             default_branch: self.default_branch.clone(),
             own: self.own_branch.clone(),
+            base: self.base_branch.clone(),
             current: self.current_run,
         }
     }

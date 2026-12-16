@@ -36,6 +36,7 @@ fn a_selected_profile_gives_its_pools_fleets_and_max() {
             }
             assert_eq!(picked.max, max.or(raw.max));
             assert_eq!(picked.wall_target, raw.wall_target_seconds);
+            assert_eq!(picked.min_shard_work, raw.min_shard_seconds);
             Ok::<(), CaseError>(())
         });
 }

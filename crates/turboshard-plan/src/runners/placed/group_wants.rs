@@ -10,9 +10,11 @@ use crate::duration::round_up_seconds;
 use crate::error::PlanError;
 use crate::names::JobGroup;
 use crate::plan_note::PlanNote;
+use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
 use crate::runners::max::{MATRIX_LIMIT, MaxRunners};
 use crate::runners::pool::RunnerPool;
+use crate::runners::profile::ShardProfile;
 use crate::runners::routing::RoutingClass;
 use crate::shards::count::ShardCount;
 use crate::shards::plan::ReportCount;
@@ -44,6 +46,17 @@ impl GroupLoad {
             load.units = load.units.saturating_add(class.units.len());
             loads
         })
+    }
+
+    /// Gives the runners that the formula wants for the group's time, held to
+    /// the least work per runner.
+    fn count_runners(
+        &self,
+        shard: &ShardProfile,
+        minimum: Duration,
+    ) -> RunnerCount {
+        RunnerCount::from_formula(self.time, shard)
+            .limit_by_work(self.time, shard, minimum)
     }
 
     /// Fails when the group has more classes than the limit has runners.
@@ -80,13 +93,13 @@ impl ShardPlacer<'_> {
         best.and_then(|at| self.pools.get(at))
     }
 
-    /// Decides how many runners each group wants, within the cap, and warns
-    /// when the matrix is full.
+    /// Decides how many runners each group wants, within the cap and the least
+    /// work per runner, and warns when the matrix is full.
     pub(super) fn group_wants(
         &mut self,
-        cap: Option<MaxRunners>,
-        shards: ShardCount,
+        request: &PlanRequest,
     ) -> Result<GroupWants, PlanError> {
+        let (cap, shards) = (request.max, request.shards);
         let limit = cap.unwrap_or(MATRIX_LIMIT);
         let loads = GroupLoad::sum_group_loads(self.classes);
         loads.into_iter().try_fold(
@@ -95,7 +108,7 @@ impl ShardPlacer<'_> {
                 load.check_fits(group, limit)?;
                 let pool = self.best_pool(group);
                 let formula = pool.map(|pool| {
-                    RunnerCount::from_formula(load.time, &pool.shard)
+                    load.count_runners(&pool.shard, request.min_shard_work)
                 });
                 let full = formula.filter(|n| {
                     shards == ShardCount::Auto

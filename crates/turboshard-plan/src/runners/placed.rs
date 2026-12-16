@@ -6,14 +6,12 @@ mod runner_rounds;
 use std::collections::BTreeMap;
 
 use crate::error::PlanError;
-use crate::names::{JobGroup, PoolName};
+use crate::names::JobGroup;
 use crate::plan_note::PlanNote;
+use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
-use crate::runners::fleet::FreeRunners;
-use crate::runners::max::MaxRunners;
 use crate::runners::pool::{FleetKind, OnFull, RunnerPool};
 use crate::runners::routing::RoutingClass;
-use crate::shards::count::ShardCount;
 
 /// The result of placing runners: the pool of each class's runners, what each
 /// group wanted, and warnings.
@@ -47,11 +45,9 @@ impl PlacedRunners {
     /// groups want them.
     pub(crate) fn place_runners(
         classes: &[RoutingClass],
-        pools: &[RunnerPool],
-        free: &BTreeMap<PoolName, FreeRunners>,
-        cap: Option<MaxRunners>,
-        shards: ShardCount,
+        request: &PlanRequest,
     ) -> Result<Self, PlanError> {
+        let (pools, free) = (request.pools.as_slice(), &request.free);
         let room = pools.iter().map(|pool| {
             let free = free.get(&pool.name).map_or(0, |free| free.0);
             (pool.fleet == FleetKind::Fixed).then_some(free)
@@ -63,7 +59,7 @@ impl PlacedRunners {
             given: classes.iter().map(|_| Vec::new()).collect(),
             notes: Vec::new(),
         };
-        let want = placer.group_wants(cap, shards)?;
+        let want = placer.group_wants(request)?;
         placer.give_first_runners()?;
         placer.give_more_runners(&want);
         let counted = want

@@ -58,6 +58,18 @@ pub struct RawConfig {
             .map_gen(|s| s.map(|s| Duration::from_secs(u64::from(s))))
     )]
     pub wall_target_seconds: Option<Duration>,
+    /// The least planned work, in whole seconds, that each runner of an `auto`
+    /// group should get, so that a small run plans a few full shards rather
+    /// than many near-empty ones that each pay the job's start-up on a fixed
+    /// fleet. A group gets at most its planned seconds, scaled by the pool's
+    /// `time-factor`, divided by this many runners, and at least one. Zero sets
+    /// no minimum. The default is 300.
+    #[serde(default = "RawConfig::give_default_min_shard")]
+    #[serde_as(as = "DurationSeconds")]
+    #[generator(
+        produce::<u16>().map_gen(|s| Duration::from_secs(u64::from(s)))
+    )]
+    pub min_shard_seconds: Duration,
     /// The rules that choose which planned tasks a run keeps.
     #[serde(default)]
     pub select: SelectConfig,
@@ -123,6 +135,11 @@ pub struct RawConfig {
 }
 
 impl RawConfig {
+    /// Gives the default `min-shard-seconds`, which is five minutes.
+    const fn give_default_min_shard() -> Duration {
+        Duration::from_secs(300)
+    }
+
     /// # Config JSON Schema
     ///
     /// Generates the JSON Schema of the config file, adjusted so that Pkl can

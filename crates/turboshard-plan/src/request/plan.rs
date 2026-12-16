@@ -86,6 +86,14 @@ pub struct PlanRequest {
             .map_gen(|s| s.map(|s| Duration::from_secs(u64::from(s))))
     )]
     pub wall_target: Option<Duration>,
+    /// The least planned work that each runner of an `auto` group should get,
+    /// as the config's `min-shard-seconds` sets it, in seconds scaled by the
+    /// pool's time factor. A group gets at most its work divided by this many
+    /// runners, and at least one. Zero sets no cap.
+    #[generator(
+        produce::<u16>().map_gen(|s| Duration::from_secs(u64::from(s)))
+    )]
+    pub min_shard_work: Duration,
     /// The remote cache's answer for each task hash.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=8))]
     pub cache: BTreeMap<TaskHash, CacheState>,

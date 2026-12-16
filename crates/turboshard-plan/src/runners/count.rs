@@ -115,6 +115,42 @@ impl RunnerCount {
         Self(u16::try_from(wanted).unwrap_or(u16::MAX).max(1))
     }
 
+    /// # Runner Count Within The Work
+    ///
+    /// Holds the count to the planned time, scaled by the pool's time factor,
+    /// divided by the least time one runner should get, and to at least one. A
+    /// zero minimum holds nothing.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use std::time::Duration;
+    /// use turboshard_plan::{RunnerCount, ShardProfile};
+    ///
+    /// let shard = ShardProfile::default();
+    /// let planned = Duration::from_secs(1_000);
+    /// let few = Duration::from_secs(300);
+    /// let wide = RunnerCount(32);
+    /// assert_eq!(wide.limit_by_work(planned, &shard, few), RunnerCount(3));
+    /// let tiny = Duration::from_secs(100);
+    /// assert_eq!(wide.limit_by_work(tiny, &shard, few), RunnerCount(1));
+    /// let none = Duration::ZERO;
+    /// assert_eq!(wide.limit_by_work(planned, &shard, none), wide);
+    /// ```
+    #[must_use]
+    pub fn limit_by_work(
+        self,
+        planned: Duration,
+        shard: &ShardProfile,
+        minimum: Duration,
+    ) -> Self {
+        let time = shard.time_factor.scale_duration(planned).as_millis();
+        let held = time.checked_div(minimum.as_millis());
+        let most = held
+            .map_or(u16::MAX, |n| u16::try_from(n).unwrap_or(u16::MAX).max(1));
+        Self(self.0.min(most))
+    }
+
     /// Returns whether this is more runners than GitHub's matrix holds.
     #[must_use]
     pub(crate) fn exceeds_matrix(self) -> bool {

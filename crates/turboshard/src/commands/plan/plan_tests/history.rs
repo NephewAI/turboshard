@@ -114,6 +114,7 @@ fn a_run_whose_shards_never_ran_leaves_the_weights_to_the_defaults() {
 const BRANCH_RUN: u64 = 3100;
 const MAIN_RUN: u64 = 3200;
 const QUEUE_RUN: u64 = 3300;
+const BASE_RUN: u64 = 3400;
 
 /// The `GITHUB_REF_NAME` that a case's steps run on.
 const OWN_BRANCH: &str = "7/merge";
@@ -165,6 +166,49 @@ const OWN_BRANCH: &str = "7/merge";
     BRANCH_RUN,
     "this branch's run 3100"
 )]
+#[case::the_base_branch_when_this_branch_has_none(
+    |case: &PlanCase, setup: PlanSetup| {
+        let event = r#"{"pull_request": {"head": {"ref": "feature"}}}"#;
+        let path = case.write_temp("event.json", event);
+        case.serve_listing("pull_request", Some("feature"), &[]);
+        case.serve_branch_listing("stack", &[BASE_RUN]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "pull_request")
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string())
+            .with_variable("GITHUB_BASE_REF", "stack")
+    },
+    BASE_RUN,
+    "the base branch's run 3400"
+)]
+#[case::a_push_leaves_out_the_base_branch(
+    |case: &PlanCase, setup: PlanSetup| {
+        case.serve_listing("push", Some(OWN_BRANCH), &[]);
+        case.serve_branch_listing("stack", &[BASE_RUN]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup.with_variable("GITHUB_BASE_REF", "stack")
+    },
+    MAIN_RUN,
+    "the default branch's run 3200"
+)]
+#[case::a_base_that_is_the_default_branch_is_its_own_tier(
+    |case: &PlanCase, setup: PlanSetup| {
+        let event = r#"{"pull_request": {"head": {"ref": "feature"}}}"#;
+        let path = case.write_temp("event.json", event);
+        case.serve_listing("pull_request", Some("feature"), &[]);
+        case.serve_listing("push", Some("main"), &[MAIN_RUN]);
+        case.serve_branch_listing("main", &[BASE_RUN]);
+        case.serve_listing("merge_group", None, &[]);
+        setup
+            .with_variable("GITHUB_EVENT_NAME", "pull_request")
+            .with_variable("GITHUB_EVENT_PATH", &path.display().to_string())
+            .with_variable("GITHUB_BASE_REF", "main")
+    },
+    MAIN_RUN,
+    "the default branch's run 3200"
+)]
 fn the_weights_come_from_the_most_accurate_tier_that_stored_a_plan(
     #[case] serve: Arrange,
     #[case] winner: u64,
@@ -173,7 +217,7 @@ fn the_weights_come_from_the_most_accurate_tier_that_stored_a_plan(
     let case = PlanCase::open(&SINGLE);
     let first = case.plan(&PlanSetup::for_run(STORED));
     case.run_shards(&first.entries());
-    for run in [BRANCH_RUN, MAIN_RUN, QUEUE_RUN] {
+    for run in [BRANCH_RUN, MAIN_RUN, QUEUE_RUN, BASE_RUN] {
         case.store_plan(run, &first.file);
     }
     let setup = serve(&case, PlanSetup::for_run(3002));

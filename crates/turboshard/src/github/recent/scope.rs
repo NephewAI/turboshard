@@ -2,11 +2,12 @@
 
 use camino::Utf8PathBuf;
 use serde::Deserialize;
+use serde::de::value::{self, StrDeserializer};
 use std::fmt;
 
 use turboshard_plan::{RunAttempt, RunId};
 
-use crate::github::WorkflowRun;
+use crate::github::{NewestRuns, RunQuery, WorkflowRun};
 
 /// # Finished Run Reference
 ///
@@ -36,6 +37,9 @@ impl From<&WorkflowRun> for RunRef {
 pub enum RecentTier {
     /// The same workflow on the same pull request or pushed branch.
     ThisBranch,
+    /// The base branch of the current pull request, when it is not the default
+    /// branch.
+    BaseBranch,
     /// A push to the default branch.
     DefaultBranch,
     /// A merge queue entry.
@@ -46,6 +50,7 @@ impl fmt::Display for RecentTier {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(match self {
             Self::ThisBranch => "this branch's run",
+            Self::BaseBranch => "the base branch's run",
             Self::DefaultBranch => "the default branch's run",
             Self::MergeQueue => "a merge queue run",
         })
@@ -77,6 +82,13 @@ pub enum BranchEvent {
 }
 
 impl BranchEvent {
+    /// Reads a `GITHUB_EVENT_NAME`, or gives `None` for an event whose runs
+    /// belong to no branch.
+    pub fn from_event_name(name: &str) -> Option<Self> {
+        let name = StrDeserializer::<value::Error>::new(name);
+        Self::deserialize(name).ok()
+    }
+
     /// Gives the event's name as GitHub's run listing filters it.
     pub const fn to_event_name(self) -> &'static str {
         match self {
@@ -110,6 +122,49 @@ pub struct RecentScope {
     /// The current pull request or pushed branch, or `None` when the event has
     /// none or it is the default branch, whose pushes are listed anyway.
     pub own: Option<BranchRuns>,
+    /// The base branch of the current pull request, from `GITHUB_BASE_REF`, or
+    /// `None` on other events and when it is the default branch, which is its
+    /// own tier. Its runs of any event are listed.
+    pub base: Option<String>,
     /// The running run, which is never offered.
     pub current: RunId,
+}
+
+/// How many recent runs each listing offers, because the newest may have
+/// failed early.
+const OFFERED: NewestRuns = NewestRuns(3);
+
+/// The query of each tier, in tier order; `None` where the tier has none.
+type TierQueries = [(RecentTier, Option<RunQuery>); 4];
+
+impl RecentScope {
+    /// Builds the completed-runs query of each tier, in tier order, with
+    /// `None` for a tier that has no query in this scope.
+    pub(super) fn build_queries(&self) -> TierQueries {
+        let query = |branch: Option<&String>, event: Option<&str>| RunQuery {
+            workflow: self.workflow.clone(),
+            branch: branch.cloned(),
+            event: event.map(str::to_owned),
+            status: Some("completed".to_owned()),
+            newest: Some(OFFERED),
+        };
+        let own = self.own.as_ref().map(|own| {
+            query(Some(&own.branch), Some(own.event.to_event_name()))
+        });
+        [
+            (RecentTier::ThisBranch, own),
+            (
+                RecentTier::BaseBranch,
+                self.base.as_ref().map(|base| query(Some(base), None)),
+            ),
+            (
+                RecentTier::DefaultBranch,
+                Some(query(Some(&self.default_branch), Some("push"))),
+            ),
+            (
+                RecentTier::MergeQueue,
+                Some(query(None, Some("merge_group"))),
+            ),
+        ]
+    }
 }

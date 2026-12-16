@@ -10,6 +10,12 @@ tasks: [build, test] # required: what you would pass to `turbo run`. A task with
 #   With it, pools with cost 0 take work up to it before any paid pool does;
 #   left out, shards are packed evenly
 
+# min-shard-seconds: 300 # optional, default 300: the least planned work, in
+#   seconds, each runner of an `auto` group should get. Every shard pays about
+#   half a minute of start-up on a runner that a queued run may be waiting
+#   for, so a small run plans a few full shards instead of many near-empty
+#   ones. 0 turns the minimum off
+
 select:
   run: misses # misses | affected | all
   # base: main # affected only: ref to diff against; left out, the PR base

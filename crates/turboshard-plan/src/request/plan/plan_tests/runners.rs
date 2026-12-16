@@ -25,6 +25,7 @@ fn a_group_wanting_more_than_the_matrix_holds_warns_and_stays_under_256() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let mut heavy = request.weigh_all_at(Duration::from_secs(4_000_000));
         heavy.shards = ShardCount::Auto;
+        heavy.min_shard_work = Duration::ZERO;
         let Some((_, plan)) = heavy.solve_repaired() else {
             return;
         };
