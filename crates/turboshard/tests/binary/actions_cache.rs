@@ -8,6 +8,10 @@ use super::helpers::binary_runner::{
     build_variable, github_variables, run_binary,
 };
 
+/// A one-certificate root store, standing in for the runner's.
+const CA_BUNDLE: &str =
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/binary/ca-bundle.pem");
+
 /// The runtime token that the step carries.
 const TOKEN: &str = "runtime-token";
 
@@ -50,12 +54,14 @@ fn a_shard_reads_its_plan_from_the_actions_cache_without_turbo_credentials(
         build_variable("ACTIONS_RUNTIME_TOKEN", TOKEN),
         build_variable("INPUT_COMMAND", command),
         build_variable("INPUT_SHARD", SHARD),
+        // The client needs a root store; a runner has one, a sandbox doesn't.
+        build_variable("SSL_CERT_FILE", CA_BUNDLE),
     ]);
     let output = run_binary(&vars).unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(!stderr.contains("panicked"), "{stderr}");
-    lookup.assert();
-    archive.assert();
+    assert_eq!(lookup.calls(), 1, "{stderr}");
+    assert_eq!(archive.calls(), 1, "{stderr}");
     if !sparse.is_empty() {
         let outputs =
             std::fs::read_to_string(directory.path().join("output")).unwrap();
