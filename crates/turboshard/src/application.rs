@@ -26,9 +26,11 @@ impl ActionApplication {
     /// # Start From Process
     ///
     /// Captures the process environment, installs logging and the error report
-    /// hook, and prints the program versions to stderr. Fails when the
-    /// environment cannot be read or a logger is already installed.
+    /// hook, and prints the program versions to stderr. It first makes `ring`
+    /// the process's TLS provider, which the cache client needs. Fails when
+    /// the environment cannot be read or a logger is already installed.
     pub fn from_process() -> eyre::Result<Self> {
+        Self::install_crypto_provider();
         let environment = ProcessEnvironment::read_once()
             .wrap_err("couldn't read the environment")?;
         LoggingSetup::new(&environment)
@@ -63,6 +65,14 @@ impl ActionApplication {
             .inspect_err(|report| {
                 Self::annotate_then_stop(report, io::stderr());
             })
+    }
+
+    /// Makes `ring` the process-wide TLS provider; one that is already
+    /// installed stays.
+    fn install_crypto_provider() {
+        rustls::crypto::ring::default_provider()
+            .install_default()
+            .ok();
     }
 
     /// Annotates the failure, then stops workflow commands so the printed

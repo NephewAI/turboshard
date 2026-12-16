@@ -27212,6 +27212,12 @@ rec {
             packageId = "percent-encoding";
           }
           {
+            name = "rustls";
+            packageId = "rustls";
+            usesDefaultFeatures = false;
+            features = [ "ring" "std" ];
+          }
+          {
             name = "secrecy";
             packageId = "secrecy";
           }
