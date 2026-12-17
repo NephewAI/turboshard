@@ -105,7 +105,7 @@ index 315688c..d2b56ac 100644
      /// walker, as [`Engine::execute`] does for each node. Returns the node if
      /// its dependents may now be released.
 diff --git a/crates/turborepo-task-executor/src/scheduler.rs b/crates/turborepo-task-executor/src/scheduler.rs
-index 205e3a6..6d7c8d3 100644
+index f67fdbf..dde18c2 100644
 --- a/crates/turborepo-task-executor/src/scheduler.rs
 +++ b/crates/turborepo-task-executor/src/scheduler.rs
 @@ -54,4 +54,15 @@ pub trait Scheduler: Send + Sync {
