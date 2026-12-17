@@ -69,6 +69,34 @@ fn full_fixed_fleets_queue_or_fail_as_on_full_says() {
 }
 
 #[test]
+fn full_fleets_get_as_many_shards_as_pools_with_room() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let mut full = request.without_defer().into_plannable();
+        full.wall_target = None;
+        full.pools.iter_mut().for_each(|pool| {
+            pool.shard = ShardProfile::default();
+            pool.cost = RunnerCost(1.0);
+            pool.priority = PoolPriority(0);
+            pool.has.clear();
+        });
+        let mut open = full.clone();
+        full.pools.iter_mut().for_each(|pool| {
+            pool.fleet = FleetKind::Fixed;
+            pool.on_full = OnFull::Queue;
+        });
+        full.free.clear();
+        open.pools
+            .iter_mut()
+            .for_each(|pool| pool.fleet = FleetKind::Unlimited);
+        let (Ok(full), Ok(open)) = (full.plan_shards(), open.plan_shards())
+        else {
+            return;
+        };
+        assert_eq!(full.shards.len(), open.shards.len());
+    });
+}
+
+#[test]
 fn a_fixed_count_wants_that_many_runners_per_group_up_to_the_max() {
     check!().with_type::<(PlanRequest, MaxRunners)>().for_each(
         |(request, count)| {

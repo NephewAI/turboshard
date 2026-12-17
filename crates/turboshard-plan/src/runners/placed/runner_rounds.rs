@@ -1,5 +1,5 @@
-//! The two rounds that give runners to classes: one runner each first, then the
-//! rest by need.
+//! The first round, which gives every class one runner, and the checks that
+//! later rounds share.
 
 use super::ShardPlacer;
 use super::group_wants::GroupWants;
@@ -16,7 +16,7 @@ impl ShardPlacer<'_> {
     }
 
     /// Gives the class at index `at` a runner from the pool at index `pool`.
-    fn give_runner(&mut self, at: usize, pool: usize) {
+    pub(super) fn give_runner(&mut self, at: usize, pool: usize) {
         self.given
             .get_mut(at)
             .into_iter()
@@ -28,7 +28,8 @@ impl ShardPlacer<'_> {
         let classes = self.classes;
         classes.iter().enumerate().try_for_each(|(at, class)| {
             let taken = self.take_runner(class);
-            let pool = taken.map_or_else(|| self.queue_runner(class), Ok)?;
+            let pool =
+                taken.map_or_else(|| self.queue_runner(at, class), Ok)?;
             self.give_runner(at, pool);
             Ok(())
         })
@@ -36,7 +37,18 @@ impl ShardPlacer<'_> {
 
     /// Returns whether a class can take another runner within its units, its
     /// group's want and its pools' room.
-    fn can_take_more(
+    pub(super) fn can_take_more(
+        &self,
+        at: usize,
+        class: &RoutingClass,
+        want: &GroupWants,
+    ) -> bool {
+        self.is_under_want(at, class, want)
+            && class.pools.iter().any(|at| self.has_room(*at))
+    }
+
+    /// Returns whether a class is within its units and its group's want.
+    pub(super) fn is_under_want(
         &self,
         at: usize,
         class: &RoutingClass,
@@ -46,36 +58,5 @@ impl ShardPlacer<'_> {
         let wanted = want.get(&class.group).copied().unwrap_or(0);
         have < class.units.len()
             && self.count_group_runners(&class.group) < wanted
-            && class.pools.iter().any(|at| self.has_room(*at))
-    }
-
-    /// Estimates the planned time per runner of a class, in seconds, with the
-    /// runners it has so far.
-    fn estimate_time_per_runner(&self, at: usize, class: &RoutingClass) -> f64 {
-        let have = self.given.get(at).map_or(1, Vec::len).max(1);
-        class.duration.as_secs_f64()
-            / f64::from(u32::try_from(have).unwrap_or(1))
-    }
-
-    /// Round two: each further runner goes to the class with the most planned
-    /// time per runner.
-    pub(super) fn give_more_runners(&mut self, want: &GroupWants) {
-        let classes = self.classes;
-        let rounds: usize = classes.iter().map(|class| class.units.len()).sum();
-        (0..rounds)
-            .map_while(|_| {
-                let waiting = classes.iter().enumerate();
-                let waiting =
-                    waiting.filter(|(at, c)| self.can_take_more(*at, c, want));
-                let (at, class) = waiting.max_by(|(a, x), (b, y)| {
-                    self.estimate_time_per_runner(*a, x)
-                        .total_cmp(&self.estimate_time_per_runner(*b, y))
-                        .then(b.cmp(a))
-                })?;
-                let pool = self.take_runner(class)?;
-                self.give_runner(at, pool);
-                Some(())
-            })
-            .for_each(drop);
     }
 }

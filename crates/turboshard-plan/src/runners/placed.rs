@@ -1,6 +1,8 @@
 //! Runner placement: which pool each runner of each routing class comes from.
 
 mod group_wants;
+mod more_rounds;
+mod queueing;
 mod runner_rounds;
 
 use std::collections::BTreeMap;
@@ -10,8 +12,11 @@ use crate::names::JobGroup;
 use crate::plan_note::PlanNote;
 use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
-use crate::runners::pool::{FleetKind, OnFull, RunnerPool};
+use crate::runners::pool::{FleetKind, RunnerPool};
 use crate::runners::routing::RoutingClass;
+
+#[cfg(test)]
+mod placed_tests;
 
 /// The result of placing runners: the pool of each class's runners, what each
 /// group wanted, and warnings.
@@ -36,13 +41,15 @@ struct ShardPlacer<'a> {
     room: Vec<Option<u16>>,
     /// The pool index of each runner that each class has received so far.
     given: Vec<Vec<usize>>,
+    /// The pool index of each runner that each class has queued so far.
+    waiting: Vec<Vec<usize>>,
     /// The warnings raised so far.
     notes: Vec<PlanNote>,
 }
 
 impl PlacedRunners {
     /// Gives each class one runner, then gives the remaining runners where the
-    /// groups want them.
+    /// groups want them, from free runners first and then from the queues.
     pub(crate) fn place_runners(
         classes: &[RoutingClass],
         request: &PlanRequest,
@@ -57,11 +64,13 @@ impl PlacedRunners {
             pools,
             room: room.collect(),
             given: classes.iter().map(|_| Vec::new()).collect(),
+            waiting: classes.iter().map(|_| Vec::new()).collect(),
             notes: Vec::new(),
         };
         let want = placer.group_wants(request)?;
         placer.give_first_runners()?;
         placer.give_more_runners(&want);
+        placer.queue_more_runners(&want);
         let counted = want
             .into_iter()
             .map(|(group, n)| (group, RunnerCount::from(n)));
@@ -87,7 +96,7 @@ impl PlacedRunners {
 
 impl ShardPlacer<'_> {
     /// Returns whether a pool's fleet has a runner left to give.
-    fn has_room(&self, pool: usize) -> bool {
+    pub(super) fn has_room(&self, pool: usize) -> bool {
         self.room
             .get(pool)
             .is_some_and(|room| room.is_none_or(|n| n > 0))
@@ -95,47 +104,15 @@ impl ShardPlacer<'_> {
 
     /// Takes one runner from the class's best pool that has room, and returns
     /// that pool's index.
-    fn take_runner(&mut self, class: &RoutingClass) -> Option<usize> {
+    pub(super) fn take_runner(
+        &mut self,
+        class: &RoutingClass,
+    ) -> Option<usize> {
         let pool = class.pools.iter().copied().find(|at| self.has_room(*at))?;
         let left = self.room.get_mut(pool).and_then(Option::as_mut);
         if let Some(left) = left {
             *left = left.saturating_sub(1);
         }
         Some(pool)
-    }
-
-    /// Handles a class whose pools are all full: the best pool's `on-full`
-    /// either queues one runner or fails.
-    fn queue_runner(
-        &mut self,
-        class: &RoutingClass,
-    ) -> Result<usize, PlanError> {
-        let takes_queue = |pool: &&RunnerPool| pool.on_full == OnFull::Queue;
-        let best = class.pools.first().copied();
-        let waiting = best.and_then(|at| {
-            let pool = self.pools.get(at).filter(takes_queue)?;
-            let group = class.group.clone();
-            Some((
-                at,
-                PlanNote::Queued {
-                    pool: pool.name.clone(),
-                    group,
-                },
-            ))
-        });
-        waiting
-            .map(|(at, note)| {
-                self.notes.push(note);
-                at
-            })
-            .ok_or_else(|| {
-                let at = class.pools.iter();
-                let pools = at.filter_map(|at| self.pools.get(*at));
-                let named = pools.map(|pool| pool.name.clone()).collect();
-                PlanError::AllFleetsFull {
-                    group: class.group.clone(),
-                    pools: named,
-                }
-            })
     }
 }
