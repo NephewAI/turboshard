@@ -7,7 +7,8 @@ use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
-use super::TaskExitCode;
+use super::raw::RawSummary;
+use super::{TaskExitCode, TaskHashing};
 use crate::trace::{RecordedTrace, TaskBasis};
 
 /// # Turbo Run Summary
@@ -19,60 +20,7 @@ pub struct RunSummary {
     /// Every task of the run.
     pub tasks: Vec<SummaryTask>,
     /// What each task runs, for the tasks whose entry gives a command.
-    bases: BTreeMap<TaskKey, TaskBasis>,
-}
-
-/// A run summary file as it is written, before its tasks split into what
-/// turboshard keeps.
-#[derive(Deserialize)]
-struct RawSummary {
-    /// Every task of the run.
-    tasks: Vec<RawTask>,
-}
-
-/// One task of a run summary file as it is written.
-#[derive(Deserialize)]
-#[serde(rename_all = "camelCase")]
-struct RawTask {
-    /// The task's id.
-    task_id: TaskKey,
-    /// The task's hash.
-    hash: Option<TaskHash>,
-    /// How the task ran.
-    execution: Option<TaskExecution>,
-    /// The task's command text.
-    command: Option<String>,
-    /// The task's resolved definition in `turbo.json`.
-    resolved_task_definition: Option<serde_json::Value>,
-}
-
-impl From<RawSummary> for RunSummary {
-    fn from(raw: RawSummary) -> Self {
-        let bases = raw
-            .tasks
-            .iter()
-            .filter_map(|task| {
-                let basis = TaskBasis {
-                    command: task.command.clone()?,
-                    definition: task
-                        .resolved_task_definition
-                        .as_ref()?
-                        .to_string(),
-                };
-                Some((task.task_id.clone(), basis))
-            })
-            .collect();
-        let tasks = raw
-            .tasks
-            .into_iter()
-            .map(|task| SummaryTask {
-                task_id: task.task_id,
-                hash: task.hash,
-                execution: task.execution,
-            })
-            .collect();
-        Self { tasks, bases }
-    }
+    pub(crate) bases: BTreeMap<TaskKey, TaskBasis>,
 }
 
 /// # Summary Task
@@ -87,6 +35,9 @@ pub struct SummaryTask {
     pub hash: Option<TaskHash>,
     /// How the task ran; `None` when turbo recorded no execution.
     pub execution: Option<TaskExecution>,
+    /// What the summary records about how turbo hashed the task.
+    #[serde(skip)]
+    pub hashing: TaskHashing,
 }
 
 /// # Task Execution

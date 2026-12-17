@@ -1,0 +1,6 @@
+---
+source: crates/turboshard-turbo/src/shard/hash_mismatch/hash_mismatch_tests.rs
+expression: "CauseReport(&[]).to_string()"
+---
+
+   no component that this shard can compare differs: the input files, the dependencies and the stored component hashes all match

@@ -44,6 +44,7 @@ impl ShardRenderer<'_, '_> {
             env: Self::render_templates(request.env.iter(), &ctx)?,
             sparse: self.render_sparse(&draft.runs, pool),
             tasks,
+            dependencies: self.list_outside_dependencies(&draft.runs),
         })
     }
 
@@ -108,6 +109,7 @@ impl ShardRenderer<'_, '_> {
                 rank: round_up_seconds(start.rank),
                 promotion: start.promotion,
                 hash: task.hash.clone(),
+                parts: task.parts.clone(),
                 env: self.render_overlaid(id, task, ctx)?,
             })
         });

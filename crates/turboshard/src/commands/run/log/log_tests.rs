@@ -11,6 +11,7 @@ use super::*;
 use crate::lib_tests::helpers::StoppedBlocks;
 use turboshard_turbo::TaskExecution;
 use turboshard_turbo::TaskExitCode;
+use turboshard_turbo::TaskHashing;
 
 #[test]
 fn a_log_names_each_failed_task_once() {
@@ -30,6 +31,7 @@ fn a_log_names_each_failed_task_once() {
                         exit_code: *exit,
                         error: Some(String::from("e")),
                     }),
+                    hashing: TaskHashing::default(),
                 })
                 .collect();
             let mut out = Vec::new();

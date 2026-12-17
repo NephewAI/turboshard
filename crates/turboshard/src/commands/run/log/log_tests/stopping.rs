@@ -5,7 +5,7 @@ use std::time::Instant;
 
 use rstest::rstest;
 use turboshard_plan::TaskKey;
-use turboshard_turbo::{SummaryTask, TaskExecution};
+use turboshard_turbo::{SummaryTask, TaskExecution, TaskHashing};
 
 use super::super::RunLog;
 use crate::commands::commands_tests::helpers::build_matrix_entry;
@@ -27,6 +27,7 @@ fn fail_task(id: &str) -> SummaryTask {
             exit_code: None,
             error: None,
         }),
+        hashing: TaskHashing::default(),
     }
 }
 

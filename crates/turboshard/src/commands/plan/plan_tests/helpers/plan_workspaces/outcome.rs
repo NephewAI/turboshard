@@ -119,11 +119,12 @@ impl PlanOutcome {
     }
 }
 
-/// Removes every `hash` field from `value`.
+/// Removes every `hash` and `parts` field, which hold hashes, from `value`.
 fn drop_hashes(value: &mut Value) {
     match value {
         Value::Object(fields) => {
             fields.remove("hash");
+            fields.remove("parts");
             fields.values_mut().for_each(drop_hashes);
         }
         Value::Array(items) => items.iter_mut().for_each(drop_hashes),

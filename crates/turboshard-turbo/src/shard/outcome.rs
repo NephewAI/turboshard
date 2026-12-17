@@ -1,9 +1,11 @@
 //! The result of a shard run: how it ended, which tasks failed and whether a
 //! hash mismatched.
 
+use futures::future::OptionFuture;
 use turboshard_plan::{MatrixEntry, TaskHash};
 
-use super::hash_mismatch::HashMismatch;
+use super::hash_mismatch::{CauseReport, HashMismatch};
+use super::shared_walk::SharedWalk;
 use crate::TurboError;
 use crate::shard::{RunSummary, SummaryTask};
 use crate::trace::RecordedTrace;
@@ -65,7 +67,12 @@ impl ShardOutcome {
     /// none. The caller returns it after reporting the failed tasks.
     #[must_use]
     pub fn mismatch_error(&self) -> Option<TurboError> {
-        let HashMismatch { task, plan, turbo } = self.mismatch.as_ref()?;
+        let HashMismatch {
+            task,
+            plan,
+            turbo,
+            causes,
+        } = self.mismatch.as_ref()?;
         let short = |hash: &TaskHash| {
             let head: String = hash.to_string().chars().take(6).collect();
             format!("{head}…")
@@ -74,7 +81,24 @@ impl ShardOutcome {
             task: task.clone(),
             plan: short(plan),
             turbo: short(turbo),
+            causes: CauseReport(causes).to_string(),
         })
+    }
+
+    /// Adds the input files that differ from the plan's shared walk to the
+    /// mismatch, when there is one.
+    pub(super) async fn with_input_changes(
+        self,
+        walk: &SharedWalk<'_>,
+        summary: &RunSummary,
+    ) -> Self {
+        let explained = self
+            .mismatch
+            .map(|mismatch| mismatch.with_input_changes(walk, summary));
+        Self {
+            mismatch: OptionFuture::from(explained).await,
+            ..self
+        }
     }
 }
 

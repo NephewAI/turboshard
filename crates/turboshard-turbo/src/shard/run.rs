@@ -13,8 +13,8 @@ mod batching;
 mod traces;
 
 use super::options::ShardOptions;
-use super::outcome::ShardExit;
-use super::outcome::ShardOutcome;
+use super::outcome::{ShardExit, ShardOutcome};
+use super::shared_walk::SharedWalk;
 use super::signals::ShardSignals;
 use crate::TurboError;
 use crate::scheduler::CapabilityReadiness;
@@ -111,7 +111,9 @@ impl<'a> ShardTurboRun<'a> {
                 .read_newest_since(&before)?;
         turborepo_log::flush();
         let traces = summary.complete_traces(scheduler.collect_traces());
-        Ok(ShardOutcome::new(self.entry, exit, &summary, traces))
+        let walk = SharedWalk::new(&self.root, &self.options.settings);
+        let outcome = ShardOutcome::new(self.entry, exit, &summary, traces);
+        Ok(outcome.with_input_changes(&walk, &summary).await)
     }
 
     /// Builds turbo's run for exactly the entry's tasks, with the entry's

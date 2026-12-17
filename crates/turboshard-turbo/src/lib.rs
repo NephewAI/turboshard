@@ -25,8 +25,10 @@ pub use scheduler::{
 };
 pub use settings::TurboSettings;
 pub use shard::{
-    ShardExit, ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
-    SummaryTask, TaskExecution, TaskExitCode, TerminalLogger,
+    CauseReport, DependencyChange, EnvChange, HashCause, HashMismatch,
+    HashPart, InputChange, InputPath, PartChange, ShardExit, ShardOptions,
+    ShardOutcome, ShardSignals, ShardTurboRun, SummaryHashParts, SummaryTask,
+    TaskExecution, TaskExitCode, TaskHashing, TerminalLogger,
 };
 pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use trace::{

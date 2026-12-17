@@ -88,19 +88,8 @@ pub(crate) fn build_hashed_entry(
     tasks: &[TaskKey],
     index: u16,
 ) -> MatrixEntry {
-    let tasks: Vec<MatrixTask> = tasks
-        .iter()
-        .map(|key| {
-            let hash = graph.tasks.find_task(key).and_then(|t| t.hash.clone());
-            MatrixTask {
-                id: key.clone(),
-                rank: Duration::from_secs(1),
-                promotion: TaskPromotion::default(),
-                hash,
-                env: BTreeMap::new(),
-            }
-        })
-        .collect();
+    let dependencies = list_outside_dependencies(graph, tasks);
+    let tasks = tasks.iter().map(|key| build_matrix_task(graph, key));
     MatrixEntry {
         name: ShardName::from(format!("linux {index}/9 · test")),
         group: JobGroup::from("default"),
@@ -116,8 +105,37 @@ pub(crate) fn build_hashed_entry(
         has: BTreeMap::new(),
         env: BTreeMap::new(),
         sparse: String::new(),
-        tasks,
+        tasks: tasks.collect(),
+        dependencies,
     }
+}
+
+/// Builds the task of an entry with the hash and parts that `graph` holds.
+fn build_matrix_task(graph: &TaskGraph, key: &TaskKey) -> MatrixTask {
+    let task = graph.tasks.find_task(key);
+    MatrixTask {
+        id: key.clone(),
+        rank: Duration::from_secs(1),
+        promotion: TaskPromotion::default(),
+        hash: task.and_then(|task| task.hash.clone()),
+        parts: task.and_then(|task| task.parts.clone()),
+        env: BTreeMap::new(),
+    }
+}
+
+/// Lists the hash of each task that one of `keys` depends on and that is not
+/// one of them.
+fn list_outside_dependencies(
+    graph: &TaskGraph,
+    keys: &[TaskKey],
+) -> BTreeMap<TaskKey, TaskHash> {
+    let tasks = keys.iter().filter_map(|key| graph.tasks.find_task(key));
+    tasks
+        .flat_map(|task| task.deps.iter())
+        .filter_map(|dep| graph.tasks.get(dep.0))
+        .filter(|(key, _)| !keys.contains(key))
+        .filter_map(|(key, task)| Some((key.clone(), task.hash.clone()?)))
+        .collect()
 }
 
 /// Builds an entry that lists each task with its rank in seconds and no hash.
@@ -130,6 +148,7 @@ pub(crate) fn build_timed_entry(tasks: &[(TaskKey, u32)]) -> MatrixEntry {
             rank: Duration::from_secs(u64::from(*seconds)),
             promotion: TaskPromotion::default(),
             hash: None,
+            parts: None,
             env: BTreeMap::new(),
         })
         .collect();

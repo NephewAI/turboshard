@@ -1,6 +1,6 @@
 //! Property tests for what a shard renders and explains.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use bolero::check;
 
@@ -108,4 +108,63 @@ fn an_unlisted_template_variable_fails_the_plan_before_any_shard() {
             request.env.insert(var.clone(), template);
             assert!(request.plan_shards().is_err());
         });
+}
+
+/// Returns the request with parts on every task, made from the task's id.
+fn give_parts(request: &PlanRequest) -> PlanRequest {
+    let tasks = request.tasks.clone().map_tasks(|key, task| TurboTask {
+        parts: Some(TaskHashParts::from_full_hashes(
+            &key.to_string(),
+            None,
+            "definition",
+            ["SEED=value"],
+        )),
+        ..task
+    });
+    PlanRequest {
+        tasks,
+        ..request.clone()
+    }
+}
+
+#[test]
+fn a_matrix_task_carries_the_parts_of_its_task() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let Some((request, plan)) = give_parts(request).solve_repaired() else {
+            return;
+        };
+        let matrix_tasks =
+            plan.shards.iter().flat_map(|shard| &shard.entry.tasks);
+        for matrix_task in matrix_tasks {
+            let task = request.tasks.find_task(&matrix_task.id).unwrap();
+            assert!(task.parts.is_some());
+            assert_eq!(matrix_task.parts, task.parts);
+        }
+    });
+}
+
+#[test]
+fn an_entry_lists_the_hashes_of_the_dependencies_it_does_not_run() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let Some((request, plan)) = request.solve_repaired() else {
+            return;
+        };
+        for shard in &plan.shards {
+            let entry = &shard.entry;
+            let runs: BTreeSet<&TaskKey> =
+                entry.tasks.iter().map(|task| &task.id).collect();
+            let tasks = entry.tasks.iter();
+            let tasks =
+                tasks.filter_map(|task| request.tasks.find_task(&task.id));
+            let outside: BTreeMap<_, _> = tasks
+                .flat_map(|task| task.deps.iter())
+                .map(|dep| request.tasks.get(dep.0).unwrap())
+                .filter(|(key, _)| !runs.contains(key))
+                .filter_map(|(key, task)| {
+                    Some((key.clone(), task.hash.clone()?))
+                })
+                .collect();
+            assert_eq!(entry.dependencies, outside);
+        }
+    });
 }

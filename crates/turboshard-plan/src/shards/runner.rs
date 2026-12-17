@@ -1,5 +1,6 @@
 //! The [`RunnerShard`] type: one runner's units, rendered as a matrix entry.
 
+mod dependencies;
 mod draft;
 mod entry;
 mod env;

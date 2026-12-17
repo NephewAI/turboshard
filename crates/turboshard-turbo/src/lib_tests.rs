@@ -18,6 +18,7 @@ use crate::shard::{ShardExit, ShardOptions};
 mod batching;
 mod before_tasks;
 mod first_failure;
+mod hash_causes;
 pub(crate) mod helpers;
 mod pooling;
 mod shard_outcomes;

@@ -57,11 +57,15 @@ pub enum TurboError {
     /// the text is the join error.
     #[error("the graph thread failed: {0}")]
     GraphThread(String),
+    /// The commit could not be checked out into a temporary directory to redo
+    /// the plan's walk of a task's input files; the text is the reason.
+    #[error("couldn't check out the commit to redo the plan's walk: {0}")]
+    CleanCheckout(String),
     /// A task's planned hash differs from the hash that turbo computed inside
     /// the shard.
     #[error(
         "hash mismatch for {task}\n   plan (shared walk): {plan}   \
-         turbo in this shard: {turbo}"
+         turbo in this shard: {turbo}{causes}"
     )]
     HashMismatch {
         /// The task whose hashes differ.
@@ -70,6 +74,9 @@ pub enum TurboError {
         plan: String,
         /// The hash that turbo computed in this shard, shortened for display.
         turbo: String,
+        /// The components of the hash that differ, one block of lines for each,
+        /// each line starting with a line break.
+        causes: String,
     },
 }
 

@@ -1,6 +1,7 @@
 //! The planner's task input types, which the turbo crate fills from turbo's
 //! task graph.
 
+mod hash_parts;
 mod task_key;
 mod task_list;
 
@@ -11,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use crate::names::{EnvVar, HashReason, TaskHash};
 use crate::tasks::tag::TaskTag;
 
+pub use hash_parts::TaskHashParts;
 pub use task_key::TaskKey;
 pub use task_list::TaskList;
 
@@ -144,6 +146,11 @@ pub struct TurboTask {
     /// overlay may set.
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub pass_through_env: Vec<EnvVar>,
+    /// The components of the task's hash, which a shard compares with its own
+    /// to explain a hash mismatch. `None` means that turbo has no hash for the
+    /// task.
+    #[generator(bolero_generator::constant(None))]
+    pub parts: Option<TaskHashParts>,
 }
 
 impl TurboTask {

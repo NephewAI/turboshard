@@ -71,7 +71,7 @@ pub use shards::plan::{
 };
 pub use shards::template::{ShardTemplate, TemplateVar};
 pub use tasks::input::{
-    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskIndex,
-    TaskKey, TaskList, TurboTask,
+    AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskHashParts,
+    TaskIndex, TaskKey, TaskList, TurboTask,
 };
 pub use tasks::tag::TaskTag;

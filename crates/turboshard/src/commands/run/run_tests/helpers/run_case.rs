@@ -277,6 +277,7 @@ impl RunCase {
             .zip((1..=self.packages).rev())
             .map(|(id, rank)| MatrixTask {
                 hash: loaded.graph.tasks.find_task(&id).unwrap().hash.clone(),
+                parts: loaded.graph.tasks.find_task(&id).unwrap().parts.clone(),
                 id,
                 rank: Duration::from_secs(u64::try_from(rank).unwrap()),
                 promotion: TaskPromotion::default(),

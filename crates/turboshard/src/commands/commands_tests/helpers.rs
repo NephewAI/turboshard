@@ -52,6 +52,7 @@ pub(crate) fn build_matrix_entry(
         env: BTreeMap::new(),
         sparse: String::new(),
         tasks,
+        dependencies: BTreeMap::new(),
     }
 }
 

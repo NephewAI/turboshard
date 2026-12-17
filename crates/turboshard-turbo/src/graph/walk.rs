@@ -17,7 +17,7 @@ pub enum GraphWalk {
 
 impl GraphWalk {
     /// Returns the run builder set to hash with this walk.
-    pub(super) fn apply_to_builder(self, builder: RunBuilder) -> RunBuilder {
+    pub(crate) fn apply_to_builder(self, builder: RunBuilder) -> RunBuilder {
         match self {
             Self::Shared => builder.with_tree_snapshot(),
             Self::Stock => builder,

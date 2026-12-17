@@ -10,6 +10,7 @@ mod outside_inputs;
 mod reader;
 mod scope;
 mod task;
+mod turbo_parts;
 mod walk;
 mod workspace;
 

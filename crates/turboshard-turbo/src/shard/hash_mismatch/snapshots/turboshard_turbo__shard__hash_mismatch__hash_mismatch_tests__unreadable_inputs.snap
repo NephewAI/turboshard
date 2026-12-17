@@ -1,0 +1,6 @@
+---
+source: crates/turboshard-turbo/src/shard/hash_mismatch/hash_mismatch_tests.rs
+expression: CauseReport(&unreadable).to_string()
+---
+
+   input files were not compared, because the commit couldn't be checked out and walked here: git clone exited with exit status: 128

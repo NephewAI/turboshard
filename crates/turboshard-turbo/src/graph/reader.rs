@@ -15,6 +15,7 @@ use turboshard_plan::{
 
 use super::scope::RunScope;
 use super::to_task_key;
+use super::turbo_parts::TurboParts;
 use super::{LoadOptions, TaskGraph};
 use crate::TurboError;
 
@@ -96,6 +97,9 @@ impl<'a> RunReader<'a> {
             listing: self.scope.listing_status(id),
             scope: self.scope.affected_scope(&id.package),
             pass_through_env: passed.cloned().map(EnvVar::from).collect(),
+            parts: hash
+                .and_then(|hash| hash.parts.as_ref())
+                .map(|parts| TurboParts(parts).to_plan_parts()),
         })
     }
 

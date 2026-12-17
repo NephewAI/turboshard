@@ -16,7 +16,7 @@ use crate::runners::profile::{
     CpuCount, RunnerRam, TaskConcurrency, TaskWorkers,
 };
 use crate::shards::context::ShardIndex;
-use crate::tasks::input::TaskKey;
+use crate::tasks::input::{TaskHashParts, TaskKey};
 
 /// # Capability Flag
 ///
@@ -105,6 +105,11 @@ pub struct MatrixTask {
     /// The plan's hash for the task. It is `None` when the task has no hash.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hash: Option<TaskHash>,
+    /// The components of the plan's hash, which the shard compares with its own
+    /// to name what differs when the hashes do. `None` means that turbo gave
+    /// none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parts: Option<TaskHashParts>,
     /// Overlay environment variables for this task only. Empty means that no
     /// overlay applies.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -159,6 +164,10 @@ pub struct MatrixEntry {
     /// The shard's tasks in start order: the promoted ones, then the rest,
     /// each highest rank first.
     pub tasks: Vec<MatrixTask>,
+    /// The plan's hash of each task that a shard task depends on but the shard
+    /// does not run. Empty means that every dependency runs in the shard.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub dependencies: BTreeMap<TaskKey, TaskHash>,
 }
 
 /// # Group Matrices

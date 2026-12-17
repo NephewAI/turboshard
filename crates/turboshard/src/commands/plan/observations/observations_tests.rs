@@ -21,6 +21,7 @@ fn a_recorded_duration_names_the_pool_that_ran_the_task(
         rank: Duration::ZERO,
         promotion: TaskPromotion::Regular,
         hash: None,
+        parts: None,
         env: BTreeMap::new(),
     };
     let plan = StoredPlan {

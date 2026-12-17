@@ -102,6 +102,14 @@ name!(
     TaskHash, 'a'..='d', 1usize..=2
 );
 name!(
+    /// # Short Hash
+    ///
+    /// The first eight characters of a hash, which tell two hashes of one
+    /// component apart while keeping the plan small. An empty one stands for an
+    /// environment variable whose value is empty.
+    ShortHash, 'a'..='d', 0usize..=2
+);
+name!(
     /// # Workspace Package Name
     ///
     /// The name of a workspace package, or `//` for the repository root.

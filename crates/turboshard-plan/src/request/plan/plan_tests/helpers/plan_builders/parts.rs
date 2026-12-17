@@ -41,6 +41,7 @@ impl TurboTask {
             listing,
             scope: AffectedScope::Affected,
             pass_through_env: Vec::new(),
+            parts: None,
         }
     }
 }

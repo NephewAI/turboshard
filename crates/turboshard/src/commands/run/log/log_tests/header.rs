@@ -25,6 +25,7 @@ fn list_shard_entry(
         rank: Duration::from_secs(1),
         promotion: TaskPromotion::default(),
         hash: None,
+        parts: None,
         env: BTreeMap::new(),
     });
     MatrixEntry {

@@ -6,7 +6,7 @@ use rstest::rstest;
 use turboshard_plan::{CapName, ShardName, TaskKey};
 use turboshard_setups::protocol::{EntryFile, RunnerProtocol};
 use turboshard_setups::{FailedSetupError, SetupTiming, StepOutput};
-use turboshard_turbo::{SummaryTask, TaskExecution, TaskExitCode};
+use turboshard_turbo::{SummaryTask, TaskExecution, TaskExitCode, TaskHashing};
 
 use super::ShardReport;
 
@@ -25,6 +25,7 @@ fn build_task(id: &str, execution: Option<Ended>) -> SummaryTask {
             exit_code: exit_code.map(TaskExitCode),
             error: error.map(str::to_owned),
         }),
+        hashing: TaskHashing::default(),
     }
 }
 

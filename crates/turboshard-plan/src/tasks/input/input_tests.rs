@@ -1,5 +1,7 @@
 //! Property tests for task ids and tasks.
 
+use std::collections::BTreeMap;
+
 use bolero::check;
 
 use super::*;
@@ -40,5 +42,52 @@ fn a_string_is_an_id_exactly_when_it_has_a_package_before_the_hash() {
                     assert!(error.to_string().contains(text.as_str()));
                 }
             });
+        });
+}
+
+/// Keeps the first eight characters of `text`.
+fn first_eight(text: &str) -> String {
+    text.chars().take(8).collect()
+}
+
+#[test]
+fn parts_keep_eight_characters_of_each_hash() {
+    check!()
+        .with_type::<(String, Option<String>, String)>()
+        .for_each(|(global, external, definition)| {
+            let parts = TaskHashParts::from_full_hashes(
+                global,
+                external.as_deref(),
+                definition,
+                std::iter::empty(),
+            );
+            assert_eq!(parts.global.0, first_eight(global));
+            let external = external.as_deref().map(first_eight);
+            assert_eq!(parts.external.map(|hash| hash.0), external);
+            assert_eq!(parts.definition.0, first_eight(definition));
+        });
+}
+
+#[test]
+fn parts_keep_the_name_and_eight_characters_of_each_env_pair() {
+    check!()
+        .with_type::<(Vec<(String, String)>, Vec<String>)>()
+        .for_each(|(vars, junk)| {
+            let joined =
+                vars.iter().map(|(name, hash)| format!("{name}={hash}"));
+            let env: Vec<String> = joined.chain(junk.iter().cloned()).collect();
+            let pairs = env.iter().map(String::as_str);
+            let parts = TaskHashParts::from_full_hashes("", None, "", pairs);
+            let named: BTreeMap<_, _> = env
+                .iter()
+                .filter_map(|pair| pair.split_once('='))
+                .map(|(name, hash)| (name, first_eight(hash)))
+                .collect();
+            let stored: BTreeMap<_, _> = parts
+                .env
+                .iter()
+                .map(|(name, hash)| (name.0.as_str(), hash.0.clone()))
+                .collect();
+            assert_eq!(stored, named);
         });
 }
