@@ -5,6 +5,11 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      full:
+        description: Run every check and the release build, as before a tag
+        type: boolean
+        default: false
 permissions: { contents: read, actions: read }
 jobs:
   checks:
@@ -25,13 +30,21 @@ jobs:
           determinate: false
           extra-conf: |
             extra-substituters = file://${{ steps.nix-cache.outputs.path }}?trusted=true
-      - run: nix flake check -L
+      - name: Check everything the flake checks
+        # a manual run skips the checks unless asked, to iterate quickly
+        if: github.event_name != 'workflow_dispatch' || inputs.full
+        run: nix flake check -L
       # the advisory check needs the network and reports without failing
-      - run: nix develop -c cargo deny check advisories
+      - if: github.event_name != 'workflow_dispatch' || inputs.full
+        run: nix develop -c cargo deny check advisories
         continue-on-error: true
       - name: Stage this build for the fixture and contract tests
+        env:
+          # a quick manual run builds the action without fat LTO
+          ACTION: ${{ github.event_name == 'workflow_dispatch' && !inputs.full
+            && 'action-quick' || 'action' }}
         run: |
-          nix build .#action --out-link built-action
+          nix build ".#$ACTION" --out-link built-action
           mkdir -p dist
           cp -rL built-action dist/action
       - uses: actions/upload-artifact@v7.0.2

@@ -22,6 +22,22 @@ in
           compiled for it.
         '';
       };
+      turboshardQuickStatic = mkOption {
+        type = types.package;
+        readOnly = true;
+        description = ''
+          The static binary built without fat LTO and with parallel code
+          generation, for test builds of the action.
+        '';
+      };
+      turboshardQuickCrossFor = mkOption {
+        type = types.functionTo types.package;
+        readOnly = true;
+        description = ''
+          A package set that targets arm64, to the quick static binary cross
+          compiled for it.
+        '';
+      };
     };
   };
 
@@ -33,24 +49,36 @@ in
       arm = pkgs.pkgsCross.aarch64-multiplatform-musl.pkgsStatic;
 
       # Fat LTO and no symbols; every crate already aborts on panic.
-      releaseOptions = [
-        "-C"
-        "lto=fat"
-        "-C"
-        "strip=symbols"
-      ];
+      release = {
+        extraRustcOpts = [
+          "-C"
+          "lto=fat"
+          "-C"
+          "strip=symbols"
+        ];
+      };
 
-      buildFor =
-        p:
+      # Test builds skip LTO and split code generation to link in minutes.
+      quick = {
+        extraRustcOpts = [
+          "-C"
+          "lto=off"
+          "-C"
+          "codegen-units=16"
+          "-C"
+          "strip=symbols"
+        ];
+      };
+
+      buildWith =
+        profile: p:
         let
           crate =
             (config.rust.buildMember {
               inherit p;
               name = "turboshard";
             }).override
-              {
-                extraRustcOpts = releaseOptions;
-              };
+              profile;
         in
         crate.overrideAttrs (
           old:
@@ -77,8 +105,10 @@ in
         );
     in
     {
-      turboshardStatic = buildFor static;
-      turboshardCrossFor = buildFor;
+      turboshardStatic = buildWith release static;
+      turboshardCrossFor = buildWith release;
+      turboshardQuickStatic = buildWith quick static;
+      turboshardQuickCrossFor = buildWith quick;
 
       packages = {
         default = config.turboshardStatic;
