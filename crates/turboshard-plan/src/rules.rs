@@ -6,5 +6,6 @@ pub(crate) mod datalog;
 pub(crate) mod failure;
 pub(crate) mod matcher;
 pub(crate) mod select;
+pub(crate) mod traces;
 pub(crate) mod units;
 pub(crate) mod weights;

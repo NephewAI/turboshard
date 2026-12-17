@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     BatchRules, CapName, EnvTemplates, Event, FailureRates, FailureThreshold,
-    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout, UnitRules,
-    WeightRules,
+    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout,
+    TracesConfig, UnitRules, WeightRules,
 };
 
 use crate::capability::definition::CapabilityDefinition;
@@ -109,6 +109,10 @@ pub struct RawConfig {
     /// name; a task name left out never runs in a batch.
     #[serde(default)]
     pub batch: BatchRules,
+    /// Whether sampled runs record the files each task reads, and which tasks
+    /// they trace; left out, no run records.
+    #[serde(default)]
+    pub traces: TracesConfig,
     /// Gives each shard job a sparse checkout of only what its tasks read; the
     /// `base` lists the paths every task may read. Left out, every shard checks
     /// out the whole repository.

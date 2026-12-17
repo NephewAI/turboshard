@@ -39,6 +39,7 @@ pub use rules::failure::{
     FailureThreshold, RateKey,
 };
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
+pub use rules::traces::{SampleRate, SampleRateError, TracesConfig};
 pub use rules::units::UnitRules;
 pub use rules::weights::WeightRules;
 pub use runners::capabilities::{CapabilityKind, CapabilitySet};
