@@ -75,6 +75,14 @@ impl FleetCensus {
     }
 }
 
+impl FleetCensus {
+    /// Returns whether the probe listed runners but none is online, so the
+    /// fleet's box is down rather than full.
+    pub(super) fn is_offline(&self) -> bool {
+        self.listed.is_some_and(|listed| listed > 0) && self.online == 0
+    }
+}
+
 impl fmt::Display for FleetCensus {
     /// Prints the inputs of the free count and the count, and says when the
     /// probe gave no runner list or an empty one.

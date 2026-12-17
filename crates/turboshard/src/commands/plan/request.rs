@@ -1,7 +1,7 @@
 //! The function that assembles the planner's request from the config, the
 //! inputs and the observations.
 
-use turboshard_plan::{PlanError, PlanRequest, SelectSettings};
+use turboshard_plan::{PlanError, PlanRequest};
 
 use super::observations::PlanObservations;
 use crate::commands::PlanInputs;
@@ -23,10 +23,7 @@ pub(super) fn build_request(
         tasks: graph.graph.tasks.clone(),
         pools: selected.pools.clone(),
         capabilities: selected.capabilities.clone(),
-        selection: SelectSettings {
-            run: inputs.scope.unwrap_or(selected.selection.run),
-            ..selected.selection
-        },
+        selection: selected.selection.with_run(inputs.scope),
         weights: selected.weights.clone(),
         failure_rates: selected.failure_rates.clone(),
         failure_threshold: selected.failure_threshold,
@@ -39,7 +36,8 @@ pub(super) fn build_request(
         shards: inputs.shards,
         cache: observed.cache,
         durations: observed.durations,
-        free: observed.free,
+        free: observed.fleets.free,
+        offline: observed.fleets.offline,
         vars: inputs.vars.0.clone(),
         run,
         force: inputs.force,

@@ -28,6 +28,9 @@ const THREE_FREE: Reply = Reply::Runners(&[FREE, FREE, FREE]);
     &[1],
     0
 )]
+#[case::a_fleet_with_every_runner_offline_counts_nothing(
+    Reply::Runners(&[OFFLINE, OFFLINE]), &[Fleet::repository(Run, 0)], &[0], 0
+)]
 #[case::leaves_the_reserve_unclaimed(
     THREE_FREE, &[Fleet::group(Run, 2)], &[1], 0
 )]

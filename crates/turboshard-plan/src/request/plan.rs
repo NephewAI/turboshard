@@ -1,7 +1,7 @@
 //! The [`PlanRequest`] input type and the `plan_shards` entry point that turns
 //! it into a plan.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
@@ -103,6 +103,10 @@ pub struct PlanRequest {
     /// The number of free runners in each fixed-fleet pool, keyed by pool name.
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub free: BTreeMap<PoolName, FreeRunners>,
+    /// The fixed-fleet pools whose probe listed runners but none online. Their
+    /// shards queue on another pool when the class has one that queues.
+    #[generator(produce::<BTreeSet<_>>().with().len(0usize..=3))]
+    pub offline: BTreeSet<PoolName>,
     /// The `vars` action input, which templates can reference.
     #[generator(produce::<TemplateVars>().with().len(0usize..=3))]
     pub vars: TemplateVars,

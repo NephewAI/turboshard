@@ -16,6 +16,16 @@ fn a_note_says_which_group_and_pool_it_is_about() {
                 assert!(text.contains(&format!("`{group}`")));
                 assert!(text.contains(&format!("`{pool}`")));
             }
+            PlanNote::OfflineSkipped { pool } => {
+                assert!(text.contains(&format!("`{pool}`")));
+                assert!(text.contains("no runner online"));
+            }
+            PlanNote::OfflineQueued { group, pools } => {
+                assert!(text.contains(&format!("`{group}`")));
+                for pool in pools {
+                    assert!(text.contains(&format!("`{pool}`")));
+                }
+            }
         }
     });
 }

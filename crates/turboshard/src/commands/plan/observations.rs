@@ -5,12 +5,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use turboshard_plan::{
-    CacheState, FreeRunners, OtherPlan, PoolName, RecordedDuration, TaskHash,
-    TaskKey,
+    CacheState, OtherPlan, RecordedDuration, TaskHash, TaskKey,
 };
 
 use super::github::FoundRecentPlan;
-use super::github::GitHubView;
+use super::github::{FleetCounts, GitHubView};
 use turboshard_turbo::CacheLookup;
 use turboshard_turbo::TaskGraph;
 
@@ -22,8 +21,8 @@ pub(super) struct PlanObservations {
     /// The duration that the cache recorded for each task of the recent plan,
     /// which turbo has a hit for.
     pub(super) durations: BTreeMap<TaskKey, RecordedDuration>,
-    /// The number of free runners of each fixed fleet, by pool name.
-    pub(super) free: BTreeMap<PoolName, FreeRunners>,
+    /// The free runners of each fixed fleet and the fleets with none online.
+    pub(super) fleets: FleetCounts,
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or the run was not found.
     pub(super) defer_to: Option<OtherPlan>,
@@ -43,7 +42,7 @@ impl GitHubView {
                 self.recent.as_ref(),
                 &self.answers,
             ),
-            free: self.free,
+            fleets: self.fleets,
             defer_to: self.deferred,
         }
     }

@@ -151,6 +151,12 @@ pub struct FreeFleet {
 }
 
 impl FreeFleet {
+    /// Returns whether the probe listed runners but none is online.
+    #[must_use]
+    pub fn is_offline(&self) -> bool {
+        self.census.is_offline()
+    }
+
     /// # Free Runner Counting
     ///
     /// Counts the idle, online runners that carry every label, less the

@@ -2,7 +2,8 @@
 
 use bolero::check;
 use rstest::rstest;
-use turboshard_plan::{MatrixTask, RunAttempt, RunId, TaskHash, TaskPromotion};
+use turboshard_plan::TaskPromotion;
+use turboshard_plan::{MatrixTask, PoolName, RunAttempt, RunId, TaskHash};
 
 use super::*;
 use crate::commands::StoredPlan;

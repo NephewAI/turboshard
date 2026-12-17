@@ -7,9 +7,10 @@ use std::future::Future;
 use futures::future::join;
 use jiff::{SignedDuration, Timestamp};
 use turboshard_config::FleetProbe;
-use turboshard_plan::{FleetQueue, FreeFleet, FreeRunners, PoolName};
+use turboshard_plan::{FleetQueue, FreeFleet, PoolName};
 use turboshard_plan::{ProbeResult, QueuedJob, RunId};
 
+use super::fleet_counts::FleetCounts;
 use super::fleet_identity::{FleetId, TokenSource};
 use super::hub::WorkflowHub;
 use crate::commands::plan::phase_timer::PhaseTimer;
@@ -88,7 +89,7 @@ impl FleetSurvey {
     pub(super) fn count_free(
         mut self,
         probes: &[FleetProbe<'_>],
-    ) -> BTreeMap<PoolName, FreeRunners> {
+    ) -> FleetCounts {
         let jobs = self.queued.as_deref().unwrap_or_default();
         let unavailable = ProbeResult::Unavailable;
         probes
@@ -114,7 +115,7 @@ impl FleetSurvey {
                 if let Some(answer) = &answer {
                     answer.log_count(&free);
                 }
-                (free.pool, free.runners)
+                free
             })
             .collect()
     }

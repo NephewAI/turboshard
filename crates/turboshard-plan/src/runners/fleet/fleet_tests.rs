@@ -127,3 +127,23 @@ fn a_census_of_listed_runners_prints_its_counts() {
             assert!(census.to_string().starts_with(&counts));
         });
 }
+
+#[test]
+fn a_fleet_is_offline_when_runners_are_listed_but_none_is_online() {
+    check!()
+        .with_type::<(ProbeResult, Vec<Label>, RunnerReserve)>()
+        .for_each(|(probed, labels, reserve)| {
+            let queue = FleetQueue {
+                jobs: &[],
+                labels: &[],
+            };
+            let pool = PoolName::from("a");
+            let free =
+                FreeFleet::count_free(&pool, probed, labels, *reserve, queue);
+            let listed = match probed {
+                ProbeResult::Runners(runners) => !runners.is_empty(),
+                ProbeResult::Unavailable => false,
+            };
+            assert_eq!(free.is_offline(), listed && free.census.online == 0);
+        });
+}

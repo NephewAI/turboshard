@@ -4,7 +4,7 @@
 use std::fmt;
 use std::time::Duration;
 
-use bolero_generator::{TypeGenerator, ValueGenerator};
+use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 use serde::Serialize;
 use serde_with::{DurationSeconds, serde_as};
 
@@ -39,6 +39,20 @@ pub enum PlanNote {
         /// The job group whose shards queue.
         group: JobGroup,
     },
+    /// A fixed fleet with no runner online was skipped for queueing.
+    OfflineSkipped {
+        /// The fixed-fleet pool with no runner online.
+        pool: PoolName,
+    },
+    /// Every queueing fleet of a class has no runner online, so its shards
+    /// queue on the best of them until a runner returns.
+    OfflineQueued {
+        /// The job group whose shards queue.
+        group: JobGroup,
+        /// The queueing pools of the class, all with no runner online.
+        #[generator(produce::<Vec<_>>().with().len(1usize..=3))]
+        pools: Vec<PoolName>,
+    },
 }
 
 impl fmt::Display for PlanNote {
@@ -61,7 +75,29 @@ impl fmt::Display for PlanNote {
                 "every eligible pool for group `{group}` is a full fixed \
                  fleet; its shards queue on `{pool}`",
             ),
+            Self::OfflineSkipped { pool } => write!(
+                f,
+                "fleet `{pool}` has no runner online; its shards queue \
+                 elsewhere",
+            ),
+            Self::OfflineQueued { group, pools } => write!(
+                f,
+                "every queueing fleet for group `{group}` has no runner \
+                 online ({}); its shards wait until one returns",
+                PoolList(pools),
+            ),
         }
+    }
+}
+
+/// The pool names of a note, each in backticks and comma separated.
+struct PoolList<'a>(&'a [PoolName]);
+
+impl fmt::Display for PoolList<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let named: Vec<String> =
+            self.0.iter().map(|pool| format!("`{pool}`")).collect();
+        write!(f, "{}", named.join(", "))
     }
 }
 

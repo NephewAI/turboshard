@@ -68,7 +68,9 @@ impl ShardPlan {
     pub(crate) fn queues_on(&self, pool: &PoolName) -> bool {
         let at_pool = |note: &PlanNote| match note {
             PlanNote::Queued { pool: on, .. } => on == pool,
-            PlanNote::MatrixFull { .. } => false,
+            PlanNote::MatrixFull { .. }
+            | PlanNote::OfflineSkipped { .. }
+            | PlanNote::OfflineQueued { .. } => false,
         };
         self.notes.iter().any(at_pool)
     }

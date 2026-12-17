@@ -3,14 +3,17 @@
 
 use super::ShardPlacer;
 use crate::error::PlanError;
+use crate::names::PoolName;
 use crate::plan_note::PlanNote;
 use crate::runners::pool::OnFull;
 use crate::runners::routing::RoutingClass;
 
 impl ShardPlacer<'_> {
     /// Picks the pool that the class at index `at` queues its next runner on:
-    /// the one of its `on-full: queue` pools with the fewest queued runners,
-    /// the earlier on a tie. A class whose best pool does not queue has none.
+    /// the one of its online `on-full: queue` pools with the fewest queued
+    /// runners, the earlier on a tie. When all of them are offline, the
+    /// class's best queueing pool. A class whose best pool does not queue has
+    /// none.
     fn pick_queue_pool(
         &self,
         at: usize,
@@ -25,13 +28,43 @@ impl ShardPlacer<'_> {
         let count_waiting = |pool: &usize| {
             own.map_or(0, |own| own.iter().filter(|p| *p == pool).count())
         };
+        let order = |pool: &usize| {
+            let offline = self.is_offline(*pool);
+            let waiting = count_waiting(pool);
+            (offline, waiting.saturating_mul(usize::from(!offline)))
+        };
         class.pools.first().filter(|pool| takes_queue(pool))?;
-        class
-            .pools
-            .iter()
-            .copied()
-            .filter(takes_queue)
-            .min_by_key(count_waiting)
+        let queueing = class.pools.iter().copied().filter(takes_queue);
+        queueing.min_by_key(order)
+    }
+
+    /// Lists the warnings for a queue choice: the offline queueing pools that
+    /// were skipped, or all of them when the choice is itself offline.
+    fn note_offline_pools(
+        &self,
+        class: &RoutingClass,
+        chosen: usize,
+    ) -> Vec<PlanNote> {
+        let named = |pool: &usize| {
+            self.pools
+                .get(*pool)
+                .filter(|pool| pool.on_full == OnFull::Queue)
+                .filter(|pool| self.offline.contains(&pool.name))
+                .map(|pool| pool.name.clone())
+        };
+        let offline: Vec<PoolName> =
+            class.pools.iter().filter_map(named).collect();
+        if self.is_offline(chosen) {
+            vec![PlanNote::OfflineQueued {
+                group: class.group.clone(),
+                pools: offline,
+            }]
+        } else {
+            offline
+                .into_iter()
+                .map(|pool| PlanNote::OfflineSkipped { pool })
+                .collect()
+        }
     }
 
     /// Queues a runner for the class at index `at`, whose pools are all full,
@@ -49,7 +82,10 @@ impl ShardPlacer<'_> {
                 group: class.group.clone(),
             }
         });
-        let fresh = note.filter(|note| !self.notes.contains(note));
+        let offline = chosen.map(|pool| self.note_offline_pools(class, pool));
+        let notes = note.into_iter().chain(offline.into_iter().flatten());
+        let fresh: Vec<PlanNote> =
+            notes.filter(|note| !self.notes.contains(note)).collect();
         self.notes.extend(fresh);
         chosen
             .inspect(|pool| {

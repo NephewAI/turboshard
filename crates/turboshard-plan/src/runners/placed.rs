@@ -5,10 +5,10 @@ mod more_rounds;
 mod queueing;
 mod runner_rounds;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::error::PlanError;
-use crate::names::JobGroup;
+use crate::names::{JobGroup, PoolName};
 use crate::plan_note::PlanNote;
 use crate::request::plan::PlanRequest;
 use crate::runners::count::RunnerCount;
@@ -37,6 +37,8 @@ struct ShardPlacer<'a> {
     classes: &'a [RoutingClass],
     /// The profile's pools, in config order.
     pools: &'a [RunnerPool],
+    /// The fixed-fleet pools with no runner online.
+    offline: &'a BTreeSet<PoolName>,
     /// The free runners left in each pool, or `None` for a pool with no limit.
     room: Vec<Option<u16>>,
     /// The pool index of each runner that each class has received so far.
@@ -62,6 +64,7 @@ impl PlacedRunners {
         let mut placer = ShardPlacer {
             classes,
             pools,
+            offline: &request.offline,
             room: room.collect(),
             given: classes.iter().map(|_| Vec::new()).collect(),
             waiting: classes.iter().map(|_| Vec::new()).collect(),
@@ -100,6 +103,13 @@ impl ShardPlacer<'_> {
         self.room
             .get(pool)
             .is_some_and(|room| room.is_none_or(|n| n > 0))
+    }
+
+    /// Returns whether a pool's fleet has no runner online.
+    pub(super) fn is_offline(&self, pool: usize) -> bool {
+        self.pools
+            .get(pool)
+            .is_some_and(|pool| self.offline.contains(&pool.name))
     }
 
     /// Takes one runner from the class's best pool that has room, and returns

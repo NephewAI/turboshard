@@ -109,6 +109,27 @@ pub struct SelectSettings {
     pub uncacheable: UncacheableRule,
 }
 
+impl SelectSettings {
+    /// # Run Override
+    ///
+    /// Returns the settings with `run` replaced when one is given, such as the
+    /// action's `scope` input over the config's `select.run`.
+    ///
+    /// ```
+    /// use turboshard_plan::{SelectRun, SelectSettings};
+    ///
+    /// let kept = SelectSettings::default().with_run(None);
+    /// assert_eq!(kept.run, SelectRun::Misses);
+    /// ```
+    #[must_use]
+    pub fn with_run(self, run: Option<SelectRun>) -> Self {
+        Self {
+            run: run.unwrap_or(self.run),
+            ..self
+        }
+    }
+}
+
 impl Default for SelectSettings {
     fn default() -> Self {
         Self {

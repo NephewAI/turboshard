@@ -4,13 +4,14 @@
 use std::collections::BTreeMap;
 use turboshard_turbo::TurboError;
 
-use turboshard_plan::{FreeRunners, OtherPlan, PoolName, TaskHash};
+use turboshard_plan::{OtherPlan, TaskHash};
 
 use super::cache_lookups::{
     ask_cache_once_hashed, find_recent_and_ask_cache, open_lookup,
 };
+use super::count_free_runners;
 use super::deferred_plan::find_deferred;
-use super::{EventFile, FoundRecentPlan, WorkflowHub, count_free_runners};
+use super::{EventFile, FleetCounts, FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
@@ -49,8 +50,8 @@ impl<'a> PlanLookups<'a> {
 pub(in crate::commands::plan) struct GitHubView {
     /// The plan of a recent run, or `None` when none was found.
     pub(in crate::commands::plan) recent: Option<FoundRecentPlan>,
-    /// The number of free runners of each fixed fleet, by pool name.
-    pub(in crate::commands::plan) free: BTreeMap<PoolName, FreeRunners>,
+    /// The free runners of each fixed fleet and the fleets with none online.
+    pub(in crate::commands::plan) fleets: FleetCounts,
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or its plan could not be read.
     pub(in crate::commands::plan) deferred: Option<OtherPlan>,
@@ -72,7 +73,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
-    let (hashed, (recent, recent_answers), free, deferred, ()) = tokio::join!(
+    let (hashed, (recent, recent_answers), fleets, deferred, ()) = tokio::join!(
         ask_cache_once_hashed(hashing),
         find_recent_and_ask_cache(hub.as_ref(), &caches),
         count_free_runners(
@@ -89,7 +90,7 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
         graph,
         GitHubView {
             recent,
-            free,
+            fleets,
             deferred,
             answers: answers.into_iter().chain(recent_answers).collect(),
         },
