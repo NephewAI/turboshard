@@ -1,9 +1,12 @@
 //! Shard runs that record traces and store them in the mock Actions cache.
 
 use rstest::rstest;
+use tracing_subscriber::filter::LevelFilter;
 use turboshard_plan::PlanStore;
 
 use super::helpers::{CONFIG, PASS, RunCase, RunEvent};
+use crate::lib_tests::helpers::CaptureBuffer;
+use crate::logging::LoggingSetup;
 
 /// The trace entries the mock cache reserves are named with this prefix.
 const TRACE_ENTRY: &str = "turboshard-trace-";
@@ -37,10 +40,21 @@ fn a_shard_run_stores_the_traces_of_a_sampled_run_only(
     let entry = case.entry(&[]);
     case.serve_actions_plan(std::slice::from_ref(&entry));
     let mocks = case.serve_trace_store(TRACE_ENTRY);
-    case.run_from_store(&entry, PlanStore::Actions, case.actions_variables())
-        .expect("the shard passes");
+    let seen = CaptureBuffer::default();
+    let logging = LoggingSetup::with_level(LevelFilter::WARN);
+    let subscriber = logging.build_subscriber(seen.clone());
+    tracing::subscriber::with_default(subscriber, || {
+        case.run_from_store(
+            &entry,
+            PlanStore::Actions,
+            case.actions_variables(),
+        )
+    })
+    .expect("the shard passes");
     assert!(case.has_task_run(0));
     assert_eq!(mocks.reserve.calls(), stored);
     assert_eq!(mocks.upload.calls(), stored);
     assert_eq!(mocks.commit.calls(), stored);
+    let tally = format!("traces: {stored} stored, 0 held back, 0 failed");
+    assert_eq!(seen.written_text().contains(&tally), stored > 0);
 }

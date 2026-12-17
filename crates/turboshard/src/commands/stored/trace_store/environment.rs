@@ -7,6 +7,7 @@ use turboshard_turbo::RecordedTrace;
 
 use super::TraceStore;
 use crate::environment::ProcessEnvironment;
+use crate::logging::PHASE_TARGET;
 
 impl ProcessEnvironment {
     /// # Open Trace Store
@@ -38,7 +39,7 @@ impl ProcessEnvironment {
             Err(error) => Err(error),
         };
         stored
-            .inspect(|tally| tracing::info!("{tally}"))
+            .inspect(|tally| tracing::info!(target: PHASE_TARGET, "{tally}"))
             .inspect_err(|error| {
                 tracing::warn!("couldn't store the traces: {error:#}");
             })

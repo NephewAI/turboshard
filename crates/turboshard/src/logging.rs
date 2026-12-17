@@ -34,8 +34,9 @@ pub(crate) const ANNOTATION_TARGET: &str = "turboshard::annotation";
 /// become notice annotations.
 pub(crate) const NOTICE_TARGET: &str = "turboshard::notice";
 
-/// The tracing target of the plan phase timing lines, which print at info level
-/// whatever the log level is and never become annotations.
+/// The tracing target of the plan phase timing lines and a shard's trace
+/// report, which print at info level whatever the log level is and never
+/// become annotations.
 pub(crate) const PHASE_TARGET: &str = "turboshard::phase";
 
 /// The tracing targets of turboshard's own crates, whose warnings and errors

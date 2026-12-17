@@ -11,6 +11,7 @@ use turboshard_turbo::{RecordedTrace, Trace, TraceKey, WeakKey};
 use self::tally::UploadOutcome;
 pub use self::tally::UploadTally;
 use super::plan_caches::PlanCache;
+use crate::logging::PHASE_TARGET;
 
 /// How many traces a weak key keeps as candidates, newest first.
 const CANDIDATE_LIMIT: usize = 5;
@@ -76,7 +77,11 @@ impl TraceStore {
         let key = build_trace_key(&self.repository, &recorded.trace)
             .filter(|_| recorded.is_uploadable());
         let Some(key) = key else {
-            tracing::info!("trace of {task} held back: {:?}", recorded.hazards);
+            tracing::info!(
+                target: PHASE_TARGET,
+                "trace of {task} held back: {:?}",
+                recorded.hazards
+            );
             return UploadOutcome::HeldBack;
         };
         let put = self.cache.put_trace(&key, &recorded.trace).await;
