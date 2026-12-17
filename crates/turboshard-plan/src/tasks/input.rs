@@ -149,7 +149,6 @@ pub struct TurboTask {
     /// The components of the task's hash, which a shard compares with its own
     /// to explain a hash mismatch. `None` means that turbo has no hash for the
     /// task.
-    #[generator(bolero_generator::constant(None))]
     pub parts: Option<TaskHashParts>,
 }
 

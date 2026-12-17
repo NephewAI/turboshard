@@ -29,7 +29,7 @@ fn a_groups_totals_are_those_of_its_shards() {
             assert_eq!(summary.units, ReportCount::from(units.len()));
             assert_eq!(
                 u128::from(summary.planned_seconds.as_secs()),
-                time.as_millis().div_ceil(1000)
+                time.as_nanos().div_ceil(1_000_000_000)
             );
         });
     });

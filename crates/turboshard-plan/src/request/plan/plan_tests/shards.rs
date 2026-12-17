@@ -125,7 +125,8 @@ fn a_tasks_rank_covers_its_own_seconds() {
         };
         plan.shards.iter().for_each(|shard| {
             plan.tasks_of(shard).for_each(|task| {
-                let own = task.weight.duration.as_millis().div_ceil(1000);
+                let own =
+                    task.weight.duration.as_nanos().div_ceil(1_000_000_000);
                 let listed = shard.entry.tasks.iter().find(|t| t.id == task.id);
                 let rank = listed.map(|l| u128::from(l.rank.as_secs()));
                 assert!(rank >= Some(own));
