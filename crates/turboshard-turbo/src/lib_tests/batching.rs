@@ -32,6 +32,8 @@ const THREE: CaseSpec = CaseSpec {
     members: 3,
     others: &[],
     failing: &[],
+    warning: &[],
+    fail_on: "error",
     mode: "pass",
     max_members: 8,
 };
@@ -39,6 +41,29 @@ const THREE: CaseSpec = CaseSpec {
 /// The three members with the second one failing.
 const SECOND_FAILS: CaseSpec = CaseSpec {
     failing: &[1],
+    ..THREE
+};
+
+/// A warning in the second member, with a tool that ignores warnings.
+const WARNS_IGNORED: CaseSpec = CaseSpec {
+    warning: &[1],
+    ..THREE
+};
+
+/// A warning in the second member, with a tool that denies warnings and a
+/// batch that fails members on warnings.
+const WARNS_DENIED_FAIL_ON_WARNING: CaseSpec = CaseSpec {
+    warning: &[1],
+    fail_on: "warning",
+    mode: "deny",
+    ..THREE
+};
+
+/// A warning in the second member, with a tool that denies warnings but a
+/// batch that fails members on errors only.
+const WARNS_DENIED_FAIL_ON_ERROR: CaseSpec = CaseSpec {
+    warning: &[1],
+    mode: "deny",
     ..THREE
 };
 
@@ -86,6 +111,13 @@ fn list_members_with(
 #[rstest]
 #[case::all_pass(THREE, 1, &[], 0, 3)]
 #[case::one_fails(SECOND_FAILS, 1, &[1], 0, 2)]
+#[case::a_warning_passes_when_errors_fail(WARNS_IGNORED, 1, &[], 0, 3)]
+#[case::a_warning_fails_when_warnings_fail(
+    WARNS_DENIED_FAIL_ON_WARNING, 1, &[1], 0, 2
+)]
+#[case::a_denied_warning_contradicts_errors_only(
+    WARNS_DENIED_FAIL_ON_ERROR, 1, &[], 3, 0
+)]
 #[case::the_tool_crashes(MODE_CRASH, 1, &[], 3, 0)]
 #[case::the_output_is_no_report(MODE_GARBAGE, 1, &[], 3, 0)]
 #[case::a_file_is_no_member_s(MODE_STRAY, 1, &[], 3, 0)]

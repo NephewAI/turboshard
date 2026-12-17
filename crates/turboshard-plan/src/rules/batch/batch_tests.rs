@@ -136,9 +136,13 @@ fn a_definition_reads_back_as_itself_and_refuses_unknown_keys() {
             let mut extra = json.clone();
             extra["bogus"] = true.into();
             assert!(serde_json::from_value::<BatchDefinition>(extra).is_err());
-            let mut bare = json;
+            let mut bare = json.clone();
             bare.as_object_mut().unwrap().remove("run");
             assert!(serde_json::from_value::<BatchDefinition>(bare).is_err());
+            let mut quiet = json;
+            quiet.as_object_mut().unwrap().remove("fail-on");
+            let loaded = serde_json::from_value::<BatchDefinition>(quiet);
+            assert_eq!(loaded.unwrap().fail_on, BatchFailOn::Error);
         });
 }
 

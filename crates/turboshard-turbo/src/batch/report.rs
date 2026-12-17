@@ -3,7 +3,7 @@
 use std::fmt;
 
 use bolero_generator::TypeGenerator;
-use turboshard_plan::BatchFormat;
+use turboshard_plan::{BatchFailOn, BatchFormat};
 
 use super::checkstyle::CheckstyleReport;
 
@@ -16,6 +16,18 @@ pub(crate) enum ReportSeverity {
     Warning,
     /// A note that is shown and does not fail the member.
     Info,
+}
+
+impl ReportSeverity {
+    /// Returns whether an entry of this severity fails its member when
+    /// `fail_on` is the least serious failing level.
+    pub(crate) fn is_failure(self, fail_on: BatchFailOn) -> bool {
+        match self {
+            Self::Error => true,
+            Self::Warning => fail_on == BatchFailOn::Warning,
+            Self::Info => false,
+        }
+    }
 }
 
 impl fmt::Display for ReportSeverity {

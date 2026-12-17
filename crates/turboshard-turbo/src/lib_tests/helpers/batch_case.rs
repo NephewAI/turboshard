@@ -40,6 +40,11 @@ for dir in "$@"; do
       message="meh" source="fake(soft)"/>'
     status=1
   fi
+  if [ -e "$dir/WARN" ]; then
+    echo '<error line="7" column="2" severity="warning"
+      message="careful" source="fake(soft)"/>'
+    [ "$(cat mode.txt)" = deny ] && status=1
+  fi
   echo '</file>'
 done
 echo '</checkstyle>'
@@ -55,7 +60,12 @@ pub(crate) struct CaseSpec {
     pub(crate) others: &'static [&'static str],
     /// The members whose directory holds a `FAIL` file.
     pub(crate) failing: &'static [usize],
-    /// What `mode.txt` says: `pass` or a way for the tool to go wrong.
+    /// The members whose directory holds a `WARN` file, which gets a warning
+    /// entry and, in `deny` mode, a failing exit.
+    pub(crate) warning: &'static [usize],
+    /// The batch's `fail-on` level, `error` or `warning`.
+    pub(crate) fail_on: &'static str,
+    /// What `mode.txt` says: `pass`, `deny` or a way for the tool to go wrong.
     pub(crate) mode: &'static str,
     /// The most members in one batch.
     pub(crate) max_members: u16,
@@ -78,9 +88,13 @@ impl CaseSpec {
             fs::write(package.join("package.json"), manifest.to_string())
                 .unwrap();
         }
-        self.failing.iter().for_each(|at| {
-            fs::write(root.join(format!("packages/p{at}/FAIL")), "").unwrap();
-        });
+        let marks = [("FAIL", self.failing), ("WARN", self.warning)];
+        for (name, members) in marks {
+            for at in members {
+                let marker = root.join(format!("packages/p{at}/{name}"));
+                fs::write(marker, "").unwrap();
+            }
+        }
         fs::write(root.join("fake-tool.sh"), FAKE_TOOL).unwrap();
         fs::write(root.join("mode.txt"), self.mode).unwrap();
     }
@@ -110,6 +124,7 @@ impl BatchCase {
             "script": MEMBER_SCRIPT,
             "run": "sh fake-tool.sh {dirs}",
             "format": "checkstyle",
+            "fail-on": spec.fail_on,
             "tail": "mkdir -p out && echo tail >> out/tail.txt",
             "max-members": spec.max_members,
         }});

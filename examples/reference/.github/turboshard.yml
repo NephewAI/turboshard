@@ -51,6 +51,7 @@ units:
 #     script: "tool --check" # optional: exact package script text of a member
 #     run: "tool --format checkstyle {dirs}" # once, from the root
 #     format: checkstyle # how the report splits per member
+#     fail-on: error # optional: error (default) | warning, what fails a member
 #     tail: "node ../../check.js" # optional: per member, after a clean batch
 #     max-members: 16 # optional, default 16
 

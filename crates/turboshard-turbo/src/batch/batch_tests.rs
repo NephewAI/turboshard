@@ -3,7 +3,7 @@
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{BatchFormat, TaskKey};
+use turboshard_plan::{BatchFailOn, BatchFormat, TaskKey};
 
 use super::report::{
     ReportEntry, ReportError, ReportSeverity, select_report_reader,
@@ -275,18 +275,24 @@ fn grouping_gives_each_member_exactly_its_entries_or_nothing() {
 #[test]
 fn a_batch_splits_only_when_the_report_and_the_exit_agree() {
     check!()
-        .with_type::<(Vec<(FindingSpot, ReportSeverity)>, Option<i32>, bool)>()
-        .for_each(|(picks, exit, readable)| {
+        .with_type::<(
+            Vec<(FindingSpot, ReportSeverity)>,
+            Option<bool>,
+            (bool, bool),
+            BatchFailOn,
+        )>()
+        .for_each(|(picks, failed, (readable, strays), fail_on)| {
+            let picks = keep_picks(picks, *strays);
+            let picks = picks.as_slice();
+            let exit = failed.map(i32::from);
             let entries = build_entries(picks);
-            let report = if *readable {
-                Ok(entries.clone())
-            } else {
-                Err(ReportError::NotAReport)
-            };
-            let verdict = decide_verdict(*exit, report, &build_members());
-            let errored =
-                entries.iter().any(|e| e.severity == ReportSeverity::Error);
-            let agrees = exit.is_some_and(|code| (code != 0) == errored);
+            let report = readable
+                .then(|| entries.clone())
+                .ok_or(ReportError::NotAReport);
+            let members = build_members();
+            let verdict = decide_verdict(exit, report, &members, *fail_on);
+            let failing = |e: &ReportEntry| fails_at(e.severity, *fail_on);
+            let agrees = failed == &Some(entries.iter().any(failing));
             let trusted = *readable && !has_stray(picks) && agrees;
             assert_eq!(verdict != BatchVerdict::Solo, trusted);
             for (at, _) in DIRS.iter().enumerate() {
@@ -294,10 +300,32 @@ fn a_batch_splits_only_when_the_report_and_the_exit_agree() {
                     &verdict,
                     &list_entries_of(picks, at),
                     at,
-                    trusted,
+                    (trusted, *fail_on),
                 );
             }
         });
+}
+
+/// Keeps the picks, leaving out those in no member's directory unless
+/// `strays` is set.
+fn keep_picks(
+    picks: &[(FindingSpot, ReportSeverity)],
+    strays: bool,
+) -> Vec<(FindingSpot, ReportSeverity)> {
+    let owned = |(spot, _): &&(FindingSpot, ReportSeverity)| {
+        strays || spot.owner().is_some()
+    };
+    picks.iter().filter(owned).copied().collect()
+}
+
+/// Says whether a finding of `severity` fails its member at level `fail_on`,
+/// written out as a table.
+fn fails_at(severity: ReportSeverity, fail_on: BatchFailOn) -> bool {
+    matches!(
+        (severity, fail_on),
+        (ReportSeverity::Error, _)
+            | (ReportSeverity::Warning, BatchFailOn::Warning)
+    )
 }
 
 /// Asserts that the verdict gives the member at `at` exactly its entries'
@@ -306,9 +334,9 @@ fn assert_outcome(
     verdict: &BatchVerdict,
     own: &[ReportEntry],
     at: usize,
-    trusted: bool,
+    (trusted, fail_on): (bool, BatchFailOn),
 ) {
-    let fails = own.iter().any(|e| e.severity == ReportSeverity::Error);
+    let fails = own.iter().any(|e| fails_at(e.severity, fail_on));
     let log: String = own.iter().map(|e| e.to_string() + "\n").collect();
     let outcome = verdict.find_outcome(&key_member(at));
     assert_eq!(outcome.is_some(), trusted);

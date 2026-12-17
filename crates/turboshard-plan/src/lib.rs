@@ -31,8 +31,8 @@ pub use request::sparse::{
     SparsePattern, SparsePatternError, WorkspaceLayout,
 };
 pub use rules::batch::{
-    BatchCommand, BatchDefinition, BatchFormat, BatchRules, BatchScript,
-    BatchSizeError, BatchTail, BatchTextError, MaxBatchMembers,
+    BatchCommand, BatchDefinition, BatchFailOn, BatchFormat, BatchRules,
+    BatchScript, BatchSizeError, BatchTail, BatchTextError, MaxBatchMembers,
 };
 pub use rules::failure::{
     FailureProbability, FailureProbabilityError, FailureRates,

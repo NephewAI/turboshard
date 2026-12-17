@@ -211,13 +211,14 @@ batch:
     script: "tool --check" # optional: the exact package script text that makes a task a member
     run: "tool --format checkstyle {dirs}" # runs once from the repository root; {dirs} is the members' package directories
     format: checkstyle # the report format that splits the output
+    fail-on: error # optional: error (default) or warning, the least serious entry that fails a member
     tail: "node ../../scripts/more-checks.js" # optional: runs per member afterwards, when the batch found nothing in it
     max-members: 16 # optional, default 16
 ```
 
-`checkstyle` reads Checkstyle XML, which ESLint, Oxlint, ktlint, SwiftLint and Stylelint can write. A file belongs to the member whose package directory is the longest prefix of its path, and a member fails when it has an error entry. A member's own entries are its log, one `file:line:column severity message (rule)` line each.
+`checkstyle` reads Checkstyle XML, which ESLint, Oxlint, ktlint, SwiftLint and Stylelint can write. A file belongs to the member whose package directory is the longest prefix of its path, and a member fails when it has an entry at or above `fail-on`: an error entry by default, or a warning entry too with `fail-on: warning`. Set `warning` when the tool exits 1 on warnings, such as with its warnings denied, because the exit must agree with the report. A member's own entries are its log, one `file:line:column severity message (rule)` line each.
 
-When the report cannot be trusted, every member runs its own command: the output is not a report, a file belongs to no member, the tool was killed, or its exit contradicts the report, such as a failure with no error. That costs time, never correctness.
+When the report cannot be trusted, every member runs its own command: the output is not a report, a file belongs to no member, the tool was killed, or its exit contradicts the report, such as a failure with no entry at or above `fail-on`. That costs time, never correctness.
 
 ## Permissions
 

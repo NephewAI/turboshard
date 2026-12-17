@@ -27,6 +27,7 @@ batch: # ready type-aware lint tasks run as one oxlint per shard
       -c .oxlintrc.json --disable-nested-config
       --type-aware --type-check --deny-warnings --format checkstyle
     format: checkstyle
+    fail-on: warning # the lint denies warnings, so its exit fails on them too
     tail: node ../../scripts/check-typed-files.ts
     max-members: 40
 

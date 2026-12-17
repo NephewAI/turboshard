@@ -39,7 +39,7 @@ impl BatchRun {
         let reader = select_report_reader(definition.format);
         let verdict = ran.map_or(BatchVerdict::Solo, |ran| {
             let report = reader.read_entries(&ran.stdout);
-            decide_verdict(ran.exit, report, &members)
+            decide_verdict(ran.exit, report, &members, definition.fail_on)
         });
         connected.answer_all(&verdict);
     }

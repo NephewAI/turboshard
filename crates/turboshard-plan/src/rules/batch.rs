@@ -38,6 +38,45 @@ pub enum BatchFormat {
     Checkstyle,
 }
 
+/// # Batch Failure Level
+///
+/// The least serious report entry that fails the member it belongs to. It
+/// should match the tool's own exit: a tool that exits 1 on warnings needs
+/// `warning`.
+///
+/// # Examples
+///
+/// ```
+/// use turboshard_plan::BatchFailOn;
+///
+/// assert_eq!(BatchFailOn::default(), BatchFailOn::Error);
+/// let level: BatchFailOn = serde_json::from_str(r#""warning""#).unwrap();
+/// assert_eq!(level, BatchFailOn::Warning);
+/// ```
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum BatchFailOn {
+    /// Only an error entry fails a member.
+    #[default]
+    Error,
+    /// A warning entry fails a member too, as the tool's own exit does with
+    /// warnings denied.
+    Warning,
+}
+
 /// # Batch Definition
 ///
 /// How the ready tasks of one task name run as a batch in a shard: the
@@ -75,6 +114,9 @@ pub struct BatchDefinition {
     pub run: BatchCommand,
     /// The report format of the command's output.
     pub format: BatchFormat,
+    /// The least serious entry that fails a member; `error` when left out.
+    #[serde(default)]
+    pub fail_on: BatchFailOn,
     /// The command each member runs alone in its package directory when the
     /// batch found nothing in it; `None` means it runs nothing more.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -4,9 +4,9 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use turboshard_plan::TaskKey;
+use turboshard_plan::{BatchFailOn, TaskKey};
 
-use super::report::{ReportEntry, ReportError, ReportSeverity};
+use super::report::{ReportEntry, ReportError};
 
 /// The package directory of each member of one batch, which says whose a file
 /// is.
@@ -97,36 +97,41 @@ type EntriesByMember = BTreeMap<TaskKey, Vec<ReportEntry>>;
 
 /// Decides what the tool's `exit` and its parsed `report` mean for `members`:
 /// the report must parse, every entry must belong to a member, and the exit
-/// must fail exactly when the report holds an error.
+/// must fail exactly when the report holds an entry that `fail_on` counts as a
+/// failure.
 pub(crate) fn decide_verdict(
     exit: Option<i32>,
     report: Result<Vec<ReportEntry>, ReportError>,
     members: &MemberDirs,
+    fail_on: BatchFailOn,
 ) -> BatchVerdict {
     let split = report.ok().zip(exit).and_then(|(entries, exit)| {
         let grouped = members.group_entries(entries)?;
-        let errored = grouped
+        let failing = grouped
             .values()
             .flatten()
-            .any(|entry| entry.severity == ReportSeverity::Error);
-        (errored == (exit != 0)).then_some(grouped)
+            .any(|entry| entry.severity.is_failure(fail_on));
+        (failing == (exit != 0)).then_some(grouped)
     });
     split.map_or(BatchVerdict::Solo, |grouped| {
         BatchVerdict::Split(
             grouped
                 .into_iter()
-                .map(|(task, entries)| (task, make_outcome(&entries)))
+                .map(|(task, entries)| (task, make_outcome(&entries, fail_on)))
                 .collect(),
         )
     })
 }
 
 /// Makes the outcome of a member from its entries.
-fn make_outcome(entries: &[ReportEntry]) -> MemberOutcome {
+fn make_outcome(
+    entries: &[ReportEntry],
+    fail_on: BatchFailOn,
+) -> MemberOutcome {
     MemberOutcome {
         failed: entries
             .iter()
-            .any(|entry| entry.severity == ReportSeverity::Error),
+            .any(|entry| entry.severity.is_failure(fail_on)),
         log: entries
             .iter()
             .flat_map(|entry| [entry.to_string(), "\n".to_owned()])
