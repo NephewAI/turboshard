@@ -51,6 +51,7 @@ pub(crate) fn build_matrix_entry(
         has: BTreeMap::new(),
         env: BTreeMap::new(),
         sparse: String::new(),
+        holds: BTreeMap::new(),
         tasks,
         dependencies: BTreeMap::new(),
     }

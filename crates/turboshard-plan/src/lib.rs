@@ -20,6 +20,7 @@ mod tasks;
 mod lib_tests;
 
 pub use error::PlanError;
+pub use error::counts::UnservedTask;
 pub use names::*;
 pub use no_strays::NoStrays;
 pub use plan_note::PlanNote;
@@ -70,8 +71,9 @@ pub use shards::plan::{
     ShardPlan,
 };
 pub use shards::template::{ShardTemplate, TemplateVar};
+pub use tasks::end::TaskEnd;
 pub use tasks::input::{
     AffectedScope, CachePolicy, ListingStatus, ScriptPresence, TaskHashParts,
     TaskIndex, TaskKey, TaskList, TurboTask,
 };
-pub use tasks::tag::TaskTag;
+pub use tasks::tag::{BeforeTagError, TaskTag};

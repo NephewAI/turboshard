@@ -27,6 +27,9 @@ pub(crate) struct ShardDraft<'p> {
     pub(crate) needs: BTreeSet<CapName>,
     /// The task time of the units that wait for each of those setups.
     pub(crate) setup_load: BTreeMap<CapName, Duration>,
+    /// The task time of the units that hold each setup back, because their
+    /// tasks are tagged `before:` it.
+    pub(crate) delay_load: BTreeMap<CapName, Duration>,
     /// The positions of every task that runs on the runner, prerequisites
     /// included.
     pub(crate) runs: BTreeSet<usize>,
@@ -45,6 +48,7 @@ impl<'p> ShardDraft<'p> {
             setup: BTreeSet::new(),
             needs: BTreeSet::new(),
             setup_load: BTreeMap::new(),
+            delay_load: BTreeMap::new(),
             runs: BTreeSet::new(),
             planned: BTreeSet::new(),
         }

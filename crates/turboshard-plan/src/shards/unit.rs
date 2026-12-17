@@ -38,6 +38,10 @@ pub struct ShardUnit {
     pub host: BTreeSet<CapName>,
     /// The setup capabilities that the unit needs.
     pub setup: BTreeSet<CapName>,
+    /// The setups that wait for the end of tasks that run for the unit, from
+    /// their `before:` tags.
+    #[serde(skip_serializing_if = "BTreeSet::is_empty")]
+    pub delays: BTreeSet<CapName>,
     /// The pools that the unit's tasks are pinned to with `pool:` tags.
     pub pins: BTreeSet<PoolName>,
     /// The positions of every scripted task that runs for the unit.
@@ -106,28 +110,19 @@ impl UnitFacts {
         let ids = members.iter().filter_map(|at| prepared.find_task_at(*at));
         let runs = self.runs.get(&head).cloned().unwrap_or_default();
         let weights = runs.iter().filter_map(|at| prepared.weights.get(*at));
+        let setups = self.setup.get(&head).into_iter().flatten();
+        let caps = &prepared.request.capabilities;
+        let before = caps.before_task_setups().map(|(name, _)| name.clone());
         ShardUnit {
             tasks: ids.map(|(id, _)| id.clone()).collect(),
             duration: sum_saturating(weights.map(|weight| weight.duration)),
             host: self.host.get(&head).cloned().unwrap_or_default(),
-            setup: self
-                .setup
-                .get(&head)
-                .into_iter()
-                .flatten()
-                .chain(
-                    prepared
-                        .request
-                        .capabilities
-                        .before_task_setups()
-                        .map(|(name, _)| name),
-                )
-                .cloned()
-                .collect(),
+            setup: setups.cloned().chain(before).collect(),
             pins: pins
                 .filter_map(|pool| pools.get(*pool))
                 .map(|pool| pool.name.clone())
                 .collect(),
+            delays: prepared.group_before_tags(&runs).into_keys().collect(),
             runs,
             eligible: self.eligible.get(&head).cloned().unwrap_or_default(),
         }

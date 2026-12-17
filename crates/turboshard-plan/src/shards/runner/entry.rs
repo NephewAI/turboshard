@@ -10,6 +10,7 @@ use crate::error::PlanError;
 use crate::names::{CapName, JobGroup, ShardName};
 use crate::shards::context::{ShardIndex, TemplateContext};
 use crate::shards::matrix::{CapFlag, MatrixEntry, MatrixTask};
+use crate::tasks::input::TaskKey;
 
 /// A shard's tasks, highest rank first, with their total time in seconds.
 type ListedTasks = (Vec<MatrixTask>, Duration);
@@ -43,6 +44,7 @@ impl ShardRenderer<'_, '_> {
             has: pool.has.iter().map(|c| (c.clone(), CapFlag::On)).collect(),
             env: Self::render_templates(request.env.iter(), &ctx)?,
             sparse: self.render_sparse(&draft.runs, pool),
+            holds: self.list_setup_holds(draft),
             tasks,
             dependencies: self.list_outside_dependencies(&draft.runs),
         })
@@ -79,6 +81,19 @@ impl ShardRenderer<'_, '_> {
             .map(|(name, _)| {
                 (name.clone(), CapFlag::from(setup.contains(name)))
             })
+            .collect()
+    }
+
+    /// Lists, for each setup that the shard runs, the shard's tasks tagged
+    /// `before:` that setup.
+    fn list_setup_holds(
+        &self,
+        draft: &ShardDraft<'_>,
+    ) -> BTreeMap<CapName, BTreeSet<TaskKey>> {
+        let tagged = self.prepared.group_before_tags(&draft.runs);
+        tagged
+            .into_iter()
+            .filter(|(name, _)| draft.setup.contains(name))
             .collect()
     }
 

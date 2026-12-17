@@ -4,6 +4,8 @@
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use futures::future::OptionFuture;
+use tokio::sync::watch;
 use turboshard_plan::CapName;
 
 use crate::SetupError;
@@ -13,6 +15,7 @@ use crate::expr::ConditionStatus;
 use crate::runner::scope::CapabilityScope;
 use crate::runner::{BackgroundSteps, SetupRun, SharedSetupState, StepFrame};
 use crate::running::exports::SetupExports;
+use crate::running::holds::{HoldState, wait_for_open};
 use crate::running::settled::{SettledSetup, SetupFuture};
 use crate::running::timing::SetupTiming;
 
@@ -24,12 +27,16 @@ pub(super) struct SetupTask {
     pub(super) setup: Arc<SetupSteps>,
     /// The setups that this one inherits from, in merge order.
     pub(super) waits: Vec<(CapName, SetupFuture)>,
+    /// The gate that holds the setup back until the tasks tagged `before:` it
+    /// have ended, or `None` when no task does.
+    pub(super) hold: Option<watch::Receiver<HoldState>>,
     /// The state that the shard shares.
     pub(super) shared: Arc<SharedSetupState>,
 }
 
 impl SetupTask {
-    /// Waits for the setups that it inherits from, runs, and says how it went.
+    /// Waits for its gate and the setups that it inherits from, runs, and says
+    /// how it went.
     pub(super) async fn run_task(self) -> SettledSetup {
         match self.inherit_waited_exports().await {
             Ok(inherited) => self.execute_and_report(inherited).await,
@@ -40,11 +47,27 @@ impl SetupTask {
         }
     }
 
+    /// Waits for the tasks that are tagged `before:` this setup, and reports
+    /// that the setup cannot start when one of them failed or never ended.
+    async fn wait_for_hold(&self) -> Result<(), FailedSetupError> {
+        let waiting = self.hold.clone().map(wait_for_open);
+        let opened = OptionFuture::from(waiting).await.unwrap_or(true);
+        opened.then_some(()).ok_or_else(|| FailedSetupError {
+            capability: self.capability.clone(),
+            reason: format!(
+                "a task tagged `before:{}` failed or never ended, so the \
+                 setup did not start",
+                self.capability
+            ),
+        })
+    }
+
     /// Collects what the waited-for setups left, or reports why this setup
     /// cannot start.
     async fn inherit_waited_exports(
         &self,
     ) -> Result<SetupExports, FailedSetupError> {
+        self.wait_for_hold().await?;
         let mut inherited = SetupExports::default();
         for (cap, ready) in &self.waits {
             match ready.clone().await.result {

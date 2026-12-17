@@ -5,7 +5,7 @@ use std::path::Path;
 
 use bolero::check;
 use bolero_generator::TypeGenerator;
-use turboshard_plan::{CapName, PlanError, PoolName};
+use turboshard_plan::{BeforeTagError, CapName, PlanError, PoolName};
 
 use super::helpers::refused_tags::{TagSite, find_tag_problem};
 use crate::commands::plan::tag_sites::TagSites;
@@ -26,6 +26,8 @@ enum TypoCase {
 enum SuggestionTarget {
     /// A capability named in `needs:`.
     Capability,
+    /// A capability named in `before:`.
+    BeforeCapability,
     /// A pool named in `pool:`.
     Pool,
 }
@@ -46,6 +48,13 @@ impl SuggestionTarget {
                 task,
                 known: names().iter().map(|n| n.as_str().into()).collect(),
             },
+            Self::BeforeCapability => {
+                PlanError::BeforeTag(BeforeTagError::Unknown {
+                    name: CapName::from(given),
+                    task,
+                    known: names().iter().map(|n| n.as_str().into()).collect(),
+                })
+            }
         }
     }
 }

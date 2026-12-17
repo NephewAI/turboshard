@@ -52,6 +52,12 @@ capabilities:
   boom:
     steps:
       - run: echo BOOM; exit 1
+  late:
+    steps:
+      - run: >-
+          if [ -f "$GITHUB_WORKSPACE/packages/p0/out/ok.txt" ];
+          then echo after > "$RUNNER_TEMP/late";
+          else echo before > "$RUNNER_TEMP/late"; fi
   fine:
     steps:
       - run: echo FINE=1 >> $GITHUB_ENV
@@ -114,6 +120,8 @@ pub(crate) enum Need {
     Fine,
     /// The tasks need the setup that provides the package manager.
     Pm,
+    /// The tasks are tagged to end before the `late` setup starts.
+    BeforeLate,
 }
 
 /// One package of a workspace.
@@ -160,6 +168,20 @@ pub(crate) const NEEDS_FINE: Package = Package {
 pub(crate) const NEEDS_PM: Package = Package {
     check: Check::Pass,
     need: Need::Pm,
+};
+
+/// A package whose script takes three seconds and whose tasks end before the
+/// `late` setup starts.
+pub(crate) const SLOW_BEFORE_LATE: Package = Package {
+    check: Check::Slow,
+    need: Need::BeforeLate,
+};
+
+/// A package whose script fails and whose tasks end before the `late` setup
+/// starts.
+pub(crate) const FAIL_BEFORE_LATE: Package = Package {
+    check: Check::Fail,
+    need: Need::BeforeLate,
 };
 
 /// The event that the run is for; the config lists `pull_request` in
@@ -337,6 +359,30 @@ impl RunCase {
     pub(crate) fn read_package_manager_calls(&self) -> Option<String> {
         let temp = self.checkout_root().with_file_name("runner-temp");
         fs::read_to_string(temp.join("pm/calls")).ok()
+    }
+
+    /// Reads what the `late` setup found when it started, or `None` when it
+    /// never started.
+    pub(crate) fn read_late_marker(&self) -> Option<String> {
+        let temp = self.checkout_root().with_file_name("runner-temp");
+        fs::read_to_string(temp.join("late")).ok()
+    }
+
+    /// Builds the entry of a shard that runs every task and holds the `late`
+    /// setup back for the tasks of the packages at `held`.
+    pub(crate) fn entry_holding_late(&self, held: &[usize]) -> MatrixEntry {
+        let mut entry = self.entry(&[("late", CapFlag::On)]);
+        entry.holds.insert(CapName::from("late"), self.tasks(held));
+        entry
+    }
+
+    /// Removes the outputs of package `at` and the `late` marker, so that the
+    /// next run starts from the cache.
+    pub(crate) fn clear_outputs(&self, at: usize) {
+        let out = self.checkout_root().join(format!("packages/p{at}/out"));
+        fs::remove_dir_all(out).expect("an outputs directory");
+        let temp = self.checkout_root().with_file_name("runner-temp");
+        fs::remove_file(temp.join("late")).expect("a marker");
     }
 
     /// Tells whether the `check` script of package `at` ran in the checkout.
@@ -714,6 +760,7 @@ impl Package {
             Need::Boom => Some("needs:boom"),
             Need::Fine => Some("needs:fine"),
             Need::Pm => Some("needs:pm"),
+            Need::BeforeLate => Some("before:late"),
         };
         if let Some(tag) = tag {
             let turbo =

@@ -54,7 +54,7 @@ impl ShardScheduler {
             .for_each(|recorder| recorder.watch_task(&key, command));
     }
 
-    /// Tells the recorder that the task's command exited.
+    /// Tells the recorder that the task ended.
     pub(super) fn finish_command(&self, task: &TaskId<'_>, succeeded: bool) {
         let key = TaskKey::from(task);
         self.tracing

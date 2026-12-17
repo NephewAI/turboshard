@@ -2,7 +2,7 @@
 
 use std::collections::BTreeSet;
 
-use turboshard_plan::CapName;
+use turboshard_plan::{CapName, TaskEnd, TaskKey};
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
     CapabilityReadiness, CapabilitySetupError, ExportsFuture, SetupExports,
@@ -32,5 +32,9 @@ impl CapabilityReadiness for SetupGate {
                     reason: failed.reason,
                 })
         })
+    }
+
+    fn note_task_end(&self, task: &TaskKey, end: TaskEnd) {
+        self.0.note_task_end(task, end);
     }
 }

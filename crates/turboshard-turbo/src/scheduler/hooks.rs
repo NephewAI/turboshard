@@ -4,7 +4,7 @@
 use turborepo_engine::{BatchHooks, FailureFuture, Gate, Scheduler};
 use turborepo_process::Command;
 use turborepo_task_id::TaskId;
-use turboshard_plan::TaskKey;
+use turboshard_plan::{TaskEnd, TaskKey};
 
 use super::gating::wait_for_gates;
 use super::shard::ShardScheduler;
@@ -42,8 +42,10 @@ impl Scheduler for ShardScheduler {
         self.watch_command(task, command);
     }
 
-    fn command_exited(&self, task: &TaskId<'_>, succeeded: bool) {
+    fn task_ended(&self, task: &TaskId<'_>, succeeded: bool) {
         self.finish_command(task, succeeded);
+        self.readiness
+            .note_task_end(&TaskKey::from(task), TaskEnd::from(succeeded));
     }
 
     fn task_failed(&self, task: &TaskId<'_>) -> FailureFuture {

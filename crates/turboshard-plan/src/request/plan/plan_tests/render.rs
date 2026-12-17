@@ -144,6 +144,33 @@ fn a_matrix_task_carries_the_parts_of_its_task() {
 }
 
 #[test]
+fn an_entry_holds_each_setup_it_runs_for_the_tasks_tagged_before_it() {
+    check!().with_type::<PlanRequest>().for_each(|request| {
+        let Some((request, plan)) = request.solve_repaired() else {
+            return;
+        };
+        for shard in &plan.shards {
+            let entry = &shard.entry;
+            let tagged = entry.tasks.iter().flat_map(|matrix_task| {
+                let task = request.tasks.find_task(&matrix_task.id).unwrap();
+                task.all_tags().filter_map(move |tag| match tag {
+                    TaskTag::Before(cap) => Some((cap, &matrix_task.id)),
+                    _ => None,
+                })
+            });
+            let mut want: BTreeMap<CapName, BTreeSet<TaskKey>> =
+                BTreeMap::new();
+            for (cap, id) in tagged
+                .filter(|(cap, _)| entry.needs.get(*cap) == Some(&CapFlag::On))
+            {
+                want.entry(cap.clone()).or_default().insert(id.clone());
+            }
+            assert_eq!(entry.holds, want);
+        }
+    });
+}
+
+#[test]
 fn an_entry_lists_the_hashes_of_the_dependencies_it_does_not_run() {
     check!().with_type::<PlanRequest>().for_each(|request| {
         let Some((request, plan)) = request.solve_repaired() else {

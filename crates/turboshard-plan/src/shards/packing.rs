@@ -20,13 +20,26 @@ impl ShardDraft<'_> {
         unit.setup.contains(name) && !self.pool.has.contains(name)
     }
 
+    /// Returns the task time of the units, the new one included, that hold the
+    /// setup back with `before:` tags.
+    fn sum_delay_load(&self, name: &CapName, unit: &ShardUnit) -> Duration {
+        let held = self.delay_load.get(name).copied().unwrap_or_default();
+        let added = if unit.delays.contains(name) {
+            unit.duration
+        } else {
+            Duration::ZERO
+        };
+        held.saturating_add(added)
+    }
+
     /// Estimates when the runner would finish if it took the unit too, in
     /// seconds. Setups run beside the tasks and each other, and only the units
     /// that need a setup wait for it, so the runner finishes when its work is
     /// done or when its slowest setup plus the work that waits for it is. No
     /// task starts before the `before-tasks` setups are ready, so all the work
-    /// follows the slowest of them. The pool's time factor scales the work but
-    /// not the setups.
+    /// follows the slowest of them. A setup that tasks hold back with `before:`
+    /// tags starts only after those tasks. The pool's time factor scales the
+    /// work but not the setups.
     fn estimate_finish_time(
         &self,
         unit: &ShardUnit,
@@ -52,7 +65,9 @@ impl ShardDraft<'_> {
             } else {
                 Duration::ZERO
             };
-            setup.as_secs_f64().max(before)
+            let delay = seconds(self.sum_delay_load(name, unit));
+            let start = if delay > 0.0 { before + delay } else { 0.0 };
+            (start + setup.as_secs_f64()).max(before)
                 + seconds(held.saturating_add(added))
         });
         gated.fold(work, f64::max)
@@ -67,6 +82,10 @@ impl ShardDraft<'_> {
             let held = self.setup_load.entry(name.clone()).or_default();
             *held = held.saturating_add(unit.duration);
             self.setup.insert(name.clone());
+        });
+        unit.delays.iter().for_each(|name| {
+            let held = self.delay_load.entry(name.clone()).or_default();
+            *held = held.saturating_add(unit.duration);
         });
         self.needs
             .extend(unit.host.iter().chain(&unit.setup).cloned());

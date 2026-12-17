@@ -8,7 +8,7 @@ use std::{
     pin::Pin,
 };
 
-use turboshard_plan::{CapName, EnvVar, TaskKey};
+use turboshard_plan::{CapName, EnvVar, TaskEnd, TaskKey};
 
 /// # Setup Exports
 ///
@@ -68,6 +68,10 @@ pub trait CapabilityReadiness: Send + Sync {
     /// ready, with their exports.
     fn wait_for_capabilities(&self, needs: &BTreeSet<CapName>)
     -> ExportsFuture;
+
+    /// Hears that `task` ended, so that a setup held back by a `before:` tag
+    /// on it may start. A readiness with no such setup ignores it.
+    fn note_task_end(&self, _task: &TaskKey, _end: TaskEnd) {}
 }
 
 /// # Failure Future

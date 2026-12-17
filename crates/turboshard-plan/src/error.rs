@@ -2,7 +2,7 @@
 
 use itertools::Itertools;
 
-mod counts;
+pub(crate) mod counts;
 
 use crate::names::{
     CapName, EnvVar, InputText, JobGroup, OverlayName, PoolName, ReasonText,
@@ -11,8 +11,6 @@ use crate::names::{
 use crate::runners::max::MaxRunners;
 use crate::shards::plan::ReportCount;
 use crate::tasks::input::{TaskIndex, TaskKey};
-
-pub use counts::UnservedTask;
 
 /// # Plan Error
 ///
@@ -36,6 +34,9 @@ pub enum PlanError {
         /// Every capability name the config defines.
         known: Vec<CapName>,
     },
+    /// A `before:` tag is unusable.
+    #[error(transparent)]
+    BeforeTag(#[from] crate::tasks::tag::BeforeTagError),
     /// A `pool:` tag names a pool that the profile does not contain.
     #[error(
         "unknown pool `{name}` in tag `pool:{name}` on {task}; \
@@ -144,7 +145,7 @@ pub enum PlanError {
     NoEligiblePool {
         /// The tasks that no pool can take, each with the capabilities it
         /// needs.
-        tasks: Vec<UnservedTask>,
+        tasks: Vec<counts::UnservedTask>,
     },
     /// The plan could not be serialized as JSON.
     #[error("couldn't write the plan as JSON: {0}")]

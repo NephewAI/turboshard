@@ -66,8 +66,13 @@ impl PlanHooks {
         });
         let names: BTreeSet<CapName> = hooks.keys().cloned().collect();
         let none = BTreeSet::new();
-        let running =
-            RunningSetups::start_needed(plan, &names, &none, contexts);
+        let running = RunningSetups::start_needed(
+            plan,
+            &names,
+            &none,
+            &BTreeMap::new(),
+            contexts,
+        );
         let answer =
             Self::settle_answer(running.clone(), names, inputs.defer_to);
         Ok(Self {

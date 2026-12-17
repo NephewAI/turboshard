@@ -1,5 +1,7 @@
-//! The [`TaskTag`] type: a turbo tag read for its `needs:`, `pool:` and `env:`
-//! prefixes.
+//! The [`TaskTag`] type: a turbo tag read for its `needs:`, `pool:`, `env:` and
+//! `before:` prefixes.
+
+mod before;
 
 use std::fmt;
 use std::str::FromStr;
@@ -10,11 +12,14 @@ use serde_with::{DeserializeFromStr, SerializeDisplay};
 
 use crate::names::{CapName, OverlayName, PoolName, TagText};
 
+pub use before::BeforeTagError;
+
 /// # Task Tag
 ///
 /// A tag on a task or on its package in `turbo.json`. The prefixes `needs:`,
-/// `pool:` and `env:` carry meaning for the planner, and any other tag is kept
-/// as plain text.
+/// `pool:`, `env:` and `before:` carry meaning for the planner, and any other
+/// tag is kept as plain text. A `before:<capability>` tag says the task ends
+/// before the capability's setup starts, in a shard that runs both.
 ///
 /// # Examples
 ///
@@ -46,6 +51,9 @@ pub enum TaskTag {
     Pool(PoolName),
     /// An `env:<overlay>` tag, which gives the task an overlay's environment.
     Env(OverlayName),
+    /// A `before:<capability>` tag, which says the task ends before the
+    /// capability's setup starts.
+    Before(CapName),
     /// A tag with none of those prefixes.
     Other(TagText),
 }
@@ -56,6 +64,8 @@ const NEEDS: &str = "needs:";
 const POOL: &str = "pool:";
 /// The prefix of an `env:` tag.
 const ENV: &str = "env:";
+/// The prefix of a `before:` tag.
+const BEFORE: &str = "before:";
 
 impl FromStr for TaskTag {
     type Err = std::convert::Infallible;
@@ -67,6 +77,8 @@ impl FromStr for TaskTag {
             Self::Pool(PoolName::from(name))
         } else if let Some(name) = raw.strip_prefix(ENV) {
             Self::Env(OverlayName::from(name))
+        } else if let Some(name) = raw.strip_prefix(BEFORE) {
+            Self::Before(CapName::from(name))
         } else {
             Self::Other(TagText::from(raw))
         })
@@ -86,6 +98,7 @@ impl fmt::Display for TaskTag {
             Self::Needs(name) => write!(f, "{NEEDS}{name}"),
             Self::Pool(name) => write!(f, "{POOL}{name}"),
             Self::Env(name) => write!(f, "{ENV}{name}"),
+            Self::Before(name) => write!(f, "{BEFORE}{name}"),
             Self::Other(text) => text.fmt(f),
         }
     }

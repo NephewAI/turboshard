@@ -2,6 +2,7 @@
 //! finished here.
 
 pub(crate) mod exports;
+mod holds;
 mod launch;
 pub(crate) mod output;
 pub(crate) mod settled;
@@ -15,8 +16,9 @@ use std::sync::Arc;
 use futures::StreamExt;
 use futures::future::join_all;
 use tokio::task::AbortHandle;
-use turboshard_plan::CapName;
+use turboshard_plan::{CapName, TaskEnd, TaskKey};
 
+use self::holds::SetupHolds;
 use self::output::StepOutput;
 use self::settled::SetupFuture;
 use self::timing::SetupTiming;
@@ -47,6 +49,8 @@ struct RunningSetupsInner {
     /// The handles of the tokio tasks that run the setups, which a cancel
     /// aborts.
     handles: Vec<AbortHandle>,
+    /// The gates of the setups that tasks hold back with `before:` tags.
+    holds: SetupHolds,
 }
 
 impl std::fmt::Debug for RunningSetupsInner {
@@ -60,22 +64,42 @@ impl std::fmt::Debug for RunningSetupsInner {
 impl RunningSetups {
     /// # Start Needed Setups
     ///
-    /// Starts the needed setups and skips the `provided` ones. It must run
-    /// inside a tokio runtime.
+    /// Starts the needed setups and skips the `provided` ones. A setup that
+    /// `holds` lists starts its main steps only after every listed task has
+    /// ended well. It must run inside a tokio runtime.
     #[must_use]
     pub fn start_needed(
         plan: &SetupPlan,
         needs: &BTreeSet<CapName>,
         provided: &BTreeSet<CapName>,
+        holds: &BTreeMap<CapName, BTreeSet<TaskKey>>,
         contexts: SetupContexts,
     ) -> Self {
         let shared = Arc::new(SharedSetupState::new(contexts));
         let wanted = plan.resolve_needed_setups(needs, provided);
+        let holds = SetupHolds::from_holds(holds);
         Self {
             inner: Arc::new(RunningSetupsInner::start_setups(
-                plan, &wanted, shared,
+                plan, &wanted, shared, holds,
             )),
         }
+    }
+
+    /// # Note Task End
+    ///
+    /// Tells the setups that a task ended, which may open the gate of a setup
+    /// that the task is tagged `before:`. A task that failed closes the gate
+    /// for good.
+    pub fn note_task_end(&self, task: &TaskKey, end: TaskEnd) {
+        self.inner.holds.note_task_end(task, end);
+    }
+
+    /// # Close Waiting Holds
+    ///
+    /// Closes the gate of every setup that still waits for a task, because no
+    /// further task will end. Those setups never start.
+    pub fn close_waiting_holds(&self) {
+        self.inner.holds.close_waiting();
     }
 
     /// # Setup Timings

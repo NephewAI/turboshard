@@ -136,7 +136,7 @@ name!(
 name!(
     /// # Plain Task Tag
     ///
-    /// A task tag that has no `needs:`, `pool:` or `env:` prefix.
+    /// A task tag that has no `needs:`, `pool:`, `env:` or `before:` prefix.
     TagText, 'a'..='c', 1usize..=1
 );
 name!(

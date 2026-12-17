@@ -1,7 +1,7 @@
 //! This module holds a scratch repository in which tests run setups, with real
 //! `bash` and `node`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Once;
@@ -116,7 +116,14 @@ impl TestRepo {
         listen_for_signals();
         let plan = SetupPlan::check_setups(setups).unwrap();
         let needs: BTreeSet<CapName> = pick_caps(needs);
-        RunningSetups::start_needed(&plan, &needs, &BTreeSet::new(), contexts)
+        let holds = BTreeMap::new();
+        RunningSetups::start_needed(
+            &plan,
+            &needs,
+            &BTreeSet::new(),
+            &holds,
+            contexts,
+        )
     }
 
     /// Starts the setups that `needs` names and waits until they are ready.

@@ -5,7 +5,10 @@ mod check;
 mod judge;
 mod weigh;
 
+use std::collections::{BTreeMap, BTreeSet};
+
 use crate::error::PlanError;
+use crate::names::CapName;
 use crate::request::cache::CacheState;
 use crate::request::plan::PlanRequest;
 use crate::tasks::input::{CachePolicy, TaskKey, TurboTask};
@@ -49,6 +52,25 @@ impl<'a> PreparedRequest<'a> {
             task.all_tags().map(move |tag| (at, tag))
         });
         tags.collect()
+    }
+
+    /// Groups the tasks at `positions` by the capabilities that their
+    /// `before:` tags name.
+    pub(crate) fn group_before_tags(
+        &self,
+        positions: &BTreeSet<usize>,
+    ) -> BTreeMap<CapName, BTreeSet<TaskKey>> {
+        let tasks = positions.iter().filter_map(|at| self.find_task_at(*at));
+        let tags = tasks.flat_map(|(id, task)| {
+            task.all_tags().filter_map(move |tag| match tag {
+                TaskTag::Before(name) => Some((name.clone(), id.clone())),
+                _ => None,
+            })
+        });
+        tags.fold(BTreeMap::new(), |mut grouped, (name, id)| {
+            grouped.entry(name).or_insert_with(BTreeSet::new).insert(id);
+            grouped
+        })
     }
 
     /// Returns the id and the task at a position, or `None` past the end.

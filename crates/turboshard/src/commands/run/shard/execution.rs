@@ -33,10 +33,13 @@ impl ShardRun<'_> {
         let contexts = self
             .make_contexts()
             .wrap_err("couldn't make the setups' contexts")?;
-        let setups =
-            RunningSetups::start_needed(&self.plan, &on, &provided, contexts);
+        let holds = &self.shard_entry().holds;
+        let setups = RunningSetups::start_needed(
+            &self.plan, &on, &provided, holds, contexts,
+        );
         log.add_started_lines(&on);
         let ran = self.run_tasks(&setups, &signals).await;
+        setups.close_waiting_holds();
         if let Ok(outcome) = &ran {
             self.store_traces(outcome).await;
         }

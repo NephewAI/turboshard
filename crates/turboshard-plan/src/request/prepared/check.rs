@@ -1,6 +1,7 @@
 //! Validation of the tags in a request against the config's capabilities, pools
 //! and overlays.
 
+mod before;
 mod variable;
 
 use super::PreparedRequest;
@@ -13,22 +14,24 @@ impl PreparedRequest<'_> {
     /// Fails on the first tag that names a capability, pool or overlay that
     /// does not exist.
     pub(super) fn check_tags(&self) -> Result<(), PlanError> {
-        let tasks = self.tasks.iter();
+        let tasks = self.tasks.iter().enumerate();
         tasks
-            .flat_map(|(id, task)| {
-                task.all_tags().map(move |tag| ((id, task), tag))
+            .flat_map(|(at, (id, task))| {
+                task.all_tags().map(move |tag| ((at, id, task), tag))
             })
             .try_for_each(|(task, tag)| self.check_tag(task, tag))
     }
 
-    /// Fails when one tag names something that the config does not have.
+    /// Fails when one tag names something that the config does not have, or
+    /// when a `before:` tag makes its task wait for itself.
     fn check_tag(
         &self,
-        (id, own): (&TaskKey, &TurboTask),
+        (at, id, own): (usize, &TaskKey, &TurboTask),
         tag: &TaskTag,
     ) -> Result<(), PlanError> {
         let task = id.clone();
         match tag {
+            TaskTag::Before(name) => self.check_before_tag(at, id, name),
             TaskTag::Needs(name)
                 if self
                     .request

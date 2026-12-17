@@ -140,7 +140,7 @@ impl PlanRequest {
             TaskTag::Needs(name) => {
                 capabilities.capability_kind(name) != Some(CapabilityKind::Host)
             }
-            TaskTag::Pool(_) => false,
+            TaskTag::Pool(_) | TaskTag::Before(_) => false,
             TaskTag::Env(_) | TaskTag::Other(_) => true,
         };
         request.tasks = request.tasks.clone().map_tasks(|_, mut task| {

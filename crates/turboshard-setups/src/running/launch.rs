@@ -10,6 +10,7 @@ use super::RunningSetupsInner;
 use crate::check::SetupPlan;
 use crate::check::plan::SetupSteps;
 use crate::runner::SharedSetupState;
+use crate::running::holds::SetupHolds;
 use crate::running::settled::SettledSetup;
 use crate::running::task::SetupTask;
 
@@ -20,12 +21,14 @@ impl RunningSetupsInner {
         plan: &SetupPlan,
         wanted: &BTreeSet<CapName>,
         shared: Arc<SharedSetupState>,
+        holds: SetupHolds,
     ) -> Self {
         let mut started = Self {
             shared,
             ready: BTreeMap::new(),
             order: plan.merge_order().to_vec(),
             handles: Vec::new(),
+            holds,
         };
         plan.merge_order()
             .iter()
@@ -53,6 +56,7 @@ impl RunningSetupsInner {
             capability: cap.clone(),
             setup: Arc::clone(setup),
             waits,
+            hold: self.holds.subscribe_to(cap),
             shared: Arc::clone(&self.shared),
         };
         let (ready, handle) =

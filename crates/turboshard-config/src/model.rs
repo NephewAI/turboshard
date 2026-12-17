@@ -74,7 +74,10 @@ pub struct RawConfig {
     /// The rules that choose which planned tasks a run keeps.
     #[serde(default)]
     pub select: SelectConfig,
-    /// The capabilities a task can need, keyed by capability name.
+    /// The capabilities a task can need, keyed by capability name. A task tag
+    /// `needs:<name>` waits for the capability's setup, and a tag
+    /// `before:<name>` makes the task end before the setup starts, in a shard
+    /// that runs both.
     #[serde(default)]
     #[generator(produce::<BTreeMap<_, _>>().with().len(0usize..=3))]
     pub capabilities: BTreeMap<CapName, CapabilityDefinition>,

@@ -5,8 +5,8 @@ mod layout;
 use bolero_generator::TypeGenerator;
 use std::collections::BTreeMap;
 use turboshard_plan::{
-    CapName, EnvVar, OverlayName, PackageName, PlanError, PoolName, TaskKey,
-    TaskName,
+    BeforeTagError, CapName, EnvVar, OverlayName, PackageName, PlanError,
+    PoolName, TaskKey, TaskName,
 };
 use turboshard_setups::protocol::{SourceColumn, SourceLine};
 
@@ -22,6 +22,8 @@ pub(crate) enum TagKind {
     Pool,
     /// An `env:` tag.
     Env,
+    /// A `before:` tag.
+    Before,
 }
 
 /// Where the task's tag is written.
@@ -155,6 +157,7 @@ impl TagSite {
             TagKind::Needs => "needs",
             TagKind::Pool => "pool",
             TagKind::Env => "env",
+            TagKind::Before => "before",
         };
         format!("\"{prefix}:{}\"", self.name)
     }
@@ -169,6 +172,11 @@ impl TagSite {
                 task,
                 known: Vec::new(),
             },
+            TagKind::Before => PlanError::BeforeTag(BeforeTagError::Unknown {
+                name: CapName::from(name),
+                task,
+                known: Vec::new(),
+            }),
             TagKind::Pool => PlanError::UnknownPool {
                 name: PoolName::from(name),
                 task,

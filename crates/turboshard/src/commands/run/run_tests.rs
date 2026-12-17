@@ -11,8 +11,9 @@ use rstest::rstest;
 use turboshard_plan::{CapFlag, MatrixEntry, PlanStore, ShardIndex, ShardList};
 
 use self::helpers::{
-    CONFIG, CancelAnswer, EditPlace, FAIL, NEEDS_BOOM, NEEDS_FINE, NEEDS_PM,
-    PASS, Package, RunCase, RunEvent, SLOW,
+    CONFIG, CancelAnswer, EditPlace, FAIL, FAIL_BEFORE_LATE, NEEDS_BOOM,
+    NEEDS_FINE, NEEDS_PM, PASS, Package, RunCase, RunEvent, SLOW,
+    SLOW_BEFORE_LATE,
 };
 use CancelAnswer::{Accepted, Done, Refused};
 use RunEvent::{Listed, Unlisted};
@@ -428,4 +429,39 @@ fn the_configs_batch_runs_ready_tasks_as_one_tool_invocation(
     assert_eq!(ran.ok().as_deref(), batched.then_some("ran\n"));
     assert_eq!(case.has_task_run(0), !batched);
     assert_eq!(case.has_task_run(1), !batched);
+}
+
+#[rstest]
+#[case::a_tagged_task_delays_it(&[SLOW_BEFORE_LATE], &[0], "after")]
+#[case::another_shards_task_does_not(&[SLOW_BEFORE_LATE], &[], "before")]
+fn a_setup_starts_after_the_tasks_tagged_before_it_in_its_shard(
+    #[case] packages: &[Package],
+    #[case] held: &[usize],
+    #[case] found: &str,
+) {
+    let case = RunCase::open(packages);
+    let entry = case.entry_holding_late(held);
+    case.run_pushed(&entry).expect("the shard passes");
+    let marker = case.read_late_marker();
+    assert_eq!(marker.as_deref(), Some(format!("{found}\n").as_str()));
+}
+
+#[test]
+fn a_cache_hit_lets_the_held_setup_start_at_once() {
+    let case = RunCase::open(&[SLOW_BEFORE_LATE]);
+    let entry = case.entry_holding_late(&[0]);
+    case.run_pushed(&entry).expect("the first run passes");
+    case.clear_outputs(0);
+    let began = std::time::Instant::now();
+    case.run_pushed(&entry).expect("the second run passes");
+    assert!(began.elapsed() < std::time::Duration::from_secs(3));
+    assert_eq!(case.read_late_marker().as_deref(), Some("after\n"));
+}
+
+#[test]
+fn a_failed_tagged_task_leaves_the_held_setup_unstarted() {
+    let case = RunCase::open(&[FAIL_BEFORE_LATE]);
+    let entry = case.entry_holding_late(&[0]);
+    assert_shard_ended(case.run_pushed(&entry), false);
+    assert_eq!(case.read_late_marker(), None);
 }

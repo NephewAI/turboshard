@@ -105,6 +105,7 @@ pub(crate) fn build_hashed_entry(
         has: BTreeMap::new(),
         env: BTreeMap::new(),
         sparse: String::new(),
+        holds: BTreeMap::new(),
         tasks: tasks.collect(),
         dependencies,
     }

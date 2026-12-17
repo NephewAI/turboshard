@@ -100,3 +100,76 @@ fn setups_run_side_by_side_so_the_slowest_sets_the_finish() {
             assert!((got - want).abs() < 1e-6, "{got} != {want}");
         });
 }
+
+/// The inputs of a setup that tagged tasks hold back.
+#[derive(Debug, Clone, bolero_generator::TypeGenerator)]
+struct DelayCase {
+    /// The seconds of the unit that needs the setup.
+    held: u16,
+    /// The seconds of the unit whose tasks hold the setup back.
+    tagged: u16,
+    /// The seconds of a unit that does neither.
+    free: u16,
+    /// The seconds that the setup takes.
+    setup: u16,
+    /// The tasks that the runner runs at once.
+    lanes: TaskConcurrency,
+    /// The capability that the setup provides.
+    cap: CapName,
+    /// The pool that the runner belongs to.
+    pool: RunnerPool,
+}
+
+impl DelayCase {
+    /// Gives the capabilities with the case's setup.
+    fn capabilities(&self) -> CapabilitySet {
+        let kind = CapabilityKind::Setup(secs(self.setup));
+        CapabilitySet {
+            defined: [(self.cap.clone(), kind)].into(),
+            ..CapabilitySet::default()
+        }
+    }
+
+    /// Gives the unit that needs the setup, the unit whose tasks hold it back
+    /// and the plain unit.
+    fn units(&self) -> [ShardUnit; 3] {
+        let needing = ShardUnit::from_duration_and_setups(
+            to_millis(self.held),
+            std::slice::from_ref(&self.cap),
+        );
+        let tagging = ShardUnit {
+            delays: [self.cap.clone()].into(),
+            ..ShardUnit::from_duration_and_setups(to_millis(self.tagged), &[])
+        };
+        let plain =
+            ShardUnit::from_duration_and_setups(to_millis(self.free), &[]);
+        [needing, tagging, plain]
+    }
+}
+
+#[test]
+fn a_setup_that_tagged_tasks_hold_back_starts_after_them() {
+    check!().with_type::<DelayCase>().for_each(|case| {
+        let caps = case.capabilities();
+        let pools =
+            pools_of(&pool_having(&case.pool, Vec::new()), &[case.lanes]);
+        let [needing, tagging, plain] = case.units();
+        let rate = f64::from(u8::from(case.lanes));
+        let seconds = |millis: u16| f64::from(millis) / 1000.0 / rate;
+        let start = if case.tagged == 0 {
+            0.0
+        } else {
+            seconds(case.tagged)
+        };
+        let ready = start + f64::from(case.setup) + seconds(case.held);
+        let mut draft = ShardDraft::new(0, &pools[0]);
+        draft.take_unit(0, &needing);
+        let adding = draft.estimate_finish_time(&tagging, &caps);
+        let work = seconds(case.held) + seconds(case.tagged);
+        assert!((adding - ready.max(work)).abs() < 1e-6);
+        draft.take_unit(1, &tagging);
+        let taken = draft.estimate_finish_time(&plain, &caps);
+        let work = work + seconds(case.free);
+        assert!((taken - ready.max(work)).abs() < 1e-6);
+    });
+}

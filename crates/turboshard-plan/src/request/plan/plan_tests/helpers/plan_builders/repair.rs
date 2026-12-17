@@ -53,7 +53,9 @@ impl PlanRequest {
     /// Defines the name that a tag uses.
     fn with_tag_defined(mut self, tag: &TaskTag) -> Self {
         match tag {
-            TaskTag::Needs(name) => self.define_capability(name),
+            TaskTag::Needs(name) | TaskTag::Before(name) => {
+                self.define_capability(name);
+            }
             TaskTag::Pool(name) => self.define_pool(name),
             TaskTag::Env(name) => {
                 self.overlays.entry(name.clone()).or_default();

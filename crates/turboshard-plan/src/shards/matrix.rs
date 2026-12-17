@@ -1,7 +1,7 @@
 //! The matrix types that a workflow's shard job reads: entries, tasks and
 //! capability flags.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use indexmap::IndexMap;
@@ -161,6 +161,12 @@ pub struct MatrixEntry {
     /// stored plan.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub sparse: String,
+    /// For each setup that the shard runs, the shard's tasks tagged
+    /// `before:<setup>`, which must all end before the setup's main steps
+    /// start. A setup left out starts at once, and so does a setup whose
+    /// listed tasks all end in cache hits.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub holds: BTreeMap<CapName, BTreeSet<TaskKey>>,
     /// The shard's tasks in start order: the promoted ones, then the rest,
     /// each highest rank first.
     pub tasks: Vec<MatrixTask>,
