@@ -110,6 +110,7 @@ _: {
       "thiserror"
       "tokio"
       "tracing"
+      "tracing-subscriber"
       "turbopath"
       "turborepo-api-client"
       "turborepo-cache"
