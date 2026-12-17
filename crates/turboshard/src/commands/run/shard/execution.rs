@@ -14,7 +14,7 @@ use crate::commands::run::RunLog;
 use crate::commands::run::setup_gate::SetupGate;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
-    ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun,
+    ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun, TraceSettings,
 };
 
 /// The name of the environment variable that gives every task the shard's name.
@@ -48,6 +48,18 @@ impl ShardRun<'_> {
         let outcome = ran.wrap_err("couldn't run the shard")?;
         self.finish_shard(&outcome, &settled, &setups, &mut log)
             .await
+    }
+
+    /// Gives what the run traces when this run is one of the sampled ones, so
+    /// that every shard of a sampled run records together; `None` otherwise.
+    fn trace_settings(&self) -> Option<TraceSettings> {
+        let run = &self.environment.guaranteed;
+        self.traces.is_recording(run.run_id).then(|| TraceSettings {
+            tasks: self.traces.tasks.clone(),
+            run: run.run_id,
+            attempt: run.run_attempt,
+            shard: self.shard_entry().name.clone(),
+        })
     }
 
     /// Stores the traces the shard recorded in the cache that holds the run's

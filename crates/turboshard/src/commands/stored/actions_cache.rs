@@ -1,6 +1,8 @@
 //! The plan and the task traces stored in the GitHub Actions cache, through the
 //! runner's cache service.
 
+mod trace_entries;
+
 use eyre::WrapErr as _;
 use opendal_core::{ErrorKind, HttpTransporter, OperationContext, Operator};
 use opendal_http_transport_reqwest::ReqwestTransport;
@@ -8,7 +10,7 @@ use opendal_service_ghac::Ghac;
 use secrecy::ExposeSecret as _;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use turboshard_turbo::{RunKey, Trace, TraceKey};
+use turboshard_turbo::RunKey;
 
 use crate::environment::ActionsCacheCredentials;
 
@@ -44,11 +46,6 @@ impl ActionsPlanCache {
         format!("turboshard-plan-{}", key.derive_plan_hash())
     }
 
-    /// Names the cache entry of a task's trace.
-    fn name_trace_entry(key: &TraceKey) -> String {
-        format!("turboshard-trace-{}", key.derive_trace_hash())
-    }
-
     /// Stores the plan as JSON under the run attempt's entry.
     pub(crate) async fn put_plan<Plan: Serialize + Sync>(
         &self,
@@ -71,28 +68,6 @@ impl ActionsPlanCache {
         Ok(read
             .map(|bytes| serde_json::from_slice(&bytes))
             .transpose()?)
-    }
-
-    /// Stores a task's trace under its key's entry.
-    pub(crate) async fn put_trace(
-        &self,
-        key: &TraceKey,
-        trace: &Trace,
-    ) -> eyre::Result<()> {
-        let text = trace.encode_trace()?.into_bytes();
-        self.write_entry(&Self::name_trace_entry(key), text)
-            .await
-            .wrap_err("the cache service refused the trace")
-    }
-
-    /// Reads the trace stored under a key; `None` means the cache holds none.
-    pub(crate) async fn read_trace(
-        &self,
-        key: &TraceKey,
-    ) -> eyre::Result<Option<Trace>> {
-        let read = self.read_entry(&Self::name_trace_entry(key)).await?;
-        let text = read.map(String::from_utf8).transpose()?;
-        Ok(text.map(|text| Trace::decode_trace(&text)).transpose()?)
     }
 
     /// Writes one entry.

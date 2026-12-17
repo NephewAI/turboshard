@@ -10,6 +10,7 @@ use turborepo_telemetry::events::command::CommandEventBuilder;
 use turboshard_plan::{EnvVar, MatrixEntry};
 
 mod batching;
+mod traces;
 
 use super::options::ShardOptions;
 use super::outcome::ShardExit;
@@ -21,7 +22,6 @@ use crate::scheduler::NeedDerivation;
 use crate::scheduler::ShardScheduler;
 use crate::settings::RunSetup;
 use crate::shard::SummaryPaths;
-use crate::trace::TraceRecorder;
 
 /// # Shard Turbo Run
 ///
@@ -110,22 +110,8 @@ impl<'a> ShardTurboRun<'a> {
             SummaryPaths::list_summary_paths(self.root.as_std_path())?
                 .read_newest_since(&before)?;
         turborepo_log::flush();
-        let traces = scheduler
-            .collect_traces()
-            .into_iter()
-            .map(|recorded| summary.complete_trace(recorded))
-            .collect();
+        let traces = summary.complete_traces(scheduler.collect_traces());
         Ok(ShardOutcome::new(self.entry, exit, &summary, traces))
-    }
-
-    /// Starts the recorder the options ask for. When it cannot start, the run
-    /// goes on untraced and says why once.
-    fn open_trace_recorder(&self) -> Option<Arc<TraceRecorder>> {
-        self.options.tracing.clone().and_then(|settings| {
-            TraceRecorder::open_recorder(self.root.as_std_path(), settings)
-                .inspect_err(|error| tracing::warn!("{error}"))
-                .ok()
-        })
     }
 
     /// Builds turbo's run for exactly the entry's tasks, with the entry's

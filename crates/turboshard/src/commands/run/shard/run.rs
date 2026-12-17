@@ -7,7 +7,6 @@ use std::time::Instant;
 use turboshard_plan::{
     BatchRules, CapFlag, CapName, Event, MatrixEntry, TracesConfig,
 };
-use turboshard_turbo::TraceSettings;
 
 use crate::commands::run::failure_cancellation::FailureCancellation;
 use crate::commands::{
@@ -90,20 +89,6 @@ impl<'a> ShardRun<'a> {
     /// Gives the shard's matrix entry from the stored plan.
     pub(super) const fn shard_entry(&self) -> &MatrixEntry {
         &self.entry
-    }
-
-    /// Gives what the run traces when this run is one of the sampled ones, so
-    /// that every shard of a sampled run records together; `None` otherwise.
-    pub(super) fn trace_settings(&self) -> Option<TraceSettings> {
-        let run = &self.environment.guaranteed;
-        self.traces
-            .is_recording(run.run_id)
-            .then(|| TraceSettings {
-                tasks: self.traces.tasks.clone(),
-                run: run.run_id,
-                attempt: run.run_attempt,
-                shard: self.shard_entry().name.clone(),
-            })
     }
 
     /// Lists the setup capabilities that the matrix entry turns on.

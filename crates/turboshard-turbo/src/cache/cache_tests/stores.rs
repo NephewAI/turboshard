@@ -1,12 +1,15 @@
 //! Storing a run's plan through the remote cache, and the stores that fail.
 
 use rstest::rstest;
-use turboshard_plan::{PlanStep, RunAttempt, RunId};
+use turboshard_plan::{PlanStep, RunAttempt, RunId, ShardName, TaskKey};
 
 use crate::TurboError;
 use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
 use crate::settings::TurboSettings;
+use crate::trace::{
+    TaskBasis, Trace, TraceIdentity, TraceKey, TraceVersion, WeakKey,
+};
 
 #[rstest]
 #[case::several_values(vec![1, 2, 3])]
@@ -85,6 +88,64 @@ fn build_plan_step(action: &str) -> PlanStep {
         job: "plan".to_owned(),
         action: action.to_owned(),
     }
+}
+
+/// A trace of `app#check` that `run` recorded, holding one read path.
+fn build_trace(run: RunId) -> Trace {
+    let basis = TaskBasis {
+        command: "vitest".to_owned(),
+        definition: "{}".to_owned(),
+    };
+    Trace {
+        version: TraceVersion::One,
+        identity: TraceIdentity {
+            task: "app#check".parse::<TaskKey>().unwrap(),
+            task_hash: None,
+            weak_key: Some(WeakKey::derive_weak_key(&basis)),
+            run,
+            attempt: RunAttempt(1),
+            shard: ShardName::from("linux-1"),
+        },
+        paths: vec!["src/a.ts".to_owned()],
+        reads: Vec::new(),
+        listings: Vec::new(),
+        absent: Vec::new(),
+        executables: Vec::new(),
+        resolutions: Vec::new(),
+        outside: Vec::new(),
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_stored_trace_reads_back_from_another_cache_under_its_own_key() {
+    let written = WrittenWorkspace::create_empty();
+    let trace = build_trace(RunId(42));
+    let key = TraceKey {
+        repository: format!("owner/repo-{}", written.case),
+        task: trace.identity.task.clone(),
+        weak: trace.identity.weak_key.clone().unwrap(),
+        run: trace.identity.run,
+        attempt: trace.identity.attempt,
+    };
+    let first = RemoteCache::connect_remote_cache(
+        &written.turbo_settings(),
+        written.root_dir(),
+    )
+    .unwrap();
+    first.put_trace(&key, &trace).await.unwrap();
+    first.finish_uploads().await.unwrap();
+    let other = tempfile::tempdir().unwrap();
+    let second = RemoteCache::connect_remote_cache(
+        &written.turbo_settings(),
+        other.path().to_path_buf(),
+    )
+    .unwrap();
+    let later = TraceKey {
+        run: RunId(43),
+        ..key.clone()
+    };
+    assert_eq!(second.read_trace(&key).await.unwrap(), Some(trace));
+    assert_eq!(second.read_trace(&later).await.unwrap(), None);
 }
 
 #[tokio::test(flavor = "multi_thread")]

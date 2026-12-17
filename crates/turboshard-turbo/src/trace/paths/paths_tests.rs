@@ -4,20 +4,26 @@ use bolero::check;
 use bolero_generator::{TypeGenerator, ValueGenerator, produce};
 
 use super::*;
+use crate::trace::resolution::{PackageResolution, PackageVersion};
 
 const ROOT: &str = "/work/repo";
 
-/// A path component of the letters `a` to `c`, which never names `node_modules`.
+/// A path component of the letters `a` to `c`, never `node_modules`.
 fn generate_part() -> impl ValueGenerator<Output = String> {
     produce::<String>().with().chars('a'..='c').len(1usize..=3)
 }
 
+/// Up to four such components.
+fn generate_parts() -> impl ValueGenerator<Output = Vec<String>> {
+    produce::<Vec<_>>()
+        .with()
+        .values(generate_part())
+        .len(0usize..=4)
+}
+
 /// A relative path of up to four such components.
 #[derive(Debug, Clone, TypeGenerator)]
-struct PlainPath(
-    #[generator(produce::<Vec<_>>().with().values(generate_part()).len(0usize..=4))]
-    Vec<String>,
-);
+struct PlainPath(#[generator(generate_parts())] Vec<String>);
 
 /// A path through pnpm's store to a file of one package.
 #[derive(Debug, Clone, TypeGenerator)]
@@ -74,7 +80,8 @@ impl StorePath {
 #[test]
 fn a_file_of_a_pnpm_package_collapses_to_its_name_and_version() {
     check!().with_type::<StorePath>().for_each(|case| {
-        let found = PathClassifier::new(ROOT).classify_path(&case.render_path());
+        let found =
+            PathClassifier::new(ROOT).classify_path(&case.render_path());
         let wanted = PackageResolution {
             name: case.expect_name(),
             version: PackageVersion(case.expect_version()),
@@ -94,9 +101,8 @@ fn a_path_in_the_repository_comes_back_relative() {
 
 #[test]
 fn dots_and_doubled_slashes_do_not_change_the_class() {
-    check!()
-        .with_type::<(PlainPath, StorePath)>()
-        .for_each(|(plain, store)| {
+    check!().with_type::<(PlainPath, StorePath)>().for_each(
+        |(plain, store)| {
             let classifier = PathClassifier::new(ROOT);
             let noisy = |path: &str| path.replace('/', "//./x/..//");
             let plain = format!("{ROOT}/{}", plain.0.join("/"));
@@ -109,7 +115,8 @@ fn dots_and_doubled_slashes_do_not_change_the_class() {
                 classifier.classify_path(&noisy(&store)),
                 classifier.classify_path(&store)
             );
-        });
+        },
+    );
 }
 
 #[test]
@@ -125,15 +132,17 @@ fn a_path_outside_the_repository_stays_absolute_and_normalised() {
 
 #[test]
 fn any_other_path_in_node_modules_is_dropped() {
-    check!().with_type::<(PlainPath, PlainPath)>().for_each(|(before, after)| {
-        let absolute = format!(
-            "{ROOT}/{}/node_modules/{}",
-            before.0.join("/"),
-            after.0.join("/")
-        );
-        let found = PathClassifier::new(ROOT).classify_path(&absolute);
-        assert_eq!(found, PathClass::Dropped);
-    });
+    check!().with_type::<(PlainPath, PlainPath)>().for_each(
+        |(before, after)| {
+            let absolute = format!(
+                "{ROOT}/{}/node_modules/{}",
+                before.0.join("/"),
+                after.0.join("/")
+            );
+            let found = PathClassifier::new(ROOT).classify_path(&absolute);
+            assert_eq!(found, PathClass::Dropped);
+        },
+    );
 }
 
 #[test]

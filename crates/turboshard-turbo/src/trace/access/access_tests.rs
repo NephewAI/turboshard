@@ -50,7 +50,11 @@ fn a_repository_path_that_was_seen_needs_no_second_probe() {
         .with_type::<(RepoPath, bool)>()
         .for_each(|(path, executes)| {
             let class = PathClass::Repository(path.clone());
-            let kind = if *executes { AccessKind::Execute } else { AccessKind::Observe };
+            let kind = if *executes {
+                AccessKind::Execute
+            } else {
+                AccessKind::Observe
+            };
             let mut log = AccessLog::default();
             assert!(log.wants_probe(&class, kind));
             let stamp = FileStamp {
@@ -87,7 +91,11 @@ fn only_a_listing_of_a_repository_directory_records_its_names() {
         .for_each(|(path, names, kind)| {
             let mut log = AccessLog::default();
             let class = PathClass::Repository(path.clone());
-            log.record_access(class, *kind, Probe::Directory(Some(names.clone())));
+            log.record_access(
+                class,
+                *kind,
+                Probe::Directory(Some(names.clone())),
+            );
             let listed = log.listings.get(path) == Some(names);
             assert_eq!(listed, *kind == AccessKind::List);
         });

@@ -7,39 +7,19 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
 
 use turborepo_process::Command;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
+use turboshard_plan::TaskKey;
 
 use super::access::AccessLog;
-use super::finish::{RecordedTrace, TraceFinisher};
+use super::finish::TraceFinisher;
 use super::format::TraceIdentity;
+use super::hazard::RecordedTrace;
 use super::paths::PathClassifier;
+use super::settings::{TraceSettings, TraceUnavailable};
 
 use super::watching;
 
 /// The access log of one task, shared with the thread that fills it.
 pub(super) type SharedLog = Arc<Mutex<AccessLog>>;
-
-/// # Trace Unavailable Error
-///
-/// Why a recorder could not start.
-#[derive(Debug, thiserror::Error)]
-#[error("tracing is off: {0}")]
-pub struct TraceUnavailable(#[from] std::io::Error);
-
-/// # Trace Settings
-///
-/// What a recording run traces and who it says recorded the traces.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct TraceSettings {
-    /// The names of the tasks to trace; empty means every task.
-    pub tasks: Vec<TaskName>,
-    /// The workflow run.
-    pub run: RunId,
-    /// The attempt of the run.
-    pub attempt: RunAttempt,
-    /// The shard that records.
-    pub shard: ShardName,
-}
 
 /// What a recorder tracks while the run goes on.
 #[derive(Default)]
@@ -84,10 +64,13 @@ impl TraceRecorder {
     ) -> Result<Arc<Self>, TraceUnavailable> {
         watching::check_support()?;
         watching::adopt_orphans()?;
-        let resolved = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let resolved =
+            std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         Ok(Arc::new(Self {
             settings,
-            classifier: Arc::new(PathClassifier::new(&resolved.to_string_lossy())),
+            classifier: Arc::new(PathClassifier::new(
+                &resolved.to_string_lossy(),
+            )),
             finisher: TraceFinisher::new(resolved),
             state: Mutex::default(),
         }))
@@ -100,7 +83,8 @@ impl TraceRecorder {
 
     /// Whether the settings trace the task.
     fn is_traced(&self, task: &TaskKey) -> bool {
-        self.settings.tasks.is_empty() || self.settings.tasks.contains(&task.task)
+        self.settings.tasks.is_empty()
+            || self.settings.tasks.contains(&task.task)
     }
 
     /// Makes `command` run under a watch when the task is traced, and starts
@@ -110,7 +94,11 @@ impl TraceRecorder {
             return;
         }
         let log = SharedLog::default();
-        let started = watching::start_watching(command, log.clone(), self.classifier.clone());
+        let started = watching::start_watching(
+            command,
+            log.clone(),
+            self.classifier.clone(),
+        );
         let mut state = self.lock_state();
         let spawns = state.spawns.entry(task.clone()).or_default();
         *spawns = spawns.saturating_add(1);
@@ -131,15 +119,13 @@ impl TraceRecorder {
         let Some(log) = state.watching.remove(task) else {
             return;
         };
-        let snapshot = log
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .clone();
+        let snapshot =
+            log.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let finisher = self.finisher.clone();
         let identity = self.build_identity(task);
-        state
-            .finishing
-            .push(std::thread::spawn(move || finisher.finish_trace(&snapshot, succeeded, identity)));
+        state.finishing.push(std::thread::spawn(move || {
+            finisher.finish_trace(&snapshot, succeeded, identity)
+        }));
     }
 
     /// Builds the identity of a trace of `task`, which the run summary

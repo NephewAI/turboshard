@@ -6,7 +6,7 @@ use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::{RemoteCache, RunKey};
 use crate::TurboError;
-use crate::trace::{Trace, TraceKey};
+use crate::trace::{Trace, TraceJson, TraceKey};
 
 /// The name of the value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
@@ -49,22 +49,37 @@ impl RemoteCache {
     /// # Store Trace
     ///
     /// Stores a task's trace as JSON under its key, the same way as a plan.
-    pub async fn put_trace(&self, at: &TraceKey, trace: &Trace) -> Result<(), TurboError> {
-        let text = trace.encode_trace()?;
-        self.put_json(at.derive_trace_hash(), TRACE_FILE, text).await
+    pub async fn put_trace(
+        &self,
+        at: &TraceKey,
+        trace: &Trace,
+    ) -> Result<(), TurboError> {
+        let text = TraceJson::encode_trace(trace)?.as_text().to_owned();
+        self.put_json(at.derive_trace_hash(), TRACE_FILE, text)
+            .await
     }
 
     /// # Read Trace
     ///
     /// Reads the trace stored under a key; `None` means the cache holds none.
-    pub async fn read_trace(&self, at: &TraceKey) -> Result<Option<Trace>, TurboError> {
+    pub async fn read_trace(
+        &self,
+        at: &TraceKey,
+    ) -> Result<Option<Trace>, TurboError> {
         let text = self.read_json(&at.derive_trace_hash(), TRACE_FILE).await?;
-        Ok(text.map(|text| Trace::decode_trace(&text)).transpose()?)
+        Ok(text
+            .map(|text| TraceJson::from(text).decode_trace())
+            .transpose()?)
     }
 
     /// Writes `text` as the one file of an artifact under `hash`, below the
     /// staging directory, and hands it to turbo's cache.
-    async fn put_json(&self, hash: String, file: &str, text: String) -> Result<(), TurboError> {
+    async fn put_json(
+        &self,
+        hash: String,
+        file: &str,
+        text: String,
+    ) -> Result<(), TurboError> {
         let directory = format_artifact_directory(&hash);
         let relative = format!("{directory}/{file}");
         let anchor = AbsoluteSystemPathBuf::try_from(self.staging.as_path())?;
@@ -77,7 +92,11 @@ impl RemoteCache {
 
     /// Fetches the artifact under `hash` and reads its one file; `None` means
     /// the cache holds no such artifact.
-    async fn read_json(&self, hash: &str, file: &str) -> Result<Option<String>, TurboError> {
+    async fn read_json(
+        &self,
+        hash: &str,
+        file: &str,
+    ) -> Result<Option<String>, TurboError> {
         let fetched = self.cache.fetch(&self.root, hash).await?;
         if fetched.is_none() {
             return Ok(None);

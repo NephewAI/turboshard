@@ -40,17 +40,18 @@ fn one_in_one_selects_every_run() {
 
 #[test]
 fn a_run_chosen_at_a_rate_is_chosen_at_every_rate_that_divides_it() {
-    check!()
-        .with_type::<(u8, u8, RunId)>()
-        .for_each(|(window, factor, run)| {
+    check!().with_type::<(u8, u8, RunId)>().for_each(
+        |(window, factor, run)| {
             let narrow = u16::from(*window).max(1);
             let wide = narrow.saturating_mul(u16::from(*factor).max(1));
             let wide_rate: SampleRate = format!("1/{wide}").parse().unwrap();
-            let narrow_rate: SampleRate = format!("1/{narrow}").parse().unwrap();
+            let narrow_rate: SampleRate =
+                format!("1/{narrow}").parse().unwrap();
             if wide.checked_rem(narrow) == Some(0) && wide_rate.selects(*run) {
                 assert!(narrow_rate.selects(*run));
             }
-        });
+        },
+    );
 }
 
 #[test]
@@ -67,12 +68,12 @@ fn about_one_run_in_n_is_selected() {
 
 #[test]
 fn a_config_traces_a_task_when_it_lists_none_or_lists_it() {
-    check!()
-        .with_type::<(TracesConfig, TaskName)>()
-        .for_each(|(config, task)| {
+    check!().with_type::<(TracesConfig, TaskName)>().for_each(
+        |(config, task)| {
             let listed = config.tasks.contains(task);
             assert_eq!(config.covers(task), config.tasks.is_empty() || listed);
-        });
+        },
+    );
 }
 
 #[test]

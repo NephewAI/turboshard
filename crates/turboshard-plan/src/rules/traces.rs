@@ -98,7 +98,8 @@ impl std::fmt::Display for SampleRate {
 /// use turboshard_plan::{RunId, TaskName, TracesConfig};
 ///
 /// let traces: TracesConfig =
-///     serde_json::from_str(r#"{"record": "1/1", "tasks": ["test"]}"#).unwrap();
+///     serde_json::from_str(r#"{"record": "1/1", "tasks": ["test"]}"#)
+///         .unwrap();
 /// assert!(traces.is_recording(RunId(7)));
 /// assert!(traces.covers(&TaskName::from("test")));
 /// assert!(!traces.covers(&TaskName::from("lint")));

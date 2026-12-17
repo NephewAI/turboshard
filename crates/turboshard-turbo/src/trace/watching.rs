@@ -2,15 +2,21 @@
 //! turns each paused call into an entry of the task's access log (Linux).
 
 mod decoding;
+mod memory;
+mod shape;
 
 use std::io;
+use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use turborepo_process::{Command, Listener, Notification, Syscall, Wake, WatchHandoff};
+use turborepo_process::{
+    Command, Listener, Notification, Syscall, Wake, WatchHandoff,
+};
 
-use self::decoding::{DecodedCall, DecodeFailure, decode_call};
-use super::access::{AccessKind, AccessLog, Probe};
+use self::decoding::{DecodeFailure, DecodedCall, decode_call};
+use super::access::AccessLog;
 use super::paths::PathClassifier;
+use super::probe::{AccessKind, Probe};
 use super::recorder::SharedLog;
 
 /// The calls that pause their caller until the recorder looks at them.
@@ -75,7 +81,11 @@ pub(super) fn start_watching(
 }
 
 /// Answers the paused calls of one task's tree until every process of it ended.
-fn serve_listener(handoff: WatchHandoff, log: &Mutex<AccessLog>, classifier: &PathClassifier) {
+fn serve_listener(
+    handoff: WatchHandoff,
+    log: &Mutex<AccessLog>,
+    classifier: &PathClassifier,
+) {
     handoff.receive_listener().into_iter().for_each(|listener| {
         std::iter::repeat_with(|| take_next_call(&listener))
             .map_while(Result::ok)
@@ -97,7 +107,9 @@ struct ListenerDone;
 
 /// Waits for the next paused call: `Ok(Some)` for a call, `Ok(None)` when its
 /// caller died first, and `Err` once the listener is done.
-fn take_next_call(listener: &Listener) -> Result<Option<Notification>, ListenerDone> {
+fn take_next_call(
+    listener: &Listener,
+) -> Result<Option<Notification>, ListenerDone> {
     match listener.wait() {
         Ok(Wake::Request) => listener.receive().map_err(|_| ListenerDone),
         Ok(Wake::Closed) | Err(_) => Err(ListenerDone),
@@ -118,7 +130,7 @@ fn record_decoded(
             let wanted = log.wants_probe(&class, call.kind);
             let listing = log.wants_listing(&class, call.kind);
             let probe = if wanted && call.kind != AccessKind::Write {
-                decoding::probe_path(&call.path, listing)
+                Probe::probe_path(Path::new(&call.path), listing)
             } else {
                 Probe::Unknown
             };

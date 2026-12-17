@@ -10,6 +10,7 @@ mod needs;
 mod readiness;
 mod run_environment;
 mod shard;
+mod trace_hooks;
 
 pub(crate) use derivation::NeedDerivation;
 pub use needs::TaskNeeds;

@@ -30,9 +30,10 @@ pub use shard::{
 };
 pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use trace::{
-    BlobId, DirectoryListing, FileRead, Hazard, PackageResolution, PackageVersion,
-    PathIndex, RecordedTrace, TaskBasis, Trace, TraceIdentity, TraceKey,
-    TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+    BlobId, DirectoryListing, FileRead, Hazard, PackageResolution,
+    PackageVersion, PathIndex, RecordedTrace, TaskBasis, Trace, TraceIdentity,
+    TraceJson, TraceKey, TraceRecorder, TraceSettings, TraceUnavailable,
+    TraceVersion, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

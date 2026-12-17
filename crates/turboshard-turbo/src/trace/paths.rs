@@ -1,71 +1,22 @@
 //! Normalises the paths a task touches and sorts each into the repository, a
 //! `node_modules` resolution, or outside the repository.
 
-use serde::{Deserialize, Serialize};
+use super::resolution::{MODULES_DIRECTORY, PackageResolution};
 
 /// The path component that stays in place.
 const CURRENT_DIRECTORY: &str = ".";
 /// The path component that steps up.
 const PARENT_DIRECTORY: &str = "..";
-/// The directory that holds an installed package's files.
-const MODULES_DIRECTORY: &str = "node_modules";
-/// The directory of pnpm's virtual store, inside `node_modules`.
-const PNPM_STORE: &str = ".pnpm";
-
-/// # Package Version
-///
-/// The installed version of a package, as pnpm's store names it, without the
-/// suffix that lists the peers it was installed with.
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Serialize,
-    Deserialize,
-    bolero_generator::TypeGenerator,
-)]
-#[serde(transparent)]
-pub struct PackageVersion(pub String);
-
-/// # Package Resolution
-///
-/// One installed package version that a task's reads resolved to, found from a
-/// path of the form `node_modules/.pnpm/<name>@<version>.../node_modules/<name>/`.
-/// It stands for every file, probe and listing below that directory.
-///
-/// # Examples
-///
-/// ```
-/// use turboshard_turbo::PackageResolution;
-///
-/// let json = r#"{"name":"@types/node","version":"20.1.0"}"#;
-/// let resolution: PackageResolution = serde_json::from_str(json).unwrap();
-/// assert_eq!(resolution.name, "@types/node");
-/// ```
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    Serialize,
-    Deserialize,
-    bolero_generator::TypeGenerator,
-)]
-pub struct PackageResolution {
-    /// The package name, with its scope when it has one.
-    pub name: String,
-    /// The installed version, without pnpm's peer-dependency suffix.
-    pub version: PackageVersion,
-}
 
 /// A path inside the repository, relative to its root and `/`-separated.
 #[derive(
-    Debug, Clone, PartialEq, Eq, PartialOrd, Ord, bolero_generator::TypeGenerator,
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    bolero_generator::TypeGenerator,
 )]
 pub(crate) struct RepoPath(pub(crate) String);
 
@@ -124,9 +75,7 @@ impl PathClassifier {
             .iter()
             .zip(&self.root)
             .all(|(part, root)| *part == root.as_str());
-        parts
-            .get(self.root.len()..)
-            .filter(|_| inside)
+        parts.get(self.root.len()..).filter(|_| inside)
     }
 }
 
@@ -153,45 +102,10 @@ fn classify_inside(parts: &[&str]) -> PathClass {
         .map_or_else(
             || PathClass::Repository(RepoPath(parts.join("/"))),
             |below| {
-                read_resolution(below)
+                PackageResolution::read_below_modules(below)
                     .map_or(PathClass::Dropped, PathClass::Resolution)
             },
         )
-}
-
-/// Reads the package from the components below a `node_modules` directory, when
-/// they run through pnpm's store.
-fn read_resolution(below: &[&str]) -> Option<PackageResolution> {
-    let (store, rest) = below.split_first()?;
-    let (id, rest) = rest.split_first()?;
-    let (modules, package) = rest.split_first()?;
-    (*store == PNPM_STORE && *modules == MODULES_DIRECTORY).then_some(())?;
-    Some(PackageResolution {
-        name: read_package_name(package)?,
-        version: read_store_version(id)?,
-    })
-}
-
-/// Reads the package name from the components under the store's inner
-/// `node_modules`, which take two for a scoped package.
-fn read_package_name(package: &[&str]) -> Option<String> {
-    let (first, rest) = package.split_first()?;
-    if first.starts_with('@') {
-        rest.first().map(|second| format!("{first}/{second}"))
-    } else {
-        Some((*first).to_owned())
-    }
-}
-
-/// Reads the version from a store directory such as `@types+node@20.1.0` or
-/// `react-dom@18.2.0_react@18.2.0`, which ends at pnpm's peer suffix.
-fn read_store_version(id: &str) -> Option<PackageVersion> {
-    let (_, version) = id.strip_prefix('@').unwrap_or(id).split_once('@')?;
-    version
-        .split(['_', '('])
-        .next()
-        .filter(|version| !version.is_empty())
-        .map(|version| PackageVersion(version.to_owned()))
 }
 
 #[cfg(test)]

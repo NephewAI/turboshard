@@ -39,22 +39,11 @@ impl Scheduler for ShardScheduler {
     }
 
     fn prepare_spawn(&self, task: &TaskId<'_>, command: &mut Command) {
-        let key = TaskKey::from(task);
-        let batched = self
-            .batching
-            .get()
-            .is_some_and(|broker| broker.pools.is_member(&key));
-        self.tracing
-            .iter()
-            .filter(|_| !batched)
-            .for_each(|recorder| recorder.watch_task(&key, command));
+        self.watch_command(task, command);
     }
 
     fn command_exited(&self, task: &TaskId<'_>, succeeded: bool) {
-        let key = TaskKey::from(task);
-        self.tracing
-            .iter()
-            .for_each(|recorder| recorder.finish_task(&key, succeeded));
+        self.finish_command(task, succeeded);
     }
 
     fn task_failed(&self, task: &TaskId<'_>) -> FailureFuture {

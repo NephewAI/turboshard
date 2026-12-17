@@ -22,6 +22,7 @@ pub(crate) mod helpers;
 mod pooling;
 mod shard_outcomes;
 mod sparse_checkout;
+mod trace_runs;
 
 /// A `turbo.json` whose `build` task never ends.
 const PERSISTENT_BUILDS: &str = r#"{

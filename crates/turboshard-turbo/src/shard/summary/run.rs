@@ -54,7 +54,10 @@ impl From<RawSummary> for RunSummary {
             .filter_map(|task| {
                 let basis = TaskBasis {
                     command: task.command.clone()?,
-                    definition: task.resolved_task_definition.as_ref()?.to_string(),
+                    definition: task
+                        .resolved_task_definition
+                        .as_ref()?
+                        .to_string(),
                 };
                 Some((task.task_id.clone(), basis))
             })
@@ -99,28 +102,27 @@ pub struct TaskExecution {
 }
 
 impl RunSummary {
-    /// # Complete Recorded Trace
+    /// # Complete Recorded Traces
     ///
-    /// Adds what the summary says of the trace's task: its hash, and the
+    /// Adds what the summary says of each trace's task: its hash, and the
     /// command and definition its weak key comes from.
     #[must_use]
-    pub fn complete_trace(&self, recorded: RecordedTrace) -> RecordedTrace {
-        let task = recorded.trace.identity.task.clone();
-        let hash = self
-            .tasks
-            .iter()
-            .find(|summary| summary.task_id == task)
-            .and_then(|summary| summary.hash.clone());
-        recorded.complete_identity(hash, self.find_basis(&task))
-    }
-
-    /// # Find Task Basis
-    ///
-    /// Returns the command and definition the summary gives for a task, or
-    /// `None` when it gives none.
-    #[must_use]
-    pub fn find_basis(&self, task: &TaskKey) -> Option<&TaskBasis> {
-        self.bases.get(task)
+    pub fn complete_traces(
+        &self,
+        recorded: Vec<RecordedTrace>,
+    ) -> Vec<RecordedTrace> {
+        recorded
+            .into_iter()
+            .map(|trace| {
+                let task = trace.trace.identity.task.clone();
+                let hash = self
+                    .tasks
+                    .iter()
+                    .find(|summary| summary.task_id == task)
+                    .and_then(|summary| summary.hash.clone());
+                trace.complete_identity(hash, self.bases.get(&task))
+            })
+            .collect()
     }
 
     /// # Failed Summary Tasks

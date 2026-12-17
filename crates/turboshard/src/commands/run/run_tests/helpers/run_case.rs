@@ -351,9 +351,18 @@ impl RunCase {
         entry: &MatrixEntry,
         variables: Vec<(String, String)>,
     ) -> eyre::Result<()> {
+        self.run_with_store(entry, PlanStore::Turbo, variables)
+    }
+
+    /// Runs `entry` as `run_with` does, with the shard routed to `store`.
+    pub(crate) fn run_with_store(
+        &self,
+        entry: &MatrixEntry,
+        store: PlanStore,
+        variables: Vec<(String, String)>,
+    ) -> eyre::Result<()> {
         let environment = self.build_environment(variables)?;
-        let inputs =
-            Self::build_inputs(entry, ShardList::Shards, PlanStore::Turbo);
+        let inputs = Self::build_inputs(entry, ShardList::Shards, store);
         let shard = async {
             let workspace = CheckoutWorkspace::try_from(&environment)?;
             ShardRun::new(&inputs, entry.clone(), workspace, &environment)?

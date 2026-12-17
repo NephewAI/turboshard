@@ -9,11 +9,11 @@ use std::sync::Arc;
 use tempfile::TempDir;
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_process::Command;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
+use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
 
-
-use crate::trace::recorder::{TraceRecorder, TraceSettings, TraceUnavailable};
 use crate::trace::RecordedTrace;
+use crate::trace::recorder::TraceRecorder;
+use crate::trace::{TraceSettings, TraceUnavailable};
 
 /// The task every scenario runs.
 pub(super) const TASK: &str = "app#check";
@@ -39,9 +39,45 @@ pub(super) struct TracedRun {
 fn say_skipped(reason: &TraceUnavailable) {
     writeln!(
         std::io::stderr(),
-        "SKIP: this kernel or sandbox has no seccomp user notification, so the recorder cannot run: {reason}"
+        "SKIP: no seccomp user notification here, so the recorder \
+         cannot run: {reason}"
     )
     .ok();
+}
+
+impl TracedRun {
+    /// The blob id of the repository file the task read, as text.
+    pub(super) fn find_blob(&self, path: &str) -> Option<String> {
+        let mut reads = self.recorded.trace.read_files();
+        let found = reads.find(|(read, _)| *read == path);
+        found.map(|(_, blob)| blob.to_string())
+    }
+
+    /// Whether the task read the repository file.
+    pub(super) fn has_read(&self, path: &str) -> bool {
+        self.find_blob(path).is_some()
+    }
+
+    /// Whether the task probed the repository path and found it missing.
+    pub(super) fn has_absent(&self, path: &str) -> bool {
+        self.recorded
+            .trace
+            .absent_paths()
+            .any(|absent| absent == path)
+    }
+
+    /// Whether the task ran the program.
+    pub(super) fn has_run(&self, path: &str) -> bool {
+        let mut programs = self.recorded.trace.executed_programs();
+        programs.any(|program| program == path)
+    }
+
+    /// The names the task saw when it listed the repository directory.
+    pub(super) fn list_names(&self, path: &str) -> Option<Vec<&str>> {
+        let mut listed = self.recorded.trace.listed_directories();
+        let found = listed.find(|(directory, _)| *directory == path);
+        found.map(|(_, names)| names)
+    }
 }
 
 /// Whether the error says the kernel or sandbox lacks the feature, rather
@@ -57,7 +93,20 @@ impl TracedRepository {
     /// Writes `files` into a new repository, commits those named in `tracked`,
     /// and opens a recorder on it; `None`, with a message, when the kernel or
     /// sandbox has no seccomp user notification.
-    pub(super) fn open(files: &[(&str, &str)], tracked: &[&str]) -> Option<Self> {
+    pub(super) fn open(
+        files: &[(&str, &str)],
+        tracked: &[&str],
+    ) -> Option<Self> {
+        Self::open_tracing(files, tracked, &[])
+    }
+
+    /// Opens the repository as `open` does, with a recorder that traces only
+    /// the tasks named `tasks`, or every task when empty.
+    pub(super) fn open_tracing(
+        files: &[(&str, &str)],
+        tracked: &[&str],
+        tasks: &[&str],
+    ) -> Option<Self> {
         let dir = tempfile::tempdir().expect("a temporary directory");
         run_git(dir.path(), &["init", "-q"]);
         for (path, text) in files {
@@ -68,7 +117,7 @@ impl TracedRepository {
         }
         commit_all_tracked(dir.path());
         let settings = TraceSettings {
-            tasks: Vec::new(),
+            tasks: tasks.iter().map(|name| TaskName::from(*name)).collect(),
             run: RunId(7),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
@@ -86,33 +135,65 @@ impl TracedRepository {
     /// Writes one file, with its directories.
     pub(super) fn write_file(root: &Path, path: &str, text: &str) {
         let target = root.join(path);
-        std::fs::create_dir_all(target.parent().expect("a parent")).expect("directories");
+        std::fs::create_dir_all(target.parent().expect("a parent"))
+            .expect("directories");
         std::fs::write(&target, text).expect("a file");
     }
 
     /// Makes the file at `path` executable.
     pub(super) fn make_executable(&self, path: &str) {
         let target = self.dir.path().join(path);
-        let mut permissions = std::fs::metadata(&target).expect("metadata").permissions();
+        let mut permissions =
+            std::fs::metadata(&target).expect("metadata").permissions();
         permissions.set_mode(0o755);
         std::fs::set_permissions(&target, permissions).expect("permissions");
     }
 
-    /// The repository root.
-    pub(super) fn root(&self) -> &Path {
-        self.dir.path()
+    /// Makes a named pipe at each of `names` in the repository root.
+    pub(super) fn make_fifos(&self, names: &[&str]) {
+        for name in names {
+            let made = std::process::Command::new("mkfifo")
+                .arg(self.dir.path().join(name))
+                .status()
+                .expect("mkfifo starts");
+            assert!(made.success());
+        }
+    }
+
+    /// Writes a line to the pipe `go`, which a waiting process reads, then
+    /// reads the line it writes to the pipe `done`.
+    pub(super) fn pass_through_fifos(&self, go: &str, done: &str) -> String {
+        std::fs::write(self.dir.path().join(go), "go\n").expect("a reader");
+        std::fs::read_to_string(self.dir.path().join(done))
+            .expect("a writer")
+            .trim()
+            .to_owned()
+    }
+
+    /// Links `from` to `target`, creating the directories of `from`.
+    pub(super) fn link_file(&self, target: &str, from: &str) {
+        let at = self.dir.path().join(from);
+        std::fs::create_dir_all(at.parent().expect("a parent")).expect("dirs");
+        std::os::unix::fs::symlink(target, at).expect("a link");
     }
 
     /// Builds the command of `program` and `args`, run in the repository root,
     /// and puts it under the watch as the scenario's task.
-    pub(super) fn watch_command(&self, program: &str, args: &[&str]) -> Command {
+    pub(super) fn watch_command(
+        &self,
+        program: &str,
+        args: &[&str],
+    ) -> Command {
         let mut command = Command::new(program);
         command.args(args);
         command.current_dir(
-            AbsoluteSystemPathBuf::try_from(self.dir.path()).expect("an absolute path"),
+            AbsoluteSystemPathBuf::try_from(self.dir.path())
+                .expect("an absolute path"),
         );
-        self.recorder
-            .watch_task(&TASK.parse::<TaskKey>().expect("a task"), &mut command);
+        self.recorder.watch_task(
+            &TASK.parse::<TaskKey>().expect("a task"),
+            &mut command,
+        );
         command
     }
 
@@ -126,8 +207,24 @@ impl TracedRepository {
         self.finish_run(&output)
     }
 
+    /// Runs `program` as the scenario's task, and gives the number of traces
+    /// the recorder holds once the task is finished.
+    pub(super) fn count_traces_of(&self, program: &str) -> usize {
+        let command = self.watch_command(program, &[]);
+        let output = std::process::Command::from(command)
+            .output()
+            .expect("the program runs");
+        assert!(output.status.success());
+        let task = TASK.parse::<TaskKey>().expect("a task");
+        self.recorder.finish_task(&task, true);
+        self.recorder.collect_traces().len()
+    }
+
     /// Finishes the task after its command exited and collects its trace.
-    pub(super) fn finish_run(&self, output: &std::process::Output) -> TracedRun {
+    pub(super) fn finish_run(
+        &self,
+        output: &std::process::Output,
+    ) -> TracedRun {
         let task = TASK.parse::<TaskKey>().expect("a task");
         self.recorder.finish_task(&task, output.status.success());
         let recorded = self

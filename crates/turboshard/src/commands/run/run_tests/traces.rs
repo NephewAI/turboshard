@@ -3,13 +3,27 @@
 use rstest::rstest;
 use turboshard_plan::PlanStore;
 
-use super::helpers::{CONFIG, PASS, RunCase};
+use super::helpers::{CONFIG, PASS, RunCase, RunEvent};
 
 /// The trace entries the mock cache reserves are named with this prefix.
 const TRACE_ENTRY: &str = "turboshard-trace-";
 
+#[test]
+fn a_shard_whose_trace_store_cannot_open_still_passes() {
+    let config = format!("{CONFIG}traces:\n  record: 1/1\n");
+    let case = RunCase::open_with_config(&[PASS], &config);
+    let entry = case.entry(&[]);
+    let variables = case.runner_variables(RunEvent::Unlisted);
+    case.run_with_store(&entry, PlanStore::Actions, variables)
+        .expect("the shard passes without a place to store traces");
+    assert!(case.has_task_run(0));
+}
+
 #[rstest]
-#[case::a_sampled_run_stores_the_trace_of_its_task("traces:\n  record: 1/1\n", 1)]
+#[case::a_sampled_run_stores_the_trace_of_its_task(
+    "traces:\n  record: 1/1\n",
+    1
+)]
 #[case::an_unsampled_run_stores_none("", 0)]
 #[case::a_run_that_traces_other_tasks_stores_none(
     "traces:\n  record: 1/1\n  tasks: [lint]\n",

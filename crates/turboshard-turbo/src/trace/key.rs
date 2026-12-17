@@ -30,10 +30,21 @@ pub struct TaskBasis {
 /// definition, with the same turboshard and recorder, on the same operating
 /// system and architecture. A trace is a candidate for a later run only when
 /// the weak keys agree.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, TypeGenerator)]
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    TypeGenerator,
+)]
 #[serde(transparent)]
 pub struct WeakKey(
-    #[generator(produce::<String>().with().chars('a'..='f').len(16usize..=16))] String,
+    #[generator(produce::<String>().with().chars('a'..='f').len(16usize..=16))]
+    String,
 );
 
 impl WeakKey {
@@ -64,8 +75,8 @@ impl std::fmt::Display for WeakKey {
 
 /// # Trace Key
 ///
-/// Identifies one stored trace: the task, its weak key, and the run attempt that
-/// recorded it.
+/// Identifies one stored trace: the task, its weak key, and the run attempt
+/// that recorded it.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
 pub struct TraceKey {
     /// The repository in `owner/name` form.
