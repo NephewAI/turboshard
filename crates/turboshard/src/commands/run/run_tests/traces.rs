@@ -1,0 +1,32 @@
+//! Shard runs that record traces and store them in the mock Actions cache.
+
+use rstest::rstest;
+use turboshard_plan::PlanStore;
+
+use super::helpers::{CONFIG, PASS, RunCase};
+
+/// The trace entries the mock cache reserves are named with this prefix.
+const TRACE_ENTRY: &str = "turboshard-trace-";
+
+#[rstest]
+#[case::a_sampled_run_stores_the_trace_of_its_task("traces:\n  record: 1/1\n", 1)]
+#[case::an_unsampled_run_stores_none("", 0)]
+#[case::a_run_that_traces_other_tasks_stores_none(
+    "traces:\n  record: 1/1\n  tasks: [lint]\n",
+    0
+)]
+fn a_shard_run_stores_the_traces_of_a_sampled_run_only(
+    #[case] traces: &str,
+    #[case] stored: usize,
+) {
+    let case = RunCase::open_with_config(&[PASS], &format!("{CONFIG}{traces}"));
+    let entry = case.entry(&[]);
+    case.serve_actions_plan(std::slice::from_ref(&entry));
+    let mocks = case.serve_trace_store(TRACE_ENTRY);
+    case.run_from_store(&entry, PlanStore::Actions, case.actions_variables())
+        .expect("the shard passes");
+    assert!(case.has_task_run(0));
+    assert_eq!(mocks.reserve.calls(), stored);
+    assert_eq!(mocks.upload.calls(), stored);
+    assert_eq!(mocks.commit.calls(), stored);
+}

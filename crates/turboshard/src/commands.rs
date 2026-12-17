@@ -20,7 +20,7 @@ pub use self::gate::{GateInputs, JobCount};
 pub use self::inputs::{CheckoutSetInputs, PlanInputs, RunInputs, VarLines};
 pub use self::plan::LocatedCheckErrors;
 use self::run::ShardRun;
-pub use self::stored::StoredPlan;
+pub use self::stored::{StoredPlan, TraceStore, UploadTally};
 use crate::environment::{ActionInputs, EnvironmentError, ProcessEnvironment};
 use turboshard_config::StepInput;
 use turboshard_setups::protocol::ActionOutput;

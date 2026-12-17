@@ -27705,6 +27705,10 @@ rec {
             packageId = "futures";
           }
           {
+            name = "gix-hash";
+            packageId = "gix-hash";
+          }
+          {
             name = "miette";
             packageId = "miette";
             features = [ "fancy" ];

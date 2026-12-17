@@ -1,6 +1,8 @@
 //! The run command over workspaces on disk, with turbo and GitHub behind it.
 
 pub(crate) mod helpers;
+#[cfg(target_os = "linux")]
+mod traces;
 
 use std::collections::BTreeSet;
 use std::fs;

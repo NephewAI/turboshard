@@ -11,7 +11,7 @@ mod lib_tests;
 mod logging;
 
 pub use application::ActionApplication;
-pub use commands::{JobCount, PlanInputs, StoredPlan, VarLines};
+pub use commands::{JobCount, PlanInputs, StoredPlan, TraceStore, UploadTally, VarLines};
 pub use environment::{ActionInputs, ProcessEnvironment};
 pub use logging::LoggingSetup;
 

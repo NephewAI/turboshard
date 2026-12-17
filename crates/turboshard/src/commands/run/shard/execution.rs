@@ -37,6 +37,9 @@ impl ShardRun<'_> {
             RunningSetups::start_needed(&self.plan, &on, &provided, contexts);
         log.add_started_lines(&on);
         let ran = self.run_tasks(&setups, &signals).await;
+        if let Ok(outcome) = &ran {
+            self.store_traces(outcome).await;
+        }
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
@@ -45,6 +48,20 @@ impl ShardRun<'_> {
         let outcome = ran.wrap_err("couldn't run the shard")?;
         self.finish_shard(&outcome, &settled, &setups, &mut log)
             .await
+    }
+
+    /// Stores the traces the shard recorded in the cache that holds the run's
+    /// plan. Storing is best effort: a cache that fails is logged, and the
+    /// shard's verdict does not change.
+    async fn store_traces(&self, outcome: &ShardOutcome) {
+        if outcome.traces.is_empty() {
+            return;
+        }
+        let store = self.inputs.shard.0.plan.store;
+        let staging = self.workspace.temp.clone();
+        self.environment
+            .store_traces(store, staging, &outcome.traces)
+            .await;
     }
 
     /// Runs the matrix entry's tasks in process, with the shard name in every
@@ -69,6 +86,7 @@ impl ShardRun<'_> {
             failure_listener: self
                 .cancellation
                 .listen_when_listed(&self.cancel_on),
+            tracing: self.trace_settings(),
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

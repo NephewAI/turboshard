@@ -28,6 +28,7 @@ use crate::commands::{
     CheckoutSetInputs, CheckoutWorkspace, PlanInputs, RunInputs, StoredPlan,
 };
 use crate::environment::{JsonInput, ProcessEnvironment};
+use crate::lib_tests::helpers::actions_cache::StoreMocks;
 use crate::lib_tests::helpers::build_hosted_plan_step;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 
@@ -503,6 +504,13 @@ impl RunCase {
             ..StoredPlan::default()
         };
         self.serve_actions_text(&serde_json::to_string(&plan).unwrap());
+    }
+
+    /// Serves the Actions cache's store of entries whose names start with
+    /// `prefix`, which each hold a trace.
+    pub(crate) fn serve_trace_store(&self, prefix: &str) -> StoreMocks {
+        self.mock
+            .serve_actions_cache_store_named(prefix, "\"identity\"")
     }
 
     /// Serves the Actions cache entry of the run's plan as `text`.

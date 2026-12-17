@@ -1,5 +1,5 @@
-//! The plan stored in the GitHub Actions cache, through the runner's cache
-//! service.
+//! The plan and the task traces stored in the GitHub Actions cache, through the
+//! runner's cache service.
 
 use eyre::WrapErr as _;
 use opendal_core::{ErrorKind, HttpTransporter, OperationContext, Operator};
@@ -8,16 +8,15 @@ use opendal_service_ghac::Ghac;
 use secrecy::ExposeSecret as _;
 use serde::Serialize;
 use serde::de::DeserializeOwned;
-use turboshard_turbo::RunKey;
+use turboshard_turbo::{RunKey, Trace, TraceKey};
 
 use crate::environment::ActionsCacheCredentials;
 
 /// # Actions Plan Cache
 ///
-/// Stores and reads plans as entries of the GitHub Actions cache, one per plan
-/// step and run attempt. An entry is visible to the jobs of the run that wrote
-/// it and
-/// cannot be overwritten.
+/// Stores and reads plans and task traces as entries of the GitHub Actions
+/// cache, one per plan step and run attempt, or per trace key. An entry is
+/// visible to the jobs of the run that wrote it and cannot be overwritten.
 #[derive(Debug, Clone)]
 pub(crate) struct ActionsPlanCache {
     /// The cache service client.
@@ -45,6 +44,11 @@ impl ActionsPlanCache {
         format!("turboshard-plan-{}", key.derive_plan_hash())
     }
 
+    /// Names the cache entry of a task's trace.
+    fn name_trace_entry(key: &TraceKey) -> String {
+        format!("turboshard-trace-{}", key.derive_trace_hash())
+    }
+
     /// Stores the plan as JSON under the run attempt's entry.
     pub(crate) async fn put_plan<Plan: Serialize + Sync>(
         &self,
@@ -52,9 +56,8 @@ impl ActionsPlanCache {
         plan: &Plan,
     ) -> eyre::Result<()> {
         let text = serde_json::to_vec(plan)?;
-        let written = self.operator.write(&Self::name_entry(key), text).await;
-        written
-            .map(drop)
+        self.write_entry(&Self::name_entry(key), text)
+            .await
             .wrap_err("the cache service refused the plan")
     }
 
@@ -64,17 +67,52 @@ impl ActionsPlanCache {
         &self,
         key: &RunKey,
     ) -> eyre::Result<Option<Plan>> {
-        let read = self.operator.read(&Self::name_entry(key)).await;
-        let found = read
-            .map(Some)
+        let read = self.read_entry(&Self::name_entry(key)).await?;
+        Ok(read
+            .map(|bytes| serde_json::from_slice(&bytes))
+            .transpose()?)
+    }
+
+    /// Stores a task's trace under its key's entry.
+    pub(crate) async fn put_trace(
+        &self,
+        key: &TraceKey,
+        trace: &Trace,
+    ) -> eyre::Result<()> {
+        let text = trace.encode_trace()?.into_bytes();
+        self.write_entry(&Self::name_trace_entry(key), text)
+            .await
+            .wrap_err("the cache service refused the trace")
+    }
+
+    /// Reads the trace stored under a key; `None` means the cache holds none.
+    pub(crate) async fn read_trace(
+        &self,
+        key: &TraceKey,
+    ) -> eyre::Result<Option<Trace>> {
+        let read = self.read_entry(&Self::name_trace_entry(key)).await?;
+        let text = read.map(String::from_utf8).transpose()?;
+        Ok(text.map(|text| Trace::decode_trace(&text)).transpose()?)
+    }
+
+    /// Writes one entry.
+    async fn write_entry(
+        &self,
+        name: &str,
+        bytes: Vec<u8>,
+    ) -> Result<(), opendal_core::Error> {
+        self.operator.write(name, bytes).await.map(drop)
+    }
+
+    /// Reads one entry; `None` means the cache holds none by that name.
+    async fn read_entry(&self, name: &str) -> eyre::Result<Option<Vec<u8>>> {
+        let read = self.operator.read(name).await;
+        read.map(|bytes| Some(bytes.to_vec()))
             .or_else(|error| {
                 (error.kind() == ErrorKind::NotFound)
                     .then_some(None)
                     .ok_or(error)
             })
-            .wrap_err("the cache service failed")?;
-        Ok(found
-            .map(|bytes| serde_json::from_slice(&bytes.to_vec()))
-            .transpose()?)
+            .wrap_err("the cache service failed")
     }
 }

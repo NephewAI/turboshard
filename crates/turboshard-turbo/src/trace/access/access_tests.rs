@@ -1,0 +1,103 @@
+//! Property tests for the access log.
+
+use bolero::check;
+
+use super::*;
+
+#[test]
+fn recording_the_same_access_twice_changes_nothing_the_second_time() {
+    check!()
+        .with_type::<(PathClass, AccessKind, Probe)>()
+        .for_each(|(class, kind, probe)| {
+            let mut log = AccessLog::default();
+            log.record_access(class.clone(), *kind, probe.clone());
+            let once = log.clone();
+            log.record_access(class.clone(), *kind, probe.clone());
+            assert_eq!(log, once);
+        });
+}
+
+#[test]
+fn a_dropped_path_leaves_no_trace() {
+    check!()
+        .with_type::<(AccessKind, Probe)>()
+        .for_each(|(kind, probe)| {
+            let mut log = AccessLog::default();
+            log.record_access(PathClass::Dropped, *kind, probe.clone());
+            assert_eq!(log, AccessLog::default());
+        });
+}
+
+#[test]
+fn a_write_records_only_the_written_path() {
+    check!()
+        .with_type::<(RepoPath, Probe)>()
+        .for_each(|(path, probe)| {
+            let mut log = AccessLog::default();
+            let class = PathClass::Repository(path.clone());
+            log.record_access(class, AccessKind::Write, probe.clone());
+            let wanted = AccessLog {
+                written: [path.0.clone()].into(),
+                ..AccessLog::default()
+            };
+            assert_eq!(log, wanted);
+        });
+}
+
+#[test]
+fn a_repository_path_that_was_seen_needs_no_second_probe() {
+    check!()
+        .with_type::<(RepoPath, bool)>()
+        .for_each(|(path, executes)| {
+            let class = PathClass::Repository(path.clone());
+            let kind = if *executes { AccessKind::Execute } else { AccessKind::Observe };
+            let mut log = AccessLog::default();
+            assert!(log.wants_probe(&class, kind));
+            let stamp = FileStamp {
+                size: 1,
+                changed_seconds: 2,
+                changed_nanos: 3,
+            };
+            log.record_access(class.clone(), kind, Probe::File(stamp));
+            assert!(!log.wants_probe(&class, kind));
+        });
+}
+
+#[test]
+fn a_path_outside_the_repository_counts_only_when_it_exists() {
+    check!()
+        .with_type::<(String, Probe)>()
+        .for_each(|(path, probe)| {
+            let mut log = AccessLog::default();
+            log.record_access(
+                PathClass::Outside(path.clone()),
+                AccessKind::Observe,
+                probe.clone(),
+            );
+            let exists = matches!(probe, Probe::File(_) | Probe::Directory(_));
+            assert_eq!(log.outside.contains(path), exists);
+            assert!(log.absent.is_empty());
+        });
+}
+
+#[test]
+fn only_a_listing_of_a_repository_directory_records_its_names() {
+    check!()
+        .with_type::<(RepoPath, Vec<String>, AccessKind)>()
+        .for_each(|(path, names, kind)| {
+            let mut log = AccessLog::default();
+            let class = PathClass::Repository(path.clone());
+            log.record_access(class, *kind, Probe::Directory(Some(names.clone())));
+            let listed = log.listings.get(path) == Some(names);
+            assert_eq!(listed, *kind == AccessKind::List);
+        });
+}
+
+#[test]
+fn an_unreadable_call_is_counted() {
+    check!().with_type::<u8>().for_each(|count| {
+        let mut log = AccessLog::default();
+        (0..*count).for_each(|_| log.note_unreadable());
+        assert_eq!(log.unreadable, usize::from(*count));
+    });
+}

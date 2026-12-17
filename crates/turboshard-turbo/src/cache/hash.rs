@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 
 /// Hashes `parts` with SHA-256 into sixteen hex characters, the form that
 /// turbo's hashes take.
-pub(super) fn hash_parts(parts: &[&str]) -> String {
+pub(crate) fn hash_parts(parts: &[&str]) -> String {
     let digest = parts.iter().fold(Sha256::new(), |digest, part| {
         digest.chain_update(part.as_bytes()).chain_update([0])
     });

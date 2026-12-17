@@ -5,7 +5,7 @@ use eyre::{WrapErr as _, eyre};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use turboshard_plan::PlanStore;
-use turboshard_turbo::{RemoteCache, RunKey};
+use turboshard_turbo::{RemoteCache, RunKey, Trace, TraceKey};
 
 use super::actions_cache::ActionsPlanCache;
 use super::choice::AvailableStores;
@@ -36,6 +36,38 @@ impl PlanCache {
                 Ok(cache.finish_uploads().await?)
             }
             Self::Actions(cache) => cache.put_plan(key, plan).await,
+        }
+    }
+
+    /// Stores a task's trace under its key.
+    pub(crate) async fn put_trace(
+        &self,
+        key: &TraceKey,
+        trace: &Trace,
+    ) -> eyre::Result<()> {
+        match self {
+            Self::Turbo(cache) => Ok(cache.put_trace(key, trace).await?),
+            Self::Actions(cache) => cache.put_trace(key, trace).await,
+        }
+    }
+
+    /// Reads the trace stored under a key; `None` means the cache holds none.
+    pub(crate) async fn read_trace(
+        &self,
+        key: &TraceKey,
+    ) -> eyre::Result<Option<Trace>> {
+        match self {
+            Self::Turbo(cache) => Ok(cache.read_trace(key).await?),
+            Self::Actions(cache) => cache.read_trace(key).await,
+        }
+    }
+
+    /// Waits until the cache holds every upload so far; the Actions cache
+    /// holds an entry as soon as its write returns.
+    pub(crate) async fn finish_uploads(&self) -> eyre::Result<()> {
+        match self {
+            Self::Turbo(cache) => Ok(cache.finish_uploads().await?),
+            Self::Actions(_) => Ok(()),
         }
     }
 

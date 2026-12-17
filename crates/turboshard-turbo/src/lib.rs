@@ -9,6 +9,7 @@ mod scheduler;
 mod settings;
 mod shard;
 mod tag_literal;
+mod trace;
 
 #[cfg(test)]
 mod lib_tests;
@@ -28,6 +29,11 @@ pub use shard::{
     SummaryTask, TaskExecution, TaskExitCode, TerminalLogger,
 };
 pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
+pub use trace::{
+    BlobId, DirectoryListing, FileRead, Hazard, PackageResolution, PackageVersion,
+    PathIndex, RecordedTrace, TaskBasis, Trace, TraceIdentity, TraceKey,
+    TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+};
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 
 /// # Linked Turbo Version

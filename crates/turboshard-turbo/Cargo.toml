@@ -2,6 +2,7 @@
 bolero-generator = { workspace = true }
 derive_more = { workspace = true }
 futures = { workspace = true }
+gix-hash = { workspace = true }
 miette = { workspace = true }
 nix = { workspace = true }
 quick-xml = { workspace = true }

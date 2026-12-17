@@ -3,7 +3,7 @@
 
 mod batched;
 mod connections;
-mod hash;
+pub(crate) mod hash;
 mod key;
 mod lookup;
 #[cfg(feature = "mock")]

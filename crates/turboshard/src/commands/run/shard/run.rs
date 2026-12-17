@@ -4,7 +4,10 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use turboshard_plan::{BatchRules, CapFlag, CapName, Event, MatrixEntry};
+use turboshard_plan::{
+    BatchRules, CapFlag, CapName, Event, MatrixEntry, TracesConfig,
+};
+use turboshard_turbo::TraceSettings;
 
 use crate::commands::run::failure_cancellation::FailureCancellation;
 use crate::commands::{
@@ -33,6 +36,9 @@ pub(in crate::commands) struct ShardRun<'a> {
     /// The tasks that run as one tool invocation per shard, from the config's
     /// `batch`.
     pub(super) batch_rules: BatchRules,
+    /// Whether sampled runs record traces and which tasks they trace, from the
+    /// config's `traces`.
+    pub(super) traces: TracesConfig,
     /// The setups, already checked against the checkout.
     pub(super) plan: SetupPlan,
     /// The cancellation of the run at the shard's first failed task, timed
@@ -76,6 +82,7 @@ impl<'a> ShardRun<'a> {
             cancel_on: loaded.config.cancel_on_failure.clone(),
             before_tasks: loaded.config.before_tasks.iter().cloned().collect(),
             batch_rules: loaded.config.batch.clone(),
+            traces: loaded.config.traces.clone(),
             plan,
         })
     }
@@ -83,6 +90,20 @@ impl<'a> ShardRun<'a> {
     /// Gives the shard's matrix entry from the stored plan.
     pub(super) const fn shard_entry(&self) -> &MatrixEntry {
         &self.entry
+    }
+
+    /// Gives what the run traces when this run is one of the sampled ones, so
+    /// that every shard of a sampled run records together; `None` otherwise.
+    pub(super) fn trace_settings(&self) -> Option<TraceSettings> {
+        let run = &self.environment.guaranteed;
+        self.traces
+            .is_recording(run.run_id)
+            .then(|| TraceSettings {
+                tasks: self.traces.tasks.clone(),
+                run: run.run_id,
+                attempt: run.run_attempt,
+                shard: self.shard_entry().name.clone(),
+            })
     }
 
     /// Lists the setup capabilities that the matrix entry turns on.

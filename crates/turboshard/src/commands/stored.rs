@@ -14,8 +14,10 @@ mod actions_cache;
 mod choice;
 mod plan_caches;
 mod shard_entry;
+mod trace_store;
 
 pub(crate) use self::plan_caches::PlanCache;
+pub use self::trace_store::{TraceStore, UploadTally};
 
 use crate::environment::ProcessEnvironment;
 

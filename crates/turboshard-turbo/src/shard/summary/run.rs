@@ -1,19 +1,75 @@
 //! The model of a turbo run summary file: its tasks, how each executed and
 //! which failed.
 
+use std::collections::BTreeMap;
+
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
 use super::TaskExitCode;
+use crate::trace::{RecordedTrace, TaskBasis};
 
 /// # Turbo Run Summary
 ///
 /// The parts of a turbo run summary file that turboshard reads.
 #[derive(Debug, Clone, Deserialize)]
+#[serde(from = "RawSummary")]
 pub struct RunSummary {
     /// Every task of the run.
     pub tasks: Vec<SummaryTask>,
+    /// What each task runs, for the tasks whose entry gives a command.
+    bases: BTreeMap<TaskKey, TaskBasis>,
+}
+
+/// A run summary file as it is written, before its tasks split into what
+/// turboshard keeps.
+#[derive(Deserialize)]
+struct RawSummary {
+    /// Every task of the run.
+    tasks: Vec<RawTask>,
+}
+
+/// One task of a run summary file as it is written.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct RawTask {
+    /// The task's id.
+    task_id: TaskKey,
+    /// The task's hash.
+    hash: Option<TaskHash>,
+    /// How the task ran.
+    execution: Option<TaskExecution>,
+    /// The task's command text.
+    command: Option<String>,
+    /// The task's resolved definition in `turbo.json`.
+    resolved_task_definition: Option<serde_json::Value>,
+}
+
+impl From<RawSummary> for RunSummary {
+    fn from(raw: RawSummary) -> Self {
+        let bases = raw
+            .tasks
+            .iter()
+            .filter_map(|task| {
+                let basis = TaskBasis {
+                    command: task.command.clone()?,
+                    definition: task.resolved_task_definition.as_ref()?.to_string(),
+                };
+                Some((task.task_id.clone(), basis))
+            })
+            .collect();
+        let tasks = raw
+            .tasks
+            .into_iter()
+            .map(|task| SummaryTask {
+                task_id: task.task_id,
+                hash: task.hash,
+                execution: task.execution,
+            })
+            .collect();
+        Self { tasks, bases }
+    }
 }
 
 /// # Summary Task
@@ -43,6 +99,30 @@ pub struct TaskExecution {
 }
 
 impl RunSummary {
+    /// # Complete Recorded Trace
+    ///
+    /// Adds what the summary says of the trace's task: its hash, and the
+    /// command and definition its weak key comes from.
+    #[must_use]
+    pub fn complete_trace(&self, recorded: RecordedTrace) -> RecordedTrace {
+        let task = recorded.trace.identity.task.clone();
+        let hash = self
+            .tasks
+            .iter()
+            .find(|summary| summary.task_id == task)
+            .and_then(|summary| summary.hash.clone());
+        recorded.complete_identity(hash, self.find_basis(&task))
+    }
+
+    /// # Find Task Basis
+    ///
+    /// Returns the command and definition the summary gives for a task, or
+    /// `None` when it gives none.
+    #[must_use]
+    pub fn find_basis(&self, task: &TaskKey) -> Option<&TaskBasis> {
+        self.bases.get(task)
+    }
+
     /// # Failed Summary Tasks
     ///
     /// Returns the tasks that failed, ordered by task id.

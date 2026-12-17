@@ -1,13 +1,17 @@
-//! Stores and reads the plan as a JSON artifact in the remote cache.
+//! Stores and reads the plan, and the task traces, as JSON artifacts in the
+//! remote cache.
 
 use serde::{Serialize, de::DeserializeOwned};
 use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::{RemoteCache, RunKey};
 use crate::TurboError;
+use crate::trace::{Trace, TraceKey};
 
 /// The name of the value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
+/// The name of the value file inside each trace artifact.
+const TRACE_FILE: &str = "trace.json";
 
 /// Returns the directory of the artifact stored under `hash`, below a root,
 /// under turbo's `.turbo` directory.
@@ -27,15 +31,7 @@ impl RemoteCache {
         plan: &Plan,
     ) -> Result<(), TurboError> {
         let text = serde_json::to_string(plan)?;
-        let hash = at.derive_plan_hash();
-        let directory = format_artifact_directory(&hash);
-        let relative = format!("{directory}/{PLAN_FILE}");
-        let anchor = AbsoluteSystemPathBuf::try_from(self.staging.as_path())?;
-        let name = AnchoredSystemPathBuf::from_raw(&relative)?;
-        tokio::fs::create_dir_all(self.staging.join(&directory)).await?;
-        tokio::fs::write(self.staging.join(&relative), text).await?;
-        self.cache.put(anchor, hash, vec![name], 0).await?;
-        Ok(())
+        self.put_json(at.derive_plan_hash(), PLAN_FILE, text).await
     }
 
     /// # Read Plan
@@ -46,19 +42,54 @@ impl RemoteCache {
         &self,
         at: &RunKey,
     ) -> Result<Option<Plan>, TurboError> {
-        let hash = at.derive_plan_hash();
-        let fetched = self.cache.fetch(&self.root, hash.as_ref()).await?;
+        let text = self.read_json(&at.derive_plan_hash(), PLAN_FILE).await?;
+        Ok(text.map(|text| serde_json::from_str(&text)).transpose()?)
+    }
+
+    /// # Store Trace
+    ///
+    /// Stores a task's trace as JSON under its key, the same way as a plan.
+    pub async fn put_trace(&self, at: &TraceKey, trace: &Trace) -> Result<(), TurboError> {
+        let text = trace.encode_trace()?;
+        self.put_json(at.derive_trace_hash(), TRACE_FILE, text).await
+    }
+
+    /// # Read Trace
+    ///
+    /// Reads the trace stored under a key; `None` means the cache holds none.
+    pub async fn read_trace(&self, at: &TraceKey) -> Result<Option<Trace>, TurboError> {
+        let text = self.read_json(&at.derive_trace_hash(), TRACE_FILE).await?;
+        Ok(text.map(|text| Trace::decode_trace(&text)).transpose()?)
+    }
+
+    /// Writes `text` as the one file of an artifact under `hash`, below the
+    /// staging directory, and hands it to turbo's cache.
+    async fn put_json(&self, hash: String, file: &str, text: String) -> Result<(), TurboError> {
+        let directory = format_artifact_directory(&hash);
+        let relative = format!("{directory}/{file}");
+        let anchor = AbsoluteSystemPathBuf::try_from(self.staging.as_path())?;
+        let name = AnchoredSystemPathBuf::from_raw(&relative)?;
+        tokio::fs::create_dir_all(self.staging.join(&directory)).await?;
+        tokio::fs::write(self.staging.join(&relative), text).await?;
+        self.cache.put(anchor, hash, vec![name], 0).await?;
+        Ok(())
+    }
+
+    /// Fetches the artifact under `hash` and reads its one file; `None` means
+    /// the cache holds no such artifact.
+    async fn read_json(&self, hash: &str, file: &str) -> Result<Option<String>, TurboError> {
+        let fetched = self.cache.fetch(&self.root, hash).await?;
         if fetched.is_none() {
             return Ok(None);
         }
         let directory = self
             .root
             .as_std_path()
-            .join(format_artifact_directory(&hash));
-        let text = tokio::fs::read_to_string(directory.join(PLAN_FILE))
+            .join(format_artifact_directory(hash));
+        let text = tokio::fs::read_to_string(directory.join(file))
             .await
             .map_err(TurboError::from);
         tokio::fs::remove_dir_all(directory).await.ok();
-        Ok(Some(serde_json::from_str(&text?)?))
+        Ok(Some(text?))
     }
 }

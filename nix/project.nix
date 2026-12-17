@@ -96,6 +96,7 @@ _: {
       "bolero-generator"
       "derive_more"
       "futures"
+      "gix-hash"
       "httpmock"
       "insta"
       "itertools"

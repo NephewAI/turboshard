@@ -10,6 +10,7 @@ use turboshard_plan::{
 use super::exports::ExportStore;
 use super::needs::TaskNeeds;
 use crate::batch::BatchBroker;
+use crate::trace::{RecordedTrace, TraceRecorder};
 use crate::scheduler::{
     CapabilityReadiness, SetupExports, TaskFailureListener,
 };
@@ -50,6 +51,8 @@ pub struct ShardScheduler {
     /// Runs the tasks that the config batches, set once turbo's run is built.
     #[debug(skip)]
     pub(super) batching: OnceLock<BatchBroker>,
+    /// Records the files each task reads; `None` means no task is traced.
+    pub(super) tracing: Option<Arc<TraceRecorder>>,
 }
 
 impl ShardScheduler {
@@ -86,6 +89,7 @@ impl ShardScheduler {
             before: SetupExports::default(),
             failure_listener: None,
             batching: OnceLock::new(),
+            tracing: None,
         }
     }
 
@@ -109,6 +113,28 @@ impl ShardScheduler {
     ) -> Self {
         self.failure_listener = listener;
         self
+    }
+
+    /// # Trace Recorder
+    ///
+    /// Records the files that each task's process tree reads, with `recorder`;
+    /// `None` traces nothing.
+    #[must_use]
+    pub fn with_trace_recorder(mut self, recorder: Option<Arc<TraceRecorder>>) -> Self {
+        self.tracing = recorder;
+        self
+    }
+
+    /// # Collect Task Traces
+    ///
+    /// Returns the traces that the recorder finished, which is none when the
+    /// scheduler traces nothing.
+    #[must_use]
+    pub fn collect_traces(&self) -> Vec<RecordedTrace> {
+        self.tracing
+            .iter()
+            .flat_map(|recorder| recorder.collect_traces())
+            .collect()
     }
 
     /// # Set Task Needs

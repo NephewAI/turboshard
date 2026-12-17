@@ -21,6 +21,7 @@ use crate::scheduler::NeedDerivation;
 use crate::scheduler::ShardScheduler;
 use crate::settings::RunSetup;
 use crate::shard::SummaryPaths;
+use crate::trace::TraceRecorder;
 
 /// # Shard Turbo Run
 ///
@@ -82,7 +83,8 @@ impl<'a> ShardTurboRun<'a> {
                         .cloned(),
                 )
                 .with_before_exports(exports)
-                .with_failure_listener(self.options.failure_listener.clone());
+                .with_failure_listener(self.options.failure_listener.clone())
+                .with_trace_recorder(self.open_trace_recorder());
                 self.run_with_scheduler(Arc::new(scheduler), signals).await
             }
             Err(_) => Ok(ShardOutcome::from_unstarted_run()),
@@ -108,7 +110,22 @@ impl<'a> ShardTurboRun<'a> {
             SummaryPaths::list_summary_paths(self.root.as_std_path())?
                 .read_newest_since(&before)?;
         turborepo_log::flush();
-        Ok(ShardOutcome::new(self.entry, exit, &summary))
+        let traces = scheduler
+            .collect_traces()
+            .into_iter()
+            .map(|recorded| summary.complete_trace(recorded))
+            .collect();
+        Ok(ShardOutcome::new(self.entry, exit, &summary, traces))
+    }
+
+    /// Starts the recorder the options ask for. When it cannot start, the run
+    /// goes on untraced and says why once.
+    fn open_trace_recorder(&self) -> Option<Arc<TraceRecorder>> {
+        self.options.tracing.clone().and_then(|settings| {
+            TraceRecorder::open_recorder(self.root.as_std_path(), settings)
+                .inspect_err(|error| tracing::warn!("{error}"))
+                .ok()
+        })
     }
 
     /// Builds turbo's run for exactly the entry's tasks, with the entry's
