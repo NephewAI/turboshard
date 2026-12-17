@@ -1,0 +1,679 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Thu, 17 Dec 2026 16:12:07 +0000
+Subject: [PATCH] Let a scheduler watch the file system calls of a task's
+ process tree
+
+---
+ crates/turborepo-process/src/command.rs       |  46 ++
+ crates/turborepo-process/src/lib.rs           |  12 +
+ crates/turborepo-process/src/syscall_watch.rs | 496 ++++++++++++++++++
+ crates/turborepo-task-executor/src/exec.rs    |   9 +
+ .../turborepo-task-executor/src/scheduler.rs  |   9 +
+ 5 files changed, 572 insertions(+)
+ create mode 100644 crates/turborepo-process/src/syscall_watch.rs
+
+diff --git a/crates/turborepo-process/src/command.rs b/crates/turborepo-process/src/command.rs
+index 1561e65..c632491 100644
+--- a/crates/turborepo-process/src/command.rs
++++ b/crates/turborepo-process/src/command.rs
+@@ -18,6 +18,11 @@ pub struct Command {
+     open_stdin: bool,
+     env_clear: bool,
+     serial_group: Option<String>,
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86_64", target_arch = "aarch64")
++    ))]
++    watch: Option<std::sync::Arc<crate::syscall_watch::ChildInstall>>,
+ }
+ 
+ impl Command {
+@@ -31,6 +36,11 @@ impl Command {
+             open_stdin: false,
+             env_clear: false,
+             serial_group: None,
++            #[cfg(all(
++                target_os = "linux",
++                any(target_arch = "x86_64", target_arch = "aarch64")
++            ))]
++            watch: None,
+         }
+     }
+ 
+@@ -119,6 +129,26 @@ impl Command {
+         self
+     }
+ 
++    /// Makes the command's child install a seccomp user-notification filter
++    /// between fork and exec, which asks the handoff's listener about each
++    /// call in `watched` of the whole process tree, and fails each call in
++    /// `refused` with `ENOSYS`. The handoff yields the listener once the
++    /// command has been spawned. Only a spawn without a PTY installs it.
++    #[cfg(all(
++        target_os = "linux",
++        any(target_arch = "x86_64", target_arch = "aarch64")
++    ))]
++    pub fn watch_syscalls(
++        &mut self,
++        watched: &[crate::syscall_watch::Syscall],
++        refused: &[crate::syscall_watch::Syscall],
++    ) -> std::io::Result<crate::syscall_watch::WatchHandoff> {
++        let (install, handoff) =
++            crate::syscall_watch::ChildInstall::prepare(watched, refused)?;
++        self.watch = Some(std::sync::Arc::new(install));
++        Ok(handoff)
++    }
++
+     /// If stdin is expected to be opened
+     pub fn will_open_stdin(&self) -> bool {
+         self.open_stdin
+@@ -155,6 +185,11 @@ impl From<Command> for std::process::Command {
+             open_stdin,
+             env_clear,
+             serial_group: _,
++            #[cfg(all(
++                target_os = "linux",
++                any(target_arch = "x86_64", target_arch = "aarch64")
++            ))]
++            watch,
+         } = value;
+ 
+         let mut cmd = std::process::Command::new(program);
+@@ -175,6 +210,17 @@ impl From<Command> for std::process::Command {
+         if let Some(cwd) = cwd {
+             cmd.current_dir(cwd.as_std_path());
+         }
++        #[cfg(all(
++            target_os = "linux",
++            any(target_arch = "x86_64", target_arch = "aarch64")
++        ))]
++        if let Some(watch) = watch {
++            use std::os::unix::process::CommandExt as _;
++            // SAFETY: the hook only makes system calls and allocates nothing.
++            unsafe {
++                cmd.pre_exec(move || watch.install_in_child());
++            }
++        }
+         cmd
+     }
+ }
+diff --git a/crates/turborepo-process/src/lib.rs b/crates/turborepo-process/src/lib.rs
+index 0cdc978..9a61e91 100644
+--- a/crates/turborepo-process/src/lib.rs
++++ b/crates/turborepo-process/src/lib.rs
+@@ -18,6 +18,11 @@ mod command;
+ mod job_object;
+ #[cfg(any(windows, test))]
+ mod process_tree;
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86_64", target_arch = "aarch64")
++))]
++mod syscall_watch;
+ 
+ use std::{
+     collections::HashMap,
+@@ -27,6 +32,13 @@ use std::{
+ };
+ 
+ pub use command::Command;
++#[cfg(all(
++    target_os = "linux",
++    any(target_arch = "x86_64", target_arch = "aarch64")
++))]
++pub use syscall_watch::{
++    Listener, Notification, Syscall, Wake, WatchHandoff, become_subreaper,
++};
+ /// Kill-on-close process tree containment, shared with setup's installers.
+ #[cfg(windows)]
+ pub use job_object::JobObject;
+diff --git a/crates/turborepo-process/src/syscall_watch.rs b/crates/turborepo-process/src/syscall_watch.rs
+new file mode 100644
+index 0000000..ea91d04
+--- /dev/null
++++ b/crates/turborepo-process/src/syscall_watch.rs
+@@ -0,0 +1,496 @@
++//! Watches the file system calls of a command's whole process tree through a
++//! seccomp user-notification listener (Linux, x86_64 and aarch64).
++//!
++//! A command asked to be watched installs a filter in the child between fork
++//! and exec, with only system calls, and passes the listener's file
++//! descriptor back to the parent over a socket pair. The listener sees every
++//! process the command starts, and the processes those orphan.
++
++use std::{
++    io,
++    mem::{size_of, zeroed},
++    os::{
++        fd::{AsRawFd, FromRawFd, OwnedFd, RawFd},
++        unix::net::UnixDatagram,
++    },
++};
++
++#[cfg(target_arch = "x86_64")]
++const AUDIT_ARCH: u32 = 0xC000_003E;
++#[cfg(target_arch = "aarch64")]
++const AUDIT_ARCH: u32 = 0xC000_00B7;
++
++const SECCOMP_SET_MODE_FILTER: libc::c_long = 1;
++const SECCOMP_FILTER_FLAG_NEW_LISTENER: libc::c_long = 1 << 3;
++const SECCOMP_RET_ALLOW: u32 = 0x7fff_0000;
++const SECCOMP_RET_USER_NOTIF: u32 = 0x7fc0_0000;
++const SECCOMP_RET_ERRNO: u32 = 0x0005_0000;
++const SECCOMP_USER_NOTIF_FLAG_CONTINUE: u32 = 1;
++const IOCTL_NOTIF_RECV: libc::c_ulong = 0xC050_2100;
++const IOCTL_NOTIF_SEND: libc::c_ulong = 0xC018_2101;
++const IOCTL_NOTIF_ID_VALID: libc::c_ulong = 0x4008_2102;
++
++const BPF_LD_W_ABS: u16 = 0x20;
++const BPF_JEQ_K: u16 = 0x15;
++const BPF_RET_K: u16 = 0x06;
++const DATA_NR_OFFSET: u32 = 0;
++const DATA_ARCH_OFFSET: u32 = 4;
++const ENOSYS: u32 = 38;
++
++/// A system call that a watch can name.
++#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
++pub enum Syscall {
++    Open,
++    Openat,
++    Openat2,
++    Stat,
++    Lstat,
++    Newfstatat,
++    Statx,
++    Access,
++    Faccessat,
++    Faccessat2,
++    Readlink,
++    Readlinkat,
++    Execve,
++    Execveat,
++    Getdents,
++    Getdents64,
++    IoUringSetup,
++}
++
++impl Syscall {
++    /// Every system call, in declaration order.
++    pub const ALL: [Self; 17] = [
++        Self::Open,
++        Self::Openat,
++        Self::Openat2,
++        Self::Stat,
++        Self::Lstat,
++        Self::Newfstatat,
++        Self::Statx,
++        Self::Access,
++        Self::Faccessat,
++        Self::Faccessat2,
++        Self::Readlink,
++        Self::Readlinkat,
++        Self::Execve,
++        Self::Execveat,
++        Self::Getdents,
++        Self::Getdents64,
++        Self::IoUringSetup,
++    ];
++
++    /// The call's number on this architecture, or `None` when the
++    /// architecture has no such call.
++    pub fn number(self) -> Option<u32> {
++        let number = match self {
++            Self::Openat => libc::SYS_openat,
++            Self::Openat2 => libc::SYS_openat2,
++            Self::Statx => libc::SYS_statx,
++            Self::Newfstatat => libc::SYS_newfstatat,
++            Self::Faccessat => libc::SYS_faccessat,
++            Self::Faccessat2 => libc::SYS_faccessat2,
++            Self::Readlinkat => libc::SYS_readlinkat,
++            Self::Execve => libc::SYS_execve,
++            Self::Execveat => libc::SYS_execveat,
++            Self::Getdents64 => libc::SYS_getdents64,
++            Self::IoUringSetup => libc::SYS_io_uring_setup,
++            #[cfg(target_arch = "x86_64")]
++            Self::Open => libc::SYS_open,
++            #[cfg(target_arch = "x86_64")]
++            Self::Stat => libc::SYS_stat,
++            #[cfg(target_arch = "x86_64")]
++            Self::Lstat => libc::SYS_lstat,
++            #[cfg(target_arch = "x86_64")]
++            Self::Access => libc::SYS_access,
++            #[cfg(target_arch = "x86_64")]
++            Self::Readlink => libc::SYS_readlink,
++            #[cfg(target_arch = "x86_64")]
++            Self::Getdents => libc::SYS_getdents,
++            #[cfg(not(target_arch = "x86_64"))]
++            Self::Open
++            | Self::Stat
++            | Self::Lstat
++            | Self::Access
++            | Self::Readlink
++            | Self::Getdents => return None,
++        };
++        u32::try_from(number).ok()
++    }
++
++    /// The call that has the number `number` on this architecture.
++    pub fn from_number(number: i32) -> Option<Self> {
++        let number = u32::try_from(number).ok()?;
++        Self::ALL
++            .into_iter()
++            .find(|call| call.number() == Some(number))
++    }
++}
++
++/// A classic BPF instruction, as the kernel reads it.
++#[derive(Debug, Clone, Copy)]
++#[repr(C)]
++struct Instruction {
++    code: u16,
++    jump_true: u8,
++    jump_false: u8,
++    operand: u32,
++}
++
++#[repr(C)]
++struct Program {
++    length: u16,
++    instructions: *const Instruction,
++}
++
++#[repr(C)]
++struct RawData {
++    number: i32,
++    arch: u32,
++    instruction_pointer: u64,
++    args: [u64; 6],
++}
++
++#[repr(C)]
++struct RawRequest {
++    id: u64,
++    pid: u32,
++    flags: u32,
++    data: RawData,
++}
++
++#[repr(C)]
++struct RawResponse {
++    id: u64,
++    value: i64,
++    error: i32,
++    flags: u32,
++}
++
++fn instruction(code: u16, jump_true: u8, jump_false: u8, operand: u32) -> Instruction {
++    Instruction {
++        code,
++        jump_true,
++        jump_false,
++        operand,
++    }
++}
++
++/// The jump that skips from the instruction at `from` to the one at `to`.
++fn jump_distance(to: usize, from: usize) -> io::Result<u8> {
++    to.checked_sub(from + 1)
++        .and_then(|distance| u8::try_from(distance).ok())
++        .ok_or_else(|| io::Error::other("too many watched system calls"))
++}
++
++/// Builds the filter: the watched calls ask the listener, the refused calls
++/// fail with `ENOSYS`, and everything else, and any other architecture, runs.
++fn build_filter(watched: &[Syscall], refused: &[Syscall]) -> io::Result<Vec<Instruction>> {
++    let watched: Vec<u32> = watched.iter().filter_map(|call| call.number()).collect();
++    let refused: Vec<u32> = refused.iter().filter_map(|call| call.number()).collect();
++    let allow = 3 + watched.len() + refused.len();
++    let (notify, refuse) = (allow + 1, allow + 2);
++    let mut filter = vec![
++        instruction(BPF_LD_W_ABS, 0, 0, DATA_ARCH_OFFSET),
++        instruction(BPF_JEQ_K, 0, jump_distance(allow, 1)?, AUDIT_ARCH),
++        instruction(BPF_LD_W_ABS, 0, 0, DATA_NR_OFFSET),
++    ];
++    let targets = watched
++        .iter()
++        .map(|number| (*number, notify))
++        .chain(refused.iter().map(|number| (*number, refuse)));
++    for (at, (number, target)) in targets.enumerate() {
++        filter.push(instruction(
++            BPF_JEQ_K,
++            jump_distance(target, 3 + at)?,
++            0,
++            number,
++        ));
++    }
++    for result in [
++        SECCOMP_RET_ALLOW,
++        SECCOMP_RET_USER_NOTIF,
++        SECCOMP_RET_ERRNO | ENOSYS,
++    ] {
++        filter.push(instruction(BPF_RET_K, 0, 0, result));
++    }
++    Ok(filter)
++}
++
++/// What a command installs in its child: the filter and the socket end that
++/// carries the listener back.
++#[derive(Debug)]
++pub(crate) struct ChildInstall {
++    filter: Vec<Instruction>,
++    length: u16,
++    socket: OwnedFd,
++}
++
++impl ChildInstall {
++    /// Builds the filter and the socket pair; the child end stays here.
++    pub(crate) fn prepare(
++        watched: &[Syscall],
++        refused: &[Syscall],
++    ) -> io::Result<(Self, WatchHandoff)> {
++        let filter = build_filter(watched, refused)?;
++        let length = u16::try_from(filter.len())
++            .map_err(|_| io::Error::other("too many watched system calls"))?;
++        let (parent, child) = UnixDatagram::pair()?;
++        Ok((
++            Self {
++                filter,
++                length,
++                socket: child.into(),
++            },
++            WatchHandoff { socket: parent },
++        ))
++    }
++
++    /// Runs in the child between fork and exec: only system calls, no
++    /// allocation.
++    pub(crate) fn install_in_child(&self) -> io::Result<()> {
++        let program = Program {
++            length: self.length,
++            instructions: self.filter.as_ptr(),
++        };
++        // SAFETY: plain system calls on memory that lives through the calls.
++        unsafe {
++            if libc::prctl(libc::PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0 {
++                return Err(io::Error::last_os_error());
++            }
++            let listener = libc::syscall(
++                libc::SYS_seccomp,
++                SECCOMP_SET_MODE_FILTER,
++                SECCOMP_FILTER_FLAG_NEW_LISTENER,
++                &program as *const Program,
++            );
++            if listener < 0 {
++                return Err(io::Error::last_os_error());
++            }
++            let listener = listener as RawFd;
++            let sent = send_descriptor(self.socket.as_raw_fd(), listener);
++            libc::close(listener);
++            sent
++        }
++    }
++}
++
++/// Sends `descriptor` over `socket` as one byte with a rights message.
++///
++/// # Safety
++///
++/// Both must be open descriptors. This allocates nothing.
++unsafe fn send_descriptor(socket: RawFd, descriptor: RawFd) -> io::Result<()> {
++    let mut control = [0u64; 8];
++    let mut byte = 0u8;
++    let mut vector = libc::iovec {
++        iov_base: (&mut byte as *mut u8).cast(),
++        iov_len: 1,
++    };
++    // SAFETY: the structures are plain data, and the control buffer is large
++    // enough and aligned for one rights message.
++    unsafe {
++        let mut message: libc::msghdr = zeroed();
++        message.msg_iov = &mut vector;
++        message.msg_iovlen = 1;
++        message.msg_control = control.as_mut_ptr().cast();
++        message.msg_controllen = libc::CMSG_SPACE(size_of::<RawFd>() as u32) as _;
++        let header = libc::CMSG_FIRSTHDR(&message);
++        (*header).cmsg_level = libc::SOL_SOCKET;
++        (*header).cmsg_type = libc::SCM_RIGHTS;
++        (*header).cmsg_len = libc::CMSG_LEN(size_of::<RawFd>() as u32) as _;
++        std::ptr::write_unaligned(libc::CMSG_DATA(header).cast::<RawFd>(), descriptor);
++        if libc::sendmsg(socket, &message, 0) < 0 {
++            return Err(io::Error::last_os_error());
++        }
++    }
++    Ok(())
++}
++
++/// The parent's end of a watched command's socket pair, which hands over the
++/// listener once the command's child has installed its filter.
++#[derive(Debug)]
++pub struct WatchHandoff {
++    socket: UnixDatagram,
++}
++
++impl WatchHandoff {
++    /// Blocks until the child sends the listener, and fails when the child
++    /// ends before it did, as when the spawn failed.
++    pub fn receive_listener(self) -> io::Result<Listener> {
++        let mut control = [0u64; 8];
++        let mut byte = 0u8;
++        let mut vector = libc::iovec {
++            iov_base: (&mut byte as *mut u8).cast(),
++            iov_len: 1,
++        };
++        // SAFETY: the buffers outlive the calls and the kernel fills them.
++        unsafe {
++            let mut message: libc::msghdr = zeroed();
++            message.msg_iov = &mut vector;
++            message.msg_iovlen = 1;
++            message.msg_control = control.as_mut_ptr().cast();
++            message.msg_controllen = size_of::<[u64; 8]>() as _;
++            let received = loop {
++                let received = libc::recvmsg(
++                    self.socket.as_raw_fd(),
++                    &mut message,
++                    libc::MSG_CMSG_CLOEXEC,
++                );
++                let interrupted = received < 0
++                    && io::Error::last_os_error().kind() == io::ErrorKind::Interrupted;
++                if !interrupted {
++                    break received;
++                }
++            };
++            if received < 0 {
++                return Err(io::Error::last_os_error());
++            }
++            let header = libc::CMSG_FIRSTHDR(&message);
++            if received == 0 || header.is_null() || (*header).cmsg_type != libc::SCM_RIGHTS {
++                return Err(io::Error::other("the command never installed its filter"));
++            }
++            let descriptor = std::ptr::read_unaligned(libc::CMSG_DATA(header).cast::<RawFd>());
++            Ok(Listener {
++                fd: OwnedFd::from_raw_fd(descriptor),
++            })
++        }
++    }
++}
++
++/// A system call that a watched process is paused in.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub struct Notification {
++    /// The id to answer the call by.
++    pub id: u64,
++    /// The thread that made the call.
++    pub thread: u32,
++    /// The call's number, which `Syscall::from_number` names.
++    pub number: i32,
++    /// The call's six arguments.
++    pub args: [u64; 6],
++}
++
++/// What a listener has to say after waiting.
++#[derive(Debug, Clone, Copy, PartialEq, Eq)]
++pub enum Wake {
++    /// A call waits to be received.
++    Request,
++    /// Every watched process has ended.
++    Closed,
++}
++
++/// The listener for a watched command's process tree.
++#[derive(Debug)]
++pub struct Listener {
++    fd: OwnedFd,
++}
++
++impl Listener {
++    /// Waits until a call is paused or every watched process has ended.
++    pub fn wait(&self) -> io::Result<Wake> {
++        loop {
++            let mut poll = libc::pollfd {
++                fd: self.fd.as_raw_fd(),
++                events: libc::POLLIN,
++                revents: 0,
++            };
++            // SAFETY: one valid pollfd.
++            let ready = unsafe { libc::poll(&mut poll, 1, -1) };
++            if ready < 0 {
++                let error = io::Error::last_os_error();
++                if error.kind() == io::ErrorKind::Interrupted {
++                    continue;
++                }
++                return Err(error);
++            }
++            if poll.revents & libc::POLLIN != 0 {
++                return Ok(Wake::Request);
++            }
++            if poll.revents & (libc::POLLHUP | libc::POLLERR) != 0 {
++                return Ok(Wake::Closed);
++            }
++        }
++    }
++
++    /// Takes the next paused call; `None` when its caller died before it was
++    /// taken.
++    pub fn receive(&self) -> io::Result<Option<Notification>> {
++        // SAFETY: the kernel needs a zeroed request and fills it.
++        let mut request: RawRequest = unsafe { zeroed() };
++        let result = unsafe {
++            libc::ioctl(
++                self.fd.as_raw_fd(),
++                IOCTL_NOTIF_RECV,
++                &mut request as *mut RawRequest,
++            )
++        };
++        if result < 0 {
++            let error = io::Error::last_os_error();
++            return match error.raw_os_error() {
++                Some(libc::ENOENT) => Ok(None),
++                _ => Err(error),
++            };
++        }
++        Ok(Some(Notification {
++            id: request.id,
++            thread: request.pid,
++            number: request.data.number,
++            args: request.data.args,
++        }))
++    }
++
++    /// Whether the call with `id` is still paused, which tells that a read of
++    /// its arguments was not torn by the caller dying.
++    pub fn is_pending(&self, id: u64) -> bool {
++        let mut id = id;
++        // SAFETY: the kernel reads one u64.
++        let result = unsafe {
++            libc::ioctl(
++                self.fd.as_raw_fd(),
++                IOCTL_NOTIF_ID_VALID,
++                &mut id as *mut u64,
++            )
++        };
++        result == 0
++    }
++
++    /// Lets the paused call run as it would have.
++    pub fn resume(&self, id: u64) -> io::Result<()> {
++        let mut response = RawResponse {
++            id,
++            value: 0,
++            error: 0,
++            flags: SECCOMP_USER_NOTIF_FLAG_CONTINUE,
++        };
++        // SAFETY: the kernel reads one response.
++        let result = unsafe {
++            libc::ioctl(
++                self.fd.as_raw_fd(),
++                IOCTL_NOTIF_SEND,
++                &mut response as *mut RawResponse,
++            )
++        };
++        if result < 0 {
++            let error = io::Error::last_os_error();
++            return match error.raw_os_error() {
++                Some(libc::ENOENT) => Ok(()),
++                _ => Err(error),
++            };
++        }
++        Ok(())
++    }
++}
++
++/// Makes this process the parent of the watched processes that lose theirs,
++/// so that it can read their memory, which Yama allows only for descendants.
++pub fn become_subreaper() -> io::Result<()> {
++    // SAFETY: a plain system call.
++    let result = unsafe { libc::prctl(libc::PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0) };
++    if result == 0 {
++        Ok(())
++    } else {
++        Err(io::Error::last_os_error())
++    }
++}
+diff --git a/crates/turborepo-task-executor/src/exec.rs b/crates/turborepo-task-executor/src/exec.rs
+index ee22553..3aac5df 100644
+--- a/crates/turborepo-task-executor/src/exec.rs
++++ b/crates/turborepo-task-executor/src/exec.rs
+@@ -453,6 +453,9 @@ where
+         if let Some(batching) = self.scheduler.as_deref().and_then(|scheduler| scheduler.batching()) {
+             batching.wrap_command(&self.task_id, &mut cmd);
+         }
++        if let Some(scheduler) = &self.scheduler {
++            scheduler.prepare_spawn(&self.task_id, &mut cmd);
++        }
+         let mut process =
+             match self
+                 .manager
+@@ -557,6 +560,12 @@ where
+             }
+             status
+         };
++        if let Some(scheduler) = &self.scheduler {
++            scheduler.command_exited(
++                &self.task_id,
++                matches!(exit_status, ChildExit::Finished(Some(0))),
++            );
++        }
+         match exit_status {
+             ChildExit::Finished(Some(0)) => Ok(ExecOutcome::Success(SuccessOutcome::Run)),
+             ChildExit::Finished(Some(code)) => {
+diff --git a/crates/turborepo-task-executor/src/scheduler.rs b/crates/turborepo-task-executor/src/scheduler.rs
+index 614fa91..91a713d 100644
+--- a/crates/turborepo-task-executor/src/scheduler.rs
++++ b/crates/turborepo-task-executor/src/scheduler.rs
+@@ -44,6 +44,15 @@ pub trait Scheduler: Send + Sync {
+         Vec::new()
+     }
+ 
++    /// Changes the task's command just before it spawns, after its cache
++    /// missed and after any batching wrapper, such as to watch its process
++    /// tree.
++    fn prepare_spawn(&self, _task: &TaskId<'_>, _command: &mut Command) {}
++
++    /// Called once the task's command has exited, with whether it exited with
++    /// code 0, before the task's outcome is decided.
++    fn command_exited(&self, _task: &TaskId<'_>, _succeeded: bool) {}
++
+     /// Whether the task may start once its dependencies are done.
+     fn gate(&self, _task: &TaskId<'_>) -> Gate {
+         Gate::Open
