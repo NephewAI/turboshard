@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use turborepo_process::Command;
 use turboshard_plan::{BatchDefinition, TaskKey};
 
+use crate::batch::ScriptPath;
 use crate::batch::stand_in::SeatDir;
 
 /// Where a member of a forming batch stands.
@@ -59,32 +60,39 @@ pub(super) struct FormingGroup {
 
 impl FormingGroup {
     /// Connects the seat of `task`, with its directory under `scratch`, to a
-    /// stand-in that replaces `command`; a seat whose directory cannot be made
-    /// is gone, so its command runs as it is.
+    /// stand-in that replaces `command`, whose tail finds the executables that
+    /// `script_path` gives its package; a seat whose directory cannot be made
+    /// is gone, so its command runs as it is. Gives the seat's directory when
+    /// it connected.
     pub(super) fn connect_seat(
         &mut self,
         task: &TaskKey,
         scratch: &Path,
         env: Vec<(String, String)>,
-        command: &mut Command,
-    ) {
+        (command, script_path): (&mut Command, &ScriptPath),
+    ) -> Option<SeatDir> {
         let tail = self.definition.tail.clone();
         let index = self.seats.iter().position(|seat| seat.task == *task);
         let folder =
             index.map(|at| SeatDir::create_at(scratch.join(at.to_string())));
+        let dir = index
+            .and_then(|at| self.seats.get(at))
+            .map(|seat| seat.dir.clone());
         if let Some(Ok(folder)) = &folder {
-            folder.wrap_command(tail.as_ref(), command);
+            let bins = script_path.render_path(dir.as_deref(), None);
+            let bins = bins.unwrap_or_default();
+            folder.wrap_command(tail.as_ref(), &bins, command);
         }
         let seat = index.and_then(|at| self.seats.get_mut(at));
-        seat.map(|seat| {
+        seat.and_then(|seat| {
             let made = folder.and_then(Result::ok);
             seat.state = made
                 .as_ref()
                 .map_or(SeatState::Gone, |_| SeatState::Connected);
             seat.env = env;
-            seat.folder = made;
+            seat.folder.clone_from(&made);
+            made
         })
-        .unwrap_or_default();
     }
 }
 
@@ -100,6 +108,16 @@ pub(super) struct FormingBatches {
 }
 
 impl FormingBatches {
+    /// Starts waiting for the members of `group`.
+    pub(super) fn add_group(&mut self, group: FormingGroup) {
+        let number = self.next;
+        self.next = number.wrapping_add(1);
+        group.seats.iter().for_each(|seat| {
+            self.group_of.insert(seat.task.clone(), number);
+        });
+        self.groups.insert(number, group);
+    }
+
     /// Notes that `task` finished, so that a seat still waiting for its
     /// command is gone.
     pub(super) fn release_seat(&mut self, number: u32, task: &TaskKey) {

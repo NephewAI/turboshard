@@ -27860,6 +27860,10 @@ rec {
             packageId = "tempfile";
           }
           {
+            name = "tracing-subscriber";
+            packageId = "tracing-subscriber";
+          }
+          {
             name = "turborepo-vercel-api-mock";
             packageId = "turborepo-vercel-api-mock";
           }

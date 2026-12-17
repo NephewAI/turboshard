@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use turboshard_plan::{BatchRules, CapFlag, CapName, TaskConcurrency, TaskKey};
 
+use super::bin_installs::{Tail, Tool, install_bins};
 use super::{
     GitClone, NoSetups, PASSING, WrittenWorkspace, build_timed_entry,
     commit_all, run_quietly,
@@ -23,6 +24,7 @@ const MEMBER_SCRIPT: &str = "mkdir -p out && echo solo > out/solo.txt";
 const FAKE_TOOL: &str = r#"echo "$# $*" >> tool.log
 case $(cat mode.txt) in
 crash) exit 2;;
+signal) kill -9 $$;;
 hang) echo $$ > tool.pid; exec sleep 60;;
 garbage) echo 'not a report'; exit 0;;
 stray) echo '<checkstyle><file name="elsewhere/x.ts">
@@ -74,6 +76,12 @@ pub(crate) struct CaseSpec {
     pub(crate) needs: &'static [(usize, usize)],
     /// The packages tagged `needs:setup`, which wait for a setup.
     pub(crate) gated: &'static [usize],
+    /// Where the batch command's tool is installed.
+    pub(crate) tool: Tool,
+    /// Where the members' tail command is installed.
+    pub(crate) tail: Tail,
+    /// Spaces to add after the batch command, to make it too long to start.
+    pub(crate) padding: usize,
 }
 
 impl CaseSpec {
@@ -134,6 +142,8 @@ pub(crate) struct BatchCase {
     pub(crate) clone: GitClone,
     /// The scratch directory of the batches.
     scratch: tempfile::TempDir,
+    /// What the case was opened with.
+    spec: CaseSpec,
     /// The batch rules of the case.
     rules: BatchRules,
 }
@@ -148,15 +158,16 @@ impl BatchCase {
         commit_all(&root);
         let rules = serde_json::json!({ "build": {
             "script": MEMBER_SCRIPT,
-            "run": "sh fake-tool.sh {dirs}",
+            "run": spec.tool.render_run(spec.padding),
             "format": "checkstyle",
             "fail-on": spec.fail_on,
-            "tail": "mkdir -p out && echo tail >> out/tail.txt",
+            "tail": spec.tail.render_command(),
             "max-members": spec.max_members,
         }});
         Self {
             clone: GitClone::clone_repository(&root),
             written,
+            spec,
             scratch: tempfile::tempdir().unwrap(),
             rules: serde_json::from_value(rules).unwrap(),
         }
@@ -215,6 +226,14 @@ impl BatchCase {
         let mut entry = build_timed_entry(&ranked);
         entry.concurrency = slots;
         entry.needs.insert(CapName::from("setup"), CapFlag::On);
+        let spec = &self.spec;
+        let installs = (spec.tool, spec.tail);
+        install_bins(
+            &self.clone.root_path(),
+            spec.members,
+            installs,
+            FAKE_TOOL,
+        );
         let root = self.clone.turbo_root();
         run_quietly(root, &entry, readiness, options).await
     }

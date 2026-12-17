@@ -7,7 +7,7 @@ use std::time::Duration;
 use rstest::rstest;
 use turboshard_plan::{CapName, TaskConcurrency};
 
-use super::helpers::{BatchCase, CaseSpec, ScriptedSetups};
+use super::helpers::{BatchCase, CaseSpec, ScriptedSetups, Tail, Tool};
 use crate::scheduler::{
     CapabilitySetupError, FailureFuture, TaskFailureListener,
 };
@@ -37,6 +37,9 @@ const BASE: CaseSpec = CaseSpec {
     max_members: 8,
     needs: &[],
     gated: &[],
+    tool: Tool::Script,
+    tail: Tail::Inline,
+    padding: 0,
 };
 
 /// Two members that wait on prerequisites of different lengths while other

@@ -3,9 +3,10 @@
 
 mod batch_run;
 mod forming;
+mod tails;
 
 use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use tokio::task::JoinSet;
@@ -14,9 +15,10 @@ use turboshard_plan::TaskKey;
 
 use self::batch_run::BatchRun;
 use self::forming::{BatchSeat, FormingBatches, FormingGroup, take_lock};
-use super::BATCH_LOG_TARGET;
+use self::tails::MemberTails;
 use super::discovery::BatchMember;
 use super::pool::{BatchPools, TaskDependents};
+use super::{AloneTally, ScriptPath};
 
 /// # Batch Broker
 ///
@@ -25,8 +27,9 @@ use super::pool::{BatchPools, TaskDependents};
 pub(crate) struct BatchBroker {
     /// The directory that holds the seat directories, removed when dropped.
     scratch: tempfile::TempDir,
-    /// The repository root, where batch commands run.
-    root: PathBuf,
+    /// The repository root, where batch commands run, and the executable
+    /// directories that they and the tails see.
+    script_path: ScriptPath,
     /// The environment that batch commands start with.
     base_env: Vec<(String, String)>,
     /// The tasks that run in batches.
@@ -35,6 +38,8 @@ pub(crate) struct BatchBroker {
     pub(crate) pools: Arc<BatchPools>,
     /// The batches that are forming.
     forming: Mutex<FormingBatches>,
+    /// The seat directory of each connected member whose tail may fail.
+    tails: MemberTails,
     /// The batch commands that are running, stopped when the broker drops.
     runs: Mutex<JoinSet<()>>,
 }
@@ -46,7 +51,7 @@ impl BatchBroker {
     pub(crate) fn open_for(
         members: BTreeMap<TaskKey, BatchMember>,
         dependents: TaskDependents,
-        root: PathBuf,
+        script_path: ScriptPath,
         scratch: &Path,
         base_env: Vec<(String, String)>,
     ) -> Option<Self> {
@@ -54,20 +59,20 @@ impl BatchBroker {
             .prefix("turboshard-batch-")
             .tempdir_in(scratch)
             .inspect_err(|error| {
-                let place = scratch.display().to_string();
-                tracing::info!(
-                    target: BATCH_LOG_TARGET,
-                    "batching is off: no scratch directory in {place}: {error}",
-                );
+                let place = scratch.display();
+                let reason =
+                    format!("the scratch directory failed: {place}: {error}");
+                members.keys().collect::<AloneTally>().log_reason(&reason);
             });
         let scratch = made.ok().filter(|_| !members.is_empty())?;
         Some(Self {
             scratch,
-            root,
+            script_path,
             base_env,
             pools: Arc::new(BatchPools::new(&members, dependents)),
             members,
             forming: Mutex::default(),
+            tails: MemberTails::default(),
             runs: Mutex::default(),
         })
     }
@@ -91,21 +96,11 @@ impl BatchBroker {
             .map(|member| {
                 let definition = member.definition.clone();
                 let seats = seats.collect();
-                self.add_group(FormingGroup { definition, seats });
+                let group = FormingGroup { definition, seats };
+                take_lock(&self.forming).add_group(group);
             })
             .unwrap_or_default();
         mates
-    }
-
-    /// Starts waiting for the members of `group`.
-    fn add_group(&self, group: FormingGroup) {
-        let mut forming = take_lock(&self.forming);
-        let number = forming.next;
-        forming.next = number.wrapping_add(1);
-        group.seats.iter().for_each(|seat| {
-            forming.group_of.insert(seat.task.clone(), number);
-        });
-        forming.groups.insert(number, group);
     }
 
     /// Runs the command of `task` under a stand-in when it is in a forming
@@ -121,15 +116,20 @@ impl BatchBroker {
             return;
         };
         let scratch = self.scratch.path().join(number.to_string());
-        if let Some(group) = forming.groups.get_mut(&number) {
-            group.connect_seat(task, &scratch, env, command);
-        }
+        let connected = forming.groups.get_mut(&number).and_then(|group| {
+            let wrapping = (command, &self.script_path);
+            group.connect_seat(task, &scratch, env, wrapping)
+        });
+        connected
+            .map(|folder| self.tails.remember_seat(task, folder))
+            .unwrap_or_default();
         self.start_if_settled(&mut forming, number);
     }
 
     /// Notes that `task` finished, which frees its batch to run without it
-    /// when it never built its command.
+    /// when it never built its command, and logs its failed tail.
     pub(crate) fn release_member(&self, task: &TaskKey) {
+        self.tails.log_failure(task);
         let mut forming = take_lock(&self.forming);
         let Some(number) = forming.group_of.get(task).copied() else {
             return;
@@ -145,7 +145,7 @@ impl BatchBroker {
         };
         let batch = BatchRun {
             group,
-            root: self.root.clone(),
+            script_path: self.script_path.clone(),
             base_env: self.base_env.clone(),
         };
         take_lock(&self.runs).spawn(batch.run_and_answer());

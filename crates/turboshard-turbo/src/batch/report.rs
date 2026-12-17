@@ -98,6 +98,9 @@ pub(crate) enum ReportError {
 
 /// A report format: how to read a tool's output into entries.
 pub(crate) trait ReportReader {
+    /// Gives the format's name, as the config writes it.
+    fn name_format(&self) -> &'static str;
+
     /// Reads every entry of `text`.
     fn read_entries(&self, text: &str)
     -> Result<Vec<ReportEntry>, ReportError>;

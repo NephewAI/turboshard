@@ -220,7 +220,17 @@ batch:
 
 `checkstyle` reads Checkstyle XML, which ESLint, Oxlint, ktlint, SwiftLint and Stylelint can write. A file belongs to the member whose package directory is the longest prefix of its path, and a member fails when it has an entry at or above `fail-on`: an error entry by default, or a warning entry too with `fail-on: warning`. Set `warning` when the tool exits 1 on warnings, such as with its warnings denied, because the exit must agree with the report. A member's own entries are its log, one `file:line:column severity message (rule)` line each.
 
-When the report cannot be trusted, every member runs its own command: the output is not a report, a file belongs to no member, the tool was killed, or its exit contradicts the report, such as a failure with no entry at or above `fail-on`. That costs time, never correctness.
+`run` and `tail` see the same `PATH` additions as a package script, so they find a tool in `node_modules/.bin` by its plain name. `run` starts at the repository root and gets the `node_modules/.bin` of the root. A `tail` starts in its package directory and gets the `node_modules/.bin` of that package, then that of the root. npm and bun also add each directory between them, as they do for a script. When turbo does not know the package manager, it adds the package directory and the root. The directories go in front of the `PATH` of the run.
+
+Every member runs its own command when one of these happens:
+
+- The tool does not start.
+- A signal ends the tool.
+- The output is not a report.
+- A file belongs to no member.
+- The exit contradicts the report, such as a failure with no entry at or above `fail-on`.
+
+That costs time, never correctness. Each fallback logs a line, ``batch `lint`: 3 members run alone: <reason>``. A failed `tail` logs its member and its exit.
 
 ## Permissions
 

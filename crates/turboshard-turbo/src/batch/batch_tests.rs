@@ -1,14 +1,19 @@
 //! Properties of the batch logic that needs no process: attributing files to
 //! members, reading reports, splitting them and deciding to fall back.
 
+use std::path::{Path, PathBuf};
+
 use bolero::check;
 use bolero_generator::TypeGenerator;
+use turborepo_repository::package_manager::PackageManager;
 use turboshard_plan::{BatchFailOn, BatchFormat, TaskKey};
 
+use super::ScriptPath;
+use super::judge::{BatchJudge, BatchVerdict};
 use super::report::{
     ReportEntry, ReportError, ReportSeverity, select_report_reader,
 };
-use super::split::{BatchVerdict, MemberDirs, decide_verdict};
+use super::split::MemberDirs;
 
 /// The directories of the split properties' members, in member order.
 const DIRS: [&str; 3] = ["libs/a", "libs/a/nested", "libs/b"];
@@ -263,7 +268,7 @@ fn grouping_gives_each_member_exactly_its_entries_or_nothing() {
         .for_each(|picks| {
             let entries = build_entries(picks);
             let grouped = build_members().group_entries(entries);
-            assert_eq!(grouped.is_none(), has_stray(picks));
+            assert_eq!(grouped.is_err(), has_stray(picks));
             for (at, grouped) in grouped.iter().flatten().enumerate() {
                 let (task, own) = grouped;
                 assert_eq!(*task, key_member(at));
@@ -282,19 +287,19 @@ fn a_batch_splits_only_when_the_report_and_the_exit_agree() {
             BatchFailOn,
         )>()
         .for_each(|(picks, failed, (readable, strays), fail_on)| {
-            let picks = keep_picks(picks, *strays);
-            let picks = picks.as_slice();
-            let exit = failed.map(i32::from);
+            let picks = &keep_picks(picks, *strays);
             let entries = build_entries(picks);
             let report = readable
                 .then(|| entries.clone())
                 .ok_or(ReportError::NotAReport);
             let members = build_members();
-            let verdict = decide_verdict(exit, report, &members, *fail_on);
-            let failing = |e: &ReportEntry| fails_at(e.severity, *fail_on);
-            let agrees = failed == &Some(entries.iter().any(failing));
+            let judge = make_judge(&members, *fail_on);
+            let verdict = judge.decide_verdict(failed.map(i32::from), report);
+            let any_fails =
+                entries.iter().any(|e| fails_at(e.severity, *fail_on));
+            let agrees = failed == &Some(any_fails);
             let trusted = *readable && !has_stray(picks) && agrees;
-            assert_eq!(verdict != BatchVerdict::Solo, trusted);
+            assert_eq!(verdict.find_reason().is_none(), trusted);
             for (at, _) in DIRS.iter().enumerate() {
                 assert_outcome(
                     &verdict,
@@ -304,6 +309,12 @@ fn a_batch_splits_only_when_the_report_and_the_exit_agree() {
                 );
             }
         });
+}
+
+/// Makes the judge of `members` for a Checkstyle report.
+fn make_judge(members: &MemberDirs, fail_on: BatchFailOn) -> BatchJudge<'_> {
+    let reader = select_report_reader(BatchFormat::Checkstyle);
+    BatchJudge::new(members, fail_on, reader)
 }
 
 /// Keeps the picks, leaving out those in no member's directory unless
@@ -344,4 +355,93 @@ fn assert_outcome(
     assert_eq!(failed, trusted.then_some(fails));
     let printed = outcome.map(|outcome| outcome.log.clone());
     assert_eq!(printed, trusted.then_some(log));
+}
+
+/// The package managers that the script path tells apart.
+#[derive(Debug, Clone, Copy, TypeGenerator)]
+enum ManagerKind {
+    /// Walks up every ancestor.
+    Npm,
+    /// Walks up every ancestor.
+    Bun,
+    /// Takes the package and the root.
+    Pnpm,
+    /// Takes the package and the root.
+    Yarn,
+    /// Is not known, so takes the package and the root.
+    Unknown,
+}
+
+impl ManagerKind {
+    /// Gives turbo's package manager of this kind, if there is one.
+    fn make_manager(self) -> Option<PackageManager> {
+        match self {
+            Self::Npm => Some(PackageManager::Npm),
+            Self::Bun => Some(PackageManager::Bun),
+            Self::Pnpm => Some(PackageManager::Pnpm),
+            Self::Yarn => Some(PackageManager::Yarn),
+            Self::Unknown => None,
+        }
+    }
+
+    /// Returns whether the manager walks up every ancestor.
+    fn walks_up(self) -> bool {
+        matches!(self, Self::Npm | Self::Bun)
+    }
+}
+
+#[test]
+fn a_script_sees_its_package_then_the_root_in_front_of_the_path() {
+    check!().with_type::<(ManagerKind, Vec<bool>)>().for_each(
+        |(kind, bits)| {
+            let manager = kind.make_manager();
+            let script = ScriptPath::new("/repo".into(), manager.as_ref());
+            let dir = name_dir(bits);
+            let found = script.list_bin_dirs(Some(&dir));
+            let own = format!("/repo/{dir}/node_modules/.bin");
+            let own = Path::new(&own).components().collect::<PathBuf>();
+            let root = Path::new("/repo/node_modules/.bin");
+            let parts = count_parts(&dir);
+            let wanted = match (kind.walks_up(), parts) {
+                (true, parts) => parts.saturating_add(1),
+                (false, 0) => 1,
+                (false, _) => 2,
+            };
+            assert_eq!(found.len(), wanted);
+            assert_eq!(found.first(), Some(&own));
+            assert_eq!(found.last().map(PathBuf::as_path), Some(root));
+            assert_eq!(script.list_bin_dirs(None), [root]);
+            let rendered =
+                script.render_path(Some(&dir), Some("/usr/bin:/bin"));
+            let rendered = rendered.unwrap();
+            let rendered: Vec<_> = std::env::split_paths(&rendered).collect();
+            let tail = [PathBuf::from("/usr/bin"), PathBuf::from("/bin")];
+            let expected: Vec<_> = found.into_iter().chain(tail).collect();
+            assert_eq!(rendered, expected);
+        },
+    );
+}
+
+#[test]
+fn the_environment_gets_the_roots_bin_in_front_of_its_last_path() {
+    check!().with_type::<Vec<Option<bool>>>().for_each(|paths| {
+        let script = ScriptPath::new("/repo".into(), None);
+        let named = |value: &Option<bool>| match value {
+            Some(first) => {
+                ("PATH".to_owned(), format!("/p{}", u8::from(*first)))
+            }
+            None => ("OTHER".to_owned(), "x".to_owned()),
+        };
+        let env: Vec<_> = paths.iter().map(named).collect();
+        let last = env.iter().rev().find(|(name, _)| name == "PATH");
+        let extended = script.extend_environment(env.clone());
+        let (prefix, rest) = extended.split_at(env.len());
+        assert_eq!(prefix, env);
+        let wanted = last.map_or_else(
+            || "/repo/node_modules/.bin".to_owned(),
+            |(_, value)| format!("/repo/node_modules/.bin:{value}"),
+        );
+        let found = rest.first().map(|(name, value)| (name.as_str(), value));
+        assert_eq!(found, Some(("PATH", &wanted)));
+    });
 }

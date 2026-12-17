@@ -15,23 +15,29 @@ use turboshard_plan::BatchTail;
 use super::split::MemberOutcome;
 
 /// The shell script of a stand-in. Its arguments are the member's directory,
-/// the tail command or an empty text, then the member's own command.
+/// the tail command or an empty text, the executable directories to put in
+/// front of the tail's `PATH` or an empty text, then the member's own command.
 ///
 /// It waits until the broker has written the member's `verdict`, then prints
 /// the member's `out`, runs the tail when the member passed, and exits with the
-/// member's status. A verdict of `solo` runs the member's own command instead.
-const SCRIPT: &str = r#"dir=$1; tail=$2; shift 2
+/// member's status. A failed tail leaves its exit in `tail-exit`. A verdict of
+/// `solo` runs the member's own command instead.
+const SCRIPT: &str = r#"dir=$1; tail=$2; bins=$3; shift 3
 exec 3<>"$dir/wake" || exec "$@"
 [ -e "$dir/verdict" ] || read -r _ <&3
 verdict=$(cat "$dir/verdict")
 [ "$verdict" = solo ] && exec "$@"
 cat "$dir/out"
 [ "$verdict" = 0 ] || exit "$verdict"
-[ -z "$tail" ] || exec sh -c "$tail"
+[ -z "$tail" ] && exit 0
+[ -z "$bins" ] || PATH="$bins:$PATH"
+sh -c "$tail"; status=$?
+[ "$status" = 0 ] || echo "$status" > "$dir/tail-exit"
+exit "$status"
 "#;
 
 /// The directory that one member's stand-in and the broker share.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub(crate) struct SeatDir(PathBuf);
 
 impl SeatDir {
@@ -42,10 +48,12 @@ impl SeatDir {
         Ok(Self(path))
     }
 
-    /// Runs `command` under the stand-in, which gives it the tail `tail`.
+    /// Runs `command` under the stand-in, which gives it the tail `tail` with
+    /// the executable directories `bins` in front of the tail's `PATH`.
     pub(crate) fn wrap_command(
         &self,
         tail: Option<&BatchTail>,
+        bins: &str,
         command: &mut Command,
     ) {
         let tail = tail.map_or("", |tail| tail.as_ref());
@@ -55,8 +63,15 @@ impl SeatDir {
             "turboshard-batch",
             &self.0.to_string_lossy(),
             tail,
+            bins,
         ];
         command.wrap_with("sh", leading);
+    }
+
+    /// Reads the exit of the member's tail when it failed.
+    pub(crate) fn read_tail_exit(&self) -> Option<String> {
+        let text = fs::read_to_string(self.0.join("tail-exit")).ok()?;
+        Some(text.trim().to_owned())
     }
 
     /// Gives the stand-in its member's outcome, or tells it to run alone when

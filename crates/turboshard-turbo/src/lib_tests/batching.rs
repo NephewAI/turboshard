@@ -10,9 +10,11 @@ use nix::unistd::Pid;
 use rstest::rstest;
 use turboshard_plan::TaskConcurrency;
 
-use super::helpers::{BatchCase, CaseSpec};
+use super::helpers::{
+    BatchCase, CaseSpec, Tail, Tool, capture_logs, read_log_lines,
+};
 use crate::scheduler::{FailureFuture, TaskFailureListener};
-use crate::shard::ShardExit;
+use crate::shard::{ShardExit, ShardOptions};
 
 /// A listener that hears failures and does nothing else, which still makes the
 /// run stop at the first one.
@@ -38,6 +40,9 @@ const THREE: CaseSpec = CaseSpec {
     max_members: 8,
     needs: &[],
     gated: &[],
+    tool: Tool::Script,
+    tail: Tail::Inline,
+    padding: 0,
 };
 
 /// The three members with the second one failing.
@@ -125,6 +130,10 @@ fn list_members_with(
 #[case::a_file_is_no_member_s(MODE_STRAY, 1, &[], 3, 0)]
 #[case::the_exit_contradicts_the_report(MODE_LIAR, 1, &[], 3, 0)]
 #[case::the_cap_leaves_one_alone(CAP_TWO, 1, &[], 1, 2)]
+#[case::the_root_bin_holds_the_tool(TOOL_IN_ROOT_BIN, 1, &[], 0, 3)]
+#[case::the_tool_is_not_on_the_path(TOOL_MISSING, 0, &[], 3, 0)]
+#[case::the_member_bin_holds_the_tail(TAIL_IN_MEMBER_BIN, 1, &[], 0, 3)]
+#[case::the_root_bin_holds_the_tail(TAIL_IN_ROOT_BIN, 1, &[], 0, 3)]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_batch_runs_its_tool_once_and_each_member_gets_its_own_result(
     #[case] spec: CaseSpec,
@@ -247,10 +256,7 @@ async fn a_member_the_cache_has_leaves_the_batch_to_the_others() {
 #[tokio::test(flavor = "multi_thread")]
 async fn without_a_scratch_directory_every_member_runs_its_own_command() {
     let case = BatchCase::open(THREE);
-    let options = crate::shard::ShardOptions {
-        scratch_dir: "/nonexistent/scratch".into(),
-        ..case.batch_options(None)
-    };
+    let options = lose_scratch(case.batch_options(None));
     let ran = case
         .run_builds(&[0, 1, 2], TaskConcurrency::default(), options)
         .await
@@ -321,4 +327,139 @@ async fn tasks_whose_script_is_not_the_definitions_run_their_own_command() {
     assert_eq!(ran.exit, ShardExit::Passed);
     assert!(case.read_tool_runs().is_empty());
     assert_eq!(list_members_with(&case, 2, "out/other.txt"), [0, 1]);
+}
+
+/// The three members with a tool that only the root's `node_modules/.bin` has.
+const TOOL_IN_ROOT_BIN: CaseSpec = CaseSpec {
+    tool: Tool::RootBin,
+    ..THREE
+};
+
+/// The three members with a tool that is installed nowhere.
+const TOOL_MISSING: CaseSpec = CaseSpec {
+    tool: Tool::Missing,
+    ..THREE
+};
+
+/// The three members with a tail that only each member's `node_modules/.bin`
+/// has.
+const TAIL_IN_MEMBER_BIN: CaseSpec = CaseSpec {
+    tail: Tail::MemberBin,
+    ..THREE
+};
+
+/// The three members with a tail that only the root's `node_modules/.bin` has.
+const TAIL_IN_ROOT_BIN: CaseSpec = CaseSpec {
+    tail: Tail::RootBin,
+    ..THREE
+};
+
+/// The three members with a tail that is installed nowhere.
+const TAIL_MISSING: CaseSpec = CaseSpec {
+    tail: Tail::Missing,
+    ..THREE
+};
+
+/// The three members with a tool that a signal ends.
+const MODE_SIGNAL: CaseSpec = CaseSpec {
+    mode: "signal",
+    ..THREE
+};
+
+/// The three members with a batch command too long to start.
+const COMMAND_TOO_LONG: CaseSpec = CaseSpec {
+    padding: 300_000,
+    ..THREE
+};
+
+/// Gives `options` as they are.
+fn keep_scratch(options: ShardOptions) -> ShardOptions {
+    options
+}
+
+/// Points `options` at a scratch directory that does not exist.
+fn lose_scratch(options: ShardOptions) -> ShardOptions {
+    ShardOptions {
+        scratch_dir: "/nonexistent/scratch".into(),
+        ..options
+    }
+}
+
+#[rstest]
+#[case::the_tool_fails_to_start(
+    COMMAND_TOO_LONG,
+    keep_scratch,
+    "batch `build`: 3 members run alone: the tool could not start: "
+)]
+#[case::a_signal_ends_the_tool(
+    MODE_SIGNAL,
+    keep_scratch,
+    "batch `build`: 3 members run alone: the tool exited by a signal"
+)]
+#[case::the_tool_is_not_on_the_path(
+    TOOL_MISSING,
+    keep_scratch,
+    "batch `build`: 3 members run alone: the output is not a checkstyle \
+     report: "
+)]
+#[case::the_output_is_no_report(
+    MODE_GARBAGE,
+    keep_scratch,
+    "batch `build`: 3 members run alone: the output is not a checkstyle \
+     report: "
+)]
+#[case::a_file_is_no_member_s(
+    MODE_STRAY,
+    keep_scratch,
+    "batch `build`: 3 members run alone: a reported file belongs to no \
+     member: elsewhere/x.ts"
+)]
+#[case::the_exit_contradicts_the_report(
+    MODE_LIAR,
+    keep_scratch,
+    "batch `build`: 3 members run alone: the exit contradicts the report: \
+     exit code 1, 0 failing of 0 entries"
+)]
+#[case::the_scratch_directory_fails(
+    THREE,
+    lose_scratch,
+    "batch `build`: 3 members run alone: the scratch directory failed: \
+     /nonexistent/scratch"
+)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_batch_that_falls_back_logs_why_its_members_run_alone(
+    #[case] spec: CaseSpec,
+    #[case] change_options: fn(ShardOptions) -> ShardOptions,
+    #[case] line: &str,
+) {
+    capture_logs();
+    let case = BatchCase::open(spec);
+    let options = change_options(case.batch_options(None));
+    case.run_builds(&[0, 1, 2], TaskConcurrency::default(), options)
+        .await
+        .unwrap();
+    let lines = read_log_lines();
+    let phase = lines
+        .iter()
+        .filter(|text| text.contains("turboshard::phase"));
+    let found = phase.filter(|text| text.contains(line));
+    assert_ne!(found.count(), 0, "{lines:#?}");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_failed_tail_logs_its_member_and_its_exit() {
+    capture_logs();
+    let case = BatchCase::open(TAIL_MISSING);
+    let options = case.batch_options(None);
+    case.run_builds(&[0, 1, 2], TaskConcurrency::default(), options)
+        .await
+        .unwrap();
+    let lines = read_log_lines();
+    for at in 0..3 {
+        let key = case.key_build(at);
+        let wanted =
+            format!("batch `build`: the tail of `{key}` failed with exit 127");
+        let found = lines.iter().filter(|text| text.contains(&wanted));
+        assert_eq!(found.count(), 1, "{lines:#?}");
+    }
 }

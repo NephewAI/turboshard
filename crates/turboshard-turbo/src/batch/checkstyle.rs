@@ -114,6 +114,10 @@ impl CheckstyleReading {
 }
 
 impl ReportReader for CheckstyleReport {
+    fn name_format(&self) -> &'static str {
+        "checkstyle"
+    }
+
     fn read_entries(
         &self,
         text: &str,

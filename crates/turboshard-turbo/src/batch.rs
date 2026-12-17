@@ -10,18 +10,24 @@
 //! members, which starts one batch when it is full, when no other member can
 //! still become ready, or when a free slot would idle.
 
+mod alone;
 mod broker;
 mod checkstyle;
 mod discovery;
+mod judge;
 mod pool;
 mod report;
+mod script_path;
+mod solo;
 mod split;
 mod stand_in;
 mod tool;
 
+pub(crate) use alone::AloneTally;
 pub(crate) use broker::BatchBroker;
 pub(crate) use discovery::discover_members;
 pub(crate) use pool::{BatchPools, TaskDependents};
+pub(crate) use script_path::ScriptPath;
 
 /// The tracing target of the batching lines. The binary prints it at info level
 /// whatever the log level is, and it never becomes an annotation.
