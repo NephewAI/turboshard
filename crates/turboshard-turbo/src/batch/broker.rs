@@ -6,7 +6,7 @@ mod forming;
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use tokio::task::JoinSet;
 use turborepo_process::Command;
@@ -14,7 +14,9 @@ use turboshard_plan::TaskKey;
 
 use self::batch_run::BatchRun;
 use self::forming::{BatchSeat, FormingBatches, FormingGroup, take_lock};
+use super::BATCH_LOG_TARGET;
 use super::discovery::BatchMember;
+use super::pool::{BatchPools, TaskDependents};
 
 /// # Batch Broker
 ///
@@ -29,6 +31,8 @@ pub(crate) struct BatchBroker {
     base_env: Vec<(String, String)>,
     /// The tasks that run in batches.
     members: BTreeMap<TaskKey, BatchMember>,
+    /// The pools that hold the ready members back until their batch starts.
+    pub(crate) pools: Arc<BatchPools>,
     /// The batches that are forming.
     forming: Mutex<FormingBatches>,
     /// The batch commands that are running, stopped when the broker drops.
@@ -38,21 +42,30 @@ pub(crate) struct BatchBroker {
 impl BatchBroker {
     /// Opens a broker for `members` with its seat directories under
     /// `scratch`; `None` when there are no members or the directory cannot be
-    /// made.
+    /// made. `dependents` says which tasks wait on which.
     pub(crate) fn open_for(
         members: BTreeMap<TaskKey, BatchMember>,
+        dependents: TaskDependents,
         root: PathBuf,
         scratch: &Path,
         base_env: Vec<(String, String)>,
     ) -> Option<Self> {
         let made = tempfile::Builder::new()
             .prefix("turboshard-batch-")
-            .tempdir_in(scratch);
+            .tempdir_in(scratch)
+            .inspect_err(|error| {
+                let place = scratch.display().to_string();
+                tracing::info!(
+                    target: BATCH_LOG_TARGET,
+                    "batching is off: no scratch directory in {place}: {error}",
+                );
+            });
         let scratch = made.ok().filter(|_| !members.is_empty())?;
         Some(Self {
             scratch,
             root,
             base_env,
+            pools: Arc::new(BatchPools::new(&members, dependents)),
             members,
             forming: Mutex::default(),
             runs: Mutex::default(),
@@ -66,32 +79,21 @@ impl BatchBroker {
         picked: &TaskKey,
         ready: &[TaskKey],
     ) -> Vec<usize> {
-        let Some(member) = self.members.get(picked) else {
-            return Vec::new();
-        };
-        let room = usize::from(u16::from(member.definition.max_members));
-        let mates: Vec<usize> = ready
-            .iter()
-            .enumerate()
-            .filter(|(_, task)| {
-                task.task == picked.task && self.members.contains_key(task)
-            })
-            .map(|(index, _)| index)
-            .take(room.saturating_sub(1))
-            .collect();
+        let mates = self.pools.take_batch_mates(picked, ready);
         let tasks = std::iter::once(picked)
             .chain(mates.iter().filter_map(|index| ready.get(*index)));
         let seats = tasks.filter_map(|task| {
             Some(BatchSeat::make_waiting(task, &self.members.get(task)?.dir))
         });
-        let definition = member.definition.clone();
-        let group = FormingGroup {
-            definition,
-            seats: seats.collect(),
-        };
-        if !mates.is_empty() {
-            self.add_group(group);
-        }
+        self.members
+            .get(picked)
+            .filter(|_| !mates.is_empty())
+            .map(|member| {
+                let definition = member.definition.clone();
+                let seats = seats.collect();
+                self.add_group(FormingGroup { definition, seats });
+            })
+            .unwrap_or_default();
         mates
     }
 

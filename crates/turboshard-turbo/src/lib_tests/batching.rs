@@ -36,6 +36,8 @@ const THREE: CaseSpec = CaseSpec {
     fail_on: "error",
     mode: "pass",
     max_members: 8,
+    needs: &[],
+    gated: &[],
 };
 
 /// The three members with the second one failing.
@@ -301,4 +303,22 @@ async fn a_failure_elsewhere_stops_a_batch_in_flight_and_its_tool() {
         }
     });
     gone.await.expect("the tool is stopped");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn tasks_whose_script_is_not_the_definitions_run_their_own_command() {
+    let spec = CaseSpec {
+        members: 0,
+        others: &["mkdir -p out && echo other > out/other.txt"; 2],
+        ..THREE
+    };
+    let case = BatchCase::open(spec);
+    let options = case.batch_options(None);
+    let ran = case
+        .run_builds(&[0, 1], TaskConcurrency::default(), options)
+        .await
+        .unwrap();
+    assert_eq!(ran.exit, ShardExit::Passed);
+    assert!(case.read_tool_runs().is_empty());
+    assert_eq!(list_members_with(&case, 2, "out/other.txt"), [0, 1]);
 }

@@ -205,6 +205,8 @@ pools:
 
 A `batch` entry keyed by a task name makes the ready tasks of that name in a shard run one tool invocation, and splits its report back per task. Each task stays a turbo task with its own cache, log, gate and cancel-on-failure. Only its command is replaced: its output is its own share of the report, and its exit code is its own verdict. A batch holds one slot.
 
+A ready member does not start alone. It waits in a pool of its task name's members, and its slot goes to other ready work. The pool starts one batch when it holds `max-members`, when no other member can still become ready in the shard (each is pooled, or waits on a failed task), or when a free slot has no other ready task to take it. The run logs how many members each definition found, each batch with its member count, and each member that ran alone with the reason.
+
 ```yaml
 batch:
   lint:

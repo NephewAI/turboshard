@@ -1,11 +1,11 @@
 //! Implements turbo's engine scheduler hooks for the shard scheduler: priority,
-//! task environment, batching and the setup gate.
+//! task environment, failures and the gate.
 
-use turborepo_engine::{FailureFuture, Gate, GateFailure, Scheduler};
-use turborepo_process::Command;
+use turborepo_engine::{BatchHooks, FailureFuture, Gate, Scheduler};
 use turborepo_task_id::TaskId;
 use turboshard_plan::TaskKey;
 
+use super::gating::wait_for_gates;
 use super::shard::ShardScheduler;
 
 impl Scheduler for ShardScheduler {
@@ -38,54 +38,28 @@ impl Scheduler for ShardScheduler {
     }
 
     fn task_failed(&self, task: &TaskId<'_>) -> FailureFuture {
+        self.batching.get().into_iter().for_each(|broker| {
+            broker.pools.note_failed(&TaskKey::from(task));
+        });
         self.failure_listener.as_ref().map_or_else(
             || -> FailureFuture { Box::pin(std::future::ready(())) },
             |listener| listener.handle_task_failure(&TaskKey::from(task)),
         )
     }
 
-    fn wrap_command(&self, task: &TaskId<'_>, command: &mut Command) {
-        let key = TaskKey::from(task);
-        self.batching.get().into_iter().for_each(|broker| {
-            broker.connect_member(&key, self.env(task), command);
-        });
-    }
-
-    fn batch_mates(
-        &self,
-        picked: &TaskId<'_>,
-        ready: &[TaskId<'static>],
-    ) -> Vec<usize> {
-        let keys: Vec<TaskKey> = ready.iter().map(TaskKey::from).collect();
-        let found = self
-            .batching
-            .get()
-            .map(|broker| broker.group_ready(&TaskKey::from(picked), &keys));
-        found.unwrap_or_default()
-    }
-
-    fn batch_member_finished(&self, task: &TaskId<'_>) {
-        let key = TaskKey::from(task);
-        self.batching
-            .get()
-            .into_iter()
-            .for_each(|broker| broker.release_member(&key));
-    }
-
     fn gate(&self, task: &TaskId<'_>) -> Gate {
         let key = TaskKey::from(task);
-        let wanted = self.needs.get().map(|needs| needs.get_needs(&key));
-        let Some(wanted) = wanted.filter(|wanted| !wanted.is_empty()) else {
+        let setup = self.make_setup_gate(&key);
+        let pools = self.batching.get().map(|broker| broker.pools.clone());
+        let member = pools.as_ref().is_some_and(|pools| pools.is_member(&key));
+        if setup.is_none() && !member {
             return Gate::Open;
-        };
-        let waiting = self.readiness.wait_for_capabilities(&wanted);
-        let exports = self.exports.clone();
-        Gate::Wait(Box::pin(async move {
-            let ready = waiting
-                .await
-                .map_err(|failed| GateFailure(failed.to_string()))?;
-            exports.insert_exports(key, ready);
-            Ok(())
-        }))
+        }
+        let priority = self.task_priority(&key);
+        Gate::Wait(Box::pin(wait_for_gates(key, setup, pools, priority)))
+    }
+
+    fn batching(&self) -> Option<&dyn BatchHooks> {
+        self.batching.get().map(|_| -> &dyn BatchHooks { self })
     }
 }

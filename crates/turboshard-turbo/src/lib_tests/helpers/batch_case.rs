@@ -5,14 +5,14 @@ use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use turboshard_plan::{BatchRules, TaskConcurrency, TaskKey};
+use turboshard_plan::{BatchRules, CapFlag, CapName, TaskConcurrency, TaskKey};
 
 use super::{
     GitClone, NoSetups, PASSING, WrittenWorkspace, build_timed_entry,
     commit_all, run_quietly,
 };
 use crate::TurboError;
-use crate::scheduler::TaskFailureListener;
+use crate::scheduler::{CapabilityReadiness, TaskFailureListener};
 use crate::shard::{ShardOptions, ShardOutcome};
 
 /// The script of every member, which leaves a file that shows it ran alone.
@@ -69,9 +69,35 @@ pub(crate) struct CaseSpec {
     pub(crate) mode: &'static str,
     /// The most members in one batch.
     pub(crate) max_members: u16,
+    /// The packages that a member depends on, as pairs of the member's index
+    /// and the index of the package it waits on, members first.
+    pub(crate) needs: &'static [(usize, usize)],
+    /// The packages tagged `needs:setup`, which wait for a setup.
+    pub(crate) gated: &'static [usize],
 }
 
 impl CaseSpec {
+    /// Renders the `package.json` of package `at`, whose `build` is `script`
+    /// and which depends on the packages that `needs` names for it.
+    fn render_manifest(
+        &self,
+        written: &WrittenWorkspace,
+        at: usize,
+        script: &str,
+    ) -> String {
+        let waits_on = self.needs.iter().filter(|(member, _)| *member == at);
+        let dependencies: serde_json::Map<String, serde_json::Value> = waits_on
+            .map(|(_, dep)| (written.name_package(*dep), "workspace:*".into()))
+            .collect();
+        serde_json::json!({
+            "name": written.name_package(at),
+            "version": "1.0.0",
+            "scripts": { "build": script },
+            "dependencies": dependencies,
+        })
+        .to_string()
+    }
+
     /// Writes the packages' scripts, the `FAIL` files, the tool and its mode
     /// into `written`.
     fn write_files(&self, written: &WrittenWorkspace) {
@@ -79,20 +105,20 @@ impl CaseSpec {
         let scripts = std::iter::repeat_n(MEMBER_SCRIPT, self.members)
             .chain(self.others.iter().copied());
         for (at, script) in scripts.enumerate() {
-            let manifest = serde_json::json!({
-                "name": written.name_package(at),
-                "version": "1.0.0",
-                "scripts": { "build": script },
-            });
+            let manifest = self.render_manifest(written, at, script);
             let package = root.join(format!("packages/p{at}"));
-            fs::write(package.join("package.json"), manifest.to_string())
-                .unwrap();
+            fs::write(package.join("package.json"), manifest).unwrap();
         }
-        let marks = [("FAIL", self.failing), ("WARN", self.warning)];
-        for (name, members) in marks {
+        let gate = r#"{"extends":["//"],"tags":["needs:setup"]}"#;
+        let marks = [
+            ("FAIL", "", self.failing),
+            ("WARN", "", self.warning),
+            ("turbo.json", gate, self.gated),
+        ];
+        for (name, text, members) in marks {
             for at in members {
                 let marker = root.join(format!("packages/p{at}/{name}"));
-                fs::write(marker, "").unwrap();
+                fs::write(marker, text).unwrap();
             }
         }
         fs::write(root.join("fake-tool.sh"), FAKE_TOOL).unwrap();
@@ -169,14 +195,28 @@ impl BatchCase {
         slots: TaskConcurrency,
         options: ShardOptions,
     ) -> Result<ShardOutcome, TurboError> {
+        self.run_builds_on(at, slots, options, Arc::new(NoSetups))
+            .await
+    }
+
+    /// Runs the builds as `run_builds` does, with `readiness` as the setup
+    /// that the packages tagged `needs:setup` wait for.
+    pub(crate) async fn run_builds_on(
+        &self,
+        at: &[usize],
+        slots: TaskConcurrency,
+        options: ShardOptions,
+        readiness: Arc<dyn CapabilityReadiness>,
+    ) -> Result<ShardOutcome, TurboError> {
         let ranked = at.iter().rev().zip(1u32..);
         let ranked: Vec<(TaskKey, u32)> = ranked
             .map(|(at, rank)| (self.key_build(*at), rank))
             .collect();
         let mut entry = build_timed_entry(&ranked);
         entry.concurrency = slots;
+        entry.needs.insert(CapName::from("setup"), CapFlag::On);
         let root = self.clone.turbo_root();
-        run_quietly(root, &entry, Arc::new(NoSetups), options).await
+        run_quietly(root, &entry, readiness, options).await
     }
 
     /// Reads a file of package `at`, if it exists.

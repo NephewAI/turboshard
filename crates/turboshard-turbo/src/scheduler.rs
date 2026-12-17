@@ -1,8 +1,10 @@
 //! The scheduler that a shard's turbo run uses: it orders ready tasks, holds
 //! them until their setups finish, and adds environment variables.
 
+mod batch_hooks;
 mod derivation;
 mod exports;
+mod gating;
 mod hooks;
 mod needs;
 mod readiness;
