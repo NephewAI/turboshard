@@ -64,6 +64,8 @@ impl ShardRun<'_> {
             settings: environment.turbo_settings(),
             environment: environment.base_env().0,
             before_tasks: self.before_tasks(),
+            batch_rules: self.batch_rules.clone(),
+            scratch_dir: self.workspace.temp.clone(),
             failure_listener: self
                 .cancellation
                 .listen_when_listed(&self.cancel_on),

@@ -5,7 +5,7 @@ use std::time::Duration;
 
 use bolero::check;
 use serde_json::{Value, json};
-use turboshard_plan::{PoolName, ProfileName};
+use turboshard_plan::{PoolName, ProfileName, TaskName};
 
 use super::helpers::config_cases::{CaseError, build_base_config};
 use crate::LoadedConfig;
@@ -98,4 +98,32 @@ fn a_pools_time_factor_loads_from_a_tenth_to_ten_and_reaches_its_runner_pool() {
         );
         Ok::<(), CaseError>(())
     });
+}
+
+#[test]
+fn a_batch_entry_needs_its_dirs_and_format_and_defaults_its_size() {
+    check!().with_type::<(Option<u16>, bool, bool)>().for_each(
+        |(max, has_dirs, has_format)| {
+            let run = if *has_dirs { "lint {dirs}" } else { "lint" };
+            let mut entry = json!({ "run": run, "script": "lint all" });
+            if *has_format {
+                entry["format"] = json!("checkstyle");
+            }
+            if let Some(max) = max {
+                entry["max-members"] = json!(max);
+            }
+            let batch = json!({ "lint": entry });
+            let loaded = load_with(Some(("batch", batch)), json!({}));
+            let sized = max.is_none_or(|max| (1..=256).contains(&max));
+            assert_eq!(loaded.is_some(), *has_dirs && *has_format && sized);
+            let definition = loaded.as_ref().and_then(|loaded| {
+                loaded.config.batch.find_definition(&TaskName::from("lint"))
+            });
+            assert_eq!(
+                definition.map(|batch| u16::from(batch.max_members)),
+                loaded.and(Some(max.unwrap_or(16)))
+            );
+            Ok::<(), CaseError>(())
+        },
+    );
 }

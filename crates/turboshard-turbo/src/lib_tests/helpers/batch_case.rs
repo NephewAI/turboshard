@@ -1,0 +1,197 @@
+//! A workspace whose `build` tasks run as batches of a fake tool that writes a
+//! Checkstyle report, and the shard run over it.
+
+use std::fs;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use turboshard_plan::{BatchRules, TaskConcurrency, TaskKey};
+
+use super::{
+    GitClone, NoSetups, PASSING, WrittenWorkspace, build_timed_entry,
+    commit_all, run_quietly,
+};
+use crate::TurboError;
+use crate::scheduler::TaskFailureListener;
+use crate::shard::{ShardOptions, ShardOutcome};
+
+/// The script of every member, which leaves a file that shows it ran alone.
+const MEMBER_SCRIPT: &str = "mkdir -p out && echo solo > out/solo.txt";
+
+/// The fake tool: it logs its arguments, then acts by the text of `mode.txt`.
+/// A member whose directory holds a `FAIL` file gets an error entry.
+const FAKE_TOOL: &str = r#"echo "$# $*" >> tool.log
+case $(cat mode.txt) in
+crash) exit 2;;
+hang) echo $$ > tool.pid; exec sleep 60;;
+garbage) echo 'not a report'; exit 0;;
+stray) echo '<checkstyle><file name="elsewhere/x.ts">
+<error severity="error" message="m"/></file></checkstyle>'; exit 1;;
+liar) echo '<checkstyle></checkstyle>'; exit 1;;
+esac
+echo '<?xml version="1.0"?><checkstyle version="4.3">'
+status=0
+for dir in "$@"; do
+  echo "<file name=\"$dir/src/index.txt\">"
+  if [ -e "$dir/FAIL" ]; then
+    echo '<error line="3" column="4" severity="error"
+      message="bad &apos;it&apos;" source="fake(rule)"/>'
+    echo '<error line="5" column="1" severity="warning"
+      message="meh" source="fake(soft)"/>'
+    status=1
+  fi
+  echo '</file>'
+done
+echo '</checkstyle>'
+exit $status
+"#;
+
+/// What a case writes before it runs.
+#[derive(Clone, Copy)]
+pub(crate) struct CaseSpec {
+    /// How many packages run their `build` in batches.
+    pub(crate) members: usize,
+    /// The `build` scripts of packages that are not members.
+    pub(crate) others: &'static [&'static str],
+    /// The members whose directory holds a `FAIL` file.
+    pub(crate) failing: &'static [usize],
+    /// What `mode.txt` says: `pass` or a way for the tool to go wrong.
+    pub(crate) mode: &'static str,
+    /// The most members in one batch.
+    pub(crate) max_members: u16,
+}
+
+impl CaseSpec {
+    /// Writes the packages' scripts, the `FAIL` files, the tool and its mode
+    /// into `written`.
+    fn write_files(&self, written: &WrittenWorkspace) {
+        let root = written.root_dir();
+        let scripts = std::iter::repeat_n(MEMBER_SCRIPT, self.members)
+            .chain(self.others.iter().copied());
+        for (at, script) in scripts.enumerate() {
+            let manifest = serde_json::json!({
+                "name": written.name_package(at),
+                "version": "1.0.0",
+                "scripts": { "build": script },
+            });
+            let package = root.join(format!("packages/p{at}"));
+            fs::write(package.join("package.json"), manifest.to_string())
+                .unwrap();
+        }
+        self.failing.iter().for_each(|at| {
+            fs::write(root.join(format!("packages/p{at}/FAIL")), "").unwrap();
+        });
+        fs::write(root.join("fake-tool.sh"), FAKE_TOOL).unwrap();
+        fs::write(root.join("mode.txt"), self.mode).unwrap();
+    }
+}
+
+/// The workspace and the clone that a shard runs in.
+pub(crate) struct BatchCase {
+    /// The workspace that was written and committed.
+    pub(crate) written: WrittenWorkspace,
+    /// The clone that the shard runs in.
+    pub(crate) clone: GitClone,
+    /// The scratch directory of the batches.
+    scratch: tempfile::TempDir,
+    /// The batch rules of the case.
+    rules: BatchRules,
+}
+
+impl BatchCase {
+    /// Writes the workspace of `spec`, commits it and clones it.
+    pub(crate) fn open(spec: CaseSpec) -> Self {
+        let count = spec.members.saturating_add(spec.others.len());
+        let written = WrittenWorkspace::write_packages(&vec![PASSING; count]);
+        let root = written.root_dir();
+        spec.write_files(&written);
+        commit_all(&root);
+        let rules = serde_json::json!({ "build": {
+            "script": MEMBER_SCRIPT,
+            "run": "sh fake-tool.sh {dirs}",
+            "format": "checkstyle",
+            "tail": "mkdir -p out && echo tail >> out/tail.txt",
+            "max-members": spec.max_members,
+        }});
+        Self {
+            clone: GitClone::clone_repository(&root),
+            written,
+            scratch: tempfile::tempdir().unwrap(),
+            rules: serde_json::from_value(rules).unwrap(),
+        }
+    }
+
+    /// Runs the next shard in a fresh clone, which has the cache but none of
+    /// the files that earlier runs left.
+    pub(crate) fn switch_to_fresh_clone(&mut self) {
+        self.clone = GitClone::clone_repository(&self.written.root_dir());
+    }
+
+    /// Returns the task of package `at`.
+    pub(crate) fn key_build(&self, at: usize) -> TaskKey {
+        self.written.key_task(at, "build")
+    }
+
+    /// Returns the options of a run that batches, with `listener` hearing the
+    /// first failure.
+    pub(crate) fn batch_options(
+        &self,
+        listener: Option<Arc<dyn TaskFailureListener>>,
+    ) -> ShardOptions {
+        ShardOptions {
+            batch_rules: self.rules.clone(),
+            scratch_dir: self.scratch.path().to_path_buf(),
+            failure_listener: listener,
+            ..self.written.shard_options()
+        }
+    }
+
+    /// Runs the `build` of the packages `at` in one shard with `slots` tasks at
+    /// a time; earlier packages start first.
+    pub(crate) async fn run_builds(
+        &self,
+        at: &[usize],
+        slots: TaskConcurrency,
+        options: ShardOptions,
+    ) -> Result<ShardOutcome, TurboError> {
+        let ranked = at.iter().rev().zip(1u32..);
+        let ranked: Vec<(TaskKey, u32)> = ranked
+            .map(|(at, rank)| (self.key_build(*at), rank))
+            .collect();
+        let mut entry = build_timed_entry(&ranked);
+        entry.concurrency = slots;
+        let root = self.clone.turbo_root();
+        run_quietly(root, &entry, Arc::new(NoSetups), options).await
+    }
+
+    /// Reads a file of package `at`, if it exists.
+    pub(crate) fn read_package_file(
+        &self,
+        at: usize,
+        file: &str,
+    ) -> Option<String> {
+        let path = self
+            .clone
+            .root_path()
+            .join(format!("packages/p{at}/{file}"));
+        fs::read_to_string(path).ok()
+    }
+
+    /// Reads the directories that the tool was given in each run, sorted.
+    pub(crate) fn read_tool_runs(&self) -> Vec<Vec<String>> {
+        let log = self.clone.root_path().join("tool.log");
+        let text = fs::read_to_string(log).unwrap_or_default();
+        let runs = text.lines().map(|line| {
+            let mut dirs: Vec<String> =
+                line.split(' ').skip(1).map(str::to_owned).collect();
+            dirs.sort();
+            dirs
+        });
+        runs.collect()
+    }
+
+    /// Gives the path of the file that a hanging tool writes its pid to.
+    pub(crate) fn locate_tool_pid(&self) -> PathBuf {
+        self.clone.root_path().join("tool.pid")
+    }
+}

@@ -1,6 +1,7 @@
 //! Module tree for the config's rules and the Datalog program that applies them
 //! to a request.
 
+pub(crate) mod batch;
 pub(crate) mod datalog;
 pub(crate) mod failure;
 pub(crate) mod matcher;

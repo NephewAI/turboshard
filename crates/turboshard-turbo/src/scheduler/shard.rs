@@ -9,6 +9,7 @@ use turboshard_plan::{
 
 use super::exports::ExportStore;
 use super::needs::TaskNeeds;
+use crate::batch::BatchBroker;
 use crate::scheduler::{
     CapabilityReadiness, SetupExports, TaskFailureListener,
 };
@@ -46,6 +47,9 @@ pub struct ShardScheduler {
     /// Hears of the first failed task, if the run stops at it.
     #[debug(skip)]
     pub(super) failure_listener: Option<Arc<dyn TaskFailureListener>>,
+    /// Runs the tasks that the config batches, set once turbo's run is built.
+    #[debug(skip)]
+    pub(super) batching: OnceLock<BatchBroker>,
 }
 
 impl ShardScheduler {
@@ -81,6 +85,7 @@ impl ShardScheduler {
             inherited_path,
             before: SetupExports::default(),
             failure_listener: None,
+            batching: OnceLock::new(),
         }
     }
 
@@ -112,6 +117,12 @@ impl ShardScheduler {
     /// call takes effect.
     pub fn set_needs(&self, needs: &TaskNeeds) {
         self.needs.set(needs.restrict_to(&self.enabled)).ok();
+    }
+
+    /// Sets the broker that runs the batched tasks. Only the first call takes
+    /// effect.
+    pub(crate) fn set_batching(&self, broker: BatchBroker) {
+        self.batching.set(broker).ok();
     }
 
     /// Returns the negated rank of a task in seconds, less the promotion lift

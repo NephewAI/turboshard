@@ -1,6 +1,7 @@
 //! Turbo's task graph, remote cache and shard run behind turboshard's own
 //! types. This is the only crate that names turborepo's crates.
 
+mod batch;
 mod cache;
 mod error;
 mod graph;

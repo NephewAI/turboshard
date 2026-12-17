@@ -397,3 +397,33 @@ fn a_run_that_cant_finish_fails_with_the_exit_of_what_broke(
     break_it(&case, &mut variables);
     assert!(case.run_with(&entry, variables).is_err());
 }
+
+/// The config's `batch` section for the `check` task, whose tool writes a
+/// Checkstyle report with one clean file per package directory.
+const BATCH_CHECK: &str = r#"batch:
+  check:
+    script: "mkdir -p out && echo ok > out/ok.txt"
+    format: checkstyle
+    run: |
+      echo ran >> batch-ran.txt
+      echo '<checkstyle>'
+      for dir in {dirs}; do echo "<file name='$dir/src/index.txt'/>"; done
+      echo '</checkstyle>'
+"#;
+
+#[rstest]
+#[case::the_config_batches_the_tasks(BATCH_CHECK, true)]
+#[case::the_config_has_no_batch("", false)]
+fn the_configs_batch_runs_ready_tasks_as_one_tool_invocation(
+    #[case] batch: &str,
+    #[case] batched: bool,
+) {
+    let config = format!("{CONFIG}{batch}");
+    let case = RunCase::open_with_config(&[PASS, PASS], &config);
+    let entry = case.entry(&[]);
+    case.run_pushed(&entry).expect("the shard passes");
+    let ran = fs::read_to_string(case.checkout_root().join("batch-ran.txt"));
+    assert_eq!(ran.ok().as_deref(), batched.then_some("ran\n"));
+    assert_eq!(case.has_task_run(0), !batched);
+    assert_eq!(case.has_task_run(1), !batched);
+}

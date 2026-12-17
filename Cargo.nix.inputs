@@ -1,9 +1,9 @@
-2db0ca1c7adc69dbd6f11c2c32db364cebab52f6b7add6fdef0f48b84ed4d7e2  Cargo.lock
-71f7ecbaff48c7b6298a5f7dc068c152f266071bc97cef0e294e25c3c93ab0cd  Cargo.toml
+fe30f7933287f872041d2217fe1dd2340472aa3407da64225c9acb71f86322af  Cargo.lock
+e41e10d1331521ceb9d932229635905de46622facc511610b8f8b173c571d500  Cargo.toml
 c32ee55e8405e2386ab13338068742fd9d7ff1b714b897c6bb35cb060e85f270  crates/turboshard-config/Cargo.toml
 2f1563c42af09a0c74c5413cf0ac7c84aa5b5c8803200afe0427525da2c14f7d  crates/turboshard-plan/Cargo.toml
 c93714b31ea632d5194647e32c1e0c670848d2d2ab88f1dd723241487e07cdc2  crates/turboshard-setups/Cargo.toml
-8b2dc9cf9c389d5d8942cfbad30751591b56ecfd7b972089e7ef4dbb2f5cda7e  crates/turboshard-turbo/Cargo.toml
+b9853164c16ec3a1c8686c6b4a05672e4c3889a0841d59ae4800e975098bb7f4  crates/turboshard-turbo/Cargo.toml
 e0733de7ee3933e2ec0cfbb75e80fd5e78475701c40e2fcf1bb2f8ecefcff288  crates/turboshard/Cargo.toml
 96caec725bb2574e402cce3bc21e2bf14ec06bd9364a323723b8b639aa4ca688  tests/parity/Cargo.toml
 c143e033ecbd8e34d8eebc7e388f54ec0e8b3031da8f83a0ee8767603ee9c06d  rust-toolchain.toml
@@ -18,6 +18,6 @@ e092e34baa176437c7e7072c24a765f2d60fff04d4f18e64bf171ef061720e28  patches/turbor
 048496a2eab943e1c4b9df0a5577ae3917d68a394030718590bbc0460e0a81cc  patches/turborepo/0008-Start-no-ready-task-once-the-engine-was-told-to-stop.patch
 d3df17d3ab866f26ce75b687d9a9372988c3e18162a10fc32954891f527f3413  patches/turborepo/0009-Compare-the-snapshot-root-as-text-in-the-per-file-sy.patch
 3adeeecc6db592060b07b2b108e9ec91dda7d038ed443e0ee79145598fc03834  patches/turborepo/0010-Let-a-caller-hand-the-run-its-HTTP-client-and-warm-a.patch
-d0f2b4a192238d6be5999cf39df3d2f0584e770f51a72084004b1d52d8c4286d  patches/turborepo/0011-Let-a-scheduler-change-the-command-it-is-about-to-ru.patch
-59a9fef7d3b743c39345e75576be58b3808e55db81563dad678886b776e2a272  patches/turborepo/0012-Let-a-scheduler-start-ready-tasks-together-in-one-sl.patch
+590fed80f0604e1c95e5797c0bab5166dba4f810dc0a895064bdcd7fa96aa28d  patches/turborepo/0011-Let-a-scheduler-change-the-command-it-is-about-to-ru.patch
+fa7ffc9aa6b54a8f87b02cc6455b12728052a3ac0c7bd8add097c698f9198ce1  patches/turborepo/0012-Let-a-scheduler-start-ready-tasks-together-in-one-sl.patch
 crate2nix 0.15.0

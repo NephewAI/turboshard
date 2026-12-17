@@ -30,6 +30,10 @@ pub use request::sparse::{
     PackageShare, PackageShareError, SparseCheckout, SparseExtra,
     SparsePattern, SparsePatternError, WorkspaceLayout,
 };
+pub use rules::batch::{
+    BatchCommand, BatchDefinition, BatchFormat, BatchRules, BatchScript,
+    BatchSizeError, BatchTail, BatchTextError, MaxBatchMembers,
+};
 pub use rules::failure::{
     FailureProbability, FailureProbabilityError, FailureRates,
     FailureThreshold, RateKey,

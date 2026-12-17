@@ -1,10 +1,11 @@
 //! The options of a shard run that are not part of its matrix entry.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use turborepo_run::EnvironmentVariableMap;
-use turboshard_plan::{CacheForce, CapName, EnvVar};
+use turboshard_plan::{BatchRules, CacheForce, CapName, EnvVar};
 
 use crate::scheduler::TaskFailureListener;
 use crate::settings::TurboSettings;
@@ -34,6 +35,11 @@ pub struct ShardOptions {
     /// every task that can run does run.
     #[debug(skip)]
     pub failure_listener: Option<Arc<dyn TaskFailureListener>>,
+    /// The config's batch rules, which make some tasks run together in one
+    /// tool invocation. Empty means no task does.
+    pub batch_rules: BatchRules,
+    /// The directory under which batches keep their working files.
+    pub scratch_dir: PathBuf,
 }
 
 impl ShardOptions {

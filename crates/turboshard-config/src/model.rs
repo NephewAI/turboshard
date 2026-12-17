@@ -11,8 +11,9 @@ use schemars::{JsonSchema, Schema};
 use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
-    CapName, EnvTemplates, Event, FailureRates, FailureThreshold, MaxRunners,
-    OverlayName, PoolName, ProfileName, SparseCheckout, UnitRules, WeightRules,
+    BatchRules, CapName, EnvTemplates, Event, FailureRates, FailureThreshold,
+    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout, UnitRules,
+    WeightRules,
 };
 
 use crate::capability::definition::CapabilityDefinition;
@@ -104,6 +105,10 @@ pub struct RawConfig {
     /// The rules that group tasks so they run in the same shard.
     #[serde(default)]
     pub units: UnitRules,
+    /// The tasks that run as one tool invocation per shard, keyed by task
+    /// name; a task name left out never runs in a batch.
+    #[serde(default)]
+    pub batch: BatchRules,
     /// Gives each shard job a sparse checkout of only what its tasks read; the
     /// `base` lists the paths every task may read. Left out, every shard checks
     /// out the whole repository.

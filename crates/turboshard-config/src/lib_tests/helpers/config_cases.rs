@@ -180,6 +180,7 @@ pub(crate) fn build_base_config() -> Value {
             "a": { "runs-on": "x", "capacity": { "runner-group": "g" } }
         },
         "profiles": { "p": ["a"] },
+        "batch": {},
         "plan-hooks": { "h": { "steps": [{ "run": "x" }] } },
         "capabilities": {
             "c": { "steps": [{ "uses": "$/x" }] },

@@ -1,10 +1,12 @@
 //! The test support that the scenarios of this crate share.
 
+mod batch_case;
 mod git_clone;
 mod shard_runs;
 mod workspace_spec;
 mod written_workspace;
 
+pub(crate) use batch_case::{BatchCase, CaseSpec};
 pub(crate) use git_clone::{GitClone, commit_all};
 pub(crate) use shard_runs::{
     NoSetups, RecordingSetups, ScriptedSetups, build_hashed_entry,

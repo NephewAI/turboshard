@@ -9,6 +9,8 @@ use turborepo_signals::{ShutdownReason, SignalHandler};
 use turborepo_telemetry::events::command::CommandEventBuilder;
 use turboshard_plan::{EnvVar, MatrixEntry};
 
+mod batching;
+
 use super::options::ShardOptions;
 use super::outcome::ShardExit;
 use super::outcome::ShardOutcome;
@@ -98,6 +100,9 @@ impl<'a> ShardTurboRun<'a> {
             Box::pin(self.build_turbo_run(&scheduler, &signals.0)).await?;
         scheduler
             .set_needs(&NeedDerivation::new(&run, self.entry).derive_needs());
+        self.open_batching(&run)
+            .into_iter()
+            .for_each(|broker| scheduler.set_batching(broker));
         let exit = Box::pin(run_turbo_to_exit(&run, &signals.0)).await?;
         let summary =
             SummaryPaths::list_summary_paths(self.root.as_std_path())?

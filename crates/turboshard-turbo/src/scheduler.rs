@@ -6,6 +6,7 @@ mod exports;
 mod hooks;
 mod needs;
 mod readiness;
+mod run_environment;
 mod shard;
 
 pub(crate) use derivation::NeedDerivation;

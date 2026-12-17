@@ -48,6 +48,7 @@ turborepo-lockfiles = { path = ".enter-the-dev-shell/turborepo-patched/crates/tu
 turborepo-log = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-log" }
 turborepo-query-api = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-query-api" }
 turborepo-repository = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-repository" }
+turborepo-process = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-process" }
 turborepo-run = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run", default-features = false, features = ["rustls-tls"] }
 turborepo-run-opts = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-run-opts" }
 turborepo-signals = { path = ".enter-the-dev-shell/turborepo-patched/crates/turborepo-signals" }
@@ -94,7 +95,8 @@ serde_with = { version = "3", default-features = false, features = ["macros", "s
 envy = "0.4"
 serde-saphyr = { version = "=3.0.0", default-features = false, features = ["deserialize"] }
 sha2 = "0.10"
-nix = { version = "0.28", default-features = false, features = ["signal"] }
+nix = { version = "0.28", default-features = false, features = ["fs", "signal"] }
+quick-xml = { version = "0.42", default-features = false }
 strsim = "0.11"
 thiserror = "2.0.18"
 tokio = { version = "1.50", features = ["rt-multi-thread", "macros", "time", "fs", "process", "signal", "sync", "io-util"] }

@@ -4,7 +4,7 @@
 use std::collections::BTreeSet;
 use std::time::Instant;
 
-use turboshard_plan::{CapFlag, CapName, Event, MatrixEntry};
+use turboshard_plan::{BatchRules, CapFlag, CapName, Event, MatrixEntry};
 
 use crate::commands::run::failure_cancellation::FailureCancellation;
 use crate::commands::{
@@ -30,6 +30,9 @@ pub(in crate::commands) struct ShardRun<'a> {
     /// The setups that turbo waits for before it starts any task, from the
     /// config's `before-tasks`.
     pub(super) before_tasks: BTreeSet<CapName>,
+    /// The tasks that run as one tool invocation per shard, from the config's
+    /// `batch`.
+    pub(super) batch_rules: BatchRules,
     /// The setups, already checked against the checkout.
     pub(super) plan: SetupPlan,
     /// The cancellation of the run at the shard's first failed task, timed
@@ -72,6 +75,7 @@ impl<'a> ShardRun<'a> {
             workspace,
             cancel_on: loaded.config.cancel_on_failure.clone(),
             before_tasks: loaded.config.before_tasks.iter().cloned().collect(),
+            batch_rules: loaded.config.batch.clone(),
             plan,
         })
     }

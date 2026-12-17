@@ -46,6 +46,14 @@ units:
   same-package: true # a task shares a shard with its planned in-package dependencies
   shared-prerequisite-seconds: 30 # 0 turns it off
 
+# batch: # optional: ready tasks of a name run as one tool invocation per shard
+#   lint: # a task name
+#     script: "tool --check" # optional: exact package script text of a member
+#     run: "tool --format checkstyle {dirs}" # once, from the root
+#     format: checkstyle # how the report splits per member
+#     tail: "node ../../check.js" # optional: per member, after a clean batch
+#     max-members: 16 # optional, default 16
+
 pools: # at least one
   ubuntu:
     runs-on: ubuntu-latest # a label, a list of labels, { group, labels }, or a template

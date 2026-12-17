@@ -201,6 +201,24 @@ pools:
     cost: 1
 ```
 
+## Batching
+
+A `batch` entry keyed by a task name makes the ready tasks of that name in a shard run one tool invocation, and splits its report back per task. Each task stays a turbo task with its own cache, log, gate and cancel-on-failure. Only its command is replaced: its output is its own share of the report, and its exit code is its own verdict. A batch holds one slot.
+
+```yaml
+batch:
+  lint:
+    script: "tool --check" # optional: the exact package script text that makes a task a member
+    run: "tool --format checkstyle {dirs}" # runs once from the repository root; {dirs} is the members' package directories
+    format: checkstyle # the report format that splits the output
+    tail: "node ../../scripts/more-checks.js" # optional: runs per member afterwards, when the batch found nothing in it
+    max-members: 16 # optional, default 16
+```
+
+`checkstyle` reads Checkstyle XML, which ESLint, Oxlint, ktlint, SwiftLint and Stylelint can write. A file belongs to the member whose package directory is the longest prefix of its path, and a member fails when it has an error entry. A member's own entries are its log, one `file:line:column severity message (rule)` line each.
+
+When the report cannot be trusted, every member runs its own command: the output is not a report, a file belongs to no member, the tool was killed, or its exit contradicts the report, such as a failure with no error. That costs time, never correctness.
+
 ## Permissions
 
 `gate` needs `actions: read` for the runs list, and turbo's token (`TURBO_TOKEN`, `TURBO_TEAMID`) for the remote cache. `plan` reads runner and workflow-run APIs with `github-token`, which defaults to the job's token.

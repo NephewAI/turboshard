@@ -27296,7 +27296,7 @@ rec {
             name = "nix";
             packageId = "nix 0.28.0";
             usesDefaultFeatures = false;
-            features = [ "signal" ];
+            features = [ "fs" "signal" ];
           }
           {
             name = "rstest";
@@ -27595,7 +27595,7 @@ rec {
             name = "nix";
             packageId = "nix 0.28.0";
             usesDefaultFeatures = false;
-            features = [ "signal" ];
+            features = [ "fs" "signal" ];
           }
           {
             name = "percent-encoding";
@@ -27710,6 +27710,17 @@ rec {
             features = [ "fancy" ];
           }
           {
+            name = "nix";
+            packageId = "nix 0.28.0";
+            usesDefaultFeatures = false;
+            features = [ "fs" "signal" ];
+          }
+          {
+            name = "quick-xml";
+            packageId = "quick-xml";
+            usesDefaultFeatures = false;
+          }
+          {
             name = "serde";
             packageId = "serde";
             features = [ "derive" ];
@@ -27722,6 +27733,10 @@ rec {
           {
             name = "sha2";
             packageId = "sha2 0.10.8";
+          }
+          {
+            name = "tempfile";
+            packageId = "tempfile";
           }
           {
             name = "thiserror";
@@ -27763,6 +27778,10 @@ rec {
           {
             name = "turborepo-log";
             packageId = "turborepo-log";
+          }
+          {
+            name = "turborepo-process";
+            packageId = "turborepo-process";
           }
           {
             name = "turborepo-query-api";

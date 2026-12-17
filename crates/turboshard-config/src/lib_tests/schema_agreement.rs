@@ -17,7 +17,16 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
 
 /// Changes to the valid base config, each given as a JSON pointer and the JSON
 /// text to put there.
-const EDITS: [(&str, &str); 18] = [
+const EDITS: [(&str, &str); 21] = [
+    (
+        "/batch",
+        r#"{"l":{"run":"x {dirs}","format":"checkstyle","tail":"t"}}"#,
+    ),
+    ("/batch", r#"{"l":{"run":"x {dirs}"}}"#),
+    (
+        "/batch",
+        r#"{"l":{"run":"x {dirs}","format":"checkstyle","max-members":0}}"#,
+    ),
     (
         "/plan-hooks/h",
         r#"{ "steps": [{ "run": "x" }], "post": [{ "run": "y" }] }"#,
@@ -70,7 +79,15 @@ const EDITS: [(&str, &str); 18] = [
 
 /// Changes that the schema allows but loading refuses, because they need
 /// exactly one of two keys.
-const LEFT_TO_LOADING: [(&str, &str); 7] = [
+const LEFT_TO_LOADING: [(&str, &str); 9] = [
+    (
+        "/batch",
+        r#"{ "l": { "run": "x", "format": "checkstyle" } }"#,
+    ),
+    (
+        "/batch",
+        r#"{"l":{"run":"x {dirs}","format":"checkstyle","script":""}}"#,
+    ),
     ("/capabilities/s/steps/0", "{}"),
     (
         "/capabilities/s/steps/0",

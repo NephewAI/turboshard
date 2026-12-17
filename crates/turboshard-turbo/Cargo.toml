@@ -3,9 +3,12 @@ bolero-generator = { workspace = true }
 derive_more = { workspace = true }
 futures = { workspace = true }
 miette = { workspace = true }
+nix = { workspace = true }
+quick-xml = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
+tempfile = { workspace = true }
 thiserror = { workspace = true }
 tokio = { workspace = true }
 tracing = { workspace = true }
@@ -15,6 +18,7 @@ turborepo-cache = { workspace = true }
 turborepo-config = { workspace = true }
 turborepo-engine = { workspace = true }
 turborepo-log = { workspace = true }
+turborepo-process = { workspace = true }
 turborepo-query-api = { workspace = true }
 turborepo-repository = { workspace = true }
 turborepo-run = { workspace = true }
