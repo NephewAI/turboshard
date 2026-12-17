@@ -20,4 +20,5 @@ d3df17d3ab866f26ce75b687d9a9372988c3e18162a10fc32954891f527f3413  patches/turbor
 3adeeecc6db592060b07b2b108e9ec91dda7d038ed443e0ee79145598fc03834  patches/turborepo/0010-Let-a-caller-hand-the-run-its-HTTP-client-and-warm-a.patch
 590fed80f0604e1c95e5797c0bab5166dba4f810dc0a895064bdcd7fa96aa28d  patches/turborepo/0011-Let-a-scheduler-change-the-command-it-is-about-to-ru.patch
 fa7ffc9aa6b54a8f87b02cc6455b12728052a3ac0c7bd8add097c698f9198ce1  patches/turborepo/0012-Let-a-scheduler-start-ready-tasks-together-in-one-sl.patch
+f3167cfbc29f2536bdcab4fa4ac5e3464aa727190b8806d4a13fed26f077bb7c  patches/turborepo/0013-Let-a-scheduler-hold-ready-tasks-back-until-a-slot-w.patch
 crate2nix 0.15.0
