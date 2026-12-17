@@ -1,0 +1,80 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luke Bailey <baileylu@tcd.ie>
+Date: Thu, 17 Dec 2026 11:13:14 +0000
+Subject: [PATCH] Let a scheduler change the command it is about to run
+
+A scheduler can wrap a task's command where it is built, after the
+environment is added, to run it under a wrapper that gets the original
+command as its arguments.
+---
+ crates/turborepo-process/src/command.rs       | 20 +++++++++++++++++++
+ crates/turborepo-task-executor/src/command.rs |  1 +
+ .../turborepo-task-executor/src/scheduler.rs  |  5 +++++
+ 3 files changed, 26 insertions(+)
+
+diff --git a/crates/turborepo-process/src/command.rs b/crates/turborepo-process/src/command.rs
+index 0fe082c..1561e65 100644
+--- a/crates/turborepo-process/src/command.rs
++++ b/crates/turborepo-process/src/command.rs
+@@ -99,6 +99,26 @@ impl Command {
+         )
+     }
+ 
++    /// Runs the command under `program`: its arguments start with `leading`,
++    /// then the old program and the old arguments follow, so `program` can
++    /// run the original command as its own arguments. The working directory
++    /// and the environment stay.
++    pub fn wrap_with<I, S>(&mut self, program: impl AsRef<OsStr>, leading: I) -> &mut Self
++    where
++        I: IntoIterator<Item = S>,
++        S: AsRef<OsStr>,
++    {
++        let inner = std::mem::replace(&mut self.program, program.as_ref().to_os_string());
++        let original = std::mem::take(&mut self.args);
++        self.args = leading
++            .into_iter()
++            .map(|arg| arg.as_ref().to_os_string())
++            .chain(std::iter::once(inner))
++            .chain(original)
++            .collect();
++        self
++    }
++
+     /// If stdin is expected to be opened
+     pub fn will_open_stdin(&self) -> bool {
+         self.open_stdin
+diff --git a/crates/turborepo-task-executor/src/command.rs b/crates/turborepo-task-executor/src/command.rs
+index 44a818f..e7551f9 100644
+--- a/crates/turborepo-task-executor/src/command.rs
++++ b/crates/turborepo-task-executor/src/command.rs
+@@ -115,6 +115,7 @@ impl<'a, E> CommandFactory<'a, E> {
+                     for (key, value) in scheduler.env(task_id) {
+                         cmd.env(key, value);
+                     }
++                    scheduler.wrap_command(task_id, &mut cmd);
+                 }
+                 return Ok(Some(cmd));
+             }
+diff --git a/crates/turborepo-task-executor/src/scheduler.rs b/crates/turborepo-task-executor/src/scheduler.rs
+index d38e93d..205e3a6 100644
+--- a/crates/turborepo-task-executor/src/scheduler.rs
++++ b/crates/turborepo-task-executor/src/scheduler.rs
+@@ -3,6 +3,7 @@
+ 
+ use std::{future::Future, pin::Pin};
+ 
++use turborepo_process::Command;
+ use turborepo_task_id::TaskId;
+ 
+ /// Why a task's gate failed. The task is reported failed without starting.
+@@ -39,6 +40,10 @@ pub trait Scheduler: Send + Sync {
+         Vec::new()
+     }
+ 
++    /// Changes the task's command where it is built, after the environment is
++    /// added, such as to run it under a wrapper.
++    fn wrap_command(&self, _task: &TaskId<'_>, _command: &mut Command) {}
++
+     /// Whether the task may start once its dependencies are done.
+     fn gate(&self, _task: &TaskId<'_>) -> Gate {
+         Gate::Open
