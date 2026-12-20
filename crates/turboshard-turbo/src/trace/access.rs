@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::ignored::join_child;
 use super::paths::{PathClass, RepoPath};
 use super::probe::{AccessKind, FileStamp, Probe};
 use super::resolution::PackageResolution;
@@ -28,6 +29,35 @@ pub(crate) struct AccessLog {
 }
 
 impl AccessLog {
+    /// Returns the log with each listing's ignored names left out.
+    pub(crate) fn without_ignored(&self, ignored: &BTreeSet<String>) -> Self {
+        let listings = self
+            .listings
+            .iter()
+            .map(|(path, names)| {
+                (path.clone(), Self::keep_unignored(&path.0, names, ignored))
+            })
+            .collect();
+        Self {
+            listings,
+            ..self.clone()
+        }
+    }
+
+    /// Keeps the names of the directory `directory` that git does not
+    /// ignore.
+    pub(crate) fn keep_unignored(
+        directory: &str,
+        names: &[String],
+        ignored: &BTreeSet<String>,
+    ) -> Vec<String> {
+        names
+            .iter()
+            .filter(|name| !ignored.contains(&join_child(directory, name)))
+            .cloned()
+            .collect()
+    }
+
     /// Whether a probe of `class` for `kind` would add anything, so that the
     /// recorder skips the file system for what it has already seen.
     pub(crate) fn wants_probe(

@@ -202,3 +202,51 @@ fn a_task_that_ran_twice_is_marked_retried() {
     assert!(once.is_uploadable());
     assert_eq!(twice.hazards, vec![Hazard::TaskRetried]);
 }
+
+/// Makes `dir` a git repository.
+fn init_repository(dir: &Path) {
+    let status = std::process::Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["init", "-q"])
+        .status()
+        .unwrap();
+    assert!(status.success());
+}
+
+#[rstest]
+#[case::an_ignored_directory_appears("coverage/x.json", &[])]
+#[case::an_ignored_file_appears("run.log", &[])]
+#[case::a_visible_name_appears("fresh.txt", &[changed("src")])]
+fn a_listing_counts_only_names_git_does_not_ignore(
+    #[case] created: &str,
+    #[case] wanted: &[Hazard],
+) {
+    let dir = write_repository(&[
+        (".gitignore", "coverage/\n*.log\n"),
+        ("src/a.txt", "one\n"),
+    ]);
+    init_repository(dir.path());
+    let log = see_first(dir.path(), &[], &["src"]);
+    let target = dir.path().join("src").join(created);
+    std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+    std::fs::write(target, "x").unwrap();
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.hazards, wanted);
+}
+
+#[test]
+fn a_stored_listing_leaves_out_ignored_names() {
+    let dir = write_repository(&[
+        (".gitignore", "coverage/\n"),
+        ("src/a.txt", "one\n"),
+        ("src/coverage/x", "x"),
+    ]);
+    init_repository(dir.path());
+    let log = see_first(dir.path(), &[], &["src"]);
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    let listed: Vec<_> = recorded.trace.listed_directories().collect();
+    assert_eq!(listed, vec![("src", vec!["a.txt"])]);
+}

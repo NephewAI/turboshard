@@ -1,13 +1,14 @@
 //! Turns a task's access log into its trace, and finds the hazards that make
 //! the trace unfit to upload.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 use super::access::AccessLog;
 use super::blob::BlobId;
 use super::builder::TraceBuilder;
 use super::format::{Trace, TraceIdentity};
+use super::ignored::{find_ignored, join_child};
 use super::hazard::{Hazard, RecordedTrace};
 use super::paths::RepoPath;
 use super::probe::{FileStamp, Probe};
@@ -34,7 +35,10 @@ impl TraceFinisher {
         identity: TraceIdentity,
     ) -> RecordedTrace {
         let written = self.find_tracked(&log.written);
-        let changed = self.find_changed(log);
+        let current = self.read_current_listings(log);
+        let ignored = self.find_ignored_names(log, &current);
+        let log = &log.without_ignored(&ignored);
+        let changed = self.find_changed(log, &current, &ignored);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let incomplete = (log.unreadable > 0).then_some(Hazard::Incomplete);
         let (trace, unreadable) = self.build_trace(log, identity);
@@ -49,8 +53,47 @@ impl TraceFinisher {
         RecordedTrace { trace, hazards }
     }
 
-    /// Lists the paths of the log that changed since first sight.
-    fn find_changed(&self, log: &AccessLog) -> BTreeSet<String> {
+    /// Lists the names each listed directory holds now, or `None` where the
+    /// directory cannot be read.
+    fn read_current_listings(
+        &self,
+        log: &AccessLog,
+    ) -> BTreeMap<RepoPath, Option<Vec<String>>> {
+        log.listings
+            .keys()
+            .map(|path| {
+                (path.clone(), Probe::list_names(&self.root.join(path)))
+            })
+            .collect()
+    }
+
+    /// Asks git which of the names, listed at first sight or now, it ignores.
+    fn find_ignored_names(
+        &self,
+        log: &AccessLog,
+        current: &BTreeMap<RepoPath, Option<Vec<String>>>,
+    ) -> BTreeSet<String> {
+        let now = current
+            .iter()
+            .filter_map(|(path, names)| Some((path, names.as_ref()?)));
+        let before = log.listings.iter();
+        let candidates = before
+            .chain(now)
+            .flat_map(|(path, names)| {
+                names.iter().map(|name| join_child(&path.0, name))
+            })
+            .collect();
+        find_ignored(&self.root, &candidates)
+    }
+
+    /// Lists the paths of the log that changed since first sight, comparing
+    /// directory names without the ignored ones.
+    fn find_changed(
+        &self,
+        log: &AccessLog,
+        current: &BTreeMap<RepoPath, Option<Vec<String>>>,
+        ignored: &BTreeSet<String>,
+    ) -> BTreeSet<String> {
         let files = log
             .files
             .iter()
@@ -61,8 +104,11 @@ impl TraceFinisher {
             .listings
             .iter()
             .filter(|(path, names)| {
-                Probe::list_names(&self.root.join(path)).as_ref()
-                    != Some(*names)
+                let now = current.get(*path).and_then(Option::as_ref);
+                let now = now.map(|now| {
+                    AccessLog::keep_unignored(&path.0, now, ignored)
+                });
+                now.as_ref() != Some(*names)
             })
             .map(|(path, _)| path.0.clone());
         files.chain(listings).collect()

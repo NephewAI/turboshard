@@ -9,6 +9,7 @@ mod codec;
 mod finish;
 mod format;
 mod hazard;
+mod ignored;
 mod key;
 mod paths;
 mod probe;
