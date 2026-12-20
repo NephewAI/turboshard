@@ -195,6 +195,26 @@ pools { // no capacity means no limit; only a fixed fleet has one
   }
 }
 
+batch { // ready type-aware lint tasks run as one oxlint per shard
+  ["type-aware-lint"] {
+    script = "git ls-files -z --cached --others --exclude-standard "
+      + "':(exclude,attr:unchecked)' '*.ts' '*.tsx' "
+      + "| TSRS_FAST=1 xargs -0 -r -s 1048576 oxlint "
+      + "-c ../../.oxlintrc.json --disable-nested-config "
+      + "--type-aware --type-check --deny-warnings "
+      + "&& node ../../scripts/check-typed-files.ts"
+    run = "git ls-files -z --cached --others --exclude-standard "
+      + "':(exclude,attr:unchecked)' -- {dirs} | grep -zE '[.]tsx?$' "
+      + "| TSRS_FAST=1 xargs -0 -r -s 1048576 oxlint "
+      + "-c .oxlintrc.json --disable-nested-config "
+      + "--type-aware --type-check --deny-warnings --format checkstyle"
+    format = "checkstyle"
+    `fail-on` = "warning" // the lint denies warnings, so its exit fails on them
+    tail = "node ../../scripts/check-typed-files.ts"
+    `max-members` = 40
+  }
+}
+
 profiles { // chosen by the plan action's profile input
   ["default"] { "trx"; "starsling"; "mac"; "kvm" }
   ["runs-on"] { "runs-on"; "mac"; "kvm" }

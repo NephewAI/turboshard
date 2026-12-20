@@ -16,6 +16,7 @@ mod hazard;
 mod head;
 mod hollow;
 mod ignored;
+mod installed;
 mod key;
 mod listing_match;
 mod listings;

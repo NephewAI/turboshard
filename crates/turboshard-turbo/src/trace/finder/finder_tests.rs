@@ -19,7 +19,7 @@ use crate::trace::format::{
 };
 use crate::trace::head::GitHead;
 use crate::trace::key::{TaskBasis, WeakKey};
-use crate::trace::resolution::PackageVersion;
+use crate::trace::resolution::{PackageResolution, PackageVersion};
 
 /// A lockfile where `ui` installs `is-odd` at the given version, and the root
 /// installs `ms` for every package, as it does test tools.

@@ -1,33 +1,23 @@
 //! Finds, for the tasks that missed turbo's cache, the recorded traces that
 //! still hold at the current commit.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
-use turboshard_plan::{
-    CachePolicy, PackageName, TaskKey, TaskList, WorkspaceLayout,
-};
+use turboshard_plan::{CachePolicy, TaskKey, TaskList, WorkspaceLayout};
 
 use super::candidates::TaskCandidates;
 use super::findings::TraceFindings;
 use super::format::Trace;
 use super::head::HeadView;
 use super::ignored::join_child;
+use super::installed::{InstallSource, InstalledByPackage};
 use super::lock::LockClosures;
 use super::manifest::MANIFEST_FILE;
 use super::matching::{MatchContext, TraceMatcher};
 use super::miss::{MissKind, TraceMiss};
-use super::resolution::PackageResolution;
 
 /// The path of the lockfile the traces are matched against.
 const LOCKFILE: &str = "pnpm-lock.yaml";
-
-/// What the lockfile installs for each package, found once per package.
-#[derive(Debug, Default)]
-struct InstalledByPackage(BTreeMap<PackageName, InstalledPackages>);
-
-/// The package versions a lockfile installs, or `None` without a lockfile.
-#[derive(Debug, Clone)]
-struct InstalledPackages(Option<BTreeSet<PackageResolution>>);
 
 /// A candidate trace and whether it holds.
 struct Judged<'t> {
@@ -92,6 +82,15 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             })
     }
 
+    /// Where this finder reads what the lockfile installs.
+    fn install_source(&self) -> InstallSource<'_, Head> {
+        InstallSource {
+            lock: self.lock.as_ref(),
+            head: self.head,
+            layout: self.layout,
+        }
+    }
+
     /// Judges a task that missed the cache: the first candidate that holds
     /// matches it, and otherwise the newest candidate's miss says why not.
     fn judge_missed(
@@ -106,10 +105,11 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             .dirs
             .get(&key.package)
             .map_or_else(String::new, |dir| join_child(dir, MANIFEST_FILE));
-        let installed = installed.find_for(self, &key.package);
+        let installed =
+            installed.find_for(&self.install_source(), &key.package, own);
         let context = MatchContext {
             own_manifest: &own_manifest,
-            installed: installed.0.as_ref(),
+            installed: installed.0.as_deref(),
         };
         let matcher = TraceMatcher::new(self.head);
         let verdicts: Vec<Judged<'_>> = own
@@ -128,35 +128,6 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             .find_map(|judged| judged.verdict.err())
             .map_or(MissKind::NoCandidate, |miss| miss.kind);
         found.with_verdict(key, holding.ok_or(kind))
-    }
-}
-
-impl InstalledByPackage {
-    /// Finds what the lockfile installs for the package, the packages it
-    /// depends on and the repository root, or `None` when there is no lockfile.
-    fn find_for<Head: HeadView>(
-        &mut self,
-        finder: &TraceFinder<'_, Head>,
-        package: &PackageName,
-    ) -> InstalledPackages {
-        self.0
-            .entry(package.clone())
-            .or_insert_with(|| {
-                // The root's installs, such as test tools, reach every package.
-                let dirs: Vec<&str> = finder
-                    .layout
-                    .list_closure_dirs(package)
-                    .into_iter()
-                    .chain([""])
-                    .collect();
-                InstalledPackages(
-                    finder
-                        .lock
-                        .as_ref()
-                        .map(|lock| lock.find_installed(finder.head, &dirs)),
-                )
-            })
-            .clone()
     }
 }
 
