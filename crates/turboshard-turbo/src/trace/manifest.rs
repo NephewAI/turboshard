@@ -24,8 +24,9 @@ const RESOLVING_FIELDS: [&str; 5] = ["name", "main", "module", "types", "type"];
 ///
 /// A hash of the fields of a `package.json` that change what a read of it
 /// means to a task that does not own the package: its `name`, `exports`,
-/// `imports`, `main`, `module`, `types`, `type` and the key set of its
-/// `dependencies`.
+/// `imports`, `main`, `module`, `types` and `type`. Its dependencies are left
+/// out: a new one changes nothing until a source file imports it, and that
+/// file is a read of its own.
 ///
 /// # Examples
 ///
@@ -136,18 +137,9 @@ impl ManifestFingerprint {
             .chain(exports_field.map(|value| ("exports".to_owned(), value)))
             .chain(imports_field.map(|value| ("imports".to_owned(), value)))
             .collect();
-        let dependencies = fields
-            .get("dependencies")
-            .and_then(Value::as_object)
-            .map(|names| {
-                let mut keys: Vec<&String> = names.keys().collect();
-                keys.sort();
-                keys.into_iter().cloned().collect::<Vec<_>>().join("\0")
-            })
-            .unwrap_or_default();
         let kept = Value::Object(kept).to_string();
         Some(Self {
-            rest: hash_parts(&["manifest", &kept, &dependencies]),
+            rest: hash_parts(&["manifest", &kept]),
             exports,
             imports,
         })

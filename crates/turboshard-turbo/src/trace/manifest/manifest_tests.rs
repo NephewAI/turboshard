@@ -45,7 +45,7 @@ fn print(text: &str) -> ManifestFingerprint {
 #[case::a_new_dependency(
     r#"{"dependencies":{"x":"1"}}"#,
     r#"{"dependencies":{"x":"1","y":"1"}}"#,
-    false
+    true
 )]
 fn an_edit_changes_the_fingerprint_only_when_it_touches_what_matters(
     #[case] before: &str,
@@ -63,14 +63,6 @@ fn text_that_is_not_an_object_has_no_fingerprint() {
             assert_eq!(ManifestFingerprint::read_manifest(bytes), None);
         }
     });
-}
-
-#[test]
-fn the_order_of_dependency_names_does_not_matter() {
-    assert_eq!(
-        print(r#"{"dependencies":{"a":"1","b":"1"}}"#),
-        print(r#"{"dependencies":{"b":"2","a":"1"}}"#)
-    );
 }
 
 /// Builds manifest text whose `exports` maps each `./k<n>` to `./t<n>.js`,
