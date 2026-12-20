@@ -159,6 +159,11 @@ pub struct Trace {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub manifests: Vec<ManifestRead>,
+    /// The directories among `listings` whose every entry had a read, listing
+    /// or probe below it when the task ran, so that a new entry is a change.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub whole_listings: Vec<PathIndex>,
 }
 
 #[cfg(test)]

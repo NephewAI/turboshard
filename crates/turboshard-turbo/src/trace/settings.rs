@@ -22,4 +22,7 @@ pub struct TraceSettings {
     pub attempt: RunAttempt,
     /// The shard that records.
     pub shard: ShardName,
+    /// The home directory of the recording environment, whose tool state under
+    /// `.local/share/vitest` is not an input; `None` when there is none.
+    pub home: Option<String>,
 }

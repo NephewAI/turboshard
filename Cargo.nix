@@ -27730,6 +27730,12 @@ rec {
             features = [ "derive" ];
           }
           {
+            name = "serde-saphyr";
+            packageId = "serde-saphyr";
+            usesDefaultFeatures = false;
+            features = [ "deserialize" ];
+          }
+          {
             name = "serde_json";
             packageId = "serde_json";
             features = [ "preserve_order" ];

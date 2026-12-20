@@ -13,6 +13,7 @@ use super::listings::ListingCheck;
 use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
 use super::probe::FileStamp;
+use super::tracked::TrackedPaths;
 
 /// Finishes the traces of the repository at `root`.
 #[derive(Debug, Clone)]
@@ -35,9 +36,10 @@ impl TraceFinisher {
         succeeded: bool,
         identity: TraceIdentity,
     ) -> RecordedTrace {
-        let written = self.find_tracked(&log.written);
+        let tracked = TrackedPaths { root: &self.root };
+        let written = tracked.find_tracked(&log.written);
         let listings = ListingCheck::read_listings(&self.root, log);
-        let log = &listings.drop_ignored(log);
+        let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self
             .find_changed_files(log)
             .into_iter()
@@ -46,8 +48,11 @@ impl TraceFinisher {
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let incomplete = (log.unreadable > 0).then_some(Hazard::Incomplete);
         let (trace, unreadable) = self.build_trace(log, identity);
-        let inputs: BTreeSet<String> =
-            changed.into_iter().chain(unreadable).collect();
+        let inputs: BTreeSet<String> = changed
+            .into_iter()
+            .chain(unreadable)
+            .filter(|path| !listings.is_ignored(path))
+            .collect();
         let hazards = failed
             .into_iter()
             .chain(incomplete)
@@ -73,35 +78,6 @@ impl TraceFinisher {
         std::fs::symlink_metadata(self.root.join(path))
             .map_or(true, |meta| FileStamp::stamp_metadata(&meta) != *stamp)
     }
-
-    /// Lists the written paths that git tracks. When git cannot answer, every
-    /// written path counts, as a hazard is safer than a silent write.
-    fn find_tracked(&self, written: &BTreeSet<String>) -> BTreeSet<String> {
-        if written.is_empty() {
-            return BTreeSet::new();
-        }
-        let listed = std::process::Command::new("git")
-            .arg("-C")
-            .arg(&self.root)
-            .args(["ls-files", "-z", "--"])
-            .args(written)
-            .output()
-            .ok()
-            .filter(|output| output.status.success());
-        listed.map_or_else(
-            || written.clone(),
-            |output| {
-                output
-                    .stdout
-                    .split(|byte| *byte == 0)
-                    .filter(|name| !name.is_empty())
-                    .map(|name| String::from_utf8_lossy(name).into_owned())
-                    .filter(|name| written.contains(name))
-                    .collect()
-            },
-        )
-    }
-
     /// Builds the trace of the log, and lists the files whose content could
     /// not be hashed.
     fn build_trace(
@@ -122,7 +98,12 @@ impl TraceFinisher {
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
         let manifests = ManifestFingerprint::read_files(&self.root, &blobs);
-        let files = ReadFiles { blobs, manifests };
+        let whole_listings = log.find_whole_listings(&self.root);
+        let files = ReadFiles {
+            blobs,
+            manifests,
+            whole_listings,
+        };
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
             TraceBuilder::new(identity).build_trace(log, files),

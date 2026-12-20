@@ -105,6 +105,7 @@ _: {
       "quick-xml"
       "rstest"
       "serde"
+      "serde-saphyr"
       "serde_json"
       "sha2"
       "tempfile"

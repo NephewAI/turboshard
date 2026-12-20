@@ -25,6 +25,8 @@ pub(crate) struct AccessLog {
     pub(crate) written: BTreeSet<String>,
     /// The calls whose path could not be read.
     pub(crate) unreadable: usize,
+    /// When the task started, or `None` when the recorder did not note it.
+    pub(crate) started: Option<std::time::SystemTime>,
 }
 
 impl AccessLog {

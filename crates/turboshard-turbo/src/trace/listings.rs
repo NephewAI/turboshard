@@ -39,25 +39,35 @@ impl ListingCheck {
         let now = current
             .iter()
             .filter_map(|(path, names)| Some((path, names.0.as_ref()?)));
-        let candidates = log
-            .listings
-            .iter()
-            .chain(now)
-            .flat_map(|(path, names)| {
-                names.iter().map(|name| join_child(&path.0, name))
-            })
-            .collect();
+        let names = log.listings.iter().chain(now).flat_map(|(path, names)| {
+            names.iter().map(|name| join_child(&path.0, name))
+        });
+        let paths = log
+            .files
+            .keys()
+            .chain(log.listings.keys())
+            .map(|path| path.0.clone());
+        let candidates =
+            names.chain(paths).filter(|path| !path.is_empty()).collect();
         Self {
             current,
             ignored: IgnoredNames::ask_git(root, &candidates),
         }
     }
 
-    /// Returns the log with each listing's ignored names left out.
+    /// Whether git ignores the repository-relative `path`, which then is
+    /// neither an input nor a hazard.
+    pub(super) fn is_ignored(&self, path: &str) -> bool {
+        self.ignored.is_ignored(path)
+    }
+
+    /// Returns the log without the listings of ignored directories and with
+    /// each other listing's ignored names left out.
     pub(super) fn drop_ignored(&self, log: &AccessLog) -> AccessLog {
         let listings = log
             .listings
             .iter()
+            .filter(|(path, _)| !self.ignored.is_ignored(&path.0))
             .map(|(path, names)| {
                 (path.clone(), self.ignored.keep_unignored(&path.0, names))
             })

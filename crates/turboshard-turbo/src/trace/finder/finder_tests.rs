@@ -161,6 +161,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         }],
         outside: Vec::new(),
         manifests: Vec::new(),
+        whole_listings: Vec::new(),
     }
 }
 

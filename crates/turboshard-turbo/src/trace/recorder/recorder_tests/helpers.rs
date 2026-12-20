@@ -107,6 +107,17 @@ impl TracedRepository {
         tracked: &[&str],
         tasks: &[&str],
     ) -> Option<Self> {
+        Self::open_at_home(files, tracked, tasks, None)
+    }
+
+    /// Opens the repository as `open_tracing` does, for a recording
+    /// environment whose home directory is `home`.
+    pub(super) fn open_at_home(
+        files: &[(&str, &str)],
+        tracked: &[&str],
+        tasks: &[&str],
+        home: Option<&Path>,
+    ) -> Option<Self> {
         let dir = tempfile::tempdir().expect("a temporary directory");
         run_git(dir.path(), &["init", "-q"]);
         for (path, text) in files {
@@ -121,6 +132,7 @@ impl TracedRepository {
             run: RunId(7),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
+            home: home.map(|home| home.to_string_lossy().into_owned()),
         };
         match TraceRecorder::open_recorder(dir.path(), settings) {
             Ok(recorder) => Some(Self { dir, recorder }),

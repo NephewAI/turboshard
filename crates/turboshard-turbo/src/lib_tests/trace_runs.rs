@@ -20,6 +20,7 @@ fn build_settings(tasks: &[&str]) -> TraceSettings {
         run: RunId(9),
         attempt: RunAttempt(1),
         shard: ShardName::from("linux-1"),
+        home: None,
     }
 }
 

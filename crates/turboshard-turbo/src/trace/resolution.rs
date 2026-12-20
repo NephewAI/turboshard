@@ -68,9 +68,24 @@ impl PackageResolution {
         let (id, rest) = rest.split_first()?;
         let (modules, package) = rest.split_first()?;
         (*store == PNPM_STORE && *modules == MODULES_DIRECTORY).then_some(())?;
+        let name = Self::read_package_name(package)?;
+        (Self::read_store_name(id)? == name).then_some(())?;
         Some(Self {
-            name: Self::read_package_name(package)?,
+            name,
             version: Self::read_store_version(id)?,
+        })
+    }
+
+    /// Reads the package name from a store directory, where a scope's `/` is
+    /// written `+`. A package inside another's store directory links to a
+    /// dependency, which has another name.
+    fn read_store_name(id: &str) -> Option<String> {
+        let scoped = id.starts_with('@');
+        let (name, _) = id.strip_prefix('@').unwrap_or(id).split_once('@')?;
+        Some(if scoped {
+            format!("@{}", name.replacen('+', "/", 1))
+        } else {
+            name.to_owned()
         })
     }
 

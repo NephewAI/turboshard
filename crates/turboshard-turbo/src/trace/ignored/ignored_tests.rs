@@ -43,9 +43,11 @@ fn ignored_names_are_found_and_tracked_ones_are_not() {
             .map(str::to_owned)
             .into();
     let found = IgnoredNames::ask_git(dir.path(), &candidates);
-    let wanted: BTreeSet<String> =
-        ["pkg/coverage", "pkg/.turbo"].map(str::to_owned).into();
-    assert_eq!(found, IgnoredNames(wanted));
+    let ignored: Vec<_> = candidates
+        .iter()
+        .filter(|path| found.is_ignored(path))
+        .collect();
+    assert_eq!(ignored, ["pkg/.turbo", "pkg/coverage"]);
 }
 
 #[test]
@@ -71,4 +73,21 @@ fn no_candidates_ask_git_nothing() {
 fn a_child_of_the_root_has_no_leading_slash() {
     assert_eq!(join_child("", "a"), "a");
     assert_eq!(join_child("p", "a"), "p/a");
+}
+
+#[test]
+fn a_directory_that_holds_only_ignored_files_has_nothing_a_checkout_has() {
+    let dir = make_repository(&[
+        (".gitignore", "node_modules\n"),
+        ("old/node_modules/x", "x"),
+        ("kept/a.txt", "a"),
+        ("fresh/b.txt", "b"),
+    ]);
+    run_git(dir.path(), &["add", "kept/a.txt"]);
+    let candidates: BTreeSet<String> =
+        ["old", "kept", "fresh"].map(str::to_owned).into();
+    let found = IgnoredNames::ask_git(dir.path(), &candidates);
+    assert!(found.is_ignored("old"));
+    assert!(!found.is_ignored("kept"));
+    assert!(!found.is_ignored("fresh"));
 }

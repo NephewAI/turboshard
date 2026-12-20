@@ -60,6 +60,14 @@ impl ProcessEnvironment {
         BaseEnv(self.vars.0.clone())
     }
 
+    /// # Home Directory
+    ///
+    /// Returns `HOME`, the user's home directory, or `None` when it is unset.
+    #[must_use]
+    pub fn home_directory(&self) -> Option<String> {
+        self.vars.read_text(KnownVar::HOME)
+    }
+
     /// # Workspace Path
     ///
     /// Returns the checkout directory from `GITHUB_WORKSPACE`, which every

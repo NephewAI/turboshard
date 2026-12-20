@@ -249,3 +249,169 @@ fn a_stored_listing_leaves_out_ignored_names() {
     let listed: Vec<_> = recorded.trace.listed_directories().collect();
     assert_eq!(listed, vec![("src", vec!["a.txt"])]);
 }
+
+#[rstest]
+#[case::an_ignored_file_is_deleted(
+    &["coverage/.tmp/part.json"], &[], "coverage", &[],
+)]
+#[case::an_ignored_directory_is_deleted(
+    &[], &["coverage/.tmp"], "coverage", &[],
+)]
+#[case::a_visible_file_is_deleted(
+    &["fresh/part.json"], &[], "fresh", &[changed("fresh/part.json")],
+)]
+#[case::a_visible_directory_is_deleted(
+    &[], &["fresh/dir"], "fresh", &[changed("fresh/dir")],
+)]
+fn an_ignored_path_that_changes_is_not_a_hazard(
+    #[case] files: &[&str],
+    #[case] listed: &[&str],
+    #[case] removed: &str,
+    #[case] wanted: &[Hazard],
+) {
+    let dir = write_repository(&[
+        (".gitignore", "coverage/\n"),
+        ("coverage/.tmp/part.json", "{}"),
+        ("fresh/part.json", "{}"),
+        ("fresh/dir/x", "x"),
+    ]);
+    init_repository(dir.path());
+    let log = see_first(dir.path(), files, listed);
+    std::fs::remove_dir_all(dir.path().join(removed)).unwrap();
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.hazards, wanted);
+    assert!(
+        recorded
+            .trace
+            .listed_directories()
+            .all(|(d, _)| d != "coverage/.tmp")
+    );
+}
+
+#[rstest]
+#[case::missing_at_first_sight(true, -3600, false, true)]
+#[case::born_after_the_start(false, -3600, false, true)]
+#[case::there_before_the_start(false, 3600, false, false)]
+#[case::created_but_tracked(true, -3600, true, false)]
+fn a_listing_of_a_directory_the_task_made_is_not_an_input(
+    #[case] absent: bool,
+    #[case] start_offset: i64,
+    #[case] tracked: bool,
+    #[case] dropped: bool,
+) {
+    let dir = write_repository(&[("work/seen.txt", "x")]);
+    init_repository(dir.path());
+    if tracked {
+        let status = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir.path())
+            .args(["add", "work/seen.txt"])
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    let mut log = see_first(dir.path(), &[], &["work"]);
+    log.started = Some(shift_now(start_offset));
+    if absent {
+        log.absent.insert("work".to_owned());
+    }
+    add_new_name(dir.path());
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    let listed = recorded.trace.listed_directories().count();
+    assert_eq!(listed == 0, dropped);
+    assert_eq!(recorded.hazards.is_empty(), dropped);
+}
+
+/// Adds a name to `work`.
+fn add_new_name(dir: &Path) {
+    std::fs::write(dir.join("work/new.txt"), "x").unwrap();
+}
+
+#[rstest]
+#[case::made_by_the_task(-3600, false, false)]
+#[case::there_before_the_start(3600, false, true)]
+#[case::made_but_tracked(-3600, true, true)]
+fn an_untracked_file_the_task_made_is_not_an_input(
+    #[case] start_offset: i64,
+    #[case] tracked: bool,
+    #[case] kept: bool,
+) {
+    let dir = write_repository(&[("work/version.txt", "1\n")]);
+    init_repository(dir.path());
+    if tracked {
+        let status = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir.path())
+            .args(["add", "work/version.txt"])
+            .status()
+            .unwrap();
+        assert!(status.success());
+    }
+    let mut log = see_first(dir.path(), &["work/version.txt"], &[]);
+    log.started = Some(shift_now(start_offset));
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.trace.read_files().count() == 1, kept);
+}
+
+#[test]
+fn a_stored_listing_of_the_root_leaves_out_the_git_directory_and_ignored_names()
+{
+    let dir = write_repository(&[
+        (".gitignore", "coverage/\n"),
+        ("a.txt", "one\n"),
+        ("coverage/x", "x"),
+    ]);
+    init_repository(dir.path());
+    let log = see_first(dir.path(), &[], &[""]);
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert!(recorded.hazards.is_empty(), "{:?}", recorded.hazards);
+    let listed: Vec<_> = recorded.trace.listed_directories().collect();
+    assert_eq!(listed, vec![("", vec![".gitignore", "a.txt"])]);
+}
+
+#[test]
+fn a_read_workspace_file_is_fingerprinted_like_a_manifest() {
+    let dir = write_repository(&[("pnpm-workspace.yaml", "packages: [a]\n")]);
+    let log = see_first(dir.path(), &["pnpm-workspace.yaml"], &[]);
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert!(
+        recorded
+            .trace
+            .find_manifest("pnpm-workspace.yaml")
+            .is_some()
+    );
+}
+
+#[rstest]
+#[case::every_subdirectory_read(&["d/a/x", "d/b/y"], true)]
+#[case::one_subdirectory_unread(&["d/a/x"], false)]
+fn a_listing_with_every_subdirectory_read_is_recorded_as_whole(
+    #[case] reads: &[&str],
+    #[case] whole: bool,
+) {
+    let dir = write_repository(&[
+        ("d/a/x", "1"),
+        ("d/b/y", "2"),
+        ("d/migration_lock.toml", "3"),
+    ]);
+    let log = see_first(dir.path(), reads, &["d"]);
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.trace.is_listing_whole("d"), whole);
+}
+
+/// The time `seconds` from now, before it when negative.
+fn shift_now(seconds: i64) -> std::time::SystemTime {
+    let now = std::time::SystemTime::now();
+    let shift = std::time::Duration::from_secs(seconds.unsigned_abs());
+    if seconds < 0 {
+        now.checked_sub(shift).unwrap()
+    } else {
+        now.checked_add(shift).unwrap()
+    }
+}

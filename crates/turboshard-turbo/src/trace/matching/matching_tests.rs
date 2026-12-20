@@ -51,6 +51,7 @@ fn build_trace() -> Trace {
         resolutions: Vec::new(),
         outside: Vec::new(),
         manifests: Vec::new(),
+        whole_listings: Vec::new(),
     }
 }
 
@@ -78,6 +79,14 @@ fn read_everything(files: &Files, head: &MemoryHead) -> Trace {
 fn bare_context() -> MatchContext<'static> {
     MatchContext {
         own_manifest: "app/package.json",
+        installed: None,
+    }
+}
+
+/// A context whose package directory is the listed `src`.
+fn inside_context() -> MatchContext<'static> {
+    MatchContext {
+        own_manifest: "src/package.json",
         installed: None,
     }
 }
@@ -158,7 +167,7 @@ fn a_listing_matches_only_when_the_names_agree() {
             trace.listings.push(DirectoryListing(directory, names));
             let now = build_head(after);
             let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+                TraceMatcher::new(&now).check_trace(&trace, &inside_context());
             assert_eq!(
                 result.is_ok(),
                 before.keys().collect::<Vec<_>>()
@@ -166,7 +175,7 @@ fn a_listing_matches_only_when_the_names_agree() {
             );
             assert!(
                 TraceMatcher::new(&head)
-                    .check_trace(&trace, &bare_context())
+                    .check_trace(&trace, &inside_context())
                     .is_ok()
             );
         });
@@ -193,8 +202,7 @@ fn only_system_and_toolchain_reads_outside_the_repository_pass() {
     check!()
         .with_type::<(String, u8)>()
         .for_each(|(tail, root)| {
-            let prefixes =
-                ["/usr/", "/etc/", "/nix/store/", "/tmp/", "/home/", "/"];
+            let prefixes = ["/usr/", "/etc/", "/nix/store/", "/tmp/", "/home/"];
             let at = usize::from(*root).checked_rem(prefixes.len()).unwrap();
             let prefix = prefixes[at];
             let mut trace = build_trace();
@@ -294,4 +302,229 @@ fn a_tasks_own_manifest_counts_in_full() {
         .check_trace(&trace, &bare_context())
         .unwrap_err();
     assert_eq!(miss.kind, MissKind::FileChanged);
+}
+
+#[rstest::rstest]
+#[case::the_root("/", true)]
+#[case::dev_itself("/dev", true)]
+#[case::an_ancestor_of_the_store("/nix", true)]
+#[case::a_prefix_itself("/usr", true)]
+#[case::below_a_prefix("/usr/lib/x.so", true)]
+#[case::a_lookalike_of_a_prefix("/usrx/lib", false)]
+#[case::a_lookalike_of_an_ancestor("/nixos", false)]
+#[case::a_sibling_of_a_prefix("/home", false)]
+#[case::beside_an_ancestor("/nix/other", false)]
+fn a_read_of_an_ancestor_of_a_system_prefix_passes(
+    #[case] path: &str,
+    #[case] passes: bool,
+) {
+    let mut trace = build_trace();
+    let at = intern(&mut trace, path);
+    trace.outside.push(at);
+    let head = MemoryHead::default();
+    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    assert_eq!(result.is_ok(), passes, "{result:?}");
+}
+
+#[test]
+fn git_s_own_directory_in_a_recorded_listing_is_left_out() {
+    let head = build_head(&Files::from([(1, "x".to_owned())]));
+    let mut trace = build_trace();
+    let directory = intern(&mut trace, "src");
+    let names = [".git", "f1.ts"].map(|name| intern(&mut trace, name));
+    trace
+        .listings
+        .push(DirectoryListing(directory, names.into()));
+    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    assert!(result.is_ok(), "{result:?}");
+}
+
+#[test]
+fn a_listing_above_the_package_ignores_entries_nothing_below_was_read() {
+    check!()
+        .with_type::<(Files, Files)>()
+        .for_each(|(before, after)| {
+            if before.is_empty() || after.is_empty() {
+                return;
+            }
+            let mut trace = build_trace();
+            let directory = intern(&mut trace, "src");
+            let names: Vec<PathIndex> = before
+                .keys()
+                .map(|number| intern(&mut trace, &format!("f{number}.ts")))
+                .collect();
+            trace.listings.push(DirectoryListing(directory, names));
+            let now = build_head(after);
+            let result =
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            assert_eq!(result, Ok(()));
+        });
+}
+
+#[test]
+fn a_listing_above_the_package_still_misses_an_entry_read_below_it() {
+    check!().with_type::<(Files, Files, u8)>().for_each(
+        |(before, after, pick)| {
+            if before.is_empty() || after.is_empty() {
+                return;
+            }
+            let at = usize::from(*pick).checked_rem(before.len()).unwrap();
+            let read = *before.keys().nth(at).unwrap();
+            let mut trace = build_trace();
+            let directory = intern(&mut trace, "src");
+            let names: Vec<PathIndex> = before
+                .keys()
+                .map(|number| intern(&mut trace, &format!("f{number}.ts")))
+                .collect();
+            trace.listings.push(DirectoryListing(directory, names));
+            let below = intern(&mut trace, &format!("src/f{read}.ts/inner"));
+            trace.absent.push(below);
+            let now = build_head(after);
+            let result =
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            let moved = before.contains_key(&read) != after.contains_key(&read);
+            assert_eq!(result.is_err(), moved);
+        },
+    );
+}
+
+#[test]
+fn a_listing_inside_the_package_compares_in_full() {
+    let head = build_head(&Files::from([(1, "a".to_owned())]));
+    let mut trace = build_trace();
+    let directory = intern(&mut trace, "app/src");
+    let name = intern(&mut trace, "gone.ts");
+    trace.listings.push(DirectoryListing(directory, vec![name]));
+    let head = head.with_file("app/src/other.ts", "x");
+    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    assert_eq!(result.unwrap_err().kind, MissKind::ListingChanged);
+}
+
+#[test]
+fn the_lockfile_is_not_an_input() {
+    check!()
+        .with_type::<(String, String)>()
+        .for_each(|(before, after)| {
+            let was = MemoryHead::default().with_file("pnpm-lock.yaml", before);
+            let mut trace = build_trace();
+            let at = intern(&mut trace, "pnpm-lock.yaml");
+            trace
+                .reads
+                .push(FileRead(at, was.find_blob("pnpm-lock.yaml").unwrap()));
+            let now = MemoryHead::default().with_file("pnpm-lock.yaml", after);
+            let result =
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            assert_eq!(result, Ok(()));
+        });
+}
+
+#[rstest::rstest]
+#[case::overrides(
+    "packages:\n  - a\noverrides:\n  x: 1\n",
+    "packages:\n  - a\noverrides:\n  x: 2\n",
+    true
+)]
+#[case::catalog(
+    "packages:\n  - a\ncatalog:\n  x: 1\n",
+    "packages:\n  - a\ncatalog:\n  x: 2\n",
+    true
+)]
+#[case::patched(
+    "patchedDependencies:\n  x: p1\n",
+    "patchedDependencies:\n  x: p2\n",
+    true
+)]
+#[case::packages("packages:\n  - a\n", "packages:\n  - a\n  - b\n", false)]
+#[case::build_allowance(
+    "allowBuilds:\n  x: true\n",
+    "allowBuilds:\n  x: false\n",
+    false
+)]
+#[case::an_unknown_setting(
+    "packages:\n  - a\nfoo: 1\n",
+    "packages:\n  - a\nfoo: 2\n",
+    false
+)]
+fn the_workspace_file_counts_as_changed_only_by_the_settings_that_matter(
+    #[case] before: &str,
+    #[case] after: &str,
+    #[case] holds: bool,
+) {
+    let was = MemoryHead::default().with_file("pnpm-workspace.yaml", before);
+    let mut trace = build_trace();
+    let at = intern(&mut trace, "pnpm-workspace.yaml");
+    trace
+        .reads
+        .push(FileRead(at, was.find_blob("pnpm-workspace.yaml").unwrap()));
+    trace.manifests.push(ManifestRead(
+        at,
+        ManifestFingerprint::read_workspace(before).unwrap(),
+    ));
+    let now = MemoryHead::default().with_file("pnpm-workspace.yaml", after);
+    let result = TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+    assert_eq!(result.is_ok(), holds, "{result:?}");
+}
+
+/// Builds a trace that listed `src` with the entries of `before` and probed a
+/// path below each entry of `before` that `read` keeps.
+fn list_with_reads_below(
+    before: &Files,
+    read: impl Fn(&u8) -> bool,
+    whole: bool,
+) -> Trace {
+    let mut trace = build_trace();
+    let directory = intern(&mut trace, "src");
+    let names: Vec<PathIndex> = before
+        .keys()
+        .map(|number| intern(&mut trace, &format!("f{number}.ts")))
+        .collect();
+    trace.listings.push(DirectoryListing(directory, names));
+    before
+        .keys()
+        .filter(|number| read(number))
+        .for_each(|number| {
+            let below = intern(&mut trace, &format!("src/f{number}.ts/x"));
+            trace.absent.push(below);
+        });
+    if whole {
+        trace.whole_listings.push(directory);
+    }
+    trace
+}
+
+#[test]
+fn a_whole_listing_above_the_package_misses_a_new_entry() {
+    check!()
+        .with_type::<(Files, u8)>()
+        .for_each(|(before, extra)| {
+            if before.is_empty() || before.contains_key(extra) {
+                return;
+            }
+            let trace = list_with_reads_below(before, |_| true, true);
+            let mut after = before.clone();
+            after.insert(*extra, "x".to_owned());
+            let now = build_head(&after);
+            let result =
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            assert_eq!(result.unwrap_err().kind, MissKind::ListingChanged);
+        });
+}
+
+#[test]
+fn a_partly_read_listing_above_the_package_holds_with_a_new_entry() {
+    check!()
+        .with_type::<(Files, u8)>()
+        .for_each(|(before, extra)| {
+            if before.len() < 2 || before.contains_key(extra) {
+                return;
+            }
+            let first = *before.keys().next().unwrap();
+            let trace = list_with_reads_below(before, |n| *n == first, false);
+            let mut after = before.clone();
+            after.insert(*extra, "x".to_owned());
+            let now = build_head(&after);
+            let result =
+                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            assert_eq!(result, Ok(()));
+        });
 }

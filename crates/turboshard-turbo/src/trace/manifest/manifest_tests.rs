@@ -72,3 +72,68 @@ fn the_order_of_dependency_names_does_not_matter() {
         print(r#"{"dependencies":{"b":"2","a":"1"}}"#)
     );
 }
+
+/// Builds manifest text whose `exports` maps each `./k<n>` to `./t<n>.js`,
+/// and each key of `patterns` to a pattern target.
+fn print_exports(
+    keys: &[u8],
+    target: &str,
+    patterns: &[u8],
+) -> ManifestFingerprint {
+    let table: Map<String, Value> = keys
+        .iter()
+        .map(|key| {
+            (
+                format!("./k{key}"),
+                Value::from(format!("./{target}{key}.js")),
+            )
+        })
+        .chain(patterns.iter().map(|key| {
+            (format!("./p{key}/*"), Value::from(format!("./p{key}/*.js")))
+        }))
+        .collect();
+    print(&serde_json::json!({ "name": "a", "exports": table }).to_string())
+}
+
+#[test]
+fn added_non_pattern_exports_leave_the_fingerprint_unaffected() {
+    check!()
+        .with_type::<(Vec<u8>, Vec<u8>)>()
+        .for_each(|(kept, added)| {
+            let mut all = kept.clone();
+            all.extend(added);
+            let before = print_exports(kept, "t", &[]);
+            assert!(before.is_unaffected_by(&print_exports(&all, "t", &[])));
+        });
+}
+
+#[test]
+fn a_removed_changed_or_pattern_export_affects_the_fingerprint() {
+    check!()
+        .with_type::<(Vec<u8>, u8)>()
+        .for_each(|(keys, extra)| {
+            let mut keys = keys.clone();
+            keys.sort_unstable();
+            keys.dedup();
+            let Some((_, rest)) = keys.split_first() else {
+                return;
+            };
+            let before = print_exports(&keys, "t", &[]);
+            assert!(!before.is_unaffected_by(&print_exports(rest, "t", &[])));
+            assert!(!before.is_unaffected_by(&print_exports(&keys, "u", &[])));
+            assert!(!before.is_unaffected_by(&print_exports(
+                &keys,
+                "t",
+                &[*extra]
+            )));
+        });
+}
+
+#[test]
+fn added_non_pattern_imports_leave_the_fingerprint_unaffected() {
+    let before = print(r##"{"imports":{"#a":"./a.js"}}"##);
+    let more = print(r##"{"imports":{"#a":"./a.js","#b":"./b.js"}}"##);
+    let pattern = print(r##"{"imports":{"#a":"./a.js","#b/*":"./b/*.js"}}"##);
+    assert!(before.is_unaffected_by(&more));
+    assert!(!before.is_unaffected_by(&pattern));
+}

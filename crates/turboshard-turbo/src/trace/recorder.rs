@@ -67,11 +67,12 @@ impl TraceRecorder {
         let resolved =
             std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         Ok(Arc::new(Self {
-            settings,
-            classifier: Arc::new(PathClassifier::new(
-                &resolved.to_string_lossy(),
-            )),
+            classifier: Arc::new(
+                PathClassifier::new(&resolved.to_string_lossy())
+                    .with_home(settings.home.as_deref()),
+            ),
             finisher: TraceFinisher::new(resolved),
+            settings,
             state: Mutex::default(),
         }))
     }
@@ -94,6 +95,8 @@ impl TraceRecorder {
             return;
         }
         let log = SharedLog::default();
+        log.lock().unwrap_or_else(PoisonError::into_inner).started =
+            Some(std::time::SystemTime::now());
         let started = watching::start_watching(
             command,
             log.clone(),

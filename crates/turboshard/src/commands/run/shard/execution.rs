@@ -62,6 +62,7 @@ impl ShardRun<'_> {
             run: run.run_id,
             attempt: run.run_attempt,
             shard: self.shard_entry().name.clone(),
+            home: self.environment.home_directory(),
         })
     }
 

@@ -111,6 +111,7 @@ fn a_recorder_cannot_open_in_a_process_out_of_descriptors() {
         run: RunId(7),
         attempt: RunAttempt(1),
         shard: ShardName::from("linux-1"),
+        home: None,
     };
     let used = use_up_descriptors();
     let opened = TraceRecorder::open_recorder(dir.path(), settings);

@@ -2,6 +2,7 @@
 //! `node_modules` resolution, or outside the repository.
 
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
+use super::tool_state::ToolState;
 
 /// The path component that stays in place.
 const CURRENT_DIRECTORY: &str = ".";
@@ -45,6 +46,9 @@ pub(crate) enum PathClass {
 pub(crate) struct PathClassifier {
     /// The components of the repository root.
     root: Vec<String>,
+    /// The components of the directory that holds tool state under the home
+    /// directory, or none when there is no home.
+    tool_state: ToolState,
 }
 
 impl PathClassifier {
@@ -55,17 +59,31 @@ impl PathClassifier {
                 .into_iter()
                 .map(str::to_owned)
                 .collect(),
+            tool_state: ToolState::default(),
         }
+    }
+
+    /// Drops the paths under the tool-state directory of the home directory
+    /// `home`, which is the recording environment's; none drops nothing.
+    pub(crate) fn with_home(mut self, home: Option<&str>) -> Self {
+        self.tool_state = home
+            .map(|home| ToolState::under_home(&normalise_components(home)))
+            .unwrap_or_default();
+        self
     }
 
     /// Sorts the absolute path `absolute`, after resolving its `.`, `..` and
     /// repeated `/` lexically.
     pub(crate) fn classify_path(&self, absolute: &str) -> PathClass {
         let parts = normalise_components(absolute);
-        self.strip_root(&parts).map_or_else(
-            || PathClass::Outside(format!("/{}", parts.join("/"))),
-            classify_inside,
-        )
+        if self.tool_state.contains(&parts) {
+            PathClass::Dropped
+        } else {
+            self.strip_root(&parts).map_or_else(
+                || PathClass::Outside(format!("/{}", parts.join("/"))),
+                classify_inside,
+            )
+        }
     }
 
     /// Returns the components below the root, or `None` when `parts` lies

@@ -14,8 +14,10 @@ mod finish;
 mod format;
 mod hazard;
 mod head;
+mod hollow;
 mod ignored;
 mod key;
+mod listing_match;
 mod listings;
 mod lock;
 mod lock_key;
@@ -29,6 +31,9 @@ mod reads;
 mod recorder;
 mod resolution;
 mod settings;
+mod subpaths;
+mod tool_state;
+mod tracked;
 #[cfg(all(
     target_os = "linux",
     any(target_arch = "x86_64", target_arch = "aarch64")
@@ -40,6 +45,8 @@ mod watching;
 )))]
 #[path = "trace/watching_unsupported.rs"]
 mod watching;
+mod whole_listing;
+mod workspace_file;
 
 pub use blob::BlobId;
 pub use bundle::TraceBundle;

@@ -6,6 +6,12 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
+use super::hollow::HollowDirectories;
+
+/// The name of git's own directory, which a checkout lists but git never
+/// tracks or reports as ignored.
+pub(super) const GIT_DIRECTORY: &str = ".git";
+
 /// Joins the directory `directory` and a name below it, where the repository
 /// root is the empty string.
 pub(super) fn join_child(directory: &str, name: &str) -> String {
@@ -26,15 +32,37 @@ pub(super) struct IgnoredNames(BTreeSet<String>);
 
 impl IgnoredNames {
     /// Asks git, in the repository at `root`, which of `candidates` it
-    /// ignores.
+    /// ignores. A candidate that is gone counts as ignored when a directory
+    /// pattern such as `coverage/` ignores it, as it was a directory.
     pub(super) fn ask_git(root: &Path, candidates: &BTreeSet<String>) -> Self {
+        let asked_for: BTreeSet<String> = candidates
+            .iter()
+            .flat_map(|path| [path.clone(), format!("{path}/")])
+            .collect();
         let asked = (!candidates.is_empty())
             .then(|| GitCheckIgnore::start(root))
             .flatten();
-        Self(asked.map(|check| check.ask(candidates)).unwrap_or_default())
+        let found =
+            asked.map(|check| check.ask(&asked_for)).unwrap_or_default();
+        let gone: Vec<String> = candidates
+            .iter()
+            .filter(|path| found.contains(&format!("{path}/")))
+            .filter(|path| std::fs::symlink_metadata(root.join(path)).is_err())
+            .cloned()
+            .collect();
+        let known: BTreeSet<String> =
+            found.iter().cloned().chain(gone.iter().cloned()).collect();
+        let hollow = HollowDirectories { root }.find_hollow(candidates, &known);
+        Self(known.into_iter().chain(hollow).collect())
     }
 
-    /// Keeps the names of the directory `directory` that git does not ignore.
+    /// Whether git ignores the repository-relative `path`.
+    pub(super) fn is_ignored(&self, path: &str) -> bool {
+        self.0.contains(path)
+    }
+
+    /// Keeps the names of the directory `directory` that git does not ignore,
+    /// leaving out git's own directory.
     pub(super) fn keep_unignored(
         &self,
         directory: &str,
@@ -42,7 +70,10 @@ impl IgnoredNames {
     ) -> Vec<String> {
         names
             .iter()
-            .filter(|name| !self.0.contains(&join_child(directory, name)))
+            .filter(|name| {
+                *name != GIT_DIRECTORY
+                    && !self.is_ignored(&join_child(directory, name))
+            })
             .cloned()
             .collect()
     }

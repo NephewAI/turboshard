@@ -157,3 +157,55 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
         PathClass::Repository(RepoPath("a.ts".to_owned()))
     );
 }
+
+#[rstest::rstest]
+#[case::the_state_file(
+    "/home/me/.local/share/vitest/.vitest-secret-token",
+    true
+)]
+#[case::the_state_directory("/home/me/.local/share/vitest", true)]
+#[case::a_deeper_file("/home/me/.local/share/vitest//a/../b/c", true)]
+#[case::another_tool("/home/me/.local/share/other/x", false)]
+#[case::a_lookalike("/home/me/.local/share/vitest-x/x", false)]
+#[case::the_parent("/home/me/.local/share", false)]
+#[case::another_home("/home/you/.local/share/vitest/x", false)]
+fn only_the_vitest_state_under_home_is_dropped(
+    #[case] path: &str,
+    #[case] dropped: bool,
+) {
+    let classifier = PathClassifier::new(ROOT).with_home(Some("/home/me/"));
+    assert_eq!(
+        classifier.classify_path(path) == PathClass::Dropped,
+        dropped
+    );
+}
+
+#[test]
+fn no_home_drops_nothing() {
+    let classifier = PathClassifier::new(ROOT).with_home(None);
+    assert_eq!(
+        classifier.classify_path("/.local/share/vitest/x"),
+        PathClass::Outside("/.local/share/vitest/x".to_owned())
+    );
+}
+
+#[rstest::rstest]
+#[case::a_dependency_link(
+    "node_modules/.pnpm/magicast@0.5.5/node_modules/@babel/parser/lib/a.js",
+    PathClass::Dropped
+)]
+#[case::the_package_itself(
+    "node_modules/.pnpm/magicast@0.5.5/node_modules/magicast/a.js",
+    PathClass::Resolution(PackageResolution {
+        name: "magicast".to_owned(),
+        version: PackageVersion("0.5.5".to_owned()),
+    })
+)]
+fn a_package_linked_inside_another_store_directory_is_not_that_version(
+    #[case] below_root: &str,
+    #[case] wanted: PathClass,
+) {
+    let found = PathClassifier::new(ROOT)
+        .classify_path(&format!("{ROOT}/{below_root}"));
+    assert_eq!(found, wanted);
+}

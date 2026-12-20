@@ -4,12 +4,13 @@ use std::collections::BTreeSet;
 
 use super::format::Trace;
 use super::head::HeadView;
+use super::listing_match::ListingMatch;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
 use super::resolution::PackageResolution;
 
-/// The path prefixes of the system and the toolchain, whose reads do not stop a
-/// trace from matching.
+/// The path prefixes of the system and the toolchain. A read of one, of a path
+/// below it or of an ancestor of it does not stop a trace from matching.
 const SYSTEM_PREFIXES: [&str; 13] = [
     "/opt/hostedtoolcache/",
     "/run/current-system/",
@@ -25,6 +26,23 @@ const SYSTEM_PREFIXES: [&str; 13] = [
     "/dev/",
     "/nix/store/",
 ];
+
+/// Splits `path` into its non-empty components.
+fn split_components(path: &str) -> Vec<&str> {
+    path.split('/').filter(|part| !part.is_empty()).collect()
+}
+
+/// Whether `path` lies in a system prefix or is an ancestor of one, comparing
+/// whole components.
+fn is_system_path(path: &str) -> bool {
+    let parts = split_components(path);
+    SYSTEM_PREFIXES.iter().any(|prefix| {
+        parts
+            .iter()
+            .zip(split_components(prefix))
+            .all(|(part, wanted)| *part == wanted)
+    })
+}
 
 /// # Match Context
 ///
@@ -70,7 +88,9 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
             .and_then(|()| {
                 ReadCheck { head: self.head }.check_reads(trace, context)
             })
-            .and_then(|()| self.check_listings(trace))
+            .and_then(|()| {
+                ListingMatch { head: self.head }.check_listings(trace, context)
+            })
             .and_then(|()| self.check_absent(trace))
             .and_then(|()| Self::check_installed(trace, context))
     }
@@ -79,28 +99,9 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     fn check_outside(trace: &Trace) -> Result<(), TraceMiss> {
         trace
             .outside_paths()
-            .find(|path| {
-                !SYSTEM_PREFIXES
-                    .iter()
-                    .any(|prefix| path.starts_with(prefix))
-            })
+            .find(|path| !is_system_path(path))
             .map_or(Ok(()), |path| {
                 Err(TraceMiss::about(MissKind::OutsideRead, path))
-            })
-    }
-
-    /// Fails on a listed directory whose names differ.
-    fn check_listings(&self, trace: &Trace) -> Result<(), TraceMiss> {
-        trace
-            .listed_directories()
-            .try_for_each(|(directory, names)| {
-                let recorded: BTreeSet<String> =
-                    names.into_iter().map(str::to_owned).collect();
-                (self.head.list_names(directory).as_ref() == Some(&recorded))
-                    .then_some(())
-                    .ok_or_else(|| {
-                        TraceMiss::about(MissKind::ListingChanged, directory)
-                    })
             })
     }
 

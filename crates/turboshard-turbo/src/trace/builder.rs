@@ -19,6 +19,8 @@ pub(crate) struct ReadFiles {
     pub(crate) blobs: Vec<(RepoPath, BlobId)>,
     /// The manifests and their fingerprints.
     pub(crate) manifests: Vec<(RepoPath, ManifestFingerprint)>,
+    /// The listed directories that were read through, as the finisher found.
+    pub(crate) whole_listings: BTreeSet<String>,
 }
 
 /// The read files of a trace, as entries of its path table.
@@ -78,6 +80,7 @@ impl TraceBuilder {
         log: &AccessLog,
         files: ReadFiles,
     ) -> Trace {
+        let whole_listings = self.intern_all(&files.whole_listings);
         let InternedFiles { reads, manifests } = self.intern_files(files);
         let listings = log
             .listings
@@ -103,6 +106,7 @@ impl TraceBuilder {
             resolutions: log.resolutions.iter().cloned().collect(),
             outside,
             manifests,
+            whole_listings,
         }
     }
 }

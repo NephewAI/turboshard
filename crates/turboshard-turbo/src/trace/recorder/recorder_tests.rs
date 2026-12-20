@@ -170,3 +170,54 @@ fn node_modules_reads_collapse_to_the_package_version() {
     assert!(trace.listed_directories().all(|(path, _)| !inside(path)));
     assert!(trace.read_files().any(|(path, _)| path == "app/index.js"));
 }
+
+#[test]
+fn a_task_that_creates_and_deletes_an_ignored_directory_stays_uploadable() {
+    let files = [
+        (".gitignore", "coverage/\n"),
+        ("src/a.txt", "x\n"),
+        ("pkg/keep.txt", "k\n"),
+    ];
+    let Some(repository) = TracedRepository::open(&files, &["src/a.txt"])
+    else {
+        return;
+    };
+    let run = repository.run_script(
+        "ls pkg > /dev/null; mkdir -p pkg/coverage/.tmp; \
+         ls pkg/coverage/.tmp > /dev/null; \
+         cat pkg/coverage/.tmp/../../keep.txt > /dev/null; \
+         rm -rf pkg/coverage",
+    );
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.recorded.is_uploadable());
+}
+
+#[rstest]
+#[case::under_vitest_state(".local/share/vitest/.vitest-secret-token", true)]
+#[case::beside_vitest_state(".local/share/other/token", false)]
+#[case::elsewhere_in_home(".npmrc", false)]
+fn a_read_under_the_vitest_state_of_home_is_not_an_outside_read(
+    #[case] relative: &str,
+    #[case] dropped: bool,
+) {
+    let home = tempfile::tempdir().unwrap();
+    TracedRepository::write_file(home.path(), relative, "secret\n");
+    let Some(repository) = TracedRepository::open_at_home(
+        &[("src/a.txt", "x\n")],
+        &[],
+        &[],
+        Some(home.path()),
+    ) else {
+        return;
+    };
+    let target = home.path().join(relative);
+    let run = repository
+        .run_script(&format!("cat '{}' > /dev/null", target.display()));
+    let mut outside = run.recorded.trace.outside_paths();
+    let wanted = home.path().join(relative);
+    let canonical = std::fs::canonicalize(&wanted).unwrap();
+    let seen = outside.any(|path| {
+        path == wanted.to_str().unwrap() || path == canonical.to_str().unwrap()
+    });
+    assert_eq!(seen, !dropped);
+}

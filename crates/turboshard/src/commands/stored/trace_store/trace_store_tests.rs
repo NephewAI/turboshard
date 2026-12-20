@@ -51,6 +51,7 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         resolutions: Vec::new(),
         outside: Vec::new(),
         manifests: Vec::new(),
+        whole_listings: Vec::new(),
     }
 }
 
