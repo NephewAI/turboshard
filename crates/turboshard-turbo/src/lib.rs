@@ -32,13 +32,12 @@ pub use shard::{
 };
 pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
 pub use trace::{
-    GitHead, HeadView, LockClosures, MatchContext, MemoryHead, MissKind,
-    TraceMatcher, TraceMiss,
-    BundleKey, ManifestFingerprint, ManifestRead,
-    BlobId, DirectoryListing, FileRead, Hazard, PackageResolution,
-    PackageVersion, PathIndex, RecordedTrace, TaskBasis, Trace, TraceIdentity,
-    TraceJson, TraceRecorder, TraceSettings, TraceUnavailable,
-    TraceVersion, WeakKey,
+    BlobId, BundleKey, DirectoryListing, FileRead, GitHead, Hazard, HeadView,
+    LockClosures, ManifestFingerprint, ManifestRead, MatchContext, MemoryHead,
+    MissKind, PackageResolution, PackageVersion, PathIndex, RecordedTrace,
+    TaskBasis, Trace, TraceBundle, TraceFinder, TraceFindings, TraceIdentity,
+    TraceJson, TraceMatcher, TraceMiss, TraceRecorder, TraceSettings,
+    TraceUnavailable, TraceVersion, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

@@ -68,6 +68,7 @@ fn plan_json_holds_the_plan_and_nothing_of_the_run() {
         "groups",
         "tasks",
         "skipped",
+        "traced",
         "hashes",
         "units",
         "shards",

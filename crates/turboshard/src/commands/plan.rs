@@ -12,6 +12,7 @@ mod report;
 mod request;
 pub(super) mod setups;
 mod tag_sites;
+mod traces;
 
 use std::io::{self, Write};
 

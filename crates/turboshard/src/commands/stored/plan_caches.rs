@@ -5,7 +5,7 @@ use eyre::{WrapErr as _, eyre};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use turboshard_plan::PlanStore;
-use turboshard_turbo::{RemoteCache, RunKey, Trace, TraceKey};
+use turboshard_turbo::{BundleKey, RemoteCache, RunKey, TraceBundle};
 
 use super::actions_cache::ActionsPlanCache;
 use super::choice::AvailableStores;
@@ -39,26 +39,26 @@ impl PlanCache {
         }
     }
 
-    /// Stores a task's trace under its key.
-    pub(crate) async fn put_trace(
+    /// Stores a shard's bundle of traces under its key.
+    pub(crate) async fn put_bundle(
         &self,
-        key: &TraceKey,
-        trace: &Trace,
+        key: &BundleKey,
+        bundle: &TraceBundle,
     ) -> eyre::Result<()> {
         match self {
-            Self::Turbo(cache) => Ok(cache.put_trace(key, trace).await?),
-            Self::Actions(cache) => cache.put_trace(key, trace).await,
+            Self::Turbo(cache) => Ok(cache.put_bundle(key, bundle).await?),
+            Self::Actions(cache) => cache.put_bundle(key, bundle).await,
         }
     }
 
-    /// Reads the trace stored under a key; `None` means the cache holds none.
-    pub(crate) async fn read_trace(
+    /// Reads the bundle stored under a key; `None` means the cache holds none.
+    pub(crate) async fn read_bundle(
         &self,
-        key: &TraceKey,
-    ) -> eyre::Result<Option<Trace>> {
+        key: &BundleKey,
+    ) -> eyre::Result<Option<TraceBundle>> {
         match self {
-            Self::Turbo(cache) => Ok(cache.read_trace(key).await?),
-            Self::Actions(cache) => cache.read_trace(key).await,
+            Self::Turbo(cache) => Ok(cache.read_bundle(key).await?),
+            Self::Actions(cache) => cache.read_bundle(key).await,
         }
     }
 

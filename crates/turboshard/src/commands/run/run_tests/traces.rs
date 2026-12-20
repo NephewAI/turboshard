@@ -9,7 +9,7 @@ use crate::lib_tests::helpers::CaptureBuffer;
 use crate::logging::LoggingSetup;
 
 /// The trace entries the mock cache reserves are named with this prefix.
-const TRACE_ENTRY: &str = "turboshard-trace-";
+const TRACE_ENTRY: &str = "turboshard-traces-";
 
 #[test]
 fn a_shard_whose_trace_store_cannot_open_still_passes() {

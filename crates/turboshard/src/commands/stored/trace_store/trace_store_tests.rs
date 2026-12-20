@@ -2,10 +2,10 @@
 
 use rstest::rstest;
 use secrecy::SecretString;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
+use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
 use turboshard_turbo::{
     Hazard, RecordedTrace, RemoteCache, TaskBasis, Trace, TraceIdentity,
-    TraceJson, TraceVersion, TurboSettings, WeakKey,
+    TraceVersion, TurboSettings, WeakKey,
 };
 
 use super::*;
@@ -31,8 +31,7 @@ fn open_store(mock: MockGithub) -> TraceStore {
 /// Builds a trace of `app#check` that the run `run` recorded.
 fn build_trace(run: u64, keyed: bool) -> Trace {
     let basis = TaskBasis {
-        command: "vitest".to_owned(),
-        definition: "{}".to_owned(),
+        definition: ShortHash::from("abcd1234"),
     };
     Trace {
         version: TraceVersion::One,
@@ -51,7 +50,16 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         executables: Vec::new(),
         resolutions: Vec::new(),
         outside: Vec::new(),
+        manifests: Vec::new(),
     }
+}
+
+/// The run and attempt the scenarios store as.
+const AT: (RunId, RunAttempt) = (RunId(7), RunAttempt(1));
+
+/// The shard the scenarios store as.
+fn name_shard() -> ShardName {
+    ShardName::from("linux 1/2")
 }
 
 #[rstest]
@@ -71,12 +79,12 @@ async fn only_a_trace_without_hazards_and_with_a_key_is_stored(
     };
     let mock = MockGithub::open_case();
     let mocks = mock
-        .serve_actions_cache_store_named("turboshard-trace-", "\"identity\"");
+        .serve_actions_cache_store_named("turboshard-traces-", "\"identity\"");
     let recorded = RecordedTrace {
         trace: build_trace(7, keyed),
         hazards: hazards.to_vec(),
     };
-    let tally = open_store(mock).upload_traces(&[recorded]).await;
+    let tally = open_store(mock).upload_traces(AT, &name_shard(), &[recorded]).await;
     assert_eq!(tally, wanted);
     assert_eq!(mocks.commit.calls(), wanted.stored);
 }
@@ -85,12 +93,12 @@ async fn only_a_trace_without_hazards_and_with_a_key_is_stored(
 async fn a_cache_that_refuses_a_trace_counts_it_failed() {
     let mock = MockGithub::open_case();
     let mocks =
-        mock.serve_actions_cache_store_named("turboshard-trace-", "never sent");
+        mock.serve_actions_cache_store_named("turboshard-traces-", "never sent");
     let recorded = RecordedTrace {
         trace: build_trace(7, true),
         hazards: Vec::new(),
     };
-    let tally = open_store(mock).upload_traces(&[recorded]).await;
+    let tally = open_store(mock).upload_traces(AT, &name_shard(), &[recorded]).await;
     assert_eq!(
         tally,
         UploadTally {
@@ -102,50 +110,8 @@ async fn a_cache_that_refuses_a_trace_counts_it_failed() {
     assert_eq!(mocks.commit.calls(), 0);
 }
 
-#[rstest]
-#[case::the_five_newest_of_eight(8, 5)]
-#[case::fewer_than_five(3, 3)]
-#[case::none(0, 0)]
 #[tokio::test(flavor = "multi_thread")]
-async fn at_most_five_candidates_are_read_newest_first(
-    #[case] recent: u64,
-    #[case] wanted: usize,
-) {
-    let mock = MockGithub::open_case();
-    let trace = build_trace(7, true);
-    let lookups = mock.serve_actions_cache_hit(
-        TraceJson::encode_trace(&trace).unwrap().as_text(),
-    );
-    let runs: Vec<_> = (0..recent)
-        .map(|n| (RunId(100_u64.saturating_sub(n)), RunAttempt(1)))
-        .collect();
-    let weak = trace.identity.weak_key.clone().unwrap();
-    let found = open_store(mock)
-        .read_candidates(&trace.identity.task, &weak, &runs)
-        .await
-        .unwrap();
-    assert_eq!(found.len(), wanted);
-    assert!(found.iter().all(|candidate| candidate == &trace));
-    assert_eq!(lookups.calls(), wanted);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn runs_that_stored_nothing_are_skipped() {
-    let mock = MockGithub::open_case();
-    let lookups = mock.serve_actions_cache_miss();
-    let trace = build_trace(7, true);
-    let weak = trace.identity.weak_key.clone().unwrap();
-    let runs = [(RunId(9), RunAttempt(1)), (RunId(8), RunAttempt(1))];
-    let found = open_store(mock)
-        .read_candidates(&trace.identity.task, &weak, &runs)
-        .await
-        .unwrap();
-    assert!(found.is_empty());
-    assert_eq!(lookups.calls(), 2);
-}
-
-#[tokio::test(flavor = "multi_thread")]
-async fn a_trace_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
+async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
 {
     let staging = tempfile::tempdir().unwrap();
     let settings: TurboSettings = MockGithub::open_case()
@@ -162,15 +128,75 @@ async fn a_trace_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
         trace: trace.clone(),
         hazards: Vec::new(),
     };
-    let first = store.upload_traces(std::slice::from_ref(&recorded)).await;
+    let first = store
+        .upload_traces(AT, &name_shard(), std::slice::from_ref(&recorded))
+        .await;
     assert_eq!(first.stored, 1);
-    let weak = trace.identity.weak_key.clone().unwrap();
-    let runs = [(RunId(7), RunAttempt(1)), (RunId(6), RunAttempt(1))];
-    let found = store
-        .read_candidates(&trace.identity.task, &weak, &runs)
+    let runs = [
+        RecentShards {
+            run: RunId(7),
+            attempt: RunAttempt(1),
+            shards: vec![name_shard()],
+        },
+        RecentShards {
+            run: RunId(6),
+            attempt: RunAttempt(1),
+            shards: vec![name_shard()],
+        },
+    ];
+    let found = store.read_recent_traces(&runs).await;
+    assert_eq!(found, vec![trace]);
+    let late = store.upload_traces(AT, &name_shard(), &[recorded]).await;
+    assert_eq!((late.stored, late.failed), (0, 1));
+}
+
+#[rstest]
+#[case::two_shards_and_the_carried_bundle(2, 3)]
+#[case::no_shards_still_ask_for_the_carried_bundle(0, 1)]
+#[tokio::test(flavor = "multi_thread")]
+async fn a_run_is_read_with_one_request_per_shard_and_one_for_the_carried_bundle(
+    #[case] shards: usize,
+    #[case] requests: usize,
+) {
+    let mock = MockGithub::open_case();
+    let bundle = TraceBundle {
+        traces: vec![build_trace(7, true)],
+    };
+    let lookups = mock.serve_actions_cache_hit(&bundle.encode_bundle().unwrap());
+    let runs = [RecentShards {
+        run: RunId(7),
+        attempt: RunAttempt(1),
+        shards: (0..shards)
+            .map(|n| ShardName::from(format!("s{n}")))
+            .collect(),
+    }];
+    let found = open_store(mock).read_recent_traces(&runs).await;
+    assert_eq!(found.len(), requests);
+    assert_eq!(lookups.calls(), requests);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn runs_that_stored_nothing_are_skipped() {
+    let mock = MockGithub::open_case();
+    let lookups = mock.serve_actions_cache_miss();
+    let runs = [RecentShards {
+        run: RunId(9),
+        attempt: RunAttempt(1),
+        shards: vec![name_shard()],
+    }];
+    let found = open_store(mock).read_recent_traces(&runs).await;
+    assert!(found.is_empty());
+    assert_eq!(lookups.calls(), 2);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn carried_traces_are_stored_for_the_next_run() {
+    let mock = MockGithub::open_case();
+    let mocks = mock
+        .serve_actions_cache_store_named("turboshard-traces-", "\"identity\"");
+    open_store(mock)
+        .carry_traces(AT, vec![build_trace(5, true)])
         .await
         .unwrap();
-    assert_eq!(found, vec![trace]);
-    let late = store.upload_traces(&[recorded]).await;
-    assert_eq!((late.stored, late.failed), (0, 1));
+    assert_eq!(mocks.commit.calls(), 1);
 }

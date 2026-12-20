@@ -34,6 +34,8 @@ struct PlanSummary<'a> {
     hits: u32,
     /// The number of tasks that `defer-to` left for the other run.
     later: u32,
+    /// The number of tasks left out because a recorded trace matched.
+    traced: u32,
     /// The warnings the plan raised.
     notes: &'a [PlanNote],
 }
@@ -68,6 +70,7 @@ impl PlanReport<'_> {
             tasks: plan.tasks.len(),
             hits: plan.skipped.cache_hits.0,
             later: plan.skipped.deferred.0,
+            traced: plan.skipped.traced.0,
             notes: &plan.notes,
         }
         .to_string()

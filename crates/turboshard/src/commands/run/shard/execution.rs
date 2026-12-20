@@ -75,7 +75,12 @@ impl ShardRun<'_> {
         let store = self.inputs.shard.0.plan.store;
         let staging = self.workspace.temp.clone();
         self.environment
-            .store_traces(store, staging, &outcome.traces)
+            .store_traces(
+                store,
+                staging,
+                &self.shard_entry().name,
+                &outcome.traces,
+            )
             .await;
     }
 

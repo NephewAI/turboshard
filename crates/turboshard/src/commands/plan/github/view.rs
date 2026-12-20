@@ -17,7 +17,9 @@ use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
-use turboshard_turbo::{CacheLookup, LoadOptions, LoadedGraph, TaskGraph};
+use turboshard_turbo::{CacheLookup, LoadOptions, LoadedGraph, TaskGraph, Trace};
+use turboshard_plan::TraceSkip;
+use crate::commands::stored::TraceStore;
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
 pub(in crate::commands::plan) struct PlanLookups<'a> {
@@ -29,6 +31,8 @@ pub(in crate::commands::plan) struct PlanLookups<'a> {
     /// The plan hooks, which name the run to defer to and may provide a
     /// fleet's token.
     hooks: &'a PlanHooks,
+    /// Whether and how the plan uses recorded traces.
+    traces: TraceSkip,
 }
 
 impl<'a> PlanLookups<'a> {
@@ -37,11 +41,13 @@ impl<'a> PlanLookups<'a> {
         event: &'a EventFile,
         probes: &'a [FleetProbe<'a>],
         hooks: &'a PlanHooks,
+        traces: TraceSkip,
     ) -> Self {
         Self {
             event,
             probes,
             hooks,
+            traces,
         }
     }
 }
@@ -58,6 +64,9 @@ pub(in crate::commands::plan) struct GitHubView {
     /// What the remote cache answered for the graph's task hashes and for the
     /// recent plan's.
     pub(in crate::commands::plan) answers: BTreeMap<TaskHash, CacheLookup>,
+    /// The traces of the newest recent runs, newest first; empty when the plan
+    /// reads none.
+    pub(in crate::commands::plan) candidates: Vec<Trace>,
 }
 
 /// Hashes the graph while the recent plan, the fleets and the plan to defer to
@@ -70,12 +79,20 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
 ) -> Result<(LoadedGraph, GitHubView), TurboError> {
     let hub = connect_hub(environment, lookups);
     let caches = open_lookup(environment, workspace);
+    let store = lookups
+        .traces
+        .is_reading()
+        .then(|| caches.plans.clone())
+        .flatten()
+        .map(|cache| {
+            TraceStore::new(cache, environment.guaranteed.repository.clone())
+        });
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
-    let (hashed, (recent, recent_answers), fleets, deferred, ()) = tokio::join!(
+    let (hashed, looked, fleets, deferred, ()) = tokio::join!(
         ask_cache_once_hashed(hashing),
-        find_recent_and_ask_cache(hub.as_ref(), &caches),
+        find_recent_and_ask_cache(hub.as_ref(), &caches, store.as_ref()),
         count_free_runners(
             environment,
             lookups.probes,
@@ -89,10 +106,11 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     Ok((
         graph,
         GitHubView {
-            recent,
+            recent: looked.recent,
             fleets,
             deferred,
-            answers: answers.into_iter().chain(recent_answers).collect(),
+            answers: answers.into_iter().chain(looked.answers).collect(),
+            candidates: looked.candidates,
         },
     ))
 }

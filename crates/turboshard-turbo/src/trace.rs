@@ -11,6 +11,7 @@ mod finish;
 mod format;
 mod hazard;
 mod ignored;
+mod finder;
 mod head;
 mod key;
 mod lock;
@@ -42,6 +43,7 @@ pub use format::{
     TraceVersion,
 };
 pub use hazard::{Hazard, RecordedTrace};
+pub use finder::{TraceFinder, TraceFindings};
 pub use head::{GitHead, HeadView, MemoryHead};
 pub use lock::LockClosures;
 pub use matching::{MatchContext, MissKind, TraceMatcher, TraceMiss};

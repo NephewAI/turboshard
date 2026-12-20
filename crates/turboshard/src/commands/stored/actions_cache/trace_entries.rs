@@ -1,40 +1,37 @@
-//! The task traces stored as entries of the GitHub Actions cache.
+//! The trace bundles stored as entries of the GitHub Actions cache.
 
 use eyre::WrapErr as _;
-use turboshard_turbo::{Trace, TraceJson, TraceKey};
+use turboshard_turbo::{BundleKey, TraceBundle};
 
 use super::ActionsPlanCache;
 
 impl ActionsPlanCache {
-    /// Names the cache entry of a task's trace.
-    fn name_trace_entry(key: &TraceKey) -> String {
-        format!("turboshard-trace-{}", key.derive_trace_hash())
+    /// Names the cache entry of a shard's bundle of traces.
+    fn name_bundle_entry(key: &BundleKey) -> String {
+        format!("turboshard-traces-{}", key.derive_bundle_hash())
     }
 
-    /// Stores a task's trace under its key's entry.
-    pub(crate) async fn put_trace(
+    /// Stores a shard's bundle under its key's entry.
+    pub(crate) async fn put_bundle(
         &self,
-        key: &TraceKey,
-        trace: &Trace,
+        key: &BundleKey,
+        bundle: &TraceBundle,
     ) -> eyre::Result<()> {
-        let text = TraceJson::encode_trace(trace)?;
-        self.write_entry(
-            &Self::name_trace_entry(key),
-            text.as_text().as_bytes().to_vec(),
-        )
-        .await
-        .wrap_err("the cache service refused the trace")
+        let text = bundle.encode_bundle()?;
+        self.write_entry(&Self::name_bundle_entry(key), text.into_bytes())
+            .await
+            .wrap_err("the cache service refused the trace bundle")
     }
 
-    /// Reads the trace stored under a key; `None` means the cache holds none.
-    pub(crate) async fn read_trace(
+    /// Reads the bundle stored under a key; `None` means the cache holds none.
+    pub(crate) async fn read_bundle(
         &self,
-        key: &TraceKey,
-    ) -> eyre::Result<Option<Trace>> {
-        let read = self.read_entry(&Self::name_trace_entry(key)).await?;
+        key: &BundleKey,
+    ) -> eyre::Result<Option<TraceBundle>> {
+        let read = self.read_entry(&Self::name_bundle_entry(key)).await?;
         let text = read.map(String::from_utf8).transpose()?;
         Ok(text
-            .map(|text| TraceJson::from(text).decode_trace())
+            .map(|text| TraceBundle::decode_bundle(&text))
             .transpose()?)
     }
 }

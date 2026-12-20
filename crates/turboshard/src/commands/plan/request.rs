@@ -1,7 +1,7 @@
 //! The function that assembles the planner's request from the config, the
 //! inputs and the observations.
 
-use turboshard_plan::{PlanError, PlanRequest};
+use turboshard_plan::{PlanError, PlanRequest, TraceMatches};
 
 use super::observations::PlanObservations;
 use crate::commands::PlanInputs;
@@ -17,6 +17,7 @@ pub(super) fn build_request(
     workflow: &Workflow,
     graph: &LoadedGraph,
     observed: PlanObservations,
+    traces: TraceMatches,
 ) -> Result<PlanRequest, PlanError> {
     let run = turboshard_plan::RunContext::from(workflow);
     Ok(PlanRequest {
@@ -44,6 +45,7 @@ pub(super) fn build_request(
         defer_to: observed.defer_to,
         explain: inputs.explain.0.clone(),
         sparse: selected.sparse.cloned(),
+        traces,
         workspace: graph.packages.clone(),
     })
 }

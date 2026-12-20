@@ -51,6 +51,19 @@ impl WorkspaceLayout {
         seen
     }
 
+    /// # Closure Directories
+    ///
+    /// Lists the directories of `package` and of every workspace package it
+    /// depends on, directly or not; a package without a directory is left out.
+    #[must_use]
+    pub fn list_closure_dirs(&self, package: &PackageName) -> Vec<&str> {
+        let closure = self.list_package_closure(std::iter::once(package));
+        closure
+            .into_iter()
+            .filter_map(|name| self.dirs.get(name).map(String::as_str))
+            .collect()
+    }
+
     /// Counts the packages that have a directory other than the root.
     pub(super) fn count_placed(&self) -> usize {
         self.dirs.values().filter(|dir| !dir.is_empty()).count()

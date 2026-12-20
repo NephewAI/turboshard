@@ -13,12 +13,14 @@ use super::phase_timer::PhaseTimer;
 use super::report::PlanReport;
 use super::request::build_request;
 use super::tag_sites::TagSites;
+use super::traces::TraceOutcome;
+use crate::commands::stored::{PlanCache, TraceStore};
 use crate::commands::{CheckoutWorkspace, PlanInputs};
 use crate::environment::ProcessEnvironment;
 use turboshard_config::{LoadedConfig, SelectedProfile};
-use turboshard_plan::PlanLocation;
+use turboshard_plan::{PlanLocation, TraceSkip};
 use turboshard_setups::protocol::RunnerProtocol;
-use turboshard_turbo::{LoadOptions, LoadedGraph};
+use turboshard_turbo::{LoadOptions, LoadedGraph, Trace};
 
 /// Where a plan writes: the runner's protocol and the log.
 pub(super) struct PlanOutput<'a, L, F, Log> {
@@ -34,6 +36,8 @@ struct Observed {
     graph: LoadedGraph,
     /// The cache, GitHub and fleet facts about the graph.
     observed: PlanObservations,
+    /// What the recorded traces say about the missed tasks.
+    traces: TraceOutcome,
 }
 
 /// A plan with its hooks running.
@@ -52,6 +56,8 @@ pub(super) struct PlanRun<'a> {
     selected: SelectedProfile<'a>,
     /// The hooks, which are already running.
     hooks: &'a PlanHooks,
+    /// What the plan does with recorded traces.
+    skip: TraceSkip,
 }
 
 impl<'a> PlanRun<'a> {
@@ -76,6 +82,7 @@ impl<'a> PlanRun<'a> {
             selected: pick_profile(inputs, loaded, environment)?,
             event,
             hooks,
+            skip: loaded.config.traces.skip,
         })
     }
 
@@ -100,16 +107,53 @@ impl<'a> PlanRun<'a> {
     /// cache about the hashes.
     async fn observe(&self) -> eyre::Result<Observed> {
         let lookups =
-            PlanLookups::new(&self.event, &self.selected.probes, self.hooks);
+            PlanLookups::new(
+                &self.event,
+                &self.selected.probes,
+                self.hooks,
+                self.skip,
+            );
         let looking = hash_and_look_up(
             self.environment,
             self.workspace,
             &self.options,
             &lookups,
         );
-        let (graph, github) = Box::pin(looking).await?;
+        let (graph, mut github) = Box::pin(looking).await?;
+        let candidates = std::mem::take(&mut github.candidates);
         let observed = github.into_observations(&graph.graph);
-        Ok(Observed { graph, observed })
+        let traces = PhaseTimer::time_work("matched the traces", || {
+            TraceOutcome::find_matches(
+                self.skip,
+                &self.workspace.root,
+                &graph,
+                &observed.cache,
+                &candidates,
+            )
+        });
+        Ok(Observed {
+            graph,
+            observed,
+            traces,
+        })
+    }
+
+    /// Stores the traces the plan carries into this run, best effort.
+    async fn carry_traces(&self, cache: &PlanCache, traces: &[Trace]) {
+        if traces.is_empty() {
+            return;
+        }
+        let guaranteed = &self.environment.guaranteed;
+        let store =
+            TraceStore::new(cache.clone(), guaranteed.repository.clone());
+        let at = (guaranteed.run_id, guaranteed.run_attempt);
+        store
+            .carry_traces(at, traces.to_vec())
+            .await
+            .inspect_err(|error| {
+                tracing::warn!("couldn't carry the traces forward: {error:#}");
+            })
+            .ok();
     }
 
     /// Plans the shards, writes the report, the outputs and the hooks'
@@ -120,13 +164,18 @@ impl<'a> PlanRun<'a> {
         answer: &Arc<HookAnswer>,
         out: &mut PlanOutput<'_, L, F, Log>,
     ) -> eyre::Result<()> {
-        let Observed { graph, observed } = done;
+        let Observed {
+            graph,
+            observed,
+            traces,
+        } = done;
         let request = build_request(
             self.inputs,
             &self.selected,
             &self.environment.run,
             &graph,
             observed,
+            traces.to_matches(),
         )?;
         let sites = TagSites::new(&self.workspace.root, &graph.packages.dirs);
         let plan = PhaseTimer::time_work("planned the shards", || {
@@ -140,6 +189,8 @@ impl<'a> PlanRun<'a> {
         };
         let key = self.environment.build_run_key_at(&at);
         store_plan_in_cache(&cache, store, &key, &plan).await?;
+        traces.log_summary(&plan);
+        self.carry_traces(&cache, &traces.list_carried(&plan)).await;
         PlanReport {
             plan: &plan,
             defer_to: answer.defer_to,

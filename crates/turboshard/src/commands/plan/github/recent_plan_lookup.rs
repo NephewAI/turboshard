@@ -19,14 +19,14 @@ pub(in crate::commands::plan) struct FoundRecentPlan {
 }
 
 impl WorkflowHub {
-    /// Finds the best recent run whose plan the cache holds, and logs a
-    /// warning when none is found.
-    pub(in crate::commands::plan) async fn recent_plan(
+    /// Finds the recent runs whose plans the cache holds, best first, and logs
+    /// a warning when there are none.
+    pub(in crate::commands::plan) async fn recent_plans(
         &self,
         plans: &PlanCache,
-    ) -> Option<FoundRecentPlan> {
-        let found = self.first_plan(plans).await;
-        if found.is_none() {
+    ) -> Vec<FoundRecentPlan> {
+        let found = self.stored_plans(plans).await;
+        if found.is_empty() {
             tracing::warn!(
                 "no recent plan found; tasks weigh by fallbacks until stored"
             );
@@ -35,14 +35,14 @@ impl WorkflowHub {
     }
 
     /// Reads the plans of the recent runs at the same time and returns the
-    /// first stored one in tier order, newest first within a tier.
-    async fn first_plan(&self, plans: &PlanCache) -> Option<FoundRecentPlan> {
+    /// stored ones in tier order, newest first within a tier.
+    async fn stored_plans(&self, plans: &PlanCache) -> Vec<FoundRecentPlan> {
         let runs = self.client.recent_runs(&self.recent_scope()).await;
         let runs = runs
             .inspect_err(|error| {
                 tracing::warn!(%error, "couldn't list recent runs");
             })
-            .ok()?;
+            .unwrap_or_default();
         let reads =
             runs.into_iter().map(|RecentRun { tier, run }| async move {
                 let read =
@@ -58,7 +58,7 @@ impl WorkflowHub {
                     plan,
                 })
             });
-        join_all(reads).await.into_iter().flatten().next()
+        join_all(reads).await.into_iter().flatten().collect()
     }
 
     /// Reads the plan of the given run's current attempt, or logs a warning and

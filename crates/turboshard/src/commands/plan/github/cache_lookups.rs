@@ -5,12 +5,12 @@ use std::collections::BTreeMap;
 use std::future::Future;
 
 use turboshard_plan::TaskHash;
-use turboshard_turbo::{CacheLookup, LoadedGraph, RemoteCache, TurboError};
+use turboshard_turbo::{CacheLookup, LoadedGraph, RemoteCache, Trace, TurboError};
 
 use super::{FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::phase_timer::PhaseTimer;
-use crate::commands::stored::PlanCache;
+use crate::commands::stored::{PlanCache, RecentShards, TraceStore};
 use crate::environment::ProcessEnvironment;
 
 /// The caches that the lookups ask.
@@ -61,24 +61,57 @@ pub(super) async fn ask_cache_once_hashed(
     Ok((graph, answers))
 }
 
-/// Finds the recent plan when both a GitHub hub and a cache are available.
+/// Finds the recent plans when both a GitHub hub and a cache are available.
 async fn find_recent(
     hub: Option<&WorkflowHub>,
     plans: Option<&PlanCache>,
-) -> Option<FoundRecentPlan> {
+) -> Vec<FoundRecentPlan> {
     let Some((hub, plans)) = hub.zip(plans) else {
         tracing::warn!("no recent plan: GitHub or the plan cache is missing");
-        return None;
+        return Vec::new();
     };
-    let looking = Box::pin(hub.recent_plan(plans));
+    let looking = Box::pin(hub.recent_plans(plans));
     PhaseTimer::time_future_noting(
-        "looked for the recent plan",
+        "looked for the recent plans",
         looking,
         |found| {
             found
-                .as_ref()
+                .first()
                 .map(|found| format!("{} {}", found.tier, found.run.run.0))
         },
+    )
+    .await
+}
+
+/// How many of the newest recent runs the plan reads trace bundles from.
+const TRACE_RUNS: usize = 3;
+
+/// Reads the traces of the newest recent runs, or none when the plan is not
+/// asked to read traces.
+async fn read_recent_traces(
+    store: Option<&TraceStore>,
+    recent: &[FoundRecentPlan],
+) -> Vec<Trace> {
+    let Some(store) = store else {
+        return Vec::new();
+    };
+    let runs: Vec<RecentShards> = recent
+        .iter()
+        .take(TRACE_RUNS)
+        .map(|found| RecentShards {
+            run: found.run.run,
+            attempt: found.run.attempt,
+            shards: found
+                .plan
+                .shards
+                .iter()
+                .map(|entry| entry.name.clone())
+                .collect(),
+        })
+        .collect();
+    PhaseTimer::time_future(
+        "read the recent traces",
+        store.read_recent_traces(&runs),
     )
     .await
 }
@@ -88,15 +121,35 @@ async fn find_recent(
 pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
     caches: &OpenCaches,
-) -> (Option<FoundRecentPlan>, BTreeMap<TaskHash, CacheLookup>) {
-    let recent = find_recent(hub, caches.plans.as_ref()).await;
+    traces: Option<&TraceStore>,
+) -> RecentLookup {
+    let all = find_recent(hub, caches.plans.as_ref()).await;
+    let recent = all.first().cloned();
     let hashes: Vec<TaskHash> = recent
         .iter()
         .flat_map(|found| found.plan.hashes.values().cloned())
         .collect();
-    let answers = match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
-        Some(cache) => cache.lookup_hashes(&hashes).await,
-        None => BTreeMap::new(),
+    let reading = read_recent_traces(traces, &all);
+    let asking = async {
+        match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
+            Some(cache) => cache.lookup_hashes(&hashes).await,
+            None => BTreeMap::new(),
+        }
     };
-    (recent, answers)
+    let (answers, candidates) = tokio::join!(asking, reading);
+    RecentLookup {
+        recent,
+        answers,
+        candidates,
+    }
+}
+
+/// What the lookup of the recent runs found.
+pub(super) struct RecentLookup {
+    /// The best recent run's plan.
+    pub(super) recent: Option<FoundRecentPlan>,
+    /// What the remote cache answered for the recent plan's hashes.
+    pub(super) answers: BTreeMap<TaskHash, CacheLookup>,
+    /// The traces of the newest recent runs, newest first.
+    pub(super) candidates: Vec<Trace>,
 }

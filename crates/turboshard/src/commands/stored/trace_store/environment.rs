@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use turboshard_plan::PlanStore;
+use turboshard_plan::{PlanStore, RunAttempt, RunId, ShardName};
 use turboshard_turbo::RecordedTrace;
 
 use super::TraceStore;
@@ -32,10 +32,13 @@ impl ProcessEnvironment {
         &self,
         store: PlanStore,
         staging: PathBuf,
+        shard: &ShardName,
         traces: &[RecordedTrace],
     ) {
+        let at: (RunId, RunAttempt) =
+            (self.guaranteed.run_id, self.guaranteed.run_attempt);
         let stored = match self.open_trace_store(store, staging) {
-            Ok(opened) => Ok(opened.upload_traces(traces).await),
+            Ok(opened) => Ok(opened.upload_traces(at, shard, traces).await),
             Err(error) => Err(error),
         };
         stored

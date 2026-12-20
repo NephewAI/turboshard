@@ -6,7 +6,7 @@
 | {{ row.group }} | {{ row.shards }} | {{ row.pools }} | {{ row.seconds }} |
 {% endfor %}
 {{ tasks }} tasks planned · {{ hits }} cache hits skipped · {# wrap -#}
-{{ later }} deferred
+{{ later }} deferred{% if traced > 0 %} · {{ traced }} skipped by traces{% endif %}
 {% for note in notes %}
 > {{ note }}
 {% endfor -%}
