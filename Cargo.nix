@@ -27780,6 +27780,10 @@ rec {
             packageId = "turborepo-engine";
           }
           {
+            name = "turborepo-lockfiles";
+            packageId = "turborepo-lockfiles";
+          }
+          {
             name = "turborepo-log";
             packageId = "turborepo-log";
           }
