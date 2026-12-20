@@ -14,6 +14,7 @@ use crate::request::cache::{
 use crate::request::overlay::{EnvTemplates, OverlayMap};
 use crate::request::prepared::PreparedRequest;
 use crate::request::sparse::{SparseCheckout, WorkspaceLayout};
+use crate::request::traces::TraceMatches;
 use crate::rules::datalog::DeferLayer;
 use crate::rules::failure::{FailureRates, FailureThreshold};
 use crate::rules::select::SelectSettings;
@@ -124,6 +125,8 @@ pub struct PlanRequest {
     /// The config's `sparse-checkout`. `None` leaves every shard with a full
     /// checkout.
     pub sparse: Option<SparseCheckout>,
+    /// The tasks a recorded trace vouches for, and what to do with them.
+    pub traces: TraceMatches,
     /// The packages of the repository, from which each shard's sparse checkout
     /// takes its directories.
     pub workspace: WorkspaceLayout,

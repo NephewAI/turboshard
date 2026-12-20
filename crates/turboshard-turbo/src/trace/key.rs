@@ -3,7 +3,7 @@
 
 use bolero_generator::{TypeGenerator, produce};
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{RunAttempt, RunId, TaskKey};
+use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash};
 
 use crate::cache::hash::hash_parts;
 
@@ -13,21 +13,19 @@ const RECORDER_VERSION: &str = "1";
 
 /// # Task Command Basis
 ///
-/// What decides whether two runs of a task execute the same thing: its command
-/// or script text and its definition in `turbo.json`, both as the run summary
-/// states them.
+/// What decides whether two runs of a task execute the same thing: the hash of
+/// its resolved definition, which turbo folds its command, outputs, arguments
+/// and environment settings into. The plan job reads it from turbo's task
+/// hash parts and a shard from its run summary, shortened the same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskBasis {
-    /// The task's command, such as the text of its package script.
-    pub command: String,
-    /// The task's resolved definition in `turbo.json`, as JSON text.
-    pub definition: String,
+    /// The shortened hash of the task's resolved definition.
+    pub definition: ShortHash,
 }
 
 /// # Weak Trace Key
 ///
-/// Groups the traces of one task that ran the same command, under the same
-/// definition, with the same turboshard and recorder, on the same operating
+/// Groups the traces of one task that ran under the same resolved definition, with the same turboshard and recorder, on the same operating
 /// system and architecture. A trace is a candidate for a later run only when
 /// the weak keys agree.
 #[derive(
@@ -56,9 +54,7 @@ impl WeakKey {
     pub fn derive_weak_key(basis: &TaskBasis) -> Self {
         Self(hash_parts(&[
             "trace-weak",
-            &basis.command.len().to_string(),
-            &basis.command,
-            &basis.definition,
+            &basis.definition.0,
             env!("CARGO_PKG_VERSION"),
             RECORDER_VERSION,
             std::env::consts::OS,
@@ -73,37 +69,34 @@ impl std::fmt::Display for WeakKey {
     }
 }
 
-/// # Trace Key
+/// # Bundle Key
 ///
-/// Identifies one stored trace: the task, its weak key, and the run attempt
-/// that recorded it.
+/// Identifies one stored bundle of traces: the traces that one shard of one run
+/// attempt recorded.
 #[derive(Debug, Clone, PartialEq, Eq, TypeGenerator)]
-pub struct TraceKey {
+pub struct BundleKey {
     /// The repository in `owner/name` form.
     pub repository: String,
-    /// The task that was traced.
-    pub task: TaskKey,
-    /// The weak key of the task's command.
-    pub weak: WeakKey,
-    /// The workflow run that recorded the trace.
+    /// The workflow run that recorded the traces.
     pub run: RunId,
     /// The attempt of that run.
     pub attempt: RunAttempt,
+    /// The shard that recorded them.
+    pub shard: ShardName,
 }
 
-impl TraceKey {
-    /// # Trace Artifact Hash
+impl BundleKey {
+    /// # Bundle Artifact Hash
     ///
-    /// Derives the hash that this trace is stored under.
+    /// Derives the hash that this bundle is stored under.
     #[must_use]
-    pub fn derive_trace_hash(&self) -> String {
+    pub fn derive_bundle_hash(&self) -> String {
         hash_parts(&[
-            "trace",
+            "trace-bundle",
             self.repository.as_str(),
-            &self.task.to_string(),
-            &self.weak.0,
             &self.run.0.to_string(),
             &self.attempt.0.to_string(),
+            &self.shard.to_string(),
         ])
     }
 }

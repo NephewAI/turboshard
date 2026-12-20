@@ -27,6 +27,7 @@ pub use plan_note::PlanNote;
 pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
+pub use request::traces::TraceMatches;
 pub use request::sparse::{
     PackageShare, PackageShareError, SparseCheckout, SparseExtra,
     SparsePattern, SparsePatternError, WorkspaceLayout,
@@ -40,7 +41,7 @@ pub use rules::failure::{
     FailureThreshold, RateKey,
 };
 pub use rules::select::{SelectRun, SelectSettings, UncacheableRule};
-pub use rules::traces::{SampleRate, SampleRateError, TracesConfig};
+pub use rules::traces::{SampleRate, SampleRateError, TraceSkip, TracesConfig};
 pub use rules::units::UnitRules;
 pub use rules::weights::WeightRules;
 pub use runners::capabilities::{CapabilityKind, CapabilitySet};
@@ -68,7 +69,7 @@ pub use shards::matrix::{
 };
 pub use shards::plan::{
     LeftOutput, OutputBytes, OutputsError, ReportCount, RoutedOutputs,
-    ShardPlan,
+    ShardPlan, SkippedTasks, TracedTask,
 };
 pub use shards::template::{ShardTemplate, TemplateVar};
 pub use tasks::end::TaskEnd;

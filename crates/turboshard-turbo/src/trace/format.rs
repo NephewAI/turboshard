@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHash, TaskKey};
 
 use super::blob::BlobId;
+use super::manifest::ManifestFingerprint;
 use super::key::WeakKey;
 use super::resolution::PackageResolution;
 
@@ -60,6 +61,14 @@ impl PathIndex {
     Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
 )]
 pub struct FileRead(pub PathIndex, pub BlobId);
+
+/// # Read Manifest Entry
+///
+/// A `package.json` the task read, with the fingerprint of its content.
+#[derive(
+    Debug, Clone, PartialEq, Eq, Serialize, Deserialize, TypeGenerator,
+)]
+pub struct ManifestRead(pub PathIndex, pub ManifestFingerprint);
 
 /// # Listed Directory Entry
 ///
@@ -145,6 +154,11 @@ pub struct Trace {
     /// touched, such as system files and the toolchain.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub outside: Vec<PathIndex>,
+    /// The fingerprints of the `package.json` files the task read, which let a
+    /// later run compare what matters of a manifest without the old text.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
+    pub manifests: Vec<ManifestRead>,
 }
 
 #[cfg(test)]

@@ -22,6 +22,9 @@ pub enum TurboError {
     /// A file that the run stages could not be read or written.
     #[error("couldn't read or write a file the run stages")]
     Io(#[from] std::io::Error),
+    /// The pnpm lockfile could not be parsed.
+    #[error("couldn't parse pnpm-lock.yaml: {0}")]
+    Lockfile(String),
     /// A stored value or run summary is not the JSON that turboshard writes.
     #[error("a stored value or run summary isn't the JSON turboshard writes")]
     Json(#[from] serde_json::Error),

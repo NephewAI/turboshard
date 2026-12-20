@@ -10,6 +10,7 @@ use super::builder::TraceBuilder;
 use super::format::{Trace, TraceIdentity};
 use super::ignored::{find_ignored, join_child};
 use super::hazard::{Hazard, RecordedTrace};
+use super::manifest::{MANIFEST_FILE, ManifestFingerprint};
 use super::paths::RepoPath;
 use super::probe::{FileStamp, Probe};
 
@@ -149,6 +150,23 @@ impl TraceFinisher {
         )
     }
 
+    /// Fingerprints each manifest among the read files.
+    fn fingerprint_manifests(
+        &self,
+        reads: &[(RepoPath, BlobId)],
+    ) -> Vec<(RepoPath, ManifestFingerprint)> {
+        reads
+            .iter()
+            .filter(|(path, _)| {
+                path.0.rsplit('/').next() == Some(MANIFEST_FILE)
+            })
+            .filter_map(|(path, _)| {
+                let bytes = std::fs::read(self.root.join(path)).ok()?;
+                Some((path.clone(), ManifestFingerprint::read_manifest(&bytes)?))
+            })
+            .collect()
+    }
+
     /// Builds the trace of the log, and lists the files whose content could
     /// not be hashed.
     fn build_trace(
@@ -164,13 +182,14 @@ impl TraceFinisher {
                 (path.clone(), BlobId::hash_path(&self.root.join(path)))
             })
             .partition(|(_, blob)| blob.is_ok());
-        let reads = hashed
+        let reads: Vec<(RepoPath, BlobId)> = hashed
             .into_iter()
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
+        let manifests = self.fingerprint_manifests(&reads);
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, reads),
+            TraceBuilder::new(identity).build_trace(log, reads, manifests),
             unreadable.collect(),
         )
     }

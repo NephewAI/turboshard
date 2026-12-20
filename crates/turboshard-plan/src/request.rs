@@ -6,3 +6,4 @@ pub(crate) mod overlay;
 pub(crate) mod plan;
 pub(crate) mod prepared;
 pub(crate) mod sparse;
+pub(crate) mod traces;

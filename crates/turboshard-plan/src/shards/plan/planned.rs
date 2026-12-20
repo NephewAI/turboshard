@@ -1,9 +1,10 @@
 //! The planned-task and shard-reference types of `plan.json`.
 
 use std::fmt;
+use std::time::Duration;
 
 use serde::Serialize;
-use serde_with::SerializeDisplay;
+use serde_with::{DurationSeconds, SerializeDisplay, serde_as};
 
 use crate::names::{CapName, HashReason, JobGroup, TaskHash};
 use crate::request::cache::CacheState;
@@ -57,4 +58,19 @@ impl fmt::Display for ShardRef {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}/{}", self.group, self.index.0)
     }
+}
+
+/// # Traced Task
+///
+/// A task that a recorded trace vouches for. The run leaves it out when
+/// `traces.skip` is `on`, and reports it as one it would leave out when it is
+/// `shadow`.
+#[serde_as]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct TracedTask {
+    /// The task's id.
+    pub id: TaskKey,
+    /// The time the plan gave the task, in whole seconds on the wire.
+    #[serde_as(as = "DurationSeconds")]
+    pub weight: Duration,
 }

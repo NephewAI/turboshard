@@ -86,6 +86,42 @@ impl std::fmt::Display for SampleRate {
     }
 }
 
+/// # Trace Skip Mode
+///
+/// What a run does with the recorded traces of tasks that missed turbo's cache.
+/// It is the `skip` key of the config's `traces` section.
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    Default,
+    PartialEq,
+    Eq,
+    Hash,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    TypeGenerator,
+)]
+#[serde(rename_all = "kebab-case")]
+pub enum TraceSkip {
+    /// Reads no traces.
+    #[default]
+    Off,
+    /// Matches traces and reports the tasks it would skip, but runs them.
+    Shadow,
+    /// Leaves out the tasks whose trace matches.
+    On,
+}
+
+impl TraceSkip {
+    /// Whether the mode reads traces at all.
+    #[must_use]
+    pub const fn is_reading(self) -> bool {
+        !matches!(self, Self::Off)
+    }
+}
+
 /// # Traces Config
 ///
 /// The config's `traces` section. A sampled run records, on each shard, every
@@ -125,6 +161,14 @@ pub struct TracesConfig {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub tasks: Vec<TaskName>,
+    /// What the plan does with recorded traces; defaults to `off`.
+    #[serde(default, skip_serializing_if = "is_skip_off")]
+    pub skip: TraceSkip,
+}
+
+/// Whether the mode is the default, so serialisation leaves it out.
+fn is_skip_off(skip: &TraceSkip) -> bool {
+    *skip == TraceSkip::Off
 }
 
 impl TracesConfig {

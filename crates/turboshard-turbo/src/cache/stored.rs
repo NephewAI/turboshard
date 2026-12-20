@@ -6,12 +6,12 @@ use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::{RemoteCache, RunKey};
 use crate::TurboError;
-use crate::trace::{Trace, TraceJson, TraceKey};
+use crate::trace::{BundleKey, TraceBundle};
 
 /// The name of the value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
-/// The name of the value file inside each trace artifact.
-const TRACE_FILE: &str = "trace.json";
+/// The name of the value file inside each trace bundle artifact.
+const BUNDLE_FILE: &str = "bundle.json";
 
 /// Returns the directory of the artifact stored under `hash`, below a root,
 /// under turbo's `.turbo` directory.
@@ -46,29 +46,32 @@ impl RemoteCache {
         Ok(text.map(|text| serde_json::from_str(&text)).transpose()?)
     }
 
-    /// # Store Trace
+    /// # Store Trace Bundle
     ///
-    /// Stores a task's trace as JSON under its key, the same way as a plan.
-    pub async fn put_trace(
+    /// Stores a shard's bundle of traces as JSON under its key, the same way
+    /// as a plan.
+    pub async fn put_bundle(
         &self,
-        at: &TraceKey,
-        trace: &Trace,
+        at: &BundleKey,
+        bundle: &TraceBundle,
     ) -> Result<(), TurboError> {
-        let text = TraceJson::encode_trace(trace)?.as_text().to_owned();
-        self.put_json(at.derive_trace_hash(), TRACE_FILE, text)
+        let text = bundle.encode_bundle()?;
+        self.put_json(at.derive_bundle_hash(), BUNDLE_FILE, text)
             .await
     }
 
-    /// # Read Trace
+    /// # Read Trace Bundle
     ///
-    /// Reads the trace stored under a key; `None` means the cache holds none.
-    pub async fn read_trace(
+    /// Reads the bundle stored under a key; `None` means the cache holds none.
+    pub async fn read_bundle(
         &self,
-        at: &TraceKey,
-    ) -> Result<Option<Trace>, TurboError> {
-        let text = self.read_json(&at.derive_trace_hash(), TRACE_FILE).await?;
+        at: &BundleKey,
+    ) -> Result<Option<TraceBundle>, TurboError> {
+        let text = self
+            .read_json(&at.derive_bundle_hash(), BUNDLE_FILE)
+            .await?;
         Ok(text
-            .map(|text| TraceJson::from(text).decode_trace())
+            .map(|text| TraceBundle::decode_bundle(&text))
             .transpose()?)
     }
 

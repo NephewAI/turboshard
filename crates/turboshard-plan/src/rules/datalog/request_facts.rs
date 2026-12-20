@@ -6,6 +6,8 @@ mod tag_pool_facts;
 use super::PlanRules;
 use crate::request::cache::{CacheForce, CacheState};
 use crate::request::prepared::PreparedRequest;
+use crate::rules::traces::TraceSkip;
+use crate::tasks::selected::TaskVerdict;
 use crate::tasks::input::{ListingStatus, ScriptPresence};
 
 impl From<&PreparedRequest<'_>> for PlanRules {
@@ -60,6 +62,18 @@ impl PlanRules {
                 request.force == CacheForce::On
                     || prepared.resolve_cache_state(task) != CacheState::Hit
             }),
+            trace_candidate: tasks()
+                .filter(|(_, (id, task))| {
+                    request.traces.mode.is_reading()
+                        && request.traces.matched.contains(id)
+                        && prepared.judge_task(task) == TaskVerdict::Missed
+                })
+                .map(|(at, _)| (at,))
+                .collect(),
+            trace_enforced: tasks()
+                .filter(|_| request.traces.mode == TraceSkip::On)
+                .map(|(at, _)| (at,))
+                .collect(),
             task_judgement: tasks()
                 .map(|(at, (_, task))| (at, prepared.judge_task(task)))
                 .collect(),

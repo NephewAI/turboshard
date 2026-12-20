@@ -5,8 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use super::access::AccessLog;
 use super::blob::BlobId;
 use super::format::{
-    DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
+    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
+    TraceVersion,
 };
+use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
 
 /// Builds a trace from an access log, interning each path once.
@@ -41,7 +43,14 @@ impl TraceBuilder {
         mut self,
         log: &AccessLog,
         reads: Vec<(RepoPath, BlobId)>,
+        manifests: Vec<(RepoPath, ManifestFingerprint)>,
     ) -> Trace {
+        let manifests = manifests
+            .into_iter()
+            .map(|(path, print)| {
+                ManifestRead(self.table.intern_path(&path.0), print)
+            })
+            .collect();
         let reads = reads
             .into_iter()
             .map(|(path, blob)| FileRead(self.table.intern_path(&path.0), blob))
@@ -69,6 +78,7 @@ impl TraceBuilder {
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
             outside,
+            manifests,
         }
     }
 }

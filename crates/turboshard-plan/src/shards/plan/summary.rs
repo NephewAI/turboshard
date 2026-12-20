@@ -72,6 +72,8 @@ pub struct SkippedTasks {
     pub cache_hits: ReportCount,
     /// The number of tasks that `defer-to` left out.
     pub deferred: ReportCount,
+    /// The number of tasks left out because a recorded trace matched.
+    pub traced: ReportCount,
 }
 
 impl From<usize> for ReportCount {
@@ -91,6 +93,13 @@ impl SkippedTasks {
         let hits = selected.verdicts.iter();
         let hits = hits.filter(|(_, verdict)| *verdict == TaskVerdict::Hit);
         Self {
+            traced: ReportCount::from(
+                selected
+                    .verdicts
+                    .iter()
+                    .filter(|(_, verdict)| *verdict == TaskVerdict::Traced)
+                    .count(),
+            ),
             cache_hits: ReportCount::from(hits.count()),
             deferred: ReportCount::from(deferred),
         }

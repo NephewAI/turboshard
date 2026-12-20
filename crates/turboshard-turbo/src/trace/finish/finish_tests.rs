@@ -4,7 +4,7 @@ use std::path::Path;
 
 use rstest::rstest;
 use tempfile::TempDir;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
+use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
 
 use super::*;
 use crate::trace::key::{TaskBasis, WeakKey};
@@ -162,8 +162,7 @@ fn a_task_the_summary_does_not_key_is_marked_unkeyed_and_one_it_keys_is_not() {
     let recorded =
         finisher.finish_trace(&AccessLog::default(), true, build_identity());
     let basis = TaskBasis {
-        command: "vitest".to_owned(),
-        definition: "{}".to_owned(),
+        definition: ShortHash::from("abcd1234"),
     };
     let keyed = recorded.clone().complete_identity(None, Some(&basis));
     assert!(keyed.is_uploadable());

@@ -4,13 +4,18 @@
 mod access;
 mod accessors;
 mod blob;
+mod bundle;
 mod builder;
 mod codec;
 mod finish;
 mod format;
 mod hazard;
 mod ignored;
+mod head;
 mod key;
+mod lock;
+mod matching;
+mod manifest;
 mod paths;
 mod probe;
 mod recorder;
@@ -29,12 +34,18 @@ mod watching;
 mod watching;
 
 pub use blob::BlobId;
+pub use bundle::TraceBundle;
+pub use manifest::ManifestFingerprint;
 pub use codec::TraceJson;
 pub use format::{
-    DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
+    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
+    TraceVersion,
 };
 pub use hazard::{Hazard, RecordedTrace};
-pub use key::{TaskBasis, TraceKey, WeakKey};
+pub use head::{GitHead, HeadView, MemoryHead};
+pub use lock::LockClosures;
+pub use matching::{MatchContext, MissKind, TraceMatcher, TraceMiss};
+pub use key::{BundleKey, TaskBasis, WeakKey};
 pub use recorder::TraceRecorder;
 pub use resolution::{PackageResolution, PackageVersion};
 pub use settings::{TraceSettings, TraceUnavailable};

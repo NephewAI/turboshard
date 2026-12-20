@@ -1,14 +1,17 @@
 //! Storing a run's plan through the remote cache, and the stores that fail.
 
 use rstest::rstest;
-use turboshard_plan::{PlanStep, RunAttempt, RunId, ShardName, TaskKey};
+use turboshard_plan::{
+    PlanStep, RunAttempt, RunId, ShardName, ShortHash, TaskKey,
+};
 
 use crate::TurboError;
 use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
 use crate::settings::TurboSettings;
 use crate::trace::{
-    TaskBasis, Trace, TraceIdentity, TraceKey, TraceVersion, WeakKey,
+    BundleKey, TaskBasis, Trace, TraceBundle, TraceIdentity, TraceVersion,
+    WeakKey,
 };
 
 #[rstest]
@@ -93,8 +96,7 @@ fn build_plan_step(action: &str) -> PlanStep {
 /// A trace of `app#check` that `run` recorded, holding one read path.
 fn build_trace(run: RunId) -> Trace {
     let basis = TaskBasis {
-        command: "vitest".to_owned(),
-        definition: "{}".to_owned(),
+        definition: ShortHash::from("abcd1234"),
     };
     Trace {
         version: TraceVersion::One,
@@ -113,26 +115,29 @@ fn build_trace(run: RunId) -> Trace {
         executables: Vec::new(),
         resolutions: Vec::new(),
         outside: Vec::new(),
+        manifests: Vec::new(),
     }
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_stored_trace_reads_back_from_another_cache_under_its_own_key() {
+async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
     let written = WrittenWorkspace::create_empty();
     let trace = build_trace(RunId(42));
-    let key = TraceKey {
+    let bundle = TraceBundle {
+        traces: vec![trace],
+    };
+    let key = BundleKey {
         repository: format!("owner/repo-{}", written.case),
-        task: trace.identity.task.clone(),
-        weak: trace.identity.weak_key.clone().unwrap(),
-        run: trace.identity.run,
-        attempt: trace.identity.attempt,
+        run: RunId(42),
+        attempt: RunAttempt(1),
+        shard: ShardName::from("linux 1/2"),
     };
     let first = RemoteCache::connect_remote_cache(
         &written.turbo_settings(),
         written.root_dir(),
     )
     .unwrap();
-    first.put_trace(&key, &trace).await.unwrap();
+    first.put_bundle(&key, &bundle).await.unwrap();
     first.finish_uploads().await.unwrap();
     let other = tempfile::tempdir().unwrap();
     let second = RemoteCache::connect_remote_cache(
@@ -140,12 +145,12 @@ async fn a_stored_trace_reads_back_from_another_cache_under_its_own_key() {
         other.path().to_path_buf(),
     )
     .unwrap();
-    let later = TraceKey {
+    let later = BundleKey {
         run: RunId(43),
         ..key.clone()
     };
-    assert_eq!(second.read_trace(&key).await.unwrap(), Some(trace));
-    assert_eq!(second.read_trace(&later).await.unwrap(), None);
+    assert_eq!(second.read_bundle(&key).await.unwrap(), Some(bundle));
+    assert_eq!(second.read_bundle(&later).await.unwrap(), None);
 }
 
 #[tokio::test(flavor = "multi_thread")]

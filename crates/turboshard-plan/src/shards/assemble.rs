@@ -8,7 +8,9 @@ use indexmap::IndexMap;
 use crate::names::{JobGroup, TaskHash};
 use crate::request::prepared::PreparedRequest;
 use crate::shards::layout::PlanLayout;
-use crate::shards::plan::{GroupSummary, PoolUse, ShardPlan, SkippedTasks};
+use crate::shards::plan::{
+    GroupSummary, PoolUse, ShardPlan, SkippedTasks, TracedTask,
+};
 use crate::tasks::explanation::TaskExplanation;
 use crate::tasks::input::TaskKey;
 use crate::tasks::selected::SelectedTasks;
@@ -34,6 +36,7 @@ impl ShardPlan {
             groups: Self::summarize_groups(prepared, &layout),
             tasks: layout.tasks,
             skipped: SkippedTasks::from_selection(selected, deferred.len()),
+            traced: Self::list_traced(prepared, selected),
             hashes: Self::collect_graph_hashes(prepared),
             units: layout.units,
             shards: layout.shards,
@@ -42,6 +45,25 @@ impl ShardPlan {
             notes,
             explanations,
         }
+    }
+
+    /// Lists the tasks a trace vouches for, with the time the plan gave each.
+    fn list_traced(
+        prepared: &PreparedRequest<'_>,
+        selected: &SelectedTasks,
+    ) -> Vec<TracedTask> {
+        let weights = prepared.weights.iter();
+        let found = selected.traced.iter().filter_map(|at| {
+            let (id, _) = prepared.find_task_at(*at)?;
+            let weight = weights.clone().nth(*at)?;
+            Some(TracedTask {
+                id: id.clone(),
+                weight: weight.duration,
+            })
+        });
+        let mut listed: Vec<TracedTask> = found.collect();
+        listed.sort_by(|a, b| a.id.cmp(&b.id));
+        listed
     }
 
     /// Collects the hash of every task in the graph, whether it hit the cache

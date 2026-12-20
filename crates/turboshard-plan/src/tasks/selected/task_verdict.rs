@@ -22,6 +22,8 @@ pub enum TaskVerdict {
     Uncached,
     /// Dropped because the task hit the remote cache.
     Hit,
+    /// Dropped because a recorded trace shows that none of its inputs changed.
+    Traced,
     /// Dropped because the task is not in the affected scope.
     Unaffected,
     /// Dropped because the task has `cache: false` and `uncacheable` is
@@ -61,7 +63,9 @@ impl TaskVerdict {
             | Self::Everything
             | Self::Forced
             | Self::Uncached => true,
-            Self::Hit | Self::Unaffected | Self::NeverUncached => false,
+            Self::Hit | Self::Traced | Self::Unaffected | Self::NeverUncached => {
+                false
+            }
         }
     }
 }

@@ -23,7 +23,7 @@ use crate::tasks::input::TaskKey;
 
 pub use fit::{OutputBytes, RoutedOutputs};
 pub use outputs_error::OutputsError;
-pub use planned::{PlannedTask, ShardRef};
+pub use planned::{PlannedTask, ShardRef, TracedTask};
 pub use summary::{GroupSummary, PoolUse, ReportCount, SkippedTasks};
 
 /// # Shard Plan
@@ -41,6 +41,9 @@ pub struct ShardPlan {
     pub tasks: Vec<PlannedTask>,
     /// The tasks that the plan left out.
     pub skipped: SkippedTasks,
+    /// The tasks a recorded trace vouches for: left out when `traces.skip` is
+    /// `on`, still planned when it is `shadow`.
+    pub traced: Vec<TracedTask>,
     /// The hash of every task in the graph, whether it hit the cache or missed.
     pub hashes: BTreeMap<TaskKey, TaskHash>,
     /// The units that hold the planned tasks.

@@ -13,6 +13,9 @@ pub use task_verdict::TaskVerdict;
 pub(crate) struct SelectedTasks {
     /// The verdict of each planned task, ordered by task position.
     pub(crate) verdicts: Vec<(usize, TaskVerdict)>,
+    /// The positions of the tasks that a trace vouches for, whether or not the
+    /// run leaves them out.
+    pub(crate) traced: Vec<usize>,
 }
 
 impl SelectedTasks {
@@ -32,6 +35,7 @@ impl From<&PlanRules> for SelectedTasks {
             rules.task_verdict.iter().copied().collect();
         Self {
             verdicts: ordered.into_iter().collect(),
+            traced: rules.traced_task.iter().map(|(at,)| *at).collect(),
         }
     }
 }

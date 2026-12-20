@@ -14,6 +14,7 @@ mod runners;
 mod selection;
 mod shards;
 mod totals;
+mod traced;
 mod units;
 mod wire;
 

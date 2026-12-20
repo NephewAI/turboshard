@@ -24,8 +24,6 @@ struct RawTask {
     hash: Option<TaskHash>,
     /// How the task ran.
     execution: Option<TaskExecution>,
-    /// The task's command text.
-    command: Option<String>,
     /// The task's resolved definition in `turbo.json`.
     resolved_task_definition: Option<serde_json::Value>,
     /// What the summary records about how turbo hashed the task.
@@ -40,11 +38,12 @@ impl From<RawSummary> for RunSummary {
             .iter()
             .filter_map(|task| {
                 let basis = TaskBasis {
-                    command: task.command.clone()?,
                     definition: task
-                        .resolved_task_definition
+                        .hashing
+                        .hash_parts
                         .as_ref()?
-                        .to_string(),
+                        .to_plan_parts()
+                        .definition,
                 };
                 Some((task.task_id.clone(), basis))
             })

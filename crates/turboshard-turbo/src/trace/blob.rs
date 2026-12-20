@@ -31,6 +31,17 @@ impl BlobId {
         }
     }
 
+    /// Reads a blob id from its 40 hexadecimal digits.
+    pub(crate) fn from_hex(text: &str) -> Option<Self> {
+        ObjectId::from_hex(text.as_bytes()).ok().map(Self)
+    }
+
+    /// Hashes `bytes` as a git blob.
+    pub(crate) fn hash_bytes(bytes: &[u8]) -> Self {
+        Self::hash_reader(u64::try_from(bytes.len()).unwrap_or(0), bytes)
+            .unwrap_or_else(|_| Self(ObjectId::null(Kind::Sha1)))
+    }
+
     /// Hashes `length` bytes read from `reader` as a git blob.
     fn hash_reader(length: u64, reader: impl Read) -> io::Result<Self> {
         let mut hasher = gix_hash::hasher(Kind::Sha1);
