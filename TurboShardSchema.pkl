@@ -1,0 +1,805 @@
+/// Raw Config File
+///
+/// The config file exactly as the user wrote it, before names are resolved. Loading turns it into a
+/// resolved config that the planner reads.
+///
+/// This module was generated from JSON Schema from <file:///build/tmp.LnvRptLA4P/TurboShardSchema.json>.
+module TurboShardSchema
+
+/// The turbo tasks to plan; a task with no script is a group whose dependencies are planned instead.
+tasks: Listing<Template>(!isEmpty)
+
+/// The most runners one run may start in a job group, from 1 to 256; `None` leaves the cap unset.
+max: MaxRunners?
+
+/// The time, in whole seconds, that each shard should finish within. With it, pools whose `cost` is 0
+/// take work up to it before any paid pool does; `None` leaves the shards evenly packed.
+`wall-target-seconds`: Int(isPositive)?
+
+/// The least planned work, in whole seconds, that each runner of an `auto` group should get, so that a
+/// small run plans a few full shards rather than many near-empty ones that each pay the job's start-up
+/// on a fixed fleet. A group gets at most its planned seconds, scaled by the pool's `time-factor`,
+/// divided by this many runners, and at least one. Zero sets no minimum. The default is 300.
+///
+/// Default if undefined: `300`
+`min-shard-seconds`: Int(isPositive)?
+
+/// The rules that choose which planned tasks a run keeps.
+///
+/// Default if undefined: `{ ["run"] = "misses" ["uncacheable"] = "affected" }`
+select: SelectConfig?
+
+/// The capabilities a task can need, keyed by capability name. A task tag `needs:<name>` waits for the
+/// capability's setup, and a tag `before:<name>` makes the task end before the setup starts, in a shard
+/// that runs both.
+///
+/// Default if undefined: `{}`
+capabilities: Mapping<String, Capability>?
+
+/// The setup capabilities that turbo itself needs before it can start any task, such as the one that
+/// provides its package manager; turbo's run waits for them and sees their exports.
+`before-tasks`: Listing<CapName>?
+
+/// The hooks that `plan` runs while it hashes, keyed by hook name; each is a list of workflow steps
+/// whose `GITHUB_OUTPUT` writes decide or pass on values.
+`plan-hooks`: Mapping<String, PlanHook>?
+
+/// Fallback durations for tasks that turbo has no recorded duration for.
+///
+/// Default if undefined: `{ ["fallback"] {} ["default-seconds"] = 10 }`
+weights: WeightRules?
+
+/// The chance that each task fails, keyed by task name or `package#task` id, with a `default` for the
+/// rest; tasks cheap per failure start first.
+///
+/// Default if undefined: `{ ["default"] = 0.001 }`
+`failure-rates`: FailureRates?
+
+/// The cost per failure in seconds, a task's duration over its failure chance, under which a task starts
+/// before the others; 0 turns the ordering off.
+///
+/// Default if undefined: `0`
+`failure-threshold`: FailureThreshold?
+
+/// The rules that group tasks so they run in the same shard.
+///
+/// Default if undefined: `{ ["same-package"] = true ["shared-prerequisite-seconds"] = 30 }`
+units: UnitRules?
+
+/// The tasks that run as one tool invocation per shard, keyed by task name; a task name left out never
+/// runs in a batch.
+///
+/// Default if undefined: `{}`
+batch: BatchRules?
+
+/// Whether sampled runs record the files each task reads, and which tasks they trace; left out, no run
+/// records.
+///
+/// Default if undefined: `{ ["skip"] = "off" }`
+traces: TracesConfig?
+
+/// Gives each shard job a sparse checkout of only what its tasks read; the `base` lists the paths every
+/// task may read. Left out, every shard checks out the whole repository.
+`sparse-checkout`: SparseCheckout?
+
+/// The runner pools that shards run on, keyed by pool name; the order breaks ties in priority and cost.
+pools: Mapping<String, PoolConfig>(length >= 1)
+
+/// Named subsets of the pools; a profile named `default` is every pool when the file leaves it out.
+///
+/// Default if undefined: `{}`
+profiles: Mapping<String, Listing<PoolName>(!isEmpty)>?
+
+/// Environment variables, as templates, that every task in a shard receives.
+///
+/// Default if undefined: `{}`
+env: Mapping<String, Template>?
+
+/// Extra environment for tasks tagged `env:<name>`, keyed by that name.
+///
+/// Default if undefined: `{}`
+overlays: Mapping<String, TaskOverlay>?
+
+/// The GitHub events on which a failed shard cancels the rest of the run; empty means it never does.
+///
+/// Default if undefined: `{}`
+`cancel-on-failure`: Listing<Event>?
+
+/// Task Selection Settings
+///
+/// The settings that choose which planned tasks a run keeps.
+class SelectConfig {
+  /// Which tasks stay in the run: cache misses, affected tasks or all tasks.
+  ///
+  /// Default if undefined: `"misses"`
+  run: SelectRun?
+
+  /// With `affected`, the git ref to diff against; `None` means the pull request's base.
+  base: String?
+
+  /// What happens to tasks that set `cache: false`.
+  ///
+  /// Default if undefined: `"affected"`
+  uncacheable: UncacheableRule?
+}
+
+/// Capability Definition
+///
+/// A capability that a task can need. It is either a host trait that the runner already has or a list of
+/// steps that set it up.
+class Capability {
+  /// The runner has the capability already.
+  host: MustBeTrue?
+
+  /// The steps that set the capability up; at least one.
+  steps: Listing<Step>(!isEmpty)?
+
+  /// The steps that run at the end of the shard, after its tasks; empty means none.
+  post: Listing<Step>?
+
+  /// The setup capabilities that must start before this one; empty means none.
+  after: Listing<CapName>?
+
+  /// The planned duration of the setup, written in whole seconds; zero when the file leaves it out.
+  `setup-seconds`: Int(isPositive)?
+}
+
+/// Setup Step
+///
+/// One workflow step of a capability, written like a step in a GitHub job: it either does work, with
+/// `uses` or `run`, or controls the background steps with `wait`, `wait-all` or `cancel`.
+class Step {
+  /// The id that later steps use to read this step's outputs.
+  id: StepId?
+
+  /// The name that the log shows for the step.
+  name: String?
+
+  /// The step's `if` expression; `None` means the step always runs.
+  `if`: String?
+
+  /// The environment variables set for the step; empty means none.
+  env: Mapping<String, Scalar>?
+
+  /// The directory that the step runs in; `None` means the workspace root.
+  `working-directory`: String?
+
+  /// Whether the job ignores a failure of this step; `None` means a failure stops the job.
+  `continue-on-error`: Scalar?
+
+  /// The number of minutes before GitHub cancels the step; `None` means the GitHub default.
+  `timeout-minutes`: Scalar?
+
+  /// Whether the step runs in the background, so the next step starts without waiting for it; `None`
+  /// means it runs in the foreground.
+  background: Scalar?
+
+  /// The action to run, as `./path` (or `$/path`) or `owner/repo[/path]@<sha>`.
+  uses: ActionRef?
+
+  /// The inputs passed to the action, keyed by input name.
+  with: Mapping<String, Scalar>?
+
+  /// The script text.
+  run: String?
+
+  /// The shell that runs the script; `None` means the runner's default shell.
+  shell: String?
+
+  /// Waits until the named background steps have finished.
+  wait: WaitedIds?
+
+  /// Waits until every background step has finished.
+  `wait-all`: WaitAllMarker?
+
+  /// Stops a background step.
+  cancel: StepId?
+
+  /// A group of steps that run together.
+  parallel: Listing<Parallel>?
+}
+
+/// Work Step
+///
+/// A workflow step that does work: it either `uses` an action or `run`s a script, in the foreground or
+/// in the background.
+class Parallel {
+  /// The id that later steps use to read this step's outputs.
+  id: StepId?
+
+  /// The name that the log shows for the step.
+  name: String?
+
+  /// The step's `if` expression; `None` means the step always runs.
+  `if`: String?
+
+  /// The environment variables set for the step; empty means none.
+  env: Mapping<String, Scalar>?
+
+  /// The directory that the step runs in; `None` means the workspace root.
+  `working-directory`: String?
+
+  /// Whether the job ignores a failure of this step; `None` means a failure stops the job.
+  `continue-on-error`: Scalar?
+
+  /// The number of minutes before GitHub cancels the step; `None` means the GitHub default.
+  `timeout-minutes`: Scalar?
+
+  /// Whether the step runs in the background, so the next step starts without waiting for it; `None`
+  /// means it runs in the foreground.
+  background: Scalar?
+
+  /// The action to run, as `./path` (or `$/path`) or `owner/repo[/path]@<sha>`.
+  uses: ActionRef?
+
+  /// The inputs passed to the action, keyed by input name.
+  with: Mapping<String, Scalar>?
+
+  /// The script text.
+  run: String?
+
+  /// The shell that runs the script; `None` means the runner's default shell.
+  shell: String?
+}
+
+/// Plan Hook
+///
+/// Workflow steps that `plan` runs at its start, at the same time as the hashing and the GitHub reads,
+/// so a repository can add its own merge-queue, run-ahead or stack logic. The steps are the ones a setup
+/// has.
+class PlanHook {
+  /// The steps of the hook, run in order; at least one. What they write to `GITHUB_OUTPUT` is the hook's
+  /// outputs, a later write winning.
+  steps: Listing<Step>(!isEmpty)
+
+  /// The steps that run when the plan ends, whether it passed or not; empty means none.
+  post: Listing<Step>?
+}
+
+/// Weight Rules
+///
+/// The weights for tasks that the remote cache has no duration for. The first matching fallback rule
+/// decides a task's weight, and the default applies when none matches.
+class WeightRules {
+  /// The fallback rules, in order. The first rule that matches a task wins.
+  ///
+  /// Default if undefined: `{}`
+  fallback: Listing<FallbackRule>?
+
+  /// The planned time, in whole seconds, of a task that no fallback rule matches.
+  ///
+  /// Default if undefined: `10`
+  `default-seconds`: Int(isPositive)?
+}
+
+/// Fallback Weight Rule
+///
+/// Gives a fixed weight to the tasks that its matcher picks, when the cache has no duration.
+class FallbackRule {
+  /// The planned time of each matched task, in whole seconds.
+  seconds: Int(isPositive)
+
+  /// Matches one task by its full `package#task` id.
+  id: TaskKey?
+
+  /// Matches every task whose name fits this pattern, in any package. Each `*` stands for any run of
+  /// characters, so `check:*` picks every task that starts with `check:`; a pattern without `*` is a
+  /// whole name.
+  task: TaskName?
+
+  /// Matches every task in this package.
+  package: PackageName?
+
+  /// Matches every task that carries this tag, either on the task itself or on its package.
+  tag: TaskTag?
+}
+
+/// Failure Rates
+///
+/// The chance that each task fails, from the config's `failure-rates`. A key is a task name or a
+/// `package#task` id, which beats the name; `default` is the chance of every task that no key names.
+///
+/// WARN: both properties and at least one of additionalProperties and patternProperties are set. This is
+/// ambiguously defined; can either be defined as a `Mapping` or a class.
+class FailureRates {
+  /// The chance of a task that no key names; 0.001 when left out.
+  ///
+  /// Default if undefined: `0.001`
+  default: FailureProbability?
+}
+
+/// Unit Rules
+///
+/// The config's rules for which tasks must share a shard. Together the tasks that share a shard form one
+/// unit, which the planner never splits.
+class UnitRules {
+  /// Whether a task shares a shard with its planned dependency in the same package.
+  ///
+  /// Default if undefined: `true`
+  `same-package`: SamePackage?
+
+  /// Tasks that share a missed prerequisite heavier than this many seconds share a shard. Zero turns the
+  /// rule off.
+  ///
+  /// Default if undefined: `30`
+  `shared-prerequisite-seconds`: Int(isPositive)?
+}
+
+/// Batch Definition
+///
+/// How the ready tasks of one task name run as a batch in a shard: the members, the command that runs
+/// once for all of them, the format that splits its output and what each member still runs alone.
+class BatchDefinition {
+  /// The exact package script text that makes a task a member; `None` makes every package's task of this
+  /// name a member.
+  script: BatchScript?
+
+  /// The command that runs once from the repository root for a whole batch, with `{dirs}` standing for
+  /// the members' package directories.
+  run: BatchCommand
+
+  /// The report format of the command's output.
+  format: BatchFormat
+
+  /// The least serious entry that fails a member; `error` when left out.
+  ///
+  /// Default if undefined: `"error"`
+  `fail-on`: BatchFailOn?
+
+  /// The command each member runs alone in its package directory when the batch found nothing in it;
+  /// `None` means it runs nothing more.
+  tail: BatchTail?
+
+  /// The most members in one batch; 16 when left out.
+  ///
+  /// Default if undefined: `16`
+  `max-members`: MaxBatchMembers?
+}
+
+/// Traces Config
+///
+/// The config's `traces` section. A sampled run records, on each shard, every file a task's process tree
+/// reads, and stores the trace of each task that ran and passed. Left out, nothing records.
+class TracesConfig {
+  /// The share of runs that record, `1/N`; `None` means no run records.
+  `record`: SampleRate?
+
+  /// The names of the tasks to trace; empty means every task.
+  tasks: Listing<TaskName>?
+
+  /// What the plan does with recorded traces; defaults to `off`.
+  ///
+  /// Default if undefined: `"off"`
+  skip: TraceSkip?
+}
+
+/// Sparse Checkout Rules
+///
+/// The config's `sparse-checkout`, which gives each shard a checkout of only what its tasks read.
+/// Without it every shard checks out the repository.
+class SparseCheckout {
+  /// The patterns every shard checks out, for the files that every task may read, such as the manifests,
+  /// the lockfile and the `turbo.json` files.
+  ///
+  /// Default if undefined: `{}`
+  base: Listing<SparsePattern>?
+
+  /// The patterns to add for tasks that read files they do not declare.
+  ///
+  /// Default if undefined: `{ ["tasks"] {} ["packages"] {} }`
+  extra: SparseExtra?
+
+  /// The largest share of the workspace's packages that a shard's set may cover, in percent. A shard
+  /// over it checks out everything. It defaults to 50.
+  ///
+  /// Default if undefined: `50`
+  `max-share`: PackageShare?
+}
+
+/// Extra Sparse Patterns
+///
+/// Patterns that a shard adds when it holds a task with a given name or id, or a task of a given
+/// package.
+class SparseExtra {
+  /// The patterns of each task, keyed by task name or `package#task` id.
+  ///
+  /// Default if undefined: `{}`
+  tasks: Mapping<String, Listing<SparsePattern>>?
+
+  /// The patterns of each package, keyed by package name.
+  ///
+  /// Default if undefined: `{}`
+  packages: Mapping<String, Listing<SparsePattern>>?
+}
+
+/// Runner Pool Definition
+///
+/// One pool of runners that shards can run on, with its labels, capabilities, capacity and cost.
+class PoolConfig {
+  /// What the workflow's `runs-on` receives: a label, a list of labels, a runner group, or a template.
+  `runs-on`: RunsOn
+
+  /// The key of this pool's matrix in the matrices output; defaults to `default`.
+  ///
+  /// Default if undefined: `"default"`
+  group: JobGroup?
+
+  /// The capabilities the pool already provides, such as hosted services or setups that its runners have
+  /// done.
+  ///
+  /// Default if undefined: `{}`
+  has: Listing<CapName>?
+
+  /// The setup capabilities that this pool never takes on.
+  ///
+  /// Default if undefined: `{}`
+  refuses: Listing<CapName>?
+
+  /// The probe that counts a fixed fleet's free runners; `None` means the pool has no limit.
+  capacity: Capacity?
+
+  /// What a task class does when every pool it can use is a full fixed fleet.
+  ///
+  /// Default if undefined: `"queue"`
+  `on-full`: OnFull?
+
+  /// The fill priority, where a higher value fills first.
+  ///
+  /// Default if undefined: `0`
+  priority: PoolPriority?
+
+  /// The relative cost of one runner-minute, which breaks ties in priority.
+  ///
+  /// Default if undefined: `1.0`
+  cost: RunnerCost?
+
+  /// The size of one runner in this pool.
+  ///
+  /// Default if undefined: `{ ["cpus"] = 2 ["ram-per-cpu"] = 4 ["concurrency"] = 2 ["pair-speed"] = 70
+  /// ["time-factor"] = 1.0 }`
+  shard: ShardProfile?
+
+  /// Whether the pool's shards check out only what their tasks read, when `sparse-checkout` is on, or
+  /// the whole repository; `full` suits persistent runners, which a sparse checkout would leave to start
+  /// over.
+  ///
+  /// Default if undefined: `"sparse"`
+  checkout: PoolCheckout?
+}
+
+/// Runs-On Group
+///
+/// A runner group together with the labels that a runner in the group carries.
+class RunsOnGroup {
+  /// The runner group's name.
+  group: Label
+
+  /// The labels that a runner in the group carries. Empty means that any runner in the group fits.
+  ///
+  /// Default if undefined: `{}`
+  labels: Listing<Label>?
+}
+
+/// Fixed Fleet Capacity
+///
+/// Describes a fixed fleet, meaning runners that every run shares, and the single probe that counts its
+/// free runners.
+class Capacity {
+  /// Labels a runner must carry all of to count; empty means every runner counts.
+  labels: Listing<Label>?
+
+  /// The environment variable that holds the probe's GitHub token; `None` means `github-token`, unless
+  /// `token-from` is set.
+  `token-env`: EnvVar?
+
+  /// The plan hook output, as `<hook>.<output>`, that holds the probe's GitHub token; the probe waits
+  /// for that hook. `None` means the token that `token-env` or `github-token` gives. It excludes
+  /// `token-env`.
+  `token-from`: HookOutput?
+
+  /// The number of free runners the planner leaves unclaimed.
+  ///
+  /// Default if undefined: `0`
+  reserve: RunnerReserve?
+
+  /// Counts the runners of the named organization runner group.
+  `runner-group`: String?
+
+  /// Counts the repository's own runners; written as `repo-runners: true`.
+  `repo-runners`: MustBeTrue?
+}
+
+/// Shard Profile
+///
+/// The size of one runner of a pool: its vcpus, its memory per vcpu, how many tasks it runs at once and
+/// how fast two of them run together. Every key is optional and falls back to its default.
+class ShardProfile {
+  /// The vcpus of one runner. The default is 2.
+  ///
+  /// Default if undefined: `2`
+  cpus: CpuCount?
+
+  /// The gigabytes of memory per vcpu. The default is 4.
+  ///
+  /// Default if undefined: `4`
+  `ram-per-cpu`: RamPerCpu?
+
+  /// The number of tasks that a runner runs at once, which is turbo's `--concurrency`. The default is 2.
+  ///
+  /// Default if undefined: `2`
+  concurrency: TaskConcurrency?
+
+  /// The percent of its solo speed that each of two tasks keeps while they run at once, from 1 to 100,
+  /// which only a concurrency of 2 uses. The default is 70.
+  ///
+  /// Default if undefined: `70`
+  `pair-speed`: PairSpeed?
+
+  /// How many times a recorded duration a task takes on the pool, from 0.1 to 10. The default is 1.0.
+  ///
+  /// Default if undefined: `1.0`
+  `time-factor`: TimeFactor?
+}
+
+/// Task Environment Overlay
+///
+/// Extra environment variables for the tasks tagged with the overlay's name.
+class TaskOverlay {
+  /// A template that must render to something other than empty or `false` for the overlay to apply;
+  /// `None` means it always applies.
+  `when`: Template?
+
+  /// The task ids the overlay skips; empty means it skips none.
+  ///
+  /// Default if undefined: `{}`
+  except: OverlayExcept?
+
+  /// The variables the overlay sets, as templates; each must appear in the task's `passThroughEnv` in
+  /// turbo.
+  ///
+  /// Default if undefined: `{}`
+  set: Mapping<String, Template>?
+}
+
+/// Runner Cap
+///
+/// The most runners one run may start in a job group, from 1 to 256. It comes from the `max` action
+/// input or the config.
+typealias MaxRunners = Int(isBetween(1, 256))
+
+/// Task Selection Mode
+///
+/// Decides which planned tasks a run keeps. It is the `run` key of the config's `select` section.
+typealias SelectRun = "misses"|"affected"|"all"
+
+/// Uncacheable Task Rule
+///
+/// Decides what happens to tasks with `cache: false`, which never reach the remote cache. It is the
+/// `uncacheable` key of the config's `select` section.
+typealias UncacheableRule = "affected"|"always"|"never"
+
+typealias MustBeTrue = Boolean(this == true)
+
+/// Setup Step Id
+///
+/// The id of a setup step, which later steps use to read its outputs.
+typealias StepId = String
+
+/// `./path` in the workspace (`$/path` reads the same), or `owner/repo[/path]@<40-digit commit sha>`
+typealias ActionRef = String(matches(Regex(#"^((\./|\$/)[^@\s]*|[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(/[^@\s]+)?@[0-9a-fA-F]{40})$"#)))
+
+typealias Scalar = Template|Number|WaitAllMarker
+
+typealias WaitedIds = StepId|Listing<StepId>
+
+typealias WaitAllMarker = Boolean
+
+/// Capability Name
+///
+/// The name of a runner capability, such as `browser` or `macos`.
+typealias CapName = String
+
+/// Turbo Task Identifier
+///
+/// A task's identity, which is its package and its name written as `package#task`.
+typealias TaskKey = String
+
+/// Package Task Name
+///
+/// The name of a task inside its package, such as `test:web`.
+typealias TaskName = String
+
+/// Workspace Package Name
+///
+/// The name of a workspace package, or `//` for the repository root.
+typealias PackageName = String
+
+/// Task Tag
+///
+/// A tag on a task or on its package in `turbo.json`. The prefixes `needs:`, `pool:`, `env:` and
+/// `before:` carry meaning for the planner, and any other tag is kept as plain text. A
+/// `before:<capability>` tag says the task ends before the capability's setup starts, in a shard that
+/// runs both.
+typealias TaskTag = String
+
+/// Failure Probability
+///
+/// The chance that a task fails in a run, strictly between 0 and 1.
+typealias FailureProbability = Number
+
+/// Failure Threshold
+///
+/// The cost per failure, in whole seconds, under which a task starts before the others. A task's cost
+/// per failure is its expected duration divided by its failure probability. 0, which is the default,
+/// starts none first.
+typealias FailureThreshold = Int(isPositive)
+
+/// Same-Package Rule
+///
+/// Whether a task shares a shard with the planned dependencies in its own package. It reads and writes
+/// as a boolean in the config.
+typealias SamePackage = Boolean
+
+/// Batch Rules
+///
+/// The config's `batch` section: the batch definition of each task name. A task name with no entry never
+/// runs in a batch.
+typealias BatchRules = Mapping<String, BatchDefinition>
+
+/// Batch Script
+///
+/// The exact text of a package script that makes its task a member of a batch. It is never empty.
+typealias BatchScript = String
+
+/// Batch Command
+///
+/// The shell command that runs once for a whole batch, from the repository root. It holds `{dirs}`,
+/// which becomes the members' package directories, each in single quotes and separated by spaces.
+typealias BatchCommand = String
+
+/// Batch Output Format
+///
+/// How a batch's machine-readable output splits back per member.
+typealias BatchFormat = "checkstyle"
+
+/// Batch Failure Level
+///
+/// The least serious report entry that fails the member it belongs to. It should match the tool's own
+/// exit: a tool that exits 1 on warnings needs `warning`.
+typealias BatchFailOn = "error"|"warning"
+
+/// Batch Tail
+///
+/// The shell command that each member still runs alone, in its package directory, after the batch found
+/// no diagnostic in it. It is never empty.
+typealias BatchTail = String
+
+/// Batch Size Cap
+///
+/// The most tasks one batch holds, from 1 to 256. A batch of one runs like the task alone.
+typealias MaxBatchMembers = Int(isBetween(1, 256))
+
+/// Trace Sampling Rate
+///
+/// How often a run records traces, written `1/N`: one workflow run in `N` records, chosen from the run
+/// id alone so that every shard of a run agrees. `N` is a whole number from 1 to 65535.
+typealias SampleRate = String
+
+/// Trace Skip Mode
+///
+/// What a run does with the recorded traces of tasks that missed turbo's cache. It is the `skip` key of
+/// the config's `traces` section.
+typealias TraceSkip = "off"|"shadow"|"on"
+
+/// Sparse Checkout Pattern
+///
+/// One line of a sparse-checkout file in non-cone mode, as `.gitignore` writes it, such as
+/// `/migrations/` or `/**/package.json`. It is never empty and never spans lines, so a set joins into
+/// one pattern per line.
+typealias SparsePattern = String
+
+/// Package Share
+///
+/// The largest share of the workspace's packages, in whole percent from 1 to 100, that a shard's sparse
+/// set may cover. A shard whose set covers more checks out the whole repository, because the set saves
+/// little.
+typealias PackageShare = UInt8
+
+/// Runs-On Setting
+///
+/// The `runs-on` of a pool as the user writes it in the config: one label or template, a list of labels,
+/// or a runner group with labels.
+typealias RunsOn = Template|Listing<Label>|RunsOnGroup
+
+typealias Template = String
+
+/// Runner Label
+///
+/// A GitHub runner label that a pool places in `runs-on`.
+typealias Label = String
+
+/// Job Group Name
+///
+/// The key of one matrix in the matrices output, which names a group of shards.
+typealias JobGroup = String
+
+/// Environment Variable Name
+///
+/// The name of an environment variable, such as `CI` or `NODE_OPTIONS`.
+typealias EnvVar = String
+
+/// `<hook>.<output>`: an output of a plan hook
+typealias HookOutput = String(matches(Regex(#"^[^.]+\..+$"#)))
+
+/// Runner Reserve
+///
+/// The number of runners a fixed fleet keeps unclaimed for other work. It is the `reserve` key of a
+/// fixed-fleet pool.
+typealias RunnerReserve = UInt16
+
+/// Full Fleet Behavior
+///
+/// What the plan does when a fixed fleet has no free runner. It is the pool's `on-full` key.
+typealias OnFull = "queue"|"fail"
+
+/// Pool Priority
+///
+/// The priority of a pool. A pool with a higher priority fills first. The default is zero.
+typealias PoolPriority = Int
+
+/// Runner Cost
+///
+/// The relative cost of one runner-minute in a pool. It breaks ties between pools of equal priority, and
+/// the default is 1.0. A cost of 0 marks a free pool, which a wall target fills first.
+typealias RunnerCost = Number
+
+/// Runner Vcpu Count
+///
+/// The vcpus of one runner of the pool. It must be above zero, and generated values run from 1 to 64.
+typealias CpuCount = Int(isBetween(1, 65535))
+
+/// Memory Per Vcpu
+///
+/// The gigabytes of memory per vcpu. It must be above zero, and generated values run from 1 to 16.
+typealias RamPerCpu = Int(isBetween(1, 65535))
+
+/// Task Concurrency
+///
+/// The number of tasks that one runner runs at once, which is turbo's `--concurrency`. It must be above
+/// zero.
+typealias TaskConcurrency = Int(isBetween(1, 255))
+
+/// Pair Speed
+///
+/// The percentage of its solo speed that each of two tasks keeps while they run at once on one runner,
+/// from 1 to 100. It is the `pair-speed` key of a pool's `shard`, applies only at a concurrency of 2,
+/// and defaults to 70.
+typealias PairSpeed = Int(isBetween(1, 100))
+
+/// Time Factor
+///
+/// How many times a recorded task duration a task takes on this pool, from 0.1 to 10. Recorded durations
+/// are in seconds of the reference runner, so 1.3 means that a task that took 100 seconds there takes
+/// 130 seconds here. It is the `time-factor` key of a pool's `shard` and defaults to 1.0.
+typealias TimeFactor = Number(isBetween(0.1, 10.0))
+
+/// Pool Checkout
+///
+/// How much of the repository a shard job on the pool checks out when the config turns sparse checkouts
+/// on. It is the pool's `checkout` key.
+typealias PoolCheckout = "sparse"|"full"
+
+/// Pool Name
+///
+/// The key of a runner pool in the config.
+typealias PoolName = String
+
+/// Overlay Exclusions
+///
+/// The task ids an overlay skips, either written as a list or as a template that renders to a list.
+typealias OverlayExcept = Listing<TaskKey>|Template
+
+/// Trigger Event Name
+///
+/// The name of the GitHub event that triggered the run, such as `push` or `pull_request`.
+typealias Event = String
