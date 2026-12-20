@@ -18,7 +18,7 @@ use turboshard_setups::protocol::{
 use turboshard_turbo::{
     AbsoluteSystemPathBuf, CapabilityReadiness, ExportsFuture, RemoteCache,
     RunKey, SetupExports, ShardExit, ShardOptions, ShardSignals, ShardTurboRun,
-    TurboSettings,
+    Trace, TurboSettings,
 };
 
 use super::outcome::PlanOutcome;
@@ -28,7 +28,7 @@ use crate::commands::commands_tests::helpers::{
     clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
-use crate::commands::stored::PlanCache;
+use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{
@@ -346,6 +346,22 @@ impl PlanCase {
                 .await
                 .expect("put");
             cache.finish_uploads().await.expect("finish");
+        })
+        .expect("a runtime");
+    }
+
+    /// Stores `traces` as the carried bundle of run `id`, first attempt.
+    pub(crate) fn store_traces(&self, id: u64, traces: Vec<Trace>) {
+        let key = self.stored_key(id);
+        run_case_on_runtime(async {
+            let store = TraceStore::new(
+                PlanCache::Turbo(self.stored_cache()),
+                key.repository.clone(),
+            );
+            store
+                .carry_traces((key.run, key.attempt), traces)
+                .await
+                .expect("carry the traces");
         })
         .expect("a runtime");
     }

@@ -211,3 +211,12 @@ async fn carried_traces_are_stored_for_the_next_run() {
         .unwrap();
     assert_eq!(mocks.commit.calls(), 1);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bundle_the_cache_cannot_decode_is_skipped() {
+    let mock = MockGithub::open_case();
+    mock.serve_actions_cache_hit("not a bundle");
+    let runs = recent_runs(&[7]);
+    let found = open_store(mock).read_recent_traces(&runs).await;
+    assert!(found.is_empty());
+}

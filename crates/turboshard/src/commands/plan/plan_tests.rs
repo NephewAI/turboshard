@@ -13,4 +13,5 @@ mod properties;
 mod selection;
 mod sparse;
 mod stores;
+mod traces;
 mod wall;
