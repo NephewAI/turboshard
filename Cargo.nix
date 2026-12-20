@@ -27097,7 +27097,7 @@ rec {
       };
       "turboshard" = rec {
         crateName = "turboshard";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         crateBin = [
           {
@@ -27323,7 +27323,7 @@ rec {
       };
       "turboshard-config" = rec {
         crateName = "turboshard-config";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/turboshard-config; };
         libName = "turboshard_config";
@@ -27418,7 +27418,7 @@ rec {
       };
       "turboshard-parity" = rec {
         crateName = "turboshard-parity";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./tests/parity; };
         libName = "turboshard_parity";
@@ -27484,7 +27484,7 @@ rec {
       };
       "turboshard-plan" = rec {
         crateName = "turboshard-plan";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/turboshard-plan; };
         libName = "turboshard_plan";
@@ -27555,7 +27555,7 @@ rec {
       };
       "turboshard-setups" = rec {
         crateName = "turboshard-setups";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/turboshard-setups; };
         libName = "turboshard_setups";
@@ -27682,7 +27682,7 @@ rec {
       };
       "turboshard-turbo" = rec {
         crateName = "turboshard-turbo";
-        version = "0.1.0";
+        version = "0.2.0";
         edition = "2024";
         src = lib.cleanSourceWith { filter = sourceFilter;  src = ./crates/turboshard-turbo; };
         libName = "turboshard_turbo";
