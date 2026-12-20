@@ -41,6 +41,8 @@ in
         pkgs.gzip
         pkgs.jq
         pkgs.nodejs_24
+        # the recorder tests make raw system calls through perl
+        pkgs.perl
         pkgs.pnpm
       ];
 

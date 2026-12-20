@@ -132,8 +132,8 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
 }
 
 impl InstalledByPackage {
-    /// Finds what the lockfile installs for the package and the packages it
-    /// depends on, or `None` when there is no lockfile.
+    /// Finds what the lockfile installs for the package, the packages it
+    /// depends on and the repository root, or `None` when there is no lockfile.
     fn find_for<Head: HeadView>(
         &mut self,
         finder: &TraceFinder<'_, Head>,
@@ -142,7 +142,13 @@ impl InstalledByPackage {
         self.0
             .entry(package.clone())
             .or_insert_with(|| {
-                let dirs = finder.layout.list_closure_dirs(package);
+                // The root's installs, such as test tools, reach every package.
+                let dirs: Vec<&str> = finder
+                    .layout
+                    .list_closure_dirs(package)
+                    .into_iter()
+                    .chain([""])
+                    .collect();
                 InstalledPackages(
                     finder
                         .lock

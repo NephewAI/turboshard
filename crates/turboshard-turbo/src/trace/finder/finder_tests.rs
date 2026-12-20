@@ -21,36 +21,33 @@ use crate::trace::head::GitHead;
 use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::resolution::PackageVersion;
 
-/// A lockfile where `ui` installs `is-odd` at the given version.
+/// A lockfile where `ui` installs `is-odd` at the given version, and the root
+/// installs `ms` for every package, as it does test tools.
 fn write_lockfile(odd: &str, left_pad: &str) -> String {
     format!(
         r"lockfileVersion: '9.0'
 importers:
-  .: {{}}
+  .:
+    devDependencies:
+      ms: {{specifier: 2.1.3, version: 2.1.3}}
   apps/web:
     dependencies:
-      left-pad:
-        specifier: ^1.3.0
-        version: {left_pad}
+      left-pad: {{specifier: ^1.3.0, version: {left_pad}}}
   libs/ui:
     dependencies:
-      is-odd:
-        specifier: ^3.0.0
-        version: {odd}
+      is-odd: {{specifier: ^3.0.0, version: {odd}}}
 packages:
-  left-pad@1.3.0:
-    resolution: {{integrity: sha512-aaa}}
-  left-pad@1.3.1:
-    resolution: {{integrity: sha512-aab}}
-  is-odd@3.0.1:
-    resolution: {{integrity: sha512-bbb}}
-  is-odd@3.0.2:
-    resolution: {{integrity: sha512-ccc}}
+  left-pad@1.3.0: {{resolution: {{integrity: sha512-aaa}}}}
+  left-pad@1.3.1: {{resolution: {{integrity: sha512-aab}}}}
+  is-odd@3.0.1: {{resolution: {{integrity: sha512-bbb}}}}
+  is-odd@3.0.2: {{resolution: {{integrity: sha512-ccc}}}}
+  ms@2.1.3: {{resolution: {{integrity: sha512-ddd}}}}
 snapshots:
   left-pad@1.3.0: {{}}
   left-pad@1.3.1: {{}}
   is-odd@3.0.1: {{}}
   is-odd@3.0.2: {{}}
+  ms@2.1.3: {{}}
 "
     )
 }
@@ -70,6 +67,10 @@ fn run_git(dir: &Path, args: &[&str]) {
 fn write_commit(dir: &Path, odd: &str, left_pad: &str, source: &str) {
     let files = [
         ("pnpm-lock.yaml", write_lockfile(odd, left_pad)),
+        (
+            "package.json",
+            r#"{"devDependencies":{"ms":"2.1.3"}}"#.to_owned(),
+        ),
         (
             "apps/web/package.json",
             r#"{"name":"web","dependencies":{"left-pad":"^1.3.0"}}"#.to_owned(),
@@ -132,7 +133,15 @@ fn build_layout() -> WorkspaceLayout {
     }
 }
 
-/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`.
+fn resolve(name: &str, version: &str) -> PackageResolution {
+    PackageResolution {
+        name: name.to_owned(),
+        version: PackageVersion(version.to_owned()),
+    }
+}
+
+/// A trace of the task that read `src/a.ts` as `source` and loaded `is-odd`
+/// and the root's `ms`.
 fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     let basis = TaskBasis {
         definition: ShortHash::from(definition),
@@ -155,10 +164,7 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         listings: Vec::new(),
         absent: Vec::new(),
         executables: Vec::new(),
-        resolutions: vec![PackageResolution {
-            name: "is-odd".to_owned(),
-            version: PackageVersion("3.0.1".to_owned()),
-        }],
+        resolutions: vec![resolve("is-odd", "3.0.1"), resolve("ms", "2.1.3")],
         outside: Vec::new(),
         manifests: Vec::new(),
         whole_listings: Vec::new(),
