@@ -55,6 +55,21 @@ impl WorkspaceLayout {
     ///
     /// Lists the directories of `package` and of every workspace package it
     /// depends on, directly or not; a package without a directory is left out.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use turboshard_plan::{PackageName, WorkspaceLayout};
+    ///
+    /// let (app, lib) = (PackageName::from("app"), PackageName::from("lib"));
+    /// let dirs = [(&app, "apps/app"), (&lib, "libs/lib")];
+    /// let layout = WorkspaceLayout {
+    ///     dirs: dirs.map(|(name, dir)| (name.clone(), dir.into())).into(),
+    ///     deps: [(app.clone(), vec![lib.clone()])].into(),
+    ///     ..WorkspaceLayout::default()
+    /// };
+    /// assert_eq!(layout.list_closure_dirs(&app), ["apps/app", "libs/lib"]);
+    /// ```
     #[must_use]
     pub fn list_closure_dirs(&self, package: &PackageName) -> Vec<&str> {
         let closure = self.list_package_closure(std::iter::once(package));

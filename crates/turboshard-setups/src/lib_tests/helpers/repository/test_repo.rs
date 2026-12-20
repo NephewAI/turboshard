@@ -8,7 +8,7 @@ use std::sync::Once;
 
 use tokio::signal::unix::{SignalKind, signal};
 
-use turboshard_plan::CapName;
+use turboshard_plan::{CapName, TaskKey};
 
 use super::scene_builder::SceneBuilder;
 use super::{OutputCapture, pick_caps};
@@ -113,15 +113,25 @@ impl TestRepo {
         needs: &[&str],
         contexts: SetupContexts,
     ) -> RunningSetups {
+        Self::start_held_setups_with(setups, needs, &BTreeMap::new(), contexts)
+    }
+
+    /// Starts the setups that `needs` names in `contexts`, each held back
+    /// until the tasks `holds` lists for it have ended.
+    pub(crate) fn start_held_setups_with(
+        setups: Vec<SetupRecipe>,
+        needs: &[&str],
+        holds: &BTreeMap<CapName, BTreeSet<TaskKey>>,
+        contexts: SetupContexts,
+    ) -> RunningSetups {
         listen_for_signals();
         let plan = SetupPlan::check_setups(setups).unwrap();
         let needs: BTreeSet<CapName> = pick_caps(needs);
-        let holds = BTreeMap::new();
         RunningSetups::start_needed(
             &plan,
             &needs,
             &BTreeSet::new(),
-            &holds,
+            holds,
             contexts,
         )
     }

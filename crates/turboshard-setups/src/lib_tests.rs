@@ -7,6 +7,7 @@ mod contexts;
 mod contract;
 mod fetch;
 pub(crate) mod helpers;
+mod holds;
 mod hooks;
 mod local;
 mod logs;

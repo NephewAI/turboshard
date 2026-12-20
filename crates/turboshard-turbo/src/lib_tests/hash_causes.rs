@@ -14,11 +14,12 @@ use super::helpers::{
 };
 use crate::shard::ShardOutcome;
 
-/// A `turbo.json` whose tasks hash the value of `PATH`.
-const HASHES_PATH: &str = r#"{
+/// A `turbo.json` whose `build` task hashes the value of `SEED`, which no
+/// side sets unless a case does.
+const HASHES_SEED: &str = r#"{
   "tasks": {
     "build": {
-      "env": ["PATH"],
+      "env": ["SEED"],
       "inputs": ["src/**", "package.json"],
       "outputs": ["out/**"]
     },
@@ -162,47 +163,54 @@ async fn an_edit_to_the_shards_checkout_is_named_as_the_cause(
     |entry: &mut MatrixEntry| {
         parts_of(entry).global = ShortHash::from("0");
     },
+    None,
     &["global hash differs:"]
 )]
 #[case::a_changed_external_dependencies_hash(
     |entry: &mut MatrixEntry| {
         parts_of(entry).external = None;
     },
+    None,
     &["external dependencies hash differs:"]
 )]
 #[case::a_changed_definition(
     |entry: &mut MatrixEntry| {
         parts_of(entry).definition = ShortHash::from("0");
     },
+    None,
     &["resolved task definition differs:", "this shard resolved:"]
 )]
 #[case::a_changed_env_value(
     |entry: &mut MatrixEntry| {
         let env = &mut parts_of(entry).env;
-        env.insert("PATH".into(), ShortHash::from("0"));
+        env.insert("SEED".into(), ShortHash::from("0"));
     },
-    &["hashed env vars differ:", "PATH  value differs"]
+    Some("1"),
+    &["hashed env vars differ:", "SEED  value differs"]
 )]
 #[case::an_env_var_the_plan_job_did_not_have(
     |entry: &mut MatrixEntry| {
         parts_of(entry).env.clear();
     },
-    &["hashed env vars differ:", "PATH  set in this shard only"]
+    Some("1"),
+    &["hashed env vars differ:", "SEED  set in this shard only"]
 )]
 #[case::an_env_var_only_the_plan_job_had(
     |entry: &mut MatrixEntry| {
         let env = &mut parts_of(entry).env;
         env.insert("SEED".into(), ShortHash::from("0"));
     },
+    None,
     &["hashed env vars differ:", "SEED  set in the plan job only"]
 )]
 #[tokio::test(flavor = "multi_thread")]
 async fn a_component_that_the_plan_job_hashed_differently_is_named(
     #[case] tamper: Tamper,
+    #[case] seed: Option<&str>,
     #[case] expected: &[&str],
 ) {
     let packages = [PASSING];
-    let written = WrittenWorkspace::write_packages_with(&packages, HASHES_PATH);
+    let written = WrittenWorkspace::write_packages_with(&packages, HASHES_SEED);
     let loaded = written.load_shared_graph().await;
     let tasks = [written.key_task(0, "build")];
     let mut entry = build_hashed_entry(&loaded.graph, &tasks, 1);
@@ -211,7 +219,10 @@ async fn a_component_that_the_plan_job_hashed_differently_is_named(
     entry.tasks[0].hash = planned.map(|hash| format!("{hash}0").into());
     let clone = GitClone::clone_repository(&written.root_dir());
     let setups = Arc::new(NoSetups);
-    let options = written.shard_options();
+    let mut options = written.shard_options();
+    if let Some(value) = seed {
+        options.environment.insert("SEED".into(), value.into());
+    }
     let ran = run_quietly(clone.turbo_root(), &entry, setups, options)
         .await
         .unwrap();
