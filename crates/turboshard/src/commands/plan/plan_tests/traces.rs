@@ -21,8 +21,7 @@ fn record_trace(case: &PlanCase, task: &Value) -> Trace {
         .expect("read the source");
     let blob: BlobId =
         serde_json::from_value(Value::String(hash_blob(&text))).expect("blob");
-    let first_path: PathIndex =
-        serde_json::from_value(0.into()).expect("index");
+    let first_path: PathIndex = serde_json::from_value(0.into()).unwrap();
     let definition = task.pointer("/parts/definition").and_then(Value::as_str);
     let basis = TaskBasis {
         definition: ShortHash::from(definition.expect("a definition")),
