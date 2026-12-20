@@ -80,13 +80,20 @@ impl Subpaths {
     }
 
     /// Whether `now` keeps every subpath with the same target and adds only
-    /// keys that are not patterns.
+    /// keys that are not patterns, none of which can shadow a pattern this
+    /// table already holds.
     pub(super) fn is_grown_into(&self, now: &Self) -> bool {
         self.0.iter().all(|kept| now.0.contains(kept))
             && now
                 .0
                 .iter()
                 .filter(|added| !self.0.iter().any(|kept| kept.0 == added.0))
-                .all(|added| !added.0.contains(PATTERN_MARK))
+                .all(|added| {
+                    !added.0.contains(PATTERN_MARK)
+                        && !self
+                            .0
+                            .iter()
+                            .any(|kept| kept.0.contains(PATTERN_MARK))
+                })
     }
 }

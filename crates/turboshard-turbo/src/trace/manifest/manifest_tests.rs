@@ -137,3 +137,19 @@ fn added_non_pattern_imports_leave_the_fingerprint_unaffected() {
     assert!(before.is_unaffected_by(&more));
     assert!(!before.is_unaffected_by(&pattern));
 }
+
+#[test]
+fn an_added_exact_export_next_to_a_pattern_export_affects_the_fingerprint() {
+    check!().with_type::<(Vec<u8>, u8, u8)>().for_each(
+        |(keys, extra, pattern)| {
+            if keys.contains(extra) {
+                return;
+            }
+            let mut grown = keys.clone();
+            grown.push(*extra);
+            let before = print_exports(keys, "t", &[*pattern]);
+            let after = print_exports(&grown, "t", &[*pattern]);
+            assert!(!before.is_unaffected_by(&after));
+        },
+    );
+}
