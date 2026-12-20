@@ -162,13 +162,8 @@ pub struct TracesConfig {
     #[generator(produce::<Vec<_>>().with().len(0usize..=2))]
     pub tasks: Vec<TaskName>,
     /// What the plan does with recorded traces; defaults to `off`.
-    #[serde(default, skip_serializing_if = "is_skip_off")]
+    #[serde(default)]
     pub skip: TraceSkip,
-}
-
-/// Whether the mode is the default, so serialisation leaves it out.
-fn is_skip_off(skip: &TraceSkip) -> bool {
-    *skip == TraceSkip::Off
 }
 
 impl TracesConfig {

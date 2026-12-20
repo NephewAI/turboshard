@@ -6,14 +6,58 @@ use std::path::Path;
 use std::time::Duration;
 
 use turboshard_plan::{
-    CacheState, CachePolicy, ScriptPresence, ShardPlan, TaskKey, TraceMatches,
-    TraceSkip,
+    CachePolicy, CacheState, ScriptPresence, ShardPlan, TaskHash, TaskKey,
+    TraceMatches, TraceSkip, TurboTask,
 };
 use turboshard_turbo::{
     GitHead, LoadedGraph, MissKind, Trace, TraceFinder, TraceFindings,
 };
 
+use crate::commands::stored::{PlanCache, TraceStore};
+use crate::environment::ProcessEnvironment;
 use crate::logging::PHASE_TARGET;
+
+/// The tasks that run a script, are cacheable and missed turbo's cache.
+struct MissedTasks(BTreeSet<TaskKey>);
+
+impl MissedTasks {
+    /// Lists the graph's tasks whose hash the cache does not hold.
+    fn list_missed(
+        graph: &LoadedGraph,
+        cache: &BTreeMap<TaskHash, CacheState>,
+    ) -> Self {
+        let held = |task: &TurboTask| {
+            task.hash.as_ref().and_then(|hash| cache.get(hash))
+                == Some(&CacheState::Hit)
+        };
+        Self(
+            graph
+                .graph
+                .tasks
+                .iter()
+                .filter(|(_, task)| {
+                    task.script == ScriptPresence::Present
+                        && task.cacheable == CachePolicy::Cached
+                        && !held(task)
+                })
+                .map(|(key, _)| key.clone())
+                .collect(),
+        )
+    }
+
+    /// Gives the findings of a plan that could not read the checkout: every
+    /// missed task has no candidate.
+    fn find_nothing(&self) -> TraceFindings {
+        TraceFindings {
+            missed: self
+                .0
+                .iter()
+                .map(|key| (key.clone(), MissKind::NoCandidate))
+                .collect(),
+            ..TraceFindings::default()
+        }
+    }
+}
 
 /// # Trace Outcome
 ///
@@ -34,7 +78,7 @@ impl TraceOutcome {
         mode: TraceSkip,
         root: &Path,
         graph: &LoadedGraph,
-        cache: &BTreeMap<turboshard_plan::TaskHash, CacheState>,
+        cache: &BTreeMap<TaskHash, CacheState>,
         candidates: &[Trace],
     ) -> Self {
         if !mode.is_reading() {
@@ -45,38 +89,18 @@ impl TraceOutcome {
                 tracing::warn!("traces: couldn't read the checkout: {error}");
             })
             .ok();
-        let missed: BTreeSet<TaskKey> = graph
-            .graph
-            .tasks
-            .iter()
-            .filter(|(_, task)| {
-                task.script == ScriptPresence::Present
-                    && task.cacheable == CachePolicy::Cached
-                    && task
-                        .hash
-                        .as_ref()
-                        .and_then(|hash| cache.get(hash))
-                        != Some(&CacheState::Hit)
-            })
-            .map(|(key, _)| key.clone())
-            .collect();
-        let findings = head.map(|head| {
-            TraceFinder::open_finder(&head, &graph.packages).find_traces(
-                &graph.graph.tasks,
-                &missed,
-                candidates,
-            )
-        });
-        Self {
-            mode,
-            findings: findings.unwrap_or_else(|| TraceFindings {
-                missed: missed
-                    .into_iter()
-                    .map(|key| (key, MissKind::NoCandidate))
-                    .collect(),
-                ..TraceFindings::default()
-            }),
-        }
+        let missed = MissedTasks::list_missed(graph, cache);
+        let findings = head.map_or_else(
+            || missed.find_nothing(),
+            |head| {
+                TraceFinder::open_finder(&head, &graph.packages).find_traces(
+                    &graph.graph.tasks,
+                    &missed.0,
+                    candidates,
+                )
+            },
+        );
+        Self { mode, findings }
     }
 
     /// Gives the planner's view of the matches.
@@ -99,11 +123,36 @@ impl TraceOutcome {
             .collect()
     }
 
-    /// Logs what the traces skip or would skip, and why the other missed tasks
-    /// run.
-    pub(super) fn log_summary(&self, plan: &ShardPlan) {
-        if !self.mode.is_reading() {
+    /// Logs what the traces skip or would skip and why the other missed tasks
+    /// run, then stores the traces the run carries forward, best effort.
+    pub(super) async fn report_and_carry(
+        &self,
+        plan: &ShardPlan,
+        cache: &PlanCache,
+        environment: &ProcessEnvironment,
+    ) {
+        self.describe_summary(plan)
+            .iter()
+            .for_each(|line| tracing::info!(target: PHASE_TARGET, "{line}"));
+        let carried = self.list_carried(plan);
+        if carried.is_empty() {
             return;
+        }
+        let run = &environment.guaranteed;
+        TraceStore::new(cache.clone(), run.repository.clone())
+            .carry_traces((run.run_id, run.run_attempt), carried)
+            .await
+            .inspect_err(|error| {
+                tracing::warn!("couldn't carry the traces forward: {error:#}");
+            })
+            .ok();
+    }
+
+    /// Words what the traces skip or would skip, and why the other missed
+    /// tasks run; nothing when the plan reads no traces.
+    fn describe_summary(&self, plan: &ShardPlan) -> Vec<String> {
+        if !self.mode.is_reading() {
+            return Vec::new();
         }
         let saved: Duration = plan.traced.iter().map(|task| task.weight).sum();
         let kept: Duration = plan.tasks.iter().map(|task| task.weight.duration).sum();
@@ -115,8 +164,7 @@ impl TraceOutcome {
             TraceSkip::On => "skipped",
             TraceSkip::Off | TraceSkip::Shadow => "would skip",
         };
-        tracing::info!(
-            target: PHASE_TARGET,
+        let total = format!(
             "traces: {verb} {} of {} missed tasks ({} s of {} s planned)",
             plan.traced.len(),
             self.findings.count_considered(),
@@ -129,8 +177,11 @@ impl TraceOutcome {
             .into_iter()
             .map(|(kind, count)| format!("{kind} {count}"))
             .collect();
-        if !misses.is_empty() {
-            tracing::info!(target: PHASE_TARGET, "traces: misses: {}", misses.join(", "));
-        }
+        let why = (!misses.is_empty())
+            .then(|| format!("traces: misses: {}", misses.join(", ")));
+        std::iter::once(total).chain(why).collect()
     }
 }
+
+#[cfg(test)]
+mod traces_tests;

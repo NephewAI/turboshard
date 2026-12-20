@@ -11,6 +11,24 @@ use super::format::{
 use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
 
+/// The files a task read: each with its blob id, and the manifests among them
+/// with their fingerprints.
+#[derive(Debug, Default)]
+pub(crate) struct ReadFiles {
+    /// The files and their blob ids.
+    pub(crate) blobs: Vec<(RepoPath, BlobId)>,
+    /// The manifests and their fingerprints.
+    pub(crate) manifests: Vec<(RepoPath, ManifestFingerprint)>,
+}
+
+/// The read files of a trace, as entries of its path table.
+struct InternedFiles {
+    /// The files and their blob ids.
+    reads: Vec<FileRead>,
+    /// The manifests and their fingerprints.
+    manifests: Vec<ManifestRead>,
+}
+
 /// Builds a trace from an access log, interning each path once.
 #[derive(Debug)]
 pub(crate) struct TraceBuilder {
@@ -37,24 +55,30 @@ impl TraceBuilder {
             .collect()
     }
 
-    /// Builds the trace of `log`, with `reads` as the files it read and their
-    /// blob ids.
-    pub(crate) fn build_trace(
-        mut self,
-        log: &AccessLog,
-        reads: Vec<(RepoPath, BlobId)>,
-        manifests: Vec<(RepoPath, ManifestFingerprint)>,
-    ) -> Trace {
-        let manifests = manifests
+    /// Interns the files the task read and the manifests among them.
+    fn intern_files(&mut self, files: ReadFiles) -> InternedFiles {
+        let reads = files
+            .blobs
+            .into_iter()
+            .map(|(path, blob)| FileRead(self.table.intern_path(&path.0), blob))
+            .collect();
+        let manifests = files
+            .manifests
             .into_iter()
             .map(|(path, print)| {
                 ManifestRead(self.table.intern_path(&path.0), print)
             })
             .collect();
-        let reads = reads
-            .into_iter()
-            .map(|(path, blob)| FileRead(self.table.intern_path(&path.0), blob))
-            .collect();
+        InternedFiles { reads, manifests }
+    }
+
+    /// Builds the trace of `log`, with `files` as the files it read.
+    pub(crate) fn build_trace(
+        mut self,
+        log: &AccessLog,
+        files: ReadFiles,
+    ) -> Trace {
+        let InternedFiles { reads, manifests } = self.intern_files(files);
         let listings = log
             .listings
             .iter()

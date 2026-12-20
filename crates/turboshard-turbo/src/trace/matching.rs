@@ -9,7 +9,10 @@ use super::resolution::PackageResolution;
 
 /// The path prefixes of the system and the toolchain, whose reads do not stop a
 /// trace from matching.
-const SYSTEM_PREFIXES: [&str; 10] = [
+const SYSTEM_PREFIXES: [&str; 13] = [
+    "/opt/hostedtoolcache/",
+    "/run/current-system/",
+    "/run/wrappers/",
     "/usr/",
     "/lib/",
     "/lib64/",
@@ -118,7 +121,7 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
         trace: &Trace,
         context: &MatchContext<'_>,
     ) -> Result<(), TraceMiss> {
-        self.check_outside(trace)
+        Self::check_outside(trace)
             .and_then(|()| self.check_reads(trace, context))
             .and_then(|()| self.check_listings(trace))
             .and_then(|()| self.check_absent(trace))
@@ -126,7 +129,7 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     }
 
     /// Fails on a read of a path that is not the system or the toolchain.
-    fn check_outside(&self, trace: &Trace) -> Result<(), TraceMiss> {
+    fn check_outside(trace: &Trace) -> Result<(), TraceMiss> {
         trace
             .outside_paths()
             .find(|path| {

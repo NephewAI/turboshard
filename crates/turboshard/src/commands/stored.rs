@@ -5,8 +5,8 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use turboshard_plan::{
-    MatrixEntry, PlanLocation, PoolName, RoutedShard, ShardList, TaskHash,
-    TaskKey,
+    MatrixEntry, PlanLocation, PlanStore, PoolName, RoutedShard, ShardList,
+    TaskHash, TaskKey,
 };
 use turboshard_turbo::RunKey;
 
@@ -75,6 +75,15 @@ impl StoredPlan {
 }
 
 impl ProcessEnvironment {
+    /// Builds where this run attempt's plan from this step is stored.
+    pub(crate) fn build_plan_location(&self, store: PlanStore) -> PlanLocation {
+        PlanLocation {
+            attempt: self.guaranteed.run_attempt,
+            step: self.guaranteed.step.clone(),
+            store,
+        }
+    }
+
     /// Builds the key of the plan of this run that `plan` locates.
     pub(crate) fn build_run_key_at(&self, plan: &PlanLocation) -> RunKey {
         let run = &self.guaranteed;

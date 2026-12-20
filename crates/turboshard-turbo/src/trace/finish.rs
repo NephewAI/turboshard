@@ -6,13 +6,22 @@ use std::path::PathBuf;
 
 use super::access::AccessLog;
 use super::blob::BlobId;
-use super::builder::TraceBuilder;
+use super::builder::{ReadFiles, TraceBuilder};
 use super::format::{Trace, TraceIdentity};
 use super::ignored::{find_ignored, join_child};
 use super::hazard::{Hazard, RecordedTrace};
 use super::manifest::{MANIFEST_FILE, ManifestFingerprint};
 use super::paths::RepoPath;
 use super::probe::{FileStamp, Probe};
+
+/// The names each listed directory holds now, or `None` where the directory
+/// cannot be read.
+#[derive(Debug, Default)]
+struct CurrentListings(BTreeMap<RepoPath, DirectoryNames>);
+
+/// The sorted names in a directory, or `None` when it cannot be read.
+#[derive(Debug)]
+struct DirectoryNames(Option<Vec<String>>);
 
 /// Finishes the traces of the repository at `root`.
 #[derive(Debug, Clone)]
@@ -59,24 +68,30 @@ impl TraceFinisher {
     fn read_current_listings(
         &self,
         log: &AccessLog,
-    ) -> BTreeMap<RepoPath, Option<Vec<String>>> {
-        log.listings
-            .keys()
-            .map(|path| {
-                (path.clone(), Probe::list_names(&self.root.join(path)))
-            })
-            .collect()
+    ) -> CurrentListings {
+        CurrentListings(
+            log.listings
+                .keys()
+                .map(|path| {
+                    (
+                        path.clone(),
+                        DirectoryNames(Probe::list_names(&self.root.join(path))),
+                    )
+                })
+                .collect(),
+        )
     }
 
     /// Asks git which of the names, listed at first sight or now, it ignores.
     fn find_ignored_names(
         &self,
         log: &AccessLog,
-        current: &BTreeMap<RepoPath, Option<Vec<String>>>,
+        current: &CurrentListings,
     ) -> BTreeSet<String> {
         let now = current
+            .0
             .iter()
-            .filter_map(|(path, names)| Some((path, names.as_ref()?)));
+            .filter_map(|(path, names)| Some((path, names.0.as_ref()?)));
         let before = log.listings.iter();
         let candidates = before
             .chain(now)
@@ -92,7 +107,7 @@ impl TraceFinisher {
     fn find_changed(
         &self,
         log: &AccessLog,
-        current: &BTreeMap<RepoPath, Option<Vec<String>>>,
+        current: &CurrentListings,
         ignored: &BTreeSet<String>,
     ) -> BTreeSet<String> {
         let files = log
@@ -105,7 +120,7 @@ impl TraceFinisher {
             .listings
             .iter()
             .filter(|(path, names)| {
-                let now = current.get(*path).and_then(Option::as_ref);
+                let now = current.0.get(*path).and_then(|names| names.0.as_ref());
                 let now = now.map(|now| {
                     AccessLog::keep_unignored(&path.0, now, ignored)
                 });
@@ -182,14 +197,15 @@ impl TraceFinisher {
                 (path.clone(), BlobId::hash_path(&self.root.join(path)))
             })
             .partition(|(_, blob)| blob.is_ok());
-        let reads: Vec<(RepoPath, BlobId)> = hashed
+        let blobs: Vec<(RepoPath, BlobId)> = hashed
             .into_iter()
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
-        let manifests = self.fingerprint_manifests(&reads);
+        let manifests = self.fingerprint_manifests(&blobs);
+        let files = ReadFiles { blobs, manifests };
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, reads, manifests),
+            TraceBuilder::new(identity).build_trace(log, files),
             unreadable.collect(),
         )
     }

@@ -18,6 +18,7 @@ impl From<&PreparedRequest<'_>> for PlanRules {
             .with_selection(prepared)
             .with_tags(prepared)
             .with_pools(prepared)
+            .with_traces(prepared)
     }
 }
 
@@ -49,6 +50,28 @@ impl PlanRules {
         }
     }
 
+    /// Adds the facts that say which missed tasks a recorded trace vouches
+    /// for, and whether the run leaves them out.
+    fn with_traces(self, prepared: &PreparedRequest<'_>) -> Self {
+        let request = prepared.request;
+        let tasks = || prepared.tasks.iter().enumerate();
+        Self {
+            trace_candidate: tasks()
+                .filter(|(_, (id, task))| {
+                    request.traces.mode.is_reading()
+                        && request.traces.matched.contains(id)
+                        && prepared.judge_task(task) == TaskVerdict::Missed
+                })
+                .map(|(at, _)| (at,))
+                .collect(),
+            trace_enforced: tasks()
+                .filter(|_| request.traces.mode == TraceSkip::On)
+                .map(|(at, _)| (at,))
+                .collect(),
+            ..self
+        }
+    }
+
     /// Adds the facts that selection and the defer split judge each task by.
     fn with_selection(self, prepared: &PreparedRequest<'_>) -> Self {
         let request = prepared.request;
@@ -62,18 +85,6 @@ impl PlanRules {
                 request.force == CacheForce::On
                     || prepared.resolve_cache_state(task) != CacheState::Hit
             }),
-            trace_candidate: tasks()
-                .filter(|(_, (id, task))| {
-                    request.traces.mode.is_reading()
-                        && request.traces.matched.contains(id)
-                        && prepared.judge_task(task) == TaskVerdict::Missed
-                })
-                .map(|(at, _)| (at,))
-                .collect(),
-            trace_enforced: tasks()
-                .filter(|_| request.traces.mode == TraceSkip::On)
-                .map(|(at, _)| (at,))
-                .collect(),
             task_judgement: tasks()
                 .map(|(at, (_, task))| (at, prepared.judge_task(task)))
                 .collect(),

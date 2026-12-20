@@ -1,0 +1,118 @@
+//! What the plan says of the traces, and which traces it carries forward.
+
+use rstest::rstest;
+use turboshard_plan::{
+    PlanRequest, RunAttempt, RunId, ShardName, TaskKey, TracedTask,
+};
+use turboshard_turbo::{Trace, TraceIdentity, TraceVersion};
+
+use super::*;
+
+/// Builds the key of a task of package `name`.
+fn key(name: &str) -> TaskKey {
+    format!("{name}#test").parse().unwrap()
+}
+
+/// A trace of the task that `run` recorded.
+fn build_trace(name: &str, run: u64) -> Trace {
+    Trace {
+        version: TraceVersion::One,
+        identity: TraceIdentity {
+            task: key(name),
+            task_hash: None,
+            weak_key: None,
+            run: RunId(run),
+            attempt: RunAttempt(1),
+            shard: ShardName::from("s"),
+        },
+        paths: Vec::new(),
+        reads: Vec::new(),
+        listings: Vec::new(),
+        absent: Vec::new(),
+        executables: Vec::new(),
+        resolutions: Vec::new(),
+        outside: Vec::new(),
+        manifests: Vec::new(),
+    }
+}
+
+/// An outcome where `a` and `b` matched, `c` changed a file, `d` had no
+/// candidate, and `e` hit the cache with a trace recorded at its hash.
+fn build_outcome(mode: TraceSkip) -> TraceOutcome {
+    let findings = TraceFindings {
+        matched: [
+            (key("a"), build_trace("a", 1)),
+            (key("b"), build_trace("b", 2)),
+        ]
+        .into(),
+        missed: [
+            (key("c"), MissKind::FileChanged),
+            (key("d"), MissKind::NoCandidate),
+        ]
+        .into(),
+        refreshed: vec![build_trace("e", 3)],
+    };
+    TraceOutcome { mode, findings }
+}
+
+/// A plan whose traced tasks are `a` and `b`, at 100 s and 50 s.
+fn build_plan() -> ShardPlan {
+    let mut plan = PlanRequest::default().plan_shards().unwrap();
+    plan.traced = vec![
+        TracedTask {
+            id: key("a"),
+            weight: Duration::from_secs(100),
+        },
+        TracedTask {
+            id: key("b"),
+            weight: Duration::from_secs(50),
+        },
+    ];
+    plan
+}
+
+#[rstest]
+#[case::shadow_reports_what_it_would_skip(
+    TraceSkip::Shadow,
+    &[
+        "traces: would skip 2 of 4 missed tasks (150 s of 0 s planned)",
+        "traces: misses: no candidate 1, file changed 1",
+    ],
+)]
+#[case::on_reports_what_it_skipped(
+    TraceSkip::On,
+    &[
+        "traces: skipped 2 of 4 missed tasks (150 s of 150 s planned)",
+        "traces: misses: no candidate 1, file changed 1",
+    ],
+)]
+#[case::off_says_nothing(TraceSkip::Off, &[])]
+fn the_summary_counts_what_traces_skip_and_why_the_rest_run(
+    #[case] mode: TraceSkip,
+    #[case] wanted: &[&str],
+) {
+    let outcome = build_outcome(mode);
+    assert_eq!(outcome.describe_summary(&build_plan()), wanted);
+}
+
+#[rstest]
+#[case::on_carries_the_skipped_and_the_refreshed(TraceSkip::On, &["a", "b", "e"])]
+#[case::shadow_carries_only_the_refreshed(TraceSkip::Shadow, &["e"])]
+fn the_traces_carried_forward_are_those_the_run_does_not_record_again(
+    #[case] mode: TraceSkip,
+    #[case] wanted: &[&str],
+) {
+    let carried = build_outcome(mode).list_carried(&build_plan());
+    let tasks: Vec<String> = carried
+        .iter()
+        .map(|trace| trace.identity.task.package.0.clone())
+        .collect();
+    assert_eq!(tasks, wanted);
+}
+
+#[test]
+fn the_planner_is_told_the_matched_tasks_and_the_mode() {
+    let matches = build_outcome(TraceSkip::On).to_matches();
+    assert_eq!(matches.mode, TraceSkip::On);
+    assert_eq!(matches.matched, [key("a"), key("b")].into());
+}

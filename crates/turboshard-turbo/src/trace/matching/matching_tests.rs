@@ -91,7 +91,10 @@ fn a_trace_of_what_the_commit_holds_matches() {
 fn an_edited_file_blocks_the_match() {
     check!().with_type::<(Files, u8, Vec<u8>)>().for_each(
         |(files, which, text)| {
-            let Some((number, old)) = files.iter().nth(usize::from(*which) % files.len().max(1)) else {
+            let Some(at) = usize::from(*which).checked_rem(files.len()) else {
+                return;
+            };
+            let Some((number, old)) = files.iter().nth(at) else {
                 return;
             };
             let head = build_head(files);
@@ -112,7 +115,10 @@ fn an_edited_file_blocks_the_match() {
 #[test]
 fn a_removed_file_is_an_untracked_read() {
     check!().with_type::<(Files, u8)>().for_each(|(files, which)| {
-        let Some(number) = files.keys().nth(usize::from(*which) % files.len().max(1)) else {
+        let Some(at) = usize::from(*which).checked_rem(files.len()) else {
+            return;
+        };
+        let Some(number) = files.keys().nth(at) else {
             return;
         };
         let head = build_head(files);
@@ -172,7 +178,8 @@ fn a_missing_path_blocks_the_match_once_it_exists() {
 fn only_system_and_toolchain_reads_outside_the_repository_pass() {
     check!().with_type::<(String, u8)>().for_each(|(tail, root)| {
         let prefixes = ["/usr/", "/etc/", "/nix/store/", "/tmp/", "/home/", "/"];
-        let prefix = prefixes[usize::from(*root) % prefixes.len()];
+        let at = usize::from(*root).checked_rem(prefixes.len()).unwrap();
+        let prefix = prefixes[at];
         let mut trace = build_trace();
         let at = intern(&mut trace, &format!("{prefix}{tail}"));
         trace.outside.push(at);
@@ -210,7 +217,7 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
             assert!(holds(&BTreeSet::from([loaded.clone()])));
             assert_eq!(holds(&BTreeSet::from([other.clone()])), other == loaded);
             assert!(!holds(&BTreeSet::new()));
-            assert!(!matcher.check_trace(&trace, &bare_context()).is_ok());
+            assert!(matcher.check_trace(&trace, &bare_context()).is_err());
         },
     );
 }

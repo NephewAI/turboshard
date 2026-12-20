@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 
 use turboshard_plan::{
-    CacheState, OtherPlan, RecordedDuration, TaskHash, TaskKey,
+    CacheState, OtherPlan, RecordedDuration, TaskHash, TaskKey, TraceMatches,
 };
 
 use super::github::FoundRecentPlan;
@@ -26,6 +26,9 @@ pub(super) struct PlanObservations {
     /// The tasks that the run to defer to plans, or `None` when `defer-to` is
     /// unset or the run was not found.
     pub(super) defer_to: Option<OtherPlan>,
+    /// The tasks a recorded trace vouches for, which the plan finds after the
+    /// graph is hashed; none until then.
+    pub(super) traces: TraceMatches,
 }
 
 impl GitHubView {
@@ -44,6 +47,7 @@ impl GitHubView {
             ),
             fleets: self.fleets,
             defer_to: self.deferred,
+            traces: TraceMatches::default(),
         }
     }
 }

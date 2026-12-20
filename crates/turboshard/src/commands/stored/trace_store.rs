@@ -8,10 +8,8 @@ use futures::StreamExt as _;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
 use turboshard_turbo::{BundleKey, RecordedTrace, Trace, TraceBundle};
 
-use self::tally::UploadOutcome;
 pub use self::tally::UploadTally;
 use super::plan_caches::PlanCache;
-use crate::logging::PHASE_TARGET;
 
 /// The name the plan job stores the traces it carries forward under, in place
 /// of a shard's name.
@@ -80,28 +78,7 @@ impl TraceStore {
         traces: &[RecordedTrace],
     ) -> UploadTally {
         let bundle = TraceBundle::bundle_uploadable(traces);
-        traces
-            .iter()
-            .filter(|recorded| !recorded.is_uploadable())
-            .for_each(|recorded| {
-                tracing::info!(
-                    target: PHASE_TARGET,
-                    "trace of {} held back: {:?}",
-                    recorded.trace.identity.task,
-                    recorded.hazards
-                );
-            });
-        let tally = (0..traces.len()).fold(
-            UploadTally::default(),
-            |tally, position| {
-                let kept = position < bundle.traces.len();
-                tally.count(if kept {
-                    UploadOutcome::Stored
-                } else {
-                    UploadOutcome::HeldBack
-                })
-            },
-        );
+        let tally = UploadTally::tally_bundle(traces, bundle.traces.len());
         let key = self.build_bundle_key(at.0, at.1, shard.clone());
         let stored = self.put_bundle_and_finish(&key, &bundle).await;
         stored.map_or_else(

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 
-use turboshard_plan::TaskHash;
+use turboshard_plan::{TaskHash, TraceSkip};
 use turboshard_turbo::{CacheLookup, LoadedGraph, RemoteCache, Trace, TurboError};
 
 use super::{FoundRecentPlan, WorkflowHub};
@@ -20,6 +20,22 @@ pub(super) struct OpenCaches {
     pub(super) hashes: Option<RemoteCache>,
     /// Holds the stored plans, or `None` when the run has no cache for them.
     pub(super) plans: Option<PlanCache>,
+}
+
+impl OpenCaches {
+    /// Opens the store the plan reads recent traces from, or `None` when it
+    /// reads none or the run has no plan cache.
+    pub(super) fn open_trace_store(
+        &self,
+        mode: TraceSkip,
+        environment: &ProcessEnvironment,
+    ) -> Option<TraceStore> {
+        let cache = self.plans.clone().filter(|_| mode.is_reading())?;
+        Some(TraceStore::new(
+            cache,
+            environment.guaranteed.repository.clone(),
+        ))
+    }
 }
 
 /// Opens the caches that the lookups ask, logging a warning for each that is
@@ -121,7 +137,7 @@ async fn read_recent_traces(
 pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
     caches: &OpenCaches,
-    traces: Option<&TraceStore>,
+    traces: Option<TraceStore>,
 ) -> RecentLookup {
     let all = find_recent(hub, caches.plans.as_ref()).await;
     let recent = all.first().cloned();
@@ -129,7 +145,7 @@ pub(super) async fn find_recent_and_ask_cache(
         .iter()
         .flat_map(|found| found.plan.hashes.values().cloned())
         .collect();
-    let reading = read_recent_traces(traces, &all);
+    let reading = read_recent_traces(traces.as_ref(), &all);
     let asking = async {
         match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
             Some(cache) => cache.lookup_hashes(&hashes).await,

@@ -7,7 +7,7 @@ use turboshard_turbo::TurboError;
 use turboshard_plan::{OtherPlan, TaskHash};
 
 use super::cache_lookups::{
-    ask_cache_once_hashed, find_recent_and_ask_cache, open_lookup,
+    RecentLookup, ask_cache_once_hashed, find_recent_and_ask_cache, open_lookup,
 };
 use super::count_free_runners;
 use super::deferred_plan::find_deferred;
@@ -19,7 +19,6 @@ use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_turbo::{CacheLookup, LoadOptions, LoadedGraph, TaskGraph, Trace};
 use turboshard_plan::TraceSkip;
-use crate::commands::stored::TraceStore;
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
 pub(in crate::commands::plan) struct PlanLookups<'a> {
@@ -79,20 +78,16 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
 ) -> Result<(LoadedGraph, GitHubView), TurboError> {
     let hub = connect_hub(environment, lookups);
     let caches = open_lookup(environment, workspace);
-    let store = lookups
-        .traces
-        .is_reading()
-        .then(|| caches.plans.clone())
-        .flatten()
-        .map(|cache| {
-            TraceStore::new(cache, environment.guaranteed.repository.clone())
-        });
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
     let (hashed, looked, fleets, deferred, ()) = tokio::join!(
         ask_cache_once_hashed(hashing),
-        find_recent_and_ask_cache(hub.as_ref(), &caches, store.as_ref()),
+        find_recent_and_ask_cache(
+            hub.as_ref(),
+            &caches,
+            caches.open_trace_store(lookups.traces, environment),
+        ),
         count_free_runners(
             environment,
             lookups.probes,
@@ -105,14 +100,27 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let (graph, answers) = hashed?;
     Ok((
         graph,
-        GitHubView {
+        GitHubView::assemble(looked, answers, fleets, deferred),
+    ))
+}
+
+impl GitHubView {
+    /// Joins what the lookups found: the recent run, the cache answers for the
+    /// graph and the recent plan, the fleets and the plan to defer to.
+    fn assemble(
+        looked: RecentLookup,
+        answers: BTreeMap<TaskHash, CacheLookup>,
+        fleets: FleetCounts,
+        deferred: Option<OtherPlan>,
+    ) -> Self {
+        Self {
             recent: looked.recent,
             fleets,
             deferred,
             answers: answers.into_iter().chain(looked.answers).collect(),
             candidates: looked.candidates,
-        },
-    ))
+        }
+    }
 }
 
 /// Connects to GitHub, or logs a warning and returns `None` when it cannot be

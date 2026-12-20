@@ -6,12 +6,11 @@ use rstest::rstest;
 use super::*;
 use crate::trace::head::MemoryHead;
 
-/// A lockfile whose two importers share nothing.
-fn write_lockfile(odd: &str) -> String {
-    format!(
-        r"lockfileVersion: '9.0'
+/// A lockfile whose two importers share nothing; `ODD` is the version of
+/// `is-odd` that `libs/ui` installs.
+const LOCKFILE: &str = r"lockfileVersion: '9.0'
 importers:
-  .: {{}}
+  .: {}
   apps/web:
     dependencies:
       left-pad:
@@ -21,27 +20,30 @@ importers:
     dependencies:
       is-odd:
         specifier: ^3.0.0
-        version: {odd}
+        version: ODD
 packages:
   left-pad@1.3.0:
-    resolution: {{integrity: sha512-aaa}}
+    resolution: {integrity: sha512-aaa}
   is-odd@3.0.1:
-    resolution: {{integrity: sha512-bbb}}
+    resolution: {integrity: sha512-bbb}
   is-odd@3.0.2:
-    resolution: {{integrity: sha512-ccc}}
+    resolution: {integrity: sha512-ccc}
   is-number@6.0.0:
-    resolution: {{integrity: sha512-ddd}}
+    resolution: {integrity: sha512-ddd}
 snapshots:
-  left-pad@1.3.0: {{}}
+  left-pad@1.3.0: {}
   is-odd@3.0.1:
     dependencies:
       is-number: 6.0.0
   is-odd@3.0.2:
     dependencies:
       is-number: 6.0.0
-  is-number@6.0.0: {{}}
-"
-    )
+  is-number@6.0.0: {}
+";
+
+/// Writes the lockfile with `is-odd` at `odd`.
+fn write_lockfile(odd: &str) -> String {
+    LOCKFILE.replace("ODD", odd)
 }
 
 /// A head with the two packages' manifests, and a third that only links.

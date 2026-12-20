@@ -110,9 +110,9 @@ async fn a_cache_that_refuses_a_trace_counts_it_failed() {
     assert_eq!(mocks.commit.calls(), 0);
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
-{
+/// Opens a trace store in the mock turbo cache; the staging directory must
+/// outlive it.
+fn open_turbo_store() -> (TraceStore, tempfile::TempDir) {
     let staging = tempfile::tempdir().unwrap();
     let settings: TurboSettings = MockGithub::open_case()
         .turbo_team_values()
@@ -123,6 +123,24 @@ async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails(
             .unwrap();
     let store =
         TraceStore::new(PlanCache::Turbo(remote), "o/turbo-r".to_owned());
+    (store, staging)
+}
+
+/// Lists the runs `runs`, each with the scenarios' one shard.
+fn recent_runs(runs: &[u64]) -> Vec<RecentShards> {
+    runs.iter()
+        .map(|run| RecentShards {
+            run: RunId(*run),
+            attempt: RunAttempt(1),
+            shards: vec![name_shard()],
+        })
+        .collect()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
+{
+    let (store, _staging) = open_turbo_store();
     let trace = build_trace(7, true);
     let recorded = RecordedTrace {
         trace: trace.clone(),
@@ -132,19 +150,7 @@ async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails(
         .upload_traces(AT, &name_shard(), std::slice::from_ref(&recorded))
         .await;
     assert_eq!(first.stored, 1);
-    let runs = [
-        RecentShards {
-            run: RunId(7),
-            attempt: RunAttempt(1),
-            shards: vec![name_shard()],
-        },
-        RecentShards {
-            run: RunId(6),
-            attempt: RunAttempt(1),
-            shards: vec![name_shard()],
-        },
-    ];
-    let found = store.read_recent_traces(&runs).await;
+    let found = store.read_recent_traces(&recent_runs(&[7, 6])).await;
     assert_eq!(found, vec![trace]);
     let late = store.upload_traces(AT, &name_shard(), &[recorded]).await;
     assert_eq!((late.stored, late.failed), (0, 1));
