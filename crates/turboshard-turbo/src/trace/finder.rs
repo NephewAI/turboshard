@@ -4,56 +4,22 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use turboshard_plan::{
-    CachePolicy, PackageName, TaskKey, TaskList, TurboTask, WorkspaceLayout,
+    CachePolicy, PackageName, TaskKey, TaskList, WorkspaceLayout,
 };
 
+use super::candidates::TaskCandidates;
+use super::findings::TraceFindings;
 use super::format::Trace;
 use super::head::HeadView;
-use super::key::{TaskBasis, WeakKey};
+use super::ignored::join_child;
 use super::lock::LockClosures;
 use super::manifest::MANIFEST_FILE;
-use super::ignored::join_child;
-use super::matching::{MatchContext, MissKind, TraceMatcher, TraceMiss};
+use super::matching::{MatchContext, TraceMatcher};
+use super::miss::{MissKind, TraceMiss};
 use super::resolution::PackageResolution;
 
 /// The path of the lockfile the traces are matched against.
 const LOCKFILE: &str = "pnpm-lock.yaml";
-
-/// # Trace Findings
-///
-/// What the stored traces say about the tasks that missed turbo's cache.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct TraceFindings {
-    /// The tasks whose trace holds, each with that trace.
-    pub matched: BTreeMap<TaskKey, Trace>,
-    /// Why each of the other missed tasks has no trace that holds.
-    pub missed: BTreeMap<TaskKey, MissKind>,
-    /// The traces of tasks that hit turbo's cache under the hash they were
-    /// recorded at, which stay valid for the commit.
-    pub refreshed: Vec<Trace>,
-}
-
-impl TraceFindings {
-    /// # Count Misses
-    ///
-    /// Counts the missed tasks by the reason their traces do not hold.
-    #[must_use]
-    pub fn count_misses(&self) -> BTreeMap<MissKind, usize> {
-        self.missed.values().fold(BTreeMap::new(), |mut counts, kind| {
-            let count = counts.entry(*kind).or_insert(0usize);
-            *count = count.saturating_add(1);
-            counts
-        })
-    }
-
-    /// # Count Considered Tasks
-    ///
-    /// Counts the missed tasks the findings judge.
-    #[must_use]
-    pub fn count_considered(&self) -> usize {
-        self.matched.len().saturating_add(self.missed.len())
-    }
-}
 
 /// What the lockfile installs for each package, found once per package.
 #[derive(Debug, Default)]
@@ -116,44 +82,14 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             .iter()
             .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
             .fold(TraceFindings::default(), |found, (key, task)| {
-                let own = Self::list_candidates(key, task, candidates);
+                let own =
+                    TaskCandidates::list_candidates(key, task, candidates);
                 if missed.contains(key) {
-                    self.judge_missed(found, key, &own, &mut installed)
+                    self.judge_missed(found, key, &own.0, &mut installed)
                 } else {
-                    found.with_refreshed(Self::pick_recorded_at(task, &own))
+                    found.with_refreshed(own.pick_recorded_at(task))
                 }
             })
-    }
-
-    /// Lists the candidates of the task: those of its id and its weak key.
-    fn list_candidates<'t>(
-        key: &TaskKey,
-        task: &TurboTask,
-        candidates: &'t [Trace],
-    ) -> Vec<&'t Trace> {
-        let weak = task.parts.as_ref().map(|parts| {
-            WeakKey::derive_weak_key(&TaskBasis {
-                definition: parts.definition.clone(),
-            })
-        });
-        candidates
-            .iter()
-            .filter(|trace| {
-                trace.identity.task == *key
-                    && weak.is_some()
-                    && trace.identity.weak_key == weak
-            })
-            .collect()
-    }
-
-    /// Picks the newest candidate that was recorded at the task's hash.
-    fn pick_recorded_at(task: &TurboTask, own: &[&Trace]) -> Option<Trace> {
-        own.iter()
-            .find(|trace| {
-                trace.identity.task_hash.is_some()
-                    && trace.identity.task_hash == task.hash
-            })
-            .map(|trace| (*trace).clone())
     }
 
     /// Judges a task that missed the cache: the first candidate that holds
@@ -207,29 +143,14 @@ impl InstalledByPackage {
             .entry(package.clone())
             .or_insert_with(|| {
                 let dirs = finder.layout.list_closure_dirs(package);
-                InstalledPackages(finder.lock.as_ref().map(|lock| {
-                    lock.find_installed(finder.head, &dirs)
-                }))
+                InstalledPackages(
+                    finder
+                        .lock
+                        .as_ref()
+                        .map(|lock| lock.find_installed(finder.head, &dirs)),
+                )
             })
             .clone()
-    }
-}
-
-impl TraceFindings {
-    /// Adds a refreshed trace when there is one.
-    fn with_refreshed(mut self, trace: Option<Trace>) -> Self {
-        self.refreshed.extend(trace);
-        self
-    }
-
-    /// Records the verdict on a missed task: the trace that holds, or why none
-    /// does.
-    fn with_verdict(mut self, key: &TaskKey, verdict: Result<Trace, MissKind>) -> Self {
-        match verdict {
-            Ok(trace) => self.matched.insert(key.clone(), trace).map(drop),
-            Err(kind) => self.missed.insert(key.clone(), kind).map(drop),
-        };
-        self
     }
 }
 

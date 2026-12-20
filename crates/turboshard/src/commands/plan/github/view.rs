@@ -17,8 +17,10 @@ use crate::commands::plan::hooks::PlanHooks;
 use crate::commands::plan::phase_timer::PhaseTimer;
 use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
-use turboshard_turbo::{CacheLookup, LoadOptions, LoadedGraph, TaskGraph, Trace};
 use turboshard_plan::TraceSkip;
+use turboshard_turbo::{
+    CacheLookup, LoadOptions, LoadedGraph, TaskGraph, Trace,
+};
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
 pub(in crate::commands::plan) struct PlanLookups<'a> {

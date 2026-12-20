@@ -6,8 +6,8 @@ use serde::{Deserialize, Serialize};
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHash, TaskKey};
 
 use super::blob::BlobId;
-use super::manifest::ManifestFingerprint;
 use super::key::WeakKey;
+use super::manifest::ManifestFingerprint;
 use super::resolution::PackageResolution;
 
 /// # Trace Format Version

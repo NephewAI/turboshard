@@ -38,31 +38,33 @@ fn ignored_names_are_found_and_tracked_ones_are_not() {
         ("tracked.log", "x"),
     ]);
     run_git(dir.path(), &["add", "-f", "tracked.log"]);
-    let candidates: BTreeSet<String> = [
-        "pkg/coverage",
-        "pkg/.turbo",
-        "pkg/src.ts",
-        "tracked.log",
-    ]
-    .map(str::to_owned)
-    .into();
-    let found = find_ignored(dir.path(), &candidates);
+    let candidates: BTreeSet<String> =
+        ["pkg/coverage", "pkg/.turbo", "pkg/src.ts", "tracked.log"]
+            .map(str::to_owned)
+            .into();
+    let found = IgnoredNames::ask_git(dir.path(), &candidates);
     let wanted: BTreeSet<String> =
         ["pkg/coverage", "pkg/.turbo"].map(str::to_owned).into();
-    assert_eq!(found, wanted);
+    assert_eq!(found, IgnoredNames(wanted));
 }
 
 #[test]
 fn a_directory_that_is_no_repository_ignores_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let candidates: BTreeSet<String> = ["a"].map(str::to_owned).into();
-    assert!(find_ignored(dir.path(), &candidates).is_empty());
+    assert_eq!(
+        IgnoredNames::ask_git(dir.path(), &candidates),
+        IgnoredNames::default()
+    );
 }
 
 #[test]
 fn no_candidates_ask_git_nothing() {
     let dir = tempfile::tempdir().unwrap();
-    assert!(find_ignored(dir.path(), &BTreeSet::new()).is_empty());
+    assert_eq!(
+        IgnoredNames::ask_git(dir.path(), &BTreeSet::new()),
+        IgnoredNames::default()
+    );
 }
 
 #[test]

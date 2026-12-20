@@ -27,11 +27,11 @@ pub use plan_note::PlanNote;
 pub use request::cache::{CacheForce, CacheState, OtherPlan, RecordedDuration};
 pub use request::overlay::{EnvOverlay, EnvTemplates, OverlayMap};
 pub use request::plan::PlanRequest;
-pub use request::traces::TraceMatches;
 pub use request::sparse::{
     PackageShare, PackageShareError, SparseCheckout, SparseExtra,
     SparsePattern, SparsePatternError, WorkspaceLayout,
 };
+pub use request::traces::TraceMatches;
 pub use rules::batch::{
     BatchCommand, BatchDefinition, BatchFailOn, BatchFormat, BatchRules,
     BatchScript, BatchSizeError, BatchTail, BatchTextError, MaxBatchMembers,

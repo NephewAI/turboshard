@@ -63,9 +63,10 @@ impl TaskVerdict {
             | Self::Everything
             | Self::Forced
             | Self::Uncached => true,
-            Self::Hit | Self::Traced | Self::Unaffected | Self::NeverUncached => {
-                false
-            }
+            Self::Hit
+            | Self::Traced
+            | Self::Unaffected
+            | Self::NeverUncached => false,
         }
     }
 }

@@ -1,27 +1,18 @@
 //! Turns a task's access log into its trace, and finds the hazards that make
 //! the trace unfit to upload.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 
 use super::access::AccessLog;
 use super::blob::BlobId;
 use super::builder::{ReadFiles, TraceBuilder};
 use super::format::{Trace, TraceIdentity};
-use super::ignored::{find_ignored, join_child};
 use super::hazard::{Hazard, RecordedTrace};
-use super::manifest::{MANIFEST_FILE, ManifestFingerprint};
+use super::listings::ListingCheck;
+use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
-use super::probe::{FileStamp, Probe};
-
-/// The names each listed directory holds now, or `None` where the directory
-/// cannot be read.
-#[derive(Debug, Default)]
-struct CurrentListings(BTreeMap<RepoPath, DirectoryNames>);
-
-/// The sorted names in a directory, or `None` when it cannot be read.
-#[derive(Debug)]
-struct DirectoryNames(Option<Vec<String>>);
+use super::probe::FileStamp;
 
 /// Finishes the traces of the repository at `root`.
 #[derive(Debug, Clone)]
@@ -45,10 +36,13 @@ impl TraceFinisher {
         identity: TraceIdentity,
     ) -> RecordedTrace {
         let written = self.find_tracked(&log.written);
-        let current = self.read_current_listings(log);
-        let ignored = self.find_ignored_names(log, &current);
-        let log = &log.without_ignored(&ignored);
-        let changed = self.find_changed(log, &current, &ignored);
+        let listings = ListingCheck::read_listings(&self.root, log);
+        let log = &listings.drop_ignored(log);
+        let changed = self
+            .find_changed_files(log)
+            .into_iter()
+            .chain(listings.find_changed(log))
+            .collect::<BTreeSet<String>>();
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let incomplete = (log.unreadable > 0).then_some(Hazard::Incomplete);
         let (trace, unreadable) = self.build_trace(log, identity);
@@ -63,71 +57,14 @@ impl TraceFinisher {
         RecordedTrace { trace, hazards }
     }
 
-    /// Lists the names each listed directory holds now, or `None` where the
-    /// directory cannot be read.
-    fn read_current_listings(
-        &self,
-        log: &AccessLog,
-    ) -> CurrentListings {
-        CurrentListings(
-            log.listings
-                .keys()
-                .map(|path| {
-                    (
-                        path.clone(),
-                        DirectoryNames(Probe::list_names(&self.root.join(path))),
-                    )
-                })
-                .collect(),
-        )
-    }
-
-    /// Asks git which of the names, listed at first sight or now, it ignores.
-    fn find_ignored_names(
-        &self,
-        log: &AccessLog,
-        current: &CurrentListings,
-    ) -> BTreeSet<String> {
-        let now = current
-            .0
-            .iter()
-            .filter_map(|(path, names)| Some((path, names.0.as_ref()?)));
-        let before = log.listings.iter();
-        let candidates = before
-            .chain(now)
-            .flat_map(|(path, names)| {
-                names.iter().map(|name| join_child(&path.0, name))
-            })
-            .collect();
-        find_ignored(&self.root, &candidates)
-    }
-
-    /// Lists the paths of the log that changed since first sight, comparing
-    /// directory names without the ignored ones.
-    fn find_changed(
-        &self,
-        log: &AccessLog,
-        current: &CurrentListings,
-        ignored: &BTreeSet<String>,
-    ) -> BTreeSet<String> {
-        let files = log
-            .files
+    /// Lists the files of the log that changed since first sight.
+    fn find_changed_files(&self, log: &AccessLog) -> BTreeSet<String> {
+        log.files
             .iter()
             .filter(|(path, _)| !log.written.contains(&path.0))
             .filter(|(path, stamp)| self.has_file_changed(path, stamp))
-            .map(|(path, _)| path.0.clone());
-        let listings = log
-            .listings
-            .iter()
-            .filter(|(path, names)| {
-                let now = current.0.get(*path).and_then(|names| names.0.as_ref());
-                let now = now.map(|now| {
-                    AccessLog::keep_unignored(&path.0, now, ignored)
-                });
-                now.as_ref() != Some(*names)
-            })
-            .map(|(path, _)| path.0.clone());
-        files.chain(listings).collect()
+            .map(|(path, _)| path.0.clone())
+            .collect()
     }
 
     /// Whether the file's size or status-change time differs from the stamp,
@@ -165,23 +102,6 @@ impl TraceFinisher {
         )
     }
 
-    /// Fingerprints each manifest among the read files.
-    fn fingerprint_manifests(
-        &self,
-        reads: &[(RepoPath, BlobId)],
-    ) -> Vec<(RepoPath, ManifestFingerprint)> {
-        reads
-            .iter()
-            .filter(|(path, _)| {
-                path.0.rsplit('/').next() == Some(MANIFEST_FILE)
-            })
-            .filter_map(|(path, _)| {
-                let bytes = std::fs::read(self.root.join(path)).ok()?;
-                Some((path.clone(), ManifestFingerprint::read_manifest(&bytes)?))
-            })
-            .collect()
-    }
-
     /// Builds the trace of the log, and lists the files whose content could
     /// not be hashed.
     fn build_trace(
@@ -201,7 +121,7 @@ impl TraceFinisher {
             .into_iter()
             .filter_map(|(path, blob)| Some((path, blob.ok()?)))
             .collect();
-        let manifests = self.fingerprint_manifests(&blobs);
+        let manifests = ManifestFingerprint::read_files(&self.root, &blobs);
         let files = ReadFiles { blobs, manifests };
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (

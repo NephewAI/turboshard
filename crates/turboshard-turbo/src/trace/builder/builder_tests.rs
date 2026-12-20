@@ -39,8 +39,8 @@ fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
                 attempt: turboshard_plan::RunAttempt(1),
                 shard: "s".into(),
             };
-            let trace =
-                TraceBuilder::new(identity).build_trace(&log, ReadFiles::default());
+            let trace = TraceBuilder::new(identity)
+                .build_trace(&log, ReadFiles::default());
             let found: BTreeSet<_> =
                 trace.absent_paths().map(str::to_owned).collect();
             assert_eq!(found, log.absent);

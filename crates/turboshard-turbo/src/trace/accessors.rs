@@ -2,7 +2,9 @@
 //! it would read.
 
 use super::blob::BlobId;
-use super::format::{DirectoryListing, FileRead, ManifestRead, PathIndex, Trace};
+use super::format::{
+    DirectoryListing, FileRead, ManifestRead, PathIndex, Trace,
+};
 use super::manifest::ManifestFingerprint;
 
 impl Trace {

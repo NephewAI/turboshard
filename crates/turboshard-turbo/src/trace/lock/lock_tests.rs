@@ -4,7 +4,7 @@
 use rstest::rstest;
 
 use super::*;
-use crate::trace::head::MemoryHead;
+use crate::trace::memory_head::MemoryHead;
 
 /// A lockfile whose two importers share nothing; `ODD` is the version of
 /// `is-odd` that `libs/ui` installs.
@@ -51,11 +51,14 @@ fn build_head() -> MemoryHead {
     MemoryHead::default()
         .with_file(
             "apps/web/package.json",
-            br#"{"name":"web","dependencies":{"left-pad":"^1.3.0","@org/ui":"workspace:*"}}"#,
+            concat!(
+                r#"{"name":"web","dependencies":{"left-pad":"^1.3.0","#,
+                r#""@org/ui":"workspace:*"}}"#,
+            ),
         )
         .with_file(
             "libs/ui/package.json",
-            br#"{"name":"@org/ui","dependencies":{"is-odd":"^3.0.0"}}"#,
+            r#"{"name":"@org/ui","dependencies":{"is-odd":"^3.0.0"}}"#,
         )
 }
 
@@ -83,8 +86,7 @@ fn a_directory_installs_what_its_manifest_asks_for(
     #[case] wanted: &[(&str, &str)],
 ) {
     let closures =
-        LockClosures::parse_lockfile(write_lockfile("3.0.1").as_bytes())
-            .unwrap();
+        LockClosures::parse_lockfile(&write_lockfile("3.0.1")).unwrap();
     let found = closures.find_installed(&build_head(), directories);
     let wanted: BTreeSet<_> =
         wanted.iter().map(|(n, v)| resolve(n, v)).collect();
@@ -100,7 +102,7 @@ fn a_lockfile_bump_changes_only_the_packages_that_use_it(
 ) {
     let head = build_head();
     let read = |odd: &str| {
-        LockClosures::parse_lockfile(write_lockfile(odd).as_bytes())
+        LockClosures::parse_lockfile(&write_lockfile(odd))
             .unwrap()
             .find_installed(&head, directories)
     };
@@ -109,8 +111,14 @@ fn a_lockfile_bump_changes_only_the_packages_that_use_it(
 
 #[rstest]
 #[case::the_current_form("/react@18.2.0(x@1.0.0)", Some(("react", "18.2.0")))]
-#[case::a_scoped_package("@types/node@20.1.0", Some(("@types/node", "20.1.0")))]
-#[case::the_older_form("/react-dom/18.2.0_react@18.2.0", Some(("react-dom", "18.2.0")))]
+#[case::a_scoped_package(
+    "@types/node@20.1.0",
+    Some(("@types/node", "20.1.0")),
+)]
+#[case::the_older_form(
+    "/react-dom/18.2.0_react@18.2.0",
+    Some(("react-dom", "18.2.0")),
+)]
 #[case::nothing_to_read("", None)]
 fn a_lockfile_key_reads_as_a_name_and_a_version(
     #[case] key: &str,
@@ -128,5 +136,5 @@ fn a_lockfile_key_reads_as_a_name_and_a_version(
 
 #[test]
 fn text_that_is_not_a_lockfile_is_refused() {
-    assert!(LockClosures::parse_lockfile(b": : :\n\t-").is_err());
+    assert!(LockClosures::parse_lockfile(": : :\n\t-").is_err());
 }

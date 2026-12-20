@@ -4,7 +4,7 @@ use rstest::rstest;
 use turboshard_plan::{
     PlanRequest, RunAttempt, RunId, ShardName, TaskKey, TracedTask,
 };
-use turboshard_turbo::{Trace, TraceIdentity, TraceVersion};
+use turboshard_turbo::{MissKind, Trace, TraceIdentity, TraceVersion};
 
 use super::*;
 
@@ -96,7 +96,10 @@ fn the_summary_counts_what_traces_skip_and_why_the_rest_run(
 }
 
 #[rstest]
-#[case::on_carries_the_skipped_and_the_refreshed(TraceSkip::On, &["a", "b", "e"])]
+#[case::on_carries_the_skipped_and_the_refreshed(
+    TraceSkip::On,
+    &["a", "b", "e"],
+)]
 #[case::shadow_carries_only_the_refreshed(TraceSkip::Shadow, &["e"])]
 fn the_traces_carried_forward_are_those_the_run_does_not_record_again(
     #[case] mode: TraceSkip,

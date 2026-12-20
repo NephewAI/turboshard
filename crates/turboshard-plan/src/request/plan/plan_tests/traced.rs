@@ -44,23 +44,22 @@ fn find_dependents(request: &PlanRequest, id: &TaskKey) -> BTreeSet<TaskKey> {
 
 #[test]
 fn nothing_is_traced_when_skipping_is_off() {
-    check!()
-        .with_type::<(PlanRequest, Vec<bool>)>()
-        .for_each(|(request, mask)| {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, mask)| {
             let request = with_matches(request, mask, TraceSkip::Off);
             let Some((_, plan)) = request.solve_repaired() else {
                 return;
             };
             assert!(plan.traced.is_empty());
             assert_eq!(plan.skipped.traced, ReportCount(0));
-        });
+        },
+    );
 }
 
 #[test]
 fn shadow_plans_what_off_plans_and_reports_what_on_would_skip() {
-    check!()
-        .with_type::<(PlanRequest, Vec<bool>)>()
-        .for_each(|(request, mask)| {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, mask)| {
             let off = with_matches(request, mask, TraceSkip::Off);
             let shadow = with_matches(request, mask, TraceSkip::Shadow);
             let on = with_matches(request, mask, TraceSkip::On);
@@ -75,14 +74,14 @@ fn shadow_plans_what_off_plans_and_reports_what_on_would_skip() {
             assert_eq!(shadow.shards, off.shards);
             assert_eq!(shadow.traced, on.traced);
             assert_eq!(shadow.skipped.traced, ReportCount(0));
-        });
+        },
+    );
 }
 
 #[test]
 fn an_enforced_skip_leaves_out_exactly_the_traced_tasks() {
-    check!()
-        .with_type::<(PlanRequest, Vec<bool>)>()
-        .for_each(|(request, mask)| {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, mask)| {
             let off = with_matches(request, mask, TraceSkip::Off);
             let on = with_matches(request, mask, TraceSkip::On);
             let (Some((_, off)), Some((_, on))) =
@@ -100,14 +99,14 @@ fn an_enforced_skip_leaves_out_exactly_the_traced_tasks() {
                 before.difference(&traced).copied().collect();
             assert_eq!(rest, after);
             assert_eq!(on.skipped.traced.0 as usize, traced.len());
-        });
+        },
+    );
 }
 
 #[test]
 fn a_traced_task_has_no_dependent_that_still_runs() {
-    check!()
-        .with_type::<(PlanRequest, Vec<bool>)>()
-        .for_each(|(request, mask)| {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, mask)| {
             let on = with_matches(request, mask, TraceSkip::On);
             let Some((request, plan)) = on.solve_repaired() else {
                 return;
@@ -117,16 +116,20 @@ fn a_traced_task_has_no_dependent_that_still_runs() {
                 let blocked = find_dependents(&request, &traced.id)
                     .iter()
                     .any(|other| running.contains(other));
-                assert!(!blocked, "{} still has a running dependent", traced.id);
+                assert!(
+                    !blocked,
+                    "{} still has a running dependent",
+                    traced.id
+                );
             });
-        });
+        },
+    );
 }
 
 #[test]
 fn only_matched_tasks_that_missed_the_cache_are_traced() {
-    check!()
-        .with_type::<(PlanRequest, Vec<bool>)>()
-        .for_each(|(request, mask)| {
+    check!().with_type::<(PlanRequest, Vec<bool>)>().for_each(
+        |(request, mask)| {
             let on = with_matches(request, mask, TraceSkip::On);
             let Some((request, plan)) = on.solve_repaired() else {
                 return;
@@ -135,7 +138,8 @@ fn only_matched_tasks_that_missed_the_cache_are_traced() {
                 assert!(request.traces.matched.contains(&traced.id));
                 assert!(request.is_missed(&traced.id));
             });
-        });
+        },
+    );
 }
 
 /// The tasks the plan traced and the tasks it runs, by package name.

@@ -1,7 +1,12 @@
 //! The part of a `package.json` that decides how other packages resolve
 //! against it, so an edit elsewhere in the file does not count as a change.
 
+use std::path::Path;
+
 use serde_json::{Map, Value};
+
+use super::blob::BlobId;
+use super::paths::RepoPath;
 
 use crate::cache::hash::hash_parts;
 
@@ -25,8 +30,8 @@ const RESOLVING_FIELDS: [&str; 7] = [
 /// ```
 /// use turboshard_turbo::ManifestFingerprint;
 ///
-/// let before = br#"{"name":"a","version":"1.0.0","exports":"./i.js"}"#;
-/// let after = br#"{"name":"a","version":"2.0.0","exports":"./i.js"}"#;
+/// let before = r#"{"name":"a","version":"1.0.0","exports":"./i.js"}"#;
+/// let after = r#"{"name":"a","version":"2.0.0","exports":"./i.js"}"#;
 /// assert_eq!(
 ///     ManifestFingerprint::read_manifest(before),
 ///     ManifestFingerprint::read_manifest(after)
@@ -53,13 +58,31 @@ pub struct ManifestFingerprint(
 );
 
 impl ManifestFingerprint {
+    /// Fingerprints each manifest among the files read from the repository at
+    /// `root`.
+    pub(super) fn read_files(
+        root: &Path,
+        reads: &[(RepoPath, BlobId)],
+    ) -> Vec<(RepoPath, Self)> {
+        reads
+            .iter()
+            .filter(|(path, _)| {
+                path.0.rsplit('/').next() == Some(MANIFEST_FILE)
+            })
+            .filter_map(|(path, _)| {
+                let text = std::fs::read_to_string(root.join(path)).ok()?;
+                Some((path.clone(), Self::read_manifest(&text)?))
+            })
+            .collect()
+    }
+
     /// # Read Manifest
     ///
     /// Fingerprints the manifest text, or gives `None` for text that is not a
     /// JSON object.
     #[must_use]
-    pub fn read_manifest(bytes: &[u8]) -> Option<Self> {
-        let Value::Object(fields) = serde_json::from_slice(bytes).ok()? else {
+    pub fn read_manifest(text: &str) -> Option<Self> {
+        let Value::Object(fields) = serde_json::from_str(text).ok()? else {
             return None;
         };
         let kept: Map<String, Value> = RESOLVING_FIELDS

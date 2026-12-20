@@ -10,6 +10,7 @@ mod fleet_identity;
 mod fleet_survey;
 mod hub;
 mod recent_plan_lookup;
+mod recent_traces;
 mod view;
 
 pub(in crate::commands::plan) use self::view::{

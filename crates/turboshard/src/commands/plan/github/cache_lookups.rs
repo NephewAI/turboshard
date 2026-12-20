@@ -4,13 +4,16 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 
-use turboshard_plan::{TaskHash, TraceSkip};
-use turboshard_turbo::{CacheLookup, LoadedGraph, RemoteCache, Trace, TurboError};
+use turboshard_plan::TaskHash;
+use turboshard_turbo::{
+    CacheLookup, LoadedGraph, RemoteCache, Trace, TurboError,
+};
 
+use super::recent_traces::read_recent_traces;
 use super::{FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::phase_timer::PhaseTimer;
-use crate::commands::stored::{PlanCache, RecentShards, TraceStore};
+use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 
 /// The caches that the lookups ask.
@@ -20,22 +23,6 @@ pub(super) struct OpenCaches {
     pub(super) hashes: Option<RemoteCache>,
     /// Holds the stored plans, or `None` when the run has no cache for them.
     pub(super) plans: Option<PlanCache>,
-}
-
-impl OpenCaches {
-    /// Opens the store the plan reads recent traces from, or `None` when it
-    /// reads none or the run has no plan cache.
-    pub(super) fn open_trace_store(
-        &self,
-        mode: TraceSkip,
-        environment: &ProcessEnvironment,
-    ) -> Option<TraceStore> {
-        let cache = self.plans.clone().filter(|_| mode.is_reading())?;
-        Some(TraceStore::new(
-            cache,
-            environment.guaranteed.repository.clone(),
-        ))
-    }
 }
 
 /// Opens the caches that the lookups ask, logging a warning for each that is
@@ -95,39 +82,6 @@ async fn find_recent(
                 .first()
                 .map(|found| format!("{} {}", found.tier, found.run.run.0))
         },
-    )
-    .await
-}
-
-/// How many of the newest recent runs the plan reads trace bundles from.
-const TRACE_RUNS: usize = 3;
-
-/// Reads the traces of the newest recent runs, or none when the plan is not
-/// asked to read traces.
-async fn read_recent_traces(
-    store: Option<&TraceStore>,
-    recent: &[FoundRecentPlan],
-) -> Vec<Trace> {
-    let Some(store) = store else {
-        return Vec::new();
-    };
-    let runs: Vec<RecentShards> = recent
-        .iter()
-        .take(TRACE_RUNS)
-        .map(|found| RecentShards {
-            run: found.run.run,
-            attempt: found.run.attempt,
-            shards: found
-                .plan
-                .shards
-                .iter()
-                .map(|entry| entry.name.clone())
-                .collect(),
-        })
-        .collect();
-    PhaseTimer::time_future(
-        "read the recent traces",
-        store.read_recent_traces(&runs),
     )
     .await
 }

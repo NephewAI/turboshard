@@ -15,9 +15,8 @@ fn a_bundle_reads_back_as_written() {
 
 #[test]
 fn only_keyed_traces_without_hazards_are_bundled() {
-    check!()
-        .with_type::<(Trace, Vec<Hazard>)>()
-        .for_each(|(trace, hazards)| {
+    check!().with_type::<(Trace, Vec<Hazard>)>().for_each(
+        |(trace, hazards)| {
             let recorded = RecordedTrace {
                 trace: trace.clone(),
                 hazards: hazards.clone(),
@@ -25,7 +24,8 @@ fn only_keyed_traces_without_hazards_are_bundled() {
             let bundle = TraceBundle::bundle_uploadable(&[recorded]);
             let kept = hazards.is_empty() && trace.identity.weak_key.is_some();
             assert_eq!(bundle.traces.len(), usize::from(kept));
-        });
+        },
+    );
 }
 
 #[test]

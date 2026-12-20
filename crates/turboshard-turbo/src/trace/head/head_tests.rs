@@ -6,8 +6,12 @@ use super::*;
 
 /// Runs git in `dir`.
 fn run_git(dir: &Path, args: &[&str]) {
-    let status =
-        Command::new("git").arg("-C").arg(dir).args(args).status().unwrap();
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .status()
+        .unwrap();
     assert!(status.success());
 }
 
@@ -47,7 +51,7 @@ fn the_index_gives_blobs_names_and_text() {
         Some(vec!["b.ts".to_owned(), "deep".to_owned()])
     );
     assert_eq!(names("nothing"), None);
-    assert_eq!(head.read_text("a.txt"), Some(b"hello\n".to_vec()));
+    assert_eq!(head.read_text("a.txt"), Some("hello\n".to_owned()));
     assert_eq!(head.read_text("missing"), None);
 }
 
@@ -63,16 +67,4 @@ fn an_untracked_file_is_not_in_the_view() {
 fn a_directory_that_is_no_repository_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     assert!(GitHead::read_index(dir.path()).is_err());
-}
-
-#[test]
-fn the_memory_view_lists_names_like_the_index_does() {
-    let head = MemoryHead::default()
-        .with_file("a.txt", b"x")
-        .with_file("src/b.ts", b"y")
-        .with_file("src/deep/c.ts", b"z");
-    assert_eq!(head.list_names("src").unwrap().len(), 2);
-    assert_eq!(head.list_names("").unwrap().len(), 2);
-    assert_eq!(head.list_names("nope"), None);
-    assert_eq!(head.read_text("a.txt"), Some(b"x".to_vec()));
 }

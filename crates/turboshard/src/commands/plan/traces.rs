@@ -1,63 +1,23 @@
 //! The plan's use of recorded traces: finding the tasks whose trace still
 //! holds, and reporting what they would skip or skip.
 
-use std::collections::{BTreeMap, BTreeSet};
+mod missed;
+
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Duration;
 
 use turboshard_plan::{
-    CachePolicy, CacheState, ScriptPresence, ShardPlan, TaskHash, TaskKey,
-    TraceMatches, TraceSkip, TurboTask,
+    CacheState, ShardPlan, TaskHash, TraceMatches, TraceSkip,
 };
 use turboshard_turbo::{
-    GitHead, LoadedGraph, MissKind, Trace, TraceFinder, TraceFindings,
+    GitHead, LoadedGraph, Trace, TraceFinder, TraceFindings,
 };
 
+use self::missed::MissedTasks;
 use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::logging::PHASE_TARGET;
-
-/// The tasks that run a script, are cacheable and missed turbo's cache.
-struct MissedTasks(BTreeSet<TaskKey>);
-
-impl MissedTasks {
-    /// Lists the graph's tasks whose hash the cache does not hold.
-    fn list_missed(
-        graph: &LoadedGraph,
-        cache: &BTreeMap<TaskHash, CacheState>,
-    ) -> Self {
-        let held = |task: &TurboTask| {
-            task.hash.as_ref().and_then(|hash| cache.get(hash))
-                == Some(&CacheState::Hit)
-        };
-        Self(
-            graph
-                .graph
-                .tasks
-                .iter()
-                .filter(|(_, task)| {
-                    task.script == ScriptPresence::Present
-                        && task.cacheable == CachePolicy::Cached
-                        && !held(task)
-                })
-                .map(|(key, _)| key.clone())
-                .collect(),
-        )
-    }
-
-    /// Gives the findings of a plan that could not read the checkout: every
-    /// missed task has no candidate.
-    fn find_nothing(&self) -> TraceFindings {
-        TraceFindings {
-            missed: self
-                .0
-                .iter()
-                .map(|key| (key.clone(), MissKind::NoCandidate))
-                .collect(),
-            ..TraceFindings::default()
-        }
-    }
-}
 
 /// # Trace Outcome
 ///
@@ -90,16 +50,14 @@ impl TraceOutcome {
             })
             .ok();
         let missed = MissedTasks::list_missed(graph, cache);
-        let findings = head.map_or_else(
-            || missed.find_nothing(),
-            |head| {
-                TraceFinder::open_finder(&head, &graph.packages).find_traces(
-                    &graph.graph.tasks,
-                    &missed.0,
-                    candidates,
-                )
-            },
-        );
+        let findings =
+            head.map_or_else(
+                || missed.find_nothing(),
+                |head| {
+                    TraceFinder::open_finder(&head, &graph.packages)
+                        .find_traces(&graph.graph.tasks, &missed.0, candidates)
+                },
+            );
         Self { mode, findings }
     }
 
@@ -155,7 +113,8 @@ impl TraceOutcome {
             return Vec::new();
         }
         let saved: Duration = plan.traced.iter().map(|task| task.weight).sum();
-        let kept: Duration = plan.tasks.iter().map(|task| task.weight.duration).sum();
+        let kept: Duration =
+            plan.tasks.iter().map(|task| task.weight.duration).sum();
         let planned = match self.mode {
             TraceSkip::On => kept.saturating_add(saved),
             TraceSkip::Off | TraceSkip::Shadow => kept,

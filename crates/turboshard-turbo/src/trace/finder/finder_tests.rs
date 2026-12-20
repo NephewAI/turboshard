@@ -7,16 +7,18 @@ use std::collections::BTreeMap;
 
 use rstest::rstest;
 use turboshard_plan::{
-    AffectedScope, ScriptPresence, ListingStatus, PackageName, RunAttempt, RunId, ShardName, ShortHash,
-    TaskHash, TaskHashParts, TaskIndex, TaskKey, TaskName, TurboTask,
+    AffectedScope, ListingStatus, PackageName, ReportCount, RunAttempt, RunId,
+    ScriptPresence, ShardName, ShortHash, TaskHash, TaskHashParts, TaskIndex,
+    TaskKey, TaskName, TurboTask,
 };
 
 use super::*;
 use crate::trace::blob::BlobId;
-use crate::trace::head::GitHead;
 use crate::trace::format::{
     FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
+use crate::trace::head::GitHead;
+use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::resolution::PackageVersion;
 
 /// A lockfile where `ui` installs `is-odd` at the given version.
@@ -55,8 +57,12 @@ snapshots:
 
 /// Runs git in `dir`.
 fn run_git(dir: &Path, args: &[&str]) {
-    let status =
-        Command::new("git").arg("-C").arg(dir).args(args).status().unwrap();
+    let status = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .status()
+        .unwrap();
     assert!(status.success());
 }
 
@@ -159,15 +165,10 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
 }
 
 /// Judges the task at the checkout in `dir` against `candidates`.
-fn judge(
-    dir: &Path,
-    hit: bool,
-    candidates: &[Trace],
-) -> TraceFindings {
+fn judge(dir: &Path, hit: bool, candidates: &[Trace]) -> TraceFindings {
     let head = GitHead::read_index(dir).unwrap();
     let layout = build_layout();
-    let tasks =
-        TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
+    let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
     let missed: BTreeSet<TaskKey> =
         if hit { BTreeSet::new() } else { [key()].into() };
     TraceFinder::open_finder(&head, &layout)
@@ -234,8 +235,11 @@ fn a_trace_of_another_definition_is_no_candidate() {
     let other = record_trace("x", 8, "d2", "b");
     let found = judge(dir.path(), false, &[other]);
     assert_eq!(found.missed.get(&key()), Some(&MissKind::NoCandidate));
-    assert_eq!(found.count_misses().get(&MissKind::NoCandidate), Some(&1));
-    assert_eq!(found.count_considered(), 1);
+    assert_eq!(
+        found.count_misses().get(&MissKind::NoCandidate),
+        Some(&ReportCount(1))
+    );
+    assert_eq!(found.count_considered(), ReportCount(1));
 }
 
 #[rstest]
@@ -261,8 +265,7 @@ fn a_checkout_without_a_lockfile_matches_only_tasks_that_loaded_nothing() {
     write_commit(dir.path(), "3.0.1", "1.3.0", "x");
     run_git(dir.path(), &["rm", "-q", "--cached", "pnpm-lock.yaml"]);
     let loaded = record_trace("x", 8, "d1", "b");
-    let found =
-        judge(dir.path(), false, std::slice::from_ref(&loaded));
+    let found = judge(dir.path(), false, std::slice::from_ref(&loaded));
     assert_eq!(found.missed.get(&key()), Some(&MissKind::Lockfile));
     let bare = Trace {
         resolutions: Vec::new(),

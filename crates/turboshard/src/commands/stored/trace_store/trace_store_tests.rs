@@ -84,7 +84,9 @@ async fn only_a_trace_without_hazards_and_with_a_key_is_stored(
         trace: build_trace(7, keyed),
         hazards: hazards.to_vec(),
     };
-    let tally = open_store(mock).upload_traces(AT, &name_shard(), &[recorded]).await;
+    let tally = open_store(mock)
+        .upload_traces(AT, &name_shard(), &[recorded])
+        .await;
     assert_eq!(tally, wanted);
     assert_eq!(mocks.commit.calls(), wanted.stored);
 }
@@ -92,13 +94,15 @@ async fn only_a_trace_without_hazards_and_with_a_key_is_stored(
 #[tokio::test(flavor = "multi_thread")]
 async fn a_cache_that_refuses_a_trace_counts_it_failed() {
     let mock = MockGithub::open_case();
-    let mocks =
-        mock.serve_actions_cache_store_named("turboshard-traces-", "never sent");
+    let mocks = mock
+        .serve_actions_cache_store_named("turboshard-traces-", "never sent");
     let recorded = RecordedTrace {
         trace: build_trace(7, true),
         hazards: Vec::new(),
     };
-    let tally = open_store(mock).upload_traces(AT, &name_shard(), &[recorded]).await;
+    let tally = open_store(mock)
+        .upload_traces(AT, &name_shard(), &[recorded])
+        .await;
     assert_eq!(
         tally,
         UploadTally {
@@ -138,8 +142,7 @@ fn recent_runs(runs: &[u64]) -> Vec<RecentShards> {
 }
 
 #[tokio::test(flavor = "multi_thread")]
-async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails()
-{
+async fn a_turbo_cache_bundle_reads_back_and_a_second_store_fails() {
     let (store, _staging) = open_turbo_store();
     let trace = build_trace(7, true);
     let recorded = RecordedTrace {
@@ -160,7 +163,7 @@ async fn a_bundle_stored_in_the_turbo_cache_reads_back_and_a_second_store_fails(
 #[case::two_shards_and_the_carried_bundle(2, 3)]
 #[case::no_shards_still_ask_for_the_carried_bundle(0, 1)]
 #[tokio::test(flavor = "multi_thread")]
-async fn a_run_is_read_with_one_request_per_shard_and_one_for_the_carried_bundle(
+async fn a_run_costs_one_request_per_shard_and_one_for_carried_traces(
     #[case] shards: usize,
     #[case] requests: usize,
 ) {
@@ -168,7 +171,8 @@ async fn a_run_is_read_with_one_request_per_shard_and_one_for_the_carried_bundle
     let bundle = TraceBundle {
         traces: vec![build_trace(7, true)],
     };
-    let lookups = mock.serve_actions_cache_hit(&bundle.encode_bundle().unwrap());
+    let lookups =
+        mock.serve_actions_cache_hit(&bundle.encode_bundle().unwrap());
     let runs = [RecentShards {
         run: RunId(7),
         attempt: RunAttempt(1),

@@ -16,19 +16,36 @@ pub(super) fn join_child(directory: &str, name: &str) -> String {
     }
 }
 
-/// Lists which of `candidates`, as repository-relative paths, git ignores in
-/// the repository at `root`. A path git tracks is never ignored. When git
-/// cannot answer, none is ignored, which makes a listing stricter.
-pub(super) fn find_ignored(
-    root: &Path,
-    candidates: &BTreeSet<String>,
-) -> BTreeSet<String> {
-    if candidates.is_empty() {
-        return BTreeSet::new();
+/// # Ignored Names
+///
+/// The repository-relative paths, among those asked about, that git ignores. A
+/// path git tracks is never ignored. When git cannot answer, none is ignored,
+/// which makes a listing stricter.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(super) struct IgnoredNames(BTreeSet<String>);
+
+impl IgnoredNames {
+    /// Asks git, in the repository at `root`, which of `candidates` it
+    /// ignores.
+    pub(super) fn ask_git(root: &Path, candidates: &BTreeSet<String>) -> Self {
+        let asked = (!candidates.is_empty())
+            .then(|| GitCheckIgnore::start(root))
+            .flatten();
+        Self(asked.map(|check| check.ask(candidates)).unwrap_or_default())
     }
-    GitCheckIgnore::start(root)
-        .map(|check| check.ask(candidates))
-        .unwrap_or_default()
+
+    /// Keeps the names of the directory `directory` that git does not ignore.
+    pub(super) fn keep_unignored(
+        &self,
+        directory: &str,
+        names: &[String],
+    ) -> Vec<String> {
+        names
+            .iter()
+            .filter(|name| !self.0.contains(&join_child(directory, name)))
+            .cloned()
+            .collect()
+    }
 }
 
 /// A running `git check-ignore --stdin`.
@@ -59,7 +76,10 @@ impl GitCheckIgnore {
             .collect();
         let stdin = self.0.stdin.take();
         let feeder = std::thread::spawn(move || {
-            stdin.map(|mut pipe| pipe.write_all(&input)).transpose().ok();
+            stdin
+                .map(|mut pipe| pipe.write_all(&input))
+                .transpose()
+                .ok();
         });
         let output = self.0.wait_with_output();
         feeder.join().ok();

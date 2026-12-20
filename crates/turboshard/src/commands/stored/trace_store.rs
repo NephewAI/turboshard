@@ -97,8 +97,10 @@ impl TraceStore {
         at: (RunId, RunAttempt),
         traces: Vec<Trace>,
     ) -> eyre::Result<()> {
-        let key = self.build_bundle_key(at.0, at.1, ShardName::from(CARRIED_SHARD));
-        self.put_bundle_and_finish(&key, &TraceBundle { traces }).await
+        let key =
+            self.build_bundle_key(at.0, at.1, ShardName::from(CARRIED_SHARD));
+        self.put_bundle_and_finish(&key, &TraceBundle { traces })
+            .await
     }
 
     /// Stores a bundle and waits until the cache holds it.
@@ -117,7 +119,10 @@ impl TraceStore {
     /// and gives their traces in the order of `runs` and then of each run's
     /// shards, with the carried bundle last. A bundle that is missing or that
     /// the cache cannot give is skipped.
-    pub async fn read_recent_traces(&self, runs: &[RecentShards]) -> Vec<Trace> {
+    pub async fn read_recent_traces(
+        &self,
+        runs: &[RecentShards],
+    ) -> Vec<Trace> {
         let keys: Vec<BundleKey> = runs
             .iter()
             .flat_map(|recent| {

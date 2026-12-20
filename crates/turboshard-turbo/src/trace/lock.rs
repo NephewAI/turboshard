@@ -1,12 +1,13 @@
 //! The installed packages a pnpm lockfile gives a package directory, which a
 //! trace's `node_modules` reads are compared with.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 
 use serde_json::Value;
 use turborepo_lockfiles::{Package, PnpmLockfile, transitive_closure};
 
 use super::head::HeadView;
+use super::lock_key::LockKey;
 use super::manifest::MANIFEST_FILE;
 use super::resolution::{PackageResolution, PackageVersion};
 use crate::TurboError;
@@ -32,8 +33,8 @@ impl LockClosures {
     /// # Parse Lockfile
     ///
     /// Parses the text of a `pnpm-lock.yaml`.
-    pub fn parse_lockfile(text: &[u8]) -> Result<Self, TurboError> {
-        PnpmLockfile::from_bytes(text)
+    pub fn parse_lockfile(text: &str) -> Result<Self, TurboError> {
+        PnpmLockfile::from_bytes(text.as_bytes())
             .map(|lockfile| Self { lockfile })
             .map_err(|error| TurboError::Lockfile(error.to_string()))
     }
@@ -67,15 +68,17 @@ impl LockClosures {
     ) -> Option<std::collections::HashSet<Package>> {
         let path = super::ignored::join_child(directory, MANIFEST_FILE);
         let manifest: Value =
-            serde_json::from_slice(&head.read_text(&path)?).ok()?;
-        let declared = Self::list_declared(&manifest);
+            serde_json::from_str(&head.read_text(&path)?).ok()?;
+        let declared = Self::list_declared(&manifest).collect();
         let importer = if directory.is_empty() { "." } else { directory };
         transitive_closure(&self.lockfile, importer, declared, true).ok()
     }
 
     /// Lists the packages a manifest asks the lockfile for, leaving out those
     /// that name a package of the repository.
-    fn list_declared(manifest: &Value) -> BTreeMap<String, String> {
+    fn list_declared(
+        manifest: &Value,
+    ) -> impl Iterator<Item = (String, String)> + '_ {
         DEPENDENCY_SECTIONS
             .iter()
             .filter_map(|section| manifest.get(*section)?.as_object())
@@ -87,31 +90,18 @@ impl LockClosures {
                     .any(|prefix| specifier.starts_with(prefix)))
                 .then(|| (name.clone(), specifier.to_owned()))
             })
-            .collect()
     }
 
-    /// Reads the name and version out of a lockfile key such as
-    /// `/react@18.2.0(x@1)` or `react@18.2.0`, or the older
-    /// `/react/18.2.0_x@1`.
+    /// Reads the name and version out of a lockfile key.
     fn read_installed(package: &Package) -> Option<PackageResolution> {
-        let bare = package.key.strip_prefix('/').unwrap_or(&package.key);
-        let bare = bare.split('(').next().unwrap_or(bare);
-        let older = bare.rsplit_once('/').filter(|(name, version)| {
-            version.starts_with(|ch: char| ch.is_ascii_digit())
-                && !name.chars().skip(1).any(|ch| ch == '@')
-        });
-        let (name, version) = older
-            .map(|(name, version)| (name, version.split('_').next()))
-            .or_else(|| {
-                let (at, _) =
-                    bare.char_indices().skip(1).find(|(_, ch)| *ch == '@')?;
-                Some((bare.get(..at)?, bare.get(at.saturating_add(1)..)))
-            })?;
-        let version = version?;
-        (!name.is_empty() && !version.is_empty()).then(|| PackageResolution {
-            name: name.to_owned(),
-            version: PackageVersion(version.to_owned()),
-        })
+        LockKey::strip_peers(&package.key)
+            .split_older_form()
+            .or_else(|| LockKey::strip_peers(&package.key).split_current_form())
+            .filter(|(name, version)| !name.is_empty() && !version.is_empty())
+            .map(|(name, version)| PackageResolution {
+                name: name.to_owned(),
+                version: PackageVersion(version.to_owned()),
+            })
     }
 }
 

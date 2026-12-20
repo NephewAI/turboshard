@@ -1,0 +1,85 @@
+//! Compares the directories a task listed with what they hold now, leaving out
+//! the names git ignores.
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
+
+use super::access::AccessLog;
+use super::ignored::{IgnoredNames, join_child};
+use super::paths::RepoPath;
+use super::probe::Probe;
+
+/// The sorted names in a directory, or `None` when it cannot be read.
+#[derive(Debug)]
+struct DirectoryNames(Option<Vec<String>>);
+
+/// # Listing Check
+///
+/// The names each directory a task listed holds now, and which names git
+/// ignores among those and the ones the task saw.
+#[derive(Debug)]
+pub(super) struct ListingCheck {
+    /// The names each listed directory holds now.
+    current: BTreeMap<RepoPath, DirectoryNames>,
+    /// The names git ignores, among the old and the current ones.
+    ignored: IgnoredNames,
+}
+
+impl ListingCheck {
+    /// Reads the directories the log lists and asks git about their names.
+    pub(super) fn read_listings(root: &Path, log: &AccessLog) -> Self {
+        let current: BTreeMap<RepoPath, DirectoryNames> = log
+            .listings
+            .keys()
+            .map(|path| {
+                let names = Probe::list_names(&root.join(path));
+                (path.clone(), DirectoryNames(names))
+            })
+            .collect();
+        let now = current
+            .iter()
+            .filter_map(|(path, names)| Some((path, names.0.as_ref()?)));
+        let candidates = log
+            .listings
+            .iter()
+            .chain(now)
+            .flat_map(|(path, names)| {
+                names.iter().map(|name| join_child(&path.0, name))
+            })
+            .collect();
+        Self {
+            current,
+            ignored: IgnoredNames::ask_git(root, &candidates),
+        }
+    }
+
+    /// Returns the log with each listing's ignored names left out.
+    pub(super) fn drop_ignored(&self, log: &AccessLog) -> AccessLog {
+        let listings = log
+            .listings
+            .iter()
+            .map(|(path, names)| {
+                (path.clone(), self.ignored.keep_unignored(&path.0, names))
+            })
+            .collect();
+        AccessLog {
+            listings,
+            ..log.clone()
+        }
+    }
+
+    /// Lists the directories of `log`, which has no ignored names, whose
+    /// names differ now.
+    pub(super) fn find_changed(&self, log: &AccessLog) -> BTreeSet<String> {
+        log.listings
+            .iter()
+            .filter(|(path, names)| {
+                let now = self.current.get(*path).and_then(|n| n.0.as_ref());
+                let now =
+                    now.map(|now| self.ignored.keep_unignored(&path.0, now));
+                now.as_ref() != Some(*names)
+            })
+            .map(|(path, _)| path.0.clone())
+            .collect()
+    }
+}

@@ -25,8 +25,9 @@ pub struct TaskBasis {
 
 /// # Weak Trace Key
 ///
-/// Groups the traces of one task that ran under the same resolved definition, with the same turboshard and recorder, on the same operating
-/// system and architecture. A trace is a candidate for a later run only when
+/// Groups the traces of one task that ran under the same resolved definition,
+/// with the same turboshard and recorder, on the same operating system and
+/// architecture. A trace is a candidate for a later run only when
 /// the weak keys agree.
 #[derive(
     Debug,

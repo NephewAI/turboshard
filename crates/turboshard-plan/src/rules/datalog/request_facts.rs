@@ -7,8 +7,8 @@ use super::PlanRules;
 use crate::request::cache::{CacheForce, CacheState};
 use crate::request::prepared::PreparedRequest;
 use crate::rules::traces::TraceSkip;
-use crate::tasks::selected::TaskVerdict;
 use crate::tasks::input::{ListingStatus, ScriptPresence};
+use crate::tasks::selected::TaskVerdict;
 
 impl From<&PreparedRequest<'_>> for PlanRules {
     /// Builds the program's starting facts from a prepared request.
