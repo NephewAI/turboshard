@@ -55,3 +55,6 @@ impl TraceMiss {
         }
     }
 }
+
+#[cfg(test)]
+mod miss_tests;

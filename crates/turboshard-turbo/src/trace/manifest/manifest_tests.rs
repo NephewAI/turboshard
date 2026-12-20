@@ -145,3 +145,15 @@ fn an_added_exact_export_next_to_a_pattern_export_affects_the_fingerprint() {
         },
     );
 }
+
+#[rstest]
+#[case::a_json_list("[]")]
+#[case::a_json_number("1")]
+fn json_that_is_not_an_object_has_no_manifest_fingerprint(#[case] text: &str) {
+    assert_eq!(ManifestFingerprint::read_manifest(text), None);
+}
+
+#[test]
+fn a_workspace_file_that_is_not_a_map_has_no_fingerprint() {
+    assert_eq!(ManifestFingerprint::read_workspace("- apps/*\n"), None);
+}
