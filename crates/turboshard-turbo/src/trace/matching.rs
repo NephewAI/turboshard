@@ -8,6 +8,7 @@ use super::listing_match::ListingMatch;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
 use super::resolution::PackageResolution;
+use super::tool_state::is_in_tool_state;
 
 /// The path prefixes of the system and the toolchain. A read of one, of a path
 /// below it or of an ancestor of it does not stop a trace from matching.
@@ -32,16 +33,17 @@ fn split_components(path: &str) -> Vec<&str> {
     path.split('/').filter(|part| !part.is_empty()).collect()
 }
 
-/// Whether `path` lies in a system prefix or is an ancestor of one, comparing
-/// whole components.
+/// Whether `path` lies in a system prefix, is an ancestor of one, or lies in a
+/// tool's state under a home directory, comparing whole components.
 fn is_system_path(path: &str) -> bool {
     let parts = split_components(path);
-    SYSTEM_PREFIXES.iter().any(|prefix| {
-        parts
-            .iter()
-            .zip(split_components(prefix))
-            .all(|(part, wanted)| *part == wanted)
-    })
+    is_in_tool_state(&parts)
+        || SYSTEM_PREFIXES.iter().any(|prefix| {
+            parts
+                .iter()
+                .zip(split_components(prefix))
+                .all(|(part, wanted)| *part == wanted)
+        })
 }
 
 /// # Match Context

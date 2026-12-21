@@ -169,7 +169,12 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
 #[case::a_lookalike("/home/me/.local/share/vitest-x/x", false)]
 #[case::the_parent("/home/me/.local/share", false)]
 #[case::another_home("/home/you/.local/share/vitest/x", false)]
-fn only_the_vitest_state_under_home_is_dropped(
+#[case::a_corepack_pnpm(
+    "/home/me/.cache/node/corepack/v1/pnpm/12.27.0/dist/pnpm.cjs",
+    true
+)]
+#[case::another_cache("/home/me/.cache/node/other/x", false)]
+fn only_tool_state_under_home_is_dropped(
     #[case] path: &str,
     #[case] dropped: bool,
 ) {

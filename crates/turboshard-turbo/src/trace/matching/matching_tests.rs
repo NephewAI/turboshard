@@ -537,3 +537,22 @@ fn a_partly_read_listing_above_the_package_holds_with_a_new_entry() {
             assert_eq!(result, Ok(()));
         });
 }
+
+#[rstest::rstest]
+#[case::corepack_pnpm(
+    "/home/runner/.cache/node/corepack/v1/pnpm/12.27.0/a",
+    true
+)]
+#[case::vitest_state("/home/runner/.local/share/vitest/token", true)]
+#[case::another_cache("/home/runner/.cache/node/other/a", false)]
+fn a_read_of_tool_state_under_any_home_passes(
+    #[case] path: &str,
+    #[case] passes: bool,
+) {
+    let mut trace = build_trace();
+    let at = intern(&mut trace, path);
+    trace.outside.push(at);
+    let head = MemoryHead::default();
+    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    assert_eq!(result.is_ok(), passes);
+}
