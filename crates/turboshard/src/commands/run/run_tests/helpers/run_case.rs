@@ -16,7 +16,8 @@ use turboshard_plan::{
 };
 use turboshard_setups::protocol::{EntryFile, NameComparison};
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, GraphWalk, LoadOptions, TaskGraph, TurboSettings,
+    AbsoluteSystemPathBuf, GraphWalk, LoadOptions, TaskGraph, TestShim,
+    TurboSettings,
 };
 
 use crate::commands::commands_tests::helpers::{
@@ -660,6 +661,13 @@ impl RunCase {
             ),
             ("PATH", String::from(env!("PATH"))),
             ("TURBOSHARD_NODE", String::from("node")),
+            (
+                "TURBOSHARD_TRACE_SHIM",
+                TestShim::build_test_shim()
+                    .expect("the shim builds")
+                    .display()
+                    .to_string(),
+            ),
             (
                 "TURBOSHARD_ACTION_DIR",
                 String::from(env!("TURBOSHARD_ACTION_DIR")),

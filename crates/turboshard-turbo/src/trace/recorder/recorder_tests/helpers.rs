@@ -11,7 +11,7 @@ use turborepo_process::Command;
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
 
 use crate::trace::RecordedTrace;
-use crate::lib_tests::helpers::build_shim;
+use crate::trace::TestShim;
 use crate::trace::TraceSettings;
 use crate::trace::recorder::TraceRecorder;
 
@@ -23,7 +23,7 @@ pub(super) struct TracedRepository {
     /// Keeps the repository on disk.
     dir: TempDir,
     /// Keeps the shim logs on disk.
-    _scratch: TempDir,
+    scratch: TempDir,
     /// The recorder under test.
     pub(super) recorder: Arc<TraceRecorder>,
 }
@@ -72,10 +72,7 @@ impl TracedRun {
 impl TracedRepository {
     /// Writes `files` into a new repository, commits those named in `tracked`,
     /// and opens a recorder on it.
-    pub(super) fn open(
-        files: &[(&str, &str)],
-        tracked: &[&str],
-    ) -> Self {
+    pub(super) fn open(files: &[(&str, &str)], tracked: &[&str]) -> Self {
         Self::open_tracing(files, tracked, &[])
     }
 
@@ -113,14 +110,18 @@ impl TracedRepository {
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
             home: home.map(|home| home.to_string_lossy().into_owned()),
-            shim: Some(build_shim().to_path_buf()),
+            shim: Some(
+                TestShim::build_test_shim()
+                    .expect("the shim builds")
+                    .to_path_buf(),
+            ),
             scratch: scratch.path().to_path_buf(),
         };
         let recorder = TraceRecorder::open_recorder(dir.path(), settings)
             .expect("the recorder opens");
         Self {
             dir,
-            _scratch: scratch,
+            scratch,
             recorder,
         }
     }
@@ -131,6 +132,12 @@ impl TracedRepository {
         std::fs::create_dir_all(target.parent().expect("a parent"))
             .expect("directories");
         std::fs::write(&target, text).expect("a file");
+    }
+
+    /// Removes the directory that the shim logs go under.
+    pub(super) fn remove_scratch(&self) {
+        std::fs::remove_dir_all(self.scratch.path())
+            .expect("a removable directory");
     }
 
     /// Makes the file at `path` executable.
@@ -212,9 +219,7 @@ impl TracedRepository {
             .collect_traces()
             .pop()
             .expect("the recorder holds the task's trace");
-        TracedRun {
-            recorded,
-        }
+        TracedRun { recorded }
     }
 }
 

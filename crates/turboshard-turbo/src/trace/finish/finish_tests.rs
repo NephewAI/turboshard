@@ -434,11 +434,8 @@ fn a_tracked_file_under_an_ignore_rule_is_still_a_tracked_read() {
     };
     git(&["init", "-q"]);
     git(&["add", "-f", "out/kept.txt"]);
-    let log = see_first(
-        dir.path(),
-        &["out/kept.txt", "out/dropped.txt"],
-        &["out"],
-    );
+    let log =
+        see_first(dir.path(), &["out/kept.txt", "out/dropped.txt"], &["out"]);
     let finisher = TraceFinisher::new(dir.path().to_path_buf());
     let recorded = finisher.finish_trace(&log, true, build_identity());
     let read: Vec<_> = recorded.trace.read_files().map(|(p, _)| p).collect();

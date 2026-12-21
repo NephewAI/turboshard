@@ -7,6 +7,16 @@ use rstest::rstest;
 use super::*;
 use crate::trace::probe::FileStamp;
 
+/// A minute after now.
+fn later(now: SystemTime) -> SystemTime {
+    now.checked_add(Duration::from_secs(60)).unwrap()
+}
+
+/// A minute before now.
+fn earlier(now: SystemTime) -> SystemTime {
+    now.checked_sub(Duration::from_secs(60)).unwrap()
+}
+
 /// A repository with `src/a.txt` and `src/b.txt` and the log lines written
 /// for it; returns the repository and the log directory.
 fn write_scene(lines: &[&str]) -> (tempfile::TempDir, tempfile::TempDir) {
@@ -17,10 +27,11 @@ fn write_scene(lines: &[&str]) -> (tempfile::TempDir, tempfile::TempDir) {
     }
     let logs = tempfile::tempdir().unwrap();
     let root = repository.path().to_string_lossy().into_owned();
-    let text: String = lines
+    let text = lines
         .iter()
-        .map(|line| format!("{}\n", line.replace("$ROOT", &root)))
-        .collect();
+        .map(|line| line.replace("$ROOT", &root))
+        .collect::<Vec<_>>()
+        .join("\n");
     std::fs::write(logs.path().join("100.log"), text).unwrap();
     (repository, logs)
 }
@@ -45,11 +56,13 @@ fn replay_scene(
 #[rstest]
 #[case::a_lone_process("p /bin/node", 0)]
 #[case::every_program_announces(
-    "p /bin/sh\nx /bin/cat\np /bin/cat\nx /bin/ls\np /bin/ls", 0
+    "p /bin/sh\nx /bin/cat\np /bin/cat\nx /bin/ls\np /bin/ls",
+    0
 )]
 #[case::a_program_that_never_announces("p /bin/sh\nx /bin/cat", 1)]
 #[case::a_failed_start_needs_no_announcement(
-    "p /bin/sh\nx /bin/nope\nF /bin/nope", 0
+    "p /bin/sh\nx /bin/nope\nF /bin/nope",
+    0
 )]
 #[case::a_task_with_no_shim_at_all("", 1)]
 #[case::something_the_shim_could_not_see("p /bin/sh\nU /", 1)]
@@ -60,7 +73,7 @@ fn a_replay_counts_what_the_shim_could_not_see(
     #[case] unseen: usize,
 ) {
     let lines: Vec<&str> = text.lines().collect();
-    let (log, _repository) = replay_scene(&lines, |now| now + Duration::from_secs(60));
+    let (log, _repository) = replay_scene(&lines, later);
     assert_eq!(log.unseen, unseen);
 }
 
@@ -86,7 +99,7 @@ fn a_replay_records_reads_probes_and_listings() {
             "d $ROOT/src",
             "w $ROOT/out.txt",
         ],
-        |now| now + Duration::from_secs(60),
+        later,
     );
     let read: Vec<_> = log.files.keys().map(|path| path.0.as_str()).collect();
     assert_eq!(read, ["src/a.txt"]);
@@ -105,8 +118,8 @@ fn a_replay_records_reads_probes_and_listings() {
 }
 
 #[rstest]
-#[case::made_before_the_task(|now| now + Duration::from_secs(60), false)]
-#[case::changed_after_the_task_began(|now| now - Duration::from_secs(60), true)]
+#[case::made_before_the_task(later, false)]
+#[case::changed_after_the_task_began(earlier, true)]
 fn a_file_changed_since_the_task_began_is_stamped_as_changed(
     #[case] begin: fn(SystemTime) -> SystemTime,
     #[case] changed: bool,

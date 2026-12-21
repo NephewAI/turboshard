@@ -91,35 +91,3 @@ fn a_directory_that_holds_only_ignored_files_has_nothing_a_checkout_has() {
     assert!(!found.is_ignored("kept"));
     assert!(!found.is_ignored("fresh"));
 }
-
-#[test]
-fn only_paths_git_does_not_track_are_asked_about() {
-    bolero::check!()
-        .with_type::<(BTreeSet<String>, BTreeSet<String>)>()
-        .for_each(|(candidates, tracked)| {
-            let asked = IgnoredNames::pick_questions(candidates, tracked);
-            let untracked = candidates.iter().filter(|c| !tracked.contains(*c));
-            let wanted: BTreeSet<String> = untracked
-                .flat_map(|path| [path.clone(), format!("{path}/")])
-                .collect();
-            assert_eq!(asked, wanted);
-        });
-}
-
-#[test]
-fn tracked_files_and_their_directories_are_listed_among_the_candidates_only() {
-    let dir = make_repository(&[("a", "1"), ("d/e/f", "2"), ("c", "3")]);
-    run_git(dir.path(), &["add", "a", "d"]);
-    let candidates: BTreeSet<String> =
-        ["a", "c", "d", "d/e", "d/e/f", "d/g"].map(str::to_owned).into();
-    let tracked = list_tracked(dir.path(), &candidates);
-    let wanted = ["a", "d", "d/e", "d/e/f"].map(str::to_owned).into();
-    assert_eq!(tracked, wanted);
-}
-
-#[test]
-fn a_directory_that_is_no_repository_tracks_nothing() {
-    let dir = tempfile::tempdir().unwrap();
-    let candidates: BTreeSet<String> = ["a"].map(str::to_owned).into();
-    assert!(list_tracked(dir.path(), &candidates).is_empty());
-}

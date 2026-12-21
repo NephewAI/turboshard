@@ -35,8 +35,12 @@ mod settings;
 mod shim_log;
 mod shim_replay;
 mod subpaths;
+#[cfg(feature = "mock")]
+mod test_shim;
 mod tool_state;
 mod tracked;
+mod tracked_names;
+mod watched;
 mod whole_listing;
 mod workspace_file;
 
@@ -60,3 +64,5 @@ pub use miss::{MissKind, TraceMiss};
 pub use recorder::TraceRecorder;
 pub use resolution::{PackageResolution, PackageVersion};
 pub use settings::{TraceSettings, TraceUnavailable};
+#[cfg(feature = "mock")]
+pub use test_shim::TestShim;

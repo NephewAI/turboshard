@@ -28,9 +28,8 @@ impl ShimReplay<'_> {
         let lines = Self::read_lines(directory);
         let unreadable = lines.iter().filter(|line| line.is_err()).count();
         let lines: Vec<ShimLine> = lines.into_iter().flatten().collect();
-        let tally = lines
-            .iter()
-            .fold(ProgramTally::default(), |tally, line| {
+        let tally =
+            lines.iter().fold(ProgramTally::default(), |tally, line| {
                 tally.count_line(line)
             });
         let unseen = lines
@@ -57,9 +56,7 @@ impl ShimReplay<'_> {
 
     /// Reads every line of every log file in the directory; a directory or
     /// file that cannot be read has no lines.
-    fn read_lines(
-        directory: &Path,
-    ) -> Vec<Result<ShimLine, UnreadableLine>> {
+    fn read_lines(directory: &Path) -> Vec<Result<ShimLine, UnreadableLine>> {
         std::fs::read_dir(directory)
             .into_iter()
             .flatten()

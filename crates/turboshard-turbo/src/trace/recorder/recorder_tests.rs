@@ -5,7 +5,10 @@ mod helpers;
 use rstest::rstest;
 
 use self::helpers::{TracedRepository, TracedRun};
-use crate::trace::{Hazard, PackageResolution, PackageVersion};
+use crate::trace::{
+    Hazard, PackageResolution, PackageVersion, TraceRecorder, TraceSettings,
+};
+use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 
 /// The blob id git gives the text `hello` and a newline.
 const HELLO_BLOB: &str = "ce013625030ba8dba906f756967f9e9ca394464a";
@@ -229,4 +232,39 @@ fn a_read_under_the_vitest_state_of_home_is_not_an_outside_read(
         path == wanted.to_str().unwrap() || path == canonical.to_str().unwrap()
     });
     assert_eq!(seen, !dropped);
+}
+
+#[rstest]
+#[case::no_shim(None)]
+#[case::a_missing_shim(Some(std::path::PathBuf::from(
+    "/no/such/trace-shim.so"
+)))]
+fn a_recorder_without_a_shim_does_not_open(
+    #[case] shim: Option<std::path::PathBuf>,
+) {
+    let dir = tempfile::tempdir().unwrap();
+    let settings = TraceSettings {
+        tasks: Vec::new(),
+        run: RunId(1),
+        attempt: RunAttempt(1),
+        shard: ShardName::from("linux-1"),
+        home: None,
+        shim,
+        scratch: dir.path().to_path_buf(),
+    };
+    let opened = TraceRecorder::open_recorder(dir.path(), settings);
+    let reason = opened.expect_err("no recorder opens").to_string();
+    assert_eq!(reason, "tracing is off: this platform has no preload shim");
+}
+
+#[test]
+fn a_task_whose_log_directory_cannot_be_made_runs_without_a_trace() {
+    let repository = TracedRepository::open(&[("src/a.txt", "x")], &[]);
+    repository.remove_scratch();
+    let command = repository.watch_command("true", &[]);
+    let status = std::process::Command::from(command).status().unwrap();
+    assert!(status.success());
+    let task = "app#check".parse::<TaskKey>().unwrap();
+    repository.recorder.finish_task(&task, true);
+    assert!(repository.recorder.collect_traces().is_empty());
 }

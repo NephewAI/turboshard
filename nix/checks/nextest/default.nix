@@ -34,14 +34,15 @@ in
         runtimeEnv.PROGRAM = "${./binaries.jq}";
       };
 
-      # A static program for the recorder tests to run, under a name that
-      # leaves the shell's own tools alone.
-      staticTool = pkgs.runCommand "static-busybox" { } ''
-        install -D ${pkgs.pkgsStatic.busybox}/bin/busybox $out/bin/static-busybox
-      '';
+      # A static program for the recorder tests, named apart from the shell's.
+      staticTool = config.scripts.run {
+        name = "static-busybox";
+        file = ./static-tool.sh;
+        runtimeInputs = [ pkgs.coreutils ];
+        args = [ "${pkgs.pkgsStatic.busybox}" ];
+      };
 
-      # The build inputs plus the tools the tests spawn; the recorder tests
-      # build the preload shim with the C compiler.
+      # The tools the tests spawn, and the C compiler that builds the shim.
       testInputs = [
         pkgs.curl
         pkgs.git

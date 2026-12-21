@@ -103,12 +103,17 @@ fn only_a_listing_of_a_repository_directory_records_its_names() {
 
 #[test]
 fn unseen_calls_are_counted() {
-    check!().with_type::<(u8, u8)>().for_each(|(first, second)| {
-        let mut log = AccessLog::default();
-        log.note_unseen(usize::from(*first));
-        log.note_unseen(usize::from(*second));
-        assert_eq!(log.unseen, usize::from(*first) + usize::from(*second));
-    });
+    check!()
+        .with_type::<(u8, u8)>()
+        .for_each(|(first, second)| {
+            let mut log = AccessLog::default();
+            log.note_unseen(usize::from(*first));
+            log.note_unseen(usize::from(*second));
+            assert_eq!(
+                log.unseen,
+                usize::from(*first).saturating_add(usize::from(*second))
+            );
+        });
 }
 
 #[rstest::rstest]

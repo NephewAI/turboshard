@@ -5,7 +5,6 @@ mod bin_installs;
 mod captured_logs;
 mod git_clone;
 mod shard_runs;
-mod trace_shim;
 mod workspace_spec;
 mod written_workspace;
 
@@ -17,7 +16,6 @@ pub(crate) use shard_runs::{
     NoSetups, RecordingSetups, ScriptedSetups, build_hashed_entry,
     build_quiet_signals, build_timed_entry, run_quietly,
 };
-pub(crate) use trace_shim::build_shim;
 use std::future::Future;
 pub(crate) use workspace_spec::{
     EditPlace, FAILING_BUILD, FAILING_TEST, PASSING, PackageSpec, SCRIPTLESS,

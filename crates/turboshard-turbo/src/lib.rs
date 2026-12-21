@@ -31,6 +31,8 @@ pub use shard::{
     TaskExecution, TaskExitCode, TaskHashing, TerminalLogger,
 };
 pub use tag_literal::{TaskTagLiteral, TurboJsonScope};
+#[cfg(feature = "mock")]
+pub use trace::TestShim;
 pub use trace::{
     BlobId, BundleKey, DirectoryListing, FileRead, GitHead, Hazard, HeadView,
     LockClosures, ManifestFingerprint, ManifestRead, MatchContext, MemoryHead,

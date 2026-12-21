@@ -34,3 +34,20 @@ pub struct TraceSettings {
     /// The directory in which each task gets a directory for its shim logs.
     pub scratch: PathBuf,
 }
+
+impl TraceSettings {
+    /// Returns the preload library, which fails when no library is named or
+    /// the file is missing.
+    pub(super) fn find_shim(&self) -> Result<PathBuf, TraceUnavailable> {
+        self.shim
+            .clone()
+            .filter(|path| path.is_file())
+            .ok_or_else(|| {
+                std::io::Error::new(
+                    std::io::ErrorKind::Unsupported,
+                    "this platform has no preload shim",
+                )
+            })
+            .map_err(TraceUnavailable)
+    }
+}

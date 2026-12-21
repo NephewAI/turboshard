@@ -2,13 +2,10 @@
 //! with the preload shim and finishes the task's trace when its command exits.
 
 use std::collections::BTreeMap;
-use std::io;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
-use std::time::SystemTime;
 
-use tempfile::TempDir;
 use turborepo_process::Command;
 use turboshard_plan::TaskKey;
 
@@ -17,20 +14,7 @@ use super::format::TraceIdentity;
 use super::hazard::RecordedTrace;
 use super::paths::PathClassifier;
 use super::settings::{TraceSettings, TraceUnavailable};
-use super::shim_replay::ShimReplay;
-
-/// The variable that makes the preload shim load into a process.
-const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
-/// The variable that tells the shim where to write its logs.
-const LOG_DIRECTORY_VARIABLE: &str = "TURBOSHARD_TRACE_DIR";
-
-/// A task whose command runs with the shim.
-struct WatchedTask {
-    /// The directory that the shim's logs go to; removed with the task.
-    logs: TempDir,
-    /// When the command was handed to the process manager.
-    started: SystemTime,
-}
+use super::watched::WatchedTask;
 
 /// What a recorder tracks while the run goes on.
 #[derive(Default)]
@@ -74,16 +58,7 @@ impl TraceRecorder {
         root: &std::path::Path,
         settings: TraceSettings,
     ) -> Result<Arc<Self>, TraceUnavailable> {
-        let shim = settings
-            .shim
-            .clone()
-            .filter(|path| path.is_file())
-            .ok_or_else(|| {
-                io::Error::new(
-                    io::ErrorKind::Unsupported,
-                    "this platform has no preload shim",
-                )
-            })?;
+        let shim = settings.find_shim()?;
         let resolved =
             std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         Ok(Arc::new(Self {
@@ -114,24 +89,17 @@ impl TraceRecorder {
         if !self.is_traced(task) {
             return;
         }
-        let logs = tempfile::Builder::new()
-            .prefix("trace-")
-            .tempdir_in(&self.settings.scratch);
+        let watched = WatchedTask::start_watching(
+            &self.settings.scratch,
+            &self.shim,
+            command,
+        );
         let mut state = self.lock_state();
         let spawns = state.spawns.entry(task.clone()).or_default();
         *spawns = spawns.saturating_add(1);
-        match logs {
-            Ok(logs) => {
-                command
-                    .env(PRELOAD_VARIABLE, &self.shim)
-                    .env(LOG_DIRECTORY_VARIABLE, logs.path());
-                state.watching.insert(
-                    task.clone(),
-                    WatchedTask {
-                        logs,
-                        started: SystemTime::now(),
-                    },
-                );
+        match watched {
+            Ok(watched) => {
+                state.watching.insert(task.clone(), watched);
             }
             Err(error) => {
                 tracing::warn!(%task, %error, "the task runs without a trace");
@@ -150,11 +118,7 @@ impl TraceRecorder {
         let classifier = self.classifier.clone();
         let identity = self.build_identity(task);
         state.finishing.push(std::thread::spawn(move || {
-            let log = ShimReplay {
-                classifier: &classifier,
-                started: watched.started,
-            }
-            .replay_logs(watched.logs.path());
+            let log = watched.replay_logs(&classifier);
             finisher.finish_trace(&log, succeeded, identity)
         }));
     }

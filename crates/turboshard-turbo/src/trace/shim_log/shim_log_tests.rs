@@ -20,7 +20,10 @@ fn a_line_that_reads_keeps_the_text_after_its_letter_and_space() {
     check!().with_type::<String>().for_each(|text| {
         if let Ok(line) = text.parse::<ShimLine>() {
             assert!(text.ends_with(&line.path));
-            assert_eq!(text.chars().count(), line.path.chars().count() + 2);
+            assert_eq!(
+                text.chars().count(),
+                line.path.chars().count().saturating_add(2)
+            );
         }
     });
 }
@@ -49,18 +52,18 @@ fn a_line_is_read_or_refused(
 
 #[test]
 fn processes_that_announce_equal_the_programs_that_started_plus_one() {
-    check!()
-        .with_type::<(u8, u8, u8)>()
-        .for_each(|(started, failed, announced)| {
-            let kinds = std::iter::repeat_n(ShimKind::Exec, usize::from(*started))
-                .chain(std::iter::repeat_n(
-                    ShimKind::ExecFailed,
-                    usize::from(*failed),
-                ))
-                .chain(std::iter::repeat_n(
-                    ShimKind::Announce,
-                    usize::from(*announced),
-                ));
+    check!().with_type::<(u8, u8, u8)>().for_each(
+        |(started, failed, announced)| {
+            let kinds =
+                std::iter::repeat_n(ShimKind::Exec, usize::from(*started))
+                    .chain(std::iter::repeat_n(
+                        ShimKind::ExecFailed,
+                        usize::from(*failed),
+                    ))
+                    .chain(std::iter::repeat_n(
+                        ShimKind::Announce,
+                        usize::from(*announced),
+                    ));
             let tally = kinds.fold(ProgramTally::default(), |tally, kind| {
                 tally.count_line(&ShimLine {
                     kind,
@@ -69,10 +72,11 @@ fn processes_that_announce_equal_the_programs_that_started_plus_one() {
             });
             let needed = usize::from(*started)
                 .saturating_sub(usize::from(*failed))
-                + 1;
+                .saturating_add(1);
             assert_eq!(
                 tally.count_silent(),
                 needed.saturating_sub(usize::from(*announced))
             );
-        });
+        },
+    );
 }

@@ -9,9 +9,7 @@ use bolero_generator::TypeGenerator;
 use super::probe::AccessKind;
 
 /// What one line of a shim log says happened.
-#[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator,
-)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, TypeGenerator)]
 pub(super) enum ShimKind {
     /// A path was opened for reading, probed, or had its link read.
     Observe,
