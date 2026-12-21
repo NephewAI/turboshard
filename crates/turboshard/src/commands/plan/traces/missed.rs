@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use turboshard_plan::{
     CachePolicy, CacheState, ScriptPresence, TaskHash, TaskKey, TurboTask,
 };
-use turboshard_turbo::{LoadedGraph, MissKind, TraceFindings};
+use turboshard_turbo::{LoadedGraph, MissKind, TraceFindings, TraceMiss};
 
 /// The tasks that run a script, are cacheable and missed turbo's cache.
 pub(super) struct MissedTasks(pub(super) BTreeSet<TaskKey>);
@@ -42,7 +42,12 @@ impl MissedTasks {
             missed: self
                 .0
                 .iter()
-                .map(|key| (key.clone(), MissKind::NoCandidate))
+                .map(|key| {
+                    (
+                        key.clone(),
+                        TraceMiss::without_detail(MissKind::NoCandidate),
+                    )
+                })
                 .collect(),
             ..TraceFindings::default()
         }

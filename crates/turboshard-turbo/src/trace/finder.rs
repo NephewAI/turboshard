@@ -123,11 +123,13 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             .iter()
             .find(|judged| judged.verdict.is_ok())
             .map(|judged| judged.trace.clone());
-        let kind = verdicts
+        let miss = verdicts
             .into_iter()
             .find_map(|judged| judged.verdict.err())
-            .map_or(MissKind::NoCandidate, |miss| miss.kind);
-        found.with_verdict(key, holding.ok_or(kind))
+            .unwrap_or_else(|| {
+                TraceMiss::without_detail(MissKind::NoCandidate)
+            });
+        found.with_verdict(key, holding.ok_or(miss))
     }
 }
 

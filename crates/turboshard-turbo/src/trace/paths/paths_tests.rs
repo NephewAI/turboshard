@@ -173,7 +173,8 @@ fn only_the_vitest_state_under_home_is_dropped(
     #[case] path: &str,
     #[case] dropped: bool,
 ) {
-    let classifier = PathClassifier::new(ROOT).with_home(Some("/home/me/"));
+    let classifier =
+        PathClassifier::new(ROOT).with_environment(Some("/home/me/"), None);
     assert_eq!(
         classifier.classify_path(path) == PathClass::Dropped,
         dropped
@@ -182,7 +183,7 @@ fn only_the_vitest_state_under_home_is_dropped(
 
 #[test]
 fn no_home_drops_nothing() {
-    let classifier = PathClassifier::new(ROOT).with_home(None);
+    let classifier = PathClassifier::new(ROOT).with_environment(None, None);
     assert_eq!(
         classifier.classify_path("/.local/share/vitest/x"),
         PathClass::Outside("/.local/share/vitest/x".to_owned())
@@ -208,4 +209,48 @@ fn a_package_linked_inside_another_store_directory_is_not_that_version(
     let found = PathClassifier::new(ROOT)
         .classify_path(&format!("{ROOT}/{below_root}"));
     assert_eq!(found, wanted);
+}
+
+#[rstest::rstest]
+#[case::the_tool_cache_itself(
+    Some("/home/runner/_work/_tool"),
+    "/home/runner/_work/_tool",
+    "/opt/hostedtoolcache"
+)]
+#[case::a_node_binary(
+    Some("/home/runner/_work/_tool/"),
+    "/home/runner/_work/_tool/node/24.2.0/x64/bin/node",
+    "/opt/hostedtoolcache/node/24.2.0/x64/bin/node"
+)]
+#[case::a_lookalike(
+    Some("/home/runner/_work/_tool"),
+    "/home/runner/_work/_tool-x/node",
+    "/home/runner/_work/_tool-x/node"
+)]
+#[case::the_parent(
+    Some("/home/runner/_work/_tool"),
+    "/home/runner/_work",
+    "/home/runner/_work"
+)]
+#[case::the_hosted_cache_already(
+    Some("/opt/hostedtoolcache"),
+    "/opt/hostedtoolcache/node/x",
+    "/opt/hostedtoolcache/node/x"
+)]
+#[case::no_tool_cache(
+    None,
+    "/home/runner/_work/_tool/node",
+    "/home/runner/_work/_tool/node"
+)]
+fn a_read_under_the_tool_cache_is_recorded_under_the_hosted_one(
+    #[case] tool_cache: Option<&str>,
+    #[case] path: &str,
+    #[case] wanted: &str,
+) {
+    let classifier =
+        PathClassifier::new(ROOT).with_environment(None, tool_cache);
+    assert_eq!(
+        classifier.classify_path(path),
+        PathClass::Outside(wanted.to_owned())
+    );
 }

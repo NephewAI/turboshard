@@ -94,6 +94,26 @@ impl TracedRepository {
         tasks: &[&str],
         home: Option<&Path>,
     ) -> Self {
+        Self::open_configured(files, tracked, tasks, home, None)
+    }
+
+    /// Opens the repository as `open` does, for a runner whose tool cache is
+    /// `tool_cache`.
+    pub(super) fn open_with_tool_cache(
+        files: &[(&str, &str)],
+        tool_cache: Option<&Path>,
+    ) -> Self {
+        Self::open_configured(files, &[], &[], None, tool_cache)
+    }
+
+    /// Opens the repository with every setting named.
+    fn open_configured(
+        files: &[(&str, &str)],
+        tracked: &[&str],
+        tasks: &[&str],
+        home: Option<&Path>,
+        tool_cache: Option<&Path>,
+    ) -> Self {
         let dir = tempfile::tempdir().expect("a temporary directory");
         let scratch = tempfile::tempdir().expect("a scratch directory");
         run_git(dir.path(), &["init", "-q"]);
@@ -104,18 +124,16 @@ impl TracedRepository {
             run_git(dir.path(), &["add", "-f", path]);
         }
         commit_all_tracked(dir.path());
+        let shim = TestShim::build_test_shim().expect("the shim builds");
         let settings = TraceSettings {
             tasks: tasks.iter().map(|name| TaskName::from(*name)).collect(),
             run: RunId(7),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
             home: home.map(|home| home.to_string_lossy().into_owned()),
-            shim: Some(
-                TestShim::build_test_shim()
-                    .expect("the shim builds")
-                    .to_path_buf(),
-            ),
+            shim: Some(shim.to_path_buf()),
             scratch: scratch.path().to_path_buf(),
+            tool_cache: tool_cache.map(Path::to_path_buf),
         };
         let recorder = TraceRecorder::open_recorder(dir.path(), settings)
             .expect("the recorder opens");

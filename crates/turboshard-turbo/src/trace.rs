@@ -38,6 +38,7 @@ mod shim_replay;
 mod subpaths;
 #[cfg(feature = "mock")]
 mod test_shim;
+mod tool_cache;
 mod tool_state;
 mod tracked;
 mod tracked_names;
@@ -49,7 +50,7 @@ pub use blob::BlobId;
 pub use bundle::TraceBundle;
 pub use codec::TraceJson;
 pub use finder::TraceFinder;
-pub use findings::TraceFindings;
+pub use findings::{MissPath, TraceFindings};
 pub use format::{
     DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
     TraceVersion,

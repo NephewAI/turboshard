@@ -4,7 +4,9 @@ use rstest::rstest;
 use turboshard_plan::{
     PlanRequest, RunAttempt, RunId, ShardName, TaskKey, TracedTask,
 };
-use turboshard_turbo::{MissKind, Trace, TraceIdentity, TraceVersion};
+use turboshard_turbo::{
+    MissKind, Trace, TraceIdentity, TraceMiss, TraceVersion,
+};
 
 use super::*;
 use crate::commands::plan::plan_tests::helpers::plan_workspaces::{
@@ -50,8 +52,14 @@ fn build_outcome(mode: TraceSkip) -> TraceOutcome {
         ]
         .into(),
         missed: [
-            (key("c"), MissKind::FileChanged),
-            (key("d"), MissKind::NoCandidate),
+            (
+                key("c"),
+                TraceMiss {
+                    kind: MissKind::FileChanged,
+                    detail: "src/a.ts".to_owned(),
+                },
+            ),
+            (key("d"), TraceMiss::without_detail(MissKind::NoCandidate)),
         ]
         .into(),
         refreshed: vec![build_trace("e", 3)],
@@ -81,6 +89,7 @@ fn build_plan() -> ShardPlan {
     &[
         "traces: would skip 2 of 4 missed tasks (150 s of 0 s planned)",
         "traces: misses: no candidate 1, file changed 1",
+        "traces: file changed: src/a.ts 1",
     ],
 )]
 #[case::on_reports_what_it_skipped(
@@ -88,6 +97,7 @@ fn build_plan() -> ShardPlan {
     &[
         "traces: skipped 2 of 4 missed tasks (150 s of 150 s planned)",
         "traces: misses: no candidate 1, file changed 1",
+        "traces: file changed: src/a.ts 1",
     ],
 )]
 #[case::off_says_nothing(TraceSkip::Off, &[])]
@@ -136,5 +146,36 @@ fn a_cache_that_refuses_the_carried_traces_only_warns() {
     assert!(
         logged.contains("couldn't carry the traces forward"),
         "{logged}"
+    );
+}
+
+#[test]
+fn the_summary_names_the_paths_that_block_skips() {
+    let outside = |path: &str| TraceMiss {
+        kind: MissKind::OutsideRead,
+        detail: path.to_owned(),
+    };
+    let misses = [
+        "/home/runner/actions-runner/_work/_tool/node/bin/node",
+        "/home/runner/actions-runner/_work/_tool/pnpm/bin/pnpm",
+        "/home/runner/actions-runner/_work/_temp/x",
+        "/home/runner/.cache/pnpm/store",
+    ];
+    let outcome = TraceOutcome {
+        mode: TraceSkip::Shadow,
+        findings: TraceFindings {
+            missed: misses
+                .iter()
+                .enumerate()
+                .map(|(at, path)| (key(&format!("p{at}")), outside(path)))
+                .collect(),
+            ..TraceFindings::default()
+        },
+    };
+    let lines = outcome.describe_summary(&build_plan());
+    assert_eq!(
+        lines.last().unwrap(),
+        "traces: outside read: /home/runner/actions-runner/_work 3, \
+         /home/runner/.cache/pnpm 1"
     );
 }

@@ -5,7 +5,21 @@ use std::collections::BTreeMap;
 use turboshard_plan::{ReportCount, TaskKey};
 
 use super::format::Trace;
-use super::miss::MissKind;
+use super::miss::{MissKind, TraceMiss};
+
+/// How many paths of each kind of miss the findings keep.
+const MOST_COMMON_PATHS: usize = 5;
+
+/// # Miss Path
+///
+/// A path, cut to its first components, and how many missed tasks it blocks.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissPath {
+    /// The path or package, cut to its first four components.
+    pub path: String,
+    /// The number of missed tasks that missed on it.
+    pub count: ReportCount,
+}
 
 /// # Trace Findings
 ///
@@ -14,8 +28,9 @@ use super::miss::MissKind;
 pub struct TraceFindings {
     /// The tasks whose trace holds, each with that trace.
     pub matched: BTreeMap<TaskKey, Trace>,
-    /// Why each of the other missed tasks has no trace that holds.
-    pub missed: BTreeMap<TaskKey, MissKind>,
+    /// Why each of the other missed tasks has no trace that holds, with the
+    /// path or package that differs.
+    pub missed: BTreeMap<TaskKey, TraceMiss>,
     /// The traces of tasks that hit turbo's cache under the hash they were
     /// recorded at, which stay valid for the commit.
     pub refreshed: Vec<Trace>,
@@ -29,11 +44,72 @@ impl TraceFindings {
     pub fn count_misses(&self) -> BTreeMap<MissKind, ReportCount> {
         self.missed
             .values()
-            .fold(BTreeMap::new(), |mut counts, kind| {
-                let count = counts.entry(*kind).or_insert(ReportCount(0));
+            .fold(BTreeMap::new(), |mut counts, miss| {
+                let count = counts.entry(miss.kind).or_insert(ReportCount(0));
                 *count = ReportCount(count.0.saturating_add(1));
                 counts
             })
+    }
+
+    /// # Count Miss Paths
+    ///
+    /// Counts, for each kind of miss, the tasks that missed on each path, cut
+    /// to its first  components. At most  paths are kept for
+    /// each kind, the most common first. A miss without a path is left out.
+    #[must_use]
+    pub fn count_miss_paths(&self) -> BTreeMap<MissKind, Vec<MissPath>> {
+        let mut counted = self
+            .missed
+            .values()
+            .filter(|miss| !miss.detail.is_empty())
+            .fold(BTreeMap::new(), |mut counts, miss| {
+                let count = counts
+                    .entry((miss.kind, miss.cut_detail()))
+                    .or_insert(0_u32);
+                *count = count.saturating_add(1);
+                counts
+            })
+            .into_iter()
+            .collect::<Vec<_>>();
+        counted.sort_by_key(|(_, count)| std::cmp::Reverse(*count));
+        counted.into_iter().fold(
+            BTreeMap::new(),
+            |mut kinds, ((kind, path), count)| {
+                let paths: &mut Vec<_> = kinds.entry(kind).or_default();
+                if paths.len() < MOST_COMMON_PATHS {
+                    paths.push(MissPath {
+                        path,
+                        count: ReportCount(count),
+                    });
+                }
+                kinds
+            },
+        )
+    }
+
+    /// # Describe Misses
+    ///
+    /// Words why the missed tasks run: a line with the count of each kind of
+    /// miss, then a line for each kind that has paths, naming the most common
+    /// ones. Empty when no task missed.
+    #[must_use]
+    pub fn describe_misses(&self) -> Vec<String> {
+        let counts = self
+            .count_misses()
+            .into_iter()
+            .map(|(kind, count)| format!("{kind} {count}"))
+            .collect::<Vec<_>>();
+        let why = (!counts.is_empty())
+            .then(|| format!("traces: misses: {}", counts.join(", ")));
+        let blockers =
+            self.count_miss_paths().into_iter().map(|(kind, paths)| {
+                let paths = paths
+                    .iter()
+                    .map(|found| format!("{} {}", found.path, found.count))
+                    .collect::<Vec<_>>();
+                format!("traces: {kind}: {}", paths.join(", "))
+            });
+        why.into_iter().chain(blockers).collect()
     }
 
     /// # Count Considered Tasks
@@ -57,12 +133,15 @@ impl TraceFindings {
     pub(super) fn with_verdict(
         mut self,
         key: &TaskKey,
-        verdict: Result<Trace, MissKind>,
+        verdict: Result<Trace, TraceMiss>,
     ) -> Self {
         match verdict {
             Ok(trace) => self.matched.insert(key.clone(), trace).map(drop),
-            Err(kind) => self.missed.insert(key.clone(), kind).map(drop),
+            Err(miss) => self.missed.insert(key.clone(), miss).map(drop),
         };
         self
     }
 }
+
+#[cfg(test)]
+mod findings_tests;

@@ -2,6 +2,7 @@
 //! `node_modules` resolution, or outside the repository.
 
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
+use super::tool_cache::ToolCache;
 use super::tool_state::ToolState;
 
 /// The path component that stays in place.
@@ -49,6 +50,8 @@ pub(crate) struct PathClassifier {
     /// The components of the directory that holds tool state under the home
     /// directory, or none when there is no home.
     tool_state: ToolState,
+    /// The runner's tool cache, whose paths are recorded as the hosted ones.
+    tool_cache: ToolCache,
 }
 
 impl PathClassifier {
@@ -60,14 +63,23 @@ impl PathClassifier {
                 .map(str::to_owned)
                 .collect(),
             tool_state: ToolState::default(),
+            tool_cache: ToolCache::default(),
         }
     }
 
-    /// Drops the paths under the tool-state directory of the home directory
-    /// `home`, which is the recording environment's; none drops nothing.
-    pub(crate) fn with_home(mut self, home: Option<&str>) -> Self {
+    /// Describes the recording environment: the paths under its home
+    /// directory's tool state are dropped, and those under its tool cache are
+    /// recorded under `/opt/hostedtoolcache`. None changes nothing.
+    pub(crate) fn with_environment(
+        mut self,
+        home: Option<&str>,
+        tool_cache: Option<&str>,
+    ) -> Self {
         self.tool_state = home
             .map(|home| ToolState::under_home(&normalise_components(home)))
+            .unwrap_or_default();
+        self.tool_cache = tool_cache
+            .map(|path| ToolCache::at_components(&normalise_components(path)))
             .unwrap_or_default();
         self
     }
@@ -80,7 +92,7 @@ impl PathClassifier {
             PathClass::Dropped
         } else {
             self.strip_root(&parts).map_or_else(
-                || PathClass::Outside(format!("/{}", parts.join("/"))),
+                || PathClass::Outside(self.tool_cache.render_path(&parts)),
                 classify_inside,
             )
         }

@@ -297,6 +297,7 @@ fn a_recorder_without_a_shim_does_not_open(
         home: None,
         shim,
         scratch: dir.path().to_path_buf(),
+        tool_cache: None,
     };
     let opened = TraceRecorder::open_recorder(dir.path(), settings);
     let reason = opened.expect_err("no recorder opens").to_string();
@@ -337,4 +338,34 @@ fn an_input_another_process_changes_during_the_task_holds_the_trace_back() {
         run.recorded.hazards,
         [Hazard::InputChanged("src/a.txt".to_owned())]
     );
+}
+
+#[rstest]
+#[case::the_tool_cache_is_named(
+    true,
+    "/opt/hostedtoolcache/node/24.2.0/x64/bin/node"
+)]
+#[case::the_tool_cache_is_not_named(false, "")]
+fn a_read_under_the_runners_tool_cache_is_recorded_under_the_hosted_one(
+    #[case] named: bool,
+    #[case] hosted: &str,
+) {
+    let cache = tempfile::tempdir().unwrap();
+    let cache_path = std::fs::canonicalize(cache.path()).unwrap();
+    let tool = cache_path.join("node/24.2.0/x64/bin/node");
+    std::fs::create_dir_all(tool.parent().unwrap()).unwrap();
+    std::fs::write(&tool, "x").unwrap();
+    let repository = TracedRepository::open_with_tool_cache(
+        &[("src/a.txt", "x")],
+        named.then_some(cache_path.as_path()),
+    );
+    let run =
+        repository.run_script(&format!("cat '{}' > /dev/null", tool.display()));
+    let raw = tool.to_str().unwrap();
+    let mut outside = run.recorded.trace.outside_paths();
+    if named {
+        assert!(outside.any(|path| path == hosted));
+    } else {
+        assert!(outside.any(|path| path == raw));
+    }
 }

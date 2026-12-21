@@ -220,7 +220,7 @@ fn a_trace_holds_until_what_it_read_or_loaded_changes(
 ) {
     let found = judge_change(before, after);
     assert_eq!(found.matched.contains_key(&key()), wanted.is_none());
-    assert_eq!(found.missed.get(&key()).copied(), wanted);
+    assert_eq!(found.missed.get(&key()).map(|miss| miss.kind), wanted);
 }
 
 #[test]
@@ -241,7 +241,10 @@ fn a_trace_of_another_definition_is_no_candidate() {
     write_commit(dir.path(), "3.0.1", "1.3.0", "x");
     let other = record_trace("x", 8, "d2", "b");
     let found = judge(dir.path(), false, &[other]);
-    assert_eq!(found.missed.get(&key()), Some(&MissKind::NoCandidate));
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::NoCandidate)
+    );
     assert_eq!(
         found.count_misses().get(&MissKind::NoCandidate),
         Some(&ReportCount(1))
@@ -273,7 +276,10 @@ fn a_checkout_without_a_lockfile_matches_only_tasks_that_loaded_nothing() {
     run_git(dir.path(), &["rm", "-q", "--cached", "pnpm-lock.yaml"]);
     let loaded = record_trace("x", 8, "d1", "b");
     let found = judge(dir.path(), false, std::slice::from_ref(&loaded));
-    assert_eq!(found.missed.get(&key()), Some(&MissKind::Lockfile));
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::Lockfile)
+    );
     let bare = Trace {
         resolutions: Vec::new(),
         ..loaded

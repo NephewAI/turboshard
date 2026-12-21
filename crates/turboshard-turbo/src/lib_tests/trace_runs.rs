@@ -32,6 +32,7 @@ fn build_settings(
                 .to_path_buf()
         }),
         scratch: scratch.to_path_buf(),
+        tool_cache: None,
     }
 }
 

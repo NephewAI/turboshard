@@ -33,6 +33,10 @@ pub struct TraceSettings {
     pub shim: Option<PathBuf>,
     /// The directory in which each task gets a directory for its shim logs.
     pub scratch: PathBuf,
+    /// The runner tool cache, `RUNNER_TOOL_CACHE`, whose files are recorded
+    /// under `/opt/hostedtoolcache` so that traces from any runner look
+    /// alike; `None` records them where they are.
+    pub tool_cache: Option<PathBuf>,
 }
 
 impl TraceSettings {

@@ -202,7 +202,14 @@ fn only_system_and_toolchain_reads_outside_the_repository_pass() {
     check!()
         .with_type::<(String, u8)>()
         .for_each(|(tail, root)| {
-            let prefixes = ["/usr/", "/etc/", "/nix/store/", "/tmp/", "/home/"];
+            let prefixes = [
+                "/usr/",
+                "/etc/",
+                "/nix/store/",
+                "/opt/hostedtoolcache/",
+                "/tmp/",
+                "/home/",
+            ];
             let at = usize::from(*root).checked_rem(prefixes.len()).unwrap();
             let prefix = prefixes[at];
             let mut trace = build_trace();
@@ -211,7 +218,9 @@ fn only_system_and_toolchain_reads_outside_the_repository_pass() {
             let head = MemoryHead::default();
             let result =
                 TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-            let system = ["/usr/", "/etc/", "/nix/store/"].contains(&prefix);
+            let system =
+                ["/usr/", "/etc/", "/nix/store/", "/opt/hostedtoolcache/"]
+                    .contains(&prefix);
             assert_eq!(result.is_ok(), system);
         });
 }

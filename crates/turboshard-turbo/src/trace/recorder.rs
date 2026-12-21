@@ -61,10 +61,17 @@ impl TraceRecorder {
         let shim = settings.find_shim()?;
         let resolved =
             std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
+        let tool_cache = settings
+            .tool_cache
+            .as_ref()
+            .map(|path| path.to_string_lossy());
         Ok(Arc::new(Self {
             classifier: Arc::new(
                 PathClassifier::new(&resolved.to_string_lossy())
-                    .with_home(settings.home.as_deref()),
+                    .with_environment(
+                        settings.home.as_deref(),
+                        tool_cache.as_deref(),
+                    ),
             ),
             finisher: TraceFinisher::new(resolved),
             shim,

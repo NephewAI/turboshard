@@ -130,15 +130,9 @@ impl TraceOutcome {
             saved.as_secs(),
             planned.as_secs(),
         );
-        let misses: Vec<String> = self
-            .findings
-            .count_misses()
-            .into_iter()
-            .map(|(kind, count)| format!("{kind} {count}"))
-            .collect();
-        let why = (!misses.is_empty())
-            .then(|| format!("traces: misses: {}", misses.join(", ")));
-        std::iter::once(total).chain(why).collect()
+        std::iter::once(total)
+            .chain(self.findings.describe_misses())
+            .collect()
     }
 }
 
