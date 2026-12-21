@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
+use std::future::Future;
 use std::io::{self, Write};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -28,7 +29,7 @@ use crate::commands::commands_tests::helpers::{
     clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
-use crate::commands::stored::{PlanCache, TraceStore};
+use crate::commands::stored::{PlanCache, RecentShards, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{
@@ -354,16 +355,52 @@ impl PlanCase {
     pub(crate) fn store_traces(&self, id: u64, traces: Vec<Trace>) {
         let key = self.stored_key(id);
         run_case_on_runtime(async {
-            let store = TraceStore::new(
-                PlanCache::Turbo(self.stored_cache()),
-                key.repository.clone(),
-            );
+            let cache = PlanCache::Turbo(self.stored_cache());
+            let store = TraceStore::new(cache.clone(), key.repository.clone());
             store
                 .carry_traces((key.run, key.attempt), traces)
                 .await
                 .expect("carry the traces");
+            cache.finish_uploads().await.expect("finish");
         })
         .expect("a runtime");
+    }
+
+    /// Runs `work` with a cache that has already shut down and the case's
+    /// environment, and gives what it returned and what it logged.
+    pub(crate) fn run_with_closed_cache<Work, Done>(
+        &self,
+        work: impl FnOnce(PlanCache, ProcessEnvironment) -> Work,
+    ) -> (Done, String)
+    where
+        Work: Future<Output = Done>,
+    {
+        let environment = self.environment(&PlanSetup::for_run(1));
+        let (done, _, logged) = capture_trace(|| {
+            run_case_on_runtime(async {
+                let cache = self.stored_cache();
+                cache.finish_uploads().await.expect("finish");
+                work(PlanCache::Turbo(cache), environment).await
+            })
+            .expect("a runtime")
+        });
+        (done, logged)
+    }
+
+    /// Reads the traces that the plan job of run `id` carried forward.
+    pub(crate) fn read_carried_traces(&self, id: u64) -> Vec<Trace> {
+        let key = self.stored_key(id);
+        let recent = [RecentShards {
+            run: key.run,
+            attempt: key.attempt,
+            shards: Vec::new(),
+        }];
+        run_case_on_runtime(async {
+            let cache = PlanCache::Turbo(self.stored_cache());
+            let store = TraceStore::new(cache, key.repository.clone());
+            store.read_recent_traces(&recent).await
+        })
+        .expect("a runtime")
     }
 
     /// Reads the plan that run `id` stored, or null when it stored none.
@@ -387,8 +424,13 @@ impl PlanCase {
         }
         let key = self.stored_key(1);
         let plans = PlanCache::Turbo(cache);
-        let stored =
-            store_plan_in_cache(&plans, PlanStore::Turbo, &key, &"plan");
+        let stored = store_plan_in_cache(
+            &plans,
+            PlanStore::Turbo,
+            &key,
+            &"plan",
+            async {},
+        );
         let failed = runtime.block_on(stored).err();
         failed.map(|error| format!("{error:#}"))
     }

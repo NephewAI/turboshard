@@ -82,7 +82,7 @@ impl TraceOutcome {
     }
 
     /// Logs what the traces skip or would skip and why the other missed tasks
-    /// run, then stores the traces the run carries forward, best effort.
+    /// run, then queues the traces the run carries forward, best effort.
     pub(super) async fn report_and_carry(
         &self,
         plan: &ShardPlan,

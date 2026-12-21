@@ -24,22 +24,19 @@ pub(crate) enum PlanCache {
 }
 
 impl PlanCache {
-    /// Stores the plan and waits until the cache holds it.
+    /// Queues the plan; `finish_uploads` waits until the cache holds it.
     pub(crate) async fn put_plan<Plan: Serialize + Sync>(
         &self,
         key: &RunKey,
         plan: &Plan,
     ) -> eyre::Result<()> {
         match self {
-            Self::Turbo(cache) => {
-                cache.put_plan(key, plan).await?;
-                Ok(cache.finish_uploads().await?)
-            }
+            Self::Turbo(cache) => Ok(cache.put_plan(key, plan).await?),
             Self::Actions(cache) => cache.put_plan(key, plan).await,
         }
     }
 
-    /// Stores a shard's bundle of traces under its key.
+    /// Queues a shard's bundle of traces under its key.
     pub(crate) async fn put_bundle(
         &self,
         key: &BundleKey,

@@ -118,10 +118,8 @@ impl<'a> PlanRun<'a> {
         let (store, cache) = self.environment.pick_plan_cache(&graph.cache)?;
         let at = self.environment.build_plan_location(store);
         let key = self.environment.build_run_key_at(&at);
-        store_plan_in_cache(&cache, store, &key, &plan).await?;
-        traces
-            .report_and_carry(&plan, &cache, self.environment)
-            .await;
+        let carrying = traces.report_and_carry(&plan, &cache, self.environment);
+        store_plan_in_cache(&cache, store, &key, &plan, carrying).await?;
         PlanReport {
             plan: &plan,
             defer_to: answer.defer_to,

@@ -90,8 +90,8 @@ impl TraceStore {
         )
     }
 
-    /// Stores the traces the plan job carries into this run, so that later
-    /// runs still find them.
+    /// Queues the traces the plan job carries into this run, so that later
+    /// runs still find them; the caller finishes the uploads.
     pub(crate) async fn carry_traces(
         &self,
         at: (RunId, RunAttempt),
@@ -99,8 +99,7 @@ impl TraceStore {
     ) -> eyre::Result<()> {
         let key =
             self.build_bundle_key(at.0, at.1, ShardName::from(CARRIED_SHARD));
-        self.put_bundle_and_finish(&key, &TraceBundle { traces })
-            .await
+        self.cache.put_bundle(&key, &TraceBundle { traces }).await
     }
 
     /// Stores a bundle and waits until the cache holds it.

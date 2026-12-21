@@ -135,6 +135,26 @@ fn a_task_whose_recent_trace_holds_is_skipped(
 }
 
 #[test]
+fn the_plan_and_its_carried_traces_are_both_stored() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config("traces: {record: \"1/1\", skip: on}\n");
+    let first = case.plan(&PlanSetup::for_run(RECORDED));
+    let traces = first.file["shards"]
+        .as_array()
+        .expect("shards")
+        .iter()
+        .flat_map(|shard| shard["tasks"].as_array().expect("tasks").clone())
+        .map(|task| record_trace(&case, &task))
+        .collect();
+    case.store_traces(RECORDED, traces);
+    case.serve_recent(&[RECORDED]);
+    let second = case.plan(&PlanSetup::for_run(RECORDED + 1));
+    assert!(!second.phases.contains("carry"), "{}", second.phases);
+    assert!(second.file["shards"].is_array(), "{}", second.file);
+    assert_eq!(case.read_carried_traces(RECORDED + 1).len(), 2);
+}
+
+#[test]
 fn a_checkout_git_cannot_read_matches_no_trace() {
     let case = PlanCase::open(&SINGLE);
     case.write_config("traces: {record: \"1/1\", skip: on}\n");

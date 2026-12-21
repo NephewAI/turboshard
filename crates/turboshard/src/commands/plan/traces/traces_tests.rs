@@ -7,6 +7,9 @@ use turboshard_plan::{
 use turboshard_turbo::{MissKind, Trace, TraceIdentity, TraceVersion};
 
 use super::*;
+use crate::commands::plan::plan_tests::helpers::plan_workspaces::{
+    PlanCase, SINGLE,
+};
 
 /// Builds the key of a task of package `name`.
 fn key(name: &str) -> TaskKey {
@@ -119,4 +122,19 @@ fn the_planner_is_told_the_matched_tasks_and_the_mode() {
     let matches = build_outcome(TraceSkip::On).to_matches();
     assert_eq!(matches.mode, TraceSkip::On);
     assert_eq!(matches.matched, [key("a"), key("b")].into());
+}
+
+#[test]
+fn a_cache_that_refuses_the_carried_traces_only_warns() {
+    let case = PlanCase::open(&SINGLE);
+    let ((), logged) =
+        case.run_with_closed_cache(|cache, environment| async move {
+            build_outcome(TraceSkip::On)
+                .report_and_carry(&build_plan(), &cache, &environment)
+                .await;
+        });
+    assert!(
+        logged.contains("couldn't carry the traces forward"),
+        "{logged}"
+    );
 }
