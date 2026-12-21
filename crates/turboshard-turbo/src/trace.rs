@@ -28,6 +28,7 @@ mod memory_head;
 mod miss;
 mod paths;
 mod probe;
+mod program_tally;
 mod reads;
 mod recorder;
 mod resolution;

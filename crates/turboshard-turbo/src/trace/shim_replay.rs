@@ -7,7 +7,8 @@ use std::time::SystemTime;
 use super::access::AccessLog;
 use super::paths::PathClassifier;
 use super::probe::{AccessKind, Probe};
-use super::shim_log::{ProgramTally, ShimKind, ShimLine, UnreadableLine};
+use super::program_tally::ProgramTally;
+use super::shim_log::{ShimKind, ShimLine, UnreadableLine};
 
 /// # Shim Replay
 ///

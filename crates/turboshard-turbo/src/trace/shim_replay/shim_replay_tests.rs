@@ -60,6 +60,14 @@ fn replay_scene(
     0
 )]
 #[case::a_program_that_never_announces("p /bin/sh\nx /bin/cat", 1)]
+#[case::a_static_program_needs_no_announcement(
+    "p /bin/sh\nx /bin/tool\nS /bin/tool",
+    0
+)]
+#[case::a_failed_static_start_needs_none(
+    "p /bin/sh\nx /bin/tool\nS /bin/tool\nF /bin/tool\nT /bin/tool",
+    0
+)]
 #[case::a_failed_start_needs_no_announcement(
     "p /bin/sh\nx /bin/nope\nF /bin/nope",
     0

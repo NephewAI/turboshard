@@ -9,21 +9,15 @@ use super::*;
 fn a_line_reads_back_as_it_was_written() {
     check!().with_type::<ShimLine>().for_each(|line| {
         let written = line.to_string();
-        if !line.path.contains('\n') {
-            assert_eq!(written.parse::<ShimLine>().as_ref(), Ok(line));
-        }
+        assert_eq!(written.parse::<ShimLine>().as_ref(), Ok(line));
     });
 }
 
 #[test]
-fn a_line_that_reads_keeps_the_text_after_its_letter_and_space() {
+fn a_line_that_reads_prints_as_a_line_that_reads_the_same() {
     check!().with_type::<String>().for_each(|text| {
         if let Ok(line) = text.parse::<ShimLine>() {
-            assert!(text.ends_with(&line.path));
-            assert_eq!(
-                text.chars().count(),
-                line.path.chars().count().saturating_add(2)
-            );
+            assert_eq!(line.to_string().parse::<ShimLine>(), Ok(line));
         }
     });
 }
@@ -38,6 +32,9 @@ fn a_line_that_reads_keeps_the_text_after_its_letter_and_space() {
 #[case::an_unknown_letter("z /a", None)]
 #[case::no_space("o/a", None)]
 #[case::empty("", None)]
+#[case::an_escaped_newline("o /a\\nb", Some((ShimKind::Observe, "/a\nb")))]
+#[case::an_escaped_backslash("o /a\\\\b", Some((ShimKind::Observe, "/a\\b")))]
+#[case::a_lone_backslash("o /a\\", Some((ShimKind::Observe, "/a\\")))]
 fn a_line_is_read_or_refused(
     #[case] text: &str,
     #[case] wanted: Option<(ShimKind, &str)>,
@@ -48,35 +45,4 @@ fn a_line_is_read_or_refused(
         path: path.to_owned(),
     });
     assert_eq!(read, expected);
-}
-
-#[test]
-fn processes_that_announce_equal_the_programs_that_started_plus_one() {
-    check!().with_type::<(u8, u8, u8)>().for_each(
-        |(started, failed, announced)| {
-            let kinds =
-                std::iter::repeat_n(ShimKind::Exec, usize::from(*started))
-                    .chain(std::iter::repeat_n(
-                        ShimKind::ExecFailed,
-                        usize::from(*failed),
-                    ))
-                    .chain(std::iter::repeat_n(
-                        ShimKind::Announce,
-                        usize::from(*announced),
-                    ));
-            let tally = kinds.fold(ProgramTally::default(), |tally, kind| {
-                tally.count_line(&ShimLine {
-                    kind,
-                    path: String::new(),
-                })
-            });
-            let needed = usize::from(*started)
-                .saturating_sub(usize::from(*failed))
-                .saturating_add(1);
-            assert_eq!(
-                tally.count_silent(),
-                needed.saturating_sub(usize::from(*announced))
-            );
-        },
-    );
 }

@@ -13,6 +13,13 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 /// The blob id git gives the text `hello` and a newline.
 const HELLO_BLOB: &str = "ce013625030ba8dba906f756967f9e9ca394464a";
 
+/// A static program whose header says it is position-independent, which the
+/// filter cannot tell from a library, so the trace cannot be complete.
+const PIE_SCRIPT: &str = "cp \"$(command -v static-busybox)\" pie; \
+    chmod u+w pie; \
+    printf '\\003' | dd of=pie bs=1 seek=16 conv=notrunc 2>/dev/null; \
+    ./pie cat src/a.txt > /dev/null; true";
+
 /// A Node script that reads a file, probes a missing one and lists a directory.
 const NODE_SCRIPT: &str = "node -e \"const fs = require('fs'); \
     fs.readFileSync('src/a.txt'); fs.existsSync('src/missing.txt'); \
@@ -57,6 +64,27 @@ const TOOL: &str = "#!/bin/sh\ncat src/in.txt > /dev/null\n";
         assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
         assert!(run.has_absent("src/missing.txt"));
         assert_eq!(run.list_names("src"), Some(vec!["a.txt", "b.txt"]));
+    },
+)]
+#[case::a_static_program_reads_a_file(
+    &[("src/a.txt", "hello\n")],
+    "static-busybox cat src/a.txt > /dev/null",
+    |run: &TracedRun| {
+        assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
+    },
+)]
+#[case::a_static_program_lists_a_directory(
+    &[("src/a.txt", "x"), ("src/b.txt", "y")],
+    "static-busybox ls src > /dev/null",
+    |run: &TracedRun| {
+        assert_eq!(run.list_names("src"), Some(vec!["a.txt", "b.txt"]));
+    },
+)]
+#[case::a_root_that_execs_a_static_program(
+    &[("src/a.txt", "hello\n")],
+    "exec static-busybox cat src/a.txt > /dev/null",
+    |run: &TracedRun| {
+        assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
     },
 )]
 #[case::drops_a_file_the_task_made(
@@ -107,9 +135,9 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "env -u LD_PRELOAD cat src/a.txt > /dev/null",
     &[Hazard::Incomplete],
 )]
-#[case::a_child_is_a_static_program(
+#[case::a_child_is_a_position_independent_static_program(
     &[("src/a.txt", "one\n")], &[],
-    "static-busybox cat src/a.txt > /dev/null",
+    PIE_SCRIPT,
     &[Hazard::Incomplete],
 )]
 #[case::an_input_changes_during_the_task(

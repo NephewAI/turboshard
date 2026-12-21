@@ -1,7 +1,7 @@
 //! The lines that the preload shim writes, and the count of programs that it
 //! must have seen.
 
-use std::fmt;
+use std::fmt::{self, Write as _};
 use std::str::FromStr;
 
 use bolero_generator::TypeGenerator;
@@ -21,11 +21,35 @@ pub(super) enum ShimKind {
     Exec,
     /// The start of a program failed.
     ExecFailed,
+    /// A program with no loader is about to start. The filter sees its calls,
+    /// so it needs no announcement.
+    StaticStart,
+    /// The start of such a program failed.
+    StaticFailed,
     /// A process that loaded the shim announces itself.
     Announce,
     /// Something happened that the shim could not see.
     Unseen,
 }
+
+/// Each letter a log line may open with, and the kind it means; the shim
+/// writes a letter for each kind of observation, and all of them mean the
+/// same here.
+const LETTERS: [(char, ShimKind); 13] = [
+    ('o', ShimKind::Observe),
+    ('s', ShimKind::Observe),
+    ('a', ShimKind::Observe),
+    ('l', ShimKind::Observe),
+    ('r', ShimKind::Observe),
+    ('w', ShimKind::Write),
+    ('d', ShimKind::List),
+    ('x', ShimKind::Exec),
+    ('F', ShimKind::ExecFailed),
+    ('S', ShimKind::StaticStart),
+    ('T', ShimKind::StaticFailed),
+    ('p', ShimKind::Announce),
+    ('U', ShimKind::Unseen),
+];
 
 impl ShimKind {
     /// The letter that opens a line of this kind.
@@ -36,24 +60,19 @@ impl ShimKind {
             Self::List => 'd',
             Self::Exec => 'x',
             Self::ExecFailed => 'F',
+            Self::StaticStart => 'S',
+            Self::StaticFailed => 'T',
             Self::Announce => 'p',
             Self::Unseen => 'U',
         }
     }
 
-    /// Reads the kind a line's letter names. The shim writes a letter for
-    /// each kind of observation, and all of them mean the same here.
-    const fn from_letter(letter: char) -> Option<Self> {
-        match letter {
-            'o' | 's' | 'a' | 'l' | 'r' => Some(Self::Observe),
-            'w' => Some(Self::Write),
-            'd' => Some(Self::List),
-            'x' => Some(Self::Exec),
-            'F' => Some(Self::ExecFailed),
-            'p' => Some(Self::Announce),
-            'U' => Some(Self::Unseen),
-            _ => None,
-        }
+    /// Reads the kind a line's letter names.
+    fn from_letter(letter: char) -> Option<Self> {
+        LETTERS
+            .iter()
+            .find(|(known, _)| *known == letter)
+            .map(|(_, kind)| *kind)
     }
 
     /// How the kind touches its path, or `None` for a line that touches none.
@@ -63,7 +82,11 @@ impl ShimKind {
             Self::Write => Some(AccessKind::Write),
             Self::List => Some(AccessKind::List),
             Self::Exec => Some(AccessKind::Execute),
-            Self::ExecFailed | Self::Announce | Self::Unseen => None,
+            Self::ExecFailed
+            | Self::StaticStart
+            | Self::StaticFailed
+            | Self::Announce
+            | Self::Unseen => None,
         }
     }
 }
@@ -79,7 +102,13 @@ pub(super) struct ShimLine {
 
 impl fmt::Display for ShimLine {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(formatter, "{} {}", self.kind.to_letter(), self.path)
+        write!(formatter, "{} ", self.kind.to_letter())?;
+        self.path.chars().try_for_each(|c| match c {
+            '\n' => formatter.write_str("\\n"),
+            '\r' => formatter.write_str("\\r"),
+            '\\' => formatter.write_str("\\\\"),
+            other => formatter.write_char(other),
+        })
     }
 }
 
@@ -99,54 +128,27 @@ impl FromStr for ShimLine {
             .zip(chars.next().filter(|space| *space == ' '))
             .map(|(kind, _)| Self {
                 kind,
-                path: chars.as_str().to_owned(),
+                path: unescape_path(chars.as_str()),
             })
             .ok_or(UnreadableLine)
     }
 }
 
-/// The programs a task started and the processes that announced themselves.
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
-pub(super) struct ProgramTally {
-    /// The programs that processes asked to start.
-    started: usize,
-    /// The starts that failed.
-    failed: usize,
-    /// The processes that announced themselves.
-    announced: usize,
-}
-
-impl ProgramTally {
-    /// Counts the line, if it is about programs.
-    pub(super) fn count_line(self, line: &ShimLine) -> Self {
-        match line.kind {
-            ShimKind::Exec => Self {
-                started: self.started.saturating_add(1),
-                ..self
+/// Undoes the shim's escapes of a newline, a carriage return and a backslash.
+fn unescape_path(text: &str) -> String {
+    let mut chars = text.chars();
+    std::iter::from_fn(|| {
+        chars.next().map(|c| match (c, c == '\\') {
+            (_, true) => match chars.next() {
+                Some('n') => '\n',
+                Some('r') => '\r',
+                Some(other) => other,
+                None => '\\',
             },
-            ShimKind::ExecFailed => Self {
-                failed: self.failed.saturating_add(1),
-                ..self
-            },
-            ShimKind::Announce => Self {
-                announced: self.announced.saturating_add(1),
-                ..self
-            },
-            ShimKind::Observe
-            | ShimKind::Write
-            | ShimKind::List
-            | ShimKind::Unseen => self,
-        }
-    }
-
-    /// How many processes ran without announcing themselves. The task's own
-    /// process and each program that started successfully should have.
-    pub(super) const fn count_silent(self) -> usize {
-        self.started
-            .saturating_sub(self.failed)
-            .saturating_add(1)
-            .saturating_sub(self.announced)
-    }
+            (other, false) => other,
+        })
+    })
+    .collect()
 }
 
 #[cfg(test)]

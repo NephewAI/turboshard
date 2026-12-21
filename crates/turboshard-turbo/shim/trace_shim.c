@@ -1,10 +1,12 @@
 // LD_PRELOAD shim that records the files a task's process tree touches.
 //
 // Every process that loads it appends lines to $TURBOSHARD_TRACE_DIR/<pid>.log:
-//   <kind> <absolute path>
+//   <kind> <absolute path, with \n, \r and \\ escaped>
 // where kind is one of
 //   o read   w write   d directory listing   s stat   a access   l readlink
 //   r realpath   x program about to start   F that start failed
+//   S start of a static program, which the filter sees and which therefore
+//   announces nothing   T that start failed
 //   p this process announces itself   U something the shim could not see
 // A trace is complete only when every started program announced itself.
 //
@@ -18,7 +20,9 @@
 #include <linux/audit.h>
 #include <linux/filter.h>
 #include <linux/seccomp.h>
+#include <poll.h>
 #include <pthread.h>
+#include <signal.h>
 #include <spawn.h>
 #include <stdarg.h>
 #include <stddef.h>
@@ -30,6 +34,7 @@
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/wait.h>
 #include <unistd.h>
 
 #define SET_BITS 18
@@ -128,7 +133,8 @@ static uint64_t hash(char kind, const char* s) {
 // starts and announcements are counted, so each one stays.
 static void emit(char kind, const char* full) {
   uint64_t h = hash(kind, full);
-  int counted = kind == 'x' || kind == 'F' || kind == 'p';
+  int counted =
+      kind == 'x' || kind == 'F' || kind == 'p' || kind == 'S' || kind == 'T';
   pthread_mutex_lock(&lock);
   size_t i = h & ((1u << SET_BITS) - 1);
   int seen = 0;
@@ -144,15 +150,20 @@ static void emit(char kind, const char* full) {
     }
   }
   if (!seen) {
-    size_t len = strlen(full);
-    if (len > PATH_MAX)
-      len = PATH_MAX;
-    if (used + len + 4 > sizeof buf)
+    size_t len = strnlen(full, PATH_MAX * 2);
+    if (used + len * 2 + 4 > sizeof buf)
       flush_locked();
     buf[used++] = kind;
     buf[used++] = ' ';
-    memcpy(buf + used, full, len);
-    used += len;
+    // A name may hold a newline, which would split the line, so it is escaped.
+    for (size_t at = 0; at < len; at++) {
+      char c = full[at];
+      if (c == '\n' || c == '\r' || c == '\\') {
+        buf[used++] = '\\';
+        c = c == '\n' ? 'n' : c == '\r' ? 'r' : '\\';
+      }
+      buf[used++] = c;
+    }
     buf[used++] = '\n';
   }
   pthread_mutex_unlock(&lock);
@@ -508,15 +519,36 @@ static const char* find_in_path(const char* file, char* out, size_t n) {
 
 // Logs the program a call is about to start, and flushes since the program
 // may replace this process.
+static int find_static_elf(const char* path);
+
+// Logs the program a call is about to start, and flushes since the program
+// may replace this process. A static program at a fixed address is seen
+// through the filter; one that is position-independent maps among the
+// libraries, where the filter cannot tell it apart, so it marks the log.
 static void log_exec(const char* path) {
+  if (!active || busy)
+    return;
+  busy = 1;
+  int found = find_static_elf(path);
+  busy = 0;
   log_path('x', AT_FDCWD, path);
-  if (active && !busy)
-    flush_all();
+  if (found == 3)
+    note_unseen();
+  else if (found == 2)
+    log_path('S', AT_FDCWD, path);
+  flush_all();
 }
 
 static void log_exec_failed(const char* path) {
   int saved = errno;
   log_path('F', AT_FDCWD, path);
+  if (active && !busy) {
+    busy = 1;
+    int found = find_static_elf(path);
+    busy = 0;
+    if (found == 2)
+      log_path('T', AT_FDCWD, path);
+  }
   errno = saved;
 }
 
@@ -618,12 +650,19 @@ int posix_spawnp(pid_t* pid, const char* f,
   return r;
 }
 
-// Raw syscalls from native addons (oxc's resolver, Rust) skip libc. Their
-// statx calls ask only for the file type, which libc callers never do, so a
-// seccomp filter sends exactly those to a listener thread that logs the path
-// and lets the call go on. Only one filter of a process tree may have a
-// listener, and its thread ends when its image execs, so only a Node image
-// installs it; its descendants are served by it.
+// Raw syscalls skip libc and so skip the wrappers above: native addons (oxc's
+// resolver, Rust) make them, and so does a static program, which has no libc to
+// preload. A seccomp filter sends such calls to a listener, which logs the path
+// and lets the call go on:
+//  - a statx that asks only for the file type, which libc callers never do;
+//  - any file call made from code below the shared-library region, where a
+//    static program's own text lies. Libraries, and so libc's wrappers, map
+//    above it.
+// A filter chain may have one listener only, and the listener must be an
+// ancestor of every process it reads, or Yama refuses to show it their memory.
+// So the first image installs the filter, forks, runs its program in the child
+// and stays behind as the listener: the parent of the whole tree, the
+// subreaper of its orphans, and the one the task's caller waits for.
 #ifndef SECCOMP_USER_NOTIF_FLAG_CONTINUE
 #define SECCOMP_USER_NOTIF_FLAG_CONTINUE (1UL << 0)
 #endif
@@ -634,16 +673,32 @@ int posix_spawnp(pid_t* pid, const char* f,
 #endif
 #define STATX_TYPE_ONLY 1
 
-static void absolute_path(const struct seccomp_notif* req, char* full,
-                          size_t size) {
-  char path[PATH_MAX], mem[64];
-  full[0] = 0;
-  snprintf(mem, sizeof mem, "/proc/%u/mem", (unsigned)req->pid);
+static const long file_calls[] = {
+#ifdef SYS_open
+    SYS_open,      SYS_stat,       SYS_lstat,      SYS_access,
+    SYS_readlink,  SYS_getdents,
+#endif
+    SYS_openat,    SYS_openat2,    SYS_newfstatat, SYS_statx,
+    SYS_faccessat, SYS_faccessat2, SYS_readlinkat, SYS_execve,
+    SYS_execveat,  SYS_getdents64,
+};
+#define FILE_CALLS (sizeof file_calls / sizeof file_calls[0])
+
+static int read_remote(pid_t pid, uint64_t at, void* out, size_t size) {
+  char mem[64];
+  snprintf(mem, sizeof mem, "/proc/%u/mem", (unsigned)pid);
   int m = (int)syscall(SYS_openat, AT_FDCWD, mem, O_RDONLY);
-  ssize_t n =
-      m >= 0 ? pread(m, path, sizeof path - 1, (off_t)req->data.args[1]) : -1;
+  ssize_t n = m >= 0 ? pread(m, out, size, (off_t)at) : -1;
   if (m >= 0)
     close(m);
+  return (int)n;
+}
+
+static void join_path(const struct seccomp_notif* req, int dirfd, uint64_t at,
+                      char* full, size_t size) {
+  char path[PATH_MAX];
+  full[0] = 0;
+  int n = read_remote(req->pid, at, path, sizeof path - 1);
   if (n <= 0)
     return;
   path[n] = 0;
@@ -652,7 +707,6 @@ static void absolute_path(const struct seccomp_notif* req, char* full,
     snprintf(full, size, "%s", path);
   } else if (path[0]) {
     char link[64], base[PATH_MAX];
-    int dirfd = (int)req->data.args[0];
     if (dirfd == AT_FDCWD)
       snprintf(link, sizeof link, "/proc/%u/cwd", (unsigned)req->pid);
     else
@@ -666,57 +720,213 @@ static void absolute_path(const struct seccomp_notif* req, char* full,
   }
 }
 
-static void* serve_listener(void* arg) {
-  int fd = (int)(intptr_t)arg;
+static void fd_path(const struct seccomp_notif* req, int fd, char* full,
+                    size_t size) {
+  char link[64];
+  snprintf(link, sizeof link, "/proc/%u/fd/%d", (unsigned)req->pid, fd);
+  ssize_t k = (ssize_t)syscall(SYS_readlinkat, AT_FDCWD, link, full, size - 1);
+  full[k > 0 ? k : 0] = 0;
+}
+
+// Names the kind and absolute path that a notified call touches; the kind is
+// zero for a call that touches none, and the path is empty when it cannot be
+// read.
+static char decode_call(const struct seccomp_notif* req, char* full,
+                        size_t size) {
+  const __u64* a = req->data.args;
+  long nr = req->data.nr;
+  char kind = 's';
+  int dirfd = AT_FDCWD;
+  uint64_t path = 0;
+  full[0] = 0;
+  if (nr == SYS_statx || nr == SYS_newfstatat) {
+    dirfd = (int)a[0];
+    path = a[1];
+  } else if (nr == SYS_openat) {
+    dirfd = (int)a[0];
+    path = a[1];
+    kind = open_kind((int)a[2]);
+  } else if (nr == SYS_openat2) {
+    uint64_t flags = 0;
+    read_remote(req->pid, a[2], &flags, sizeof flags);
+    dirfd = (int)a[0];
+    path = a[1];
+    kind = open_kind((int)flags);
+  } else if (nr == SYS_faccessat || nr == SYS_faccessat2) {
+    dirfd = (int)a[0];
+    path = a[1];
+    kind = 'a';
+  } else if (nr == SYS_readlinkat) {
+    dirfd = (int)a[0];
+    path = a[1];
+    kind = 'l';
+  } else if (nr == SYS_execve) {
+    path = a[0];
+    kind = 'x';
+  } else if (nr == SYS_execveat) {
+    dirfd = (int)a[0];
+    path = a[1];
+    kind = 'x';
+#ifdef SYS_getdents
+  } else if (nr == SYS_getdents || nr == SYS_getdents64) {
+#else
+  } else if (nr == SYS_getdents64) {
+#endif
+    fd_path(req, (int)a[0], full, size);
+    return 'd';
+#ifdef SYS_open
+  } else if (nr == SYS_open) {
+    path = a[0];
+    kind = open_kind((int)a[1]);
+  } else if (nr == SYS_access) {
+    path = a[0];
+    kind = 'a';
+  } else if (nr == SYS_readlink) {
+    path = a[0];
+    kind = 'l';
+  } else if (nr == SYS_stat || nr == SYS_lstat) {
+    path = a[0];
+#endif
+  } else {
+    return 0;
+  }
+  join_path(req, dirfd, path, full, size);
+  return kind;
+}
+
+// Logs the next call that the filter paused, and lets it go on. Each new line
+// is written at once, since the task may end the moment its last call does.
+static void serve_one(int fd, struct seccomp_notif* req,
+                      struct seccomp_notif_resp* resp, size_t request_size,
+                      size_t response_size) {
+  memset(req, 0, request_size);
+  if (ioctl(fd, SECCOMP_IOCTL_NOTIF_RECV, req) < 0)
+    return;
+  char full[PATH_MAX * 2];
+  char kind = decode_call(req, full, sizeof full);
+  if (full[0])
+    emit(kind, full);
+  else if (kind)
+    emit('U', "/");
+  flush_all();
+  int valid = ioctl(fd, SECCOMP_IOCTL_NOTIF_ID_VALID, &req->id) == 0;
+  memset(resp, 0, response_size);
+  resp->id = req->id;
+  resp->flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
+  if (valid)
+    ioctl(fd, SECCOMP_IOCTL_NOTIF_SEND, resp);
+}
+
+static int wake_pipe[2];
+static pid_t program_pid;
+
+static void on_child_exit(int signal_number) {
+  int saved = errno;
+  (void)signal_number;
+  (void)!write(wake_pipe[1], "c", 1);
+  errno = saved;
+}
+
+static void pass_signal_on(int signal_number) {
+  if (program_pid > 0)
+    kill(program_pid, signal_number);
+}
+
+// Reaps every child that has ended, and returns the status of the program's.
+static int reap_children(int status) {
+  int seen = status;
+  int done;
+  pid_t pid;
+  while ((pid = waitpid(-1, &done, WNOHANG)) > 0)
+    if (pid == program_pid)
+      seen = done;
+  return seen;
+}
+
+// Ends this process the way the program ended.
+static void finish_like(int status) {
+  if (WIFSIGNALED(status)) {
+    signal(WTERMSIG(status), SIG_DFL);
+    raise(WTERMSIG(status));
+  }
+  _exit(WIFEXITED(status) ? WEXITSTATUS(status) : 255);
+}
+
+// Serves the listener until the program has ended; never returns.
+static void supervise(int fd) {
   busy = 1;
+  flusher_pid = getpid();
   struct seccomp_notif_sizes sizes;
   syscall(SYS_seccomp, SECCOMP_GET_NOTIF_SIZES, 0, &sizes);
   struct seccomp_notif* req = calloc(1, sizes.seccomp_notif);
   struct seccomp_notif_resp* resp = calloc(1, sizes.seccomp_notif_resp);
-  for (;;) {
-    memset(req, 0, sizes.seccomp_notif);
-    if (ioctl(fd, SECCOMP_IOCTL_NOTIF_RECV, req) < 0) {
-      if (errno == EINTR)
-        continue;
+  struct pollfd waiting[2] = {{fd, POLLIN, 0}, {wake_pipe[0], POLLIN, 0}};
+  int status = -1;
+  while (status < 0) {
+    if (poll(waiting, 2, -1) < 0 && errno != EINTR)
       break;
+    if (waiting[1].revents & POLLIN) {
+      char drain[16];
+      (void)!read(wake_pipe[0], drain, sizeof drain);
+      status = reap_children(-1);
     }
-    char full[PATH_MAX * 2];
-    absolute_path(req, full, sizeof full);
-    if (full[0])
-      emit('s', full);
-    else
-      emit('U', "/");
-    int valid = ioctl(fd, SECCOMP_IOCTL_NOTIF_ID_VALID, &req->id) == 0;
-    memset(resp, 0, sizeof *resp);
-    resp->id = req->id;
-    resp->flags = SECCOMP_USER_NOTIF_FLAG_CONTINUE;
-    if (valid)
-      ioctl(fd, SECCOMP_IOCTL_NOTIF_SEND, resp);
+    if (status < 0 && (waiting[0].revents & POLLIN))
+      serve_one(fd, req, resp, sizes.seccomp_notif, sizes.seccomp_notif_resp);
   }
-  free(req);
-  free(resp);
-  return NULL;
+  finish_like(status < 0 ? 0 : status);
 }
 
-// Installs the filter, which also fails io_uring_setup because its calls would
-// hide the files. Fails with EBUSY when an ancestor already has a listener.
+// Installs the filter and returns its listener. Calls from code at or above
+// `limit` are libc's and the libraries', which the wrappers above log.
 static int install_filter(void) {
 #ifdef FILTER_ARCH
-  struct sock_filter code[] = {
-      BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, arch)),
-      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, FILTER_ARCH, 1, 0),
-      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
-      BPF_STMT(BPF_LD | BPF_W | BPF_ABS, offsetof(struct seccomp_data, nr)),
-      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_io_uring_setup, 0, 1),
-      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | ENOSYS),
-      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_statx, 0, 2),
-      BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
-               offsetof(struct seccomp_data, args) + 3 * sizeof(uint64_t)),
-      BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, STATX_TYPE_ONLY, 1, 0),
-      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW),
-      BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_USER_NOTIF),
-  };
-  struct sock_fprog prog = {sizeof code / sizeof code[0], code};
+  int probe = 0;
+  int bits = 0;
+  for (uintptr_t sp = (uintptr_t)&probe; sp; sp >>= 1) bits++;
+  /* 13/16 of the address space: above where executables load, below where
+     libraries map, on both architectures and with the widest randomisation. */
+  uint32_t limit_high = (uint32_t)((uint64_t)13 << (bits - 4) >> 32);
+  size_t m = FILE_CALLS;
+  size_t total = m + 15;
+  struct sock_filter c[64];
+  size_t n = 0;
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                                        offsetof(struct seccomp_data, arch));
+  c[n++] = (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, FILTER_ARCH,
+                                        1, 0);
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                                        offsetof(struct seccomp_data, nr));
+  c[n++] = (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K,
+                                        SYS_io_uring_setup, 0, 1);
+  c[n++] =
+      (struct sock_filter)BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ERRNO | ENOSYS);
+  /* a statx that asks only for the type is notified from anywhere */
+  c[n++] =
+      (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K, SYS_statx, 0, 2);
+  c[n++] = (struct sock_filter)BPF_STMT(
+      BPF_LD | BPF_W | BPF_ABS,
+      offsetof(struct seccomp_data, args) + 3 * sizeof(uint64_t));
+  c[n++] = (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K,
+                                        STATX_TYPE_ONLY, (unsigned)(m + 4), 0);
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_LD | BPF_W | BPF_ABS,
+                                        offsetof(struct seccomp_data, nr));
+  for (size_t i = 0; i < m; i++)
+    c[n++] = (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JEQ | BPF_K,
+                                          (unsigned)file_calls[i],
+                                          (unsigned)(m - i), 0);
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);
+  c[n++] = (struct sock_filter)BPF_STMT(
+      BPF_LD | BPF_W | BPF_ABS,
+      offsetof(struct seccomp_data, instruction_pointer) + 4);
+  c[n++] =
+      (struct sock_filter)BPF_JUMP(BPF_JMP | BPF_JGE | BPF_K, limit_high, 1, 0);
+  c[n++] =
+      (struct sock_filter)BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_USER_NOTIF);
+  c[n++] = (struct sock_filter)BPF_STMT(BPF_RET | BPF_K, SECCOMP_RET_ALLOW);
+  if (n != total)
+    return -1;
+  struct sock_fprog prog = {(unsigned short)n, c};
   if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0))
     return -1;
   return (int)syscall(SYS_seccomp, SECCOMP_SET_MODE_FILTER,
@@ -726,26 +936,78 @@ static int install_filter(void) {
 #endif
 }
 
-static int is_node_image(void) {
-  char exe[PATH_MAX];
-  ssize_t n = (ssize_t)syscall(SYS_readlinkat, AT_FDCWD, "/proc/self/exe", exe,
-                               sizeof exe - 1);
-  if (n <= 0)
-    return 0;
-  exe[n] = 0;
-  const char* name = strrchr(exe, '/');
-  return !strncmp(name ? name + 1 : exe, "node", 4);
-}
-
-// Starts the listener, or notes that raw calls may go unseen.
+// Installs the filter and splits the image in two: the program carries on in
+// the child, and this process listens for it. An ancestor image that did so
+// already has the listener, which shows as EBUSY.
 static void watch_raw_calls(void) {
   int fd = install_filter();
-  pthread_t t;
-  if (fd >= 0 &&
-      pthread_create(&t, NULL, serve_listener, (void*)(intptr_t)fd) == 0)
-    pthread_detach(t);
-  else if (errno != EBUSY)
-    note_unseen();
+  if (fd < 0) {
+    if (errno != EBUSY)
+      note_unseen();
+    return;
+  }
+  if (pipe2(wake_pipe, O_CLOEXEC | O_NONBLOCK) != 0)
+    return note_unseen();
+  pid_t parent = getpid();
+  pid_t child = fork();
+  if (child < 0)
+    return note_unseen();
+  if (child == 0) {
+    close(fd);
+    close(wake_pipe[0]);
+    close(wake_pipe[1]);
+    prctl(PR_SET_PDEATHSIG, SIGKILL);
+    if (getppid() != parent)
+      _exit(1);
+    owner_pid = getpid();
+    out_pid = 0;
+    out_fd = -1;
+    return;
+  }
+  program_pid = child;
+  prctl(PR_SET_CHILD_SUBREAPER, 1, 0, 0, 0);
+  struct sigaction on_exit = {0};
+  on_exit.sa_handler = on_child_exit;
+  on_exit.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+  sigaction(SIGCHLD, &on_exit, NULL);
+  struct sigaction pass = {0};
+  pass.sa_handler = pass_signal_on;
+  pass.sa_flags = SA_RESTART;
+  const int passed[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGUSR1, SIGUSR2};
+  for (size_t i = 0; i < sizeof passed / sizeof passed[0]; i++)
+    sigaction(passed[i], &pass, NULL);
+  supervise(fd);
+}
+
+// Whether the file is an ELF program with no interpreter, which no preload
+// can reach; the result is 3 for a position-independent one, whose code maps
+// among the libraries where the filter cannot tell it apart, and 2 for one at
+// a fixed address, whose calls the filter does see.
+static int find_static_elf(const char* path) {
+  unsigned char head[64];
+  int f = (int)syscall(SYS_openat, AT_FDCWD, path, O_RDONLY | O_CLOEXEC);
+  if (f < 0)
+    return 0;
+  ssize_t n = pread(f, head, sizeof head, 0);
+  int found = 0;
+  if (n == (ssize_t)sizeof head && !memcmp(head, "\177ELF", 4) &&
+      head[4] == 2) {
+    uint64_t phoff;
+    uint16_t type, phentsize, phnum;
+    memcpy(&type, head + 16, sizeof type);
+    memcpy(&phoff, head + 32, sizeof phoff);
+    memcpy(&phentsize, head + 54, sizeof phentsize);
+    memcpy(&phnum, head + 56, sizeof phnum);
+    found = type == 3 ? 3 : 2;
+    for (uint16_t i = 0; i < phnum && phentsize >= 4 && found; i++) {
+      uint32_t kind;
+      off_t at = (off_t)(phoff + (uint64_t)i * phentsize);
+      if (pread(f, &kind, sizeof kind, at) != (ssize_t)sizeof kind || kind == 3)
+        found = 0;
+    }
+  }
+  close(f);
+  return found;
 }
 
 __attribute__((constructor)) static void init(void) {
@@ -756,8 +1018,7 @@ __attribute__((constructor)) static void init(void) {
   active = 1;
   owner_pid = getpid();
   atexit(flush_all);
-  pthread_atfork(NULL, NULL, after_fork);
   announce();
-  if (is_node_image())
-    watch_raw_calls();
+  watch_raw_calls();
+  pthread_atfork(NULL, NULL, after_fork);
 }
