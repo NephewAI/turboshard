@@ -47,6 +47,13 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static __thread int busy;
 static char out_dir[PATH_MAX];
 static int active;
+static pid_t owner_pid;
+static int out_fd = -1;
+static dev_t out_dev;
+static ino_t out_ino;
+
+// The lowest descriptor the log moves to, above the numbers programs reuse.
+#define LOG_FD_FLOOR 600
 
 static int open_log(void) {
   char name[PATH_MAX + 32];
@@ -55,13 +62,40 @@ static int open_log(void) {
                       O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
 }
 
-// Opens the log for each write and closes it again, so no descriptor of the
-// shim stays open for a program that closes and reuses descriptor numbers to
-// write into, and a vfork or clone child writes to a file of its own.
+// Whether the kept descriptor still refers to this process's log. A program
+// that closes every inherited descriptor frees the number for its own files.
+static int is_log_kept(void) {
+  struct stat now;
+  return out_fd >= 0 && fstat(out_fd, &now) == 0 && now.st_dev == out_dev &&
+         now.st_ino == out_ino;
+}
+
+// Opens the log and keeps it on a high descriptor, or -1.
+static int keep_log(void) {
+  int low = open_log();
+  if (low < 0)
+    return -1;
+  int high = fcntl(low, F_DUPFD_CLOEXEC, LOG_FD_FLOOR);
+  syscall(SYS_close, low);
+  struct stat opened;
+  if (high < 0 || fstat(high, &opened) != 0)
+    return -1;
+  out_dev = opened.st_dev;
+  out_ino = opened.st_ino;
+  return high;
+}
+
+// The process keeps its log open on a high descriptor and checks it before
+// each write, reopening it when a program closed or reused the number. A
+// vfork or clone child shares this memory, so it opens a file of its own
+// for each write and leaves the kept descriptor alone.
 static void flush_locked(void) {
   int was_busy = busy;
   busy = 1;
-  int fd = open_log();
+  int borrowed = getpid() != owner_pid;
+  if (!borrowed && !is_log_kept())
+    out_fd = keep_log();
+  int fd = borrowed ? open_log() : out_fd;
   size_t off = 0;
   while (fd >= 0 && off < used) {
     ssize_t n = (ssize_t)syscall(SYS_write, fd, buf + off, used - off);
@@ -69,7 +103,7 @@ static void flush_locked(void) {
       break;
     off += (size_t)n;
   }
-  if (fd >= 0)
+  if (borrowed && fd >= 0)
     syscall(SYS_close, fd);
   used = 0;
   busy = was_busy;
@@ -83,9 +117,15 @@ static void flush_all(void) {
   pthread_mutex_unlock(&lock);
 }
 
+// Runs in a forked child before its program goes on, so the parent's log
+// descriptor is still the shim's own to close.
 static void after_fork(void) {
   pthread_mutex_init(&lock, NULL);
   used = 0;
+  if (is_log_kept())
+    syscall(SYS_close, out_fd);
+  out_fd = -1;
+  owner_pid = getpid();
 }
 
 static uint64_t hash(char kind, const char* s) {
@@ -1005,6 +1045,7 @@ static void watch_raw_calls(void) {
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     if (getppid() != parent)
       _exit(1);
+    after_fork();
     return;
   }
   program_pid = child;
@@ -1059,6 +1100,7 @@ __attribute__((constructor)) static void init(void) {
     return;
   snprintf(out_dir, sizeof out_dir, "%s", dir);
   active = 1;
+  owner_pid = getpid();
   atexit(flush_all);
   announce();
   watch_raw_calls();

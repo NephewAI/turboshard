@@ -28,6 +28,14 @@ const NODE_SCRIPT: &str = "node -e \"const fs = require('fs'); \
 /// A script that runs the tool, which reads an input.
 const TOOL: &str = "#!/bin/sh\ncat src/in.txt > /dev/null\n";
 
+/// Closes every inherited descriptor, puts a file of its own on the number the
+/// shim keeps its log on, then makes a call the shim logs; the file must stay
+/// empty.
+const REUSE_SCRIPT: &str = "cat src/a.txt > /dev/null; \
+    for f in /proc/$$/fd/*; do n=${f##*/}; \
+    [ \"$n\" -gt 2 ] && eval \"exec $n>&-\"; done; \
+    exec 600>mine.txt; [ -e src/b.txt ]; exec 600>&-; [ ! -s mine.txt ]";
+
 #[rstest]
 #[case::reads_a_file(
     &[("src/a.txt", "hello\n")],
@@ -150,9 +158,9 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "[ \"$(awk '/^Threads/ {print $2}' /proc/self/status)\" = 1 ]",
     &[],
 )]
-#[case::a_program_keeps_no_log_open(
-    &[("src/a.txt", "one\n")], &[],
-    "cat src/a.txt > /dev/null; ! ls -l /proc/$$/fd | grep -q '\\.log$'",
+#[case::a_program_reuses_the_log_descriptor(
+    &[("src/a.txt", "one\n"), ("src/b.txt", "two\n")], &[],
+    REUSE_SCRIPT,
     &[],
 )]
 #[case::the_task_fails(
