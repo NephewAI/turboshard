@@ -415,3 +415,33 @@ fn shift_now(seconds: i64) -> std::time::SystemTime {
         now.checked_add(shift).unwrap()
     }
 }
+
+#[test]
+fn a_tracked_file_under_an_ignore_rule_is_still_a_tracked_read() {
+    let dir = write_repository(&[
+        (".gitignore", "out/\n"),
+        ("out/kept.txt", "kept\n"),
+        ("out/dropped.txt", "dropped\n"),
+    ]);
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git")
+            .arg("-C")
+            .arg(dir.path())
+            .args(args)
+            .status()
+            .unwrap();
+        assert!(done.success());
+    };
+    git(&["init", "-q"]);
+    git(&["add", "-f", "out/kept.txt"]);
+    let log = see_first(
+        dir.path(),
+        &["out/kept.txt", "out/dropped.txt"],
+        &["out"],
+    );
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    let read: Vec<_> = recorded.trace.read_files().map(|(p, _)| p).collect();
+    assert!(read.contains(&"out/kept.txt"), "{read:?}");
+    assert_eq!(recorded.hazards, Vec::<Hazard>::new());
+}

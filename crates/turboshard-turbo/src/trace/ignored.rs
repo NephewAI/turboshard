@@ -32,14 +32,13 @@ pub(super) struct IgnoredNames(BTreeSet<String>);
 
 impl IgnoredNames {
     /// Asks git, in the repository at `root`, which of `candidates` it
-    /// ignores. A candidate that is gone counts as ignored when a directory
-    /// pattern such as `coverage/` ignores it, as it was a directory.
+    /// ignores, leaving out the files and directories it tracks. A candidate that is gone
+    /// counts as ignored when a directory pattern such as `coverage/` ignores
+    /// it, as it was a directory.
     pub(super) fn ask_git(root: &Path, candidates: &BTreeSet<String>) -> Self {
-        let asked_for: BTreeSet<String> = candidates
-            .iter()
-            .flat_map(|path| [path.clone(), format!("{path}/")])
-            .collect();
-        let asked = (!candidates.is_empty())
+        let asked_for =
+            Self::pick_questions(candidates, &list_tracked(root, candidates));
+        let asked = (!asked_for.is_empty())
             .then(|| GitCheckIgnore::start(root))
             .flatten();
         let found =
@@ -54,6 +53,19 @@ impl IgnoredNames {
             found.iter().cloned().chain(gone.iter().cloned()).collect();
         let hollow = HollowDirectories { root }.find_hollow(candidates, &known);
         Self(known.into_iter().chain(hollow).collect())
+    }
+
+    /// Names each candidate that `tracked` does not hold, as a file and as a
+    /// directory, the two ways git's patterns can match it.
+    fn pick_questions(
+        candidates: &BTreeSet<String>,
+        tracked: &BTreeSet<String>,
+    ) -> BTreeSet<String> {
+        candidates
+            .iter()
+            .filter(|path| !tracked.contains(*path))
+            .flat_map(|path| [path.clone(), format!("{path}/")])
+            .collect()
     }
 
     /// Whether git ignores the repository-relative `path`.
@@ -77,6 +89,31 @@ impl IgnoredNames {
             .cloned()
             .collect()
     }
+}
+
+/// Lists which of `candidates` git tracks as a file or as a directory that holds
+/// a tracked file, since every checkout has them; when git cannot say, none.
+fn list_tracked(root: &Path, candidates: &BTreeSet<String>) -> BTreeSet<String> {
+    let tracked = Command::new("git")
+        .arg("-C")
+        .arg(root)
+        .args(["ls-files", "-z"])
+        .output()
+        .ok()
+        .filter(|output| output.status.success())
+        .map(|output| output.stdout)
+        .unwrap_or_default();
+    tracked
+        .split(|byte| *byte == 0)
+        .map(|name| String::from_utf8_lossy(name).into_owned())
+        .flat_map(|name| {
+            std::iter::successors(Some(name), |path| {
+                path.rsplit_once('/').map(|(parent, _)| parent.to_owned())
+            })
+            .filter(|path| candidates.contains(path))
+            .collect::<Vec<_>>()
+        })
+        .collect()
 }
 
 /// A running `git check-ignore --stdin`.
