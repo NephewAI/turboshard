@@ -16,7 +16,7 @@ in
       description = ''
         The nextest helpers: `binaries`, which describes a member's crate2nix
         binaries to nextest, `env` for one member, `memberCheck`, which runs a
-        script in a member's directory, and `testInputs`.
+        script in a member's directory, and `staticTool` and `testInputs`.
       '';
     };
   };
@@ -34,16 +34,23 @@ in
         runtimeEnv.PROGRAM = "${./binaries.jq}";
       };
 
-      # The build inputs plus the tools the tests spawn.
+      # A static program for the recorder tests to run, under a name that
+      # leaves the shell's own tools alone.
+      staticTool = pkgs.runCommand "static-busybox" { } ''
+        install -D ${pkgs.pkgsStatic.busybox}/bin/busybox $out/bin/static-busybox
+      '';
+
+      # The build inputs plus the tools the tests spawn; the recorder tests
+      # build the preload shim with the C compiler.
       testInputs = [
         pkgs.curl
         pkgs.git
         pkgs.gzip
         pkgs.jq
         pkgs.nodejs_24
-        # the recorder tests make raw system calls through perl
-        pkgs.perl
         pkgs.pnpm
+        pkgs.stdenv.cc
+        staticTool
       ];
 
       env =
@@ -104,6 +111,7 @@ in
           binaries
           env
           memberCheck
+          staticTool
           testInputs
           ;
       };

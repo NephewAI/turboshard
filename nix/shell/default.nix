@@ -60,6 +60,7 @@
           pkgs.rust-code-analysis
           pkgs.shellcheck
           pkgs.shfmt
+          config.rust.nextest.staticTool
         ]
         ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ wildHook ]
         ++ [

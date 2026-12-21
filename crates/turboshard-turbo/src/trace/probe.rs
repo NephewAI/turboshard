@@ -3,6 +3,7 @@
 use std::fs::Metadata;
 use std::os::unix::fs::MetadataExt as _;
 use std::path::Path;
+use std::time::{Duration, SystemTime};
 
 use bolero_generator::TypeGenerator;
 
@@ -40,6 +41,27 @@ impl FileStamp {
             changed_nanos: meta.ctime_nsec(),
         }
     }
+
+    /// Returns the stamp as it is, unless the file changed at or after
+    /// `started`. Then it returns a stamp that no later look at the file
+    /// matches, so the finisher reports the file as changed.
+    pub(crate) fn mark_changed_since(self, started: SystemTime) -> Self {
+        let changed = u64::try_from(self.changed_seconds)
+            .ok()
+            .zip(u32::try_from(self.changed_nanos).ok())
+            .and_then(|(seconds, nanos)| {
+                SystemTime::UNIX_EPOCH
+                    .checked_add(Duration::new(seconds, nanos))
+            });
+        if changed.is_some_and(|at| at >= started) {
+            Self {
+                changed_seconds: i64::MIN,
+                ..self
+            }
+        } else {
+            self
+        }
+    }
 }
 
 /// What the file system said about a path while the call was paused.
@@ -56,6 +78,15 @@ pub(crate) enum Probe {
 }
 
 impl Probe {
+    /// Returns the probe with a file that changed at or after `started`
+    /// stamped as changed.
+    pub(crate) fn mark_changed_since(self, started: SystemTime) -> Self {
+        match self {
+            Self::File(stamp) => Self::File(stamp.mark_changed_since(started)),
+            other => other,
+        }
+    }
+
     /// Probes what lies at `path`; with `listing`, lists a directory it finds.
     pub(crate) fn probe_path(path: &Path, listing: bool) -> Self {
         match std::fs::symlink_metadata(path) {

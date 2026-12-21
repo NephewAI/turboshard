@@ -1,31 +1,42 @@
-//! The recorder of one shard run: it watches each traced task's process tree
-//! and finishes the task's trace when its command exits.
+//! The recorder of one shard run: it starts each traced task's process tree
+//! with the preload shim and finishes the task's trace when its command exits.
 
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::io;
+use std::path::PathBuf;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::JoinHandle;
+use std::time::SystemTime;
 
+use tempfile::TempDir;
 use turborepo_process::Command;
 use turboshard_plan::TaskKey;
 
-use super::access::AccessLog;
 use super::finish::TraceFinisher;
 use super::format::TraceIdentity;
 use super::hazard::RecordedTrace;
 use super::paths::PathClassifier;
 use super::settings::{TraceSettings, TraceUnavailable};
+use super::shim_replay::ShimReplay;
 
-use super::watching;
+/// The variable that makes the preload shim load into a process.
+const PRELOAD_VARIABLE: &str = "LD_PRELOAD";
+/// The variable that tells the shim where to write its logs.
+const LOG_DIRECTORY_VARIABLE: &str = "TURBOSHARD_TRACE_DIR";
 
-/// The access log of one task, shared with the thread that fills it.
-pub(super) type SharedLog = Arc<Mutex<AccessLog>>;
+/// A task whose command runs with the shim.
+struct WatchedTask {
+    /// The directory that the shim's logs go to; removed with the task.
+    logs: TempDir,
+    /// When the command was handed to the process manager.
+    started: SystemTime,
+}
 
 /// What a recorder tracks while the run goes on.
 #[derive(Default)]
 struct RecorderState {
-    /// The access logs of the tasks whose commands run now.
-    watching: BTreeMap<TaskKey, SharedLog>,
+    /// The tasks whose commands run now.
+    watching: BTreeMap<TaskKey, WatchedTask>,
     /// How many times each task's command was spawned.
     spawns: BTreeMap<TaskKey, usize>,
     /// The traces that are being finished off the scheduler's thread.
@@ -34,14 +45,16 @@ struct RecorderState {
 
 /// # Trace Recorder
 ///
-/// Records the files that each traced task's process tree reads, through
-/// seccomp user notification (Linux on `x86_64` and `aarch64`). The scheduler
+/// Records the files that each traced task's process tree reads, through a
+/// shared library that the task's processes preload (Linux). The scheduler
 /// calls it as each task spawns and exits, and the run collects the traces
 /// at the end.
 #[derive(derive_more::Debug)]
 pub struct TraceRecorder {
     /// What to trace and who records it.
     settings: TraceSettings,
+    /// The preload shim, as an existing file.
+    shim: PathBuf,
     /// Sorts the paths the tasks touch.
     classifier: Arc<PathClassifier>,
     /// Builds each trace when its task exits.
@@ -54,16 +67,23 @@ pub struct TraceRecorder {
 impl TraceRecorder {
     /// # Open Trace Recorder
     ///
-    /// Starts a recorder for the repository at `root`. It first runs a trivial
-    /// command under a watch, so a platform, kernel or sandbox that cannot
-    /// watch fails here and no task is spawned under a filter that fails. It
-    /// also makes this process the parent of orphaned descendants.
+    /// Starts a recorder for the repository at `root`. It fails when the
+    /// settings name no preload shim or the file is missing, as on a platform
+    /// that has none; the run then goes on without traces.
     pub fn open_recorder(
-        root: &Path,
+        root: &std::path::Path,
         settings: TraceSettings,
     ) -> Result<Arc<Self>, TraceUnavailable> {
-        watching::check_support()?;
-        watching::adopt_orphans()?;
+        let shim = settings
+            .shim
+            .clone()
+            .filter(|path| path.is_file())
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::Unsupported,
+                    "this platform has no preload shim",
+                )
+            })?;
         let resolved =
             std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
         Ok(Arc::new(Self {
@@ -72,6 +92,7 @@ impl TraceRecorder {
                     .with_home(settings.home.as_deref()),
             ),
             finisher: TraceFinisher::new(resolved),
+            shim,
             settings,
             state: Mutex::default(),
         }))
@@ -88,26 +109,29 @@ impl TraceRecorder {
             || self.settings.tasks.contains(&task.task)
     }
 
-    /// Makes `command` run under a watch when the task is traced, and starts
-    /// the thread that answers its paused calls.
+    /// Makes `command` run with the shim when the task is traced.
     pub(crate) fn watch_task(&self, task: &TaskKey, command: &mut Command) {
         if !self.is_traced(task) {
             return;
         }
-        let log = SharedLog::default();
-        log.lock().unwrap_or_else(PoisonError::into_inner).started =
-            Some(std::time::SystemTime::now());
-        let started = watching::start_watching(
-            command,
-            log.clone(),
-            self.classifier.clone(),
-        );
+        let logs = tempfile::Builder::new()
+            .prefix("trace-")
+            .tempdir_in(&self.settings.scratch);
         let mut state = self.lock_state();
         let spawns = state.spawns.entry(task.clone()).or_default();
         *spawns = spawns.saturating_add(1);
-        match started {
-            Ok(()) => {
-                state.watching.insert(task.clone(), log);
+        match logs {
+            Ok(logs) => {
+                command
+                    .env(PRELOAD_VARIABLE, &self.shim)
+                    .env(LOG_DIRECTORY_VARIABLE, logs.path());
+                state.watching.insert(
+                    task.clone(),
+                    WatchedTask {
+                        logs,
+                        started: SystemTime::now(),
+                    },
+                );
             }
             Err(error) => {
                 tracing::warn!(%task, %error, "the task runs without a trace");
@@ -119,15 +143,19 @@ impl TraceRecorder {
     /// the scheduler calls from.
     pub(crate) fn finish_task(&self, task: &TaskKey, succeeded: bool) {
         let mut state = self.lock_state();
-        let Some(log) = state.watching.remove(task) else {
+        let Some(watched) = state.watching.remove(task) else {
             return;
         };
-        let snapshot =
-            log.lock().unwrap_or_else(PoisonError::into_inner).clone();
         let finisher = self.finisher.clone();
+        let classifier = self.classifier.clone();
         let identity = self.build_identity(task);
         state.finishing.push(std::thread::spawn(move || {
-            finisher.finish_trace(&snapshot, succeeded, identity)
+            let log = ShimReplay {
+                classifier: &classifier,
+                started: watched.started,
+            }
+            .replay_logs(watched.logs.path());
+            finisher.finish_trace(&log, succeeded, identity)
         }));
     }
 

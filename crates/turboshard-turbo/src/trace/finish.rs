@@ -46,7 +46,7 @@ impl TraceFinisher {
             .chain(listings.find_changed(log))
             .collect::<BTreeSet<String>>();
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
-        let incomplete = (log.unreadable > 0).then_some(Hazard::Incomplete);
+        let incomplete = (log.unseen > 0).then_some(Hazard::Incomplete);
         let (trace, unreadable) = self.build_trace(log, identity);
         let inputs: BTreeSet<String> = changed
             .into_iter()

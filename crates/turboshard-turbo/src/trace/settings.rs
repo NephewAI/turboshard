@@ -1,5 +1,7 @@
 //! What a recording run traces, and why a recorder may not start.
 
+use std::path::PathBuf;
+
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskName};
 
 /// # Trace Unavailable Error
@@ -25,4 +27,10 @@ pub struct TraceSettings {
     /// The home directory of the recording environment, whose tool state under
     /// `.local/share/vitest` is not an input; `None` when there is none.
     pub home: Option<String>,
+    /// The shared library that each traced process preloads, which the action
+    /// ships next to the binary; `None` on a platform without one, where no
+    /// task is traced.
+    pub shim: Option<PathBuf>,
+    /// The directory in which each task gets a directory for its shim logs.
+    pub scratch: PathBuf,
 }

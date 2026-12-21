@@ -23,8 +23,9 @@ pub(crate) struct AccessLog {
     pub(crate) outside: BTreeSet<String>,
     /// The repository paths opened for writing.
     pub(crate) written: BTreeSet<String>,
-    /// The calls whose path could not be read.
-    pub(crate) unreadable: usize,
+    /// The calls and programs the recorder could not see, so that the log may
+    /// miss an input.
+    pub(crate) unseen: usize,
     /// When the task started, or `None` when the recorder did not note it.
     pub(crate) started: Option<std::time::SystemTime>,
 }
@@ -45,11 +46,12 @@ impl AccessLog {
             (PathClass::Repository(path), AccessKind::List) => {
                 !self.listings.contains_key(path)
             }
-            (
-                PathClass::Repository(path),
-                AccessKind::Observe | AccessKind::Execute,
-            ) => {
+            (PathClass::Repository(path), AccessKind::Observe) => {
                 !self.files.contains_key(path) && !self.absent.contains(&path.0)
+            }
+            (PathClass::Repository(path), AccessKind::Execute) => {
+                !self.executables.contains(&path.0)
+                    && !self.absent.contains(&path.0)
             }
             (PathClass::Outside(path), _) => !self.outside.contains(path),
         }
@@ -65,9 +67,9 @@ impl AccessLog {
         kind == AccessKind::List && self.wants_probe(class, kind)
     }
 
-    /// Notes that a call's path could not be read.
-    pub(crate) fn note_unreadable(&mut self) {
-        self.unreadable = self.unreadable.saturating_add(1);
+    /// Notes `count` calls or programs that the recorder could not see.
+    pub(crate) fn note_unseen(&mut self, count: usize) {
+        self.unseen = self.unseen.saturating_add(count);
     }
 
     /// Records one call: the class of its path, how it touches it and what the

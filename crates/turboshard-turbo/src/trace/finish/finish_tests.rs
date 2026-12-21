@@ -140,7 +140,7 @@ fn a_symbolic_link_carries_the_blob_id_of_its_target_text() {
 #[rstest]
 #[case::a_failed_task(AccessLog::default(), false, &[Hazard::TaskFailed])]
 #[case::a_call_that_could_not_be_read(
-    AccessLog { unreadable: 2, ..AccessLog::default() },
+    AccessLog { unseen: 2, ..AccessLog::default() },
     true,
     &[Hazard::Incomplete],
 )]

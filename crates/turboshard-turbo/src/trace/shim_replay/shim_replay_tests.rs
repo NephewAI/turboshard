@@ -1,0 +1,121 @@
+//! Scenarios of shim logs written by hand and replayed against real files.
+
+use std::time::{Duration, SystemTime};
+
+use rstest::rstest;
+
+use super::*;
+use crate::trace::probe::FileStamp;
+
+/// A repository with `src/a.txt` and `src/b.txt` and the log lines written
+/// for it; returns the repository and the log directory.
+fn write_scene(lines: &[&str]) -> (tempfile::TempDir, tempfile::TempDir) {
+    let repository = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(repository.path().join("src")).unwrap();
+    for name in ["a.txt", "b.txt"] {
+        std::fs::write(repository.path().join("src").join(name), "x").unwrap();
+    }
+    let logs = tempfile::tempdir().unwrap();
+    let root = repository.path().to_string_lossy().into_owned();
+    let text: String = lines
+        .iter()
+        .map(|line| format!("{}\n", line.replace("$ROOT", &root)))
+        .collect();
+    std::fs::write(logs.path().join("100.log"), text).unwrap();
+    (repository, logs)
+}
+
+/// Replays `lines` for a task that started when `begin` says, given now.
+fn replay_scene(
+    lines: &[&str],
+    begin: fn(SystemTime) -> SystemTime,
+) -> (AccessLog, tempfile::TempDir) {
+    let (repository, logs) = write_scene(lines);
+    let root = std::fs::canonicalize(repository.path()).unwrap();
+    let classifier = PathClassifier::new(&root.to_string_lossy());
+    let started = begin(SystemTime::now());
+    let log = ShimReplay {
+        classifier: &classifier,
+        started,
+    }
+    .replay_logs(logs.path());
+    (log, repository)
+}
+
+#[rstest]
+#[case::a_lone_process("p /bin/node", 0)]
+#[case::every_program_announces(
+    "p /bin/sh\nx /bin/cat\np /bin/cat\nx /bin/ls\np /bin/ls", 0
+)]
+#[case::a_program_that_never_announces("p /bin/sh\nx /bin/cat", 1)]
+#[case::a_failed_start_needs_no_announcement(
+    "p /bin/sh\nx /bin/nope\nF /bin/nope", 0
+)]
+#[case::a_task_with_no_shim_at_all("", 1)]
+#[case::something_the_shim_could_not_see("p /bin/sh\nU /", 1)]
+#[case::a_line_nobody_can_read("p /bin/sh\nnonsense", 1)]
+#[case::a_path_that_is_not_text("p /bin/sh\no /a/\u{fffd}", 1)]
+fn a_replay_counts_what_the_shim_could_not_see(
+    #[case] text: &str,
+    #[case] unseen: usize,
+) {
+    let lines: Vec<&str> = text.lines().collect();
+    let (log, _repository) = replay_scene(&lines, |now| now + Duration::from_secs(60));
+    assert_eq!(log.unseen, unseen);
+}
+
+#[test]
+fn a_missing_log_directory_is_a_task_without_the_shim() {
+    let classifier = PathClassifier::new("/repo");
+    let log = ShimReplay {
+        classifier: &classifier,
+        started: SystemTime::now(),
+    }
+    .replay_logs(Path::new("/definitely/not/here"));
+    assert_eq!(log.unseen, 1);
+}
+
+#[test]
+fn a_replay_records_reads_probes_and_listings() {
+    let (log, _repository) = replay_scene(
+        &[
+            "p /bin/sh",
+            "o $ROOT/src/a.txt",
+            "s $ROOT/src/a.txt",
+            "s $ROOT/src/missing.txt",
+            "d $ROOT/src",
+            "w $ROOT/out.txt",
+        ],
+        |now| now + Duration::from_secs(60),
+    );
+    let read: Vec<_> = log.files.keys().map(|path| path.0.as_str()).collect();
+    assert_eq!(read, ["src/a.txt"]);
+    assert!(log.absent.contains("src/missing.txt"));
+    let listed: Vec<_> = log
+        .listings
+        .iter()
+        .map(|(path, names)| (path.0.as_str(), names.clone()))
+        .collect();
+    assert_eq!(
+        listed,
+        [("src", vec!["a.txt".to_owned(), "b.txt".to_owned()])]
+    );
+    assert!(log.written.contains("out.txt"));
+    assert_eq!(log.unseen, 0);
+}
+
+#[rstest]
+#[case::made_before_the_task(|now| now + Duration::from_secs(60), false)]
+#[case::changed_after_the_task_began(|now| now - Duration::from_secs(60), true)]
+fn a_file_changed_since_the_task_began_is_stamped_as_changed(
+    #[case] begin: fn(SystemTime) -> SystemTime,
+    #[case] changed: bool,
+) {
+    let (log, repository) =
+        replay_scene(&["p /bin/sh", "o $ROOT/src/a.txt"], begin);
+    let (path, stamp) = log.files.iter().next().unwrap();
+    let real = std::fs::symlink_metadata(repository.path().join(path))
+        .map(|meta| FileStamp::stamp_metadata(&meta))
+        .unwrap();
+    assert_eq!(*stamp != real, changed);
+}

@@ -32,20 +32,11 @@ mod reads;
 mod recorder;
 mod resolution;
 mod settings;
+mod shim_log;
+mod shim_replay;
 mod subpaths;
 mod tool_state;
 mod tracked;
-#[cfg(all(
-    target_os = "linux",
-    any(target_arch = "x86_64", target_arch = "aarch64")
-))]
-mod watching;
-#[cfg(not(all(
-    target_os = "linux",
-    any(target_arch = "x86_64", target_arch = "aarch64")
-)))]
-#[path = "trace/watching_unsupported.rs"]
-mod watching;
 mod whole_listing;
 mod workspace_file;
 

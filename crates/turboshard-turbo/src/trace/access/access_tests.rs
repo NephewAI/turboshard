@@ -102,11 +102,12 @@ fn only_a_listing_of_a_repository_directory_records_its_names() {
 }
 
 #[test]
-fn an_unreadable_call_is_counted() {
-    check!().with_type::<u8>().for_each(|count| {
+fn unseen_calls_are_counted() {
+    check!().with_type::<(u8, u8)>().for_each(|(first, second)| {
         let mut log = AccessLog::default();
-        (0..*count).for_each(|_| log.note_unreadable());
-        assert_eq!(log.unreadable, usize::from(*count));
+        log.note_unseen(usize::from(*first));
+        log.note_unseen(usize::from(*second));
+        assert_eq!(log.unseen, usize::from(*first) + usize::from(*second));
     });
 }
 

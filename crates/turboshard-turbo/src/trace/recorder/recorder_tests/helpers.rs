@@ -1,7 +1,6 @@
 //! A repository on disk and a recorder, for running real processes under the
 //! watch.
 
-use std::io::Write as _;
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
 use std::sync::Arc;
@@ -12,8 +11,9 @@ use turborepo_process::Command;
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
 
 use crate::trace::RecordedTrace;
+use crate::lib_tests::helpers::build_shim;
+use crate::trace::TraceSettings;
 use crate::trace::recorder::TraceRecorder;
-use crate::trace::{TraceSettings, TraceUnavailable};
 
 /// The task every scenario runs.
 pub(super) const TASK: &str = "app#check";
@@ -22,27 +22,16 @@ pub(super) const TASK: &str = "app#check";
 pub(super) struct TracedRepository {
     /// Keeps the repository on disk.
     dir: TempDir,
+    /// Keeps the shim logs on disk.
+    _scratch: TempDir,
     /// The recorder under test.
     pub(super) recorder: Arc<TraceRecorder>,
 }
 
 /// The outcome of one task under the watch.
 pub(super) struct TracedRun {
-    /// What the task's command printed on standard output.
-    pub(super) stdout: String,
     /// The trace, with its hazards.
     pub(super) recorded: RecordedTrace,
-}
-
-/// Tells that a scenario is skipped because the kernel or sandbox has no
-/// seccomp user notification.
-fn say_skipped(reason: &TraceUnavailable) {
-    writeln!(
-        std::io::stderr(),
-        "SKIP: no seccomp user notification here, so the recorder \
-         cannot run: {reason}"
-    )
-    .ok();
 }
 
 impl TracedRun {
@@ -80,23 +69,13 @@ impl TracedRun {
     }
 }
 
-/// Whether the error says the kernel or sandbox lacks the feature, rather
-/// than that the recorder is broken.
-fn is_missing_support(reason: &TraceUnavailable) -> bool {
-    let TraceUnavailable(error) = reason;
-    let code = error.raw_os_error();
-    error.kind() == std::io::ErrorKind::Unsupported
-        || [Some(38), Some(22), Some(1), Some(13)].contains(&code)
-}
-
 impl TracedRepository {
     /// Writes `files` into a new repository, commits those named in `tracked`,
-    /// and opens a recorder on it; `None`, with a message, when the kernel or
-    /// sandbox has no seccomp user notification.
+    /// and opens a recorder on it.
     pub(super) fn open(
         files: &[(&str, &str)],
         tracked: &[&str],
-    ) -> Option<Self> {
+    ) -> Self {
         Self::open_tracing(files, tracked, &[])
     }
 
@@ -106,7 +85,7 @@ impl TracedRepository {
         files: &[(&str, &str)],
         tracked: &[&str],
         tasks: &[&str],
-    ) -> Option<Self> {
+    ) -> Self {
         Self::open_at_home(files, tracked, tasks, None)
     }
 
@@ -117,8 +96,9 @@ impl TracedRepository {
         tracked: &[&str],
         tasks: &[&str],
         home: Option<&Path>,
-    ) -> Option<Self> {
+    ) -> Self {
         let dir = tempfile::tempdir().expect("a temporary directory");
+        let scratch = tempfile::tempdir().expect("a scratch directory");
         run_git(dir.path(), &["init", "-q"]);
         for (path, text) in files {
             Self::write_file(dir.path(), path, text);
@@ -133,14 +113,15 @@ impl TracedRepository {
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
             home: home.map(|home| home.to_string_lossy().into_owned()),
+            shim: Some(build_shim().to_path_buf()),
+            scratch: scratch.path().to_path_buf(),
         };
-        match TraceRecorder::open_recorder(dir.path(), settings) {
-            Ok(recorder) => Some(Self { dir, recorder }),
-            Err(reason) if is_missing_support(&reason) => {
-                say_skipped(&reason);
-                None
-            }
-            Err(reason) => panic!("the recorder failed to start: {reason}"),
+        let recorder = TraceRecorder::open_recorder(dir.path(), settings)
+            .expect("the recorder opens");
+        Self {
+            dir,
+            _scratch: scratch,
+            recorder,
         }
     }
 
@@ -219,19 +200,6 @@ impl TracedRepository {
         self.finish_run(&output)
     }
 
-    /// Runs `program` as the scenario's task, and gives the number of traces
-    /// the recorder holds once the task is finished.
-    pub(super) fn count_traces_of(&self, program: &str) -> usize {
-        let command = self.watch_command(program, &[]);
-        let output = std::process::Command::from(command)
-            .output()
-            .expect("the program runs");
-        assert!(output.status.success());
-        let task = TASK.parse::<TaskKey>().expect("a task");
-        self.recorder.finish_task(&task, true);
-        self.recorder.collect_traces().len()
-    }
-
     /// Finishes the task after its command exited and collects its trace.
     pub(super) fn finish_run(
         &self,
@@ -245,7 +213,6 @@ impl TracedRepository {
             .pop()
             .expect("the recorder holds the task's trace");
         TracedRun {
-            stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
             recorded,
         }
     }

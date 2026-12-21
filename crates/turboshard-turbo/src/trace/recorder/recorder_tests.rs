@@ -1,6 +1,5 @@
 //! Real processes run under the recorder, and the traces they leave.
 
-mod edges;
 mod helpers;
 
 use rstest::rstest;
@@ -10,6 +9,11 @@ use crate::trace::{Hazard, PackageResolution, PackageVersion};
 
 /// The blob id git gives the text `hello` and a newline.
 const HELLO_BLOB: &str = "ce013625030ba8dba906f756967f9e9ca394464a";
+
+/// A Node script that reads a file, probes a missing one and lists a directory.
+const NODE_SCRIPT: &str = "node -e \"const fs = require('fs'); \
+    fs.readFileSync('src/a.txt'); fs.existsSync('src/missing.txt'); \
+    fs.readdirSync('src')\"";
 
 /// A script that runs the tool, which reads an input.
 const TOOL: &str = "#!/bin/sh\ncat src/in.txt > /dev/null\n";
@@ -43,6 +47,20 @@ const TOOL: &str = "#!/bin/sh\ncat src/in.txt > /dev/null\n";
         assert!(run.has_read("src/in.txt"));
     },
 )]
+#[case::node_reads_probes_and_lists(
+    &[("src/a.txt", "hello\n"), ("src/b.txt", "y")],
+    NODE_SCRIPT,
+    |run: &TracedRun| {
+        assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
+        assert!(run.has_absent("src/missing.txt"));
+        assert_eq!(run.list_names("src"), Some(vec!["a.txt", "b.txt"]));
+    },
+)]
+#[case::drops_a_file_the_task_made(
+    &[("src/a.txt", "x")],
+    "mkdir -p out; echo made > out/new.txt; cat out/new.txt > /dev/null",
+    |run: &TracedRun| assert!(!run.has_read("out/new.txt")),
+)]
 #[case::keeps_system_files_apart(
     &[("src/a.txt", "x")],
     "cat src/a.txt > /dev/null",
@@ -57,9 +75,7 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     #[case] script: &str,
     #[case] check: fn(&TracedRun),
 ) {
-    let Some(repository) = TracedRepository::open(files, &[]) else {
-        return;
-    };
+    let repository = TracedRepository::open(files, &[]);
     if script.starts_with("./") {
         repository.make_executable("scripts/tool.sh");
     }
@@ -70,17 +86,6 @@ fn a_task_leaves_the_trace_of_what_it_touched(
         run.recorded.hazards
     );
     check(&run);
-}
-
-#[test]
-fn an_io_uring_setup_attempt_gets_enosys() {
-    let Some(repository) = TracedRepository::open(&[("src/a.txt", "x")], &[])
-    else {
-        return;
-    };
-    let run =
-        repository.run_script("perl -e 'syscall(425, 0, 0); print $! + 0'");
-    assert_eq!(run.stdout, "38");
 }
 
 #[rstest]
@@ -94,6 +99,21 @@ fn an_io_uring_setup_attempt_gets_enosys() {
     "mkdir -p out; echo two > out/new.txt",
     &[],
 )]
+#[case::a_child_drops_the_preload(
+    &[("src/a.txt", "one\n")], &[],
+    "env -u LD_PRELOAD cat src/a.txt > /dev/null",
+    &[Hazard::Incomplete],
+)]
+#[case::a_child_is_a_static_program(
+    &[("src/a.txt", "one\n")], &[],
+    "static-busybox cat src/a.txt > /dev/null",
+    &[Hazard::Incomplete],
+)]
+#[case::an_input_changes_during_the_task(
+    &[("src/a.txt", "one\n")], &[],
+    "cat src/a.txt > /dev/null; chmod +x src/a.txt",
+    &[Hazard::InputChanged("src/a.txt".to_owned())],
+)]
 #[case::the_task_fails(
     &[("src/a.txt", "one\n")], &[],
     "cat src/a.txt > /dev/null; exit 3",
@@ -105,9 +125,7 @@ fn a_trace_with_a_hazard_is_not_uploadable(
     #[case] script: &str,
     #[case] wanted: &[Hazard],
 ) {
-    let Some(repository) = TracedRepository::open(files, tracked) else {
-        return;
-    };
+    let repository = TracedRepository::open(files, tracked);
     let run = repository.run_script(script);
     assert_eq!(run.recorded.hazards, wanted);
     assert_eq!(run.recorded.is_uploadable(), wanted.is_empty());
@@ -120,9 +138,7 @@ const DAEMON_SCRIPT: &str = "( read _ < go; cat src/late.txt > /dev/null; \
 #[test]
 fn a_grandchild_that_reads_after_its_parent_exits_is_still_recorded() {
     let files = [("src/late.txt", "late\n")];
-    let Some(repository) = TracedRepository::open(&files, &[]) else {
-        return;
-    };
+    let repository = TracedRepository::open(&files, &[]);
     repository.make_fifos(&["go", "done"]);
     let command = repository.watch_command("sh", &["-c", DAEMON_SCRIPT]);
     let output = std::process::Command::from(command)
@@ -152,9 +168,7 @@ fn node_modules_reads_collapse_to_the_package_version() {
         (&*entry, "module.exports = 1;\n"),
         ("app/index.js", "require('x');\n"),
     ];
-    let Some(repository) = TracedRepository::open(&files, &[]) else {
-        return;
-    };
+    let repository = TracedRepository::open(&files, &[]);
     let installed = "../../node_modules/.pnpm/x@1.0.0/node_modules/x";
     repository.link_file(installed, "app/node_modules/x");
     let run = repository.run_script("node app/index.js");
@@ -178,10 +192,7 @@ fn a_task_that_creates_and_deletes_an_ignored_directory_stays_uploadable() {
         ("src/a.txt", "x\n"),
         ("pkg/keep.txt", "k\n"),
     ];
-    let Some(repository) = TracedRepository::open(&files, &["src/a.txt"])
-    else {
-        return;
-    };
+    let repository = TracedRepository::open(&files, &["src/a.txt"]);
     let run = repository.run_script(
         "ls pkg > /dev/null; mkdir -p pkg/coverage/.tmp; \
          ls pkg/coverage/.tmp > /dev/null; \
@@ -202,14 +213,12 @@ fn a_read_under_the_vitest_state_of_home_is_not_an_outside_read(
 ) {
     let home = tempfile::tempdir().unwrap();
     TracedRepository::write_file(home.path(), relative, "secret\n");
-    let Some(repository) = TracedRepository::open_at_home(
+    let repository = TracedRepository::open_at_home(
         &[("src/a.txt", "x\n")],
         &[],
         &[],
         Some(home.path()),
-    ) else {
-        return;
-    };
+    );
     let target = home.path().join(relative);
     let run = repository
         .run_script(&format!("cat '{}' > /dev/null", target.display()));

@@ -28,7 +28,8 @@ pub enum Hazard {
     /// The task opened a path git tracks for writing; the path is
     /// repository-relative.
     WroteTracked(String),
-    /// A call's path could not be read, so the trace may miss an input.
+    /// A call or program ran where the recorder could not see it, so the
+    /// trace may miss an input.
     Incomplete,
     /// The run summary gave no command or definition, so no weak key exists.
     Unkeyed,
