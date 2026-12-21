@@ -1,7 +1,8 @@
 //! The trace bundles stored as entries of the GitHub Actions cache.
 
 use eyre::WrapErr as _;
-use turboshard_turbo::{BundleKey, TraceBundle};
+use serde::Serialize;
+use turboshard_turbo::{BundleKey, StoredBundle};
 
 use super::ActionsPlanCache;
 
@@ -15,9 +16,9 @@ impl ActionsPlanCache {
     pub(crate) async fn put_bundle(
         &self,
         key: &BundleKey,
-        bundle: &TraceBundle,
+        bundle: &impl Serialize,
     ) -> eyre::Result<()> {
-        let text = bundle.encode_bundle()?;
+        let text = serde_json::to_string(bundle)?;
         self.write_entry(&Self::name_bundle_entry(key), text.into_bytes())
             .await
             .wrap_err("the cache service refused the trace bundle")
@@ -27,11 +28,11 @@ impl ActionsPlanCache {
     pub(crate) async fn read_bundle(
         &self,
         key: &BundleKey,
-    ) -> eyre::Result<Option<TraceBundle>> {
+    ) -> eyre::Result<Option<StoredBundle>> {
         let read = self.read_entry(&Self::name_bundle_entry(key)).await?;
         let text = read.map(String::from_utf8).transpose()?;
         Ok(text
-            .map(|text| TraceBundle::decode_bundle(&text))
+            .map(|text| StoredBundle::decode_stored_bundle(&text))
             .transpose()?)
     }
 }

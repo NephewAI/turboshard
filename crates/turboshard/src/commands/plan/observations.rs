@@ -53,7 +53,7 @@ impl GitHubView {
 }
 
 /// Keeps the cache answers for hashes the graph has, as hit or miss.
-fn collect_cache_states(
+pub(in crate::commands::plan) fn collect_cache_states(
     graph: &TaskGraph,
     answers: &BTreeMap<TaskHash, CacheLookup>,
 ) -> BTreeMap<TaskHash, CacheState> {

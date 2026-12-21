@@ -10,8 +10,8 @@ use crate::cache::{RemoteCache, RunKey};
 use crate::lib_tests::helpers::WrittenWorkspace;
 use crate::settings::TurboSettings;
 use crate::trace::{
-    BundleKey, TaskBasis, Trace, TraceBundle, TraceIdentity, TraceVersion,
-    WeakKey,
+    BundleKey, StoredBundle, TaskBasis, Trace, TraceBundle, TraceIdentity,
+    TraceVersion, WeakKey,
 };
 
 #[rstest]
@@ -120,12 +120,20 @@ fn build_trace(run: RunId) -> Trace {
     }
 }
 
+/// Decodes every trace of `bundle`.
+fn decode_all(bundle: &StoredBundle) -> Vec<Trace> {
+    bundle
+        .traces
+        .iter()
+        .map(|stored| stored.decode_stored().unwrap())
+        .collect()
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
     let written = WrittenWorkspace::create_empty();
-    let trace = build_trace(RunId(42));
     let bundle = TraceBundle {
-        traces: vec![trace],
+        traces: vec![build_trace(RunId(42))],
     };
     let key = BundleKey {
         repository: format!("owner/repo-{}", written.case),
@@ -146,11 +154,12 @@ async fn a_stored_bundle_reads_back_from_another_cache_under_its_own_key() {
         other.path().to_path_buf(),
     )
     .unwrap();
+    let read = second.read_bundle(&key).await.unwrap().unwrap();
+    assert_eq!(decode_all(&read), bundle.traces);
     let later = BundleKey {
         run: RunId(43),
-        ..key.clone()
+        ..key
     };
-    assert_eq!(second.read_bundle(&key).await.unwrap(), Some(bundle));
     assert_eq!(second.read_bundle(&later).await.unwrap(), None);
 }
 

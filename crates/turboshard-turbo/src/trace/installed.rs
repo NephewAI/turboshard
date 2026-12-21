@@ -7,11 +7,11 @@ use std::rc::Rc;
 
 use turboshard_plan::{PackageName, WorkspaceLayout};
 
-use super::format::Trace;
 use super::head::HeadView;
 use super::lock::LockClosures;
 use super::paths::RepoPath;
 use super::resolution::PackageResolution;
+use super::stored::StoredTrace;
 
 /// A set of package versions the lockfile installs, shared between packages.
 pub(super) type SharedInstalls = Rc<BTreeSet<PackageResolution>>;
@@ -48,7 +48,7 @@ impl InstalledByPackage {
         &mut self,
         source: &InstallSource<'_, Head>,
         package: &PackageName,
-        candidates: &[&Trace],
+        candidates: &[StoredTrace],
     ) -> InstalledPackages {
         if candidates.is_empty() {
             InstalledPackages(None)

@@ -5,14 +5,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use turboshard_plan::{
     CachePolicy, CacheState, ScriptPresence, TaskHash, TaskKey, TurboTask,
 };
-use turboshard_turbo::{LoadedGraph, MissKind, TraceFindings, TraceMiss};
+use turboshard_turbo::{
+    LoadedGraph, MissKind, TraceFindings, TraceMiss, TraceWanted,
+};
 
 /// The tasks that run a script, are cacheable and missed turbo's cache.
-pub(super) struct MissedTasks(pub(super) BTreeSet<TaskKey>);
+pub(in crate::commands::plan) struct MissedTasks(pub(super) BTreeSet<TaskKey>);
 
 impl MissedTasks {
     /// Lists the graph's tasks whose hash the cache does not hold.
-    pub(super) fn list_missed(
+    pub(in crate::commands::plan) fn list_missed(
         graph: &LoadedGraph,
         cache: &BTreeMap<TaskHash, CacheState>,
     ) -> Self {
@@ -33,6 +35,16 @@ impl MissedTasks {
                 .map(|(key, _)| key.clone())
                 .collect(),
         )
+    }
+
+    /// Lists the traces the plan needs: those of the cacheable tasks that
+    /// missed turbo's cache, and the newest recorded at the hash of the rest.
+    pub(in crate::commands::plan) fn list_wanted(
+        graph: &LoadedGraph,
+        cache: &BTreeMap<TaskHash, CacheState>,
+    ) -> TraceWanted {
+        let missed = Self::list_missed(graph, cache);
+        TraceWanted::list_wanted(&graph.graph.tasks, &missed.0)
     }
 
     /// Gives the findings of a plan that could not read the checkout: every

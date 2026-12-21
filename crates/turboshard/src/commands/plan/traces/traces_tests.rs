@@ -5,7 +5,7 @@ use turboshard_plan::{
     PlanRequest, RunAttempt, RunId, ShardName, TaskKey, TracedTask,
 };
 use turboshard_turbo::{
-    MissKind, Trace, TraceIdentity, TraceMiss, TraceVersion,
+    MissKind, StoredTrace, Trace, TraceIdentity, TraceMiss, TraceVersion,
 };
 
 use super::*;
@@ -62,7 +62,9 @@ fn build_outcome(mode: TraceSkip) -> TraceOutcome {
             (key("d"), TraceMiss::without_detail(MissKind::NoCandidate)),
         ]
         .into(),
-        refreshed: vec![build_trace("e", 3)],
+        refreshed: vec![
+            StoredTrace::store_trace(&build_trace("e", 3)).unwrap(),
+        ],
     };
     TraceOutcome { mode, findings }
 }
@@ -122,7 +124,7 @@ fn the_traces_carried_forward_are_those_the_run_does_not_record_again(
     let carried = build_outcome(mode).list_carried(&build_plan());
     let tasks: Vec<String> = carried
         .iter()
-        .map(|trace| trace.identity.task.package.0.clone())
+        .map(|trace| trace.identity().task.package.0.clone())
         .collect();
     assert_eq!(tasks, wanted);
 }

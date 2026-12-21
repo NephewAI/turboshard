@@ -2,6 +2,8 @@
 //! lookup, the fleet probes and the read of the plan to defer to.
 
 use std::collections::BTreeMap;
+
+use tokio::sync::oneshot;
 use turboshard_turbo::TurboError;
 
 use turboshard_plan::{OtherPlan, TaskHash};
@@ -19,7 +21,7 @@ use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_plan::TraceSkip;
 use turboshard_turbo::{
-    CacheLookup, LoadOptions, LoadedGraph, TaskGraph, Trace,
+    CacheLookup, LoadOptions, LoadedGraph, TaskGraph, TraceCandidates,
 };
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
@@ -67,7 +69,7 @@ pub(in crate::commands::plan) struct GitHubView {
     pub(in crate::commands::plan) answers: BTreeMap<TaskHash, CacheLookup>,
     /// The traces of the newest recent runs, newest first; empty when the plan
     /// reads none.
-    pub(in crate::commands::plan) candidates: Vec<Trace>,
+    pub(in crate::commands::plan) candidates: TraceCandidates,
 }
 
 /// Hashes the graph while the recent plan, the fleets and the plan to defer to
@@ -83,12 +85,14 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
+    let (wanted_sender, wanted_receiver) = oneshot::channel();
     let (hashed, looked, fleets, deferred, ()) = tokio::join!(
-        ask_cache_once_hashed(hashing),
+        ask_cache_once_hashed(hashing, wanted_sender),
         find_recent_and_ask_cache(
             hub.as_ref(),
             &caches,
             caches.open_trace_store(lookups.traces, environment),
+            wanted_receiver,
         ),
         count_free_runners(
             environment,

@@ -5,7 +5,7 @@ use eyre::{WrapErr as _, eyre};
 use serde::Serialize;
 use serde::de::DeserializeOwned;
 use turboshard_plan::PlanStore;
-use turboshard_turbo::{BundleKey, RemoteCache, RunKey, TraceBundle};
+use turboshard_turbo::{BundleKey, RemoteCache, RunKey, StoredBundle};
 
 use super::actions_cache::ActionsPlanCache;
 use super::choice::AvailableStores;
@@ -40,7 +40,7 @@ impl PlanCache {
     pub(crate) async fn put_bundle(
         &self,
         key: &BundleKey,
-        bundle: &TraceBundle,
+        bundle: &impl Serialize,
     ) -> eyre::Result<()> {
         match self {
             Self::Turbo(cache) => Ok(cache.put_bundle(key, bundle).await?),
@@ -52,7 +52,7 @@ impl PlanCache {
     pub(crate) async fn read_bundle(
         &self,
         key: &BundleKey,
-    ) -> eyre::Result<Option<TraceBundle>> {
+    ) -> eyre::Result<Option<StoredBundle>> {
         match self {
             Self::Turbo(cache) => Ok(cache.read_bundle(key).await?),
             Self::Actions(cache) => cache.read_bundle(key).await,

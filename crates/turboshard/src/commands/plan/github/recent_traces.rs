@@ -1,7 +1,9 @@
 //! The recent runs' traces the plan reads: which store, which runs and how.
 
+use std::future::Future;
+
 use turboshard_plan::TraceSkip;
-use turboshard_turbo::Trace;
+use turboshard_turbo::{TraceCandidates, TraceWanted};
 
 use super::FoundRecentPlan;
 use super::cache_lookups::OpenCaches;
@@ -33,9 +35,10 @@ const TRACE_RUNS: usize = 3;
 pub(super) async fn read_recent_traces(
     store: Option<&TraceStore>,
     recent: &[FoundRecentPlan],
-) -> Vec<Trace> {
+    wanted: impl Future<Output = TraceWanted>,
+) -> TraceCandidates {
     let Some(store) = store else {
-        return Vec::new();
+        return TraceCandidates::default();
     };
     let runs: Vec<RecentShards> = recent
         .iter()
@@ -53,7 +56,7 @@ pub(super) async fn read_recent_traces(
         .collect();
     PhaseTimer::time_future(
         "read the recent traces",
-        store.read_recent_traces(&runs),
+        store.read_recent_traces(&runs, wanted),
     )
     .await
 }

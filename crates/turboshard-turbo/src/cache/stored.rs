@@ -6,7 +6,7 @@ use turbopath::{AbsoluteSystemPathBuf, AnchoredSystemPathBuf};
 
 use super::{RemoteCache, RunKey};
 use crate::TurboError;
-use crate::trace::{BundleKey, TraceBundle};
+use crate::trace::{BundleKey, StoredBundle};
 
 /// The name of the value file inside each plan artifact.
 const PLAN_FILE: &str = "plan.json";
@@ -53,9 +53,9 @@ impl RemoteCache {
     pub async fn put_bundle(
         &self,
         at: &BundleKey,
-        bundle: &TraceBundle,
+        bundle: &impl Serialize,
     ) -> Result<(), TurboError> {
-        let text = bundle.encode_bundle()?;
+        let text = serde_json::to_string(bundle)?;
         self.put_json(at.derive_bundle_hash(), BUNDLE_FILE, text)
             .await
     }
@@ -66,12 +66,12 @@ impl RemoteCache {
     pub async fn read_bundle(
         &self,
         at: &BundleKey,
-    ) -> Result<Option<TraceBundle>, TurboError> {
+    ) -> Result<Option<StoredBundle>, TurboError> {
         let text = self
             .read_json(&at.derive_bundle_hash(), BUNDLE_FILE)
             .await?;
         Ok(text
-            .map(|text| TraceBundle::decode_bundle(&text))
+            .map(|text| StoredBundle::decode_stored_bundle(&text))
             .transpose()?)
     }
 

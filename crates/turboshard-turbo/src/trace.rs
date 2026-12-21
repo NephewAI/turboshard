@@ -35,6 +35,8 @@ mod resolution;
 mod settings;
 mod shim_log;
 mod shim_replay;
+mod stored;
+mod stored_matching;
 mod subpaths;
 #[cfg(feature = "mock")]
 mod test_shim;
@@ -42,6 +44,7 @@ mod tool_cache;
 mod tool_state;
 mod tracked;
 mod tracked_names;
+mod wanted;
 mod watched;
 mod whole_listing;
 mod workspace_file;
@@ -66,5 +69,7 @@ pub use miss::{MissKind, TraceMiss};
 pub use recorder::TraceRecorder;
 pub use resolution::{PackageResolution, PackageVersion};
 pub use settings::{TraceSettings, TraceUnavailable};
+pub use stored::{StoredBundle, StoredTrace};
 #[cfg(feature = "mock")]
 pub use test_shim::TestShim;
+pub use wanted::{TraceCandidates, TraceWanted};

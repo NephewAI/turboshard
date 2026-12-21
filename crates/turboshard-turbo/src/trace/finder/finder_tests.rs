@@ -19,7 +19,10 @@ use crate::trace::format::{
 };
 use crate::trace::head::GitHead;
 use crate::trace::key::{TaskBasis, WeakKey};
+use crate::trace::miss::MissKind;
 use crate::trace::resolution::{PackageResolution, PackageVersion};
+use crate::trace::stored::{StoredBundle, StoredTrace};
+use crate::trace::wanted::{TraceCandidates, TraceWanted};
 
 /// A lockfile where `ui` installs `is-odd` at the given version, and the root
 /// installs `ms` for every package, as it does test tools.
@@ -178,8 +181,17 @@ fn judge(dir: &Path, hit: bool, candidates: &[Trace]) -> TraceFindings {
     let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
     let missed: BTreeSet<TaskKey> =
         if hit { BTreeSet::new() } else { [key()].into() };
-    TraceFinder::open_finder(&head, &layout)
-        .find_traces(&tasks, &missed, candidates)
+    let wanted = TraceWanted::list_wanted(&tasks, &missed);
+    let kept = TraceCandidates::default().keep_wanted(
+        StoredBundle {
+            traces: candidates
+                .iter()
+                .map(|trace| StoredTrace::store_trace(trace).unwrap())
+                .collect(),
+        },
+        &wanted,
+    );
+    TraceFinder::open_finder(&head, &layout).find_traces(&tasks, &missed, &kept)
 }
 
 /// Sets up a checkout at `before`, records the trace there, moves the checkout

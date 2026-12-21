@@ -7,25 +7,17 @@ use turboshard_plan::{CachePolicy, TaskKey, TaskList, WorkspaceLayout};
 
 use super::candidates::TaskCandidates;
 use super::findings::TraceFindings;
-use super::format::Trace;
 use super::head::HeadView;
 use super::ignored::join_child;
 use super::installed::{InstallSource, InstalledByPackage};
 use super::lock::LockClosures;
 use super::manifest::MANIFEST_FILE;
 use super::matching::{MatchContext, TraceMatcher};
-use super::miss::{MissKind, TraceMiss};
+use super::stored::StoredTrace;
+use super::wanted::TraceCandidates;
 
 /// The path of the lockfile the traces are matched against.
 const LOCKFILE: &str = "pnpm-lock.yaml";
-
-/// A candidate trace and whether it holds.
-struct Judged<'t> {
-    /// The candidate.
-    trace: &'t Trace,
-    /// Whether it holds, or what differs.
-    verdict: Result<(), TraceMiss>,
-}
 
 /// # Trace Finder
 ///
@@ -65,17 +57,16 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
         &self,
         tasks: &TaskList,
         missed: &BTreeSet<TaskKey>,
-        candidates: &[Trace],
+        candidates: &TraceCandidates,
     ) -> TraceFindings {
         let mut installed = InstalledByPackage::default();
         tasks
             .iter()
             .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
             .fold(TraceFindings::default(), |found, (key, task)| {
-                let own =
-                    TaskCandidates::list_candidates(key, task, candidates);
+                let own = TaskCandidates(candidates.list_task_candidates(key));
                 if missed.contains(key) {
-                    self.judge_missed(found, key, &own.0, &mut installed)
+                    self.judge_missed(found, key, own.0, &mut installed)
                 } else {
                     found.with_refreshed(own.pick_recorded_at(task))
                 }
@@ -97,7 +88,7 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
         &self,
         found: TraceFindings,
         key: &TaskKey,
-        own: &[&Trace],
+        own: &[StoredTrace],
         installed: &mut InstalledByPackage,
     ) -> TraceFindings {
         let own_manifest = self
@@ -112,24 +103,7 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
             installed: installed.0.as_deref(),
         };
         let matcher = TraceMatcher::new(self.head);
-        let verdicts: Vec<Judged<'_>> = own
-            .iter()
-            .map(|trace| Judged {
-                trace,
-                verdict: matcher.check_trace(trace, &context),
-            })
-            .collect();
-        let holding = verdicts
-            .iter()
-            .find(|judged| judged.verdict.is_ok())
-            .map(|judged| judged.trace.clone());
-        let miss = verdicts
-            .into_iter()
-            .find_map(|judged| judged.verdict.err())
-            .unwrap_or_else(|| {
-                TraceMiss::without_detail(MissKind::NoCandidate)
-            });
-        found.with_verdict(key, holding.ok_or(miss))
+        found.with_verdict(key, matcher.pick_holding(own, &context))
     }
 }
 

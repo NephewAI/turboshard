@@ -6,6 +6,7 @@ use turboshard_plan::{ReportCount, TaskKey};
 
 use super::format::Trace;
 use super::miss::{MissKind, TraceMiss};
+use super::stored::StoredTrace;
 
 /// How many paths of each kind of miss the findings keep.
 const MOST_COMMON_PATHS: usize = 5;
@@ -33,7 +34,7 @@ pub struct TraceFindings {
     pub missed: BTreeMap<TaskKey, TraceMiss>,
     /// The traces of tasks that hit turbo's cache under the hash they were
     /// recorded at, which stay valid for the commit.
-    pub refreshed: Vec<Trace>,
+    pub refreshed: Vec<StoredTrace>,
 }
 
 impl TraceFindings {
@@ -123,7 +124,7 @@ impl TraceFindings {
 
 impl TraceFindings {
     /// Adds a refreshed trace when there is one.
-    pub(super) fn with_refreshed(mut self, trace: Option<Trace>) -> Self {
+    pub(super) fn with_refreshed(mut self, trace: Option<StoredTrace>) -> Self {
         self.refreshed.extend(trace);
         self
     }

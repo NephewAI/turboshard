@@ -11,15 +11,17 @@ use std::sync::Arc;
 use serde::Serialize;
 use serde_json::Value;
 use tracing_subscriber::filter::LevelFilter;
-use turboshard_plan::{EnvVar, MatrixEntry, PlanStore, RunAttempt, RunId};
+use turboshard_plan::{
+    EnvVar, MatrixEntry, PlanStore, RunAttempt, RunId, ShardName,
+};
 use turboshard_setups::protocol::{
     EntryFile, NameComparison, RunAnnotation, RunnerProtocol, SourceColumn,
     SourceLine,
 };
 use turboshard_turbo::{
-    AbsoluteSystemPathBuf, CapabilityReadiness, ExportsFuture, RemoteCache,
-    RunKey, SetupExports, ShardExit, ShardOptions, ShardSignals, ShardTurboRun,
-    Trace, TurboSettings,
+    AbsoluteSystemPathBuf, BundleKey, CapabilityReadiness, ExportsFuture,
+    RemoteCache, RunKey, SetupExports, ShardExit, ShardOptions, ShardSignals,
+    ShardTurboRun, StoredTrace, Trace, TurboSettings,
 };
 
 use super::outcome::PlanOutcome;
@@ -29,7 +31,7 @@ use crate::commands::commands_tests::helpers::{
     clone_repository, commit_all, run_case_on_runtime,
 };
 use crate::commands::plan::file::store_plan_in_cache;
-use crate::commands::stored::{PlanCache, RecentShards, TraceStore};
+use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::lib_tests::helpers::mock_github::MockGithub;
 use crate::lib_tests::helpers::{
@@ -352,13 +354,21 @@ impl PlanCase {
     }
 
     /// Stores `traces` as the carried bundle of run `id`, first attempt.
-    pub(crate) fn store_traces(&self, id: u64, traces: Vec<Trace>) {
+    pub(crate) fn store_traces(&self, id: u64, traces: &[Trace]) {
         let key = self.stored_key(id);
         run_case_on_runtime(async {
             let cache = PlanCache::Turbo(self.stored_cache());
             let store = TraceStore::new(cache.clone(), key.repository.clone());
             store
-                .carry_traces((key.run, key.attempt), traces)
+                .carry_traces(
+                    (key.run, key.attempt),
+                    traces
+                        .iter()
+                        .map(|trace| {
+                            StoredTrace::store_trace(trace).expect("store")
+                        })
+                        .collect(),
+                )
                 .await
                 .expect("carry the traces");
             cache.finish_uploads().await.expect("finish");
@@ -389,18 +399,24 @@ impl PlanCase {
 
     /// Reads the traces that the plan job of run `id` carried forward.
     pub(crate) fn read_carried_traces(&self, id: u64) -> Vec<Trace> {
-        let key = self.stored_key(id);
-        let recent = [RecentShards {
-            run: key.run,
-            attempt: key.attempt,
-            shards: Vec::new(),
-        }];
-        run_case_on_runtime(async {
+        let run = self.stored_key(id);
+        let key = BundleKey {
+            repository: run.repository,
+            run: run.run,
+            attempt: run.attempt,
+            shard: ShardName::from("(carried)"),
+        };
+        let bundle = run_case_on_runtime(async {
             let cache = PlanCache::Turbo(self.stored_cache());
-            let store = TraceStore::new(cache, key.repository.clone());
-            store.read_recent_traces(&recent).await
+            cache.read_bundle(&key).await.expect("read the bundle")
         })
-        .expect("a runtime")
+        .expect("a runtime");
+        bundle
+            .map(|bundle| bundle.traces)
+            .unwrap_or_default()
+            .iter()
+            .map(|trace| trace.decode_stored().expect("a trace"))
+            .collect()
     }
 
     /// Reads the plan that run `id` stored, or null when it stored none.

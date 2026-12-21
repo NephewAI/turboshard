@@ -27229,7 +27229,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "thiserror";
@@ -27368,7 +27368,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "serde_path_to_error";
@@ -27437,7 +27437,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "tempfile";
@@ -27528,7 +27528,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "serde_with";
@@ -27619,7 +27619,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "tempfile";
@@ -27738,7 +27738,7 @@ rec {
           {
             name = "serde_json";
             packageId = "serde_json";
-            features = [ "preserve_order" ];
+            features = [ "preserve_order" "raw_value" ];
           }
           {
             name = "sha2";

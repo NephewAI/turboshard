@@ -2,10 +2,17 @@
 
 use rstest::rstest;
 use secrecy::SecretString;
-use turboshard_plan::{RunAttempt, RunId, ShardName, ShortHash, TaskKey};
+use std::collections::{BTreeMap, BTreeSet};
+
+use turboshard_plan::{
+    AffectedScope, CachePolicy, ListingStatus, ReportCount, RunAttempt, RunId,
+    ScriptPresence, ShardName, ShortHash, TaskHash, TaskHashParts, TaskKey,
+    TaskList, TurboTask,
+};
 use turboshard_turbo::{
-    Hazard, RecordedTrace, RemoteCache, TaskBasis, Trace, TraceIdentity,
-    TraceVersion, TurboSettings, WeakKey,
+    Hazard, RecordedTrace, RemoteCache, StoredTrace, TaskBasis, Trace,
+    TraceCandidates, TraceIdentity, TraceVersion, TraceWanted, TurboSettings,
+    WeakKey,
 };
 
 use super::*;
@@ -53,6 +60,40 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
         manifests: Vec::new(),
         whole_listings: Vec::new(),
     }
+}
+
+/// What the plan needs of the traces of `app#check` when it missed the cache.
+fn want_missed_check() -> TraceWanted {
+    let task = TurboTask {
+        hash: Some(TaskHash::from("h")),
+        parts: Some(TaskHashParts {
+            global: ShortHash::from("g"),
+            external: None,
+            definition: ShortHash::from("abcd1234"),
+            env: BTreeMap::new(),
+        }),
+        hash_reason: None,
+        deps: Vec::new(),
+        tags: Vec::new(),
+        package_tags: Vec::new(),
+        cacheable: CachePolicy::Cached,
+        script: ScriptPresence::Present,
+        listing: ListingStatus::Listed,
+        scope: AffectedScope::Affected,
+        pass_through_env: Vec::new(),
+    };
+    let key = "app#check".parse::<TaskKey>().unwrap();
+    let tasks = TaskList::new(vec![(key.clone(), task)]).unwrap();
+    TraceWanted::list_wanted(&tasks, &BTreeSet::from([key]))
+}
+
+/// The runs of the traces kept for `app#check`, in order.
+fn list_kept_runs(kept: &TraceCandidates) -> Vec<u64> {
+    let key = "app#check".parse::<TaskKey>().unwrap();
+    kept.list_task_candidates(&key)
+        .iter()
+        .map(|trace| trace.identity().run.0)
+        .collect()
 }
 
 /// The run and attempt the scenarios store as.
@@ -154,8 +195,12 @@ async fn a_turbo_cache_bundle_reads_back_and_a_second_store_fails() {
         .upload_traces(AT, &name_shard(), std::slice::from_ref(&recorded))
         .await;
     assert_eq!(first.stored, 1);
-    let found = store.read_recent_traces(&recent_runs(&[7, 6])).await;
-    assert_eq!(found, vec![trace]);
+    let found = store
+        .read_recent_traces(&recent_runs(&[7, 6]), async {
+            want_missed_check()
+        })
+        .await;
+    assert_eq!(list_kept_runs(&found), [7]);
     let late = store.upload_traces(AT, &name_shard(), &[recorded]).await;
     assert_eq!((late.stored, late.failed), (0, 1));
 }
@@ -181,8 +226,10 @@ async fn a_run_costs_one_request_per_shard_and_one_for_carried_traces(
             .map(|n| ShardName::from(format!("s{n}")))
             .collect(),
     }];
-    let found = open_store(mock).read_recent_traces(&runs).await;
-    assert_eq!(found.len(), requests);
+    let found = open_store(mock)
+        .read_recent_traces(&runs, async { want_missed_check() })
+        .await;
+    assert_eq!(found.count_kept(), ReportCount::from(requests));
     assert_eq!(lookups.calls(), requests);
 }
 
@@ -195,8 +242,10 @@ async fn runs_that_stored_nothing_are_skipped() {
         attempt: RunAttempt(1),
         shards: vec![name_shard()],
     }];
-    let found = open_store(mock).read_recent_traces(&runs).await;
-    assert!(found.is_empty());
+    let found = open_store(mock)
+        .read_recent_traces(&runs, async { want_missed_check() })
+        .await;
+    assert_eq!(found.count_kept(), ReportCount(0));
     assert_eq!(lookups.calls(), 2);
 }
 
@@ -206,7 +255,10 @@ async fn carried_traces_are_stored_for_the_next_run() {
     let mocks = mock
         .serve_actions_cache_store_named("turboshard-traces-", "\"identity\"");
     open_store(mock)
-        .carry_traces(AT, vec![build_trace(5, true)])
+        .carry_traces(
+            AT,
+            vec![StoredTrace::store_trace(&build_trace(5, true)).unwrap()],
+        )
         .await
         .unwrap();
     assert_eq!(mocks.commit.calls(), 1);
@@ -217,6 +269,25 @@ async fn a_bundle_the_cache_cannot_decode_is_skipped() {
     let mock = MockGithub::open_case();
     mock.serve_actions_cache_hit("not a bundle");
     let runs = recent_runs(&[7]);
-    let found = open_store(mock).read_recent_traces(&runs).await;
-    assert!(found.is_empty());
+    let found = open_store(mock)
+        .read_recent_traces(&runs, async { want_missed_check() })
+        .await;
+    assert_eq!(found.count_kept(), ReportCount(0));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_trace_of_a_task_the_plan_does_not_need_is_never_decoded() {
+    let needed = serde_json::to_value(build_trace(7, true)).unwrap();
+    let mut unneeded = needed.clone();
+    unneeded["identity"]["task"] = "other#build".into();
+    unneeded["paths"] = "not a path table".into();
+    let text = serde_json::json!({ "traces": [unneeded, needed] }).to_string();
+    let mock = MockGithub::open_case();
+    mock.serve_actions_cache_hit(&text);
+    let runs = recent_runs(&[7]);
+    let found = open_store(mock)
+        .read_recent_traces(&runs, async { want_missed_check() })
+        .await;
+    assert_eq!(found.count_kept(), ReportCount(2));
+    assert_eq!(list_kept_runs(&found), [7, 7]);
 }

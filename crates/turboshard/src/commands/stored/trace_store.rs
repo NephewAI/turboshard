@@ -1,13 +1,21 @@
 //! Uploads the traces a shard recorded as one bundle, and reads the bundles of
 //! recent runs back, through the cache that holds the run's plan.
 
+mod bundle_reader;
 mod environment;
 mod tally;
 
-use futures::StreamExt as _;
-use turboshard_plan::{RunAttempt, RunId, ShardName};
-use turboshard_turbo::{BundleKey, RecordedTrace, Trace, TraceBundle};
+use std::future::Future;
 
+use futures::StreamExt as _;
+use tokio::sync::mpsc;
+use turboshard_plan::{RunAttempt, RunId, ShardName};
+use turboshard_turbo::{
+    BundleKey, RecordedTrace, StoredBundle, StoredTrace, TraceBundle,
+    TraceCandidates, TraceWanted,
+};
+
+use self::bundle_reader::BundleReader;
 pub use self::tally::UploadTally;
 use super::plan_caches::PlanCache;
 
@@ -15,8 +23,8 @@ use super::plan_caches::PlanCache;
 /// of a shard's name.
 const CARRIED_SHARD: &str = "(carried)";
 
-/// How many bundle reads run at once.
-const READ_CONCURRENCY: usize = 16;
+/// How many read bundles wait for the plan to say which traces it needs.
+const READ_AHEAD: usize = 4;
 
 /// # Recent Run Shards
 ///
@@ -95,11 +103,11 @@ impl TraceStore {
     pub(crate) async fn carry_traces(
         &self,
         at: (RunId, RunAttempt),
-        traces: Vec<Trace>,
+        traces: Vec<StoredTrace>,
     ) -> eyre::Result<()> {
         let key =
             self.build_bundle_key(at.0, at.1, ShardName::from(CARRIED_SHARD));
-        self.cache.put_bundle(&key, &TraceBundle { traces }).await
+        self.cache.put_bundle(&key, &StoredBundle { traces }).await
     }
 
     /// Stores a bundle and waits until the cache holds it.
@@ -115,15 +123,35 @@ impl TraceStore {
     /// # Read Recent Traces
     ///
     /// Reads the bundles that each of `runs` may have stored, a few at a time,
-    /// and gives their traces in the order of `runs` and then of each run's
-    /// shards, with the carried bundle last. A bundle that is missing or that
-    /// the cache cannot give is skipped.
+    /// in the order of `runs` and then of each run's shards, with the carried
+    /// bundle last. It keeps the traces that `wanted` names once it resolves
+    /// and drops the rest undecoded, so only a few bundles are in memory at a
+    /// time. A bundle that is missing or that the cache cannot give is
+    /// skipped.
     pub async fn read_recent_traces(
         &self,
         runs: &[RecentShards],
-    ) -> Vec<Trace> {
-        let keys: Vec<BundleKey> = runs
-            .iter()
+        wanted: impl Future<Output = TraceWanted>,
+    ) -> TraceCandidates {
+        let (sender, receiver) = mpsc::channel(READ_AHEAD);
+        let keeping = async {
+            let wanted = wanted.await;
+            futures::stream::unfold(receiver, |mut receiver| async move {
+                receiver.recv().await.map(|bundle| (bundle, receiver))
+            })
+            .fold(TraceCandidates::default(), |kept, bundle| {
+                futures::future::ready(kept.keep_wanted(bundle, &wanted))
+            })
+            .await
+        };
+        let reader = BundleReader(&self.cache);
+        let sending = reader.send_bundles(self.list_bundle_keys(runs), sender);
+        futures::future::join(sending, keeping).await.1
+    }
+
+    /// Lists the keys of the bundles `runs` may have stored, in reading order.
+    fn list_bundle_keys(&self, runs: &[RecentShards]) -> Vec<BundleKey> {
+        runs.iter()
             .flat_map(|recent| {
                 recent
                     .shards
@@ -134,22 +162,7 @@ impl TraceStore {
                         self.build_bundle_key(recent.run, recent.attempt, shard)
                     })
             })
-            .collect();
-        futures::stream::iter(keys)
-            .map(|key| async move {
-                self.cache.read_bundle(&key).await.unwrap_or_else(|error| {
-                    tracing::warn!("couldn't read a trace bundle: {error:#}");
-                    None
-                })
-            })
-            .buffered(READ_CONCURRENCY)
-            .flat_map(|bundle| {
-                futures::stream::iter(
-                    bundle.map(|bundle| bundle.traces).unwrap_or_default(),
-                )
-            })
             .collect()
-            .await
     }
 }
 

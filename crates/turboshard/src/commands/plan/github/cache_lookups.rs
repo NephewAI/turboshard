@@ -4,15 +4,19 @@
 use std::collections::BTreeMap;
 use std::future::Future;
 
+use tokio::sync::oneshot;
 use turboshard_plan::TaskHash;
 use turboshard_turbo::{
-    CacheLookup, LoadedGraph, RemoteCache, Trace, TurboError,
+    CacheLookup, LoadedGraph, RemoteCache, TraceCandidates, TraceWanted,
+    TurboError,
 };
 
 use super::recent_traces::read_recent_traces;
 use super::{FoundRecentPlan, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
+use crate::commands::plan::observations::collect_cache_states;
 use crate::commands::plan::phase_timer::PhaseTimer;
+use crate::commands::plan::traces::missed::MissedTasks;
 use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 
@@ -52,15 +56,19 @@ pub(super) fn open_lookup(
 }
 
 /// Asks the remote cache about the graph's hashes as soon as `hashing`
-/// finishes, whatever GitHub is still answering.
+/// finishes, whatever GitHub is still answering, and tells the trace reader
+/// which traces the plan needs once the answers are in.
 pub(super) async fn ask_cache_once_hashed(
     hashing: impl Future<Output = Result<LoadedGraph, TurboError>>,
+    wanted: oneshot::Sender<TraceWanted>,
 ) -> Result<(LoadedGraph, BTreeMap<TaskHash, CacheLookup>), TurboError> {
     let graph = hashing.await?;
     let hashes: Vec<TaskHash> = graph.graph.task_hashes().cloned().collect();
     let asking = graph.cache.lookup_hashes(&hashes);
     let answers =
         PhaseTimer::time_future("checked the remote cache", asking).await;
+    let states = collect_cache_states(&graph.graph, &answers);
+    wanted.send(MissedTasks::list_wanted(&graph, &states)).ok();
     Ok((graph, answers))
 }
 
@@ -92,6 +100,7 @@ pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
     caches: &OpenCaches,
     traces: Option<TraceStore>,
+    wanted: oneshot::Receiver<TraceWanted>,
 ) -> RecentLookup {
     let all = find_recent(hub, caches.plans.as_ref()).await;
     let recent = all.first().cloned();
@@ -99,7 +108,9 @@ pub(super) async fn find_recent_and_ask_cache(
         .iter()
         .flat_map(|found| found.plan.hashes.values().cloned())
         .collect();
-    let reading = read_recent_traces(traces.as_ref(), &all);
+    let reading = read_recent_traces(traces.as_ref(), &all, async {
+        wanted.await.unwrap_or_default()
+    });
     let asking = async {
         match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
             Some(cache) => cache.lookup_hashes(&hashes).await,
@@ -121,5 +132,5 @@ pub(super) struct RecentLookup {
     /// What the remote cache answered for the recent plan's hashes.
     pub(super) answers: BTreeMap<TaskHash, CacheLookup>,
     /// The traces of the newest recent runs, newest first.
-    pub(super) candidates: Vec<Trace>,
+    pub(super) candidates: TraceCandidates,
 }

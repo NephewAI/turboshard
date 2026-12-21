@@ -1,7 +1,7 @@
 //! The plan's use of recorded traces: finding the tasks whose trace still
 //! holds, and reporting what they would skip or skip.
 
-mod missed;
+pub(super) mod missed;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -11,7 +11,8 @@ use turboshard_plan::{
     CacheState, ShardPlan, TaskHash, TraceMatches, TraceSkip,
 };
 use turboshard_turbo::{
-    GitHead, LoadedGraph, Trace, TraceFinder, TraceFindings,
+    GitHead, LoadedGraph, StoredTrace, TraceCandidates, TraceFinder,
+    TraceFindings,
 };
 
 use self::missed::MissedTasks;
@@ -39,7 +40,7 @@ impl TraceOutcome {
         root: &Path,
         graph: &LoadedGraph,
         cache: &BTreeMap<TaskHash, CacheState>,
-        candidates: &[Trace],
+        candidates: &TraceCandidates,
     ) -> Self {
         if !mode.is_reading() {
             return Self::default();
@@ -72,10 +73,11 @@ impl TraceOutcome {
     /// Lists the traces to carry into this run: those of the tasks the plan
     /// leaves out because they matched, and of the tasks that hit the cache
     /// at the hash they were recorded at.
-    pub(super) fn list_carried(&self, plan: &ShardPlan) -> Vec<Trace> {
+    pub(super) fn list_carried(&self, plan: &ShardPlan) -> Vec<StoredTrace> {
         let skipped = plan.traced.iter().filter(|_| self.mode == TraceSkip::On);
         let matched = skipped
-            .filter_map(|task| self.findings.matched.get(&task.id).cloned());
+            .filter_map(|task| self.findings.matched.get(&task.id))
+            .filter_map(|trace| StoredTrace::store_trace(trace).ok());
         matched
             .chain(self.findings.refreshed.iter().cloned())
             .collect()

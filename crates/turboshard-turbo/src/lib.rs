@@ -37,9 +37,10 @@ pub use trace::{
     BlobId, BundleKey, DirectoryListing, FileRead, GitHead, Hazard, HeadView,
     LockClosures, ManifestFingerprint, ManifestRead, MatchContext, MemoryHead,
     MissKind, MissPath, PackageResolution, PackageVersion, PathIndex,
-    RecordedTrace, TaskBasis, Trace, TraceBundle, TraceFinder, TraceFindings,
-    TraceIdentity, TraceJson, TraceMatcher, TraceMiss, TraceRecorder,
-    TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+    RecordedTrace, StoredBundle, StoredTrace, TaskBasis, Trace, TraceBundle,
+    TraceCandidates, TraceFinder, TraceFindings, TraceIdentity, TraceJson,
+    TraceMatcher, TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable,
+    TraceVersion, TraceWanted, WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 
