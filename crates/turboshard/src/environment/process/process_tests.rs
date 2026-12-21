@@ -99,3 +99,20 @@ fn a_complete_github_step_reads_its_files_paths_and_names() {
     assert_eq!(repository.as_deref(), Some("nephewai/turboshard"));
     assert_eq!(environment.executable, None);
 }
+
+#[test]
+fn the_launchers_trace_shim_is_read_as_a_path_and_may_be_missing() {
+    let pairs = || {
+        GITHUB
+            .iter()
+            .map(|(n, v)| (String::from(*n), String::from(*v)))
+    };
+    let without = ProcessEnvironment::from_pairs(pairs()).unwrap();
+    assert_eq!(without.trace_shim(), None);
+    let shim = String::from("/action/bin/linux-x64/trace-shim.so");
+    let with = ProcessEnvironment::from_pairs(
+        pairs().chain([(String::from("TURBOSHARD_TRACE_SHIM"), shim.clone())]),
+    )
+    .unwrap();
+    assert_eq!(with.trace_shim(), Some(PathBuf::from(shim)));
+}

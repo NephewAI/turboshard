@@ -96,16 +96,24 @@ function prepareBinary(platform: string, arch: string): string {
   return target;
 }
 
+// The preload that records a task's reads; only Linux builds ship one.
+function findTraceShim(platform: string, arch: string): string | undefined {
+  const shim = join(ACTION_DIR, "bin", `${platform}-${arch}`, "trace-shim.so");
+  return existsSync(shim) ? shim : undefined;
+}
+
 function launchBinary(): void {
   requireSupported(process.platform, process.arch);
   const execve = requireExecve();
   const binary = prepareBinary(process.platform, process.arch);
 
   // The binary runs expressions through this Node and the helper beside us.
+  const shim = findTraceShim(process.platform, process.arch);
   const env = {
     ...process.env,
     TURBOSHARD_NODE: process.execPath,
     TURBOSHARD_ACTION_DIR: ACTION_DIR,
+    ...(shim === undefined ? {} : { TURBOSHARD_TRACE_SHIM: shim }),
   };
 
   execve(binary, [binary], env);

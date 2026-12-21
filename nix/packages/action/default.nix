@@ -47,6 +47,7 @@ in
             "${root + "/action/README.md"}"
             "${config.packages.expressions-helper}"
             (lib.optionalString hasGenerator "${generated}")
+            "${config.packages.trace-shims}"
           ]
           ++ lib.concatMap (binary: [
             binary.name

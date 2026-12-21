@@ -68,6 +68,16 @@ impl ProcessEnvironment {
         self.vars.read_text(KnownVar::HOME)
     }
 
+    /// # Trace Shim
+    ///
+    /// Returns the preload library that records a task's reads, from
+    /// `TURBOSHARD_TRACE_SHIM`, which the launcher sets when the action ships
+    /// one for this platform; `None` when it is unset.
+    #[must_use]
+    pub fn trace_shim(&self) -> Option<PathBuf> {
+        self.vars.read_path(KnownVar::TRACE_SHIM)
+    }
+
     /// # Workspace Path
     ///
     /// Returns the checkout directory from `GITHUB_WORKSPACE`, which every
