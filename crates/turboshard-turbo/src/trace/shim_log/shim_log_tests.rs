@@ -46,3 +46,19 @@ fn a_line_is_read_or_refused(
     });
     assert_eq!(read, expected);
 }
+
+#[rstest]
+#[case::a_plain_path("/a/b", "o /a/b")]
+#[case::a_newline("/a\nb", "o /a\\nb")]
+#[case::a_carriage_return("/a\rb", "o /a\\rb")]
+#[case::a_backslash("/a\\b", "o /a\\\\b")]
+fn a_line_escapes_what_would_break_it(
+    #[case] path: &str,
+    #[case] written: &str,
+) {
+    let line = ShimLine {
+        kind: ShimKind::Observe,
+        path: path.to_owned(),
+    };
+    assert_eq!(line.to_string(), written);
+}

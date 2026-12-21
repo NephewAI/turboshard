@@ -140,9 +140,20 @@ impl TracedRepository {
             .expect("a removable directory");
     }
 
-    /// Makes the file at `path` executable.
+    /// Makes the file at `path` executable, pointing a `#!/bin/sh` line at
+    /// the `sh` on the search path, since the Nix sandbox's `/bin/sh` is
+    /// static.
     pub(super) fn make_executable(&self, path: &str) {
         let target = self.dir.path().join(path);
+        let shell = std::process::Command::new("sh")
+            .args(["-c", "command -v sh"])
+            .output()
+            .expect("sh starts");
+        let shell = String::from_utf8(shell.stdout).expect("utf-8 path");
+        let script = std::fs::read_to_string(&target).expect("script");
+        let script =
+            script.replacen("#!/bin/sh", &format!("#!{}", shell.trim_end()), 1);
+        std::fs::write(&target, script).expect("rewrite");
         let mut permissions =
             std::fs::metadata(&target).expect("metadata").permissions();
         permissions.set_mode(0o755);
