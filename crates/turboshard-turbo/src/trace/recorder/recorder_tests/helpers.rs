@@ -174,11 +174,26 @@ impl TracedRepository {
     /// Writes a line to the pipe `go`, which a waiting process reads, then
     /// reads the line it writes to the pipe `done`.
     pub(super) fn pass_through_fifos(&self, go: &str, done: &str) -> String {
-        std::fs::write(self.dir.path().join(go), "go\n").expect("a reader");
-        std::fs::read_to_string(self.dir.path().join(done))
+        self.write_fifo(go);
+        self.read_fifo(done)
+    }
+
+    /// Writes a line to the pipe `name`, waiting for its reader.
+    pub(super) fn write_fifo(&self, name: &str) {
+        std::fs::write(self.dir.path().join(name), "go\n").expect("a reader");
+    }
+
+    /// Reads the line a process writes to the pipe `name`.
+    pub(super) fn read_fifo(&self, name: &str) -> String {
+        std::fs::read_to_string(self.dir.path().join(name))
             .expect("a writer")
             .trim()
             .to_owned()
+    }
+
+    /// Writes `text` to `path` in the repository from outside the task.
+    pub(super) fn write_file_now(&self, path: &str, text: &str) {
+        Self::write_file(self.dir.path(), path, text);
     }
 
     /// Links `from` to `target`, creating the directories of `from`.

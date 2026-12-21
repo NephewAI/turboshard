@@ -140,17 +140,22 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     PIE_SCRIPT,
     &[Hazard::Incomplete],
 )]
-#[case::an_input_changes_during_the_task(
+#[case::a_read_file_is_renamed_away_and_back(
     &[("src/a.txt", "one\n")], &[],
-    "cat src/a.txt > /dev/null; chmod +x src/a.txt",
-    &[Hazard::InputChanged("src/a.txt".to_owned())],
+    "cat src/a.txt > /dev/null; mv src/a.txt src/b.txt; mv src/b.txt src/a.txt",
+    &[],
+)]
+#[case::a_program_stays_single_threaded(
+    &[], &[],
+    "[ \"$(awk '/^Threads/ {print $2}' /proc/self/status)\" = 1 ]",
+    &[],
 )]
 #[case::the_task_fails(
     &[("src/a.txt", "one\n")], &[],
     "cat src/a.txt > /dev/null; exit 3",
     &[Hazard::TaskFailed],
 )]
-fn a_trace_with_a_hazard_is_not_uploadable(
+fn a_trace_is_uploadable_only_without_hazards(
     #[case] files: &[(&str, &str)],
     #[case] tracked: &[&str],
     #[case] script: &str,
@@ -295,4 +300,28 @@ fn a_task_whose_log_directory_cannot_be_made_runs_without_a_trace() {
     let task = "app#check".parse::<TaskKey>().unwrap();
     repository.recorder.finish_task(&task, true);
     assert!(repository.recorder.collect_traces().is_empty());
+}
+
+/// Reads a file, says so on `done`, then waits on `go` before it ends.
+const PAUSED_SCRIPT: &str =
+    "cat src/a.txt > /dev/null; echo read > done; read _ < go";
+
+#[test]
+fn an_input_another_process_changes_during_the_task_holds_the_trace_back() {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    repository.make_fifos(&["go", "done"]);
+    let command = repository.watch_command("sh", &["-c", PAUSED_SCRIPT]);
+    let task = std::thread::spawn(move || {
+        std::process::Command::from(command)
+            .output()
+            .expect("the task runs")
+    });
+    assert_eq!(repository.read_fifo("done"), "read");
+    repository.write_file_now("src/a.txt", "two\n");
+    repository.write_fifo("go");
+    let run = repository.finish_run(&task.join().expect("the task ends"));
+    assert_eq!(
+        run.recorded.hazards,
+        [Hazard::InputChanged("src/a.txt".to_owned())]
+    );
 }

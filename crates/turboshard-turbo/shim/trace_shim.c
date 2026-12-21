@@ -34,11 +34,11 @@
 #include <sys/prctl.h>
 #include <sys/stat.h>
 #include <sys/syscall.h>
+#include <sys/time.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
 #define SET_BITS 18
-#define FLUSH_MICROS 50000
 
 static uint64_t set[1u << SET_BITS];
 static char buf[1 << 20];
@@ -48,7 +48,6 @@ static __thread int busy;
 static int out_fd = -1;
 static pid_t out_pid;
 static pid_t owner_pid;
-static pid_t flusher_pid;
 static char out_dir[PATH_MAX];
 static int active;
 
@@ -90,27 +89,6 @@ static void flush_all(void) {
   pthread_mutex_lock(&lock);
   flush_locked();
   pthread_mutex_unlock(&lock);
-}
-
-static void* flusher(void* arg) {
-  busy = 1;
-  for (;;) {
-    usleep(FLUSH_MICROS);
-    pthread_mutex_lock(&lock);
-    if (used)
-      flush_locked();
-    pthread_mutex_unlock(&lock);
-  }
-  return arg;
-}
-
-static void start_flusher(void) {
-  if (getpid() != owner_pid || flusher_pid == getpid())
-    return;
-  flusher_pid = getpid();
-  pthread_t t;
-  if (pthread_create(&t, NULL, flusher, NULL) == 0)
-    pthread_detach(t);
 }
 
 static void after_fork(void) {
@@ -165,9 +143,9 @@ static void emit(char kind, const char* full) {
       buf[used++] = c;
     }
     buf[used++] = '\n';
+    flush_locked();
   }
   pthread_mutex_unlock(&lock);
-  start_flusher();
 }
 
 static void log_path(char kind, int dirfd, const char* path) {
@@ -287,6 +265,88 @@ int creat64(const char* p, mode_t m) {
   NEXT(int, creat64, (const char*, mode_t));
   log_path('w', AT_FDCWD, p);
   return real_creat64(p, m);
+}
+
+// Calls that change a path without opening it for writing count as writes, so
+// a file the task renames into place or touches is not taken for an input
+// that changed under it.
+int rename(const char* o, const char* n) {
+  NEXT(int, rename, (const char*, const char*));
+  log_path('w', AT_FDCWD, o);
+  log_path('w', AT_FDCWD, n);
+  return real_rename(o, n);
+}
+int renameat(int od, const char* o, int nd, const char* n) {
+  NEXT(int, renameat, (int, const char*, int, const char*));
+  log_path('w', od, o);
+  log_path('w', nd, n);
+  return real_renameat(od, o, nd, n);
+}
+int renameat2(int od, const char* o, int nd, const char* n, unsigned f) {
+  NEXT(int, renameat2, (int, const char*, int, const char*, unsigned));
+  log_path('w', od, o);
+  log_path('w', nd, n);
+  return real_renameat2(od, o, nd, n, f);
+}
+int unlink(const char* p) {
+  NEXT(int, unlink, (const char*));
+  log_path('w', AT_FDCWD, p);
+  return real_unlink(p);
+}
+int unlinkat(int d, const char* p, int f) {
+  NEXT(int, unlinkat, (int, const char*, int));
+  log_path('w', d, p);
+  return real_unlinkat(d, p, f);
+}
+int truncate(const char* p, off_t l) {
+  NEXT(int, truncate, (const char*, off_t));
+  log_path('w', AT_FDCWD, p);
+  return real_truncate(p, l);
+}
+int truncate64(const char* p, off64_t l) {
+  NEXT(int, truncate64, (const char*, off64_t));
+  log_path('w', AT_FDCWD, p);
+  return real_truncate64(p, l);
+}
+int link(const char* o, const char* n) {
+  NEXT(int, link, (const char*, const char*));
+  log_path('w', AT_FDCWD, n);
+  return real_link(o, n);
+}
+int linkat(int od, const char* o, int nd, const char* n, int f) {
+  NEXT(int, linkat, (int, const char*, int, const char*, int));
+  log_path('w', nd, n);
+  return real_linkat(od, o, nd, n, f);
+}
+int symlink(const char* t, const char* n) {
+  NEXT(int, symlink, (const char*, const char*));
+  log_path('w', AT_FDCWD, n);
+  return real_symlink(t, n);
+}
+int symlinkat(const char* t, int d, const char* n) {
+  NEXT(int, symlinkat, (const char*, int, const char*));
+  log_path('w', d, n);
+  return real_symlinkat(t, d, n);
+}
+int chmod(const char* p, mode_t m) {
+  NEXT(int, chmod, (const char*, mode_t));
+  log_path('w', AT_FDCWD, p);
+  return real_chmod(p, m);
+}
+int fchmodat(int d, const char* p, mode_t m, int f) {
+  NEXT(int, fchmodat, (int, const char*, mode_t, int));
+  log_path('w', d, p);
+  return real_fchmodat(d, p, m, f);
+}
+int utimensat(int d, const char* p, const struct timespec t[2], int f) {
+  NEXT(int, utimensat, (int, const char*, const struct timespec*, int));
+  log_path('w', d, p);
+  return real_utimensat(d, p, t, f);
+}
+int utimes(const char* p, const struct timeval t[2]) {
+  NEXT(int, utimes, (const char*, const struct timeval*));
+  log_path('w', AT_FDCWD, p);
+  return real_utimes(p, t);
 }
 
 // Fortified callers reach open through these, which skip the plain symbols.
@@ -855,7 +915,6 @@ static void finish_like(int status) {
 // Serves the listener until the program has ended; never returns.
 static void supervise(int fd) {
   busy = 1;
-  flusher_pid = getpid();
   struct seccomp_notif_sizes sizes;
   syscall(SYS_seccomp, SECCOMP_GET_NOTIF_SIZES, 0, &sizes);
   struct seccomp_notif* req = calloc(1, sizes.seccomp_notif);
