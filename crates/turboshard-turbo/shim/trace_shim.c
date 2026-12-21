@@ -45,9 +45,6 @@ static char buf[1 << 20];
 static size_t used;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static __thread int busy;
-static int out_fd = -1;
-static pid_t out_pid;
-static pid_t owner_pid;
 static char out_dir[PATH_MAX];
 static int active;
 
@@ -58,18 +55,13 @@ static int open_log(void) {
                       O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC, 0644);
 }
 
-// A process made by vfork or clone shares this memory without running the
-// fork handler, so it is not the owner: it writes to a file of its own and
-// leaves the owner's descriptor and threads alone.
+// Opens the log for each write and closes it again, so no descriptor of the
+// shim stays open for a program that closes and reuses descriptor numbers to
+// write into, and a vfork or clone child writes to a file of its own.
 static void flush_locked(void) {
   int was_busy = busy;
   busy = 1;
-  int borrowed = getpid() != owner_pid;
-  if (!borrowed && getpid() != out_pid) {
-    out_fd = open_log();
-    out_pid = getpid();
-  }
-  int fd = borrowed ? open_log() : out_fd;
+  int fd = open_log();
   size_t off = 0;
   while (fd >= 0 && off < used) {
     ssize_t n = (ssize_t)syscall(SYS_write, fd, buf + off, used - off);
@@ -77,8 +69,8 @@ static void flush_locked(void) {
       break;
     off += (size_t)n;
   }
-  if (borrowed && fd >= 0)
-    close(fd);
+  if (fd >= 0)
+    syscall(SYS_close, fd);
   used = 0;
   busy = was_busy;
 }
@@ -94,11 +86,6 @@ static void flush_all(void) {
 static void after_fork(void) {
   pthread_mutex_init(&lock, NULL);
   used = 0;
-  if (out_fd >= 0)
-    close(out_fd);
-  out_fd = -1;
-  out_pid = 0;
-  owner_pid = getpid();
 }
 
 static uint64_t hash(char kind, const char* s) {
@@ -1018,9 +1005,6 @@ static void watch_raw_calls(void) {
     prctl(PR_SET_PDEATHSIG, SIGKILL);
     if (getppid() != parent)
       _exit(1);
-    owner_pid = getpid();
-    out_pid = 0;
-    out_fd = -1;
     return;
   }
   program_pid = child;
@@ -1075,7 +1059,6 @@ __attribute__((constructor)) static void init(void) {
     return;
   snprintf(out_dir, sizeof out_dir, "%s", dir);
   active = 1;
-  owner_pid = getpid();
   atexit(flush_all);
   announce();
   watch_raw_calls();

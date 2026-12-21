@@ -150,6 +150,11 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "[ \"$(awk '/^Threads/ {print $2}' /proc/self/status)\" = 1 ]",
     &[],
 )]
+#[case::a_program_keeps_no_log_open(
+    &[("src/a.txt", "one\n")], &[],
+    "cat src/a.txt > /dev/null; ! ls -l /proc/$$/fd | grep -q '\\.log$'",
+    &[],
+)]
 #[case::the_task_fails(
     &[("src/a.txt", "one\n")], &[],
     "cat src/a.txt > /dev/null; exit 3",
