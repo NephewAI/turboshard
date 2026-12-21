@@ -88,7 +88,7 @@ impl PathClassifier {
     /// repeated `/` lexically.
     pub(crate) fn classify_path(&self, absolute: &str) -> PathClass {
         let parts = normalise_components(absolute);
-        if self.tool_state.contains(&parts) {
+        if self.tool_state.contains(&parts) || self.is_above_root(&parts) {
             PathClass::Dropped
         } else {
             self.strip_root(&parts).map_or_else(
@@ -96,6 +96,16 @@ impl PathClassifier {
                 classify_inside,
             )
         }
+    }
+
+    /// Whether `parts` names a directory that holds the root, which says where
+    /// the checkout lives rather than what the task reads.
+    fn is_above_root(&self, parts: &[&str]) -> bool {
+        parts.len() < self.root.len()
+            && parts
+                .iter()
+                .zip(&self.root)
+                .all(|(part, root)| *part == root)
     }
 
     /// Returns the components below the root, or `None` when `parts` lies

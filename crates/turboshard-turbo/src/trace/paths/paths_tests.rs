@@ -254,3 +254,15 @@ fn a_read_under_the_tool_cache_is_recorded_under_the_hosted_one(
         PathClass::Outside(wanted.to_owned())
     );
 }
+
+#[rstest::rstest]
+#[case::the_filesystem_root("/", PathClass::Dropped)]
+#[case::the_parent("/work", PathClass::Dropped)]
+#[case::a_sibling("/work/other", PathClass::Outside("/work/other".to_owned()))]
+#[case::a_lookalike("/wor", PathClass::Outside("/wor".to_owned()))]
+fn the_directories_above_the_root_are_dropped(
+    #[case] path: &str,
+    #[case] wanted: PathClass,
+) {
+    assert_eq!(PathClassifier::new(ROOT).classify_path(path), wanted);
+}
