@@ -176,21 +176,22 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
 
 /// Judges the task at the checkout in `dir` against `candidates`.
 fn judge(dir: &Path, hit: bool, candidates: &[Trace]) -> TraceFindings {
+    let traces = candidates
+        .iter()
+        .map(|trace| StoredTrace::store_trace(trace).unwrap())
+        .collect();
+    judge_stored(dir, hit, StoredBundle { traces })
+}
+
+/// Judges the task at the checkout in `dir` against the stored `bundle`.
+fn judge_stored(dir: &Path, hit: bool, bundle: StoredBundle) -> TraceFindings {
     let head = GitHead::read_index(dir).unwrap();
     let layout = build_layout();
     let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
     let missed: BTreeSet<TaskKey> =
         if hit { BTreeSet::new() } else { [key()].into() };
     let wanted = TraceWanted::list_wanted(&tasks, &missed);
-    let kept = TraceCandidates::default().keep_wanted(
-        StoredBundle {
-            traces: candidates
-                .iter()
-                .map(|trace| StoredTrace::store_trace(trace).unwrap())
-                .collect(),
-        },
-        &wanted,
-    );
+    let kept = TraceCandidates::default().keep_wanted(bundle, &wanted);
     TraceFinder::open_finder(&head, &layout).find_traces(&tasks, &missed, &kept)
 }
 
@@ -298,4 +299,36 @@ fn a_checkout_without_a_lockfile_matches_only_tasks_that_loaded_nothing() {
     };
     let found = judge(dir.path(), false, &[bare]);
     assert!(found.matched.contains_key(&key()));
+}
+
+#[test]
+fn a_candidate_that_does_not_decode_is_skipped() {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let good = record_trace("x", 8, "d1", "b");
+    let mut broken =
+        serde_json::to_value(record_trace("x", 9, "d1", "b")).unwrap();
+    broken["paths"] = "not a path table".into();
+    let broken: StoredTrace = serde_json::from_value(broken).unwrap();
+    let stored = StoredTrace::store_trace(&good).unwrap();
+    let found = judge_stored(
+        dir.path(),
+        false,
+        StoredBundle {
+            traces: vec![broken.clone(), stored],
+        },
+    );
+    assert_eq!(found.matched.get(&key()), Some(&good));
+    let found = judge_stored(
+        dir.path(),
+        false,
+        StoredBundle {
+            traces: vec![broken],
+        },
+    );
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::NoCandidate)
+    );
 }

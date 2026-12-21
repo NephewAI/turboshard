@@ -21,6 +21,14 @@ fn a_stored_bundle_decodes_to_the_traces_written_and_writes_back_as_read() {
 }
 
 #[test]
+fn stored_traces_are_equal_when_their_text_is() {
+    check!().with_type::<Trace>().for_each(|trace| {
+        let first = StoredTrace::store_trace(trace).unwrap();
+        assert_eq!(first, StoredTrace::store_trace(trace).unwrap());
+    });
+}
+
+#[test]
 fn a_stored_trace_keeps_its_identity_and_decodes_back() {
     check!().with_type::<Trace>().for_each(|trace| {
         let stored = StoredTrace::store_trace(trace).unwrap();
