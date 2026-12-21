@@ -31,6 +31,7 @@ mod probe;
 mod program_tally;
 mod reads;
 mod recorder;
+mod repo_root;
 mod resolution;
 mod settings;
 mod shim_log;

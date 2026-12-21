@@ -1,6 +1,7 @@
 //! Normalises the paths a task touches and sorts each into the repository, a
 //! `node_modules` resolution, or outside the repository.
 
+use super::repo_root::RepoRoot;
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
 use super::tool_cache::ToolCache;
 use super::tool_state::ToolState;
@@ -45,8 +46,8 @@ pub(crate) enum PathClass {
 /// Sorts absolute paths against one repository root.
 #[derive(Debug, Clone)]
 pub(crate) struct PathClassifier {
-    /// The components of the repository root.
-    root: Vec<String>,
+    /// The repository root.
+    root: RepoRoot,
     /// The components of the directory that holds tool state under the home
     /// directory, or none when there is no home.
     tool_state: ToolState,
@@ -58,10 +59,7 @@ impl PathClassifier {
     /// Creates the classifier of the repository at the absolute path `root`.
     pub(crate) fn new(root: &str) -> Self {
         Self {
-            root: normalise_components(root)
-                .into_iter()
-                .map(str::to_owned)
-                .collect(),
+            root: RepoRoot::from_components(&normalise_components(root)),
             tool_state: ToolState::default(),
             tool_cache: ToolCache::default(),
         }
@@ -88,34 +86,14 @@ impl PathClassifier {
     /// repeated `/` lexically.
     pub(crate) fn classify_path(&self, absolute: &str) -> PathClass {
         let parts = normalise_components(absolute);
-        if self.tool_state.contains(&parts) || self.is_above_root(&parts) {
+        if self.tool_state.contains(&parts) || self.root.is_held_by(&parts) {
             PathClass::Dropped
         } else {
-            self.strip_root(&parts).map_or_else(
+            self.root.strip_root(&parts).map_or_else(
                 || PathClass::Outside(self.tool_cache.render_path(&parts)),
                 classify_inside,
             )
         }
-    }
-
-    /// Whether `parts` names a directory that holds the root, which says where
-    /// the checkout lives rather than what the task reads.
-    fn is_above_root(&self, parts: &[&str]) -> bool {
-        parts.len() < self.root.len()
-            && parts
-                .iter()
-                .zip(&self.root)
-                .all(|(part, root)| *part == root)
-    }
-
-    /// Returns the components below the root, or `None` when `parts` lies
-    /// outside it.
-    fn strip_root<'a>(&self, parts: &'a [&'a str]) -> Option<&'a [&'a str]> {
-        let inside = parts
-            .iter()
-            .zip(&self.root)
-            .all(|(part, root)| *part == root.as_str());
-        parts.get(self.root.len()..).filter(|_| inside)
     }
 }
 
