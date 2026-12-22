@@ -16,13 +16,13 @@ const READ_CONCURRENCY: usize = 16;
 pub(super) struct BundleReader<'a>(pub(super) &'a PlanCache);
 
 impl BundleReader<'_> {
-    /// Reads the bundles of `keys` in order, and sends each that the cache
-    /// holds, until the receiver is gone. A bundle the cache cannot give is
-    /// logged and skipped.
+    /// Reads the bundles of `keys` in order, and sends each, or `None` for one
+    /// the cache does not hold, until the receiver is gone. A bundle the cache
+    /// cannot give is logged and sent as `None`.
     pub(super) async fn send_bundles(
         &self,
         keys: Vec<BundleKey>,
-        sender: mpsc::Sender<StoredBundle>,
+        sender: mpsc::Sender<Option<StoredBundle>>,
     ) {
         futures::stream::iter(keys)
             .map(|key| async move {
@@ -32,7 +32,6 @@ impl BundleReader<'_> {
                 })
             })
             .buffered(READ_CONCURRENCY)
-            .filter_map(futures::future::ready)
             .for_each(|bundle| {
                 let sender = &sender;
                 async move {

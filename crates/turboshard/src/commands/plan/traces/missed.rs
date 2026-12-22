@@ -1,13 +1,12 @@
 //! The tasks that missed turbo's cache and could be skipped by a trace.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 
 use turboshard_plan::{
     CachePolicy, CacheState, ScriptPresence, TaskHash, TaskKey, TurboTask,
 };
-use turboshard_turbo::{
-    LoadedGraph, MissKind, TraceFindings, TraceMiss, TraceWanted,
-};
+use turboshard_turbo::{GitHead, LoadedGraph, TraceJudging};
 
 /// The tasks that run a script, are cacheable and missed turbo's cache.
 pub(in crate::commands::plan) struct MissedTasks(pub(super) BTreeSet<TaskKey>);
@@ -37,31 +36,30 @@ impl MissedTasks {
         )
     }
 
-    /// Lists the traces the plan needs: those of the cacheable tasks that
-    /// missed turbo's cache, and the newest recorded at the hash of the rest.
-    pub(in crate::commands::plan) fn list_wanted(
+    /// Gathers what judges the traces of the tasks that missed turbo's cache
+    /// and of those that hit it, against the commit checked out at
+    /// `reading`. A repository git cannot read, or a plan that reads no
+    /// traces, has no head.
+    pub(in crate::commands::plan) fn open_judging(
         graph: &LoadedGraph,
         cache: &BTreeMap<TaskHash, CacheState>,
-    ) -> TraceWanted {
+        reading: Option<&Path>,
+    ) -> TraceJudging<GitHead> {
         let missed = Self::list_missed(graph, cache);
-        TraceWanted::list_wanted(&graph.graph.tasks, &missed.0)
-    }
-
-    /// Gives the findings of a plan that could not read the checkout: every
-    /// missed task has no candidate.
-    pub(super) fn find_nothing(&self) -> TraceFindings {
-        TraceFindings {
-            missed: self
-                .0
-                .iter()
-                .map(|key| {
-                    (
-                        key.clone(),
-                        TraceMiss::without_detail(MissKind::NoCandidate),
-                    )
+        let head = reading.and_then(|root| {
+            GitHead::read_index(root)
+                .inspect_err(|error| {
+                    tracing::warn!(
+                        "traces: couldn't read the checkout: {error}"
+                    );
                 })
-                .collect(),
-            ..TraceFindings::default()
-        }
+                .ok()
+        });
+        TraceJudging::list_judging(
+            head,
+            graph.packages.clone(),
+            &graph.graph.tasks,
+            &missed.0,
+        )
     }
 }

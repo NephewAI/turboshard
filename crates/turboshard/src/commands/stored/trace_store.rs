@@ -1,20 +1,21 @@
 //! Uploads the traces a shard recorded as one bundle, and reads the bundles of
 //! recent runs back, through the cache that holds the run's plan.
 
+mod bundle_judge;
 mod bundle_reader;
 mod environment;
 mod tally;
 
 use std::future::Future;
 
-use futures::StreamExt as _;
 use tokio::sync::mpsc;
 use turboshard_plan::{RunAttempt, RunId, ShardName};
 use turboshard_turbo::{
-    BundleKey, RecordedTrace, StoredBundle, StoredTrace, TraceBundle,
-    TraceCandidates, TraceWanted,
+    BundleKey, HeadView, RecordedTrace, StoredBundle, StoredTrace, TraceBundle,
+    TraceFindings, TraceJudging,
 };
 
+use self::bundle_judge::judge_arriving;
 use self::bundle_reader::BundleReader;
 pub use self::tally::UploadTally;
 use super::plan_caches::PlanCache;
@@ -124,29 +125,21 @@ impl TraceStore {
     ///
     /// Reads the bundles that each of `runs` may have stored, a few at a time,
     /// in the order of `runs` and then of each run's shards, with the carried
-    /// bundle last. It keeps the traces that `wanted` names once it resolves
-    /// and drops the rest undecoded, so only a few bundles are in memory at a
-    /// time. A bundle that is missing or that the cache cannot give is
-    /// skipped.
-    pub async fn read_recent_traces(
+    /// bundle last. Each bundle is judged as it arrives, once `judging`
+    /// resolves, and dropped, so only a few bundles are in memory at a time,
+    /// and a task whose candidate holds skips its later candidates undecoded. A
+    /// bundle that is missing or that the cache cannot give is skipped.
+    pub async fn read_recent_traces<Head: HeadView>(
         &self,
         runs: &[RecentShards],
-        wanted: impl Future<Output = TraceWanted>,
-    ) -> TraceCandidates {
+        judging: impl Future<Output = TraceJudging<Head>>,
+    ) -> TraceFindings {
         let (sender, receiver) = mpsc::channel(READ_AHEAD);
-        let keeping = async {
-            let wanted = wanted.await;
-            futures::stream::unfold(receiver, |mut receiver| async move {
-                receiver.recv().await.map(|bundle| (bundle, receiver))
-            })
-            .fold(TraceCandidates::default(), |kept, bundle| {
-                futures::future::ready(kept.keep_wanted(bundle, &wanted))
-            })
-            .await
-        };
+        let keys = self.list_bundle_keys(runs);
+        let judged = judge_arriving(receiver, keys.len(), judging);
         let reader = BundleReader(&self.cache);
-        let sending = reader.send_bundles(self.list_bundle_keys(runs), sender);
-        futures::future::join(sending, keeping).await.1
+        let sending = reader.send_bundles(keys, sender);
+        futures::future::join(sending, judged).await.1
     }
 
     /// Lists the keys of the bundles `runs` may have stored, in reading order.

@@ -11,15 +11,36 @@ use super::head::HeadView;
 use super::lock::LockClosures;
 use super::paths::RepoPath;
 use super::resolution::PackageResolution;
-use super::stored::StoredTrace;
 
 /// A set of package versions the lockfile installs, shared between packages.
 pub(super) type SharedInstalls = Rc<BTreeSet<PackageResolution>>;
 
-/// The package versions a lockfile installs, or `None` without a lockfile or
-/// when nothing needs them.
+/// # Installed Sets
+///
+/// The package versions that a package and what it depends on install, kept as
+/// the sets of its directories, which other packages share, not as their union.
+#[derive(Debug, Clone, Default)]
+pub struct InstalledSets(Vec<SharedInstalls>);
+
+impl InstalledSets {
+    /// Whether any of the sets holds `resolution`.
+    pub(super) fn holds_resolution(
+        &self,
+        resolution: &PackageResolution,
+    ) -> bool {
+        self.0.iter().any(|set| set.contains(resolution))
+    }
+}
+
+impl From<BTreeSet<PackageResolution>> for InstalledSets {
+    fn from(set: BTreeSet<PackageResolution>) -> Self {
+        Self(vec![Rc::new(set)])
+    }
+}
+
+/// The package versions a lockfile installs, or `None` without a lockfile.
 #[derive(Debug, Clone)]
-pub(super) struct InstalledPackages(pub(super) Option<SharedInstalls>);
+pub(super) struct InstalledPackages(pub(super) Option<Rc<InstalledSets>>);
 
 /// Where installs are read from: the lockfile, the commit and its packages.
 pub(super) struct InstallSource<'a, Head: HeadView> {
@@ -42,24 +63,18 @@ pub(super) struct InstalledByPackage {
 
 impl InstalledByPackage {
     /// Finds what the lockfile installs for the package, the packages it
-    /// depends on and the repository root. A package with no `candidates` to
-    /// check needs none, and gets `None`.
+    /// depends on and the repository root.
     pub(super) fn find_for<Head: HeadView>(
         &mut self,
         source: &InstallSource<'_, Head>,
         package: &PackageName,
-        candidates: &[StoredTrace],
     ) -> InstalledPackages {
-        if candidates.is_empty() {
-            InstalledPackages(None)
-        } else {
-            let cached = self.packages.get(package).cloned();
-            cached.unwrap_or_else(|| self.close_package(source, package))
-        }
+        let cached = self.packages.get(package).cloned();
+        cached.unwrap_or_else(|| self.close_package(source, package))
     }
 
-    /// Unions the installs of the package's directories and the root's, and
-    /// keeps the result for the package.
+    /// Lists the installs of the package's directories and the root's, and
+    /// keeps the list for the package.
     fn close_package<Head: HeadView>(
         &mut self,
         source: &InstallSource<'_, Head>,
@@ -68,12 +83,12 @@ impl InstalledByPackage {
         let found = InstalledPackages(source.lock.map(|lock| {
             // The root's installs, such as test tools, reach every package.
             let dirs = source.layout.list_closure_dirs(package);
-            let sets: Vec<SharedInstalls> = dirs
+            let sets = dirs
                 .into_iter()
                 .chain([""])
                 .map(|dir| self.find_in_directory(source.head, lock, dir))
                 .collect();
-            Rc::new(sets.iter().flat_map(|set| set.iter().cloned()).collect())
+            Rc::new(InstalledSets(sets))
         }));
         self.packages.insert(package.clone(), found.clone());
         found

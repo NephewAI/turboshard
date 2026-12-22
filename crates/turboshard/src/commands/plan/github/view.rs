@@ -21,7 +21,7 @@ use crate::environment::ProcessEnvironment;
 use turboshard_config::FleetProbe;
 use turboshard_plan::TraceSkip;
 use turboshard_turbo::{
-    CacheLookup, LoadOptions, LoadedGraph, TaskGraph, TraceCandidates,
+    CacheLookup, LoadOptions, LoadedGraph, TaskGraph, TraceFindings,
 };
 
 /// The questions the plan asks GitHub and the cache while turbo hashes.
@@ -35,7 +35,7 @@ pub(in crate::commands::plan) struct PlanLookups<'a> {
     /// fleet's token.
     hooks: &'a PlanHooks,
     /// Whether and how the plan uses recorded traces.
-    traces: TraceSkip,
+    pub(super) traces: TraceSkip,
 }
 
 impl<'a> PlanLookups<'a> {
@@ -67,9 +67,9 @@ pub(in crate::commands::plan) struct GitHubView {
     /// What the remote cache answered for the graph's task hashes and for the
     /// recent plan's.
     pub(in crate::commands::plan) answers: BTreeMap<TaskHash, CacheLookup>,
-    /// The traces of the newest recent runs, newest first; empty when the plan
-    /// reads none.
-    pub(in crate::commands::plan) candidates: TraceCandidates,
+    /// What the traces of the newest recent runs say about the missed tasks;
+    /// empty when the plan reads none.
+    pub(in crate::commands::plan) findings: TraceFindings,
 }
 
 /// Hashes the graph while the recent plan, the fleets and the plan to defer to
@@ -85,14 +85,14 @@ pub(in crate::commands::plan) async fn hash_and_look_up(
     let loading =
         TaskGraph::load_graph(workspace.turbo_root.clone(), options.clone());
     let hashing = PhaseTimer::time_future("hashed the task graph", loading);
-    let (wanted_sender, wanted_receiver) = oneshot::channel();
+    let (judging_sender, judging_receiver) = oneshot::channel();
     let (hashed, looked, fleets, deferred, ()) = tokio::join!(
-        ask_cache_once_hashed(hashing, wanted_sender),
+        ask_cache_once_hashed(hashing, judging_sender, lookups, workspace),
         find_recent_and_ask_cache(
             hub.as_ref(),
             &caches,
             caches.open_trace_store(lookups.traces, environment),
-            wanted_receiver,
+            judging_receiver,
         ),
         count_free_runners(
             environment,
@@ -124,7 +124,7 @@ impl GitHubView {
             fleets,
             deferred,
             answers: answers.into_iter().chain(looked.answers).collect(),
-            candidates: looked.candidates,
+            findings: looked.findings,
         }
     }
 }

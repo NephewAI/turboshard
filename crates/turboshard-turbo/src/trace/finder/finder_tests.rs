@@ -3,26 +3,28 @@
 use std::path::Path;
 use std::process::Command;
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use rstest::rstest;
 use turboshard_plan::{
-    AffectedScope, ListingStatus, PackageName, ReportCount, RunAttempt, RunId,
-    ScriptPresence, ShardName, ShortHash, TaskHash, TaskHashParts, TaskIndex,
-    TaskKey, TaskName, TurboTask,
+    AffectedScope, CachePolicy, ListingStatus, PackageName, ReportCount,
+    RunAttempt, RunId, ScriptPresence, ShardName, ShortHash, TaskHash,
+    TaskHashParts, TaskIndex, TaskKey, TaskName, TurboTask,
 };
 
 use super::*;
+use crate::lib_tests::helpers::{capture_logs, read_log_lines};
 use crate::trace::blob::BlobId;
 use crate::trace::format::{
     FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
 use crate::trace::head::GitHead;
+use crate::trace::judging::TraceJudging;
 use crate::trace::key::{TaskBasis, WeakKey};
 use crate::trace::miss::MissKind;
 use crate::trace::resolution::{PackageResolution, PackageVersion};
 use crate::trace::stored::{StoredBundle, StoredTrace};
-use crate::trace::wanted::{TraceCandidates, TraceWanted};
+use turboshard_plan::{TaskList, WorkspaceLayout};
 
 /// A lockfile where `ui` installs `is-odd` at the given version, and the root
 /// installs `ms` for every package, as it does test tools.
@@ -174,25 +176,41 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
     }
 }
 
-/// Judges the task at the checkout in `dir` against `candidates`.
-fn judge(dir: &Path, hit: bool, candidates: &[Trace]) -> TraceFindings {
-    let traces = candidates
-        .iter()
-        .map(|trace| StoredTrace::store_trace(trace).unwrap())
-        .collect();
-    judge_stored(dir, hit, StoredBundle { traces })
+/// Stores each of `traces`.
+fn store_all(traces: &[Trace]) -> StoredBundle {
+    StoredBundle {
+        traces: traces
+            .iter()
+            .map(|trace| StoredTrace::store_trace(trace).unwrap())
+            .collect(),
+    }
 }
 
-/// Judges the task at the checkout in `dir` against the stored `bundle`.
-fn judge_stored(dir: &Path, hit: bool, bundle: StoredBundle) -> TraceFindings {
+/// Judges the task at the checkout in `dir` against `candidates`, in one
+/// bundle.
+fn judge(dir: &Path, hit: bool, candidates: &[Trace]) -> TraceFindings {
+    judge_stored(dir, hit, vec![store_all(candidates)])
+}
+
+/// Judges the task at the checkout in `dir` against the stored `bundles`,
+/// newest first.
+fn judge_stored(
+    dir: &Path,
+    hit: bool,
+    bundles: Vec<StoredBundle>,
+) -> TraceFindings {
     let head = GitHead::read_index(dir).unwrap();
-    let layout = build_layout();
     let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
     let missed: BTreeSet<TaskKey> =
         if hit { BTreeSet::new() } else { [key()].into() };
-    let wanted = TraceWanted::list_wanted(&tasks, &missed);
-    let kept = TraceCandidates::default().keep_wanted(bundle, &wanted);
-    TraceFinder::open_finder(&head, &layout).find_traces(&tasks, &missed, &kept)
+    let judging =
+        TraceJudging::list_judging(Some(head), build_layout(), &tasks, &missed);
+    bundles
+        .into_iter()
+        .fold(TraceFinder::open_finder(&judging), |found, bundle| {
+            found.find_in_bundle(bundle)
+        })
+        .finish_findings()
 }
 
 /// Sets up a checkout at `before`, records the trace there, moves the checkout
@@ -244,7 +262,7 @@ fn the_newest_trace_that_holds_is_the_one_found() {
     let stale = record_trace("other", 9, "d1", "a");
     let good = record_trace("x", 8, "d1", "b");
     let found = judge(dir.path(), false, &[stale, good.clone()]);
-    assert_eq!(found.matched.get(&key()), Some(&good));
+    assert_eq!(held_trace(&found), Some(good));
 }
 
 #[test]
@@ -315,20 +333,193 @@ fn a_candidate_that_does_not_decode_is_skipped() {
     let found = judge_stored(
         dir.path(),
         false,
-        StoredBundle {
+        vec![StoredBundle {
             traces: vec![broken.clone(), stored],
-        },
+        }],
     );
-    assert_eq!(found.matched.get(&key()), Some(&good));
+    assert_eq!(held_trace(&found), Some(good));
     let found = judge_stored(
         dir.path(),
         false,
-        StoredBundle {
+        vec![StoredBundle {
             traces: vec![broken],
-        },
+        }],
     );
     assert_eq!(
         found.missed.get(&key()).map(|miss| miss.kind),
         Some(MissKind::NoCandidate)
     );
+}
+
+/// The decoded trace the findings hold for the task.
+fn held_trace(found: &TraceFindings) -> Option<Trace> {
+    found
+        .matched
+        .get(&key())
+        .map(|stored| stored.decode_stored().unwrap())
+}
+
+/// A commit where `src/a.ts` holds `x`, and the bundles of runs that recorded
+/// `a.ts` as each of `sources`, newest first, one run per bundle.
+fn judge_runs(sources: &[&str]) -> (TraceFindings, Vec<Trace>) {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let traces: Vec<Trace> = sources
+        .iter()
+        .zip(1_u64..)
+        .map(|(source, run)| record_trace(source, run, "d1", "b"))
+        .collect();
+    let bundles = traces
+        .iter()
+        .map(|trace| store_all(std::slice::from_ref(trace)))
+        .collect();
+    (judge_stored(dir.path(), false, bundles), traces)
+}
+
+#[rstest]
+#[case::the_newest_holding_run_wins(&["y", "x", "x"], Some(1))]
+#[case::a_run_that_holds_beats_the_newer_miss(&["y", "y", "x"], Some(2))]
+#[case::the_first_run_holds(&["x", "y"], Some(0))]
+#[case::no_run_holds(&["y", "z"], None)]
+fn the_first_run_that_holds_is_found_whichever_runs_follow(
+    #[case] sources: &[&str],
+    #[case] wanted: Option<usize>,
+) {
+    let (found, traces) = judge_runs(sources);
+    assert_eq!(
+        held_trace(&found),
+        wanted.map(|at| traces.get(at).unwrap().clone())
+    );
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        wanted.is_none().then_some(MissKind::FileChanged)
+    );
+}
+
+#[test]
+fn the_miss_reported_is_the_first_candidates() {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let newest = Trace {
+        resolutions: vec![resolve("is-odd", "9.9.9")],
+        ..record_trace("x", 9, "d1", "b")
+    };
+    let older = record_trace("y", 8, "d1", "b");
+    let found = judge(dir.path(), false, &[newest, older]);
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::Lockfile)
+    );
+}
+
+/// A stored trace of the task that does not decode, distinct by `run`.
+fn break_trace(run: u64) -> StoredTrace {
+    let mut broken =
+        serde_json::to_value(record_trace("x", run, "d1", "b")).unwrap();
+    broken["paths"] = "not a path table".into();
+    serde_json::from_value(broken).unwrap()
+}
+
+/// How many warnings about a trace that does not decode the logs hold.
+fn count_decode_warnings() -> usize {
+    read_log_lines()
+        .iter()
+        .filter(|line| line.contains("undecodable"))
+        .count()
+}
+
+#[test]
+fn a_candidate_after_the_one_that_holds_is_never_decoded() {
+    capture_logs();
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let good = record_trace("x", 8, "d1", "b");
+    let found = judge_stored(
+        dir.path(),
+        false,
+        vec![
+            store_all(std::slice::from_ref(&good)),
+            StoredBundle {
+                traces: vec![break_trace(7)],
+            },
+        ],
+    );
+    assert_eq!(held_trace(&found), Some(good));
+    assert_eq!(count_decode_warnings(), 0);
+}
+
+#[test]
+fn identical_candidates_are_judged_once() {
+    capture_logs();
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let broken = break_trace(7);
+    let found = judge_stored(
+        dir.path(),
+        false,
+        vec![
+            StoredBundle {
+                traces: vec![broken.clone(), broken.clone()],
+            },
+            StoredBundle {
+                traces: vec![broken],
+            },
+        ],
+    );
+    assert_eq!(count_decode_warnings(), 1);
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::NoCandidate)
+    );
+}
+
+#[test]
+fn a_commit_git_cannot_read_matches_nothing() {
+    let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
+    let judging = TraceJudging::<GitHead>::list_judging(
+        None,
+        build_layout(),
+        &tasks,
+        &[key()].into(),
+    );
+    let found = TraceFinder::open_finder(&judging)
+        .find_in_bundle(store_all(&[record_trace("x", 8, "d1", "b")]))
+        .finish_findings();
+    assert_eq!(
+        found.missed.get(&key()).map(|miss| miss.kind),
+        Some(MissKind::NoCandidate)
+    );
+}
+
+#[test]
+fn settled_tasks_are_counted() {
+    let dir = tempfile::tempdir().unwrap();
+    run_git(dir.path(), &["init", "-q"]);
+    write_commit(dir.path(), "3.0.1", "1.3.0", "x");
+    let head = GitHead::read_index(dir.path()).unwrap();
+    let tasks = TaskList::new(vec![(key(), build_task("now", "d1"))]).unwrap();
+    let judging = TraceJudging::list_judging(
+        Some(head),
+        build_layout(),
+        &tasks,
+        &[key()].into(),
+    );
+    let open = TraceFinder::open_finder(&judging)
+        .find_in_bundle(store_all(&[record_trace("y", 7, "d1", "b")]));
+    assert_eq!(open.count_settled(), ReportCount(0));
+    assert!(open.count_read_bytes().0 > 0);
+    let settled =
+        open.find_in_bundle(store_all(&[record_trace("x", 8, "d1", "b")]));
+    assert_eq!(settled.count_settled(), ReportCount(1));
+}
+
+#[test]
+fn a_default_judging_leaves_every_task_without_a_candidate() {
+    let judging = TraceJudging::<GitHead>::default();
+    let found = TraceFinder::open_finder(&judging).finish_findings();
+    assert!(found.matched.is_empty() && found.missed.is_empty());
 }

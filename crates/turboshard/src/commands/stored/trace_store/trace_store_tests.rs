@@ -3,23 +3,27 @@
 use rstest::rstest;
 use secrecy::SecretString;
 use std::collections::{BTreeMap, BTreeSet};
+use tracing::instrument::WithSubscriber as _;
+use tracing_subscriber::filter::LevelFilter;
 
 use turboshard_plan::{
-    AffectedScope, CachePolicy, ListingStatus, ReportCount, RunAttempt, RunId,
+    AffectedScope, CachePolicy, ListingStatus, RunAttempt, RunId,
     ScriptPresence, ShardName, ShortHash, TaskHash, TaskHashParts, TaskKey,
-    TaskList, TurboTask,
+    TaskList, TurboTask, WorkspaceLayout,
 };
 use turboshard_turbo::{
-    Hazard, RecordedTrace, RemoteCache, StoredTrace, TaskBasis, Trace,
-    TraceCandidates, TraceIdentity, TraceVersion, TraceWanted, TurboSettings,
-    WeakKey,
+    Hazard, MemoryHead, RecordedTrace, RemoteCache, StoredTrace, TaskBasis,
+    Trace, TraceFindings, TraceIdentity, TraceJudging, TraceVersion,
+    TurboSettings, WeakKey,
 };
 
 use super::*;
 use crate::commands::stored::actions_cache::ActionsPlanCache;
 use crate::environment::ActionsCacheCredentials;
+use crate::lib_tests::helpers::CaptureBuffer;
 use crate::lib_tests::helpers::actions_cache::RUNTIME_TOKEN;
 use crate::lib_tests::helpers::mock_github::MockGithub;
+use crate::logging::LoggingSetup;
 
 /// Opens the case's mock Actions cache as the plan cache.
 fn open_store(mock: MockGithub) -> TraceStore {
@@ -62,8 +66,9 @@ fn build_trace(run: u64, keyed: bool) -> Trace {
     }
 }
 
-/// What the plan needs of the traces of `app#check` when it missed the cache.
-fn want_missed_check() -> TraceWanted {
+/// Judges the traces of `app#check`, which missed the cache, against a commit
+/// with no files, where a trace that read nothing holds.
+fn judge_missed_check() -> TraceJudging<MemoryHead> {
     let task = TurboTask {
         hash: Some(TaskHash::from("h")),
         parts: Some(TaskHashParts {
@@ -84,16 +89,18 @@ fn want_missed_check() -> TraceWanted {
     };
     let key = "app#check".parse::<TaskKey>().unwrap();
     let tasks = TaskList::new(vec![(key.clone(), task)]).unwrap();
-    TraceWanted::list_wanted(&tasks, &BTreeSet::from([key]))
+    TraceJudging::list_judging(
+        Some(MemoryHead::default()),
+        WorkspaceLayout::default(),
+        &tasks,
+        &BTreeSet::from([key]),
+    )
 }
 
-/// The runs of the traces kept for `app#check`, in order.
-fn list_kept_runs(kept: &TraceCandidates) -> Vec<u64> {
+/// The run of the trace that holds for `app#check`.
+fn find_held_run(found: &TraceFindings) -> Option<u64> {
     let key = "app#check".parse::<TaskKey>().unwrap();
-    kept.list_task_candidates(&key)
-        .iter()
-        .map(|trace| trace.identity().run.0)
-        .collect()
+    found.matched.get(&key).map(|trace| trace.identity().run.0)
 }
 
 /// The run and attempt the scenarios store as.
@@ -197,10 +204,10 @@ async fn a_turbo_cache_bundle_reads_back_and_a_second_store_fails() {
     assert_eq!(first.stored, 1);
     let found = store
         .read_recent_traces(&recent_runs(&[7, 6]), async {
-            want_missed_check()
+            judge_missed_check()
         })
         .await;
-    assert_eq!(list_kept_runs(&found), [7]);
+    assert_eq!(find_held_run(&found), Some(7));
     let late = store.upload_traces(AT, &name_shard(), &[recorded]).await;
     assert_eq!((late.stored, late.failed), (0, 1));
 }
@@ -227,9 +234,9 @@ async fn a_run_costs_one_request_per_shard_and_one_for_carried_traces(
             .collect(),
     }];
     let found = open_store(mock)
-        .read_recent_traces(&runs, async { want_missed_check() })
+        .read_recent_traces(&runs, async { judge_missed_check() })
         .await;
-    assert_eq!(found.count_kept(), ReportCount::from(requests));
+    assert_eq!(find_held_run(&found), Some(7));
     assert_eq!(lookups.calls(), requests);
 }
 
@@ -243,9 +250,10 @@ async fn runs_that_stored_nothing_are_skipped() {
         shards: vec![name_shard()],
     }];
     let found = open_store(mock)
-        .read_recent_traces(&runs, async { want_missed_check() })
+        .read_recent_traces(&runs, async { judge_missed_check() })
         .await;
-    assert_eq!(found.count_kept(), ReportCount(0));
+    assert_eq!(find_held_run(&found), None);
+    assert_eq!(found.missed.len(), 1);
     assert_eq!(lookups.calls(), 2);
 }
 
@@ -270,9 +278,10 @@ async fn a_bundle_the_cache_cannot_decode_is_skipped() {
     mock.serve_actions_cache_hit("not a bundle");
     let runs = recent_runs(&[7]);
     let found = open_store(mock)
-        .read_recent_traces(&runs, async { want_missed_check() })
+        .read_recent_traces(&runs, async { judge_missed_check() })
         .await;
-    assert_eq!(found.count_kept(), ReportCount(0));
+    assert_eq!(find_held_run(&found), None);
+    assert_eq!(found.missed.len(), 1);
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -286,8 +295,28 @@ async fn a_trace_of_a_task_the_plan_does_not_need_is_never_decoded() {
     mock.serve_actions_cache_hit(&text);
     let runs = recent_runs(&[7]);
     let found = open_store(mock)
-        .read_recent_traces(&runs, async { want_missed_check() })
+        .read_recent_traces(&runs, async { judge_missed_check() })
         .await;
-    assert_eq!(found.count_kept(), ReportCount(2));
-    assert_eq!(list_kept_runs(&found), [7, 7]);
+    assert_eq!(find_held_run(&found), Some(7));
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn reading_logs_how_many_bundles_and_settled_tasks_it_reached() {
+    let mock = MockGithub::open_case();
+    let bundle = TraceBundle {
+        traces: vec![build_trace(7, true)],
+    };
+    mock.serve_actions_cache_hit(&bundle.encode_bundle().unwrap());
+    let runs = recent_runs(&[7]);
+    let seen = CaptureBuffer::default();
+    let logging = LoggingSetup::with_level(LevelFilter::WARN);
+    let found = open_store(mock)
+        .read_recent_traces(&runs, async { judge_missed_check() })
+        .with_subscriber(logging.build_subscriber(seen.clone()))
+        .await;
+    assert_eq!(find_held_run(&found), Some(7));
+    let text = seen.written_text();
+    assert!(text.contains("read and matched 1 of 2 trace bundles (0 MB of"));
+    assert!(text.contains("read and matched 2 of 2 trace bundles (0 MB of"));
+    assert!(text.contains("traces), 1 tasks settled"));
 }

@@ -3,19 +3,11 @@
 
 pub(super) mod missed;
 
-use std::collections::BTreeMap;
-use std::path::Path;
 use std::time::Duration;
 
-use turboshard_plan::{
-    CacheState, ShardPlan, TaskHash, TraceMatches, TraceSkip,
-};
-use turboshard_turbo::{
-    GitHead, LoadedGraph, StoredTrace, TraceCandidates, TraceFinder,
-    TraceFindings,
-};
+use turboshard_plan::{ShardPlan, TraceMatches, TraceSkip};
+use turboshard_turbo::{StoredTrace, TraceFindings};
 
-use self::missed::MissedTasks;
 use crate::commands::stored::{PlanCache, TraceStore};
 use crate::environment::ProcessEnvironment;
 use crate::logging::PHASE_TARGET;
@@ -33,33 +25,17 @@ pub(super) struct TraceOutcome {
 }
 
 impl TraceOutcome {
-    /// Judges the stored traces against the commit checked out at `root`. A
-    /// repository git cannot read matches nothing.
-    pub(super) fn find_matches(
+    /// Takes what the stored traces say, for a plan that reads traces under
+    /// `mode`.
+    pub(super) fn from_findings(
         mode: TraceSkip,
-        root: &Path,
-        graph: &LoadedGraph,
-        cache: &BTreeMap<TaskHash, CacheState>,
-        candidates: &TraceCandidates,
+        findings: TraceFindings,
     ) -> Self {
-        if !mode.is_reading() {
-            return Self::default();
+        if mode.is_reading() {
+            Self { mode, findings }
+        } else {
+            Self::default()
         }
-        let head = GitHead::read_index(root)
-            .inspect_err(|error| {
-                tracing::warn!("traces: couldn't read the checkout: {error}");
-            })
-            .ok();
-        let missed = MissedTasks::list_missed(graph, cache);
-        let findings =
-            head.map_or_else(
-                || missed.find_nothing(),
-                |head| {
-                    TraceFinder::open_finder(&head, &graph.packages)
-                        .find_traces(&graph.graph.tasks, &missed.0, candidates)
-                },
-            );
-        Self { mode, findings }
     }
 
     /// Gives the planner's view of the matches.
@@ -77,7 +53,7 @@ impl TraceOutcome {
         let skipped = plan.traced.iter().filter(|_| self.mode == TraceSkip::On);
         let matched = skipped
             .filter_map(|task| self.findings.matched.get(&task.id))
-            .filter_map(|trace| StoredTrace::store_trace(trace).ok());
+            .cloned();
         matched
             .chain(self.findings.refreshed.iter().cloned())
             .collect()

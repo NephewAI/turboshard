@@ -24,17 +24,9 @@ impl PlanRun<'_> {
             &lookups,
         );
         let (graph, mut github) = Box::pin(looking).await?;
-        let candidates = std::mem::take(&mut github.candidates);
+        let findings = std::mem::take(&mut github.findings);
         let mut facts = github.into_observations(&graph.graph);
-        let traces = PhaseTimer::time_work("matched the traces", || {
-            TraceOutcome::find_matches(
-                self.skip,
-                &self.workspace.root,
-                &graph,
-                &facts.cache,
-                &candidates,
-            )
-        });
+        let traces = TraceOutcome::from_findings(self.skip, findings);
         facts.traces = traces.to_matches();
         Ok(Observed {
             graph,

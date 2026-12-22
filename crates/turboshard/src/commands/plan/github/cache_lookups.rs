@@ -7,12 +7,12 @@ use std::future::Future;
 use tokio::sync::oneshot;
 use turboshard_plan::TaskHash;
 use turboshard_turbo::{
-    CacheLookup, LoadedGraph, RemoteCache, TraceCandidates, TraceWanted,
-    TurboError,
+    CacheLookup, GitHead, LoadedGraph, RemoteCache, TraceFindings,
+    TraceJudging, TurboError,
 };
 
 use super::recent_traces::read_recent_traces;
-use super::{FoundRecentPlan, WorkflowHub};
+use super::{FoundRecentPlan, PlanLookups, WorkflowHub};
 use crate::commands::CheckoutWorkspace;
 use crate::commands::plan::observations::collect_cache_states;
 use crate::commands::plan::phase_timer::PhaseTimer;
@@ -57,10 +57,12 @@ pub(super) fn open_lookup(
 
 /// Asks the remote cache about the graph's hashes as soon as `hashing`
 /// finishes, whatever GitHub is still answering, and tells the trace reader
-/// which traces the plan needs once the answers are in.
+/// how to judge the traces once the answers are in.
 pub(super) async fn ask_cache_once_hashed(
     hashing: impl Future<Output = Result<LoadedGraph, TurboError>>,
-    wanted: oneshot::Sender<TraceWanted>,
+    judging: oneshot::Sender<TraceJudging<GitHead>>,
+    lookups: &PlanLookups<'_>,
+    workspace: &CheckoutWorkspace,
 ) -> Result<(LoadedGraph, BTreeMap<TaskHash, CacheLookup>), TurboError> {
     let graph = hashing.await?;
     let hashes: Vec<TaskHash> = graph.graph.task_hashes().cloned().collect();
@@ -68,7 +70,10 @@ pub(super) async fn ask_cache_once_hashed(
     let answers =
         PhaseTimer::time_future("checked the remote cache", asking).await;
     let states = collect_cache_states(&graph.graph, &answers);
-    wanted.send(MissedTasks::list_wanted(&graph, &states)).ok();
+    let reading = lookups.traces.is_reading().then_some(&*workspace.root);
+    judging
+        .send(MissedTasks::open_judging(&graph, &states, reading))
+        .ok();
     Ok((graph, answers))
 }
 
@@ -100,7 +105,7 @@ pub(super) async fn find_recent_and_ask_cache(
     hub: Option<&WorkflowHub>,
     caches: &OpenCaches,
     traces: Option<TraceStore>,
-    wanted: oneshot::Receiver<TraceWanted>,
+    judging: oneshot::Receiver<TraceJudging<GitHead>>,
 ) -> RecentLookup {
     let all = find_recent(hub, caches.plans.as_ref()).await;
     let recent = all.first().cloned();
@@ -109,7 +114,7 @@ pub(super) async fn find_recent_and_ask_cache(
         .flat_map(|found| found.plan.hashes.values().cloned())
         .collect();
     let reading = read_recent_traces(traces.as_ref(), &all, async {
-        wanted.await.unwrap_or_default()
+        judging.await.unwrap_or_default()
     });
     let asking = async {
         match caches.hashes.as_ref().filter(|_| !hashes.is_empty()) {
@@ -117,11 +122,11 @@ pub(super) async fn find_recent_and_ask_cache(
             None => BTreeMap::new(),
         }
     };
-    let (answers, candidates) = tokio::join!(asking, reading);
+    let (answers, findings) = tokio::join!(asking, reading);
     RecentLookup {
         recent,
         answers,
-        candidates,
+        findings,
     }
 }
 
@@ -131,6 +136,6 @@ pub(super) struct RecentLookup {
     pub(super) recent: Option<FoundRecentPlan>,
     /// What the remote cache answered for the recent plan's hashes.
     pub(super) answers: BTreeMap<TaskHash, CacheLookup>,
-    /// The traces of the newest recent runs, newest first.
-    pub(super) candidates: TraceCandidates,
+    /// What the traces of the newest recent runs say about the missed tasks.
+    pub(super) findings: TraceFindings,
 }

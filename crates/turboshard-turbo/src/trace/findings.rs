@@ -4,7 +4,6 @@ use std::collections::BTreeMap;
 
 use turboshard_plan::{ReportCount, TaskKey};
 
-use super::format::Trace;
 use super::miss::{MissKind, TraceMiss};
 use super::stored::StoredTrace;
 
@@ -28,7 +27,7 @@ pub struct MissPath {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TraceFindings {
     /// The tasks whose trace holds, each with that trace.
-    pub matched: BTreeMap<TaskKey, Trace>,
+    pub matched: BTreeMap<TaskKey, StoredTrace>,
     /// Why each of the other missed tasks has no trace that holds, with the
     /// path or package that differs.
     pub missed: BTreeMap<TaskKey, TraceMiss>,
@@ -134,7 +133,7 @@ impl TraceFindings {
     pub(super) fn with_verdict(
         mut self,
         key: &TaskKey,
-        verdict: Result<Trace, TraceMiss>,
+        verdict: Result<StoredTrace, TraceMiss>,
     ) -> Self {
         match verdict {
             Ok(trace) => self.matched.insert(key.clone(), trace).map(drop),

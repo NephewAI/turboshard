@@ -1,22 +1,34 @@
-//! Which stored traces the plan needs, and the ones it keeps.
+//! Which stored traces the plan needs.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use turboshard_plan::{CachePolicy, ReportCount, TaskHash, TaskKey, TaskList};
+use turboshard_plan::{CachePolicy, TaskHash, TaskKey, TaskList};
 
+use super::format::TraceIdentity;
 use super::key::{TaskBasis, WeakKey};
-use super::stored::{StoredBundle, StoredTrace};
 
-/// What the plan needs of one task's traces.
+/// What the plan needs of one cacheable task's traces.
 #[derive(Debug, Clone)]
 struct Want {
-    /// The weak key a trace must have been recorded under.
-    weak: WeakKey,
+    /// The weak key a trace must have been recorded under, or `None` for a
+    /// task without hash parts, which no trace can stand for.
+    weak: Option<WeakKey>,
     /// Whether the task missed turbo's cache, which needs every candidate; a
     /// task that hit needs only the trace recorded at its hash.
     missed: bool,
     /// The task's hash.
     hash: Option<TaskHash>,
+}
+
+/// What the plan does with one stored trace.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Need {
+    /// The plan has no use for the trace.
+    Nothing,
+    /// The trace is a candidate to carry forward for a task that hit the cache.
+    Recorded,
+    /// The trace is a candidate to judge for a task that missed the cache.
+    Judged,
 }
 
 /// # Wanted Traces
@@ -25,99 +37,60 @@ struct Want {
 /// under its weak key when it missed turbo's cache, and the newest one
 /// recorded at its hash when it did not.
 #[derive(Debug, Clone, Default)]
-pub struct TraceWanted(BTreeMap<TaskKey, Want>);
+pub(super) struct TraceWanted(BTreeMap<TaskKey, Want>);
 
 impl TraceWanted {
-    /// # List Wanted Traces
-    ///
     /// Lists what the plan needs of the traces of `tasks`, of which `missed`
     /// missed turbo's cache.
-    #[must_use]
-    pub fn list_wanted(tasks: &TaskList, missed: &BTreeSet<TaskKey>) -> Self {
+    pub(super) fn list_wanted(
+        tasks: &TaskList,
+        missed: &BTreeSet<TaskKey>,
+    ) -> Self {
         Self(
             tasks
                 .iter()
                 .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
-                .filter_map(|(key, task)| {
-                    let parts = task.parts.as_ref()?;
-                    let basis = TaskBasis {
-                        definition: parts.definition.clone(),
+                .map(|(key, task)| {
+                    let weak = task.parts.as_ref().map(|parts| {
+                        WeakKey::derive_weak_key(&TaskBasis {
+                            definition: parts.definition.clone(),
+                        })
+                    });
+                    let want = Want {
+                        weak,
+                        missed: missed.contains(key),
+                        hash: task.hash.clone(),
                     };
-                    Some((
-                        key.clone(),
-                        Want {
-                            weak: WeakKey::derive_weak_key(&basis),
-                            missed: missed.contains(key),
-                            hash: task.hash.clone(),
-                        },
-                    ))
+                    (key.clone(), want)
                 })
                 .collect(),
         )
     }
 
-    /// Whether `candidates` should take `trace`.
-    fn is_needed(
-        &self,
-        trace: &StoredTrace,
-        candidates: &TraceCandidates,
-    ) -> bool {
-        let identity = trace.identity();
-        self.0.get(&identity.task).is_some_and(|want| {
-            identity.weak_key.as_ref() == Some(&want.weak)
-                && (want.missed
-                    || (identity.task_hash.is_some()
-                        && identity.task_hash == want.hash
-                        && candidates
-                            .list_task_candidates(&identity.task)
-                            .is_empty()))
-        })
-    }
-}
-
-/// # Trace Candidates
-///
-/// The stored traces the plan keeps, grouped by task and each task's newest
-/// first when the traces were offered newest first.
-#[derive(Debug, Clone, Default)]
-pub struct TraceCandidates(BTreeMap<TaskKey, Vec<StoredTrace>>);
-
-impl TraceCandidates {
-    /// # Keep Wanted Traces
-    ///
-    /// Adds the traces of `bundle` that `wanted` names, and drops the rest
-    /// undecoded.
-    #[must_use]
-    pub fn keep_wanted(
-        self,
-        bundle: StoredBundle,
-        wanted: &TraceWanted,
-    ) -> Self {
-        bundle.traces.into_iter().fold(self, |mut kept, trace| {
-            if wanted.is_needed(&trace, &kept) {
-                kept.0
-                    .entry(trace.identity().task.clone())
-                    .or_default()
-                    .push(trace);
-            }
-            kept
-        })
+    /// Tells what the plan does with a trace of `identity`.
+    pub(super) fn classify(&self, identity: &TraceIdentity) -> Need {
+        self.0
+            .get(&identity.task)
+            .filter(|want| {
+                want.weak.is_some() && identity.weak_key == want.weak
+            })
+            .map_or(Need::Nothing, |want| {
+                if want.missed {
+                    Need::Judged
+                } else if identity.task_hash.is_some()
+                    && identity.task_hash == want.hash
+                {
+                    Need::Recorded
+                } else {
+                    Need::Nothing
+                }
+            })
     }
 
-    /// # List Task Candidates
-    ///
-    /// Gives the kept traces of a task, in the order they were offered.
-    #[must_use]
-    pub fn list_task_candidates(&self, key: &TaskKey) -> &[StoredTrace] {
-        self.0.get(key).map_or(&[], Vec::as_slice)
-    }
-
-    /// # Count Kept Traces
-    ///
-    /// Counts the traces kept.
-    #[must_use]
-    pub fn count_kept(&self) -> ReportCount {
-        ReportCount::from(self.0.values().map(Vec::len).sum::<usize>())
+    /// Lists the cacheable tasks, whether each missed turbo's cache, in key
+    /// order.
+    pub(super) fn list_tasks(&self) -> impl Iterator<Item = (&TaskKey, bool)> {
+        self.0.iter().map(|(key, want)| (key, want.missed))
     }
 }
 

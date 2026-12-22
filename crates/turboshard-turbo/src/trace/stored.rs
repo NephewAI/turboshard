@@ -24,7 +24,7 @@ pub struct StoredTrace {
     /// Which task run the trace records.
     identity: TraceIdentity,
     /// The JSON text of the whole trace.
-    text: Box<RawValue>,
+    pub(super) text: Box<RawValue>,
 }
 
 impl StoredTrace {

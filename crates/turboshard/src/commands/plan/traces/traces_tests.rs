@@ -47,8 +47,14 @@ fn build_trace(name: &str, run: u64) -> Trace {
 fn build_outcome(mode: TraceSkip) -> TraceOutcome {
     let findings = TraceFindings {
         matched: [
-            (key("a"), build_trace("a", 1)),
-            (key("b"), build_trace("b", 2)),
+            (
+                key("a"),
+                StoredTrace::store_trace(&build_trace("a", 1)).unwrap(),
+            ),
+            (
+                key("b"),
+                StoredTrace::store_trace(&build_trace("b", 2)).unwrap(),
+            ),
         ]
         .into(),
         missed: [

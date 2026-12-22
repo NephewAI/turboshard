@@ -12,7 +12,9 @@ use crate::trace::format::{
 };
 use crate::trace::manifest::ManifestFingerprint;
 use crate::trace::memory_head::MemoryHead;
+use crate::trace::resolution::PackageResolution;
 use crate::trace::resolution::PackageVersion;
+use std::collections::BTreeSet;
 
 /// The files a generated repository holds, by number.
 type Files = BTreeMap<u8, String>;
@@ -241,19 +243,17 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
             };
             let head = MemoryHead::default();
             let matcher = TraceMatcher::new(&head);
-            let holds = |installed: &BTreeSet<PackageResolution>| {
+            let holds = |installed: BTreeSet<PackageResolution>| {
+                let installed = InstalledSets::from(installed);
                 let context = MatchContext {
-                    installed: Some(installed),
+                    installed: Some(&installed),
                     ..bare_context()
                 };
                 matcher.check_trace(&trace, &context).is_ok()
             };
-            assert!(holds(&BTreeSet::from([loaded.clone()])));
-            assert_eq!(
-                holds(&BTreeSet::from([other.clone()])),
-                other == loaded
-            );
-            assert!(!holds(&BTreeSet::new()));
+            assert!(holds(BTreeSet::from([loaded.clone()])));
+            assert_eq!(holds(BTreeSet::from([other.clone()])), other == loaded);
+            assert!(!holds(BTreeSet::new()));
             assert!(matcher.check_trace(&trace, &bare_context()).is_err());
         },
     );

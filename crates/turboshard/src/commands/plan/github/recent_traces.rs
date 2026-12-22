@@ -3,7 +3,7 @@
 use std::future::Future;
 
 use turboshard_plan::TraceSkip;
-use turboshard_turbo::{TraceCandidates, TraceWanted};
+use turboshard_turbo::{GitHead, TraceFinder, TraceFindings, TraceJudging};
 
 use super::FoundRecentPlan;
 use super::cache_lookups::OpenCaches;
@@ -30,15 +30,15 @@ impl OpenCaches {
 /// How many of the newest recent runs the plan reads trace bundles from.
 const TRACE_RUNS: usize = 3;
 
-/// Reads the traces of the newest recent runs, or none when the plan is not
-/// asked to read traces.
+/// Reads the traces of the newest recent runs and judges them, or judges none
+/// when the plan is not asked to read traces.
 pub(super) async fn read_recent_traces(
     store: Option<&TraceStore>,
     recent: &[FoundRecentPlan],
-    wanted: impl Future<Output = TraceWanted>,
-) -> TraceCandidates {
+    judging: impl Future<Output = TraceJudging<GitHead>>,
+) -> TraceFindings {
     let Some(store) = store else {
-        return TraceCandidates::default();
+        return TraceFinder::open_finder(&judging.await).finish_findings();
     };
     let runs: Vec<RecentShards> = recent
         .iter()
@@ -55,8 +55,8 @@ pub(super) async fn read_recent_traces(
         })
         .collect();
     PhaseTimer::time_future(
-        "read the recent traces",
-        store.read_recent_traces(&runs, wanted),
+        "read and matched the recent traces",
+        store.read_recent_traces(&runs, judging),
     )
     .await
 }

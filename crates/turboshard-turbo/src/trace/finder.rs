@@ -1,109 +1,141 @@
 //! Finds, for the tasks that missed turbo's cache, the recorded traces that
-//! still hold at the current commit.
+//! still hold at the current commit, one bundle at a time.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
-use turboshard_plan::{CachePolicy, TaskKey, TaskList, WorkspaceLayout};
+use turboshard_plan::{ReportCount, TaskKey};
 
-use super::candidates::TaskCandidates;
+use super::checker::CommitChecker;
 use super::findings::TraceFindings;
 use super::head::HeadView;
-use super::ignored::join_child;
-use super::installed::{InstallSource, InstalledByPackage};
-use super::lock::LockClosures;
-use super::manifest::MANIFEST_FILE;
-use super::matching::{MatchContext, TraceMatcher};
-use super::stored::StoredTrace;
-use super::wanted::TraceCandidates;
-
-/// The path of the lockfile the traces are matched against.
-const LOCKFILE: &str = "pnpm-lock.yaml";
+use super::judging::{TraceBytes, TraceJudging};
+use super::stored::{StoredBundle, StoredTrace};
+use super::verdict::Judged;
+use super::wanted::Need;
 
 /// # Trace Finder
 ///
-/// Judges the stored traces of each task against the current commit. The
-/// commit's files come from a head view and its packages from the lockfile, so
-/// nothing needs installing.
+/// Judges the stored traces of each task against the current commit as the
+/// bundles arrive, newest first. A task's first candidate that holds settles
+/// it and its later candidates are skipped undecoded; a missed task keeps
+/// only the miss that is reported, and no bundle is kept once it is
+/// judged. The commit's files come from a head view and its packages from the
+/// lockfile, so nothing needs installing.
 #[derive(Debug)]
 pub struct TraceFinder<'a, Head: HeadView> {
-    /// The commit's files.
-    head: &'a Head,
-    /// The packages of the repository.
-    layout: &'a WorkspaceLayout,
-    /// The lockfile, or `None` when the commit has none that parses.
-    lock: Option<LockClosures>,
+    /// What the traces are judged with.
+    judging: &'a TraceJudging<Head>,
+    /// What the lockfile installs, and the check of one trace.
+    checker: CommitChecker,
+    /// How far each missed task is.
+    judged: BTreeMap<TaskKey, Judged>,
+    /// The trace of each task that hit the cache, recorded at its hash.
+    recorded: BTreeMap<TaskKey, StoredTrace>,
+    /// The text of the traces seen so far.
+    read: TraceBytes,
 }
 
 impl<'a, Head: HeadView> TraceFinder<'a, Head> {
     /// # Open Trace Finder
     ///
-    /// Reads the lockfile from `head`; a commit without one still matches the
-    /// traces of tasks that loaded no package.
-    pub fn open_finder(head: &'a Head, layout: &'a WorkspaceLayout) -> Self {
-        let lock = head
-            .read_text(LOCKFILE)
-            .and_then(|text| LockClosures::parse_lockfile(&text).ok());
-        Self { head, layout, lock }
-    }
-
-    /// # Find Traces
-    ///
-    /// Judges every task of `tasks` against `candidates`, which are ordered
-    /// newest first. A task in `missed` gets the first candidate that holds;
-    /// a task that hit the cache keeps the candidate that was recorded at that
-    /// hash.
+    /// Reads the lockfile from the head of `judging`; a commit without one
+    /// still matches the traces of tasks that loaded no package.
     #[must_use]
-    pub fn find_traces(
-        &self,
-        tasks: &TaskList,
-        missed: &BTreeSet<TaskKey>,
-        candidates: &TraceCandidates,
-    ) -> TraceFindings {
-        let mut installed = InstalledByPackage::default();
-        tasks
-            .iter()
-            .filter(|(_, task)| task.cacheable == CachePolicy::Cached)
-            .fold(TraceFindings::default(), |found, (key, task)| {
-                let own = TaskCandidates(candidates.list_task_candidates(key));
-                if missed.contains(key) {
-                    self.judge_missed(found, key, own.0, &mut installed)
-                } else {
-                    found.with_refreshed(own.pick_recorded_at(task))
-                }
-            })
-    }
-
-    /// Where this finder reads what the lockfile installs.
-    fn install_source(&self) -> InstallSource<'_, Head> {
-        InstallSource {
-            lock: self.lock.as_ref(),
-            head: self.head,
-            layout: self.layout,
+    pub fn open_finder(judging: &'a TraceJudging<Head>) -> Self {
+        Self {
+            judging,
+            checker: CommitChecker::read_lockfile(judging.head.as_ref()),
+            judged: BTreeMap::new(),
+            recorded: BTreeMap::new(),
+            read: TraceBytes::default(),
         }
     }
 
-    /// Judges a task that missed the cache: the first candidate that holds
-    /// matches it, and otherwise the newest candidate's miss says why not.
-    fn judge_missed(
-        &self,
-        found: TraceFindings,
-        key: &TaskKey,
-        own: &[StoredTrace],
-        installed: &mut InstalledByPackage,
-    ) -> TraceFindings {
-        let own_manifest = self
-            .layout
-            .dirs
-            .get(&key.package)
-            .map_or_else(String::new, |dir| join_child(dir, MANIFEST_FILE));
-        let installed =
-            installed.find_for(&self.install_source(), &key.package, own);
-        let context = MatchContext {
-            own_manifest: &own_manifest,
-            installed: installed.0.as_deref(),
-        };
-        let matcher = TraceMatcher::new(self.head);
-        found.with_verdict(key, matcher.pick_holding(own, &context))
+    /// # Find Traces In Bundle
+    ///
+    /// Judges the traces of `bundle`, which was stored after every bundle given
+    /// before it, and drops it. A task in `missed` gets the first candidate
+    /// that holds; a task that hit the cache keeps the candidate that was
+    /// recorded at that hash.
+    #[must_use]
+    pub fn find_in_bundle(mut self, bundle: StoredBundle) -> Self {
+        let judging = self.judging;
+        self.read = bundle.traces.iter().fold(self.read, |read, trace| {
+            let length = u64::try_from(trace.text.get().len());
+            TraceBytes(read.0.saturating_add(length.unwrap_or(u64::MAX)))
+        });
+        match judging.head.as_ref() {
+            Some(head) => bundle
+                .traces
+                .into_iter()
+                .fold(self, |found, trace| found.settle_trace(head, trace)),
+            None => self,
+        }
+    }
+
+    /// # Count Read Bytes
+    ///
+    /// Sizes the JSON text of the traces in the bundles given so far.
+    #[must_use]
+    pub const fn count_read_bytes(&self) -> TraceBytes {
+        self.read
+    }
+
+    /// # Count Settled Tasks
+    ///
+    /// Counts the tasks that need no more candidates.
+    #[must_use]
+    pub fn count_settled(&self) -> ReportCount {
+        let holding = self.judged.values().filter(|judged| judged.is_settled());
+        ReportCount::from(holding.count().saturating_add(self.recorded.len()))
+    }
+
+    /// # Finish Findings
+    ///
+    /// Gives what the bundles say about the cacheable tasks: the trace of each
+    /// that holds, why the other missed tasks have none, and the traces of
+    /// the tasks that hit the cache.
+    #[must_use]
+    pub fn finish_findings(self) -> TraceFindings {
+        let Self {
+            judging,
+            mut judged,
+            mut recorded,
+            ..
+        } = self;
+        judging.wanted.list_tasks().fold(
+            TraceFindings::default(),
+            |found, (key, missed)| {
+                if missed {
+                    let verdict =
+                        judged.remove(key).unwrap_or_else(Judged::start);
+                    found.with_verdict(key, verdict.into_verdict())
+                } else {
+                    found.with_refreshed(recorded.remove(key))
+                }
+            },
+        )
+    }
+
+    /// Files a trace under the task it is about, when the plan needs it.
+    fn settle_trace(mut self, head: &Head, trace: StoredTrace) -> Self {
+        let task = trace.identity().task.clone();
+        match self.judging.wanted.classify(trace.identity()) {
+            Need::Nothing => {}
+            Need::Recorded => {
+                self.recorded.entry(task).or_insert(trace);
+            }
+            Need::Judged => {
+                let judged =
+                    self.judged.remove(&task).unwrap_or_else(Judged::start);
+                let layout = &self.judging.layout;
+                let judged = judged.judge_candidate(trace, |decoded| {
+                    self.checker.check_decoded(head, layout, &task, decoded)
+                });
+                self.judged.insert(task, judged);
+            }
+        }
+        self
     }
 }
 

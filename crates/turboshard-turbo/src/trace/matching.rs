@@ -1,13 +1,11 @@
 //! Decides whether a recorded trace still holds at the current commit.
 
-use std::collections::BTreeSet;
-
 use super::format::Trace;
 use super::head::HeadView;
+use super::installed::InstalledSets;
 use super::listing_match::ListingMatch;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
-use super::resolution::PackageResolution;
 use super::tool_state::is_in_tool_state;
 
 /// The path prefixes of the system and the toolchain. A read of one, of a path
@@ -56,7 +54,7 @@ pub struct MatchContext<'a> {
     /// What the lockfile installs for the task's package and the packages of
     /// the repository it depends on, or `None` when it could not be worked
     /// out.
-    pub installed: Option<&'a BTreeSet<PackageResolution>>,
+    pub installed: Option<&'a InstalledSets>,
 }
 
 /// # Trace Matcher
@@ -126,7 +124,7 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
         trace.resolutions.iter().try_for_each(|loaded| {
             context
                 .installed
-                .is_some_and(|installed| installed.contains(loaded))
+                .is_some_and(|installed| installed.holds_resolution(loaded))
                 .then_some(())
                 .ok_or_else(|| {
                     TraceMiss::about(
