@@ -638,6 +638,7 @@ fn every_interpreter_that_a_script_starts_is_an_input(#[case] script: &str) {
 #[case::that_traces_nothing("TURBOSHARD_TRACE_DIR= cat src/a.txt")]
 #[case::by_the_working_directorys_link("cat /proc/self/cwd/src/a.txt")]
 #[case::below_a_descriptor("exec 5< src; cat /dev/fd/5/a.txt")]
+#[case::below_another_process("(cd src; cat /proc/$$/cwd/src/a.txt)")]
 fn a_read_that_a_wrapper_cannot_log_is_seen(#[case] script: &str) {
     let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
     let run = repository.run_script(script);

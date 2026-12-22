@@ -572,10 +572,12 @@ static int follow_own_link(pid_t pid, char* full, size_t size) {
     name = full + 11;
   else if (strncmp(full, "/proc/thread-self/", 18) == 0)
     name = full + 18;
-  else if (strncmp(full, "/proc/", 6) == 0 && strtol(full + 6, NULL, 10) > 0) {
-    char* rest;
-    pid = (pid_t)strtol(full + 6, &rest, 10);
-    name = *rest == '/' ? rest + 1 : NULL;
+  else if (strncmp(full, "/proc/", 6) == 0) {
+    const char* at = full + 6;
+    unsigned other = 0; /* no strtol, which would need a newer glibc */
+    for (; *at >= '0' && *at <= '9'; at++) other = other * 10 + (*at - '0');
+    name = other > 0 && *at == '/' ? at + 1 : NULL;
+    pid = name ? (pid_t)other : pid;
   }
   size_t length = name ? measure_link(name) : 0;
   if (length == 0)
