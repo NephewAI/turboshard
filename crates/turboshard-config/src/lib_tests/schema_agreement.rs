@@ -17,7 +17,7 @@ static VALIDATOR: LazyLock<Option<jsonschema::Validator>> =
 
 /// Changes to the valid base config, each given as a JSON pointer and the JSON
 /// text to put there.
-const EDITS: [(&str, &str); 23] = [
+const EDITS: [(&str, &str); 25] = [
     (
         "/batch",
         r#"{"l":{"run":"x {dirs}","format":"checkstyle","fail-on":"warning"}}"#,
@@ -60,6 +60,8 @@ const EDITS: [(&str, &str); 23] = [
         "/capabilities/s/steps/0",
         r#"{ "uses": "$/y", "with": { "a": ["b"] } }"#,
     ),
+    ("/miss-limit", r#"{ "most": 50, "except": ["lint"] }"#),
+    ("/miss-limit", r#"{ "except": ["lint"] }"#),
     ("/tasks", "[]"),
     ("/pools", "{}"),
     ("/profiles/p", "[]"),

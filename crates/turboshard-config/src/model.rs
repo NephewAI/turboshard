@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use serde_with::{DurationSeconds, serde_as};
 use turboshard_plan::{
     BatchRules, CapName, EnvTemplates, Event, FailureRates, FailureThreshold,
-    MaxRunners, OverlayName, PoolName, ProfileName, SparseCheckout,
+    MaxRunners, MissLimit, OverlayName, PoolName, ProfileName, SparseCheckout,
     TracesConfig, UnitRules, WeightRules,
 };
 
@@ -49,6 +49,10 @@ pub struct RawConfig {
     /// leaves the cap unset.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub max: Option<MaxRunners>,
+    /// The most missed tasks that a run may plan before the plan fails; `None`
+    /// sets no limit.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub miss_limit: Option<MissLimit>,
     /// The time, in whole seconds, that each shard should finish within. With
     /// it, pools whose `cost` is 0 take work up to it before any paid pool
     /// does; `None` leaves the shards evenly packed.

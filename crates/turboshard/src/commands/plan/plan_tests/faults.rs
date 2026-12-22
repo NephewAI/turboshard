@@ -4,6 +4,8 @@ use rstest::rstest;
 
 use super::helpers::plan_workspaces::{Arrange, PlanCase, PlanSetup, SINGLE};
 
+const OVER_ONE: &str = "2 tasks missed the cache, over the miss limit of 1";
+
 const BROKEN_SETUP: &str = concat!(
     "capabilities:\n  s:\n    steps:\n",
     "      - run: echo ${{ secrets.T }}\n"
@@ -164,4 +166,38 @@ fn a_failed_store_fails_the_plan_because_the_shards_read_it(
     assert_eq!(failed.is_some(), failure.is_some(), "{failed:?}");
     let said = |text: &str| failed.as_deref().is_some_and(|f| f.contains(text));
     assert!(failure.is_none_or(said), "{failed:?}");
+}
+
+#[rstest]
+#[case::over_the_configs_limit("miss-limit: { most: 1 }\n", "", Some(OVER_ONE))]
+#[case::at_the_limit("miss-limit: { most: 2 }\n", "", None)]
+#[case::an_excepted_task_never_counts(
+    "miss-limit: { most: 1, except: [test] }\n",
+    "",
+    None
+)]
+#[case::the_input_lifts_it("miss-limit: { most: 1 }\n", "off", None)]
+#[case::the_input_lowers_it("miss-limit: { most: 9 }\n", "1", Some(OVER_ONE))]
+#[case::the_input_sets_one("", "1", Some(OVER_ONE))]
+fn a_plan_over_the_miss_limit_fails(
+    #[case] config: &str,
+    #[case] input: &str,
+    #[case] refused: Option<&str>,
+) {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config(config);
+    let setup = PlanSetup::for_run(1).with_input("miss-limit", input);
+    let failure = case.attempt_plan(&setup).err();
+    assert_eq!(
+        failure.map(|failure| failure.report.to_string()).as_deref(),
+        refused
+    );
+}
+
+#[test]
+fn the_summary_of_a_plan_over_the_miss_limit_lists_its_tasks() {
+    let case = PlanCase::open(&SINGLE);
+    case.write_config("miss-limit: { most: 1, hint: fill the cache first }\n");
+    let failure = case.attempt_plan(&PlanSetup::for_run(1)).unwrap_err();
+    insta::assert_snapshot!(failure.summary);
 }

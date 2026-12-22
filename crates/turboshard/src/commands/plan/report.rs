@@ -2,6 +2,7 @@
 //! and warnings.
 
 mod action_outputs;
+mod miss_summary;
 mod step_summary;
 
 use std::io::Write;
@@ -12,6 +13,8 @@ use itertools::Itertools as _;
 use std::collections::BTreeMap;
 use turboshard_plan::{PlanLocation, RunId, ShardPlan};
 use turboshard_setups::protocol::EntryName;
+
+pub(super) use self::miss_summary::MissSummary;
 
 use turboshard_setups::protocol::RunnerProtocol;
 

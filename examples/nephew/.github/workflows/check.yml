@@ -72,6 +72,7 @@ jobs:
           command: plan
           profile: ${{ vars.RUNS_ON == 'on' && 'runs-on' || 'default' }}
           max: ${{ inputs.max }}
+          miss-limit: ${{ (github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci-runs-misses')) && 'off' || '' }}
           force: ${{ inputs.force }}
           explain: ${{ inputs.explain }}
           defer-to: ${{ steps.ahead.outputs.usable == 'true' && steps.ahead.outputs.id || '' }}
