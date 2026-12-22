@@ -68,3 +68,41 @@ fn a_directory_that_is_no_repository_is_an_error() {
     let dir = tempfile::tempdir().unwrap();
     assert!(GitHead::read_index(dir.path()).is_err());
 }
+
+/// Removes the object of the blob `path` holds in the repository at `dir`.
+fn remove_object(dir: &Path, head: &GitHead, path: &str) {
+    let id = head.find_blob(path).unwrap().to_string();
+    let (folder, file) = id.split_at(2);
+    std::fs::remove_file(dir.join(".git/objects").join(folder).join(file))
+        .unwrap();
+}
+
+#[test]
+fn each_file_is_read_once_and_one_git_does_not_hold_has_no_text() {
+    let dir = track_files(&[("a.txt", "one\n"), ("b.txt", "two\n")]);
+    let head = GitHead::read_index(dir.path()).unwrap();
+    assert_eq!(head.read_text("a.txt"), Some("one\n".to_owned()));
+    remove_object(dir.path(), &head, "a.txt");
+    remove_object(dir.path(), &head, "b.txt");
+    assert_eq!(head.read_text("a.txt"), Some("one\n".to_owned()));
+    assert_eq!(head.clone().read_text("a.txt"), Some("one\n".to_owned()));
+    assert_eq!(head.read_text("b.txt"), None);
+}
+
+#[test]
+fn a_file_that_is_not_text_has_no_text_and_later_reads_still_answer() {
+    let dir = track_files(&[("a.txt", "x")]);
+    std::fs::write(dir.path().join("b.bin"), [0xff, 0xfe]).unwrap();
+    run_git(dir.path(), &["add", "-A"]);
+    let head = GitHead::read_index(dir.path()).unwrap();
+    assert_eq!(head.read_text("b.bin"), None);
+    assert_eq!(head.read_text("a.txt"), Some("x".to_owned()));
+}
+
+#[test]
+fn a_repository_that_vanishes_after_the_index_is_read_has_no_text() {
+    let dir = track_files(&[("a.txt", "x")]);
+    let head = GitHead::read_index(dir.path()).unwrap();
+    drop(dir);
+    assert_eq!(head.read_text("a.txt"), None);
+}

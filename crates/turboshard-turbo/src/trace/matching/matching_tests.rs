@@ -3,13 +3,16 @@
 use std::collections::BTreeMap;
 
 use bolero::check;
+use rstest::rstest;
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 
 use super::*;
+use crate::trace::blob::BlobId;
 use crate::trace::format::{
     DirectoryListing, FileRead, ManifestRead, PathIndex, Trace, TraceIdentity,
     TraceVersion,
 };
+use crate::trace::head::HeadView;
 use crate::trace::manifest::ManifestFingerprint;
 use crate::trace::memory_head::MemoryHead;
 use crate::trace::resolution::PackageResolution;
@@ -555,4 +558,57 @@ fn a_read_of_tool_state_under_any_home_passes(
     let head = MemoryHead::default();
     let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
     assert_eq!(result.is_ok(), passes);
+}
+
+/// A head that counts the files read, over `MemoryHead`.
+#[derive(Default)]
+struct CountingHead {
+    inner: MemoryHead,
+    reads: std::cell::Cell<usize>,
+}
+
+impl HeadView for CountingHead {
+    fn find_blob(&self, path: &str) -> Option<BlobId> {
+        self.inner.find_blob(path)
+    }
+
+    fn list_names(&self, directory: &str) -> Option<BTreeSet<String>> {
+        self.inner.list_names(directory)
+    }
+
+    fn read_text(&self, path: &str) -> Option<String> {
+        self.reads.set(self.reads.get().saturating_add(1));
+        self.inner.read_text(path)
+    }
+}
+
+#[rstest]
+#[case::a_source_file_is_not_read("src/a.ts", true, 0)]
+#[case::a_manifest_without_a_fingerprint_is_not_read(
+    "lib/package.json",
+    false,
+    0
+)]
+#[case::the_own_manifest_is_not_read("app/package.json", true, 0)]
+#[case::another_manifest_is_read("lib/package.json", true, 1)]
+#[case::the_workspace_file_is_read("pnpm-workspace.yaml", true, 1)]
+fn only_a_file_whose_change_can_be_judged_is_read(
+    #[case] path: &str,
+    #[case] fingerprinted: bool,
+    #[case] reads: usize,
+) {
+    let head = CountingHead {
+        inner: MemoryHead::default().with_file(path, "{}"),
+        ..CountingHead::default()
+    };
+    let mut trace = build_trace();
+    let at = intern(&mut trace, path);
+    trace.reads.push(FileRead(at, BlobId::hash_bytes(b"old")));
+    if fingerprinted {
+        let print = ManifestFingerprint::from_rest("x".to_owned());
+        trace.manifests.push(ManifestRead(at, print));
+    }
+    let matched = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    assert!(matched.is_err());
+    assert_eq!(head.reads.get(), reads);
 }

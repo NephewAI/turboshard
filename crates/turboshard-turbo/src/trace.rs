@@ -4,6 +4,7 @@
 mod access;
 mod accessors;
 mod blob;
+mod blob_reader;
 mod builder;
 mod bundle;
 mod checker;

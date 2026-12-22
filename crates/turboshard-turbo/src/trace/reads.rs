@@ -49,14 +49,14 @@ impl<Head: HeadView> ReadCheck<'_, Head> {
     ) -> bool {
         let is_manifest = path.rsplit('/').next() == Some(MANIFEST_FILE)
             && path != context.own_manifest;
-        let recorded = trace.find_manifest(path);
-        let current = self
-            .head
-            .read_text(path)
-            .and_then(|text| ManifestFingerprint::read_file(path, &text));
-        (is_manifest || path == WORKSPACE_FILE)
-            && recorded
-                .zip(current.as_ref())
-                .is_some_and(|(was, now)| was.is_unaffected_by(now))
+        trace
+            .find_manifest(path)
+            .filter(|_| is_manifest || path == WORKSPACE_FILE)
+            .is_some_and(|was| {
+                let current = self.head.read_text(path).and_then(|text| {
+                    ManifestFingerprint::read_file(path, &text)
+                });
+                current.is_some_and(|now| was.is_unaffected_by(&now))
+            })
     }
 }

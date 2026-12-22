@@ -2,10 +2,12 @@
 //! matched against.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use super::blob::BlobId;
+use super::blob_reader::BlobReader;
 use super::paths::RepoPath;
 
 /// The mode git gives a submodule entry, which holds no blob.
@@ -61,8 +63,8 @@ impl IndexEntry {
 /// the objects git holds for them.
 #[derive(Debug, Clone)]
 pub struct GitHead {
-    /// The repository root.
-    root: PathBuf,
+    /// Reads the text of files, shared by every copy of the view.
+    texts: Arc<Mutex<BlobReader>>,
     /// The blob id of each tracked path.
     blobs: BTreeMap<RepoPath, BlobId>,
     /// The names inside each directory that holds a tracked path.
@@ -89,7 +91,7 @@ impl GitHead {
             .map(|entry| (entry.path, entry.blob))
             .collect();
         Ok(Self {
-            root: root.to_path_buf(),
+            texts: Arc::new(Mutex::new(BlobReader::new(root.to_path_buf()))),
             directories: Self::index_directories(blobs.keys()),
             blobs,
         })
@@ -127,18 +129,12 @@ impl HeadView for GitHead {
     }
 
     fn read_text(&self, path: &str) -> Option<String> {
-        let blob = self.blobs.get(&RepoPath(path.to_owned()))?;
-        let output = Command::new("git")
-            .arg("-C")
-            .arg(&self.root)
-            .args(["cat-file", "blob", &blob.to_string()])
-            .output()
-            .ok()?;
-        output
-            .status
-            .success()
-            .then(|| String::from_utf8(output.stdout).ok())
-            .flatten()
+        let path = RepoPath(path.to_owned());
+        let blob = self.blobs.get(&path)?;
+        let texts = self.texts.lock();
+        texts
+            .unwrap_or_else(PoisonError::into_inner)
+            .read_blob(&path, blob)
     }
 }
 
