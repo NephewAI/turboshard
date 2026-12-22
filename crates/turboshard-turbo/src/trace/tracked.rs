@@ -17,13 +17,13 @@ pub(super) struct TrackedPaths<'a> {
 
 impl TrackedPaths<'_> {
     /// Returns the log without the listings of directories that the task made
-    /// and that hold nothing git tracks, and without the untracked files it
-    /// made, which no checkout has.
+    /// and that hold nothing git tracks, without the untracked files it made,
+    /// which no checkout has, and without what it made outside the repository.
     pub(super) fn drop_created(&self, log: &AccessLog) -> AccessLog {
         let made: BTreeSet<String> = log
             .files
             .keys()
-            .filter(|path| self.is_created(log, path))
+            .filter(|path| self.is_created(log, &path.0))
             .map(|path| path.0.clone())
             .collect();
         let tracked = self.find_tracked(&made);
@@ -39,24 +39,25 @@ impl TrackedPaths<'_> {
             .listings
             .iter()
             .filter(|(path, _)| {
-                !self.is_created(log, path) || self.has_tracked_entries(path)
+                !self.is_created(log, &path.0) || self.has_tracked_entries(path)
             })
             .map(|(path, names)| (path.clone(), names.clone()))
             .collect();
         AccessLog {
             files,
             listings,
+            outside: log.outside.keep_reads(|path| !self.is_created(log, path)),
             ..log.clone()
         }
     }
 
-    /// Whether the path was missing at first sight or came into being
-    /// after the task started.
-    fn is_created(&self, log: &AccessLog, path: &RepoPath) -> bool {
+    /// Whether the path, relative to the root or absolute, was missing at
+    /// first sight or came into being after the task started.
+    fn is_created(&self, log: &AccessLog, path: &str) -> bool {
         let born = std::fs::symlink_metadata(self.root.join(path))
             .and_then(|meta| meta.created())
             .ok();
-        log.absent.contains(&path.0)
+        log.absent.contains(path)
             || born
                 .zip(log.started)
                 .is_some_and(|(born, start)| born >= start)

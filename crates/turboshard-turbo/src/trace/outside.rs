@@ -44,6 +44,19 @@ impl OutsideAccess {
         }
     }
 
+    /// Returns the accesses with only the reads of the paths `keeps` accepts.
+    pub(super) fn keep_reads(&self, keeps: impl Fn(&str) -> bool) -> Self {
+        Self {
+            read: self
+                .read
+                .iter()
+                .filter(|path| keeps(path))
+                .cloned()
+                .collect(),
+            written: self.written.clone(),
+        }
+    }
+
     /// Lists what the task read there and did not write itself.
     pub(super) fn list_inputs(&self) -> impl Iterator<Item = &str> {
         self.read.difference(&self.written).map(String::as_str)

@@ -269,6 +269,10 @@ fn read_outside(directory: &std::path::Path) -> Vec<Hazard> {
 #[case::checks_a_directory("test -d @/.config", None)]
 #[case::misses_a_file("test ! -e @/.gitconfig", None)]
 #[case::reads_a_file_it_wrote("echo x > @/.log; cat @/.log", None)]
+#[case::lists_a_repository_it_made(
+    "git init -q @/made; cd @/made; touch a; git add a; git ls-files",
+    None
+)]
 #[case::reads_a_tools_own_state("cat @/.cache/node-compile-cache/a1", None)]
 fn only_a_read_outside_the_repository_holds_the_trace_back(
     #[case] script: &str,
