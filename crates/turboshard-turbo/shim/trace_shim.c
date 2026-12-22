@@ -46,6 +46,7 @@ static size_t used;
 static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static __thread int busy;
 static char out_dir[PATH_MAX];
+static char start_dir[PATH_MAX];
 static int active;
 static pid_t owner_pid;
 static int out_fd = -1;
@@ -175,6 +176,23 @@ static void emit(char kind, const char* full) {
   pthread_mutex_unlock(&lock);
 }
 
+// Logs the directory below which a program that opens the index of a git
+// repository lists tracked files: where the program started, or the whole
+// repository when `from` is not inside it.
+static void log_index(const char* full, const char* from) {
+  static const char index[] = "/.git/index";
+  size_t length = strlen(full), tail = sizeof index - 1;
+  if (length <= tail || strcmp(full + length - tail, index) != 0)
+    return;
+  char top[PATH_MAX * 2];
+  size_t kept = length - tail;
+  memcpy(top, full, kept);
+  top[kept] = 0;
+  int inside = strncmp(from, top, kept) == 0 &&
+               (from[kept] == '/' || from[kept] == 0);
+  emit('i', inside ? from : top);
+}
+
 static void log_path(char kind, int dirfd, const char* path) {
   if (!active || !path || busy)
     return;
@@ -203,6 +221,8 @@ static void log_path(char kind, int dirfd, const char* path) {
     snprintf(full, sizeof full, "%s", path);
   }
   emit(kind, full);
+  if (kind == 'o')
+    log_index(full, start_dir);
   busy = 0;
 }
 
@@ -891,8 +911,11 @@ static void serve_one(int fd, struct seccomp_notif* req,
     return;
   char full[PATH_MAX * 2];
   char kind = decode_call(req, full, sizeof full);
-  if (full[0])
+  if (full[0]) {
     emit(kind, full);
+    if (kind == 'o')
+      log_index(full, "");
+  }
   else if (kind)
     emit('U', "/");
   flush_all();
@@ -1101,6 +1124,8 @@ __attribute__((constructor)) static void init(void) {
   snprintf(out_dir, sizeof out_dir, "%s", dir);
   active = 1;
   owner_pid = getpid();
+  if (!getcwd(start_dir, sizeof start_dir))
+    start_dir[0] = 0;
   atexit(flush_all);
   announce();
   watch_raw_calls();

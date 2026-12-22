@@ -97,6 +97,17 @@ impl GitHead {
         })
     }
 
+    /// Lists the directories that hold a tracked path, from `directory` down,
+    /// each with its names.
+    pub(super) fn list_directories_below(
+        &self,
+        directory: &RepoPath,
+    ) -> impl Iterator<Item = (&RepoPath, &BTreeSet<String>)> {
+        self.directories
+            .iter()
+            .filter(|(path, _)| path.is_within(directory))
+    }
+
     /// Builds the names inside each directory from the tracked paths.
     fn index_directories<'a>(
         paths: impl Iterator<Item = &'a RepoPath>,

@@ -17,6 +17,8 @@ pub(crate) enum AccessKind {
     Write,
     /// A listing of a directory.
     List,
+    /// A listing of the tracked files below a directory, through git's index.
+    ListTracked,
     /// The start of a program.
     Execute,
 }

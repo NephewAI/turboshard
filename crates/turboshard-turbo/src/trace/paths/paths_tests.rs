@@ -175,6 +175,7 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
 #[case::a_state_lookalike("/home/me/.local/share/vitest-x/x", false)]
 #[case::above_a_state_directory("/home/me/.cache/node", false)]
 #[case::above_the_hosted_tool_cache("/opt", false)]
+#[case::git_settings("/home/me/.gitconfig", true)]
 #[case::npm_settings("/home/me/.npmrc", true)]
 #[case::pnpm_state("/home/me/.local/state/pnpm/pnpm-state.json", true)]
 #[case::elsewhere_in_home("/home/me/.netrc", false)]
@@ -183,6 +184,23 @@ fn only_the_systems_and_the_tools_own_paths_are_dropped(
     #[case] dropped: bool,
 ) {
     let found = PathClassifier::new(ROOT).classify_path(path);
+    assert_eq!(found == PathClass::Dropped, dropped, "{found:?}");
+}
+
+#[rstest::rstest]
+#[case::the_directory(".git", true)]
+#[case::the_checked_out_commit(".git/HEAD", true)]
+#[case::the_index(".git/index", true)]
+#[case::the_ignore_rules(".git/info/exclude", true)]
+#[case::an_object(".git/objects/ab/cdef", false)]
+#[case::a_branch(".git/refs/heads/main", false)]
+#[case::a_lookalike(".github/index", false)]
+fn gits_bookkeeping_is_dropped_and_its_history_is_not(
+    #[case] below_root: &str,
+    #[case] dropped: bool,
+) {
+    let found = PathClassifier::new(ROOT)
+        .classify_path(&format!("{ROOT}/{below_root}"));
     assert_eq!(found == PathClass::Dropped, dropped, "{found:?}");
 }
 

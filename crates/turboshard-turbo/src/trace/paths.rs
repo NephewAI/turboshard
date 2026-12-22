@@ -1,6 +1,8 @@
 //! Normalises the paths a task touches and sorts each into the repository, a
 //! `node_modules` resolution, or outside the repository.
 
+use super::ignored::GIT_DIRECTORY;
+pub(crate) use super::repo_path::RepoPath;
 use super::repo_root::RepoRoot;
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
 use super::system_paths::SystemPaths;
@@ -10,23 +12,18 @@ const CURRENT_DIRECTORY: &str = ".";
 /// The path component that steps up.
 const PARENT_DIRECTORY: &str = "..";
 
-/// A path inside the repository, relative to its root and `/`-separated.
-#[derive(
-    Debug,
-    Clone,
-    PartialEq,
-    Eq,
-    PartialOrd,
-    Ord,
-    bolero_generator::TypeGenerator,
-)]
-pub(crate) struct RepoPath(pub(crate) String);
-
-impl AsRef<std::path::Path> for RepoPath {
-    fn as_ref(&self) -> &std::path::Path {
-        std::path::Path::new(&self.0)
-    }
-}
+/// The entries of git's own directory that say how to read the repository and
+/// not what a commit holds.
+const GIT_BOOKKEEPING: [&str; 8] = [
+    "HEAD",
+    "commondir",
+    "config",
+    "config.worktree",
+    "gitdir",
+    "index",
+    "info",
+    "shallow",
+];
 
 /// Where a touched path lies.
 #[derive(Debug, Clone, PartialEq, Eq, bolero_generator::TypeGenerator)]
@@ -37,7 +34,8 @@ pub(crate) enum PathClass {
     /// A file of an installed package, which stands for the package.
     Resolution(PackageResolution),
     /// A path no input depends on: any other path inside a `node_modules`
-    /// directory, a directory above the repository, or the system's.
+    /// directory, git's bookkeeping, a directory above the repository, or the
+    /// system's.
     Dropped,
     /// A path outside the repository that is neither the system's nor a tool's
     /// own, as a normalised absolute path.
@@ -108,6 +106,13 @@ fn normalise_components(text: &str) -> Vec<&str> {
 
 /// Sorts the path whose components below the repository root are `parts`.
 fn classify_inside(parts: &[&str]) -> PathClass {
+    let is_bookkeeping = parts.first() == Some(&GIT_DIRECTORY)
+        && parts
+            .get(1)
+            .is_none_or(|entry| GIT_BOOKKEEPING.contains(entry));
+    if is_bookkeeping {
+        return PathClass::Dropped;
+    }
     parts
         .iter()
         .position(|part| *part == MODULES_DIRECTORY)

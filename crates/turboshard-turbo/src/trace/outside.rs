@@ -18,6 +18,7 @@ impl OutsideAccess {
     pub(super) fn wants_touch(&self, path: &str, kind: AccessKind) -> bool {
         match kind {
             AccessKind::Write => !self.written.contains(path),
+            AccessKind::ListTracked => false,
             AccessKind::Observe | AccessKind::List | AccessKind::Execute => {
                 !self.read.contains(path)
             }

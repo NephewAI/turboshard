@@ -18,13 +18,17 @@ pub(super) fn has_path_below(touched: &[&str], entry: &str) -> bool {
 }
 
 impl AccessLog {
-    /// Lists the listed directories that the task read through, taking an
-    /// entry for a subdirectory when it is one under `root`.
+    /// Lists the listed directories that the task read through or whose tracked
+    /// files it listed, taking an entry for a subdirectory when it is one under
+    /// `root`.
     pub(crate) fn find_whole_listings(&self, root: &Path) -> BTreeSet<String> {
         self.listings
             .keys()
             .filter(|path| {
-                self.is_listing_whole(path, |entry| root.join(entry).is_dir())
+                self.is_indexed(path)
+                    || self.is_listing_whole(path, |entry| {
+                        root.join(entry).is_dir()
+                    })
             })
             .map(|path| path.0.clone())
             .collect()

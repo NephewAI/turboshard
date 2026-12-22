@@ -11,7 +11,6 @@ use super::format::{Trace, TraceIdentity};
 use super::hazard::{Hazard, RecordedTrace};
 use super::listings::ListingCheck;
 use super::manifest::ManifestFingerprint;
-use super::miss::cut_path;
 use super::paths::RepoPath;
 use super::probe::FileStamp;
 use super::tracked::TrackedPaths;
@@ -46,10 +45,8 @@ impl TraceFinisher {
             .into_iter()
             .chain(listings.find_changed(log))
             .collect::<BTreeSet<String>>();
-        let outside: BTreeSet<String> =
-            log.outside.list_inputs().map(cut_path).collect();
+        let log = &log.with_tracked_listings(&self.root);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
-        let incomplete = (log.unseen > 0).then_some(Hazard::Incomplete);
         let (trace, unreadable) = self.build_trace(log, identity);
         let inputs: BTreeSet<String> = changed
             .into_iter()
@@ -58,9 +55,8 @@ impl TraceFinisher {
             .collect();
         let hazards = failed
             .into_iter()
-            .chain(incomplete)
+            .chain(log.list_hazards())
             .chain(written.into_iter().map(Hazard::WroteTracked))
-            .chain(outside.into_iter().map(Hazard::ReadOutside))
             .chain(inputs.into_iter().map(Hazard::InputChanged))
             .collect();
         RecordedTrace { trace, hazards }

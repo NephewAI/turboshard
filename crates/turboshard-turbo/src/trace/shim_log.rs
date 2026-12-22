@@ -17,6 +17,9 @@ pub(super) enum ShimKind {
     Write,
     /// A directory was listed.
     List,
+    /// Git's index was opened by a program that lists the tracked files below
+    /// a directory.
+    ListTracked,
     /// A program is about to start.
     Exec,
     /// The start of a program failed.
@@ -35,7 +38,7 @@ pub(super) enum ShimKind {
 /// Each letter a log line may open with, and the kind it means; the shim
 /// writes a letter for each kind of observation, and all of them mean the
 /// same here.
-const LETTERS: [(char, ShimKind); 13] = [
+const LETTERS: [(char, ShimKind); 14] = [
     ('o', ShimKind::Observe),
     ('s', ShimKind::Observe),
     ('a', ShimKind::Observe),
@@ -43,6 +46,7 @@ const LETTERS: [(char, ShimKind); 13] = [
     ('r', ShimKind::Observe),
     ('w', ShimKind::Write),
     ('d', ShimKind::List),
+    ('i', ShimKind::ListTracked),
     ('x', ShimKind::Exec),
     ('F', ShimKind::ExecFailed),
     ('S', ShimKind::StaticStart),
@@ -52,19 +56,12 @@ const LETTERS: [(char, ShimKind); 13] = [
 ];
 
 impl ShimKind {
-    /// The letter that opens a line of this kind.
-    const fn to_letter(self) -> char {
-        match self {
-            Self::Observe => 'o',
-            Self::Write => 'w',
-            Self::List => 'd',
-            Self::Exec => 'x',
-            Self::ExecFailed => 'F',
-            Self::StaticStart => 'S',
-            Self::StaticFailed => 'T',
-            Self::Announce => 'p',
-            Self::Unseen => 'U',
-        }
+    /// The first letter that opens a line of this kind.
+    fn to_letter(self) -> char {
+        LETTERS
+            .iter()
+            .find(|(_, kind)| *kind == self)
+            .map_or('U', |(letter, _)| *letter)
     }
 
     /// Reads the kind a line's letter names.
@@ -81,6 +78,7 @@ impl ShimKind {
             Self::Observe => Some(AccessKind::Observe),
             Self::Write => Some(AccessKind::Write),
             Self::List => Some(AccessKind::List),
+            Self::ListTracked => Some(AccessKind::ListTracked),
             Self::Exec => Some(AccessKind::Execute),
             Self::ExecFailed
             | Self::StaticStart

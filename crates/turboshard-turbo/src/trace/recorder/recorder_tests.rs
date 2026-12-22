@@ -162,6 +162,11 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     REUSE_SCRIPT,
     &[],
 )]
+#[case::reads_the_history(
+    &[("src/a.txt", "one\n")], &["src/a.txt"],
+    "git log > /dev/null",
+    &[Hazard::ReadHistory],
+)]
 #[case::the_task_fails(
     &[("src/a.txt", "one\n")], &[],
     "cat src/a.txt > /dev/null; exit 3",
@@ -362,4 +367,28 @@ fn a_read_under_the_runners_tool_cache_is_the_toolchains(#[case] named: bool) {
         read_outside(&tool)
     };
     assert_eq!(run.recorded.hazards, wanted);
+}
+
+#[rstest]
+#[case::in_a_package("cd pkg; git ls-files", &["pkg", "pkg/sub"])]
+#[case::at_the_root("git ls-files", &["", "other", "pkg", "pkg/sub"])]
+#[case::from_the_root_for_a_package(
+    "git -C pkg ls-files",
+    &["", "other", "pkg", "pkg/sub"]
+)]
+fn listing_tracked_files_records_what_git_tracks_below_where_it_started(
+    #[case] script: &str,
+    #[case] wanted: &[&str],
+) {
+    let files = ["pkg/a.txt", "pkg/sub/b.txt", "other/c.txt"];
+    let written = files.map(|path| (path, "x\n"));
+    let repository = TracedRepository::open(&written, &files);
+    let run = repository.run_script(&format!("{script} > /dev/null"));
+    let trace = &run.recorded.trace;
+    let listed: Vec<&str> =
+        trace.listed_directories().map(|(path, _)| path).collect();
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert_eq!(listed, wanted);
+    assert_eq!(run.list_names("pkg"), Some(vec!["a.txt", "sub"]));
+    assert!(wanted.iter().all(|path| trace.is_listing_whole(path)));
 }

@@ -25,6 +25,9 @@ pub enum Hazard {
     /// A file or directory the task read changed between its first sight and
     /// the end of the task; the path is repository-relative.
     InputChanged(String),
+    /// The task read git's history, such as an object or a branch, which every
+    /// commit changes.
+    ReadHistory,
     /// The task opened a path git tracks for writing; the path is
     /// repository-relative.
     WroteTracked(String),

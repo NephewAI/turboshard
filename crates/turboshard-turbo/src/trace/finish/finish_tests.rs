@@ -442,3 +442,15 @@ fn a_tracked_file_under_an_ignore_rule_is_still_a_tracked_read() {
     assert!(read.contains(&"out/kept.txt"), "{read:?}");
     assert_eq!(recorded.hazards, Vec::<Hazard>::new());
 }
+
+#[test]
+fn a_listing_of_tracked_files_that_git_cannot_repeat_is_a_blind_spot() {
+    let dir = write_repository(&[("src/a.txt", "one\n")]);
+    let log = AccessLog {
+        indexed: [RepoPath(String::new())].into(),
+        ..AccessLog::default()
+    };
+    let finisher = TraceFinisher::new(dir.path().to_path_buf());
+    let recorded = finisher.finish_trace(&log, true, build_identity());
+    assert_eq!(recorded.hazards, [Hazard::Incomplete]);
+}

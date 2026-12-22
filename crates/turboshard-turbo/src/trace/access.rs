@@ -14,6 +14,8 @@ pub(crate) struct AccessLog {
     pub(crate) files: BTreeMap<RepoPath, FileStamp>,
     /// The repository directories listed, with their names.
     pub(crate) listings: BTreeMap<RepoPath, Vec<String>>,
+    /// The repository directories below which tracked files were listed.
+    pub(crate) indexed: BTreeSet<RepoPath>,
     /// The repository paths probed and missing.
     pub(crate) absent: BTreeSet<String>,
     /// The programs of the repository that ran.
@@ -46,6 +48,9 @@ impl AccessLog {
             }
             (PathClass::Repository(path), AccessKind::List) => {
                 !self.listings.contains_key(path)
+            }
+            (PathClass::Repository(path), AccessKind::ListTracked) => {
+                !self.indexed.contains(path)
             }
             (PathClass::Repository(path), AccessKind::Observe) => {
                 !self.files.contains_key(path) && !self.absent.contains(&path.0)
@@ -107,6 +112,9 @@ impl AccessLog {
         match kind {
             AccessKind::Write => {
                 self.written.insert(path.0);
+            }
+            AccessKind::ListTracked => {
+                self.indexed.insert(path);
             }
             AccessKind::Execute | AccessKind::Observe | AccessKind::List => {
                 self.record_probe(path, kind, probe);

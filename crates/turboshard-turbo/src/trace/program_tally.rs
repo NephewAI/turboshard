@@ -45,6 +45,7 @@ impl ProgramTally {
             ShimKind::Observe
             | ShimKind::Write
             | ShimKind::List
+            | ShimKind::ListTracked
             | ShimKind::Unseen => self,
         }
     }
