@@ -1,5 +1,22 @@
 //! Forward tracing: records the files a task's process tree reads, and holds
 //! the trace format and the keys that traces are stored under.
+//!
+//! A trace only matters when turbo's own cache missed, so it must account for
+//! everything turbo hashes for a task: its input files, its dependencies'
+//! outputs, its lockfile closure, its environment variables, the global
+//! dependencies and the task's definition. Where turbo hashes nothing, a trace
+//! is no looser than turbo's cache, so these are left out on purpose:
+//!
+//! - the runner image, the toolchain and the paths under `/usr`;
+//! - existence checks outside the repository;
+//! - pass-through environment variables;
+//! - the commit SHA behind `.git/HEAD`;
+//! - ignored files that no task declares as outputs.
+//!
+//! Two reads that turbo may hash go unrecorded: what a daemon reads that the
+//! task did not start, such as a database a setup runs, and what a library
+//! reads when it makes file calls itself and not through libc, other than a
+//! check of a file's type.
 
 mod access;
 mod access_wants;
