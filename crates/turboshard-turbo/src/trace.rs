@@ -47,6 +47,7 @@ mod system_paths;
 #[cfg(feature = "mock")]
 mod test_shim;
 mod tracked;
+mod tracked_index;
 mod tracked_listings;
 mod tracked_names;
 mod verdict;

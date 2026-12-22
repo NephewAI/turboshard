@@ -10,8 +10,10 @@ use super::blob::BlobId;
 use super::blob_reader::BlobReader;
 use super::paths::RepoPath;
 
-/// The mode git gives a submodule entry, which holds no blob.
-const SUBMODULE_MODE: &str = "160000";
+mod index_entry;
+mod tracked_entries;
+
+use self::index_entry::IndexEntry;
 
 /// # Head View
 ///
@@ -31,32 +33,6 @@ pub trait HeadView {
     fn read_text(&self, path: &str) -> Option<String>;
 }
 
-/// One line of `git ls-files -s -z`: a tracked file and its blob id.
-struct IndexEntry {
-    /// The tracked path.
-    path: RepoPath,
-    /// The blob id of the file at the index.
-    blob: BlobId,
-}
-
-impl IndexEntry {
-    /// Reads an entry of stage 0 that is no submodule.
-    fn parse_entry(entry: &[u8]) -> Option<Self> {
-        let text = std::str::from_utf8(entry).ok()?;
-        let (meta, path) = text.split_once('\t')?;
-        let mut fields = meta.split(' ');
-        let (mode, sha, stage) =
-            (fields.next()?, fields.next()?, fields.next()?);
-        let plain =
-            stage.parse::<u8>().ok() == Some(0) && mode != SUBMODULE_MODE;
-        let blob = BlobId::from_hex(sha).filter(|_| plain)?;
-        Some(Self {
-            path: RepoPath(path.to_owned()),
-            blob,
-        })
-    }
-}
-
 /// # Git Head
 ///
 /// The tracked files of a repository, read from git's index in one call, and
@@ -69,6 +45,9 @@ pub struct GitHead {
     blobs: BTreeMap<RepoPath, BlobId>,
     /// The names inside each directory that holds a tracked path.
     directories: BTreeMap<RepoPath, BTreeSet<String>>,
+    /// The tracked paths with no blob to match, such as submodules and
+    /// unmerged files.
+    others: BTreeSet<RepoPath>,
 }
 
 impl GitHead {
@@ -84,16 +63,24 @@ impl GitHead {
         if !output.status.success() {
             return Err(std::io::Error::other("git ls-files failed"));
         }
+        let mut others = BTreeSet::new();
         let blobs: BTreeMap<RepoPath, BlobId> = output
             .stdout
             .split(|byte| *byte == 0)
-            .filter_map(IndexEntry::parse_entry)
+            .filter_map(|line| {
+                let entry = IndexEntry::parse_entry(line);
+                if entry.is_none() {
+                    others.extend(IndexEntry::name_entry(line));
+                }
+                entry
+            })
             .map(|entry| (entry.path, entry.blob))
             .collect();
         Ok(Self {
             texts: Arc::new(Mutex::new(BlobReader::new(root.to_path_buf()))),
             directories: Self::index_directories(blobs.keys()),
             blobs,
+            others,
         })
     }
 

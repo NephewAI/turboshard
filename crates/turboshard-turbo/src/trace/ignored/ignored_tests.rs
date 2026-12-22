@@ -28,6 +28,12 @@ fn run_git(dir: &Path, args: &[&str]) {
     assert!(status.success());
 }
 
+/// Asks git about `candidates` with the index as it stands.
+fn ask_about(dir: &Path, candidates: &BTreeSet<String>) -> IgnoredNames {
+    let head = GitHead::read_index(dir).ok();
+    IgnoredNames::ask_git(dir, head.as_ref(), candidates)
+}
+
 #[test]
 fn ignored_names_are_found_and_tracked_ones_are_not() {
     let dir = make_repository(&[
@@ -42,7 +48,7 @@ fn ignored_names_are_found_and_tracked_ones_are_not() {
         ["pkg/coverage", "pkg/.turbo", "pkg/src.ts", "tracked.log"]
             .map(str::to_owned)
             .into();
-    let found = IgnoredNames::ask_git(dir.path(), &candidates);
+    let found = ask_about(dir.path(), &candidates);
     let ignored: Vec<_> = candidates
         .iter()
         .filter(|path| found.is_ignored(path))
@@ -54,17 +60,14 @@ fn ignored_names_are_found_and_tracked_ones_are_not() {
 fn a_directory_that_is_no_repository_ignores_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let candidates: BTreeSet<String> = ["a"].map(str::to_owned).into();
-    assert_eq!(
-        IgnoredNames::ask_git(dir.path(), &candidates),
-        IgnoredNames::default()
-    );
+    assert_eq!(ask_about(dir.path(), &candidates), IgnoredNames::default());
 }
 
 #[test]
 fn no_candidates_ask_git_nothing() {
     let dir = tempfile::tempdir().unwrap();
     assert_eq!(
-        IgnoredNames::ask_git(dir.path(), &BTreeSet::new()),
+        ask_about(dir.path(), &BTreeSet::new()),
         IgnoredNames::default()
     );
 }
@@ -86,7 +89,7 @@ fn a_directory_that_holds_only_ignored_files_has_nothing_a_checkout_has() {
     run_git(dir.path(), &["add", "kept/a.txt"]);
     let candidates: BTreeSet<String> =
         ["old", "kept", "fresh"].map(str::to_owned).into();
-    let found = IgnoredNames::ask_git(dir.path(), &candidates);
+    let found = ask_about(dir.path(), &candidates);
     assert!(found.is_ignored("old"));
     assert!(!found.is_ignored("kept"));
     assert!(!found.is_ignored("fresh"));

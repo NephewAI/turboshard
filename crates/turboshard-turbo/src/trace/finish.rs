@@ -14,18 +14,22 @@ use super::manifest::ManifestFingerprint;
 use super::paths::RepoPath;
 use super::probe::FileStamp;
 use super::tracked::TrackedPaths;
+use super::tracked_index::TrackedIndex;
 
 /// Finishes the traces of the repository at `root`.
 #[derive(Debug, Clone)]
 pub(crate) struct TraceFinisher {
     /// The repository root.
     root: PathBuf,
+    /// The tracked files, shared by every task's finish.
+    index: TrackedIndex,
 }
 
 impl TraceFinisher {
     /// Creates the finisher of the repository at `root`.
-    pub(crate) const fn new(root: PathBuf) -> Self {
-        Self { root }
+    pub(crate) fn new(root: PathBuf) -> Self {
+        let index = TrackedIndex::new(root.clone());
+        Self { root, index }
     }
 
     /// Builds the trace of the task whose touches are in `log`, checking each
@@ -36,16 +40,21 @@ impl TraceFinisher {
         succeeded: bool,
         identity: TraceIdentity,
     ) -> RecordedTrace {
-        let tracked = TrackedPaths { root: &self.root };
+        let head = self.index.read_current();
+        let head = head.as_deref();
+        let tracked = TrackedPaths {
+            root: &self.root,
+            head,
+        };
         let written = tracked.find_tracked(&log.written);
-        let listings = ListingCheck::read_listings(&self.root, log);
+        let listings = ListingCheck::read_listings(&self.root, head, log);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self
             .find_changed_files(log)
             .into_iter()
             .chain(listings.find_changed(log))
             .collect::<BTreeSet<String>>();
-        let log = &log.with_tracked_listings(&self.root);
+        let log = &log.with_tracked_listings(head);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
         let (trace, unreadable) = self.build_trace(log, identity);
         let inputs: BTreeSet<String> = changed

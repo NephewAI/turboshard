@@ -4,6 +4,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::process::Command;
 
+use super::head::GitHead;
+
 /// # Hollow Directories
 ///
 /// The repository at `root`, asked which directories hold no tracked file and
@@ -11,6 +13,8 @@ use std::process::Command;
 pub(super) struct HollowDirectories<'a> {
     /// The repository root.
     pub(super) root: &'a Path,
+    /// The index, or `None` when git cannot read it.
+    pub(super) head: Option<&'a GitHead>,
 }
 
 impl HollowDirectories<'_> {
@@ -21,13 +25,17 @@ impl HollowDirectories<'_> {
         candidates: &BTreeSet<String>,
         known: &BTreeSet<String>,
     ) -> Vec<String> {
+        let Some(head) = self.head else {
+            return Vec::new();
+        };
         let directories: Vec<&String> = candidates
             .iter()
             .filter(|path| !known.contains(*path))
+            .filter(|path| !head.holds_tracked(path))
             .filter(|path| self.is_directory(path))
             .collect();
         (!directories.is_empty())
-            .then(|| self.list_held_directories())
+            .then(|| self.list_held_directories(&directories))
             .flatten()
             .map(|held| {
                 directories
@@ -45,14 +53,18 @@ impl HollowDirectories<'_> {
             .is_ok_and(|meta| meta.is_dir())
     }
 
-    /// Lists every directory that holds a file git tracks or shows as
-    /// untracked.
-    fn list_held_directories(&self) -> Option<BTreeSet<String>> {
+    /// Lists every directory at or above a file below `directories` that git
+    /// shows as untracked, walking those directories alone.
+    fn list_held_directories(
+        &self,
+        directories: &[&String],
+    ) -> Option<BTreeSet<String>> {
         let output = Command::new("git")
             .arg("-C")
             .arg(self.root)
-            .args(["ls-files", "-z", "--cached", "--others"])
-            .arg("--exclude-standard")
+            .args(["--literal-pathspecs", "ls-files", "-z", "--others"])
+            .args(["--exclude-standard", "--"])
+            .args(directories)
             .output()
             .ok()
             .filter(|output| output.status.success())?;

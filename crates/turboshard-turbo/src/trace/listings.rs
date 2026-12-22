@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use super::access::AccessLog;
+use super::head::GitHead;
 use super::ignored::{IgnoredNames, join_child};
 use super::paths::RepoPath;
 use super::probe::Probe;
@@ -27,7 +28,11 @@ pub(super) struct ListingCheck {
 
 impl ListingCheck {
     /// Reads the directories the log lists and asks git about their names.
-    pub(super) fn read_listings(root: &Path, log: &AccessLog) -> Self {
+    pub(super) fn read_listings(
+        root: &Path,
+        head: Option<&GitHead>,
+        log: &AccessLog,
+    ) -> Self {
         let current: BTreeMap<RepoPath, DirectoryNames> = log
             .listings
             .keys()
@@ -51,7 +56,7 @@ impl ListingCheck {
             names.chain(paths).filter(|path| !path.is_empty()).collect();
         Self {
             current,
-            ignored: IgnoredNames::ask_git(root, &candidates),
+            ignored: IgnoredNames::ask_git(root, head, &candidates),
         }
     }
 

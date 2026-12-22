@@ -1,7 +1,6 @@
 //! The tracked files that a task listed through git's index.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
 use super::access::AccessLog;
 use super::head::GitHead;
@@ -10,15 +9,13 @@ use super::paths::RepoPath;
 impl AccessLog {
     /// Returns the log with a listing of every directory below which the task
     /// listed tracked files, holding the names git tracks there; a listing the
-    /// task made itself stays. When git cannot read the index, the log has an
-    /// unseen part more.
-    pub(super) fn with_tracked_listings(&self, root: &Path) -> Self {
+    /// task made itself stays. Without `head`, as when git cannot read the
+    /// index, the log has an unseen part more.
+    pub(super) fn with_tracked_listings(&self, head: Option<&GitHead>) -> Self {
         if self.indexed.is_empty() {
             return self.clone();
         }
-        let found = GitHead::read_index(root)
-            .map(|head| self.list_tracked_below(&head))
-            .ok();
+        let found = head.map(|head| self.list_tracked_below(head));
         Self {
             unseen: self.unseen.saturating_add(usize::from(found.is_none())),
             listings: found

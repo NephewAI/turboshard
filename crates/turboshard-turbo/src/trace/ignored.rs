@@ -6,6 +6,7 @@ use std::io::Write as _;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
 
+use super::head::GitHead;
 use super::hollow::HollowDirectories;
 use super::tracked_names::TrackedNames;
 
@@ -36,8 +37,12 @@ impl IgnoredNames {
     /// ignores, leaving out the files and directories it tracks. A candidate
     /// that is gone counts as ignored when a directory pattern such as
     /// `coverage/` ignores it, as it was a directory.
-    pub(super) fn ask_git(root: &Path, candidates: &BTreeSet<String>) -> Self {
-        let asked_for = TrackedNames::list_tracked(root, candidates)
+    pub(super) fn ask_git(
+        root: &Path,
+        head: Option<&GitHead>,
+        candidates: &BTreeSet<String>,
+    ) -> Self {
+        let asked_for = TrackedNames::list_tracked(head, candidates)
             .pick_questions(candidates);
         let asked = (!asked_for.is_empty())
             .then(|| GitCheckIgnore::start(root))
@@ -52,7 +57,8 @@ impl IgnoredNames {
             .collect();
         let known: BTreeSet<String> =
             found.iter().cloned().chain(gone.iter().cloned()).collect();
-        let hollow = HollowDirectories { root }.find_hollow(candidates, &known);
+        let hollow =
+            HollowDirectories { root, head }.find_hollow(candidates, &known);
         Self(known.into_iter().chain(hollow).collect())
     }
 

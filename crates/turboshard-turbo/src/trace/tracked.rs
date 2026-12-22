@@ -1,10 +1,11 @@
-//! Asks git which paths it tracks and drops what a task made itself from an
-//! access log.
+//! Asks git's index which paths it tracks and drops what a task made itself
+//! from an access log.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::access::AccessLog;
+use super::head::GitHead;
 use super::paths::RepoPath;
 
 /// # Tracked Paths
@@ -13,6 +14,8 @@ use super::paths::RepoPath;
 pub(super) struct TrackedPaths<'a> {
     /// The repository root.
     pub(super) root: &'a Path,
+    /// The index, or `None` when git cannot read it.
+    pub(super) head: Option<&'a GitHead>,
 }
 
 impl TrackedPaths<'_> {
@@ -66,15 +69,7 @@ impl TrackedPaths<'_> {
     /// Whether git tracks anything in the directory; when git cannot say,
     /// it does.
     fn has_tracked_entries(&self, path: &RepoPath) -> bool {
-        std::process::Command::new("git")
-            .arg("-C")
-            .arg(self.root)
-            .args(["ls-files", "-z", "--"])
-            .arg(&path.0)
-            .output()
-            .ok()
-            .filter(|output| output.status.success())
-            .is_none_or(|output| !output.stdout.is_empty())
+        self.head.is_none_or(|head| head.holds_tracked(&path.0))
     }
 
     /// Lists the written paths that git tracks. When git cannot answer, every
@@ -83,28 +78,10 @@ impl TrackedPaths<'_> {
         &self,
         written: &BTreeSet<String>,
     ) -> BTreeSet<String> {
-        if written.is_empty() {
-            return BTreeSet::new();
-        }
-        let listed = std::process::Command::new("git")
-            .arg("-C")
-            .arg(self.root)
-            .args(["ls-files", "-z", "--"])
-            .args(written)
-            .output()
-            .ok()
-            .filter(|output| output.status.success());
-        listed.map_or_else(
-            || written.clone(),
-            |output| {
-                output
-                    .stdout
-                    .split(|byte| *byte == 0)
-                    .filter(|name| !name.is_empty())
-                    .map(|name| String::from_utf8_lossy(name).into_owned())
-                    .filter(|name| written.contains(name))
-                    .collect()
-            },
-        )
+        written
+            .iter()
+            .filter(|path| self.head.is_none_or(|head| head.tracks_file(path)))
+            .cloned()
+            .collect()
     }
 }

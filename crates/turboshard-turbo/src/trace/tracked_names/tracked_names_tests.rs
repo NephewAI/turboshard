@@ -3,6 +3,7 @@
 use std::process::Command;
 
 use super::*;
+use crate::trace::head::GitHead;
 
 /// Makes a repository holding `files`, and stages the paths in `staged`.
 fn make_repository(files: &[&str], staged: &[&str]) -> tempfile::TempDir {
@@ -45,7 +46,10 @@ fn tracked_files_and_their_directories_are_listed_among_the_candidates_only() {
     let candidates: BTreeSet<String> = ["a", "c", "d", "d/e", "d/e/f", "d/g"]
         .map(str::to_owned)
         .into();
-    let tracked = TrackedNames::list_tracked(dir.path(), &candidates);
+    let tracked = TrackedNames::list_tracked(
+        GitHead::read_index(dir.path()).ok().as_ref(),
+        &candidates,
+    );
     let wanted = ["a", "d", "d/e", "d/e/f"].map(str::to_owned).into();
     assert_eq!(tracked, TrackedNames(wanted));
 }
@@ -54,6 +58,9 @@ fn tracked_files_and_their_directories_are_listed_among_the_candidates_only() {
 fn a_directory_that_is_no_repository_tracks_nothing() {
     let dir = tempfile::tempdir().unwrap();
     let candidates: BTreeSet<String> = ["a"].map(str::to_owned).into();
-    let tracked = TrackedNames::list_tracked(dir.path(), &candidates);
+    let tracked = TrackedNames::list_tracked(
+        GitHead::read_index(dir.path()).ok().as_ref(),
+        &candidates,
+    );
     assert_eq!(tracked, TrackedNames::default());
 }
