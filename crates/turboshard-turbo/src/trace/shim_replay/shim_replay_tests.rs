@@ -5,6 +5,7 @@ use std::time::{Duration, SystemTime};
 use rstest::rstest;
 
 use super::*;
+use crate::trace::paths::RepoPath;
 use crate::trace::probe::FileStamp;
 
 /// A minute after now.
@@ -139,4 +140,51 @@ fn a_file_changed_since_the_task_began_is_stamped_as_changed(
         .map(|meta| FileStamp::stamp_metadata(&meta))
         .unwrap();
     assert_eq!(*stamp != real, changed);
+}
+
+/// What the log holds of a path: a file, a listing, an absent path or a write.
+fn holds_path(log: &AccessLog, path: &str) -> bool {
+    let repo = RepoPath(path.to_owned());
+    log.files.contains_key(&repo)
+        || log.listings.contains_key(&repo)
+        || log.absent.contains(path)
+        || log.written.contains(path)
+}
+
+#[rstest]
+#[case::a_linked_file("o $ROOT/src/alias.txt", "src/a.txt")]
+#[case::below_a_linked_directory("o $ROOT/linked/b.txt", "src/b.txt")]
+#[case::a_listing_of_a_linked_directory("d $ROOT/linked", "src")]
+#[case::missing_below_a_link("s $ROOT/linked/none.txt", "src/none.txt")]
+#[case::a_dangling_link("o $ROOT/src/dangling", "src/gone.txt")]
+#[case::a_link_among_the_installed(
+    "o $ROOT/node_modules/ui/b.txt",
+    "src/b.txt"
+)]
+#[case::a_write_through_a_link("w $ROOT/src/alias.txt", "src/a.txt")]
+#[case::up_from_a_linked_directory("o $ROOT/deep/../b.txt", "src/b.txt")]
+fn a_touch_through_a_link_records_what_the_link_leads_to(
+    #[case] line: &str,
+    #[case] led_to: &str,
+) {
+    let (repository, logs) = write_scene(&["p /bin/sh", line]);
+    let root = std::fs::canonicalize(repository.path()).unwrap();
+    std::fs::create_dir_all(root.join("src/sub")).unwrap();
+    std::fs::create_dir_all(root.join("node_modules")).unwrap();
+    for (target, link) in [
+        ("a.txt", "src/alias.txt"),
+        ("src", "linked"),
+        ("gone.txt", "src/dangling"),
+        ("../src", "node_modules/ui"),
+        ("src/sub", "deep"),
+    ] {
+        std::os::unix::fs::symlink(target, root.join(link)).unwrap();
+    }
+    let classifier = PathClassifier::new(&root.to_string_lossy());
+    let log = ShimReplay {
+        classifier: &classifier,
+        started: later(SystemTime::now()),
+    }
+    .replay_logs(logs.path());
+    assert!(holds_path(&log, led_to), "{log:?}");
 }

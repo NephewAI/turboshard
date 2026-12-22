@@ -5,7 +5,8 @@ use std::path::Path;
 use std::time::SystemTime;
 
 use super::access::AccessLog;
-use super::paths::PathClassifier;
+use super::links::LinkedPath;
+use super::paths::{PathClass, PathClassifier};
 use super::probe::{AccessKind, Probe};
 use super::program_tally::ProgramTally;
 use super::shim_log::{ShimKind, ShimLine, UnreadableLine};
@@ -77,10 +78,31 @@ impl ShimReplay<'_> {
             .collect()
     }
 
-    /// Records one touch, looking at the file system only when the log has not
-    /// seen the path yet.
+    /// Records one touch of the path, and one of the repository's file or
+    /// package that its links lead to.
     fn record_line(&self, log: &mut AccessLog, kind: AccessKind, path: &str) {
-        let class = self.classifier.classify_path(path);
+        self.record_touch(log, self.classifier.classify_path(path), kind, path);
+        if let Some(target) = LinkedPath(Path::new(path)).find_target() {
+            let target = target.to_string_lossy();
+            let class = self.classifier.classify_path(&target);
+            if matches!(
+                class,
+                PathClass::Repository(_) | PathClass::Resolution(_)
+            ) {
+                self.record_touch(log, class, kind, &target);
+            }
+        }
+    }
+
+    /// Records a touch, looking at the file system only when the log has not
+    /// seen the path yet.
+    fn record_touch(
+        &self,
+        log: &mut AccessLog,
+        class: PathClass,
+        kind: AccessKind,
+        path: &str,
+    ) {
         let wanted = log.wants_probe(&class, kind);
         let listing = log.wants_listing(&class, kind);
         let probe = if wanted && kind != AccessKind::Write {

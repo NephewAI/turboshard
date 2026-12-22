@@ -19,6 +19,7 @@ mod ignored;
 mod installed;
 mod judging;
 mod key;
+mod links;
 mod listing_match;
 mod listings;
 mod lock;
