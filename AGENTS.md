@@ -120,13 +120,16 @@ Other commands that exist:
   `crates/turboshard-turbo/shim`, built by Nix against glibc 2.34 symbols. The
   launcher passes its path in `TURBOSHARD_TRACE_SHIM`, and the recorder starts
   each traced task with it in `LD_PRELOAD`. macOS has none, so its tasks go
-  unrecorded. The shim's first image installs a seccomp filter and stays
-  behind as its listener, the parent of the task's whole tree. The filter
-  pauses statx calls that ask only for the file type, and every file call made
-  from code below the shared-library region, which is where a static program
-  at a fixed address runs. A program that ran without the shim and escapes
-  the filter, such as a position-independent static binary, leaves the trace
-  incomplete, which never allows a skip.
+  unrecorded. The task's first process forks: the child installs a seccomp
+  filter, which every program it starts inherits, and the parent listens. The
+  filter pauses every call that names a file, whoever makes it, until the
+  listener has logged the path. A pause is slow, so the shim's wrappers log the
+  most common calls themselves and mark them in the spare sixth register, and
+  the filter lets a marked call through. A wrapper whose line was not written
+  sets no mark. The listener ends the log with a line that says it saw all of
+  the task. It leaves that line out when a process outlives the task, a program
+  is of another architecture, changes its root or mounts something, or the log
+  could not be written. A trace without the line never allows a skip.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

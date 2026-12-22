@@ -55,36 +55,19 @@ fn replay_scene(
 }
 
 #[rstest]
-#[case::a_lone_process("p /bin/node", 0)]
-#[case::every_program_announces(
-    "p /bin/sh\nx /bin/cat\np /bin/cat\nx /bin/ls\np /bin/ls",
-    0
-)]
-#[case::a_program_that_never_announces("p /bin/sh\nx /bin/cat", 1)]
-#[case::a_static_program_needs_no_announcement(
-    "p /bin/sh\nx /bin/tool\nS /bin/tool",
-    0
-)]
-#[case::a_failed_static_start_needs_none(
-    "p /bin/sh\nx /bin/tool\nS /bin/tool\nF /bin/tool\nT /bin/tool",
-    0
-)]
-#[case::a_failed_start_needs_no_announcement(
-    "p /bin/sh\nx /bin/nope\nF /bin/nope",
-    0
-)]
+#[case::a_task_seen_to_its_end("c /\nx /bin/cat", 0)]
+#[case::a_task_not_seen_to_its_end("x /bin/cat", 1)]
 #[case::a_task_with_no_shim_at_all("", 1)]
-#[case::something_the_shim_could_not_see("p /bin/sh\nU /", 1)]
-#[case::a_line_nobody_can_read("p /bin/sh\nnonsense", 1)]
+#[case::a_line_nobody_can_read("c /\nnonsense", 1)]
 #[case::a_package_in_pnpms_global_store(
-    "p /bin/sh\no /h/store/v10/links/n/1/node_modules/n/i.js",
+    "c /\no /h/store/v10/links/n/1/node_modules/n/i.js",
     1
 )]
 #[case::a_file_of_pnpms_content_store(
-    "p /bin/sh\no /h/.local/share/pnpm/store/v10/files/00/abc",
+    "c /\no /h/.local/share/pnpm/store/v10/files/00/abc",
     0
 )]
-#[case::a_path_that_is_not_text("p /bin/sh\no /a/\u{fffd}", 1)]
+#[case::a_path_that_is_not_text("c /\no /a/\u{fffd}", 1)]
 fn a_replay_counts_what_the_shim_could_not_see(
     #[case] text: &str,
     #[case] unseen: usize,
@@ -109,7 +92,7 @@ fn a_missing_log_directory_is_a_task_without_the_shim() {
 fn a_replay_records_reads_probes_and_listings() {
     let (log, _repository) = replay_scene(
         &[
-            "p /bin/sh",
+            "c /",
             "o $ROOT/src/a.txt",
             "s $ROOT/src/a.txt",
             "s $ROOT/src/missing.txt",
@@ -141,8 +124,7 @@ fn a_file_changed_since_the_task_began_is_stamped_as_changed(
     #[case] begin: fn(SystemTime) -> SystemTime,
     #[case] changed: bool,
 ) {
-    let (log, repository) =
-        replay_scene(&["p /bin/sh", "o $ROOT/src/a.txt"], begin);
+    let (log, repository) = replay_scene(&["c /", "o $ROOT/src/a.txt"], begin);
     let (path, stamp) = log.files.iter().next().unwrap();
     let real = std::fs::symlink_metadata(repository.path().join(path))
         .map(|meta| FileStamp::stamp_metadata(&meta))
@@ -175,7 +157,7 @@ fn a_touch_through_a_link_records_what_the_link_leads_to(
     #[case] line: &str,
     #[case] led_to: &str,
 ) {
-    let (repository, logs) = write_scene(&["p /bin/sh", line]);
+    let (repository, logs) = write_scene(&["c /", line]);
     let root = std::fs::canonicalize(repository.path()).unwrap();
     std::fs::create_dir_all(root.join("src/sub")).unwrap();
     std::fs::create_dir_all(root.join("node_modules")).unwrap();

@@ -13,10 +13,8 @@
 //! - the commit SHA behind `.git/HEAD`;
 //! - ignored files that no task declares as outputs.
 //!
-//! Two reads that turbo may hash go unrecorded: what a daemon reads that the
-//! task did not start, such as a database a setup runs, and what a library
-//! reads when it makes file calls itself and not through libc, other than a
-//! check of a file's type.
+//! One read that turbo may hash goes unrecorded: what a daemon reads that the
+//! task did not start, such as a database a setup runs.
 
 mod access;
 mod access_wants;
@@ -55,7 +53,6 @@ mod outputs;
 mod outside;
 mod paths;
 mod probe;
-mod program_tally;
 mod reads;
 mod recorded_links;
 mod recorder;

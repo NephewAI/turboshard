@@ -1,5 +1,4 @@
-//! The lines that the preload shim writes, and the count of programs that it
-//! must have seen.
+//! The lines that the preload shim writes.
 
 use std::fmt::{self, Write as _};
 use std::str::FromStr;
@@ -22,37 +21,23 @@ pub(super) enum ShimKind {
     ListTracked,
     /// A program is about to start.
     Exec,
-    /// The start of a program failed.
-    ExecFailed,
-    /// A program with no loader is about to start. The filter sees its calls,
-    /// so it needs no announcement.
-    StaticStart,
-    /// The start of such a program failed.
-    StaticFailed,
-    /// A process that loaded the shim announces itself.
-    Announce,
-    /// Something happened that the shim could not see.
-    Unseen,
+    /// The shim's listener saw every file call of the task to its end.
+    Complete,
 }
 
 /// Each letter a log line may open with, and the kind it means; the shim
 /// writes a letter for each kind of observation, and all of them mean the
 /// same here.
-const LETTERS: [(char, ShimKind); 14] = [
+const LETTERS: [(char, ShimKind); 9] = [
     ('o', ShimKind::Observe),
     ('s', ShimKind::Observe),
     ('a', ShimKind::Observe),
     ('l', ShimKind::Observe),
-    ('r', ShimKind::Observe),
     ('w', ShimKind::Write),
     ('d', ShimKind::List),
     ('i', ShimKind::ListTracked),
     ('x', ShimKind::Exec),
-    ('F', ShimKind::ExecFailed),
-    ('S', ShimKind::StaticStart),
-    ('T', ShimKind::StaticFailed),
-    ('p', ShimKind::Announce),
-    ('U', ShimKind::Unseen),
+    ('c', ShimKind::Complete),
 ];
 
 impl ShimKind {
@@ -80,11 +65,7 @@ impl ShimKind {
             Self::List => Some(AccessKind::List),
             Self::ListTracked => Some(AccessKind::ListTracked),
             Self::Exec => Some(AccessKind::Execute),
-            Self::ExecFailed
-            | Self::StaticStart
-            | Self::StaticFailed
-            | Self::Announce
-            | Self::Unseen => None,
+            Self::Complete => None,
         }
     }
 }

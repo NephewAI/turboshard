@@ -8,7 +8,6 @@ use super::access::AccessLog;
 use super::links::LinkedPath;
 use super::paths::{PathClass, PathClassifier};
 use super::probe::{AccessKind, Probe};
-use super::program_tally::ProgramTally;
 use super::shim_log::{ShimKind, ShimLine, UnreadableLine};
 
 /// # Shim Replay
@@ -23,21 +22,14 @@ pub(super) struct ShimReplay<'a> {
 }
 
 impl ShimReplay<'_> {
-    /// Builds the access log of the logs in `directory`. A log with a line
-    /// that cannot be read, a call the shim could not see, or a process that
-    /// ran without the shim marks the log as having unseen parts.
+    /// Builds the access log of the logs in `directory`. A line that cannot be
+    /// read, or logs that do not say the shim saw all of the task, mark the
+    /// log as having unseen parts.
     pub(super) fn replay_logs(&self, directory: &Path) -> AccessLog {
         let lines = Self::read_lines(directory);
         let unreadable = lines.iter().filter(|line| line.is_err()).count();
         let lines: Vec<ShimLine> = lines.into_iter().flatten().collect();
-        let tally =
-            lines.iter().fold(ProgramTally::default(), |tally, line| {
-                tally.count_line(line)
-            });
-        let unseen = lines
-            .iter()
-            .filter(|line| line.kind == ShimKind::Unseen)
-            .count();
+        let complete = lines.iter().any(|line| line.kind == ShimKind::Complete);
         let mut log = AccessLog {
             started: Some(self.started),
             ..AccessLog::default()
@@ -48,11 +40,7 @@ impl ShimReplay<'_> {
             .into_iter()
             .filter_map(|line| line.kind.to_access().zip(Some(&line.path)))
             .for_each(|(kind, path)| self.record_line(&mut log, kind, path));
-        log.note_unseen(
-            unreadable
-                .saturating_add(unseen)
-                .saturating_add(tally.count_silent()),
-        );
+        log.note_unseen(unreadable.saturating_add(usize::from(!complete)));
         log
     }
 

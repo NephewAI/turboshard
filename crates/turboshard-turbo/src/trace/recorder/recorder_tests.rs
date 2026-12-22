@@ -16,13 +16,6 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 /// The blob id git gives the text `hello` and a newline.
 const HELLO_BLOB: &str = "ce013625030ba8dba906f756967f9e9ca394464a";
 
-/// A static program whose header says it is position-independent, which the
-/// filter cannot tell from a library, so the trace cannot be complete.
-const PIE_SCRIPT: &str = "cp \"$(command -v static-busybox)\" pie; \
-    chmod u+w pie; \
-    printf '\\003' | dd of=pie bs=1 seek=16 conv=notrunc 2>/dev/null; \
-    ./pie cat src/a.txt > /dev/null; true";
-
 /// A Node script that reads a file, probes a missing one and lists a directory.
 const NODE_SCRIPT: &str = "node -e \"const fs = require('fs'); \
     fs.readFileSync('src/a.txt'); fs.existsSync('src/missing.txt'); \
@@ -98,6 +91,13 @@ const REUSE_SCRIPT: &str = "cat src/a.txt > /dev/null; \
         assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
     },
 )]
+#[case::a_child_drops_the_preload(
+    &[("src/a.txt", "hello\n")],
+    "env -u LD_PRELOAD cat src/a.txt > /dev/null",
+    |run: &TracedRun| {
+        assert_eq!(run.find_blob("src/a.txt").as_deref(), Some(HELLO_BLOB));
+    },
+)]
 #[case::drops_a_file_the_task_made(
     &[("src/a.txt", "x")],
     "mkdir -p out; echo made > out/new.txt; cat out/new.txt > /dev/null",
@@ -150,16 +150,6 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "sleep 0.4 > /dev/null 2>&1 & sleep 0.2",
     &[],
 )]
-#[case::a_child_drops_the_preload(
-    &[("src/a.txt", "one\n")], &[],
-    "env -u LD_PRELOAD cat src/a.txt > /dev/null",
-    &[Hazard::Incomplete],
-)]
-#[case::a_child_is_a_position_independent_static_program(
-    &[("src/a.txt", "one\n")], &[],
-    PIE_SCRIPT,
-    &[Hazard::Incomplete],
-)]
 #[case::a_read_file_is_renamed_away_and_back(
     &[("src/a.txt", "one\n")], &[],
     "cat src/a.txt > /dev/null; mv src/a.txt src/b.txt; mv src/b.txt src/a.txt",
@@ -195,73 +185,6 @@ fn a_trace_is_uploadable_only_without_hazards(
     let run = repository.run_script(script);
     assert_eq!(run.recorded.hazards, wanted);
     assert_eq!(run.recorded.is_uploadable(), wanted.is_empty());
-}
-
-/// Builds a program that runs `call`, which starts a shell from inside libc.
-fn build_shell_caller(call: &str, root: &std::path::Path) {
-    let source = root.join("caller.c");
-    let program = root.join("caller");
-    let text = format!(
-        "#include <stdio.h>\n#include <stdlib.h>\n#include <wordexp.h>\n\
-         int main(void) {{ {call} return 0; }}\n"
-    );
-    std::fs::write(&source, text).unwrap();
-    let built = std::process::Command::new("cc")
-        .arg("-o")
-        .arg(&program)
-        .arg(&source)
-        .status()
-        .unwrap();
-    assert!(built.success());
-}
-
-const BY_SYSTEM: &str = "if (system(\":\")) return 1;";
-const BY_POPEN: &str = "FILE *p = popen(\":\", \"r\"); if (p) pclose(p);";
-const BY_WORDEXP: &str = "wordexp_t w; wordexp(\"$(:)\", &w, 0);";
-/// A program that drops the shim, so that only its parent's count tells.
-const HIDDEN_CHILD: &str = "env -u LD_PRELOAD cat src/a.txt > /dev/null";
-
-#[rstest]
-#[case::system(BY_SYSTEM, ":", &[])]
-#[case::system_beside_a_hidden_child(
-    BY_SYSTEM, HIDDEN_CHILD, &[Hazard::Incomplete],
-)]
-#[case::popen(BY_POPEN, ":", &[])]
-#[case::popen_beside_a_hidden_child(
-    BY_POPEN, HIDDEN_CHILD, &[Hazard::Incomplete],
-)]
-#[case::a_word_expansion_that_cannot_be_seen(
-    BY_WORDEXP, ":", &[Hazard::Incomplete],
-)]
-fn a_shell_started_inside_libc_hides_no_child(
-    #[case] call: &str,
-    #[case] then: &str,
-    #[case] wanted: &[Hazard],
-) {
-    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
-    build_shell_caller(call, repository.root());
-    let run = repository.run_script(&format!("./caller; {then}"));
-    assert_eq!(run.recorded.hazards, wanted);
-}
-
-/// Starts a grandchild that waits on `go`, reads a file, then writes `done`.
-const DAEMON_SCRIPT: &str = "( read _ < go; cat src/late.txt > /dev/null; \
-                             echo ok > done ) > /dev/null 2>&1 &";
-
-#[test]
-fn a_grandchild_that_reads_after_its_parent_exits_is_still_recorded() {
-    let files = [("src/late.txt", "late\n")];
-    let repository = TracedRepository::open(&files, &[]);
-    repository.make_fifos(&["go", "done"]);
-    let command = repository.watch_command("sh", &["-c", DAEMON_SCRIPT]);
-    let output = std::process::Command::from(command)
-        .output()
-        .expect("the parent runs");
-    assert_eq!(repository.pass_through_fifos("go", "done"), "ok");
-    let run = repository.finish_run(&output);
-    assert_eq!(run.recorded.hazards, [Hazard::Incomplete]);
-    let mut reads = run.recorded.trace.read_files();
-    assert!(reads.any(|(path, _)| path == "src/late.txt"));
 }
 
 #[test]
@@ -426,7 +349,10 @@ int prctl(int option, unsigned long a, unsigned long b, unsigned long c,
 #[test]
 fn a_task_that_ends_before_its_listener_is_ready_still_ends() {
     let repository = TracedRepository::open(&[("src/a.txt", "x")], &[]);
-    let command = repository.watch_command("false", &[]);
+    let program = "int main(void) { return 1; }\n";
+    compile_in(repository.root(), program, "quick", &[]);
+    let quick = repository.root().join("quick");
+    let command = repository.watch_command(&quick.to_string_lossy(), &[]);
     let late = TestShim::compile_preload(LATE_LISTENER).unwrap();
     let shim = TestShim::build_test_shim().unwrap();
     let preload = std::env::join_paths([late.as_path(), shim]).unwrap();
@@ -577,6 +503,150 @@ fn a_library_a_program_is_linked_against_is_an_input() {
     compile_in(root, program, "linked", &flags);
     let run = repository.run_script("./linked");
     assert!(run.has_read("libanswer.so"));
+}
+
+/// A function that opens a file without libc, so that no wrapper sees it.
+const RAW_OPEN: &str = r#"
+#include <fcntl.h>
+#include <sys/syscall.h>
+long raw_open(const char* path) {
+#ifdef __x86_64__
+  register long mode __asm__("r10") = 0;
+  long result;
+  __asm__ volatile("syscall" : "=a"(result)
+                   : "a"(SYS_openat), "D"(AT_FDCWD), "S"(path), "d"(O_RDONLY),
+                     "r"(mode)
+                   : "rcx", "r11", "memory");
+  return result;
+#else
+  register long number __asm__("x8") = SYS_openat;
+  register long result __asm__("x0") = AT_FDCWD;
+  register const char* name __asm__("x1") = path;
+  register long flags __asm__("x2") = O_RDONLY;
+  register long mode __asm__("x3") = 0;
+  __asm__ volatile("svc 0" : "+r"(result)
+                   : "r"(number), "r"(name), "r"(flags), "r"(mode) : "memory");
+  return result;
+#endif
+}
+"#;
+
+/// Opens one file through libc and the next from the same buffer without it.
+const RAW_CALLER: &str = r#"
+#include <fcntl.h>
+long raw_open(const char*);
+int main(void) {
+  char path[] = "src/b.txt";
+  int first = open(path, O_RDONLY);
+  path[4] = 'a';
+  return first < 0 || raw_open(path) < 0;
+}
+"#;
+
+#[test]
+fn a_library_that_makes_its_own_calls_is_seen() {
+    let files = [("src/a.txt", "one\n"), ("src/b.txt", "two\n")];
+    let repository = TracedRepository::open(&files, &[]);
+    let root = repository.root();
+    compile_in(root, RAW_OPEN, "libraw.so", &["-shared", "-fPIC"]);
+    let flags = ["-L.", "-lraw", "-Wl,-rpath,$ORIGIN"];
+    compile_in(root, RAW_CALLER, "caller", &flags);
+    let run = repository.run_script("./caller");
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.has_read("src/a.txt"));
+    assert!(run.has_read("src/b.txt"));
+}
+
+#[test]
+fn a_position_independent_static_program_is_seen() {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    let entry = "
+        long raw_open(const char*);
+        void _start(void) { raw_open(\"src/a.txt\"); __builtin_trap(); }";
+    let program = format!("{RAW_OPEN}{entry}");
+    let flags = ["-nostdlib", "-static-pie", "-fPIE", "-fno-stack-protector"];
+    compile_in(repository.root(), &program, "pie", &flags);
+    let run = repository.run_script("./pie; true");
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.has_read("src/a.txt"));
+}
+
+#[rstest]
+#[case::a_pattern("glob_t g; return glob(\"src/*.txt\", 0, 0, &g);")]
+#[case::a_word("wordexp_t w; return wordexp(\"src/*.txt\", &w, 0);")]
+#[case::a_shell("return system(\"ls src > /dev/null\");")]
+fn a_directory_listed_inside_libc_is_seen(#[case] body: &str) {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    let program = format!(
+        "#include <glob.h>\n#include <stdlib.h>\n#include <wordexp.h>\n\
+         int main(void) {{ {body} }}\n"
+    );
+    compile_in(repository.root(), &program, "lister", &[]);
+    let run = repository.run_script("./lister");
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert_eq!(run.list_names("src"), Some(vec!["a.txt"]));
+}
+
+#[test]
+fn every_interpreter_that_a_script_starts_is_an_input() {
+    let repository = TracedRepository::open(&[("run", ""), ("middle", "")], &[]);
+    let root = repository.root();
+    compile_in(root, "int main(void) { return 0; }\n", "tool", &[]);
+    [("run", "middle"), ("middle", "tool")].map(|(script, starts)| {
+        let path = root.join(script);
+        let line = format!("#!{}\n", root.join(starts).display());
+        std::fs::write(&path, line).unwrap();
+        let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
+        std::fs::set_permissions(&path, mode).unwrap();
+    });
+    let run = repository.run_script("./run");
+    assert!(run.has_read("middle"));
+    assert!(run.has_read("tool"));
+}
+
+#[rstest]
+#[case::with_too_few_descriptors_for_its_log("ulimit -n 64; cat src/a.txt")]
+#[case::that_traces_into_another_directory(
+    "mkdir other; TURBOSHARD_TRACE_DIR=$PWD/other cat src/a.txt"
+)]
+#[case::that_traces_nothing("TURBOSHARD_TRACE_DIR= cat src/a.txt")]
+fn a_program_that_cannot_log_is_seen(#[case] script: &str) {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    let run = repository.run_script(script);
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    assert!(run.has_read("src/a.txt"));
+}
+
+#[test]
+fn a_directory_that_a_program_cannot_enter_is_absent() {
+    let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
+    let program = "#include <unistd.h>
+        int main(void) { return chdir(\"src/missing\") == 0; }";
+    compile_in(repository.root(), program, "enter", &[]);
+    let run = repository.run_script("./enter");
+    assert!(run.has_absent("src/missing"));
+}
+
+#[test]
+fn a_program_that_moves_its_root_holds_the_trace_back() {
+    let repository = TracedRepository::open(&[], &[]);
+    let program = "#include <unistd.h>
+        int main(void) { return chroot(\".\") == 0; }";
+    compile_in(repository.root(), program, "move", &[]);
+    let run = repository.run_script("./move; true");
+    assert_eq!(run.recorded.hazards, [Hazard::Incomplete]);
+}
+
+#[test]
+fn a_process_left_running_can_still_open_files() {
+    let files = [("src/a.txt", "late\n")];
+    let repository = TracedRepository::open(&files, &[]);
+    repository.make_fifos(&["go", "done"]);
+    let script = "(read _ < go; sh -c 'cat src/a.txt' > done) \
+                  > /dev/null 2>&1 &";
+    let run = repository.run_script(script);
+    assert_eq!(run.recorded.hazards, [Hazard::Incomplete]);
+    assert_eq!(repository.pass_through_fifos("go", "done"), "late");
 }
 
 /// A program that reads and probes through `syscall` alone.
