@@ -68,10 +68,7 @@ impl TraceRecorder {
         Ok(Arc::new(Self {
             classifier: Arc::new(
                 PathClassifier::new(&resolved.to_string_lossy())
-                    .with_environment(
-                        settings.home.as_deref(),
-                        tool_cache.as_deref(),
-                    ),
+                    .with_tool_cache(tool_cache.as_deref()),
             ),
             finisher: TraceFinisher::new(resolved),
             shim,

@@ -6,43 +6,6 @@ use super::installed::InstalledSets;
 use super::listing_match::ListingMatch;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
-use super::tool_state::is_in_tool_state;
-
-/// The path prefixes of the system and the toolchain. A read of one, of a path
-/// below it or of an ancestor of it does not stop a trace from matching.
-const SYSTEM_PREFIXES: [&str; 13] = [
-    "/opt/hostedtoolcache/",
-    "/run/current-system/",
-    "/run/wrappers/",
-    "/usr/",
-    "/lib/",
-    "/lib64/",
-    "/bin/",
-    "/sbin/",
-    "/etc/",
-    "/proc/",
-    "/sys/",
-    "/dev/",
-    "/nix/store/",
-];
-
-/// Splits `path` into its non-empty components.
-fn split_components(path: &str) -> Vec<&str> {
-    path.split('/').filter(|part| !part.is_empty()).collect()
-}
-
-/// Whether `path` lies in a system prefix, is an ancestor of one, or lies in a
-/// tool's state under a home directory, comparing whole components.
-fn is_system_path(path: &str) -> bool {
-    let parts = split_components(path);
-    is_in_tool_state(&parts)
-        || SYSTEM_PREFIXES.iter().any(|prefix| {
-            parts
-                .iter()
-                .zip(split_components(prefix))
-                .all(|(part, wanted)| *part == wanted)
-        })
-}
 
 /// # Match Context
 ///
@@ -77,32 +40,20 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// Passes when everything the task read is as the commit has it: every
     /// tracked file has the same blob id, every listed directory the same
     /// names, every missing path is still missing and every package the task
-    /// loaded is still installed. A trace that read outside the repository or
-    /// an untracked file never passes.
+    /// loaded is still installed. A trace that read an untracked file never
+    /// passes.
     pub fn check_trace(
         &self,
         trace: &Trace,
         context: &MatchContext<'_>,
     ) -> Result<(), TraceMiss> {
-        Self::check_outside(trace)
-            .and_then(|()| {
-                ReadCheck { head: self.head }.check_reads(trace, context)
-            })
+        ReadCheck { head: self.head }
+            .check_reads(trace, context)
             .and_then(|()| {
                 ListingMatch { head: self.head }.check_listings(trace, context)
             })
             .and_then(|()| self.check_absent(trace))
             .and_then(|()| Self::check_installed(trace, context))
-    }
-
-    /// Fails on a read of a path that is not the system or the toolchain.
-    fn check_outside(trace: &Trace) -> Result<(), TraceMiss> {
-        trace
-            .outside_paths()
-            .find(|path| !is_system_path(path))
-            .map_or(Ok(()), |path| {
-                Err(TraceMiss::about(MissKind::OutsideRead, path))
-            })
     }
 
     /// Fails on a path the task found missing that the commit has.

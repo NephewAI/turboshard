@@ -10,7 +10,6 @@ use super::*;
 #[case(MissKind::ListingChanged, "listing changed")]
 #[case(MissKind::PathAppeared, "path appeared")]
 #[case(MissKind::Lockfile, "lockfile")]
-#[case(MissKind::OutsideRead, "outside read")]
 #[case(MissKind::UntrackedRead, "untracked read")]
 fn each_miss_kind_prints_as_its_log_text(
     #[case] kind: MissKind,

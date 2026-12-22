@@ -25,10 +25,10 @@ fn a_path_interned_twice_has_one_index_and_reads_back() {
 #[test]
 fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
     check!().with_type::<(Vec<String>, Vec<String>)>().for_each(
-        |(absent, outside)| {
+        |(absent, programs)| {
             let log = AccessLog {
                 absent: absent.iter().cloned().collect(),
-                outside: outside.iter().cloned().collect(),
+                executables: programs.iter().cloned().collect(),
                 ..AccessLog::default()
             };
             let identity = TraceIdentity {
@@ -44,9 +44,9 @@ fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
             let found: BTreeSet<_> =
                 trace.absent_paths().map(str::to_owned).collect();
             assert_eq!(found, log.absent);
-            let outside_found: BTreeSet<_> =
-                trace.outside_paths().map(str::to_owned).collect();
-            assert_eq!(outside_found, log.outside);
+            let programs_found: BTreeSet<_> =
+                trace.executed_programs().map(str::to_owned).collect();
+            assert_eq!(programs_found, log.executables);
             let unique: BTreeSet<_> = trace.paths.iter().collect();
             assert_eq!(unique.len(), trace.paths.len());
         },

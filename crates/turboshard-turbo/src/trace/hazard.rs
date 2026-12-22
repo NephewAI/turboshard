@@ -28,12 +28,19 @@ pub enum Hazard {
     /// The task opened a path git tracks for writing; the path is
     /// repository-relative.
     WroteTracked(String),
+    /// The task read a file or listed a directory outside the repository that
+    /// is neither the system's nor a tool's own state, so no commit can vouch
+    /// for it; the absolute path, cut to its first components.
+    ReadOutside(String),
     /// A call or program ran where the recorder could not see it, so the
     /// trace may miss an input.
     Incomplete,
     /// The run summary gave no command or definition, so no weak key exists.
     Unkeyed,
 }
+
+/// How many hazards a description spells out.
+const DESCRIBED_HAZARDS: usize = 8;
 
 /// # Recorded Trace
 ///
@@ -53,6 +60,21 @@ impl RecordedTrace {
     #[must_use]
     pub fn is_uploadable(&self) -> bool {
         self.hazards.is_empty()
+    }
+
+    /// # Describe Hazards
+    ///
+    /// Words the first hazards and counts the rest.
+    #[must_use]
+    pub fn describe_hazards(&self) -> String {
+        let rest = self.hazards.len().saturating_sub(DESCRIBED_HAZARDS);
+        self.hazards
+            .iter()
+            .take(DESCRIBED_HAZARDS)
+            .map(|hazard| format!("{hazard:?}"))
+            .chain((rest > 0).then(|| format!("{rest} more")))
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 
     /// Adds the retry hazard when the task's command spawned more than once.
@@ -88,3 +110,6 @@ impl RecordedTrace {
         self
     }
 }
+
+#[cfg(test)]
+mod hazard_tests;

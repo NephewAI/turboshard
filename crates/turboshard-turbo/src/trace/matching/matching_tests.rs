@@ -54,7 +54,6 @@ fn build_trace() -> Trace {
         absent: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
-        outside: Vec::new(),
         manifests: Vec::new(),
         whole_listings: Vec::new(),
     }
@@ -203,34 +202,6 @@ fn a_missing_path_blocks_the_match_once_it_exists() {
 }
 
 #[test]
-fn only_system_and_toolchain_reads_outside_the_repository_pass() {
-    check!()
-        .with_type::<(String, u8)>()
-        .for_each(|(tail, root)| {
-            let prefixes = [
-                "/usr/",
-                "/etc/",
-                "/nix/store/",
-                "/opt/hostedtoolcache/",
-                "/tmp/",
-                "/home/",
-            ];
-            let at = usize::from(*root).checked_rem(prefixes.len()).unwrap();
-            let prefix = prefixes[at];
-            let mut trace = build_trace();
-            let at = intern(&mut trace, &format!("{prefix}{tail}"));
-            trace.outside.push(at);
-            let head = MemoryHead::default();
-            let result =
-                TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-            let system =
-                ["/usr/", "/etc/", "/nix/store/", "/opt/hostedtoolcache/"]
-                    .contains(&prefix);
-            assert_eq!(result.is_ok(), system);
-        });
-}
-
-#[test]
 fn a_loaded_package_must_be_installed_with_the_same_version() {
     check!().with_type::<(String, String, String)>().for_each(
         |(name, version, other)| {
@@ -314,28 +285,6 @@ fn a_tasks_own_manifest_counts_in_full() {
         .check_trace(&trace, &bare_context())
         .unwrap_err();
     assert_eq!(miss.kind, MissKind::FileChanged);
-}
-
-#[rstest::rstest]
-#[case::the_root("/", true)]
-#[case::dev_itself("/dev", true)]
-#[case::an_ancestor_of_the_store("/nix", true)]
-#[case::a_prefix_itself("/usr", true)]
-#[case::below_a_prefix("/usr/lib/x.so", true)]
-#[case::a_lookalike_of_a_prefix("/usrx/lib", false)]
-#[case::a_lookalike_of_an_ancestor("/nixos", false)]
-#[case::a_sibling_of_a_prefix("/home", false)]
-#[case::beside_an_ancestor("/nix/other", false)]
-fn a_read_of_an_ancestor_of_a_system_prefix_passes(
-    #[case] path: &str,
-    #[case] passes: bool,
-) {
-    let mut trace = build_trace();
-    let at = intern(&mut trace, path);
-    trace.outside.push(at);
-    let head = MemoryHead::default();
-    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-    assert_eq!(result.is_ok(), passes, "{result:?}");
 }
 
 #[test]
@@ -539,25 +488,6 @@ fn a_partly_read_listing_above_the_package_holds_with_a_new_entry() {
                 TraceMatcher::new(&now).check_trace(&trace, &bare_context());
             assert_eq!(result, Ok(()));
         });
-}
-
-#[rstest::rstest]
-#[case::corepack_pnpm(
-    "/home/runner/.cache/node/corepack/v1/pnpm/12.27.0/a",
-    true
-)]
-#[case::vitest_state("/home/runner/.local/share/vitest/token", true)]
-#[case::another_cache("/home/runner/.cache/node/other/a", false)]
-fn a_read_of_tool_state_under_any_home_passes(
-    #[case] path: &str,
-    #[case] passes: bool,
-) {
-    let mut trace = build_trace();
-    let at = intern(&mut trace, path);
-    trace.outside.push(at);
-    let head = MemoryHead::default();
-    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-    assert_eq!(result.is_ok(), passes);
 }
 
 /// A head that counts the files read, over `MemoryHead`.

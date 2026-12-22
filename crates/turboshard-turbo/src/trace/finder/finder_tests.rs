@@ -170,7 +170,6 @@ fn record_trace(source: &str, run: u64, definition: &str, hash: &str) -> Trace {
         absent: Vec::new(),
         executables: Vec::new(),
         resolutions: vec![resolve("is-odd", "3.0.1"), resolve("ms", "2.1.3")],
-        outside: Vec::new(),
         manifests: Vec::new(),
         whole_listings: Vec::new(),
     }

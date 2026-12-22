@@ -51,18 +51,11 @@ impl Trace {
 
     /// # Executed Programs
     ///
-    /// Lists the programs the task ran.
+    /// Lists the programs of the repository that the task ran.
     pub fn executed_programs(&self) -> impl Iterator<Item = &str> {
         self.executables
             .iter()
             .filter_map(|path| self.find_path(*path))
-    }
-
-    /// # Outside Paths
-    ///
-    /// Lists the paths outside the repository that the task touched.
-    pub fn outside_paths(&self) -> impl Iterator<Item = &str> {
-        self.outside.iter().filter_map(|path| self.find_path(*path))
     }
 }
 

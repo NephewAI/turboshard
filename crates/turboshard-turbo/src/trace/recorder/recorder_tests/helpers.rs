@@ -83,18 +83,7 @@ impl TracedRepository {
         tracked: &[&str],
         tasks: &[&str],
     ) -> Self {
-        Self::open_at_home(files, tracked, tasks, None)
-    }
-
-    /// Opens the repository as `open_tracing` does, for a recording
-    /// environment whose home directory is `home`.
-    pub(super) fn open_at_home(
-        files: &[(&str, &str)],
-        tracked: &[&str],
-        tasks: &[&str],
-        home: Option<&Path>,
-    ) -> Self {
-        Self::open_configured(files, tracked, tasks, home, None)
+        Self::open_configured(files, tracked, tasks, None)
     }
 
     /// Opens the repository as `open` does, for a runner whose tool cache is
@@ -103,7 +92,7 @@ impl TracedRepository {
         files: &[(&str, &str)],
         tool_cache: Option<&Path>,
     ) -> Self {
-        Self::open_configured(files, &[], &[], None, tool_cache)
+        Self::open_configured(files, &[], &[], tool_cache)
     }
 
     /// Opens the repository with every setting named.
@@ -111,7 +100,6 @@ impl TracedRepository {
         files: &[(&str, &str)],
         tracked: &[&str],
         tasks: &[&str],
-        home: Option<&Path>,
         tool_cache: Option<&Path>,
     ) -> Self {
         let dir = tempfile::tempdir().expect("a temporary directory");
@@ -130,7 +118,6 @@ impl TracedRepository {
             run: RunId(7),
             attempt: RunAttempt(1),
             shard: ShardName::from("linux-1"),
-            home: home.map(|home| home.to_string_lossy().into_owned()),
             shim: Some(shim.to_path_buf()),
             scratch: scratch.path().to_path_buf(),
             tool_cache: tool_cache.map(Path::to_path_buf),

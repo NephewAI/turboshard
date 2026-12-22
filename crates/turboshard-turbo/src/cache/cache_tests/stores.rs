@@ -114,7 +114,6 @@ fn build_trace(run: RunId) -> Trace {
         absent: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
-        outside: Vec::new(),
         manifests: Vec::new(),
         whole_listings: Vec::new(),
     }

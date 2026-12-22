@@ -36,7 +36,6 @@ fn build_trace(name: &str, run: u64) -> Trace {
         absent: Vec::new(),
         executables: Vec::new(),
         resolutions: Vec::new(),
-        outside: Vec::new(),
         manifests: Vec::new(),
         whole_listings: Vec::new(),
     }
@@ -159,15 +158,15 @@ fn a_cache_that_refuses_the_carried_traces_only_warns() {
 
 #[test]
 fn the_summary_names_the_paths_that_block_skips() {
-    let outside = |path: &str| TraceMiss {
-        kind: MissKind::OutsideRead,
+    let untracked = |path: &str| TraceMiss {
+        kind: MissKind::UntrackedRead,
         detail: path.to_owned(),
     };
     let misses = [
-        "/home/runner/actions-runner/_work/_tool/node/bin/node",
-        "/home/runner/actions-runner/_work/_tool/pnpm/bin/pnpm",
-        "/home/runner/actions-runner/_work/_temp/x",
-        "/home/runner/.cache/pnpm/store",
+        "domains/admin/generated/enums/a.ts",
+        "domains/admin/generated/enums/b.ts",
+        "domains/admin/generated/enums/c/d.ts",
+        "apps/site/dist/server/a.js",
     ];
     let outcome = TraceOutcome {
         mode: TraceSkip::Shadow,
@@ -175,7 +174,7 @@ fn the_summary_names_the_paths_that_block_skips() {
             missed: misses
                 .iter()
                 .enumerate()
-                .map(|(at, path)| (key(&format!("p{at}")), outside(path)))
+                .map(|(at, path)| (key(&format!("p{at}")), untracked(path)))
                 .collect(),
             ..TraceFindings::default()
         },
@@ -183,7 +182,7 @@ fn the_summary_names_the_paths_that_block_skips() {
     let lines = outcome.describe_summary(&build_plan());
     assert_eq!(
         lines.last().unwrap(),
-        "traces: outside read: /home/runner/actions-runner/_work 3, \
-         /home/runner/.cache/pnpm 1"
+        "traces: untracked read: domains/admin/generated/enums 3, \
+         apps/site/dist/server 1"
     );
 }

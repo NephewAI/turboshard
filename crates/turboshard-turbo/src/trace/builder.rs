@@ -94,7 +94,6 @@ impl TraceBuilder {
             .collect();
         let absent = self.intern_all(&log.absent);
         let executables = self.intern_all(&log.executables);
-        let outside = self.intern_all(&log.outside);
         Trace {
             version: TraceVersion::One,
             identity: self.identity,
@@ -104,7 +103,6 @@ impl TraceBuilder {
             absent,
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
-            outside,
             manifests,
             whole_listings,
         }

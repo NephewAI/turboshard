@@ -3,8 +3,7 @@
 
 use super::repo_root::RepoRoot;
 use super::resolution::{MODULES_DIRECTORY, PackageResolution};
-use super::tool_cache::ToolCache;
-use super::tool_state::ToolState;
+use super::system_paths::SystemPaths;
 
 /// The path component that stays in place.
 const CURRENT_DIRECTORY: &str = ".";
@@ -37,9 +36,11 @@ pub(crate) enum PathClass {
     Repository(RepoPath),
     /// A file of an installed package, which stands for the package.
     Resolution(PackageResolution),
-    /// Some other path inside a `node_modules` directory, which is dropped.
+    /// A path no input depends on: any other path inside a `node_modules`
+    /// directory, a directory above the repository, or the system's.
     Dropped,
-    /// A path outside the repository, as a normalised absolute path.
+    /// A path outside the repository that is neither the system's nor a tool's
+    /// own, as a normalised absolute path.
     Outside(String),
 }
 
@@ -48,11 +49,8 @@ pub(crate) enum PathClass {
 pub(crate) struct PathClassifier {
     /// The repository root.
     root: RepoRoot,
-    /// The components of the directory that holds tool state under the home
-    /// directory, or none when there is no home.
-    tool_state: ToolState,
-    /// The runner's tool cache, whose paths are recorded as the hosted ones.
-    tool_cache: ToolCache,
+    /// The paths outside the repository that no input depends on.
+    system: SystemPaths,
 }
 
 impl PathClassifier {
@@ -60,24 +58,17 @@ impl PathClassifier {
     pub(crate) fn new(root: &str) -> Self {
         Self {
             root: RepoRoot::from_components(&normalise_components(root)),
-            tool_state: ToolState::default(),
-            tool_cache: ToolCache::default(),
+            system: SystemPaths::default(),
         }
     }
 
-    /// Describes the recording environment: the paths under its home
-    /// directory's tool state are dropped, and those under its tool cache are
-    /// recorded under `/opt/hostedtoolcache`. None changes nothing.
-    pub(crate) fn with_environment(
-        mut self,
-        home: Option<&str>,
-        tool_cache: Option<&str>,
-    ) -> Self {
-        self.tool_state = home
-            .map(|home| ToolState::under_home(&normalise_components(home)))
-            .unwrap_or_default();
-        self.tool_cache = tool_cache
-            .map(|path| ToolCache::at_components(&normalise_components(path)))
+    /// Takes the paths under the runner's tool cache as the toolchain's; `None`
+    /// changes nothing.
+    pub(crate) fn with_tool_cache(mut self, tool_cache: Option<&str>) -> Self {
+        self.system = tool_cache
+            .map(|path| {
+                SystemPaths::with_tool_cache(&normalise_components(path))
+            })
             .unwrap_or_default();
         self
     }
@@ -86,13 +77,17 @@ impl PathClassifier {
     /// repeated `/` lexically.
     pub(crate) fn classify_path(&self, absolute: &str) -> PathClass {
         let parts = normalise_components(absolute);
-        if self.tool_state.contains(&parts) || self.root.is_held_by(&parts) {
+        self.root
+            .strip_root(&parts)
+            .map_or_else(|| self.classify_outside(&parts), classify_inside)
+    }
+
+    /// Sorts the path outside the repository whose components are `parts`.
+    fn classify_outside(&self, parts: &[&str]) -> PathClass {
+        if self.root.is_held_by(parts) || self.system.holds_path(parts) {
             PathClass::Dropped
         } else {
-            self.root.strip_root(&parts).map_or_else(
-                || PathClass::Outside(self.tool_cache.render_path(&parts)),
-                classify_inside,
-            )
+            PathClass::Outside(format!("/{}", parts.join("/")))
         }
     }
 }

@@ -32,10 +32,6 @@ fn the_accessors_list_exactly_the_entries_whose_paths_the_table_holds() {
             trace.executables.iter().filter(|index| held(index)).count()
         );
         assert_eq!(
-            trace.outside_paths().count(),
-            trace.outside.iter().filter(|index| held(index)).count()
-        );
-        assert_eq!(
             trace.listed_directories().count(),
             trace.listings.iter().filter(|list| held(&list.0)).count()
         );

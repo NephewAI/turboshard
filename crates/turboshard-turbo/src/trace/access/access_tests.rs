@@ -68,19 +68,26 @@ fn a_repository_path_that_was_seen_needs_no_second_probe() {
 }
 
 #[test]
-fn a_path_outside_the_repository_counts_only_when_it_exists() {
+fn a_file_or_a_listing_outside_the_repository_counts_and_nothing_else_does() {
     check!()
-        .with_type::<(String, Probe)>()
-        .for_each(|(path, probe)| {
+        .with_type::<(String, AccessKind, Probe)>()
+        .for_each(|(path, kind, probe)| {
             let mut log = AccessLog::default();
-            log.record_access(
-                PathClass::Outside(path.clone()),
-                AccessKind::Observe,
-                probe.clone(),
-            );
-            let exists = matches!(probe, Probe::File(_) | Probe::Directory(_));
-            assert_eq!(log.outside.contains(path), exists);
-            assert!(log.absent.is_empty());
+            let class = PathClass::Outside(path.clone());
+            log.record_access(class, *kind, probe.clone());
+            let listed = matches!(probe, Probe::Directory(_))
+                && *kind == AccessKind::List;
+            let read =
+                matches!(probe, Probe::File(_)) && *kind != AccessKind::Write;
+            let keep = |kept: bool| kept.then(|| path.clone()).into_iter();
+            let wanted = AccessLog {
+                outside: OutsideAccess {
+                    read: keep(listed || read).collect(),
+                    written: keep(*kind == AccessKind::Write).collect(),
+                },
+                ..AccessLog::default()
+            };
+            assert_eq!(log, wanted);
         });
 }
 

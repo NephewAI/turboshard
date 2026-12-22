@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use turboshard_plan::{ReportCount, TaskKey};
 
-use super::miss::{MissKind, TraceMiss};
+use super::miss::{MissKind, TraceMiss, cut_path};
 use super::stored::StoredTrace;
 
 /// How many paths of each kind of miss the findings keep.
@@ -64,7 +64,7 @@ impl TraceFindings {
             .filter(|miss| !miss.detail.is_empty())
             .fold(BTreeMap::new(), |mut counts, miss| {
                 let count = counts
-                    .entry((miss.kind, miss.cut_detail()))
+                    .entry((miss.kind, cut_path(&miss.detail)))
                     .or_insert(0_u32);
                 *count = count.saturating_add(1);
                 counts

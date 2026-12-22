@@ -122,9 +122,9 @@ fn dots_and_doubled_slashes_do_not_change_the_class() {
 #[test]
 fn a_path_outside_the_repository_stays_absolute_and_normalised() {
     check!().with_type::<PlainPath>().for_each(|case| {
-        let parts = std::iter::once("usr".to_owned()).chain(case.0.clone());
+        let parts = std::iter::once("srv".to_owned()).chain(case.0.clone());
         let wanted = format!("/{}", parts.collect::<Vec<_>>().join("/"));
-        let noisy = format!("/./usr//{}/", case.0.join("/"));
+        let noisy = format!("/./srv//{}/", case.0.join("/"));
         let found = PathClassifier::new(ROOT).classify_path(&noisy);
         assert_eq!(found, PathClass::Outside(wanted));
     });
@@ -159,40 +159,31 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
 }
 
 #[rstest::rstest]
-#[case::the_state_file(
-    "/home/me/.local/share/vitest/.vitest-secret-token",
+#[case::a_system_directory("/usr", true)]
+#[case::a_system_file("/usr/lib/x.so", true)]
+#[case::the_hosted_tool_cache("/opt/hostedtoolcache/node/x", true)]
+#[case::vitest_state("/home/me/.local/share/vitest//a/../token", true)]
+#[case::corepack_pnpm(
+    "/home/me/.cache/node/corepack/v1/pnpm/12.27.0/pnpm",
     true
 )]
-#[case::the_state_directory("/home/me/.local/share/vitest", true)]
-#[case::a_deeper_file("/home/me/.local/share/vitest//a/../b/c", true)]
-#[case::another_tool("/home/me/.local/share/other/x", false)]
-#[case::a_lookalike("/home/me/.local/share/vitest-x/x", false)]
-#[case::the_parent("/home/me/.local/share", false)]
-#[case::another_home("/home/you/.local/share/vitest/x", false)]
-#[case::a_corepack_pnpm(
-    "/home/me/.cache/node/corepack/v1/pnpm/12.27.0/dist/pnpm.cjs",
+#[case::compiled_code(
+    "/home/me/.cache/node-compile-cache/v24.23.0-x64/a1",
     true
 )]
-#[case::another_cache("/home/me/.cache/node/other/x", false)]
-fn only_tool_state_under_home_is_dropped(
+#[case::a_system_lookalike("/usrx/lib", false)]
+#[case::a_state_lookalike("/home/me/.local/share/vitest-x/x", false)]
+#[case::above_a_state_directory("/home/me/.cache/node", false)]
+#[case::above_the_hosted_tool_cache("/opt", false)]
+#[case::npm_settings("/home/me/.npmrc", true)]
+#[case::pnpm_state("/home/me/.local/state/pnpm/pnpm-state.json", true)]
+#[case::elsewhere_in_home("/home/me/.netrc", false)]
+fn only_the_systems_and_the_tools_own_paths_are_dropped(
     #[case] path: &str,
     #[case] dropped: bool,
 ) {
-    let classifier =
-        PathClassifier::new(ROOT).with_environment(Some("/home/me/"), None);
-    assert_eq!(
-        classifier.classify_path(path) == PathClass::Dropped,
-        dropped
-    );
-}
-
-#[test]
-fn no_home_drops_nothing() {
-    let classifier = PathClassifier::new(ROOT).with_environment(None, None);
-    assert_eq!(
-        classifier.classify_path("/.local/share/vitest/x"),
-        PathClass::Outside("/.local/share/vitest/x".to_owned())
-    );
+    let found = PathClassifier::new(ROOT).classify_path(path);
+    assert_eq!(found == PathClass::Dropped, dropped, "{found:?}");
 }
 
 #[rstest::rstest]
@@ -217,47 +208,20 @@ fn a_package_linked_inside_another_store_directory_is_not_that_version(
 }
 
 #[rstest::rstest]
-#[case::the_tool_cache_itself(
-    Some("/home/runner/_work/_tool"),
-    "/home/runner/_work/_tool",
-    "/opt/hostedtoolcache"
-)]
-#[case::a_node_binary(
-    Some("/home/runner/_work/_tool/"),
-    "/home/runner/_work/_tool/node/24.2.0/x64/bin/node",
-    "/opt/hostedtoolcache/node/24.2.0/x64/bin/node"
-)]
-#[case::a_lookalike(
-    Some("/home/runner/_work/_tool"),
-    "/home/runner/_work/_tool-x/node",
-    "/home/runner/_work/_tool-x/node"
-)]
-#[case::the_parent(
-    Some("/home/runner/_work/_tool"),
-    "/home/runner/_work",
-    "/home/runner/_work"
-)]
-#[case::the_hosted_cache_already(
-    Some("/opt/hostedtoolcache"),
-    "/opt/hostedtoolcache/node/x",
-    "/opt/hostedtoolcache/node/x"
-)]
-#[case::no_tool_cache(
-    None,
-    "/home/runner/_work/_tool/node",
-    "/home/runner/_work/_tool/node"
-)]
-fn a_read_under_the_tool_cache_is_recorded_under_the_hosted_one(
+#[case::the_tool_cache_itself(Some("/srv/_tool"), "/srv/_tool", true)]
+#[case::a_node_binary(Some("/srv/_tool/"), "/srv/_tool/node/bin/node", true)]
+#[case::a_lookalike(Some("/srv/_tool"), "/srv/_tool-x/node", false)]
+#[case::the_parent(Some("/srv/_tool"), "/srv", false)]
+#[case::no_tool_cache(None, "/srv/_tool/node", false)]
+fn the_runners_tool_cache_is_dropped(
     #[case] tool_cache: Option<&str>,
     #[case] path: &str,
-    #[case] wanted: &str,
+    #[case] dropped: bool,
 ) {
-    let classifier =
-        PathClassifier::new(ROOT).with_environment(None, tool_cache);
-    assert_eq!(
-        classifier.classify_path(path),
-        PathClass::Outside(wanted.to_owned())
-    );
+    let found = PathClassifier::new(ROOT)
+        .with_tool_cache(tool_cache)
+        .classify_path(path);
+    assert_eq!(found == PathClass::Dropped, dropped, "{found:?}");
 }
 
 #[rstest::rstest]

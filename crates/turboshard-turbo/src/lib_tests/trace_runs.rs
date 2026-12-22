@@ -25,7 +25,6 @@ fn build_settings(
         run: RunId(9),
         attempt: RunAttempt(1),
         shard: ShardName::from("linux-1"),
-        home: None,
         shim: shimmed.then(|| {
             TestShim::build_test_shim()
                 .expect("the shim builds")

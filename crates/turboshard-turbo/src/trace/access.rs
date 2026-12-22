@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::outside::OutsideAccess;
 use super::paths::{PathClass, RepoPath};
 use super::probe::{AccessKind, FileStamp, Probe};
 use super::resolution::PackageResolution;
@@ -15,12 +16,12 @@ pub(crate) struct AccessLog {
     pub(crate) listings: BTreeMap<RepoPath, Vec<String>>,
     /// The repository paths probed and missing.
     pub(crate) absent: BTreeSet<String>,
-    /// The programs run, as repository-relative or absolute paths.
+    /// The programs of the repository that ran.
     pub(crate) executables: BTreeSet<String>,
     /// The package versions resolved.
     pub(crate) resolutions: BTreeSet<PackageResolution>,
-    /// The existing paths outside the repository.
-    pub(crate) outside: BTreeSet<String>,
+    /// What was touched outside the repository.
+    pub(crate) outside: OutsideAccess,
     /// The repository paths opened for writing.
     pub(crate) written: BTreeSet<String>,
     /// The calls and programs the recorder could not see, so that the log may
@@ -53,7 +54,9 @@ impl AccessLog {
                 !self.executables.contains(&path.0)
                     && !self.absent.contains(&path.0)
             }
-            (PathClass::Outside(path), _) => !self.outside.contains(path),
+            (PathClass::Outside(path), _) => {
+                self.outside.wants_touch(path, kind)
+            }
         }
     }
 
@@ -85,27 +88,12 @@ impl AccessLog {
             PathClass::Resolution(resolution) => {
                 self.resolutions.insert(resolution);
             }
-            PathClass::Outside(path) => self.record_outside(path, kind, &probe),
+            PathClass::Outside(path) => {
+                self.outside.record_touch(path, kind, &probe);
+            }
             PathClass::Repository(path) => {
                 self.record_repository(path, kind, probe);
             }
-        }
-    }
-
-    /// Records a touch of a path outside the repository, which counts only when
-    /// it exists.
-    fn record_outside(
-        &mut self,
-        path: String,
-        kind: AccessKind,
-        probe: &Probe,
-    ) {
-        let exists = matches!(probe, Probe::File(_) | Probe::Directory(_));
-        if exists && kind == AccessKind::Execute {
-            self.executables.insert(path.clone());
-        }
-        if exists && kind != AccessKind::Write {
-            self.outside.insert(path);
         }
     }
 

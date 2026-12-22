@@ -107,8 +107,8 @@ pub struct TraceIdentity {
 ///
 /// Everything one task run's process tree read, as repository-relative paths
 /// that index into one shared table. Reads inside `node_modules` are collapsed
-/// into package resolutions, and everything outside the repository is kept
-/// apart in `outside`, which no key depends on.
+/// into package resolutions. A task that read outside the repository leaves no
+/// usable trace, so nothing here names such a path.
 ///
 /// # Examples
 ///
@@ -119,8 +119,7 @@ pub struct TraceIdentity {
 ///     "task_hash":null,"weak_key":null,"run":7,"attempt":1,
 ///     "shard":"linux-1"},"paths":["src/a.ts"],
 ///     "reads":[[0,"e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"]],
-///     "listings":[],"absent":[],"executables":[],"resolutions":[],
-///     "outside":[]}"#;
+///     "listings":[],"absent":[],"executables":[],"resolutions":[]}"#;
 /// let trace = TraceJson::from(text.to_owned()).decode_trace().unwrap();
 /// assert_eq!(trace.read_files().count(), 1);
 /// ```
@@ -144,16 +143,12 @@ pub struct Trace {
     /// The repository paths the task probed and found missing.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub absent: Vec<PathIndex>,
-    /// The programs the task ran, inside the repository or outside it.
+    /// The programs of the repository that the task ran.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub executables: Vec<PathIndex>,
     /// The package versions the task's `node_modules` reads resolved to.
     #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
     pub resolutions: Vec<PackageResolution>,
-    /// The paths outside the repository and `node_modules` that the task
-    /// touched, such as system files and the toolchain.
-    #[generator(produce::<Vec<_>>().with().len(0usize..=3))]
-    pub outside: Vec<PathIndex>,
     /// The fingerprints of the `package.json` files the task read, which let a
     /// later run compare what matters of a manifest without the old text.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

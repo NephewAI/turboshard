@@ -60,14 +60,6 @@ impl ProcessEnvironment {
         BaseEnv(self.vars.0.clone())
     }
 
-    /// # Home Directory
-    ///
-    /// Returns `HOME`, the user's home directory, or `None` when it is unset.
-    #[must_use]
-    pub fn home_directory(&self) -> Option<String> {
-        self.vars.read_text(KnownVar::HOME)
-    }
-
     /// # Trace Shim
     ///
     /// Returns the preload library that records a task's reads, from

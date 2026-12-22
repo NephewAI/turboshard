@@ -104,9 +104,8 @@ const REUSE_SCRIPT: &str = "cat src/a.txt > /dev/null; \
     &[("src/a.txt", "x")],
     "cat src/a.txt > /dev/null",
     |run: &TracedRun| {
-        let trace = &run.recorded.trace;
-        assert!(trace.outside_paths().any(|path| path.starts_with('/')));
-        assert!(trace.read_files().all(|(path, _)| !path.starts_with('/')));
+        let mut paths = run.recorded.trace.paths.iter();
+        assert!(paths.all(|path| !path.starts_with('/')));
     },
 )]
 fn a_task_leaves_the_trace_of_what_it_touched(
@@ -252,32 +251,37 @@ fn a_task_that_creates_and_deletes_an_ignored_directory_stays_uploadable() {
     assert!(run.recorded.is_uploadable());
 }
 
+/// The hazard of a read below `directory`, which reports cut short.
+fn read_outside(directory: &std::path::Path) -> Vec<Hazard> {
+    let parts: Vec<_> = directory.iter().skip(1).take(4).collect();
+    let cut: std::path::PathBuf = parts.into_iter().collect();
+    vec![Hazard::ReadOutside(format!("/{}", cut.display()))]
+}
+
 #[rstest]
-#[case::under_vitest_state(".local/share/vitest/.vitest-secret-token", true)]
-#[case::beside_vitest_state(".local/share/other/token", false)]
-#[case::elsewhere_in_home(".npmrc", false)]
-fn a_read_under_the_vitest_state_of_home_is_not_an_outside_read(
-    #[case] relative: &str,
-    #[case] dropped: bool,
+#[case::reads_a_file("cat @/.netrc", Some(".netrc"))]
+#[case::lists_a_directory("ls @/.config", Some(".config"))]
+#[case::checks_a_directory("test -d @/.config", None)]
+#[case::misses_a_file("test ! -e @/.gitconfig", None)]
+#[case::reads_a_file_it_wrote("echo x > @/.log; cat @/.log", None)]
+#[case::reads_a_tools_own_state("cat @/.cache/node-compile-cache/a1", None)]
+fn only_a_read_outside_the_repository_holds_the_trace_back(
+    #[case] script: &str,
+    #[case] read: Option<&str>,
 ) {
     let home = tempfile::tempdir().unwrap();
-    TracedRepository::write_file(home.path(), relative, "secret\n");
-    let repository = TracedRepository::open_at_home(
-        &[("src/a.txt", "x\n")],
-        &[],
-        &[],
-        Some(home.path()),
-    );
-    let target = home.path().join(relative);
-    let run = repository
-        .run_script(&format!("cat '{}' > /dev/null", target.display()));
-    let mut outside = run.recorded.trace.outside_paths();
-    let wanted = home.path().join(relative);
-    let canonical = std::fs::canonicalize(&wanted).unwrap();
-    let seen = outside.any(|path| {
-        path == wanted.to_str().unwrap() || path == canonical.to_str().unwrap()
-    });
-    assert_eq!(seen, !dropped);
+    for file in [
+        ".netrc",
+        ".config/tool.json",
+        ".cache/node-compile-cache/a1",
+    ] {
+        TracedRepository::write_file(home.path(), file, "x\n");
+    }
+    let repository = TracedRepository::open(&[("src/a.txt", "x\n")], &[]);
+    let script = script.replace('@', &home.path().display().to_string());
+    let run = repository.run_script(&format!("( {script} ) > /dev/null"));
+    let wanted = read.map(|below| read_outside(&home.path().join(below)));
+    assert_eq!(run.recorded.hazards, wanted.unwrap_or_default());
 }
 
 #[rstest]
@@ -294,7 +298,6 @@ fn a_recorder_without_a_shim_does_not_open(
         run: RunId(1),
         attempt: RunAttempt(1),
         shard: ShardName::from("linux-1"),
-        home: None,
         shim,
         scratch: dir.path().to_path_buf(),
         tool_cache: None,
@@ -341,31 +344,22 @@ fn an_input_another_process_changes_during_the_task_holds_the_trace_back() {
 }
 
 #[rstest]
-#[case::the_tool_cache_is_named(
-    true,
-    "/opt/hostedtoolcache/node/24.2.0/x64/bin/node"
-)]
-#[case::the_tool_cache_is_not_named(false, "")]
-fn a_read_under_the_runners_tool_cache_is_recorded_under_the_hosted_one(
-    #[case] named: bool,
-    #[case] hosted: &str,
-) {
+#[case::the_tool_cache_is_named(true)]
+#[case::the_tool_cache_is_not_named(false)]
+fn a_read_under_the_runners_tool_cache_is_the_toolchains(#[case] named: bool) {
     let cache = tempfile::tempdir().unwrap();
-    let cache_path = std::fs::canonicalize(cache.path()).unwrap();
-    let tool = cache_path.join("node/24.2.0/x64/bin/node");
-    std::fs::create_dir_all(tool.parent().unwrap()).unwrap();
-    std::fs::write(&tool, "x").unwrap();
+    let tool = cache.path().join("node/bin/node");
+    TracedRepository::write_file(cache.path(), "node/bin/node", "x");
     let repository = TracedRepository::open_with_tool_cache(
         &[("src/a.txt", "x")],
-        named.then_some(cache_path.as_path()),
+        named.then_some(cache.path()),
     );
     let run =
         repository.run_script(&format!("cat '{}' > /dev/null", tool.display()));
-    let raw = tool.to_str().unwrap();
-    let mut outside = run.recorded.trace.outside_paths();
-    if named {
-        assert!(outside.any(|path| path == hosted));
+    let wanted = if named {
+        Vec::new()
     } else {
-        assert!(outside.any(|path| path == raw));
-    }
+        read_outside(&tool)
+    };
+    assert_eq!(run.recorded.hazards, wanted);
 }

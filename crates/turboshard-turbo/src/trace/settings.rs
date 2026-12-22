@@ -24,18 +24,14 @@ pub struct TraceSettings {
     pub attempt: RunAttempt,
     /// The shard that records.
     pub shard: ShardName,
-    /// The home directory of the recording environment, whose tool state under
-    /// `.local/share/vitest` is not an input; `None` when there is none.
-    pub home: Option<String>,
     /// The shared library that each traced process preloads, which the action
     /// ships next to the binary; `None` on a platform without one, where no
     /// task is traced.
     pub shim: Option<PathBuf>,
     /// The directory in which each task gets a directory for its shim logs.
     pub scratch: PathBuf,
-    /// The runner tool cache, `RUNNER_TOOL_CACHE`, whose files are recorded
-    /// under `/opt/hostedtoolcache` so that traces from any runner look
-    /// alike; `None` records them where they are.
+    /// The runner tool cache, `RUNNER_TOOL_CACHE`, whose files count as the
+    /// toolchain and not as inputs; `None` when the runner names none.
     pub tool_cache: Option<PathBuf>,
 }
 
