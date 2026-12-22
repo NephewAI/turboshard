@@ -4,12 +4,12 @@ use turborepo_types::TaskHashParts as TurboHashParts;
 use turboshard_plan::TaskHashParts;
 
 /// The components that turbo recorded for one task's hash.
-pub(super) struct TurboParts<'a>(pub(super) &'a TurboHashParts);
+pub(crate) struct TurboParts<'a>(pub(crate) &'a TurboHashParts);
 
 impl TurboParts<'_> {
     /// Shortens the components, so the shard's run summary compares equal to
     /// them when nothing differs.
-    pub(super) fn to_plan_parts(&self) -> TaskHashParts {
+    pub(crate) fn to_plan_parts(&self) -> TaskHashParts {
         let TurboHashParts {
             global_hash,
             external_deps_hash,

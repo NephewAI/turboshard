@@ -85,7 +85,11 @@ impl<'a> ShardTurboRun<'a> {
                 .with_before_exports(exports)
                 .with_failure_listener(self.options.failure_listener.clone())
                 .with_trace_recorder(self.open_trace_recorder());
-                self.run_with_scheduler(Arc::new(scheduler), signals).await
+                let scheduler = Arc::new(scheduler);
+                let ran =
+                    self.run_with_scheduler(scheduler.clone(), signals).await;
+                scheduler.close_traces().await;
+                ran
             }
             Err(_) => Ok(ShardOutcome::from_unstarted_run()),
         }
@@ -102,6 +106,9 @@ impl<'a> ShardTurboRun<'a> {
             Box::pin(self.build_turbo_run(&scheduler, &signals.0)).await?;
         scheduler
             .set_needs(&NeedDerivation::new(&run, self.entry).derive_needs());
+        if let Some(recorder) = scheduler.trace_recorder() {
+            recorder.key_tasks(&run).await?;
+        }
         self.open_batching(&run)
             .into_iter()
             .for_each(|broker| scheduler.set_batching(broker));
@@ -110,9 +117,8 @@ impl<'a> ShardTurboRun<'a> {
             SummaryPaths::list_summary_paths(self.root.as_std_path())?
                 .read_newest_since(&before)?;
         turborepo_log::flush();
-        let traces = summary.complete_traces(scheduler.collect_traces());
         let walk = SharedWalk::new(&self.root, &self.options.settings);
-        let outcome = ShardOutcome::new(self.entry, exit, &summary, traces);
+        let outcome = ShardOutcome::new(self.entry, exit, &summary);
         Ok(outcome.with_input_changes(&walk, &summary).await)
     }
 

@@ -1,15 +1,12 @@
 //! The model of a turbo run summary file: its tasks, how each executed and
 //! which failed.
 
-use std::collections::BTreeMap;
-
 use bolero_generator::TypeGenerator;
 use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
 use super::raw::RawSummary;
 use super::{TaskExitCode, TaskHashing};
-use crate::trace::{RecordedTrace, TaskBasis};
 
 /// # Turbo Run Summary
 ///
@@ -19,8 +16,6 @@ use crate::trace::{RecordedTrace, TaskBasis};
 pub struct RunSummary {
     /// Every task of the run.
     pub tasks: Vec<SummaryTask>,
-    /// What each task runs, for the tasks whose entry gives a command.
-    pub(crate) bases: BTreeMap<TaskKey, TaskBasis>,
 }
 
 /// # Summary Task
@@ -53,29 +48,6 @@ pub struct TaskExecution {
 }
 
 impl RunSummary {
-    /// # Complete Recorded Traces
-    ///
-    /// Adds what the summary says of each trace's task: its hash, and the
-    /// command and definition its weak key comes from.
-    #[must_use]
-    pub fn complete_traces(
-        &self,
-        recorded: Vec<RecordedTrace>,
-    ) -> Vec<RecordedTrace> {
-        recorded
-            .into_iter()
-            .map(|trace| {
-                let task = trace.trace.identity.task.clone();
-                let hash = self
-                    .tasks
-                    .iter()
-                    .find(|summary| summary.task_id == task)
-                    .and_then(|summary| summary.hash.clone());
-                trace.complete_identity(hash, self.bases.get(&task))
-            })
-            .collect()
-    }
-
     /// # Failed Summary Tasks
     ///
     /// Returns the tasks that failed, ordered by task id.

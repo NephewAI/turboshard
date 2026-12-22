@@ -17,6 +17,7 @@ mod workspace;
 pub use self::loaded::LoadedGraph;
 pub use self::options::LoadOptions;
 pub use self::task::TaskGraph;
+pub(crate) use self::turbo_parts::TurboParts;
 pub use self::walk::GraphWalk;
 
 #[cfg(test)]

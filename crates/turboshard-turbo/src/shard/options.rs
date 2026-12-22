@@ -9,7 +9,7 @@ use turboshard_plan::{BatchRules, CacheForce, CapName, EnvVar};
 
 use crate::scheduler::TaskFailureListener;
 use crate::settings::TurboSettings;
-use crate::trace::TraceSettings;
+use crate::trace::ShardTracing;
 
 /// # Shard Run Options
 ///
@@ -43,7 +43,7 @@ pub struct ShardOptions {
     pub scratch_dir: PathBuf,
     /// What to trace, when the run records the files its tasks read; `None`
     /// means it records nothing.
-    pub tracing: Option<TraceSettings>,
+    pub tracing: Option<ShardTracing>,
 }
 
 impl ShardOptions {

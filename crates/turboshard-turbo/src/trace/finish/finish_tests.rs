@@ -195,9 +195,8 @@ fn a_task_that_ran_twice_is_marked_retried() {
     let finisher = TraceFinisher::new(dir.path().to_path_buf());
     let recorded =
         finisher.finish_trace(&AccessLog::default(), true, build_identity());
-    let task = recorded.trace.identity.task.clone();
-    let once = recorded.clone().mark_retries(&[(task.clone(), 1)].into());
-    let twice = recorded.mark_retries(&[(task, 2)].into());
+    let once = recorded.clone().mark_retries(1);
+    let twice = recorded.mark_retries(2);
     assert!(once.is_uploadable());
     assert_eq!(twice.hazards, vec![Hazard::TaskRetried]);
 }

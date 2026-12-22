@@ -76,7 +76,7 @@ pub use memory_head::MemoryHead;
 pub use miss::{MissKind, TraceMiss};
 pub use recorder::TraceRecorder;
 pub use resolution::{PackageResolution, PackageVersion};
-pub use settings::{TraceSettings, TraceUnavailable};
+pub use settings::{ShardTracing, TraceSettings, TraceUnavailable};
 pub use stored::{StoredBundle, StoredTrace};
 #[cfg(feature = "mock")]
 pub use test_shim::TestShim;

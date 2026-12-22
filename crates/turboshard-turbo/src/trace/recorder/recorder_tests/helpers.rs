@@ -3,17 +3,22 @@
 
 use std::os::unix::fs::PermissionsExt as _;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use tempfile::TempDir;
+use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use turbopath::AbsoluteSystemPathBuf;
 use turborepo_process::Command;
-use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey, TaskName};
+use turboshard_plan::{
+    RunAttempt, RunId, ShardName, ShortHash, TaskKey, TaskName,
+};
 
 use crate::trace::RecordedTrace;
+use crate::trace::ShardTracing;
 use crate::trace::TestShim;
 use crate::trace::TraceSettings;
-use crate::trace::recorder::TraceRecorder;
+use crate::trace::TaskBasis;
+use crate::trace::recorder::{TaskFingerprint, TraceRecorder};
 
 /// The task every scenario runs.
 pub(super) const TASK: &str = "app#check";
@@ -26,6 +31,8 @@ pub(super) struct TracedRepository {
     scratch: TempDir,
     /// The recorder under test.
     pub(super) recorder: Arc<TraceRecorder>,
+    /// Receives the traces the recorder finishes.
+    arriving: Mutex<UnboundedReceiver<RecordedTrace>>,
 }
 
 /// The outcome of one task under the watch.
@@ -122,12 +129,23 @@ impl TracedRepository {
             scratch: scratch.path().to_path_buf(),
             tool_cache: tool_cache.map(Path::to_path_buf),
         };
-        let recorder = TraceRecorder::open_recorder(dir.path(), settings)
+        let (finished, arriving) = unbounded_channel();
+        let tracing = ShardTracing { settings, finished };
+        let recorder = TraceRecorder::open_recorder(dir.path(), tracing)
             .expect("the recorder opens");
+        let fingerprint = TaskFingerprint {
+            hash: None,
+            basis: Some(TaskBasis {
+                definition: ShortHash::from("abcd1234"),
+            }),
+        };
+        let task = TASK.parse::<TaskKey>().expect("a task");
+        recorder.hashes.set([(task, fingerprint)].into()).ok();
         Self {
             dir,
             scratch,
             recorder,
+            arriving: Mutex::new(arriving),
         }
     }
 
@@ -137,6 +155,14 @@ impl TracedRepository {
         std::fs::create_dir_all(target.parent().expect("a parent"))
             .expect("directories");
         std::fs::write(&target, text).expect("a file");
+    }
+
+    /// Closes the recorder and lists every trace it sent that no run took.
+    pub(super) fn close_and_drain(&self) -> Vec<RecordedTrace> {
+        let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+        runtime.block_on(self.recorder.close_traces());
+        let mut arriving = self.arriving.lock().expect("an unpoisoned lock");
+        std::iter::from_fn(|| arriving.try_recv().ok()).collect()
     }
 
     /// Removes the directory that the shim logs go under.
@@ -246,10 +272,11 @@ impl TracedRepository {
         let task = TASK.parse::<TaskKey>().expect("a task");
         self.recorder.finish_task(&task, output.status.success());
         let recorded = self
-            .recorder
-            .collect_traces()
-            .pop()
-            .expect("the recorder holds the task's trace");
+            .arriving
+            .lock()
+            .expect("an unpoisoned lock")
+            .blocking_recv()
+            .expect("the recorder sends the task's trace");
         TracedRun { recorded }
     }
 }

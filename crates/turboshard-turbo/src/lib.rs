@@ -38,9 +38,10 @@ pub use trace::{
     InstalledSets, LockClosures, ManifestFingerprint, ManifestRead,
     MatchContext, MemoryHead, MissKind, MissPath, PackageResolution,
     PackageVersion, PathIndex, RecordedTrace, StoredBundle, StoredTrace,
-    TaskBasis, Trace, TraceBundle, TraceBytes, TraceFinder, TraceFindings,
-    TraceIdentity, TraceJson, TraceJudging, TraceMatcher, TraceMiss,
-    TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion, WeakKey,
+    ShardTracing, TaskBasis, Trace, TraceBundle, TraceBytes, TraceFinder,
+    TraceFindings, TraceIdentity, TraceJson, TraceJudging, TraceMatcher,
+    TraceMiss, TraceRecorder, TraceSettings, TraceUnavailable, TraceVersion,
+    WeakKey,
 };
 pub use turbopath::{AbsoluteSystemPathBuf, PathError};
 

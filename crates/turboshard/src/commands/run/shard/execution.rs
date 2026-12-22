@@ -3,6 +3,7 @@
 
 use std::io;
 use std::sync::Arc;
+use tokio::sync::mpsc;
 use turboshard_turbo::TurboError;
 
 use eyre::WrapErr as _;
@@ -14,7 +15,8 @@ use crate::commands::run::RunLog;
 use crate::commands::run::setup_gate::SetupGate;
 use turboshard_setups::RunningSetups;
 use turboshard_turbo::{
-    ShardOptions, ShardOutcome, ShardSignals, ShardTurboRun, TraceSettings,
+    RecordedTrace, ShardOptions, ShardOutcome, ShardSignals, ShardTracing,
+    ShardTurboRun, TraceSettings,
 };
 
 /// The name of the environment variable that gives every task the shard's name.
@@ -38,11 +40,14 @@ impl ShardRun<'_> {
             &self.plan, &on, &provided, holds, contexts,
         );
         log.add_started_lines(&on);
-        let ran = self.run_tasks(&setups, &signals).await;
+        let (finished, mut arriving) = mpsc::unbounded_channel();
+        let ran = self.run_tasks(&setups, &signals, finished).await;
         setups.close_waiting_holds();
-        if let Ok(outcome) = &ran {
-            self.store_traces(outcome).await;
+        let mut traces = Vec::new();
+        while let Some(recorded) = arriving.recv().await {
+            traces.push(recorded);
         }
+        self.store_traces(&traces).await;
         let settled = ShardSettlement::settle_shard(&ran, &setups, &on).await;
         let posts = setups.finish_posts(settled.status).await;
         let timings = setups.setup_timings().await;
@@ -71,8 +76,8 @@ impl ShardRun<'_> {
     /// Stores the traces the shard recorded in the cache that holds the run's
     /// plan. Storing is best effort: a cache that fails is logged, and the
     /// shard's verdict does not change.
-    async fn store_traces(&self, outcome: &ShardOutcome) {
-        if outcome.traces.is_empty() {
+    async fn store_traces(&self, traces: &[RecordedTrace]) {
+        if traces.is_empty() {
             return;
         }
         let store = self.inputs.shard.0.plan.store;
@@ -82,7 +87,7 @@ impl ShardRun<'_> {
                 store,
                 staging,
                 &self.shard_entry().name,
-                &outcome.traces,
+                traces,
             )
             .await;
     }
@@ -93,6 +98,7 @@ impl ShardRun<'_> {
         &self,
         setups: &RunningSetups,
         signals: &ShardSignals,
+        finished: mpsc::UnboundedSender<RecordedTrace>,
     ) -> Result<ShardOutcome, TurboError> {
         let mut entry = self.shard_entry().clone();
         let name = Rendered::from(entry.name.to_string());
@@ -109,7 +115,9 @@ impl ShardRun<'_> {
             failure_listener: self
                 .cancellation
                 .listen_when_listed(&self.cancel_on),
-            tracing: self.trace_settings(),
+            tracing: self
+                .trace_settings()
+                .map(|settings| ShardTracing { settings, finished }),
         };
         let root = self.workspace.turbo_root.clone();
         ShardTurboRun::new(

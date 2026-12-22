@@ -8,7 +8,6 @@ use super::hash_mismatch::{CauseReport, HashMismatch};
 use super::shared_walk::SharedWalk;
 use crate::TurboError;
 use crate::shard::{RunSummary, SummaryTask};
-use crate::trace::RecordedTrace;
 
 /// # Shard Run Outcome
 ///
@@ -22,9 +21,6 @@ pub struct ShardOutcome {
     pub failed: Vec<SummaryTask>,
     /// The first hash that differs from the plan's, or `None` when all match.
     pub mismatch: Option<HashMismatch>,
-    /// The traces the run recorded, each with its hazards; empty when the run
-    /// did not record.
-    pub traces: Vec<RecordedTrace>,
 }
 
 impl ShardOutcome {
@@ -34,7 +30,6 @@ impl ShardOutcome {
         entry: &MatrixEntry,
         exit: ShardExit,
         summary: &RunSummary,
-        traces: Vec<RecordedTrace>,
     ) -> Self {
         let mismatch = HashMismatch::find_in_summary(entry, summary);
         let exit = if mismatch.is_some() {
@@ -46,7 +41,6 @@ impl ShardOutcome {
             exit,
             failed: summary.failed_tasks(),
             mismatch,
-            traces,
         }
     }
 
@@ -57,7 +51,6 @@ impl ShardOutcome {
             exit: ShardExit::TaskFailed,
             failed: Vec::new(),
             mismatch: None,
-            traces: Vec::new(),
         }
     }
 

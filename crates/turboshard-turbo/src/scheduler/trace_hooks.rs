@@ -1,5 +1,5 @@
 //! The shard scheduler's tracing: the recorder it hands to turbo's spawn and
-//! exit hooks, and the traces it gives back.
+//! exit hooks.
 
 use std::sync::Arc;
 
@@ -8,7 +8,7 @@ use turborepo_task_id::TaskId;
 use turboshard_plan::TaskKey;
 
 use super::shard::ShardScheduler;
-use crate::trace::{RecordedTrace, TraceRecorder};
+use crate::trace::TraceRecorder;
 
 impl ShardScheduler {
     /// # Trace Recorder
@@ -24,16 +24,11 @@ impl ShardScheduler {
         self
     }
 
-    /// # Collect Task Traces
-    ///
-    /// Returns the traces that the recorder finished, which is none when the
-    /// scheduler traces nothing.
-    #[must_use]
-    pub fn collect_traces(&self) -> Vec<RecordedTrace> {
-        self.tracing
-            .iter()
-            .flat_map(|recorder| recorder.collect_traces())
-            .collect()
+    /// Waits for every trace to be sent on and ends the stream.
+    pub(crate) async fn close_traces(&self) {
+        if let Some(recorder) = &self.tracing {
+            recorder.close_traces().await;
+        }
     }
 
     /// Puts the task's command under the recorder's watch, unless a batch runs
@@ -52,6 +47,11 @@ impl ShardScheduler {
             .iter()
             .filter(|_| !batched)
             .for_each(|recorder| recorder.watch_task(&key, command));
+    }
+
+    /// Returns the recorder, when the run traces.
+    pub(crate) fn trace_recorder(&self) -> Option<&Arc<TraceRecorder>> {
+        self.tracing.as_ref()
     }
 
     /// Tells the recorder that the task ended.

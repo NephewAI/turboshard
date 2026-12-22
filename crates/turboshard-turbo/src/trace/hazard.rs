@@ -1,11 +1,9 @@
 //! The hazards that make a trace unfit to upload, and a trace with its
 //! hazards.
 
-use std::collections::BTreeMap;
-
 use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
-use turboshard_plan::{TaskHash, TaskKey};
+use turboshard_plan::TaskHash;
 
 use super::format::Trace;
 use super::key::{TaskBasis, WeakKey};
@@ -38,7 +36,7 @@ pub enum Hazard {
     /// A call or program ran where the recorder could not see it, so the
     /// trace may miss an input.
     Incomplete,
-    /// The run summary gave no command or definition, so no weak key exists.
+    /// Turbo recorded no definition hash, so no weak key exists.
     Unkeyed,
 }
 
@@ -81,14 +79,8 @@ impl RecordedTrace {
     }
 
     /// Adds the retry hazard when the task's command spawned more than once.
-    pub(super) fn mark_retries(
-        mut self,
-        spawns: &BTreeMap<TaskKey, usize>,
-    ) -> Self {
-        let retried = spawns
-            .get(&self.trace.identity.task)
-            .is_some_and(|count| *count > 1);
-        if retried {
+    pub(super) fn mark_retries(mut self, spawns: usize) -> Self {
+        if spawns > 1 {
             self.hazards.push(Hazard::TaskRetried);
         }
         self
@@ -96,9 +88,9 @@ impl RecordedTrace {
 
     /// # Complete Trace Identity
     ///
-    /// Adds what the run summary says of the task: its hash, and from its
-    /// command and definition the weak key. A task the summary lacks, or one
-    /// with no command, is marked unkeyed, which makes it not uploadable.
+    /// Adds what turbo's hashing says of the task: its hash, and from its
+    /// definition the weak key. A task with no definition hash is marked
+    /// unkeyed, which makes it not uploadable.
     #[must_use]
     pub fn complete_identity(
         mut self,

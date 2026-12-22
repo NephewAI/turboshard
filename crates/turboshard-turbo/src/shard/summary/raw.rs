@@ -5,7 +5,6 @@ use serde::Deserialize;
 use turboshard_plan::{TaskHash, TaskKey};
 
 use super::{RunSummary, SummaryTask, TaskExecution, TaskHashing};
-use crate::trace::TaskBasis;
 
 /// A run summary file as it is written.
 #[derive(Deserialize)]
@@ -33,21 +32,6 @@ struct RawTask {
 
 impl From<RawSummary> for RunSummary {
     fn from(raw: RawSummary) -> Self {
-        let bases = raw
-            .tasks
-            .iter()
-            .filter_map(|task| {
-                let basis = TaskBasis {
-                    definition: task
-                        .hashing
-                        .hash_parts
-                        .as_ref()?
-                        .to_plan_parts()
-                        .definition,
-                };
-                Some((task.task_id.clone(), basis))
-            })
-            .collect();
         let tasks = raw
             .tasks
             .into_iter()
@@ -60,6 +44,6 @@ impl From<RawSummary> for RunSummary {
                     .with_definition(task.resolved_task_definition),
             })
             .collect();
-        Self { tasks, bases }
+        Self { tasks }
     }
 }

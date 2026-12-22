@@ -239,7 +239,6 @@ fn the_first_task_that_does_not_inherit_its_difference_is_named_with_its_causes(
         &entry,
         &RunSummary {
             tasks,
-            bases: BTreeMap::new(),
         },
     );
     let actual = found
@@ -467,7 +466,6 @@ async fn a_checkout_that_cannot_be_cloned_is_named_as_unreadable_inputs() {
     let tasks = vec![build_summary_task("a#build", "h2", &[], None)];
     let summary = RunSummary {
         tasks,
-        bases: BTreeMap::new(),
     };
     let found = HashMismatch::find_in_summary(&entry, &summary).unwrap();
     let mismatch = found.with_input_changes(&walk, &summary).await;

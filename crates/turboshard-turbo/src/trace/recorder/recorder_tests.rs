@@ -2,11 +2,13 @@
 
 mod helpers;
 
+use turborepo_process::Command;
 use rstest::rstest;
 
 use self::helpers::{TracedRepository, TracedRun};
 use crate::trace::{
-    Hazard, PackageResolution, PackageVersion, TraceRecorder, TraceSettings,
+    Hazard, PackageResolution, PackageVersion, ShardTracing, TraceRecorder,
+    TraceSettings,
 };
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskKey};
 
@@ -311,7 +313,9 @@ fn a_recorder_without_a_shim_does_not_open(
         scratch: dir.path().to_path_buf(),
         tool_cache: None,
     };
-    let opened = TraceRecorder::open_recorder(dir.path(), settings);
+    let finished = tokio::sync::mpsc::unbounded_channel().0;
+    let tracing = ShardTracing { settings, finished };
+    let opened = TraceRecorder::open_recorder(dir.path(), tracing);
     let reason = opened.expect_err("no recorder opens").to_string();
     assert_eq!(reason, "tracing is off: this platform has no preload shim");
 }
@@ -325,7 +329,31 @@ fn a_task_whose_log_directory_cannot_be_made_runs_without_a_trace() {
     assert!(status.success());
     let task = "app#check".parse::<TaskKey>().unwrap();
     repository.recorder.finish_task(&task, true);
-    assert!(repository.recorder.collect_traces().is_empty());
+    assert!(repository.close_and_drain().is_empty());
+}
+
+#[test]
+fn a_task_turbo_never_hashed_is_held_back() {
+    let repository = TracedRepository::open(&[("src/a.txt", "x")], &[]);
+    let mut command = Command::new("true");
+    let task = "app#other".parse::<TaskKey>().unwrap();
+    repository.recorder.watch_task(&task, &mut command);
+    let status = std::process::Command::from(command).status().unwrap();
+    repository.recorder.finish_task(&task, status.success());
+    let traces = repository.close_and_drain();
+    assert_eq!(traces.len(), 1);
+    assert_eq!(traces[0].hazards, [Hazard::Unkeyed]);
+}
+
+#[test]
+fn a_task_that_ends_after_the_recorder_closed_is_not_traced() {
+    let repository = TracedRepository::open(&[("src/a.txt", "x")], &[]);
+    let command = repository.watch_command("true", &[]);
+    let status = std::process::Command::from(command).status().unwrap();
+    assert!(repository.close_and_drain().is_empty());
+    let task = "app#check".parse::<TaskKey>().unwrap();
+    repository.recorder.finish_task(&task, status.success());
+    assert!(repository.close_and_drain().is_empty());
 }
 
 /// Reads a file, says so on `done`, then waits on `go` before it ends.

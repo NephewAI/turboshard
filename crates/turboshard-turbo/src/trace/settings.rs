@@ -2,7 +2,10 @@
 
 use std::path::PathBuf;
 
+use tokio::sync::mpsc::UnboundedSender;
 use turboshard_plan::{RunAttempt, RunId, ShardName, TaskName};
+
+use super::hazard::RecordedTrace;
 
 /// # Trace Unavailable Error
 ///
@@ -33,6 +36,18 @@ pub struct TraceSettings {
     /// The runner tool cache, `RUNNER_TOOL_CACHE`, whose files count as the
     /// toolchain and not as inputs; `None` when the runner names none.
     pub tool_cache: Option<PathBuf>,
+}
+
+/// # Shard Tracing Request
+///
+/// What a shard records and where each finished trace goes.
+#[derive(Debug, Clone)]
+pub struct ShardTracing {
+    /// What to trace and who records it.
+    pub settings: TraceSettings,
+    /// Receives each task's trace as soon as it is finished, while the run
+    /// goes on. The run drops its sender once every trace was sent.
+    pub finished: UnboundedSender<RecordedTrace>,
 }
 
 impl TraceSettings {

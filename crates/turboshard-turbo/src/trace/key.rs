@@ -15,8 +15,8 @@ const RECORDER_VERSION: &str = "1";
 ///
 /// What decides whether two runs of a task execute the same thing: the hash of
 /// its resolved definition, which turbo folds its command, outputs, arguments
-/// and environment settings into. The plan job reads it from turbo's task
-/// hash parts and a shard from its run summary, shortened the same way.
+/// and environment settings into. The plan job and a shard both read it from
+/// turbo's task hash parts, shortened the same way.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TaskBasis {
     /// The shortened hash of the task's resolved definition.
