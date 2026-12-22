@@ -10,7 +10,7 @@ use super::blob::BlobId;
 use super::builder::{TraceBuilder, TraceExtras};
 use super::format::{Trace, TraceIdentity};
 use super::hazard::{Hazard, RecordedTrace};
-use super::link_check::InstalledLock;
+use super::installed_lock::InstalledLock;
 use super::listings::ListingCheck;
 use super::paths::RepoPath;
 use super::recorded_links::RecordedLinks;

@@ -7,7 +7,7 @@ use turboshard_plan::{RunAttempt, RunId, ShardName, TaskHash, TaskKey};
 
 use super::blob::BlobId;
 use super::key::WeakKey;
-use super::lock_edges::LinkRead;
+use super::link_read::LinkRead;
 use super::resolution::PackageResolution;
 
 /// # Trace Format Version

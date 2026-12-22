@@ -7,7 +7,7 @@ use super::blob::BlobId;
 use super::format::{
     DirectoryListing, FileRead, PathIndex, Trace, TraceIdentity, TraceVersion,
 };
-use super::lock_edges::LinkRead;
+use super::link_read::LinkRead;
 use super::paths::RepoPath;
 
 /// What a trace holds that the commit's files do not show.
@@ -16,7 +16,7 @@ pub(crate) struct TraceExtras {
     /// The listed paths that git ignores, and the paths the task wrote.
     pub(crate) hidden: BTreeSet<String>,
     /// The links looked through.
-    pub(crate) links: Vec<LinkRead>,
+    pub(crate) links: BTreeSet<LinkRead>,
 }
 
 /// Builds a trace from an access log, interning each path once.
@@ -85,7 +85,7 @@ impl TraceBuilder {
             listings,
             absent,
             hidden,
-            links: extras.links.clone(),
+            links: extras.links.iter().cloned().collect(),
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
         }

@@ -181,6 +181,7 @@ fn stepping_up_out_of_the_root_leaves_the_repository() {
 #[case::git_settings("/home/me/.gitconfig", true)]
 #[case::npm_settings("/home/me/.npmrc", true)]
 #[case::pnpm_state("/home/me/.local/state/pnpm/pnpm-state.json", true)]
+#[case::the_dns_settings("/run/systemd/resolve/stub-resolv.conf", true)]
 #[case::elsewhere_in_home("/home/me/.netrc", false)]
 fn only_the_systems_and_the_tools_own_paths_are_dropped(
     #[case] path: &str,

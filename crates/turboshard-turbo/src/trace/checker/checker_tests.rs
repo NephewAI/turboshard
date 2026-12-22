@@ -4,7 +4,7 @@ use super::*;
 use crate::trace::access::AccessLog;
 use crate::trace::builder::{TraceBuilder, TraceExtras};
 use crate::trace::format::TraceIdentity;
-use crate::trace::lock_edges::{LinkBase, LinkRead};
+use crate::trace::link_read::{LinkBase, LinkRead};
 
 #[rstest::rstest]
 #[case::no_links(Vec::new(), true)]
@@ -29,7 +29,7 @@ fn without_a_lockfile_only_a_trace_with_no_links_holds(
         shard: "s".into(),
     };
     let extras = TraceExtras {
-        links,
+        links: links.into_iter().collect(),
         ..TraceExtras::default()
     };
     let trace = TraceBuilder::new(identity).build_trace(

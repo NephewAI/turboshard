@@ -1,0 +1,61 @@
+//! A link a task looked for, and where it looked.
+
+use bolero_generator::TypeGenerator;
+use serde::{Deserialize, Serialize};
+
+/// # Link Base
+///
+/// The `node_modules` directory a recorded link lies in, named so that
+/// another commit's lockfile can answer for it.
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    TypeGenerator,
+)]
+pub enum LinkBase {
+    /// The one of this repository-relative directory, empty for the root.
+    Importer(String),
+    /// The one beside the package of this snapshot key.
+    Snapshot(String),
+    /// The one pnpm hoists packages into.
+    Hoisted,
+    /// All of them at once, for a link whose target pnpm picks from the whole
+    /// lockfile and that no entry of it names.
+    WholeLockfile,
+}
+
+impl LinkBase {
+    /// Whether pnpm may link names there that the lockfile does not declare.
+    pub(super) fn is_open(&self) -> bool {
+        matches!(self, Self::Hoisted) || *self == Self::Importer(String::new())
+    }
+}
+
+/// # Link Read
+///
+/// A link the task looked for, with what the lockfile said of it then.
+#[derive(
+    Debug,
+    Clone,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Serialize,
+    Deserialize,
+    TypeGenerator,
+)]
+pub struct LinkRead {
+    /// Where the task looked.
+    pub from: LinkBase,
+    /// The name it looked for, `*` for all, or `@scope/*` for a scope.
+    pub name: String,
+    /// The lockfile's answer, or `None` when nothing is declared there.
+    pub answer: Option<String>,
+}

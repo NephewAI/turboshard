@@ -29,8 +29,8 @@ pub enum Hazard {
     /// The task opened a path git tracks for writing; the path is
     /// repository-relative.
     WroteTracked(String),
-    /// The task looked through a link that the lockfile cannot answer for,
-    /// such as a hoisted one; the path is repository-relative.
+    /// The task looked through a link that is not what the lockfile installs;
+    /// the path is repository-relative.
     UnansweredLink(String),
     /// The task read a file or listed a directory outside the repository that
     /// is neither the system's nor a tool's own state, so no commit can vouch

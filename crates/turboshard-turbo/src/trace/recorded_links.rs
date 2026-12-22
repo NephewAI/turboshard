@@ -1,17 +1,18 @@
 //! The links a task looked through, each with the lockfile's answer.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use super::link_check::{InstalledLock, UnansweredLink};
-use super::lock_edges::LinkRead;
+use super::installed_lock::InstalledLock;
+use super::link_check::UnansweredLink;
+use super::link_read::LinkRead;
 use super::lookup::LinkLookup;
 
 /// What the lockfile says of the links a task looked through.
 #[derive(Debug, Default)]
 pub(super) struct RecordedLinks {
     /// The links with their answers.
-    pub(super) links: Vec<LinkRead>,
+    pub(super) links: BTreeSet<LinkRead>,
     /// The paths of the links it cannot answer for.
     pub(super) unanswered: Vec<String>,
 }

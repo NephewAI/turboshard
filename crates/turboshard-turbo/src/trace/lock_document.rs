@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
-use super::lock_edges::LinkBase;
+use super::link_read::LinkBase;
 
 /// The key of the root in the lockfile's importers.
 const ROOT_IMPORTER: &str = ".";
@@ -81,7 +81,7 @@ impl LockDocument {
                     .map(|(name, v)| (name.0.as_str(), v.as_str()))
                     .collect()
             }
-            LinkBase::Hoisted => Vec::new(),
+            LinkBase::Hoisted | LinkBase::WholeLockfile => Vec::new(),
         }
     }
 

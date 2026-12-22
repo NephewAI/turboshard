@@ -2,10 +2,11 @@
 
 /// The components of the directories that hold the system and the toolchain
 /// of GitHub-hosted runners.
-const SYSTEM_DIRECTORIES: [&[&str]; 13] = [
+const SYSTEM_DIRECTORIES: [&[&str]; 14] = [
     &["opt", "hostedtoolcache"],
     &["run", "current-system"],
     &["run", "wrappers"],
+    &["run", "systemd", "resolve"],
     &["usr"],
     &["lib"],
     &["lib64"],
