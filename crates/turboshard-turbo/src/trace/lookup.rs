@@ -4,10 +4,8 @@
 use bolero_generator::TypeGenerator;
 
 use super::paths::PathClass;
-use super::resolution::{MODULES_DIRECTORY, PackageResolution};
+use super::resolution::{MODULES_DIRECTORY, PNPM_STORE, PackageResolution};
 
-/// The directory of pnpm's virtual store, inside `node_modules`.
-const PNPM_STORE: &str = ".pnpm";
 /// The name that stands for every link of a directory, or of a scope.
 pub(super) const EVERY_NAME: &str = "*";
 

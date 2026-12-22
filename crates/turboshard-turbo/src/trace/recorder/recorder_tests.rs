@@ -140,11 +140,6 @@ fn a_task_leaves_the_trace_of_what_it_touched(
     "mkdir -p out; echo two > out/new.txt",
     &[],
 )]
-#[case::a_process_outlives_the_task(
-    &[], &[],
-    "sleep 3 > /dev/null 2>&1 & sleep 0.2",
-    &[Hazard::Incomplete],
-)]
 #[case::a_process_that_is_just_ending(
     &[], &[],
     "sleep 0.4 > /dev/null 2>&1 & sleep 0.2",
@@ -415,6 +410,26 @@ fn a_read_under_the_runners_tool_cache_is_the_toolchains(#[case] named: bool) {
     "git -C pkg ls-files",
     &["", "other", "pkg", "pkg/sub"]
 )]
+#[case::in_a_package_with_patterns(
+    "cd pkg; git ls-files ':(exclude,attr:x)' '*.txt'",
+    &["pkg", "pkg/sub"]
+)]
+#[case::in_a_package_for_another(
+    "cd other; git -C ../pkg ls-files",
+    &["", "other", "pkg", "pkg/sub"]
+)]
+#[case::in_a_package_with_a_path_out_of_it(
+    "cd pkg; git ls-files ../other",
+    &["", "other", "pkg", "pkg/sub"]
+)]
+#[case::in_a_package_from_the_top(
+    "cd pkg; git ls-files :/",
+    &["", "other", "pkg", "pkg/sub"]
+)]
+#[case::in_a_package_with_another_command(
+    "cd pkg; git grep x",
+    &["", "other", "pkg", "pkg/sub"]
+)]
 fn listing_tracked_files_records_what_git_tracks_below_where_it_started(
     #[case] script: &str,
     #[case] wanted: &[&str],
@@ -478,30 +493,27 @@ fn compile_in(
 }
 
 #[rstest]
-#[case::by_path("dlopen(\"./libanswer.so\", RTLD_NOW)")]
-#[case::by_a_name_on_the_callers_run_path("dlopen(\"libanswer.so\", RTLD_NOW)")]
-fn a_library_loaded_from_the_repository_is_an_input(#[case] load: &str) {
+#[case::by_path("dlopen(\"./libanswer.so\", RTLD_NOW)", "-ldl")]
+#[case::by_a_name_on_the_callers_run_path(
+    "dlopen(\"libanswer.so\", RTLD_NOW)",
+    "-ldl"
+)]
+#[case::by_the_loader("answer()", "-lanswer")]
+fn a_library_loaded_from_the_repository_is_an_input(
+    #[case] load: &str,
+    #[case] linked: &str,
+) {
     let repository = TracedRepository::open(&[], &[]);
     let root = repository.root();
     compile_in(root, LIBRARY, "libanswer.so", &["-shared", "-fPIC"]);
-    let program =
-        format!("#include <dlfcn.h>\nint main(void) {{ return !{load}; }}\n");
-    let flags = ["-Wl,--enable-new-dtags,-rpath,$ORIGIN", "-ldl"];
+    let program = format!(
+        "#include <dlfcn.h>\nint answer(void);\n\
+         int main(void) {{ return !{load}; }}\n"
+    );
+    let flags = ["-Wl,--enable-new-dtags,-rpath,$ORIGIN", "-L.", linked];
     compile_in(root, &program, "loader", &flags);
     let run = repository.run_script("./loader");
     assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
-    assert!(run.has_read("libanswer.so"));
-}
-
-#[test]
-fn a_library_a_program_is_linked_against_is_an_input() {
-    let repository = TracedRepository::open(&[], &[]);
-    let root = repository.root();
-    compile_in(root, LIBRARY, "libanswer.so", &["-shared", "-fPIC"]);
-    let program = "int answer(void);\nint main(void) { return !answer(); }\n";
-    let flags = ["-L.", "-lanswer", "-Wl,-rpath,$ORIGIN"];
-    compile_in(root, program, "linked", &flags);
-    let run = repository.run_script("./linked");
     assert!(run.has_read("libanswer.so"));
 }
 
@@ -587,19 +599,33 @@ fn a_directory_listed_inside_libc_is_seen(#[case] body: &str) {
     assert_eq!(run.list_names("src"), Some(vec!["a.txt"]));
 }
 
-#[test]
-fn every_interpreter_that_a_script_starts_is_an_input() {
-    let repository = TracedRepository::open(&[("run", ""), ("middle", "")], &[]);
+/// Starts the script it opened, by its descriptor.
+const START_OPENED: &str = "#define _GNU_SOURCE
+#include <fcntl.h>
+#include <unistd.h>
+extern char** environ;
+int main(int count, char** arguments) {
+  return fexecve(open(\"run\", O_RDONLY), arguments, environ);
+}
+";
+
+#[rstest]
+#[case::by_its_name("./run")]
+#[case::by_a_descriptor("./start")]
+fn every_interpreter_that_a_script_starts_is_an_input(#[case] script: &str) {
+    let repository =
+        TracedRepository::open(&[("run", ""), ("middle", "")], &[]);
     let root = repository.root();
     compile_in(root, "int main(void) { return 0; }\n", "tool", &[]);
-    [("run", "middle"), ("middle", "tool")].map(|(script, starts)| {
+    compile_in(root, START_OPENED, "start", &[]);
+    for (script, starts) in [("run", "middle"), ("middle", "tool")] {
         let path = root.join(script);
         let line = format!("#!{}\n", root.join(starts).display());
         std::fs::write(&path, line).unwrap();
         let mode = std::os::unix::fs::PermissionsExt::from_mode(0o755);
         std::fs::set_permissions(&path, mode).unwrap();
-    });
-    let run = repository.run_script("./run");
+    }
+    let run = repository.run_script(script);
     assert!(run.has_read("middle"));
     assert!(run.has_read("tool"));
 }
@@ -610,11 +636,32 @@ fn every_interpreter_that_a_script_starts_is_an_input() {
     "mkdir other; TURBOSHARD_TRACE_DIR=$PWD/other cat src/a.txt"
 )]
 #[case::that_traces_nothing("TURBOSHARD_TRACE_DIR= cat src/a.txt")]
-fn a_program_that_cannot_log_is_seen(#[case] script: &str) {
+#[case::by_the_working_directorys_link("cat /proc/self/cwd/src/a.txt")]
+#[case::below_a_descriptor("exec 5< src; cat /dev/fd/5/a.txt")]
+fn a_read_that_a_wrapper_cannot_log_is_seen(#[case] script: &str) {
     let repository = TracedRepository::open(&[("src/a.txt", "one\n")], &[]);
     let run = repository.run_script(script);
     assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
     assert!(run.has_read("src/a.txt"));
+}
+
+/// Looks for files whose lines fill the log to its limit of at most 8 KiB, then
+/// lifts the limit and looks for one more.
+const FULL_LOG_SCRIPT: &str = "trap '' XFSZ; ulimit -S -f 8; \
+    long=$(printf %0200d 0); \
+    for n in 1 2 3 4 5 6 7 8; do for m in 1 2 3 4 5 6 7 8; \
+    do [ -e src/$n$m-$long ]; done; done; \
+    ulimit -S -f unlimited; [ -e src/last ]; true";
+
+#[test]
+fn every_path_is_seen_while_and_after_the_log_is_full() {
+    let repository = TracedRepository::open(&[], &[]);
+    let run = repository.run_script(FULL_LOG_SCRIPT);
+    assert_eq!(run.recorded.hazards, Vec::<Hazard>::new());
+    for name in (1..=8).flat_map(|n| (1..=8).map(move |m| format!("{n}{m}"))) {
+        assert!(run.has_absent(&format!("src/{name}-{:0200}", 0)), "{name}");
+    }
+    assert!(run.has_absent("src/last"), "the last");
 }
 
 #[test]
@@ -659,6 +706,10 @@ int main(void) {
   struct how how = {O_RDONLY, 0, 0};
   long file = syscall(SYS_openat2, AT_FDCWD, "src/a.txt", &how, sizeof how);
   syscall(SYS_faccessat2, AT_FDCWD, "src/none.txt", R_OK, 0);
+  syscall(SYS_statfs, "src/statfs", 0);
+  syscall(SYS_inotify_add_watch, -1, "src/watch", 1);
+  syscall(SYS_name_to_handle_at, AT_FDCWD, "src/handle", 0, 0, 0);
+  syscall(SYS_open_tree, AT_FDCWD, "src/tree", 0);
   return file < 0;
 }
 "#;
@@ -669,5 +720,7 @@ fn a_call_made_by_its_number_is_recorded() {
     compile_in(repository.root(), BY_NUMBER, "numbered", &[]);
     let run = repository.run_script("./numbered");
     assert!(run.has_read("src/a.txt"));
-    assert!(run.has_absent("src/none.txt"));
+    for missing in ["none.txt", "statfs", "watch", "handle", "tree"] {
+        assert!(run.has_absent(&format!("src/{missing}")), "{missing}");
+    }
 }

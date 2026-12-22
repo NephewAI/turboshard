@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::trace::access::AccessLog;
-use crate::trace::builder::{TraceBuilder, Unseen};
+use crate::trace::builder::{TraceBuilder, TraceExtras};
 use crate::trace::format::TraceIdentity;
 use crate::trace::lock_edges::{LinkBase, LinkRead};
 
@@ -28,14 +28,14 @@ fn without_a_lockfile_only_a_trace_with_no_links_holds(
         attempt: turboshard_plan::RunAttempt(1),
         shard: "s".into(),
     };
-    let unseen = Unseen {
+    let extras = TraceExtras {
         links,
-        ..Unseen::default()
+        ..TraceExtras::default()
     };
     let trace = TraceBuilder::new(identity).build_trace(
         &AccessLog::default(),
         Vec::new(),
-        &unseen,
+        &extras,
     );
     assert_eq!(CommitChecker::check_edges(None, &trace).is_ok(), holds);
 }

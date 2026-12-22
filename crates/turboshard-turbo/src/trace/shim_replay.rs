@@ -44,44 +44,47 @@ impl ShimReplay<'_> {
         log
     }
 
-    /// Reads every line of every log file in the directory; a directory or
-    /// file that cannot be read has no lines.
+    /// Reads every line of every log file in the directory. A directory that
+    /// cannot be read has no lines, and a file has one that cannot be.
     fn read_lines(directory: &Path) -> Vec<Result<ShimLine, UnreadableLine>> {
         std::fs::read_dir(directory)
             .into_iter()
             .flatten()
             .flatten()
-            .filter_map(|entry| std::fs::read(entry.path()).ok())
-            .flat_map(|bytes| {
-                String::from_utf8_lossy(&bytes)
-                    .lines()
-                    .map(|line| {
-                        line.parse::<ShimLine>()
-                            .ok()
-                            .filter(|read| !read.path.contains('\u{fffd}'))
-                            .ok_or(UnreadableLine)
-                    })
-                    .collect::<Vec<_>>()
+            .flat_map(|entry| {
+                std::fs::read(entry.path()).map_or_else(
+                    |_| vec![Err(UnreadableLine)],
+                    |bytes| Self::parse_lines(&bytes),
+                )
             })
             .collect()
     }
 
-    /// Records one touch of the path, and one of the repository's file or
-    /// package that its links lead to.
+    /// Reads the lines of one log file.
+    fn parse_lines(bytes: &[u8]) -> Vec<Result<ShimLine, UnreadableLine>> {
+        String::from_utf8_lossy(bytes)
+            .lines()
+            .map(|line| {
+                line.parse::<ShimLine>()
+                    .ok()
+                    .filter(|read| !read.path.contains('\u{fffd}'))
+                    .ok_or(UnreadableLine)
+            })
+            .collect()
+    }
+
+    /// Records one touch of the path, and one of each path that its links
+    /// lead to.
     fn record_line(&self, log: &mut AccessLog, kind: AccessKind, path: &str) {
         self.record_touch(log, self.classifier.classify_path(path), kind, path);
-        if let Some(target) = LinkedPath(Path::new(path)).find_target() {
-            let target = target.to_string_lossy();
-            let class = self.classifier.classify_path(&target);
-            if matches!(
-                class,
-                PathClass::Repository(_)
-                    | PathClass::Resolution(_)
-                    | PathClass::SharedStore
-            ) {
-                self.record_touch(log, class, kind, &target);
-            }
-        }
+        LinkedPath(Path::new(path))
+            .list_hops()
+            .iter()
+            .for_each(|hop| {
+                let hop = hop.to_string_lossy();
+                let class = self.classifier.classify_path(&hop);
+                self.record_touch(log, class, kind, &hop);
+            });
     }
 
     /// Records a touch, looking at the file system only when the log has not

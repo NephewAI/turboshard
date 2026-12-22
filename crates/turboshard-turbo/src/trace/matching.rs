@@ -1,35 +1,26 @@
 //! Decides whether a recorded trace still holds at the current commit.
 
+use std::collections::BTreeSet;
+
 use super::format::Trace;
 use super::head::HeadView;
+use super::ignored::GIT_DIRECTORY;
 use super::installed::InstalledSets;
-use super::listing_match::ListingMatch;
 use super::miss::{MissKind, TraceMiss};
 use super::reads::ReadCheck;
-
-/// # Match Context
-///
-/// What the commit says about the task that a trace is checked for.
-#[derive(Debug, Clone, Copy)]
-pub struct MatchContext<'a> {
-    /// What the lockfile installs for the task's package and the packages of
-    /// the repository it depends on, or `None` when it could not be worked
-    /// out.
-    pub installed: Option<&'a InstalledSets>,
-}
 
 /// # Trace Matcher
 ///
 /// Checks recorded traces against the files the current commit holds.
 #[derive(Debug, Clone, Copy)]
-pub struct TraceMatcher<'a, Head: HeadView> {
+pub(super) struct TraceMatcher<'a, Head: HeadView> {
     /// The commit's files.
     head: &'a Head,
 }
 
 impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// Matches traces against `head`.
-    pub const fn new(head: &'a Head) -> Self {
+    pub(super) const fn new(head: &'a Head) -> Self {
         Self { head }
     }
 
@@ -38,20 +29,38 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// Passes when everything the task read is as the commit has it: every
     /// tracked file has the same blob id, every listed directory the same
     /// names, every missing path is still missing and every package the task
-    /// loaded is still installed. A trace that read an untracked file never
+    /// loaded is one of `installed`, what the lockfile installs for the task's
+    /// package and the workspace packages it depends on. `None` means that
+    /// nobody could work that out. A trace that read an untracked file never
     /// passes.
-    pub fn check_trace(
+    pub(super) fn check_trace(
         &self,
         trace: &Trace,
-        context: &MatchContext<'_>,
+        installed: Option<&InstalledSets>,
     ) -> Result<(), TraceMiss> {
         ReadCheck { head: self.head }
             .check_reads(trace)
-            .and_then(|()| {
-                ListingMatch { head: self.head }.check_listings(trace)
-            })
+            .and_then(|()| self.check_listings(trace))
             .and_then(|()| self.check_absent(trace))
-            .and_then(|()| Self::check_installed(trace, *context))
+            .and_then(|()| Self::check_installed(trace, installed))
+    }
+
+    /// Fails on a listed directory whose names differ.
+    fn check_listings(&self, trace: &Trace) -> Result<(), TraceMiss> {
+        trace
+            .listed_directories()
+            .try_for_each(|(directory, names)| {
+                let recorded: BTreeSet<String> = names
+                    .iter()
+                    .filter(|name| **name != GIT_DIRECTORY)
+                    .map(|name| (*name).to_owned())
+                    .collect();
+                (self.head.list_names(directory) == Some(recorded))
+                    .then_some(())
+                    .ok_or_else(|| {
+                        TraceMiss::about(MissKind::ListingChanged, directory)
+                    })
+            })
     }
 
     /// Fails on a path the task found missing that the commit has.
@@ -68,11 +77,10 @@ impl<'a, Head: HeadView> TraceMatcher<'a, Head> {
     /// Fails on a loaded package version that the lockfile does not install.
     fn check_installed(
         trace: &Trace,
-        context: MatchContext<'_>,
+        installed: Option<&InstalledSets>,
     ) -> Result<(), TraceMiss> {
         trace.resolutions.iter().try_for_each(|loaded| {
-            context
-                .installed
+            installed
                 .is_some_and(|installed| installed.holds_resolution(loaded))
                 .then_some(())
                 .ok_or_else(|| {

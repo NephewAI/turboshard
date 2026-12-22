@@ -131,7 +131,9 @@ impl<'a, Head: HeadView> TraceFinder<'a, Head> {
                     let checker = &mut self.checker;
                     checker
                         .check_decoded(head, layout, &task, decoded)
-                        .and_then(|()| outputs.check_unseen(&task, decoded))
+                        .and_then(|()| {
+                            outputs.check_other_outputs(&task, decoded)
+                        })
                 });
                 self.judged.insert(task, judged);
             }

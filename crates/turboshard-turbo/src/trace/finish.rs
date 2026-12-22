@@ -7,7 +7,7 @@ use std::sync::{Arc, OnceLock};
 
 use super::access::AccessLog;
 use super::blob::BlobId;
-use super::builder::{TraceBuilder, Unseen};
+use super::builder::{TraceBuilder, TraceExtras};
 use super::format::{Trace, TraceIdentity};
 use super::hazard::{Hazard, RecordedTrace};
 use super::link_check::InstalledLock;
@@ -52,12 +52,12 @@ impl TraceFinisher {
         };
         let written = tracked.find_tracked(&log.written);
         let listings = ListingCheck::read_listings(&self.root, head, log);
-        let (unseen, unlinked) = self.find_unseen(log, &listings);
+        let (extras, unlinked) = self.find_extras(log, &listings);
         let log = &tracked.drop_created(&listings.drop_ignored(log));
         let changed = self.find_changes(log, &listings);
         let log = &log.with_tracked_listings(head);
         let failed = (!succeeded).then_some(Hazard::TaskFailed);
-        let (trace, unreadable) = self.build_trace(log, identity, &unseen);
+        let (trace, unreadable) = self.build_trace(log, identity, &extras);
         let inputs: BTreeSet<String> = changed
             .into_iter()
             .chain(unreadable)
@@ -75,22 +75,24 @@ impl TraceFinisher {
 
     /// Lists what the trace holds that the commit's files do not show, and
     /// the hazards of the links the lockfile cannot answer for.
-    fn find_unseen(
+    fn find_extras(
         &self,
         log: &AccessLog,
         listings: &ListingCheck,
-    ) -> (Unseen, Vec<Hazard>) {
+    ) -> (TraceExtras, Vec<Hazard>) {
         let read = || InstalledLock::read_installed(&self.root);
         let lock = (!log.links.is_empty())
             .then(|| self.lock.get_or_init(read).as_ref())
             .flatten();
         let looked = RecordedLinks::record_links(lock, &self.root, &log.links);
-        let unseen = Unseen {
-            hidden: listings.list_hidden(log),
+        let mut hidden = listings.list_hidden(log);
+        hidden.extend(log.written.iter().cloned());
+        let extras = TraceExtras {
+            hidden,
             links: looked.links,
         };
         let unlinked = looked.unanswered.into_iter();
-        (unseen, unlinked.map(Hazard::UnansweredLink).collect())
+        (extras, unlinked.map(Hazard::UnansweredLink).collect())
     }
 
     /// Builds the trace of the log, and lists the files whose content could
@@ -99,7 +101,7 @@ impl TraceFinisher {
         &self,
         log: &AccessLog,
         identity: TraceIdentity,
-        unseen: &Unseen,
+        extras: &TraceExtras,
     ) -> (Trace, Vec<String>) {
         let (hashed, unreadable): (Vec<_>, Vec<_>) = log
             .files
@@ -115,7 +117,7 @@ impl TraceFinisher {
             .collect();
         let unreadable = unreadable.into_iter().map(|(path, _)| path.0);
         (
-            TraceBuilder::new(identity).build_trace(log, blobs, unseen),
+            TraceBuilder::new(identity).build_trace(log, blobs, extras),
             unreadable.collect(),
         )
     }

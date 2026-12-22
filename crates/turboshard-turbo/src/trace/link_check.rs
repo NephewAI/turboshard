@@ -8,10 +8,9 @@ use serde::Deserialize;
 
 use super::lock_edges::{LinkBase, LinkRead, LockEdges};
 use super::lookup::{LinkLookup, LookupBase};
+use super::reads::LOCKFILE;
 use super::store_name::DependencyPath;
 
-/// The path of the lockfile.
-const LOCKFILE: &str = "pnpm-lock.yaml";
 /// Where pnpm writes what it installed.
 const MODULES_STATE: &str = "node_modules/.modules.yaml";
 /// The longest store directory name pnpm writes unless it is told otherwise.

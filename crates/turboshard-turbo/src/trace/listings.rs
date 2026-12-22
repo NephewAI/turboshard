@@ -67,7 +67,7 @@ impl ListingCheck {
     }
 
     /// Lists the directories of `log` that git ignores, and the listed names
-    /// it ignores, which a trace leaves out; not those the task wrote.
+    /// it ignores, which a trace leaves out.
     pub(super) fn list_hidden(&self, log: &AccessLog) -> BTreeSet<String> {
         log.listings
             .iter()
@@ -76,7 +76,6 @@ impl ListingCheck {
                 names.chain(std::iter::once(path.0.clone()))
             })
             .filter(|path| self.ignored.is_ignored(path))
-            .filter(|path| !log.written.contains(path))
             .collect()
     }
 

@@ -231,6 +231,7 @@ static int emit(char kind, const char* full) {
     }
     line[used++] = '\n';
     logged = write_line(line, used);
+    active &= logged; /* half a line may be there, so the listener takes over */
     if (logged && slot)
       *slot = h;
   }
@@ -238,9 +239,41 @@ static int emit(char kind, const char* full) {
   return logged;
 }
 
+// Whether the path that an argument of `git ls-files` names may lie outside the
+// directory git runs in.
+static int leads_out(const char* argument) {
+  int magic = argument[0] == ':';
+  return argument[0] == '/' || strstr(argument, "..") ||
+         (magic && (argument[1] != '(' || strstr(argument, "top")));
+}
+
+// Whether this program is a `git ls-files` that lists only what lies below the
+// directory it started in.
+static int is_local_listing(void) {
+  static char arguments[1 << 16];
+  int fd = (int)make_call(MARK_LOGGED, SYS_openat, AT_FDCWD,
+                          "/proc/self/cmdline", O_RDONLY | O_CLOEXEC, 0, 0);
+  ssize_t n = syscall(SYS_read, fd, arguments, sizeof arguments - 1);
+  syscall(SYS_close, fd);
+  if (n <= 0 || n == sizeof arguments - 1)
+    return 0;
+  const char *end = arguments + n, *at = arguments;
+  arguments[n] = 0;
+  const char* name = strrchr(at, '/');
+  if (strcmp(name ? name + 1 : at, "git") != 0)
+    return 0;
+  at += strlen(at) + 1;
+  if (at >= end || strcmp(at, "ls-files") != 0)
+    return 0;
+  for (at += strlen(at) + 1; at < end; at += strlen(at) + 1)
+    if (leads_out(at))
+      return 0;
+  return 1;
+}
+
 // Logs the directory below which a program that opens the index of a git
-// repository lists tracked files: where the program started, or the whole
-// repository when `from` is not inside it.
+// repository may list tracked files: `from` for a listing that stays below it,
+// or the whole repository.
 static int log_index(const char* full, const char* from) {
   static const char index[] = "/.git/index";
   size_t length = strlen(full), tail = sizeof index - 1;
@@ -251,7 +284,7 @@ static int log_index(const char* full, const char* from) {
   memcpy(top, full, kept);
   top[kept] = 0;
   int inside = strncmp(from, top, kept) == 0 &&
-               (from[kept] == '/' || from[kept] == 0);
+               (from[kept] == '/' || from[kept] == 0) && is_local_listing();
   return emit('i', inside ? from : top);
 }
 
@@ -272,6 +305,12 @@ static int join_own(int dirfd, const char* path, char* full, size_t size) {
   return snprintf(full, size, "%s/%s", base, path) > 0;
 }
 
+// Whether the path may run through a link that each process sees differently,
+// such as /proc/self/cwd, which the listener follows.
+static int is_process_path(const char* full) {
+  return strncmp(full, "/proc/", 6) == 0 || strncmp(full, "/dev/fd/", 8) == 0;
+}
+
 // Logs the path that a call is about to touch, and returns the mark for the
 // call: none when it was not logged, so that the filter sees it.
 static uint32_t log_path(char kind, int dirfd, const char* path) {
@@ -282,7 +321,8 @@ static uint32_t log_path(char kind, int dirfd, const char* path) {
   int saved = errno;
   char full[PATH_MAX * 2];
   busy = 1;
-  int logged = join_own(dirfd, path, full, sizeof full) && emit(kind, full) &&
+  int logged = join_own(dirfd, path, full, sizeof full) &&
+               !is_process_path(full) && emit(kind, full) &&
                (kind != 'o' || log_index(full, start_dir));
   busy = 0;
   errno = saved;
@@ -428,6 +468,10 @@ static const struct file_call {
     {SYS_execve, -1, 0, 'x'},
     {SYS_execveat, 0, 1, 'x'},
     {SYS_chdir, -1, 0, 's'},
+    {SYS_statfs, -1, 0, 's'},
+    {SYS_inotify_add_watch, -1, 1, 's'},
+    {SYS_name_to_handle_at, 0, 1, 's'},
+    {SYS_open_tree, 0, 1, 's'},
     {SYS_chroot, -1, -1, 'U'},
     {SYS_pivot_root, -1, -1, 'U'},
     {SYS_mount, -1, -1, 'U'},
@@ -504,6 +548,48 @@ static int read_directory(const struct seccomp_notif* req, int8_t argument,
   return read_proc_link((pid_t)req->pid, name, out, size);
 }
 
+// Finds where the name of a process's own link ends: cwd, root or fd/<number>,
+// or returns 0 when `name` begins with none of them.
+static size_t measure_link(const char* name) {
+  size_t digits =
+      strncmp(name, "fd/", 3) == 0 ? strspn(name + 3, "0123456789") : 0;
+  size_t length = strncmp(name, "cwd", 3) == 0    ? 3
+                  : strncmp(name, "root", 4) == 0 ? 4
+                  : digits > 0                    ? 3 + digits
+                                                  : 0;
+  return name[length] == '/' || name[length] == 0 ? length : 0;
+}
+
+// Rewrites a path through a process's own link, such as /proc/self/cwd/x or
+// /dev/fd/3/x, to where that leads for `pid`. A link that is not there, such as
+// a closed descriptor's, leaves the path as it is. Returns 0 when the link
+// cannot be read.
+static int follow_own_link(pid_t pid, char* full, size_t size) {
+  const char* name = NULL;
+  if (strncmp(full, "/dev/fd/", 8) == 0)
+    name = full + 5;
+  else if (strncmp(full, "/proc/self/", 11) == 0)
+    name = full + 11;
+  else if (strncmp(full, "/proc/thread-self/", 18) == 0)
+    name = full + 18;
+  else if (strncmp(full, "/proc/", 6) == 0 && strtol(full + 6, NULL, 10) > 0) {
+    char* rest;
+    pid = (pid_t)strtol(full + 6, &rest, 10);
+    name = *rest == '/' ? rest + 1 : NULL;
+  }
+  size_t length = name ? measure_link(name) : 0;
+  if (length == 0)
+    return 1;
+  char link[32], base[PATH_MAX], rest[PATH_MAX * 2];
+  snprintf(link, sizeof link, "%.*s", (int)length, name);
+  snprintf(rest, sizeof rest, "%s", name + length);
+  if (!read_proc_link(pid, link, base, sizeof base))
+    return errno == ENOENT;
+  if (base[0] != '/') /* a pipe or a socket */
+    return 1;
+  return snprintf(full, size, "%s%s", base, rest) < (int)size;
+}
+
 // Writes the absolute path that a row of the call names. Returns 1, or 0 for a
 // call that names none since it asks about an open descriptor, and -1 when the
 // path cannot be read.
@@ -519,13 +605,16 @@ static int find_path(const struct seccomp_notif* req,
   path[n] = 0;
   if (n == 0)
     return -1;
+  if (path[0] == 0 && row->kind == 'x') /* starts an open descriptor */
+    return read_directory(req, row->directory, full, size) ? 1 : -1;
   if (path[0] == 0)
     return 0;
-  if (path[0] == '/')
-    return snprintf(full, size, "%s", path) > 0 ? 1 : -1;
-  if (!read_directory(req, row->directory, base, sizeof base))
+  base[0] = 0;
+  if (path[0] != '/' &&
+      !read_directory(req, row->directory, base, sizeof base))
     return -1;
-  return snprintf(full, size, "%s/%s", base, path) > 0 ? 1 : -1;
+  snprintf(full, size, "%s%s%s", base, path[0] == '/' ? "" : "/", path);
+  return follow_own_link((pid_t)req->pid, full, size) ? 1 : -1;
 }
 
 static char find_kind(const struct seccomp_notif* req,

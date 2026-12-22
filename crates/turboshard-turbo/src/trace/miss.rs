@@ -32,7 +32,8 @@ pub enum MissKind {
     ListingChanged,
     /// A path the task found missing exists now.
     PathAppeared,
-    /// A package the task loaded is not what the lockfile installs.
+    /// The lockfile does not install a package the task loaded, answers a link
+    /// it followed otherwise, or cannot be read.
     Lockfile,
     /// The task read a file that git does not track.
     UntrackedRead,

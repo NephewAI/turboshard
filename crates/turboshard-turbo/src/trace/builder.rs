@@ -12,8 +12,8 @@ use super::paths::RepoPath;
 
 /// What a trace holds that the commit's files do not show.
 #[derive(Debug, Default)]
-pub(crate) struct Unseen {
-    /// The listed paths that git ignores.
+pub(crate) struct TraceExtras {
+    /// The listed paths that git ignores, and the paths the task wrote.
     pub(crate) hidden: BTreeSet<String>,
     /// The links looked through.
     pub(crate) links: Vec<LinkRead>,
@@ -61,7 +61,7 @@ impl TraceBuilder {
         mut self,
         log: &AccessLog,
         files: Vec<(RepoPath, BlobId)>,
-        unseen: &Unseen,
+        extras: &TraceExtras,
     ) -> Trace {
         let reads = self.intern_files(files);
         let listings = log
@@ -75,7 +75,7 @@ impl TraceBuilder {
             })
             .collect();
         let absent = self.intern_all(&log.absent);
-        let hidden = self.intern_all(&unseen.hidden);
+        let hidden = self.intern_all(&extras.hidden);
         let executables = self.intern_all(&log.executables);
         Trace {
             version: TraceVersion::One,
@@ -85,7 +85,7 @@ impl TraceBuilder {
             listings,
             absent,
             hidden,
-            links: unseen.links.clone(),
+            links: extras.links.clone(),
             executables,
             resolutions: log.resolutions.iter().cloned().collect(),
         }

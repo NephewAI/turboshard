@@ -76,18 +76,13 @@ fn read_everything(files: &Files, head: &MemoryHead) -> Trace {
     trace
 }
 
-/// A context with no installed packages.
-fn bare_context() -> MatchContext<'static> {
-    MatchContext { installed: None }
-}
-
 #[test]
 fn a_trace_of_what_the_commit_holds_matches() {
     check!().with_type::<Files>().for_each(|files| {
         let head = build_head(files);
         let trace = read_everything(files, &head);
         let matcher = TraceMatcher::new(&head);
-        assert_eq!(matcher.check_trace(&trace, &bare_context()), Ok(()));
+        assert_eq!(matcher.check_trace(&trace, None), Ok(()));
     });
 }
 
@@ -106,8 +101,7 @@ fn an_edited_file_blocks_the_match() {
             let mut edited = files.clone();
             edited.insert(*number, text.clone());
             let now = build_head(&edited);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            let result = TraceMatcher::new(&now).check_trace(&trace, None);
             assert_eq!(result.is_ok(), old == text);
             if let Err(miss) = result {
                 assert_eq!(miss.kind, MissKind::FileChanged);
@@ -133,7 +127,7 @@ fn a_removed_file_is_an_untracked_read() {
             fewer.remove(number);
             let now = build_head(&fewer);
             let miss = TraceMatcher::new(&now)
-                .check_trace(&trace, &bare_context())
+                .check_trace(&trace, None)
                 .unwrap_err();
             assert_eq!(miss.kind, MissKind::UntrackedRead);
         });
@@ -156,18 +150,13 @@ fn a_listing_matches_only_when_the_names_agree() {
                 .collect();
             trace.listings.push(DirectoryListing(directory, names));
             let now = build_head(after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            let result = TraceMatcher::new(&now).check_trace(&trace, None);
             assert_eq!(
                 result.is_ok(),
                 before.keys().collect::<Vec<_>>()
                     == after.keys().collect::<Vec<_>>()
             );
-            assert!(
-                TraceMatcher::new(&head)
-                    .check_trace(&trace, &bare_context())
-                    .is_ok()
-            );
+            assert!(TraceMatcher::new(&head).check_trace(&trace, None).is_ok());
         });
 }
 
@@ -181,8 +170,7 @@ fn a_missing_path_blocks_the_match_once_it_exists() {
             let at = intern(&mut trace, &path);
             trace.absent.push(at);
             let head = build_head(files);
-            let result =
-                TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+            let result = TraceMatcher::new(&head).check_trace(&trace, None);
             assert_eq!(result.is_ok(), !files.contains_key(probed));
         });
 }
@@ -205,15 +193,12 @@ fn a_loaded_package_must_be_installed_with_the_same_version() {
             let matcher = TraceMatcher::new(&head);
             let holds = |installed: BTreeSet<PackageResolution>| {
                 let installed = InstalledSets::from(installed);
-                let context = MatchContext {
-                    installed: Some(&installed),
-                };
-                matcher.check_trace(&trace, &context).is_ok()
+                matcher.check_trace(&trace, Some(&installed)).is_ok()
             };
             assert!(holds(BTreeSet::from([loaded.clone()])));
             assert_eq!(holds(BTreeSet::from([other.clone()])), other == loaded);
             assert!(!holds(BTreeSet::new()));
-            assert!(matcher.check_trace(&trace, &bare_context()).is_err());
+            assert!(matcher.check_trace(&trace, None).is_err());
         },
     );
 }
@@ -227,46 +212,8 @@ fn git_s_own_directory_in_a_recorded_listing_is_left_out() {
     trace
         .listings
         .push(DirectoryListing(directory, names.into()));
-    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
+    let result = TraceMatcher::new(&head).check_trace(&trace, None);
     assert!(result.is_ok(), "{result:?}");
-}
-
-#[test]
-fn a_listing_anywhere_misses_any_entry_that_came_or_went() {
-    check!().with_type::<(Files, Files, bool)>().for_each(
-        |(before, after, listed_below)| {
-            if before.is_empty() || after.is_empty() {
-                return;
-            }
-            let mut trace = build_trace();
-            let directory = intern(&mut trace, "src");
-            let names: Vec<PathIndex> = before
-                .keys()
-                .map(|number| intern(&mut trace, &format!("f{number}.ts")))
-                .collect();
-            trace.listings.push(DirectoryListing(directory, names));
-            if *listed_below {
-                let below = intern(&mut trace, "src/none/x");
-                trace.absent.push(below);
-            }
-            let now = build_head(after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
-            assert_eq!(result.is_ok(), before.keys().eq(after.keys()));
-        },
-    );
-}
-
-#[test]
-fn a_listing_inside_the_package_compares_in_full() {
-    let head = build_head(&Files::from([(1, "a".to_owned())]));
-    let mut trace = build_trace();
-    let directory = intern(&mut trace, "app/src");
-    let name = intern(&mut trace, "gone.ts");
-    trace.listings.push(DirectoryListing(directory, vec![name]));
-    let head = head.with_file("app/src/other.ts", "x");
-    let result = TraceMatcher::new(&head).check_trace(&trace, &bare_context());
-    assert_eq!(result.unwrap_err().kind, MissKind::ListingChanged);
 }
 
 #[test]
@@ -281,8 +228,7 @@ fn the_lockfile_is_not_an_input() {
                 .reads
                 .push(FileRead(at, was.find_blob("pnpm-lock.yaml").unwrap()));
             let now = MemoryHead::default().with_file("pnpm-lock.yaml", after);
-            let result =
-                TraceMatcher::new(&now).check_trace(&trace, &bare_context());
+            let result = TraceMatcher::new(&now).check_trace(&trace, None);
             assert_eq!(result, Ok(()));
         });
 }
@@ -314,7 +260,7 @@ fn any_edit_of_a_read_manifest_blocks_the_match(
     trace.reads.push(FileRead(at, was.find_blob(path).unwrap()));
     let now = MemoryHead::default().with_file(path, after);
     let miss = TraceMatcher::new(&now)
-        .check_trace(&trace, &bare_context())
+        .check_trace(&trace, None)
         .unwrap_err();
     assert_eq!(miss.kind, MissKind::FileChanged);
 }

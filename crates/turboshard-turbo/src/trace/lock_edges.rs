@@ -4,11 +4,9 @@ use bolero_generator::TypeGenerator;
 use serde::{Deserialize, Serialize};
 
 use super::format::Trace;
-use super::lock_document::LockDocument;
+use super::lock_document::{EntryKey, LockDocument};
+use super::lookup::EVERY_NAME;
 use super::miss::{MissKind, TraceMiss};
-
-/// What ends the name of a lookup that stands for many.
-const EVERY_NAME: char = '*';
 
 /// # Link Base
 ///
@@ -94,32 +92,30 @@ impl LockEdges {
         name: &str,
     ) -> Option<String> {
         let prefix = name.strip_suffix(EVERY_NAME);
-        let wanted = |other: &str| {
-            prefix.map_or(other == name, |start| other.starts_with(start))
-        };
         let declared: Vec<String> = self
             .0
             .list_declared(base)
             .into_iter()
-            .filter(|(other, _)| wanted(other))
+            .filter(|(other, _)| {
+                prefix.map_or(*other == name, |start| other.starts_with(start))
+            })
             .map(|(other, version)| format!("{other}={version}"))
             .collect();
         let open = matches!(base, LinkBase::Hoisted)
             || *base == LinkBase::Importer(String::new());
         if declared.is_empty() && open {
-            return self.join_instances(wanted);
+            let named = format!("{name}@");
+            return self.join_instances(prefix.unwrap_or(&named));
         }
         (!declared.is_empty()).then(|| declared.join(" "))
     }
 
-    /// Joins the keys of the instances whose package name `wanted` accepts.
-    fn join_instances(&self, wanted: impl Fn(&str) -> bool) -> Option<String> {
-        let found: Vec<&str> = self
-            .list_snapshots()
-            .filter(|key| {
-                let bare = key.split_once('(').map_or(*key, |parts| parts.0);
-                bare.rsplit_once('@').is_some_and(|(name, _)| wanted(name))
-            })
+    /// Joins the keys of the installed instances that begin with `start`.
+    fn join_instances(&self, start: &str) -> Option<String> {
+        let keys = self.0.snapshots.range(EntryKey(start.to_owned())..);
+        let found: Vec<&str> = keys
+            .map(|(key, _)| key.0.as_str())
+            .take_while(|key| key.starts_with(start))
             .collect();
         (!found.is_empty()).then(|| found.join(" "))
     }

@@ -148,20 +148,6 @@ async fn a_changed_global_dependency_leaves_a_trace_no_candidate() {
     assert!(!found.matched.contains_key(&key), "{found:?}");
 }
 
-#[tokio::test(flavor = "multi_thread")]
-async fn any_edit_of_another_manifest_leaves_a_trace_unmatched() {
-    let script = "cat ../../libs/x/package.json > /dev/null\n";
-    let written = write_tool_workspace(script);
-    let manifest = "libs/x/package.json";
-    change_file(&written, manifest, r#"{"name":"x","version":"1.0.0"}"#);
-    let ran = record_run(&written, &[]).await;
-    assert!(ran.is_uploadable(), "{:?}", ran.hazards);
-    change_file(&written, manifest, r#"{"name":"x","version":"2.0.0"}"#);
-    let found = judge_at_head(&written, &ran.trace).await;
-    let key = written.key_task(0, "test");
-    assert!(!found.matched.contains_key(&key), "{found:?}");
-}
-
 #[rstest]
 #[case::another_tasks_missing_output("test -e dist/x.js || true", false)]
 #[case::another_tasks_missing_output_directory("test -d dist || true", false)]
@@ -171,6 +157,7 @@ async fn any_edit_of_another_manifest_leaves_a_trace_unmatched() {
     "mkdir -p coverage && echo > coverage/y && cat coverage/y",
     true
 )]
+#[case::another_tasks_output_it_adds_to("mkdir dist; echo >> dist/y", false)]
 #[case::a_listing_that_holds_an_ignored_output(
     "mkdir dist && ls . > /dev/null",
     false

@@ -127,9 +127,9 @@ Other commands that exist:
   most common calls themselves and mark them in the spare sixth register, and
   the filter lets a marked call through. A wrapper whose line was not written
   sets no mark. The listener ends the log with a line that says it saw all of
-  the task. It leaves that line out when a process outlives the task, a program
-  is of another architecture, changes its root or mounts something, or the log
-  could not be written. A trace without the line never allows a skip.
+  the task. It leaves that line out when a process outlives the task, when the
+  log has a gap, or when a program changes its root, mounts something or is of
+  another architecture. A trace without the line never allows a skip.
 - **octocrab** is the GitHub client. There is no generated client and no
   client-regeneration check. Only the binary crate names it.
 - **turboshard runs setups as regular actions, unchanged.** A workflow's

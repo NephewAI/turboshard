@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 /// The directory that holds an installed package's files.
 pub(super) const MODULES_DIRECTORY: &str = "node_modules";
 /// The directory of pnpm's virtual store, inside `node_modules`.
-const PNPM_STORE: &str = ".pnpm";
+pub(super) const PNPM_STORE: &str = ".pnpm";
 /// What pnpm writes before the hash of the patch a package has applied.
 const PATCH_MARKER: &str = "patch_hash=";
 /// How many characters of a patch hash a version keeps, as pnpm cuts long

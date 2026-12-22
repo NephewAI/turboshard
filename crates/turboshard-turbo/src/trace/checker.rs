@@ -8,11 +8,9 @@ use super::head::HeadView;
 use super::installed::{InstallSource, InstalledByPackage};
 use super::lock::LockClosures;
 use super::lock_edges::LockEdges;
-use super::matching::{MatchContext, TraceMatcher};
+use super::matching::TraceMatcher;
 use super::miss::{MissKind, TraceMiss};
-
-/// The path of the lockfile the traces are matched against.
-const LOCKFILE: &str = "pnpm-lock.yaml";
+use super::reads::LOCKFILE;
 
 /// What the lockfile installs, read once and kept for every task.
 #[derive(Debug)]
@@ -66,12 +64,9 @@ impl CommitChecker {
             layout,
         };
         let installed = self.installed.find_for(&source, &task.package);
-        let context = MatchContext {
-            installed: installed.0.as_deref(),
-        };
         let edges = self.edges.as_ref();
         TraceMatcher::new(head)
-            .check_trace(decoded, &context)
+            .check_trace(decoded, installed.0.as_deref())
             .and_then(|()| Self::check_edges(edges, decoded))
     }
 }

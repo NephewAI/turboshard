@@ -78,6 +78,34 @@ fn a_replay_counts_what_the_shim_could_not_see(
 }
 
 #[test]
+fn a_link_out_of_the_repository_is_a_read_outside() {
+    let (repository, logs) = write_scene(&["c /", "o $ROOT/src/out"]);
+    let elsewhere = tempfile::NamedTempFile::new().unwrap();
+    let link = repository.path().join("src/out");
+    std::os::unix::fs::symlink(elsewhere.path(), link).unwrap();
+    let root = repository.path().to_string_lossy();
+    let log = ShimReplay {
+        classifier: &PathClassifier::new(&root),
+        started: later(SystemTime::now()),
+    }
+    .replay_logs(logs.path());
+    let outside: Vec<&str> = log.outside.list_inputs().collect();
+    assert_eq!(outside, [elsewhere.path().to_string_lossy()]);
+}
+
+#[test]
+fn a_log_that_cannot_be_read_counts_as_unseen() {
+    let (_repository, logs) = write_scene(&["c /"]);
+    std::fs::create_dir(logs.path().join("200.log")).unwrap();
+    let log = ShimReplay {
+        classifier: &PathClassifier::new("/repo"),
+        started: SystemTime::now(),
+    }
+    .replay_logs(logs.path());
+    assert_eq!(log.unseen, 1);
+}
+
+#[test]
 fn a_missing_log_directory_is_a_task_without_the_shim() {
     let classifier = PathClassifier::new("/repo");
     let log = ShimReplay {
@@ -147,6 +175,8 @@ fn holds_path(log: &AccessLog, path: &str) -> bool {
 #[case::a_listing_of_a_linked_directory("d $ROOT/linked", "src")]
 #[case::missing_below_a_link("s $ROOT/linked/none.txt", "src/none.txt")]
 #[case::a_dangling_link("o $ROOT/src/dangling", "src/gone.txt")]
+#[case::the_middle_of_two_links("o $ROOT/src/twice", "src/alias.txt")]
+#[case::the_end_of_two_links("o $ROOT/src/twice", "src/a.txt")]
 #[case::a_link_among_the_installed(
     "o $ROOT/node_modules/ui/b.txt",
     "src/b.txt"
@@ -163,6 +193,7 @@ fn a_touch_through_a_link_records_what_the_link_leads_to(
     std::fs::create_dir_all(root.join("node_modules")).unwrap();
     for (target, link) in [
         ("a.txt", "src/alias.txt"),
+        ("alias.txt", "src/twice"),
         ("src", "linked"),
         ("gone.txt", "src/dangling"),
         ("../src", "node_modules/ui"),

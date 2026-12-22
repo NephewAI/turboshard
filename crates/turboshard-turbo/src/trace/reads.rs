@@ -6,7 +6,7 @@ use super::miss::{MissKind, TraceMiss};
 
 /// The lockfile, whose changes reach a task through the packages it loads and
 /// so are never a change of a file it read.
-const LOCKFILE: &str = "pnpm-lock.yaml";
+pub(super) const LOCKFILE: &str = "pnpm-lock.yaml";
 
 /// Checks the files of traces against a head view.
 pub(super) struct ReadCheck<'a, Head: HeadView> {

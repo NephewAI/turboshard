@@ -42,7 +42,7 @@ fn a_built_trace_holds_each_logged_path_once_and_finds_it() {
             let trace = TraceBuilder::new(identity).build_trace(
                 &log,
                 Vec::new(),
-                &Unseen::default(),
+                &TraceExtras::default(),
             );
             let found: BTreeSet<_> =
                 trace.absent_paths().map(str::to_owned).collect();
